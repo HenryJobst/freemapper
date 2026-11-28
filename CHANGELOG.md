@@ -15,6 +15,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Der OSM-Auszug eines Landes wird auf das Kartengebiet beschränkt gelesen: Wege und Gebäude werden nur behalten, wenn ein Knoten im Gebiet liegt, deren Positionen in einem eigenen Durchgang gelesen. Beim schwedischen Auszug sank die Lesezeit von über 6 Stunden auf unter 4 Minuten und der Speicher von 17 GB auf 6 GB.
 - Schweden: Eine Laserkachel wird mit 125 MB geschätzt (122 und 125 MB an zwei Kacheln gemessen), nicht mit 82 MB.
 
 ### Geändert

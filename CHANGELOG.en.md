@@ -15,6 +15,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- The OSM extract of a country is read for the map area only: ways and buildings are kept when a node lies in the area, and their positions are read in a pass of their own. For the Swedish extract the read dropped from over 6 hours to under 4 minutes and the memory from 17 GB to 6 GB.
 - Sweden: a laser tile is estimated at 125 MB (122 and 125 MB measured on two tiles), not 82 MB.
 
 ### Changed
