@@ -880,6 +880,14 @@ mod tests {
         assert!(!remove(dir.path()).unwrap());
     }
 
+    /// Only a file that is not there is no failure: a list that cannot be removed says so.
+    #[test]
+    fn a_list_that_cannot_be_removed_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(list_path(dir.path())).unwrap();
+        assert!(remove(dir.path()).is_err());
+    }
+
     #[test]
     fn the_daily_check_is_a_setting_that_keeps_the_others() {
         let dir = tempfile::tempdir().unwrap();

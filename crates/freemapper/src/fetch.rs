@@ -525,13 +525,13 @@ pub fn process_env(name: &str) -> Option<String> {
 }
 
 /// A fetcher for the downloads of a project: the credentials of the built-in adapters whose
-/// variables are set go to their hosts.
-pub fn project_fetcher() -> HttpFetcher {
+/// variables `env` has go to their hosts. The programs pass [`process_env`].
+pub fn project_fetcher(env: &dyn Fn(&str) -> Option<String>) -> HttpFetcher {
     HttpFetcher::new().with_credentials_of(
         crate::adapters::registry()
             .adapters()
             .filter_map(|adapter| adapter.auth()),
-        &process_env,
+        env,
     )
 }
 
@@ -4254,6 +4254,27 @@ mod tests {
         assert!(missing.to_string().contains("FREEMAPPER_B_PASSWORD"));
         assert!(!missing.to_string().contains("secret"));
         assert!(ensure_credentials(specs[..1].iter(), &env).is_ok());
+    }
+
+    /// The fetcher of a project sends the login of the built-in adapter that declares one, read
+    /// from the variables `env` has, to its host and to no other.
+    #[test]
+    fn the_fetcher_of_a_project_carries_the_login_of_the_adapters() {
+        let env = |name: &str| match name {
+            "FREEMAPPER_LM_USER" => Some("user".to_string()),
+            "FREEMAPPER_LM_PASSWORD" => Some("secret".to_string()),
+            _ => None,
+        };
+        let fetcher = project_fetcher(&env);
+        assert_eq!(
+            fetcher.authorization("https://dl1.lantmateriet.se/x"),
+            Some("Basic dXNlcjpzZWNyZXQ=")
+        );
+        assert_eq!(fetcher.authorization("https://example.org/x"), None);
+        assert_eq!(
+            project_fetcher(&|_: &str| None).authorization("https://dl1.lantmateriet.se/x"),
+            None
+        );
     }
 
     /// Lantmäteriet's download host wants Basic authentication (private accounts): every way to

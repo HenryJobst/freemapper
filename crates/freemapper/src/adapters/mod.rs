@@ -337,6 +337,22 @@ pub(crate) mod test_support {
 mod tests {
     use super::*;
 
+    /// The shipped text of a state is its own, found by its id; an adapter that code declares or
+    /// an id nobody has has none.
+    #[test]
+    fn the_shipped_manifest_of_a_state_is_found_by_its_id() {
+        use freemapper_adapters_de::states::{State, shipped_manifest_text};
+        for state in State::ALL {
+            assert_eq!(
+                shipped_manifest(state.id()),
+                Some(shipped_manifest_text(state)),
+                "{}",
+                state.id()
+            );
+        }
+        assert_eq!(shipped_manifest("no-such-adapter"), None);
+    }
+
     /// Every built-in region has the full geodata at present, Czechia and Poland among them; the
     /// list leaves out one that has not.
     #[test]
