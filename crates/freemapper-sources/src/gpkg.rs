@@ -1210,6 +1210,23 @@ mod tests {
         );
     }
 
+    /// A row of 39 + 508 + 100 bytes keeps 139 bytes on its own page and the rest on one page of
+    /// the chain: the bytes come from the two places in this order.
+    #[test]
+    fn a_row_keeps_what_the_chain_would_not_fill_on_its_own_page() {
+        let mut bytes = fixture("deep.gpkg");
+        bytes[4 * 512..4 * 512 + 4].copy_from_slice(&0u32.to_be_bytes());
+        bytes[4 * 512 + 4..5 * 512].fill(9);
+        let gpkg = GeoPackage::open(&bytes).unwrap();
+        let mut body = vec![7u8; 139];
+        body.extend(5u32.to_be_bytes());
+        let total = 39 + 508 + 100;
+        let payload = gpkg.payload(&body, total).unwrap();
+        let mut expected = vec![7u8; 139];
+        expected.extend(vec![9u8; total - 139]);
+        assert_eq!(payload.as_ref(), expected.as_slice());
+    }
+
     #[test]
     fn an_overflow_chain_that_does_not_end_is_refused() {
         // Page 5 points at itself: a row of 4 611 bytes wants nine pages of chain.

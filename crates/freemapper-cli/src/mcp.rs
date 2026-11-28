@@ -717,7 +717,7 @@ impl FreemapperServer {
                     &job_dir,
                     &options,
                     &cache,
-                    &freemapper::fetch::project_fetcher(),
+                    &freemapper::fetch::project_fetcher(&freemapper::fetch::process_env),
                     control,
                     progress,
                 )
