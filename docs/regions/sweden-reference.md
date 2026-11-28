@@ -51,6 +51,26 @@ Behörde: Lantmäteriet (Kartografie, Kataster und Grundbuch). Vertrieb: Geotorg
   deflate-COG-Leser, einen GeoPackage-Leser und eine Antwort auf die Regel „keine Raster, keine Karte“. Bis
   dahin kann Schweden keine Region im Sinne der 15 deutschen sein — siehe §8 und §9.
 
+**Nachtrag vom 2026-11-28, nach der Umsetzung (ADR 0203 bis 0206, Adapter `sweden`).** Mit dem Konto des
+Betreibers an echten Dateien gemessen [live]; die Empfehlung „kein Manifest“ gilt für das Zusammenspiel von
+Manifest und Wrapper weiter:
+
+* Die Laserdaten (Laserdata Skog) sind COPC-LAZ-Kacheln und lassen sich mit der Rust-Bibliothek `las` lesen.
+  Eine Kachel hat 122 bis 125 MB (an zwei Kacheln gemessen), nicht die geschätzten 82 MB.
+* Der Deflate-Leser für die DTM-COGs liest die 10-km-Kacheln per Range; der Gebietsausschnitt kommt Zelle für
+  Zelle aus der Kachel.
+* Der GeoPackage-Leser ohne SQLite liest die echten Marktäcke-Dateien (Tabellen `mark`, `markkantlinje` und
+  `sankmark`). Die Klassennamen der Datei sind schwedisch (`Lövskog`, `Åker`, `Sluten bebyggelse`,
+  `Anlagt vatten`, `Fruktodling`, `Sankmark, fast`, `Sankmark, våt`, `Hav`); `Öppen mark` und
+  `Ej karterat område` bleiben bewusst unbelegt. Die Tabelle `sankmark` fehlt in manchen Dateien und ist
+  optional.
+* Der Download einer ganzen Kommune, Provinz oder des Landes über `kommun-lan-rike` antwortet ohne Bestellung
+  mit `403`. Die Kacheln und das Zip je Gebiet lassen sich mit dem Konto laden.
+* Der Gebäude-Download (Byggnad) und das Orthofoto sind beantragt und noch nicht freigegeben. Gebäude kommen
+  bis dahin aus OpenStreetMap (ADR 0206).
+* Der OSM-Auszug von Schweden ist über 1 GB groß. Ihn für das ganze Land zu lesen, dauerte mit Gebäuden über
+  6 Stunden bei 17 GB Speicherspitze; auf das Kartengebiet beschränkt sind es unter 4 Minuten bei 6 GB.
+
 ---
 
 ## 1. Was eine Orientierungskarte braucht und was Schweden bietet
