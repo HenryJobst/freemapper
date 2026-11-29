@@ -649,9 +649,6 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
     map_objects.extend(paved.map);
     map_objects.extend(water.map);
     map_objects.extend(generalized.map);
-    // A passage through a building is open there: cut out of it, so that its light grey shows
-    // and not only its outline (ADR 0212).
-    open_buildings(&mut map_objects, symbol_set);
     // New object builders go here (landform candidates, vegetation): they see every object built
     // so far (`map_objects`, `candidates`), `water_union`, `footprints`, `map_area` and `georef`,
     // and what they add is placed by the content settings like the rest.
@@ -989,6 +986,10 @@ impl Built {
         // (`build/content.rs`): the objects of the cadastre and the registers go to the map by
         // default.
         route(content, &mut map, &mut candidates, symbol_set);
+        // A passage through a building is open there: cut out of it, so that its light grey shows
+        // and not only its outline (ADR 0212); after the routing, which decides which passages
+        // are on the map.
+        open_buildings(&mut map, symbol_set);
         // Vegetation from the point clouds stops at the areas that shall not be entered drawn with
         // it (`build/vegetation.rs`); after the routing, which decides where both end up.
         cut_vegetation_at_out_of_bounds(&mut map, &mut candidates, georef, symbol_set)?;
