@@ -6,8 +6,9 @@
 //! unpacked, without a spatial index. So a map reads the header of each half by range (its
 //! extent), unpacks the halves its area touches once into the cache, and reads them record by
 //! record, keeping the polygons that meet the area. The classes become the land use classes
-//! (`nutzart`) the map already draws: woods, scrub, marsh and water. Rock, scree, glaciers and
-//! snow have no land use class yet and are left out (ADR 0209).
+//! (`nutzart`) the map already draws: woods, scrub, marsh and water; rock, scree and boulders
+//! become bare ground of three kinds, which the engine draws as candidates. Glaciers and snow
+//! have no symbol and are left out (ADR 0209, ADR 0210).
 
 use std::collections::{BTreeSet, HashSet};
 use std::fs::File;
@@ -42,37 +43,42 @@ const HALVES: [&str; 2] = ["ost", "west"];
 /// The bytes of the header of a Shapefile.
 const HEADER_BYTES: usize = 100;
 
-/// The classes of `OBJEKTART` and the land use class (`nutzart`) each one stands for.
-const CLASSES: [(&str, &str); 7] = [
-    ("Wald", "Wald"),
-    ("Gebueschwald", "Wald"),
-    ("Wald offen", "Wald"),
-    ("Gehoelzflaeche", "Gehölz"),
-    ("Stehende Gewaesser", "Stehendes Gewässer"),
-    ("Fliessgewaesser", "Fließgewässer"),
-    ("Feuchtgebiet", "Sumpf"),
+/// The land use class (`nutzart`) of the bare ground that carries rock, scree and boulders.
+pub const BARE_GROUND: &str = "Unland/Vegetationslose Fläche";
+/// The kinds (`bez`) of that bare ground: the engine reads these three words (ADR 0210).
+pub const ROCK: &str = "Fels";
+pub const SCREE: &str = "Lockergestein";
+pub const BOULDERS: &str = "Felsblöcke";
+
+/// The classes of `OBJEKTART`, the land use class (`nutzart`) each one stands for and its kind
+/// (`bez`). A class `locker` is the same ground with loose tree cover. Rock, scree and boulders
+/// are bare ground of three kinds that the engine draws as terrain candidates (ADR 0210).
+const CLASSES: [(&str, &str, Option<&str>); 13] = [
+    ("Wald", "Wald", None),
+    ("Gebueschwald", "Wald", None),
+    ("Wald offen", "Wald", None),
+    ("Gehoelzflaeche", "Gehölz", None),
+    ("Stehende Gewaesser", "Stehendes Gewässer", None),
+    ("Fliessgewaesser", "Fließgewässer", None),
+    ("Feuchtgebiet", "Sumpf", None),
+    ("Fels", BARE_GROUND, Some(ROCK)),
+    ("Fels locker", BARE_GROUND, Some(ROCK)),
+    ("Lockergestein", BARE_GROUND, Some(SCREE)),
+    ("Lockergestein locker", BARE_GROUND, Some(SCREE)),
+    ("Felsbloecke", BARE_GROUND, Some(BOULDERS)),
+    ("Felsbloecke locker", BARE_GROUND, Some(BOULDERS)),
 ];
 
-/// The classes that have no land use class yet and are left out without a word: bare rock and
-/// scree, blocks, glaciers and snow (ADR 0209). They are real ground the map should show; the
-/// land use classes say nothing of them.
-const LEFT_OUT: [&str; 8] = [
-    "Fels",
-    "Fels locker",
-    "Lockergestein",
-    "Lockergestein locker",
-    "Felsbloecke",
-    "Felsbloecke locker",
-    "Gletscher",
-    "Schneefeld Toteis",
-];
+/// The classes that have no land use class and are left out without a word: glaciers and snow
+/// (no symbol of the maps has them, ADR 0210).
+const LEFT_OUT: [&str; 2] = ["Gletscher", "Schneefeld Toteis"];
 
-/// The land use class of a class of swissTLM3D.
-fn nutzart(objektart: &str) -> Option<&'static str> {
+/// The land use class and the kind of a class of swissTLM3D.
+fn nutzart(objektart: &str) -> Option<(&'static str, Option<&'static str>)> {
     CLASSES
         .iter()
-        .find(|(class, _)| *class == objektart)
-        .map(|(_, nutzart)| *nutzart)
+        .find(|(class, _, _)| *class == objektart)
+        .map(|(_, nutzart, bez)| (*nutzart, *bez))
 }
 
 /// The land cover of swissTLM3D as the land use of a map area.
@@ -350,7 +356,7 @@ fn features(records: &[shapefile::ShapeRecord], crs: Crs) -> (Vec<Value>, Vec<St
     let (mut out, mut unknown, mut seen) = (Vec::new(), BTreeSet::new(), HashSet::new());
     for record in records {
         let class = record.fields.get("OBJEKTART").map_or("", String::as_str);
-        let Some(nutzart) = nutzart(class) else {
+        let Some((nutzart, bez)) = nutzart(class) else {
             if !LEFT_OUT.contains(&class) {
                 unknown.insert(class.to_string());
             }
@@ -364,7 +370,7 @@ fn features(records: &[shapefile::ShapeRecord], crs: Crs) -> (Vec<Value>, Vec<St
             "type": "Feature",
             "id": oid,
             "geometry": geometry(&record.polygons, crs),
-            "properties": { "oid": oid, "nutzart": nutzart },
+            "properties": { "oid": oid, "nutzart": nutzart, "bez": bez },
         }));
     }
     (out, unknown.into_iter().collect())
@@ -509,6 +515,21 @@ mod tests {
                     "Fels",
                     "u-fels",
                     vec![square(2_599_985.0, 1_199_985.0, 4.0)],
+                ),
+                (
+                    "Lockergestein locker",
+                    "u-schutt",
+                    vec![square(2_599_970.0, 1_199_970.0, 5.0)],
+                ),
+                (
+                    "Felsbloecke",
+                    "u-bloecke",
+                    vec![square(2_599_975.0, 1_199_965.0, 5.0)],
+                ),
+                (
+                    "Fels locker",
+                    "u-fels-locker",
+                    vec![square(2_599_965.0, 1_199_965.0, 4.0)],
                 ),
                 (
                     "Gletscher",
@@ -701,7 +722,7 @@ mod tests {
     }
 
     #[test]
-    fn the_classes_become_land_use_and_rock_snow_and_ice_are_left_out() {
+    fn the_classes_become_land_use_and_rock_scree_and_boulders_bare_ground_and_ice_is_left_out() {
         let scratch = tempfile::tempdir().unwrap();
         let (part, notes) = land_use(&served(false), FetchMode::Online, scratch.path());
         let part = part.unwrap();
@@ -710,13 +731,30 @@ mod tests {
             nutzarten(&part),
             [
                 pair("u-bach", "Fließgewässer"),
+                pair("u-bloecke", BARE_GROUND),
+                pair("u-fels", BARE_GROUND),
+                pair("u-fels-locker", BARE_GROUND),
                 pair("u-gehoelz", "Gehölz"),
+                pair("u-schutt", BARE_GROUND),
                 pair("u-see", "Stehendes Gewässer"),
                 pair("u-sumpf", "Sumpf"),
                 pair("u-wald", "Wald"),
             ]
         );
-        // The unknown class is named once; rock and ice are left out without a word.
+        // The three kinds of bare ground say what they are; the other classes say nothing.
+        let kind = |id: &str| {
+            part.features
+                .iter()
+                .find(|f| f["properties"]["oid"] == id)
+                .unwrap()["properties"]["bez"]
+                .clone()
+        };
+        assert_eq!(kind("u-fels"), "Fels");
+        assert_eq!(kind("u-fels-locker"), "Fels");
+        assert_eq!(kind("u-schutt"), "Lockergestein");
+        assert_eq!(kind("u-bloecke"), "Felsblöcke");
+        assert!(kind("u-wald").is_null() && kind("u-sumpf").is_null());
+        // The unknown class is named once; ice is left out without a word.
         assert_eq!(
             notes.iter().filter(|n| *n == "warning-error").count(),
             1,
@@ -1157,16 +1195,25 @@ mod tests {
 
     #[test]
     fn the_land_use_names_are_those_of_the_classes_the_engine_draws() {
-        assert_eq!(nutzart("Wald"), Some("Wald"));
-        assert_eq!(nutzart("Gebueschwald"), Some("Wald"));
-        assert_eq!(nutzart("Wald offen"), Some("Wald"));
-        assert_eq!(nutzart("Gehoelzflaeche"), Some("Gehölz"));
-        assert_eq!(nutzart("Stehende Gewaesser"), Some("Stehendes Gewässer"));
-        assert_eq!(nutzart("Fliessgewaesser"), Some("Fließgewässer"));
-        assert_eq!(nutzart("Feuchtgebiet"), Some("Sumpf"));
+        let plain = |nutzart| Some((nutzart, None));
+        assert_eq!(nutzart("Wald"), plain("Wald"));
+        assert_eq!(nutzart("Gebueschwald"), plain("Wald"));
+        assert_eq!(nutzart("Wald offen"), plain("Wald"));
+        assert_eq!(nutzart("Gehoelzflaeche"), plain("Gehölz"));
+        assert_eq!(nutzart("Stehende Gewaesser"), plain("Stehendes Gewässer"));
+        assert_eq!(nutzart("Fliessgewaesser"), plain("Fließgewässer"));
+        assert_eq!(nutzart("Feuchtgebiet"), plain("Sumpf"));
+        let bare = |kind| Some((BARE_GROUND, Some(kind)));
+        assert_eq!(nutzart("Fels"), bare("Fels"));
+        assert_eq!(nutzart("Fels locker"), bare("Fels"));
+        assert_eq!(nutzart("Lockergestein"), bare("Lockergestein"));
+        assert_eq!(nutzart("Lockergestein locker"), bare("Lockergestein"));
+        assert_eq!(nutzart("Felsbloecke"), bare("Felsblöcke"));
+        assert_eq!(nutzart("Felsbloecke locker"), bare("Felsblöcke"));
         for left_out in LEFT_OUT {
             assert_eq!(nutzart(left_out), None, "{left_out}");
         }
+        assert_eq!(LEFT_OUT, ["Gletscher", "Schneefeld Toteis"]);
         assert_eq!(nutzart(""), None);
     }
 }

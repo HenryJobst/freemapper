@@ -1858,8 +1858,10 @@ message. An area must lie wholly in Sweden.
 Switzerland is a preview. The terrain model swissALTI3D (contours, hillshade, slope, relief), the surface model
 swissSURFACE3D (the nDSM, so the trees and the vegetation) and the orthophoto SWISSIMAGE come from swisstopo, which
 publishes them as open government data without a key or an account (credit "© swisstopo"). The land cover comes from
-swissTLM3D, the vector data of swisstopo (ADR 0209): woods, scrub, marsh and water become land use. Bare rock, scree,
-blocks, glaciers and snow are left out for now, so a map of high mountains shows less land use than one in the lowlands.
+swissTLM3D, the vector data of swisstopo (ADR 0209, ADR 0210): woods, scrub, marsh and water become land use. Bare
+rock, scree and boulder fields (also where trees stand loosely on them) are candidates in the terrain layer, as bare rock
+(214), stony ground (210) and boulder field (208); check them against the orthophoto and in the terrain, a rock area may be
+a face or a cliff as well. Glaciers and snow are left out: the symbol sets have nothing for them.
 The paths and the buildings come from OpenStreetMap (ADR 0206, ADR 0208); the buildings of swissTLM3D are not read yet.
 There are no permit notes for Swiss areas yet: `permits` says so and writes nothing.
 

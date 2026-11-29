@@ -31,7 +31,8 @@ classes are `Wald`, `Gebueschwald`, `Wald offen`, `Gehoelzflaeche`, `Stehende Ge
   formula (a millimetre).
 - Classes: the three woods become `Wald`, `Gehoelzflaeche` `Gehölz`, the waters `Stehendes Gewässer` and
   `Fließgewässer`, `Feuchtgebiet` `Sumpf`. **Rock, scree, blocks, glaciers and snow are left out** without a message:
-  there is no land use class for them, and the engine draws land use only through the classes it knows. A class that is
+  there is no land use class for them, and the engine draws land use only through the classes it knows (ADR 0210 adds
+  rock, scree and boulders as candidates). A class that is
   new in a release is named once in a warning. A record two halves deliver is kept once (by its `UUID`).
 
 ## Consequences
