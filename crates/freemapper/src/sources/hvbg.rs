@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Tests of the engine's synthetic HVBG services (Hesse) against the reader in
 //! `freemapper-adapters-de`.
 
@@ -28,6 +30,7 @@ mod tests {
             let out = dir.path().join(format!("{}.tif", model.code()));
             let fetched = fetch_model(
                 &fetcher,
+                REST_URL,
                 &cache,
                 FetchMode::Online,
                 model,
@@ -45,6 +48,7 @@ mod tests {
         assert_eq!(reads(METADATA_URL), 1);
         fetch_model(
             &fetcher,
+            REST_URL,
             &cache,
             FetchMode::Offline,
             Model::Dom1,

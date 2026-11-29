@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Building map objects from source data, following the symbol mapping rules.
 
 pub mod assembly;
@@ -24,6 +26,7 @@ pub mod line_join;
 pub mod notches;
 pub mod open_land;
 pub mod out_of_bounds;
+pub mod paper_frames;
 pub mod passages;
 pub mod paved;
 pub mod paved_borders;

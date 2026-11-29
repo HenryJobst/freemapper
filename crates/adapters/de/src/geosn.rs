@@ -1,7 +1,11 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! GeoSN Saxony open data (dl-de/by-2-0, source note "GeoSN"): 2 km tiles of the terrain and
 //! surface models, their currency and download links from the ArcGIS tile index.
 
 use crate::sources::lgb::ProductTiles as _;
+use freemapper_adapter_api::fetch::get_with_retries;
+#[cfg(any(test, feature = "testing"))]
 use std::borrow::Cow;
 use std::path::Path;
 
@@ -20,6 +24,7 @@ use freemapper_sources::wms::OrthophotoSource;
 use serde_json::Value;
 
 use crate::crs::BoundingBox;
+#[cfg(any(test, feature = "testing"))]
 use crate::crs::Crs;
 use crate::fetch::{FetchError, Fetcher};
 use crate::lgb::TileProvider;
@@ -27,13 +32,19 @@ use crate::note::{Arg, note};
 use crate::raster::GridSpec;
 use crate::sources::lgb::Product;
 use crate::sources::wms::{self, WmsService};
-use crate::tile_fetch::{TilePaths as _, TileProducts, fetch_tiles, fetch_tiles_each, tile_inputs};
+use crate::tile_fetch::{
+    TilePaths as _, TileProducts, fetch_tiles_at, fetch_tiles_each_at, tile_inputs,
+};
 use crate::tiles::TileId;
 
-/// The orthophoto WMS (DOP20 RGB, released flights), and its layers.
+/// The orthophoto WMS (DOP20 RGB, released flights): where the manifest of Saxony says it is
+/// (`[orthophoto]`, issue #273); the tests are held to these values.
+#[cfg(any(test, feature = "testing"))]
 pub const WMS_URL: &str = "https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest";
+#[cfg(any(test, feature = "testing"))]
 const WMS_LAYER: &str = "sn_dop_020";
-/// The orthophoto WMS of GeoSN (EPSG:25833).
+/// The orthophoto WMS of GeoSN (EPSG:25833), as the manifest of Saxony declares it.
+#[cfg(any(test, feature = "testing"))]
 pub const WMS: WmsService = WmsService {
     url: Cow::Borrowed(WMS_URL),
     layer: Cow::Borrowed(WMS_LAYER),
@@ -44,8 +55,45 @@ pub const WMS: WmsService = WmsService {
 const WMS_INFO_LAYER: &str = "sn_dop_020_info";
 pub use crate::sources::wms::ORTHOPHOTO_PIXEL_M;
 
-/// The ArcGIS tile index with one layer per product (`Kachel`, `Download`, `Stand`).
+/// The ArcGIS tile index with one layer per product (`Kachel`, `Download`, `Stand`), as the
+/// manifest of Saxony declares it (`index` of its `endpoints`); the tests are held to it.
+#[cfg(any(test, feature = "testing"))]
 pub const INDEX_URL: &str = "https://geodienste.sachsen.de/ags-relay/ArcGISServer/guest/arcgis/rest/services/geosn/rest_geosn_downloadlinks/MapServer";
+
+/// The addresses GeoSN serves its height models from, besides the orthophoto WMS.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Addresses {
+    /// The ArcGIS tile index (`index` of the manifest of Saxony).
+    pub index: String,
+    /// The share of the DGM1 tiles, the fallback for a row of the index without a link.
+    pub dgm1: String,
+    /// The share of the DOM1 tiles, likewise.
+    pub dom1: String,
+}
+
+impl Addresses {
+    /// The addresses `config` states.
+    pub fn of(config: &freemapper_adapter_api::rasters::RasterConfig) -> Result<Self, String> {
+        Ok(Self {
+            index: config.require("geosn", "index")?,
+            dgm1: config.require("geosn", "dgm1")?,
+            dom1: config.require("geosn", "dom1")?,
+        })
+    }
+
+    /// The addresses the manifest of Saxony declares.
+    pub fn builtin() -> Self {
+        static BUILTIN: std::sync::OnceLock<Addresses> = std::sync::OnceLock::new();
+        BUILTIN
+            .get_or_init(|| {
+                Self::of(&crate::states::builtin_raster_config(
+                    crate::states::State::Saxony,
+                ))
+                .expect("the built-in manifest of Saxony names the addresses of GeoSN")
+            })
+            .clone()
+    }
+}
 
 /// One row of the tile index.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,7 +106,7 @@ pub struct IndexRow {
 }
 
 /// Query of the index layer of `product` for the rows of `tiles` (2 km tiles).
-pub fn index_url(product: Product, tiles: &[TileId]) -> String {
+pub fn index_url(index: &str, product: Product, tiles: &[TileId]) -> String {
     let layer = match product {
         Product::SaxonyDsm => 4,
         _ => 6,
@@ -74,7 +122,7 @@ pub fn index_url(product: Product, tiles: &[TileId]) -> String {
     let max_e = fold(f64::max, |b| b.max_e, f64::NEG_INFINITY) - 1.0;
     let max_n = fold(f64::max, |b| b.max_n, f64::NEG_INFINITY) - 1.0;
     format!(
-        "{INDEX_URL}/{layer}/query?f=json&geometry={min_e},{min_n},{max_e},{max_n}\
+        "{index}/{layer}/query?f=json&geometry={min_e},{min_n},{max_e},{max_n}\
          &geometryType=esriGeometryEnvelope&inSR=25833&spatialRel=esriSpatialRelIntersects\
          &outFields=Kachel,Download,Stand&returnGeometry=false"
     )
@@ -118,18 +166,19 @@ pub fn parse_index(json: &str) -> Result<Vec<IndexRow>, String> {
 }
 
 /// The GetMap requests covering `grid`; see [`wms::pieces`].
-pub fn wms_requests(grid: &GridSpec) -> Vec<(GridSpec, String)> {
-    wms::pieces(&WMS, grid)
+pub fn wms_requests(wms: &WmsService, grid: &GridSpec) -> Vec<(GridSpec, String)> {
+    wms::pieces(wms, grid)
 }
 
 /// Downloads the orthophoto over `bbox` from the GeoSN WMS; see [`wms::fetch_orthophoto`].
 pub fn fetch_orthophoto(
     fetcher: &dyn Fetcher,
+    wms: &WmsService,
     bbox: &BoundingBox,
     root: &Path,
     out: &Path,
 ) -> Result<(), FetchError> {
-    wms::fetch_orthophoto(fetcher, &WMS, bbox, root, out)
+    wms::fetch_orthophoto(fetcher, wms, bbox, root, out)
 }
 
 /// `v` rounded to millimetres.
@@ -139,21 +188,22 @@ fn mm(v: f64) -> f64 {
 
 /// The flight date at the centre of `bbox` from the info layer; `None` when the server does not
 /// tell it.
-pub fn flight_date(fetcher: &dyn Fetcher, bbox: &BoundingBox) -> Option<String> {
+pub fn flight_date(fetcher: &dyn Fetcher, wms: &WmsService, bbox: &BoundingBox) -> Option<String> {
     let (e, n) = (
         mm((bbox.min_e + bbox.max_e) / 2.0),
         mm((bbox.min_n + bbox.max_n) / 2.0),
     );
     let url = format!(
-        "{WMS_URL}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS={WMS_INFO_LAYER}\
+        "{}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS={WMS_INFO_LAYER}\
          &QUERY_LAYERS={WMS_INFO_LAYER}&STYLES=&CRS=EPSG:25833&BBOX={},{},{},{}&WIDTH=101\
          &HEIGHT=101&I=50&J=50&INFO_FORMAT=text/plain",
+        wms.url,
         e - 10.1,
         n - 10.1,
         e + 10.1,
         n + 10.1
     );
-    let bytes = fetcher.get(&url).ok()?;
+    let bytes = get_with_retries(fetcher, &url, |bytes| Ok(bytes.to_vec())).ok()?;
     parse_flight_date(&String::from_utf8_lossy(&bytes))
 }
 
@@ -169,11 +219,19 @@ pub fn parse_flight_date(text: &str) -> Option<String> {
 /// and the orthophoto from the WMS for the area.
 pub struct GeosnBackend {
     info: ProviderInfo,
+    /// The orthophoto WMS, as the manifest says it.
+    wms: WmsService,
+    /// The tile index and the shares of the models, as the manifest says them.
+    addresses: crate::lgb::Addresses,
 }
 
 impl GeosnBackend {
-    pub fn new() -> Self {
+    /// The backend that asks `wms` for the orthophoto and the index and shares at `addresses`
+    /// for the models.
+    pub fn with_addresses(wms: WmsService, addresses: Addresses) -> Self {
         Self {
+            wms,
+            addresses: crate::lgb::Addresses::builtin().with_geosn(addresses),
             info: ProviderInfo {
                 id: AdapterId::built_in(TileProvider::GeoSn.id()),
                 cache_dir: Some(TileProvider::GeoSn.id().to_string()),
@@ -186,6 +244,15 @@ impl GeosnBackend {
     }
 }
 
+#[cfg(any(test, feature = "testing"))]
+impl GeosnBackend {
+    /// The backend with the WMS the manifest of Saxony declares.
+    pub fn new() -> Self {
+        Self::with_addresses(WMS, Addresses::builtin())
+    }
+}
+
+#[cfg(any(test, feature = "testing"))]
 impl Default for GeosnBackend {
     fn default() -> Self {
         Self::new()
@@ -203,7 +270,7 @@ impl RasterBackend for GeosnBackend {
         project: &mut dyn RasterProject,
         bbox: &BoundingBox,
     ) -> Result<(), AdapterError> {
-        fetch_rasters(env, project, bbox)
+        fetch_rasters(env, project, bbox, (&self.wms, &self.addresses))
     }
 
     fn derive_inputs(
@@ -229,6 +296,7 @@ fn fetch_rasters(
     env: &mut AdapterEnv<'_>,
     project: &mut dyn RasterProject,
     bbox: &BoundingBox,
+    (wms, addresses): (&WmsService, &crate::lgb::Addresses),
 ) -> Result<(), AdapterError> {
     let (fetcher, mode, skip_surface) = (env.fetcher, env.mode, env.skip_surface);
     let cache = env.cache;
@@ -241,7 +309,8 @@ fn fetch_rasters(
     );
     let previous = std::mem::take(project.records().tiles);
     let mut records = Vec::new();
-    for fetched in fetch_tiles(
+    for fetched in fetch_tiles_at(
+        addresses,
         fetcher,
         cache,
         Product::SaxonyDtm,
@@ -272,7 +341,8 @@ fn fetch_rasters(
         say_kept_surface_tiles(&kept, env.progress);
         Ok(Vec::new())
     } else {
-        fetch_tiles_each(
+        fetch_tiles_each_at(
+            addresses,
             fetcher,
             cache,
             Product::SaxonyDsm,
@@ -306,12 +376,12 @@ fn fetch_rasters(
             error = Arg::error(e)
         )),
     }
-    let flight = || flight_date(fetcher, bbox);
+    let flight = || flight_date(fetcher, wms, bbox);
     fetch_wms_orthophoto(
         env,
         project,
         bbox,
-        (&OrthophotoSource::Wms(WMS), "GeoSN", &flight, None),
+        (&OrthophotoSource::Wms(wms.clone()), "GeoSN", &flight, None),
     )?;
     project.save()?;
     Ok(())
@@ -364,7 +434,7 @@ mod tests {
     #[test]
     fn index_url_is_an_envelope_query() {
         assert_eq!(
-            index_url(Product::SaxonyDtm, &[KREUZGYMNASIUM, EAST]),
+            index_url(INDEX_URL, Product::SaxonyDtm, &[KREUZGYMNASIUM, EAST]),
             format!(
                 "{INDEX_URL}/6/query?f=json&geometry=414001,5654001,417999,5655999\
                  &geometryType=esriGeometryEnvelope&inSR=25833&spatialRel=esriSpatialRelIntersects\
@@ -372,7 +442,8 @@ mod tests {
             )
         );
         assert!(
-            index_url(Product::SaxonyDsm, &[EAST]).starts_with(&format!("{INDEX_URL}/4/query?"))
+            index_url(INDEX_URL, Product::SaxonyDsm, &[EAST])
+                .starts_with(&format!("{INDEX_URL}/4/query?"))
         );
     }
 
@@ -422,7 +493,7 @@ mod tests {
 
     #[test]
     fn wms_pieces_cover_the_grid() {
-        let pieces = wms_requests(&grid(9000, 5000));
+        let pieces = wms_requests(&WMS, &grid(9000, 5000));
         let sizes: Vec<(u32, u32)> = pieces.iter().map(|(g, _)| (g.width, g.height)).collect();
         assert_eq!(
             sizes,
@@ -494,9 +565,9 @@ mod tests {
         let fetcher = Wms {
             calls: std::cell::Cell::new(0),
         };
-        fetch_orthophoto(&fetcher, &bbox, out.parent().unwrap(), &out).unwrap();
+        fetch_orthophoto(&fetcher, &WMS, &bbox, out.parent().unwrap(), &out).unwrap();
         assert_eq!(
-            flight_date(&fetcher, &bbox).as_deref(),
+            flight_date(&fetcher, &WMS, &bbox).as_deref(),
             Some("19.03. + 07.04.2024")
         );
         let image = image::open(&out).unwrap().to_rgb8();
@@ -526,8 +597,8 @@ mod tests {
             max_e: 415_100.0,
             max_n: 5_656_000.0,
         };
-        let err =
-            fetch_orthophoto(&fetcher, &bbox, dir.path(), &dir.path().join("o.jpg")).unwrap_err();
+        let err = fetch_orthophoto(&fetcher, &WMS, &bbox, dir.path(), &dir.path().join("o.jpg"))
+            .unwrap_err();
         assert!(
             err.to_string().contains("the WMS answered with an error"),
             "{err}"
@@ -548,5 +619,32 @@ mod tests {
             Some("2025-04-03")
         );
         assert_eq!(parse_flight_date("no information"), None);
+    }
+
+    #[test]
+    fn the_index_and_the_shares_are_where_the_config_says() {
+        assert!(
+            index_url("https://x.example/i", Product::SaxonyDtm, &[EAST])
+                .starts_with("https://x.example/i/6/query?")
+        );
+        let addresses = crate::lgb::Addresses::builtin().with_geosn(Addresses {
+            index: "https://x.example/i".to_string(),
+            dgm1: "https://x.example/g".to_string(),
+            dom1: "https://x.example/o".to_string(),
+        });
+        assert_eq!(
+            addresses.currency_url_of(Product::SaxonyDsm),
+            "https://x.example/i"
+        );
+        assert!(
+            addresses
+                .tile_url_of(Product::SaxonyDtm, KREUZGYMNASIUM)
+                .starts_with("https://x.example/g/")
+        );
+        assert!(
+            addresses
+                .tile_url_of(Product::SaxonyDsm, KREUZGYMNASIUM)
+                .starts_with("https://x.example/o/")
+        );
     }
 }

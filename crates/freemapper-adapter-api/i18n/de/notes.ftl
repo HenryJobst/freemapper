@@ -4,6 +4,8 @@ note-warning = Warnung: { $text }
 
 warning-other-zone = Das Kartengebiet liegt in UTM-Zone { $zone } (EPSG:{ $epsg }); freemapper lädt alles in dieser Zone neu
 warning-other-state = Das Kartengebiet liegt jetzt in den Daten eines anderen Bundeslands; freemapper lädt alles neu
+warning-no-orthophoto = Für diese Region gibt es kein Orthofoto; die Karte hat keine Orthofoto-Vorlage
+warning-terrain-area-uncovered = { $model } hat für { $percent } % des Kartengebiets keine Kachel; dort fehlt das Gelände, also gibt es dort keine Höhenlinien, Schummerung oder Neigung
 warning-beyond-coverage = Ein Teil des Kartengebiets liegt außerhalb der unterstützten Bundesländer: im Ausland, auf See oder in einem Bundesland, das freemapper noch nicht unterstützt, etwa Thüringen. Die Bundesländer haben dort keine Daten; das Orthophoto kann dort weiß sein, und ALKIS liefert weder Gebäude noch Nutzung
 # Eine Warnung, deren Text ein Fehler ist.
 warning-error = { $error }
@@ -102,6 +104,7 @@ progress-osm-candidates = { $count ->
        *[other] { $count } OSM-Objekte als Kandidaten
     }
 
+progress-osm-buildings = Gebäude aus OpenStreetMap: { $count }
 ## Genehmigungshinweise
 
 progress-permits-fetch = Daten von { $source } für die Genehmigungshinweise werden geholt
@@ -112,27 +115,30 @@ warning-permits-osm-no-extract = Für dieses Kartengebiet ist kein OSM-Auszug im
 
 ## ALKIS
 
-warning-alkis-coverage-unknown = Unbekannt, welches Gebiet die ALKIS-Gebäude abdecken; rufen Sie `freemapper fetch` mit Netzverbindung auf, damit es vermerkt wird
-progress-alkis-buildings-download = ALKIS-Gebäude werden geladen
+warning-alkis-coverage-unknown = Unbekannt, welches Gebiet die { $cadastre }-Gebäude abdecken; rufen Sie `freemapper fetch` mit Netzverbindung auf, damit es vermerkt wird
+progress-alkis-buildings-download = { $cadastre }-Gebäude werden geladen
 progress-alkis-buildings = { $count ->
-        [one] 1 ALKIS-Gebäude
-       *[other] { $count } ALKIS-Gebäude
+        [one] 1 { $cadastre }-Gebäude
+       *[other] { $count } { $cadastre }-Gebäude
     }
-warning-alkis-no-buildings = Im Kartengebiet wurden keine ALKIS-Gebäude gefunden
+warning-alkis-no-buildings = Im Kartengebiet wurden keine { $cadastre }-Gebäude gefunden
 progress-alkis-skipped = { $count ->
-        [one] 1 ALKIS-Objekt
-       *[other] { $count } ALKIS-Objekte
+        [one] 1 { $cadastre }-Objekt
+       *[other] { $count } { $cadastre }-Objekte
     } übersprungen: { $list }
-warning-alkis-buildings-changed = Die ALKIS-Gebäude haben sich beim Anbieter geändert ({ $changes })
-progress-alkis-no-land-use-stored = Keine ALKIS-Nutzung gespeichert; rufen Sie `freemapper fetch` mit Netzverbindung auf, um Kandidaten für verbotene Gebiete zu erhalten
-progress-alkis-land-use-download = ALKIS-Nutzung wird geladen
+warning-alkis-buildings-changed = Die { $cadastre }-Gebäude haben sich beim Anbieter geändert ({ $changes })
+progress-alkis-no-land-use-stored = Keine { $cadastre }-Nutzung gespeichert; rufen Sie `freemapper fetch` mit Netzverbindung auf, um Kandidaten für verbotene Gebiete zu erhalten
+progress-alkis-land-use-download = { $cadastre }-Nutzung wird geladen
 progress-alkis-land-use-parts = { $count ->
-        [one] 1 ALKIS-Nutzungsfläche
-       *[other] { $count } ALKIS-Nutzungsflächen
+        [one] 1 { $cadastre }-Nutzungsfläche
+       *[other] { $count } { $cadastre }-Nutzungsflächen
     }
-warning-alkis-land-use-kept = ALKIS-Nutzung nicht verfügbar ({ $error }); die gespeicherte Nutzung bleibt
-warning-alkis-land-use-removed = ALKIS-Nutzung nicht verfügbar ({ $error }); die gespeicherte Nutzung deckt das Kartengebiet nicht mehr ab, freemapper hat sie deshalb entfernt
-warning-alkis-land-use-none = ALKIS-Nutzung nicht verfügbar ({ $error }); keine Kandidaten für verbotene Gebiete
+warning-alkis-land-use-kept = { $cadastre }-Nutzung nicht verfügbar ({ $error }); die gespeicherte Nutzung bleibt
+warning-alkis-land-use-removed = { $cadastre }-Nutzung nicht verfügbar ({ $error }); die gespeicherte Nutzung deckt das Kartengebiet nicht mehr ab, freemapper hat sie deshalb entfernt
+warning-alkis-land-use-none = { $cadastre }-Nutzung nicht verfügbar ({ $error }); keine Kandidaten für verbotene Gebiete
+progress-bdot-filled = { $count } { $what } aus BDOT10k ergänzt, wo EGiB keine liefert ({ $powiat })
+warning-bdot-failed = BDOT10k konnte die Lücke in EGiB nicht füllen ({ $what }): { $error }
+warning-bdot-instead = EGiB ist nicht erreichbar ({ $error }); stattdessen { $what } aus BDOT10k ({ $powiat })
 
 ## Die Berliner Ebenen
 
@@ -154,6 +160,15 @@ progress-feinkartierung-features = { $count ->
     } der Feinkartierung { $file }
 warning-feinkartierung-layer-kept = Feinkartierung { $file } nicht verfügbar ({ $detail }); die gespeicherte Ebene bleibt
 warning-feinkartierung-layer-skipped = Feinkartierung { $file } nicht verfügbar ({ $detail }); Ebene übersprungen
+progress-bdot-roads-none-stored = Keine BDOT10k-Straßen und -Wege gespeichert; rufen Sie `freemapper fetch` mit Netzverbindung auf, um die Straßen und Wege des Registers zu erhalten
+progress-bdot-roads-removing = Die gespeicherten BDOT10k-Straßen und -Wege werden entfernt: Das Kartengebiet liegt nicht mehr in Polen
+progress-bdot-roads-download = Die BDOT10k-Straßen und -Wege werden geladen
+progress-bdot-roads-features = { $count ->
+        [one] 1 Objekt
+       *[other] { $count } Objekte
+    } der BDOT10k-Ebene { $file }
+warning-bdot-roads-layer-kept = BDOT10k { $file } nicht verfügbar ({ $detail }); die gespeicherte Ebene bleibt
+warning-bdot-roads-layer-skipped = BDOT10k { $file } nicht verfügbar ({ $detail }); Ebene übersprungen
 error-extra-layer-unknown = keine Ebene von { $folder }
 warning-berlin-buildings-missing = Für dieses Gebiet in Berlin sind keine ALKIS-Gebäude gespeichert; rufen Sie `freemapper fetch` auf, um sie vom Geoportal Berlin zu laden
 
@@ -212,6 +227,7 @@ warning-trees-skipped = Baumkataster { $id } nicht verfügbar ({ $detail }); Bä
 
 progress-writing = { $path } wird geschrieben
 progress-contours-steep = Höhenlinien alle { $interval } m: Das Gelände ist so steil, dass Linien alle { $default } m zusammenlaufen würden; mit einer Äquidistanz von { $default } m im Projekt bleiben sie (`--contour-interval { $default }`)
+warning-osm-only-no-terrain = Für diese Region gibt es noch keine Geländedaten: Die Karte entsteht allein aus OpenStreetMap, ohne Höhenlinien, Vorlagen und Gebäude
 progress-no-ndsm-recorded = Kein nDSM vermerkt; rufen Sie `freemapper fetch` auf, um die nDSM-Vorlage zu erhalten
 warning-ndsm-tile-invalid = Ungültige nDSM-Kachel { $tile } in freemapper.toml; übersprungen
 warning-ndsm-not-cached = nDSM { $tile } liegt nicht im Zwischenspeicher; rufen Sie `freemapper fetch` auf
@@ -221,6 +237,7 @@ warning-surface-unusable = Oberflächenmodell nicht verwendbar ({ $error }); ruf
 ## Downloads und der Zwischenspeicher
 
 progress-downloading = { $url } wird geladen
+progress-retry-wait = Der Dienst ist ausgelastet; neuer Versuch in { $seconds } s
 progress-downloaded = { $megabytes } MB geladen
 progress-downloaded-of = { $megabytes } MB von { $total } MB geladen
 progress-tile-index-download = Kachelübersicht für { $product } wird geladen
@@ -355,3 +372,14 @@ error-layer-not-made = { $layer } gibt es noch nicht; rufen Sie { $step ->
 warning-ocad-no-background = { $error }; die OCAD-Karte bekommt daraus keinen Hintergrund
 warning-map-preview-failed = Die Karte ist geschrieben, ihre Vorschau fehlt aber: { $error }
 warning-training-no-tree-cover = Die Trainingskarte lässt das offene Gelände der Parks ganz: Die Baumbedeckung (data/tree-cover.tif) fehlt; `freemapper derive` noch einmal ausführen
+warning-ocad-no-paper-frames = Der OCAD-Startpunkt hat noch keine Papierrahmen; sie stehen in templates/paper-frame.omap, einer Vorlagenkarte für OOM
+warning-paper-frames-left-out = { $count ->
+        [one] 1 Papierrahmen liegt
+       *[other] { $count } Papierrahmen liegen
+    } für eine OOM-Karte zu weit von der Karte entfernt und { $count ->
+        [one] fehlt
+       *[other] fehlen
+    } in templates/paper-frame.omap; ziehen Sie { $count ->
+        [one] ihn
+       *[other] sie
+    } auf der Gebietsseite näher an das Kartengebiet

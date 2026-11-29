@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! The region adapter a manifest gives.
 //!
 //! [`ManifestAdapter`] answers what the manifest declares: who the region is, where it lies,
@@ -10,11 +12,13 @@ use std::sync::{Arc, OnceLock};
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
+use freemapper_adapter_api::auth::AuthSpec;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::extras::{NasService, TreeDataset};
 use freemapper_adapter_api::info::{Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo};
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::policy::{Owner, UrlPolicy};
 use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
@@ -113,7 +117,11 @@ pub struct ManifestAdapter {
     rasters: Option<Arc<dyn RasterBackend>>,
     nas: Vec<NasService>,
     trees: Vec<TreeDataset>,
+    /// The permit sources of `[[permits.wfs]]`, made by the factory of the registry.
+    permits: Vec<Box<dyn PermitSource>>,
     declared: Declared,
+    /// `[auth]`, as the adapter answers it.
+    auth: Option<AuthSpec>,
     /// The hosts the requests are held to, for an adapter from a folder.
     policy: Option<Arc<UrlPolicy>>,
 }
@@ -187,13 +195,22 @@ impl ManifestAdapter {
             key: key.to_string(),
             message,
         };
-        let rasters: Option<Arc<dyn RasterBackend>> = match &manifest.orthophoto {
-            None => None,
-            Some(Orthophoto::Backend { name }) => match backends.backend(name) {
-                Some(backend) if backend.provider().id.as_str() == manifest.adapter.provider => {
+        // The backend a raster table names: from `[orthophoto]`, or from `[terrain]` alone.
+        let mut backend_of = |name: &str,
+                              config: &freemapper_adapter_api::rasters::RasterConfig,
+                              key: &str|
+         -> Option<Arc<dyn RasterBackend>> {
+            match backends.build_backend(name, config) {
+                Some(Err(message)) => {
+                    findings.push(finding("manifest.value", key, message));
+                    None
+                }
+                Some(Ok(backend))
+                    if backend.provider().id.as_str() == manifest.adapter.provider =>
+                {
                     Some(backend)
                 }
-                Some(backend) => {
+                Some(Ok(backend)) => {
                     let message = format!(
                         "the backend `{name}` fetches for the provider `{}`, the manifest says `{}`",
                         backend.provider().id,
@@ -209,21 +226,49 @@ impl ManifestAdapter {
                     );
                     findings.push(finding(
                         "manifest.backend-missing",
-                        "orthophoto.backend",
+                        &format!("{key}.backend"),
                         message,
                     ));
                     None
                 }
-            },
-            Some(_) => DeclaredRasters::new(&manifest)
-                .map(|declared| Arc::new(declared) as Arc<dyn RasterBackend>),
+            }
         };
+        let rasters: Option<Arc<dyn RasterBackend>> =
+            match (&manifest.orthophoto, &manifest.terrain) {
+                (None, Some(crate::model::HeightModel::Backend { name, config })) => {
+                    backend_of(name, config, "terrain")
+                }
+                (None, _) => None,
+                (Some(Orthophoto::Backend { name, config }), _) => {
+                    backend_of(name, config, "orthophoto")
+                }
+                (Some(_), _) => DeclaredRasters::new(&manifest)
+                    .map(|declared| Arc::new(declared) as Arc<dyn RasterBackend>),
+            };
+        let mut permits: Vec<Box<dyn PermitSource>> = Vec::new();
+        if !manifest.permits.is_empty() {
+            match backends.permit_factory() {
+                Some(factory) => {
+                    permits = manifest
+                        .permits
+                        .iter()
+                        .map(|declared| factory.wfs(declared))
+                        .collect();
+                }
+                None => findings.push(finding(
+                    "manifest.backend-missing",
+                    "permits.wfs",
+                    "this freemapper cannot read the permit sources a manifest declares"
+                        .to_string(),
+                )),
+            }
+        }
         let (Some(boundary), true) = (boundary, findings.is_empty()) else {
             return Err(findings);
         };
         let info = info_of(&manifest);
         Ok(Self {
-            alkis: manifest.alkis.as_ref().map(crate::alkis::alkis_source),
+            alkis: manifest.alkis.as_ref().and_then(crate::alkis::alkis_source),
             rasters,
             nas: manifest
                 .nas
@@ -235,6 +280,14 @@ impl ManifestAdapter {
                 .iter()
                 .map(|trees| crate::extras::tree_dataset(trees, &info.id))
                 .collect(),
+            permits,
+            auth: manifest.auth.as_ref().map(|auth| AuthSpec {
+                name: manifest.adapter.names.en.clone(),
+                host: auth.host.clone(),
+                user_env: auth.user_env.clone(),
+                password_env: auth.password_env.clone(),
+                products: auth.products.clone(),
+            }),
             declared: Declared {
                 revision: manifest.adapter.revision,
                 hosts: manifest.hosts.clone(),
@@ -246,6 +299,12 @@ impl ManifestAdapter {
             extracts,
             policy: None,
         })
+    }
+
+    /// The permit sources of `[[permits.wfs]]`, handed over once: an adapter that wraps this one
+    /// and answers the permit sources itself takes them to join its own.
+    pub fn take_permit_sources(&mut self) -> Vec<Box<dyn PermitSource>> {
+        std::mem::take(&mut self.permits)
     }
 
     /// The adapter with its requests kept on the hosts of `[net] hosts`, redirects included:
@@ -314,8 +373,12 @@ pub fn info_of(manifest: &Manifest) -> RegionInfo {
         names: Names {
             en: adapter.names.en.clone(),
             de: adapter.names.de.clone(),
+            pl: None,
+            cs: None,
         },
         crs: adapter.crs,
+        country: freemapper_adapter_api::info::Country::De,
+        coverage: freemapper_adapter_api::info::Coverage::Full,
         object_id_prefix: adapter.object_id_prefix.clone(),
         osm: manifest
             .osm
@@ -352,6 +415,10 @@ impl RegionAdapter for ManifestAdapter {
         self.policy.as_deref()
     }
 
+    fn auth(&self) -> Option<&AuthSpec> {
+        self.auth.as_ref()
+    }
+
     fn boundary(&self) -> &MultiPolygon<f64> {
         &self.boundary.shape().boundary
     }
@@ -373,6 +440,10 @@ impl RegionAdapter for ManifestAdapter {
 
     fn tree_datasets(&self) -> &[TreeDataset] {
         &self.trees
+    }
+
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     /// The credit of the manifest once the project holds something of the region, with the

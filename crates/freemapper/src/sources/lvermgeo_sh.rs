@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Tests of the engine's synthetic LVermGeo SH services (Schleswig-Holstein) against the
 //! reader in `freemapper-adapters-de`.
 
@@ -27,6 +29,10 @@ mod tests {
             let out = dir.path().join(format!("{model:?}.tif"));
             let found = fetch_model(
                 &fetcher,
+                &Addresses {
+                    portal: PORTAL.to_string(),
+                    atom: ATOM_DATA.to_string(),
+                },
                 &cache,
                 FetchMode::Online,
                 model,

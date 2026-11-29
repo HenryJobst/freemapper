@@ -17,6 +17,7 @@ geo.workspace = true
 geo-types.workspace = true
 geojson.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 toml.workspace = true
 
 [lints]

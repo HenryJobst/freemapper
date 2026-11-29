@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Ready-made ALKIS sources for an adapter: a classic "ALKIS vereinfacht" WFS, and an OGC API
 //! Features service with an optional WFS of the same data behind it. Both deliver features in
 //! the LGB schema.
@@ -146,7 +148,7 @@ const BUILDING_KINDS: [&str; 3] = [
     "Sonstiges Bauwerk oder sonstige Einrichtung",
 ];
 /// The LGB spellings of `nutzart` (the AdV class names).
-pub(crate) const LAND_USE_CLASSES: [&str; 26] = [
+pub const LAND_USE_CLASSES: [&str; 26] = [
     "Wohnbaufläche",
     "Industrie- und Gewerbefläche",
     "Halde",

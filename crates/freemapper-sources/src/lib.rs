@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! The generic readers of freemapper (ADR 0082): what reads a standard service or a common file
 //! format and knows no state. A region adapter is built from them, by a manifest that names a
 //! service or by code that calls them.
@@ -6,27 +8,32 @@
 
 pub mod aaa;
 pub mod alkis_source;
+pub mod asc;
 pub mod bfn;
 pub mod citygml;
 pub mod dates;
 pub mod float_tiff;
 pub mod geojson_wfs;
+pub mod gpkg;
 pub mod height_model;
 pub mod layer_file;
 pub mod metalink;
 pub mod nas;
 pub mod ogc_api;
+pub mod orto;
 #[cfg(test)]
 mod permits_test_support;
 pub mod raster;
 pub mod raster_fetch;
 pub mod replay;
 pub mod shapefile;
+pub mod stac;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 pub mod tiff_range;
 pub mod trees;
 pub mod vg250;
+pub mod warp;
 pub mod wcs;
 pub mod wfs;
 pub mod wms;

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Bayerische Vermessungsverwaltung (LDBV, `geodaten.bayern.de`, CC BY 4.0): the orthophoto
 //! from the WMS, the DGM1 from 1 km GeoTIFF tiles, and the surface model from the DOM20 tiles
 //! (20 cm, computed from the aerial pictures), which are cached reduced to 1 m.
@@ -6,6 +8,7 @@
 //! their addresses follow from the map area. A cached tile carries the day the server last
 //! changed it ([`crate::ldbv_files`]).
 
+#[cfg(any(test, feature = "testing"))]
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
@@ -19,7 +22,9 @@ use freemapper_sources::raster_fetch::{
 };
 use freemapper_sources::wms::OrthophotoSource;
 
-use crate::crs::{BoundingBox, Crs};
+use crate::crs::BoundingBox;
+#[cfg(any(test, feature = "testing"))]
+use crate::crs::Crs;
 use crate::fetch::{CacheDir, FetchError, FetchMode, Fetcher, one_line, write_cache_file};
 use crate::ldbv_files::{Checks, Current, Published, cached, current, drop_older, missing_note};
 use crate::note::{Note, note};
@@ -37,6 +42,7 @@ use crate::sources::wms::WmsService;
 use crate::tiles::{TileId, tiles_covering};
 
 /// The orthophoto WMS (DOP20). MaxWidth and MaxHeight of the service are 6500.
+#[cfg(any(test, feature = "testing"))]
 pub const WMS: WmsService = WmsService {
     url: Cow::Borrowed("https://geoservices.bayern.de/od/wms/dop/v1/dop20"),
     layer: Cow::Borrowed("by_dop20c"),
@@ -69,11 +75,11 @@ pub(crate) const DOM20_BLOCK_PX: u32 = 256;
 /// The flight date (`DD.MM.YYYY`) of the orthophoto at the centre of `bbox` (EPSG:25832), by a
 /// GetFeatureInfo on the layer of the flights; `None` outside the coverage or when the answer
 /// has none.
-pub fn flight_date(fetcher: &dyn Fetcher, bbox: &BoundingBox) -> Option<String> {
+pub fn flight_date(fetcher: &dyn Fetcher, wms: &WmsService, bbox: &BoundingBox) -> Option<String> {
     freemapper_sources::dates::feature_info_date(
         fetcher,
-        (&WMS.url, WMS_INFO_LAYER, WMS_DATE_FIELD),
-        WMS.crs,
+        (&wms.url, WMS_INFO_LAYER, WMS_DATE_FIELD),
+        wms.crs,
         bbox,
     )
 }
@@ -100,11 +106,11 @@ impl Model {
         format!("{}_{}", tile.east_km, tile.north_km)
     }
 
-    /// Where the agency publishes the tile.
-    pub fn tile_url(self, tile: TileId) -> String {
+    /// Where the agency publishes the tile, below the file server `files`.
+    pub fn tile_url(self, files: &str, tile: TileId) -> String {
         match self {
-            Model::Dgm1 => format!("{FILES}/dgm/dgm1/{}.tif", self.stem(tile)),
-            Model::Dom20 => format!("{FILES}/dom20/DOM/32{}_20_DOM.tif", self.stem(tile)),
+            Model::Dgm1 => format!("{files}/dgm/dgm1/{}.tif", self.stem(tile)),
+            Model::Dom20 => format!("{files}/dom20/DOM/32{}_20_DOM.tif", self.stem(tile)),
         }
     }
 
@@ -197,6 +203,7 @@ pub(crate) fn blocks_of(
 #[allow(clippy::too_many_arguments)]
 fn grow_dom20(
     fetcher: &dyn Fetcher,
+    files: &str,
     mode: FetchMode,
     dir: &Path,
     tile: TileId,
@@ -204,7 +211,7 @@ fn grow_dom20(
     copy: &Path,
     progress: &mut dyn FnMut(Note),
 ) -> Result<bool, FetchError> {
-    let url = Model::Dom20.tile_url(tile);
+    let url = Model::Dom20.tile_url(files, tile);
     let Some(read) = blocks_read(copy) else {
         return Ok(true);
     };
@@ -405,6 +412,7 @@ fn tile_of(stem: &str) -> Option<TileId> {
 #[allow(clippy::too_many_arguments)]
 pub fn fetch_model(
     fetcher: &dyn Fetcher,
+    files: &str,
     cache: &CacheDir,
     mode: FetchMode,
     model: Model,
@@ -419,7 +427,7 @@ pub fn fetch_model(
     let mut older = Vec::new();
     let mut checks = Checks::default();
     for tile in tiles_covering(bbox) {
-        let (stem, url) = (model.stem(tile), model.tile_url(tile));
+        let (stem, url) = (model.stem(tile), model.tile_url(files, tile));
         let file = Published {
             dir: &dir,
             stem: &stem,
@@ -454,18 +462,18 @@ pub fn fetch_model(
             if missing_note(&dir, &model.stem(*tile)).exists() {
                 continue;
             }
-            grow_dom20(fetcher, mode, &dir, *tile, bbox, &copy, progress)?;
+            grow_dom20(fetcher, files, mode, &dir, *tile, bbox, &copy, progress)?;
         }
     }
-    let list_url = format!("{FILES}/");
+    let list_url = format!("{files}/");
     let tile_url = |name: &str| {
-        tile_of(stem_of(name)).map_or_else(|| list_url.clone(), |tile| model.tile_url(tile))
+        tile_of(stem_of(name)).map_or_else(|| list_url.clone(), |tile| model.tile_url(files, tile))
     };
     let reduce = |bytes: &[u8], tile: TileId| reduced(&dir, bytes, tile);
     let store = TileStore {
         label: model.label(),
         list_url: &list_url,
-        source: FILES,
+        source: files,
         url: &tile_url,
         cache_path: &|name| dir.join(format!("{name}.{TILE_EXT}")),
         marker_path: &|name| missing_note(&dir, stem_of(name)),
@@ -511,11 +519,19 @@ pub fn fetch_model(
 /// stored in the project folder.
 pub struct LdbvBackend {
     info: ProviderInfo,
+    /// The orthophoto WMS, as the manifest says it.
+    wms: WmsService,
+    /// The file server of the tiles of DGM1 and DOM20, as the manifest says it.
+    files: String,
 }
 
 impl LdbvBackend {
-    pub fn new() -> Self {
+    /// The backend that asks `wms` for the orthophoto and the file server at `files` for the
+    /// tiles of the models.
+    pub fn with_files(wms: WmsService, files: String) -> Self {
         Self {
+            wms,
+            files,
             info: ProviderInfo {
                 id: AdapterId::built_in(PROVIDER),
                 cache_dir: Some(CACHE_DIR.to_string()),
@@ -526,6 +542,15 @@ impl LdbvBackend {
     }
 }
 
+#[cfg(any(test, feature = "testing"))]
+impl LdbvBackend {
+    /// The backend with the WMS the manifest of the state declares.
+    pub fn new() -> Self {
+        Self::with_files(WMS, FILES.to_string())
+    }
+}
+
+#[cfg(any(test, feature = "testing"))]
 impl Default for LdbvBackend {
     fn default() -> Self {
         Self::new()
@@ -543,7 +568,7 @@ impl RasterBackend for LdbvBackend {
         project: &mut dyn RasterProject,
         bbox: &BoundingBox,
     ) -> Result<(), AdapterError> {
-        fetch_rasters(env, project, bbox)
+        fetch_rasters(env, project, bbox, (&self.wms, &self.files))
     }
 }
 
@@ -553,6 +578,7 @@ fn fetch_rasters(
     env: &mut AdapterEnv<'_>,
     project: &mut dyn RasterProject,
     bbox: &BoundingBox,
+    (wms, files): (&WmsService, &str),
 ) -> Result<(), AdapterError> {
     let (fetcher, mode) = (env.fetcher, env.mode);
     let cache = env.cache;
@@ -560,12 +586,12 @@ fn fetch_rasters(
     project.records().tiles.clear();
     project.records().ndsm_tiles.clear();
     warn_beyond_state(env, project, PROVIDER, "LDBV");
-    let flight = || flight_date(fetcher, bbox);
+    let flight = || flight_date(fetcher, wms, bbox);
     fetch_wms_orthophoto(
         env,
         project,
         bbox,
-        (&OrthophotoSource::Wms(WMS), "LDBV", &flight, None),
+        (&OrthophotoSource::Wms(wms.clone()), "LDBV", &flight, None),
     )?;
     fetch_area_heights(
         env,
@@ -575,7 +601,7 @@ fn fetch_rasters(
         (Model::Dgm1.label(), Model::Dom20.label()),
         &mut |surface, out, progress| {
             let model = if surface { Model::Dom20 } else { Model::Dgm1 };
-            fetch_model(fetcher, cache, mode, model, bbox, dir, out, progress)
+            fetch_model(fetcher, files, cache, mode, model, bbox, dir, out, progress)
         },
         &mut |_, found, _, progress| {
             for warning in &found.warnings {
@@ -591,7 +617,7 @@ fn fetch_rasters(
 pub mod test_support {
     use chrono::NaiveDate;
 
-    use super::{Model, WMS};
+    use super::{FILES, Model, WMS};
 
     /// What every GetFeatureInfo request of the orthophoto WMS starts with. (Here, not at the
     /// top: the check of the note texts reads a source file up to its first test marker.)
@@ -677,7 +703,7 @@ pub mod test_support {
         bytes: Vec<u8>,
         changed: NaiveDate,
     ) {
-        let url = model.tile_url(tile);
+        let url = model.tile_url(FILES, tile);
         fetcher.insert(&url, bytes);
         fetcher.set_modified(&url, changed);
     }
@@ -747,8 +773,18 @@ mod tests {
     ) -> Result<(HeightModel, Vec<f32>), String> {
         let cache = Cache::new(dir.join("cache"));
         let out = dir.join("out.tif");
-        let found = fetch_model(fetcher, &cache, mode, model, bbox, dir, &out, &mut |_| {})
-            .map_err(|e| e.to_string())?;
+        let found = fetch_model(
+            fetcher,
+            FILES,
+            &cache,
+            mode,
+            model,
+            bbox,
+            dir,
+            &out,
+            &mut |_| {},
+        )
+        .map_err(|e| e.to_string())?;
         Ok((found, read_out(&out)))
     }
 
@@ -772,11 +808,11 @@ mod tests {
     #[test]
     fn tile_addresses_follow_the_agency() {
         assert_eq!(
-            Model::Dgm1.tile_url(WEST),
+            Model::Dgm1.tile_url(FILES, WEST),
             "https://download1.bayernwolke.de/a/dgm/dgm1/691_5334.tif"
         );
         assert_eq!(
-            Model::Dom20.tile_url(WEST),
+            Model::Dom20.tile_url(FILES, WEST),
             "https://download1.bayernwolke.de/a/dom20/DOM/32691_5334_20_DOM.tif"
         );
         assert_eq!(Model::Dgm1.stem(WEST), "691_5334");
@@ -786,7 +822,10 @@ mod tests {
     fn the_flight_date_is_the_ua_field() {
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(FLIGHT_INFO_PREFIX, FLIGHT_INFO.as_bytes().to_vec());
-        assert_eq!(flight_date(&fetcher, &BBOX).as_deref(), Some("11.05.2025"));
+        assert_eq!(
+            flight_date(&fetcher, &WMS, &BBOX).as_deref(),
+            Some("11.05.2025")
+        );
         let url = fetcher.log.borrow()[0].clone();
         for part in [
             "LAYERS=by_dop20_info",
@@ -804,7 +843,7 @@ mod tests {
         ] {
             let fetcher = MapFetcher::default();
             fetcher.insert_prefix(&WMS.url, answer.as_bytes().to_vec());
-            assert_eq!(flight_date(&fetcher, &BBOX), None, "{answer}");
+            assert_eq!(flight_date(&fetcher, &WMS, &BBOX), None, "{answer}");
         }
     }
 
@@ -988,7 +1027,7 @@ mod tests {
         /// The bytes of the blocks asked for: the ranges before the IFD of the tile WEST, which
         /// lies at the end of the file.
         fn block_bytes(&self) -> u64 {
-            let file = self.inner.get(&Model::Dom20.tile_url(WEST)).unwrap();
+            let file = self.inner.get(&Model::Dom20.tile_url(FILES, WEST)).unwrap();
             let ifd = u64::from(u32::from_le_bytes([file[4], file[5], file[6], file[7]]));
             self.asked
                 .borrow()
@@ -1027,6 +1066,7 @@ mod tests {
         let out = dir.join("out.tif");
         let found = fetch_model(
             fetcher,
+            FILES,
             &cache,
             mode,
             Model::Dom20,
@@ -1338,5 +1378,18 @@ mod tests {
         assert_eq!(info.cache_dir.as_deref(), Some("ldbv"));
         assert_eq!(info.terrain_source, "ldbv-dgm1");
         assert_eq!(info.kind, RasterKind::PerArea);
+    }
+
+    #[test]
+    fn the_tiles_lie_on_the_file_server_the_config_says() {
+        let files = "https://x.example/f";
+        assert_eq!(
+            Model::Dgm1.tile_url(files, WEST),
+            "https://x.example/f/dgm/dgm1/691_5334.tif"
+        );
+        assert_eq!(
+            Model::Dom20.tile_url(files, WEST),
+            "https://x.example/f/dom20/DOM/32691_5334_20_DOM.tif"
+        );
     }
 }

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Tile download with a shared on-disk cache keyed by tile and publication date.
 
 use crate::note::{Note, note};
@@ -12,14 +14,15 @@ use crate::space::{DiskSpace, SystemDiskSpace};
 
 // The fetcher, its errors and the tile types live in `freemapper-adapter-api` (ADR 0082); the
 // old paths stay.
+use freemapper_adapter_api::auth::{AuthSpec, credentials};
+use freemapper_adapter_api::error::AdapterError;
 /// What a fetch error names beside the address: the product of a missing tile, and the
 /// currency table that could not be read.
 pub use freemapper_adapter_api::error::CurrencyCsvError;
 pub use freemapper_adapter_api::error::FetchError;
 pub(crate) use freemapper_adapter_api::error::tile_names;
 pub use freemapper_adapter_api::error::{HostNotNamed, Remedy};
-pub(crate) use freemapper_adapter_api::fetch::status_answer_error;
-pub use freemapper_adapter_api::fetch::{ByteRange, FetchMode, FetchedTile, Fetcher};
+pub use freemapper_adapter_api::fetch::{ATTEMPTS, ByteRange, FetchMode, FetchedTile, Fetcher};
 #[cfg(test)]
 pub(crate) use freemapper_adapter_api::fetch::{
     download_with_retries, get_limited_with_retries, get_with_retries,
@@ -30,6 +33,7 @@ pub(crate) use freemapper_adapter_api::fetch::{
 };
 use freemapper_adapter_api::fetch::{megabytes, too_large};
 pub(crate) use freemapper_adapter_api::fetch::{one_line, write_inside};
+pub(crate) use freemapper_adapter_api::fetch::{status_answer_error, status_answer_error_with};
 use freemapper_adapter_api::policy::{self, UrlPolicy};
 pub use freemapper_adapter_api::policy::{
     PolicyError, REASONS as POLICY_REASONS, dns_name, redirect_target,
@@ -208,6 +212,14 @@ fn stream(
     Ok(())
 }
 
+/// `request` with the `Authorization` header `auth`, if there is one.
+fn authorized<B>(request: ureq::RequestBuilder<B>, auth: Option<&str>) -> ureq::RequestBuilder<B> {
+    match auth {
+        Some(value) => request.header("Authorization", value),
+        None => request,
+    }
+}
+
 /// A redirect answer as an error. Only the agents of a pinned host return one: they follow
 /// none, as a followed redirect would keep the host's pinned trust. `pinned` is that host.
 fn refuse_redirect(
@@ -350,7 +362,7 @@ fn certificates(trust: &TrustAnchors) -> Vec<ureq::tls::Certificate<'static>> {
 ///
 /// A proxy from the environment is the user's own setting and may be local; its address is not
 /// judged. Behind a proxy that resolves the names itself this resolver is not asked for the
-/// target; [`TargetGuard`] still refuses a target written as an address.
+/// target; `TargetGuard` still refuses a target written as an address.
 #[derive(Debug, Default)]
 pub struct GuardedResolver<R = DefaultResolver> {
     inner: R,
@@ -445,7 +457,7 @@ impl<In: Transport> Connector<In> for TargetGuard {
     }
 }
 
-/// An agent of `config` that connects to public addresses only: [`TargetGuard`] judges the
+/// An agent of `config` that connects to public addresses only: `TargetGuard` judges the
 /// target as it is written, [`GuardedResolver`] the addresses its name resolves to. Every agent
 /// of freemapper that talks to the internet is built here.
 pub fn guarded_agent(config: ureq::config::Config) -> ureq::Agent {
@@ -484,6 +496,8 @@ pub struct HttpFetcher {
     max_get_bytes: u64,
     /// What the fetcher was built with, for the one [`Fetcher::bound_to`] builds.
     built: Built,
+    /// The `Authorization` header values by host, for the hosts that want them. Never printed.
+    credentials: Vec<(String, String)>,
     /// The fetchers bound to a policy so far. Each is kept for the next request under the same
     /// policy, so its open connections are used again.
     bound: Mutex<Vec<(UrlPolicy, Arc<HttpFetcher>)>>,
@@ -505,6 +519,38 @@ struct Built {
 /// An answer of the HTTP client.
 type Response = ureq::http::Response<ureq::Body>;
 
+/// The value of the environment variable `name` of this process. The one place that reads it.
+pub fn process_env(name: &str) -> Option<String> {
+    std::env::var(name).ok()
+}
+
+/// A fetcher for the downloads of a project: the credentials of the built-in adapters whose
+/// variables `env` has go to their hosts. The programs pass [`process_env`].
+pub fn project_fetcher(env: &dyn Fn(&str) -> Option<String>) -> HttpFetcher {
+    HttpFetcher::new().with_credentials_of(
+        crate::adapters::registry()
+            .adapters()
+            .filter_map(|adapter| adapter.auth()),
+        env,
+    )
+}
+
+/// An error that names the variables when one of `specs` has no credentials in `env`: the map
+/// area lies in a region whose data need a login, and nothing is requested without one.
+pub fn ensure_credentials<'a>(
+    specs: impl Iterator<Item = &'a AuthSpec>,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<(), AdapterError> {
+    for spec in specs {
+        credentials(spec, env)?;
+    }
+    Ok(())
+}
+
+/// How [`HttpFetcher::open`] makes a request: with the agent, the address and the
+/// `Authorization` header value for its host, if it has one.
+type Send<'a> = dyn Fn(&ureq::Agent, &str, Option<&str>) -> Result<Response, ureq::Error> + 'a;
+
 impl HttpFetcher {
     pub fn new() -> Self {
         Self::build(CONNECT_TIMEOUT, RESPONSE_TIMEOUT, BODY_TIMEOUT, true, None)
@@ -513,6 +559,48 @@ impl HttpFetcher {
     /// The same timeout for connecting, the response headers and the body.
     pub fn with_timeout(timeout: Duration) -> Self {
         Self::build(timeout, timeout, timeout, true, None)
+    }
+
+    /// This fetcher sending HTTP Basic authentication to `host` (exactly that host, over HTTPS).
+    ///
+    /// The header goes with a request to that host and with none to another, so a redirect never
+    /// takes it along. The password is not part of any message.
+    pub fn with_basic_auth(mut self, host: &str, user: &str, password: &str) -> Self {
+        use base64::Engine as _;
+        let token = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{password}"));
+        self.credentials
+            .push((host.to_ascii_lowercase(), format!("Basic {token}")));
+        self
+    }
+
+    /// This fetcher with the credentials of every spec whose variables `env` has: each goes to
+    /// the host its spec names. A spec without them adds none; [`ensure_credentials`] says so
+    /// when a map needs them.
+    pub fn with_credentials_of<'a>(
+        mut self,
+        specs: impl Iterator<Item = &'a AuthSpec>,
+        env: &dyn Fn(&str) -> Option<String>,
+    ) -> Self {
+        for spec in specs {
+            if let Ok(found) = credentials(spec, env) {
+                self = self.with_basic_auth(&spec.host, &found.user, found.password.expose());
+            }
+        }
+        self
+    }
+
+    /// The `Authorization` header value for a request to `url`: the credentials of its host,
+    /// only over HTTPS.
+    fn authorization(&self, url: &str) -> Option<&str> {
+        let uri = url.parse::<ureq::http::Uri>().ok()?;
+        if !uri.scheme_str()?.eq_ignore_ascii_case("https") {
+            return None;
+        }
+        let host = uri.host()?.trim_end_matches('.');
+        self.credentials
+            .iter()
+            .find(|(known, _)| known.eq_ignore_ascii_case(host))
+            .map(|(_, header)| header.as_str())
     }
 
     /// A fetcher whose requests stay on the hosts of `policy`, redirects included.
@@ -605,6 +693,7 @@ impl HttpFetcher {
                 body,
                 guard,
             },
+            credentials: Vec::new(),
             bound: Mutex::new(Vec::new()),
             #[cfg(test)]
             stub: None,
@@ -632,13 +721,13 @@ impl HttpFetcher {
         url: &str,
         large: bool,
         plain: bool,
-        send: &dyn Fn(&ureq::Agent, &str) -> Result<Response, ureq::Error>,
+        send: &Send<'_>,
     ) -> Result<Response, FetchError> {
         let ask = |current: &str| -> Result<Response, FetchError> {
             let agents = self.agents(current);
             let agent = if large { &agents.large } else { &agents.normal };
-            let response =
-                send(agent, &self.target(current)).map_err(|e| call_error(current, e, plain))?;
+            let response = send(agent, &self.target(current), self.authorization(current))
+                .map_err(|e| call_error(current, e, plain))?;
             if agents.pinned.is_some() || self.policy.is_none() {
                 refuse_redirect(current, &response, agents.pinned)?;
             }
@@ -749,6 +838,7 @@ impl Fetcher for HttpFetcher {
         } = self.built;
         let mut bound = Self::build(connect, response, body, guard, Some(policy.clone()));
         bound.max_get_bytes = self.max_get_bytes;
+        bound.credentials = self.credentials.clone();
         #[cfg(test)]
         {
             bound.stub = self.stub.clone();
@@ -766,12 +856,15 @@ impl Fetcher for HttpFetcher {
             ByteRange::From { start, len } => (format!("bytes={start}-{}", start + len - 1), len),
             ByteRange::Last(n) => (format!("bytes=-{n}"), n),
         };
-        let mut response = self.open(url, false, false, &|agent, target| {
-            agent
-                .get(target)
-                .header("User-Agent", USER_AGENT)
-                .header("Range", &header)
-                .call()
+        let mut response = self.open(url, false, false, &|agent, target, auth| {
+            authorized(
+                agent
+                    .get(target)
+                    .header("User-Agent", USER_AGENT)
+                    .header("Range", &header),
+                auth,
+            )
+            .call()
         })?;
         if response.status() != 206 {
             return Err(FetchError::RangeIgnored {
@@ -811,8 +904,8 @@ impl Fetcher for HttpFetcher {
     }
 
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
-        let response = self.open(url, false, false, &|agent, target| {
-            agent.head(target).header("User-Agent", USER_AGENT).call()
+        let response = self.open(url, false, false, &|agent, target, auth| {
+            authorized(agent.head(target).header("User-Agent", USER_AGENT), auth).call()
         })?;
         Ok(response
             .headers()
@@ -823,15 +916,29 @@ impl Fetcher for HttpFetcher {
     }
 
     fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
-        let mut response = self.open(url, false, false, &|agent, target| {
-            agent
-                .get(target)
-                .header("User-Agent", USER_AGENT)
-                // An error answer is read for its exception report.
-                .config()
-                .http_status_as_error(false)
-                .build()
-                .call()
+        match self.get_once(url, false) {
+            // A server that ends its gzip early (ADR 0144, issue #401) is asked once more
+            // without it, as a download is.
+            Err(FetchError::Http { message, .. }) if message.contains("decompression failed") => {
+                self.get_once(url, true)
+            }
+            other => other,
+        }
+    }
+}
+
+impl HttpFetcher {
+    /// One try of [`Fetcher::get`]; with `identity` the answer is asked without compression.
+    fn get_once(&self, url: &str, identity: bool) -> Result<Vec<u8>, FetchError> {
+        let mut response = self.open(url, false, false, &|agent, target, auth| {
+            let request = authorized(agent.get(target).header("User-Agent", USER_AGENT), auth);
+            let request = if identity {
+                request.header("Accept-Encoding", "identity")
+            } else {
+                request
+            };
+            // An error answer is read for its exception report.
+            request.config().http_status_as_error(false).build().call()
         })?;
         let status = response.status().as_u16();
         if status >= 400 {
@@ -842,7 +949,13 @@ impl Fetcher for HttpFetcher {
                 .as_reader()
                 .take(MAX_ERROR_BODY_BYTES)
                 .read_to_end(&mut body);
-            return Err(status_answer_error(url, status, &body));
+            // The seconds a busy service asks to wait; a date in the header is left out.
+            let retry_after = response
+                .headers()
+                .get("retry-after")
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.trim().parse::<u64>().ok());
+            return Err(status_answer_error_with(url, status, &body, retry_after));
         }
         // One byte more than allowed, so an oversized answer shows instead of being cut off.
         let mut bytes = Vec::new();
@@ -873,8 +986,8 @@ impl HttpFetcher {
         progress: &mut dyn FnMut(Note),
         identity: bool,
     ) -> Result<(), FetchError> {
-        let mut response = self.open(url, true, true, &|agent, target| {
-            let request = agent.get(target).header("User-Agent", USER_AGENT);
+        let mut response = self.open(url, true, true, &|agent, target, auth| {
+            let request = authorized(agent.get(target).header("User-Agent", USER_AGENT), auth);
             if identity {
                 request.header("Accept-Encoding", "identity").call()
             } else {
@@ -998,7 +1111,7 @@ pub(crate) mod test_support {
             (Product::Dtm, dtm_tiff(100, 100, &heights)),
         ] {
             fetcher.insert(
-                product.currency_csv_url(),
+                &product.currency_csv_url(),
                 currency_csv(&[(tile, published)]),
             );
             fetcher.insert(
@@ -1054,7 +1167,7 @@ pub(crate) mod test_support {
         let heights: Vec<f32> = (0..100 * 100).map(|i| (i % 100) as f32 + 12.0).collect();
         let product = Product::ImageDsm;
         fetcher.insert(
-            product.currency_csv_url(),
+            &product.currency_csv_url(),
             currency_csv(&[(tile, published)]),
         );
         fetcher.insert(
@@ -1496,13 +1609,16 @@ pub(crate) mod test_support {
             // Only the DGM1 description links the metadata list (the DOM1 one does too, but
             // both models take it from DGM1).
             let link = model == hvbg::Model::Dgm1;
-            fetcher.insert(&hvbg::tree_url(model), he::tree_answer(&[DISTRICT], link));
+            fetcher.insert(
+                &hvbg::tree_url(hvbg::REST_URL, model),
+                he::tree_answer(&[DISTRICT], link),
+            );
             let uri = format!(
                 "/downloadcenter/20261108/{}/{DISTRICT}/Frankfurt_am_Main-{code}.zip",
                 model.product()
             );
             fetcher.insert(
-                &hvbg::listing_url(model.product(), DISTRICT, 1),
+                &hvbg::listing_url(hvbg::REST_URL, model.product(), DISTRICT, 1),
                 he::listing_answer(&[(&format!("Frankfurt_am_Main-{code}"), &uri)]),
             );
             let members: Vec<(String, Vec<u8>, bool)> = tiles
@@ -1520,7 +1636,7 @@ pub(crate) mod test_support {
                 .map(|(name, bytes, deflate)| (name.as_str(), bytes.clone(), *deflate))
                 .collect();
             fetcher.insert(
-                &hvbg::file_url(&uri).expect("a server path"),
+                &hvbg::file_url(hvbg::REST_URL, &uri).expect("a server path"),
                 freemapper_sources::zip_range::test_support::archive(&members),
             );
         }
@@ -1606,7 +1722,13 @@ pub(crate) mod test_support {
         bbox: &crate::crs::BoundingBox,
         lift: f32,
     ) {
-        use freemapper_adapters_de::lvermgeo_sh::{ATOM_DATA, PORTAL, Product, overview_prefix};
+        use freemapper_adapters_de::lvermgeo_sh::{
+            ATOM_DATA, Addresses, PORTAL, Product, overview_prefix,
+        };
+        let addresses = Addresses {
+            portal: PORTAL.to_string(),
+            atom: ATOM_DATA.to_string(),
+        };
         let tiles = crate::tiles::tiles_covering(bbox);
         let feature = |tile: &TileId, product: Product| {
             let (e, n) = (tile.east_km, tile.north_km);
@@ -1632,7 +1754,10 @@ pub(crate) mod test_support {
                 "success": true,
                 "result": {"type": "FeatureCollection", "features": features},
             });
-            fetcher.insert_prefix(&overview_prefix(product), answer.to_string().into_bytes());
+            fetcher.insert_prefix(
+                &overview_prefix(&addresses, product),
+                answer.to_string().into_bytes(),
+            );
         }
         for tile in &tiles {
             let (e, n) = (tile.east_km, tile.north_km);
@@ -1743,7 +1868,7 @@ pub(crate) mod test_support {
     /// 2024-06-12: dense bushes about 1.6 m above the terrain of [`serve_synthetic_tile`] on
     /// [`SCHOOL_THICKET`], ground returns on [`SCHOOL_LAWN`].
     pub fn serve_synthetic_point_cloud(fetcher: &MapFetcher, tile: TileId) {
-        use freemapper_adapters_de::lgb_als::{ALS_CURRENCY_CSV, als_tile_url};
+        use freemapper_adapters_de::lgb_als::{ALS_CURRENCY_CSV, ALS_URL};
         use las::point::Classification;
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("als.laz");
@@ -1795,7 +1920,10 @@ pub(crate) mod test_support {
         zip.start_file(format!("als_{}.laz", tile.name()), options)
             .unwrap();
         zip.write_all(&std::fs::read(&path).unwrap()).unwrap();
-        fetcher.insert(&als_tile_url(tile), zip.finish().unwrap().into_inner());
+        fetcher.insert(
+            &format!("{ALS_URL}/als_{}.zip", tile.name()),
+            zip.finish().unwrap().into_inner(),
+        );
         let mut csv =
             "sheetnr;sheetname;creationdate;revisiondate;publicationdate;processstepdate\n"
                 .to_string();
@@ -1997,7 +2125,7 @@ mod tests {
 
     fn serve(fetcher: &MapFetcher, published: &str) {
         fetcher.insert(
-            PRODUCT.currency_csv_url(),
+            &PRODUCT.currency_csv_url(),
             currency_csv(&[(TILE, published)]),
         );
         fetcher.insert(
@@ -2347,7 +2475,7 @@ mod tests {
         let fetcher = MapFetcher::default();
         serve(&fetcher, "2026-01-26");
         fetcher.insert(
-            PRODUCT.currency_csv_url(),
+            &PRODUCT.currency_csv_url(),
             currency_csv(&[(TILE, "2026-01-26"), (EAST, "2026-01-26")]),
         );
         fetcher.failing.borrow_mut().push(PRODUCT.tile_url(EAST));
@@ -2743,7 +2871,7 @@ mod tests {
         fetch(&fetcher, &cache, &[TILE], FetchMode::Online).unwrap();
 
         fetcher.insert(
-            PRODUCT.currency_csv_url(),
+            &PRODUCT.currency_csv_url(),
             b"<html>captive portal</html>".to_vec(),
         );
         let err = fetch(&fetcher, &cache, &[TILE], FetchMode::Online).unwrap_err();
@@ -2801,6 +2929,65 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), body);
     }
 
+    /// The same for a plain request (the probe of `adapters probe` asks with `get`, issue #401):
+    /// a reachable service whose gzip is cut short answers the second time without compression,
+    /// and a service that sends nothing usable either way stays an error.
+    #[test]
+    fn a_broken_gzip_get_is_asked_again_uncompressed() {
+        const CUT: [u8; 46] = [
+            0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xb3, 0x71, 0x4b, 0x4d,
+            0x2c, 0x29, 0x2d, 0x4a, 0x75, 0xce, 0xcf, 0xc9, 0x49, 0x4d, 0x2e, 0xc9, 0xcc, 0xcf,
+            0xb3, 0xb3, 0xc9, 0x4d, 0xcd, 0x4d, 0x4a, 0x2d, 0xd2, 0x1f, 0x65, 0xd0, 0x98, 0xa1,
+            0x8f, 0x19, 0xf6, 0x00,
+        ];
+        let body = format!(
+            "<FeatureCollection>{}</FeatureCollection>",
+            "<member/>".repeat(40)
+        );
+        let serve = |identity_answers: bool| {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://{}/ogc.ashx", listener.local_addr().unwrap());
+            let plain = body.clone();
+            let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+            let log = std::sync::Arc::clone(&asked);
+            std::thread::spawn(move || {
+                use std::io::{Read as _, Write as _};
+                for stream in listener.incoming().take(2).flatten() {
+                    let mut stream = stream;
+                    let mut request = [0u8; 2048];
+                    let n = stream.read(&mut request).unwrap_or(0);
+                    let request = String::from_utf8_lossy(&request[..n]).to_lowercase();
+                    let identity = request.contains("accept-encoding: identity");
+                    log.lock().unwrap().push(identity);
+                    if identity_answers && identity {
+                        let _ = write!(
+                            stream,
+                            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{plain}",
+                            plain.len()
+                        );
+                    } else {
+                        let _ = write!(
+                            stream,
+                            "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                            CUT.len()
+                        );
+                        let _ = stream.write_all(&CUT);
+                    }
+                }
+            });
+            (url, asked)
+        };
+        let fetcher = HttpFetcher::local();
+        // The first try asks as usual, the second without compression, and no third follows.
+        let (url, asked) = serve(true);
+        assert_eq!(fetcher.get(&url).unwrap(), body.clone().into_bytes());
+        assert_eq!(*asked.lock().unwrap(), [false, true]);
+        let (url, asked) = serve(false);
+        let err = fetcher.get(&url).unwrap_err();
+        assert!(err.to_string().contains("decompression failed"), "{err}");
+        assert_eq!(*asked.lock().unwrap(), [false, true]);
+    }
+
     #[test]
     fn ignored_range_is_an_error() {
         // A server that answers every request with the whole file (200, not 206).
@@ -2832,6 +3019,36 @@ mod tests {
             )
             .unwrap_err();
         assert!(err.to_string().contains("byte range"), "{err}");
+    }
+
+    /// A server that answers 503 with `Retry-After: 7` to every request.
+    fn busy_with_retry_after() -> String {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/state.txt", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            use std::io::{Read as _, Write as _};
+            for stream in listener.incoming().flatten() {
+                let mut stream = stream;
+                let mut request = [0u8; 1024];
+                let _ = stream.read(&mut request);
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 7\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                );
+            }
+        });
+        url
+    }
+
+    #[test]
+    fn a_retry_after_of_a_busy_service_reaches_the_error() {
+        let url = busy_with_retry_after();
+        let err = HttpFetcher::local().get(&url).unwrap_err();
+        assert!(
+            matches!(&err, FetchError::Http { message, .. } if message == "http status: 503 (retry after 7 s)"),
+            "{err}"
+        );
+        assert!(err.is_temporary());
     }
 
     /// A server answering every request with `status` and `body`; counts the connections.
@@ -3256,7 +3473,7 @@ mod tests {
     #[ignore = "network"]
     fn live_school_tile_currency() {
         let text = HttpFetcher::new()
-            .get(Product::Orthophoto.currency_csv_url())
+            .get(&Product::Orthophoto.currency_csv_url())
             .unwrap();
         let table = parse_currency_csv(&String::from_utf8(text).unwrap()).unwrap();
         assert!(table.contains_key(&TILE));
@@ -3549,22 +3766,47 @@ mod tests {
     fn stub_server(
         routes: Vec<(&'static str, Stubbed)>,
     ) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+        let (base, asked, _) = stub_server_seeing(routes);
+        (base, asked)
+    }
+
+    /// The `Authorization` header (if any) of every request the stub server of
+    /// [`stub_server_seeing`] got, in the order of the paths asked.
+    type Authorizations = std::sync::Arc<std::sync::Mutex<Vec<Option<String>>>>;
+
+    /// [`stub_server`] that also notes the `Authorization` header of every request.
+    fn stub_server_seeing(
+        routes: Vec<(&'static str, Stubbed)>,
+    ) -> (
+        String,
+        std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+        Authorizations,
+    ) {
         use std::io::{BufRead as _, BufReader, Write as _};
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let log = asked.clone();
+        let authorizations = Authorizations::default();
+        let auth_log = authorizations.clone();
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
                 let mut reader = BufReader::new(stream);
                 let mut request = String::new();
                 let _ = reader.read_line(&mut request);
                 let mut line = String::new();
+                let mut authorization = None;
                 while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
+                    if let Some((name, value)) = line.split_once(':')
+                        && name.eq_ignore_ascii_case("authorization")
+                    {
+                        authorization = Some(value.trim().to_string());
+                    }
                     line.clear();
                 }
                 let path = request.split(' ').nth(1).unwrap_or("").to_string();
                 log.lock().unwrap().push(path.clone());
+                auth_log.lock().unwrap().push(authorization);
                 let answer = routes.iter().find(|(route, _)| *route == path);
                 let mut stream = reader.into_inner();
                 let _ = match answer {
@@ -3587,7 +3829,7 @@ mod tests {
                 };
             }
         });
-        (base, asked)
+        (base, asked, authorizations)
     }
 
     fn declared() -> UrlPolicy {
@@ -4041,6 +4283,134 @@ mod tests {
                 .to_string(),
             "2026-11-11"
         );
+    }
+
+    /// The credentials of the adapters that declare a login come from the environment, one host
+    /// each; an adapter whose variables are not set adds none, and a message never holds them.
+    #[test]
+    fn credentials_of_the_specs_reach_their_hosts_and_are_not_printed() {
+        use freemapper_adapter_api::auth::AuthSpec;
+        let spec = |host: &str, user: &str, password: &str| AuthSpec {
+            name: "Sweden".to_string(),
+            host: host.to_string(),
+            user_env: user.to_string(),
+            password_env: password.to_string(),
+            products: vec!["Product A".to_string()],
+        };
+        let specs = [
+            spec(
+                "dl.example.org",
+                "FREEMAPPER_A_USER",
+                "FREEMAPPER_A_PASSWORD",
+            ),
+            spec(
+                "other.example.org",
+                "FREEMAPPER_B_USER",
+                "FREEMAPPER_B_PASSWORD",
+            ),
+        ];
+        let env = |name: &str| match name {
+            "FREEMAPPER_A_USER" => Some("user".to_string()),
+            "FREEMAPPER_A_PASSWORD" => Some("secret".to_string()),
+            _ => None,
+        };
+        let fetcher = HttpFetcher::new().with_credentials_of(specs.iter(), &env);
+        // base64("user:secret")
+        assert_eq!(
+            fetcher.authorization("https://dl.example.org/x"),
+            Some("Basic dXNlcjpzZWNyZXQ=")
+        );
+        assert_eq!(fetcher.authorization("https://other.example.org/x"), None);
+        assert_eq!(
+            fetcher.authorization("https://elsewhere.example.org/x"),
+            None
+        );
+        let missing = ensure_credentials(specs[1..].iter(), &env).unwrap_err();
+        assert!(missing.to_string().contains("FREEMAPPER_B_PASSWORD"));
+        assert!(!missing.to_string().contains("secret"));
+        assert!(ensure_credentials(specs[..1].iter(), &env).is_ok());
+    }
+
+    /// The fetcher of a project sends the login of the built-in adapter that declares one, read
+    /// from the variables `env` has, to its host and to no other.
+    #[test]
+    fn the_fetcher_of_a_project_carries_the_login_of_the_adapters() {
+        let env = |name: &str| match name {
+            "FREEMAPPER_LM_USER" => Some("user".to_string()),
+            "FREEMAPPER_LM_PASSWORD" => Some("secret".to_string()),
+            _ => None,
+        };
+        let fetcher = project_fetcher(&env);
+        assert_eq!(
+            fetcher.authorization("https://dl1.lantmateriet.se/x"),
+            Some("Basic dXNlcjpzZWNyZXQ=")
+        );
+        assert_eq!(fetcher.authorization("https://example.org/x"), None);
+        assert_eq!(
+            project_fetcher(&|_: &str| None).authorization("https://dl1.lantmateriet.se/x"),
+            None
+        );
+    }
+
+    /// Lantmäteriet's download host wants Basic authentication (private accounts): every way to
+    /// ask sends it to that host and to no other, and a fetcher without credentials sends none.
+    #[test]
+    fn basic_credentials_go_to_their_host_only() {
+        // base64("user:secret")
+        const HEADER: &str = "Basic dXNlcjpzZWNyZXQ=";
+        let routes = || {
+            vec![
+                ("/own", Stubbed::Body(b"own")),
+                ("/away", Stubbed::Redirect("https://cdn.example.org/files")),
+                ("/files", Stubbed::Body(b"cdn")),
+            ]
+        };
+        let (base, _, seen) = stub_server_seeing(routes());
+        let fetcher = HttpFetcher::stubbed(declared(), &base).with_basic_auth(
+            "geo.example.org",
+            "user",
+            "secret",
+        );
+        let dir = tempfile::tempdir().unwrap();
+        fetcher.get("https://geo.example.org/own").unwrap();
+        fetcher
+            .get_range("https://geo.example.org/own", ByteRange::Last(2))
+            .unwrap_err(); // the stub ignores ranges; the header is what counts
+        fetcher
+            .last_modified("https://geo.example.org/own")
+            .unwrap();
+        fetcher
+            .download_to(
+                "https://geo.example.org/own",
+                &dir.path().join("f"),
+                1000,
+                &mut |_| {},
+            )
+            .unwrap();
+        assert_eq!(*seen.lock().unwrap(), vec![Some(HEADER.to_string()); 4]);
+        // A redirect to another host does not take the credentials along.
+        seen.lock().unwrap().clear();
+        assert_eq!(fetcher.get("https://geo.example.org/away").unwrap(), b"cdn");
+        assert_eq!(*seen.lock().unwrap(), [Some(HEADER.to_string()), None]);
+        // A host without credentials gets none.
+        seen.lock().unwrap().clear();
+        fetcher.get("https://cdn.example.org/files").unwrap();
+        assert_eq!(*seen.lock().unwrap(), [None]);
+        // A fetcher without credentials sends none, and one bound to a policy keeps them.
+        let (base, _, seen) = stub_server_seeing(routes());
+        HttpFetcher::stubbed(declared(), &base)
+            .get("https://geo.example.org/own")
+            .unwrap();
+        assert_eq!(*seen.lock().unwrap(), [None]);
+        let (base, _, seen) = stub_server_seeing(routes());
+        let mut plain = HttpFetcher::local().with_basic_auth("geo.example.org", "user", "secret");
+        plain.stub = Some(base.trim_end_matches('/').to_string());
+        plain
+            .bound_to(&declared())
+            .unwrap()
+            .get("https://geo.example.org/own")
+            .unwrap();
+        assert_eq!(*seen.lock().unwrap(), [Some(HEADER.to_string())]);
     }
 
     #[test]

@@ -1,12 +1,43 @@
-# freemapper
+<p align="center"><img src="docs/banner/banner.de.svg" alt="freemapper – Orientierungslaufkarten aus offenen Geodaten"></p>
 
 [Website](https://freemapper.de) · [English version](README.en.md) · [Handbuch](docs/manual/de.md) · [Glossar](docs/glossary.md) · [Änderungen](CHANGELOG.md) · [Beispiele](examples/README.md)
 
+
+<!-- badges:start -->
+[![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
+
+[![Tests](https://img.shields.io/badge/Tests-3700%2B-blue)](docs/tests.json) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+
+[![MSRV](https://img.shields.io/badge/MSRV-1.88-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-200%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
+<!-- badges:end -->
+
 <!-- claude-cost:start -->
-[![KI-Aufwand (Claude API): 4.366 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-4.366%20%24-8A2BE2)](docs/ai-cost/history.csv)
+[![KI-Aufwand (Claude API): 4.315 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-4.315%20%24-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Trainingskarte Viktoriapark, Berlin-Kreuzberg, von freemapper erzeugt" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (Sprint 1:4000), von freemapper aus offenen Daten erzeugt. Das Bild ist die Trainingskarte, die man so drucken und laufen kann; ein Klick zeigt sie in voller Größe, als <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> zum Drucken. Der <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">Prüfausdruck</a> zeigt alle Kandidaten lagetreu; mehr unter <a href="examples/README.md">Beispiele</a>.</sub></p>
+
+<p align="center"><b>Die Ebenen derselben Karte</b>: die Grundkarte selbst, die sieben Kandidaten-Layer und die Vorlagen hinter der Karte. Ein Klick zeigt eine Ebene in voller Größe, wie die Karte darüber.</p>
+
+<p align="center"><b>Grundkarte</b></p>
+
+<table align="center">
+<tr><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/map.webp"><img src="examples/berlin-viktoriapark/layers/map-thumb.webp" width="151" height="151" alt="Grundkarte (ohne Kandidaten)" loading="lazy"></a><br><sub>Grundkarte</sub></td></tr>
+</table>
+
+<p align="center"><b>Kandidaten-Layer</b></p>
+
+<table align="center">
+<tr><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-terrain.webp"><img src="examples/berlin-viktoriapark/layers/candidates-terrain-thumb.webp" width="151" height="151" alt="Gelände" loading="lazy"></a><br><sub>Gelände</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-water.webp"><img src="examples/berlin-viktoriapark/layers/candidates-water-thumb.webp" width="151" height="151" alt="Gewässer (hier leer)" loading="lazy"></a><br><sub>Gewässer (hier leer)</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-vegetation.webp"><img src="examples/berlin-viktoriapark/layers/candidates-vegetation-thumb.webp" width="151" height="151" alt="Vegetation" loading="lazy"></a><br><sub>Vegetation</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-paths.webp"><img src="examples/berlin-viktoriapark/layers/candidates-paths-thumb.webp" width="151" height="151" alt="Wege" loading="lazy"></a><br><sub>Wege</sub></td></tr>
+<tr><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-barriers.webp"><img src="examples/berlin-viktoriapark/layers/candidates-barriers-thumb.webp" width="151" height="151" alt="Barrieren" loading="lazy"></a><br><sub>Barrieren</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-features.webp"><img src="examples/berlin-viktoriapark/layers/candidates-features-thumb.webp" width="151" height="151" alt="Objekte" loading="lazy"></a><br><sub>Objekte</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-out-of-bounds.webp"><img src="examples/berlin-viktoriapark/layers/candidates-out-of-bounds-thumb.webp" width="151" height="151" alt="Sperrgebiete" loading="lazy"></a><br><sub>Sperrgebiete</sub></td></tr>
+</table>
+
+<p align="center"><b>Vorlagen hinter der Karte</b></p>
+
+<table align="center">
+<tr><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/orthophoto.webp"><img src="examples/berlin-viktoriapark/layers/orthophoto-thumb.webp" width="151" height="151" alt="Orthofoto" loading="lazy"></a><br><sub>Orthofoto</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/hillshade.webp"><img src="examples/berlin-viktoriapark/layers/hillshade-thumb.webp" width="151" height="151" alt="Schummerung" loading="lazy"></a><br><sub>Schummerung</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/slope.webp"><img src="examples/berlin-viktoriapark/layers/slope-thumb.webp" width="151" height="151" alt="Hangneigung" loading="lazy"></a><br><sub>Hangneigung</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/relief.webp"><img src="examples/berlin-viktoriapark/layers/relief-thumb.webp" width="151" height="151" alt="Lokales Relief" loading="lazy"></a><br><sub>Lokales Relief</sub></td></tr>
+<tr><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/ndsm.webp"><img src="examples/berlin-viktoriapark/layers/ndsm-thumb.webp" width="151" height="151" alt="nDOM" loading="lazy"></a><br><sub>nDOM</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/k5.webp"><img src="examples/berlin-viktoriapark/layers/k5-thumb.webp" width="151" height="151" alt="K5 (Berlin)" loading="lazy"></a><br><sub>K5 (Berlin)</sub></td></tr>
+</table>
 
 freemapper erzeugt aus amtlichen Geodaten (Geländemodell, nDOM, Luftbild, ALKIS) und OpenStreetMap
 ein **Startprojekt für OpenOrienteering Mapper (OOM) und auf Wunsch auch für OCAD**: eine
@@ -32,6 +63,17 @@ in OOM oder OCAD.
 - Beispiele: je Bundesland ein fertiges Projekt mit OOM-Karte, OCAD-Ausgangsstand und PDF, siehe
   [Beispiele](#beispiele).
 
+## Unterstützte Länder
+
+| Land | Stand | Gebiet |
+|---|---|---|
+| Deutschland | fertig | 15 von 16 Bundesländern, Thüringen fehlt noch ([Tabelle](#regionen)) |
+| Polen | nutzbar | Sprint- und Waldkarten für ganz Polen: Höhenmodell, Luftbild, Gebäude und Landnutzung von GUGiK (Kataster EGiB), Genehmigungshinweise; [Beispiele](examples/international.md) |
+| Schweden | Vorschau | Waldkarten und Karten ohne Luftbild für ganz Schweden: Höhenmodell und Laserpunktwolken der Lantmäteriet (kostenloses Geotorget-Konto, noch kein Luftbild); Wege und Gebäude aus OpenStreetMap |
+| Tschechien | Vorschau | Karten für ganz Tschechien: Höhenmodell, Oberflächenmodell, Luftbild, Gebäude (RÚIAN) und Landnutzung (ZABAGED) vom ČÚZK; Genehmigungshinweise (Schutzgebiete, Verwaltungseinheiten, Denkmäler); [Beispiele](examples/international.md) |
+
+Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
+
 ## Die freemapper-Suite
 
 freemapper ist der erste Schritt einer Werkzeugkette für Orientierungslauf-Karten. Zwei Folgeprojekte
@@ -51,8 +93,8 @@ nach in einer festen Version ein, statt den Code zu kopieren.
 
 ## Status
 
-Aktuelle Version ist [v0.24.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.24.0) vom
-16. November 2026 (was sich geändert hat, steht in den [Änderungen](CHANGELOG.md)).
+Aktuelle Version ist [v0.30.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.30.0) vom
+29. November 2026 (was sich geändert hat, steht in den [Änderungen](CHANGELOG.md)).
 
 freemapper erzeugt
 Schulhof- und Sprintkarten für fünfzehn Bundesländer: Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg,
@@ -79,7 +121,7 @@ Dienste Standarddienste sind, lässt sich als Ordner mit einem Manifest ergänze
 für weitere Bundesländer, zuerst Sachsen (Gewässerachsen, Hecken und Baumreihen aus dem Basis-DLM, die Bäume von Leipzig
 und Dresden), dann Sachsen-Anhalt und Hamburg. Später kommen Hallenkarten für Hallen-OL, die letzten englischen
 Reste in den deutschen Programmtexten (`--lang de`). Thüringen, das letzte Bundesland, das noch fehlt, folgt, sobald sein Server für die
-Höhendaten wieder erreichbar ist. Die Nachbarländer kommen später. Design:
+Höhendaten wieder erreichbar ist. Polen ist nutzbar: Höhenmodell, Luftbild, Gebäude und Landnutzung von GUGiK, dem Kataster EGiB, dazu Genehmigungshinweise und Beispiele (ADR 0164, 0170, 0171, 0175); Tschechien ist eine Vorschau mit Höhen-, Luftbild-, Gebäude- und Landnutzungsdaten des ČÚZK und mit Genehmigungshinweisen (ADR 0197, 0201); die übrigen Nachbarländer kommen später. Die Programmtexte gibt es auf Deutsch, Englisch und Polnisch und in 18 weiteren Sprachen, die maschinell entworfen und nicht von Muttersprachlern gelesen sind; Korrekturen sind als Issue oder Pull Request willkommen (Handbuch, Kapitel 15). Design:
 [`docs/superpowers/specs/2026-11-07-freemapper-design.md`](https://github.com/HenryJobst/freemapper/blob/main/docs/superpowers/specs/2026-11-07-freemapper-design.md).
 
 Auf Wunsch schreibt freemapper Hinweise zu Genehmigungen neben die Karte, in die Datei `permits.md` (`freemapper permits`, `run --permits`, auf der Gebietsseite oder über den KI-Assistenten). Sie nennt für das Kartengebiet Bundesland, Kreis, Amt und Gemeinde aus VG250 des BKG, die Schutzgebiete des BfN und Betreiber aus OpenStreetMap, jeweils mit Anteil, Quelle und Datenstand, und sagt, wen man meist fragt. Sie ist ein Hinweis und keine Rechtsauskunft. Einzelheiten stehen im [Handbuch, Kapitel 12](docs/manual/de.md#12-hinweise-zu-genehmigungen). In Berlin kommen Bezirk, Grünanlagen, Eigentum von Bundesland und Bund, Denkmale und Naturdenkmale aus dem Geoportal Berlin dazu. In Hamburg kommen Bezirk, Grünanlagen, Denkmale, Stadtwald und Wasserschutzgebiete aus dem Geoportal Hamburg. In Brandenburg, Berlin, Hamburg, Nordrhein-Westfalen, im Saarland, in Sachsen und in Schleswig-Holstein nennen die Hinweise auch die Forstdienststelle. Wasserschutzgebiete nennen sie in allen Bundesländern, Denkmale in elf, Naturdenkmale und geschützte Biotope in dreizehn, Waldfunktionen in mehreren.
@@ -104,8 +146,8 @@ zeigt sie in voller Größe, der Link darunter öffnet sie als PDF, daneben steh
 
 | Bundesland | Gebiet | Vorschau |
 |---|---|---|
-| Berlin | [Viktoriapark, Kreuzberg](https://github.com/HenryJobst/freemapper/tree/main/examples/berlin-viktoriapark/) | <a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> · <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">Prüfausdruck</a> |
-| Rheinland-Pfalz | [Reichsburg und Altstadt Cochem](https://github.com/HenryJobst/freemapper/tree/main/examples/rheinland-pfalz-cochem/) | <a href="examples/rheinland-pfalz-cochem/preview.webp"><img src="examples/rheinland-pfalz-cochem/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-training.pdf">PDF</a> · <a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-candidates.pdf">Prüfausdruck</a> |
+| Berlin | [Viktoriapark, Kreuzberg](https://github.com/HenryJobst/freemapper/tree/main/examples/berlin-viktoriapark/) | <a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> · <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">Prüfausdruck</a> · <a href="examples/berlin-viktoriapark/layers.md">Ebenen</a> |
+| Rheinland-Pfalz | [Reichsburg und Altstadt Cochem](https://github.com/HenryJobst/freemapper/tree/main/examples/rheinland-pfalz-cochem/) | <a href="examples/rheinland-pfalz-cochem/preview.webp"><img src="examples/rheinland-pfalz-cochem/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-training.pdf">PDF</a> · <a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-candidates.pdf">Prüfausdruck</a> · <a href="examples/rheinland-pfalz-cochem/layers.md">Ebenen</a> |
 
 Alle Beispiele mit Vorschau, wie die Gebiete ausgewählt wurden und wie viele Objekte jede Karte hat, stehen in
 der [Beispielübersicht](https://github.com/HenryJobst/freemapper/blob/main/examples/README.md), dort auch eine Waldkarte für jedes Bundesland (1:10 000). Dasselbe Gebiet in den drei Inhaltsprofilen
@@ -123,7 +165,9 @@ freemapper select mein-schulhof --kind schoolyard
 
 Auf der Seite sucht man einen Ort oder zeichnet ein Rechteck oder Polygon. Der Hintergrund ist
 OpenStreetMap oder das Luftbild des Bundeslandes. Die Seite zeigt die Größe mit Puffer und den
-geschätzten Download. „Speichern“ legt das Projekt an. Darunter erzeugt „Karte erzeugen“ die Karte mit den
+geschätzten Download. Ein Papierrahmen von A6 bis A2 zeigt, wie viel Gelände ein Blatt im gewählten Maßstab
+abdeckt; der nächste Lauf schreibt übernommene Rahmen als
+ausgeblendete Vorlagenkarte neben die Karte, und eine neu geschriebene Karte nennt sie ([Handbuch, Kapitel 6](docs/manual/de.md#papierrahmen)). „Speichern“ legt das Projekt an. Darunter erzeugt „Karte erzeugen“ die Karte mit den
 Optionen OCAD, PDF, Prüfausdruck, Trainingskarte, Maßstabsleiste, Quellenangabe und „nur Zwischenspeicher“, zeigt den
 Fortschritt, lässt sich abbrechen und öffnet am Ende den Ordner. Ein Terminal braucht man dafür nicht. Die
 Seite läuft nur auf diesem Rechner (127.0.0.1). Mehr im
@@ -150,7 +194,8 @@ freemapper ist ein einzelnes Programm ohne Installer. Es muss nicht selbst gebau
      entpackten Ordner `xattr -d com.apple.quarantine freemapper`.
    - **Linux:** keine Warnung; ggf. `chmod +x freemapper`.
 4. Prüfen im Terminal (Windows: PowerShell) im entpackten Ordner: `./freemapper --version`
-   (Windows: `.\freemapper.exe --version`).
+   (Windows: `.\freemapper.exe --version`). Unter Windows öffnet ein Doppelklick die Gebietsseite im Browser; alle anderen
+   Befehle gibt man in der PowerShell ein (im Explorer in der Adresszeile `powershell` eingeben).
 
 `freemapper update` lädt nach einer Rückfrage die neueste Version und ersetzt das Programm an
 derselben Stelle. Vorher prüft es die Signatur der Version, und das alte Programm bleibt für
@@ -238,6 +283,8 @@ Ergebnis im Projektordner:
   Höhenlinien und verbotenes Gebiet (520) aus der ALKIS-Nutzung: auf der Schulhofkarte alles außer
   dem Schulgrundstück, auf der Sprintkarte Privatgelände (Wohn-, Gewerbe-, Mischnutzungs- und
   Bahnflächen)
+- `templates/paper-frame.omap` – nur mit übernommenen Papierrahmen: die Rahmen als ausgeblendete
+  Vorlagenkarte, eine geschlossene Linie je Blatt
 - Nordlinien über dem Kartenbild, als Kartenobjekte im Kartenteil „default part“
 - Randangaben unter dem Kartenbild (Kartenteil „peripheral information“): Titel (`--title`, sonst der
   Ordnername), Maßstab und Äquidistanz, Maßstabsleiste, Namensnennung der Datenquellen und der Hinweis

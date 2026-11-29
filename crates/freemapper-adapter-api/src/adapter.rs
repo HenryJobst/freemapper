@@ -1,9 +1,12 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! What a region supplies: the trait an adapter implements.
 
-use freemapper_georef::crs::BoundingBox;
+use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo_types::MultiPolygon;
 
 use crate::alkis::AlkisSource;
+use crate::auth::AuthSpec;
 use crate::credit::{CreditLine, UsedSources};
 use crate::estimate::{EstimateArea, EstimateEnv};
 use crate::extras::{ExtraSet, NasService, RasterTemplate, TreeDataset};
@@ -32,6 +35,19 @@ pub trait RegionAdapter: Send + Sync {
     /// or came from a folder. `None`: the adapter has no manifest and asks as its code asks.
     fn policy(&self) -> Option<&UrlPolicy> {
         None
+    }
+
+    /// The login the region's downloads need: the host, the variables that hold it and what to
+    /// order. `None`, as for most: the region's services are open.
+    fn auth(&self) -> Option<&AuthSpec> {
+        None
+    }
+
+    /// The CRS of a map whose centre lies at `centre` in this region. The default is the one CRS
+    /// of the region ([`RegionInfo::crs`]); a region that spans several zones (Poland) answers by
+    /// position. A map stays in this one CRS, also where its area reaches into the next zone.
+    fn crs_for(&self, _centre: LatLon) -> Crs {
+        self.info().crs
     }
 
     /// The boundary in EPSG:25833, parsed once and valid.
@@ -78,6 +94,14 @@ pub trait RegionAdapter: Send + Sync {
     /// and can be missing while the rest arrived.
     fn no_buildings_warning(&self) -> Option<&'static str> {
         None
+    }
+
+    /// Whether the buildings of the region come from OpenStreetMap: it has no register of them
+    /// (or the adapter does not read it yet). A fetch then keeps the `building` ways and
+    /// relations of the OSM extract and stores them as the buildings of the project, and asks
+    /// no ALKIS service for buildings. `false`, as for most.
+    fn buildings_from_osm(&self) -> bool {
+        false
     }
 
     /// The raster templates the adapter fetches with code of its own; empty for most.

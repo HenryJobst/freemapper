@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Project folder and project file (`freemapper.toml`).
 
 use crate::note::{Arg, Note, note};
@@ -27,7 +29,9 @@ use crate::derive::contours::{
     gaussian_smooth, generalize, terrain_inside,
 };
 use crate::derive::landforms::{
-    height_jumps, knolls_and_depressions, landforms_from_geojson, landforms_to_geojson,
+    DEFAULT_FACE_SLOPE_DEG, FACE_SLOPE_RANGE_DEG, STEEP_SLOPE_RANGE_DEG, height_jumps,
+    knolls_and_depressions, landforms_from_geojson, landforms_to_geojson, rock_faces,
+    steep_gradient,
 };
 use crate::derive::ndsm::{fill_from_dsm, rasterize, tree_cover, write_ndsm_png};
 use crate::derive::orthophoto::{build_orthophoto, build_orthophoto_from_image};
@@ -56,6 +60,7 @@ use crate::sources::osm::{
     OsmFeature, cached_extract_date, extracts_for, features_from_geojson, features_to_geojson,
     fetch_extract, read_extract,
 };
+use crate::sources::osm_buildings::{self, is_building as is_osm_building};
 use crate::sources::region::{
     no_buildings_warnings, overlaps_in, raster_provider, raster_region_in, region_of_object_id,
     terrain_source,
@@ -63,15 +68,19 @@ use crate::sources::region::{
 use crate::sources::trees;
 use crate::space::{Part, SpacePlan};
 use crate::tiles::TileId;
+use freemapper_adapter_api::info::{Country, Coverage};
 
 mod export;
 mod extras;
 pub use crate::build::light::LightReport;
-pub use crate::build::training::TrainingReport;
+pub use crate::build::training::{FreeEnd, TrainingReport};
 pub use export::*;
 pub(crate) use extras::ExtraSets;
 
 pub const PROJECT_FILE_NAME: &str = freemapper_contract::tags::SIDECAR_FILE;
+
+/// What a PDF page of the map can fail with (the font subsets of freemapper-core).
+pub use freemapper_render::pdf::PdfError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProjectError {
@@ -85,6 +94,12 @@ pub enum ProjectError {
     InvalidScale(u32),
     #[error("invalid contour interval {0} m; it must be more than 0")]
     InvalidContourInterval(f64),
+    #[error("invalid steepness threshold {0}°; it must lie between 15° and 80°")]
+    InvalidSteepSlope(f64),
+    #[error("invalid face threshold {0}°; it must lie between 55° and 85°")]
+    InvalidFaceSlope(f64),
+    #[error("invalid paper frame centre lon {lon}, lat {lat}; it must be a place on Earth")]
+    InvalidPaperFrameCentre { lon: f64, lat: f64 },
     #[error("scale 1:{scale} is not allowed for {kind} maps; use {allowed}{hint}")]
     ScaleNotAllowed {
         kind: &'static str,
@@ -123,6 +138,8 @@ pub enum ProjectError {
     Layer(Note),
     #[error("OCAD export: {0}")]
     Ocd(#[from] crate::ocd::file::OcdBuildError),
+    #[error("PDF: {0}")]
+    Pdf(#[from] PdfError),
     #[error(
         "{}: image and world file do not match the map area; run `freemapper derive` again",
         .0.display()
@@ -136,6 +153,16 @@ pub enum ProjectError {
     OrthophotoNotFetched,
     #[error("no terrain model stored for this map area; run `freemapper fetch` online first")]
     TerrainNotFetched,
+    #[error(
+        "the data of {name} need a login: set the environment variables {user_env} (the user name) and {password_env} (the password); the account must have ordered: {}",
+        .products.join(", ")
+    )]
+    CredentialsMissing {
+        name: String,
+        user_env: String,
+        password_env: String,
+        products: Vec<String>,
+    },
     #[error("the stored OSM candidates do not cover the map area; run `freemapper fetch`")]
     CandidatesOutdated,
     #[error("{}: {message}; run `freemapper fetch` again", path.display())]
@@ -148,9 +175,21 @@ pub enum ProjectError {
     AreaTooLarge { width_m: f64, height_m: f64 },
     #[error(
         "the map area lies outside the supported states ({}); freemapper has data sources for those only so far",
-        crate::adapters::region_names(false).join(", ")
+        crate::adapters::region_names("en").join(", ")
     )]
     OutsideCoverage,
+    /// A map whose centre lies in a region without a cadastre (Poland) and whose area reaches into a
+    /// region of another country: it would be made half from each.
+    #[error(
+        "the map area lies on both sides of a country border; maps across a border are not supported yet, so draw the area inside one country"
+    )]
+    AreaCrossesCountry,
+    /// The permit notes of a map in a region without a cadastre (Poland): their services, their
+    /// authorities and their law are German.
+    #[error(
+        "the permit notes are not available for this region yet: they ask German services and name German authorities"
+    )]
+    PermitsNotForRegion,
     #[error("{}: {message}; run `freemapper fetch` again", path.display())]
     StoredBuildings { path: PathBuf, message: String },
     /// A part the run needs does not fit on its volume.
@@ -325,6 +364,15 @@ impl MapKind {
 /// The scale the ISOM 2017-2 symbols are drawn for at 100 %.
 const FOREST_BASE_SCALE: f64 = 15000.0;
 
+/// A paper frame: a sheet of `format` and `orientation` centred on a point (EPSG:4326).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PaperFrame {
+    pub format: crate::paper::PaperFormat,
+    pub orientation: crate::paper::Orientation,
+    pub lon: f64,
+    pub lat: f64,
+}
+
 /// Contents of `freemapper.toml`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectFile {
@@ -350,6 +398,19 @@ pub struct ProjectFile {
     /// relief (`derive::contours::contour_interval_for`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contour_interval_m: Option<f64>,
+    /// Slope angle in degrees from which a patch of the terrain counts as steep when `derive`
+    /// looks for earth banks and cliffs; without it the default of about 27° holds
+    /// (`derive::landforms::steep_gradient`, ADR 0198).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steep_slope_deg: Option<f64>,
+    /// Slope angle in degrees from which the ground is a rock face (symbol 206) when `derive`
+    /// looks for faces; without it the default of 70° holds
+    /// (`derive::landforms::DEFAULT_FACE_SLOPE_DEG`, ADR 0200).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub face_slope_deg: Option<f64>,
+    /// Paper frames to print, set on the area page; none when absent.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub paper_frames: Vec<PaperFrame>,
     /// Tiles used by the last `fetch`.
     #[serde(default)]
     pub tiles: Vec<TileRecord>,
@@ -361,17 +422,17 @@ pub struct ProjectFile {
     pub land_use: Option<AlkisRecord>,
     /// The layers of the sets of extra layers of the last online `fetch` (ADR 0149), by set key,
     /// then by file name under `data/<set key>`; Berlin's are written as `berlin_layers`, the
-    /// field older project files have ([`ExtraSets`]). A layer without objects in the area is
+    /// field older project files have (`ExtraSets`). A layer without objects in the area is
     /// recorded with count 0.
     #[serde(flatten)]
     pub extra_sets: ExtraSets,
     /// The NAS layers (full ALKIS) of the last online `fetch`, by file name under
-    /// [`NAS_LAYERS_DIR`]; empty outside the states with a NAS service. A layer without objects
+    /// `NAS_LAYERS_DIR`; empty outside the states with a NAS service. A layer without objects
     /// in the area is recorded with count 0, and `latest_update` is the newest `beginnt`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub nas_layers: BTreeMap<String, AlkisRecord>,
     /// The city tree cadastres of the last online `fetch`, by dataset id under
-    /// [`TREE_LAYERS_DIR`]; empty outside the cities of the table. A dataset without trees in the
+    /// `TREE_LAYERS_DIR`; empty outside the cities of the table. A dataset without trees in the
     /// area is recorded with count 0, and `latest_update` is the newest tree survey date.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tree_layers: BTreeMap<String, AlkisRecord>,
@@ -381,7 +442,7 @@ pub struct ProjectFile {
     /// The orthophoto from a WMS or WCS (GeoSN, LVermGeo, LGV, HVBG, LVermGeo SH: WMS; LAiV M-V: WCS); LGB orthophotos are tiles.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub orthophoto: Option<WmsRecord>,
-    /// The Berlin K5 map (1:5000) written as a template at [`K5_RELPATH`]; `flight` is the K5
+    /// The Berlin K5 map (1:5000) written as a template at `K5_RELPATH`; `flight` is the K5
     /// dataset date. Berlin only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub k5: Option<WmsRecord>,
@@ -503,6 +564,12 @@ impl ProjectFile {
             toml::from_str(&text).map_err(|e| ProjectError::Toml(e.to_string()))?;
         if let Some(interval) = project.contour_interval_m {
             check_contour_interval(interval)?;
+        }
+        if let Some(slope) = project.steep_slope_deg {
+            check_steep_slope(slope)?;
+        }
+        if let Some(slope) = project.face_slope_deg {
+            check_face_slope(slope)?;
         }
         project.check_adapters()?;
         project.drop_unknown_names(progress);
@@ -763,6 +830,9 @@ pub fn init_project_with_content(
         map_area: area.to_geojson_value(),
         title: title.as_deref().and_then(clean_title),
         contour_interval_m: None,
+        steep_slope_deg: None,
+        face_slope_deg: None,
+        paper_frames: Vec::new(),
         contours: None,
         tiles: Vec::new(),
         buildings: None,
@@ -804,7 +874,7 @@ pub(crate) const NDSM_RELPATH: &str = "templates/ndsm.png";
 /// The Berlin K5 map (1:5000) as fetched; a template the mapper draws on, optional.
 pub(crate) const K5_RELPATH: &str = "templates/k5.png";
 /// The key of the raster template whose record the project file keeps in `k5` and whose file
-/// is [`K5_RELPATH`]: the one template there is. A second one needs a field of its own.
+/// is `K5_RELPATH`: the one template there is. A second one needs a field of its own.
 pub(crate) const K5_TEMPLATE: &str = "k5";
 /// The terrain mosaic of a tile provider (LGB, GeoSN) cut to the map area plus buffer, with its
 /// world file. `derive` writes it for every map (ADR 0134): the export reads the walking direction
@@ -960,9 +1030,180 @@ pub fn set_contour_interval(
     Ok(project)
 }
 
+/// Refuses a steep slope outside [`STEEP_SLOPE_RANGE_DEG`].
+pub fn check_steep_slope(slope_deg: f64) -> Result<(), ProjectError> {
+    if STEEP_SLOPE_RANGE_DEG.contains(&slope_deg) {
+        Ok(())
+    } else {
+        Err(ProjectError::InvalidSteepSlope(slope_deg))
+    }
+}
+
+/// A steep slope as a person writes it: `auto` (the default, `None`) or degrees with a dot or a
+/// comma, such as `55`.
+pub fn parse_steep_slope(text: &str) -> Result<Option<f64>, ProjectError> {
+    let text = text.trim();
+    if text.eq_ignore_ascii_case("auto") {
+        return Ok(None);
+    }
+    let slope: f64 = text.replace(',', ".").parse().unwrap_or(f64::NAN);
+    check_steep_slope(slope)?;
+    Ok(Some(slope))
+}
+
+/// Sets the steep slope of the project in `dir`; `None` gives back the default. The next
+/// `derive` looks for banks and cliffs with it.
+pub fn set_steep_slope(dir: &Path, slope_deg: Option<f64>) -> Result<ProjectFile, ProjectError> {
+    if let Some(slope) = slope_deg {
+        check_steep_slope(slope)?;
+    }
+    let mut project = ProjectFile::load(dir)?;
+    check_folders(dir, &WRITTEN_FOLDERS)?;
+    if project.steep_slope_deg != slope_deg {
+        project.steep_slope_deg = slope_deg;
+        project.save(dir)?;
+    }
+    Ok(project)
+}
+
+/// Sets the paper frames of the project in `dir`; an empty list removes the key.
+pub fn set_paper_frames(dir: &Path, frames: &[PaperFrame]) -> Result<ProjectFile, ProjectError> {
+    check_paper_frames(frames)?;
+    let mut project = ProjectFile::load(dir)?;
+    check_folders(dir, &WRITTEN_FOLDERS)?;
+    if project.paper_frames != frames {
+        project.paper_frames = frames.to_vec();
+        project.save(dir)?;
+    }
+    Ok(project)
+}
+
+/// Checks that every frame centre is a finite point in EPSG:4326, as [`set_paper_frames`] does
+/// before it writes.
+pub fn check_paper_frames(frames: &[PaperFrame]) -> Result<(), ProjectError> {
+    for f in frames {
+        let ok = f.lon.is_finite()
+            && f.lat.is_finite()
+            && (-180.0..=180.0).contains(&f.lon)
+            && (-90.0..=90.0).contains(&f.lat);
+        if !ok {
+            return Err(ProjectError::InvalidPaperFrameCentre {
+                lon: f.lon,
+                lat: f.lat,
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Refuses a face slope outside [`FACE_SLOPE_RANGE_DEG`].
+pub fn check_face_slope(slope_deg: f64) -> Result<(), ProjectError> {
+    if FACE_SLOPE_RANGE_DEG.contains(&slope_deg) {
+        Ok(())
+    } else {
+        Err(ProjectError::InvalidFaceSlope(slope_deg))
+    }
+}
+
+/// A face slope as a person writes it: `auto` (the default, `None`) or degrees with a dot or a
+/// comma, such as `75`.
+pub fn parse_face_slope(text: &str) -> Result<Option<f64>, ProjectError> {
+    let text = text.trim();
+    if text.eq_ignore_ascii_case("auto") {
+        return Ok(None);
+    }
+    let slope: f64 = text.replace(',', ".").parse().unwrap_or(f64::NAN);
+    check_face_slope(slope)?;
+    Ok(Some(slope))
+}
+
+/// Sets the face slope of the project in `dir`; `None` gives back the default. The next
+/// `derive` looks for rock faces with it.
+pub fn set_face_slope(dir: &Path, slope_deg: Option<f64>) -> Result<ProjectFile, ProjectError> {
+    if let Some(slope) = slope_deg {
+        check_face_slope(slope)?;
+    }
+    let mut project = ProjectFile::load(dir)?;
+    check_folders(dir, &WRITTEN_FOLDERS)?;
+    if project.face_slope_deg != slope_deg {
+        project.face_slope_deg = slope_deg;
+        project.save(dir)?;
+    }
+    Ok(project)
+}
+
+/// Whether a map of `region_bbox` (EPSG:25833) is made from OSM alone: its region supplies
+/// the OSM extracts and nothing else ([`Coverage::OsmOnly`]), so no raster is fetched or derived.
+pub(crate) fn osm_only(region_bbox: &BoundingBox) -> bool {
+    raster_region_in(registry(), region_bbox)
+        .is_some_and(|adapter| adapter.info().coverage == Coverage::OsmOnly)
+}
+
+/// Whether the region of a map of `region_bbox` has no cadastre (ALKIS): the buildings and the
+/// land use come from OSM alone. That holds for [`Coverage::OsmOnly`] and [`Coverage::Rasters`]
+/// (no built-in region is one of them at present).
+pub(crate) fn no_cadastre(region_bbox: &BoundingBox) -> bool {
+    raster_region_in(registry(), region_bbox)
+        .is_some_and(|adapter| adapter.info().coverage != Coverage::Full)
+}
+
+/// Whether the buildings of the region of a map of `region_bbox` come from OpenStreetMap
+/// ([`RegionAdapter::buildings_from_osm`]).
+pub(crate) fn buildings_from_osm(region_bbox: &BoundingBox) -> bool {
+    raster_region_in(registry(), region_bbox).is_some_and(|adapter| adapter.buildings_from_osm())
+}
+
+/// Stores the OSM buildings `features` as the buildings of the project in [`BUILDINGS_RELPATH`]
+/// and returns their record. They have no register: the record names no region.
+fn store_osm_buildings(
+    dir: &Path,
+    area: &FetchArea,
+    features: &[OsmFeature],
+    progress: &mut dyn FnMut(Note),
+) -> Result<AlkisRecord, ProjectError> {
+    let text = osm_buildings::buildings_geojson(features, area.crs);
+    let parsed = parse_buildings(&text).map_err(FetchError::from)?;
+    write_inside(dir, &dir.join(BUILDINGS_RELPATH), text.as_bytes())?;
+    let count = parsed.buildings.len();
+    progress(note!("progress-osm-buildings", count = count));
+    let bbox = &area.bbox;
+    Ok(AlkisRecord {
+        bbox: [
+            bbox.min_e.floor(),
+            bbox.min_n.floor(),
+            bbox.max_e.ceil(),
+            bbox.max_n.ceil(),
+        ],
+        fetched: crate::clock::today(),
+        latest_update: None,
+        count,
+        regions: Vec::new(),
+    })
+}
+
+/// Whether the region of a map of `region_bbox` lies outside Germany: what only German sources
+/// can give (the permit notes) is not available there.
+pub(crate) fn outside_germany(region_bbox: &BoundingBox) -> bool {
+    raster_region_in(registry(), region_bbox)
+        .is_some_and(|adapter| adapter.info().country != Country::De)
+}
+
+/// The name of the cadastre of the region of a map of `region_bbox`: ALKIS for the German
+/// states, EGiB for Poland, RÚIAN for Czechia, Lantmäteriet for Sweden. The progress lines and warnings of the cadastre
+/// downloads name it.
+pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
+    match raster_region_in(registry(), region_bbox).map(|adapter| adapter.info().country) {
+        Some(Country::Pl) => "EGiB",
+        Some(Country::Cz) => "RÚIAN",
+        // Its land cover; it has no buildings (they come from OpenStreetMap).
+        Some(Country::Se) => "Lantmäteriet",
+        Some(Country::De) | None => "ALKIS",
+    }
+}
+
 /// The CRS of a map of `region_bbox` (EPSG:25833): that of its raster region.
 pub(crate) fn map_crs(region_bbox: &BoundingBox) -> Crs {
-    raster_region_in(registry(), region_bbox).map_or(Crs::Utm33, |adapter| adapter.info().crs)
+    freemapper_adapter_api::geometry::map_crs_in(registry(), region_bbox)
 }
 
 fn default_crs() -> u32 {
@@ -972,10 +1213,33 @@ fn default_crs() -> u32 {
 /// Refuses a map area plus buffer outside every supported region or larger than the templates
 /// can cover.
 pub(crate) fn check_area(bbox: &BoundingBox) -> Result<(), ProjectError> {
-    if raster_region_in(registry(), bbox).is_none() {
+    let Some(region) = raster_region_in(registry(), bbox) else {
         return Err(ProjectError::OutsideCoverage);
+    };
+    // A region without a cadastre cannot take the rasters and the cadastre of its neighbour, and
+    // the same holds outside Germany: the rasters of a map are those of one country, and its
+    // extracts end at its border, so an area that reaches over the border would be half made
+    // (ADR 0164). A map centred in Germany with a strip abroad still gets its warning.
+    if (region.info().coverage != Coverage::Full || region.info().country != Country::De)
+        && (crate::sources::region::reaches_beyond_coverage(bbox)
+            || registry().adapters().any(|other| {
+                other.info().country != region.info().country && overlaps_in(other, bbox)
+            }))
+    {
+        return Err(ProjectError::AreaCrossesCountry);
     }
     check_size(bbox)
+}
+
+/// Whether a map in a region with a cadastre has part of its area on the ground of a region of
+/// another country: the rasters of its own region end at the border.
+fn beside_another_country(region_bbox: &BoundingBox) -> bool {
+    !no_cadastre(region_bbox)
+        && raster_region_in(registry(), region_bbox).is_some_and(|home| {
+            registry().adapters().any(|adapter| {
+                adapter.info().country != home.info().country && overlaps_in(adapter, region_bbox)
+            })
+        })
 }
 
 /// Refuses a map area plus buffer larger than the templates can cover. The templates are built
@@ -1069,6 +1333,17 @@ impl From<AdapterError> for ProjectError {
             AdapterError::ProjectFile(message) => ProjectError::Toml(message),
             AdapterError::OrthophotoNotFetched => ProjectError::OrthophotoNotFetched,
             AdapterError::TerrainNotFetched => ProjectError::TerrainNotFetched,
+            AdapterError::CredentialsMissing {
+                name,
+                user_env,
+                password_env,
+                products,
+            } => ProjectError::CredentialsMissing {
+                name,
+                user_env,
+                password_env,
+                products,
+            },
             // The engine's own error, as it was; an error of another kind keeps its words.
             AdapterError::Engine(e) => match e.downcast::<ProjectError>() {
                 Ok(own) => *own,
@@ -1133,7 +1408,7 @@ fn fetch_project_parts(
     if crs != project.crs() {
         progress(note!(
             "warning-other-zone",
-            zone = if crs == Crs::Utm32 { "32" } else { "33" },
+            zone = crs.utm_zone().to_string(),
             epsg = crs.epsg().to_string()
         ));
         project.crs = crs.epsg();
@@ -1150,7 +1425,11 @@ fn fetch_project_parts(
     project.provider = provider;
     let bbox = project.bbox()?;
     check_size(&bbox)?;
-    if crate::sources::region::reaches_beyond_coverage(&region_bbox) {
+    // Part of the area on the ground of a region with OSM only has no terrain model or cadastre
+    // either: a map centred next to Poland says so, as one that reaches beyond every region does.
+    if beside_another_country(&region_bbox)
+        || crate::sources::region::reaches_beyond_coverage(&region_bbox)
+    {
         progress(note!("warning-beyond-coverage"));
     }
     // Offline nothing is downloaded, so nothing needs room.
@@ -1178,7 +1457,23 @@ fn fetch_project_parts(
                 region_bbox,
             },
         );
-        raster_backend(&region_bbox)?.fetch(env, p, &bbox)?;
+        if !osm_only(&region_bbox) {
+            // A region whose data need a login says so before anything is requested; offline
+            // the cache is read and no login is needed.
+            if mode != FetchMode::Offline
+                && let Some(spec) =
+                    raster_region_in(registry(), &region_bbox).and_then(|adapter| adapter.auth())
+            {
+                crate::fetch::ensure_credentials(
+                    std::iter::once(spec),
+                    &crate::fetch::process_env,
+                )?;
+            }
+            raster_backend(&region_bbox)?.fetch(env, p, &bbox)?;
+        }
+    }
+    if osm_only(&region_bbox) {
+        progress(note!("warning-osm-only-no-terrain"));
     }
     stop_if(cancelled)?;
     project.save(dir)?;
@@ -1280,9 +1575,14 @@ fn fetch_project_parts(
         return Ok(project);
     }
     let skip_update = skips(Part::OsmUpdate);
-    let osm = fetch_osm_into(dir, fetcher, cache, mode, skip_update, &project, progress)?;
+    let (osm, building_features) =
+        fetch_osm_into(dir, fetcher, cache, mode, skip_update, &project, progress)?;
     stop_if(cancelled)?;
     project.osm = Some(osm);
+    // The buildings of a region without a register are the ones of the extract just read.
+    if let Some(features) = building_features {
+        project.buildings = Some(store_osm_buildings(dir, &area, &features, progress)?);
+    }
     project.save(dir)?;
     Ok(project)
 }
@@ -1556,7 +1856,7 @@ fn raster_backend(region_bbox: &BoundingBox) -> Result<&'static dyn RasterBacken
         .ok_or(ProjectError::OutsideCoverage)
 }
 
-/// The raster template recorded in `k5` as the file [`K5_RELPATH`] (PNG and world file) over
+/// The raster template recorded in `k5` as the file `K5_RELPATH` (PNG and world file) over
 /// `bbox`, the map area plus buffer in the map's CRS: the template of the adapter that has it
 /// ([`extras::fetch_template_key_into`]). Optional like the extra layers: a failed request or a
 /// full disk (`skip`) leaves the template out with a warning, never fails the fetch. A stored
@@ -1604,8 +1904,10 @@ fn fetch_osm_into(
     skip_update: bool,
     project: &ProjectFile,
     progress: &mut dyn FnMut(Note),
-) -> Result<OsmRecord, ProjectError> {
+) -> Result<(OsmRecord, Option<Vec<OsmFeature>>), ProjectError> {
     let area = project.area()?.geo_box(project.buffer_m);
+    // A region without a register of buildings keeps the ones of the extract (ADR 0206).
+    let buildings = buildings_from_osm(&project.region_bbox()?);
     let mut extracts = Vec::new();
     for source in extracts_for(&project.region_bbox()?, progress) {
         let mode = if skip_update && cached_extract_date(cache, &source).is_some() {
@@ -1625,7 +1927,7 @@ fn fetch_osm_into(
                     "warning-osm-extract-missing-kept",
                     date = record.extract.to_string()
                 ));
-                return Ok(record);
+                return Ok((record, None));
             }
             Err(e) => return Err(e.into()),
         }
@@ -1639,10 +1941,22 @@ fn fetch_osm_into(
             date = extract.data_date.to_string()
         ));
         parts.push(read_extract(&extract.path, &area, &|tags| {
-            rules.wants(tags, project.map_kind)
+            keeps_osm_element(&rules, tags, project.map_kind, buildings)
         })?);
     }
     let features = merge_features(parts);
+    let building_features = buildings.then(|| {
+        features
+            .iter()
+            .filter(|f| is_osm_building(&f.tags))
+            .cloned()
+            .collect::<Vec<OsmFeature>>()
+    });
+    // A building no rule asks for is no candidate.
+    let features: Vec<OsmFeature> = features
+        .into_iter()
+        .filter(|f| rules.wants(&f.tags, project.map_kind))
+        .collect();
     let path = dir.join(OSM_CANDIDATES_RELPATH);
     write_inside(dir, &path, features_to_geojson(&features).as_bytes())?;
     progress(note!("progress-osm-candidates", count = features.len()));
@@ -1651,11 +1965,23 @@ fn fetch_osm_into(
         .map(|(_, e)| e.data_date)
         .min()
         .expect("every map area touches a region");
-    Ok(OsmRecord {
+    let record = OsmRecord {
         extract: extract_date,
         area: stored_geo_box(&area),
         count: features.len(),
-    })
+    };
+    Ok((record, building_features))
+}
+
+/// Whether the read of an OSM extract keeps an element with `tags`: the candidates of the rules
+/// and, for a region whose buildings come from OSM, the buildings (ADR 0206).
+fn keeps_osm_element(
+    rules: &Rules,
+    tags: &[(String, String)],
+    kind: MapKind,
+    buildings: bool,
+) -> bool {
+    rules.wants(tags, kind) || (buildings && is_osm_building(tags))
 }
 
 /// The features of several extracts, each OSM object once, nodes first, each kind by id.
@@ -1705,10 +2031,20 @@ fn fetch_buildings_into(
     progress: &mut dyn FnMut(Note),
 ) -> Result<Option<AlkisRecord>, ProjectError> {
     let bbox = &area.bbox;
+    let cadastre = cadastre_name(&area.region_bbox);
     let path = dir.join(BUILDINGS_RELPATH);
+    // A region without a cadastre: an empty collection stands for no buildings, online and
+    // offline alike, and no ALKIS line is shown. So does a region whose buildings come from
+    // OSM; the fetch of the extract stores them (ADR 0206).
+    if no_cadastre(&area.region_bbox) || buildings_from_osm(&area.region_bbox) {
+        if !path.exists() {
+            write_inside(dir, &path, br#"{"features":[],"type":"FeatureCollection"}"#)?;
+        }
+        return Ok(None);
+    }
     if mode == FetchMode::Offline {
         if previous.is_none() && path.exists() {
-            progress(note!("warning-alkis-coverage-unknown"));
+            progress(note!("warning-alkis-coverage-unknown", cadastre = cadastre));
         }
         let covered = previous.is_none_or(|record| record.covers(bbox));
         return if path.exists() && covered {
@@ -1717,20 +2053,28 @@ fn fetch_buildings_into(
             Err(ProjectError::BuildingsNotFetched)
         };
     }
-    progress(note!("progress-alkis-buildings-download"));
+    progress(note!(
+        "progress-alkis-buildings-download",
+        cadastre = cadastre
+    ));
     let text = fetch_buildings_in(&mut alkis_env(fetcher, cache, mode, &mut *progress), area)?;
     let parsed = parse_buildings(&text).map_err(FetchError::from)?;
     write_inside(dir, &path, text.as_bytes())?;
     let count = parsed.buildings.len();
-    progress(note!("progress-alkis-buildings", count = count));
+    progress(note!(
+        "progress-alkis-buildings",
+        cadastre = cadastre,
+        count = count
+    ));
     if count == 0 {
-        progress(note!("warning-alkis-no-buildings"));
+        progress(note!("warning-alkis-no-buildings", cadastre = cadastre));
     }
     if !parsed.skipped.is_empty() {
         let shown = parsed.skipped.iter().take(SKIPPED_SHOWN).cloned();
         let more = parsed.skipped.len() > SKIPPED_SHOWN;
         progress(note!(
             "progress-alkis-skipped",
+            cadastre = cadastre,
             count = parsed.skipped.len(),
             list = format!(
                 "{}{}",
@@ -1765,6 +2109,7 @@ fn fetch_buildings_into(
         if !changes.is_empty() {
             progress(note!(
                 "warning-alkis-buildings-changed",
+                cadastre = cadastre,
                 changes = changes.join(", ")
             ));
         }
@@ -1786,14 +2131,25 @@ fn fetch_land_use_into(
     progress: &mut dyn FnMut(Note),
 ) -> Option<Option<AlkisRecord>> {
     let bbox = &area.bbox;
+    let cadastre = cadastre_name(&area.region_bbox);
     let path = dir.join(LAND_USE_RELPATH);
+    // A region without a cadastre has none to be missing.
+    if no_cadastre(&area.region_bbox) {
+        return None;
+    }
     if mode == FetchMode::Offline {
         if previous.is_none() || !path.exists() {
-            progress(note!("progress-alkis-no-land-use-stored"));
+            progress(note!(
+                "progress-alkis-no-land-use-stored",
+                cadastre = cadastre
+            ));
         }
         return None;
     }
-    progress(note!("progress-alkis-land-use-download"));
+    progress(note!(
+        "progress-alkis-land-use-download",
+        cadastre = cadastre
+    ));
     let fetched = fetch_land_use_in(&mut alkis_env(fetcher, cache, mode, &mut *progress), area);
     let downloaded = fetched.and_then(|text| {
         let land_use = parse_land_use(&text).map_err(FetchError::from)?;
@@ -1802,8 +2158,15 @@ fn fetch_land_use_into(
     });
     match downloaded {
         Ok(land_use) => {
+            // In Poland the count also holds the parts BDOT10k filled in where EGiB had none.
+            let source = if cadastre == "EGiB" {
+                "EGiB/BDOT10k"
+            } else {
+                cadastre
+            };
             progress(note!(
                 "progress-alkis-land-use-parts",
+                cadastre = source,
                 count = land_use.len()
             ));
             Some(Some(AlkisRecord {
@@ -1821,26 +2184,35 @@ fn fetch_land_use_into(
         }
         Err(e) => match previous.filter(|_| path.exists()) {
             Some(record) if record.covers(bbox) => {
-                progress(note!("warning-alkis-land-use-kept", error = Arg::error(e)));
+                progress(note!(
+                    "warning-alkis-land-use-kept",
+                    cadastre = cadastre,
+                    error = Arg::error(e)
+                ));
                 None
             }
             Some(_) => {
                 progress(note!(
                     "warning-alkis-land-use-removed",
+                    cadastre = cadastre,
                     error = Arg::error(e)
                 ));
                 freemapper_fs::remove_inside(dir, &path);
                 Some(None)
             }
             None => {
-                progress(note!("warning-alkis-land-use-none", error = Arg::error(e)));
+                progress(note!(
+                    "warning-alkis-land-use-none",
+                    cadastre = cadastre,
+                    error = Arg::error(e)
+                ));
                 None
             }
         },
     }
 }
 
-/// Downloads the NAS layers (full ALKIS) of `kind` for `area` to [`NAS_LAYERS_DIR`] and returns
+/// Downloads the NAS layers (full ALKIS) of `kind` for `area` to `NAS_LAYERS_DIR` and returns
 /// the records that replace `previous`, as `extras::fetch_set_into` does for a set's
 /// layers: a layer that fails is a warning and never fails the fetch (a stored file that still
 /// covers the area stays), a layer without objects is stored as an empty collection, outside the
@@ -1948,7 +2320,7 @@ fn fetches_tree_registers(kind: MapKind) -> bool {
     kind != MapKind::Forest
 }
 
-/// Downloads the city tree cadastres for `area` to [`TREE_LAYERS_DIR`] and returns the records
+/// Downloads the city tree cadastres for `area` to `TREE_LAYERS_DIR` and returns the records
 /// that replace `previous`, as [`fetch_nas_layers_into`] does for the NAS layers: a dataset that
 /// fails is a warning and never fails the fetch (a stored file that still covers the area
 /// stays), a dataset without trees is stored as an empty collection, outside the envelopes of
@@ -2115,6 +2487,38 @@ fn stored_land_use(dir: &Path, project: &ProjectFile) -> Result<Vec<LandUse>, Pr
     })
 }
 
+/// Writes the orthophoto template `orthophoto` from `input`. `Ok(false)`: the region has none, so
+/// nothing was written and the map has no orthophoto template (a warning says so). An input that
+/// is an error fails the derive, as it did before a region could have none.
+fn derive_orthophoto(
+    input: Result<OrthophotoInput, AdapterError>,
+    record: Option<&WmsRecord>,
+    bbox: &BoundingBox,
+    dir: &Path,
+    orthophoto: &Path,
+    progress: &mut dyn FnMut(Note),
+) -> Result<bool, ProjectError> {
+    let input = input?;
+    if !matches!(input, OrthophotoInput::Absent) {
+        progress(note!("progress-writing", path = ORTHOPHOTO_RELPATH));
+    }
+    match input {
+        OrthophotoInput::Tiles(tiles) => build_orthophoto(&tiles, bbox, dir, orthophoto)?,
+        OrthophotoInput::Image => {
+            let wms = dir.join(WMS_ORTHOPHOTO_RELPATH);
+            if !wms.exists() || !record.is_some_and(|r| r.covers(bbox)) {
+                return Err(ProjectError::OrthophotoNotFetched);
+            }
+            build_orthophoto_from_image(&wms, bbox, dir, orthophoto)?;
+        }
+        OrthophotoInput::Absent => {
+            progress(note!("warning-no-orthophoto"));
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 /// Writes orthophoto, hillshade and slope templates from the fetched tiles and returns the
 /// image paths.
 pub fn derive_project(
@@ -2137,6 +2541,10 @@ pub fn derive_project_cancellable(
     stop_if(cancelled)?;
     let mut project = ProjectFile::load_reporting(dir, progress)?;
     check_folders(dir, &WRITTEN_FOLDERS)?;
+    // A region with OSM only has no raster to derive: the export draws the OSM objects.
+    if osm_only(&project.region_bbox()?) {
+        return Ok(Vec::new());
+    }
     if project.tiles.is_empty() && project.terrain.is_none() {
         return Err(ProjectError::NotFetched);
     }
@@ -2162,21 +2570,18 @@ pub fn derive_project_cancellable(
 
     crate::fsutil::remove_stale_parts_inside(dir, &dir.join("templates"), STALE_TEMPLATE_PART_AGE);
     let orthophoto = dir.join(ORTHOPHOTO_RELPATH);
-    progress(note!("progress-writing", path = ORTHOPHOTO_RELPATH));
     stop_if(cancelled)?;
-    match inputs.orthophoto? {
-        OrthophotoInput::Tiles(tiles) => build_orthophoto(&tiles, &bbox, dir, &orthophoto)?,
-        OrthophotoInput::Image => {
-            let wms = dir.join(WMS_ORTHOPHOTO_RELPATH);
-            if !wms.exists() || !project.orthophoto.as_ref().is_some_and(|r| r.covers(&bbox)) {
-                return Err(ProjectError::OrthophotoNotFetched);
-            }
-            build_orthophoto_from_image(&wms, &bbox, dir, &orthophoto)?;
-        }
-    }
+    let has_orthophoto = derive_orthophoto(
+        inputs.orthophoto,
+        project.orthophoto.as_ref(),
+        &bbox,
+        dir,
+        &orthophoto,
+        progress,
+    )?;
     // Where the orthophoto shows rock, for the cliffs of a forest or sprint map (ADR 0126).
     let rock_seen_path = dir.join(ROCK_SEEN_RELPATH);
-    if matches!(project.map_kind, MapKind::Forest | MapKind::Sprint) {
+    if has_orthophoto && matches!(project.map_kind, MapKind::Forest | MapKind::Sprint) {
         progress(note!("progress-writing", path = ROCK_SEEN_RELPATH));
         let world = std::fs::read_to_string(orthophoto.with_extension("jgw"))
             .map_err(|e| ProjectError::Io(orthophoto.with_extension("jgw"), e))?;
@@ -2292,7 +2697,17 @@ pub fn derive_project_cancellable(
     stop_if(cancelled)?;
     let min_height_m = project.map_kind.landform_min_height_m();
     let mut landforms = knolls_and_depressions(&dtm, scale, min_height_m);
-    landforms.extend(height_jumps(&dtm, scale, min_height_m));
+    landforms.extend(height_jumps(
+        &dtm,
+        scale,
+        min_height_m,
+        steep_gradient(project.steep_slope_deg),
+    ));
+    landforms.extend(rock_faces(
+        &dtm,
+        scale,
+        project.face_slope_deg.unwrap_or(DEFAULT_FACE_SLOPE_DEG),
+    ));
     let landforms_path = dir.join(LANDFORMS_RELPATH);
     write_inside(
         dir,
@@ -2338,7 +2753,10 @@ pub fn derive_project_cancellable(
         Some(vegetation_path)
     };
 
-    let mut written = vec![orthophoto, hillshade_path, slope_path, relief_path];
+    let mut written = vec![hillshade_path, slope_path, relief_path];
+    if has_orthophoto {
+        written.insert(0, orthophoto);
+    }
     if project.buildings.as_ref().is_some_and(|b| b.count == 0) {
         // A region whose buildings come from a service of their own says so when the area lies
         // on its ground and none is stored.
@@ -2484,6 +2902,9 @@ pub enum MapOutcome {
         /// ALKIS canopies (522 map objects) are stored for the project, but the kept map has
         /// none (it was written before them).
         missing_canopies: bool,
+        /// The run wrote the paper frame template ([`PAPER_FRAME_RELPATH`]), and the kept map
+        /// does not name it: the user opens it in OOM.
+        paper_frames: bool,
     },
 }
 
@@ -2581,6 +3002,10 @@ pub fn run_project_steps_cancellable(
     let mut preview = None;
     let documents = starter_documents(dir)?;
     let light = documents.light().clone();
+    // Once per run, from the documents the map step writes.
+    if let Some(note) = documents.paper_frame_note() {
+        progress(note);
+    }
     let map = if existing.exists() && !force {
         let text = std::fs::read_to_string(&existing)
             .map_err(|e| ProjectError::Io(existing.clone(), e))?;
@@ -2591,6 +3016,7 @@ pub fn run_project_steps_cancellable(
             references_images: text.contains(ORTHOPHOTO_RELPATH),
             missing_buildings: map_lacks_buildings(dir, &text)?,
             missing_canopies: map_lacks_canopies(dir, &text)?,
+            paper_frames: kept_map_lacks_paper_frames(&documents, &text),
             map: existing,
         }
     } else {
@@ -2832,6 +3258,9 @@ pub mod golden {
             provider: None,
             title: None,
             contour_interval_m: None,
+            steep_slope_deg: None,
+            face_slope_deg: None,
+            paper_frames: Vec::new(),
             contours: None,
             tiles: Vec::new(),
             buildings: None,
@@ -2907,6 +3336,142 @@ mod tests {
 
     use super::*;
     use freemapper_adapters_de::berlin;
+
+    fn tags(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn osm_buildings_are_stored_with_a_record_of_the_area_and_the_count() {
+        use crate::crs::LatLon;
+        use crate::sources::osm::OsmGeometry;
+        let dir = tempfile::tempdir().unwrap();
+        let region = BoundingBox {
+            min_e: 380_000.0,
+            min_n: 6_170_000.0,
+            max_e: 390_000.0,
+            max_n: 6_180_000.0,
+        };
+        let area = FetchArea {
+            region_bbox: region,
+            crs: Crs::Utm33,
+            bbox: BoundingBox {
+                min_e: 385_000.4,
+                min_n: 6_177_500.6,
+                max_e: 385_200.2,
+                max_n: 6_177_700.7,
+            },
+        };
+        let at = |lat: f64, lon: f64| LatLon { lat, lon };
+        let house = OsmFeature {
+            id: "way/1".into(),
+            tags: tags(&[("building", "house")]),
+            geometry: OsmGeometry::Line(vec![
+                at(59.0, 18.0),
+                at(59.0, 18.001),
+                at(59.001, 18.001),
+                at(59.001, 18.0),
+                at(59.0, 18.0),
+            ]),
+        };
+        let mut lines = Vec::new();
+        let record = store_osm_buildings(dir.path(), &area, &[house], &mut |note| {
+            lines.push(note.id().to_string());
+        })
+        .unwrap();
+        assert_eq!(record.count, 1);
+        assert_eq!(
+            record.bbox,
+            [385_000.0, 6_177_500.0, 385_201.0, 6_177_701.0]
+        );
+        assert!(record.regions.is_empty() && record.latest_update.is_none());
+        assert_eq!(lines, ["progress-osm-buildings"]);
+        let text = std::fs::read_to_string(dir.path().join(BUILDINGS_RELPATH)).unwrap();
+        assert!(text.contains("way/1") && text.contains("Gebäude"), "{text}");
+    }
+
+    #[test]
+    fn the_read_of_an_extract_keeps_buildings_only_for_a_region_whose_buildings_come_from_osm() {
+        let rules = Rules::embedded();
+        let kind = MapKind::Forest;
+        let path = tags(&[("highway", "path")]);
+        let house = tags(&[("building", "house")]);
+        let none = tags(&[("building", "no")]);
+        let other = tags(&[("foo", "bar")]);
+        for buildings in [false, true] {
+            assert!(
+                keeps_osm_element(&rules, &path, kind, buildings),
+                "a path is a candidate"
+            );
+            assert!(
+                !keeps_osm_element(&rules, &other, kind, buildings),
+                "no rule, no building"
+            );
+            assert!(
+                !keeps_osm_element(&rules, &none, kind, buildings),
+                "building=no"
+            );
+        }
+        assert!(
+            !keeps_osm_element(&rules, &house, kind, false),
+            "the register has the buildings"
+        );
+        assert!(
+            keeps_osm_element(&rules, &house, kind, true),
+            "OSM has the buildings"
+        );
+    }
+
+    #[test]
+    fn a_region_without_an_orthophoto_writes_none_and_warns() {
+        let dir = tempfile::tempdir().unwrap();
+        let bbox = BoundingBox {
+            min_e: 400_000.0,
+            min_n: 6_600_000.0,
+            max_e: 401_000.0,
+            max_n: 6_601_000.0,
+        };
+        let mut lines = Vec::new();
+        let written = derive_orthophoto(
+            Ok(OrthophotoInput::Absent),
+            None,
+            &bbox,
+            dir.path(),
+            &dir.path().join(ORTHOPHOTO_RELPATH),
+            &mut |note| lines.push(note.id().to_string()),
+        )
+        .unwrap();
+        assert!(!written);
+        assert!(!dir.path().join(ORTHOPHOTO_RELPATH).exists());
+        assert_eq!(lines, ["warning-no-orthophoto"]);
+    }
+
+    #[test]
+    fn a_failing_orthophoto_input_still_fails_the_derive() {
+        let dir = tempfile::tempdir().unwrap();
+        let bbox = BoundingBox {
+            min_e: 400_000.0,
+            min_n: 6_600_000.0,
+            max_e: 401_000.0,
+            max_n: 6_601_000.0,
+        };
+        let error = derive_orthophoto(
+            Err(AdapterError::OrthophotoNotFetched),
+            None,
+            &bbox,
+            dir.path(),
+            &dir.path().join(ORTHOPHOTO_RELPATH),
+            &mut |_| {},
+        )
+        .unwrap_err();
+        assert!(
+            matches!(error, ProjectError::OrthophotoNotFetched),
+            "{error}"
+        );
+    }
 
     /// [`extras::fetch_key_into`] for Berlin's set.
     #[allow(clippy::too_many_arguments)]
@@ -3703,7 +4268,7 @@ mod tests {
             fetcher
                 .failing
                 .borrow_mut()
-                .push(hvbg::tree_url(Model::Dom1));
+                .push(hvbg::tree_url(hvbg::REST_URL, Model::Dom1));
             let (project, messages) = fetch(dir.path(), &fetcher, &cache);
             let unavailable = format!("warning: {} unavailable", Model::Dom1.label());
             let warning = messages
@@ -3964,6 +4529,10 @@ mod tests {
         let (dir, _cache_dir, cache) = norderstedt_school(&fetcher);
         fetcher.insert_prefix(
             &freemapper_adapters_de::lvermgeo_sh::overview_prefix(
+                &freemapper_adapters_de::lvermgeo_sh::Addresses {
+                    portal: freemapper_adapters_de::lvermgeo_sh::PORTAL.to_string(),
+                    atom: freemapper_adapters_de::lvermgeo_sh::ATOM_DATA.to_string(),
+                },
                 freemapper_adapters_de::lvermgeo_sh::Product::Bdom,
             ),
             b"<html>maintenance</html>".to_vec(),
@@ -4016,7 +4585,13 @@ mod tests {
                     }
                 }
                 fetcher.insert_prefix(
-                    &overview_prefix(Product::Bdom),
+                    &overview_prefix(
+                        &freemapper_adapters_de::lvermgeo_sh::Addresses {
+                            portal: freemapper_adapters_de::lvermgeo_sh::PORTAL.to_string(),
+                            atom: freemapper_adapters_de::lvermgeo_sh::ATOM_DATA.to_string(),
+                        },
+                        Product::Bdom,
+                    ),
                     b"<html>maintenance</html>".to_vec(),
                 );
                 &fetcher
@@ -5217,6 +5792,112 @@ mod tests {
         assert_eq!(set_content(dir.path(), None).unwrap().content, None);
     }
 
+    fn frame(
+        format: crate::paper::PaperFormat,
+        orientation: crate::paper::Orientation,
+        lon: f64,
+        lat: f64,
+    ) -> PaperFrame {
+        PaperFrame {
+            format,
+            orientation,
+            lon,
+            lat,
+        }
+    }
+
+    #[test]
+    fn paper_frames_round_trip_in_the_toml() {
+        use crate::paper::{Orientation, PaperFormat};
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let frames = vec![
+            frame(PaperFormat::A4, Orientation::Landscape, 13.5, 52.5),
+            frame(PaperFormat::A3, Orientation::Portrait, 13.6, 52.6),
+        ];
+        set_paper_frames(dir.path(), &frames).unwrap();
+        let text = std::fs::read_to_string(dir.path().join(PROJECT_FILE_NAME)).unwrap();
+        assert!(text.contains("format = \"A4\""), "{text}");
+        assert!(text.contains("orientation = \"landscape\""), "{text}");
+        assert!(text.contains("format = \"A3\""), "{text}");
+        assert!(text.contains("orientation = \"portrait\""), "{text}");
+        assert_eq!(ProjectFile::load(dir.path()).unwrap().paper_frames, frames);
+    }
+
+    #[test]
+    fn an_older_file_without_paper_frames_loads_empty() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let text = std::fs::read_to_string(dir.path().join(PROJECT_FILE_NAME)).unwrap();
+        assert!(!text.contains("paper_frames"), "{text}");
+        assert!(
+            ProjectFile::load(dir.path())
+                .unwrap()
+                .paper_frames
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn set_paper_frames_rejects_a_non_finite_centre() {
+        use crate::paper::{Orientation, PaperFormat};
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let before = std::fs::read(dir.path().join(PROJECT_FILE_NAME)).unwrap();
+        for (lon, lat) in [
+            (f64::NAN, 52.0),
+            (13.0, f64::INFINITY),
+            (13.0, 90.5),
+            (-180.5, 52.0),
+        ] {
+            let frames = [frame(PaperFormat::A4, Orientation::Landscape, lon, lat)];
+            assert!(
+                matches!(
+                    set_paper_frames(dir.path(), &frames),
+                    Err(ProjectError::InvalidPaperFrameCentre { .. })
+                ),
+                "{lon} {lat}"
+            );
+        }
+        assert_eq!(
+            std::fs::read(dir.path().join(PROJECT_FILE_NAME)).unwrap(),
+            before
+        );
+    }
+
+    #[test]
+    fn set_paper_frames_with_an_empty_list_removes_the_key() {
+        use crate::paper::{Orientation, PaperFormat};
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let before = std::fs::read(dir.path().join(PROJECT_FILE_NAME)).unwrap();
+        let one = [frame(PaperFormat::A5, Orientation::Portrait, 13.5, 52.5)];
+        set_paper_frames(dir.path(), &one).unwrap();
+        let text = std::fs::read_to_string(dir.path().join(PROJECT_FILE_NAME)).unwrap();
+        assert!(text.contains("paper_frames"), "{text}");
+        set_paper_frames(dir.path(), &[]).unwrap();
+        assert_eq!(
+            std::fs::read(dir.path().join(PROJECT_FILE_NAME)).unwrap(),
+            before
+        );
+    }
+
+    #[test]
+    fn project_fingerprint_ignores_paper_frames() {
+        use crate::paper::{Orientation, PaperFormat};
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let project = ProjectFile::load(dir.path()).unwrap();
+        let with_frames = ProjectFile {
+            paper_frames: vec![frame(PaperFormat::A4, Orientation::Landscape, 13.5, 52.5)],
+            ..project.clone()
+        };
+        assert_eq!(
+            project_fingerprint(&with_frames).unwrap(),
+            project_fingerprint(&project).unwrap()
+        );
+    }
+
     #[test]
     fn project_file_roundtrip() {
         let dir = tempfile::tempdir().unwrap();
@@ -5234,6 +5915,9 @@ mod tests {
             provider: Some(providers::LGB),
             title: Some("Clara-Zetkin-Schule".to_string()),
             contour_interval_m: None,
+            steep_slope_deg: None,
+            face_slope_deg: None,
+            paper_frames: Vec::new(),
             contours: None,
             tiles: vec![TileRecord {
                 product: Product::Dtm,
@@ -5765,13 +6449,9 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert!(contains(&pdf, b"0 0 0 0.5 k"), "building");
         assert!(contains(&pdf, b"0.1 0.35 0.5 0 k"), "pitch");
         assert!(contains(&pdf, b"0.25 0.75 1 0 K"), "contours");
-        // Texts are WinAnsi hex strings in the content stream.
-        let credit: String = "github.com/HenryJobst/freemapper"
-            .bytes()
-            .map(|b| format!("{b:02X}"))
-            .collect();
+        // Texts are glyph ids of the embedded font; the table of the font reads them back.
         assert!(
-            contains(&pdf, credit.as_bytes()),
+            crate::render::pdf::shown_text(&file).contains("github.com/HenryJobst/freemapper"),
             "credit line on the sheet"
         );
     }
@@ -5872,6 +6552,61 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let map = std::fs::read_to_string(&outcome.map).unwrap();
         assert!(omap_has_symbol(&map, set, "518"), "the candidate fence");
         assert!(omap_has_symbol(&map, set, "521"), "the building of the map");
+    }
+
+    #[test]
+    fn a_training_view_leaves_out_its_symbols_and_keeps_the_frame() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = sprint_with_paving_and_fence(&fetcher);
+        let documents = starter_documents(dir.path()).unwrap();
+        let set = &documents.map.symbol_set;
+        let views = [
+            crate::View::parse("no:518").unwrap(),
+            crate::View::parse("brown-only").unwrap(),
+        ];
+        let written = export_training_views(
+            dir.path(),
+            &documents,
+            &views,
+            false,
+            false,
+            PdfSources::Auto,
+            false,
+        )
+        .unwrap();
+        assert_eq!(written.len(), 2);
+        assert!(
+            written[0]
+                .map
+                .to_string_lossy()
+                .ends_with("-training-no-518.omap")
+        );
+        let without_fence = std::fs::read_to_string(&written[0].map).unwrap();
+        assert!(!omap_has_symbol(&without_fence, set, "518"));
+        assert!(
+            omap_has_symbol(&without_fence, set, "521"),
+            "the building stays"
+        );
+        let brown = std::fs::read_to_string(&written[1].map).unwrap();
+        assert!(!omap_has_symbol(&brown, set, "521"));
+        assert!(brown.contains(r#"<part name="peripheral information">"#));
+        assert!(
+            std::fs::read(&written[1].pdf)
+                .unwrap()
+                .starts_with(b"%PDF-")
+        );
+        // The training map itself is not written, and a view file stays unless `force`.
+        assert!(!training_map_path(dir.path()).exists());
+        let again = export_training_views(
+            dir.path(),
+            &documents,
+            &views[..1],
+            false,
+            false,
+            PdfSources::Auto,
+            false,
+        );
+        assert!(matches!(again, Err(ProjectError::MapExists(_))));
     }
 
     #[test]
@@ -6178,11 +6913,11 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let b = crate::render::pdf::content_of(&std::fs::read(&cand_pdf).unwrap());
         assert_ne!(a, b);
         assert!(a.len() < b.len(), "the candidates add drawing operators");
-        let credit: String = "github.com/HenryJobst/freemapper"
-            .bytes()
-            .map(|b| format!("{b:02X}"))
-            .collect();
-        assert!(contains(&a, credit.as_bytes()), "sheet is complete");
+        assert!(
+            crate::render::pdf::shown_text(&std::fs::read(&map_pdf).unwrap())
+                .contains("github.com/HenryJobst/freemapper"),
+            "sheet is complete"
+        );
         // The tartan pitch is a candidate: only the candidates PDF paints it.
         assert!(!contains(&a, b"0.1 0.35 0.5 0 k"));
         assert!(contains(&b, b"0.1 0.35 0.5 0 k"));
@@ -6700,14 +7435,9 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         }
     }
 
-    fn hex(text: &str) -> String {
-        text.bytes().map(|b| format!("{b:02X}")).collect()
-    }
-
-    /// Whether the content stream of the PDF shows `text` (ASCII only).
+    /// Whether the PDF shows `text`.
     fn pdf_shows(pdf: &std::path::Path, text: &str) -> bool {
-        let content = crate::render::pdf::content_of(&std::fs::read(pdf).unwrap());
-        contains(&content, hex(text).as_bytes())
+        crate::render::pdf::shown_text(&std::fs::read(pdf).unwrap()).contains(text)
     }
 
     #[test]
@@ -6794,17 +7524,19 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
     fn scale_bar_is_off_in_the_pdf_unless_asked() {
         let dir = tempfile::tempdir().unwrap();
         school_project(dir.path());
-        let content = |bar: bool| {
+        let file = |bar: bool| {
             let path = export_pdf(dir.path(), bar, PdfSources::Auto).unwrap();
-            crate::render::pdf::content_of(&std::fs::read(path).unwrap())
+            std::fs::read(path).unwrap()
         };
-        let without = content(false);
-        let with = content(true);
-        assert!(with.len() > without.len(), "the bar adds drawing operators");
+        let (without, with) = (file(false), file(true));
+        assert!(
+            crate::render::pdf::content_of(&with).len()
+                > crate::render::pdf::content_of(&without).len(),
+            "the bar adds drawing operators"
+        );
         // The scale number in the title block stays in both.
-        let label: String = "stab 1:".bytes().map(|b| format!("{b:02X}")).collect();
-        assert!(contains(&without, label.as_bytes()));
-        assert!(contains(&with, label.as_bytes()));
+        assert!(crate::render::pdf::shown_text(&without).contains("stab 1:"));
+        assert!(crate::render::pdf::shown_text(&with).contains("stab 1:"));
         // The OOM map keeps the bar.
         let documents = starter_documents(dir.path()).unwrap();
         assert!(
@@ -7255,6 +7987,368 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         }
     }
 
+    /// An A4 portrait frame on the centre of the map area of `dir`.
+    fn frame_on_the_area(dir: &Path) -> PaperFrame {
+        use crate::paper::{Orientation, PaperFormat};
+        let centre = ProjectFile::load(dir).unwrap().area().unwrap().centroid();
+        frame(
+            PaperFormat::A4,
+            Orientation::Portrait,
+            centre.lon,
+            centre.lat,
+        )
+    }
+
+    /// Whether `bytes` is well-formed XML to its end.
+    fn well_formed(bytes: &[u8]) -> bool {
+        let mut reader = quick_xml::Reader::from_reader(bytes);
+        let mut buf = Vec::new();
+        loop {
+            match reader.read_event_into(&mut buf) {
+                Ok(quick_xml::events::Event::Eof) => return true,
+                Ok(_) => buf.clear(),
+                Err(_) => return false,
+            }
+        }
+    }
+
+    /// Every file under `dir` with its bytes, by its path relative to `dir`.
+    fn files_of(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+        let mut files = BTreeMap::new();
+        let mut folders = vec![dir.to_path_buf()];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(&folder).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else {
+                    let bytes = std::fs::read(&path).unwrap();
+                    files.insert(path.strip_prefix(dir).unwrap().to_path_buf(), bytes);
+                }
+            }
+        }
+        files
+    }
+
+    #[test]
+    fn export_writes_the_paper_frame_template_and_the_new_map_names_it() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        set_paper_frames(dir.path(), &[frame_on_the_area(dir.path())]).unwrap();
+        let map = export_starter_project(dir.path(), false).unwrap();
+        let file = dir.path().join(PAPER_FRAME_RELPATH);
+        let bytes = std::fs::read(&file).unwrap();
+        assert!(well_formed(&bytes), "the template parses as XML");
+        let text = String::from_utf8(bytes).unwrap();
+        assert!(
+            text.contains(r#"<t k="freemapper:source">paper-frame</t>"#),
+            "{text}"
+        );
+        assert!(text.contains(r#"<t k="freemapper:paper">A4</t>"#));
+        // The map names it after the candidate layers, hidden, at the opacity of a layer.
+        let written = std::fs::read_to_string(&map).unwrap();
+        let named = templates_of(&written);
+        let mut expected = candidate_layer_files();
+        expected.push(PAPER_FRAME_RELPATH.to_string());
+        assert_eq!(named[named.len() - expected.len()..], expected, "{named:?}");
+        let last = written.rfind("<ref template=").unwrap();
+        assert!(
+            written[last..].starts_with(&format!(
+                r#"<ref template="{}" visible="false" opacity="0.7"/>"#,
+                named.len() - 1
+            )),
+            "{}",
+            &written[last..]
+        );
+        let documents = starter_documents(dir.path()).unwrap();
+        let reference = documents.map.templates.last().unwrap();
+        assert_eq!(reference.kind, TemplateKind::Map);
+        assert!(!reference.visible && !reference.behind_map);
+        assert_eq!(reference.opacity, CANDIDATE_LAYER_OPACITY);
+        // The frame document shares the georeferencing of the candidates.
+        let frames = documents.paper_frames.as_ref().unwrap();
+        assert_eq!(frames.georef, documents.candidates.georef);
+        assert_eq!(frames.parts[0].objects.len(), 1);
+        assert!(documents.paper_frame_note().is_none());
+    }
+
+    #[test]
+    fn the_written_paper_frame_template_passes_the_contract() {
+        use crate::paper::{Orientation, PaperFormat};
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let centre = ProjectFile::load(dir.path())
+            .unwrap()
+            .area()
+            .unwrap()
+            .centroid();
+        // As in the contract's fixture `paper-frames`: an A4 portrait and an A5 landscape frame.
+        let frames = [
+            frame(
+                PaperFormat::A4,
+                Orientation::Portrait,
+                centre.lon,
+                centre.lat,
+            ),
+            frame(
+                PaperFormat::A5,
+                Orientation::Landscape,
+                centre.lon + 0.001,
+                centre.lat,
+            ),
+        ];
+        set_paper_frames(dir.path(), &frames).unwrap();
+        let map = export_starter_project(dir.path(), false).unwrap();
+        let map_xml = std::fs::read_to_string(&map).unwrap();
+        let sidecar = std::fs::read_to_string(dir.path().join(PROJECT_FILE_NAME)).unwrap();
+        let frames_xml =
+            std::fs::read_to_string(dir.path().join(freemapper_contract::tags::PAPER_FRAME_FILE))
+                .unwrap();
+        let violations = freemapper_contract::check_paper_frames(&frames_xml, &map_xml).unwrap();
+        assert!(violations.is_empty(), "{violations:#?}");
+        let violations = freemapper_contract::check(&map_xml, &sidecar).unwrap();
+        assert!(violations.is_empty(), "{violations:#?}");
+        // The template passes for no map: the rule NoPaperFrameInMap catches it.
+        let as_map = freemapper_contract::check(&frames_xml, &sidecar).unwrap();
+        assert!(
+            as_map
+                .iter()
+                .any(|v| v.rule == freemapper_contract::Rule::NoPaperFrameInMap),
+            "{as_map:#?}"
+        );
+    }
+
+    #[test]
+    fn export_without_frames_writes_no_template_and_the_map_names_none() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let map = export_starter_project(dir.path(), false).unwrap();
+        assert!(!dir.path().join(PAPER_FRAME_RELPATH).exists());
+        let written = std::fs::read_to_string(&map).unwrap();
+        assert!(!written.contains("paper-frame"), "{written}");
+        let documents = starter_documents(dir.path()).unwrap();
+        assert!(documents.paper_frames.is_none());
+        assert!(
+            !documents
+                .map
+                .templates
+                .iter()
+                .any(|t| t.relpath == PAPER_FRAME_RELPATH)
+        );
+    }
+
+    #[test]
+    fn export_removes_a_stale_paper_frame_template() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        set_paper_frames(dir.path(), &[frame_on_the_area(dir.path())]).unwrap();
+        let map = export_starter_project(dir.path(), false).unwrap();
+        let file = dir.path().join(PAPER_FRAME_RELPATH);
+        assert!(file.exists());
+        // The frames are taken away: the next export takes the file and the reference away.
+        set_paper_frames(dir.path(), &[]).unwrap();
+        export_starter_project(dir.path(), true).unwrap();
+        assert!(!file.exists());
+        assert!(
+            !std::fs::read_to_string(&map)
+                .unwrap()
+                .contains("paper-frame")
+        );
+        // A kept map loses the file too, and stays as it is.
+        std::fs::write(&file, "frames of before").unwrap();
+        let before = std::fs::read(&map).unwrap();
+        let documents = starter_documents(dir.path()).unwrap();
+        write_starter_project(
+            dir.path(),
+            &documents,
+            MapWrite::Keep {
+                old_candidates: false,
+            },
+        )
+        .unwrap();
+        assert!(!file.exists());
+        assert_eq!(std::fs::read(&map).unwrap(), before);
+    }
+
+    #[test]
+    fn a_kept_map_stays_byte_identical_when_frames_are_added_and_the_file_is_written() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        school_project(dir.path());
+        let fetcher = MapFetcher::default();
+        serve_synthetic_tile(&fetcher, school_tile(), "2026-01-26");
+        let first = run(dir.path(), &fetcher, &cache, false);
+        assert!(matches!(first.map, MapOutcome::Written(_)));
+        let map = map_path(dir.path());
+        let before = std::fs::read(&map).unwrap();
+        set_paper_frames(dir.path(), &[frame_on_the_area(dir.path())]).unwrap();
+        let outcome = run(dir.path(), &fetcher, &cache, false);
+        assert!(
+            matches!(
+                outcome.map,
+                MapOutcome::Kept {
+                    paper_frames: true,
+                    ..
+                }
+            ),
+            "{:?}",
+            outcome.map
+        );
+        assert_eq!(
+            std::fs::read(&map).unwrap(),
+            before,
+            "the map is not edited"
+        );
+        assert!(dir.path().join(PAPER_FRAME_RELPATH).exists());
+        // A kept map that names the template already needs no word on it.
+        let named = format!(r#"edited in OOM <template relpath="{PAPER_FRAME_RELPATH}">"#);
+        std::fs::write(&map, &named).unwrap();
+        let outcome = run(dir.path(), &fetcher, &cache, false);
+        assert!(matches!(
+            outcome.map,
+            MapOutcome::Kept {
+                paper_frames: false,
+                ..
+            }
+        ));
+        assert_eq!(std::fs::read_to_string(&map).unwrap(), named);
+    }
+
+    #[test]
+    fn list_layers_names_paper_frame_only_when_the_file_exists() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let names = |dir: &Path| -> Vec<&'static str> {
+            crate::layers::list_layers(dir)
+                .iter()
+                .map(|l| l.name)
+                .collect()
+        };
+        let without = names(dir.path());
+        assert!(!without.contains(&"paper-frame"), "{without:?}");
+        set_paper_frames(dir.path(), &[frame_on_the_area(dir.path())]).unwrap();
+        export_starter_project(dir.path(), false).unwrap();
+        let with = names(dir.path());
+        // After the candidate layers; every other layer keeps its name and order.
+        let at = with.iter().position(|n| *n == "paper-frame").unwrap();
+        assert_eq!(with[at - 1], "candidates-out-of-bounds", "{with:?}");
+        let mut rest = with.clone();
+        rest.remove(at);
+        assert_eq!(rest, without);
+        let layer = &crate::layers::list_layers(dir.path())[at];
+        assert!(layer.ready);
+        assert_eq!(
+            layer.file,
+            dir.path().join(PAPER_FRAME_RELPATH).display().to_string()
+        );
+    }
+
+    #[test]
+    fn a_frame_change_does_not_change_the_data_or_templates_other_than_its_own() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = derived_school(&fetcher);
+        export_starter_project(dir.path(), false).unwrap();
+        let fingerprint = project_fingerprint(&ProjectFile::load(dir.path()).unwrap()).unwrap();
+        let before = files_of(dir.path());
+        set_paper_frames(dir.path(), &[frame_on_the_area(dir.path())]).unwrap();
+        export_starter_project(dir.path(), true).unwrap();
+        let after = files_of(dir.path());
+        assert_eq!(
+            project_fingerprint(&ProjectFile::load(dir.path()).unwrap()).unwrap(),
+            fingerprint
+        );
+        let map = map_path(dir.path());
+        let map = map.strip_prefix(dir.path()).unwrap();
+        let changed: Vec<&PathBuf> = before
+            .iter()
+            .filter(|(path, bytes)| after.get(*path) != Some(bytes))
+            .map(|(path, _)| path)
+            .collect();
+        let mut expected = [PathBuf::from(PROJECT_FILE_NAME), map.to_path_buf()];
+        expected.sort();
+        assert_eq!(changed, expected.iter().collect::<Vec<_>>());
+        let added: Vec<&PathBuf> = after.keys().filter(|p| !before.contains_key(*p)).collect();
+        let backup = map.with_extension("omap.bak");
+        let mut expected = [PathBuf::from(PAPER_FRAME_RELPATH), backup];
+        expected.sort();
+        assert_eq!(added, expected.iter().collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn ocad_export_leaves_the_paper_frame_out_and_says_so() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let without = export_ocad(dir.path(), false).unwrap();
+        assert!(
+            !without
+                .warnings
+                .iter()
+                .any(|n| n.id() == "warning-ocad-no-paper-frames"),
+            "{:?}",
+            without.warnings
+        );
+        set_paper_frames(dir.path(), &[frame_on_the_area(dir.path())]).unwrap();
+        let outcome = export_ocad(dir.path(), true).unwrap();
+        let notes: Vec<&Note> = outcome
+            .warnings
+            .iter()
+            .filter(|n| n.id() == "warning-ocad-no-paper-frames")
+            .collect();
+        assert_eq!(notes.len(), 1, "{:?}", outcome.warnings);
+        let map = crate::ocd::read::read(&std::fs::read(&outcome.map).unwrap());
+        assert!(
+            !map.strings
+                .iter()
+                .any(|s| s.kind == 8 && s.text.contains("paper-frame")),
+            "no background map of the frames"
+        );
+        for entry in std::fs::read_dir(dir.path().join(OCAD_DIR)).unwrap() {
+            let name = entry.unwrap().file_name();
+            assert!(!name.to_string_lossy().contains("paper-frame"), "{name:?}");
+        }
+    }
+
+    #[test]
+    fn a_frame_beyond_the_range_of_oom_is_left_out_with_one_warning_per_run() {
+        use crate::paper::{Orientation, PaperFormat};
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        school_project(dir.path());
+        let near = frame_on_the_area(dir.path());
+        // Some thousand kilometres south: beyond the 32-bit coordinates of OOM at 1:1000.
+        let far = frame(PaperFormat::A3, Orientation::Landscape, near.lon, -60.0);
+        set_paper_frames(dir.path(), &[near, far]).unwrap();
+        let documents = starter_documents(dir.path()).unwrap();
+        assert_eq!(
+            documents.paper_frames.as_ref().unwrap().parts[0]
+                .objects
+                .len(),
+            1
+        );
+        let note = documents.paper_frame_note().unwrap();
+        assert!(note.is_warning());
+        assert_eq!(note.id(), "warning-paper-frames-left-out");
+        let fetcher = MapFetcher::default();
+        serve_synthetic_tile(&fetcher, school_tile(), "2026-01-26");
+        let mut notes = Vec::new();
+        run_project(
+            dir.path(),
+            &fetcher,
+            &cache,
+            FetchMode::Online,
+            false,
+            &mut |n| notes.push(n),
+        )
+        .unwrap();
+        let left_out = notes
+            .iter()
+            .filter(|n| n.id() == "warning-paper-frames-left-out")
+            .count();
+        assert_eq!(left_out, 1, "{notes:?}");
+    }
+
     #[test]
     fn the_layers_together_hold_every_candidate_once() {
         let fetcher = MapFetcher::default();
@@ -7305,6 +8399,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
                 references_images: false,
                 missing_buildings: true,
                 missing_canopies: false,
+                paper_frames: false,
             }
         );
         assert_eq!(std::fs::read_to_string(&map).unwrap(), "edited in OOM");
@@ -7321,6 +8416,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
                 references_images: true,
                 missing_buildings: false,
                 missing_canopies: false,
+                paper_frames: false,
             }
         );
     }
@@ -10982,6 +12078,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 references_images: true,
                 missing_buildings: false,
                 missing_canopies: true,
+                paper_frames: false,
             }
         );
         // Written again with force, the map has them.
@@ -11625,6 +12722,241 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         );
     }
 
+    /// An area in Łódź: Poland has a cadastre (EGiB), so an online fetch of the buildings and of
+    /// the land use asks its service, once each, and stores what comes back.
+    #[test]
+    fn online_fetch_in_poland_asks_the_cadastre_of_gugik() {
+        let area = FetchArea::new(
+            BoundingBox {
+                min_e: 806_500.0,
+                min_n: 5_737_500.0,
+                max_e: 807_500.0,
+                max_n: 5_738_500.0,
+            },
+            Crs::Utm34,
+        );
+        assert!(!no_cadastre(&area.region_bbox) && outside_germany(&area.region_bbox));
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            "https://mapy.geoportal.gov.pl/wss/service/PZGIK/EGIB/WFS/UslugaZbiorcza",
+            br#"<wfs:FeatureCollection xmlns:wfs="w"></wfs:FeatureCollection>"#.to_vec(),
+        );
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(cache_dir.path().to_path_buf());
+        let dir = tempfile::tempdir().unwrap();
+        let mut lines = Vec::new();
+        let mut progress = |note: Note| lines.push(note.to_string());
+        let record = fetch_buildings_into(
+            dir.path(),
+            &fetcher,
+            &cache,
+            &area,
+            FetchMode::Online,
+            None,
+            &mut progress,
+        )
+        .unwrap();
+        let land_use = fetch_land_use_into(
+            dir.path(),
+            &fetcher,
+            &cache,
+            &area,
+            FetchMode::Online,
+            None,
+            &mut progress,
+        );
+        assert!(record.is_some() && land_use.is_some());
+        // The lines name the cadastre of Poland, not the German one.
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("downloading EGiB buildings")),
+            "{lines:?}"
+        );
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("downloading EGiB land use")),
+            "{lines:?}"
+        );
+        assert!(lines.iter().all(|l| !l.contains("ALKIS")), "{lines:?}");
+        // The stand-in answers with nothing, so the BDOT10k fallback asks its index as well; the
+        // cadastre requests are the ones this test is about.
+        let log = fetcher.log.borrow();
+        let egib: Vec<_> = log.iter().filter(|u| u.contains("/EGIB/WFS/")).collect();
+        // An empty first answer is asked twice more before it counts as a gap.
+        assert_eq!(egib.len(), 6, "{log:?}");
+        assert!(
+            egib[..3].iter().all(|u| u.contains("TYPENAMES=ms:budynki")),
+            "{log:?}"
+        );
+        assert!(
+            egib[3..].iter().all(|u| u.contains("TYPENAMES=ms:dzialki")),
+            "{log:?}"
+        );
+        assert!(dir.path().join(BUILDINGS_RELPATH).exists());
+    }
+
+    /// The progress lines of the cadastre downloads say ALKIS for a map in Germany, EGiB for
+    /// one in Poland and RÚIAN for one in Czechia; the same message ids serve both.
+    #[test]
+    fn the_cadastre_lines_name_the_cadastre_of_the_region() {
+        let berlin = lon_lat_box(13.370, 52.510, 13.380, 52.516);
+        let lodz = lon_lat_box(19.450, 51.760, 19.460, 51.766);
+        assert_eq!(cadastre_name(&berlin), "ALKIS");
+        assert_eq!(cadastre_name(&lodz), "EGiB");
+        let prague = lon_lat_box(14.419, 50.086, 14.4245, 50.089);
+        assert_eq!(cadastre_name(&prague), "RÚIAN");
+        let line = |bbox: &BoundingBox| {
+            note!(
+                "progress-alkis-buildings",
+                cadastre = cadastre_name(bbox),
+                count = 3
+            )
+            .to_string()
+        };
+        assert_eq!(line(&berlin), "3 ALKIS buildings");
+        assert_eq!(line(&lodz), "3 EGiB buildings");
+    }
+
+    /// Offline, the lines about a stored file name the cadastre of the region and follow what
+    /// is stored: no file, a file without a record, and a file with a record that covers the area.
+    #[test]
+    fn offline_cadastre_lines_follow_the_stored_file() {
+        let cases = [
+            // (area, the cadastre named in the lines)
+            (
+                FetchArea::new(
+                    BoundingBox {
+                        min_e: 806_500.0,
+                        min_n: 5_737_500.0,
+                        max_e: 807_500.0,
+                        max_n: 5_738_500.0,
+                    },
+                    Crs::Utm34,
+                ),
+                "EGiB",
+            ),
+            (
+                FetchArea::new(lon_lat_box(13.370, 52.510, 13.380, 52.516), Crs::Utm33),
+                "ALKIS",
+            ),
+        ];
+        for (area, cadastre) in cases {
+            let covering = AlkisRecord {
+                bbox: [
+                    area.bbox.min_e.floor() - 10.0,
+                    area.bbox.min_n.floor() - 10.0,
+                    area.bbox.max_e.ceil() + 10.0,
+                    area.bbox.max_n.ceil() + 10.0,
+                ],
+                fetched: NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+                latest_update: None,
+                count: 0,
+                regions: Vec::new(),
+            };
+            let fetcher = MapFetcher::default();
+            let cache_dir = tempfile::tempdir().unwrap();
+            let cache = CacheDir::new(cache_dir.path().to_path_buf());
+            let unknown = format!("{cadastre} buildings coverage unknown");
+            let no_land_use = format!("no {cadastre} land use stored");
+            // (file stored, record) -> (coverage warning, land use line)
+            for (stored, record, warns, says) in [
+                (false, None, false, true),
+                (true, None, true, true),
+                (true, Some(&covering), false, false),
+            ] {
+                let dir = tempfile::tempdir().unwrap();
+                if stored {
+                    for relpath in [BUILDINGS_RELPATH, LAND_USE_RELPATH] {
+                        let file = dir.path().join(relpath);
+                        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+                        std::fs::write(file, r#"{"features":[],"type":"FeatureCollection"}"#)
+                            .unwrap();
+                    }
+                }
+                let mut lines = Vec::new();
+                let mut progress = |note: Note| lines.push(note.to_string());
+                let _ = fetch_buildings_into(
+                    dir.path(),
+                    &fetcher,
+                    &cache,
+                    &area,
+                    FetchMode::Offline,
+                    record,
+                    &mut progress,
+                );
+                let _ = fetch_land_use_into(
+                    dir.path(),
+                    &fetcher,
+                    &cache,
+                    &area,
+                    FetchMode::Offline,
+                    record,
+                    &mut progress,
+                );
+                let case = format!(
+                    "{cadastre} stored={stored} record={}: {lines:?}",
+                    record.is_some()
+                );
+                assert_eq!(lines.iter().any(|l| l.contains(&unknown)), warns, "{case}");
+                assert_eq!(
+                    lines.iter().any(|l| l.contains(&no_land_use)),
+                    says,
+                    "{case}"
+                );
+            }
+        }
+    }
+
+    /// The projected box (EPSG:25833) of a lon/lat rectangle, as `check_area` gets it.
+    fn lon_lat_box(west: f64, south: f64, east: f64, north: f64) -> BoundingBox {
+        let text = format!(
+            r#"{{"type":"Feature","properties":{{}},"geometry":{{"type":"Polygon","coordinates":[[[{west},{south}],[{east},{south}],[{east},{north}],[{west},{north}],[{west},{south}]]]}}}}"#
+        );
+        MapArea::from_geojson(&text).unwrap().projected_bbox()
+    }
+
+    /// An area wholly in Poland is accepted: Poland's own adapter overlaps it, and neighbours do
+    /// not count against it (ADR 0164).
+    #[test]
+    fn check_area_accepts_an_area_wholly_in_poland() {
+        assert!(check_area(&lon_lat_box(19.450, 51.760, 19.460, 51.766)).is_ok());
+        assert!(check_area(&lon_lat_box(14.566, 52.346, 14.580, 52.352)).is_ok());
+    }
+
+    /// Over the Olza at Cieszyn the box reaches into Czechia, which no adapter covers: refused,
+    /// and so is the strip of Frankfurt (Oder) beside Słubice, which another country's adapter
+    /// covers.
+    #[test]
+    fn check_area_refuses_an_area_over_a_border_of_poland() {
+        for (west, south, east, north) in [
+            (18.620, 49.746, 18.650, 49.752),
+            (14.550, 52.346, 14.580, 52.352),
+        ] {
+            let result = check_area(&lon_lat_box(west, south, east, north));
+            assert!(
+                matches!(result, Err(ProjectError::AreaCrossesCountry)),
+                "{result:?}"
+            );
+        }
+    }
+
+    /// A map centred in Germany with a strip of Poland is beside a region of another country; one
+    /// in Poland, or far from it, is not.
+    #[test]
+    fn beside_another_country_tells_the_strip_of_a_neighbour() {
+        assert!(beside_another_country(&lon_lat_box(
+            14.520, 52.340, 14.570, 52.346
+        )));
+        assert!(!beside_another_country(&lon_lat_box(
+            19.450, 51.760, 19.460, 51.766
+        )));
+        assert!(!beside_another_country(&lon_lat_box(
+            13.370, 52.510, 13.380, 52.516
+        )));
+    }
+
     /// The Sanssouci area (Potsdam) as a fetch area, where the tree fixture stands.
     fn sanssouci_area() -> FetchArea {
         FetchArea::new(
@@ -11823,6 +13155,8 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             content_settings: ContentSettings::default(),
             light: Default::default(),
             training: Default::default(),
+            paper_frames: None,
+            paper_frames_left_out: 0,
         };
         let (map, _) = pdf_objects(&documents, true);
         assert_eq!(map, [&shown]);
@@ -11882,6 +13216,8 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 &[street.clone()],
                 &[outline_copy, carriageway.clone(), under_olive.clone()],
             ),
+            paper_frames: None,
+            paper_frames_left_out: 0,
         };
         // Neither the map nor the check print draws it.
         let (check_print, _) = pdf_objects(&documents, true);
@@ -12764,6 +14100,130 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         }
     }
 
+    #[test]
+    fn the_steepness_threshold_is_read_checked_and_set() {
+        assert_eq!(parse_steep_slope("auto").unwrap(), None);
+        assert_eq!(parse_steep_slope(" 55,5 ").unwrap(), Some(55.5));
+        assert_eq!(parse_steep_slope("60").unwrap(), Some(60.0));
+        for bad in ["0", "14.9", "80.1", "-5", "steep", "nan", ""] {
+            assert!(parse_steep_slope(bad).is_err(), "{bad}");
+        }
+        assert!(check_steep_slope(15.0).is_ok() && check_steep_slope(80.0).is_ok());
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let project = set_steep_slope(dir.path(), Some(55.0)).unwrap();
+        assert_eq!(project.steep_slope_deg, Some(55.0));
+        assert_eq!(
+            ProjectFile::load(dir.path()).unwrap().steep_slope_deg,
+            Some(55.0)
+        );
+        assert!(matches!(
+            set_steep_slope(dir.path(), Some(5.0)),
+            Err(ProjectError::InvalidSteepSlope(_))
+        ));
+        // A bad value in the file is refused on load.
+        let file = dir.path().join(PROJECT_FILE_NAME);
+        let text = std::fs::read_to_string(&file).unwrap();
+        std::fs::write(
+            &file,
+            text.replace("steep_slope_deg = 55.0", "steep_slope_deg = 5.0"),
+        )
+        .unwrap();
+        assert!(matches!(
+            ProjectFile::load(dir.path()).unwrap_err(),
+            ProjectError::InvalidSteepSlope(_)
+        ));
+        std::fs::write(&file, text).unwrap();
+        set_steep_slope(dir.path(), None).unwrap();
+        assert_eq!(ProjectFile::load(dir.path()).unwrap().steep_slope_deg, None);
+        assert!(
+            !std::fs::read_to_string(&file)
+                .unwrap()
+                .contains("steep_slope_deg")
+        );
+    }
+
+    #[test]
+    fn the_face_threshold_is_read_checked_and_set() {
+        assert_eq!(parse_face_slope("auto").unwrap(), None);
+        assert_eq!(parse_face_slope(" AUTO ").unwrap(), None);
+        assert_eq!(parse_face_slope(" 72,5 ").unwrap(), Some(72.5));
+        assert_eq!(parse_face_slope("75").unwrap(), Some(75.0));
+        for bad in ["0", "54.9", "85.1", "-5", "steep", "nan", ""] {
+            assert!(parse_face_slope(bad).is_err(), "{bad}");
+        }
+        assert_eq!(parse_face_slope("55").unwrap(), Some(55.0));
+        assert_eq!(parse_face_slope("85").unwrap(), Some(85.0));
+        assert!(check_face_slope(55.0).is_ok() && check_face_slope(85.0).is_ok());
+        assert!(check_face_slope(54.99).is_err() && check_face_slope(85.01).is_err());
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let project = set_face_slope(dir.path(), Some(75.0)).unwrap();
+        assert_eq!(project.face_slope_deg, Some(75.0));
+        assert_eq!(
+            ProjectFile::load(dir.path()).unwrap().face_slope_deg,
+            Some(75.0)
+        );
+        assert!(matches!(
+            set_face_slope(dir.path(), Some(5.0)),
+            Err(ProjectError::InvalidFaceSlope(_))
+        ));
+        assert!(matches!(
+            set_face_slope(dir.path(), Some(90.0)),
+            Err(ProjectError::InvalidFaceSlope(_))
+        ));
+        // A bad value in the file is refused on load.
+        let file = dir.path().join(PROJECT_FILE_NAME);
+        let text = std::fs::read_to_string(&file).unwrap();
+        std::fs::write(
+            &file,
+            text.replace("face_slope_deg = 75.0", "face_slope_deg = 5.0"),
+        )
+        .unwrap();
+        assert!(matches!(
+            ProjectFile::load(dir.path()).unwrap_err(),
+            ProjectError::InvalidFaceSlope(_)
+        ));
+        std::fs::write(&file, text).unwrap();
+        set_face_slope(dir.path(), None).unwrap();
+        assert_eq!(ProjectFile::load(dir.path()).unwrap().face_slope_deg, None);
+        assert!(
+            !std::fs::read_to_string(&file)
+                .unwrap()
+                .contains("face_slope_deg")
+        );
+    }
+
+    #[test]
+    fn the_face_threshold_counts_for_the_fingerprint() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let project = ProjectFile::load(dir.path()).unwrap();
+        let other = ProjectFile {
+            face_slope_deg: Some(75.0),
+            ..project.clone()
+        };
+        assert_ne!(
+            project_fingerprint(&project).unwrap(),
+            project_fingerprint(&other).unwrap()
+        );
+    }
+
+    #[test]
+    fn the_steepness_threshold_counts_for_the_fingerprint() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let project = ProjectFile::load(dir.path()).unwrap();
+        let steeper = ProjectFile {
+            steep_slope_deg: Some(55.0),
+            ..project.clone()
+        };
+        assert_ne!(
+            project_fingerprint(&project).unwrap(),
+            project_fingerprint(&steeper).unwrap()
+        );
+    }
+
     /// Lines without a stored interval were traced at the kind's: the margin names that, also
     /// when `freemapper.toml` was changed after the derive.
     #[test]
@@ -13170,13 +14630,19 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     #[test]
-    fn schoolyard_export_has_no_paved_areas() {
+    fn schoolyard_export_paves_its_own_streets_only() {
         let fetcher = MapFetcher::default();
         let (dir, _cache_dir, _) = fetched_school(&fetcher);
         store_traffic_areas(dir.path());
         let map =
             std::fs::read_to_string(export_starter_project(dir.path(), false).unwrap()).unwrap();
-        assert!(!map.contains("DEBBAL0100000030"));
+        // ADR 0207: the street parcel on the school's land is a paved area, the other one is not.
+        let paved = MapKind::Schoolyard
+            .symbol_set(1000)
+            .id_for_code("501.5")
+            .unwrap();
+        assert_eq!(symbols_of(&map, "DEBBAL0100000030"), [paved]);
+        assert!(!map.contains("DEBBAL0100000031"));
         // On the schoolyard map the way parcel is out of bounds (520), not a paved candidate.
         let candidates = candidates_text(dir.path());
         let out_of_bounds = MapKind::Schoolyard

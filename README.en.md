@@ -1,12 +1,43 @@
-# freemapper
+<p align="center"><img src="docs/banner/banner.en.svg" alt="freemapper – Orienteering maps from open geodata"></p>
 
 [Website](https://freemapper.de/en/) · [Deutsche Version](README.md) · [User manual](docs/manual/en.md) · [Glossary](docs/glossary.md) · [Changes](CHANGELOG.en.md) · [Examples](examples/README.en.md)
 
+
+<!-- badges:start -->
+[![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.en.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
+
+[![Tests](https://img.shields.io/badge/Tests-3700%2B-blue)](docs/tests.json) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+
+[![MSRV](https://img.shields.io/badge/MSRV-1.88-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-200%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
+<!-- badges:end -->
+
 <!-- claude-cost:start -->
-[![AI effort (Claude API): $4,366](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%244%2C366-8A2BE2)](docs/ai-cost/history.csv)
+[![AI effort (Claude API): $4,315](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%244%2C315-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Training map of Viktoriapark, Berlin-Kreuzberg, made by freemapper" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (sprint 1:4000), made by freemapper from open data. The image is the training map, ready to print and run on; click for the full size, or take the <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> to print. The <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">check print</a> shows every candidate true to position; more under <a href="examples/README.en.md">examples</a>.</sub></p>
+
+<p align="center"><b>The layers of the same map</b>: the base map itself, the seven candidate layers and the templates behind the map. A click shows a layer at full size, like the map above.</p>
+
+<p align="center"><b>Base map</b></p>
+
+<table align="center">
+<tr><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/map.webp"><img src="examples/berlin-viktoriapark/layers/map-thumb.webp" width="151" height="151" alt="Base map (without candidates)" loading="lazy"></a><br><sub>Base map</sub></td></tr>
+</table>
+
+<p align="center"><b>Candidate layers</b></p>
+
+<table align="center">
+<tr><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-terrain.webp"><img src="examples/berlin-viktoriapark/layers/candidates-terrain-thumb.webp" width="151" height="151" alt="Terrain" loading="lazy"></a><br><sub>Terrain</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-water.webp"><img src="examples/berlin-viktoriapark/layers/candidates-water-thumb.webp" width="151" height="151" alt="Water (empty here)" loading="lazy"></a><br><sub>Water (empty here)</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-vegetation.webp"><img src="examples/berlin-viktoriapark/layers/candidates-vegetation-thumb.webp" width="151" height="151" alt="Vegetation" loading="lazy"></a><br><sub>Vegetation</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-paths.webp"><img src="examples/berlin-viktoriapark/layers/candidates-paths-thumb.webp" width="151" height="151" alt="Paths" loading="lazy"></a><br><sub>Paths</sub></td></tr>
+<tr><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-barriers.webp"><img src="examples/berlin-viktoriapark/layers/candidates-barriers-thumb.webp" width="151" height="151" alt="Barriers" loading="lazy"></a><br><sub>Barriers</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-features.webp"><img src="examples/berlin-viktoriapark/layers/candidates-features-thumb.webp" width="151" height="151" alt="Features" loading="lazy"></a><br><sub>Features</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/candidates-out-of-bounds.webp"><img src="examples/berlin-viktoriapark/layers/candidates-out-of-bounds-thumb.webp" width="151" height="151" alt="Out of bounds" loading="lazy"></a><br><sub>Out of bounds</sub></td></tr>
+</table>
+
+<p align="center"><b>Templates behind the map</b></p>
+
+<table align="center">
+<tr><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/orthophoto.webp"><img src="examples/berlin-viktoriapark/layers/orthophoto-thumb.webp" width="151" height="151" alt="Orthophoto" loading="lazy"></a><br><sub>Orthophoto</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/hillshade.webp"><img src="examples/berlin-viktoriapark/layers/hillshade-thumb.webp" width="151" height="151" alt="Hillshade" loading="lazy"></a><br><sub>Hillshade</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/slope.webp"><img src="examples/berlin-viktoriapark/layers/slope-thumb.webp" width="151" height="151" alt="Slope" loading="lazy"></a><br><sub>Slope</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/relief.webp"><img src="examples/berlin-viktoriapark/layers/relief-thumb.webp" width="151" height="151" alt="Local relief" loading="lazy"></a><br><sub>Local relief</sub></td></tr>
+<tr><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/ndsm.webp"><img src="examples/berlin-viktoriapark/layers/ndsm-thumb.webp" width="151" height="151" alt="nDSM" loading="lazy"></a><br><sub>nDSM</sub></td><td width="170" align="center" valign="top"><a href="examples/berlin-viktoriapark/layers/k5.webp"><img src="examples/berlin-viktoriapark/layers/k5-thumb.webp" width="151" height="151" alt="K5 (Berlin)" loading="lazy"></a><br><sub>K5 (Berlin)</sub></td></tr>
+</table>
 
 freemapper turns official geodata (terrain model, nDSM, orthophoto, ALKIS cadastre) and OpenStreetMap
 into a **starter project for OpenOrienteering Mapper (OOM) and, on request, for OCAD**: a
@@ -30,6 +61,17 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Examples: one finished project per state with the OOM map, the OCAD starting point and the PDF, see
   [Examples](#examples).
 
+## Supported countries
+
+| Country | Status | Area |
+|---|---|---|
+| Germany | complete | 15 of 16 states, Thuringia is missing ([table](#regions)) |
+| Poland | usable | sprint and forest maps for all of Poland: terrain model, orthophoto, buildings and land use from GUGiK (cadastre EGiB), permit notes; [examples](examples/international.en.md) |
+| Sweden | preview | forest maps and maps without an orthophoto for all of Sweden: terrain model and laser point clouds from Lantmäteriet (free Geotorget account, no orthophoto yet); paths and buildings from OpenStreetMap |
+| Czechia | preview | maps for all of Czechia: terrain model, surface model, orthophoto, buildings (RÚIAN) and land use (ZABAGED) from ČÚZK; permit notes (protected areas, administrative units, monuments); [examples](examples/international.en.md) |
+
+More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
+
 ## The freemapper suite
 
 freemapper is the first step of a tool chain for orienteering maps. Two follow-up projects are under
@@ -49,8 +91,8 @@ step by step, each pinned to a fixed version, instead of copying the code.
 
 ## Status
 
-The current version is [v0.24.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.24.0) of
-16 November 2026 (see the [changes](CHANGELOG.en.md) for what is new).
+The current version is [v0.30.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.30.0) of
+29 November 2026 (see the [changes](CHANGELOG.en.md) for what is new).
 
 freemapper makes schoolyard and
 sprint maps for fifteen states: Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse,
@@ -78,7 +120,7 @@ further states,
 first Saxony (water axes, hedges and tree rows from the Basis-DLM, the trees of Leipzig and Dresden), then
 Saxony-Anhalt and Hamburg. Later come gym maps for indoor orienteering, and the last English remains in the German program texts (`--lang de`).
 Thuringia, the last state still missing, follows once its height-data server is
-back. The neighbouring countries come later. Design:
+back. Poland is usable: terrain model, aerial photo, buildings and land use from GUGiK, the cadastre EGiB, permit notes and examples (ADR 0164, 0170, 0171, 0175); Czechia is a preview with the terrain, orthophoto, building and land use data of ČÚZK and with permit notes (ADR 0197, 0201); the other neighbouring countries come later. The program texts exist in German, English and Polish and in 18 more languages, drafted by machine and not read by native speakers; corrections are welcome as an issue or a pull request (manual, chapter 15). Design:
 [`docs/superpowers/specs/2026-11-07-freemapper-design.md`](https://github.com/HenryJobst/freemapper/blob/main/docs/superpowers/specs/2026-11-07-freemapper-design.md).
 
 On request freemapper writes permit notes next to the map, into the file `permits.md` (`freemapper permits`, `run --permits`, on the area page or through the AI assistant). For the map area it names the state, Kreis, Amt and Gemeinde from the BKG's VG250, the protected areas of the BfN and operators from OpenStreetMap, each with its share, source and data date, and says whom one usually asks. It is a hint, not legal advice. The details are in the [user manual, chapter 12](docs/manual/en.md#12-permit-notes). In Berlin the Bezirk, green spaces, land of the state and the Bund, monuments and natural monuments come from the Geoportal Berlin as well. In Hamburg the Bezirk, green spaces, monuments, the Stadtwald and water protection areas come from the Geoportal Hamburg. In Brandenburg, Berlin, Hamburg, North Rhine-Westphalia, Saarland, Saxony and Schleswig-Holstein the notes also name the forest office. They name water protection areas in every state, monuments in eleven, natural monuments and protected biotopes in thirteen, forest functions in several.
@@ -103,8 +145,8 @@ shows it in full size, the link below it opens it as a PDF, and the check print 
 
 | State | Area | Preview |
 |---|---|---|
-| Berlin | [Viktoriapark, Kreuzberg](https://github.com/HenryJobst/freemapper/tree/main/examples/berlin-viktoriapark/) | <a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> · <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">check print</a> |
-| Rhineland-Palatinate | [Reichsburg and Cochem old town](https://github.com/HenryJobst/freemapper/tree/main/examples/rheinland-pfalz-cochem/) | <a href="examples/rheinland-pfalz-cochem/preview.webp"><img src="examples/rheinland-pfalz-cochem/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-training.pdf">PDF</a> · <a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-candidates.pdf">check print</a> |
+| Berlin | [Viktoriapark, Kreuzberg](https://github.com/HenryJobst/freemapper/tree/main/examples/berlin-viktoriapark/) | <a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> · <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">check print</a> · <a href="examples/berlin-viktoriapark/layers.en.md">layers</a> |
+| Rhineland-Palatinate | [Reichsburg and Cochem old town](https://github.com/HenryJobst/freemapper/tree/main/examples/rheinland-pfalz-cochem/) | <a href="examples/rheinland-pfalz-cochem/preview.webp"><img src="examples/rheinland-pfalz-cochem/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-training.pdf">PDF</a> · <a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-candidates.pdf">check print</a> · <a href="examples/rheinland-pfalz-cochem/layers.en.md">layers</a> |
 
 All examples with previews, how the areas were chosen and how many objects each map has are in the
 [examples overview](https://github.com/HenryJobst/freemapper/blob/main/examples/README.en.md), with a forest map for every state too (1:10 000). The same area in the three content profiles
@@ -121,7 +163,9 @@ freemapper select my-schoolyard --kind schoolyard
 [![Area selection in the browser](docs/manual/images/area-selector-thumb.webp)](docs/manual/images/area-selector.jpg)
 
 On the page you search a place or draw a rectangle or polygon. The background is OpenStreetMap or the
-orthophoto of the state. The page shows the size with buffer and the estimated download. "Save" creates the
+orthophoto of the state. The page shows the size with buffer and the estimated download. A paper frame from A6
+to A2 shows how much ground a sheet covers at the chosen scale; the next run writes kept frames to a hidden
+template map next to the map, and a newly written map lists it ([user manual, chapter 6](docs/manual/en.md#paper-frames)). "Save" creates the
 project. Below it, "Create map" makes the map with the options OCAD, PDF, check print, training map, scale bar, source
 lines and "cache only", shows the progress, can be cancelled and opens the folder at the end. No terminal is
 needed for that. The page runs on this computer only (127.0.0.1). More in the
@@ -147,7 +191,8 @@ freemapper is a single program without an installer. You do not need to build it
      `xattr -d com.apple.quarantine freemapper`.
    - **Linux:** no warning; if needed `chmod +x freemapper`.
 4. Check in a terminal (Windows: PowerShell) in the unpacked folder: `./freemapper --version`
-   (Windows: `.\freemapper.exe --version`).
+   (Windows: `.\freemapper.exe --version`). On Windows a double click opens the area page in the browser; all other
+   commands you type in PowerShell (in Explorer type `powershell` into the address bar).
 
 `freemapper update` asks, then downloads the newest release and puts it in place of the program, at
 the same path. It checks the release's signature first, and the old program stays for
@@ -231,6 +276,8 @@ Result in the project folder:
   contours, and out-of-bounds areas (520) from the ALKIS land use: on the schoolyard map everything but
   the school's own parcel, on the sprint map private land (residential, commercial, mixed-use and
   railway land)
+- `templates/paper-frame.omap` – only with kept paper frames: the frames as a hidden template map, one
+  closed line per sheet
 - magnetic north lines over the map content, as map objects in the map part "default part"
 - peripheral information below the map content (map part "peripheral information"): the title
   (`--title`, else the folder name), scale and contour interval, a bar scale, the attribution of the

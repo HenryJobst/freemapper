@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! The documents of a project and the files written from them: the starter project (map and
 //! candidate layers, ADR 0156), the OCAD files and the PDFs (ADR 0091: built once per command).
 //!
@@ -13,6 +15,7 @@ use crate::build::landforms::Landforms;
 use crate::build::ticks::read_terrain;
 use crate::build::training::train;
 use crate::build::vegetation::Vegetation;
+use freemapper_omap::{SymbolColours, View};
 
 /// The stored ALKIS buildings, read once per export: parsed, and the raw features (the Berlin
 /// building parts are picked from these).
@@ -349,7 +352,8 @@ pub(super) enum MapWrite {
     Keep { old_candidates: bool },
 }
 
-/// Writes the candidate layers and the attribution, and the map unless it is kept. Candidates
+/// Writes the candidate layers, the paper frame template ([`PAPER_FRAME_RELPATH`], removed when
+/// no frames are stored) and the attribution, and the map unless it is kept. Candidates
 /// are templates that always follow the current map area. A written map names the layers, and
 /// the candidates template of an older freemapper goes; a kept map that still names it gets it
 /// refreshed with every candidate (ADR 0156).
@@ -376,6 +380,7 @@ pub(super) fn write_starter_project(
     for (layer, doc) in documents.candidate_layers() {
         write_document(dir, &doc, &dir.join(layer.relpath()))?;
     }
+    write_paper_frame_template(dir, documents)?;
     let old_candidates = dir.join(OLD_CANDIDATES_RELPATH);
     match map_write {
         MapWrite::Write { .. } => {
@@ -393,6 +398,32 @@ pub(super) fn write_starter_project(
     let attribution = format!("{attribution_text}\n\n{FREEMAPPER_CREDIT}\n");
     write_inside(dir, &dir.join("ATTRIBUTION.txt"), attribution.as_bytes())?;
     Ok(map_path)
+}
+
+/// Writes the paper frame template ([`PAPER_FRAME_RELPATH`]) of `documents`, or removes it when
+/// the project stores no frames. Every export does this, also one that keeps the map: print must
+/// never find frames that are no longer stored. Returns whether frames were written.
+pub fn write_paper_frame_template(
+    dir: &Path,
+    documents: &StarterDocuments,
+) -> Result<bool, ProjectError> {
+    let path = dir.join(PAPER_FRAME_RELPATH);
+    match &documents.paper_frames {
+        Some(doc) => {
+            write_document(dir, doc, &path)?;
+            Ok(true)
+        }
+        None => {
+            freemapper_fs::remove_inside(dir, &path);
+            Ok(false)
+        }
+    }
+}
+
+/// Whether the kept map with the text `map_text` should get the word on the paper frames: frames
+/// were written, and the map does not name their template (it is never edited to add it).
+pub fn kept_map_lacks_paper_frames(documents: &StarterDocuments, map_text: &str) -> bool {
+    documents.paper_frames.is_some() && !map_text.contains(PAPER_FRAME_RELPATH)
 }
 
 /// What to do when the map to back up is a link; ends the error of [`back_up`].
@@ -419,7 +450,7 @@ pub struct OcadOutcome {
     pub skipped: usize,
     /// Degenerate line parts and hole rings left out of written objects.
     pub dropped_parts: usize,
-    /// Templates left out of the OCAD map.
+    /// Templates left out of the OCAD map, the paper frames among them.
     pub warnings: Vec<Note>,
     /// The kind of the map, which names the official symbol set to load in OCAD.
     pub map_kind: MapKind,
@@ -454,7 +485,13 @@ pub fn export_ocad_from(
     check_folders(dir, &[OCAD_DIR])?;
     std::fs::create_dir_all(&ocad_dir).map_err(|e| ProjectError::Io(ocad_dir.clone(), e))?;
     let name = ocad_name(dir);
-    let (mut backgrounds, warnings) = copy_backgrounds(dir, &ocad_dir, &documents.map.templates)?;
+    // The paper frame template is a template map, which the image backgrounds leave out; the OCAD
+    // starting point has no frames yet, and the user hears it.
+    let (mut backgrounds, mut warnings) =
+        copy_backgrounds(dir, &ocad_dir, &documents.map.templates)?;
+    if documents.paper_frames.is_some() {
+        warnings.push(note!("warning-ocad-no-paper-frames"));
+    }
     let mut candidates = Vec::new();
     for (layer, doc) in documents.candidate_layers() {
         let file_name = format!("{name}-candidates-{}.ocd", layer.name());
@@ -788,6 +825,56 @@ pub struct TrainingOutcome {
     pub warnings: Vec<Note>,
 }
 
+/// The training map as a document, the report of its level and the warnings: what [`export_training_from`] and
+/// [`export_training_views`] write from.
+fn build_training(
+    dir: &Path,
+    project: &ProjectFile,
+    documents: &StarterDocuments,
+) -> (MapDocument, TrainingReport, Vec<Note>) {
+    let kind = project.map_kind;
+    let (georef, symbol_set) = (&documents.map.georef, &documents.map.symbol_set);
+    // The map's own objects before the light level, the visible candidates and the hidden
+    // carriageways (`build::training::TrainingInput`); the walkable area and the sheet stay as
+    // they are.
+    let input: Vec<&MapObject> = documents.training.objects().collect();
+    // The rock of a forest or sprint map is generalized more than on the map (ADR 0126): the
+    // training map is printed as it is and must stay readable; the candidates keep every cliff.
+    let objects = if matches!(kind, MapKind::Forest | MapKind::Sprint) {
+        training_rock(dir, kind, &input, documents)
+    } else {
+        input.into_iter().cloned().collect()
+    };
+    let tree_cover = read_float_raster(&dir.join(TREE_COVER_RELPATH)).ok();
+    let mut warnings = Vec::new();
+    // A derive of an older freemapper wrote the nDSM but no tree cover: the parks stay whole.
+    if tree_cover.is_none() && dir.join(NDSM_RELPATH).exists() {
+        warnings.push(note!("warning-training-no-tree-cover"));
+    }
+    let (trained, report) = train(objects, tree_cover.as_ref(), kind, georef, symbol_set);
+    let part = |name: &'static str| documents.map.parts.iter().filter(move |p| p.name == name);
+    let mut parts: Vec<MapPart> = part(BASE_PART).cloned().collect();
+    parts.push(MapPart {
+        name: "default part".to_string(),
+        objects: trained,
+    });
+    parts.extend(part(SHEET_PART).cloned());
+    let training = MapDocument {
+        notes: documents.map.notes.clone(),
+        georef: georef.clone(),
+        symbol_set: symbol_set.clone(),
+        parts,
+        templates: documents
+            .map
+            .templates
+            .iter()
+            .filter(|t| t.kind != TemplateKind::Map)
+            .cloned()
+            .collect(),
+    };
+    (training, report, warnings)
+}
+
 /// Writes the training map, its PDF and, with `ocad`, `ocad/<stem>-training.ocd`. An existing
 /// training map is kept unless `force` (then `<stem>-training.omap.bak`).
 ///
@@ -836,46 +923,7 @@ pub fn export_training_from(
         check_folders(dir, &[OCAD_DIR])?;
     }
     let kind = project.map_kind;
-    let (georef, symbol_set) = (&documents.map.georef, &documents.map.symbol_set);
-    // The map's own objects before the light level, the visible candidates and the hidden
-    // carriageways (`build::training::TrainingInput`); the walkable area and the sheet stay as
-    // they are.
-    let input: Vec<&MapObject> = documents.training.objects().collect();
-    // The rock of a forest or sprint map is generalized more than on the map (ADR 0126): the
-    // training map is printed as it is and must stay readable; the candidates keep every cliff.
-    let objects = if matches!(kind, MapKind::Forest | MapKind::Sprint) {
-        training_rock(dir, kind, &input, documents)
-    } else {
-        input.into_iter().cloned().collect()
-    };
-    let tree_cover = read_float_raster(&dir.join(TREE_COVER_RELPATH)).ok();
-    let mut warnings = Vec::new();
-    // A derive of an older freemapper wrote the nDSM but no tree cover: the parks stay whole.
-    if tree_cover.is_none() && dir.join(NDSM_RELPATH).exists() {
-        warnings.push(note!("warning-training-no-tree-cover"));
-    }
-    let (trained, report) = train(objects, tree_cover.as_ref(), kind, georef, symbol_set);
-    let part = |name: &'static str| documents.map.parts.iter().filter(move |p| p.name == name);
-    let mut parts: Vec<MapPart> = part(BASE_PART).cloned().collect();
-    parts.push(MapPart {
-        name: "default part".to_string(),
-        objects: trained,
-    });
-    parts.extend(part(SHEET_PART).cloned());
-    let training = MapDocument {
-        notes: documents.map.notes.clone(),
-        georef: georef.clone(),
-        symbol_set: symbol_set.clone(),
-        parts,
-        templates: documents
-            .map
-            .templates
-            .iter()
-            .filter(|t| t.kind != TemplateKind::Map)
-            .cloned()
-            .collect(),
-    };
-
+    let (training, report, mut warnings) = build_training(dir, &project, documents);
     // Every file is built before the first is written.
     let map_bytes = document_bytes(&training)?;
     let drawn: Vec<&MapObject> = training
@@ -917,6 +965,134 @@ pub fn export_training_from(
         report,
         warnings,
     })
+}
+
+/// The files of one view of the training map: [`training_view_paths`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct TrainingViewFiles {
+    pub map: PathBuf,
+    pub pdf: PathBuf,
+    /// `ocad/<name>-training-<view>.ocd`, when OCAD output was asked for.
+    pub ocad: Option<PathBuf>,
+}
+
+/// `<name>-training-<view>.omap` and `.pdf`, with `ocad` also `ocad/<name>-training-<view>.ocd`; the view
+/// as its file token (freemapper-core ADR 0039).
+pub fn training_view_paths(dir: &Path, view: &View, ocad: bool) -> TrainingViewFiles {
+    let token = view.file_token();
+    TrainingViewFiles {
+        map: beside_map(dir, &format!("-training-{token}.omap")),
+        pdf: beside_map(dir, &format!("-training-{token}.pdf")),
+        ocad: ocad.then(|| {
+            dir.join(OCAD_DIR)
+                .join(format!("{}-training-{token}.ocd", ocad_name(dir)))
+        }),
+    }
+}
+
+/// The training map without what `view` leaves out. The frame (the sheet part, the part "peripheral
+/// information", the objects tagged as sheet) and the base part (the walkable-area fill, as in
+/// freemapper-print) stay; the objects of the other parts stay when the view keeps
+/// their symbol. The templates stay as they are.
+fn training_view(training: &MapDocument, view: &View) -> MapDocument {
+    let colours = SymbolColours::from_xml(
+        &training.symbol_set.colors_xml,
+        &training.symbol_set.symbols_xml,
+    );
+    let parts = training
+        .parts
+        .iter()
+        .map(|part| MapPart {
+            name: part.name.clone(),
+            objects: part
+                .objects
+                .iter()
+                .filter(|o| {
+                    part.name == SHEET_PART
+                        || part.name == BASE_PART
+                        || View::keeps_frame(&part.name, &o.tags)
+                        || training
+                            .symbol_set
+                            .code_for_id(o.symbol_id)
+                            .is_some_and(|code| colours.keeps(view, code))
+                })
+                .cloned()
+                .collect(),
+        })
+        .collect();
+    MapDocument {
+        parts,
+        ..training.clone()
+    }
+}
+
+/// Writes one file set per view of `views` beside the training map (`<name>-training-<view>.omap`, its PDF and,
+/// with `ocad`, its OCAD file), cut from the training map built now; the training map itself is not touched. An
+/// existing file of a view is kept unless `force` (then `.bak`).
+pub fn export_training_views(
+    dir: &Path,
+    documents: &StarterDocuments,
+    views: &[View],
+    force: bool,
+    scale_bar: bool,
+    sources: PdfSources,
+    ocad: bool,
+) -> Result<Vec<TrainingViewFiles>, ProjectError> {
+    let project = ProjectFile::load(dir)?;
+    let kind = project.map_kind;
+    let planned: Vec<(&View, TrainingViewFiles)> = views
+        .iter()
+        .map(|v| (v, training_view_paths(dir, v, ocad)))
+        .collect();
+    if !force
+        && let Some(path) = planned
+            .iter()
+            .flat_map(|(_, f)| std::iter::once(&f.map).chain(&f.ocad))
+            .find(|path| path.exists())
+    {
+        return Err(ProjectError::MapExists(path.clone()));
+    }
+    if ocad {
+        check_folders(dir, &[OCAD_DIR])?;
+    }
+    let (training, _, _) = build_training(dir, &project, documents);
+    let ocad_dir = dir.join(OCAD_DIR);
+    let mut written = Vec::new();
+    for (view, files) in planned {
+        let document = training_view(&training, view);
+        let map_bytes = document_bytes(&document)?;
+        let drawn: Vec<&MapObject> = document
+            .parts
+            .iter()
+            .filter(|p| p.name != SHEET_PART)
+            .flat_map(|p| &p.objects)
+            .collect();
+        let pdf_bytes = pdf_bytes(dir, &project, documents, &drawn, scale_bar, sources)?;
+        let ocad_file = match &files.ocad {
+            Some(path) => {
+                let backgrounds = plan_backgrounds(dir, &ocad_dir, &document.templates)?;
+                let (bytes, _) = map_to_ocd(&document, kind, &backgrounds.backgrounds)?;
+                Some((path, bytes, backgrounds))
+            }
+            None => None,
+        };
+        if files.map.exists() {
+            back_up(dir, &files.map, &files.map.with_extension("omap.bak"))?;
+        }
+        write_inside(dir, &files.map, &map_bytes)?;
+        write_inside(dir, &files.pdf, &pdf_bytes)?;
+        if let Some((path, bytes, backgrounds)) = ocad_file {
+            std::fs::create_dir_all(&ocad_dir)
+                .map_err(|e| ProjectError::Io(ocad_dir.clone(), e))?;
+            if path.exists() {
+                back_up(dir, path, &path.with_extension("ocd.bak"))?;
+            }
+            write_inside(dir, path, &bytes)?;
+            backgrounds.copy(dir)?;
+        }
+        written.push(files);
+    }
+    Ok(written)
 }
 
 pub(super) fn write_pdf_file(
@@ -972,7 +1148,7 @@ pub(super) fn pdf_bytes(
         clip,
         &symbols.colours,
         &project.display_title(dir),
-    ))
+    )?)
 }
 
 /// The preview of the map: a lossless WebP of what the map PDF draws in the map area.
@@ -1118,6 +1294,10 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         provider: &'a Option<AdapterId>,
         #[serde(skip_serializing_if = "Option::is_none")]
         contour_interval_m: &'a Option<f64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        steep_slope_deg: &'a Option<f64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        face_slope_deg: &'a Option<f64>,
     }
     let ProjectFile {
         map_kind,
@@ -1129,7 +1309,10 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         crs,
         provider,
         contour_interval_m,
+        steep_slope_deg,
+        face_slope_deg,
         title: _,
+        paper_frames: _,
         tiles: _,
         buildings: _,
         land_use: _,
@@ -1156,6 +1339,8 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         crs: *crs,
         provider,
         contour_interval_m,
+        steep_slope_deg,
+        face_slope_deg,
     };
     let text = toml::to_string(&counted).map_err(|e| ProjectError::Toml(e.to_string()))?;
     Ok(sha2::Sha256::digest(text.as_bytes())
@@ -1183,7 +1368,7 @@ fn forget_map_preview(dir: &Path) -> Result<(), ProjectError> {
 }
 
 /// The record of the preview in `dir`; none when there is none, it does not read, or it is not a
-/// file of the project folder ([`read_inside`]).
+/// file of the project folder (`read_inside`).
 pub fn read_map_preview_record(dir: &Path) -> Option<MapPreviewRecord> {
     let bytes = read_inside(dir, &dir.join(MAP_PREVIEW_RECORD_RELPATH))?;
     serde_json::from_slice(&bytes).ok()
@@ -1293,12 +1478,28 @@ pub struct StarterDocuments {
     pub(super) training: crate::build::training::TrainingInput,
     /// What the light level took off the map (ADR 0157).
     pub(super) light: crate::build::light::LightReport,
+    /// The template map of the paper frames ([`PAPER_FRAME_RELPATH`]); none when the project
+    /// stores no frames.
+    pub(super) paper_frames: Option<MapDocument>,
+    /// Stored frames the template map could not hold (beyond the coordinates of OOM).
+    pub(super) paper_frames_left_out: usize,
 }
 
 impl StarterDocuments {
     /// What the light level did to the map of these documents (ADR 0157).
     pub fn light(&self) -> &crate::build::light::LightReport {
         &self.light
+    }
+
+    /// The warning that some stored paper frames lie too far from the map for the template;
+    /// none when it holds every frame.
+    pub fn paper_frame_note(&self) -> Option<Note> {
+        (self.paper_frames_left_out > 0).then(|| {
+            note!(
+                "warning-paper-frames-left-out",
+                count = self.paper_frames_left_out
+            )
+        })
     }
 
     /// The candidates cut into the template maps of the candidate layers, every layer in its
@@ -1355,6 +1556,9 @@ pub struct BuiltProject {
     /// The walkable area (sprint only) and the sheet, which no content setting changes.
     base_part: Option<MapPart>,
     sheet_part: MapPart,
+    /// The paper frames of the project file. They are no part of the fingerprint: a build kept
+    /// for the previews of the area page may carry older frames, which only an export writes.
+    paper_frames: Vec<PaperFrame>,
 }
 
 impl BuiltProject {
@@ -1448,6 +1652,19 @@ pub fn build_project(dir: &Path) -> Result<BuiltProject, ProjectError> {
         opacity: CANDIDATE_LAYER_OPACITY,
         behind_map: false,
     }));
+    // The paper frames after the candidate layers, hidden as they are, only when frames are
+    // stored: a map without frames stays as before.
+    if !project.paper_frames.is_empty() {
+        templates.push(TemplateRef {
+            kind: TemplateKind::Map,
+            relpath: PAPER_FRAME_RELPATH.to_string(),
+            georeferenced: true,
+            crs_spec: None,
+            visible: false,
+            opacity: CANDIDATE_LAYER_OPACITY,
+            behind_map: false,
+        });
+    }
     let content = PaperRect::of_bbox(&project.bbox()?, georef)?;
     let mut attribution = vec![OSM_ATTRIBUTION_DE.to_string()];
     attribution.extend(sheet_credit_lines(&project, &registers));
@@ -1480,6 +1697,7 @@ pub fn build_project(dir: &Path) -> Result<BuiltProject, ProjectError> {
         info,
         base_part,
         sheet_part,
+        paper_frames: project.paper_frames,
     })
 }
 
@@ -1585,6 +1803,19 @@ pub fn place(
         parts,
         templates: built.templates.clone(),
     };
+    // On the georeferencing and the symbol set of the candidates, as a template map of the map.
+    let paper_frames = (!built.paper_frames.is_empty()).then(|| {
+        crate::build::paper_frames::paper_frame_document(
+            &built.paper_frames,
+            built.info.scale_denominator,
+            &candidates.georef,
+            &candidates,
+        )
+    });
+    let paper_frames_left_out = paper_frames.as_ref().map_or(0, |doc| {
+        let drawn: usize = doc.parts.iter().map(|p| p.objects.len()).sum();
+        built.paper_frames.len().saturating_sub(drawn)
+    });
 
     Ok(StarterDocuments {
         map,
@@ -1595,6 +1826,8 @@ pub fn place(
         content_settings: content.clone(),
         training: placed.training,
         light: placed.light,
+        paper_frames,
+        paper_frames_left_out,
     })
 }
 
@@ -1615,6 +1848,10 @@ fn content_settings(project: &ProjectFile) -> crate::build::content::ContentSett
 /// The one candidates template of freemapper before the candidate layers (ADR 0156): written
 /// only while a kept map names it, removed when the map is replaced.
 pub(crate) const OLD_CANDIDATES_RELPATH: &str = "templates/candidates.omap";
+
+/// The template map of the paper frames of the area page: freemapper's own output, rewritten by
+/// every export and removed when no frames are stored.
+pub const PAPER_FRAME_RELPATH: &str = freemapper_contract::tags::PAPER_FRAME_FILE;
 
 /// The opacity of a candidate layer when it is switched on.
 pub(crate) const CANDIDATE_LAYER_OPACITY: f32 = 0.7;
