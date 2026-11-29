@@ -30,6 +30,20 @@ pub const OPEN_LAND_CODE: &str = "401";
 const ROUGH_OPEN_LAND_CODE: &str = "403";
 /// ISSprOM 405 forest.
 const FOREST_CODE: &str = "405";
+/// ISOM and ISSprOM 214 bare rock.
+const BARE_ROCK_CODE: &str = "214";
+/// ISOM and ISSprOM 210 stony ground (scree).
+const STONY_GROUND_CODE: &str = "210";
+/// ISOM and ISSprOM 208 boulder field.
+const BOULDER_FIELD_CODE: &str = "208";
+
+/// The land use class of bare ground (`Unland/Vegetationslose Fläche`) and the `bez` that swissTLM3D
+/// gives its three kinds (ADR 0210). German ALKIS has the class with other kinds (`Fels, Felsblock,
+/// Felsplatte`), which stay no land use here.
+pub const BARE_GROUND: &str = "Unland/Vegetationslose Fläche";
+pub const BARE_ROCK_BEZ: &str = "Fels";
+pub const SCREE_BEZ: &str = "Lockergestein";
+pub const BOULDERS_BEZ: &str = "Felsblöcke";
 /// The tag of the walkable area, the base fill (ADR 0069).
 pub const BASE_SOURCE: &str = freemapper_contract::tags::SOURCE_BASE;
 /// The map part of the walkable area, written first.
@@ -84,6 +98,19 @@ pub fn open_land_class(land: &LandUse) -> Option<OpenLandClass> {
     }
     if is("Moor") || is("Sumpf") {
         return class(ROUGH_OPEN_LAND_CODE, false);
+    }
+    // Rock, scree and boulders of swissTLM3D: candidates, as OSM's bare rock is. Where the ground
+    // is steep the rock may be a face or a cliff, which the terrain says better (ADR 0210).
+    if is(BARE_GROUND) {
+        return if bez_is(&[BARE_ROCK_BEZ]) {
+            class(BARE_ROCK_CODE, false)
+        } else if bez_is(&[SCREE_BEZ]) {
+            class(STONY_GROUND_CODE, false)
+        } else if bez_is(&[BOULDERS_BEZ]) {
+            class(BOULDER_FIELD_CODE, false)
+        } else {
+            None
+        };
     }
     None
 }
@@ -405,6 +432,22 @@ mod tests {
         assert_eq!(class("Gehölz", None), map("405"));
         assert_eq!(class("Heide", None), map("403"));
         assert_eq!(class("Moor", None), candidate("403"));
+        // Rock, scree and boulders of swissTLM3D are candidates; the bare ground of German ALKIS
+        // and bare ground of no known kind are no land use.
+        assert_eq!(class(BARE_GROUND, Some("Fels")), candidate("214"));
+        assert_eq!(class(BARE_GROUND, Some("Lockergestein")), candidate("210"));
+        assert_eq!(class(BARE_GROUND, Some("Felsblöcke")), candidate("208"));
+        assert_eq!(
+            class("Unland Vegetationslose Flaeche", Some("Felsbloecke")),
+            candidate("208")
+        );
+        assert_eq!(
+            class(BARE_GROUND, Some("Fels, Felsblock, Felsplatte")),
+            None
+        );
+        assert_eq!(class(BARE_GROUND, Some("Sand")), None);
+        assert_eq!(class(BARE_GROUND, None), None);
+        assert_eq!(class("Fels", None), None);
         for nutzart in [
             "Wohnbaufläche",
             "Straßenverkehr",
@@ -413,6 +456,65 @@ mod tests {
             "Fließgewässer",
         ] {
             assert_eq!(class(nutzart, None), None, "{nutzart}");
+        }
+    }
+
+    #[test]
+    fn the_words_for_bare_ground_are_those_the_swiss_adapter_writes() {
+        use freemapper_adapters_ch::tlm;
+        assert_eq!(BARE_GROUND, tlm::BARE_GROUND);
+        assert_eq!(BARE_ROCK_BEZ, tlm::ROCK);
+        assert_eq!(SCREE_BEZ, tlm::SCREE);
+        assert_eq!(BOULDERS_BEZ, tlm::BOULDERS);
+    }
+
+    #[test]
+    fn rock_scree_and_boulders_are_terrain_candidates_never_map_objects() {
+        let f = fixture();
+        let set = MapKind::Forest.symbol_set(10000);
+        let rock = land(
+            BARE_GROUND,
+            Some(BARE_ROCK_BEZ),
+            vec![square(&f, -100.0, -100.0, 60.0)],
+        );
+        let scree = land(
+            BARE_GROUND,
+            Some(SCREE_BEZ),
+            vec![square(&f, 0.0, -100.0, 60.0)],
+        );
+        let boulders = land(
+            BARE_GROUND,
+            Some(BOULDERS_BEZ),
+            vec![square(&f, 100.0, -100.0, 60.0)],
+        );
+        let sand = land(BARE_GROUND, Some("Sand"), vec![square(&f, 0.0, 0.0, 60.0)]);
+        let found = open_land_objects(
+            &[rock, scree, boulders, sand],
+            &f.area,
+            &f.clip,
+            MapKind::Forest,
+            &f.georef,
+            &set,
+            &[],
+        )
+        .unwrap();
+        assert!(found.map.is_empty());
+        let codes: Vec<Option<u32>> = ["214", "210", "208"]
+            .iter()
+            .map(|c| set.id_for_code(c))
+            .collect();
+        let got: Vec<Option<u32>> = found.candidates.iter().map(|o| Some(o.symbol_id)).collect();
+        assert_eq!(got, codes);
+        assert!(found.candidates[0].tags.contains(&(
+            "freemapper:nutzart".to_string(),
+            "Unland/Vegetationslose Fläche / Fels".to_string()
+        )));
+        // All three are terrain candidates.
+        for code in ["214", "210", "208"] {
+            assert_eq!(
+                crate::build::candidate_layers::CandidateLayer::of_code(code),
+                Some(crate::build::candidate_layers::CandidateLayer::Terrain)
+            );
         }
     }
 

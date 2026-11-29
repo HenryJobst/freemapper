@@ -1942,9 +1942,10 @@ in Schweden liegen.
 Die Schweiz ist eine Vorschau. Das Geländemodell swissALTI3D (Höhenlinien, Schummerung, Hangneigung, Relief), das
 Oberflächenmodell swissSURFACE3D (das nDOM, also Bäume und Vegetation) und das Luftbild SWISSIMAGE kommen von der
 swisstopo, die sie als Open Government Data ohne Schlüssel und ohne Konto bereitstellt (Quellenangabe „© swisstopo“).
-Die Bodenbedeckung kommt aus swissTLM3D, den Vektordaten der swisstopo (ADR 0209): Wald, Gebüsch, Sumpf und Wasser
-werden zur Flächennutzung. Nackter Fels, Geröll, Blöcke, Gletscher und Schnee bleiben vorerst weg, eine Karte im
-Hochgebirge zeigt deshalb weniger Flächennutzung als eine im Flachland. Wege und Gebäude kommen aus OpenStreetMap
+Die Bodenbedeckung kommt aus swissTLM3D, den Vektordaten der swisstopo (ADR 0209, ADR 0210): Wald, Gebüsch, Sumpf und
+Wasser werden zur Flächennutzung. Nackter Fels, Geröll und Blockfelder (auch mit lockerem Baumbestand) sind Kandidaten in
+der Geländeebene, als nackter Fels (214), Geröllboden (210) und Blockfeld (208); prüfe sie am Luftbild und im Gelände, eine
+Felsfläche kann auch eine Wand oder ein Absatz sein. Gletscher und Schnee bleiben weg: Die Symbolsätze haben dafür nichts. Wege und Gebäude kommen aus OpenStreetMap
 (ADR 0206, ADR 0208); die Gebäude von swissTLM3D werden noch nicht gelesen. Für Gebiete in der Schweiz gibt es noch
 keine Genehmigungshinweise: `permits` sagt das und schreibt nichts.
 
