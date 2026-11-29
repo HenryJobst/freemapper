@@ -5,6 +5,7 @@
 //! which only x and y are kept); the index file `.shx` is not needed.
 
 use std::collections::BTreeMap;
+use std::io::Read;
 
 use crate::crs::BoundingBox;
 
@@ -25,33 +26,53 @@ pub struct ShapeRecord {
 /// to the i-th row of the table; a row flagged deleted is left out with its shape, and so is a
 /// null shape.
 pub fn polygons_in(shp: &[u8], dbf: &[u8], bbox: &BoundingBox) -> Result<Vec<ShapeRecord>, String> {
+    polygons_in_reader(shp, dbf, bbox)
+}
+
+/// [`polygons_in`] for a `.shp` read from `shp` record by record, so that a file of a gigabyte
+/// is never held in memory (swissTLM3D has land cover files of 1.4 GB); wrap a file in a
+/// `BufReader`.
+pub fn polygons_in_reader(
+    mut shp: impl Read,
+    dbf: &[u8],
+    bbox: &BoundingBox,
+) -> Result<Vec<ShapeRecord>, String> {
     let table = Table::open(dbf)?;
-    if shp.len() < FILE_HEADER || be_i32(shp, 0) != Some(FILE_CODE) {
+    let mut header = [0_u8; FILE_HEADER];
+    if read_up_to(&mut shp, &mut header)? < FILE_HEADER || be_i32(&header, 0) != Some(FILE_CODE) {
         return Err("not a Shapefile (no file code 9994)".to_string());
     }
-    polygon_type(le_i32(shp, 32).unwrap_or(-1))?;
+    polygon_type(le_i32(&header, 32).unwrap_or(-1))?;
     let mut records = Vec::new();
-    let (mut at, mut index) = (FILE_HEADER, 0_usize);
-    while at < shp.len() {
+    let mut content = Vec::new();
+    let mut index = 0_usize;
+    loop {
         let number = index + 1;
         let cut = || format!("record {number}: the file ends inside it");
+        let mut head = [0_u8; RECORD_HEADER];
+        match read_up_to(&mut shp, &mut head)? {
+            0 => break,
+            RECORD_HEADER => {}
+            _ => return Err(cut()),
+        }
         // The length counts 16-bit words of the content, after the 8 bytes of the header.
-        let words = be_i32(shp, at + 4).ok_or_else(cut)?;
+        let words = be_i32(&head, 4).ok_or_else(cut)?;
         let length = usize::try_from(words)
             .ok()
             .and_then(|w| w.checked_mul(2))
             .ok_or_else(|| format!("record {number}: a length of {words} words"))?;
-        let content = shp
-            .get(at + RECORD_HEADER..)
-            .and_then(|rest| rest.get(..length))
-            .ok_or_else(cut)?;
+        content.resize(length, 0);
+        if read_up_to(&mut shp, &mut content)? < length {
+            return Err(cut());
+        }
         if index >= table.rows {
             return Err(format!(
                 "the table has {} rows for more shapes than that",
                 table.rows
             ));
         }
-        if let Some(polygons) = shape(content, bbox).map_err(|e| format!("record {number}: {e}"))?
+        if let Some(polygons) =
+            shape(&content, bbox).map_err(|e| format!("record {number}: {e}"))?
             && !table.deleted(index)
         {
             records.push(ShapeRecord {
@@ -59,10 +80,37 @@ pub fn polygons_in(shp: &[u8], dbf: &[u8], bbox: &BoundingBox) -> Result<Vec<Sha
                 polygons,
             });
         }
-        at += RECORD_HEADER + length;
         index += 1;
     }
     Ok(records)
+}
+
+/// Fills `buffer` from `reader` as far as the reader goes; the bytes read.
+fn read_up_to(reader: &mut impl Read, buffer: &mut [u8]) -> Result<usize, String> {
+    let mut filled = 0;
+    while filled < buffer.len() {
+        match reader.read(&mut buffer[filled..]) {
+            Ok(0) => break,
+            Ok(n) => filled += n,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(format!("the file cannot be read: {e}")),
+        }
+    }
+    Ok(filled)
+}
+
+/// The box of all shapes in the header of a `.shp` (its first 100 bytes), in the units of the
+/// file; `None` for a header that is too short or has another file code.
+pub fn header_box(header: &[u8]) -> Option<BoundingBox> {
+    if be_i32(header, 0) != Some(FILE_CODE) {
+        return None;
+    }
+    Some(BoundingBox {
+        min_e: le_f64(header, 36)?,
+        min_n: le_f64(header, 44)?,
+        max_e: le_f64(header, 52)?,
+        max_n: le_f64(header, 60)?,
+    })
 }
 
 /// The file code at the start of a `.shp`.
@@ -550,6 +598,99 @@ mod tests {
         shp[points..points + 4].copy_from_slice(&1_000_000_i32.to_le_bytes());
         let error = polygons_in(&shp, &dbf, &ALL).unwrap_err();
         assert!(error.contains("record 1"), "{error}");
+    }
+
+    /// A reader that gives one byte at a time and one interruption first: the records are
+    /// put together from whatever sizes the file system answers.
+    struct Dribble<'a> {
+        bytes: &'a [u8],
+        interrupted: bool,
+    }
+
+    impl Read for Dribble<'_> {
+        fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+            if !self.interrupted {
+                self.interrupted = true;
+                return Err(std::io::ErrorKind::Interrupted.into());
+            }
+            let Some((first, rest)) = self.bytes.split_first() else {
+                return Ok(0);
+            };
+            buffer[0] = *first;
+            self.bytes = rest;
+            Ok(1)
+        }
+    }
+
+    #[test]
+    fn a_reader_gives_the_records_of_the_slice_whatever_sizes_it_answers() {
+        let rings = [square(0.0, 0.0, 10.0), hole(4.0, 4.0, 2.0)];
+        let other = [square(100.0, 100.0, 10.0)];
+        let (shp, dbf) = shape_files(&[(&[("oid", "A")], &rings), (&[("oid", "B")], &other)]);
+        let slice = polygons_in(&shp, &dbf, &ALL).unwrap();
+        let dribbled = polygons_in_reader(
+            Dribble {
+                bytes: &shp,
+                interrupted: false,
+            },
+            &dbf,
+            &ALL,
+        )
+        .unwrap();
+        assert_eq!(dribbled, slice);
+        assert_eq!(dribbled.len(), 2);
+    }
+
+    #[test]
+    fn a_reader_cut_inside_a_header_a_record_or_the_file_header_is_an_error() {
+        let rings = [square(0.0, 0.0, 10.0)];
+        let (shp, dbf) = shape_files(&[(&[("oid", "A")], &rings), (&[("oid", "B")], &rings)]);
+        let first_end = 100 + 8 + (shp.len() - 100) / 2 - 4;
+        // Ends inside the header of the second record, inside its content, and inside the file
+        // header.
+        for (cut, text) in [(first_end + 3 + 1, "record 2"), (shp.len() - 1, "record 2")] {
+            let error = polygons_in_reader(&shp[..cut], &dbf, &ALL).unwrap_err();
+            assert!(error.contains(text), "{cut}: {error}");
+        }
+        assert!(polygons_in_reader(&shp[..99], &dbf, &ALL).is_err());
+        // An empty file after the header has no record.
+        assert_eq!(polygons_in_reader(&shp[..100], &dbf, &ALL).unwrap(), []);
+        // A file that stops after exactly one record gives that one.
+        let one = 100 + 8 + (shp.len() - 100) / 2 - 8;
+        assert_eq!(
+            polygons_in_reader(&shp[..one], &dbf, &ALL).unwrap().len(),
+            1
+        );
+    }
+
+    #[test]
+    fn a_reader_that_fails_names_the_failure() {
+        struct Broken;
+        impl Read for Broken {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("disk gone"))
+            }
+        }
+        let rings = [square(0.0, 0.0, 10.0)];
+        let (_, dbf) = shape_files(&[(&[("oid", "A")], &rings)]);
+        let error = polygons_in_reader(Broken, &dbf, &ALL).unwrap_err();
+        assert!(error.contains("disk gone"), "{error}");
+    }
+
+    #[test]
+    fn the_header_gives_the_box_of_the_file_in_its_own_units() {
+        let rings = [square(5.0, 6.0, 10.0)];
+        let (mut shp, _) = shape_files(&[(&[("oid", "A")], &rings)]);
+        // The test files leave the box of the header at zero: write one.
+        for (i, v) in [5.0_f64, 6.0, 15.0, 16.0].iter().enumerate() {
+            shp[36 + 8 * i..44 + 8 * i].copy_from_slice(&v.to_le_bytes());
+        }
+        let b = header_box(&shp[..100]).unwrap();
+        assert_eq!((b.min_e, b.min_n, b.max_e, b.max_n), (5.0, 6.0, 15.0, 16.0));
+        assert!(header_box(&shp[..67]).is_none());
+        assert!(header_box(b"<html>").is_none());
+        shp[3] = 0;
+        assert!(header_box(&shp).is_none());
     }
 
     #[test]

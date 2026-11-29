@@ -237,8 +237,9 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0189](0189-permit-sources-as-manifest-data.md) | Permit sources as manifest data | Accepted | 2026-11-23 |
 | [0190](0190-poland-archaeological-register-in-the-permit-notes.md) | The register of archaeological monuments of the NID in the Polish permit notes | Accepted, extends ADR 0184 | 2026-11-23 |
 | [0191](0191-poland-monuments-of-history-in-the-permit-notes.md) | The Pomniki historii in the Polish permit notes | Accepted, extends ADR 0190 | 2026-11-23 |
-| [0207](0207-ways-and-streets-on-schoolyard-maps.md) | Ways and streets on schoolyard maps | Accepted, amends ADR 0073, ADR 0098 and ADR 0101 | 2026-11-28 |
+| [0209](0209-switzerland-land-cover-from-swisstlm3d.md) | Switzerland: the land cover from swissTLM3D | Accepted, extends ADR 0208 | 2026-11-29 |
 | [0208](0208-switzerland-one-national-adapter-with-swisstopo-rasters.md) | Switzerland: one national adapter with the rasters of swisstopo | Accepted, follows ADR 0164, ADR 0197 and ADR 0206 | 2026-11-29 |
+| [0207](0207-ways-and-streets-on-schoolyard-maps.md) | Ways and streets on schoolyard maps | Accepted, amends ADR 0073, ADR 0098 and ADR 0101 | 2026-11-28 |
 | [0206](0206-buildings-from-openstreetmap-where-there-is-no-register.md) | Buildings from OpenStreetMap where there is no register | Accepted, narrows ADR 0204 | 2026-11-28 |
 | [0205](0205-geopackage-reader-without-sqlite.md) | A GeoPackage reader without SQLite | Accepted | 2026-11-27 |
 | [0204](0204-sweden-adapter-with-a-login.md) | Sweden: one national adapter with the terrain model, laser data and land cover of Lantmäteriet | Accepted | 2026-11-27 |

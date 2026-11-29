@@ -1937,15 +1937,19 @@ liegen.
 Die Schweiz ist eine Vorschau. Das Geländemodell swissALTI3D (Höhenlinien, Schummerung, Hangneigung, Relief), das
 Oberflächenmodell swissSURFACE3D (das nDOM, also Bäume und Vegetation) und das Luftbild SWISSIMAGE kommen von der
 swisstopo, die sie als Open Government Data ohne Schlüssel und ohne Konto bereitstellt (Quellenangabe „© swisstopo“).
-Wege, Gebäude und Flächennutzung kommen aus OpenStreetMap (ADR 0206, ADR 0208); swissTLM3D, die Vektordaten der
-swisstopo, ist ein Download von 3,2 GB für das ganze Land und wird noch nicht gelesen. Für Gebiete in der Schweiz gibt
-es noch keine Genehmigungshinweise: `permits` sagt das und schreibt nichts.
+Die Bodenbedeckung kommt aus swissTLM3D, den Vektordaten der swisstopo (ADR 0209): Wald, Gebüsch, Sumpf und Wasser
+werden zur Flächennutzung. Nackter Fels, Geröll, Blöcke, Gletscher und Schnee bleiben vorerst weg, eine Karte im
+Hochgebirge zeigt deshalb weniger Flächennutzung als eine im Flachland. Wege und Gebäude kommen aus OpenStreetMap
+(ADR 0206, ADR 0208); die Gebäude von swissTLM3D werden noch nicht gelesen. Für Gebiete in der Schweiz gibt es noch
+keine Genehmigungshinweise: `permits` sagt das und schreibt nichts.
 
 Die Programmtexte gibt es auf Deutsch, Französisch und Italienisch (`--lang fr`, `--lang it`).
 
 Das Gelände wird per Bereichsanfrage aus den 1-km-Kacheln des neuesten Flugs gelesen, ein Quadratkilometer kostet also
 rund 18 MB je Modell (ein Gebiet über 25 km² kommt aus den 2-m-Kacheln, 1,5 MB). Die erste Karte lädt außerdem den
-OSM-Auszug der Schweiz (etwa 550 MB) in den Cache. Die Kacheln liegen im Schweizer System LV95; freemapper rechnet sie
+OSM-Auszug der Schweiz (etwa 550 MB) in den Cache. Die Bodenbedeckung ist ein Shapefile von 1 bis 1,5 GB für die östliche
+und eines für die westliche Landeshälfte, ohne Raumindex: Die erste Karte in einer Hälfte lädt 0,4 bis 0,6 GB, entpackt
+sie in den Cache und liest sie Datensatz für Datensatz; jede weitere Karte in dieser Hälfte liest den Cache. Die Kacheln liegen im Schweizer System LV95; freemapper rechnet sie
 mit den Näherungsformeln der swisstopo nach UTM 32 um, die auf etwa 0,3 m genau sind. Das Gebiet muss ganz in der
 Schweiz liegen; Liechtenstein gehört noch nicht dazu.
 

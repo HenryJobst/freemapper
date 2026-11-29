@@ -316,6 +316,44 @@ pub fn read_member_up_to(
     Ok(bytes)
 }
 
+/// The most packed bytes [`read_member_head`] reads.
+const HEAD_PACKED_BYTES: u64 = 1 << 20;
+
+/// The first `len` bytes of `member` unpacked, from the first megabyte of its packed data: for
+/// the header of a huge member (the extent in the header of a Shapefile of 1.4 GB), which is
+/// worth no download of the whole member. Fewer bytes come back when the member is shorter, or
+/// when its first megabyte unpacks to fewer. The CRC cannot be checked on a part, and the last
+/// bytes of a cut stream may be unreliable: ask for a header, not for the whole megabyte.
+pub fn read_member_head(
+    fetcher: &dyn Fetcher,
+    url: &str,
+    member: &Member,
+    len: usize,
+) -> Result<Vec<u8>, FetchError> {
+    let start = data_start(fetcher, url, member)?;
+    let data = get_range_with_retries(
+        fetcher,
+        url,
+        ByteRange::From {
+            start,
+            len: member.compressed.min(HEAD_PACKED_BYTES),
+        },
+    )?;
+    let mut bytes = match member.method {
+        0 => data,
+        // A cut deflate stream is an error that still holds what it unpacked before the cut.
+        8 => miniz_oxide::inflate::decompress_to_vec(&data).unwrap_or_else(|error| error.output),
+        method => {
+            return Err(refused(
+                url,
+                format!("{}: unsupported compression {method}", member.name),
+            ));
+        }
+    };
+    bytes.truncate(len);
+    Ok(bytes)
+}
+
 /// Where the data of `member` begins: after its local header, read by one byte range.
 fn data_start(fetcher: &dyn Fetcher, url: &str, member: &Member) -> Result<u64, FetchError> {
     let header = get_range_with_retries(
@@ -735,6 +773,52 @@ mod tests {
         let err = read_member(&fetcher, "https://example.org/dgm.zip", &member).unwrap_err();
         assert!(err.to_string().contains("too large"), "{err}");
         assert_eq!(fetcher.calls.get(), 0);
+    }
+
+    #[test]
+    fn the_head_of_a_member_is_read_from_its_first_packed_megabyte() {
+        // A member that packs to far more than a megabyte only through its random-looking
+        // content; its first bytes are known.
+        let mut body: Vec<u8> = b"HEAD-OF-THE-FILE".to_vec();
+        let mut seed = 12_345_u32;
+        while body.len() < 3 << 20 {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            body.push((seed >> 24) as u8);
+        }
+        let zip = archive(&[
+            ("big.shp", body.clone(), true),
+            ("small.txt", b"tiny".to_vec(), true),
+        ]);
+        let fetcher = MapFetcher::default();
+        fetcher.insert("https://example.org/tlm.zip", zip);
+        let members = read_directory(&fetcher, "https://example.org/tlm.zip").unwrap();
+        let big = find_member(&members, |n| n == "big.shp").unwrap();
+        assert!(big.compressed() > HEAD_PACKED_BYTES);
+        let head = read_member_head(&fetcher, "https://example.org/tlm.zip", big, 16).unwrap();
+        assert_eq!(head, b"HEAD-OF-THE-FILE");
+        // More than the first megabyte unpacks to: what there is, up to the length asked for.
+        let more =
+            read_member_head(&fetcher, "https://example.org/tlm.zip", big, usize::MAX).unwrap();
+        assert!(
+            more.len() > 100_000 && more.len() < body.len(),
+            "{}",
+            more.len()
+        );
+        // The start of what comes back is the start of the member.
+        assert_eq!(more[..100_000], body[..100_000]);
+        // A member shorter than the length asked for, and a stored one.
+        let small = find_member(&members, |n| n == "small.txt").unwrap();
+        assert_eq!(
+            read_member_head(&fetcher, "https://example.org/tlm.zip", small, 100).unwrap(),
+            b"tiny"
+        );
+        let stored = archive(&[("a.txt", b"stored member".to_vec(), false)]);
+        fetcher.insert("https://example.org/stored.zip", stored);
+        let members = read_directory(&fetcher, "https://example.org/stored.zip").unwrap();
+        assert_eq!(
+            read_member_head(&fetcher, "https://example.org/stored.zip", &members[0], 6).unwrap(),
+            b"stored"
+        );
     }
 
     #[test]

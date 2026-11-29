@@ -6,7 +6,8 @@
 //! chooses the extract. Both are embedded as GeoJSON in WGS 84 and projected to EPSG:25833 once
 //! on first use, as the engine expects every boundary (the map itself is made in UTM zone 32, in
 //! which all of Switzerland lies). It gives the rasters of swisstopo
-//! ([`crate::rasters::SwisstopoRasters`]); buildings, paths and land use come from OpenStreetMap
+//! ([`crate::rasters::SwisstopoRasters`]) and the land cover of swissTLM3D
+//! ([`crate::tlm::TlmLandCover`], ADR 0209); buildings and paths come from OpenStreetMap
 //! (ADR 0208). The adapter asks the two hosts of the federal geoportal ([`HOSTS`]).
 
 use std::collections::BTreeMap;
@@ -33,6 +34,7 @@ use geo::MapCoords;
 use geo_types::MultiPolygon;
 
 use crate::rasters::{DATA_HOST, PROVIDER, SwisstopoRasters, WMS, WMS_HOST};
+use crate::tlm::TlmLandCover;
 
 /// The id of the adapter.
 pub const SWITZERLAND: &str = "switzerland";
@@ -81,6 +83,7 @@ pub struct Switzerland {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
+    land_cover: TlmLandCover,
     boundary: MultiPolygon<f64>,
     extract: MultiPolygon<f64>,
 }
@@ -111,6 +114,9 @@ impl Switzerland {
                 inner: SwisstopoRasters::new(),
                 policy: policy.clone(),
             },
+            land_cover: TlmLandCover {
+                policy: policy.clone(),
+            },
             policy,
             info: RegionInfo {
                 id: AdapterId::built_in(SWITZERLAND),
@@ -127,9 +133,9 @@ impl Switzerland {
                 // Switzerland lies between 6° and 10.5° E: zone 32 serves all of it.
                 crs: Crs::Utm32,
                 country: Country::Ch,
-                // The rasters of swisstopo; the buildings, paths and land use are those of OSM
-                // in this stage (ADR 0208).
-                coverage: Coverage::Rasters,
+                // The rasters and the land cover of swisstopo; the buildings and paths are those
+                // of OSM (ADR 0208, ADR 0209).
+                coverage: Coverage::Full,
                 object_id_prefix: None,
                 osm: vec![OsmExtractInfo {
                     geofabrik_path: EXTRACT.0.to_string(),
@@ -185,13 +191,13 @@ impl RegionAdapter for Switzerland {
         }
     }
 
-    /// No register of buildings and land use is read in this stage.
+    /// The land cover of swissTLM3D as land use; no buildings (see below).
     fn alkis(&self) -> Option<&dyn AlkisSource> {
-        None
+        Some(&self.land_cover)
     }
 
-    /// The buildings come from OpenStreetMap: swisstopo has them in swissTLM3D, a download of
-    /// the whole country (3.2 GB), which a later stage may read by range.
+    /// The buildings come from OpenStreetMap: swissTLM3D has them too, in files of 0.3 to 0.4 GB
+    /// like the land cover, which a later stage may read.
     fn buildings_from_osm(&self) -> bool {
         true
     }
@@ -200,9 +206,11 @@ impl RegionAdapter for Switzerland {
         Some(&self.rasters)
     }
 
-    /// The estimate of [`SwisstopoRasters`].
+    /// The estimate of [`SwisstopoRasters`] and the download of the land cover.
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.rasters.estimate(area, env)
+        let mut items = self.rasters.estimate(area, env);
+        items.push(crate::tlm::estimate_item(env.cache));
+        items
     }
 
     fn crs_for(&self, _centre: LatLon) -> Crs {
@@ -333,12 +341,12 @@ mod tests {
     }
 
     #[test]
-    fn it_maps_with_rasters_and_osm_and_has_no_register() {
+    fn it_maps_with_rasters_land_cover_and_osm_buildings() {
         let ch = Switzerland::new(&[]);
         assert_eq!(ch.info().crs, Crs::Utm32);
         assert_eq!(ch.info().country, Country::Ch);
-        assert_eq!(ch.info().coverage, Coverage::Rasters);
-        assert!(ch.alkis().is_none());
+        assert_eq!(ch.info().coverage, Coverage::Full);
+        assert!(ch.alkis().is_some());
         assert!(ch.buildings_from_osm());
         assert!(ch.rasters().is_some());
     }
@@ -391,7 +399,8 @@ mod tests {
             },
             &EstimateEnv { cache: &cache },
         );
-        assert_eq!(items.len(), 3, "{items:?}");
+        assert_eq!(items.len(), 4, "{items:?}");
+        assert!(items[3].what.contains("swissTLM3D"));
     }
 
     #[test]
