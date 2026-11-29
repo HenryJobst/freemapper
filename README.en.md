@@ -70,6 +70,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Sweden | preview | forest maps and maps without an orthophoto for all of Sweden: terrain model and laser point clouds from Lantmäteriet (free Geotorget account, no orthophoto yet); paths and buildings from OpenStreetMap; [examples](examples/international.en.md) |
 | Czechia | usable | maps for all of Czechia: terrain model, surface model, orthophoto, buildings (RÚIAN) and land use (ZABAGED) from ČÚZK; permit notes (protected areas, administrative units, monuments); [examples](examples/international.en.md) |
 | Switzerland | preview | maps for all of Switzerland: terrain model, surface model and orthophoto from swisstopo (open, no key); land cover from swissTLM3D (rock and scree as candidates); laser point clouds for the vegetation of forest maps; buildings from swissTLM3D, paths from OpenStreetMap; no permit notes yet; program texts also in French and Italian |
+| Austria | preview | maps for all of Austria: terrain model and surface model from the BEV (open, no key), orthophoto from basemap.at; buildings, paths and land use from OpenStreetMap; no permit notes yet |
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

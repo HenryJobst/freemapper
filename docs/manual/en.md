@@ -58,7 +58,7 @@ On request freemapper also writes the **print-ready map as a PDF**, a **check pr
     OSM extract is cached, the update of that extract. It warns for each part it leaves out. Every map
     needs the map data, the terrain model and the orthophoto. If those do not fit, freemapper stops
     before it downloads anything.
-- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is still missing. Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is a preview: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
+- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is still missing. Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is a preview: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is a preview: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
 - Optionally an AI assistant such as Claude, so you do not have to type commands.
 
 ## 3. Installation
@@ -1877,6 +1877,25 @@ western half of the country, without a spatial index: the first map in a half do
 the cache and reads it record by record; the buildings are a second set of two files of 0.4 to 0.5 GB with a table of 1.2 GB, read the same way; every later map in that half reads the cache. The tiles are in the Swiss system LV95; freemapper moves them into UTM 32
 with the approximate formulas of swisstopo, which are good to about 0.3 m. An area must lie wholly in Switzerland;
 Liechtenstein is not part of it yet.
+
+### Austria
+
+Austria is a preview. The terrain model (contours, hillshade, slope, relief) and the surface model (the nDSM, so
+the trees and the vegetation) come from the airborne laser scanning of the BEV, the federal office of metrology and
+surveying, which publishes them as open data under CC BY 4.0 without a key or an account (credit "© BEV (CC BY
+4.0)"). The orthophoto comes as tiles from basemap.at (credit "Datenquelle: basemap.at (CC BY 4.0)") at about
+0.2 m on the ground; for an area of more than about 2 km on a side freemapper takes a coarser zoom, so that it does
+not ask for thousands of tiles (ADR 0216). Buildings, paths and land use come from OpenStreetMap (ADR 0206, ADR
+0215); the cadastre of the BEV is one file of 18 GB and is not read yet. There are no permit notes for Austrian
+areas yet: `permits` says so and writes nothing.
+
+The terrain is read by range from the 50 km tiles of the newest release. Each tile is 8 to 13 GB, but freemapper
+never downloads a whole one: a square kilometre costs about 4 MB for each model and 6 MB for the orthophoto. The
+first map also downloads the OSM extract of Austria (about 820 MB) into the cache. The tiles are in the European
+system LAEA (EPSG:3035); freemapper moves them into the UTM system of the map, zone 32 west of 12° E (Vorarlberg,
+Tyrol) and zone 33 east of it. An area must lie wholly in Austria; the border is that of Natural Earth, a few
+hundred metres accurate. In the Alps `--contour-interval auto` takes 10 m in steep land; 5 m is kept with
+`--contour-interval 5`.
 
 ### Adapters of your own
 

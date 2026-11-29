@@ -226,7 +226,8 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             "polska",
             "cesko",
             "sweden",
-            "switzerland"
+            "switzerland",
+            "austria"
         ]
     );
     assert_eq!(
@@ -237,8 +238,9 @@ fn adapters_endpoint_lists_the_states_with_previews() {
     let mut services = Vec::new();
     for adapter in adapters {
         let preview = &adapter["preview"];
-        // Sweden has no orthophoto in its first stage, so the page shows no aerial photo there.
-        if adapter["id"] == "sweden" {
+        // Sweden has no orthophoto in its first stage, so the page shows no aerial photo there;
+        // the orthophoto of Austria is a set of map tiles, no WMS, so the page shows none either.
+        if adapter["id"] == "sweden" || adapter["id"] == "austria" {
             assert!(preview.is_null(), "{preview}");
             continue;
         }

@@ -14,7 +14,7 @@ use freemapper_adapter_api::project::{RasterProject, RasterRecords};
 use freemapper_adapter_api::records::{TileRecord, WcsRecord, WmsRecord, stored_bbox};
 
 use crate::crs::BoundingBox;
-use crate::fetch::{FetchError, FetchMode, FetchedTile};
+use crate::fetch::{FetchError, FetchMode, FetchedTile, Fetcher};
 use crate::height_model::HeightModel;
 use crate::note::{Arg, Note, note};
 use crate::tiles::{TileId, tiles_covering_grid};
@@ -56,6 +56,37 @@ pub fn fetch_wms_orthophoto(
         Option<&DateLabel>,
     ),
 ) -> Result<(), AdapterError> {
+    fetch_orthophoto_with(
+        env,
+        project,
+        bbox,
+        (source.kind(), provider, flight_date, label),
+        &|fetcher, bbox, root, out| {
+            crate::wms::fetch_orthophoto_from(fetcher, source, bbox, root, out)
+        },
+    )
+}
+
+/// How an orthophoto of a service is written: from the fetcher, the map area, the project folder
+/// and the file to write (its world file goes next to it, as `.jgw`).
+pub type OrthophotoDownload<'a> =
+    dyn Fn(&dyn Fetcher, &BoundingBox, &Path, &Path) -> Result<(), FetchError> + 'a;
+
+/// [`fetch_wms_orthophoto`] for a service that is no WMS or WCS (the tiles of basemap.at, ADR
+/// 0216): `kind` names it in the log, `download` writes the image. The reuse of a stored image,
+/// the record and the offline check are the same.
+pub fn fetch_orthophoto_with(
+    env: &mut AdapterEnv<'_>,
+    project: &mut dyn RasterProject,
+    bbox: &BoundingBox,
+    (kind, provider, flight_date, label): (
+        &str,
+        &str,
+        &dyn Fn() -> Option<String>,
+        Option<&DateLabel>,
+    ),
+    download: &OrthophotoDownload<'_>,
+) -> Result<(), AdapterError> {
     let dir = project.dir().to_path_buf();
     let path = dir.join(WMS_ORTHOPHOTO_RELPATH);
     let records = project.records();
@@ -95,9 +126,9 @@ pub fn fetch_wms_orthophoto(
                 (env.progress)(note!(
                     "progress-orthophoto-download",
                     provider = provider,
-                    service = source.kind()
+                    service = kind
                 ));
-                crate::wms::fetch_orthophoto_from(env.fetcher, source, bbox, &dir, &path)?;
+                download(env.fetcher, bbox, &dir, &path)?;
                 let flight_label = label
                     .filter(|_| flight.is_some())
                     .map(|l| l.record.to_string());

@@ -260,3 +260,78 @@ pub fn tiled_float_tiff_with(
     file.extend(out_of_line);
     file
 }
+
+/// The little-endian classic TIFF `classic` (as [`tiled_float_tiff_with`] writes it) as a BigTIFF
+/// with the same blocks: the header grows by eight bytes, so every block moves by eight, and the
+/// IFD is written again with 20-byte entries and the block offsets as LONG8, as the 50 km tiles
+/// of the BEV carry them.
+pub fn to_bigtiff(classic: &[u8]) -> Vec<u8> {
+    let u16_at = |at: usize| u16::from_le_bytes(classic[at..at + 2].try_into().unwrap());
+    let u32_at = |at: usize| u32::from_le_bytes(classic[at..at + 4].try_into().unwrap());
+    let ifd = u32_at(4) as usize;
+    let n = usize::from(u16_at(ifd));
+    // The blocks and what lies between them keep their order, eight bytes later.
+    let mut file = b"II+\0\x08\0\0\0\0\0\0\0\0\0\0\0".to_vec();
+    file.extend_from_slice(&classic[8..ifd]);
+    if file.len() % 2 == 1 {
+        file.push(0);
+    }
+    let ifd_at = file.len() as u64;
+    // (tag, type, count, the value when it fits in the entry, the bytes when it does not)
+    type Entry = (u16, u16, u64, [u8; 8], Vec<u8>);
+    let mut entries: Vec<Entry> = Vec::new();
+    for i in 0..n {
+        let at = ifd + 2 + 12 * i;
+        let (tag, kind, count) = (u16_at(at), u16_at(at + 2), u64::from(u32_at(at + 4)));
+        let size = match kind {
+            3 => 2,
+            4 => 4,
+            12 => 8,
+            _ => 1,
+        };
+        let len = size * count as usize;
+        let mut bytes = if len <= 4 {
+            classic[at + 8..at + 8 + len].to_vec()
+        } else {
+            let from = u32_at(at + 8) as usize;
+            classic[from..from + len].to_vec()
+        };
+        let mut kind = kind;
+        if tag == 324 {
+            // The offsets of the blocks, moved by the longer header, as LONG8.
+            kind = 16;
+            bytes = bytes
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .flat_map(|b| (u64::from(u32::from_le_bytes(*b)) + 8).to_le_bytes())
+                .collect();
+        }
+        let mut inline = [0u8; 8];
+        if bytes.len() <= 8 {
+            inline[..bytes.len()].copy_from_slice(&bytes);
+            bytes.clear();
+        }
+        entries.push((tag, kind, count, inline, bytes));
+    }
+    let mut next = ifd_at + 8 + 20 * entries.len() as u64 + 8;
+    let mut table = (entries.len() as u64).to_le_bytes().to_vec();
+    let mut out_of_line: Vec<u8> = Vec::new();
+    for (tag, kind, count, inline, bytes) in &entries {
+        table.extend(tag.to_le_bytes());
+        table.extend(kind.to_le_bytes());
+        table.extend(count.to_le_bytes());
+        if bytes.is_empty() {
+            table.extend(inline);
+        } else {
+            table.extend(next.to_le_bytes());
+            next += bytes.len() as u64;
+            out_of_line.extend(bytes);
+        }
+    }
+    table.extend(0u64.to_le_bytes());
+    file.extend(table);
+    file.extend(out_of_line);
+    file[8..16].copy_from_slice(&ifd_at.to_le_bytes());
+    file
+}
