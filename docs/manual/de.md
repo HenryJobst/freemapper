@@ -611,7 +611,7 @@ Meer, das nicht im Kataster steht, bleibt weiß. freemapper liest die Küstenlin
   Schulgelände) sind 520 in ihrer eigenen Form; ein privates Becken bleibt Wasser. Prüfen Sie die 520 vor Ort
   an Schildern und Zäunen und halten Sie die Eingänge frei (ISSprOM 520). Ein Militärgelände (`landuse=military`)
   und ein Gefängnis (`amenity=prison`) sind ebenfalls Kandidaten, auf Sprintkarten als 709, auf Waldkarten als 520.2
-  bzw. 520; Wohn-, Gewerbe- und Industrieflächen ohne `access=private|no` sind es nicht (ADR 0214).
+  bzw. 520; Wohn-, Gewerbe- und Industrieflächen ohne `access=private|no` sind es nicht (ADR 0215).
 - Wege nach Oberfläche. Verdichteter Kies und Feinkies ist fest („hard gravel“ in ISSprOM 501), ein solcher Weg
   ist daher eine befestigte Linie in der Karte (501.6 bis 501.9 nach `width`: 1,4, 2, 3, 4 m) und kein
   unbefestigter Weg. Liegt dort schon ALKIS- oder Befahrungs-Pflaster (501.5) als Kartenobjekt, zeichnet freemapper den Weg
@@ -1961,7 +1961,7 @@ OSM-Auszug der Schweiz (etwa 550 MB) in den Cache. Die Bodenbedeckung ist ein Sh
 und eines für die westliche Landeshälfte, ohne Raumindex: Die erste Karte in einer Hälfte lädt 0,4 bis 0,6 GB, entpackt
 sie in den Cache und liest sie Datensatz für Datensatz; die Gebäude sind ein zweites Paar Dateien von 0,4 bis 0,5 GB mit einer Tabelle von 1,2 GB, auf dieselbe Weise gelesen; jede weitere Karte in dieser Hälfte liest den Cache. Die Kacheln liegen im Schweizer System LV95; freemapper rechnet sie
 mit den Näherungsformeln der swisstopo nach UTM 32 um, die auf etwa 0,3 m genau sind. Das Gebiet muss ganz in der
-Schweiz liegen; Liechtenstein gehört noch nicht dazu.
+Schweiz oder in Liechtenstein liegen (ADR 0215); die Wege Liechtensteins kommen aus dessen eigenem OSM-Auszug von 3,5 MB, den ein Gebiet dort statt des Schweizer lädt.
 
 ### Eigene Adapter
 

@@ -588,7 +588,7 @@ Sea that is not in the cadastre stays white. freemapper does not read the OSM co
   a private pool stays water. Check the 520 against the signs and fences on site, and keep the entrances
   clear (ISSprOM 520). A military area (`landuse=military`) and a prison (`amenity=prison`) are candidates as
   well, 709 on sprint maps and 520.2 or 520 on forest maps; residential, commercial and industrial land without
-  `access=private|no` is not (ADR 0214).
+  `access=private|no` is not (ADR 0215).
 - Paths by surface. Compacted and fine gravel is firm ("hard gravel" in ISSprOM 501), so such a path is a
   paved line on the map (501.6 to 501.9 by `width`: 1.4, 2, 3, 4 m), not an unpaved path. Where ALKIS or the
   survey already draw paving (501.5) as a map object, freemapper does not draw the way twice: the part within the
@@ -1876,7 +1876,7 @@ Switzerland (about 550 MB) into the cache. The land cover is a Shapefile of 1 to
 western half of the country, without a spatial index: the first map in a half downloads 0.4 to 0.6 GB, unpacks it into
 the cache and reads it record by record; the buildings are a second set of two files of 0.4 to 0.5 GB with a table of 1.2 GB, read the same way; every later map in that half reads the cache. The tiles are in the Swiss system LV95; freemapper moves them into UTM 32
 with the approximate formulas of swisstopo, which are good to about 0.3 m. An area must lie wholly in Switzerland;
-Liechtenstein is not part of it yet.
+Liechtenstein counts as part of it (ADR 0215): its paths come from its own OSM extract of 3.5 MB, which an area there downloads in place of the Swiss one.
 
 ### Adapters of your own
 
