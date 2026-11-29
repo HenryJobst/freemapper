@@ -420,6 +420,7 @@ impl AlkisSource for TlmLandCover {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+    use std::collections::BTreeMap;
 
     use chrono::NaiveDate;
     use freemapper_adapter_api::cache::CacheDir;
@@ -1191,6 +1192,52 @@ mod tests {
             .to_string();
         assert!(error.contains("not the name of a release"), "{error}");
         assert!(!scratch.path().join("escape").exists());
+    }
+
+    #[test]
+    fn a_class_that_is_new_is_named_and_one_that_is_left_out_on_purpose_is_not() {
+        let record = |class: &str, id: &str| shapefile::ShapeRecord {
+            fields: BTreeMap::from([
+                ("OBJEKTART".to_string(), class.to_string()),
+                ("UUID".to_string(), id.to_string()),
+            ]),
+            polygons: vec![vec![square(2_600_000.0, 1_200_000.0, 10.0)]],
+        };
+        let (features, unknown) = features(
+            &[
+                record("Seltsam", "a"),
+                record("Gletscher", "b"),
+                record("Schneefeld Toteis", "c"),
+                record("Anders", "d"),
+                record("Seltsam", "e"),
+                record("Wald", "f"),
+            ],
+            Crs::Utm32,
+        );
+        assert_eq!(unknown, ["Anders", "Seltsam"]);
+        assert_eq!(features.len(), 1);
+    }
+
+    #[test]
+    fn records_without_an_id_are_kept_and_records_with_the_same_id_once() {
+        let record = |id: &str| shapefile::ShapeRecord {
+            fields: BTreeMap::from([
+                ("OBJEKTART".to_string(), "Wald".to_string()),
+                ("UUID".to_string(), id.to_string()),
+            ]),
+            polygons: vec![vec![square(2_600_000.0, 1_200_000.0, 10.0)]],
+        };
+        let (kept, _) = features(
+            &[
+                record(""),
+                record(""),
+                record("x"),
+                record("x"),
+                record("y"),
+            ],
+            Crs::Utm32,
+        );
+        assert_eq!(kept.len(), 4);
     }
 
     #[test]
