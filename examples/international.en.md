@@ -22,4 +22,13 @@ Terrain, surface model and orthophoto come from ČÚZK, buildings from the regis
 | <a href="cesko-cesky-krumlov-sprint/preview.webp"><img src="cesko-cesky-krumlov-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="cesko-cesky-krumlov-sprint/cesko-cesky-krumlov-sprint-training.pdf">PDF</a> · <a href="cesko-cesky-krumlov-sprint/cesko-cesky-krumlov-sprint-candidates.pdf">check print</a> · <a href="cesko-cesky-krumlov-sprint/layers.en.md">layers</a> | Sprint 1:4000 | [Old town of Český Krumlov](cesko-cesky-krumlov-sprint/): old town in the Vltava loop, castle hill, narrow lanes, 0.8 × 0.55 km | 1670 | 1109 | 51 |
 | <a href="cesko-adrspach-forest/preview.webp"><img src="cesko-adrspach-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="cesko-adrspach-forest/cesko-adrspach-forest-training.pdf">PDF</a> · <a href="cesko-adrspach-forest/cesko-adrspach-forest-candidates.pdf">check print</a> · <a href="cesko-adrspach-forest/layers.en.md">layers</a> | Forest 1:10 000 | [Adršpach rock town](cesko-adrspach-forest/): sandstone towers and gorges, 1.2 × 0.9 km | 968 | 1801 | 38 |
 
+## Sweden
+
+These examples use only the open sources: terrain, laser point cloud and land cover from Lantmäteriet, paths and buildings from OpenStreetMap. The sources with a restriction on publication are not connected yet, the building register Byggnad and the orthophoto Ortofoto: the maps have no orthophoto, and the buildings are as complete as OpenStreetMap is.
+
+| Preview | Kind | Area | Map objects | Candidates | Symbols |
+|---|---|---|---:|---:|---:|
+| <a href="sverige-gamla-stan-sprint/preview.webp"><img src="sverige-gamla-stan-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-training.pdf">PDF</a> · <a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-candidates.pdf">Check print</a> · <a href="sverige-gamla-stan-sprint/layers.en.md">Layers</a> | Sprint 1:4000 | [Gamla stan, Stockholm](sverige-gamla-stan-sprint/): old town on an island, narrow lanes, the palace and water all around, 0.7 × 0.45 km | 797 | 638 | 35 |
+| <a href="sverige-tyresta-forest/preview.webp"><img src="sverige-tyresta-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-tyresta-forest/sverige-tyresta-forest-training.pdf">PDF</a> · <a href="sverige-tyresta-forest/sverige-tyresta-forest-candidates.pdf">Check print</a> · <a href="sverige-tyresta-forest/layers.en.md">Layers</a> | Forest 1:10 000 | [Tyresta](sverige-tyresta-forest/): lakes, a fissure valley and a mosaic of forest and open ground south-east of Stockholm, 1.2 × 0.9 km | 206 | 668 | 22 |
+
 Created with freemapper – https://github.com/HenryJobst/freemapper

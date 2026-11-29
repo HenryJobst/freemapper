@@ -1,0 +1,41 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-11-29"
+buffer_m = 100.0
+crs = 25833
+provider = "lantmateriet"
+title = "Tyresta"
+tiles = []
+
+[map_area]
+coordinates = [[[18.287, 59.189], [18.3085, 59.189], [18.3085, 59.197], [18.287, 59.197], [18.287, 59.189]]]
+type = "Polygon"
+
+[buildings]
+bbox = [687616.0, 6565625.0, 689089.0, 6566777.0]
+fetched = "2026-11-29"
+count = 0
+
+[land_use]
+bbox = [687616.0, 6565625.0, 689089.0, 6566777.0]
+fetched = "2026-11-29"
+count = 20
+
+[osm]
+extract = "2026-11-27"
+area = [59.18810169, 18.28524599, 59.19789831, 18.31025401]
+count = 40
+
+[terrain]
+fetched = "2026-11-29"
+bbox = [687616.936, 6565625.2, 689088.326, 6566776.07]
+date = "2023-05-06T12:00:00Z"
+
+[[point_clouds]]
+tile = "21c030-65650_6875_25"
+url = "https://dl1.lantmateriet.se/hojd/data/pointcloud/sls/21c030/y21c030-65650_6875_25.copc.laz"
+published = "2021-04-12"
+
+[content]
+profile = "balanced"
+vegetation = "candidates"

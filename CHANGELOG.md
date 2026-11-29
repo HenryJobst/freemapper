@@ -6,6 +6,11 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Zwei Beispiele für Schweden: ein Sprint in Gamla stan (Stockholm, 1:4000) und eine Waldkarte in Tyresta (1:10 000, mit Vegetation aus den Laserdaten), gebaut nur aus den offenen Quellen: Gelände, Laserpunktwolke und Bodenbedeckung der Lantmäteriet, Wege und Gebäude aus OpenStreetMap. Der Hinweis in `examples/international.md` nennt, dass Byggnad und Ortofoto mit Veröffentlichungsbeschränkung noch nicht eingebunden sind. Die Prüfung `g5_examples_roundtrip` zählt sie mit.
+- Das Handbuch beschreibt im Kapitel Schweden, wie man das Geotorget-Konto einrichtet: registrieren, die drei Produkte bestellen, die beiden Umgebungsvariablen setzen (macOS, Linux, Windows). Alle drei Produkte sind für die private Nutzung kostenlos.
+
 ## [0.30.0] - 2026-11-29
 
 ### Hinzugefügt

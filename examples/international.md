@@ -22,4 +22,13 @@ Gelände, Oberflächenmodell und Luftbild kommen vom ČÚZK, Gebäude aus dem Re
 | <a href="cesko-cesky-krumlov-sprint/preview.webp"><img src="cesko-cesky-krumlov-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="cesko-cesky-krumlov-sprint/cesko-cesky-krumlov-sprint-training.pdf">PDF</a> · <a href="cesko-cesky-krumlov-sprint/cesko-cesky-krumlov-sprint-candidates.pdf">Prüfausdruck</a> · <a href="cesko-cesky-krumlov-sprint/layers.md">Ebenen</a> | Sprint 1:4000 | [Altstadt Český Krumlov](cesko-cesky-krumlov-sprint/): Altstadt in der Moldauschleife, Schlossberg, enge Gassen, 0,8 × 0,55 km | 1670 | 1109 | 51 |
 | <a href="cesko-adrspach-forest/preview.webp"><img src="cesko-adrspach-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="cesko-adrspach-forest/cesko-adrspach-forest-training.pdf">PDF</a> · <a href="cesko-adrspach-forest/cesko-adrspach-forest-candidates.pdf">Prüfausdruck</a> · <a href="cesko-adrspach-forest/layers.md">Ebenen</a> | Wald 1:10 000 | [Felsenstadt Adršpach](cesko-adrspach-forest/): Sandsteintürme und Schluchten, 1,2 × 0,9 km | 968 | 1801 | 38 |
 
+## Schweden
+
+Diese Beispiele nutzen nur die offenen Quellen: Gelände, Laserpunktwolke und Bodenbedeckung der Lantmäteriet, Wege und Gebäude aus OpenStreetMap. Die Quellen mit Veröffentlichungsbeschränkung sind noch nicht eingebunden, das Gebäuderegister Byggnad und das Luftbild Ortofoto: Die Karten haben kein Luftbild, und die Gebäude sind so vollständig wie OpenStreetMap.
+
+| Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
+|---|---|---|---:|---:|---:|
+| <a href="sverige-gamla-stan-sprint/preview.webp"><img src="sverige-gamla-stan-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-training.pdf">PDF</a> · <a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-candidates.pdf">Prüfausdruck</a> · <a href="sverige-gamla-stan-sprint/layers.md">Ebenen</a> | Sprint 1:4000 | [Gamla stan, Stockholm](sverige-gamla-stan-sprint/): Altstadt auf einer Insel, enge Gassen, Schloss und Wasser ringsum, 0,7 × 0,45 km | 797 | 638 | 35 |
+| <a href="sverige-tyresta-forest/preview.webp"><img src="sverige-tyresta-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-tyresta-forest/sverige-tyresta-forest-training.pdf">PDF</a> · <a href="sverige-tyresta-forest/sverige-tyresta-forest-candidates.pdf">Prüfausdruck</a> · <a href="sverige-tyresta-forest/layers.md">Ebenen</a> | Wald 1:10 000 | [Tyresta](sverige-tyresta-forest/): Seen, Bruchtal und ein Mosaik aus Wald und offenem Gelände südöstlich von Stockholm, 1,2 × 0,9 km | 206 | 668 | 22 |
+
 Erstellt mit freemapper – https://github.com/HenryJobst/freemapper

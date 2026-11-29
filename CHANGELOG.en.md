@@ -6,6 +6,11 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Two examples for Sweden: a sprint map of Gamla stan (Stockholm, 1:4000) and a forest map of Tyresta (1:10,000, with vegetation from the laser data), built from the open sources only: terrain, laser point cloud and land cover from Lantmäteriet, paths and buildings from OpenStreetMap. The note in `examples/international.en.md` says that Byggnad and Ortofoto, which carry a restriction on publication, are not connected yet. The test `g5_examples_roundtrip` counts them.
+- The manual explains in the Sweden chapter how to set up the Geotorget account: register, order the three products, set the two environment variables (macOS, Linux, Windows). All three products are free for private use.
+
 ## [0.30.0] - 2026-11-29
 
 ### Added
