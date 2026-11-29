@@ -586,7 +586,9 @@ Sea that is not in the cadastre stays white. freemapper does not read the OSM co
   `permissive` or `designated` keeps the way as it was, and so does `access=destination` or `customers`. Areas
   with `access=private|no` (a land use, garden, pitch, car park, school grounds) are 520 in their own shape;
   a private pool stays water. Check the 520 against the signs and fences on site, and keep the entrances
-  clear (ISSprOM 520).
+  clear (ISSprOM 520). A military area (`landuse=military`) and a prison (`amenity=prison`) are candidates as
+  well, 709 on sprint maps and 520.2 or 520 on forest maps; residential, commercial and industrial land without
+  `access=private|no` is not (ADR 0214).
 - Paths by surface. Compacted and fine gravel is firm ("hard gravel" in ISSprOM 501), so such a path is a
   paved line on the map (501.6 to 501.9 by `width`: 1.4, 2, 3, 4 m), not an unpaved path. Where ALKIS or the
   survey already draw paving (501.5) as a map object, freemapper does not draw the way twice: the part within the

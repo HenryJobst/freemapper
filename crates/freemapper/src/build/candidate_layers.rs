@@ -107,7 +107,7 @@ impl CandidateLayer {
     /// The layer of a symbol code, for a candidate of no group: landforms (1xx) and rock (2xx) to
     /// terrain, water (3xx), vegetation (4xx), and of the man-made features (5xx) the ways, bridges
     /// and stairs (501 to 509, 512, 532) to paths, the walls and fences (513 to 519) to barriers,
-    /// 520 to out-of-bounds and the rest to features, as are the technical and course symbols
+    /// 520 and 709 (the out-of-bounds area) to out-of-bounds and the rest to features, as are the technical and course symbols
     /// (6xx to 9xx). `None` for a code that is no number.
     pub fn of_code(code: &str) -> Option<CandidateLayer> {
         let number: u32 = code.split('.').next()?.parse().ok()?;
@@ -117,7 +117,7 @@ impl CandidateLayer {
             400..=499 => CandidateLayer::Vegetation,
             501..=509 | 512 | 532 => CandidateLayer::Paths,
             513..=519 => CandidateLayer::Barriers,
-            520 => CandidateLayer::OutOfBounds,
+            520 | 709 => CandidateLayer::OutOfBounds,
             500..=999 => CandidateLayer::Features,
             _ => return None,
         })
@@ -289,6 +289,7 @@ mod tests {
             ("518", CandidateLayer::Barriers),
             ("531", CandidateLayer::Features),
             ("520", CandidateLayer::OutOfBounds),
+            ("709", CandidateLayer::OutOfBounds),
         ] {
             assert_eq!(layer(&f, &object(&f, code, &osm)), expected, "{code}");
         }
