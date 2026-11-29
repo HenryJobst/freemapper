@@ -7,8 +7,9 @@
 //! on first use, as the engine expects every boundary (the map itself is made in UTM zone 32, in
 //! which all of Switzerland lies). It gives the rasters of swisstopo
 //! ([`crate::rasters::SwisstopoRasters`]) and the land cover of swissTLM3D
-//! ([`crate::tlm::TlmLandCover`], ADR 0209); buildings and paths come from OpenStreetMap
-//! (ADR 0208). The adapter asks the two hosts of the federal geoportal ([`HOSTS`]).
+//! ([`crate::tlm::TlmLandCover`], ADR 0209) and the buildings; paths come from OpenStreetMap
+//! (ADR 0208). The laser point clouds ([`crate::cloud`], ADR 0213) serve the vegetation. The
+//! adapter asks the two hosts of the federal geoportal ([`HOSTS`]).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -22,6 +23,9 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
+use freemapper_adapter_api::pointcloud::{
+    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
+};
 use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
@@ -33,6 +37,7 @@ use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo::MapCoords;
 use geo_types::MultiPolygon;
 
+use crate::cloud::SwisstopoClouds;
 use crate::rasters::{DATA_HOST, PROVIDER, SwisstopoRasters, WMS, WMS_HOST};
 use crate::tlm::TlmLandCover;
 
@@ -84,6 +89,7 @@ pub struct Switzerland {
     policy: UrlPolicy,
     rasters: GuardedRasters,
     land_cover: TlmLandCover,
+    clouds: GuardedClouds,
     boundary: MultiPolygon<f64>,
     extract: MultiPolygon<f64>,
 }
@@ -115,6 +121,10 @@ impl Switzerland {
                 policy: policy.clone(),
             },
             land_cover: TlmLandCover {
+                policy: policy.clone(),
+            },
+            clouds: GuardedClouds {
+                inner: SwisstopoClouds::new(),
                 policy: policy.clone(),
             },
             policy,
@@ -209,6 +219,53 @@ impl RegionAdapter for Switzerland {
 
     fn crs_for(&self, _centre: LatLon) -> Crs {
         Crs::Utm32
+    }
+
+    /// The laser point clouds of swisstopo, converted into UTM 32 (ADR 0213).
+    fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
+        Some(&self.clouds)
+    }
+}
+
+/// The point clouds of swisstopo with every request held to the hosts of the adapter's policy.
+struct GuardedClouds {
+    inner: SwisstopoClouds,
+    policy: UrlPolicy,
+}
+
+impl PointCloudBackend for GuardedClouds {
+    fn info(&self) -> &PointCloudInfo {
+        self.inner.info()
+    }
+
+    fn fetch(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        bbox: &BoundingBox,
+    ) -> Result<Vec<PointCloudTile>, AdapterError> {
+        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let mut guarded = AdapterEnv {
+            fetcher: &fetcher,
+            regions: env.regions,
+            cache: env.cache,
+            mode: env.mode,
+            today: env.today,
+            skip_surface: env.skip_surface,
+            progress: &mut *env.progress,
+        };
+        self.inner.fetch(&mut guarded, bbox)
+    }
+
+    fn cached(
+        &self,
+        cache: &freemapper_adapter_api::cache::CacheDir,
+        record: &PointCloudRecord,
+    ) -> Option<std::path::PathBuf> {
+        self.inner.cached(cache, record)
+    }
+
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        self.inner.estimate(area, env)
     }
 }
 
@@ -474,6 +531,76 @@ mod tests {
         for file in ["dgm1.tif", "dom1.tif", "orthophoto-wms.jpg"] {
             assert!(project.dir.join("data").join(file).exists(), "{file}");
         }
+    }
+
+    #[test]
+    fn it_offers_point_clouds_in_the_crs_of_its_maps_and_asks_only_its_hosts_for_them() {
+        use crate::cloud::COLLECTION;
+        use crate::rasters::STAC_API;
+        let ch = Switzerland::new(&[]);
+        let clouds = ch.point_cloud().expect("point clouds");
+        assert_eq!(clouds.info().epsg, ch.info().crs.epsg());
+        assert_eq!(clouds.info().id.as_str(), "swisstopo");
+        // A tile whose address lies on a host the adapter does not ask is left out, with a
+        // warning, as every tile that fails; the estimate is that of the backend.
+        let fetcher = freemapper_adapter_api::testing::MapFetcher::default();
+        fetcher.insert_prefix(
+            &format!("{STAC_API}/search?collections={COLLECTION}"),
+            br#"{"type":"FeatureCollection","links":[],"features":[
+                {"id":"swisssurface3d_2023_2599-1198","collection":"x",
+                 "properties":{"datetime":"2023-01-01T00:00:00Z"},
+                 "assets":{"a_2056_5728.las.zip":{"href":"https://example.org/tile.las.zip"}}}]}"#
+                .to_vec(),
+        );
+        fetcher.insert("https://example.org/tile.las.zip", b"never asked".to_vec());
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
+        let regions = Registry::new();
+        let mut notes = Vec::new();
+        let mut progress = |n: freemapper_adapter_api::note::Note| notes.push(n.id().to_string());
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: freemapper_adapter_api::fetch::FetchMode::Online,
+            today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        let c = freemapper_georef::crs::Crs::Utm32.forward(freemapper_georef::crs::LatLon {
+            lat: 46.9511,
+            lon: 7.4386,
+        });
+        let bbox = BoundingBox {
+            min_e: c.easting - 50.0,
+            min_n: c.northing - 50.0,
+            max_e: c.easting + 50.0,
+            max_n: c.northing + 50.0,
+        };
+        let tiles = clouds.fetch(&mut env, &bbox).unwrap();
+        assert!(tiles.is_empty());
+        assert!(
+            notes
+                .iter()
+                .any(|n| n == "warning-point-cloud-unavailable-skipped"),
+            "{notes:?}"
+        );
+        let items = clouds.estimate(
+            &EstimateArea {
+                bbox_25833: bbox,
+                map_bbox: bbox,
+                today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
+            },
+            &EstimateEnv { cache: &cache },
+        );
+        assert!(!items.is_empty() && items.iter().all(|i| i.what.contains("point cloud")));
+        // The record of a tile the cache does not have has no file.
+        let record = PointCloudRecord {
+            tile: "swisssurface3d_2023_2599-1198".to_string(),
+            url: String::new(),
+            published: None,
+        };
+        assert!(clouds.cached(&cache, &record).is_none());
     }
 
     #[test]

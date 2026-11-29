@@ -9,6 +9,7 @@
 //!
 //! Terms follow `docs/glossary.md`.
 
+pub mod cloud;
 pub mod lv95;
 pub mod rasters;
 pub mod switzerland;

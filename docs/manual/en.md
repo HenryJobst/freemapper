@@ -1863,6 +1863,7 @@ rock, scree and boulder fields (also where trees stand loosely on them) are cand
 (214), stony ground (210) and boulder field (208); check them against the orthophoto and in the terrain, a rock area may be
 a face or a cliff as well. Glaciers and snow are left out: the symbol sets have nothing for them.
 The buildings come from swissTLM3D too (ADR 0211): buildings, towers, chapels and greenhouses as buildings, open buildings and roofs on posts as canopies; tanks, large walls, sites under construction and underground buildings are left out. Footprints that overlap or touch are one area (in the old town of Bern a fifth of the footprint area lies over another), so a row of houses is one block. In that old town swissTLM3D has 760 footprints where OpenStreetMap has 284. The paths come from OpenStreetMap (ADR 0206, ADR 0208).
+The laser point clouds of swissSURFACE3D (ADR 0213) feed the vegetation of forest maps (`--content-set vegetation=candidates` or `map`): freemapper downloads the `.las.zip` of each square kilometre (about 140 MB per km², kept only as a converted file of 40 to 70 MB in the cache), moves the points into UTM 32 and reads them like any other cloud. A tile that cannot be read is skipped with a warning.
 There are no permit notes for Swiss areas yet: `permits` says so and writes nothing.
 
 The program texts exist in German, French and Italian (`--lang fr`, `--lang it`).

@@ -152,7 +152,7 @@ pub fn area_in_lv95(crs: Crs, bbox: &BoundingBox) -> Option<BoundingBox> {
 }
 
 /// The corners of an LV95 box as a box in degrees: west, south, east, north.
-fn degrees(lv95: &BoundingBox) -> [f64; 4] {
+pub(crate) fn degrees(lv95: &BoundingBox) -> [f64; 4] {
     let mut out: Option<[f64; 4]> = None;
     for (easting, northing) in [
         (lv95.min_e, lv95.min_n),
@@ -171,7 +171,7 @@ fn degrees(lv95: &BoundingBox) -> [f64; 4] {
 }
 
 /// The tile of an item, `2599-1198`: the last part of its id.
-fn cell(item: &StacItem) -> &str {
+pub(crate) fn cell(item: &StacItem) -> &str {
     item.id.rsplit('_').next().unwrap_or(&item.id)
 }
 
@@ -190,7 +190,7 @@ fn asset_at(item: &StacItem, res: f64) -> Option<&str> {
 
 /// The newest item of each cell. The catalogue keeps the flights of earlier years beside the
 /// newest.
-fn newest_per_cell(items: Vec<StacItem>) -> Vec<StacItem> {
+pub(crate) fn newest_per_cell(items: Vec<StacItem>) -> Vec<StacItem> {
     let mut chosen: Vec<StacItem> = Vec::new();
     for item in items {
         match chosen.iter_mut().find(|c| cell(c) == cell(&item)) {

@@ -20,7 +20,7 @@ line carry `© swisstopo`.
 |---|---|---|
 | Terrain model swissALTI3D | STAC `https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d` | 1 km tiles, cloud-optimised GeoTIFF, Float32, LZW, 128 px blocks; 0.5 m (16 MB per tile) and 2 m (1 MB), EPSG:2056, NoData −9999; several years per tile, 6-year cycle |
 | Surface model swissSURFACE3D raster | collection `ch.swisstopo.swisssurface3d-raster` | same layout, 0.5 m, 512 px blocks, 2023 |
-| Point cloud swissSURFACE3D | collection `ch.swisstopo.swisssurface3d` | `.las.zip` per km² (not read in this stage) |
+| Point cloud swissSURFACE3D | collection `ch.swisstopo.swisssurface3d` | `.las.zip` per km² (about 140 MB each, LAS 1.2 in LV95; read since ADR 0213: converted to UTM 32, stored as LAZ of 40 to 70 MB, return numbers above 5 clamped) |
 | Orthophoto SWISSIMAGE | WMS `https://wms.geo.admin.ch/`, layer `ch.swisstopo.images-swissimage` | answers EPSG:25832 and 2056 and 4326; up to 10000 px a side; JPEG |
 | Orthophoto tiles | collection `ch.swisstopo.swissimage-dop10` | 0.1 m, 70 MB per km² (not used: the WMS is smaller) |
 | Vector swissTLM3D | collection `ch.swisstopo.swisstlm3d` | one national download, 3.2 GB as zip (shapefile), Range works; layers up to 1.4 GB uncompressed, no spatial index (not read in this stage) |

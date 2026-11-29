@@ -1948,7 +1948,7 @@ der Geländeebene, als nackter Fels (214), Geröllboden (210) und Blockfeld (208
 Felsfläche kann auch eine Wand oder ein Absatz sein. Gletscher und Schnee bleiben weg: Die Symbolsätze haben dafür nichts. Auch die Gebäude kommen aus swissTLM3D (ADR 0211): Gebäude, Türme, Kapellen und
 Gewächshäuser als Gebäude, offene Gebäude und Flugdächer als Überdachungen; Tanks, große Mauern, Baustellen und unterirdische
 Gebäude bleiben weg. Grundrisse, die sich überlappen oder berühren, sind eine Fläche (in der Berner Altstadt liegt ein Fünftel der Grundrissfläche über einem anderen), eine Häuserzeile ist also ein Block. In dieser Altstadt hat swissTLM3D 760 Grundrisse, wo OpenStreetMap 284 hat. Die Wege kommen aus OpenStreetMap
-(ADR 0206, ADR 0208). Für Gebiete in der Schweiz gibt es noch
+(ADR 0206, ADR 0208). Die Laser-Punktwolken der swissSURFACE3D (ADR 0213) speisen die Vegetation von Waldkarten (`--content-set vegetation=candidates` oder `map`): freemapper lädt die `.las.zip` jedes Quadratkilometers (etwa 140 MB je km²), rechnet die Punkte nach UTM 32 um und legt sie als Datei von 40 bis 70 MB im Cache ab. Eine Kachel, die sich nicht lesen lässt, wird mit einer Warnung übersprungen. Für Gebiete in der Schweiz gibt es noch
 keine Genehmigungshinweise: `permits` sagt das und schreibt nichts.
 
 Die Programmtexte gibt es auf Deutsch, Französisch und Italienisch (`--lang fr`, `--lang it`).
