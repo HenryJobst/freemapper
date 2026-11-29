@@ -609,7 +609,9 @@ Meer, das nicht im Kataster steht, bleibt weiß. freemapper liest die Küstenlin
   Wegelinie entfällt. `foot=yes`, `permissive` oder `designated` lässt den Weg, wie er war, ebenso
   `access=destination` oder `customers`. Flächen mit `access=private|no` (Landnutzung, Garten, Platz, Parkplatz,
   Schulgelände) sind 520 in ihrer eigenen Form; ein privates Becken bleibt Wasser. Prüfen Sie die 520 vor Ort
-  an Schildern und Zäunen und halten Sie die Eingänge frei (ISSprOM 520).
+  an Schildern und Zäunen und halten Sie die Eingänge frei (ISSprOM 520). Ein Militärgelände (`landuse=military`)
+  und ein Gefängnis (`amenity=prison`) sind ebenfalls Kandidaten, auf Sprintkarten als 709, auf Waldkarten als 520.2
+  bzw. 520; Wohn-, Gewerbe- und Industrieflächen ohne `access=private|no` sind es nicht (ADR 0214).
 - Wege nach Oberfläche. Verdichteter Kies und Feinkies ist fest („hard gravel“ in ISSprOM 501), ein solcher Weg
   ist daher eine befestigte Linie in der Karte (501.6 bis 501.9 nach `width`: 1,4, 2, 3, 4 m) und kein
   unbefestigter Weg. Liegt dort schon ALKIS- oder Befahrungs-Pflaster (501.5) als Kartenobjekt, zeichnet freemapper den Weg

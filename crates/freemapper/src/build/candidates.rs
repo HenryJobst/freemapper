@@ -1971,6 +1971,44 @@ mod tests {
         );
     }
 
+    /// #231: only real closures become candidates (ADR 0214). A military area and a prison are
+    /// 709 on a sprint map, 520.2 and 520 on a forest map; shut commercial land is 520 on both;
+    /// residential, commercial and industrial land alone is nothing.
+    #[test]
+    fn closed_ground_is_a_candidate_and_open_land_use_is_not() {
+        let code = |t: &[(&str, &str)], kind: MapKind| {
+            Rules::embedded()
+                .symbol_for(&tags(t), &OsmGeometry::Area(vec![]), kind)
+                .map(|m| m.code)
+        };
+        let some = |c: &str| Some(c.to_string());
+        for (t, sprint, forest) in [
+            (&[("landuse", "military")][..], "709", "520.2"),
+            (&[("landuse", "military"), ("access", "no")], "709", "520.2"),
+            (&[("amenity", "prison")], "709", "520"),
+            (
+                &[("landuse", "commercial"), ("access", "private")],
+                "520",
+                "520",
+            ),
+            (&[("landuse", "industrial"), ("access", "no")], "520", "520"),
+        ] {
+            assert_eq!(code(t, MapKind::Sprint), some(sprint), "{t:?}");
+            assert_eq!(code(t, MapKind::Forest), some(forest), "{t:?}");
+        }
+        for t in [
+            &[("landuse", "residential")][..],
+            &[("landuse", "commercial")],
+            &[("landuse", "industrial")],
+            &[("landuse", "commercial"), ("access", "yes")],
+        ] {
+            assert_eq!(code(t, MapKind::Sprint), None, "{t:?}");
+            assert_eq!(code(t, MapKind::Forest), None, "{t:?}");
+        }
+        // A schoolyard map has no use for them.
+        assert_eq!(code(&[("landuse", "military")], MapKind::Schoolyard), None);
+    }
+
     #[test]
     fn private_areas_are_not_schoolyard_symbols() {
         let found = Rules::embedded().symbol_for(

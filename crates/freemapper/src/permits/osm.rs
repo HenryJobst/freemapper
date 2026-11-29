@@ -33,6 +33,7 @@ const OPERATED: &[(&str, &[&str])] = &[
             "kindergarten",
             "place_of_worship",
             "hospital",
+            "prison",
         ],
     ),
     (

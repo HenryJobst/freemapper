@@ -169,6 +169,24 @@ draw = "line"
 schoolyard = "201"
 sprint = "201"
 
+# Closed ground (ADR 0214, #231). The tables of OpenOrienteering Mapper draw a military area as 709
+# (sprint) or 520.2 (forest) and a prison as 709 or 520. Together with the private areas below
+# (`access=private|no` on commercial or industrial land is 520 on forest maps too, which fall back
+# to the sprint code) these are all that becomes a candidate. Residential, commercial and
+# industrial land alone does not: in a town that would fill the layer, and a runner can cross it.
+# These rules come first, so a military area with `access=no` stays 709.
+[[rule]]
+when = ["landuse=military"]
+draw = "area"
+sprint = "709"
+forest = "520.2"
+
+[[rule]]
+when = ["amenity=prison"]
+draw = "area"
+sprint = "709"
+forest = "520"
+
 # Private areas (sprint only, ADR 0073). ISSprOM 4.5, 520: "An area that shall not be entered such
 # as a private area, a flower bed, a railway area etc." `access=private|no` on a land use, leisure or
 # amenity area; the area rules below (pitch, park, grass) would give it a ground symbol. Water keeps
