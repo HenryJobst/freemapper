@@ -24,7 +24,7 @@ Terrain, surface model and orthophoto come from ČÚZK, buildings from the regis
 
 ## Sweden
 
-These examples use only the open sources: terrain, laser point cloud and land cover from Lantmäteriet, paths and buildings from OpenStreetMap. The sources with a restriction on publication are not connected yet, the building register Byggnad and the orthophoto Ortofoto: the maps have no orthophoto, and the buildings are as complete as OpenStreetMap is.
+These examples use only open sources: terrain, laser point cloud and land cover from Lantmäteriet, paths and buildings from OpenStreetMap. The building register Byggnad and the orthophoto Ortofoto carry a restriction on publication and are not connected yet. The maps therefore have no orthophoto, and the buildings are as complete as OpenStreetMap is.
 
 | Preview | Kind | Area | Map objects | Candidates | Symbols |
 |---|---|---|---:|---:|---:|

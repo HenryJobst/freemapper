@@ -1895,23 +1895,27 @@ Hamburger Ecke bei Harburg ab, und die Höhenmodelle des LVermGeo RP reichen bei
 
 ### Schweden
 
-Schweden ist eine Vorschau für Waldkarten und für Karten, die kein Luftbild brauchen: Geländemodell (Höhenlinien,
-Schummerung, Neigung, Relief), Laserpunktwolken für die Vegetation und die Bodenbedeckung kommen von der Lantmäteriet
-(Geländemodell und Bodenbedeckung unter CC BY 4.0; der Katalog gibt den Laserdaten die Lizenz „other“, deren Bedingungen bei
-Geotorget stehen; Quellenangabe "© Lantmäteriet"); die Wege und die Gebäude kommen aus OpenStreetMap (ADR 0206; das Register Byggnad
-gehört nicht zu dieser Stufe). Es gibt **kein Luftbild** (die Karte hat keine Luftbild-Vorlage, und `derive` sagt es)
-und keine Genehmigungshinweise. Die Gebäude sind so vollständig wie OpenStreetMap: gut in Städten, dünner auf dem Land.
-Die Bodenbedeckung liefert auch Sumpf aus der Feuchtgebiets-Ebene von Marktäcke.
+Schweden ist eine Vorschau für Waldkarten und für Karten, die kein Luftbild brauchen. Die Lantmäteriet liefert das
+Geländemodell (Höhenlinien, Schummerung, Neigung, Relief), die Laserpunktwolken für die Vegetation und die
+Bodenbedeckung. Geländemodell und Bodenbedeckung stehen unter CC BY 4.0. Der Katalog gibt den Laserdaten die Lizenz
+„other“, deren Bedingungen bei Geotorget stehen. Quellenangabe: "© Lantmäteriet". Wege und Gebäude kommen aus
+OpenStreetMap (ADR 0206); das Register Byggnad gehört nicht zu dieser Stufe.
 
-Die Downloads der Lantmäteriet brauchen ein privates Konto bei Geotorget, das drei Produkte bestellt hat:
-**Markhöjdmodell Nedladdning**, **Laserdata Skog** und **Marktäcke**. Für die private Nutzung sind sie kostenlos; es
-braucht nur die Registrierung und die Bestellung. So richtest du es einmal ein:
+Es gibt kein Luftbild: Die Karte hat keine Luftbild-Vorlage, und `derive` meldet das. Genehmigungshinweise gibt es
+ebenfalls nicht. Die Gebäude sind so vollständig wie OpenStreetMap, in Städten gut, auf dem Land dünner. Die
+Bodenbedeckung liefert auch Sumpf aus der Feuchtgebiets-Ebene von Marktäcke.
 
-1. Öffne `geotorget.lantmateriet.se` und lege dort ein Konto an (E-Mail-Adresse und Passwort; die Seite ist schwedisch,
-   ein Browser-Übersetzer hilft). Nimm ein privates Konto.
-2. Melde dich an, such in der Produktliste die drei Produkte oben und bestelle jedes. Die Bestellung ist einmalig und gilt für das Konto.
-3. Gib freemapper das Konto über zwei Umgebungsvariablen. Es liest das Konto von nirgendwo sonst und schreibt es in keine
-   Datei und keine Meldung. In der Shell (macOS und Linux; die Zeilen in `~/.zshrc` oder `~/.bashrc` machen es dauerhaft):
+Die Downloads der Lantmäteriet brauchen ein privates Konto bei Geotorget, das drei Produkte bestellt hat: Markhöjdmodell
+Nedladdning, Laserdata Skog und Marktäcke. Für die private Nutzung sind sie kostenlos, nötig sind nur die Registrierung
+und die Bestellung. Das Konto richtest du einmal ein:
+
+1. Lege auf `geotorget.lantmateriet.se` ein privates Konto an (E-Mail-Adresse und Passwort). Die Seite ist schwedisch;
+   ein Browser-Übersetzer hilft.
+2. Melde dich an, such die drei Produkte in der Produktliste und bestelle jedes. Die Bestellung gilt einmalig für das
+   Konto.
+3. Gib freemapper das Konto über zwei Umgebungsvariablen. freemapper liest das Konto nur dort und schreibt es in keine
+   Datei und keine Meldung. In der Shell (macOS und Linux; die Zeilen in `~/.zshrc` oder `~/.bashrc` machen es
+   dauerhaft):
 
 ```sh
 export FREEMAPPER_LM_USER='die E-Mail-Adresse des Geotorget-Kontos'
@@ -1920,17 +1924,18 @@ freemapper run <dir>
 ```
 
 Unter Windows (PowerShell) gilt `$env:FREEMAPPER_LM_USER = '…'` für das Fenster, `setx FREEMAPPER_LM_USER '…'` dauerhaft
-für neue Fenster. Gib das Passwort nie in eine Projektdatei, ein Skript im Repository oder einen Chat.
+für neue Fenster. Das Passwort gehört nie in eine Projektdatei, ein Skript im Repository oder einen Chat.
 
-Ohne sie bricht ein Abruf in Schweden ab, bevor er das Netz fragt, und nennt beide Variablen und die drei Produkte. Das
-Geländemodell wird per Bereichsabruf aus den 10-km-Kacheln gelesen, eine Karte kostet also wenige MB; eine Kachel der
-Laserpunktwolke hat 80 bis 125 MB (2,5 km Kantenlänge) und bleibt im Zwischenspeicher. Die Lantmäteriet veröffentlicht ihre
-Download-Grenzen nicht. Lehnt sie einen Download mit HTTP 429 ab, endet der Lauf mit einem Hinweis auf die Grenze des
-Kontos; starte ihn später neu, Heruntergeladenes bleibt im Zwischenspeicher. Ein Konto ohne Bestellung bekommt einen
-Fehler, der das Produkt nennt. Fehlt dem Katalog eine Geländekachel für einen Teil des Gebiets, nennt eine Warnung den
-fehlenden Anteil, und dort gibt es keine Höhenlinien. Die Bodenbedeckung (`Marktäcke`) wird als Wald, Bebauung, Wasser und Platz gezeichnet;
-die Klasse „offene Fläche“ sagt zu wenig darüber, was dort wächst, und bleibt weg. Das Gebiet muss ganz in Schweden
-liegen.
+Fehlen die Variablen, bricht ein Abruf in Schweden ab, bevor er das Netz fragt, und nennt beide Variablen und die drei
+Produkte. Das Geländemodell liest freemapper per Bereichsabruf aus den 10-km-Kacheln, eine Karte kostet also wenige MB.
+Eine Kachel der Laserpunktwolke hat 80 bis 125 MB (2,5 km Kantenlänge) und bleibt im Zwischenspeicher. Die
+Lantmäteriet veröffentlicht ihre Download-Grenzen nicht. Lehnt sie einen Download mit HTTP 429 ab, endet der Lauf mit
+einem Hinweis auf die Grenze des Kontos; starte ihn später neu, Heruntergeladenes bleibt im Zwischenspeicher. Ein Konto
+ohne Bestellung bekommt einen Fehler, der das Produkt nennt. Fehlt dem Katalog eine Geländekachel für einen Teil des
+Gebiets, nennt eine Warnung den fehlenden Anteil, und dort gibt es keine Höhenlinien. Die Bodenbedeckung (`Marktäcke`)
+wird als Wald, Bebauung, Wasser und Platz gezeichnet; die Klasse „offene Fläche“ sagt zu wenig darüber, was dort wächst,
+und bleibt weg. Ein GeoPackage der Bodenbedeckung über 1 GiB bricht den Lauf mit einer Meldung ab. Das Gebiet muss ganz
+in Schweden liegen.
 
 ### Schweiz
 
