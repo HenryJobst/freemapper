@@ -168,6 +168,12 @@ fn zips(
 
 /// The GeoPackage inside the zip file at `zip`.
 fn geopackage_of(zip: &Path) -> Result<Vec<u8>, FetchError> {
+    geopackage_within(zip, MAX_GPKG_BYTES)
+}
+
+/// The GeoPackage inside the zip file at `zip`, refused when it holds more than `limit` bytes
+/// (a cut file would fail later with a message that does not name the cause).
+fn geopackage_within(zip: &Path, limit: u64) -> Result<Vec<u8>, FetchError> {
     let name = zip
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -184,9 +190,15 @@ fn geopackage_of(zip: &Path) -> Result<Vec<u8>, FetchError> {
             .name()
             .is_ok_and(|name| name.to_ascii_lowercase().ends_with(".gpkg"))
         {
+            if member.size() > limit {
+                return Err(corrupt(format!(
+                    "the GeoPackage holds {} bytes, more than the {limit} bytes freemapper reads",
+                    member.size()
+                )));
+            }
             let mut bytes = Vec::new();
             member
-                .take(MAX_GPKG_BYTES)
+                .take(limit)
                 .read_to_end(&mut bytes)
                 .map_err(|e| corrupt(e.to_string()))?;
             return Ok(bytes);
@@ -798,5 +810,16 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(message.contains("marktacke_kn0183.zip"), "{message}");
+    }
+
+    #[test]
+    fn a_geopackage_over_the_limit_is_an_error_instead_of_a_cut_file() {
+        let scratch = tempfile::tempdir().unwrap();
+        let zip = scratch.path().join("marktacke_kn0183.zip");
+        std::fs::write(&zip, zipped("kn0183.gpkg", &[7u8; 64])).unwrap();
+        assert_eq!(geopackage_within(&zip, 64).unwrap().len(), 64);
+        let message = geopackage_within(&zip, 63).unwrap_err().to_string();
+        assert!(message.contains("marktacke_kn0183.zip"), "{message}");
+        assert!(message.contains("63"), "{message}");
     }
 }
