@@ -1846,11 +1846,12 @@ mod tests {
         let mut reversed = records.to_vec();
         reversed.reverse();
         assert_eq!(features_of(&reversed), found);
-        // Two of the same area: the first oid names it.
+        // Two footprints of exactly the same area (the same outline twice): the first oid names it.
         let tie = features_of(&[
-            building("Gebaeude", "b", ("", ""), (5.0, 0.0, 10.0)),
+            building("Gebaeude", "b", ("", ""), (0.0, 0.0, 10.0)),
             building("Gebaeude", "a", ("", ""), (0.0, 0.0, 10.0)),
         ]);
+        assert_eq!(tie.len(), 1);
         assert_eq!(tie[0]["properties"]["oid"], "a");
     }
 
