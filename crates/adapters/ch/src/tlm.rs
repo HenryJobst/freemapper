@@ -952,6 +952,25 @@ mod tests {
     }
 
     #[test]
+    fn offline_a_half_with_its_file_but_without_its_table_is_not_stored() {
+        let scratch = tempfile::tempdir().unwrap();
+        land_use(&served(false), FetchMode::Online, scratch.path())
+            .0
+            .unwrap();
+        let dbf = scratch
+            .path()
+            .join("swisstopo/tlm3d/swisstlm3d_2022-03/bodenbedeckung_ost.dbf");
+        std::fs::remove_file(&dbf).unwrap();
+        let (result, _) = land_use(&Nothing, FetchMode::Offline, scratch.path());
+        // The refusal of a run that has not got what it needs, not a failed read of a file.
+        let text = result.unwrap_err().to_string();
+        assert!(
+            text.contains("swissTLM3D") && text.contains("bodenbedeckung_ost.shp"),
+            "{text}"
+        );
+    }
+
+    #[test]
     fn an_archive_without_the_layer_or_a_catalogue_without_an_archive_is_an_error() {
         let scratch = tempfile::tempdir().unwrap();
         let fetcher = MapFetcher::default();

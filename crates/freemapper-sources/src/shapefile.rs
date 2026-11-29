@@ -42,7 +42,10 @@ pub fn polygons_in_reader(
     if read_up_to(&mut shp, &mut header)? < FILE_HEADER || be_i32(&header, 0) != Some(FILE_CODE) {
         return Err("not a Shapefile (no file code 9994)".to_string());
     }
-    polygon_type(le_i32(&header, 32).unwrap_or(-1))?;
+    // The header is 100 bytes long here, so its shape type is always there.
+    polygon_type(i32::from_le_bytes([
+        header[32], header[33], header[34], header[35],
+    ]))?;
     let mut records = Vec::new();
     let mut content = Vec::new();
     let mut index = 0_usize;
