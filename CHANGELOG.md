@@ -10,6 +10,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 - Zwei Beispiele für Schweden: ein Sprint in Gamla stan (Stockholm, 1:4000) und eine Waldkarte in Tyresta (1:10 000, mit Vegetation aus den Laserdaten), gebaut nur aus den offenen Quellen: Gelände, Laserpunktwolke und Bodenbedeckung der Lantmäteriet, Wege und Gebäude aus OpenStreetMap. Der Hinweis in `examples/international.md` nennt, dass Byggnad und Ortofoto mit Veröffentlichungsbeschränkung noch nicht eingebunden sind. Die Prüfung `g5_examples_roundtrip` zählt sie mit.
 - Das Handbuch beschreibt im Kapitel Schweden, wie man das Geotorget-Konto einrichtet: registrieren, die drei Produkte bestellen, die beiden Umgebungsvariablen setzen (macOS, Linux, Windows). Alle drei Produkte sind für die private Nutzung kostenlos.
+- Die Schweiz ist eine Vorschau (ADR 0208): Der Adapter `switzerland` liest das Geländemodell swissALTI3D, das Oberflächenmodell swissSURFACE3D und das Luftbild SWISSIMAGE der swisstopo, die sie offen und ohne Schlüssel bereitstellt. Die 1-km-Kacheln liegen in LV95, werden per Bereichsanfrage gelesen, zusammengesetzt und in das UTM-32-Raster der Karte umgerechnet; das Luftbild kommt vom WMS in UTM 32. Wege, Gebäude und Flächennutzung kommen aus OpenStreetMap. Quellenangabe `© swisstopo`. Noch keine Genehmigungshinweise. Referenz: `docs/regions/switzerland-reference.md`.
+- Die Namen einer Region auf Französisch und Italienisch (`Names::fr`, `Names::it`); die Programmtexte in beiden Sprachen gab es schon.
 
 ## [0.30.0] - 2026-11-29
 

@@ -140,6 +140,8 @@ impl StubRegion {
                     de: "Stub".into(),
                     pl: None,
                     cs: None,
+                    fr: None,
+                    it: None,
                 },
                 crs,
                 country: crate::info::Country::De,

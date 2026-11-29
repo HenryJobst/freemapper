@@ -18,15 +18,22 @@ pub struct Names {
     pub pl: Option<String>,
     /// The Czech name; a region without one is named in English in Czech texts.
     pub cs: Option<String>,
+    /// The French name; a region without one is named in English in French texts.
+    pub fr: Option<String>,
+    /// The Italian name; a region without one is named in English in Italian texts.
+    pub it: Option<String>,
 }
 
 impl Names {
-    /// The name in the language with the code `code` (`de`, `pl`, `cs`), English when there is none.
+    /// The name in the language with the code `code` (`de`, `pl`, `cs`, `fr`, `it`), English when
+    /// there is none.
     pub fn in_lang(&self, code: &str) -> &str {
         match code {
             "de" => &self.de,
             "pl" => self.pl.as_deref().unwrap_or(&self.en),
             "cs" => self.cs.as_deref().unwrap_or(&self.en),
+            "fr" => self.fr.as_deref().unwrap_or(&self.en),
+            "it" => self.it.as_deref().unwrap_or(&self.en),
             _ => &self.en,
         }
     }
@@ -116,6 +123,7 @@ pub enum Country {
     Pl,
     Cz,
     Se,
+    Ch,
 }
 
 impl Country {
@@ -126,6 +134,7 @@ impl Country {
             Self::Pl => "pl",
             Self::Cz => "cz",
             Self::Se => "se",
+            Self::Ch => "ch",
         }
     }
 }
@@ -178,6 +187,8 @@ mod tests {
             de: "Polen".into(),
             pl: pl.map(String::from),
             cs: None,
+            fr: None,
+            it: None,
         }
     }
 
@@ -188,6 +199,7 @@ mod tests {
         assert_eq!(with.in_lang("pl"), "Polska");
         assert_eq!(with.in_lang("en"), "Poland");
         assert_eq!(with.in_lang("fr"), "Poland");
+        assert_eq!(with.in_lang("it"), "Poland");
         // No Polish name: English, not German.
         assert_eq!(names(None).in_lang("pl"), "Poland");
         // The Czech name stands apart from the Polish one.
@@ -197,6 +209,15 @@ mod tests {
         };
         assert_eq!(czech.in_lang("cs"), "Polsko");
         assert_eq!(names(Some("Polska")).in_lang("cs"), "Poland");
+        // French and Italian names stand apart as well.
+        let swiss = Names {
+            fr: Some("Pologne".into()),
+            it: Some("Polonia".into()),
+            ..names(None)
+        };
+        assert_eq!(swiss.in_lang("fr"), "Pologne");
+        assert_eq!(swiss.in_lang("it"), "Polonia");
+        assert_eq!(swiss.in_lang("pl"), "Poland");
     }
 
     /// The ISO 3166 codes, in lower case, as they name the country in files and messages.

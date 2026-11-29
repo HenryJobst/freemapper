@@ -105,7 +105,7 @@ pub fn search(
     if collection.is_empty()
         || !collection
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+            .all(|b| b.is_ascii_alphanumeric() || b"_-.".contains(&b))
     {
         return Err(http(
             base,

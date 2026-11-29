@@ -14,6 +14,7 @@ rust-version = "1.88"
 freemapper = { path = "crates/freemapper" }
 freemapper-adapter-api = { path = "crates/freemapper-adapter-api" }
 freemapper-adapters-de = { path = "crates/adapters/de" }
+freemapper-adapters-ch = { path = "crates/adapters/ch" }
 freemapper-adapters-cz = { path = "crates/adapters/cz" }
 freemapper-adapters-pl = { path = "crates/adapters/pl" }
 freemapper-adapters-se = { path = "crates/adapters/se" }

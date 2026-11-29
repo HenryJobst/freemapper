@@ -653,6 +653,8 @@ mod tests {
                     de: "Kahl".into(),
                     pl: None,
                     cs: None,
+                    fr: None,
+                    it: None,
                 },
                 crs: Crs::Utm33,
                 country: crate::info::Country::De,
