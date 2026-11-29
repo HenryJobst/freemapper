@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-11-29
+
 ### Added
 
 - Schoolyard maps now show ways and streets like sprint maps (issue #334, ADR 0207): OSM ways with a known surface go on the base map, ways without one are candidates, and the cadastre traffic areas become paved areas (501.5) unless they are out of bounds (520). The width limits of the way and stair symbols are scaled to the school set (1:1000, 125 %).
