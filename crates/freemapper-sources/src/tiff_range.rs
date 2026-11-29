@@ -13,6 +13,9 @@ const MAX_ENTRIES: u64 = 512;
 const ARRAYS_IN_ONE_RANGE: u64 = 1 << 20;
 /// Largest array of an IFD read: the offsets of a million blocks.
 const MAX_ARRAY_BYTES: u64 = 8 << 20;
+/// The largest offset the layout accepts, for the directory, the arrays and the blocks: no file
+/// is that long, and sums of two offsets or an offset and a length stay below `u64::MAX`.
+const MAX_OFFSET: u64 = u64::MAX / 2;
 /// Largest block read (the `tiff` crate's limit for a chunk).
 const MAX_BLOCK_BYTES: u64 = 128 * 1024 * 1024;
 /// Largest range of blocks read at once.
@@ -207,6 +210,9 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
     } else {
         (u64::from(u32_at(&header, 4)), 2, 12)
     };
+    if ifd > MAX_OFFSET {
+        return Err(wrong(format!("an IFD at byte {ifd}, beyond any file")));
+    }
     let count = get_range_with_retries(
         fetcher,
         url,
@@ -318,6 +324,9 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
     if let Some((tag, _, len)) = outside.iter().find(|(_, _, len)| *len > MAX_ARRAY_BYTES) {
         return Err(wrong(format!("tag {tag} with {len} bytes")));
     }
+    if let Some((tag, at, _)) = outside.iter().find(|(_, at, _)| *at > MAX_OFFSET) {
+        return Err(wrong(format!("tag {tag} at byte {at}, beyond any file")));
+    }
     let mut arrays: Vec<(u16, Vec<u8>)> = Vec::new();
     if let (Some(start), Some(end)) = (
         outside.iter().map(|(_, at, _)| *at).min(),
@@ -402,6 +411,16 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
             .collect())
     };
     let (offsets, counts) = (integers(324)?, integers(325)?);
+    if let Some(i) = offsets
+        .iter()
+        .zip(&counts)
+        .position(|(at, len)| *at > MAX_OFFSET || *len > MAX_OFFSET)
+    {
+        return Err(wrong(format!(
+            "block {i} at byte {} with {} bytes, beyond any file",
+            offsets[i], counts[i]
+        )));
+    }
     let blocks = width.div_ceil(block_width) * height.div_ceil(block_height);
     if offsets.len() as u64 != blocks || counts.len() as u64 != blocks {
         return Err(wrong(format!(
@@ -845,6 +864,71 @@ mod tests {
             };
             assert_eq!(bits(&a, &classic), bits(&b, &big));
         }
+    }
+
+    /// The offset of the entry of `tag` in a little-endian BigTIFF made by `to_bigtiff`.
+    fn big_entry_at(bytes: &[u8], tag: u16) -> usize {
+        let u64_at = |at: usize| u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap()) as usize;
+        let (ifd, n) = (u64_at(8), u64_at(u64_at(8)));
+        (0..n)
+            .map(|i| ifd + 8 + i * 20)
+            .find(|at| u16::from_le_bytes(bytes[*at..*at + 2].try_into().unwrap()) == tag)
+            .unwrap_or_else(|| panic!("no tag {tag}"))
+    }
+
+    /// A file that sends the reader beyond any file (a directory, an array or a block at an
+    /// offset near `u64::MAX`) is refused with what it says, and does not overflow a sum or
+    /// slice out of range.
+    #[test]
+    fn offsets_beyond_any_file_are_refused_and_do_not_overflow() {
+        let grid = grid();
+        let good = crate::testing::to_bigtiff(&crate::testing::tiled_float_tiff(
+            &grid,
+            &values(&grid),
+            16,
+            3,
+            None,
+        ));
+        let refused = |bytes: Vec<u8>| {
+            let server = MapFetcher::default();
+            server.insert(URL, bytes);
+            read_layout(&server, URL).unwrap().unwrap_err()
+        };
+        // The directory.
+        for at in [u64::MAX, u64::MAX / 2 + 1, u64::MAX - 7] {
+            let mut bytes = good.clone();
+            bytes[8..16].copy_from_slice(&at.to_le_bytes());
+            let error = refused(bytes);
+            assert!(error.contains("beyond any file"), "{error}");
+        }
+        // An array (the pixel scale) that starts near the end of the address space: the sum of its
+        // offset and its length would overflow.
+        for at in [u64::MAX - 3, u64::MAX / 2 + 1] {
+            let mut bytes = good.clone();
+            let entry = big_entry_at(&bytes, 33550);
+            bytes[entry + 12..entry + 20].copy_from_slice(&at.to_le_bytes());
+            let error = refused(bytes);
+            assert!(error.contains("tag 33550 at byte"), "{error}");
+            assert!(error.contains("beyond any file"), "{error}");
+        }
+        // The offset of a block: the first, and the last of the six.
+        for (block, at) in [(0usize, u64::MAX - 1), (5, u64::MAX / 2 + 1)] {
+            let mut bytes = good.clone();
+            let entry = big_entry_at(&bytes, 324);
+            let array =
+                u64::from_le_bytes(bytes[entry + 12..entry + 20].try_into().unwrap()) as usize;
+            bytes[array + block * 8..array + block * 8 + 8].copy_from_slice(&at.to_le_bytes());
+            let error = refused(bytes);
+            assert!(
+                error.contains(&format!("block {block} at byte {at}")),
+                "{error}"
+            );
+            assert!(error.contains("beyond any file"), "{error}");
+        }
+        // The file as it was is still read.
+        let server = MapFetcher::default();
+        server.insert(URL, good);
+        assert!(read_layout(&server, URL).unwrap().is_ok());
     }
 
     /// A BigTIFF that says it has offsets of another size is refused.
