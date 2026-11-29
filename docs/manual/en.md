@@ -1862,7 +1862,7 @@ swissTLM3D, the vector data of swisstopo (ADR 0209, ADR 0210): woods, scrub, mar
 rock, scree and boulder fields (also where trees stand loosely on them) are candidates in the terrain layer, as bare rock
 (214), stony ground (210) and boulder field (208); check them against the orthophoto and in the terrain, a rock area may be
 a face or a cliff as well. Glaciers and snow are left out: the symbol sets have nothing for them.
-The paths and the buildings come from OpenStreetMap (ADR 0206, ADR 0208); the buildings of swissTLM3D are not read yet.
+The buildings come from swissTLM3D too (ADR 0211): buildings, towers, chapels and greenhouses as buildings, open buildings and roofs on posts as canopies; tanks, large walls, sites under construction and underground buildings are left out. Footprints that overlap or touch are one area (in the old town of Bern a fifth of the footprint area lies over another), so a row of houses is one block. In that old town swissTLM3D has 760 footprints where OpenStreetMap has 284. The paths come from OpenStreetMap (ADR 0206, ADR 0208).
 There are no permit notes for Swiss areas yet: `permits` says so and writes nothing.
 
 The program texts exist in German, French and Italian (`--lang fr`, `--lang it`).
@@ -1871,7 +1871,7 @@ The terrain is read by range from the 1 km tiles of the newest flight, so a squa
 each model (an area over 25 km² is read from the 2 m tiles, 1.5 MB); the first map also downloads the OSM extract of
 Switzerland (about 550 MB) into the cache. The land cover is a Shapefile of 1 to 1.5 GB for the eastern and one for the
 western half of the country, without a spatial index: the first map in a half downloads 0.4 to 0.6 GB, unpacks it into
-the cache and reads it record by record; every later map in that half reads the cache. The tiles are in the Swiss system LV95; freemapper moves them into UTM 32
+the cache and reads it record by record; the buildings are a second set of two files of 0.4 to 0.5 GB with a table of 1.2 GB, read the same way; every later map in that half reads the cache. The tiles are in the Swiss system LV95; freemapper moves them into UTM 32
 with the approximate formulas of swisstopo, which are good to about 0.3 m. An area must lie wholly in Switzerland;
 Liechtenstein is not part of it yet.
 

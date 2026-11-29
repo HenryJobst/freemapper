@@ -1945,8 +1945,10 @@ swisstopo, die sie als Open Government Data ohne Schlüssel und ohne Konto berei
 Die Bodenbedeckung kommt aus swissTLM3D, den Vektordaten der swisstopo (ADR 0209, ADR 0210): Wald, Gebüsch, Sumpf und
 Wasser werden zur Flächennutzung. Nackter Fels, Geröll und Blockfelder (auch mit lockerem Baumbestand) sind Kandidaten in
 der Geländeebene, als nackter Fels (214), Geröllboden (210) und Blockfeld (208); prüfe sie am Luftbild und im Gelände, eine
-Felsfläche kann auch eine Wand oder ein Absatz sein. Gletscher und Schnee bleiben weg: Die Symbolsätze haben dafür nichts. Wege und Gebäude kommen aus OpenStreetMap
-(ADR 0206, ADR 0208); die Gebäude von swissTLM3D werden noch nicht gelesen. Für Gebiete in der Schweiz gibt es noch
+Felsfläche kann auch eine Wand oder ein Absatz sein. Gletscher und Schnee bleiben weg: Die Symbolsätze haben dafür nichts. Auch die Gebäude kommen aus swissTLM3D (ADR 0211): Gebäude, Türme, Kapellen und
+Gewächshäuser als Gebäude, offene Gebäude und Flugdächer als Überdachungen; Tanks, große Mauern, Baustellen und unterirdische
+Gebäude bleiben weg. Grundrisse, die sich überlappen oder berühren, sind eine Fläche (in der Berner Altstadt liegt ein Fünftel der Grundrissfläche über einem anderen), eine Häuserzeile ist also ein Block. In dieser Altstadt hat swissTLM3D 760 Grundrisse, wo OpenStreetMap 284 hat. Die Wege kommen aus OpenStreetMap
+(ADR 0206, ADR 0208). Für Gebiete in der Schweiz gibt es noch
 keine Genehmigungshinweise: `permits` sagt das und schreibt nichts.
 
 Die Programmtexte gibt es auf Deutsch, Französisch und Italienisch (`--lang fr`, `--lang it`).
@@ -1955,7 +1957,7 @@ Das Gelände wird per Bereichsanfrage aus den 1-km-Kacheln des neuesten Flugs ge
 rund 18 MB je Modell (ein Gebiet über 25 km² kommt aus den 2-m-Kacheln, 1,5 MB). Die erste Karte lädt außerdem den
 OSM-Auszug der Schweiz (etwa 550 MB) in den Cache. Die Bodenbedeckung ist ein Shapefile von 1 bis 1,5 GB für die östliche
 und eines für die westliche Landeshälfte, ohne Raumindex: Die erste Karte in einer Hälfte lädt 0,4 bis 0,6 GB, entpackt
-sie in den Cache und liest sie Datensatz für Datensatz; jede weitere Karte in dieser Hälfte liest den Cache. Die Kacheln liegen im Schweizer System LV95; freemapper rechnet sie
+sie in den Cache und liest sie Datensatz für Datensatz; die Gebäude sind ein zweites Paar Dateien von 0,4 bis 0,5 GB mit einer Tabelle von 1,2 GB, auf dieselbe Weise gelesen; jede weitere Karte in dieser Hälfte liest den Cache. Die Kacheln liegen im Schweizer System LV95; freemapper rechnet sie
 mit den Näherungsformeln der swisstopo nach UTM 32 um, die auf etwa 0,3 m genau sind. Das Gebiet muss ganz in der
 Schweiz liegen; Liechtenstein gehört noch nicht dazu.
 
