@@ -129,6 +129,8 @@ impl Cesko {
                     de: "Tschechien".into(),
                     pl: Some("Czechy".into()),
                     cs: Some("Česko".into()),
+                    fr: None,
+                    it: None,
                 },
                 // Czechia lies between 12° and 19° E; one zone serves it (the east is past the
                 // border of zone 33 by less than a degree, where the scale is still 1:1.0004).

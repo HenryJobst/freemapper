@@ -61,7 +61,7 @@ Auf Wunsch erzeugt freemapper zusätzlich die **druckfertige Karte als PDF**, ei
     wenn schon ein älterer OSM-Auszug da ist, auch dessen Aktualisierung. Für jeden ausgelassenen Teil
     warnt es. Kartendaten, Geländemodell und Luftbild braucht jede Karte. Passen sie nicht, bricht
     freemapper ab, bevor es etwas lädt.
-- Ein Gebiet in **Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg, Bremen oder Bayern**. Thüringen fehlt noch. Schweden ist eine Vorschau: Geländemodell und Laserpunktwolken der Lantmäteriet, kein Luftbild, mit einem kostenlosen Geotorget-Konto ([Schweden](#schweden)). Polen ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit dem Kataster EGiB, Orthofoto und Gelände von GUGiK, und das Gebiet muss ganz in Polen liegen. Gebäude und Landnutzung kommen in Polen aus dem Kataster EGiB; wo er nichts liefert (Gemeinden ohne Katasterdienst, Städte mit leeren Nutzungsklassen), füllt BDOT10k auf, wofür das GML-Archiv des Powiats (7 bis 89 MB) in den Cache geladen wird. Eine Waldkarte in Polen übernimmt außerdem die Straßen und Wege aus BDOT10k als Kandidaten, wo OpenStreetMap im Umkreis von 10 m keinen hat; dafür liest freemapper nur zwei Dateien des Archivs (etwa 2 MB). Tschechien ist als Vorschau nutzbar: Die Karte dort kombiniert OpenStreetMap mit Gelände-, Oberflächenmodell und Luftbild des ČÚZK, den Gebäuden aus dem Register RÚIAN und der Landnutzung aus ZABAGED; das Gebiet muss ganz in Tschechien liegen, und der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen. Alle Dienste sind offen unter CC BY 4.0 und brauchen keinen Schlüssel. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein interpolierter Erdboden ist; die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die Hinweise zu Genehmigungen kommen von AOPK, RÚIAN und NPÚ (ADR 0201).
+- Ein Gebiet in **Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg, Bremen oder Bayern**. Thüringen fehlt noch. Schweden ist eine Vorschau: Geländemodell und Laserpunktwolken der Lantmäteriet, kein Luftbild, mit einem kostenlosen Geotorget-Konto ([Schweden](#schweden)). Die Schweiz ist eine Vorschau: Geländemodell, Oberflächenmodell und Luftbild der swisstopo, ohne Schlüssel ([Schweiz](#schweiz)). Polen ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit dem Kataster EGiB, Orthofoto und Gelände von GUGiK, und das Gebiet muss ganz in Polen liegen. Gebäude und Landnutzung kommen in Polen aus dem Kataster EGiB; wo er nichts liefert (Gemeinden ohne Katasterdienst, Städte mit leeren Nutzungsklassen), füllt BDOT10k auf, wofür das GML-Archiv des Powiats (7 bis 89 MB) in den Cache geladen wird. Eine Waldkarte in Polen übernimmt außerdem die Straßen und Wege aus BDOT10k als Kandidaten, wo OpenStreetMap im Umkreis von 10 m keinen hat; dafür liest freemapper nur zwei Dateien des Archivs (etwa 2 MB). Tschechien ist als Vorschau nutzbar: Die Karte dort kombiniert OpenStreetMap mit Gelände-, Oberflächenmodell und Luftbild des ČÚZK, den Gebäuden aus dem Register RÚIAN und der Landnutzung aus ZABAGED; das Gebiet muss ganz in Tschechien liegen, und der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen. Alle Dienste sind offen unter CC BY 4.0 und brauchen keinen Schlüssel. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein interpolierter Erdboden ist; die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die Hinweise zu Genehmigungen kommen von AOPK, RÚIAN und NPÚ (ADR 0201).
 - Optional einen KI-Assistenten, z. B. Claude. Dann müssen Sie keine Befehle tippen.
 
 ## 3. Installation
@@ -1931,6 +1931,23 @@ Fehler, der das Produkt nennt. Fehlt dem Katalog eine Geländekachel für einen 
 fehlenden Anteil, und dort gibt es keine Höhenlinien. Die Bodenbedeckung (`Marktäcke`) wird als Wald, Bebauung, Wasser und Platz gezeichnet;
 die Klasse „offene Fläche“ sagt zu wenig darüber, was dort wächst, und bleibt weg. Das Gebiet muss ganz in Schweden
 liegen.
+
+### Schweiz
+
+Die Schweiz ist eine Vorschau. Das Geländemodell swissALTI3D (Höhenlinien, Schummerung, Hangneigung, Relief), das
+Oberflächenmodell swissSURFACE3D (das nDOM, also Bäume und Vegetation) und das Luftbild SWISSIMAGE kommen von der
+swisstopo, die sie als Open Government Data ohne Schlüssel und ohne Konto bereitstellt (Quellenangabe „© swisstopo“).
+Wege, Gebäude und Flächennutzung kommen aus OpenStreetMap (ADR 0206, ADR 0208); swissTLM3D, die Vektordaten der
+swisstopo, ist ein Download von 3,2 GB für das ganze Land und wird noch nicht gelesen. Für Gebiete in der Schweiz gibt
+es noch keine Genehmigungshinweise: `permits` sagt das und schreibt nichts.
+
+Die Programmtexte gibt es auf Deutsch, Französisch und Italienisch (`--lang fr`, `--lang it`).
+
+Das Gelände wird per Bereichsanfrage aus den 1-km-Kacheln des neuesten Flugs gelesen, ein Quadratkilometer kostet also
+rund 18 MB je Modell (ein Gebiet über 25 km² kommt aus den 2-m-Kacheln, 1,5 MB). Die erste Karte lädt außerdem den
+OSM-Auszug der Schweiz (etwa 550 MB) in den Cache. Die Kacheln liegen im Schweizer System LV95; freemapper rechnet sie
+mit den Näherungsformeln der swisstopo nach UTM 32 um, die auf etwa 0,3 m genau sind. Das Gebiet muss ganz in der
+Schweiz liegen; Liechtenstein gehört noch nicht dazu.
 
 ### Eigene Adapter
 

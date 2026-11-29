@@ -370,6 +370,8 @@ mod tests {
                     de: id.to_string(),
                     pl: None,
                     cs: None,
+                    fr: None,
+                    it: None,
                 },
                 crs: freemapper_georef::crs::Crs::Utm33,
                 country: crate::info::Country::De,

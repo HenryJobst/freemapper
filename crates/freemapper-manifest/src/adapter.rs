@@ -375,6 +375,8 @@ pub fn info_of(manifest: &Manifest) -> RegionInfo {
             de: adapter.names.de.clone(),
             pl: None,
             cs: None,
+            fr: None,
+            it: None,
         },
         crs: adapter.crs,
         country: freemapper_adapter_api::info::Country::De,

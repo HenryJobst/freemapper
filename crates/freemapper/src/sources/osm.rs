@@ -1459,6 +1459,8 @@ mod tests {
                         de: "Quadrat".to_string(),
                         pl: None,
                         cs: None,
+                        fr: None,
+                        it: None,
                     },
                     crs: crate::crs::Crs::Utm33,
                     country: freemapper_adapter_api::info::Country::De,

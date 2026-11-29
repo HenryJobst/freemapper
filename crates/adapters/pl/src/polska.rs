@@ -243,6 +243,8 @@ impl Polska {
                     de: "Polen".into(),
                     pl: Some("Polska".into()),
                     cs: Some("Polsko".into()),
+                    fr: None,
+                    it: None,
                 },
                 // The zone of a map is chosen by its centre ([`RegionAdapter::crs_for`]).
                 crs: Crs::Utm33,
