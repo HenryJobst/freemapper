@@ -237,6 +237,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0189](0189-permit-sources-as-manifest-data.md) | Permit sources as manifest data | Accepted | 2026-11-23 |
 | [0190](0190-poland-archaeological-register-in-the-permit-notes.md) | The register of archaeological monuments of the NID in the Polish permit notes | Accepted, extends ADR 0184 | 2026-11-23 |
 | [0191](0191-poland-monuments-of-history-in-the-permit-notes.md) | The Pomniki historii in the Polish permit notes | Accepted, extends ADR 0190 | 2026-11-23 |
+| [0212](0212-passages-are-cut-out-of-their-buildings.md) | Passages are cut out of the buildings they lie in | Accepted, extends ADR 0076 and ADR 0078 | 2026-11-29 |
 | [0211](0211-switzerland-buildings-from-swisstlm3d.md) | Switzerland: the buildings from swissTLM3D | Accepted, extends ADR 0209 | 2026-11-29 |
 | [0210](0210-rock-scree-and-boulders-from-swisstlm3d.md) | Rock, scree and boulders from swissTLM3D as terrain candidates | Accepted, extends ADR 0209 | 2026-11-29 |
 | [0209](0209-switzerland-land-cover-from-swisstlm3d.md) | Switzerland: the land cover from swissTLM3D | Accepted, extends ADR 0208 | 2026-11-29 |
