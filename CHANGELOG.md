@@ -17,6 +17,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- `adapters probe` meldet einen erreichbaren Dienst nicht mehr als Fehler, wenn er seine gzip-Antwort zu früh abbricht (Ticket #401, Sachsen `cardomap3.idu.de`): Eine einfache Anfrage wird wie ein Download einmal ohne Kompression wiederholt (ADR 0144). Das gilt für jede Abfrage von Diensten, nicht nur für die Probe.
 - Der OSM-Auszug eines Landes wird auf das Kartengebiet beschränkt gelesen: Wege und Gebäude werden nur behalten, wenn ein Knoten im Gebiet liegt, deren Positionen in einem eigenen Durchgang gelesen. Beim schwedischen Auszug sank die Lesezeit von über 6 Stunden auf unter 4 Minuten und der Speicher von 17 GB auf 6 GB.
 - Schweden: Eine Laserkachel wird mit 125 MB geschätzt (122 und 125 MB an zwei Kacheln gemessen), nicht mit 82 MB.
 
