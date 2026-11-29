@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- README: The Sweden row links to the examples like the rows of Poland and Czechia.
 - Sweden: A land cover GeoPackage over 1 GiB is no longer cut silently; the run stops with a message that names the zip file and the limit.
 
 ### Added
