@@ -191,25 +191,19 @@ impl RegionAdapter for Switzerland {
         }
     }
 
-    /// The land cover of swissTLM3D as land use; no buildings (see below).
+    /// The land cover and the buildings of swissTLM3D.
     fn alkis(&self) -> Option<&dyn AlkisSource> {
         Some(&self.land_cover)
-    }
-
-    /// The buildings come from OpenStreetMap: swissTLM3D has them too, in files of 0.3 to 0.4 GB
-    /// like the land cover, which a later stage may read.
-    fn buildings_from_osm(&self) -> bool {
-        true
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {
         Some(&self.rasters)
     }
 
-    /// The estimate of [`SwisstopoRasters`] and the download of the land cover.
+    /// The estimate of [`SwisstopoRasters`] and the downloads of the land cover and the buildings.
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         let mut items = self.rasters.estimate(area, env);
-        items.push(crate::tlm::estimate_item(env.cache));
+        items.extend(crate::tlm::estimate_items(env.cache));
         items
     }
 
@@ -341,13 +335,14 @@ mod tests {
     }
 
     #[test]
-    fn it_maps_with_rasters_land_cover_and_osm_buildings() {
+    fn it_maps_with_rasters_land_cover_and_buildings_of_swisstopo() {
         let ch = Switzerland::new(&[]);
         assert_eq!(ch.info().crs, Crs::Utm32);
         assert_eq!(ch.info().country, Country::Ch);
         assert_eq!(ch.info().coverage, Coverage::Full);
         assert!(ch.alkis().is_some());
-        assert!(ch.buildings_from_osm());
+        // The buildings are those of swissTLM3D, not of OpenStreetMap.
+        assert!(!ch.buildings_from_osm());
         assert!(ch.rasters().is_some());
     }
 
@@ -399,8 +394,9 @@ mod tests {
             },
             &EstimateEnv { cache: &cache },
         );
-        assert_eq!(items.len(), 4, "{items:?}");
-        assert!(items[3].what.contains("swissTLM3D"));
+        assert_eq!(items.len(), 5, "{items:?}");
+        assert!(items[3].what.contains("land cover") && items[3].what.contains("swissTLM3D"));
+        assert!(items[4].what.contains("buildings") && items[4].what.contains("swissTLM3D"));
     }
 
     #[test]

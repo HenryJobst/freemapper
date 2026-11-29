@@ -5,7 +5,7 @@
 //! which only x and y are kept); the index file `.shx` is not needed.
 
 use std::collections::BTreeMap;
-use std::io::Read;
+use std::io::{Read, Seek, SeekFrom};
 
 use crate::crs::BoundingBox;
 
@@ -26,18 +26,19 @@ pub struct ShapeRecord {
 /// to the i-th row of the table; a row flagged deleted is left out with its shape, and so is a
 /// null shape.
 pub fn polygons_in(shp: &[u8], dbf: &[u8], bbox: &BoundingBox) -> Result<Vec<ShapeRecord>, String> {
-    polygons_in_reader(shp, dbf, bbox)
+    polygons_in_reader(shp, std::io::Cursor::new(dbf), bbox)
 }
 
-/// [`polygons_in`] for a `.shp` read from `shp` record by record, so that a file of a gigabyte
-/// is never held in memory (swissTLM3D has land cover files of 1.4 GB); wrap a file in a
+/// [`polygons_in`] for a `.shp` read from `shp` record by record and a `.dbf` of which only the
+/// rows of the kept records are read, so that files of a gigabyte are never held in memory
+/// (swissTLM3D has Shapefiles of 1.5 GB and tables of 1.2 GB); wrap a `.shp` file in a
 /// `BufReader`.
 pub fn polygons_in_reader(
     mut shp: impl Read,
-    dbf: &[u8],
+    mut dbf: impl Read + Seek,
     bbox: &BoundingBox,
 ) -> Result<Vec<ShapeRecord>, String> {
-    let table = Table::open(dbf)?;
+    let table = Table::open(&mut dbf)?;
     let mut header = [0_u8; FILE_HEADER];
     if read_up_to(&mut shp, &mut header)? < FILE_HEADER || be_i32(&header, 0) != Some(FILE_CODE) {
         return Err("not a Shapefile (no file code 9994)".to_string());
@@ -81,12 +82,14 @@ pub fn polygons_in_reader(
         }
         if let Some(polygons) =
             shape(&content, bbox).map_err(|e| format!("record {number}: {e}"))?
-            && !table.deleted(index)
         {
-            records.push(ShapeRecord {
-                fields: table.fields(index),
-                polygons,
-            });
+            let row = table.row(&mut dbf, index)?;
+            if !Table::deleted(&row) {
+                records.push(ShapeRecord {
+                    fields: table.fields(&row),
+                    polygons,
+                });
+            }
         }
         index += 1;
     }
@@ -263,9 +266,10 @@ fn polygons_of(rings: Vec<Ring>) -> Vec<Polygon> {
     polygons
 }
 
-/// The table of a `.dbf`: where its rows are and what its columns are called.
-struct Table<'a> {
-    bytes: &'a [u8],
+/// The table of a `.dbf`: where its rows are and what its columns are called. The rows stay in
+/// the file: a table of a gigabyte (the buildings of swissTLM3D) is never held in memory, a row
+/// is read when its shape is kept.
+struct Table {
     rows: usize,
     first_row: usize,
     row_length: usize,
@@ -273,36 +277,42 @@ struct Table<'a> {
     columns: Vec<(String, usize, usize)>,
 }
 
-impl<'a> Table<'a> {
-    fn open(bytes: &'a [u8]) -> Result<Self, String> {
+impl Table {
+    /// The table of `dbf`: its header read from the start, its size checked against its rows.
+    fn open(dbf: &mut (impl Read + Seek)) -> Result<Self, String> {
         let short = || "not a dBASE table (too short)".to_string();
-        let u16_at = |at: usize| {
-            bytes
-                .get(at..at + 2)
-                .map(|two| usize::from(u16::from_le_bytes([two[0], two[1]])))
-                .ok_or_else(short)
-        };
-        let rows = bytes
-            .get(4..8)
-            .map(|four| u32::from_le_bytes([four[0], four[1], four[2], four[3]]))
-            .ok_or_else(short)?;
+        let io = |e: std::io::Error| format!("the table cannot be read: {e}");
+        let len = dbf.seek(SeekFrom::End(0)).map_err(io)?;
+        dbf.seek(SeekFrom::Start(0)).map_err(io)?;
+        let mut start = [0_u8; 12];
+        if read_up_to(dbf, &mut start)? < start.len() {
+            return Err(short());
+        }
+        let rows = u32::from_le_bytes([start[4], start[5], start[6], start[7]]);
         let rows = usize::try_from(rows).map_err(|_| short())?;
-        let (first_row, row_length) = (u16_at(8)?, u16_at(10)?);
-        if first_row < 33 || row_length == 0 || first_row > bytes.len() {
+        let first_row = usize::from(u16::from_le_bytes([start[8], start[9]]));
+        let row_length = usize::from(u16::from_le_bytes([start[10], start[11]]));
+        if first_row < 33 || row_length == 0 || first_row as u64 > len {
             return Err("not a dBASE table (its header does not fit)".to_string());
         }
         let needed = rows
             .checked_mul(row_length)
             .and_then(|n| n.checked_add(first_row));
-        if needed.is_none_or(|n| n > bytes.len()) {
+        if needed.is_none_or(|n| n as u64 > len) {
             return Err(format!(
                 "the table says {rows} rows of {row_length} bytes and is shorter than that"
             ));
         }
+        // The header, from the start of the file to the first row.
+        dbf.seek(SeekFrom::Start(0)).map_err(io)?;
+        let mut header = vec![0_u8; first_row];
+        if read_up_to(dbf, &mut header)? < first_row {
+            return Err(short());
+        }
         let mut columns = Vec::new();
         // The first byte of a row is its deletion flag.
         let mut offset = 1;
-        for descriptor in bytes[32..first_row].as_chunks::<32>().0 {
+        for descriptor in header[32..].as_chunks::<32>().0 {
             if descriptor[0] == 0x0D {
                 break;
             }
@@ -323,7 +333,6 @@ impl<'a> Table<'a> {
             return Err("the columns of the table are longer than its rows".to_string());
         }
         Ok(Self {
-            bytes,
             rows,
             first_row,
             row_length,
@@ -331,17 +340,21 @@ impl<'a> Table<'a> {
         })
     }
 
-    fn row(&self, index: usize) -> &[u8] {
-        let start = self.first_row + index * self.row_length;
-        &self.bytes[start..start + self.row_length]
+    /// The bytes of row `index`, read from the file.
+    fn row(&self, dbf: &mut (impl Read + Seek), index: usize) -> Result<Vec<u8>, String> {
+        let io = |e: std::io::Error| format!("the table cannot be read: {e}");
+        let start = (self.first_row as u64) + (index as u64) * (self.row_length as u64);
+        dbf.seek(SeekFrom::Start(start)).map_err(io)?;
+        let mut row = vec![0_u8; self.row_length];
+        dbf.read_exact(&mut row).map_err(io)?;
+        Ok(row)
     }
 
-    fn deleted(&self, index: usize) -> bool {
-        self.row(index)[0] == b'*'
+    fn deleted(row: &[u8]) -> bool {
+        row[0] == b'*'
     }
 
-    fn fields(&self, index: usize) -> BTreeMap<String, String> {
-        let row = self.row(index);
+    fn fields(&self, row: &[u8]) -> BTreeMap<String, String> {
         self.columns
             .iter()
             .filter_map(|(name, offset, length)| {
@@ -464,7 +477,7 @@ mod tests {
         assert_eq!(decode("Düstermühle".as_bytes()), "Düstermühle");
     }
 
-    use super::test_support::shape_files;
+    use super::test_support::{Entry, shape_files};
     use super::*;
 
     const ALL: BoundingBox = BoundingBox {
@@ -645,12 +658,61 @@ mod tests {
                 bytes: &shp,
                 interrupted: false,
             },
-            &dbf,
+            std::io::Cursor::new(&dbf),
             &ALL,
         )
         .unwrap();
         assert_eq!(dribbled, slice);
         assert_eq!(dribbled.len(), 2);
+    }
+
+    /// A table that counts the bytes read from it.
+    struct Counting<'a> {
+        inner: std::io::Cursor<&'a [u8]>,
+        read: usize,
+    }
+
+    impl Read for Counting<'_> {
+        fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+            let n = self.inner.read(buffer)?;
+            self.read += n;
+            Ok(n)
+        }
+    }
+
+    impl Seek for Counting<'_> {
+        fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
+            self.inner.seek(to)
+        }
+    }
+
+    #[test]
+    fn only_the_rows_of_the_kept_records_are_read_from_the_table() {
+        let (near, far) = ([square(0.0, 0.0, 10.0)], [square(500.0, 500.0, 10.0)]);
+        let records: Vec<Entry<'_>> = vec![
+            (&[("oid", "far-1")], &far),
+            (&[("oid", "far-2")], &far),
+            (&[("oid", "near")], &near),
+            (&[("oid", "far-3")], &far),
+        ];
+        let (shp, dbf) = shape_files(&records);
+        let first_row = usize::from(u16::from_le_bytes([dbf[8], dbf[9]]));
+        let row_length = usize::from(u16::from_le_bytes([dbf[10], dbf[11]]));
+        let mut table = Counting {
+            inner: std::io::Cursor::new(&dbf),
+            read: 0,
+        };
+        let near_box = BoundingBox {
+            min_e: -1.0,
+            min_n: -1.0,
+            max_e: 11.0,
+            max_n: 11.0,
+        };
+        let found = polygons_in_reader(&shp[..], &mut table, &near_box).unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].fields["oid"], "near");
+        // The start of the header, the header, and the one row: no other row.
+        assert_eq!(table.read, 12 + first_row + row_length);
     }
 
     #[test]
@@ -661,16 +723,22 @@ mod tests {
         // Ends inside the header of the second record, inside its content, and inside the file
         // header.
         for (cut, text) in [(first_end + 3 + 1, "record 2"), (shp.len() - 1, "record 2")] {
-            let error = polygons_in_reader(&shp[..cut], &dbf, &ALL).unwrap_err();
+            let error =
+                polygons_in_reader(&shp[..cut], std::io::Cursor::new(&dbf), &ALL).unwrap_err();
             assert!(error.contains(text), "{cut}: {error}");
         }
-        assert!(polygons_in_reader(&shp[..99], &dbf, &ALL).is_err());
+        assert!(polygons_in_reader(&shp[..99], std::io::Cursor::new(&dbf), &ALL).is_err());
         // An empty file after the header has no record.
-        assert_eq!(polygons_in_reader(&shp[..100], &dbf, &ALL).unwrap(), []);
+        assert_eq!(
+            polygons_in_reader(&shp[..100], std::io::Cursor::new(&dbf), &ALL).unwrap(),
+            []
+        );
         // A file that stops after exactly one record gives that one.
         let one = 100 + 8 + (shp.len() - 100) / 2 - 8;
         assert_eq!(
-            polygons_in_reader(&shp[..one], &dbf, &ALL).unwrap().len(),
+            polygons_in_reader(&shp[..one], std::io::Cursor::new(&dbf), &ALL)
+                .unwrap()
+                .len(),
             1
         );
     }
@@ -681,12 +749,12 @@ mod tests {
         let (mut shp, dbf) = shape_files(&[(&[("oid", "A")], &rings)]);
         // The length of the first record, in 16-bit words: 2 GB of content.
         shp[104..108].copy_from_slice(&i32::MAX.to_be_bytes());
-        let error = polygons_in_reader(&shp[..], &dbf, &ALL).unwrap_err();
+        let error = polygons_in_reader(&shp[..], std::io::Cursor::new(&dbf), &ALL).unwrap_err();
         assert!(error.contains("more than a record may have"), "{error}");
         // The longest record that is allowed is read as far as the file goes, no further.
         let words = (MAX_RECORD_BYTES / 2) as i32;
         shp[104..108].copy_from_slice(&words.to_be_bytes());
-        let error = polygons_in_reader(&shp[..], &dbf, &ALL).unwrap_err();
+        let error = polygons_in_reader(&shp[..], std::io::Cursor::new(&dbf), &ALL).unwrap_err();
         assert!(error.contains("the file ends inside it"), "{error}");
     }
 
@@ -700,7 +768,7 @@ mod tests {
         }
         let rings = [square(0.0, 0.0, 10.0)];
         let (_, dbf) = shape_files(&[(&[("oid", "A")], &rings)]);
-        let error = polygons_in_reader(Broken, &dbf, &ALL).unwrap_err();
+        let error = polygons_in_reader(Broken, std::io::Cursor::new(&dbf), &ALL).unwrap_err();
         assert!(error.contains("disk gone"), "{error}");
     }
 

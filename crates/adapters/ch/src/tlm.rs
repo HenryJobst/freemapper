@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The land cover of Switzerland from swissTLM3D (ADR 0209): the layer `TLM_BODENBEDECKUNG`
-//! of the national download, a zip of 3.2 GB with the Shapefiles of the whole country. The
-//! land cover is cut into an eastern and a western half of 0.4 to 0.6 GB packed and 1 to 1.5 GB
-//! unpacked, without a spatial index. So a map reads the header of each half by range (its
+//! The land cover and the buildings of Switzerland from swissTLM3D (ADR 0209, ADR 0211): the
+//! layers `TLM_BODENBEDECKUNG` and `TLM_GEBAEUDE_FOOTPRINT` of the national download, a zip of
+//! 3.6 GB with the Shapefiles of the whole country. Each layer is cut into an eastern and a
+//! western half of 0.4 to 0.6 GB packed and 1 to 1.5 GB unpacked (the table of the buildings
+//! 1.2 GB), without a spatial index. So a map reads the header of each half by range (its
 //! extent), unpacks the halves its area touches once into the cache, and reads them record by
-//! record, keeping the polygons that meet the area. The classes become the land use classes
-//! (`nutzart`) the map already draws: woods, scrub, marsh and water; rock, scree and boulders
-//! become bare ground of three kinds, which the engine draws as candidates. Glaciers and snow
-//! have no symbol and are left out (ADR 0209, ADR 0210).
+//! record, keeping the polygons that meet the area. The land cover classes become the land use
+//! classes (`nutzart`) the map already draws: woods, scrub, marsh and water; rock, scree and
+//! boulders become bare ground of three kinds, which the engine draws as candidates (ADR 0210).
+//! The buildings become ALKIS buildings and canopies.
 
 use std::collections::{BTreeSet, HashSet};
 use std::fs::File;
@@ -126,14 +127,50 @@ fn folder_of(release: &str) -> Result<String, FetchError> {
     }
 }
 
-/// The member of the archive for `half` and the extension `ext` (`shp` or `dbf`).
+/// A layer of swissTLM3D that is read: each comes in an eastern and a western half.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Layer {
+    /// `TLM_BODENBEDECKUNG`: woods, water, rock and the like.
+    LandCover,
+    /// `TLM_GEBAEUDE_FOOTPRINT`: the footprints of buildings and similar structures.
+    Buildings,
+}
+
+impl Layer {
+    /// The name of the files of `half` in the archive, lower case and without the extension.
+    fn stem(self, half: &str) -> String {
+        match self {
+            Self::LandCover => format!("swisstlm3d_tlm_bodenbedeckung_{half}"),
+            Self::Buildings => format!("swisstlm3d_tlm_gebaeude_footprint_{half}"),
+        }
+    }
+
+    /// The start of the names of the files in the cache.
+    fn file(self) -> &'static str {
+        match self {
+            Self::LandCover => "bodenbedeckung",
+            Self::Buildings => "gebaeude",
+        }
+    }
+
+    /// What the layer is called in messages.
+    fn label(self) -> &'static str {
+        match self {
+            Self::LandCover => "land cover",
+            Self::Buildings => "buildings",
+        }
+    }
+}
+
+/// The member of the archive for `half` of `layer` and the extension `ext` (`shp` or `dbf`).
 fn member_of<'a>(
     members: &'a [Member],
     url: &str,
+    layer: Layer,
     half: &str,
     ext: &str,
 ) -> Result<&'a Member, FetchError> {
-    let wanted = format!("swisstlm3d_tlm_bodenbedeckung_{half}.{ext}");
+    let wanted = format!("{}.{ext}", layer.stem(half));
     zip_range::find_member(members, |name| name == wanted).ok_or_else(|| {
         zip_range::refused(
             url,
@@ -190,11 +227,12 @@ fn corrupt(file: &Path, message: String) -> FetchError {
     }
 }
 
-/// The land cover records of the halves that touch `lv95`, with the classes as they are written.
+/// The records of `layer` in the halves that touch `lv95`, with the classes as they are written.
 fn read_halves(
     fetcher: &dyn Fetcher,
     mode: FetchMode,
     root: &Path,
+    layer: Layer,
     lv95: &BoundingBox,
     progress: &mut dyn FnMut(Note),
 ) -> Result<Vec<shapefile::ShapeRecord>, FetchError> {
@@ -207,8 +245,8 @@ fn read_halves(
             for half in HALVES {
                 halves.push((
                     half,
-                    member_of(&members, &url, half, "shp")?.clone(),
-                    member_of(&members, &url, half, "dbf")?.clone(),
+                    member_of(&members, &url, layer, half, "shp")?.clone(),
+                    member_of(&members, &url, layer, half, "dbf")?.clone(),
                 ));
             }
             Some(Plan {
@@ -222,14 +260,14 @@ fn read_halves(
     let dir = match &plan {
         Some(plan) => plan.dir.clone(),
         None => newest_cached(root).ok_or_else(|| FetchError::NotStored {
-            label: "land cover (swisstopo swissTLM3D)".to_string(),
+            label: format!("{} (swisstopo swissTLM3D)", layer.label()),
             path: root.to_path_buf(),
         })?,
     };
     for half in HALVES {
         let (shp, dbf) = (
-            dir.join(format!("bodenbedeckung_{half}.shp")),
-            dir.join(format!("bodenbedeckung_{half}.dbf")),
+            dir.join(format!("{}_{half}.shp", layer.file())),
+            dir.join(format!("{}_{half}.dbf", layer.file())),
         );
         let members = plan
             .as_ref()
@@ -241,7 +279,7 @@ fn read_halves(
         // The extent of the half: from the file when it is unpacked, else from the archive, and
         // kept in a small file of its own, so that an offline run knows which half an area
         // needs when the half is not unpacked.
-        let kept = dir.join(format!("bodenbedeckung_{half}.head"));
+        let kept = dir.join(format!("{}_{half}.head", layer.file()));
         let head = match (members, cached) {
             (_, true) => head_of(&shp),
             (Some((_, shp_member, _)), false) => plan
@@ -262,10 +300,10 @@ fn read_halves(
                 .ok_or_else(|| match members {
                     Some(_) => FetchError::Http {
                         url: shp.display().to_string(),
-                        message: "the header of the land cover file cannot be read".to_string(),
+                        message: format!("the header of the {} file cannot be read", layer.label()),
                     },
                     None => FetchError::NotStored {
-                        label: "land cover (swisstopo swissTLM3D)".to_string(),
+                        label: format!("{} (swisstopo swissTLM3D)", layer.label()),
                         path: shp.clone(),
                     },
                 })?;
@@ -274,18 +312,19 @@ fn read_halves(
         }
         if plan.is_none() && !cached {
             return Err(FetchError::NotStored {
-                label: "land cover (swisstopo swissTLM3D)".to_string(),
+                label: format!("{} (swisstopo swissTLM3D)", layer.label()),
                 path: shp,
             });
         }
         progress(freemapper_adapter_api::note!(
             "progress-model-read",
             model = freemapper_adapter_api::note::model(&format!(
-                "swisstopo swissTLM3D land cover ({})",
+                "swisstopo swissTLM3D {} ({})",
+                layer.label(),
                 half.to_uppercase()
             ))
         ));
-        // The table of a release is up to 100 MB unpacked: streamed to the cache like the
+        // The table of a release is up to 1.2 GB unpacked: streamed to the cache like the
         // Shapefile, not read as a small member.
         if let (Some(plan), Some((_, shp_member, dbf_member))) = (&plan, members) {
             std::fs::create_dir_all(&dir).map_err(|e| FetchError::Io(dir.clone(), e))?;
@@ -296,35 +335,50 @@ fn read_halves(
                 zip_range::stream_member(fetcher, &plan.url, shp_member, &shp, progress)?;
             }
         }
-        let table = std::fs::read(&dbf).map_err(|e| FetchError::Io(dbf.clone(), e))?;
+        // Neither file is read as a whole: the Shapefile record by record, the table (up to
+        // 1.2 GB for the buildings) row by row for the records that are kept.
+        let table = File::open(&dbf).map_err(|e| FetchError::Io(dbf.clone(), e))?;
         let file = File::open(&shp).map_err(|e| FetchError::Io(shp.clone(), e))?;
         let records =
-            shapefile::polygons_in_reader(BufReader::with_capacity(4 << 20, file), &table, lv95)
+            shapefile::polygons_in_reader(BufReader::with_capacity(4 << 20, file), table, lv95)
                 .map_err(|message| corrupt(&shp, message))?;
         found.extend(records);
     }
     Ok(found)
 }
 
-/// MB of the download of the larger half, packed with its table (556 MB and 12 MB measured on
-/// the eastern half of the release of 2022-03); the half is chosen by the area.
-const DOWNLOAD_MB: f64 = 570.0;
+/// MB of the download of the larger half of the land cover and of the buildings, packed with
+/// the table (590 + 13 MB and 428 + 65 MB in the release of 2026-02); the half is chosen by the
+/// area.
+const LAND_COVER_MB: f64 = 600.0;
+const BUILDINGS_MB: f64 = 490.0;
 
-/// The estimate item of the land cover: the larger half, unless the cache holds a release.
-pub fn estimate_item(cache: &freemapper_adapter_api::cache::CacheDir) -> EstimateItem {
+/// The estimate items of the two layers: the larger half of each, unless the cache holds it.
+pub fn estimate_items(cache: &freemapper_adapter_api::cache::CacheDir) -> Vec<EstimateItem> {
     let root = cache.provider_dir(PROVIDER).join("tlm3d");
-    let cached = newest_cached(&root).is_some_and(|dir| {
-        HALVES
-            .iter()
-            .any(|half| dir.join(format!("bodenbedeckung_{half}.shp")).exists())
-    });
-    EstimateItem {
-        what: "swisstopo land cover (swissTLM3D)".to_string(),
-        megabytes: DOWNLOAD_MB,
-        cached,
+    let item = |layer: Layer, what: &str, megabytes: f64| EstimateItem {
+        what: what.to_string(),
+        megabytes,
+        cached: newest_cached(&root).is_some_and(|dir| {
+            HALVES
+                .iter()
+                .any(|half| dir.join(format!("{}_{half}.shp", layer.file())).exists())
+        }),
         part: Part::MapData,
         store: Store::Cache,
-    }
+    };
+    vec![
+        item(
+            Layer::LandCover,
+            "swisstopo land cover (swissTLM3D)",
+            LAND_COVER_MB,
+        ),
+        item(
+            Layer::Buildings,
+            "swisstopo buildings (swissTLM3D)",
+            BUILDINGS_MB,
+        ),
+    ]
 }
 
 /// A ring of LV95 positions as a ring in the CRS of the map.
@@ -376,15 +430,129 @@ fn features(records: &[shapefile::ShapeRecord], crs: Crs) -> (Vec<Value>, Vec<St
     (out, unknown.into_iter().collect())
 }
 
+/// `gebnutzbez` of a building and of a structure that is none (ALKIS words, which the engine
+/// reads).
+const BUILDING: &str = "Gebäude";
+const STRUCTURE: &str = "Sonstiges Bauwerk oder sonstige Einrichtung";
+/// `funktion` of a roof on posts, which the engine draws as a canopy.
+const CANOPY: &str = "Überdachung";
+
+/// The classes of `OBJEKTART` of the buildings that are buildings.
+const BUILDING_CLASSES: [&str; 7] = [
+    "Gebaeude",
+    "Hochhaus",
+    "Sakrales Gebaeude",
+    "Kapelle",
+    "Turm",
+    "Sakraler Turm",
+    "Treibhaus",
+];
+
+/// The classes that are canopies: open buildings and roofs on posts.
+const CANOPY_CLASSES: [&str; 2] = ["Offenes Gebaeude", "Flugdach"];
+
+/// The classes that are left out without a word: tanks, large walls (the map draws walls from
+/// its own sources), buildings under construction, covers over roads (`Einhausung`) and
+/// underground buildings, which the engine does not draw.
+const STRUCTURES_LEFT_OUT: [&str; 5] = [
+    "Lagertank",
+    "Mauer gross",
+    "Im Bau",
+    "Einhausung",
+    "Unterirdisches Gebaeude",
+];
+
+/// The day of a date as the table writes it (`20251017`) as `2025-10-17`.
+fn day(text: &str) -> Option<String> {
+    let digits: &[u8] = text.as_bytes();
+    (digits.len() == 8 && digits.iter().all(u8::is_ascii_digit))
+        .then(|| format!("{}-{}-{}", &text[..4], &text[4..6], &text[6..]))
+}
+
+/// The building features of `records`, in the schema of the ALKIS buildings, and the classes that
+/// are new.
+fn building_features(records: &[shapefile::ShapeRecord], crs: Crs) -> (Vec<Value>, Vec<String>) {
+    let (mut out, mut unknown, mut seen) = (Vec::new(), BTreeSet::new(), HashSet::new());
+    for record in records {
+        let class = record.fields.get("OBJEKTART").map_or("", String::as_str);
+        let (kind, function) = if BUILDING_CLASSES.contains(&class) {
+            // The use of the building where the table names one, else its class.
+            let use_ = record.fields.get("NUTZUNG").map_or(class, String::as_str);
+            (BUILDING, use_)
+        } else if CANOPY_CLASSES.contains(&class) {
+            (STRUCTURE, CANOPY)
+        } else {
+            if !STRUCTURES_LEFT_OUT.contains(&class) {
+                unknown.insert(class.to_string());
+            }
+            continue;
+        };
+        let Some(oid) = record.fields.get("UUID").filter(|oid| !oid.is_empty()) else {
+            continue;
+        };
+        if !seen.insert(oid.clone()) {
+            continue;
+        }
+        let mut properties = json!({
+            "oid": oid,
+            "gebnutzbez": kind,
+            "funktion": function,
+        });
+        if let Some(changed) = record.fields.get("DATUM_AEND").and_then(|d| day(d)) {
+            properties["aktualit"] = json!(changed);
+        }
+        out.push(json!({
+            "type": "Feature",
+            "id": oid,
+            "geometry": geometry(&record.polygons, crs),
+            "properties": properties,
+        }));
+    }
+    (out, unknown.into_iter().collect())
+}
+
+impl TlmLandCover {
+    /// The records of `layer` that meet the map area, and the folder of the cache they came from.
+    fn records(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        area: &FetchArea,
+        layer: Layer,
+    ) -> Result<Vec<shapefile::ShapeRecord>, FetchError> {
+        let root = env.cache.provider_dir(PROVIDER).join("tlm3d");
+        let lv95 = area_in_lv95(area.crs, &area.bbox).ok_or_else(|| FetchError::Http {
+            url: STAC_API.to_string(),
+            message: "the map area has no position in LV95".to_string(),
+        })?;
+        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        read_halves(&fetcher, env.mode, &root, layer, &lv95, env.progress)
+    }
+}
+
+/// Names the classes of a release that this stage knows nothing of, once each.
+fn warn_about(unknown: Vec<String>, progress: &mut dyn FnMut(Note)) {
+    for class in unknown {
+        progress(freemapper_adapter_api::note!(
+            "warning-error",
+            error = Arg::error(std::io::Error::other(format!(
+                "the class `{class}` of swissTLM3D has no use on the map and is left out"
+            )))
+        ));
+    }
+}
+
 impl AlkisSource for TlmLandCover {
-    /// swissTLM3D has buildings too, which this stage does not read: they come from OSM.
+    /// The footprints of swissTLM3D: buildings, and canopies where a building is open.
     fn buildings(
         &self,
-        _env: &mut AdapterEnv<'_>,
+        env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
+        let records = self.records(env, area, Layer::Buildings)?;
+        let (features, unknown) = building_features(&records, area.crs);
+        warn_about(unknown, env.progress);
         Ok(AlkisPart {
-            features: Vec::new(),
+            features,
             crs: area.crs,
         })
     }
@@ -394,22 +562,9 @@ impl AlkisSource for TlmLandCover {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let root = env.cache.provider_dir(PROVIDER).join("tlm3d");
-        let lv95 = area_in_lv95(area.crs, &area.bbox).ok_or_else(|| FetchError::Http {
-            url: STAC_API.to_string(),
-            message: "the map area has no position in LV95".to_string(),
-        })?;
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let found = read_halves(&fetcher, env.mode, &root, &lv95, env.progress)?;
-        let (features, unknown) = features(&found, area.crs);
-        for class in unknown {
-            (env.progress)(freemapper_adapter_api::note!(
-                "warning-error",
-                error = Arg::error(std::io::Error::other(format!(
-                    "the land cover class `{class}` has no land use class and is left out of the map"
-                )))
-            ));
-        }
+        let records = self.records(env, area, Layer::LandCover)?;
+        let (features, unknown) = features(&records, area.crs);
+        warn_about(unknown, env.progress);
         Ok(AlkisPart {
             features,
             crs: area.crs,
@@ -427,7 +582,7 @@ mod tests {
     use freemapper_adapter_api::fetch::ByteRange;
     use freemapper_adapter_api::registry::Registry;
     use freemapper_adapter_api::testing::MapFetcher;
-    use freemapper_sources::shapefile::test_support::shape_files;
+    use freemapper_sources::shapefile::test_support::{Entry, shape_files};
     use freemapper_sources::zip_range::test_support::archive;
 
     use super::*;
@@ -577,9 +732,142 @@ mod tests {
         )
     }
 
+    /// The east half of the buildings: one of each kind the adapter knows, inside the area,
+    /// and a building far away. `NUTZUNG` and `DATUM_AEND` where a record has them.
+    fn east_buildings() -> (Vec<u8>, Vec<u8>) {
+        building_files(
+            &[
+                (
+                    "Gebaeude",
+                    "b-haus",
+                    "",
+                    "20251017",
+                    square(2_599_980.0, 1_199_980.0, 10.0),
+                ),
+                (
+                    "Hochhaus",
+                    "b-park",
+                    "Parkhaus",
+                    "20240101",
+                    square(2_599_995.0, 1_199_980.0, 10.0),
+                ),
+                (
+                    "Offenes Gebaeude",
+                    "b-offen",
+                    "",
+                    "",
+                    square(2_600_010.0, 1_199_980.0, 6.0),
+                ),
+                (
+                    "Flugdach",
+                    "b-dach",
+                    "",
+                    "20230303",
+                    square(2_600_020.0, 1_199_980.0, 6.0),
+                ),
+                (
+                    "Lagertank",
+                    "b-tank",
+                    "",
+                    "",
+                    square(2_599_980.0, 1_199_995.0, 5.0),
+                ),
+                (
+                    "Mauer gross",
+                    "b-mauer",
+                    "",
+                    "",
+                    square(2_599_990.0, 1_199_995.0, 5.0),
+                ),
+                (
+                    "Im Bau",
+                    "b-bau",
+                    "",
+                    "",
+                    square(2_599_999.0, 1_199_995.0, 5.0),
+                ),
+                (
+                    "Seltsam",
+                    "b-seltsam",
+                    "",
+                    "",
+                    square(2_600_008.0, 1_199_995.0, 5.0),
+                ),
+                (
+                    "Gebaeude",
+                    "b-fern",
+                    "",
+                    "",
+                    square(2_601_500.0, 1_201_500.0, 10.0),
+                ),
+            ],
+            [2_599_000.0, 1_199_000.0, 2_601_999.0, 1_201_999.0],
+        )
+    }
+
+    /// The west half of the buildings: far away, with one building that the east half has too.
+    fn west_buildings(reach: bool) -> (Vec<u8>, Vec<u8>) {
+        let extent = if reach {
+            [2_480_000.0, 1_100_000.0, 2_600_020.0, 1_200_030.0]
+        } else {
+            [2_480_000.0, 1_100_000.0, 2_598_999.0, 1_200_000.0]
+        };
+        building_files(
+            &[
+                (
+                    "Gebaeude",
+                    "b-west",
+                    "",
+                    "",
+                    square(2_490_000.0, 1_110_000.0, 10.0),
+                ),
+                (
+                    "Gebaeude",
+                    "b-haus",
+                    "",
+                    "20251017",
+                    square(2_599_980.0, 1_199_980.0, 10.0),
+                ),
+            ],
+            extent,
+        )
+    }
+
+    /// A Shapefile and its table of buildings (class, id, use, day of the change, outline) with
+    /// the box of the header set to `extent`.
+    fn building_files(
+        records: &[(&str, &str, &str, &str, Ring)],
+        extent: [f64; 4],
+    ) -> (Vec<u8>, Vec<u8>) {
+        let fields: Vec<[(&str, &str); 4]> = records
+            .iter()
+            .map(|(class, id, use_, changed, _)| {
+                [
+                    ("OBJEKTART", *class),
+                    ("UUID", *id),
+                    ("NUTZUNG", *use_),
+                    ("DATUM_AEND", *changed),
+                ]
+            })
+            .collect();
+        let rings: Vec<[Ring; 1]> = records.iter().map(|r| [r.4.clone()]).collect();
+        let entries: Vec<Entry<'_>> = fields
+            .iter()
+            .zip(&rings)
+            .map(|(f, r)| (f.as_slice(), r.as_slice()))
+            .collect();
+        let (mut shp, dbf) = shape_files(&entries);
+        for (i, v) in extent.iter().enumerate() {
+            shp[36 + 8 * i..44 + 8 * i].copy_from_slice(&v.to_le_bytes());
+        }
+        (shp, dbf)
+    }
+
     fn zip_of(west_reaches: bool) -> Vec<u8> {
         let (east_shp, east_dbf) = east();
         let (west_shp, west_dbf) = west(west_reaches);
+        let (east_b_shp, east_b_dbf) = east_buildings();
+        let (west_b_shp, west_b_dbf) = west_buildings(west_reaches);
         archive(&[
             (
                 "TLM_BB/swissTLM3D_TLM_BODENBEDECKUNG_OST.shp",
@@ -599,6 +887,26 @@ mod tests {
             (
                 "TLM_BB/swissTLM3D_TLM_BODENBEDECKUNG_WEST.dbf",
                 west_dbf,
+                true,
+            ),
+            (
+                "TLM_BAUTEN/swissTLM3D_TLM_GEBAEUDE_FOOTPRINT_OST.shp",
+                east_b_shp,
+                true,
+            ),
+            (
+                "TLM_BAUTEN/swissTLM3D_TLM_GEBAEUDE_FOOTPRINT_OST.dbf",
+                east_b_dbf,
+                true,
+            ),
+            (
+                "TLM_BAUTEN/swissTLM3D_TLM_GEBAEUDE_FOOTPRINT_WEST.shp",
+                west_b_shp,
+                true,
+            ),
+            (
+                "TLM_BAUTEN/swissTLM3D_TLM_GEBAEUDE_FOOTPRINT_WEST.dbf",
+                west_b_dbf,
                 true,
             ),
             (
@@ -677,6 +985,24 @@ mod tests {
         mode: FetchMode,
         cache: &Path,
     ) -> (Result<AlkisPart, AdapterError>, Vec<String>) {
+        fetch_part(Layer::LandCover, fetcher, mode, cache)
+    }
+
+    /// The same for the buildings.
+    fn buildings(
+        fetcher: &dyn Fetcher,
+        mode: FetchMode,
+        cache: &Path,
+    ) -> (Result<AlkisPart, AdapterError>, Vec<String>) {
+        fetch_part(Layer::Buildings, fetcher, mode, cache)
+    }
+
+    fn fetch_part(
+        layer: Layer,
+        fetcher: &dyn Fetcher,
+        mode: FetchMode,
+        cache: &Path,
+    ) -> (Result<AlkisPart, AdapterError>, Vec<String>) {
         let cache = CacheDir::new(cache.to_path_buf());
         let regions = Registry::new();
         let mut notes = Vec::new();
@@ -691,7 +1017,11 @@ mod tests {
                 skip_surface: false,
                 progress: &mut progress,
             };
-            adapter().alkis_source().land_use(&mut env, &fetch_area())
+            let area = fetch_area();
+            match layer {
+                Layer::LandCover => adapter().alkis_source().land_use(&mut env, &area),
+                Layer::Buildings => adapter().alkis_source().buildings(&mut env, &area),
+            }
         };
         (result, notes)
     }
@@ -1096,45 +1426,198 @@ mod tests {
         assert!(error.contains("example.org"), "{error}");
     }
 
+    fn properties_of<'a>(part: &'a AlkisPart, id: &str) -> &'a Value {
+        &part
+            .features
+            .iter()
+            .find(|f| f["properties"]["oid"] == id)
+            .unwrap_or_else(|| panic!("no feature {id}"))["properties"]
+    }
+
     #[test]
-    fn the_buildings_are_left_to_openstreetmap_and_come_back_empty_in_the_crs_of_the_map() {
+    fn the_buildings_are_buildings_and_canopies_in_the_schema_of_the_cadastre() {
         let scratch = tempfile::tempdir().unwrap();
-        let cache = CacheDir::new(scratch.path().to_path_buf());
-        let regions = Registry::new();
-        let mut progress = |_: Note| {};
-        let mut env = AdapterEnv {
-            fetcher: &Nothing,
-            regions: &regions,
-            cache: &cache,
-            mode: FetchMode::Online,
-            today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
-            skip_surface: false,
-            progress: &mut progress,
-        };
-        let part = adapter()
-            .alkis_source()
-            .buildings(&mut env, &fetch_area())
-            .unwrap();
-        assert!(part.features.is_empty());
+        let (part, notes) = buildings(&served(false), FetchMode::Online, scratch.path());
+        let part = part.unwrap();
         assert_eq!(part.crs, Crs::Utm32);
+        let mut ids: Vec<&str> = part
+            .features
+            .iter()
+            .map(|f| f["properties"]["oid"].as_str().unwrap())
+            .collect();
+        ids.sort_unstable();
+        assert_eq!(ids, ["b-dach", "b-haus", "b-offen", "b-park"]);
+        // A building says what it is for, where the table names a use; else its class.
+        let house = properties_of(&part, "b-haus");
+        assert_eq!(house["gebnutzbez"], "Gebäude");
+        assert_eq!(house["funktion"], "Gebaeude");
+        assert_eq!(house["aktualit"], "2025-10-17");
+        assert_eq!(properties_of(&part, "b-park")["funktion"], "Parkhaus");
+        assert_eq!(properties_of(&part, "b-park")["aktualit"], "2024-01-01");
+        // Open buildings and roofs on posts are canopies, as the engine reads them.
+        for id in ["b-offen", "b-dach"] {
+            assert_eq!(
+                properties_of(&part, id)["gebnutzbez"],
+                "Sonstiges Bauwerk oder sonstige Einrichtung",
+                "{id}"
+            );
+            assert_eq!(properties_of(&part, id)["funktion"], "Überdachung", "{id}");
+        }
+        // Without a day of change there is no `aktualit`.
+        assert!(properties_of(&part, "b-offen").get("aktualit").is_none());
+        // The class that is new is named once; tanks, walls and sites are left out in silence.
+        assert_eq!(
+            notes.iter().filter(|n| *n == "warning-error").count(),
+            1,
+            "{notes:?}"
+        );
+        assert_eq!(
+            notes.iter().filter(|n| *n == "progress-model-read").count(),
+            1
+        );
+    }
+
+    #[test]
+    fn the_buildings_of_two_halves_are_kept_once_and_cached_apart_from_the_land_cover() {
+        let scratch = tempfile::tempdir().unwrap();
+        let (part, notes) = buildings(&served(true), FetchMode::Online, scratch.path());
+        let part = part.unwrap();
+        assert_eq!(
+            notes.iter().filter(|n| *n == "progress-model-read").count(),
+            2
+        );
+        let houses = part
+            .features
+            .iter()
+            .filter(|f| f["properties"]["oid"] == "b-haus")
+            .count();
+        assert_eq!(houses, 1);
+        let release = scratch.path().join("swisstopo/tlm3d/swisstlm3d_2022-03");
+        for half in ["ost", "west"] {
+            for ext in ["shp", "dbf", "head"] {
+                assert!(
+                    release.join(format!("gebaeude_{half}.{ext}")).exists(),
+                    "{half} {ext}"
+                );
+            }
+        }
+        // The land cover was not asked for, so none of its files is there.
+        assert!(!release.join("bodenbedeckung_ost.shp").exists());
+        // And the land cover is unpacked beside the buildings when it is asked for.
+        land_use(&served(true), FetchMode::Online, scratch.path())
+            .0
+            .unwrap();
+        assert!(release.join("bodenbedeckung_ost.shp").exists());
+        assert!(release.join("gebaeude_ost.shp").exists());
+    }
+
+    #[test]
+    fn offline_the_buildings_come_from_the_cache_alone() {
+        let scratch = tempfile::tempdir().unwrap();
+        let online = buildings(&served(false), FetchMode::Online, scratch.path())
+            .0
+            .unwrap();
+        let (offline, _) = buildings(&Nothing, FetchMode::Offline, scratch.path());
+        assert_eq!(offline.unwrap().features.len(), online.features.len());
+        // The land cover was never unpacked: offline it is refused, by its name.
+        let (refused, _) = land_use(&Nothing, FetchMode::Offline, scratch.path());
+        let text = refused.unwrap_err().to_string();
+        assert!(
+            text.contains("land cover") && text.contains("bodenbedeckung_ost.shp"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn every_class_of_a_building_is_a_building_a_canopy_or_left_out() {
+        let record = |class: &str, use_: Option<&str>, id: Option<&str>, changed: Option<&str>| {
+            let mut fields = BTreeMap::from([("OBJEKTART".to_string(), class.to_string())]);
+            for (name, value) in [("NUTZUNG", use_), ("UUID", id), ("DATUM_AEND", changed)] {
+                if let Some(value) = value {
+                    fields.insert(name.to_string(), value.to_string());
+                }
+            }
+            shapefile::ShapeRecord {
+                fields,
+                polygons: vec![vec![square(2_600_000.0, 1_200_000.0, 10.0)]],
+            }
+        };
+        for (n, class) in BUILDING_CLASSES.iter().enumerate() {
+            let id = format!("id-{n}");
+            let (features, unknown) =
+                building_features(&[record(class, None, Some(&id), None)], Crs::Utm32);
+            assert!(unknown.is_empty(), "{class}");
+            assert_eq!(
+                features[0]["properties"]["gebnutzbez"], "Gebäude",
+                "{class}"
+            );
+            assert_eq!(features[0]["properties"]["funktion"], *class, "{class}");
+        }
+        for class in CANOPY_CLASSES {
+            let (features, _) =
+                building_features(&[record(class, None, Some("c"), None)], Crs::Utm32);
+            assert_eq!(
+                features[0]["properties"]["funktion"], "Überdachung",
+                "{class}"
+            );
+        }
+        for class in STRUCTURES_LEFT_OUT {
+            let (features, unknown) =
+                building_features(&[record(class, None, Some("x"), None)], Crs::Utm32);
+            assert!(features.is_empty() && unknown.is_empty(), "{class}");
+        }
+        // A new class is named once however often it comes; a record without an id is dropped,
+        // one with the same id as another comes once; a day that is no day is left out.
+        let (features, unknown) = building_features(
+            &[
+                record("Neu", None, Some("n1"), None),
+                record("Neu", None, Some("n2"), None),
+                record("Gebaeude", None, None, None),
+                record("Gebaeude", None, Some(""), None),
+                record("Gebaeude", None, Some("d"), Some("kaputt")),
+                record("Gebaeude", None, Some("d"), Some("20250101")),
+            ],
+            Crs::Utm32,
+        );
+        assert_eq!(unknown, ["Neu"]);
+        assert_eq!(features.len(), 1);
+        assert!(features[0]["properties"].get("aktualit").is_none());
+    }
+
+    #[test]
+    fn the_day_of_a_table_is_written_as_an_iso_date_or_not_at_all() {
+        assert_eq!(day("20251017").as_deref(), Some("2025-10-17"));
+        assert_eq!(day("2025101"), None);
+        assert_eq!(day("202510170"), None);
+        assert_eq!(day("2025-10-"), None);
+        assert_eq!(day(""), None);
     }
 
     #[test]
     fn the_estimate_is_the_larger_half_until_a_release_is_in_the_cache() {
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().to_path_buf());
-        let item = estimate_item(&cache);
-        assert_eq!(item.megabytes, 570.0);
-        assert!(!item.cached);
-        assert_eq!(item.part, Part::MapData);
-        assert_eq!(item.store, Store::Cache);
-        assert!(item.what.contains("swissTLM3D"));
-        // A release folder without a land cover file does not count, one with a file does.
+        let items = estimate_items(&cache);
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].megabytes, 600.0);
+        assert_eq!(items[1].megabytes, 490.0);
+        assert!(items[0].what.contains("land cover") && items[1].what.contains("buildings"));
+        for item in &items {
+            assert!(!item.cached);
+            assert_eq!(item.part, Part::MapData);
+            assert_eq!(item.store, Store::Cache);
+            assert!(item.what.contains("swissTLM3D"));
+        }
+        // A release folder without a file does not count; a file of one layer counts for it only.
         let release = scratch.path().join("swisstopo/tlm3d/swisstlm3d_2022-03");
         std::fs::create_dir_all(&release).unwrap();
-        assert!(!estimate_item(&cache).cached);
+        assert!(estimate_items(&cache).iter().all(|i| !i.cached));
         std::fs::write(release.join("bodenbedeckung_west.shp"), b"x").unwrap();
-        assert!(estimate_item(&cache).cached);
+        let cached: Vec<bool> = estimate_items(&cache).iter().map(|i| i.cached).collect();
+        assert_eq!(cached, [true, false]);
+        std::fs::write(release.join("gebaeude_ost.shp"), b"x").unwrap();
+        let cached: Vec<bool> = estimate_items(&cache).iter().map(|i| i.cached).collect();
+        assert_eq!(cached, [true, true]);
     }
 
     #[test]

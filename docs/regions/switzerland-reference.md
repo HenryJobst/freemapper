@@ -61,8 +61,10 @@ Toteis 3 127, Felsbloecke 1 315, Gletscher 865, Felsbloecke locker 766, Fliessge
   projection (`lv95.rs`); the `Crs` of the core stays untouched.
 - **Orthophoto**: the WMS reprojects itself; no tile is read.
 - **All of Switzerland lies in UTM zone 32** (6.0° to 10.5° E), so the adapter has one CRS.
-- **Land cover from swissTLM3D** (ADR 0209), buildings and paths from OpenStreetMap
-  (`buildings_from_osm`); the buildings of swissTLM3D and swissBUILDINGS3D are not read yet.
+- **Land cover and buildings from swissTLM3D** (ADR 0209, ADR 0211), paths from OpenStreetMap; swissBUILDINGS3D
+  is not read. Release 2026-02: land cover OST 590 + 13 MB packed (1.5 GB + 0.1 GB unpacked), WEST 421 + 10 MB;
+  buildings OST 369 + 57 MB (1.0 GB + 1.1 GB), WEST 428 + 65 MB (1.2 GB + 1.2 GB), 2 206 215 records in the west.
+  Bern old town: 760 buildings of swissTLM3D against 284 of OSM.
 - **Years**: the catalogue keeps older flights beside the newest; the reader takes the newest item
   of each cell.
 - **Areas over 25 km²** are read from the 2 m tiles.
