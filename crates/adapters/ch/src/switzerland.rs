@@ -395,10 +395,80 @@ mod tests {
     }
 
     #[test]
-    fn the_credit_comes_only_with_something_of_swisstopo() {
+    fn the_credit_comes_with_the_rasters_of_swisstopo_that_the_project_holds() {
+        use freemapper_adapter_api::records::{AdapterId, WcsRecord, WmsRecord};
         let ch = Switzerland::new(&[]);
         assert!(ch.attribution(&UsedSources::default()).is_empty());
-        assert_eq!(CREDIT, "© swisstopo");
+        let terrain = WcsRecord {
+            fetched: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
+            bbox: [0.0; 4],
+            date: None,
+        };
+        let orthophoto = WmsRecord {
+            flight: None,
+            flight_label: None,
+            fetched: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
+            bbox: [0.0; 4],
+        };
+        let swisstopo = || Some(AdapterId::built_in(PROVIDER));
+        let credited = vec![CreditLine::new(CREDIT)];
+        let with_terrain = UsedSources {
+            raster_provider: swisstopo(),
+            terrain: Some(&terrain),
+            ..UsedSources::default()
+        };
+        assert_eq!(ch.attribution(&with_terrain), credited);
+        let with_orthophoto = UsedSources {
+            raster_provider: swisstopo(),
+            orthophoto: Some(&orthophoto),
+            ..UsedSources::default()
+        };
+        assert_eq!(ch.attribution(&with_orthophoto), credited);
+        // The provider alone, with nothing stored from it.
+        let nothing = UsedSources {
+            raster_provider: swisstopo(),
+            ..UsedSources::default()
+        };
+        assert!(ch.attribution(&nothing).is_empty());
+        // Rasters stored, but of another provider.
+        let foreign = UsedSources {
+            raster_provider: Some(AdapterId::built_in("gugik")),
+            terrain: Some(&terrain),
+            orthophoto: Some(&orthophoto),
+            ..UsedSources::default()
+        };
+        assert!(ch.attribution(&foreign).is_empty());
+    }
+
+    /// The guarded rasters of the adapter pass the fetch on to the backend, over the hosts of the
+    /// adapter's policy.
+    #[test]
+    fn the_guarded_rasters_store_the_three_rasters_through_the_hosts_of_the_policy() {
+        use crate::rasters::testing::{TestProject, served};
+        let ch = Switzerland::new(&[]);
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = TestProject::new(&scratch.path().join("project"));
+        let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
+        let regions = Registry::new();
+        let mut progress = |_| {};
+        let fetcher = served();
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: freemapper_adapter_api::fetch::FetchMode::Online,
+            today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        let area = crate::rasters::testing::area();
+        ch.rasters()
+            .unwrap()
+            .fetch(&mut env, &mut project, &area)
+            .unwrap();
+        for file in ["dgm1.tif", "dom1.tif", "orthophoto-wms.jpg"] {
+            assert!(project.dir.join("data").join(file).exists(), "{file}");
+        }
     }
 
     #[test]

@@ -119,20 +119,13 @@ fn resolution(lv95: &BoundingBox) -> f64 {
 /// on the globe.
 pub fn area_in_lv95(crs: Crs, bbox: &BoundingBox) -> Option<BoundingBox> {
     let mut out: Option<BoundingBox> = None;
-    // The corners and the middles of the edges: the border of the area bulges a little in LV95.
-    let (mid_e, mid_n) = (
-        (bbox.min_e + bbox.max_e) / 2.0,
-        (bbox.min_n + bbox.max_n) / 2.0,
-    );
+    // The four corners: the area is small against the country, so its edges bulge by less than
+    // the margin in LV95.
     for (e, n) in [
         (bbox.min_e, bbox.min_n),
         (bbox.min_e, bbox.max_n),
         (bbox.max_e, bbox.min_n),
         (bbox.max_e, bbox.max_n),
-        (mid_e, bbox.min_n),
-        (mid_e, bbox.max_n),
-        (bbox.min_e, mid_n),
-        (bbox.max_e, mid_n),
     ] {
         let p = Lv95::of_project(crs, e, n)?;
         out = Some(match out {
@@ -256,7 +249,6 @@ fn read_window(
 ) -> Result<(Raster<f32>, Option<String>), FetchError> {
     let mut window = Raster::filled(GridSpec::covering(lv95, res), f32::NAN);
     let mut date: Option<String> = None;
-    let mut read_any = false;
     for item in items {
         let Some(url) = asset_at(item, res) else {
             continue;
@@ -271,7 +263,7 @@ fn read_window(
             }
         };
         let grid = layout.grid();
-        if (grid.pixel_size - res).abs() > 1e-9 {
+        if grid.pixel_size.to_bits() != res.to_bits() {
             return Err(FetchError::Http {
                 url: url.to_string(),
                 message: format!(
@@ -290,40 +282,34 @@ fn read_window(
         ));
         let read = read_blocks(fetcher, url, &layout, &blocks)?;
         let across = layout.blocks_across();
-        let dx = ((grid.west - window.grid.west) / res).round() as i64;
-        let dy = ((window.grid.north - grid.north) / res).round() as i64;
-        let (width, height) = (i64::from(window.grid.width), i64::from(window.grid.height));
         for (index, values) in read {
-            let (bx, by) = (index as u32 % across, index as u32 / across);
-            for row in 0..layout.block_height {
-                let sy = by * layout.block_height + row;
-                let oy = dy + i64::from(sy);
-                if sy >= layout.height || oy < 0 || oy >= height {
-                    continue;
-                }
-                for column in 0..layout.block_width {
-                    let sx = bx * layout.block_width + column;
-                    let ox = dx + i64::from(sx);
-                    if sx >= layout.width || ox < 0 || ox >= width {
-                        continue;
-                    }
-                    let z = values[(row * layout.block_width + column) as usize];
-                    if !z.is_nan() {
-                        window.set(ox as u32, oy as u32, z);
-                        read_any = true;
-                    }
-                }
-            }
+            let (x0, y0) = (
+                (index as u32 % across) * layout.block_width,
+                (index as u32 / across) * layout.block_height,
+            );
+            // The block without the padding of the last row and column of blocks, which would
+            // write NoData over the neighbouring tile.
+            let block = GridSpec {
+                west: grid.west + f64::from(x0) * res,
+                north: grid.north - f64::from(y0) * res,
+                pixel_size: res,
+                width: layout.block_width.min(layout.width - x0),
+                height: layout.block_height.min(layout.height - y0),
+            };
+            window
+                .paste_with(&block, |x, y| values[(y * layout.block_width + x) as usize])
+                .map_err(|e| FetchError::Http {
+                    url: url.to_string(),
+                    message: e.to_string(),
+                })?;
         }
-        let year = item
-            .datetime
-            .as_deref()
-            .map(|d| d.chars().take(4).collect::<String>());
-        if date.is_none() || year > date {
-            date = year;
-        }
+        date = date.max(
+            item.datetime
+                .as_deref()
+                .map(|d| d.chars().take(4).collect::<String>()),
+        );
     }
-    if !read_any {
+    if window.data.iter().all(|z| z.is_nan()) {
         return Err(FetchError::Http {
             url: STAC_API.to_string(),
             message: format!(
@@ -533,10 +519,210 @@ impl RasterBackend for SwisstopoRasters {
     }
 }
 
+/// Synthetic tiles, services and projects for the tests of this crate.
+#[cfg(test)]
+pub(crate) mod testing {
+    use std::path::{Path, PathBuf};
+
+    use freemapper_adapter_api::error::AdapterError;
+    use freemapper_adapter_api::project::{RasterProject, RasterRecords};
+    use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
+    use freemapper_adapter_api::testing::MapFetcher;
+    use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
+    use freemapper_sources::raster::GridSpec;
+    use freemapper_sources::testing::tiled_float_tiff_with;
+    use freemapper_sources::wms::ORTHOPHOTO_PIXEL_M;
+
+    use super::{STAC_API, SURFACE_COLLECTION, TERRAIN_COLLECTION};
+
+    /// The height of the synthetic terrain at an LV95 position: a plane that rises with both
+    /// coordinates, so that a mix-up of the axes shows.
+    pub fn terrain(e: f64, n: f64) -> f32 {
+        ((e - 2_599_900.0) * 0.01 + (n - 1_199_900.0) * 0.02) as f32
+    }
+
+    /// The synthetic surface: the terrain and 10 m.
+    pub fn surface(e: f64, n: f64) -> f32 {
+        terrain(e, n) + 10.0
+    }
+
+    /// A map area of 80 m by 80 m around the old observatory of Bern, in UTM 32.
+    pub fn area() -> BoundingBox {
+        let c = Crs::Utm32.forward(LatLon {
+            lat: 46.9511,
+            lon: 7.4386,
+        });
+        BoundingBox {
+            min_e: c.easting - 40.0,
+            min_n: c.northing - 40.0,
+            max_e: c.easting + 40.0,
+            max_n: c.northing + 40.0,
+        }
+    }
+
+    /// A tile of 100 m by 100 m (200 cells of 0.5 m, in blocks of 64: the last row and column of
+    /// blocks are padding) with its north-west corner at (`west`, `north`) in LV95.
+    pub fn tile(west: f64, north: f64, height: fn(f64, f64) -> f32) -> Vec<u8> {
+        let grid = GridSpec {
+            west,
+            north,
+            pixel_size: 0.5,
+            width: 200,
+            height: 200,
+        };
+        let mut values = Vec::new();
+        for y in 0..200 {
+            for x in 0..200 {
+                values.push(height(
+                    west + (f64::from(x) + 0.5) * 0.5,
+                    north - (f64::from(y) + 0.5) * 0.5,
+                ));
+            }
+        }
+        tiled_float_tiff_with(&grid, &values, 64, 1, None, 5)
+    }
+
+    /// The four tiles around (2 600 000, 1 200 000): the cell, its north-west corner. The names
+    /// are made up so that a tile in the east is read before its neighbour in the west and a
+    /// tile in the north after its neighbour in the south: the padding of a block that is not
+    /// cut off would then write NoData over the neighbour in both directions.
+    pub const CELLS: [(&str, f64, f64); 4] = [
+        ("2601-1199", 2_599_900.0, 1_200_000.0),
+        ("2600-1199", 2_600_000.0, 1_200_000.0),
+        ("2601-1200", 2_599_900.0, 1_200_100.0),
+        ("2600-1200", 2_600_000.0, 1_200_100.0),
+    ];
+
+    fn item(product: &str, year: u32, cell: &str) -> String {
+        let id = format!("{product}_{year}_{cell}");
+        format!(
+            r#"{{"id":"{id}","collection":"x","properties":{{"datetime":"{year}-01-01T00:00:00Z"}},
+            "assets":{{"{id}_0.5_2056_5728.tif":{{"href":"https://data.geo.admin.ch/{id}_0.5.tif",
+            "type":"image/tiff"}},"{id}_0.5_2056_5728.xyz.zip":{{"href":"https://data.geo.admin.ch/{id}.zip"}}}}}}"#
+        )
+    }
+
+    fn search_answer(items: &[String]) -> Vec<u8> {
+        format!(
+            r#"{{"type":"FeatureCollection","features":[{}],"links":[]}}"#,
+            items.join(",")
+        )
+        .into_bytes()
+    }
+
+    /// The services of swisstopo for the four tiles: both catalogues, with an older flight of
+    /// one cell that is not served (so choosing it fails), the tiles and the WMS answer.
+    pub fn served() -> MapFetcher {
+        let fetcher = MapFetcher::default();
+        for (product, collection, year, height) in [
+            (
+                "swissalti3d",
+                TERRAIN_COLLECTION,
+                2019,
+                terrain as fn(f64, f64) -> f32,
+            ),
+            (
+                "swisssurface3d-raster",
+                SURFACE_COLLECTION,
+                2023,
+                surface as fn(f64, f64) -> f32,
+            ),
+        ] {
+            let mut items: Vec<String> = CELLS
+                .iter()
+                .map(|(cell, _, _)| item(product, year, cell))
+                .collect();
+            // An older flight of one cell, listed after the newest: never read.
+            items.push(item(product, year - 4, CELLS[3].0));
+            fetcher.insert_prefix(
+                &format!("{STAC_API}/search?collections={collection}"),
+                search_answer(&items),
+            );
+            for (cell, west, north) in CELLS {
+                fetcher.insert(
+                    &format!("https://data.geo.admin.ch/{product}_{year}_{cell}_0.5.tif"),
+                    tile(west, north, height),
+                );
+            }
+        }
+        let grid = GridSpec::covering(&area(), ORTHOPHOTO_PIXEL_M);
+        let image = image::RgbImage::from_pixel(grid.width, grid.height, image::Rgb([10, 120, 30]));
+        let mut jpeg = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 90)
+            .encode(
+                image.as_raw(),
+                grid.width,
+                grid.height,
+                image::ExtendedColorType::Rgb8,
+            )
+            .unwrap();
+        fetcher.insert_prefix("https://wms.geo.admin.ch/?", jpeg);
+        fetcher
+    }
+
+    /// A project folder with the records of the rasters.
+    pub struct TestProject {
+        pub dir: PathBuf,
+        pub tiles: Vec<TileRecord>,
+        pub ndsm_tiles: Vec<NdsmRecord>,
+        pub orthophoto: Option<WmsRecord>,
+        pub terrain: Option<WcsRecord>,
+        pub surface: Option<WcsRecord>,
+    }
+
+    impl TestProject {
+        pub fn new(dir: &Path) -> Self {
+            std::fs::create_dir_all(dir).unwrap();
+            Self {
+                dir: dir.to_path_buf(),
+                tiles: Vec::new(),
+                ndsm_tiles: Vec::new(),
+                orthophoto: None,
+                terrain: None,
+                surface: None,
+            }
+        }
+    }
+
+    impl RasterProject for TestProject {
+        fn records(&mut self) -> RasterRecords<'_> {
+            RasterRecords {
+                tiles: &mut self.tiles,
+                ndsm_tiles: &mut self.ndsm_tiles,
+                orthophoto: &mut self.orthophoto,
+                terrain: &mut self.terrain,
+                surface: &mut self.surface,
+            }
+        }
+
+        fn save(&mut self) -> Result<(), AdapterError> {
+            Ok(())
+        }
+
+        fn dir(&self) -> &Path {
+            &self.dir
+        }
+
+        fn region_bbox(&self) -> BoundingBox {
+            area()
+        }
+
+        fn crs(&self) -> Crs {
+            Crs::Utm32
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use chrono::NaiveDate;
+    use freemapper_adapter_api::cache::CacheDir;
+    use freemapper_adapter_api::registry::Registry;
+    use freemapper_adapter_api::testing::MapFetcher;
     use freemapper_georef::crs::LatLon;
+    use freemapper_sources::stac::StacAsset;
 
+    use super::testing::{TestProject, area, served, surface, terrain, tile};
     use super::*;
 
     fn item(id: &str, datetime: &str) -> StacItem {
@@ -548,7 +734,7 @@ mod tests {
             assets: std::collections::BTreeMap::from([
                 (
                     format!("{id}_0.5_2056_5728.tif"),
-                    freemapper_sources::stac::StacAsset {
+                    StacAsset {
                         href: format!("https://data.geo.admin.ch/{id}_0.5.tif"),
                         size: None,
                         media_type: None,
@@ -556,7 +742,7 @@ mod tests {
                 ),
                 (
                     format!("{id}_2_2056_5728.tif"),
-                    freemapper_sources::stac::StacAsset {
+                    StacAsset {
                         href: format!("https://data.geo.admin.ch/{id}_2.tif"),
                         size: None,
                         media_type: None,
@@ -564,7 +750,7 @@ mod tests {
                 ),
                 (
                     format!("{id}_0.5_2056_5728.xyz.zip"),
-                    freemapper_sources::stac::StacAsset {
+                    StacAsset {
                         href: format!("https://data.geo.admin.ch/{id}.zip"),
                         size: None,
                         media_type: None,
@@ -574,17 +760,63 @@ mod tests {
         }
     }
 
+    fn ids(items: &[StacItem]) -> Vec<&str> {
+        items.iter().map(|i| i.id.as_str()).collect()
+    }
+
+    fn lv95_box(width: f64, height: f64) -> BoundingBox {
+        BoundingBox {
+            min_e: 2_600_000.0,
+            min_n: 1_200_000.0,
+            max_e: 2_600_000.0 + width,
+            max_n: 1_200_000.0 + height,
+        }
+    }
+
     #[test]
-    fn the_newest_flight_of_a_cell_is_chosen_and_the_cells_are_sorted() {
-        let chosen = newest_per_cell(vec![
-            item("swissalti3d_2019_2600-1198", "2019-01-01T00:00:00Z"),
+    fn the_models_are_named_for_the_log_the_record_and_the_catalogue() {
+        assert_eq!(
+            Model::Terrain.label(),
+            "terrain model (swisstopo swissALTI3D)"
+        );
+        assert_eq!(
+            Model::Surface.label(),
+            "surface model (swisstopo swissSURFACE3D)"
+        );
+        assert_eq!(Model::Terrain.source(), "swisstopo swissALTI3D");
+        assert_eq!(Model::Surface.source(), "swisstopo swissSURFACE3D");
+        assert_eq!(Model::Terrain.collection(), "ch.swisstopo.swissalti3d");
+        assert_eq!(
+            Model::Surface.collection(),
+            "ch.swisstopo.swisssurface3d-raster"
+        );
+    }
+
+    #[test]
+    fn the_newest_flight_of_a_cell_is_chosen_whatever_the_order_and_the_cells_are_sorted() {
+        let older_first = newest_per_cell(vec![
+            item("swissalti3d_2019_2599-1198", "2019-01-01T00:00:00Z"),
+            item("swissalti3d_2025_2599-1198", "2025-01-01T00:00:00Z"),
+        ]);
+        assert_eq!(ids(&older_first), ["swissalti3d_2025_2599-1198"]);
+        let newer_first = newest_per_cell(vec![
             item("swissalti3d_2025_2599-1198", "2025-01-01T00:00:00Z"),
             item("swissalti3d_2019_2599-1198", "2019-01-01T00:00:00Z"),
         ]);
-        let ids: Vec<&str> = chosen.iter().map(|i| i.id.as_str()).collect();
+        assert_eq!(ids(&newer_first), ["swissalti3d_2025_2599-1198"]);
+        // The same date twice: the first one stays.
+        let same = newest_per_cell(vec![
+            item("swissalti3d_a_2599-1198", "2025-01-01T00:00:00Z"),
+            item("swissalti3d_b_2599-1198", "2025-01-01T00:00:00Z"),
+        ]);
+        assert_eq!(ids(&same), ["swissalti3d_a_2599-1198"]);
+        let sorted = newest_per_cell(vec![
+            item("swissalti3d_2019_2600-1198", "2019-01-01T00:00:00Z"),
+            item("swissalti3d_2019_2599-1198", "2019-01-01T00:00:00Z"),
+        ]);
         assert_eq!(
-            ids,
-            ["swissalti3d_2025_2599-1198", "swissalti3d_2019_2600-1198"]
+            ids(&sorted),
+            ["swissalti3d_2019_2599-1198", "swissalti3d_2019_2600-1198"]
         );
     }
 
@@ -603,82 +835,289 @@ mod tests {
     }
 
     #[test]
-    fn a_large_area_is_read_from_the_coarse_tiles() {
-        let small = BoundingBox {
-            min_e: 2_600_000.0,
-            min_n: 1_200_000.0,
-            max_e: 2_603_000.0,
-            max_n: 1_203_000.0,
-        };
-        let large = BoundingBox {
-            max_e: 2_606_000.0,
-            max_n: 1_206_000.0,
-            ..small
-        };
-        assert_eq!(resolution(&small), 0.5);
-        assert_eq!(resolution(&large), 2.0);
+    fn an_area_over_25_square_kilometres_is_read_from_the_coarse_tiles() {
+        assert_eq!(resolution(&lv95_box(5_000.0, 5_000.0)), 0.5);
+        assert_eq!(resolution(&lv95_box(5_000.0, 5_001.0)), 2.0);
+        assert_eq!(resolution(&lv95_box(3_000.0, 3_000.0)), 0.5);
     }
 
     #[test]
-    fn the_lv95_box_of_an_area_in_bern_holds_the_old_observatory_with_a_margin() {
-        let centre = Crs::Utm32.forward(LatLon {
-            lat: 46.9511,
-            lon: 7.4386,
-        });
-        let area = BoundingBox {
-            min_e: centre.easting - 500.0,
-            min_n: centre.northing - 500.0,
-            max_e: centre.easting + 500.0,
-            max_n: centre.northing + 500.0,
-        };
-        let lv95 = area_in_lv95(Crs::Utm32, &area).unwrap();
-        assert!(lv95.min_e < 2_599_500.0 && lv95.max_e > 2_600_500.0 - 3.0);
-        assert!(lv95.min_n < 1_199_500.0 + 3.0 && lv95.max_n > 1_200_500.0 - 3.0);
-        let [w, s, e, n] = degrees(&lv95);
-        assert!(w < 7.4386 && e > 7.4386 && s < 46.9511 && n > 46.9511);
+    fn the_lv95_box_of_an_area_is_its_corners_with_a_margin_of_five_metres() {
+        let bbox = area();
+        let corner = |e, n| Lv95::of_project(Crs::Utm32, e, n).unwrap();
+        let corners = [
+            corner(bbox.min_e, bbox.min_n),
+            corner(bbox.min_e, bbox.max_n),
+            corner(bbox.max_e, bbox.min_n),
+            corner(bbox.max_e, bbox.max_n),
+        ];
+        let low = |f: fn(&Lv95) -> f64| corners.iter().map(f).fold(f64::INFINITY, f64::min);
+        let high = |f: fn(&Lv95) -> f64| corners.iter().map(f).fold(f64::NEG_INFINITY, f64::max);
+        let lv95 = area_in_lv95(Crs::Utm32, &bbox).unwrap();
+        assert!((lv95.min_e - (low(|p| p.easting) - 5.0)).abs() < 1e-6);
+        assert!((lv95.min_n - (low(|p| p.northing) - 5.0)).abs() < 1e-6);
+        assert!((lv95.max_e - (high(|p| p.easting) + 5.0)).abs() < 1e-6);
+        assert!((lv95.max_n - (high(|p| p.northing) + 5.0)).abs() < 1e-6);
+        // Around the observatory, about 80 m wide and a little more for the turn of the grids.
+        assert!(lv95.width() > 90.0 && lv95.width() < 100.0, "{lv95:?}");
+        assert!(lv95.height() > 90.0 && lv95.height() < 100.0, "{lv95:?}");
     }
 
     #[test]
-    fn the_warp_puts_a_plane_into_the_project_grid() {
-        // A window of 200 m by 200 m of a plane z = (E - 2 600 000) / 10 in LV95.
-        let window_grid = GridSpec {
-            west: 2_599_900.0,
-            north: 1_200_100.0,
-            pixel_size: 0.5,
-            width: 400,
-            height: 400,
+    fn the_degrees_of_an_lv95_box_hold_the_observatory() {
+        let [w, s, e, n] = degrees(&area_in_lv95(Crs::Utm32, &area()).unwrap());
+        assert!(w < 7.4386 && 7.4386 < e && s < 46.9511 && 46.9511 < n);
+        assert!(e - w < 0.002 && n - s < 0.002, "{w} {s} {e} {n}");
+    }
+
+    /// The layout of a synthetic tile with its north-west corner at 2 600 000, 1 200 100.
+    fn layout() -> TiledTiff {
+        let fetcher = MapFetcher::default();
+        fetcher.insert("https://x/t.tif", tile(2_600_000.0, 1_200_100.0, terrain));
+        read_layout(&fetcher, "https://x/t.tif").unwrap().unwrap()
+    }
+
+    #[test]
+    fn the_blocks_under_a_box_are_those_it_touches_row_by_row() {
+        let layout = layout();
+        // 200 cells in blocks of 64: four by four blocks of 32 m, the last of 4 m.
+        assert_eq!(layout.blocks_across(), 4);
+        let inside = |e0: f64, n0: f64, e1: f64, n1: f64| {
+            blocks_under(
+                &layout,
+                &BoundingBox {
+                    min_e: e0,
+                    min_n: n0,
+                    max_e: e1,
+                    max_n: n1,
+                },
+            )
         };
-        let mut window = Raster::filled(window_grid, 0.0f32);
-        for y in 0..400 {
-            for x in 0..400 {
-                let e = 2_599_900.0 + (f64::from(x) + 0.5) * 0.5;
-                window.set(x, y, ((e - 2_600_000.0) / 10.0) as f32);
+        // The whole tile.
+        assert_eq!(
+            inside(2_599_000.0, 1_199_000.0, 2_601_000.0, 1_201_000.0),
+            (0..16).collect::<Vec<usize>>()
+        );
+        // The north-west block alone.
+        assert_eq!(
+            inside(2_600_001.0, 1_200_070.0, 2_600_010.0, 1_200_099.0),
+            [0]
+        );
+        // The block east of it and the one below, over a box that crosses both borders.
+        assert_eq!(
+            inside(2_600_030.0, 1_200_060.0, 2_600_040.0, 1_200_070.0),
+            [0, 1, 4, 5]
+        );
+        // The south-east corner block.
+        assert_eq!(
+            inside(2_600_099.0, 1_200_001.0, 2_600_100.0, 1_200_002.0),
+            [15]
+        );
+        // A box that ends exactly on a border of a block does not touch the next one.
+        assert_eq!(
+            inside(2_600_000.0, 1_200_068.0, 2_600_032.0, 1_200_100.0),
+            [0]
+        );
+        // Beside the tile on each side, and touching its edge: nothing.
+        assert!(inside(2_599_900.0, 1_200_000.0, 2_600_000.0, 1_200_100.0).is_empty());
+        assert!(inside(2_600_100.0, 1_200_000.0, 2_600_200.0, 1_200_100.0).is_empty());
+        assert!(inside(2_600_000.0, 1_200_100.0, 2_600_100.0, 1_200_200.0).is_empty());
+        assert!(inside(2_600_000.0, 1_199_900.0, 2_600_100.0, 1_200_000.0).is_empty());
+    }
+
+    /// The window of the four tiles under the area, read at 0.5 m.
+    fn window() -> (Raster<f32>, Option<String>) {
+        let fetcher = served();
+        let lv95 = area_in_lv95(Crs::Utm32, &area()).unwrap();
+        let items = newest_per_cell(
+            stac::search(&fetcher, STAC_API, TERRAIN_COLLECTION, degrees(&lv95), 100).unwrap(),
+        );
+        let mut lines = Vec::new();
+        let read = read_window(
+            &fetcher,
+            &items,
+            0.5,
+            &lv95,
+            &mut |n| lines.push(n.id().to_string()),
+            "terrain",
+        )
+        .unwrap();
+        assert_eq!(lines, ["progress-model-read"; 4]);
+        read
+    }
+
+    #[test]
+    fn four_tiles_are_joined_in_lv95_without_the_padding_of_a_tile_cutting_into_another() {
+        let (window, date) = window();
+        assert_eq!(window.grid.pixel_size, 0.5);
+        // The newest flight of 2019, as the year of the window.
+        assert_eq!(date.as_deref(), Some("2019"));
+        for y in 0..window.grid.height {
+            for x in 0..window.grid.width {
+                let e = window.grid.west + (f64::from(x) + 0.5) * 0.5;
+                let n = window.grid.north - (f64::from(y) + 0.5) * 0.5;
+                let z = window.get(x, y);
+                assert!(
+                    !z.is_nan(),
+                    "({x}, {y}) of {}x{}",
+                    window.grid.width,
+                    window.grid.height
+                );
+                assert!((z - terrain(e, n)).abs() < 1e-3, "({x}, {y}): {z}");
             }
         }
-        let utm = Crs::Utm32.forward(LatLon {
-            lat: 46.9511,
-            lon: 7.4386,
-        });
-        let grid = GridSpec::covering(
-            &BoundingBox {
-                min_e: utm.easting - 20.0,
-                min_n: utm.northing - 20.0,
-                max_e: utm.easting + 20.0,
-                max_n: utm.northing + 20.0,
-            },
-            1.0,
+    }
+
+    #[test]
+    fn a_window_beside_every_tile_is_an_error_that_names_the_country() {
+        let fetcher = served();
+        let lv95 = lv95_box(50.0, 50.0);
+        let beside = BoundingBox {
+            min_e: 2_700_000.0,
+            max_e: 2_700_050.0,
+            ..lv95
+        };
+        let items = newest_per_cell(
+            stac::search(&fetcher, STAC_API, TERRAIN_COLLECTION, degrees(&lv95), 100).unwrap(),
         );
+        let error =
+            read_window(&fetcher, &items, 0.5, &beside, &mut |_| {}, "terrain").unwrap_err();
+        assert!(
+            error.to_string().contains("Switzerland and Liechtenstein"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_tile_of_another_cell_size_is_refused_with_what_the_file_has() {
+        let fetcher = served();
+        let lv95 = area_in_lv95(Crs::Utm32, &area()).unwrap();
+        let items = newest_per_cell(
+            stac::search(&fetcher, STAC_API, TERRAIN_COLLECTION, degrees(&lv95), 100).unwrap(),
+        );
+        // Asked at 2 m the items have no such file: nothing is read at all.
+        let error = read_window(&fetcher, &items, 2.0, &lv95, &mut |_| {}, "terrain").unwrap_err();
+        assert!(error.to_string().contains("no terrain tile"), "{error}");
+        // A file whose cells are 0.5 m, named as the 2 m file.
+        let wrong = vec![StacItem {
+            assets: std::collections::BTreeMap::from([(
+                "x_2_2056_5728.tif".to_string(),
+                StacAsset {
+                    href: asset_at(&items[0], 0.5).unwrap().to_string(),
+                    size: None,
+                    media_type: None,
+                },
+            )]),
+            ..items[0].clone()
+        }];
+        let error = read_window(&fetcher, &wrong, 2.0, &lv95, &mut |_| {}, "terrain").unwrap_err();
+        assert!(
+            error.to_string().contains("cells of 0.5 m, not 2 m"),
+            "{error}"
+        );
+        // A file that is no TIFF.
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            asset_at(&items[0], 0.5).unwrap(),
+            b"this is no tiff file".to_vec(),
+        );
+        let error =
+            read_window(&fetcher, &items[..1], 0.5, &lv95, &mut |_| {}, "terrain").unwrap_err();
+        assert!(error.to_string().contains("not a height tile"), "{error}");
+    }
+
+    #[test]
+    fn the_sample_is_bilinear_and_falls_back_to_the_nearest_cell_beside_a_hole() {
+        let grid = GridSpec {
+            west: 10.0,
+            north: 20.0,
+            pixel_size: 0.5,
+            width: 8,
+            height: 8,
+        };
+        // z = 1 east + 100 north: a slope in both directions, so that the axes cannot swap.
+        let mut window = Raster::filled(grid, 0.0f32);
+        for y in 0..8 {
+            for x in 0..8 {
+                let e = 10.0 + (f64::from(x) + 0.5) * 0.5;
+                let n = 20.0 - (f64::from(y) + 0.5) * 0.5;
+                window.set(x, y, (e + 100.0 * n) as f32);
+            }
+        }
+        for (e, n) in [(11.3, 18.4), (10.6, 19.1), (13.4, 16.7)] {
+            let z = sample(&window, e, n).unwrap();
+            assert!(
+                (f64::from(z) - (e + 100.0 * n)).abs() < 1e-3,
+                "({e}, {n}): {z}"
+            );
+        }
+        // The last half cell on each side still has a value, from the cell that is there.
+        for (e, n) in [(13.9, 16.1), (10.1, 19.9), (13.9, 19.9), (10.1, 16.1)] {
+            let z = sample(&window, e, n).unwrap();
+            assert!(
+                (f64::from(z) - (e + 100.0 * n)).abs() < 51.0,
+                "({e}, {n}): {z}"
+            );
+        }
+        let corner = sample(&window, 13.9, 16.1).unwrap();
+        assert_eq!(corner, window.get(7, 7));
+        let corner = sample(&window, 10.1, 19.9).unwrap();
+        assert_eq!(corner, window.get(0, 0));
+        // Outside: east, west, south and north of the window.
+        assert_eq!(sample(&window, 14.1, 18.0), None);
+        assert_eq!(sample(&window, 9.9, 18.0), None);
+        assert_eq!(sample(&window, 12.0, 15.9), None);
+        assert_eq!(sample(&window, 12.0, 20.1), None);
+        // A hole: no value on it, the cell itself beside it.
+        window.set(3, 3, f32::NAN);
+        assert_eq!(sample(&window, 11.75, 18.25), None);
+        let beside = sample(&window, 12.1, 18.25).unwrap();
+        assert!((f64::from(beside) - (f64::from(window.get(4, 3)))).abs() < 1e-3);
+    }
+
+    #[test]
+    fn the_warp_puts_a_slope_into_the_project_grid_cell_by_cell() {
+        let (window, _) = window();
+        let bbox = area();
+        let grid = GridSpec::covering(&bbox, 1.0);
         let out = warp_into_project(&window, grid, Crs::Utm32);
-        // Every cell has a height, and it is the plane at the LV95 easting of the cell.
+        assert_eq!((out.grid.width, out.grid.height), (81, 81));
         for y in 0..grid.height {
             for x in 0..grid.width {
                 let e = grid.west + (f64::from(x) + 0.5);
                 let n = grid.north - (f64::from(y) + 0.5);
                 let at = Lv95::of_project(Crs::Utm32, e, n).unwrap();
                 let z = out.get(x, y);
-                assert!(!z.is_nan());
                 assert!(
-                    (f64::from(z) - (at.easting - 2_600_000.0) / 10.0).abs() < 0.01,
+                    (z - terrain(at.easting, at.northing)).abs() < 1e-3,
+                    "({x}, {y}): {z}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_warp_reads_the_centre_of_a_cell_of_two_metres() {
+        let (window, _) = window();
+        let c = Crs::Utm32.forward(LatLon {
+            lat: 46.9511,
+            lon: 7.4386,
+        });
+        let grid = GridSpec {
+            west: (c.easting / 2.0).floor() * 2.0 - 10.0,
+            north: (c.northing / 2.0).floor() * 2.0 + 10.0,
+            pixel_size: 2.0,
+            width: 10,
+            height: 10,
+        };
+        let out = warp_into_project(&window, grid, Crs::Utm32);
+        for y in 0..10 {
+            for x in 0..10 {
+                let e = grid.west + (f64::from(x) + 0.5) * 2.0;
+                let n = grid.north - (f64::from(y) + 0.5) * 2.0;
+                let at = Lv95::of_project(Crs::Utm32, e, n).unwrap();
+                assert!(
+                    (out.get(x, y) - terrain(at.easting, at.northing)).abs() < 1e-3,
                     "({x}, {y})"
                 );
             }
@@ -686,46 +1125,188 @@ mod tests {
     }
 
     #[test]
-    fn a_cell_outside_the_window_stays_empty_and_a_hole_falls_back_to_the_nearest_cell() {
+    fn a_cell_that_has_no_position_on_the_globe_stays_empty() {
+        let window = Raster::filled(GridSpec::covering(&lv95_box(100.0, 100.0), 0.5), 1.0f32);
+        // Far outside every zone: the inverse has no answer.
         let grid = GridSpec {
-            west: 0.0,
-            north: 4.0,
+            west: 1.0e12,
+            north: 1.0e12,
             pixel_size: 1.0,
-            width: 4,
-            height: 4,
+            width: 2,
+            height: 2,
         };
-        let mut window = Raster::filled(grid, 10.0f32);
-        window.set(1, 1, f32::NAN);
-        assert_eq!(sample(&window, 5.0, 2.0), None);
-        // On the hole: no value. Next to it: the nearest cell, not a blend with NaN.
-        assert_eq!(sample(&window, 1.5, 2.5), None);
-        assert_eq!(sample(&window, 2.4, 1.6), Some(10.0));
-        // On a smooth part the bilinear value is the cell value.
-        assert_eq!(sample(&window, 3.5, 0.5), Some(10.0));
+        assert!(
+            warp_into_project(&window, grid, Crs::Utm32)
+                .data
+                .iter()
+                .all(|z| z.is_nan())
+        );
+    }
+
+    fn fetch_into(
+        fetcher: &dyn Fetcher,
+        project: &mut TestProject,
+        mode: FetchMode,
+        skip_surface: bool,
+    ) -> Result<(), AdapterError> {
+        let cache = CacheDir::new(project.dir.join("cache"));
+        let regions = Registry::new();
+        let mut progress = |_| {};
+        let mut env = AdapterEnv {
+            fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode,
+            today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
+            skip_surface,
+            progress: &mut progress,
+        };
+        SwisstopoRasters::new().fetch(&mut env, project, &area())
+    }
+
+    fn stored(project: &TestProject, name: &str) -> Raster<f32> {
+        let path = project.dir.join("data").join(name);
+        let bytes = std::fs::read(&path).unwrap();
+        let world = std::fs::read_to_string(path.with_extension("tfw")).unwrap();
+        let mut decoder = tiff::decoder::Decoder::new(std::io::Cursor::new(bytes)).unwrap();
+        let (width, height) = decoder.dimensions().unwrap();
+        let tiff::decoder::DecodingResult::F32(data) = decoder.read_image().unwrap() else {
+            panic!("not Float32");
+        };
+        Raster {
+            grid: GridSpec::from_world_file(&world, width, height).unwrap(),
+            data,
+        }
     }
 
     #[test]
-    fn the_estimate_names_the_three_rasters() {
-        let rasters = SwisstopoRasters::new();
-        let bbox = BoundingBox {
-            min_e: 380_000.0,
-            min_n: 5_200_000.0,
-            max_e: 382_000.0,
-            max_n: 5_201_000.0,
-        };
+    fn a_fetch_stores_the_terrain_the_surface_and_the_orthophoto_of_the_area() {
         let scratch = tempfile::tempdir().unwrap();
-        let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
-        let items = rasters.estimate(
-            &EstimateArea {
-                bbox_25833: bbox,
-                map_bbox: bbox,
-                today: chrono::NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
-            },
-            &EstimateEnv { cache: &cache },
+        let mut project = TestProject::new(&scratch.path().join("project"));
+        fetch_into(&served(), &mut project, FetchMode::Online, false).unwrap();
+        for file in [
+            "dgm1.tif",
+            "dgm1.tfw",
+            "dom1.tif",
+            "dom1.tfw",
+            "orthophoto-wms.jpg",
+        ] {
+            assert!(project.dir.join("data").join(file).exists(), "{file}");
+        }
+        assert!(project.orthophoto.is_some());
+        // The records name the year of the newest flight of each model.
+        assert_eq!(
+            project.terrain.as_ref().unwrap().date.as_deref(),
+            Some("2019")
         );
-        assert_eq!(items.len(), 3);
-        // 2 km² at 0.5 m: 36 MB for each model.
-        assert!((items[0].megabytes - 36.0).abs() < 1e-9);
-        assert!(items[1].what.contains("SWISSIMAGE"));
+        assert_eq!(
+            project.surface.as_ref().unwrap().date.as_deref(),
+            Some("2023")
+        );
+        let (dgm, dom) = (stored(&project, "dgm1.tif"), stored(&project, "dom1.tif"));
+        assert_eq!(dgm.grid, GridSpec::covering(&area(), 1.0));
+        assert_eq!(dom.grid, dgm.grid);
+        for y in [0, 40, 80] {
+            for x in [0, 33, 80] {
+                let e = dgm.grid.west + f64::from(x) + 0.5;
+                let n = dgm.grid.north - f64::from(y) - 0.5;
+                let at = Lv95::of_project(Crs::Utm32, e, n).unwrap();
+                assert!((dgm.get(x, y) - terrain(at.easting, at.northing)).abs() < 1e-3);
+                assert!((dom.get(x, y) - surface(at.easting, at.northing)).abs() < 1e-3);
+            }
+        }
+    }
+
+    #[test]
+    fn an_offline_fetch_keeps_what_an_online_one_stored_and_asks_for_it_otherwise() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = TestProject::new(&scratch.path().join("project"));
+        // Nothing stored: the error says the model must be fetched online.
+        let nothing = MapFetcher::default();
+        assert!(fetch_into(&nothing, &mut project, FetchMode::Offline, false).is_err());
+        fetch_into(&served(), &mut project, FetchMode::Online, false).unwrap();
+        let before = std::fs::read(project.dir.join("data/dgm1.tif")).unwrap();
+        // Offline, without any answer from the services, the files stay as they were.
+        fetch_into(&nothing, &mut project, FetchMode::Offline, false).unwrap();
+        assert_eq!(
+            std::fs::read(project.dir.join("data/dgm1.tif")).unwrap(),
+            before
+        );
+        assert!(project.terrain.is_some() && project.surface.is_some());
+    }
+
+    #[test]
+    fn a_run_without_the_surface_model_leaves_its_file_alone() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = TestProject::new(&scratch.path().join("project"));
+        fetch_into(&served(), &mut project, FetchMode::Online, true).unwrap();
+        assert!(project.dir.join("data/dgm1.tif").exists());
+        assert!(!project.dir.join("data/dom1.tif").exists());
+        assert!(project.surface.is_none());
+    }
+
+    #[test]
+    fn a_fetch_beside_every_tile_fails_with_the_message_about_the_country() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = TestProject::new(&scratch.path().join("project"));
+        // The services answer for the four tiles of Bern only; an area in the Alps has no tile.
+        let fetcher = served();
+        let alps = Crs::Utm32.forward(LatLon {
+            lat: 46.5,
+            lon: 8.0,
+        });
+        let bbox = BoundingBox {
+            min_e: alps.easting,
+            min_n: alps.northing,
+            max_e: alps.easting + 50.0,
+            max_n: alps.northing + 50.0,
+        };
+        let result = fetch_model(
+            &fetcher,
+            Model::Terrain,
+            &Site {
+                mode: FetchMode::Online,
+                crs: Crs::Utm32,
+                bbox: &bbox,
+            },
+            (&project.dir, &project.dir.join("data/dgm1.tif")),
+            &mut |_| {},
+        );
+        let text = result.unwrap_err().to_string();
+        assert!(text.contains("tile holds a height"), "{text}");
+        project.terrain = None;
+    }
+
+    #[test]
+    fn the_estimate_names_the_three_rasters_and_reads_a_large_area_from_the_coarse_tiles() {
+        let rasters = SwisstopoRasters::new();
+        let cache = CacheDir::new(std::env::temp_dir().join("freemapper-ch-estimate"));
+        let estimate = |side: f64| {
+            let bbox = BoundingBox {
+                min_e: 380_000.0,
+                min_n: 5_200_000.0,
+                max_e: 380_000.0 + side,
+                max_n: 5_200_000.0 + side,
+            };
+            rasters.estimate(
+                &EstimateArea {
+                    // The map's own grid decides, not the grid of the boundaries.
+                    bbox_25833: lv95_box(1.0, 1.0),
+                    map_bbox: bbox,
+                    today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
+                },
+                &EstimateEnv { cache: &cache },
+            )
+        };
+        let small = estimate(2_000.0);
+        assert_eq!(small.len(), 3);
+        // 4 km² at 0.5 m: 72 MB for each model, and the orthophoto at 8 MB per km².
+        assert!((small[0].megabytes - 72.0).abs() < 1e-9);
+        assert!((small[1].megabytes - 32.0).abs() < 1e-9);
+        assert!((small[2].megabytes - 72.0).abs() < 1e-9);
+        assert!(small[1].what.contains("SWISSIMAGE"));
+        // Exactly 25 km² is still read at 0.5 m; a little more is read at 2 m.
+        assert!((estimate(5_000.0)[0].megabytes - 25.0 * 18.0).abs() < 1e-6);
+        assert!((estimate(5_001.0)[0].megabytes - 5.001 * 5.001 * 1.5).abs() < 1e-6);
     }
 }

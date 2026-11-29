@@ -84,6 +84,27 @@ mod tests {
         }
     }
 
+    /// The formula as written, to a millimetre: places where the cross terms count, computed with
+    /// the coefficients of swisstopo. The reference above only tests the formulas against
+    /// swisstopo to half a metre, which the smallest terms stay below.
+    #[test]
+    fn the_formula_gives_the_values_of_the_published_coefficients() {
+        for (name, lat, lon, e, n) in [
+            ("Genève", 46.2044, 6.1432, 2_500_016.171, 1_117_821.018),
+            ("Lugano", 46.0037, 8.9511, 2_717_160.930, 1_095_811.446),
+            ("Müstair", 46.63, 10.45, 2_830_556.952, 1_168_731.183),
+            ("Basel", 47.5596, 7.5886, 2_611_287.857, 1_267_664.969),
+        ] {
+            let p = Lv95::forward(LatLon { lat, lon });
+            assert!((p.easting - e).abs() < 1e-3, "{name}: E {}", p.easting - e);
+            assert!(
+                (p.northing - n).abs() < 1e-3,
+                "{name}: N {}",
+                p.northing - n
+            );
+        }
+    }
+
     #[test]
     fn the_inverse_leads_back_within_two_metres() {
         for (name, lat, lon, _, _) in REFERENCE {

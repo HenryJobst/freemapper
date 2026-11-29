@@ -811,7 +811,9 @@ dependencies = [
  "geo",
  "geo-types",
  "geojson",
+ "image",
  "tempfile",
+ "tiff",
 ]
 
 [[package]]
