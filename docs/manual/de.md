@@ -1947,7 +1947,7 @@ Wasser werden zur Flächennutzung. Nackter Fels, Geröll und Blockfelder (auch m
 der Geländeebene, als nackter Fels (214), Geröllboden (210) und Blockfeld (208); prüfe sie am Luftbild und im Gelände, eine
 Felsfläche kann auch eine Wand oder ein Absatz sein. Gletscher und Schnee bleiben weg: Die Symbolsätze haben dafür nichts. Auch die Gebäude kommen aus swissTLM3D (ADR 0211): Gebäude, Türme, Kapellen und
 Gewächshäuser als Gebäude, offene Gebäude und Flugdächer als Überdachungen; Tanks, große Mauern, Baustellen und unterirdische
-Gebäude bleiben weg. In der Berner Altstadt sind das 760 Gebäude, wo OpenStreetMap 284 hat. Die Wege kommen aus OpenStreetMap
+Gebäude bleiben weg. Grundrisse, die sich überlappen oder berühren, sind eine Fläche (in der Berner Altstadt liegt ein Fünftel der Grundrissfläche über einem anderen), eine Häuserzeile ist also ein Block. In dieser Altstadt hat swissTLM3D 760 Grundrisse, wo OpenStreetMap 284 hat. Die Wege kommen aus OpenStreetMap
 (ADR 0206, ADR 0208). Für Gebiete in der Schweiz gibt es noch
 keine Genehmigungshinweise: `permits` sagt das und schreibt nichts.
 

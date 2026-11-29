@@ -269,6 +269,7 @@ fn polygons_of(rings: Vec<Ring>) -> Vec<Polygon> {
 /// The table of a `.dbf`: where its rows are and what its columns are called. The rows stay in
 /// the file: a table of a gigabyte (the buildings of swissTLM3D) is never held in memory, a row
 /// is read when its shape is kept.
+#[derive(Debug)]
 struct Table {
     rows: usize,
     first_row: usize,
@@ -306,9 +307,7 @@ impl Table {
         // The header, from the start of the file to the first row.
         dbf.seek(SeekFrom::Start(0)).map_err(io)?;
         let mut header = vec![0_u8; first_row];
-        if read_up_to(dbf, &mut header)? < first_row {
-            return Err(short());
-        }
+        dbf.read_exact(&mut header).map_err(io)?;
         let mut columns = Vec::new();
         // The first byte of a row is its deletion flag.
         let mut offset = 1;
@@ -684,6 +683,87 @@ mod tests {
         fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
             self.inner.seek(to)
         }
+    }
+
+    /// The bytes of a table: the header with `columns` (name, length), `rows` as it says, rows
+    /// of `row_length` bytes, and `held` rows in the file.
+    fn table_bytes(rows: u32, row_length: u16, columns: &[(&str, u8)], held: usize) -> Vec<u8> {
+        let first_row = 32 + 32 * columns.len() + 1;
+        let mut bytes = vec![0_u8; 32];
+        bytes[0] = 3;
+        bytes[4..8].copy_from_slice(&rows.to_le_bytes());
+        bytes[8..10].copy_from_slice(&(first_row as u16).to_le_bytes());
+        bytes[10..12].copy_from_slice(&row_length.to_le_bytes());
+        for (name, length) in columns {
+            let mut descriptor = [0_u8; 32];
+            descriptor[..name.len()].copy_from_slice(name.as_bytes());
+            descriptor[11] = b'C';
+            descriptor[16] = *length;
+            bytes.extend_from_slice(&descriptor);
+        }
+        bytes.push(0x0D);
+        bytes.extend(std::iter::repeat_n(b' ', held * usize::from(row_length)));
+        bytes
+    }
+
+    fn open(bytes: &[u8]) -> Result<Table, String> {
+        Table::open(&mut std::io::Cursor::new(bytes))
+    }
+
+    #[test]
+    fn a_table_is_refused_by_the_first_thing_that_does_not_fit() {
+        let good = table_bytes(2, 6, &[("A", 5)], 2);
+        let table = open(&good).unwrap();
+        assert_eq!((table.rows, table.row_length, table.first_row), (2, 6, 65));
+        assert_eq!(table.columns, [("A".to_string(), 1, 5)]);
+        // Less than the 12 bytes that say what the table is, and exactly those 12 bytes.
+        assert!(open(&good[..11]).unwrap_err().contains("too short"));
+        assert!(
+            open(&good[..12])
+                .unwrap_err()
+                .contains("header does not fit")
+        );
+        // A header that begins after the end of the file, and one that ends with it.
+        let mut late = good.clone();
+        late[8..10].copy_from_slice(&((good.len() + 1) as u16).to_le_bytes());
+        assert!(open(&late).unwrap_err().contains("header does not fit"));
+        let none = table_bytes(0, 1, &[], 0);
+        assert_eq!(none.len(), 33);
+        assert_eq!(open(&none).unwrap().rows, 0);
+        // The first row cannot begin inside the 32 bytes of the start, and a row has a length.
+        let mut inside = none.clone();
+        inside[8..10].copy_from_slice(&32_u16.to_le_bytes());
+        assert!(open(&inside).unwrap_err().contains("header does not fit"));
+        let mut empty = good.clone();
+        empty[10..12].copy_from_slice(&0_u16.to_le_bytes());
+        assert!(open(&empty).unwrap_err().contains("header does not fit"));
+    }
+
+    #[test]
+    fn a_table_that_is_shorter_than_its_rows_say_is_refused_to_the_byte() {
+        // Two rows of six bytes: exactly what the file holds, and one byte short of it.
+        let whole = table_bytes(2, 6, &[("A", 5)], 2);
+        assert!(open(&whole).is_ok());
+        let error = open(&whole[..whole.len() - 1]).unwrap_err();
+        assert!(error.contains("shorter than that"), "{error}");
+        // More rows than the file has.
+        let few = table_bytes(3, 6, &[("A", 5)], 2);
+        assert!(open(&few).unwrap_err().contains("3 rows of 6 bytes"));
+        // The rows may be followed by the end-of-file byte and more.
+        let mut longer = whole.clone();
+        longer.push(0x1A);
+        assert!(open(&longer).is_ok());
+    }
+
+    #[test]
+    fn columns_may_fill_a_row_but_not_be_longer_than_it() {
+        // One deletion byte and five bytes of text make a row of six: it fits; of five does not.
+        assert!(open(&table_bytes(1, 6, &[("A", 5)], 1)).is_ok());
+        let error = open(&table_bytes(1, 5, &[("A", 5)], 1)).unwrap_err();
+        assert!(error.contains("longer than its rows"), "{error}");
+        // Two columns count together.
+        assert!(open(&table_bytes(1, 8, &[("A", 3), ("B", 4)], 1)).is_ok());
+        assert!(open(&table_bytes(1, 7, &[("A", 3), ("B", 4)], 1)).is_err());
     }
 
     #[test]

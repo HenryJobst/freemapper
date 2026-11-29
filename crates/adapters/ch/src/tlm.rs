@@ -27,6 +27,9 @@ use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use freemapper_sources::shapefile::{self, Polygon};
 use freemapper_sources::stac;
 use freemapper_sources::zip_range::{self, Member};
+use geo::orient::{Direction, Orient};
+use geo::{Area, BoundingRect, Contains, InteriorPoint};
+use geo_types::{LineString, MultiPolygon};
 use serde_json::{Value, json};
 
 use crate::lv95::Lv95;
@@ -469,10 +472,105 @@ fn day(text: &str) -> Option<String> {
         .then(|| format!("{}-{}-{}", &text[..4], &text[4..6], &text[6..]))
 }
 
-/// The building features of `records`, in the schema of the ALKIS buildings, and the classes that
-/// are new.
+/// A building of the table with its outline in the CRS of the map.
+struct Footprint {
+    oid: String,
+    kind: &'static str,
+    function: String,
+    changed: Option<String>,
+    shape: MultiPolygon<f64>,
+}
+
+/// The polygons of a record as polygons of the map in the CRS `crs`, outer ring first.
+fn polygons_of(polygons: &[Polygon], crs: Crs) -> MultiPolygon<f64> {
+    MultiPolygon(
+        polygons
+            .iter()
+            .filter_map(|polygon| {
+                let mut rings = polygon.iter().map(|ring| {
+                    LineString::from(
+                        project_ring(ring, crs)
+                            .into_iter()
+                            .map(|[x, y]| (x, y))
+                            .collect::<Vec<_>>(),
+                    )
+                });
+                let outer = rings.next()?;
+                Some(geo_types::Polygon::new(outer, rings.collect()))
+            })
+            .collect(),
+    )
+}
+
+/// The ring of a map polygon as GeoJSON positions.
+fn ring_json(ring: &LineString<f64>) -> Value {
+    Value::Array(ring.coords().map(|c| json!([c.x, c.y])).collect())
+}
+
+/// The footprints of swissTLM3D lie over each other: the outline of a roof over the one of a
+/// lower part, a building over the arcade it stands on (in the old town of Bern a fifth of the
+/// area is counted twice). Drawn one by one they darken where they overlap and show their edges.
+/// So the footprints of one kind that overlap or touch are one area: the union of each kind, as
+/// polygons with their holes. An area keeps what the largest footprint inside it says (oid, use,
+/// day of the change), the footprints being taken in the order of their oids so that the result
+/// does not depend on the order of the file.
+fn dissolve(mut footprints: Vec<Footprint>) -> Vec<Value> {
+    footprints.sort_by(|a, b| a.oid.cmp(&b.oid));
+    let mut out = Vec::new();
+    for kind in [BUILDING, STRUCTURE] {
+        let members: Vec<&Footprint> = footprints.iter().filter(|f| f.kind == kind).collect();
+        let polygons: Vec<geo_types::Polygon<f64>> = members
+            .iter()
+            .flat_map(|m| m.shape.0.iter().map(|p| p.orient(Direction::Default)))
+            .collect();
+        // A point inside each footprint, and its area: who gives a merged area its name.
+        let inside: Vec<(Option<geo_types::Point<f64>>, f64)> = members
+            .iter()
+            .map(|m| (m.shape.interior_point(), m.shape.unsigned_area()))
+            .collect();
+        for merged in geo::unary_union(polygons.iter()).0 {
+            let Some(rect) = merged.bounding_rect() else {
+                continue;
+            };
+            let mut home: Option<(usize, f64)> = None;
+            for (i, (point, area)) in inside.iter().enumerate() {
+                let Some(point) = point else { continue };
+                if rect.contains(point)
+                    && merged.contains(point)
+                    && home.is_none_or(|(_, best)| *area > best)
+                {
+                    home = Some((i, *area));
+                }
+            }
+            let Some((i, _)) = home else { continue };
+            let member = members[i];
+            let mut properties = json!({
+                "oid": member.oid,
+                "gebnutzbez": member.kind,
+                "funktion": member.function,
+            });
+            if let Some(changed) = &member.changed {
+                properties["aktualit"] = json!(changed);
+            }
+            let rings: Vec<Value> = std::iter::once(merged.exterior())
+                .chain(merged.interiors())
+                .map(ring_json)
+                .collect();
+            out.push(json!({
+                "type": "Feature",
+                "id": member.oid,
+                "geometry": { "type": "Polygon", "coordinates": rings },
+                "properties": properties,
+            }));
+        }
+    }
+    out
+}
+
+/// The building features of `records`, in the schema of the ALKIS buildings (overlapping
+/// footprints dissolved, see [`dissolve`]), and the classes that are new.
 fn building_features(records: &[shapefile::ShapeRecord], crs: Crs) -> (Vec<Value>, Vec<String>) {
-    let (mut out, mut unknown, mut seen) = (Vec::new(), BTreeSet::new(), HashSet::new());
+    let (mut footprints, mut unknown, mut seen) = (Vec::new(), BTreeSet::new(), HashSet::new());
     for record in records {
         let class = record.fields.get("OBJEKTART").map_or("", String::as_str);
         let (kind, function) = if BUILDING_CLASSES.contains(&class) {
@@ -493,22 +591,15 @@ fn building_features(records: &[shapefile::ShapeRecord], crs: Crs) -> (Vec<Value
         if !seen.insert(oid.clone()) {
             continue;
         }
-        let mut properties = json!({
-            "oid": oid,
-            "gebnutzbez": kind,
-            "funktion": function,
+        footprints.push(Footprint {
+            oid: oid.clone(),
+            kind,
+            function: function.to_string(),
+            changed: record.fields.get("DATUM_AEND").and_then(|d| day(d)),
+            shape: polygons_of(&record.polygons, crs),
         });
-        if let Some(changed) = record.fields.get("DATUM_AEND").and_then(|d| day(d)) {
-            properties["aktualit"] = json!(changed);
-        }
-        out.push(json!({
-            "type": "Feature",
-            "id": oid,
-            "geometry": geometry(&record.polygons, crs),
-            "properties": properties,
-        }));
     }
-    (out, unknown.into_iter().collect())
+    (dissolve(footprints), unknown.into_iter().collect())
 }
 
 impl TlmLandCover {
@@ -1582,6 +1673,185 @@ mod tests {
         assert_eq!(unknown, ["Neu"]);
         assert_eq!(features.len(), 1);
         assert!(features[0]["properties"].get("aktualit").is_none());
+    }
+
+    /// A building record: its class, id, use, day of the change and a square at (`x`, `y`) of
+    /// `side` metres in LV95 near Bern.
+    fn building(
+        class: &str,
+        id: &str,
+        (use_, changed): (&str, &str),
+        (x, y, side): (f64, f64, f64),
+    ) -> shapefile::ShapeRecord {
+        shapefile::ShapeRecord {
+            fields: BTreeMap::from([
+                ("OBJEKTART".to_string(), class.to_string()),
+                ("UUID".to_string(), id.to_string()),
+                ("NUTZUNG".to_string(), use_.to_string()),
+                ("DATUM_AEND".to_string(), changed.to_string()),
+            ]),
+            polygons: vec![vec![square(2_600_000.0 + x, 1_200_000.0 + y, side)]],
+        }
+    }
+
+    /// The area of the polygon a feature holds: its outer ring less its holes (shoelace).
+    fn area_of(feature: &Value) -> f64 {
+        let rings = feature["geometry"]["coordinates"].as_array().unwrap();
+        rings
+            .iter()
+            .enumerate()
+            .map(|(i, ring)| {
+                let points: Vec<(f64, f64)> = ring
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|p| (p[0].as_f64().unwrap(), p[1].as_f64().unwrap()))
+                    .collect();
+                let twice: f64 = points
+                    .windows(2)
+                    .map(|w| w[0].0 * w[1].1 - w[1].0 * w[0].1)
+                    .sum();
+                let area = twice.abs() / 2.0;
+                if i == 0 { area } else { -area }
+            })
+            .sum()
+    }
+
+    fn features_of(records: &[shapefile::ShapeRecord]) -> Vec<Value> {
+        building_features(records, Crs::Utm32).0
+    }
+
+    #[test]
+    fn footprints_that_overlap_are_one_area_and_are_counted_once() {
+        // Two squares of 10 m by 10 m that overlap by 5 m by 10 m: 150 m² together, not 200.
+        let found = features_of(&[
+            building("Gebaeude", "a", ("", ""), (0.0, 0.0, 10.0)),
+            building("Gebaeude", "b", ("", ""), (5.0, 0.0, 10.0)),
+        ]);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0]["geometry"]["type"], "Polygon");
+        assert!(
+            (area_of(&found[0]) - 150.0).abs() < 1.5,
+            "{}",
+            area_of(&found[0])
+        );
+        // One footprint over another: the smaller one adds nothing.
+        let nested = features_of(&[
+            building("Gebaeude", "a", ("", ""), (0.0, 0.0, 20.0)),
+            building("Gebaeude", "b", ("", ""), (5.0, 5.0, 5.0)),
+        ]);
+        assert_eq!(nested.len(), 1);
+        assert!(
+            (area_of(&nested[0]) - 400.0).abs() < 4.0,
+            "{}",
+            area_of(&nested[0])
+        );
+    }
+
+    #[test]
+    fn footprints_that_touch_are_one_area_and_those_apart_are_not() {
+        let touching = features_of(&[
+            building("Gebaeude", "a", ("", ""), (0.0, 0.0, 10.0)),
+            building("Gebaeude", "b", ("", ""), (10.0, 0.0, 10.0)),
+        ]);
+        assert_eq!(touching.len(), 1);
+        assert!((area_of(&touching[0]) - 200.0).abs() < 2.0);
+        let apart = features_of(&[
+            building("Gebaeude", "a", ("", ""), (0.0, 0.0, 10.0)),
+            building("Gebaeude", "b", ("", ""), (12.0, 0.0, 10.0)),
+        ]);
+        assert_eq!(apart.len(), 2);
+    }
+
+    #[test]
+    fn a_block_of_buildings_is_one_area_and_a_courtyard_is_its_hole() {
+        // Nine squares in three rows of three.
+        let found = features_of(&[
+            building("Gebaeude", "south", ("", ""), (0.0, 0.0, 10.0)),
+            building("Gebaeude", "east", ("", ""), (10.0, 0.0, 10.0)),
+            building("Gebaeude", "north", ("", ""), (10.0, 10.0, 10.0)),
+            building("Gebaeude", "north-west", ("", ""), (0.0, 20.0, 10.0)),
+            building("Gebaeude", "north-mid", ("", ""), (10.0, 20.0, 10.0)),
+            building("Gebaeude", "west-mid", ("", ""), (20.0, 20.0, 10.0)),
+            building("Gebaeude", "e1", ("", ""), (20.0, 10.0, 10.0)),
+            building("Gebaeude", "e2", ("", ""), (20.0, 0.0, 10.0)),
+            building("Gebaeude", "w1", ("", ""), (0.0, 10.0, 10.0)),
+        ]);
+        // All nine touch their neighbours: one area, with no yard.
+        assert_eq!(found.len(), 1);
+        assert!((area_of(&found[0]) - 900.0).abs() < 9.0);
+        // Without the square in the middle: eight squares around a yard.
+        let yard = features_of(&[
+            building("Gebaeude", "a", ("", ""), (0.0, 0.0, 10.0)),
+            building("Gebaeude", "b", ("", ""), (10.0, 0.0, 10.0)),
+            building("Gebaeude", "c", ("", ""), (20.0, 0.0, 10.0)),
+            building("Gebaeude", "d", ("", ""), (0.0, 10.0, 10.0)),
+            building("Gebaeude", "e", ("", ""), (20.0, 10.0, 10.0)),
+            building("Gebaeude", "f", ("", ""), (0.0, 20.0, 10.0)),
+            building("Gebaeude", "g", ("", ""), (10.0, 20.0, 10.0)),
+            building("Gebaeude", "h", ("", ""), (20.0, 20.0, 10.0)),
+        ]);
+        assert_eq!(yard.len(), 1);
+        assert_eq!(
+            yard[0]["geometry"]["coordinates"].as_array().unwrap().len(),
+            2
+        );
+        assert!(
+            (area_of(&yard[0]) - 800.0).abs() < 8.0,
+            "{}",
+            area_of(&yard[0])
+        );
+    }
+
+    #[test]
+    fn a_canopy_over_a_building_stays_a_canopy_beside_it() {
+        let found = features_of(&[
+            building("Gebaeude", "house", ("", ""), (0.0, 0.0, 10.0)),
+            building("Flugdach", "roof", ("", ""), (5.0, 0.0, 10.0)),
+        ]);
+        assert_eq!(found.len(), 2);
+        let kinds: Vec<&str> = found
+            .iter()
+            .map(|f| f["properties"]["gebnutzbez"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            kinds,
+            ["Gebäude", "Sonstiges Bauwerk oder sonstige Einrichtung"]
+        );
+        // Each keeps its own area: the canopy is not cut by the building, the engine does that.
+        assert!((area_of(&found[0]) - 100.0).abs() < 1.0);
+        assert!((area_of(&found[1]) - 100.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn a_merged_area_is_named_by_its_largest_footprint_whatever_the_order_of_the_file() {
+        let records = [
+            building("Gebaeude", "a-small", ("", "20200101"), (0.0, 0.0, 6.0)),
+            building(
+                "Hochhaus",
+                "z-large",
+                ("Parkhaus", "20250101"),
+                (4.0, 0.0, 20.0),
+            ),
+            building("Gebaeude", "m-middle", ("", "20230101"), (20.0, 0.0, 8.0)),
+        ];
+        let found = features_of(&records);
+        assert_eq!(found.len(), 1);
+        let properties = &found[0]["properties"];
+        assert_eq!(properties["oid"], "z-large");
+        assert_eq!(properties["funktion"], "Parkhaus");
+        assert_eq!(properties["aktualit"], "2025-01-01");
+        assert_eq!(found[0]["id"], "z-large");
+        // The same in the other direction: nothing depends on the order of the records.
+        let mut reversed = records.to_vec();
+        reversed.reverse();
+        assert_eq!(features_of(&reversed), found);
+        // Two of the same area: the first oid names it.
+        let tie = features_of(&[
+            building("Gebaeude", "b", ("", ""), (5.0, 0.0, 10.0)),
+            building("Gebaeude", "a", ("", ""), (0.0, 0.0, 10.0)),
+        ]);
+        assert_eq!(tie[0]["properties"]["oid"], "a");
     }
 
     #[test]

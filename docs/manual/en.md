@@ -1862,7 +1862,7 @@ swissTLM3D, the vector data of swisstopo (ADR 0209, ADR 0210): woods, scrub, mar
 rock, scree and boulder fields (also where trees stand loosely on them) are candidates in the terrain layer, as bare rock
 (214), stony ground (210) and boulder field (208); check them against the orthophoto and in the terrain, a rock area may be
 a face or a cliff as well. Glaciers and snow are left out: the symbol sets have nothing for them.
-The buildings come from swissTLM3D too (ADR 0211): buildings, towers, chapels and greenhouses as buildings, open buildings and roofs on posts as canopies; tanks, large walls, sites under construction and underground buildings are left out. In the old town of Bern that is 760 buildings where OpenStreetMap has 284. The paths come from OpenStreetMap (ADR 0206, ADR 0208).
+The buildings come from swissTLM3D too (ADR 0211): buildings, towers, chapels and greenhouses as buildings, open buildings and roofs on posts as canopies; tanks, large walls, sites under construction and underground buildings are left out. Footprints that overlap or touch are one area (in the old town of Bern a fifth of the footprint area lies over another), so a row of houses is one block. In that old town swissTLM3D has 760 footprints where OpenStreetMap has 284. The paths come from OpenStreetMap (ADR 0206, ADR 0208).
 There are no permit notes for Swiss areas yet: `permits` says so and writes nothing.
 
 The program texts exist in German, French and Italian (`--lang fr`, `--lang it`).

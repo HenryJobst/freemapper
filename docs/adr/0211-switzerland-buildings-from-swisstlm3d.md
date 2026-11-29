@@ -27,9 +27,20 @@ buildings of swissTLM3D against 284 of OpenStreetMap.**
   that is new is named once. The day of the last change (`DATUM_AEND`) is `aktualit`; a record without a `UUID` is dropped.
 - The estimate lists the larger half of each layer: 600 MB for the land cover, 490 MB for the buildings.
 
+- **The footprints are dissolved.** In swissTLM3D they lie over each other (the outline of a roof over a lower part, a
+  building over the arcade it stands on): in the old town of Bern 1 552 pairs overlap, 38 612 of 172 846 m² (22 %) are
+  counted twice, and drawn one by one they darken where they overlap and show their edges. `tlm::dissolve` makes the
+  footprints of one kind (buildings, canopies) that overlap or touch one area: the union with its holes, in the CRS of
+  the map. An area keeps the oid, the use and the day of the change of the largest footprint in it; the footprints are
+  taken in the order of their oids, so the result does not depend on the order of the file. 760 footprints of the trial
+  area become 55 areas. Buildings and canopies are not merged with each other: the engine cuts a canopy against the
+  buildings itself.
+
 ## Consequences
 
 - A first map in a half of the country downloads 0.4 to 0.6 GB for the land cover and 0.4 to 0.5 GB for the buildings
   and unpacks 2 to 3 GB into the cache (the tables included); later maps there read the cache.
 - Buildings under construction are no buildings on the map until swisstopo has them as buildings.
+- Buildings that touch are one object, so a row of houses is one block on the map, as sprint maps draw it; the
+  single houses of a block are no longer separate objects (and no separate `freemapper:source_id`).
 - Where OpenStreetMap maps a building that swissTLM3D lacks, it stays unmapped: there is no merge of the two sources.
