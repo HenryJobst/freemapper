@@ -24,7 +24,7 @@ Gelände, Oberflächenmodell und Luftbild kommen vom ČÚZK, Gebäude aus dem Re
 
 ## Schweden
 
-Diese Beispiele nutzen nur die offenen Quellen: Gelände, Laserpunktwolke und Bodenbedeckung der Lantmäteriet, Wege und Gebäude aus OpenStreetMap. Die Quellen mit Veröffentlichungsbeschränkung sind noch nicht eingebunden, das Gebäuderegister Byggnad und das Luftbild Ortofoto: Die Karten haben kein Luftbild, und die Gebäude sind so vollständig wie OpenStreetMap.
+Diese Beispiele nutzen nur offene Quellen: Gelände, Laserpunktwolke und Bodenbedeckung der Lantmäteriet, Wege und Gebäude aus OpenStreetMap. Das Gebäuderegister Byggnad und das Luftbild Ortofoto unterliegen einer Veröffentlichungsbeschränkung und sind noch nicht eingebunden. Die Karten haben deshalb kein Luftbild, und die Gebäude sind so vollständig wie OpenStreetMap.
 
 | Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|

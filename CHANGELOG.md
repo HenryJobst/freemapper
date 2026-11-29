@@ -10,6 +10,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 - README und Handbuch: Die Zeile zu Schweden verweist wie die zu Polen und Tschechien auf die Beispiele, und Tschechien gilt als nutzbar statt als Vorschau.
 - Schweden: Ein GeoPackage der Bodenbedeckung über 1 GiB wird nicht mehr still abgeschnitten, sondern bricht den Lauf mit einer Meldung ab, die die Zip-Datei und die Grenze nennt.
+- Das Kapitel Schweden im Handbuch und der Hinweis zu den schwedischen Beispielen sind kürzer und klarer formuliert; das Handbuch nennt jetzt auch die Grenze von 1 GiB für das GeoPackage.
 
 ### Hinzugefügt
 

@@ -1812,23 +1812,27 @@ corner at Harburg, and the LVermGeo RP height models reach across the Rhine at M
 
 ### Sweden
 
-Sweden is a preview for forest maps and for maps that need no orthophoto: terrain model (contours, hillshade, slope,
-relief), laser point clouds for the vegetation and the land cover come from Lantmäteriet (terrain model and land
-cover under CC BY 4.0; the catalogue gives the laser data the licence "other", whose terms are in Geotorget; credit
-"© Lantmäteriet"); the paths and the buildings come from OpenStreetMap (ADR 0206; the register Byggnad is not part of
-this stage). There is **no orthophoto** (the map has no orthophoto template and `derive` says so) and no permit notes.
-The buildings are as complete as OpenStreetMap is: good in towns, thinner in the countryside. The land cover also
-gives marsh from the wetland layer of Marktäcke.
+Sweden is a preview for forest maps and for maps that need no orthophoto. Lantmäteriet supplies the terrain model
+(contours, hillshade, slope, relief), the laser point clouds for the vegetation and the land cover. Terrain model and
+land cover are under CC BY 4.0. The catalogue gives the laser data the licence "other", whose terms are in Geotorget.
+Credit: "© Lantmäteriet". Paths and buildings come from OpenStreetMap (ADR 0206); the register Byggnad is not part of
+this stage.
 
-The downloads of Lantmäteriet need a private account at Geotorget that has ordered three products:
-**Markhöjdmodell Nedladdning**, **Laserdata Skog** and **Marktäcke**. They are free for private use; all it takes
-is the registration and the order. To set it up once:
+There is no orthophoto: the map has no orthophoto template, and `derive` says so. There are no permit notes either. The
+buildings are as complete as OpenStreetMap is, good in towns and thinner in the countryside. The land cover also gives
+marsh from the wetland layer of Marktäcke.
 
-1. Open `geotorget.lantmateriet.se` and create an account (e-mail address and password; the site is in Swedish, a
-   browser translator helps). Use a private account.
-2. Log in, find the three products above in the product list and order each one. The order is made once and belongs to the account.
-3. Give freemapper the account through two environment variables. It reads the account from nowhere else and writes it
-   into no file and no message. In the shell (macOS and Linux; put the lines in `~/.zshrc` or `~/.bashrc` to keep them):
+The downloads of Lantmäteriet need a private account at Geotorget that has ordered three products: Markhöjdmodell
+Nedladdning, Laserdata Skog and Marktäcke. They are free for private use; all it takes is the registration and the
+order. You set the account up once:
+
+1. Create a private account at `geotorget.lantmateriet.se` (e-mail address and password). The site is in Swedish; a
+   browser translator helps.
+2. Log in, find the three products in the product list and order each one. The order is made once and belongs to the
+   account.
+3. Give freemapper the account through two environment variables. freemapper reads the account only there and writes it
+   into no file and no message. In the shell (macOS and Linux; put the lines in `~/.zshrc` or `~/.bashrc` to keep
+   them):
 
 ```sh
 export FREEMAPPER_LM_USER='the e-mail address of the Geotorget account'
@@ -1839,14 +1843,15 @@ freemapper run <dir>
 On Windows (PowerShell), `$env:FREEMAPPER_LM_USER = '…'` holds for the window, `setx FREEMAPPER_LM_USER '…'` for new
 windows for good. Never put the password into a project file, a script in the repository or a chat.
 
-Without them a fetch in Sweden stops before it asks the network and names both variables and the three products. The
-terrain model is read by range from the 10 km tiles, so a map costs a few MB; a laser point cloud tile is 80 to 125 MB
-(2.5 km square) and is kept in the cache. Lantmäteriet does not publish its download limits. A download it refuses
-with HTTP 429 ends the run with a message about the limit of the account; start it again later, what is downloaded stays
-in the cache. An account without an order gets an error that names the product. If the catalogue has no terrain tile
-for a part of the area, a warning gives the share that is missing, and there are no contours there. The land cover
-(`Marktäcke`) is drawn as forest, built-up land, water and squares; its class "open land" says too little about what
-grows there and is left out. An area must lie wholly in Sweden.
+If the variables are missing, a fetch in Sweden stops before it asks the network and names both variables and the three
+products. freemapper reads the terrain model by range from the 10 km tiles, so a map costs a few MB. A laser point
+cloud tile is 80 to 125 MB (2.5 km square) and stays in the cache. Lantmäteriet does not publish its download limits.
+If it refuses a download with HTTP 429, the run ends with a message about the limit of the account; start it again
+later, what is downloaded stays in the cache. An account without an order gets an error that names the product. If the
+catalogue has no terrain tile for a part of the area, a warning gives the share that is missing, and there are no
+contours there. The land cover (`Marktäcke`) is drawn as forest, built-up land, water and squares; its class "open
+land" says too little about what grows there and is left out. A land cover GeoPackage over 1 GiB stops the run with a
+message. An area must lie wholly in Sweden.
 
 ### Switzerland
 
