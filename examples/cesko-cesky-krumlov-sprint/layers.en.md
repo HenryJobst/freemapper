@@ -19,4 +19,7 @@ Next to the map (the base map below), freemapper writes seven candidate layers a
 
 ## Templates behind the map
 
-The example has no raster templates for this area.
+<table align="center">
+<tr><td width="170" align="center" valign="top"><a href="layers/orthophoto.webp"><img src="layers/orthophoto-thumb.webp" width="151" height="151" alt="Orthophoto" loading="lazy"></a><br><sub>Orthophoto</sub></td><td width="170" align="center" valign="top"><a href="layers/hillshade.webp"><img src="layers/hillshade-thumb.webp" width="151" height="151" alt="Hillshade" loading="lazy"></a><br><sub>Hillshade</sub></td><td width="170" align="center" valign="top"><a href="layers/slope.webp"><img src="layers/slope-thumb.webp" width="151" height="151" alt="Slope" loading="lazy"></a><br><sub>Slope</sub></td><td width="170" align="center" valign="top"><a href="layers/relief.webp"><img src="layers/relief-thumb.webp" width="151" height="151" alt="Local relief" loading="lazy"></a><br><sub>Local relief</sub></td></tr>
+<tr><td width="170" align="center" valign="top"><a href="layers/ndsm.webp"><img src="layers/ndsm-thumb.webp" width="151" height="151" alt="nDSM" loading="lazy"></a><br><sub>nDSM</sub></td></tr>
+</table>
