@@ -44,7 +44,7 @@ use crate::build::open_land::{
     OpenLandObjects, drop_open_land_under_alkis, open_land_objects, osm_forest_polygons,
 };
 use crate::build::out_of_bounds::{is_out_of_bounds_part, out_of_bounds_objects};
-use crate::build::passages::hide_unreachable as hide_unreachable_passages;
+use crate::build::passages::{hide_unreachable as hide_unreachable_passages, open_buildings};
 use crate::build::paved::{
     PavedObjects, StoredLayer, StreetSurvey, paved_area_objects, unpaved_streets,
 };
@@ -649,6 +649,9 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
     map_objects.extend(paved.map);
     map_objects.extend(water.map);
     map_objects.extend(generalized.map);
+    // A passage through a building is open there: cut out of it, so that its light grey shows
+    // and not only its outline (ADR 0212).
+    open_buildings(&mut map_objects, symbol_set);
     // New object builders go here (landform candidates, vegetation): they see every object built
     // so far (`map_objects`, `candidates`), `water_union`, `footprints`, `map_area` and `georef`,
     // and what they add is placed by the content settings like the rest.
