@@ -44,7 +44,7 @@ use crate::build::open_land::{
     OpenLandObjects, drop_open_land_under_alkis, open_land_objects, osm_forest_polygons,
 };
 use crate::build::out_of_bounds::{is_out_of_bounds_part, out_of_bounds_objects};
-use crate::build::passages::hide_unreachable as hide_unreachable_passages;
+use crate::build::passages::{hide_unreachable as hide_unreachable_passages, open_buildings};
 use crate::build::paved::{
     PavedObjects, StoredLayer, StreetSurvey, paved_area_objects, unpaved_streets,
 };
@@ -986,6 +986,10 @@ impl Built {
         // (`build/content.rs`): the objects of the cadastre and the registers go to the map by
         // default.
         route(content, &mut map, &mut candidates, symbol_set);
+        // A passage through a building is open there: cut out of it, so that its light grey shows
+        // and not only its outline (ADR 0212); after the routing, which decides which passages
+        // are on the map.
+        open_buildings(&mut map, symbol_set);
         // Vegetation from the point clouds stops at the areas that shall not be entered drawn with
         // it (`build/vegetation.rs`); after the routing, which decides where both end up.
         cut_vegetation_at_out_of_bounds(&mut map, &mut candidates, georef, symbol_set)?;

@@ -15,11 +15,11 @@ use geo_types::{Coord, LineString, MultiPolygon, Point, Polygon, Rect};
 use super::lines::Polyline;
 use super::{add_generalized, in_map_units, is_closed, min_length};
 use crate::build::conflicts::{Class, Classes, TOLERANCE_MM};
-use crate::build::dedup::tag_holds;
 use crate::build::geometry::{distance_to_segment, object_polygon, xy};
 use crate::build::line_join::TOUCH_M;
 use crate::build::open_land::MIN_PIECE_SIDE_MM;
 use crate::build::out_of_bounds::short_side;
+use crate::build::passages::is_passage;
 use crate::derive::vegetation::min_area_m2;
 use crate::georef::Georeferencing;
 use crate::measure::{PaperMm, SymbolScale, metres_per_mm};
@@ -38,13 +38,6 @@ pub(super) const OLIVE_CODE: &str = "520";
 const CANOPY_CODE: &str = "522";
 /// Impassable wall and impassable fence: they bar a way into the olive green.
 const IMPASSABLE_CODES: [&str; 2] = ["515", "518"];
-/// A canopy whose `freemapper:alkis` names one of these is a passage through a building
-/// (`build/state.rs`, `build/berlin.rs`).
-const PASSAGE_NAMES: [&str; 2] = ["Durchfahrt", "Arkade"];
-/// A canopy whose `freemapper:osm` holds one of these is a passage from OSM (the 522 rules of
-/// `assets/rules/osm-candidates.toml`).
-const OSM_PASSAGES: [&str; 2] = ["tunnel=building_passage", "covered=*"];
-
 /// Step 4: inside olive green the training map draws no details (spec 2026-11-14, "Inside olive
 /// green"). The olive green is the union of the [`OLIVE_CODE`] objects; what lies within
 /// [`OLIVE_EDGE_MM`] of its edge is on the edge and stays, so the step works on the union shrunk
@@ -219,15 +212,6 @@ fn stays_in_olive(object: &MapObject, classes: &Classes, olive_id: u32) -> bool 
             classes.class(object.symbol_id),
             Building | WaterArea | BankLine | Watercourse | Contour | Railway
         )
-}
-
-/// Whether the canopy `object` is a passage through a building: from the cadastre
-/// ([`PASSAGE_NAMES`]) or from OSM ([`OSM_PASSAGES`]). Roofs and carports are not.
-fn is_passage(object: &MapObject) -> bool {
-    object.tags.iter().any(|(k, v)| {
-        (k == "freemapper:alkis" && PASSAGE_NAMES.iter().any(|name| v.contains(name)))
-            || (k == "freemapper:osm" && OSM_PASSAGES.iter().any(|tag| tag_holds(v, tag)))
-    })
 }
 
 /// The ways (Road, Path, and Stairway, which links them) inside `inner` (step 4). Their parts
