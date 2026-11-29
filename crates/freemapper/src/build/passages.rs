@@ -58,10 +58,10 @@ pub const OPENED: &str = "cut: passage through building";
 
 /// A passage through a building is open: a runner walks it. The canopy fill (Black 20 %) lies
 /// under the building fill by colour priority, so a passage drawn over its building shows as a thin
-/// outline in the building's grey. The passages (522, [`is_passage`]) are cut out of the buildings
+/// outline in the building's grey. The passages (522, `is_passage`) are cut out of the buildings
 /// (521) they lie in, so that their light grey shows where one passes through; a building that is
 /// cut into pieces becomes one object a piece, one that has a passage in its middle gets a hole.
-/// Pieces below [`MIN_PIECE_AREA`] go. A building that no passage touches stays as it is. Returns
+/// Pieces below `MIN_PIECE_AREA` go. A building that no passage touches stays as it is. Returns
 /// how many buildings were cut.
 pub fn open_buildings(objects: &mut Vec<MapObject>, symbol_set: &SymbolSet) -> usize {
     let (Some(building_id), Some(passage_id)) = (
