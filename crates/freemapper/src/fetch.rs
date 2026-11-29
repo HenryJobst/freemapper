@@ -916,13 +916,29 @@ impl Fetcher for HttpFetcher {
     }
 
     fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+        match self.get_once(url, false) {
+            // A server that ends its gzip early (ADR 0144, issue #401) is asked once more
+            // without it, as a download is.
+            Err(FetchError::Http { message, .. }) if message.contains("decompression failed") => {
+                self.get_once(url, true)
+            }
+            other => other,
+        }
+    }
+}
+
+impl HttpFetcher {
+    /// One try of [`Fetcher::get`]; with `identity` the answer is asked without compression.
+    fn get_once(&self, url: &str, identity: bool) -> Result<Vec<u8>, FetchError> {
         let mut response = self.open(url, false, false, &|agent, target, auth| {
-            authorized(agent.get(target).header("User-Agent", USER_AGENT), auth)
-                // An error answer is read for its exception report.
-                .config()
-                .http_status_as_error(false)
-                .build()
-                .call()
+            let request = authorized(agent.get(target).header("User-Agent", USER_AGENT), auth);
+            let request = if identity {
+                request.header("Accept-Encoding", "identity")
+            } else {
+                request
+            };
+            // An error answer is read for its exception report.
+            request.config().http_status_as_error(false).build().call()
         })?;
         let status = response.status().as_u16();
         if status >= 400 {
@@ -2911,6 +2927,65 @@ mod tests {
             .download_to(&url, &path, 1 << 20, &mut |_| {})
             .unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), body);
+    }
+
+    /// The same for a plain request (the probe of `adapters probe` asks with `get`, issue #401):
+    /// a reachable service whose gzip is cut short answers the second time without compression,
+    /// and a service that sends nothing usable either way stays an error.
+    #[test]
+    fn a_broken_gzip_get_is_asked_again_uncompressed() {
+        const CUT: [u8; 46] = [
+            0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xb3, 0x71, 0x4b, 0x4d,
+            0x2c, 0x29, 0x2d, 0x4a, 0x75, 0xce, 0xcf, 0xc9, 0x49, 0x4d, 0x2e, 0xc9, 0xcc, 0xcf,
+            0xb3, 0xb3, 0xc9, 0x4d, 0xcd, 0x4d, 0x4a, 0x2d, 0xd2, 0x1f, 0x65, 0xd0, 0x98, 0xa1,
+            0x8f, 0x19, 0xf6, 0x00,
+        ];
+        let body = format!(
+            "<FeatureCollection>{}</FeatureCollection>",
+            "<member/>".repeat(40)
+        );
+        let serve = |identity_answers: bool| {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://{}/ogc.ashx", listener.local_addr().unwrap());
+            let plain = body.clone();
+            let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+            let log = std::sync::Arc::clone(&asked);
+            std::thread::spawn(move || {
+                use std::io::{Read as _, Write as _};
+                for stream in listener.incoming().take(2).flatten() {
+                    let mut stream = stream;
+                    let mut request = [0u8; 2048];
+                    let n = stream.read(&mut request).unwrap_or(0);
+                    let request = String::from_utf8_lossy(&request[..n]).to_lowercase();
+                    let identity = request.contains("accept-encoding: identity");
+                    log.lock().unwrap().push(identity);
+                    if identity_answers && identity {
+                        let _ = write!(
+                            stream,
+                            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{plain}",
+                            plain.len()
+                        );
+                    } else {
+                        let _ = write!(
+                            stream,
+                            "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                            CUT.len()
+                        );
+                        let _ = stream.write_all(&CUT);
+                    }
+                }
+            });
+            (url, asked)
+        };
+        let fetcher = HttpFetcher::local();
+        // The first try asks as usual, the second without compression, and no third follows.
+        let (url, asked) = serve(true);
+        assert_eq!(fetcher.get(&url).unwrap(), body.clone().into_bytes());
+        assert_eq!(*asked.lock().unwrap(), [false, true]);
+        let (url, asked) = serve(false);
+        let err = fetcher.get(&url).unwrap_err();
+        assert!(err.to_string().contains("decompression failed"), "{err}");
+        assert_eq!(*asked.lock().unwrap(), [false, true]);
     }
 
     #[test]
