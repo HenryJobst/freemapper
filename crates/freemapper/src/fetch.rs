@@ -2989,6 +2989,36 @@ mod tests {
     }
 
     #[test]
+    fn another_get_error_is_not_asked_again_uncompressed() {
+        // An answer that is no broken gzip (here a server error) is asked once, not twice.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/ogc.ashx", listener.local_addr().unwrap());
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let log = std::sync::Arc::clone(&asked);
+        std::thread::spawn(move || {
+            use std::io::{Read as _, Write as _};
+            for stream in listener.incoming().take(2).flatten() {
+                let mut stream = stream;
+                let mut request = [0u8; 2048];
+                let n = stream.read(&mut request).unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..n]).to_lowercase();
+                log.lock()
+                    .unwrap()
+                    .push(request.contains("accept-encoding: identity"));
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                );
+            }
+        });
+        let fetcher = HttpFetcher::local();
+        let err = fetcher.get(&url).unwrap_err();
+        assert!(!err.to_string().contains("decompression failed"), "{err}");
+        // Both tries would have been logged before `get` returned.
+        assert_eq!(*asked.lock().unwrap(), [false]);
+    }
+
+    #[test]
     fn ignored_range_is_an_error() {
         // A server that answers every request with the whole file (200, not 206).
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
