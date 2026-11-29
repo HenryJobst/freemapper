@@ -796,14 +796,9 @@ mod tests {
         assert!(big.compressed() > HEAD_PACKED_BYTES);
         let head = read_member_head(&fetcher, "https://example.org/tlm.zip", big, 16).unwrap();
         assert_eq!(head, b"HEAD-OF-THE-FILE");
-        // More than the first megabyte unpacks to: what there is, up to the length asked for.
-        let more =
-            read_member_head(&fetcher, "https://example.org/tlm.zip", big, usize::MAX).unwrap();
-        assert!(
-            more.len() > 100_000 && more.len() < body.len(),
-            "{}",
-            more.len()
-        );
+        // A length that the first megabyte can serve is served in full.
+        let more = read_member_head(&fetcher, "https://example.org/tlm.zip", big, 200_000).unwrap();
+        assert_eq!(more.len(), 200_000);
         // The start of what comes back is the start of the member.
         assert_eq!(more[..100_000], body[..100_000]);
         // A member shorter than the length asked for, and a stored one.
@@ -819,6 +814,19 @@ mod tests {
             read_member_head(&fetcher, "https://example.org/stored.zip", &members[0], 6).unwrap(),
             b"stored"
         );
+    }
+
+    #[test]
+    fn the_head_of_a_member_that_unpacks_to_a_great_size_is_cut_at_the_length_asked_for() {
+        // 200 MB of zeros pack to 200 KB: a bomb in the first megabyte.
+        let zip = archive(&[("bomb.shp", vec![0_u8; 200 << 20], true)]);
+        let fetcher = MapFetcher::default();
+        fetcher.insert("https://example.org/bomb.zip", zip);
+        let members = read_directory(&fetcher, "https://example.org/bomb.zip").unwrap();
+        assert!(members[0].compressed() < HEAD_PACKED_BYTES);
+        let head =
+            read_member_head(&fetcher, "https://example.org/bomb.zip", &members[0], 100).unwrap();
+        assert_eq!(head, vec![0_u8; 100]);
     }
 
     #[test]

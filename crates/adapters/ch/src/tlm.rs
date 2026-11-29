@@ -101,6 +101,25 @@ fn newest_release(fetcher: &dyn Fetcher) -> Result<(String, String), FetchError>
         })
 }
 
+/// A release id from the catalogue as the name of a folder of the cache: letters, digits and
+/// `_.-` only, and not `.` or `..`. The id comes from a server and is joined to a path.
+fn folder_of(release: &str) -> Result<String, FetchError> {
+    let plain = !release.is_empty()
+        && release != "."
+        && release != ".."
+        && release
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b));
+    if plain {
+        Ok(release.to_string())
+    } else {
+        Err(FetchError::Http {
+            url: STAC_API.to_string(),
+            message: format!("`{release}` is not the name of a release of swissTLM3D"),
+        })
+    }
+}
+
 /// The member of the archive for `half` and the extension `ext` (`shp` or `dbf`).
 fn member_of<'a>(
     members: &'a [Member],
@@ -188,7 +207,7 @@ fn read_halves(
             }
             Some(Plan {
                 url,
-                dir: root.join(release),
+                dir: root.join(folder_of(&release)?),
                 halves,
             })
         }
@@ -1076,6 +1095,45 @@ mod tests {
             scratch.path().join("swisstlm3d_2022-03")
         );
         assert!(newest_cached(&scratch.path().join("none")).is_none());
+    }
+
+    #[test]
+    fn a_release_id_that_is_no_folder_name_is_refused_before_it_is_joined_to_a_path() {
+        for good in ["swisstlm3d_2026-02", "a", "v1.2_x-3"] {
+            assert_eq!(folder_of(good).unwrap(), good);
+        }
+        for bad in [
+            "",
+            ".",
+            "..",
+            "../x",
+            "a/b",
+            "a\\b",
+            "x y",
+            "é",
+            "/abs",
+            "..\\..\\x",
+        ] {
+            let error = folder_of(bad).unwrap_err().to_string();
+            assert!(
+                error.contains("not the name of a release"),
+                "{bad}: {error}"
+            );
+        }
+        // The same through a catalogue that names one.
+        let scratch = tempfile::tempdir().unwrap();
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            &format!("{STAC_API}/search?collections={TLM_COLLECTION}"),
+            catalogue(&[("../../escape", "2022-03-01T00:00:00Z", ZIP)]),
+        );
+        fetcher.insert(ZIP, zip_of(false));
+        let error = land_use(&fetcher, FetchMode::Online, scratch.path())
+            .0
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("not the name of a release"), "{error}");
+        assert!(!scratch.path().join("escape").exists());
     }
 
     #[test]

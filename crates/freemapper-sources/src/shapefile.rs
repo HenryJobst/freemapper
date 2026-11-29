@@ -61,6 +61,11 @@ pub fn polygons_in_reader(
             .ok()
             .and_then(|w| w.checked_mul(2))
             .ok_or_else(|| format!("record {number}: a length of {words} words"))?;
+        if length > MAX_RECORD_BYTES {
+            return Err(format!(
+                "record {number}: a content of {length} bytes is more than a record may have"
+            ));
+        }
         content.resize(length, 0);
         if read_up_to(&mut shp, &mut content)? < length {
             return Err(cut());
@@ -112,6 +117,10 @@ pub fn header_box(header: &[u8]) -> Option<BoundingBox> {
         max_n: le_f64(header, 60)?,
     })
 }
+
+/// The longest record content [`polygons_in_reader`] allocates. A real record is a few
+/// megabytes at most; a length in the header of a file from a server is not trusted with more.
+const MAX_RECORD_BYTES: usize = 256 << 20;
 
 /// The file code at the start of a `.shp`.
 const FILE_CODE: i32 = 9994;
@@ -661,6 +670,21 @@ mod tests {
             polygons_in_reader(&shp[..one], &dbf, &ALL).unwrap().len(),
             1
         );
+    }
+
+    #[test]
+    fn a_record_that_claims_more_than_a_record_may_have_is_refused_before_it_is_allocated() {
+        let rings = [square(0.0, 0.0, 10.0)];
+        let (mut shp, dbf) = shape_files(&[(&[("oid", "A")], &rings)]);
+        // The length of the first record, in 16-bit words: 2 GB of content.
+        shp[104..108].copy_from_slice(&i32::MAX.to_be_bytes());
+        let error = polygons_in_reader(&shp[..], &dbf, &ALL).unwrap_err();
+        assert!(error.contains("more than a record may have"), "{error}");
+        // The longest record that is allowed is read as far as the file goes, no further.
+        let words = (MAX_RECORD_BYTES / 2) as i32;
+        shp[104..108].copy_from_slice(&words.to_be_bytes());
+        let error = polygons_in_reader(&shp[..], &dbf, &ALL).unwrap_err();
+        assert!(error.contains("the file ends inside it"), "{error}");
     }
 
     #[test]
