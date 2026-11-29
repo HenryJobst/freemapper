@@ -225,7 +225,8 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             "bayern",
             "polska",
             "cesko",
-            "sweden"
+            "sweden",
+            "switzerland"
         ]
     );
     assert_eq!(
@@ -252,7 +253,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
         }
     }
     assert_eq!(adapters[0]["preview"], adapters[1]["preview"]);
-    assert_eq!(services.len(), 16);
+    assert_eq!(services.len(), 17);
     assert_eq!(adapters[4]["preview"]["params"], json!({ "time": "2026" }));
     assert!(
         adapters[10]["preview"]["attribution"]
@@ -260,7 +261,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             .unwrap()
             .contains("LVermGeoRP{year},")
     );
-    // The policy names the hosts of those sixteen services, in that order, and no other.
+    // The policy names the hosts of those seventeen services, in that order, and no other.
     let response = selector.agent.get(&selector.url).call().unwrap();
     let policy = response
         .headers()
@@ -279,8 +280,8 @@ fn adapters_endpoint_lists_the_states_with_previews() {
          https://opendata.lgln.niedersachsen.de https://geo4.service24.rlp.de \
          https://geoportal.saarland.de https://owsproxy.lgl-bw.de \
          https://geodienste.bremen.de https://geoservices.bayern.de \
-         https://mapy.geoportal.gov.pl https://ags.cuzk.gov.cz; \
-         frame-ancestors 'none'"
+         https://mapy.geoportal.gov.pl https://ags.cuzk.gov.cz \
+         https://wms.geo.admin.ch; frame-ancestors 'none'"
     );
     for service in services {
         let host = service.split('/').nth(2).unwrap();
