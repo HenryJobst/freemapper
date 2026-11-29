@@ -67,6 +67,12 @@ impl Lv95 {
         at
     }
 
+    /// The position of this LV95 point in the project grid of `crs`, to the accuracy of
+    /// [`Lv95::inverse_accurate`]: what a point of a laser scan in LV95 is in the map.
+    pub fn to_project(self, crs: Crs) -> ProjectedPoint {
+        crs.forward(self.inverse_accurate())
+    }
+
     /// The LV95 position of a point of the project grid in `crs`; `None` when the point has no
     /// position on the globe.
     pub fn of_project(crs: Crs, easting: f64, northing: f64) -> Option<Self> {
@@ -168,6 +174,33 @@ mod tests {
             // And it is the same place as the table says, to the ten metres it is given in.
             assert!((at.lat - lat).abs() * 111_000.0 < 10.0, "{name} lat");
             assert!((at.lon - lon).abs() * 76_000.0 < 10.0, "{name} lon");
+        }
+    }
+
+    #[test]
+    fn a_point_in_lv95_is_found_in_the_utm_grid_and_back() {
+        for (name, lat, lon, e, n) in REFERENCE {
+            let utm = Lv95 {
+                easting: e,
+                northing: n,
+            }
+            .to_project(Crs::Utm32);
+            // The same place as the table says, to the ten metres it is given in.
+            let table = Crs::Utm32.forward(LatLon { lat, lon });
+            assert!((utm.easting - table.easting).abs() < 10.0, "{name} E");
+            assert!((utm.northing - table.northing).abs() < 10.0, "{name} N");
+            // And back to the millimetre.
+            let again = Lv95::of_project(Crs::Utm32, utm.easting, utm.northing).unwrap();
+            assert!(
+                (again.easting - e).abs() < 0.001,
+                "{name}: {}",
+                again.easting - e
+            );
+            assert!(
+                (again.northing - n).abs() < 0.001,
+                "{name}: {}",
+                again.northing - n
+            );
         }
     }
 
