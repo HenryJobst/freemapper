@@ -1313,6 +1313,18 @@ mod tests {
         ));
     }
 
+    /// The gradient is normalised in both axes: on a plane that falls three metres per metre
+    /// towards (0.6, 0.8), a line due east makes the angle whose cosine is 0.6, above the limit.
+    #[test]
+    fn a_steep_plane_is_normalised_in_both_axes() {
+        let plane = dtm(60, |e, n| 300.0 - 1.8 * e - 2.4 * n);
+        let (gradients, steep) = gradients_and_steep(&plane);
+        let east = [(10.0, 30.0), (50.0, 30.0)];
+        let north = [(30.0, 10.0), (30.0, 50.0)];
+        assert!(runs_down_the_slope(&east, &gradients, &steep, &plane.grid));
+        assert!(runs_down_the_slope(&north, &gradients, &steep, &plane.grid));
+    }
+
     /// A line over ground without a steep cell, or off the raster, is no line down the slope.
     #[test]
     fn a_line_without_slope_under_it_is_judged_a_wall_candidate() {

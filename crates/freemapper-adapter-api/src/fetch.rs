@@ -671,6 +671,11 @@ mod retry_tests {
     impl Fetcher for Counting {
         fn get(&self, _url: &str) -> Result<Vec<u8>, FetchError> {
             self.calls.set(self.calls.get() + 1);
+            // A loop that never ends fails here at once instead of running into the timeout.
+            assert!(
+                self.calls.get() <= 10,
+                "asked more often than any retry allows"
+            );
             (self.answer)()
         }
 
@@ -849,5 +854,25 @@ mod retry_tests {
         assert!(get_range_with_retries(&fetcher, URL, ByteRange::Last(5)).is_err());
         assert_eq!(fetcher.calls.get(), ATTEMPTS);
         assert_eq!(slept().len() as u32, ATTEMPTS - 1);
+    }
+
+    /// The pause grows with the attempt: the first retry waits as for attempt 1, the second as for
+    /// attempt 2.
+    #[test]
+    fn the_pauses_between_the_asks_of_a_range_grow_with_the_attempt() {
+        let error = http("http status: 502");
+        let fetcher = Counting::new(|| Err(http("http status: 502")));
+        assert!(get_range_with_retries(&fetcher, URL, ByteRange::Last(5)).is_err());
+        assert_eq!(
+            slept(),
+            vec![
+                pause_after(Patience::Brief, 1, &error),
+                pause_after(Patience::Brief, 2, &error)
+            ]
+        );
+        assert_ne!(
+            pause_after(Patience::Brief, 1, &error),
+            pause_after(Patience::Brief, 2, &error)
+        );
     }
 }
