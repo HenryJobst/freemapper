@@ -1,0 +1,5 @@
+© OpenStreetMap contributors, ODbL
+© Lantmäteriet (CC BY 4.0; laser data: terms of Geotorget)
+Terrain model and land cover: CC BY 4.0. The STAC catalogue gives the laser data (Laserdata Skog) the licence "other"; its terms are in Geotorget.
+
+Created with freemapper – https://github.com/HenryJobst/freemapper

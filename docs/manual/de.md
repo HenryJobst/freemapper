@@ -1903,15 +1903,24 @@ gehört nicht zu dieser Stufe). Es gibt **kein Luftbild** (die Karte hat keine L
 und keine Genehmigungshinweise. Die Gebäude sind so vollständig wie OpenStreetMap: gut in Städten, dünner auf dem Land.
 Die Bodenbedeckung liefert auch Sumpf aus der Feuchtgebiets-Ebene von Marktäcke.
 
-Die Downloads der Lantmäteriet brauchen ein privates Konto bei Geotorget (`geotorget.lantmateriet.se`), das drei
-kostenlose Produkte bestellt hat: **Markhöjdmodell Nedladdning**, **Laserdata Skog** und **Marktäcke**. freemapper liest
-das Konto aus zwei Umgebungsvariablen und von nirgendwo sonst; es schreibt es in keine Datei und keine Meldung:
+Die Downloads der Lantmäteriet brauchen ein privates Konto bei Geotorget, das drei Produkte bestellt hat:
+**Markhöjdmodell Nedladdning**, **Laserdata Skog** und **Marktäcke**. Für die private Nutzung sind sie kostenlos; es
+braucht nur die Registrierung und die Bestellung. So richtest du es einmal ein:
+
+1. Öffne `geotorget.lantmateriet.se` und lege dort ein Konto an (E-Mail-Adresse und Passwort; die Seite ist schwedisch,
+   ein Browser-Übersetzer hilft). Nimm ein privates Konto.
+2. Melde dich an, such in der Produktliste die drei Produkte oben und bestelle jedes. Die Bestellung ist einmalig und gilt für das Konto.
+3. Gib freemapper das Konto über zwei Umgebungsvariablen. Es liest das Konto von nirgendwo sonst und schreibt es in keine
+   Datei und keine Meldung. In der Shell (macOS und Linux; die Zeilen in `~/.zshrc` oder `~/.bashrc` machen es dauerhaft):
 
 ```sh
 export FREEMAPPER_LM_USER='die E-Mail-Adresse des Geotorget-Kontos'
 export FREEMAPPER_LM_PASSWORD='das Passwort'
 freemapper run <dir>
 ```
+
+Unter Windows (PowerShell) gilt `$env:FREEMAPPER_LM_USER = '…'` für das Fenster, `setx FREEMAPPER_LM_USER '…'` dauerhaft
+für neue Fenster. Gib das Passwort nie in eine Projektdatei, ein Skript im Repository oder einen Chat.
 
 Ohne sie bricht ein Abruf in Schweden ab, bevor er das Netz fragt, und nennt beide Variablen und die drei Produkte. Das
 Geländemodell wird per Bereichsabruf aus den 10-km-Kacheln gelesen, eine Karte kostet also wenige MB; eine Kachel der

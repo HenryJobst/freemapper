@@ -1820,15 +1820,24 @@ this stage). There is **no orthophoto** (the map has no orthophoto template and 
 The buildings are as complete as OpenStreetMap is: good in towns, thinner in the countryside. The land cover also
 gives marsh from the wetland layer of Marktäcke.
 
-The downloads of Lantmäteriet need a private account at Geotorget (`geotorget.lantmateriet.se`) that has ordered three
-free products: **Markhöjdmodell Nedladdning**, **Laserdata Skog** and **Marktäcke**. freemapper reads the account
-from two environment variables and from nowhere else; it writes them into no file and no message:
+The downloads of Lantmäteriet need a private account at Geotorget that has ordered three products:
+**Markhöjdmodell Nedladdning**, **Laserdata Skog** and **Marktäcke**. They are free for private use; all it takes
+is the registration and the order. To set it up once:
+
+1. Open `geotorget.lantmateriet.se` and create an account (e-mail address and password; the site is in Swedish, a
+   browser translator helps). Use a private account.
+2. Log in, find the three products above in the product list and order each one. The order is made once and belongs to the account.
+3. Give freemapper the account through two environment variables. It reads the account from nowhere else and writes it
+   into no file and no message. In the shell (macOS and Linux; put the lines in `~/.zshrc` or `~/.bashrc` to keep them):
 
 ```sh
 export FREEMAPPER_LM_USER='the e-mail address of the Geotorget account'
 export FREEMAPPER_LM_PASSWORD='the password'
 freemapper run <dir>
 ```
+
+On Windows (PowerShell), `$env:FREEMAPPER_LM_USER = '…'` holds for the window, `setx FREEMAPPER_LM_USER '…'` for new
+windows for good. Never put the password into a project file, a script in the repository or a chat.
 
 Without them a fetch in Sweden stops before it asks the network and names both variables and the three products. The
 terrain model is read by range from the 10 km tiles, so a map costs a few MB; a laser point cloud tile is 80 to 125 MB
