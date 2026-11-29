@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- Sweden: A land cover GeoPackage over 1 GiB is no longer cut silently; the run stops with a message that names the zip file and the limit.
+
 ### Added
 
 - Two examples for Sweden: a sprint map of Gamla stan (Stockholm, 1:4000) and a forest map of Tyresta (1:10,000, with vegetation from the laser data), built from the open sources only: terrain, laser point cloud and land cover from Lantmäteriet, paths and buildings from OpenStreetMap. The note in `examples/international.en.md` says that Byggnad and Ortofoto, which carry a restriction on publication, are not connected yet. The test `g5_examples_roundtrip` counts them.

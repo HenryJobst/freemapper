@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Schweden: Ein GeoPackage der Bodenbedeckung über 1 GiB wird nicht mehr still abgeschnitten, sondern bricht den Lauf mit einer Meldung ab, die die Zip-Datei und die Grenze nennt.
+
 ### Hinzugefügt
 
 - Zwei Beispiele für Schweden: ein Sprint in Gamla stan (Stockholm, 1:4000) und eine Waldkarte in Tyresta (1:10 000, mit Vegetation aus den Laserdaten), gebaut nur aus den offenen Quellen: Gelände, Laserpunktwolke und Bodenbedeckung der Lantmäteriet, Wege und Gebäude aus OpenStreetMap. Der Hinweis in `examples/international.md` nennt, dass Byggnad und Ortofoto mit Veröffentlichungsbeschränkung noch nicht eingebunden sind. Die Prüfung `g5_examples_roundtrip` zählt sie mit.
