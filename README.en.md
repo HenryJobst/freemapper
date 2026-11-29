@@ -69,7 +69,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Poland | usable | sprint and forest maps for all of Poland: terrain model, orthophoto, buildings and land use from GUGiK (cadastre EGiB), permit notes; [examples](examples/international.en.md) |
 | Sweden | preview | forest maps and maps without an orthophoto for all of Sweden: terrain model and laser point clouds from Lantmäteriet (free Geotorget account, no orthophoto yet); paths and buildings from OpenStreetMap; [examples](examples/international.en.md) |
 | Czechia | usable | maps for all of Czechia: terrain model, surface model, orthophoto, buildings (RÚIAN) and land use (ZABAGED) from ČÚZK; permit notes (protected areas, administrative units, monuments); [examples](examples/international.en.md) |
-| Switzerland | preview | maps for all of Switzerland: terrain model, surface model and orthophoto from swisstopo (open, no key); paths, buildings and land use from OpenStreetMap; no permit notes yet; program texts also in French and Italian |
+| Switzerland | preview | maps for all of Switzerland: terrain model, surface model and orthophoto from swisstopo (open, no key); land cover from swissTLM3D (no rock or scree yet); paths and buildings from OpenStreetMap; no permit notes yet; program texts also in French and Italian |
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

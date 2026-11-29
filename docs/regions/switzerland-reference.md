@@ -42,6 +42,17 @@ Hosts to name: `data.geo.admin.ch`, `wms.geo.admin.ch`, `download.geofabrik.de`.
   21781, 25832, 25833, 3857, 4326 and others.
 - LV95 formulas against `reframe` at seven places: forward within 0.3 m, the inverse within 2 m.
 
+## Land cover (swissTLM3D, measured 2026-11-29)
+
+Release `swisstlm3d_2026-02` is the newest in the catalogue; its archive names members with a backslash
+(`TLM_BB\swissTLM3D_TLM_BODENBEDECKUNG_WEST.shp`). Packed / unpacked sizes of the release 2022-03: land cover east
+556 MB / 1.46 GB, west 399 MB / 1.05 GB (tables 12 and 9 MB / 101 and 79 MB); buildings east 331 / 941 MB, west
+374 MB / 1.06 GB. The headers of the Shapefiles give the extent of each half; `OBJEKTART` of the east half (459 463
+records): Fels 123 333, Gehoelzflaeche 100 839, Lockergestein 81 155, Wald 48 861, Gebueschwald 24 123, Fels locker
+23 663, Lockergestein locker 20 380, Wald offen 11 018, Stehende Gewaesser 10 091, Feuchtgebiet 9 348, Schneefeld
+Toteis 3 127, Felsbloecke 1 315, Gletscher 865, Felsbloecke locker 766, Fliessgewaesser 579. A trial in the Bernese Oberland
+(a 600 m area): one half unpacked (1 GB in the cache), three land use parts came out (wood, marsh, pond).
+
 ## What this means for the build
 
 - **Heights in LV95, the project in UTM 32**: no service reprojects heights, so the adapter reads the
@@ -50,10 +61,8 @@ Hosts to name: `data.geo.admin.ch`, `wms.geo.admin.ch`, `download.geofabrik.de`.
   projection (`lv95.rs`); the `Crs` of the core stays untouched.
 - **Orthophoto**: the WMS reprojects itself; no tile is read.
 - **All of Switzerland lies in UTM zone 32** (6.0° to 10.5° E), so the adapter has one CRS.
-- **No cadastre in this stage**: swissTLM3D is a 3.2 GB national file without a spatial index and
-  swissBUILDINGS3D comes in sheets. Buildings, paths and land use come from OpenStreetMap
-  (`Coverage::Rasters`, `buildings_from_osm`). A later stage can read the layers of the TLM zip by
-  range.
+- **Land cover from swissTLM3D** (ADR 0209), buildings and paths from OpenStreetMap
+  (`buildings_from_osm`); the buildings of swissTLM3D and swissBUILDINGS3D are not read yet.
 - **Years**: the catalogue keeps older flights beside the newest; the reader takes the newest item
   of each cell.
 - **Areas over 25 km²** are read from the 2 m tiles.

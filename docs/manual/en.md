@@ -1852,16 +1852,19 @@ grows there and is left out. An area must lie wholly in Sweden.
 
 Switzerland is a preview. The terrain model swissALTI3D (contours, hillshade, slope, relief), the surface model
 swissSURFACE3D (the nDSM, so the trees and the vegetation) and the orthophoto SWISSIMAGE come from swisstopo, which
-publishes them as open government data without a key or an account (credit "© swisstopo"). The paths, the buildings
-and the land use come from OpenStreetMap (ADR 0206, ADR 0208); swissTLM3D, the vector data of swisstopo, is one
-download of 3.2 GB for the whole country and is not read yet. There are no permit notes for Swiss areas yet:
-`permits` says so and writes nothing.
+publishes them as open government data without a key or an account (credit "© swisstopo"). The land cover comes from
+swissTLM3D, the vector data of swisstopo (ADR 0209): woods, scrub, marsh and water become land use. Bare rock, scree,
+blocks, glaciers and snow are left out for now, so a map of high mountains shows less land use than one in the lowlands.
+The paths and the buildings come from OpenStreetMap (ADR 0206, ADR 0208); the buildings of swissTLM3D are not read yet.
+There are no permit notes for Swiss areas yet: `permits` says so and writes nothing.
 
 The program texts exist in German, French and Italian (`--lang fr`, `--lang it`).
 
 The terrain is read by range from the 1 km tiles of the newest flight, so a square kilometre costs about 18 MB for
 each model (an area over 25 km² is read from the 2 m tiles, 1.5 MB); the first map also downloads the OSM extract of
-Switzerland (about 550 MB) into the cache. The tiles are in the Swiss system LV95; freemapper moves them into UTM 32
+Switzerland (about 550 MB) into the cache. The land cover is a Shapefile of 1 to 1.5 GB for the eastern and one for the
+western half of the country, without a spatial index: the first map in a half downloads 0.4 to 0.6 GB, unpacks it into
+the cache and reads it record by record; every later map in that half reads the cache. The tiles are in the Swiss system LV95; freemapper moves them into UTM 32
 with the approximate formulas of swisstopo, which are good to about 0.3 m. An area must lie wholly in Switzerland;
 Liechtenstein is not part of it yet.
 

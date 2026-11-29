@@ -785,13 +785,8 @@ mod tests {
                 "switzerland" => Country::Ch,
                 _ => Country::De,
             };
-            // Switzerland has the rasters of swisstopo and no register: buildings, paths and
-            // land use come from OpenStreetMap (ADR 0207).
-            let coverage = if info.id.as_str() == "switzerland" {
-                Coverage::Rasters
-            } else {
-                Coverage::Full
-            };
+            // Switzerland has the rasters and the land cover of swisstopo (ADR 0208, 0209).
+            let coverage = Coverage::Full;
             assert_eq!(info.country, country, "{}", info.id);
             assert_eq!(info.coverage, coverage, "{}", info.id);
         }

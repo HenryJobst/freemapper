@@ -51,6 +51,22 @@ impl Lv95 {
         }
     }
 
+    /// The point on the globe that [`Lv95::forward`] leads to this position, to a millimetre:
+    /// the inverse polynomials are good to 2 m only, so their residual is corrected twice. For
+    /// the outlines of land cover, whose boundaries must meet those of the other data.
+    pub fn inverse_accurate(self) -> LatLon {
+        let target = self.inverse();
+        let mut at = target;
+        for _ in 0..2 {
+            let back = Self::forward(at).inverse();
+            at = LatLon {
+                lat: at.lat + (target.lat - back.lat),
+                lon: at.lon + (target.lon - back.lon),
+            };
+        }
+        at
+    }
+
     /// The LV95 position of a point of the project grid in `crs`; `None` when the point has no
     /// position on the globe.
     pub fn of_project(crs: Crs, easting: f64, northing: f64) -> Option<Self> {
@@ -127,6 +143,31 @@ mod tests {
             .inverse();
             assert!((back.lat - lat).abs() * 111_000.0 < 10.0, "{name} lat");
             assert!((back.lon - lon).abs() * 76_000.0 < 10.0, "{name} lon");
+        }
+    }
+
+    #[test]
+    fn the_accurate_inverse_leads_back_to_the_millimetre() {
+        for (name, lat, lon, e, n) in REFERENCE {
+            let at = Lv95 {
+                easting: e,
+                northing: n,
+            }
+            .inverse_accurate();
+            let again = Lv95::forward(at);
+            assert!(
+                (again.easting - e).abs() < 0.001,
+                "{name}: E {}",
+                again.easting - e
+            );
+            assert!(
+                (again.northing - n).abs() < 0.001,
+                "{name}: N {}",
+                again.northing - n
+            );
+            // And it is the same place as the table says, to the ten metres it is given in.
+            assert!((at.lat - lat).abs() * 111_000.0 < 10.0, "{name} lat");
+            assert!((at.lon - lon).abs() * 76_000.0 < 10.0, "{name} lon");
         }
     }
 

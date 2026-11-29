@@ -812,6 +812,7 @@ dependencies = [
  "geo-types",
  "geojson",
  "image",
+ "serde_json",
  "tempfile",
  "tiff",
 ]
