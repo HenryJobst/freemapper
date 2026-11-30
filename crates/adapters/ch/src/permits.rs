@@ -160,9 +160,10 @@ pub const CREDIT_BOUNDARIES: &str = "© swisstopo";
 pub const CREDIT_HERITAGE: &str =
     "Quelle: Bundesamt für Bevölkerungsschutz BABS, Bundesamt für Kultur BAK";
 
-/// The layers of the boundaries: the cantons and the municipalities. The layer of the
-/// municipalities is a time series of one entry per year, so it is asked for one year.
-const BOUNDARY_LAYERS: [Layer; 2] = [
+/// The layers of the boundaries: the cantons, the municipalities and the districts (ADR 0223).
+/// The layer of the municipalities is a time series of one entry per year, so it is asked for
+/// one year.
+const BOUNDARY_LAYERS: [Layer; 3] = [
     Layer {
         key: "kantone",
         id: "ch.swisstopo.swissboundaries3d-kanton-flaeche.fill",
@@ -174,6 +175,12 @@ const BOUNDARY_LAYERS: [Layer; 2] = [
         id: "ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill",
         name: "gemname",
         label: "Gemeinde",
+    },
+    Layer {
+        key: "bezirke",
+        id: "ch.swisstopo.swissboundaries3d-bezirk-flaeche.fill",
+        name: "name",
+        label: "Bezirk",
     },
 ];
 
@@ -213,14 +220,14 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                     de: "swisstopo",
                 },
                 what: Wording {
-                    en: "cantons and municipalities",
-                    de: "Kantone und Gemeinden",
+                    en: "cantons, districts and municipalities",
+                    de: "Kantone, Bezirke und Gemeinden",
                 },
                 credit: CREDIT_BOUNDARIES,
                 note: None,
                 sampled: false,
                 gaps: None,
-                layers: &["kantone", "gemeinden"],
+                layers: &["kantone", "gemeinden", "bezirke"],
                 sections: &[PermitSection::AdminUnits],
                 offices: None,
             },
@@ -488,6 +495,9 @@ fn slim_unit(layer: &Layer, feature: Value) -> Option<(String, Value)> {
     let name = property(&feature, layer.name)?;
     let code = if layer.key == "kantone" {
         property(&feature, "ak")?
+    } else if layer.key == "bezirke" {
+        // The layer of the districts has no number: the name is all there is.
+        String::new()
     } else {
         // The municipalities of the layer in force: the others belong to an earlier year.
         if flag(&feature, "is_current_jahr") != Some(true) {
@@ -576,6 +586,7 @@ impl PermitSource for Boundaries {
         let level = match layer {
             "kantone" => AdminUnitLevel::Region,
             "gemeinden" => AdminUnitLevel::Municipality,
+            "bezirke" => AdminUnitLevel::County,
             _ => return Vec::new(),
         };
         features
@@ -585,7 +596,7 @@ impl PermitSource for Boundaries {
                     kind: FindingKind::AdminUnit {
                         level,
                         name: property(feature, "name")?,
-                        code: property(feature, "code")?,
+                        code: property(feature, "code").unwrap_or_default(),
                     },
                     geometry: geometry_of(feature)?,
                 })
@@ -624,7 +635,11 @@ impl Boundaries {
                 break;
             }
         }
-        Ok(vec![cantons, municipalities])
+        let districts = dedupe(
+            &BOUNDARY_LAYERS[2],
+            fetch_layer(fetcher, &BOUNDARY_LAYERS[2], bbox, part, None)?,
+        );
+        Ok(vec![cantons, municipalities, districts])
     }
 }
 
@@ -1014,7 +1029,7 @@ mod tests {
             ]
         );
         assert_eq!(all[1].info().sections, [PermitSection::AdminUnits]);
-        assert_eq!(all[1].info().layers, ["kantone", "gemeinden"]);
+        assert_eq!(all[1].info().layers, ["kantone", "gemeinden", "bezirke"]);
         assert_eq!(all[2].info().sections, [PermitSection::Monuments]);
         assert_eq!(all[2].info().layers, ["kgs", "isos", "welterbe"]);
         assert!(all.iter().all(|s| s.country() == Some(Country::Ch)));
@@ -1042,12 +1057,17 @@ mod tests {
                     area(352, json!({"gemname": "Köniz", "is_current_jahr": true})),
                 ],
             ),
+            (
+                "ch.swisstopo.swissboundaries3d-bezirk-flaeche.fill",
+                vec![area(246, json!({"name": "Bern-Mittelland"}))],
+            ),
         ]);
         let boundaries = source("swisstopo-boundaries");
         let layers = fetch_from(boundaries.as_ref(), &service).unwrap();
         // The municipality of an earlier year and the one without a number are left out.
         assert_eq!(layers[0].len(), 1);
         assert_eq!(layers[1].len(), 1);
+        assert_eq!(layers[2].len(), 1);
         let units = |layer: &str, features: &[Value]| -> Vec<(AdminUnitLevel, String, String)> {
             boundaries
                 .findings(layer, features)
@@ -1068,6 +1088,15 @@ mod tests {
                 AdminUnitLevel::Municipality,
                 "Gemeinde: Bern".into(),
                 "351".into()
+            )]
+        );
+        // A district has a name and no number.
+        assert_eq!(
+            units("bezirke", &layers[2]),
+            [(
+                AdminUnitLevel::County,
+                "Bezirk: Bern-Mittelland".into(),
+                String::new()
             )]
         );
         assert!(boundaries.findings("other", &layers[0]).is_empty());

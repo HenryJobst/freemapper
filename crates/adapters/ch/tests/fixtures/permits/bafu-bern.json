@@ -616,5 +616,53 @@
     "type_de": "Welterbestätte"
    }
   }
+ ],
+ "ch.swisstopo.swissboundaries3d-bezirk-flaeche.fill": [
+  {
+   "type": "Feature",
+   "id": 246,
+   "featureId": 246,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.3,
+        46.85
+       ],
+       [
+        7.6,
+        46.85
+       ],
+       [
+        7.6,
+        47.15
+       ],
+       [
+        7.3,
+        47.15
+       ],
+       [
+        7.3,
+        46.85
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "name": "Bern-Mittelland",
+    "flaeche": 94246.0,
+    "label": "Bern-Mittelland"
+   }
+  }
  ]
 }

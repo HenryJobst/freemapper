@@ -732,11 +732,16 @@ fn admin_unit_line(lang: &Lang, adapter: &str, s: &Share<AdminUnitEntry>) -> Str
         "switzerland" => ("permits-admin-unit-code-ch", u.code.clone()),
         _ => ("permits-admin-unit-code", u.code.clone()),
     };
-    let name = t(
-        lang,
-        code_text,
-        &[("name", arg(md(&u.name))), ("code", arg(md(&code)))],
-    );
+    // A district of Switzerland has a name and no number (ADR 0223).
+    let name = if code.is_empty() {
+        md(&u.name)
+    } else {
+        t(
+            lang,
+            code_text,
+            &[("name", arg(md(&u.name))), ("code", arg(md(&code)))],
+        )
+    };
     format!(
         "- {}",
         t(
@@ -2439,6 +2444,20 @@ mod tests {
             assert!(swiss.contains("Kanton: Bern (BE)"), "{code}: {swiss}");
             assert!(
                 !swiss.contains("BFS") && !swiss.contains("TERYT"),
+                "{code}: {swiss}"
+            );
+            // A district has no number, so the line holds the name only.
+            let district = share(
+                AdminUnitEntry {
+                    level: AdminUnitLevel::County,
+                    name: "Bezirk: Bern-Mittelland".into(),
+                    code: String::new(),
+                },
+                100.0,
+            );
+            let swiss = admin_unit_line(&lang, "switzerland", &district);
+            assert!(
+                swiss.contains("Bezirk: Bern-Mittelland") && !swiss.contains("()"),
                 "{code}: {swiss}"
             );
         }

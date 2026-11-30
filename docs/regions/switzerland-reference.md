@@ -97,7 +97,7 @@ The same identify service answers the boundaries and the cultural property. `ch.
 is a time series (one entry per year since 1850; `is_current_jahr` is true for the newest): without `timeInstant` a box of
 5 km fills the 200 features with old years, with `&timeInstant=2026` it gives the 5 municipalities in force (Bern, Bremgarten
 bei Bern, Kirchlindach, Köniz, Wohlen bei Bern; attributes `gemname`, `gde_nr` = number of the Federal Statistical Office,
-`kanton`). The canton layer answers `ak` and `name`. Liechtenstein: Vaduz (`gde_nr` 7001, `kanton` empty) is in the
+`kanton`). The canton layer answers `ak` and `name`. The district layer `ch.swisstopo.swissboundaries3d-bezirk-flaeche.fill` (no time series) answers `name`, `label` and `flaeche`, no number (ADR 0225; Bern box: `Bern-Mittelland`). Liechtenstein: Vaduz (`gde_nr` 7001, `kanton` empty) is in the
 municipality layer; the canton layer has nothing there.
 
 | Layer | Geometry | Attributes read |

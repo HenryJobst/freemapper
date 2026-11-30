@@ -1922,10 +1922,10 @@ Hunting Act (JSG, SR 922.0, art. 11 para. 5: hunting is banned in game and bird 
 entering; art. 7 para. 4: the cantons protect wildlife from disturbance) and the Forest Act (WaG, SR 921.0, art. 20
 para. 4: forest reserves). A map area with forest also gets a hint on art. 14 of the Forest Act: the cantons may
 restrict access to forest areas and make large events in the forest subject to a permit. The sections "Administrative units" and "Monuments" come from two more
-services of the same geoportal (ADR 0222): the canton and the municipality (with the number of the Federal Statistical
-Office) from swissBOUNDARIES3D of swisstopo, and the cultural property of national importance (KGS inventory, ISOS
+services of the same geoportal (ADR 0222): the canton, the district and the municipality (the municipality with the number of the Federal Statistical
+Office, the district by name only, ADR 0225) from swissBOUNDARIES3D of swisstopo, and the cultural property of national importance (KGS inventory, ISOS
 townscapes, UNESCO World Heritage) as monuments. Not included are the protected areas of the cantons and
-municipalities, the districts, the monument lists of the cantons and the owners of the forest; the notes name the
+municipalities, the monument lists of the cantons and the owners of the forest; the notes name the
 cantonal offices in general terms and give no address. The hint is not legal advice.
 
 ### Austria

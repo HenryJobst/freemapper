@@ -3000,8 +3000,9 @@ mod switzerland {
         assert!(!online.national);
         assert_eq!(online.admin, SourceInput::NotRead);
         let asked = fetcher.log.borrow().clone();
-        // 13 layers of the BAFU, the cantons and the municipalities, the three heritage layers.
-        assert_eq!(asked.len(), 18, "{asked:?}");
+        // 13 layers of the BAFU, the cantons, the municipalities and the districts, the
+        // three heritage layers.
+        assert_eq!(asked.len(), 19, "{asked:?}");
         assert!(
             asked.iter().all(|u| u
                 .starts_with("https://api3.geo.admin.ch/rest/services/api/MapServer/identify?")
@@ -3054,6 +3055,7 @@ mod switzerland {
             units,
             [
                 ("Kanton: Bern".to_string(), "BE".to_string()),
+                ("Bezirk: Bern-Mittelland".to_string(), String::new()),
                 ("Gemeinde: Bern".to_string(), "351".to_string())
             ]
         );
