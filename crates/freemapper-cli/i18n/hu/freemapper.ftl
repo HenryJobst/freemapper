@@ -1047,6 +1047,15 @@ permits-object-kind = { $kind ->
         [natura2000-habitats-cz] Natura 2000 terület élőhelyekre (evropsky významná lokalita, EVL)
         [natura2000-birds-cz] Natura 2000 terület madarakra (ptačí oblast, PO)
         [memorial-tree] Emlékfa (památný strom)
+        [national-park-se] Nemzeti park (nationalpark)
+        [nature-reserve-se] Természetvédelmi terület (naturreservat)
+        [culture-reserve-se] Kulturális rezervátum (kulturreservat)
+        [nature-monument-se] Természeti emlék (naturminne)
+        [biotope-protection-se] Biotópvédelmi terület (biotopskyddsområde)
+        [animal-plant-protection-se] Állat- és növényvédelmi terület (djur- och växtskyddsområde)
+        [landscape-image-protection-se] Tájképvédelmi terület (landskapsbildsskyddsområde)
+        [water-protection-area-se] Vízvédelmi terület (vattenskyddsområde)
+        [interim-ban-se] Ideiglenes tilalom (interimistiskt förbud)
        *[special-rules] Különleges szabályokkal bíró terület
     }
 permits-object-count = { $count } objektum
@@ -1155,6 +1164,7 @@ permits-hint-forest-owner-cz = Erdészeti funkciójú földterületen társadalm
        *[other] {" "}({ $orp})
     }, vagy a regionális hivatalnak, ha a rendezvény túlnyúlik egy ilyen község területén. A bejelentés tartalmazza a dátumot és a helyszínt, a rendezvény személyi ellátását, a várható résztvevők számát és a tulajdonosok írásbeli hozzájárulását (ugyanaz a bekezdés). Ezek a jegyzetek nem mutatják, kié az erdő; kérdezze meg korán az erdőtulajdonosokat.
 permits-hint-roads-cz = Az az esemény, amely egy utat a szokásostól eltérő módon használ, például sport-, kulturális vagy hasonló rendezvény, amely veszélyeztetheti a közlekedés biztonságát vagy folyamatosságát, az illetékes közútkezelő hivatal engedélyét igényli. Ezt az út tulajdonosának előzetes hozzájárulásával adják ki, és ahol a közlekedés biztonsága vagy folyamatossága érintett lehet, a Cseh Köztársaság rendőrségének hozzájárulásával is (közúti törvény, 13/1997. sz. törvény, Sb., § 25 odst. 1 és odst. 6 písm. d). A hivatal helyi utak esetén a községi hivatal, vagy ahol az dönt, a kibővített hatáskörű község hivatala, másod- és harmadosztályú utak esetén a kibővített hatáskörű község hivatala (§ 40 odst. 4 és 5). Községek a térképterületen: { $gmina }. Ezek a jegyzetek nem mutatják az utak osztályát.
+permits-hint-protected-areas-se = A térkép területén természetvédelmi védett területek találhatók. A svéd környezetvédelmi törvénykönyv (Miljöbalken, SFS 1998:808, 7. fejezet) szerint a természetvédelmi terület, a természeti emlék vagy a kulturális rezervátum létrehozásáról szóló határozat megállapítja az ott érvényes korlátozásokat, és ezek az egész évre vagy az év egy részére szóló belépési tilalmat is tartalmazhatják (7 kap. 5, 9 és 10 §). A megyei közigazgatási hatóság (länsstyrelsen) vagy a határozatot hozó község különleges okból felmentést adhat (7 kap. 7 §). Nemzeti parkban előírások korlátozzák a föld és a víz használatát (7 kap. 3 §). Állat- és növényvédelmi területen előírások korlátozhatják a nyilvánosság tartózkodási jogát (7 kap. 12 §). Biotópvédelmi területen tilos minden olyan tevékenység és intézkedés, amely a természeti környezetet károsíthatja (7 kap. 11 §). Aki a természetbe való szabad belépés jogával (allemansrätten) él, köteles tekintettel lenni a természetre (7 kap. 1 §). Kérdezze meg időben a megyei közigazgatási hatóságot vagy a terület kezelőjét, ha rendezvényt tervez ott.
 permits-section-water-protection = Vízvédelmi területek ({ $source })
 permits-section-forest-functions = Erdőfunkciók és védett erdő ({ $source })
 permits-none-water-protection = A(z) { $source } szerint nincs vízvédelmi terület a térképterületen.

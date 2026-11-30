@@ -1061,6 +1061,15 @@ permits-object-kind = { $kind ->
         [natura2000-habitats-cz] Območje Natura 2000 za habitate (evropsky významná lokalita, EVL)
         [natura2000-birds-cz] Območje Natura 2000 za ptice (ptačí oblast, PO)
         [memorial-tree] Spomeniško drevo (památný strom)
+        [national-park-se] Narodni park (nationalpark)
+        [nature-reserve-se] Naravni rezervat (naturreservat)
+        [culture-reserve-se] Kulturni rezervat (kulturreservat)
+        [nature-monument-se] Naravni spomenik (naturminne)
+        [biotope-protection-se] Območje varstva biotopov (biotopskyddsområde)
+        [animal-plant-protection-se] Območje varstva živali in rastlin (djur- och växtskyddsområde)
+        [landscape-image-protection-se] Območje varstva krajinske podobe (landskapsbildsskyddsområde)
+        [water-protection-area-se] Vodovarstveno območje (vattenskyddsområde)
+        [interim-ban-se] Začasna prepoved (interimistiskt förbud)
        *[special-rules] Območje s posebnimi pravili
     }
 permits-object-count = objektov: { $count }
@@ -1169,6 +1178,7 @@ permits-hint-forest-owner-cz = Množično športno, kulturno ali drugo družbeno
        *[other] {" "}({ $orp})
     }, ali regionalnemu uradu, če prireditev sega čez območje take občine, najpozneje 30 dni pred prireditvijo. Prijava navaja datum in kraj, kako je prireditev zagotovljena, pričakovano število udeležencev in pisna soglasja lastnikov (isti odstavek). Ti zapiski ne kažejo, kdo je lastnik gozda; lastnike gozda vprašajte pravočasno.
 permits-hint-roads-cz = Prireditev, ki cesto uporablja drugače kot običajno, na primer športna, kulturna ali podobna prireditev, ki bi lahko ogrozila varnost ali pretočnost cestnega prometa, potrebuje dovoljenje pristojnega urada za ceste. Izda se z vnaprejšnjim soglasjem lastnika ceste in, kjer bi bila lahko prizadeta varnost ali pretočnost prometa, Policije Češke republike (zakon o cestah, zakon št. 13/1997 Sb., § 25 odst. 1 in odst. 6 písm. d). Urad je občinski urad za lokalne ceste ali urad občine z razširjenimi pristojnostmi, kjer ta odloča, za ceste druge in tretje kategorije pa urad občine z razširjenimi pristojnostmi (§ 40 odst. 4 in 5). Občine na območju zemljevida: { $gmina }. Ti zapiski ne kažejo kategorije cest.
+permits-hint-protected-areas-se = Na območju zemljevida ležijo zavarovana območja varstva narave. Po švedskem zakoniku o okolju (Miljöbalken, SFS 1998:808, 7. poglavje) odločba o naravnem rezervatu, naravnem spomeniku ali kulturnem rezervatu določa omejitve, ki tam veljajo, in lahko vključujejo prepoved vstopa v območje vse leto ali del leta (7 kap. 5, 9 in 10 §). Upravni odbor okrožja (länsstyrelsen) ali občina, ki je odločbo izdala, lahko iz posebnih razlogov odobri izjemo (7 kap. 7 §). V narodnem parku uporabo zemlje in voda omejujejo predpisi (7 kap. 3 §). Na območju varstva živali in rastlin lahko predpisi omejijo pravico javnosti do zadrževanja tam (7 kap. 12 §). Na območju varstva biotopov je prepovedana vsaka dejavnost in ukrep, ki lahko škoduje naravnemu okolju (7 kap. 11 §). Kdor uporablja pravico do splošnega dostopa do narave (allemansrätten), mora kazati obzirnost (7 kap. 1 §). Pravočasno vprašajte upravni odbor okrožja ali upravljavca območja, ko tam načrtujete prireditev.
 permits-section-water-protection = Vodovarstvena območja ({ $source })
 permits-section-forest-functions = Gozdne funkcije in varovalni gozd ({ $source })
 permits-none-water-protection = Po { $source } na območju karte ni vodovarstvenega območja.

@@ -1047,6 +1047,15 @@ permits-object-kind = { $kind ->
         [natura2000-habitats-cz] Natura 2000-område for naturtyper (evropsky významná lokalita, EVL)
         [natura2000-birds-cz] Natura 2000-område for fugler (ptačí oblast, PO)
         [memorial-tree] Minnetre (památný strom)
+        [national-park-se] Nasjonalpark (nationalpark)
+        [nature-reserve-se] Naturreservat (naturreservat)
+        [culture-reserve-se] Kulturreservat (kulturreservat)
+        [nature-monument-se] Naturminne (naturminne)
+        [biotope-protection-se] Biotopvernområde (biotopskyddsområde)
+        [animal-plant-protection-se] Dyre- og plantevernområde (djur- och växtskyddsområde)
+        [landscape-image-protection-se] Landskapsbildevernområde (landskapsbildsskyddsområde)
+        [water-protection-area-se] Vannbeskyttelsesområde (vattenskyddsområde)
+        [interim-ban-se] Midlertidig forbud (interimistiskt förbud)
        *[special-rules] Område med spesielle regler
     }
 permits-object-count = { $count } objekter
@@ -1155,6 +1164,7 @@ permits-hint-forest-owner-cz = Et masseidretts-, kultur- eller annet samfunnsarr
        *[other] {" "}({ $orp})
     }, eller til regionkontoret hvis arrangementet går utover distriktet til en slik kommune, senest 30 dager før arrangementet. Meldingen oppgir dato og sted, hvordan arrangementet bemannes, forventet antall deltakere og de skriftlige samtykkene fra eierne (samme paragraf). Disse notatene viser ikke hvem som eier skogen; spør skogeierne tidlig.
 permits-hint-roads-cz = Et arrangement som bruker en vei på en annen måte enn vanlig, for eksempel et idretts-, kultur- eller lignende arrangement som kan true trafikksikkerheten eller trafikkavviklingen, trenger tillatelse fra den kompetente vegmyndigheten. Den gis med forhåndssamtykke fra eieren av veien og, der trafikksikkerheten eller trafikkavviklingen kan bli berørt, fra politiet i Den tsjekkiske republikk (veiloven, lov nr. 13/1997 Sb., § 25 odst. 1 og odst. 6 písm. d). Myndigheten er kommunekontoret for lokale veier, eller kontoret til kommunen med utvidet myndighet der det avgjør, og kontoret til kommunen med utvidet myndighet for veier i andre og tredje klasse (§ 40 odst. 4 og 5). Kommuner i kartområdet: { $gmina }. Disse notatene viser ikke veienes klasse.
+permits-hint-protected-areas-se = I kartområdet ligger verneområder for naturvern. Etter den svenske miljøbalken (Miljöbalken, SFS 1998:808, kapittel 7) fastsetter vedtaket om et naturreservat, et naturminne eller et kulturreservat de begrensningene som gjelder der, og de kan omfatte forbud mot å gå inn i området hele året eller deler av året (7 kap. 5, 9 og 10 §). Länsstyrelsen eller kommunen som fattet vedtaket kan gi dispensasjon når det er særlige grunner (7 kap. 7 §). I en nasjonalpark begrenser forskrifter bruken av land og vann (7 kap. 3 §). I et dyre- og plantevernområde kan forskrifter begrense allmennhetens rett til å oppholde seg der (7 kap. 12 §). I et biotopvernområde er enhver virksomhet og ethvert tiltak som kan skade naturmiljøet forbudt (7 kap. 11 §). Den som bruker allemannsretten (allemansrätten), må vise hensyn (7 kap. 1 §). Spør länsstyrelsen eller områdets forvalter i god tid når du planlegger et arrangement der.
 permits-section-water-protection = Vannvernområder ({ $source })
 permits-section-forest-functions = Skogfunksjoner og vernskog ({ $source })
 permits-none-water-protection = Ifølge { $source } ligger det ikke noe vannvernområde i kartområdet.

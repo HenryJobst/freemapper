@@ -1047,6 +1047,15 @@ permits-object-kind = { $kind ->
         [natura2000-habitats-cz] Natura 2000-gebied voor habitats (evropsky významná lokalita, EVL)
         [natura2000-birds-cz] Natura 2000-gebied voor vogels (ptačí oblast, PO)
         [memorial-tree] Gedenkboom (památný strom)
+        [national-park-se] Nationaal park (nationalpark)
+        [nature-reserve-se] Natuurreservaat (naturreservat)
+        [culture-reserve-se] Cultuurreservaat (kulturreservat)
+        [nature-monument-se] Natuurmonument (naturminne)
+        [biotope-protection-se] Biotoopbeschermingsgebied (biotopskyddsområde)
+        [animal-plant-protection-se] Dieren- en plantenbeschermingsgebied (djur- och växtskyddsområde)
+        [landscape-image-protection-se] Landschapsbeeldbeschermingsgebied (landskapsbildsskyddsområde)
+        [water-protection-area-se] Waterbeschermingsgebied (vattenskyddsområde)
+        [interim-ban-se] Tijdelijk verbod (interimistiskt förbud)
        *[special-rules] Gebied met bijzondere regels
     }
 permits-object-count = { $count } objecten
@@ -1155,6 +1164,7 @@ permits-hint-forest-owner-cz = Een massaal sport-, cultureel of ander maatschapp
        *[other] {" "}({ $orp})
     }, of bij het regionale kantoor als het evenement buiten het district van zo'n gemeente reikt, uiterlijk 30 dagen voor het evenement. De melding vermeldt datum en plaats, hoe het evenement wordt bemand, het verwachte aantal deelnemers en de schriftelijke toestemmingen van de eigenaren (zelfde paragraaf). Deze notities tonen niet wie het bos bezit; vraag de boseigenaren vroeg.
 permits-hint-roads-cz = Een evenement dat een weg anders gebruikt dan gebruikelijk, bijvoorbeeld een sport-, cultureel of vergelijkbaar evenement dat de veiligheid of doorstroming van het wegverkeer kan in gevaar brengen, heeft een vergunning nodig van het bevoegde wegbeheerkantoor. Die wordt verleend met voorafgaande toestemming van de eigenaar van de weg en, waar de veiligheid of doorstroming van het verkeer kan worden geraakt, van de Politie van de Tsjechische Republiek (Wegenwet, Wet nr. 13/1997 Sb., § 25 odst. 1 en odst. 6 písm. d). Het kantoor is het gemeentekantoor voor lokale wegen, of het kantoor van de gemeente met uitgebreide bevoegdheden waar dat beslist, en het kantoor van de gemeente met uitgebreide bevoegdheden voor wegen van de tweede en derde klasse (§ 40 odst. 4 en 5). Gemeenten in het kaartgebied: { $gmina }. Deze notities tonen de klasse van de wegen niet.
+permits-hint-protected-areas-se = In het kaartgebied liggen beschermde gebieden voor natuurbescherming. Volgens het Zweedse milieuwetboek (Miljöbalken, SFS 1998:808, hoofdstuk 7) legt het besluit over een natuurreservaat, een natuurmonument of een cultuurreservaat de beperkingen vast die daar gelden, en die kunnen een verbod inhouden om het gebied het hele jaar of een deel van het jaar te betreden (7 kap. 5, 9 en 10 §). De provinciale bestuursraad (länsstyrelsen) of de gemeente die het besluit nam, kan bij bijzondere redenen een uitzondering verlenen (7 kap. 7 §). In een nationaal park beperken voorschriften het gebruik van land en water (7 kap. 3 §). In een beschermingsgebied voor dieren en planten kunnen voorschriften het recht van het publiek om er te verblijven beperken (7 kap. 12 §). In een biotoopbeschermingsgebied is elke activiteit en maatregel die het natuurlijke milieu kan schaden verboden (7 kap. 11 §). Wie gebruikmaakt van het openbare toegangsrecht tot de natuur (allemansrätten), moet rekening houden met de omgeving (7 kap. 1 §). Vraag het vroeg aan de provinciale bestuursraad of de beheerder van het gebied wanneer u daar een evenement plant.
 permits-section-water-protection = Waterbeschermingsgebieden ({ $source })
 permits-section-forest-functions = Bosfuncties en beschermd bos ({ $source })
 permits-none-water-protection = Volgens { $source } ligt er geen waterbeschermingsgebied in het kaartgebied.
