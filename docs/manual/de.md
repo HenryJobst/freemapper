@@ -2005,9 +2005,9 @@ und Vogelreservaten ist die Jagd verboten, ein Betretungsverbot ist das nicht; A
 Wild vor Störung) und das Waldgesetz (WaG, SR 921.0, Art. 20 Abs. 4: Waldreservate). Ein Kartengebiet mit Wald bekommt
 dazu einen Hinweis auf Art. 14 des Waldgesetzes: Die Kantone können die Zugänglichkeit von Waldgebieten einschränken
 und grosse Veranstaltungen im Wald einer Bewilligung unterstellen. Die Abschnitte „Verwaltungseinheiten“ und „Denkmäler“ kommen von zwei weiteren
-Diensten desselben Geoportals (ADR 0222): Kanton und Gemeinde (mit der Nummer des Bundesamts für Statistik) aus
+Diensten desselben Geoportals (ADR 0222): Kanton, Bezirk und Gemeinde (die Gemeinde mit der Nummer des Bundesamts für Statistik, der Bezirk nur mit dem Namen, ADR 0225) aus
 swissBOUNDARIES3D der swisstopo, und die Kulturgüter von nationaler Bedeutung (KGS-Inventar, ISOS-Ortsbilder,
-UNESCO-Welterbe) als Denkmäler. Nicht enthalten sind die Schutzgebiete der Kantone und Gemeinden, die Bezirke, die
+UNESCO-Welterbe) als Denkmäler. Nicht enthalten sind die Schutzgebiete der Kantone und Gemeinden, die
 Denkmallisten der Kantone und die Waldeigentümer; die Hinweise nennen die kantonalen Stellen nur allgemein und geben
 keine Adresse an. Der Hinweis ersetzt keine Rechtsberatung.
 

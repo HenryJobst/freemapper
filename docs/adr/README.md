@@ -237,6 +237,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0189](0189-permit-sources-as-manifest-data.md) | Permit sources as manifest data | Accepted | 2026-11-23 |
 | [0190](0190-poland-archaeological-register-in-the-permit-notes.md) | The register of archaeological monuments of the NID in the Polish permit notes | Accepted, extends ADR 0184 | 2026-11-23 |
 | [0191](0191-poland-monuments-of-history-in-the-permit-notes.md) | The Pomniki historii in the Polish permit notes | Accepted, extends ADR 0190 | 2026-11-23 |
+| [0225](0225-switzerland-districts-in-the-permit-notes.md) | Permit notes in Switzerland: the districts | Accepted, extends ADR 0222 | 2026-11-30 |
 | [0224](0224-austria-permit-notes-stage-a-protected-areas.md) | Austria: permit notes, stage A: protected areas | Accepted, extends ADR 0175, ADR 0201 and ADR 0218 | 2026-11-30 |
 | [0223](0223-austria-buildings-from-the-services-of-tirol-and-vienna.md) | Austria: buildings from the services of Tirol and Vienna | Accepted, extends ADR 0215 and ADR 0206 | 2026-11-30 |
 | [0222](0222-switzerland-administrative-units-and-cultural-property.md) | Permit notes in Switzerland, stage B: administrative units and cultural property | Accepted, extends ADR 0221 | 2026-11-30 |
