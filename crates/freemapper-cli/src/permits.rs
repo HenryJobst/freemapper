@@ -1479,6 +1479,7 @@ fn used_ids() -> Vec<String> {
             hint_key::FOREST_OWNER_CZ,
             hint_key::ROADS_CZ,
             hint_key::PROTECTED_AREAS_SE,
+            hint_key::PROTECTED_AREAS_AT,
             hint_key::PROTECTED_AREAS_CH,
             hint_key::FOREST_CH,
             hint_key::MONUMENTS_SE,
@@ -2324,6 +2325,72 @@ mod tests {
             // Portuguese) stand in every language, the abbreviations of the acts do not.
             for number in ["451", "922.0", "921.0"] {
                 assert!(text.contains(number), "{code} {number}\n{text}");
+            }
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
+        }
+    }
+
+    /// Each kind of protected object of Austria has a label of its own in every language, with
+    /// the German term; none falls through to the label of an area with special rules.
+    #[test]
+    fn every_austrian_kind_has_a_label_in_every_language() {
+        let terms = [
+            (ProtectedObjectKind::NationalParkAt, "nationalpark"),
+            (ProtectedObjectKind::NatureReserveAt, "naturschutzgebiet"),
+            (
+                ProtectedObjectKind::EuropeanProtectedAreaAt,
+                "europaschutzgebiet",
+            ),
+            (
+                ProtectedObjectKind::LandscapeProtectionAt,
+                "landschaftsschutzgebiet",
+            ),
+            (
+                ProtectedObjectKind::ProtectedLandscapePartAt,
+                "landschaftsteil",
+            ),
+            (ProtectedObjectKind::NatureParkAt, "naturpark"),
+            (ProtectedObjectKind::BiosphereReserveAt, "biosphärenpark"),
+            (ProtectedObjectKind::OtherProtectedAreaAt, "schutzgebiet"),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let fallback = object_kind(&lang, ProtectedObjectKind::SpecialRules);
+            let mut seen = vec![fallback];
+            for (kind, term) in terms {
+                let label = object_kind(&lang, kind);
+                // German writes its own term without a bracket.
+                if code != "de" {
+                    assert!(
+                        label.to_lowercase().contains(term),
+                        "{code} {kind:?}: {label}"
+                    );
+                }
+                assert!(!seen.contains(&label), "{code} {kind:?}: {label}");
+                seen.push(label);
+            }
+        }
+    }
+
+    /// The Austrian hint names the state acts and the authorities in every language and leaves no
+    /// placeholder.
+    #[test]
+    fn the_austrian_hint_names_the_state_acts_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![hint(hint_key::PROTECTED_AREAS_AT, &[])];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            if code != "de" {
+                assert!(text.contains("Naturschutzgesetz"), "{code}\n{text}");
+                assert!(text.contains("Bezirksverwaltungsbehörde"), "{code}\n{text}");
+                assert!(text.contains("Landesregierung"), "{code}\n{text}");
             }
             assert!(
                 !text.contains('$') && !text.contains("{ "),

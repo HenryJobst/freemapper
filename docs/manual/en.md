@@ -1932,9 +1932,13 @@ the trees and the vegetation) come from the airborne laser scanning of the BEV, 
 surveying, which publishes them as open data under CC BY 4.0 without a key or an account (credit "© BEV (CC BY
 4.0)"). The orthophoto comes as tiles from basemap.at (credit "Datenquelle: basemap.at (CC BY 4.0)") at about
 0.2 m on the ground; for an area of more than about 2 km on a side freemapper takes a coarser zoom, so that it does
-not ask for thousands of tiles (ADR 0216). Buildings, paths and land use come from OpenStreetMap (ADR 0206, ADR
-0215); the cadastre of the BEV is one file of 18 GB and is not read yet. There are no permit notes for Austrian
-areas yet: `permits` says so and writes nothing.
+not ask for thousands of tiles (ADR 0216). Paths and land use come from OpenStreetMap (ADR 0206, ADR 0215). The buildings come from the services of the two
+states in Tirol and in Vienna (the roofs of the Land Tirol, credit "Datenquelle: Land Tirol – data.tirol.gv.at (CC BY
+4.0)"; the multi-purpose map of the city of Vienna, "Datenquelle: Stadt Wien – data.wien.gv.at (CC BY 3.0 AT)") and
+from OpenStreetMap everywhere else; an area takes one source as a whole, and within 1 km of the border of the state
+OpenStreetMap applies, so that the sources do not mix (ADR 0223). Footprints that overlap are merged into one area. The
+buildings of the BEV for the whole country (2.6 GB, another coordinate system) and the cadastre (18 GB) are not read
+yet.
 
 The terrain is read by range from the 50 km tiles of the newest release. Each tile is 8 to 13 GB, but freemapper
 never downloads a whole one: a square kilometre costs about 4 MB for each model and 6 MB for the orthophoto. The
@@ -1943,6 +1947,19 @@ system LAEA (EPSG:3035); freemapper moves them into the UTM system of the map, z
 Tyrol) and zone 33 east of it. An area must lie wholly in Austria; the border is that of Natural Earth, a few
 hundred metres accurate. In the Alps `--contour-interval auto` takes 10 m in steep land; 5 m is kept with
 `--contour-interval 5`.
+
+#### Permit notes in Austria
+
+For an area in Austria the notes come from the collection of protected areas of the Umweltbundesamt (Environment Agency
+Austria, `dservices7.arcgis.com`, ADR 0224), not from the BfN and the BKG. The service is open and needs no account;
+the data are under CC BY 4.0 and the credit reads "© Umweltbundesamt, Zusammenstellung der INSPIRE-Dienste der
+Länder". freemapper reads the national parks, nature reserves, European protected areas (Natura 2000), landscape
+protection areas, protected landscape parts, nature parks, biosphere parks and other protected areas of the states,
+zones included. Nature conservation is a matter of the states in Austria; the hint says what holds for all of them (the
+ordinance on the area states what is allowed there, and events, leaving the paths and motor vehicles can be banned or
+need a permit) and names the district administrative authority or the state government as the authority. Not read:
+administrative units (the BEV gives them as a file of 152 MB), monuments (the Bundesdenkmalamt has no open geometry),
+water protection areas and protected forests; the hints on forest owners and roads are missing too.
 
 ### Adapters of your own
 

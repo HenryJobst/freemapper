@@ -64,8 +64,60 @@ Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `download.geofabrik.de`.
 - **UTM 32 or 33**: Austria lies between 9.5° and 17.2° E, so the zone follows the centre of the map (12° E is the
   line); the boundary stays in EPSG:25833 as the engine expects it.
 - **Orthophoto**: tiles in Web Mercator are fetched and warped into the project grid at 0.2 m (ADR 0216).
-- **Buildings, paths and land use from OpenStreetMap** in this stage. The BEV has a cadastre (DKM) as one 18 GB
-  GeoPackage that SQLite reads badly by range, and a building layer (DLM) whose address is not public; both are for a
-  later stage. Check the buildings for overlap first (the footprints of swissTLM3D overlap on 22 % of the area).
+- **Paths and land use from OpenStreetMap.** The BEV has a cadastre (DKM) as one 18 GB GeoPackage that SQLite reads
+  badly by range, and no open land cover that the adapter reads.
+- **Buildings**: see "Buildings" below (ADR 0223): the services of Tirol and Vienna, OpenStreetMap elsewhere.
+- **Permit notes**: see "Protected areas" below (ADR 0224).
 - **Contours**: the alpine tiles have steep slopes; `--contour-interval auto` takes 10 m in steep land, `5` keeps 5 m.
 - **Offline cache**: the models are stored in the project; nothing of the tiles stays in the cache.
+
+## Buildings (checked 30 November 2026)
+
+- **BEV, DLM Bauwerke** (`data.bev.gv.at/download/DLM/DLM_20250325/DLM_8000_BAUWERK_20250325.gpkg`): the footprints of
+  the whole country as a LoD1 block model with the number of the address register, CC BY 4.0, 2.59 GB, `Accept-Ranges`
+  on, no key. The CRS is EPSG:31255 (MGI / Austria GK Central), so a datum transformation is needed that freemapper does
+  not have yet. The table is `BWK_8100_BAUWERK_F`. No spatial index was visible in the first page of the file, so the
+  file would be read once and kept in the cache. The footprints have not been checked for overlap. Not read yet. The
+  older "Bauten" set (15 MB) holds points and lines only.
+- **Tirol** (the Land Tirol, "Gebäude Tirol"): WFS 2.0 at `dservices3.arcgis.com/hG7UfxX49PQ8XkXh/arcgis/services/Gebaeude/WFSServer`,
+  feature type `Gebaeude:Gebaeude`, `outputFormat=GEOJSON`, `srsName=EPSG:25832` or `25833`, `bbox=minE,minN,maxE,maxN,EPSG:25832`.
+  Constraint "CC BY 4.0 AT". 494 079 roofs (the shape from the remote sensing, with the maximum and median height above
+  the ground), the answer to a window of 8 km by 7 km in Innsbruck holds 19 700 features, with `ImplementsResultPaging`
+  (`count`, `startIndex`), which freemapper does not need. The default CRS of the service is EPSG:31254.
+- **Vienna** (Stadt Wien, Mehrzweckkarte): WFS 1.1 at `data.wien.gv.at/daten/geo`, type `ogdwien:FMZKBKMOGD`,
+  `outputFormat=json`, `srsName=EPSG:25833`, `bbox=…,EPSG:25833`. The terms of use are "CC BY 3.0 AT"
+  (`creativecommons.org/licenses/by/3.0/at`) and `data.wien.gv.at/nutzungsbedingungen`. The type holds all objects of the
+  map; `LAYER` tells them apart (`Gebäude` with `F_KLASSE` 11, `Überbauung` 12, `Flugdach` 13, `Kiosk`, `Portal`,
+  `Telefonzelle`); a window of 600 m has 335 buildings among 503 objects. The CQL filter is not supported (HTTP error).
+- **The other states** have no open footprints: Styria publishes statistics only, Vorarlberg, Salzburg, Carinthia,
+  Lower Austria and Burgenland none that was found.
+- Quality against OpenStreetMap (one sample): near Innsbruck 302 roofs against 273 buildings in the same square
+  kilometre, 115 against 75 at the edge of a settlement. The roofs may be split into parts, so the counts are not
+  strictly comparable.
+- The footprints are dissolved (overlap or touch gives one area), because both services give shapes without a register.
+
+## Protected areas (checked 30 November 2026)
+
+- **Umweltbundesamt**, "Naturschutzgebiete Österreich – Gesamtdatensatz 2025" (ArcGIS Online item `a0a10180298f43bbb307f6638b26a7ad`):
+  WFS 2.0 at `dservices7.arcgis.com/JhrnFQUbVgiJfOG5/arcgis/services/SG_AT_2025_v_April/WFSServer`. Licence "CC-BY 4.0";
+  the source says "Zusammenstellung durch Umweltbundesamt basierend auf INSPIRE-Services der Länder", with the nine
+  states named. EPSG:4258 by default; `srsName=EPSG:4326` and `outputFormat=GEOJSON` work, longitude first in the answer.
+  The box of a WFS 2.0 in EPSG:4326 is read latitude first.
+- Layers (feature types with the prefix `SG_AT_2025_v_April:`): `NP_AT` (national parks, 29 features of which most are
+  zones: `KAT` `NP` or `NPZ`), `NSG_AT` (499), `ESG_AT` (Europaschutzgebiete, 275: `FFH`, `VSR`, `FFH+VSR`, `WESG`),
+  `LSG_AT` (277), `GLT_AT` (326), `NAP_AT` (52), `BP_AT_2025__exkl._St_-_Untere_Mur_` (10), `S_AT` (58: `GNÖB`, `ÖSG`,
+  `RG`, `GLR`, `PSG` and others), and the IUCN layers, `RAMSAR_AT_2025__exkl._K_-_Lendspitzl_` and
+  `UNESCO_AT__unvollständig_`, which repeat or overlap them. Properties: `SG_NAME`, `ZONEN`, `KAT`, `KAT_SUB`, `IUCN`,
+  `BEZIRK`, `GEMEINDE`, `VO_aktuell`, `NATURA2000_CODE`.
+- **Administrative units**: the BEV has "Verwaltungsgrenzen (VGD) INSPIRE" of 1 April 2026 as a shapefile archive
+  (`data.bev.gv.at/download/Verwaltungsgrenzen/shp/20260401/AT_INSPIRE_AU_AdministrativeUnits_SHP_CSV_20260402.zip`, 152 MB)
+  and a GeoPackage in EPSG:3416 (`…/gpkg/20260401/AT_INSPIRE_BEV_AU_AB_epsg3416_20260402.gpkg`, 296 MB), both with
+  `Accept-Ranges`. The WFS of `data.bev.gv.at/geoserver/INSdataAU` is switched off; its WMS answers a point with the INSPIRE
+  ids only (`AT.0002.I.4.PB.701` is a district), without names. Not read yet.
+- **Monuments**: no open geometry of the Bundesdenkmalamt.
+
+## Contour interval in the Alps
+
+`--contour-interval auto` gives a forest map 2.5 m in flat land and 10 m in steep land; `--contour-interval 5` keeps
+5 m. A map of the Alps at 1:15 000 has not been made in this stage, so the choice of the interval there is open; a
+session of its own examines the interval in alpine terrain, and this stage makes no change to it.

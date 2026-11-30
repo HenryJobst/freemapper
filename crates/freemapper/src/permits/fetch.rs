@@ -3044,3 +3044,172 @@ mod switzerland {
         assert_eq!(again, notes);
     }
 }
+
+/// The permit notes of a map area in Austria (ADR 0224): the collection of the Umweltbundesamt
+/// answers, the German national sources are not asked, and the notes carry the Austrian hint.
+#[cfg(test)]
+mod austria {
+    use super::*;
+    use crate::fetch::test_support::MapFetcher;
+    use crate::permits::notes::hint_key;
+    use crate::permits::store::write_permit_notes;
+    use crate::project::{MapKind, init_project};
+    use freemapper_adapter_api::permits::ProtectedObjectKind;
+    use tempfile::TempDir;
+
+    const DIR: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../adapters/at/tests/fixtures/permits"
+    );
+
+    /// A map area of about 3 km × 3.3 km north of Innsbruck: min lon, min lat, max lon, max lat.
+    const AREA: [f64; 4] = [11.38, 47.28, 11.42, 47.31];
+
+    const WFS: &str = "https://dservices7.arcgis.com/JhrnFQUbVgiJfOG5/arcgis/services/SG_AT_2025_v_April/WFSServer";
+
+    fn project() -> (TempDir, ProjectFile) {
+        let dir = tempfile::tempdir().unwrap();
+        let [w, s, e, n] = AREA;
+        let geojson = format!(
+            r#"{{"type":"Polygon","coordinates":[[[{w},{s}],[{e},{s}],[{e},{n}],[{w},{n}],[{w},{s}]]]}}"#
+        );
+        let area = MapArea::from_geojson(&geojson).unwrap();
+        let project = init_project(
+            dir.path(),
+            &area,
+            MapKind::Forest,
+            None,
+            "2026-11-30".parse().unwrap(),
+            None,
+        )
+        .unwrap();
+        (dir, project)
+    }
+
+    /// The prefix of the requests for the layer `layer`.
+    fn prefix(layer: &str) -> String {
+        format!(
+            "{WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=SG_AT_2025_v_April:{layer}&"
+        )
+    }
+
+    /// The service with a nature reserve and a zone of one, a European protected area and nothing
+    /// in the other layers.
+    fn service() -> MapFetcher {
+        let fetcher = MapFetcher::default();
+        let empty = br#"{"type":"FeatureCollection","features":[]}"#;
+        for layer in [
+            "NP_AT",
+            "LSG_AT",
+            "GLT_AT",
+            "NAP_AT",
+            "BP_AT_2025__exkl._St_-_Untere_Mur_",
+            "S_AT",
+        ] {
+            fetcher.insert_prefix(&prefix(layer), empty.to_vec());
+        }
+        for (layer, file) in [
+            ("NSG_AT", "naturschutzgebiet-innsbruck.json"),
+            ("ESG_AT", "europaschutzgebiet-innsbruck.json"),
+        ] {
+            fetcher.insert_prefix(
+                &prefix(layer),
+                std::fs::read(format!("{DIR}/{file}")).unwrap(),
+            );
+        }
+        fetcher
+    }
+
+    fn fetch(
+        project: &ProjectFile,
+        dir: &Path,
+        fetcher: &dyn Fetcher,
+        offline: bool,
+    ) -> Result<Inputs, PermitsError> {
+        let root = tempfile::tempdir().unwrap();
+        let cache = Cache::new(root.path().to_path_buf());
+        fetch_inputs(project, dir, fetcher, &cache, offline, &mut |_: Note| {})
+    }
+
+    /// The real service answers the Karwendel with its protected areas: the box latitude first is
+    /// read (a box the other way round finds nothing and gives no error).
+    #[test]
+    #[ignore = "network"]
+    fn live_the_collection_answers_the_karwendel() {
+        let registry = crate::adapters::registry();
+        let austria = registry.get("austria").unwrap();
+        let source = &austria.permit_sources()[0];
+        let rect = geo_types::Rect::new(
+            geo_types::coord! { x: AREA[0], y: AREA[1] },
+            geo_types::coord! { x: AREA[2], y: AREA[3] },
+        );
+        let scratch = tempfile::tempdir().unwrap();
+        let part = scratch.path().join("live.part");
+        let layers = source
+            .fetch(&crate::fetch::HttpFetcher::new(), &rect, &part)
+            .unwrap();
+        let counts: Vec<usize> = layers.iter().map(Vec::len).collect();
+        eprintln!("{counts:?}");
+        assert!(counts.iter().sum::<usize>() > 0);
+    }
+
+    #[test]
+    fn an_austrian_map_area_is_asked_without_vg250_and_the_bfn_and_gets_the_austrian_hint() {
+        let (dir, project) = project();
+        let fetcher = service();
+        let online = fetch(&project, dir.path(), &fetcher, false).unwrap();
+        assert!(!online.national);
+        assert_eq!(online.admin, SourceInput::NotRead);
+        let asked = fetcher.log.borrow().clone();
+        assert_eq!(asked.len(), 8, "{asked:?}");
+        assert!(
+            asked.iter().all(|u| u.starts_with(WFS)
+                && u.contains("srsName=EPSG:4326")
+                && u.contains("bbox=47.28")
+                && u.ends_with(",EPSG:4326")),
+            "{asked:?}"
+        );
+        assert_eq!(
+            online
+                .regional
+                .iter()
+                .map(|r| (r.adapter.as_str(), r.source.key.as_str()))
+                .collect::<Vec<_>>(),
+            [("austria", "umweltbundesamt")]
+        );
+        assert_eq!(online.regional[0].source.country.as_deref(), Some("at"));
+        let today = "2026-11-30".parse().unwrap();
+        let notes = write_permit_notes(dir.path(), &project, &online, today).unwrap();
+        let kinds: Vec<_> = notes.regional[0]
+            .protected_objects
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|o| o.kind)
+            .collect();
+        for kind in [
+            ProtectedObjectKind::NatureReserveAt,
+            ProtectedObjectKind::EuropeanProtectedAreaAt,
+        ] {
+            assert!(kinds.contains(&kind), "{kinds:?}");
+        }
+        assert_eq!(kinds.len(), 3, "{kinds:?}");
+        let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
+        assert_eq!(keys, [hint_key::PROTECTED_AREAS_AT]);
+        let stored = std::fs::read_to_string(dir.path().join("permits.json")).unwrap();
+        assert!(
+            !stored.contains("vg250") && !stored.contains("bfn"),
+            "{stored}"
+        );
+        assert!(stored.contains(r#""country": "at""#), "{stored}");
+        // The store keeps the name and the zone, not the law or the district.
+        assert!(!stored.contains("LGBl"), "{stored}");
+
+        // Offline, the stored inputs give the same notes with the same hint.
+        let offline = fetch(&project, dir.path(), &MapFetcher::default(), true).unwrap();
+        assert!(!offline.national);
+        assert_eq!(offline.regional, online.regional);
+        let again = write_permit_notes(dir.path(), &project, &offline, today).unwrap();
+        assert_eq!(again, notes);
+    }
+}

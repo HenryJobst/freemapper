@@ -378,6 +378,25 @@ pub enum ProtectedObjectKind {
     EmeraldSiteCh,
     /// A wildlife quiet zone (Wildruhezone) of a canton.
     WildlifeQuietZoneCh,
+    /// An Austrian national park (Nationalpark), or a zone of it (ADR 0224). Nature conservation
+    /// is a matter of the states, so each park has an act of its state.
+    NationalParkAt,
+    /// An Austrian nature reserve (Naturschutzgebiet), or a zone of it.
+    NatureReserveAt,
+    /// An Austrian European protected area (Europaschutzgebiet): a Natura 2000 site for habitats
+    /// or for birds.
+    EuropeanProtectedAreaAt,
+    /// An Austrian landscape protection area (Landschaftsschutzgebiet).
+    LandscapeProtectionAt,
+    /// An Austrian protected landscape part (geschützter Landschaftsteil).
+    ProtectedLandscapePartAt,
+    /// An Austrian nature park (Naturpark).
+    NatureParkAt,
+    /// An Austrian biosphere park (Biosphärenpark), or a zone of it.
+    BiosphereReserveAt,
+    /// Another Austrian protected area of a state: a quiet area (Ruhegebiet), a plant protection
+    /// area, a special protection area and the like.
+    OtherProtectedAreaAt,
 }
 
 /// The functions and protections of forest the notes know.
@@ -845,6 +864,40 @@ mod tests {
             (
                 ProtectedObjectKind::WildlifeQuietZoneCh,
                 "wildlife-quiet-zone-ch",
+            ),
+        ];
+        for (kind, name) in kinds {
+            assert!(kind.needs_nature_authority(), "{kind:?}");
+            assert_eq!(serde_json::to_value(kind).unwrap(), name);
+        }
+    }
+
+    /// Every Austrian kind names the nature authority and has a kebab-case name of its own.
+    #[test]
+    fn the_austrian_kinds_name_the_nature_authority_and_are_kebab_case() {
+        let kinds = [
+            (ProtectedObjectKind::NationalParkAt, "national-park-at"),
+            (ProtectedObjectKind::NatureReserveAt, "nature-reserve-at"),
+            (
+                ProtectedObjectKind::EuropeanProtectedAreaAt,
+                "european-protected-area-at",
+            ),
+            (
+                ProtectedObjectKind::LandscapeProtectionAt,
+                "landscape-protection-at",
+            ),
+            (
+                ProtectedObjectKind::ProtectedLandscapePartAt,
+                "protected-landscape-part-at",
+            ),
+            (ProtectedObjectKind::NatureParkAt, "nature-park-at"),
+            (
+                ProtectedObjectKind::BiosphereReserveAt,
+                "biosphere-reserve-at",
+            ),
+            (
+                ProtectedObjectKind::OtherProtectedAreaAt,
+                "other-protected-area-at",
             ),
         ];
         for (kind, name) in kinds {

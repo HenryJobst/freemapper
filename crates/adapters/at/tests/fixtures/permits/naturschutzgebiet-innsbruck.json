@@ -1,0 +1,23 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": 1,
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [[[[11.385, 47.285], [11.41, 47.285], [11.41, 47.30], [11.385, 47.30], [11.385, 47.285]]]]
+   },
+   "properties": {"SG_NAME": "Nordkette", "ZONEN": "", "KAT": "NSG", "BEZIRK": "Innsbruck", "VO_aktuell": "LGBl. 1/2000"}
+  },
+  {
+   "type": "Feature",
+   "id": 2,
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [[[[11.40, 47.295], [11.415, 47.295], [11.415, 47.305], [11.40, 47.305], [11.40, 47.295]]]]
+   },
+   "properties": {"SG_NAME": "Kranebitter Klamm", "ZONEN": "Kernzone", "KAT": "NSGZ", "BEZIRK": "Innsbruck", "VO_aktuell": "LGBl. 2/2000"}
+  }
+ ]
+}

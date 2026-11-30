@@ -1148,9 +1148,21 @@ pub(crate) fn no_cadastre(region_bbox: &BoundingBox) -> bool {
 }
 
 /// Whether the buildings of the region of a map of `region_bbox` come from OpenStreetMap
-/// ([`RegionAdapter::buildings_from_osm`]).
+/// ([`RegionAdapter::buildings_from_osm_in`]).
 pub(crate) fn buildings_from_osm(region_bbox: &BoundingBox) -> bool {
-    raster_region_in(registry(), region_bbox).is_some_and(|adapter| adapter.buildings_from_osm())
+    raster_region_in(registry(), region_bbox)
+        .is_some_and(|adapter| adapter.buildings_from_osm_in(region_bbox))
+}
+
+/// Whether the region of a map of `region_bbox` has no cadastre but a service of buildings of its
+/// own for this area (Austria in Tirol and Vienna, ADR 0223): its `AlkisSource::buildings` is
+/// asked although the land use comes from OSM.
+pub(crate) fn buildings_from_service_without_cadastre(region_bbox: &BoundingBox) -> bool {
+    raster_region_in(registry(), region_bbox).is_some_and(|adapter| {
+        adapter.info().coverage != Coverage::Full
+            && adapter.alkis().is_some()
+            && !adapter.buildings_from_osm_in(region_bbox)
+    })
 }
 
 /// Stores the OSM buildings `features` as the buildings of the project in [`BUILDINGS_RELPATH`]
@@ -1199,8 +1211,9 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         Some(Country::Se) => "Lantmäteriet",
         // It has no cadastre in this stage: its buildings and land use come from OpenStreetMap.
         Some(Country::Ch) => "swisstopo",
-        // Likewise: no cadastre in this stage.
-        Some(Country::At) => "BEV",
+        // No cadastre: the buildings of Tirol and Vienna come from the services of the two (ADR
+        // 0219), the rest from OpenStreetMap.
+        Some(Country::At) => "Tirol/Wien",
         Some(Country::De) | None => "ALKIS",
     }
 }
@@ -2040,7 +2053,10 @@ fn fetch_buildings_into(
     // A region without a cadastre: an empty collection stands for no buildings, online and
     // offline alike, and no ALKIS line is shown. So does a region whose buildings come from
     // OSM; the fetch of the extract stores them (ADR 0206).
-    if no_cadastre(&area.region_bbox) || buildings_from_osm(&area.region_bbox) {
+    if (no_cadastre(&area.region_bbox)
+        && !buildings_from_service_without_cadastre(&area.region_bbox))
+        || buildings_from_osm(&area.region_bbox)
+    {
         if !path.exists() {
             write_inside(dir, &path, br#"{"features":[],"type":"FeatureCollection"}"#)?;
         }
@@ -12801,6 +12817,73 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(dir.path().join(BUILDINGS_RELPATH).exists());
     }
 
+    /// Innsbruck lies well inside Tirol: an online fetch of the buildings of a map there asks the
+    /// roofs of the state, although Austria has no cadastre, and stores their footprints.
+    /// Salzburg has no such service: nothing is asked, and the buildings come from the OSM
+    /// extract (ADR 0223).
+    #[test]
+    fn online_fetch_in_tirol_asks_the_roofs_of_the_state_and_in_salzburg_nothing() {
+        let run = |region: BoundingBox, crs: Crs, answer: String| {
+            let area = FetchArea::new(region, crs);
+            let fetcher = MapFetcher::default();
+            fetcher.insert_prefix("https://dservices3.arcgis.com/", answer.into_bytes());
+            let cache_dir = tempfile::tempdir().unwrap();
+            let cache = CacheDir::new(cache_dir.path().to_path_buf());
+            let dir = tempfile::tempdir().unwrap();
+            let mut lines = Vec::new();
+            let mut progress = |note: Note| lines.push(note.to_string());
+            let record = fetch_buildings_into(
+                dir.path(),
+                &fetcher,
+                &cache,
+                &area,
+                FetchMode::Online,
+                None,
+                &mut progress,
+            )
+            .unwrap();
+            let stored = std::fs::read_to_string(dir.path().join(BUILDINGS_RELPATH)).unwrap();
+            let log = fetcher.log.borrow().clone();
+            (record, stored, log, lines)
+        };
+        let innsbruck = Crs::Utm32.forward(LatLon {
+            lat: 47.2692,
+            lon: 11.4041,
+        });
+        let (e, n) = (innsbruck.easting, innsbruck.northing);
+        // Two roofs of one house that touch: one building in the store.
+        let roof = |x: f64| {
+            format!(
+                r#"{{"type":"Feature","geometry":{{"type":"Polygon","coordinates":[[[{x},{n}],[{x},{n2}],[{x2},{n2}],[{x2},{n}],[{x},{n}]]]}},"properties":{{"OBJECTID":1}}}}"#,
+                n2 = n + 10.0,
+                x2 = x + 10.0
+            )
+        };
+        let answer = format!(
+            r#"{{"type":"FeatureCollection","features":[{},{}]}}"#,
+            roof(e),
+            roof(e + 10.0)
+        );
+        let tirol = lon_lat_box(11.4000, 47.2670, 11.4080, 47.2715);
+        let (record, stored, log, lines) = run(tirol, Crs::Utm32, answer.clone());
+        assert!(record.is_some());
+        assert_eq!(log.len(), 1, "{log:?}");
+        assert!(log[0].contains("srsName=EPSG:25832"), "{log:?}");
+        assert_eq!(stored.matches("ATTI").count(), 2, "{stored}");
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("downloading Tirol/Wien buildings")),
+            "{lines:?}"
+        );
+        // Salzburg: no request, an empty store, and no cadastre line.
+        let salzburg = lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040);
+        let (record, stored, log, lines) = run(salzburg, Crs::Utm33, answer);
+        assert!(record.is_none());
+        assert!(log.is_empty(), "{log:?}");
+        assert!(!stored.contains("ATTI"), "{stored}");
+        assert!(lines.is_empty(), "{lines:?}");
+    }
     /// The progress lines of the cadastre downloads say ALKIS for a map in Germany, EGiB for
     /// one in Poland and RÚIAN for one in Czechia; the same message ids serve both.
     #[test]
