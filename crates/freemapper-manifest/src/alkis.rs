@@ -41,6 +41,7 @@ pub fn ogc_api(alkis: &Alkis) -> Option<OgcApiAlkis> {
             normalise: match normalise {
                 Normalise::Lgb => Normaliser::Lgb,
                 Normalise::HamburgAscii => Normaliser::HamburgAscii,
+                Normalise::ThuringiaAscii => Normaliser::ThuringiaAscii,
             },
         }),
     }
@@ -54,6 +55,11 @@ pub fn alkis_source(alkis: &Alkis) -> Option<Box<dyn AlkisSource>> {
         (_, Some(api)) => Some(Box::new(api)),
         (Alkis::Wfs(wfs), None) => Some(Box::new(WfsAlkis {
             service: wfs_service(wfs),
+            normalise: match wfs.normalise {
+                Normalise::Lgb => Normaliser::Lgb,
+                Normalise::HamburgAscii => Normaliser::HamburgAscii,
+                Normalise::ThuringiaAscii => Normaliser::ThuringiaAscii,
+            },
         })),
         (Alkis::StacGpkg { .. }, None) => None,
         (Alkis::OgcApi { .. }, None) => unreachable!("an OGC API table gives an OGC API source"),
