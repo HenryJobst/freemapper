@@ -1404,7 +1404,7 @@ fn record_state() {
 
 #[test]
 fn g5_examples_roundtrip() {
-    let (mut german, mut polish, mut czech, mut swedish) = (0, 0, 0, 0);
+    let (mut german, mut polish, mut czech, mut swedish, mut swiss) = (0, 0, 0, 0, 0);
     for entry in std::fs::read_dir(examples_dir()).unwrap() {
         let example = entry.unwrap().path();
         let Ok(original) = std::fs::read_to_string(example.join("freemapper.toml")) else {
@@ -1427,6 +1427,8 @@ fn g5_examples_roundtrip() {
             czech += 1;
         } else if name.starts_with("sverige-") {
             swedish += 1;
+        } else if name.starts_with("schweiz-") {
+            swiss += 1;
         } else {
             german += 1;
         }
@@ -1435,6 +1437,7 @@ fn g5_examples_roundtrip() {
     assert_eq!(polish, 2, "one sprint and one forest example of Poland");
     assert_eq!(czech, 2, "one sprint and one forest example of Czechia");
     assert_eq!(swedish, 2, "one sprint and one forest example of Sweden");
+    assert_eq!(swiss, 2, "one sprint and one forest example of Switzerland");
 }
 
 /// A project of a colleague with an adapter that is not installed here: the error names the

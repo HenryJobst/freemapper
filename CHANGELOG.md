@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Zwei Beispiele für die Schweiz: ein Sprint in der Altstadt von Bern (1:4000) und eine Waldkarte im Lauterbrunnental (1:10 000, mit Vegetation aus den Laserdaten als Kandidaten). Das Tal zeigt Fels, Geröll und Felswandflächen, der Wald dort ist spärlich. Die Prüfung `g5_examples_roundtrip` zählt sie mit.
+
 ### Behoben
 
 - Schweiz: Eine Felswand des Geländes schneidet nur Fels, Geröll und Blockfelder aus, andere Flächen nicht; ein Test hält das fest (ADR 0220).
