@@ -1,4 +1,4 @@
-# 0215. Switzerland: Liechtenstein belongs to the adapter
+# 0217. Switzerland: Liechtenstein belongs to the adapter
 
 Date: 2026-11-30
 Status: Accepted, extends ADR 0208

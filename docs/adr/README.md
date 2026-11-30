@@ -237,7 +237,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0189](0189-permit-sources-as-manifest-data.md) | Permit sources as manifest data | Accepted | 2026-11-23 |
 | [0190](0190-poland-archaeological-register-in-the-permit-notes.md) | The register of archaeological monuments of the NID in the Polish permit notes | Accepted, extends ADR 0184 | 2026-11-23 |
 | [0191](0191-poland-monuments-of-history-in-the-permit-notes.md) | The Pomniki historii in the Polish permit notes | Accepted, extends ADR 0190 | 2026-11-23 |
-| [0215](0215-switzerland-includes-liechtenstein.md) | Switzerland: Liechtenstein belongs to the adapter | Accepted, extends ADR 0208 | 2026-11-30 |
+| [0217](0217-switzerland-includes-liechtenstein.md) | Switzerland: Liechtenstein belongs to the adapter | Accepted, extends ADR 0208 | 2026-11-30 |
 | [0214](0214-closed-ground-from-the-mapper-tables.md) | Closed ground from the Mapper tables | Accepted, extends ADR 0073 | 2026-11-30 |
 | [0213](0213-switzerland-point-clouds-converted-to-utm-32.md) | Switzerland: the point clouds, converted into UTM 32 | Accepted, extends ADR 0208 and ADR 0105 | 2026-11-30 |
 | [0212](0212-passages-are-cut-out-of-their-buildings.md) | Passages are cut out of the buildings they lie in | Accepted, extends ADR 0076 and ADR 0078 | 2026-11-29 |

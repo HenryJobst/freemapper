@@ -68,4 +68,4 @@ Toteis 3 127, Felsbloecke 1 315, Gletscher 865, Felsbloecke locker 766, Fliessge
 - **Years**: the catalogue keeps older flights beside the newest; the reader takes the newest item
   of each cell.
 - **Areas over 25 km²** are read from the 2 m tiles.
-- Liechtenstein is covered by the swisstopo models, swissTLM3D and the point clouds, and lies in the boundary since ADR 0215; its OSM extract is `europe/liechtenstein/liechtenstein` (3.5 MB). Trial in Vaduz: 273 buildings, 7 land use parts.
+- Liechtenstein is covered by the swisstopo models, swissTLM3D and the point clouds, and lies in the boundary since ADR 0217; its OSM extract is `europe/liechtenstein/liechtenstein` (3.5 MB). Trial in Vaduz: 273 buildings, 7 land use parts.
