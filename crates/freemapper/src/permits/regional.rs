@@ -283,6 +283,9 @@ pub(crate) struct Municipality {
 /// other regions without the German national sources get the Polish ones.
 pub(crate) const CZECH: &str = "cz";
 
+/// The country code of the sources whose notes get the Swedish hints (ADR 0218).
+pub(crate) const SWEDISH: &str = "se";
+
 /// What the hints need of the regional part of one adapter.
 #[derive(Debug, Default)]
 pub(crate) struct HintFacts {

@@ -1054,6 +1054,15 @@ permits-object-kind = { $kind ->
         [natura2000-habitats-cz] Natura 2000 biotopu teritorija (evropsky významná lokalita, EVL)
         [natura2000-birds-cz] Natura 2000 putnu teritorija (ptačí oblast, PO)
         [memorial-tree] Piemiņas koks (památný strom)
+        [national-park-se] Nacionālais parks (nationalpark)
+        [nature-reserve-se] Dabas rezervāts (naturreservat)
+        [culture-reserve-se] Kultūras rezervāts (kulturreservat)
+        [nature-monument-se] Dabas piemineklis (naturminne)
+        [biotope-protection-se] Biotopu aizsardzības teritorija (biotopskyddsområde)
+        [animal-plant-protection-se] Dzīvnieku un augu aizsardzības teritorija (djur- och växtskyddsområde)
+        [landscape-image-protection-se] Ainavas aizsardzības teritorija (landskapsbildsskyddsområde)
+        [water-protection-area-se] Ūdens aizsardzības teritorija (vattenskyddsområde)
+        [interim-ban-se] Pagaidu aizliegums (interimistiskt förbud)
        *[special-rules] Teritorija ar īpašiem noteikumiem
     }
 permits-object-count = objekti: { $count }
@@ -1162,6 +1171,7 @@ permits-hint-forest-owner-cz = Masu sporta, kultūras vai cits sabiedrisks pasā
        *[other] {" "}({ $orp})
     }, vai reģiona birojam, ja pasākums sniedzas ārpus šādas pašvaldības apgabala, vēlākais 30 dienas pirms pasākuma. Paziņojumā norāda datumu un vietu, kā pasākums tiek nodrošināts, paredzamo dalībnieku skaitu un īpašnieku rakstiskās piekrišanas (tā pati daļa). Šīs piezīmes nerāda, kam pieder mežs; savlaicīgi vērsieties pie meža īpašniekiem.
 permits-hint-roads-cz = Pasākumam, kas izmanto ceļu citādi nekā ierasts, piemēram, sporta, kultūras vai līdzīgam pasākumam, kas varētu apdraudēt ceļu satiksmes drošību vai plūsmu, vajadzīga kompetentās ceļu administrācijas iestādes atļauja. To izsniedz ar ceļa īpašnieka un, ja var tikt ietekmēta satiksmes drošība vai plūsma, Čehijas Republikas policijas iepriekšēju piekrišanu (Ceļu likums, likums Nr. 13/1997 Sb., § 25 odst. 1 un odst. 6 písm. d). Iestāde ir pašvaldības birojs vietējiem ceļiem vai paplašināto pilnvaru pašvaldības birojs, kur tas lemj, bet otrās un trešās klases ceļiem paplašināto pilnvaru pašvaldības birojs (§ 40 odst. 4 un 5). Pašvaldības kartes teritorijā: { $gmina }. Šīs piezīmes nerāda ceļu klasi.
+permits-hint-protected-areas-se = Kartes teritorijā atrodas dabas aizsardzības aizsargājamas teritorijas. Saskaņā ar Zviedrijas Vides kodeksu (Miljöbalken, SFS 1998:808, 7. nodaļa) lēmumā par dabas rezervātu, dabas pieminekli vai kultūras rezervātu ir noteikti tur spēkā esošie ierobežojumi, un tie var ietvert ieejas aizliegumu visu gadu vai tā daļu (7 kap. 5, 9 un 10 §). Apgabala pārvalde (länsstyrelsen) vai pašvaldība, kas pieņēma lēmumu, īpašu iemeslu dēļ var piešķirt izņēmumu (7 kap. 7 §). Nacionālajā parkā zemes un ūdens izmantošanu ierobežo noteikumi (7 kap. 3 §). Dzīvnieku un augu aizsardzības teritorijā noteikumi var ierobežot sabiedrības tiesības tur uzturēties (7 kap. 12 §). Biotopu aizsardzības teritorijā ir aizliegta jebkura darbība un pasākums, kas var kaitēt dabas videi (7 kap. 11 §). Tam, kas izmanto vispārējās piekļuves tiesības dabai (allemansrätten), jāizturas saudzīgi (7 kap. 1 §). Jautājiet apgabala pārvaldei vai teritorijas pārvaldītājam savlaicīgi, kad plānojat tur pasākumu.
 permits-section-water-protection = Ūdens aizsardzības zonas ({ $source })
 permits-section-forest-functions = Meža funkcijas un aizsargājamais mežs ({ $source })
 permits-none-water-protection = Pēc { $source } datiem kartes apgabalā nav ūdens aizsardzības zonu.

@@ -25,7 +25,7 @@ use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
     CZECH, DistrictOffices, ForestFunctionKind, HintFacts, Municipality, RegionalInput,
-    RegionalNotes, assemble_regional,
+    RegionalNotes, SWEDISH, assemble_regional,
 };
 use crate::project::MapKind;
 use freemapper_adapter_api::permits::inner_zone;
@@ -139,6 +139,9 @@ pub mod hint_key {
     /// Args as of [`GMINA_NATURE_PL`] (`gmina`, `shares`, `count`; here the municipalities,
     /// obce): the road authority and the permit for a special use of a road in Czechia (ADR 0201).
     pub const ROADS_CZ: &str = "permits-hint-roads-cz";
+    /// No args: protected areas or objects of the nature conservation register lie on the map
+    /// in Sweden (ADR 0218).
+    pub const PROTECTED_AREAS_SE: &str = "permits-hint-protected-areas-se";
 }
 
 /// The credit line of the OSM data, as on the map.
@@ -1098,6 +1101,12 @@ fn regional_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]
     if regional.iter().any(|f| f.country.as_deref() == Some(CZECH)) {
         return czech_hints(forest, operated, regional);
     }
+    if regional
+        .iter()
+        .any(|f| f.country.as_deref() == Some(SWEDISH))
+    {
+        return swedish_hints(operated, regional);
+    }
     let mut hints = Vec::new();
     if regional.iter().any(|f| f.nature_objects) {
         hints.push(Hint::new(hint_key::PROTECTED_AREAS_PL, &[]));
@@ -1250,6 +1259,35 @@ fn czech_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -
         hints.push(Hint::new(
             hint_key::ROADS_CZ,
             &[("gmina", &names), ("shares", &shares), ("count", &count)],
+        ));
+    }
+    once(hints)
+}
+
+/// The hints of a map area in Sweden (ADR 0218): the protected areas of the nature conservation
+/// register and the operators OSM names for a park or a school. The notes of Sweden have no
+/// hint on forest owners, monuments or roads yet.
+fn swedish_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
+    let mut hints = Vec::new();
+    if regional.iter().any(|f| f.nature_objects) {
+        hints.push(Hint::new(hint_key::PROTECTED_AREAS_SE, &[]));
+    }
+    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
+        hints.push(Hint::new(
+            hint_key::PARK_OPERATOR,
+            &[("operator", operator)],
+        ));
+    }
+    let schools = [
+        "amenity=school",
+        "amenity=kindergarten",
+        "amenity=college",
+        "amenity=university",
+    ];
+    for operator in runners(operated, &schools) {
+        hints.push(Hint::new(
+            hint_key::SCHOOL_OPERATOR,
+            &[("operator", operator)],
         ));
     }
     once(hints)
@@ -4483,6 +4521,81 @@ mod tests {
                     operated("way/2", "amenity=school", "Základní škola"),
                 ],
                 vec![],
+            ),
+        );
+        assert_eq!(
+            keys(&found),
+            [hint_key::PARK_OPERATOR, hint_key::SCHOOL_OPERATOR]
+        );
+    }
+    // Notes of a map area in Sweden (ADR 0218).
+
+    fn swedish_input(findings: Vec<PermitFinding>) -> RegionalInput {
+        RegionalInput {
+            adapter: "sweden".into(),
+            source: RegionalSource {
+                country: Some("se".into()),
+                ..regional_source("naturvardsregistret", PermitSection::ProtectedObjects)
+            },
+            findings: read(findings),
+        }
+    }
+
+    fn swedish_object(kind: ProtectedObjectKind) -> RegionalInput {
+        swedish_input(vec![polish_object(
+            kind,
+            "Hellasgården",
+            square(13.0, 52.0, 13.1, 52.1),
+        )])
+    }
+
+    /// Every protected kind of Sweden brings the Swedish hint on protected areas, and none of the
+    /// Polish or Czech ones.
+    #[test]
+    fn every_swedish_kind_brings_the_hint_on_protected_areas() {
+        for kind in [
+            ProtectedObjectKind::NationalParkSe,
+            ProtectedObjectKind::NatureReserveSe,
+            ProtectedObjectKind::CultureReserveSe,
+            ProtectedObjectKind::NatureMonumentSe,
+            ProtectedObjectKind::BiotopeProtectionSe,
+            ProtectedObjectKind::AnimalPlantProtectionSe,
+            ProtectedObjectKind::LandscapeImageProtectionSe,
+            ProtectedObjectKind::WaterProtectionAreaSe,
+            ProtectedObjectKind::InterimBanSe,
+        ] {
+            let found = notes(MapKind::Forest, &polish(vec![], vec![swedish_object(kind)]));
+            assert_eq!(keys(&found), [hint_key::PROTECTED_AREAS_SE], "{kind:?}");
+        }
+    }
+
+    /// A Swedish map area without a protected area gets no hint of the Polish or Czech kind, also
+    /// on a forest map; the operators OSM names come with it.
+    #[test]
+    fn a_swedish_map_area_gets_only_what_applies() {
+        let found = notes(
+            MapKind::Forest,
+            &polish(vec![], vec![swedish_input(vec![])]),
+        );
+        assert!(found.hints.is_empty(), "{:?}", keys(&found));
+        let operated = |id: &str, object: &str, operator: &str| {
+            let mut f = finding(
+                OsmFindingKind::Operated,
+                id,
+                object,
+                square(13.0, 52.0, 13.1, 52.1),
+            );
+            f.operator = Some(operator.into());
+            f
+        };
+        let found = notes(
+            MapKind::Sprint,
+            &polish(
+                vec![
+                    operated("way/1", "leisure=park", "Stockholms stad"),
+                    operated("way/2", "amenity=school", "Utbildningsförvaltningen"),
+                ],
+                vec![swedish_input(vec![])],
             ),
         );
         assert_eq!(

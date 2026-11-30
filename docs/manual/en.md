@@ -1820,7 +1820,7 @@ land cover are under CC BY 4.0. The catalogue gives the laser data the licence "
 Credit: "© Lantmäteriet". Paths and buildings come from OpenStreetMap (ADR 0206); the register Byggnad is not part of
 this stage.
 
-There is no orthophoto: the map has no orthophoto template, and `derive` says so. There are no permit notes either. The
+There is no orthophoto: the map has no orthophoto template, and `derive` says so. Permit notes exist only for the protected areas (see below). The
 buildings are as complete as OpenStreetMap is, good in towns and thinner in the countryside. The land cover also gives
 marsh from the wetland layer of Marktäcke.
 
@@ -1854,6 +1854,21 @@ catalogue has no terrain tile for a part of the area, a warning gives the share 
 contours there. The land cover (`Marktäcke`) is drawn as forest, built-up land, water and squares; its class "open
 land" says too little about what grows there and is left out. A land cover GeoPackage over 1 GiB stops the run with a
 message. An area must lie wholly in Sweden.
+
+#### Permit notes in Sweden
+
+For a map area in Sweden the notes come from the nature conservation register (Naturvårdsregistret) of the Swedish
+Environmental Protection Agency (Naturvårdsverket, `geodata.naturvardsverket.se`, ADR 0218), not from the BfN and the
+BKG. The service is open and needs no account; the data are under CC0, and the credit reads "Källa:
+Naturvårdsverket". freemapper reads the protected areas that are in force (status "Gällande"): national parks, nature
+reserves (also the old naturvårdsområden), cultural reserves, nature monuments (naturminne), biotope protection areas,
+animal and plant protection areas, landscape image protection areas, water protection areas and temporary bans.
+Areas that are decided or appealed and not yet in force are left out. The hint names the Environmental Code
+(Miljöbalken, SFS 1998:808, chapter 7): the decision on a nature reserve, a nature monument or a cultural reserve sets
+the restrictions, up to a ban on entering for the whole year or a part of it (7 kap. 5, 9 and 10 §), and the county
+administrative board (länsstyrelsen) or the municipality may grant an exemption where there are special reasons
+(7 kap. 7 §). Not included are the Natura 2000 sites, the shore protection (strandskydd), administrative units and
+monuments; there is no hint on forest, roads or monuments yet. The hint is not legal advice.
 
 ### Switzerland
 

@@ -342,6 +342,25 @@ pub enum ProtectedObjectKind {
     Natura2000BirdsCz,
     /// A Czech memorial tree (památný strom), a single tree or a group.
     MemorialTree,
+    /// A Swedish national park (nationalpark; 7 kap. 2 § miljöbalken, ADR 0218).
+    NationalParkSe,
+    /// A Swedish nature reserve (naturreservat), also an old naturvårdsområde, which the Code
+    /// counts as a nature reserve.
+    NatureReserveSe,
+    /// A Swedish cultural reserve (kulturreservat).
+    CultureReserveSe,
+    /// A Swedish nature monument (naturminne).
+    NatureMonumentSe,
+    /// A Swedish biotope protection area (biotopskyddsområde).
+    BiotopeProtectionSe,
+    /// A Swedish animal and plant protection area (djur- och växtskyddsområde).
+    AnimalPlantProtectionSe,
+    /// A Swedish landscape image protection area (landskapsbildsskyddsområde), the older form.
+    LandscapeImageProtectionSe,
+    /// A Swedish water protection area (vattenskyddsområde).
+    WaterProtectionAreaSe,
+    /// A Swedish temporary ban (interimistiskt förbud) before an area is protected.
+    InterimBanSe,
 }
 
 /// The functions and protections of forest the notes know.
@@ -759,6 +778,38 @@ mod tests {
             name(ProtectedObjectKind::Natura2000BirdsCz),
             "natura2000-birds-cz"
         );
+    }
+
+    /// Every Swedish kind names the nature authority and has a kebab-case name of its own.
+    #[test]
+    fn the_swedish_kinds_name_the_nature_authority_and_are_kebab_case() {
+        let kinds = [
+            (ProtectedObjectKind::NationalParkSe, "national-park-se"),
+            (ProtectedObjectKind::NatureReserveSe, "nature-reserve-se"),
+            (ProtectedObjectKind::CultureReserveSe, "culture-reserve-se"),
+            (ProtectedObjectKind::NatureMonumentSe, "nature-monument-se"),
+            (
+                ProtectedObjectKind::BiotopeProtectionSe,
+                "biotope-protection-se",
+            ),
+            (
+                ProtectedObjectKind::AnimalPlantProtectionSe,
+                "animal-plant-protection-se",
+            ),
+            (
+                ProtectedObjectKind::LandscapeImageProtectionSe,
+                "landscape-image-protection-se",
+            ),
+            (
+                ProtectedObjectKind::WaterProtectionAreaSe,
+                "water-protection-area-se",
+            ),
+            (ProtectedObjectKind::InterimBanSe, "interim-ban-se"),
+        ];
+        for (kind, name) in kinds {
+            assert!(kind.needs_nature_authority(), "{kind:?}");
+            assert_eq!(serde_json::to_value(kind).unwrap(), name);
+        }
     }
 
     #[test]

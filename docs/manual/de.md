@@ -1904,7 +1904,7 @@ Bodenbedeckung. Geländemodell und Bodenbedeckung stehen unter CC BY 4.0. Der Ka
 OpenStreetMap (ADR 0206); das Register Byggnad gehört nicht zu dieser Stufe.
 
 Es gibt kein Luftbild: Die Karte hat keine Luftbild-Vorlage, und `derive` meldet das. Genehmigungshinweise gibt es
-ebenfalls nicht. Die Gebäude sind so vollständig wie OpenStreetMap, in Städten gut, auf dem Land dünner. Die
+nur zu den Schutzgebieten (siehe unten). Die Gebäude sind so vollständig wie OpenStreetMap, in Städten gut, auf dem Land dünner. Die
 Bodenbedeckung liefert auch Sumpf aus der Feuchtgebiets-Ebene von Marktäcke.
 
 Die Downloads der Lantmäteriet brauchen ein privates Konto bei Geotorget, das drei Produkte bestellt hat: Markhöjdmodell
@@ -1938,6 +1938,21 @@ Gebiets, nennt eine Warnung den fehlenden Anteil, und dort gibt es keine Höhenl
 wird als Wald, Bebauung, Wasser und Platz gezeichnet; die Klasse „offene Fläche“ sagt zu wenig darüber, was dort wächst,
 und bleibt weg. Ein GeoPackage der Bodenbedeckung über 1 GiB bricht den Lauf mit einer Meldung ab. Das Gebiet muss ganz
 in Schweden liegen.
+
+#### Hinweise zu Genehmigungen in Schweden
+
+Für ein Kartengebiet in Schweden stammen die Hinweise aus dem Naturvårdsregistret der Naturvårdsverket
+(`geodata.naturvardsverket.se`, ADR 0218), nicht von BfN und BKG. Der Dienst ist offen und braucht kein Konto; die
+Daten stehen unter CC0, die Quellenangabe lautet „Källa: Naturvårdsverket“. freemapper liest die Schutzgebiete, die
+Rechtskraft haben (Status „Gällande“): Nationalparks, Naturreservate (auch die alten Naturvårdsområden),
+Kulturreservate, Naturdenkmale (naturminne), Biotopschutzgebiete, Tier- und Pflanzenschutzgebiete, Gebiete des
+Landschaftsbildschutzes, Wasserschutzgebiete und vorläufige Verbote. Beschlossene oder angefochtene Gebiete, die noch
+keine Rechtskraft haben, fehlen. Der Hinweis nennt das Umweltgesetzbuch (Miljöbalken, SFS 1998:808, Kapitel 7): Der
+Beschluss über ein Naturreservat, ein Naturdenkmal oder ein Kulturreservat legt die Einschränkungen fest, bis hin zu
+einem Betretungsverbot für das ganze Jahr oder einen Teil davon (7 kap. 5, 9 und 10 §), und die Länsstyrelse oder die
+Gemeinde kann bei besonderen Gründen eine Ausnahme erteilen (7 kap. 7 §). Nicht enthalten sind die
+Natura-2000-Gebiete, der Strandschutz (strandskydd), Verwaltungseinheiten und Denkmäler; ein Hinweis zu Wald,
+Straßen oder Denkmälern fehlt noch. Der Hinweis ersetzt keine Rechtsberatung.
 
 ### Schweiz
 

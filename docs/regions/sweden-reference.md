@@ -490,6 +490,24 @@ Projekt mischt sie nie mit DHHN2016 einer deutschen Quelle.
   Erlaubnishinweis am meisten braucht: Naturreservate und Natura-2000-Gebiete sind die Stellen, an denen ein
   Orientierungslauf die Erlaubnis der Provinzverwaltung braucht.
 
+**Nachtrag vom 2026-11-29: die WFS der Genehmigungshinweise (ADR 0218).** Der Adapter liest die Schutzgebiete
+über die WFS 2.0 `https://geodata.naturvardsverket.se/naturvardsregistret/wfs` (ein ArcGIS-Server), Feature-Typ
+`Naturvardsregistret_WFS:SkyddadeOmraden`, `outputFormat=GEOJSON`, ohne Konto [live]. Die Beschreibung der offenen
+Daten (`Naturvardsregistret_beskrivning_av_oppna_data.pdf`) nennt die Lizenz CC0 und die Quellenangabe „Källa:
+Naturvårdsverket“ [doc]. Der Dienst hat Eigenheiten, die der Leser kennen muss:
+
+* Die Box steht in EPSG:3006 in der Achsenfolge der EPSG-URN, **Nordwert zuerst** (`bbox=N,E,N,E,urn:ogc:def:crs:EPSG::3006`).
+  Ost zuerst oder eine Box in WGS 84 findet nichts. Die Antwort kommt in WGS 84, Länge zuerst. Ein `srsName` in WGS 84 zusammen mit
+  einer Box in EPSG:3006 lässt die Antwort leer.
+* Ein Antwortlimit von 500 Features gilt, und `startIndex` überspringt ganze Seiten. Eine volle Antwort teilt der
+  Adapter deshalb in vier Viertel der Box und fragt jedes; doppelte Features fallen über ihre Id weg. `propertyName`
+  entfernt die Geometrie und ist unbrauchbar.
+* Die Werte von `SKYDDSTYP`: Naturreservat, Vattenskyddsområde, Djur- och växtskyddsområde, Naturminne,
+  Landskapsbildsskyddsområde, Övrigt biotopskyddsområde, Kulturreservat, Naturvårdsområde, Interimistiskt förbud,
+  Nationalpark. `BESLUTSSTATUS` ist Gällande (rechtskräftig), Beslutat (beschlossen, noch nicht rechtskräftig) oder
+  Överklagat; der Adapter nimmt nur Gällande. Der Feature-Typ `SkyddadePunkter` ist leer.
+* Natura 2000 und der Strandschutz stehen nicht in diesem Feature-Typ.
+
 ### 7.2 Nationella marktäckedata: Bodenbedeckung ohne Konto
 
 Naturvårdsverket führt mit zehn anderen Behörden (darunter Lantmäteriet und Skogsstyrelsen) eine landesweite

@@ -1047,6 +1047,15 @@ permits-object-kind = { $kind ->
         [natura2000-habitats-cz] Natura 2000 -alue elinympäristöille (evropsky významná lokalita, EVL)
         [natura2000-birds-cz] Natura 2000 -alue linnuille (ptačí oblast, PO)
         [memorial-tree] Muistopuu (památný strom)
+        [national-park-se] Kansallispuisto (nationalpark)
+        [nature-reserve-se] Luonnonsuojelualue (naturreservat)
+        [culture-reserve-se] Kulttuurireservaatti (kulturreservat)
+        [nature-monument-se] Luonnonmuistomerkki (naturminne)
+        [biotope-protection-se] Biotoopin suojelualue (biotopskyddsområde)
+        [animal-plant-protection-se] Eläin- ja kasvisuojelualue (djur- och växtskyddsområde)
+        [landscape-image-protection-se] Maisemakuvan suojelualue (landskapsbildsskyddsområde)
+        [water-protection-area-se] Vesiensuojelualue (vattenskyddsområde)
+        [interim-ban-se] Väliaikainen kielto (interimistiskt förbud)
        *[special-rules] Alue erityissäännöin
     }
 permits-object-count = { $count } kohdetta
@@ -1155,6 +1164,7 @@ permits-hint-forest-owner-cz = Metsätoimintoihin tarkoitetulla maalla saa järj
        *[other] {" "}({ $orp})
     }, tai alueelliselle virastolle, jos tapahtuma ulottuu tällaisen kunnan alueen ulkopuolelle, viimeistään 30 päivää ennen tapahtumaa. Ilmoituksessa ilmoitetaan päivämäärä ja paikka, tapahtuman henkilöstö, odotettu osallistujamäärä ja omistajien kirjalliset suostumukset (sama kohta). Nämä huomautukset eivät näytä, kuka metsän omistaa; kysy metsänomistajilta ajoissa.
 permits-hint-roads-cz = Tapahtuma, joka käyttää tietä tavallisesta poikkeavalla tavalla, esimerkiksi urheilu-, kulttuuri- tai muu vastaava tapahtuma, joka voi vaarantaa liikenneturvallisuuden tai liikenteen sujuvuuden, tarvitsee toimivaltaisen tienpitoviranomaisen luvan. Se myönnetään tien omistajan ennakkosuostumuksella ja, jos liikenneturvallisuus tai liikenteen sujuvuus voi vaarantua, Tšekin tasavallan poliisin suostumuksella (tielaki, laki nro 13/1997 Sb., § 25 odst. 1 ja odst. 6 písm. d). Viranomainen on paikallisteiden osalta kunnanvirasto tai laajennetun toimivallan kunnan virasto, kun se päättää, ja toisen ja kolmannen luokan teiden osalta laajennetun toimivallan kunnan virasto (§ 40 odst. 4 ja 5). Kunnat karttaalueella: { $gmina }. Nämä huomautukset eivät näytä teiden luokkaa.
+permits-hint-protected-areas-se = Karttaalueella on luonnonsuojelualueita. Ruotsin ympäristökaaren (Miljöbalken, SFS 1998:808, 7 luku) mukaan luonnonsuojelualuetta, luonnonmuistomerkkiä tai kulttuurireservaattia koskeva päätös määrää siellä voimassa olevat rajoitukset, ja ne voivat sisältää pääsykiellon koko vuodeksi tai osaksi vuotta (7 kap. 5, 9 ja 10 §). Lääninhallitus (länsstyrelsen) tai päätöksen tehnyt kunta voi myöntää poikkeuksen erityisistä syistä (7 kap. 7 §). Kansallispuistossa määräykset rajoittavat maan ja veden käyttöä (7 kap. 3 §). Eläin- ja kasvisuojelualueella määräykset voivat rajoittaa yleisön oikeutta oleskella alueella (7 kap. 12 §). Biotoopin suojelualueella on kielletty kaikki toiminta ja toimenpide, joka voi vahingoittaa luonnonympäristöä (7 kap. 11 §). Jokamiehenoikeutta (allemansrätten) käyttävän on otettava luonto huomioon (7 kap. 1 §). Kysy lääninhallitukselta tai alueen hoitajalta ajoissa, kun suunnittelet sinne tapahtumaa.
 permits-section-water-protection = Vedensuojelualueet ({ $source })
 permits-section-forest-functions = Metsän toiminnot ja suojametsä ({ $source })
 permits-none-water-protection = Lähteen { $source } mukaan kartta-alueella ei ole vedensuojelualuetta.

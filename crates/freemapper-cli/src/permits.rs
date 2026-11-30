@@ -1478,6 +1478,7 @@ fn used_ids() -> Vec<String> {
             hint_key::MONUMENTS_CZ,
             hint_key::FOREST_OWNER_CZ,
             hint_key::ROADS_CZ,
+            hint_key::PROTECTED_AREAS_SE,
         ]
         .map(String::from),
     );
@@ -2173,6 +2174,74 @@ mod tests {
                 assert!(!seen.contains(&label), "{code} {kind:?}: {label}");
                 seen.push(label);
             }
+        }
+    }
+
+    /// Each kind of protected object of Sweden has a label of its own in every language, with the
+    /// Swedish term; none falls through to the label of an area with special rules.
+    #[test]
+    fn every_swedish_kind_has_a_label_in_every_language() {
+        let terms = [
+            (ProtectedObjectKind::NationalParkSe, "nationalpark"),
+            (ProtectedObjectKind::NatureReserveSe, "naturreservat"),
+            (ProtectedObjectKind::CultureReserveSe, "kulturreservat"),
+            (ProtectedObjectKind::NatureMonumentSe, "naturminne"),
+            (
+                ProtectedObjectKind::BiotopeProtectionSe,
+                "biotopskyddsområde",
+            ),
+            (
+                ProtectedObjectKind::AnimalPlantProtectionSe,
+                "djur- och växtskyddsområde",
+            ),
+            (
+                ProtectedObjectKind::LandscapeImageProtectionSe,
+                "landskapsbildsskyddsområde",
+            ),
+            (
+                ProtectedObjectKind::WaterProtectionAreaSe,
+                "vattenskyddsområde",
+            ),
+            (ProtectedObjectKind::InterimBanSe, "interimistiskt förbud"),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let fallback = object_kind(&lang, ProtectedObjectKind::SpecialRules);
+            let mut seen = vec![fallback];
+            for (kind, term) in terms {
+                let label = object_kind(&lang, kind);
+                // Swedish writes its own term without a bracket.
+                if code != "sv" {
+                    assert!(
+                        label.to_lowercase().contains(term),
+                        "{code} {kind:?}: {label}"
+                    );
+                }
+                assert!(!seen.contains(&label), "{code} {kind:?}: {label}");
+                seen.push(label);
+            }
+        }
+    }
+
+    /// The Swedish hint quotes the Environmental Code in every language and leaves no placeholder.
+    #[test]
+    fn the_swedish_hint_quotes_the_environmental_code_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![hint(hint_key::PROTECTED_AREAS_SE, &[])];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            assert!(text.contains("1998:808"), "{code}\n{text}");
+            assert!(text.contains("7 kap. 5, 9"), "{code}\n{text}");
+            assert!(text.contains("allemansrätten"), "{code}\n{text}");
+            assert!(text.contains('§'), "{code}\n{text}");
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
         }
     }
 
