@@ -490,6 +490,104 @@ mod tests {
         assert_eq!(ids.len(), 600);
     }
 
+    /// A service whose answer is full (500 areas) for every box wider than `full_above` metres of
+    /// easting and holds one area elsewhere.
+    struct Dense {
+        full_above: f64,
+        asked: RefCell<usize>,
+    }
+
+    impl Fetcher for Dense {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            let n = {
+                let mut asked = self.asked.borrow_mut();
+                *asked += 1;
+                *asked
+            };
+            let [_, min_e, _, max_e] = box_of(url);
+            let count = if max_e - min_e > self.full_above {
+                PAGE
+            } else {
+                1
+            };
+            let features: Vec<Value> = (0..count)
+                .map(|i| {
+                    json!({
+                        "type": "Feature",
+                        "id": format!("{n}-{i}"),
+                        "geometry": {"type": "MultiPolygon", "coordinates": []},
+                        "properties": {"BESLUTSSTATUS": "Gällande", "SKYDDSTYP": "Naturreservat"}
+                    })
+                })
+                .collect();
+            Ok(
+                serde_json::to_vec(&json!({"type": "FeatureCollection", "features": features}))
+                    .unwrap(),
+            )
+        }
+    }
+
+    fn fetch_dense(dense: &Dense) -> Result<Vec<Vec<Value>>, FetchError> {
+        let scratch = tempfile::tempdir().unwrap();
+        sources()
+            .remove(0)
+            .fetch(dense, &stockholm(), &scratch.path().join("part"))
+    }
+
+    #[test]
+    fn the_quarters_tile_the_cell_exactly() {
+        let cell = Cell {
+            min_e: 100.0,
+            min_n: 1000.0,
+            max_e: 140.0,
+            max_n: 1300.0,
+        };
+        let quarter = |min_e, min_n, max_e, max_n| Cell {
+            min_e,
+            min_n,
+            max_e,
+            max_n,
+        };
+        assert_eq!(
+            cell.quarters(),
+            [
+                quarter(100.0, 1000.0, 120.0, 1150.0),
+                quarter(120.0, 1000.0, 140.0, 1150.0),
+                quarter(100.0, 1150.0, 120.0, 1300.0),
+                quarter(120.0, 1150.0, 140.0, 1300.0),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_cell_that_stays_full_at_the_lowest_level_is_an_error_after_five_cuts() {
+        let dense = Dense {
+            full_above: 0.0,
+            asked: RefCell::new(0),
+        };
+        let err = fetch_dense(&dense).unwrap_err();
+        assert!(
+            err.to_string().contains("more than one answer gives"),
+            "{err}"
+        );
+        // The first cell and one cell at each of the five levels below it.
+        assert_eq!(*dense.asked.borrow(), 6);
+    }
+
+    #[test]
+    fn a_box_that_needs_too_many_requests_is_stopped_at_the_limit() {
+        // Full down to the fifth cut, so the quarters ask 1 + 4 + 16 + 64 + 256 full cells and
+        // then 1024 small ones: the limit of 400 requests stops it.
+        let width = Cell::of(&stockholm()).max_e - Cell::of(&stockholm()).min_e;
+        let dense = Dense {
+            full_above: width / 32.0 * 1.5,
+            asked: RefCell::new(0),
+        };
+        let err = fetch_dense(&dense).unwrap_err();
+        assert!(err.to_string().contains("more than 400 times"), "{err}");
+        assert_eq!(*dense.asked.borrow(), MAX_REQUESTS);
+    }
+
     #[test]
     fn an_error_answer_is_an_error() {
         struct Broken;
