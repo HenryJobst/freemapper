@@ -153,9 +153,10 @@ pub mod ids {
         pub const BADEN_WUERTTEMBERG: AdapterId = AdapterId::built_in("badenwuerttemberg");
         pub const BREMEN: AdapterId = AdapterId::built_in("bremen");
         pub const BAYERN: AdapterId = AdapterId::built_in("bayern");
+        pub const THUERINGEN: AdapterId = AdapterId::built_in("thueringen");
 
         /// All regions, in the order of the registry.
-        pub const ALL: [AdapterId; 15] = [
+        pub const ALL: [AdapterId; 16] = [
             BRANDENBURG,
             BERLIN,
             SAXONY,
@@ -171,11 +172,12 @@ pub mod ids {
             BADEN_WUERTTEMBERG,
             BREMEN,
             BAYERN,
+            THUERINGEN,
         ];
 
         /// The eleven regions that were code before they became adapters: the regions of the
         /// golden net, which proves that the move changed nothing. A state added since
-        /// (Saarland, Baden-Württemberg, Bremen, Bavaria) has no recording there.
+        /// (Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia) has no recording there.
         pub const LEGACY: [AdapterId; 11] = [
             BRANDENBURG,
             BERLIN,
@@ -214,6 +216,7 @@ pub mod ids {
         pub const LGL_BW: AdapterId = AdapterId::built_in("lglbw");
         pub const GEO_BREMEN: AdapterId = AdapterId::built_in("geobremen");
         pub const LDBV: AdapterId = AdapterId::built_in("ldbv");
+        pub const TLBG: AdapterId = AdapterId::built_in("tlbg");
     }
 
     /// What the registry says about the region or the provider with an id.
@@ -530,7 +533,8 @@ mod tests {
                 region.provider().id()
             );
         }
-        assert_eq!(regions::from_id("thueringen"), None);
+        assert_eq!(regions::from_id("thueringen"), Some(regions::THUERINGEN));
+        assert_eq!(regions::from_id("nowhere"), None);
     }
 
     fn around(e: f64, n: f64, half: f64) -> BoundingBox {
@@ -644,8 +648,9 @@ mod tests {
 
     #[test]
     fn coverage_gaps_are_found_beyond_the_supported_states_only() {
-        // Teistungen in Thuringia, 2 km south of Gerblingerode in Lower Saxony.
-        assert!(reaches_beyond_coverage(&around_lonlat(
+        // Teistungen in Thuringia, 2 km south of Gerblingerode in Lower Saxony: a region since
+        // the adapter of Thuringia, so nothing lies beyond it.
+        assert!(!reaches_beyond_coverage(&around_lonlat(
             51.470, 10.272, 300.0
         )));
         // The tile 32 485 5876 (Stuhr-Brinkum / Bremen-Huchting, 44 % Bremen) was such a gap
@@ -704,8 +709,8 @@ mod tests {
             );
             assert!(!reaches_beyond_coverage(&area), "{border}");
         }
-        // Lower Saxony/Thuringia east of Duderstadt: Thuringia is no region yet.
-        assert!(reaches_beyond_coverage(&around(
+        // Lower Saxony/Thuringia east of Duderstadt: Thuringia is a region.
+        assert!(!reaches_beyond_coverage(&around(
             173_912.0,
             5_715_904.0,
             600.0
@@ -1196,13 +1201,19 @@ mod tests {
         assert_eq!(regions_for(&aschaffenburg), vec![regions::BAYERN]);
     }
 
-    /// Thuringia is the one state without data sources: Erfurt lies in no region.
+    /// Thuringia has a cadastre and an orthophoto but no height data: Erfurt lies in its region,
+    /// whose rasters stop a run with a message (`tlbg.rs`).
     #[test]
-    fn erfurt_lies_in_no_state() {
+    fn erfurt_lies_in_thuringia() {
         let erfurt = around_lonlat(50.9787, 11.0328, 300.0);
-        assert!(regions_for(&erfurt).is_empty());
-        assert_eq!(raster_region(&erfurt), None);
-        assert!(reaches_beyond_coverage(&erfurt));
+        assert_eq!(regions_for(&erfurt), [regions::THUERINGEN]);
+        assert_eq!(raster_region(&erfurt), Some(regions::THUERINGEN));
+        assert_eq!(regions::THUERINGEN.provider(), providers::TLBG);
+        assert!(!reaches_beyond_coverage(&erfurt));
+        // Luxembourg is in no region.
+        let luxembourg = around_lonlat(49.6117, 6.1319, 300.0);
+        assert!(regions_for(&luxembourg).is_empty());
+        assert!(reaches_beyond_coverage(&luxembourg));
     }
 
     /// Baden-Württemberg: Stuttgart, Freiburg (west of the zero meridian of zone 33, where
@@ -1322,7 +1333,11 @@ mod tests {
             region_of_object_id("DESNALK0CrM0003UBL"),
             Some(regions::SAXONY)
         );
-        assert_eq!(region_of_object_id("DETH01"), None);
+        assert_eq!(
+            region_of_object_id("DETHL55P0000huPsBL"),
+            Some(regions::THUERINGEN)
+        );
+        assert_eq!(region_of_object_id("DEXX01"), None);
     }
 
     #[test]

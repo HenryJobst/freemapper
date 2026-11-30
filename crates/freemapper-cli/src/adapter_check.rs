@@ -605,7 +605,7 @@ mod tests {
             assert!(report.errors.is_empty(), "{:?}", report.errors);
             ids.push(report.adapter.unwrap().id);
         }
-        assert_eq!(ids.len(), 15);
+        assert_eq!(ids.len(), 16);
     }
 
     #[test]

@@ -223,6 +223,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             "badenwuerttemberg",
             "bremen",
             "bayern",
+            "thueringen",
             "polska",
             "cesko",
             "sweden",
@@ -255,7 +256,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
         }
     }
     assert_eq!(adapters[0]["preview"], adapters[1]["preview"]);
-    assert_eq!(services.len(), 17);
+    assert_eq!(services.len(), 18);
     assert_eq!(adapters[4]["preview"]["params"], json!({ "time": "2026" }));
     assert!(
         adapters[10]["preview"]["attribution"]
@@ -263,7 +264,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             .unwrap()
             .contains("LVermGeoRP{year},")
     );
-    // The policy names the hosts of those seventeen services, in that order, and no other.
+    // The policy names the hosts of those eighteen services, in that order, and no other.
     let response = selector.agent.get(&selector.url).call().unwrap();
     let policy = response
         .headers()
@@ -282,7 +283,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
          https://opendata.lgln.niedersachsen.de https://geo4.service24.rlp.de \
          https://geoportal.saarland.de https://owsproxy.lgl-bw.de \
          https://geodienste.bremen.de https://geoservices.bayern.de \
-         https://mapy.geoportal.gov.pl https://ags.cuzk.gov.cz \
+         https://www.geoproxy.geoportal-th.de https://mapy.geoportal.gov.pl https://ags.cuzk.gov.cz \
          https://wms.geo.admin.ch; frame-ancestors 'none'"
     );
     for service in services {
@@ -692,10 +693,10 @@ fn preview_uses_the_kind_chosen_on_the_page() {
 fn area_outside_brandenburg_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let cache = tempfile::tempdir().unwrap();
-    // Erfurt: Thuringia is the one state without data sources.
-    let project = dir.path().join("erfurt");
+    // Luxembourg: no region has data there.
+    let project = dir.path().join("luxembourg");
     let selector = Selector::start(&project, cache.path(), &[]);
-    let erfurt = rectangle(11.03, 50.975);
+    let erfurt = rectangle(6.13, 49.61);
     let (status, preview) = selector.post("api/preview", json!({ "area": erfurt }));
     assert_eq!(status, 200, "{preview}");
     assert_eq!(preview["outside_coverage"], true);
