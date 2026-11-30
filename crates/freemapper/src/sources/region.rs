@@ -628,8 +628,8 @@ mod tests {
 
     #[test]
     fn outside_every_region_is_refused() {
-        // Vienna (Poland east of Brandenburg is a region since ADR 0164, Czechia since ADR 0197).
-        let elsewhere = around_lonlat(48.2082, 16.3738, 300.0);
+        // Budapest (Poland east of Brandenburg is a region since ADR 0164, Czechia since ADR 0197, Austria since ADR 0215).
+        let elsewhere = around_lonlat(47.4979, 19.0402, 300.0);
         assert_eq!(raster_region(&elsewhere), None);
         assert!(regions_for(&elsewhere).is_empty());
         // Prague lies in Czechia.
@@ -655,10 +655,10 @@ mod tests {
             5_894_566.0,
             300.0
         )));
-        // Vienna, which is in no region (Słubice, east of the Oder at Frankfurt (Oder), is in
+        // Budapest, which is in no region (Słubice, east of the Oder at Frankfurt (Oder), is in
         // Poland, Prague in Czechia).
         assert!(reaches_beyond_coverage(&around_lonlat(
-            48.2082, 16.3738, 600.0
+            47.4979, 19.0402, 600.0
         )));
         // Inside one state.
         assert!(!reaches_beyond_coverage(&around(
@@ -1175,7 +1175,7 @@ mod tests {
     /// east of 12° E, with rasters fetched per area from the LDBV.
     #[test]
     fn munich_regensburg_and_passau_lie_in_bavaria() {
-        for (lat, lon) in [(48.1372, 11.5755), (49.0227, 12.0972), (48.5740, 13.4600)] {
+        for (lat, lon) in [(48.1372, 11.5755), (49.0227, 12.0972), (48.5830, 13.4600)] {
             let place = around_lonlat(lat, lon, 200.0);
             assert_eq!(regions_for(&place), vec![regions::BAYERN], "{lat} {lon}");
             assert_eq!(raster_region(&place), Some(regions::BAYERN));

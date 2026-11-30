@@ -433,7 +433,7 @@ mod tests {
                 }
                 let [r, g, _] = image.get_pixel(x, y).0;
                 assert!(
-                    (f64::from(r) - want_r).abs() < 4.0 && (f64::from(g) - want_g).abs() < 4.0,
+                    (f64::from(r) - want_r).abs() < 1.6 && (f64::from(g) - want_g).abs() < 1.6,
                     "({x}, {y}): {r} {g}, wanted {want_r:.1} {want_g:.1}"
                 );
                 checked += 1;
