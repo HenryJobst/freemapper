@@ -31,4 +31,13 @@ Diese Beispiele nutzen nur offene Quellen: Gelände, Laserpunktwolke und Bodenbe
 | <a href="sverige-gamla-stan-sprint/preview.webp"><img src="sverige-gamla-stan-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-training.pdf">PDF</a> · <a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-candidates.pdf">Prüfausdruck</a> · <a href="sverige-gamla-stan-sprint/layers.md">Ebenen</a> | Sprint 1:4000 | [Gamla stan, Stockholm](sverige-gamla-stan-sprint/): Altstadt auf einer Insel, enge Gassen, Schloss und Wasser ringsum, 0,7 × 0,45 km | 797 | 638 | 35 |
 | <a href="sverige-tyresta-forest/preview.webp"><img src="sverige-tyresta-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-tyresta-forest/sverige-tyresta-forest-training.pdf">PDF</a> · <a href="sverige-tyresta-forest/sverige-tyresta-forest-candidates.pdf">Prüfausdruck</a> · <a href="sverige-tyresta-forest/layers.md">Ebenen</a> | Wald 1:10 000 | [Tyresta](sverige-tyresta-forest/): Seen, Bruchtal und ein Mosaik aus Wald und offenem Gelände südöstlich von Stockholm, 1,2 × 0,9 km | 206 | 668 | 22 |
 
+## Schweiz
+
+Gelände, Oberflächenmodell und Luftbild kommen von swisstopo (swissALTI3D, swissSURFACE3D, SWISSIMAGE), Bodenbedeckung und Gebäude aus swissTLM3D, Wege aus OpenStreetMap. Fels, Geröll und Blockfeld sind Kartenobjekte, eine Felswand aus dem Gelände spart sie aus.
+
+| Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
+|---|---|---|---:|---:|---:|
+| <a href="schweiz-bern-altstadt-sprint/preview.webp"><img src="schweiz-bern-altstadt-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="schweiz-bern-altstadt-sprint/schweiz-bern-altstadt-sprint-training.pdf">PDF</a> · <a href="schweiz-bern-altstadt-sprint/schweiz-bern-altstadt-sprint-candidates.pdf">Prüfausdruck</a> · <a href="schweiz-bern-altstadt-sprint/layers.md">Ebenen</a> | Sprint 1:4000 | [Altstadt Bern](schweiz-bern-altstadt-sprint/): Altstadt in der Aareschleife, Brücken, Hangterrassen und Gassen, 0,9 × 0,5 km | 1339 | 314 | 36 |
+| <a href="schweiz-lauterbrunnen-forest/preview.webp"><img src="schweiz-lauterbrunnen-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="schweiz-lauterbrunnen-forest/schweiz-lauterbrunnen-forest-training.pdf">PDF</a> · <a href="schweiz-lauterbrunnen-forest/schweiz-lauterbrunnen-forest-candidates.pdf">Prüfausdruck</a> · <a href="schweiz-lauterbrunnen-forest/layers.md">Ebenen</a> | Wald 1:10 000 | [Lauterbrunnental](schweiz-lauterbrunnen-forest/): Steilhänge, Felswände und Geröll über dem Tal, kaum Wald, 1,2 × 0,9 km | 372 | 32 | 20 |
+
 Erstellt mit freemapper – https://github.com/HenryJobst/freemapper

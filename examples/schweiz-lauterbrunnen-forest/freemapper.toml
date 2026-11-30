@@ -1,0 +1,68 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-11-30"
+buffer_m = 100.0
+crs = 25832
+provider = "swisstopo"
+title = "Lauterbrunnental"
+tiles = []
+
+[map_area]
+coordinates = [[[7.846, 46.617], [7.862, 46.617], [7.862, 46.625], [7.846, 46.625], [7.846, 46.617]]]
+type = "Polygon"
+
+[buildings]
+bbox = [411541.0, 5163133.0, 412980.0, 5164240.0]
+fetched = "2026-11-30"
+count = 0
+
+[land_use]
+bbox = [411541.0, 5163133.0, 412980.0, 5164240.0]
+fetched = "2026-11-30"
+count = 56
+
+[osm]
+extract = "2026-11-28"
+area = [46.61610169, 7.84469207, 46.62589831, 7.86330793]
+count = 19
+
+[orthophoto]
+fetched = "2026-11-30"
+bbox = [411541.853, 5163133.07, 412979.748, 5164239.823]
+
+[terrain]
+fetched = "2026-11-30"
+bbox = [411541.853, 5163133.07, 412979.748, 5164239.823]
+date = "2025"
+
+[surface]
+fetched = "2026-11-30"
+bbox = [411541.853, 5163133.07, 412979.748, 5164239.823]
+date = "2022"
+
+[[point_clouds]]
+tile = "swisssurface3d_2022_2631-1162"
+url = "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d/swisssurface3d_2022_2631-1162/swisssurface3d_2022_2631-1162_2056_5728.las.zip"
+published = "2022-01-01"
+
+[[point_clouds]]
+tile = "swisssurface3d_2022_2631-1163"
+url = "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d/swisssurface3d_2022_2631-1163/swisssurface3d_2022_2631-1163_2056_5728.las.zip"
+published = "2022-01-01"
+
+[[point_clouds]]
+tile = "swisssurface3d_2022_2632-1162"
+url = "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d/swisssurface3d_2022_2632-1162/swisssurface3d_2022_2632-1162_2056_5728.las.zip"
+published = "2022-01-01"
+
+[[point_clouds]]
+tile = "swisssurface3d_2022_2632-1163"
+url = "https://data.geo.admin.ch/ch.swisstopo.swisssurface3d/swisssurface3d_2022_2632-1163/swisssurface3d_2022_2632-1163_2056_5728.las.zip"
+published = "2022-01-01"
+
+[content]
+profile = "balanced"
+vegetation = "candidates"
+
+[contours]
+interval_m = 10.0
