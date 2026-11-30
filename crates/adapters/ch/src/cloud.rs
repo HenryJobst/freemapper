@@ -98,30 +98,24 @@ fn file_of(dir: &Path, id: &str) -> PathBuf {
     dir.join(format!("{id}.laz"))
 }
 
-fn failure(error: impl std::fmt::Display) -> String {
-    error.to_string()
-}
-
-/// Unpacks the first `.las` of the zip `zip` into the file `out`.
-fn unpack(zip: &Path, out: &Path) -> Result<(), String> {
-    let file = File::open(zip).map_err(failure)?;
-    let mut archive = zip::ZipArchive::new(file).map_err(failure)?;
+/// Unpacks the first `.las` of the zip `zip` into the file `out`, which may hold `max` bytes at
+/// most (the part file is deleted by the caller when it was more).
+fn unpack(zip: &Path, out: &Path, max: u64) -> Result<(), String> {
+    let file = File::open(zip).map_err(|e| e.to_string())?;
+    let mut archive = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
     for index in 0..archive.len() {
-        let mut member = archive.by_index(index).map_err(failure)?;
+        let mut member = archive.by_index(index).map_err(|e| e.to_string())?;
         if !member
             .name()
             .is_ok_and(|name| name.to_lowercase().ends_with(".las"))
         {
             continue;
         }
-        if member.size() > MAX_LAS_BYTES {
-            return Err("the laser file in the zip is too large".to_string());
-        }
-        let mut target = File::create(out).map_err(failure)?;
-        let mut limited = std::io::Read::take(&mut member, MAX_LAS_BYTES + 1);
-        let bytes = std::io::copy(&mut limited, &mut target).map_err(failure)?;
-        target.flush().map_err(failure)?;
-        if bytes > MAX_LAS_BYTES {
+        let mut target = File::create(out).map_err(|e| e.to_string())?;
+        let mut limited = std::io::Read::take(&mut member, max + 1);
+        let bytes = std::io::copy(&mut limited, &mut target).map_err(|e| e.to_string())?;
+        target.flush().map_err(|e| e.to_string())?;
+        if bytes > max {
             return Err("the laser file in the zip is too large".to_string());
         }
         return Ok(());
@@ -133,7 +127,7 @@ fn unpack(zip: &Path, out: &Path) -> Result<(), String> {
 /// same returns with the same classes, echoes and times, their positions moved, their heights
 /// kept.
 fn convert(from: &Path, to: &Path) -> Result<(), String> {
-    let mut reader = las::Reader::from_path(from).map_err(failure)?;
+    let mut reader = las::Reader::from_path(from).map_err(|e| e.to_string())?;
     let source = reader.header().clone();
     let bounds = source.bounds();
     // The box of the converted tile: the corners of the box in LV95, moved.
@@ -162,9 +156,10 @@ fn convert(from: &Path, to: &Path) -> Result<(), String> {
         y: transform(0.01, (south - 10.0).floor()),
         z: source.transforms().z,
     };
-    let header = builder.into_header().map_err(failure)?;
-    let file = File::create(to).map_err(failure)?;
-    let mut writer = las::Writer::new(std::io::BufWriter::new(file), header).map_err(failure)?;
+    let header = builder.into_header().map_err(|e| e.to_string())?;
+    let file = File::create(to).map_err(|e| e.to_string())?;
+    let mut writer =
+        las::Writer::new(std::io::BufWriter::new(file), header).map_err(|e| e.to_string())?;
     let result = move_returns(&mut reader, &source, &mut writer);
     if result.is_err() {
         // A writer that is dropped half way finishes its chunk once more, which the compressor of
@@ -185,11 +180,11 @@ fn move_returns(
     let mut chunk = las::PointDataBuilder::new().for_header(source).build();
     while reader
         .fill_points(CHUNK_POINTS, &mut chunk)
-        .map_err(failure)?
+        .map_err(|e| e.to_string())?
         > 0
     {
         for point in chunk.points() {
-            let mut point = point.map_err(failure)?;
+            let mut point = point.map_err(|e| e.to_string())?;
             let moved = Lv95 {
                 easting: point.x,
                 northing: point.y,
@@ -200,10 +195,10 @@ fn move_returns(
             // The header of a LAS 1.2 file counts five returns at most; the files of swisstopo
             // hold some of 6 and 7. `derive` asks only whether a return was the only one.
             point.return_number = point.return_number.min(MAX_RETURN_NUMBER);
-            writer.write_point(point).map_err(failure)?;
+            writer.write_point(point).map_err(|e| e.to_string())?;
         }
     }
-    writer.close().map_err(failure)
+    writer.close().map_err(|e| e.to_string())
 }
 
 /// The tile `id` converted into `path`: downloaded, unpacked and moved, through part files that
@@ -221,7 +216,7 @@ fn make(env: &mut AdapterEnv<'_>, url: &str, id: &str, path: &Path) -> Result<()
     let result = env
         .fetcher
         .download_to(url, &zip, MAX_ZIP_BYTES, env.progress)
-        .and_then(|()| unpack(&zip, &las_file).map_err(corrupt))
+        .and_then(|()| unpack(&zip, &las_file, MAX_LAS_BYTES).map_err(corrupt))
         .and_then(|()| {
             // The download is gone before the long step, which needs the room.
             let _ = std::fs::remove_file(&zip);
@@ -621,6 +616,13 @@ mod tests {
         assert!((bounds.max.y - extreme(|p| p.northing, true)).abs() < 0.0101);
         // Heights are the heights that were.
         assert!((bounds.min.z - 560.0).abs() < 0.0101 && (bounds.max.z - 568.97).abs() < 0.0101);
+        // The offsets are whole metres 10 to 11 m below the lowest corner, so no return lies below.
+        for (offset, low) in [
+            (header.transforms().x.offset, bounds.min.x),
+            (header.transforms().y.offset, bounds.min.y),
+        ] {
+            assert!(low - offset > 9.0 && low - offset < 12.0, "{offset} {low}");
+        }
         // The parts of the work are gone.
         let left: Vec<String> = std::fs::read_dir(tile.path.parent().unwrap())
             .unwrap()
@@ -688,6 +690,19 @@ mod tests {
             .map(|d| d.count())
             .unwrap_or(0);
         assert_eq!(left, 0);
+    }
+
+    #[test]
+    fn a_laser_file_may_have_the_size_of_the_limit_and_not_one_byte_more() {
+        let scratch = tempfile::tempdir().unwrap();
+        let zip = scratch.path().join("t.zip");
+        std::fs::write(&zip, zip_of("a.las", &[7u8; 100])).unwrap();
+        let out = scratch.path().join("a.las");
+        assert_eq!(unpack(&zip, &out, 100), Ok(()));
+        assert_eq!(std::fs::read(&out).unwrap().len(), 100);
+        let error = unpack(&zip, &out, 99).unwrap_err();
+        assert!(error.contains("too large"), "{error}");
+        assert_eq!(unpack(&zip, &out, 101), Ok(()));
     }
 
     #[test]
