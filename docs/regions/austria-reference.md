@@ -76,9 +76,29 @@ Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `download.geofabrik.de`.
 - **BEV, DLM Bauwerke** (`data.bev.gv.at/download/DLM/DLM_20250325/DLM_8000_BAUWERK_20250325.gpkg`): the footprints of
   the whole country as a LoD1 block model with the number of the address register, CC BY 4.0, 2.59 GB, `Accept-Ranges`
   on, no key. The CRS is EPSG:31255 (MGI / Austria GK Central), so a datum transformation is needed that freemapper does
-  not have yet. The table is `BWK_8100_BAUWERK_F`. No spatial index was visible in the first page of the file, so the
-  file would be read once and kept in the cache. The footprints have not been checked for overlap. Not read yet. The
-  older "Bauten" set (15 MB) holds points and lines only.
+  not have yet. The table is `BWK_8100_BAUWERK_F`. Not read yet. The older "Bauten" set (15 MB) holds points and lines
+  only. Measured on 30 November 2026 on the whole file (stand 25 March 2025; no newer one under the usual names):
+  - 4 500 061 footprints; `DEL_FLAG` marks 487 as deleted (still visible in the orthophoto) and 2 053 as not deleted
+    but not yet visible in it (new buildings); a read would drop the first. The geometries are 929 MB of the 2.59 GB (30 columns of heights and
+    provenance take the rest).
+  - **No spatial index.** `gpkg_extensions` lists `gpkg_rtree_index` as "write-only" and the file holds no `rtree_*`
+    table. The rows are not ordered in space either: every block of 20 000 consecutive rows spans nearly the whole
+    country. A window therefore needs every page of the file (a scan of the 4.5 million headers on a local file takes
+    30 s). Reading it by range for each map is out; it needs a one-time download of 2.59 GB and a re-sorted cache of the
+    footprints (about 0.4 to 0.9 GB).
+  - **CRS.** PROJ knows the BEV grid (`at_bev_AT_GIS_GRID`) and the seven-parameter Helmert transformation of the BEV
+    (577.326, 90.129, 463.919 m, 5.137, 1.474, 5.297″, 2.4232 ppm). Against OpenStreetMap the centroids are 0.5 to
+    0.6 m off in both, which is the noise of OSM; the grid was not told apart from the Helmert transformation.
+  - **Overlap** of the footprints: 0 % of the covered area in Innsbruck, 0.8 % in Salzburg (swissTLM3D has 22 %), so a
+    union is hardly needed.
+  - **Against OpenStreetMap** (3 km by 3 km each): Innsbruck 6 479 footprints against 7 000 buildings, 86 % of the OSM
+    buildings have a footprint within 15 m, 92 % of the footprints an OSM building; Salzburg 7 269 against 6 258, 91 %
+    and 89 %. So the BEV adds about a tenth, but it does not replace OSM, and OSM has the sheds the BEV leaves out. In
+    the country (Dornbirn, Klagenfurt) the OSM side was not measured.
+  - Decision (30 November 2026): not built. For a gain of about a tenth of the buildings in cities the user would
+    download 2.59 GB once and keep a copy of 0.4 to 0.9 GB; the engine uses no heights. The services of Tirol and
+    Vienna stay the only sources. Worth another look if a state without a service (Salzburg, Vorarlberg, Carinthia)
+    shows OSM clearly short of buildings.
 - **Tirol** (the Land Tirol, "Gebäude Tirol"): WFS 2.0 at `dservices3.arcgis.com/hG7UfxX49PQ8XkXh/arcgis/services/Gebaeude/WFSServer`,
   feature type `Gebaeude:Gebaeude`, `outputFormat=GEOJSON`, `srsName=EPSG:25832` or `25833`, `bbox=minE,minN,maxE,maxN,EPSG:25832`.
   Constraint "CC BY 4.0 AT". 494 079 roofs (the shape from the remote sensing, with the maximum and median height above
