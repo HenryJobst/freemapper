@@ -80,9 +80,6 @@ pub fn open_buildings(objects: &mut Vec<MapObject>, symbol_set: &SymbolSet) -> u
         return 0;
     }
     let open = unary_union(passages.iter());
-    let Some(open_bounds) = open.bounding_rect() else {
-        return 0;
-    };
     let mut cut = 0;
     let mut result = Vec::with_capacity(objects.len());
     for object in std::mem::take(objects) {
@@ -94,12 +91,8 @@ pub fn open_buildings(objects: &mut Vec<MapObject>, symbol_set: &SymbolSet) -> u
             result.push(object);
             continue;
         };
-        // Cheap tests first: the costly difference below runs only for buildings a passage meets.
-        let touched = polygon
-            .bounding_rect()
-            .is_some_and(|bounds| bounds.intersects(&open_bounds))
-            && polygon.intersects(&open);
-        if !touched {
+        // The cheap test first: the costly difference below runs only for buildings a passage meets.
+        if !polygon.intersects(&open) {
             result.push(object);
             continue;
         }
