@@ -2659,12 +2659,33 @@ mod sweden {
         "/../adapters/se/tests/fixtures/permits/naturvardsregistret-stockholm.json"
     );
 
+    /// The remains of the fixture of the National Heritage Board (synthetic), a GeoPackage.
+    const REMAINS: &[u8] = include_bytes!("../../../adapters/se/tests/fixtures/lamningar.gpkg");
+
     /// A map area of about 2 km × 2.2 km in Stockholm: min lon, min lat, max lon, max lat.
     const AREA: [f64; 4] = [18.04, 59.32, 18.07, 59.34];
 
+    /// The area of the fixture of the remains, 500 m around (385 000, 6 177 500) in SWEREF 99 TM.
+    fn remains_area() -> [f64; 4] {
+        let at = |e, n| {
+            crate::crs::Crs::Utm33
+                .inverse(crate::crs::ProjectedPoint {
+                    easting: e,
+                    northing: n,
+                })
+                .unwrap()
+        };
+        let (sw, ne) = (at(384_900.0, 6_177_400.0), at(385_400.0, 6_177_900.0));
+        [sw.lon, sw.lat, ne.lon, ne.lat]
+    }
+
     fn project() -> (TempDir, ProjectFile) {
+        project_at(AREA)
+    }
+
+    fn project_at(area: [f64; 4]) -> (TempDir, ProjectFile) {
         let dir = tempfile::tempdir().unwrap();
-        let [w, s, e, n] = AREA;
+        let [w, s, e, n] = area;
         let geojson = format!(
             r#"{{"type":"Polygon","coordinates":[[[{w},{s}],[{e},{s}],[{e},{n}],[{w},{n}],[{w},{s}]]]}}"#
         );
@@ -2723,25 +2744,30 @@ mod sweden {
             "https://geodata.naturvardsverket.se/",
             std::fs::read(FIXTURE).unwrap(),
         );
+        fetcher.insert_prefix("https://pub.raa.se/", REMAINS.to_vec());
         let online = fetch(&project, dir.path(), &fetcher, false).unwrap();
         assert!(!online.national);
         assert_eq!(online.admin, SourceInput::NotRead);
         let asked = fetcher.log.borrow().clone();
         assert!(!asked.is_empty());
         assert!(
-            asked.iter().all(|u| u
+            asked.iter().all(|u| (u
                 .starts_with("https://geodata.naturvardsverket.se/naturvardsregistret/wfs?")
                 && u.contains("bbox=65")
-                && u.ends_with("urn:ogc:def:crs:EPSG::3006")),
+                && u.ends_with("urn:ogc:def:crs:EPSG::3006"))
+                || (u
+                    .starts_with("https://pub.raa.se/nedladdning/datauttag/lamningar_v1/kommun/")
+                    && u.ends_with(".gpkg"))),
             "{asked:?}"
         );
+        assert!(asked.iter().any(|u| u.ends_with("_kommun_stockholm.gpkg")));
         assert_eq!(
             online
                 .regional
                 .iter()
                 .map(|r| (r.adapter.as_str(), r.source.key.as_str()))
                 .collect::<Vec<_>>(),
-            [("sweden", "naturvardsregistret")]
+            [("sweden", "naturvardsregistret"), ("sweden", "lamningar")]
         );
         assert_eq!(online.regional[0].source.country.as_deref(), Some("se"));
         let today = "2026-11-29".parse().unwrap();
@@ -2770,6 +2796,8 @@ mod sweden {
             "{stored}"
         );
         assert!(stored.contains(r#""country": "se""#), "{stored}");
+        // The remains of the fixture lie far from Stockholm.
+        assert_eq!(notes.regional[0].monuments.as_ref().unwrap().total, 0);
 
         // Offline, the stored inputs give the same notes with the same hint.
         let offline = fetch(&project, dir.path(), &MapFetcher::default(), true).unwrap();
@@ -2777,6 +2805,71 @@ mod sweden {
         assert_eq!(offline.regional, online.regional);
         let again = write_permit_notes(dir.path(), &project, &offline, today).unwrap();
         assert_eq!(again, notes);
+    }
+    /// A map area where the National Heritage Board has remains gets them counted by assessment,
+    /// each with its link to the register, and the Swedish hint on monuments; offline gives the
+    /// same.
+    #[test]
+    fn a_swedish_map_area_with_remains_gets_them_counted_and_the_monument_hint() {
+        let (dir, project) = project_at(remains_area());
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            "https://geodata.naturvardsverket.se/",
+            br#"{"type":"FeatureCollection","features":[]}"#.to_vec(),
+        );
+        fetcher.insert_prefix("https://pub.raa.se/", REMAINS.to_vec());
+        let online = fetch(&project, dir.path(), &fetcher, false).unwrap();
+        let today = "2026-11-30".parse().unwrap();
+        let notes = write_permit_notes(dir.path(), &project, &online, today).unwrap();
+        let monuments = notes.regional[0].monuments.as_ref().unwrap();
+        assert_eq!(monuments.total, 6);
+        let counts: Vec<(&str, usize)> = monuments
+            .groups
+            .iter()
+            .map(|g| (g.kind.as_str(), g.count))
+            .collect();
+        for expected in [
+            ("Fornlämning", 4),
+            ("Möjlig fornlämning", 1),
+            ("Övrig kulturhistorisk lämning", 1),
+        ] {
+            assert!(counts.contains(&expected), "{counts:?}");
+        }
+        assert!(
+            monuments
+                .groups
+                .iter()
+                .flat_map(|g| &g.links)
+                .all(|l| l.starts_with("https://pub.raa.se/visa/objekt/lamning/"))
+        );
+        let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
+        assert_eq!(keys, [hint_key::MONUMENTS_SE]);
+        let offline = fetch(&project, dir.path(), &MapFetcher::default(), true).unwrap();
+        let again = write_permit_notes(dir.path(), &project, &offline, today).unwrap();
+        assert_eq!(again, notes);
+    }
+
+    /// The real files of the Board answer Stockholm: the reader copes with the real tables and
+    /// geometry headers (a real file has an envelope in some headers).
+    #[test]
+    #[ignore = "network"]
+    fn live_the_monuments_answer_stockholm() {
+        let registry = crate::adapters::registry();
+        let sweden = registry.get("sweden").unwrap();
+        let source = &sweden.permit_sources()[1];
+        let rect = geo_types::Rect::new(
+            geo_types::coord! { x: 18.06, y: 59.32 },
+            geo_types::coord! { x: 18.08, y: 59.33 },
+        );
+        let scratch = tempfile::tempdir().unwrap();
+        let part = scratch.path().join("live.part");
+        let layers = source
+            .fetch(&crate::fetch::HttpFetcher::new(), &rect, &part)
+            .unwrap();
+        let findings = source.findings("lamningar", &layers[0]);
+        eprintln!("{} features, {} findings", layers[0].len(), findings.len());
+        assert!(!layers[0].is_empty());
+        assert_eq!(layers[0].len(), findings.len());
     }
 }
 

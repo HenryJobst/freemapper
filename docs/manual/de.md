@@ -1950,9 +1950,22 @@ Landschaftsbildschutzes, Wasserschutzgebiete und vorläufige Verbote. Beschlosse
 keine Rechtskraft haben, fehlen. Der Hinweis nennt das Umweltgesetzbuch (Miljöbalken, SFS 1998:808, Kapitel 7): Der
 Beschluss über ein Naturreservat, ein Naturdenkmal oder ein Kulturreservat legt die Einschränkungen fest, bis hin zu
 einem Betretungsverbot für das ganze Jahr oder einen Teil davon (7 kap. 5, 9 und 10 §), und die Länsstyrelse oder die
-Gemeinde kann bei besonderen Gründen eine Ausnahme erteilen (7 kap. 7 §). Nicht enthalten sind die
-Natura-2000-Gebiete, der Strandschutz (strandskydd), Verwaltungseinheiten und Denkmäler; ein Hinweis zu Wald,
-Straßen oder Denkmälern fehlt noch. Der Hinweis ersetzt keine Rechtsberatung.
+Gemeinde kann bei besonderen Gründen eine Ausnahme erteilen (7 kap. 7 §).
+
+Die Denkmäler kommen aus dem Register des Riksantikvarieämbetet, des schwedischen Reichsamts für Denkmalpflege
+(`pub.raa.se`, ADR 0219). Die Daten sind gemeinfrei, die Quellenangabe lautet „Källa: Riksantikvarieämbetet“. Der Abschnitt
+zählt die Funde nach Einstufung: Fornlämning (durch das Kulturmiljögesetz geschützt), mögliche Fornlämning (muss noch
+untersucht werden) und sonstige kulturhistorische Lämning (erfüllt die Voraussetzungen des Gesetzes nicht, hat aber
+kulturhistorischen Wert), jeweils mit Links auf die Seite des Registers. Zerstörte, vollständig untersuchte, entfernte,
+falsch eingetragene und nicht bestätigte Funde zeigt das Register nicht als Denkmal, und freemapper lässt sie weg. Der
+Hinweis nennt das Kulturmiljögesetz (Kulturmiljölagen, SFS 1988:950): Eine Fornlämning ist geschützt (2 kap. 1 §); ohne
+Genehmigung ist es verboten, sie zu verändern, zu entfernen, auszugraben, zu überdecken oder zu beschädigen (2 kap. 6 §),
+zu ihr gehört die Fläche, die sie braucht (2 kap. 2 §), und die Länsstyrelse entscheidet über Grenzen und Genehmigungen
+(2 kap. 2 § und 12 §). Das Register ist nicht qualitätsgesichert. freemapper lädt für ein Kartengebiet die Dateien der
+Gemeinden, die es berührt (je 2 bis 10 MB, im Zwischenspeicher gehalten, bis der Server eine neuere hat). Welche
+Gemeinde das ist, sagt eine Tabelle im Programm; ein Fund in einem 5-km-Feld, in dem beim Anlegen der Tabelle noch kein
+Fund eingetragen war, fehlt. Nicht enthalten sind die Natura-2000-Gebiete, der Strandschutz (strandskydd) und
+Verwaltungseinheiten; ein Hinweis zu Wald oder Straßen fehlt noch. Die Hinweise ersetzen keine Rechtsberatung.
 
 ### Schweiz
 

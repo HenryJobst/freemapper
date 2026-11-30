@@ -1867,8 +1867,22 @@ Areas that are decided or appealed and not yet in force are left out. The hint n
 (Miljöbalken, SFS 1998:808, chapter 7): the decision on a nature reserve, a nature monument or a cultural reserve sets
 the restrictions, up to a ban on entering for the whole year or a part of it (7 kap. 5, 9 and 10 §), and the county
 administrative board (länsstyrelsen) or the municipality may grant an exemption where there are special reasons
-(7 kap. 7 §). Not included are the Natura 2000 sites, the shore protection (strandskydd), administrative units and
-monuments; there is no hint on forest, roads or monuments yet. The hint is not legal advice.
+(7 kap. 7 §).
+
+The monuments come from the register of the Riksantikvarieämbetet, the Swedish National Heritage Board
+(`pub.raa.se`, ADR 0219). The data are in the public domain, and the credit reads "Källa: Riksantikvarieämbetet". The
+section counts the remains by assessment: fornlämning (protected by the Heritage Conservation Act), possible
+fornlämning (to be investigated further) and other cultural-historical remain (does not meet the requirements of the
+Act but has a value of cultural history), each with links to the page of the register. The register does not show
+what is destroyed, fully investigated, removed, wrongly registered or unconfirmed as a monument, and freemapper
+leaves it out. The hint names the Heritage Conservation Act (Kulturmiljölagen, SFS 1988:950): an ancient monument is
+protected (2 kap. 1 §); without a permit it is forbidden to disturb, remove, excavate, cover or damage it (2 kap. 6 §),
+the area it needs belongs to it (2 kap. 2 §), and the county administrative board decides on borders and permits
+(2 kap. 2 § and 12 §). The register is not quality-assured. For a map area freemapper downloads the files of the
+municipalities it touches (2 to 10 MB each, kept in the cache until the server has a newer one). A table in the
+program says which municipalities those are; a remain in a 5 km square that had no registered remain when the table
+was made is not found. Not included are the Natura 2000 sites, the shore protection (strandskydd) and administrative
+units; there is no hint on forest or roads yet. The hints are not legal advice.
 
 ### Switzerland
 
