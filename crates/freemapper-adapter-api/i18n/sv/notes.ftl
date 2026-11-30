@@ -121,6 +121,7 @@ warning-alkis-coverage-unknown = täckningen för { $cadastre }-byggnader är ok
 progress-alkis-buildings-download = laddar ner { $cadastre }-byggnader
 progress-alkis-buildings = { $count } { $cadastre }-byggnader
 warning-alkis-no-buildings = inga { $cadastre }-byggnader hittades i kartområdet
+warning-buildings-service-down-osm = { $cadastre }-byggnaderna kunde inte läsas ({ $error }); byggnaderna kommer i stället från OpenStreetMap
 progress-alkis-skipped = hoppade över { $count } { $cadastre }-objekt: { $list }
 warning-alkis-buildings-changed = { $cadastre }-byggnaderna har ändrats hos källan ({ $changes })
 progress-alkis-no-land-use-stored = ingen { $cadastre }-markanvändning sparad; kör `freemapper fetch` online för kandidater till förbjudna områden

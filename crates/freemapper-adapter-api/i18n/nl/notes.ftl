@@ -114,6 +114,7 @@ warning-alkis-coverage-unknown = dekking van { $cadastre }-gebouwen onbekend; vo
 progress-alkis-buildings-download = { $cadastre }-gebouwen worden gedownload
 progress-alkis-buildings = { $count } { $cadastre }-gebouwen
 warning-alkis-no-buildings = geen { $cadastre }-gebouwen gevonden in het kaartgebied
+warning-buildings-service-down-osm = de { $cadastre }-gebouwen konden niet worden gelezen ({ $error }); de gebouwen komen in plaats daarvan uit OpenStreetMap
 progress-alkis-skipped = { $count } { $cadastre }-objecten overgeslagen: { $list }
 warning-alkis-buildings-changed = { $cadastre }-gebouwen zijn bij de bron gewijzigd ({ $changes })
 progress-alkis-no-land-use-stored = geen { $cadastre }-grondgebruik opgeslagen; voer `freemapper fetch` online uit voor kandidaten buiten het kaartgebied

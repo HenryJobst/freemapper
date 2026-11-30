@@ -114,6 +114,7 @@ warning-alkis-coverage-unknown = { $cadastre }-i hoonete katvus on teadmata; sel
 progress-alkis-buildings-download = { $cadastre }-i hoonete allalaadimine
 progress-alkis-buildings = { $count } { $cadastre }-i hoonet
 warning-alkis-no-buildings = kaardialal ei leitud { $cadastre }-i hooneid
+warning-buildings-service-down-osm = { $cadastre } hooneid ei õnnestunud lugeda ({ $error }); hooned pärinevad selle asemel OpenStreetMapist
 progress-alkis-skipped = jäeti vahele { $count } { $cadastre }-i objekti: { $list }
 warning-alkis-buildings-changed = { $cadastre }-i hooned muutusid allikas ({ $changes })
 progress-alkis-no-land-use-stored = { $cadastre }-i maakasutust pole salvestatud; keelualade kandidaatide jaoks tuleb käivitada `freemapper fetch` võrguühendusega

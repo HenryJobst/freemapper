@@ -66,7 +66,7 @@ Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `download.geofabrik.de`.
 - **Orthophoto**: tiles in Web Mercator are fetched and warped into the project grid at 0.2 m (ADR 0216).
 - **Paths and land use from OpenStreetMap.** The BEV has a cadastre (DKM) as one 18 GB GeoPackage that SQLite reads
   badly by range, and no open land cover that the adapter reads.
-- **Buildings**: see "Buildings" below (ADR 0223): the services of Tirol and Vienna, OpenStreetMap elsewhere.
+- **Buildings**: see "Buildings" below (ADR 0223, 0228): the services of Tirol and Vienna, the BEV elsewhere.
 - **Permit notes**: see "Protected areas" below (ADR 0224).
 - **Contours**: the alpine tiles have steep slopes; `--contour-interval auto` takes 10 m in steep land, `5` keeps 5 m.
 - **Offline cache**: the models are stored in the project; nothing of the tiles stays in the cache.
@@ -76,7 +76,7 @@ Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `download.geofabrik.de`.
 - **BEV, DLM Bauwerke** (`data.bev.gv.at/download/DLM/DLM_20250325/DLM_8000_BAUWERK_20250325.gpkg`): the footprints of
   the whole country as a LoD1 block model with the number of the address register, CC BY 4.0, 2.59 GB, `Accept-Ranges`
   on, no key. The CRS is EPSG:31255 (MGI / Austria GK Central), so a datum transformation is needed that freemapper does
-  not have yet. The table is `BWK_8100_BAUWERK_F`. Not read yet. The older "Bauten" set (15 MB) holds points and lines
+  not have yet. The table is `BWK_8100_BAUWERK_F`. The file is not read: the adapter asks the WMS below. The older "Bauten" set (15 MB) holds points and lines
   only. Measured on 30 November 2026 on the whole file (stand 25 March 2025; no newer one under the usual names):
   - 4 500 061 footprints; `DEL_FLAG` marks 487 as deleted (still visible in the orthophoto) and 2 053 as not deleted
     but not yet visible in it (new buildings); a read would drop the first. The geometries are 929 MB of the 2.59 GB (30 columns of heights and
@@ -95,10 +95,47 @@ Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `download.geofabrik.de`.
     buildings have a footprint within 15 m, 92 % of the footprints an OSM building; Salzburg 7 269 against 6 258, 91 %
     and 89 %. So the BEV adds about a tenth, but it does not replace OSM, and OSM has the sheds the BEV leaves out. In
     the country (Dornbirn, Klagenfurt) the OSM side was not measured.
-  - Decision (30 November 2026): not built. For a gain of about a tenth of the buildings in cities the user would
-    download 2.59 GB once and keep a copy of 0.4 to 0.9 GB; the engine uses no heights. The services of Tirol and
-    Vienna stay the only sources. Worth another look if a state without a service (Salzburg, Vorarlberg, Carinthia)
-    shows OSM clearly short of buildings.
+  - **A partial way exists (checked 1 December 2026): the WMS of the BEV answers GetMap with the vector footprints.**
+    The map service `data.bev.gv.at/geoserver/BEVdataDLM/wms` (the same GeoServer that draws "DLM Bauwerke und
+    Gebäude"; the capabilities say Fees and AccessConstraints "NONE", no key) offers GetMap formats
+    `application/json;type=geojson`, `application/json;type=topojson`, `application/vnd.mapbox-vector-tile`,
+    `application/geopackage+sqlite3` and more. With `LAYERS=BWK_8100_BAUWERK_F`, `SRS=EPSG:4326`, a `BBOX` and any
+    `WIDTH`/`HEIGHT` it returns the polygons of the window as GeoJSON in WGS 84 (six decimals, about 0.1 m), with
+    all 30 attribute columns of the GeoPackage (`OBJECTID`, `AGWR_OBJEKTNUMMER`, `BAUWERKSFUNKTION`, `DEL_FLAG`,
+    `HOEHE_*`, `ERFASS_ART`, …). WFS of the same server is switched off ("Service GeoServer Enterprise WFS is
+    disabled"), and the directory listings under `/download/` answer 403. So the 2.59 GB file need not be loaded.
+    Measured: a window of 0.01° by 0.006° (about 0.8 km by 0.7 km) gives 591 footprints in 0.9 s (0.7 MB); 0.05° by
+    0.03° (3.8 km by 3.3 km) gives about 8 000 in 3 s (9 MB); 0.2° by 0.15° (15 km by 17 km) gives 32 649 in 12 s
+    (34 MB). No limit on the number of features showed up; the size of the window may be tied to the largest
+    `WIDTH`/`HEIGHT`, not to the extent.
+    - **Edge effect.** The renderer drops footprints at the very edge of the window, and which ones depends on
+      `WIDTH`: the same window gave 8 206, 8 069, 8 005 and 7 969 footprints at 512, 2 048, 4 096 and 8 192 px
+      (all 237 that the last one lacks lie within 0.0005° of the east edge, all of them `F_CODE` 8101, no
+      duplicates). A client asks for a window larger than the map by a margin (200 m) and keeps the footprints by
+      their `OBJECTID`.
+    - **Data stand.** The service shows the current stand of the BEV (the catalogue lists the GeoPackage of
+      23 March 2026, `DLM_20260323`, 2.65 GB, and of 29 September 2025); the "25 March 2025" file above is older.
+    - **The GeoServer reprojects.** `SRS=EPSG:25832` and `EPSG:25833` answer as well, with the coordinates in that
+      CRS (measured in Innsbruck: 469 footprints in 1 km², 0.5 MB), so the adapter needs no transformation of its own
+      and asks the CRS of the map.
+    - **Against OpenStreetMap in the country** (windows of about 3 km by 3 km, the Geofabrik extract of 29 November
+      2026, a footprint of the other source within 10 m; `DEL_FLAG` `Ja` left out):
+
+      | Place | BEV | OSM | BEV with OSM near | OSM with BEV near |
+      |---|---|---|---|---|
+      | Dornbirn | 8 041 | 8 857 | 7 941 | 8 812 |
+      | Klagenfurt | 7 655 | 7 438 | 7 487 | 7 344 |
+      | Tamsweg | 2 162 | 1 925 | 2 116 | 1 877 |
+      | Hinterstoder | 745 | 689 | 727 | 670 |
+      | Bregenzerwald (Schwarzenberg) | 801 | 567 | 708 | 552 |
+
+      In towns the two are close, OSM splits more buildings into parts; in the country the BEV has 8 to 41 % more, and
+      nearly every OSM building has a BEV footprint beside it (97 to 99 %).
+  - Decision (1 December 2026, ADR 0228): the BEV supplies the buildings of every map area the state services of Tirol
+    and Vienna do not cover, in squares of at most 4 km with a margin of 200 m, in the CRS of the map, deduplicated by
+    `id`. A download per map of about 0.5 MB per km² instead of 2.59 GB once. Not kept: the heights and the address
+    register number (the engine uses none). When a service of buildings does not answer, the buildings come from OSM
+    with a warning (`buildings_fall_back_to_osm`), and the next online run asks the service again.
 - **Tirol** (the Land Tirol, "Gebäude Tirol"): WFS 2.0 at `dservices3.arcgis.com/hG7UfxX49PQ8XkXh/arcgis/services/Gebaeude/WFSServer`,
   feature type `Gebaeude:Gebaeude`, `outputFormat=GEOJSON`, `srsName=EPSG:25832` or `25833`, `bbox=minE,minN,maxE,maxN,EPSG:25832`.
   Constraint "CC BY 4.0 AT". 494 079 roofs (the shape from the remote sensing, with the maximum and median height above

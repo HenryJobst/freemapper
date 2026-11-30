@@ -123,6 +123,7 @@ warning-alkis-coverage-unknown = покрытие зданиями { $cadastre }
 progress-alkis-buildings-download = загрузка зданий { $cadastre }
 progress-alkis-buildings = зданий { $cadastre }: { $count }
 warning-alkis-no-buildings = в области карты не найдено зданий { $cadastre }
+warning-buildings-service-down-osm = не удалось прочитать здания { $cadastre } ({ $error }); здания берутся из OpenStreetMap
 progress-alkis-skipped = пропущено объектов { $cadastre }: { $count }: { $list }
 warning-alkis-buildings-changed = здания { $cadastre } изменились у поставщика ({ $changes })
 progress-alkis-no-land-use-stored = землепользование { $cadastre } не сохранено; для кандидатов закрытых зон выполни `freemapper fetch` онлайн

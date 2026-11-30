@@ -28,7 +28,7 @@ use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
     DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
 };
-use freemapper_adapter_api::records::{AdapterId, EstimateItem};
+use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo::MapCoords;
@@ -251,20 +251,17 @@ impl RegionAdapter for Austria {
         lines
     }
 
-    /// The buildings of Tirol and Vienna ([`StateBuildings`]); there is no land use of the
-    /// register, it comes from OpenStreetMap with the paths.
+    /// The buildings of Tirol and Vienna from the services of the two states, elsewhere those of
+    /// the BEV ([`StateBuildings`], ADR 0228); there is no land use of the register, it comes
+    /// from OpenStreetMap with the paths. No building comes from OpenStreetMap
+    /// (`buildings_from_osm` is false).
     fn alkis(&self) -> Option<&dyn AlkisSource> {
         Some(&self.buildings)
     }
 
-    /// The buildings of OpenStreetMap, where no state service has them: the whole country but
-    /// the maps well inside Tirol or Vienna.
-    fn buildings_from_osm(&self) -> bool {
+    /// The OSM buildings stand in for a service of buildings that is down (ADR 0228).
+    fn buildings_fall_back_to_osm(&self) -> bool {
         true
-    }
-
-    fn buildings_from_osm_in(&self, region_bbox: &BoundingBox) -> bool {
-        self.buildings.service_in(region_bbox).is_none()
     }
 
     /// The protected areas of the Umweltbundesamt (ADR 0224).
@@ -276,9 +273,22 @@ impl RegionAdapter for Austria {
         Some(&self.rasters)
     }
 
-    /// The estimate of [`BevRasters`].
+    /// The estimate of [`BevRasters`], and the building areas of the BEV where no state service
+    /// has the buildings.
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.rasters.estimate(area, env)
+        let mut items = self.rasters.estimate(area, env);
+        if self.buildings.service_for(&area.bbox_25833) == buildings::Service::Bev {
+            let b = &area.map_bbox;
+            let km2 = (b.max_e - b.min_e) * (b.max_n - b.min_n) / 1.0e6;
+            items.push(EstimateItem {
+                what: "BEV buildings (DLM)".to_string(),
+                megabytes: (km2 * buildings::BEV_MB_PER_KM2).max(0.1),
+                cached: false,
+                part: Part::MapData,
+                store: Store::Project,
+            });
+        }
+        items
     }
 
     fn crs_for(&self, centre: LatLon) -> Crs {
@@ -416,12 +426,12 @@ mod tests {
     }
 
     #[test]
-    fn it_maps_with_rasters_and_leaves_buildings_to_openstreetmap() {
+    fn it_maps_with_rasters_and_takes_no_building_from_openstreetmap() {
         let at = Austria::new(&[]);
         assert_eq!(at.info().country, Country::At);
         assert_eq!(at.info().coverage, Coverage::Rasters);
         assert!(at.alkis().is_some());
-        assert!(at.buildings_from_osm());
+        assert!(!at.buildings_from_osm());
         assert!(at.rasters().is_some());
         assert!(at.info().preview.is_none());
         assert_eq!(at.info().provider, AdapterId::built_in(PROVIDER));
@@ -562,32 +572,21 @@ mod tests {
     }
 
     #[test]
-    fn the_buildings_come_from_the_service_of_tirol_or_vienna_and_from_openstreetmap_elsewhere() {
+    fn the_buildings_come_from_the_service_of_tirol_or_vienna_and_from_the_bev_elsewhere() {
         let at = Austria::new(&[]);
-        // Innsbruck and Vienna have a service, Salzburg and Graz do not.
-        assert!(
-            !at.buildings_from_osm_in(&window_at(47.2692, 11.4041)),
-            "Innsbruck"
-        );
-        assert!(
-            !at.buildings_from_osm_in(&window_at(48.2082, 16.3738)),
-            "Wien"
-        );
-        assert!(
-            at.buildings_from_osm_in(&window_at(47.8095, 13.0550)),
-            "Salzburg"
-        );
-        assert!(
-            at.buildings_from_osm_in(&window_at(47.0707, 15.4395)),
-            "Graz"
-        );
-        // Over the border to Bavaria (Kiefersfelden).
-        assert!(
-            at.buildings_from_osm_in(&window_at(47.6150, 12.1850)),
-            "Kiefersfelden"
-        );
-        // The default for the whole region is OpenStreetMap.
-        assert!(at.buildings_from_osm());
+        let service = |lat, lon| at.buildings.service_for(&window_at(lat, lon));
+        // Innsbruck and Vienna have a service of their state, Salzburg and Graz have the BEV.
+        assert_eq!(service(47.2692, 11.4041), buildings::Service::Tirol);
+        assert_eq!(service(48.2082, 16.3738), buildings::Service::Wien);
+        assert_eq!(service(47.8095, 13.0550), buildings::Service::Bev);
+        assert_eq!(service(47.0707, 15.4395), buildings::Service::Bev);
+        // Near the border of Tirol the BEV has them (Kiefersfelden is Bavaria and no map there).
+        assert_eq!(service(47.6150, 12.1850), buildings::Service::Bev);
+        // No building comes from OpenStreetMap, anywhere.
+        for (lat, lon) in [(47.2692, 11.4041), (48.2082, 16.3738), (47.8095, 13.0550)] {
+            assert!(!at.buildings_from_osm_in(&window_at(lat, lon)));
+        }
+        assert!(!at.buildings_from_osm());
     }
 
     #[test]
@@ -641,12 +640,8 @@ mod tests {
     #[test]
     fn the_guarded_rasters_give_the_estimate_of_the_backend() {
         let at = Austria::new(&[]);
-        let bbox = BoundingBox {
-            min_e: 600_000.0,
-            min_n: 5_340_000.0,
-            max_e: 602_000.0,
-            max_n: 5_342_000.0,
-        };
+        // 1 km² round Salzburg: no state service has the buildings there.
+        let bbox = window_at(47.8095, 13.0550);
         let scratch = tempfile::tempdir().unwrap();
         let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
         let items = at.estimate(
@@ -657,8 +652,30 @@ mod tests {
             },
             &EstimateEnv { cache: &cache },
         );
-        assert_eq!(items.len(), 3, "{items:?}");
+        // The three rasters and the buildings of the BEV: 1 km² at 0.5 MB.
+        assert_eq!(items.len(), 4, "{items:?}");
         assert!(items[0].what.contains("BEV terrain model"));
+        assert!(items[3].what.contains("BEV buildings"));
+        assert!((items[3].megabytes - 0.5).abs() < 1e-9, "{items:?}");
+        assert_eq!(items[3].part, Part::MapData);
+    }
+
+    /// A map inside Tirol takes its buildings from the service of the state: no item of the BEV.
+    #[test]
+    fn the_estimate_names_no_buildings_of_the_bev_where_a_state_has_them() {
+        let at = Austria::new(&[]);
+        let bbox = window_at(47.2692, 11.4041);
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
+        let items = at.estimate(
+            &EstimateArea {
+                bbox_25833: bbox,
+                map_bbox: bbox,
+                today: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
+            },
+            &EstimateEnv { cache: &cache },
+        );
+        assert_eq!(items.len(), 3, "{items:?}");
     }
 
     /// The guarded rasters of the adapter pass the fetch on to the backend, over the hosts of the

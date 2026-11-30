@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The building footprints of Austria where a state publishes them (ADR 0223): the roofs of
-//! Tirol (the Land Tirol, CC BY 4.0, a WFS of 494 000 buildings) and the buildings of the
-//! multi-purpose map of Vienna (Stadt Wien, CC BY 3.0 AT, a WFS). The BEV has footprints for the
-//! whole country as a 2.6 GB GeoPackage; it is not read yet (docs/regions/austria-reference.md).
+//! The building footprints of Austria (ADR 0223, 0225): the roofs of Tirol (the Land Tirol,
+//! CC BY 4.0, a WFS of 494 000 buildings), the buildings of the multi-purpose map of Vienna
+//! (Stadt Wien, CC BY 3.0 AT, a WFS), and everywhere else the buildings of the BEV (DLM
+//! Bauwerke, CC BY 4.0). The BEV has no WFS and publishes the whole country as a 2.6 GB
+//! GeoPackage without a spatial index, but its GeoServer answers a window of the layer as GeoJSON
+//! in the CRS of the map, so a map asks only for its own windows (docs/regions/austria-reference.md).
 //!
 //! The services have no register of buildings behind them, only the shapes, and the shapes
 //! overlap or touch: a roof of a house that is cut into several parts, a building on an arcade.
@@ -39,6 +41,26 @@ const WIEN_WFS: &str = "https://data.wien.gv.at/daten/geo";
 /// and kiosks, which are no buildings here).
 const WIEN_BUILDING: &str = "Gebäude";
 
+/// The WMS of the BEV (GeoServer) and its layer of the building areas of the DLM.
+const BEV_WMS: &str = "https://data.bev.gv.at/geoserver/BEVdataDLM/wms";
+const BEV_LAYER: &str = "BWK_8100_BAUWERK_F";
+
+/// The side of a window asked of the BEV (metres): an answer of a city window is a few MB.
+pub const BEV_WINDOW_M: f64 = 4_000.0;
+
+/// The margin of a window (metres): the renderer of the GeoServer leaves out buildings that touch
+/// the edge of a window, so each window reaches this far into its neighbours and the map area
+/// is grown by it; the duplicates go by their id.
+pub const BEV_EDGE_M: f64 = 200.0;
+
+/// The megabytes the answer of the BEV takes per km² of a map: about 1 MB in a town, a tenth of
+/// it in the country (measured in Innsbruck, Salzburg and Dornbirn).
+pub const BEV_MB_PER_KM2: f64 = 0.5;
+
+/// The pixels of the side of a window: the answer is vector data, the size only decides how far
+/// beyond the window the renderer still looks (the smaller, the further).
+const BEV_PIXELS: u32 = 512;
+
 /// The most features a Vienna answer may hold: a guard against a service that sends the city.
 const WIEN_MAX_FEATURES: usize = 200_000;
 
@@ -62,6 +84,8 @@ const FUNCTION: &str = "yes";
 pub enum Service {
     Tirol,
     Wien,
+    /// The BEV: every map area that no state service covers.
+    Bev,
 }
 
 impl Service {
@@ -70,6 +94,7 @@ impl Service {
         match self {
             Self::Tirol => CREDIT_TIROL,
             Self::Wien => CREDIT_WIEN,
+            Self::Bev => crate::austria::CREDIT_BEV,
         }
     }
 
@@ -78,6 +103,7 @@ impl Service {
         match self {
             Self::Tirol => "ATTI",
             Self::Wien => "ATWI",
+            Self::Bev => "ATBV",
         }
     }
 }
@@ -144,6 +170,46 @@ pub fn wien_url(bbox: &BoundingBox, epsg: u32) -> String {
          &outputFormat=json&srsName=EPSG:{epsg}&bbox={},{},{},{},EPSG:{epsg}\
          &maxFeatures={WIEN_MAX_FEATURES}",
         bbox.min_e, bbox.min_n, bbox.max_e, bbox.max_n
+    )
+}
+
+/// The windows of `bbox` (in the CRS of the map) asked of the BEV: the area grown by
+/// [`BEV_EDGE_M`] in squares of at most [`BEV_WINDOW_M`], from the south west, each grown by
+/// [`BEV_EDGE_M`] again.
+pub fn bev_windows(bbox: &BoundingBox) -> Vec<BoundingBox> {
+    let (min_e, min_n) = (bbox.min_e - BEV_EDGE_M, bbox.min_n - BEV_EDGE_M);
+    let (max_e, max_n) = (bbox.max_e + BEV_EDGE_M, bbox.max_n + BEV_EDGE_M);
+    let steps = |from: f64, to: f64| -> Vec<(f64, f64)> {
+        let count = ((to - from) / BEV_WINDOW_M).ceil().max(1.0) as u32;
+        (0..count)
+            .map(|i| {
+                let low = from + f64::from(i) * BEV_WINDOW_M;
+                (low, (low + BEV_WINDOW_M).min(to))
+            })
+            .collect()
+    };
+    let mut windows = Vec::new();
+    for (south, north) in steps(min_n, max_n) {
+        for (west, east) in steps(min_e, max_e) {
+            windows.push(BoundingBox {
+                min_e: west - BEV_EDGE_M,
+                min_n: south - BEV_EDGE_M,
+                max_e: east + BEV_EDGE_M,
+                max_n: north + BEV_EDGE_M,
+            });
+        }
+    }
+    windows
+}
+
+/// The request for the building areas of the BEV in `window` (in the CRS `epsg`), as GeoJSON in
+/// the same CRS: the GeoServer reprojects.
+pub fn bev_url(window: &BoundingBox, epsg: u32) -> String {
+    format!(
+        "{BEV_WMS}?service=WMS&version=1.1.1&request=GetMap&layers={BEV_LAYER}&styles=\
+         &format=application/json;type=geojson&srs=EPSG:{epsg}&bbox={},{},{},{}\
+         &width={BEV_PIXELS}&height={BEV_PIXELS}",
+        window.min_e, window.min_n, window.max_e, window.max_n
     )
 }
 
@@ -219,6 +285,8 @@ pub fn footprints(service: Service, features: &[Value]) -> Vec<Polygon<f64>> {
         .filter(|f| match service {
             Service::Tirol => true,
             Service::Wien => f["properties"]["LAYER"].as_str() == Some(WIEN_BUILDING),
+            // A record the BEV marked as deleted stays in the layer.
+            Service::Bev => f["properties"]["DEL_FLAG"].as_str() != Some("Ja"),
         })
         .flat_map(|f| polygons_of(&f["geometry"]))
         .collect()
@@ -274,6 +342,11 @@ impl StateBuildings {
     pub fn service_within(&self, window: &BoundingBox, margin: f64) -> Option<Service> {
         service_within(&self.tirol, &self.wien, window, margin)
     }
+
+    /// The service that has the buildings of `window` (EPSG:25833): the state's, else the BEV's.
+    pub fn service_for(&self, window: &BoundingBox) -> Service {
+        self.service_in(window).unwrap_or(Service::Bev)
+    }
 }
 
 impl AlkisSource for StateBuildings {
@@ -282,19 +355,31 @@ impl AlkisSource for StateBuildings {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let Some(service) = self.service_in(&area.region_bbox) else {
-            return Ok(AlkisPart {
-                features: Vec::new(),
-                crs: area.crs,
-            });
-        };
+        let service = self.service_for(&area.region_bbox);
         let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
         let epsg = area.crs.epsg();
-        let url = match service {
-            Service::Tirol => tirol_url(&area.bbox, epsg),
-            Service::Wien => wien_url(&area.bbox, epsg),
+        let urls = match service {
+            Service::Tirol => vec![tirol_url(&area.bbox, epsg)],
+            Service::Wien => vec![wien_url(&area.bbox, epsg)],
+            Service::Bev => bev_windows(&area.bbox)
+                .iter()
+                .map(|window| bev_url(window, epsg))
+                .collect(),
         };
-        let features = get_with_retries(&fetcher, &url, |body| read_answer(body, &url))?;
+        let mut features: Vec<Value> = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for url in &urls {
+            for feature in get_with_retries(&fetcher, url, |body| read_answer(body, url))? {
+                // The windows overlap: a building the answers share is kept once.
+                let new = match feature.get("id").and_then(Value::as_str) {
+                    Some(id) => seen.insert(id.to_string()),
+                    None => true,
+                };
+                if new {
+                    features.push(feature);
+                }
+            }
+        }
         Ok(AlkisPart {
             features: dissolve(service, &footprints(service, &features)),
             crs: area.crs,
@@ -555,12 +640,24 @@ mod tests {
             crs: Crs,
             land_use: bool,
         ) -> Result<AlkisPart, AdapterError> {
+            run_sized(fetcher, lat, lon, crs, land_use, 200.0)
+        }
+
+        /// [`run`] for a map area of `2 * half` metres on a side.
+        fn run_sized(
+            fetcher: &MapFetcher,
+            lat: f64,
+            lon: f64,
+            crs: Crs,
+            land_use: bool,
+            half: f64,
+        ) -> Result<AlkisPart, AdapterError> {
             let c = Crs::Utm33.forward(LatLon { lat, lon });
             let region = BoundingBox {
-                min_e: c.easting - 200.0,
-                min_n: c.northing - 200.0,
-                max_e: c.easting + 200.0,
-                max_n: c.northing + 200.0,
+                min_e: c.easting - half,
+                min_n: c.northing - half,
+                max_e: c.easting + half,
+                max_n: c.northing + half,
             };
             let area = FetchArea::new(region, crs);
             let cache = CacheDir::new("no-cache".into());
@@ -658,12 +755,129 @@ mod tests {
             assert!(log[0].contains("srsName=EPSG:25833"), "{log:?}");
         }
 
+        fn bev_house(id: &str, x: f64, y: f64, deleted: &str) -> Value {
+            let mut f = roof(x, y);
+            f["id"] = json!(id);
+            f["properties"] = json!({"OBJECTID": 1, "DEL_FLAG": deleted});
+            f
+        }
+
         #[test]
-        fn a_map_outside_the_two_states_asks_nothing_and_gets_no_buildings() {
+        fn a_map_outside_the_two_states_asks_the_bev_and_leaves_out_what_it_deleted() {
+            let c = Crs::Utm33.forward(LatLon {
+                lat: 47.8095,
+                lon: 13.0550,
+            });
             let fetcher = MapFetcher::default();
+            fetcher.insert_prefix(
+                BEV_WMS,
+                collection(&[
+                    bev_house("BWK_8100_BAUWERK_F.1", c.easting, c.northing, "Nein"),
+                    bev_house("BWK_8100_BAUWERK_F.2", c.easting + 100.0, c.northing, "Ja"),
+                    bev_house(
+                        "BWK_8100_BAUWERK_F.3",
+                        c.easting + 200.0,
+                        c.northing,
+                        "Nein",
+                    ),
+                ]),
+            );
             let part = run(&fetcher, 47.8095, 13.0550, Crs::Utm33, false).unwrap();
-            assert!(part.features.is_empty());
-            assert!(fetcher.log.borrow().is_empty());
+            assert_eq!(part.crs, Crs::Utm33);
+            assert_eq!(part.features.len(), 2);
+            assert!(
+                part.features
+                    .iter()
+                    .all(|f| f["properties"]["oid"].as_str().unwrap().starts_with("ATBV"))
+            );
+            let log = fetcher.log.borrow().clone();
+            assert_eq!(log.len(), 1, "{log:?}");
+            assert!(log[0].contains("layers=BWK_8100_BAUWERK_F"), "{log:?}");
+            assert!(
+                log[0].contains("format=application/json;type=geojson"),
+                "{log:?}"
+            );
+            assert!(log[0].contains("srs=EPSG:25833&bbox="), "{log:?}");
+        }
+
+        #[test]
+        fn a_large_map_is_asked_in_windows_and_a_building_two_answers_share_is_kept_once() {
+            let c = Crs::Utm33.forward(LatLon {
+                lat: 47.8095,
+                lon: 13.0550,
+            });
+            let fetcher = MapFetcher::default();
+            // Every window gets the same two buildings: the ids make them one set.
+            fetcher.insert_prefix(
+                BEV_WMS,
+                collection(&[
+                    bev_house("BWK_8100_BAUWERK_F.1", c.easting, c.northing, "Nein"),
+                    bev_house(
+                        "BWK_8100_BAUWERK_F.2",
+                        c.easting + 100.0,
+                        c.northing,
+                        "Nein",
+                    ),
+                ]),
+            );
+            let part = run_sized(&fetcher, 47.8095, 13.0550, Crs::Utm33, false, 3_000.0).unwrap();
+            assert_eq!(part.features.len(), 2);
+            // 6 km and the edge: two windows on a side.
+            assert_eq!(fetcher.log.borrow().len(), 4);
+        }
+
+        #[test]
+        fn a_bev_window_that_fails_is_an_error() {
+            let fetcher = MapFetcher::default();
+            assert!(run(&fetcher, 47.8095, 13.0550, Crs::Utm33, false).is_err());
+        }
+
+        #[test]
+        fn the_windows_of_the_bev_cover_the_area_and_its_edge() {
+            let area = BoundingBox {
+                min_e: 0.0,
+                min_n: 0.0,
+                max_e: 1_000.0,
+                max_n: 1_000.0,
+            };
+            let one = bev_windows(&area);
+            assert_eq!(one.len(), 1);
+            assert_eq!(
+                (one[0].min_e, one[0].min_n, one[0].max_e, one[0].max_n),
+                (-400.0, -400.0, 1_400.0, 1_400.0)
+            );
+            let wide = BoundingBox {
+                max_e: 7_000.0,
+                ..area
+            };
+            let windows = bev_windows(&wide);
+            assert_eq!(windows.len(), 2);
+            assert_eq!((windows[0].min_e, windows[0].max_e), (-400.0, 4_000.0));
+            assert_eq!((windows[1].min_e, windows[1].max_e), (3_600.0, 7_400.0));
+            // The windows overlap by twice the edge.
+            assert_eq!(windows[0].max_e - windows[1].min_e, 2.0 * BEV_EDGE_M);
+            assert!(
+                windows
+                    .iter()
+                    .all(|w| w.min_n == -400.0 && w.max_n == 1_400.0)
+            );
+        }
+
+        #[test]
+        fn the_url_of_the_bev_asks_the_layer_in_the_crs_of_the_map() {
+            let window = BoundingBox {
+                min_e: 1.0,
+                min_n: 2.0,
+                max_e: 3.0,
+                max_n: 4.0,
+            };
+            let url = bev_url(&window, 25832);
+            assert!(url.starts_with("https://data.bev.gv.at/geoserver/BEVdataDLM/wms?"));
+            assert!(url.contains("request=GetMap&layers=BWK_8100_BAUWERK_F&styles=&format="));
+            assert!(
+                url.contains("&srs=EPSG:25832&bbox=1,2,3,4&width=512&height=512"),
+                "{url}"
+            );
         }
 
         #[test]

@@ -116,6 +116,7 @@ warning-alkis-coverage-unknown = pokrytí budovami { $cadastre } není známo; z
 progress-alkis-buildings-download = stahuji budovy { $cadastre }
 progress-alkis-buildings = budov { $cadastre }: { $count }
 warning-alkis-no-buildings = v území mapy nebyly nalezeny žádné budovy { $cadastre }
+warning-buildings-service-down-osm = budovy { $cadastre } se nepodařilo načíst ({ $error }); budovy pocházejí místo toho z OpenStreetMap
 progress-alkis-skipped = přeskočeno prvků { $cadastre } ({ $count }): { $list }
 warning-alkis-buildings-changed = budovy { $cadastre } se u zdroje změnily ({ $changes })
 progress-alkis-no-land-use-stored = není uloženo žádné využití pozemků { $cadastre }; pro kandidáty zakázaného prostoru spusťte online `freemapper fetch`

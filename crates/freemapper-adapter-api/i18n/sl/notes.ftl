@@ -115,6 +115,7 @@ warning-alkis-coverage-unknown = pokritost stavb { $cadastre } ni znana; za zapi
 progress-alkis-buildings-download = prenašam stavbe { $cadastre }
 progress-alkis-buildings = stavb { $cadastre }: { $count }
 warning-alkis-no-buildings = na območju karte ni najdenih stavb { $cadastre }
+warning-buildings-service-down-osm = stavb { $cadastre } ni bilo mogoče prebrati ({ $error }); stavbe so namesto tega iz OpenStreetMap
 progress-alkis-skipped = preskočeni objekti { $cadastre } ({ $count }): { $list }
 warning-alkis-buildings-changed = stavbe { $cadastre } so se pri ponudniku spremenile ({ $changes })
 progress-alkis-no-land-use-stored = raba tal { $cadastre } ni shranjena; za kandidate prepovedanih območij zaženi `freemapper fetch` z omrežjem

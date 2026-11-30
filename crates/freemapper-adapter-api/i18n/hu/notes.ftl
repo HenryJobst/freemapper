@@ -117,6 +117,7 @@ warning-alkis-coverage-unknown = az { $cadastre }-épületek lefedettsége ismer
 progress-alkis-buildings-download = { $cadastre }-épületek letöltése
 progress-alkis-buildings = { $count } { $cadastre }-épület
 warning-alkis-no-buildings = a térképterületen nincs { $cadastre }-épület
+warning-buildings-service-down-osm = a(z) { $cadastre }-épületek nem olvashatók be ({ $error }); az épületek helyette az OpenStreetMapból származnak
 progress-alkis-skipped = { $count } { $cadastre }-elem kihagyva: { $list }
 warning-alkis-buildings-changed = az { $cadastre }-épületek megváltoztak a forrásnál ({ $changes })
 progress-alkis-no-land-use-stored = nincs eltárolt { $cadastre }-földhasználat; a tiltott területek jelöltjeihez futtassa a `freemapper fetch` parancsot online
