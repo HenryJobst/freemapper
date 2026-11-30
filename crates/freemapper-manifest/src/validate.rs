@@ -145,7 +145,7 @@ fn is_slug(text: &str, max: usize) -> bool {
 
 /// The raster backends whose `[orthophoto]` may state the address of the WMS they ask (issue
 /// #273): `url`, `layer` and `max_px`. The code of the backend keeps everything else.
-pub const TAKES_ADDRESSES: [&str; 10] = [
+pub const TAKES_ADDRESSES: [&str; 11] = [
     "geosn",
     "hvbg",
     "lvermgeo-rp",
@@ -156,11 +156,12 @@ pub const TAKES_ADDRESSES: [&str; 10] = [
     "ldbv",
     "lgln",
     "lgv",
+    "tlbg",
 ];
 
 /// The raster backends whose `[orthophoto]` states more addresses (`endpoints`), with the names
 /// each asks for (issue #273). The code of the backend keeps what it does with them.
-pub const TAKES_ENDPOINTS: [(&str, &[&str]); 14] = [
+pub const TAKES_ENDPOINTS: [(&str, &[&str]); 15] = [
     ("lgv", &["metadata", "dgm1", "bdom"]),
     ("geobasis-nrw", &["hm"]),
     (
@@ -178,6 +179,7 @@ pub const TAKES_ENDPOINTS: [(&str, &[&str]); 14] = [
     ("lvermgeo-sh", &["portal", "atom"]),
     ("geosn", &["index", "dgm1", "dom1"]),
     ("ldbv", &["files"]),
+    ("tlbg", &["heights"]),
 ];
 
 /// The names of the addresses the raster backend `backend` asks; none for a backend not in

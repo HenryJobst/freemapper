@@ -15,6 +15,7 @@ use crate::lgv::{self, LgvBackend};
 use crate::lvermgeo_rp::{self, LvermgeoRpBackend};
 use crate::lvermgeo_sh::{self, LvermgeoShBackend};
 use crate::lvgl::LvglBackend;
+use crate::tlbg::TlbgBackend;
 use freemapper_adapter_api::rasters::{RasterBackend, RasterConfig};
 use freemapper_sources::wms::WmsService;
 
@@ -38,6 +39,7 @@ pub fn addressed(agency: Agency) -> Option<(State, Crs)> {
         Agency::GeoBremen => (State::Bremen, Crs::Utm32),
         Agency::LglBw => (State::BadenWuerttemberg, Crs::Utm32),
         Agency::Ldbv => (State::Bayern, Crs::Utm32),
+        Agency::Tlbg => (State::Thueringen, Crs::Utm32),
         _ => return None,
     })
 }
@@ -111,6 +113,10 @@ pub fn backend_with_wms(
             config.require("ldbv", "files")?,
         )),
         Agency::Lgv => Box::new(LgvBackend::with_addresses(wms, lgv::Addresses::of(config)?)),
+        Agency::Tlbg => Box::new(TlbgBackend::with_heights(
+            wms,
+            config.require("tlbg", "heights")?,
+        )),
         _ => return Ok(None),
     }))
 }

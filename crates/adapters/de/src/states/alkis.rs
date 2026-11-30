@@ -123,6 +123,7 @@ mod tests {
             State::BadenWuerttemberg => wfs(lgl_bw::ALKIS),
             State::Bremen => api(geobremen::ALKIS_URL, geobremen::ALKIS_URL, Crs::Utm32),
             State::Bayern => api(crate::ldbv::FILES, crate::ldbv::FILES, Crs::Utm32),
+            State::Thueringen => wfs(alkis_wfs::TLBG),
         };
         // Kassel, a place both UTM zones can hold.
         let area = FetchArea::new(

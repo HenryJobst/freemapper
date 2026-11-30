@@ -1,0 +1,68 @@
+# Thuringia: the simplified ALKIS from the WFS of the Geoproxy (deegree: GML only, ASCII class names, no
+# `rellage`, `SORTBY` ignored), a WMS orthophoto, and the heights through code. The height data lie on the
+# download host of the state, which has served only a maintenance page since the first survey: until it answers,
+# a run stops with a message that says so (ADR 0226).
+format = 1
+
+[adapter]
+id = "thueringen"
+provider = "tlbg"
+revision = 1
+min_freemapper = "0.29.0"
+crs = 25832
+object_id_prefix = "DETH"
+names = { en = "Thuringia", de = "Thüringen" }
+agency = "TLBG"
+maintainers = ["github:HenryJobst"]
+last_verified = "2026-11-30"
+
+[net]
+hosts = ["www.geoproxy.geoportal-th.de", "geoportal.geoportal-th.de"]
+
+[boundary]
+file = "boundary.geojson"
+crs = 25833
+
+[[osm.extract]]
+geofabrik = "europe/germany/thueringen"
+megabytes = 160.3
+label = "Thuringia"
+
+# CC BY 4.0 wants the source note, the licence with its link and a note of changes (reference, section 9).
+[attribution]
+licence = "cc-by-4.0"
+text = "Geobasisdaten: © GDI-Th, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), verändert"
+note = "Lizenz CC BY 4.0 (Namensnennung 4.0 International): https://creativecommons.org/licenses/by/4.0/"
+
+# The service ignores `SORTBY`, but pages without a loss: the pages of 10,000 are disjoint and their union is the
+# whole answer, so freemapper pages without it and sorts the features itself. Land use is `ave:Nutzung`, not split
+# by parcel; a square has no `bez` in 19 of 39 cases and stays a candidate.
+[alkis]
+kind = "wfs"
+name = "TLBG ALKIS"
+crs = 25832
+url = "https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs"
+buildings_type = "ave:GebaeudeBauwerk"
+land_use_type = "ave:Nutzung"
+square_bez = "ohne Unterart (Thüringen)"
+sorted = false
+normalise = "thuringia-ascii"
+
+[orthophoto]
+backend = "tlbg"
+url = "https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP"
+layer = "th_dop"
+max_px = 5000
+
+[orthophoto.endpoints]
+heights = "https://geoportal.geoportal-th.de/hoehendaten/Uebersichten/README_Hoehendaten_2020-2025.pdf"
+
+[terrain]
+backend = "tlbg"
+
+[preview]
+wms = "https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP"
+layer = "th_dop"
+format = "image/jpeg"
+attribution = "© GDI-Th, CC BY 4.0"
+agency = "TLBG"

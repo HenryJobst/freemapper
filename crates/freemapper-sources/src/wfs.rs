@@ -57,6 +57,18 @@ pub const LVERMGEO: WfsService = WfsService {
 };
 
 #[cfg(any(test, feature = "testing"))]
+/// TLBG, Thuringia (EPSG:25832; land use objects, not split by parcel; `SORTBY` is ignored).
+pub const TLBG: WfsService = WfsService {
+    name: Cow::Borrowed("TLBG ALKIS"),
+    url: Cow::Borrowed("https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs"),
+    buildings_type: Cow::Borrowed("ave:GebaeudeBauwerk"),
+    land_use_type: Cow::Borrowed("ave:Nutzung"),
+    crs: Crs::Utm32,
+    square_bez: Some(Cow::Borrowed("ohne Unterart (Thüringen)")),
+    sorted: false,
+};
+
+#[cfg(any(test, feature = "testing"))]
 /// HVBG, Hesse (EPSG:25832; land use per parcel part). `ave:Nutzung` carries no `nutzart` in
 /// Hesse, so the parcel-part type is used.
 pub const HVBG: WfsService = WfsService {

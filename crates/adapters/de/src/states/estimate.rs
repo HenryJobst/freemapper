@@ -81,6 +81,8 @@ fn agency_items(agency: Agency, area: &EstimateArea, env: &EstimateEnv<'_>) -> V
         Agency::LglBw => lgl_bw_items(bbox, cache),
         Agency::GeoBremen => geobremen_items(bbox, cache),
         Agency::Ldbv => ldbv_items(bbox, &area.map_bbox, cache),
+        // A run stops before it downloads anything (no height data, `tlbg.rs`): nothing to list.
+        Agency::Tlbg => Vec::new(),
     }
 }
 
