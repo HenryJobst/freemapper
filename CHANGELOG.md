@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Durchgänge: Beim Ausschneiden aus den Gebäuden läuft die teure Flächenberechnung nur noch für Gebäude, die ein Durchgang trifft; das Ergebnis bleibt gleich.
 - Schweiz: Eine Felswand des Geländes schneidet nur Fels, Geröll und Blockfelder aus, andere Flächen nicht; ein Test hält das fest (ADR 0220).
 - Schweiz: Die Grenzen beim Entpacken der Punktwolken (Größe der Laserdatei) und die Versätze der umgerechneten Kacheln sind jetzt durch Tests abgesichert; eine Laserdatei darf genau so groß sein wie die Grenze, nicht ein Byte mehr.
 - README und Handbuch: Die Zeile zu Schweden verweist wie die zu Polen und Tschechien auf die Beispiele, und Tschechien gilt als nutzbar statt als Vorschau.
