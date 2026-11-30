@@ -1,0 +1,40 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-11-30"
+buffer_m = 100.0
+crs = 25832
+provider = "bev"
+title = "Hungerburg und Nordkette"
+contour_interval_m = 10.0
+tiles = []
+
+[map_area]
+coordinates = [[[11.3885, 47.2895], [11.4045, 47.2895], [11.4045, 47.2976], [11.3885, 47.2976], [11.3885, 47.2895]]]
+type = "Polygon"
+
+[buildings]
+bbox = [680472.0, 5240002.0, 681910.0, 5241141.0]
+fetched = "2026-11-30"
+count = 44
+
+[osm]
+extract = "2026-11-29"
+area = [47.28860169, 11.38717553, 47.29849831, 11.40582447]
+count = 228
+
+[orthophoto]
+fetched = "2026-11-30"
+bbox = [680472.217, 5240002.793, 681909.546, 5241140.102]
+
+[terrain]
+fetched = "2026-11-30"
+bbox = [680472.217, 5240002.793, 681909.546, 5241140.102]
+date = "2025"
+
+[surface]
+fetched = "2026-11-30"
+bbox = [680472.217, 5240002.793, 681909.546, 5241140.102]
+date = "2025"
+
+[contours]
+interval_m = 10.0
