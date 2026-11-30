@@ -54,15 +54,21 @@ pub const CREDIT: &str = "© swisstopo";
 /// asks the WMS itself, in the browser.
 pub const HOSTS: [&str; 2] = [DATA_HOST, WMS_HOST];
 
-/// The state border of Switzerland (Natural Earth 1:10 m), WGS 84.
+/// The state borders of Switzerland and of Liechtenstein, which swisstopo covers with its models
+/// and its vector data (Natural Earth 1:10 m), WGS 84.
 const BOUNDARY: &str = include_str!("../data/switzerland.geojson");
 
 /// The clipping polygon of the Geofabrik extract of Switzerland, WGS 84.
 const EXTRACT_BOUNDARY: &str = include_str!("../data/extract.geojson");
 
-/// The extract of Geofabrik: the path without `-latest.osm.pbf`, and its size in MB at the time
+/// The clipping polygon of the Geofabrik extract of Liechtenstein, WGS 84. The extract of
+/// Switzerland leaves Liechtenstein out.
+const EXTRACT_BOUNDARY_LI: &str = include_str!("../data/extract-liechtenstein.geojson");
+
+/// The extracts of Geofabrik: the path without `-latest.osm.pbf`, and the size in MB at the time
 /// of writing (checked 29 November 2026).
 const EXTRACT: (&str, f64) = ("europe/switzerland/switzerland", 552.0);
+const EXTRACT_LI: (&str, f64) = ("europe/liechtenstein/liechtenstein", 3.5);
 
 /// The first geometry of an embedded GeoJSON feature in WGS 84, projected to EPSG:25833.
 fn project(text: &str) -> MultiPolygon<f64> {
@@ -92,6 +98,7 @@ pub struct Switzerland {
     clouds: GuardedClouds,
     boundary: MultiPolygon<f64>,
     extract: MultiPolygon<f64>,
+    extract_li: MultiPolygon<f64>,
 }
 
 impl Switzerland {
@@ -147,12 +154,20 @@ impl Switzerland {
                 // of OSM (ADR 0208, ADR 0209).
                 coverage: Coverage::Full,
                 object_id_prefix: None,
-                osm: vec![OsmExtractInfo {
-                    geofabrik_path: EXTRACT.0.to_string(),
-                    megabytes: EXTRACT.1,
-                    label: "Switzerland".into(),
-                    prefix: "switzerland_".into(),
-                }],
+                osm: vec![
+                    OsmExtractInfo {
+                        geofabrik_path: EXTRACT.0.to_string(),
+                        megabytes: EXTRACT.1,
+                        label: "Switzerland".into(),
+                        prefix: "switzerland_".into(),
+                    },
+                    OsmExtractInfo {
+                        geofabrik_path: EXTRACT_LI.0.to_string(),
+                        megabytes: EXTRACT_LI.1,
+                        label: "Liechtenstein".into(),
+                        prefix: "liechtenstein_".into(),
+                    },
+                ],
                 credit_short: None,
                 // The orthophoto the browser shows on the area page (swisstopo, open data).
                 preview: Some(PreviewInfo {
@@ -166,6 +181,7 @@ impl Switzerland {
             },
             boundary: project(BOUNDARY),
             extract: project(EXTRACT_BOUNDARY),
+            extract_li: project(EXTRACT_BOUNDARY_LI),
         }
     }
 }
@@ -188,7 +204,11 @@ impl RegionAdapter for Switzerland {
     }
 
     fn extract_boundary(&self, index: usize) -> Option<&MultiPolygon<f64>> {
-        (index == 0).then_some(&self.extract)
+        match index {
+            0 => Some(&self.extract),
+            1 => Some(&self.extract_li),
+            _ => None,
+        }
     }
 
     /// The credit of swisstopo for a project whose rasters came from it and holds a terrain
@@ -353,6 +373,9 @@ mod tests {
             ("Chur", 46.851, 9.532),
             ("Basel", 47.560, 7.589),
             ("Scuol", 46.797, 10.299),
+            ("Vaduz", 47.141, 9.521),
+            ("Balzers", 47.067, 9.503),
+            ("Ruggell", 47.236, 9.532),
         ] {
             assert!(ch.boundary().contains(&utm(lat, lon)), "{name}");
         }
@@ -373,10 +396,27 @@ mod tests {
         let ch = Switzerland::new(&[]);
         let extract = ch.extract_boundary(0).expect("one extract");
         assert!(extract.contains(&utm(46.948, 7.447)));
-        assert!(ch.extract_boundary(1).is_none());
+        assert!(ch.extract_boundary(2).is_none());
         assert_eq!(
             ch.info().osm[0].url(),
             "https://download.geofabrik.de/europe/switzerland/switzerland-latest.osm.pbf"
+        );
+    }
+
+    #[test]
+    fn liechtenstein_has_its_own_extract_that_holds_its_places_and_not_the_swiss_ones() {
+        let ch = Switzerland::new(&[]);
+        let extract = ch.extract_boundary(1).expect("a second extract");
+        assert!(extract.contains(&utm(47.141, 9.521)), "Vaduz");
+        assert!(!extract.contains(&utm(46.948, 7.447)), "Bern");
+        assert!(
+            !ch.extract_boundary(0)
+                .unwrap()
+                .contains(&utm(47.141, 9.521))
+        );
+        assert_eq!(
+            ch.info().osm[1].url(),
+            "https://download.geofabrik.de/europe/liechtenstein/liechtenstein-latest.osm.pbf"
         );
     }
 

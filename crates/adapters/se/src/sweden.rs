@@ -18,6 +18,7 @@ use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{Country, Declared, RegionInfo};
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::PointCloudBackend;
 use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::{RasterBackend, RasterConfig};
@@ -61,6 +62,8 @@ pub struct SwedenAdapter {
     alkis: Box<dyn AlkisSource>,
     /// The laser data, from `[point_cloud] kind = "stac-copc"`.
     point_cloud: Box<dyn PointCloudBackend>,
+    /// The protected areas of the Swedish Environmental Protection Agency (ADR 0218).
+    permits: Vec<Box<dyn PermitSource>>,
 }
 
 impl SwedenAdapter {
@@ -105,6 +108,7 @@ impl SwedenAdapter {
                 inner: Box::new(CopcBackend::new(&cloud.url)),
                 policy,
             }),
+            permits: crate::permits::sources(),
             manifest,
         }
     }
@@ -157,6 +161,11 @@ impl RegionAdapter for SwedenAdapter {
 
     fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
         Some(self.point_cloud.as_ref())
+    }
+
+    /// The protected areas of the nature conservation register (ADR 0218).
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 }
 
@@ -233,8 +242,25 @@ mod tests {
         let declared = adapter.declared().expect("a manifest adapter");
         assert_eq!(
             declared.hosts,
-            ["api.lantmateriet.se", "dl1.lantmateriet.se"]
+            [
+                "api.lantmateriet.se",
+                "dl1.lantmateriet.se",
+                "geodata.naturvardsverket.se"
+            ]
         );
+        assert!(
+            adapter
+                .policy()
+                .unwrap()
+                .check_url("https://geodata.naturvardsverket.se/naturvardsregistret/wfs")
+                .is_ok()
+        );
+        let keys: Vec<_> = adapter
+            .permit_sources()
+            .iter()
+            .map(|s| s.info().key)
+            .collect();
+        assert_eq!(keys, ["naturvardsregistret"]);
         let policy = adapter.policy().expect("held to its hosts");
         assert!(
             policy

@@ -9,6 +9,10 @@
 [default.extend-words]
 # `stac-vektor`, the STAC catalogue of the vector products of Lantmäteriet.
 vektor = "vektor"
+# Swedish words of the licence sentence of the Naturvårdsverket quoted in ADR 0218
+# ("ser gärna", "referens").
+ser = "ser"
+referens = "referens"
 # The International Orienteering Federation, written as IOF in running text and
 # as `iof` in file and element names.
 IOF = "IOF"

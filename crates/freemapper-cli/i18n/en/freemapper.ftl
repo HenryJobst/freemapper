@@ -1047,6 +1047,15 @@ permits-object-kind = { $kind ->
         [natura2000-habitats-cz] Natura 2000 site for habitats (evropsky významná lokalita, EVL)
         [natura2000-birds-cz] Natura 2000 site for birds (ptačí oblast, PO)
         [memorial-tree] Memorial tree (památný strom)
+        [national-park-se] National park (nationalpark)
+        [nature-reserve-se] Nature reserve (naturreservat)
+        [culture-reserve-se] Cultural reserve (kulturreservat)
+        [nature-monument-se] Nature monument (naturminne)
+        [biotope-protection-se] Biotope protection area (biotopskyddsområde)
+        [animal-plant-protection-se] Animal and plant protection area (djur- och växtskyddsområde)
+        [landscape-image-protection-se] Landscape image protection area (landskapsbildsskyddsområde)
+        [water-protection-area-se] Water protection area (vattenskyddsområde)
+        [interim-ban-se] Temporary ban (interimistiskt förbud)
        *[special-rules] Area with special rules
     }
 permits-object-count = { $count } objects
@@ -1155,6 +1164,7 @@ permits-hint-forest-owner-cz = A mass sports, cultural or other social event on 
        *[other] {" "}({ $orp})
     }, or to the regional office if the event reaches beyond the district of such a municipality, at the latest 30 days before the event. The notice states date and place, how the event is staffed, the expected number of participants and the written consents of the owners (same paragraph). These notes do not show who owns the forest; ask the forest owners early.
 permits-hint-roads-cz = An event that uses a road in a way other than usual, for example a sports, cultural or similar event that could endanger the safety or the flow of road traffic, needs the permit of the competent road administration office. It is issued with the prior consent of the owner of the road and, where the safety or flow of traffic may be affected, of the Police of the Czech Republic (Act on Roads, Act No. 13/1997 Sb., § 25 odst. 1 and odst. 6 písm. d). The office is the municipal office for local roads, or the office of the municipality with extended powers where it decides, and the office of the municipality with extended powers for roads of the second and third class (§ 40 odst. 4 and 5). Municipalities in the map area: { $gmina }. These notes do not show the class of the roads.
+permits-hint-protected-areas-se = Protected areas of nature conservation lie in the map area. Under the Environmental Code (Miljöbalken, SFS 1998:808, chapter 7), the decision on a nature reserve, a nature monument or a cultural reserve states the restrictions that apply there, and they can include a ban on entering the area during all or parts of the year (7 kap. 5, 9 and 10 §). The county administrative board (länsstyrelsen) or the municipality that made the decision may grant an exemption where there are special reasons (7 kap. 7 §). In a national park, regulations restrict the use of land and water (7 kap. 3 §). In an animal and plant protection area, regulations can limit the right of the public to stay there (7 kap. 12 §). In a biotope protection area, no activity or measure that may damage the natural environment is allowed (7 kap. 11 §). Whoever uses the right of public access (allemansrätten) must show consideration (7 kap. 1 §). Ask the county administrative board or the manager of the area early when you plan an event there.
 permits-section-water-protection = Water protection areas ({ $source })
 permits-section-forest-functions = Forest functions and protected forest ({ $source })
 permits-none-water-protection = According to { $source }, no water protection area lies in the map area.

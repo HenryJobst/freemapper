@@ -1,0 +1,236 @@
+{
+ "type": "FeatureCollection",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "EPSG:4326"
+  }
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "id": "1",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        18.045,
+        59.325
+       ],
+       [
+        18.049000000000003,
+        59.325
+       ],
+       [
+        18.049000000000003,
+        59.329
+       ],
+       [
+        18.045,
+        59.329
+       ],
+       [
+        18.045,
+        59.325
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "GmlID": "SkyddadeOmraden.1",
+    "NVRID": "1",
+    "NAMN": "Synthetic reserve",
+    "SKYDDSTYP": "Naturreservat",
+    "BESLUTSSTATUS": "Gällande",
+    "BESLUTSMYNDIGHET": "Länsstyrelse",
+    "LAN": "Stockholms Län",
+    "KOMMUN": "Stockholm",
+    "FORVALTARE": "Länsstyrelsen i Stockholms län",
+    "OBJECTID": 1
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "2",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        18.055,
+        59.33
+       ],
+       [
+        18.059,
+        59.33
+       ],
+       [
+        18.059,
+        59.333999999999996
+       ],
+       [
+        18.055,
+        59.333999999999996
+       ],
+       [
+        18.055,
+        59.33
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "GmlID": "SkyddadeOmraden.2",
+    "NVRID": "2",
+    "NAMN": "Synthetic monument",
+    "SKYDDSTYP": "Naturminne",
+    "BESLUTSSTATUS": "Gällande",
+    "BESLUTSMYNDIGHET": "Länsstyrelse",
+    "LAN": "Stockholms Län",
+    "KOMMUN": "Stockholm",
+    "FORVALTARE": "Länsstyrelsen i Stockholms län",
+    "OBJECTID": 2
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "3",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        18.05,
+        59.335
+       ],
+       [
+        18.054000000000002,
+        59.335
+       ],
+       [
+        18.054000000000002,
+        59.339
+       ],
+       [
+        18.05,
+        59.339
+       ],
+       [
+        18.05,
+        59.335
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "GmlID": "SkyddadeOmraden.3",
+    "NVRID": "3",
+    "NAMN": "Synthetic water",
+    "SKYDDSTYP": "Vattenskyddsområde",
+    "BESLUTSSTATUS": "Gällande",
+    "BESLUTSMYNDIGHET": "Länsstyrelse",
+    "LAN": "Stockholms Län",
+    "KOMMUN": "Stockholm",
+    "FORVALTARE": "Länsstyrelsen i Stockholms län",
+    "OBJECTID": 3
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "4",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        18.06,
+        59.325
+       ],
+       [
+        18.064,
+        59.325
+       ],
+       [
+        18.064,
+        59.329
+       ],
+       [
+        18.06,
+        59.329
+       ],
+       [
+        18.06,
+        59.325
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "GmlID": "SkyddadeOmraden.4",
+    "NVRID": "4",
+    "NAMN": "Synthetic decided",
+    "SKYDDSTYP": "Naturreservat",
+    "BESLUTSSTATUS": "Beslutat",
+    "BESLUTSMYNDIGHET": "Länsstyrelse",
+    "LAN": "Stockholms Län",
+    "KOMMUN": "Stockholm",
+    "FORVALTARE": "Länsstyrelsen i Stockholms län",
+    "OBJECTID": 4
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "5",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        18.06,
+        59.335
+       ],
+       [
+        18.064,
+        59.335
+       ],
+       [
+        18.064,
+        59.339
+       ],
+       [
+        18.06,
+        59.339
+       ],
+       [
+        18.06,
+        59.335
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "GmlID": "SkyddadeOmraden.5",
+    "NVRID": "5",
+    "NAMN": "Synthetic appealed",
+    "SKYDDSTYP": "Kulturreservat",
+    "BESLUTSSTATUS": "Överklagat",
+    "BESLUTSMYNDIGHET": "Länsstyrelse",
+    "LAN": "Stockholms Län",
+    "KOMMUN": "Stockholm",
+    "FORVALTARE": "Länsstyrelsen i Stockholms län",
+    "OBJECTID": 5
+   }
+  }
+ ]
+}

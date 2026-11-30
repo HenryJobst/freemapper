@@ -11,6 +11,7 @@
 mod account;
 pub mod copc;
 pub mod marktacke;
+pub mod permits;
 pub mod stac_terrain;
 pub mod sweden;
 

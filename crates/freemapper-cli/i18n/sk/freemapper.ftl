@@ -1055,6 +1055,15 @@ permits-object-kind = { $kind ->
         [natura2000-habitats-cz] Lokalita Natura 2000 pre biotopy (evropsky významná lokalita, EVL)
         [natura2000-birds-cz] Lokalita Natura 2000 pre vtáky (ptačí oblast, PO)
         [memorial-tree] Pamätný strom (památný strom)
+        [national-park-se] Národný park (nationalpark)
+        [nature-reserve-se] Prírodná rezervácia (naturreservat)
+        [culture-reserve-se] Kultúrna rezervácia (kulturreservat)
+        [nature-monument-se] Prírodná pamiatka (naturminne)
+        [biotope-protection-se] Oblasť ochrany biotopov (biotopskyddsområde)
+        [animal-plant-protection-se] Oblasť ochrany živočíchov a rastlín (djur- och växtskyddsområde)
+        [landscape-image-protection-se] Oblasť ochrany krajinného rázu (landskapsbildsskyddsområde)
+        [water-protection-area-se] Ochranné pásmo vôd (vattenskyddsområde)
+        [interim-ban-se] Dočasný zákaz (interimistiskt förbud)
        *[special-rules] Oblasť so zvláštnymi pravidlami
     }
 permits-object-count = { $count } objektov
@@ -1163,6 +1172,7 @@ permits-hint-forest-owner-cz = Hromadné športové, kultúrne alebo iné spolo�
        *[other] {" "}({ $orp})
     }, alebo krajskému úradu, ak podujatie presahuje obvod takej obce, najneskôr 30 dní pred podujatím. Oznámenie uvádza dátum a miesto, ako je podujatie zabezpečené, očakávaný počet účastníkov a písomné súhlasy vlastníkov (ten istý paragraf). Tieto poznámky neukazujú, komu les patrí; opýtajte sa vlastníkov lesa včas.
 permits-hint-roads-cz = Podujatie, ktoré využíva cestu inak ako obvykle, napríklad športové, kultúrne alebo podobné podujatie, ktoré by mohlo ohroziť bezpečnosť alebo plynulosť cestnej premávky, potrebuje povolenie príslušného cestného správneho úradu. Vydáva sa s predchádzajúcim súhlasom vlastníka cesty a, ak môže byť dotknutá bezpečnosť alebo plynulosť premávky, Polície Českej republiky (zákon o cestách, zákon č. 13/1997 Sb., § 25 odst. 1 a odst. 6 písm. d). Úradom je obecný úrad pre miestne cesty alebo úrad obce s rozšírenou pôsobnosťou tam, kde rozhoduje, a úrad obce s rozšírenou pôsobnosťou pre cesty druhej a tretej triedy (§ 40 odst. 4 a 5). Obce v oblasti mapy: { $gmina }. Tieto poznámky neukazujú triedu ciest.
+permits-hint-protected-areas-se = V oblasti mapy ležia chránené územia ochrany prírody. Podľa švédskeho zákonníka o životnom prostredí (Miljöbalken, SFS 1998:808, kapitola 7) rozhodnutie o prírodnej rezervácii, prírodnej pamiatke alebo kultúrnej rezervácii určuje obmedzenia, ktoré tam platia, a môžu zahŕňať zákaz vstupu počas celého roka alebo jeho časti (7 kap. 5, 9 a 10 §). Správny úrad kraja (länsstyrelsen) alebo obec, ktorá rozhodnutie vydala, môže z osobitných dôvodov udeliť výnimku (7 kap. 7 §). V národnom parku obmedzujú používanie pôdy a vôd predpisy (7 kap. 3 §). V oblasti ochrany živočíchov a rastlín môžu predpisy obmedziť právo verejnosti zdržiavať sa tam (7 kap. 12 §). V oblasti ochrany biotopov je zakázaná každá činnosť a opatrenie, ktoré môže poškodiť prírodné prostredie (7 kap. 11 §). Kto využíva právo verejného prístupu do prírody (allemansrätten), musí brať ohľad na prírodu (7 kap. 1 §). Opýtajte sa včas správneho úradu kraja alebo správcu územia, keď tam plánujete podujatie.
 permits-section-water-protection = Ochranné pásma vôd ({ $source })
 permits-section-forest-functions = Funkcie lesa a ochranný les ({ $source })
 permits-none-water-protection = Podľa { $source } v oblasti mapy neleží žiadne ochranné pásmo vôd.

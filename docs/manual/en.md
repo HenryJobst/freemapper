@@ -588,7 +588,7 @@ Sea that is not in the cadastre stays white. freemapper does not read the OSM co
   a private pool stays water. Check the 520 against the signs and fences on site, and keep the entrances
   clear (ISSprOM 520). A military area (`landuse=military`) and a prison (`amenity=prison`) are candidates as
   well, 709 on sprint maps and 520.2 or 520 on forest maps; residential, commercial and industrial land without
-  `access=private|no` is not (ADR 0214).
+  `access=private|no` is not (ADR 0217).
 - Paths by surface. Compacted and fine gravel is firm ("hard gravel" in ISSprOM 501), so such a path is a
   paved line on the map (501.6 to 501.9 by `width`: 1.4, 2, 3, 4 m), not an unpaved path. Where ALKIS or the
   survey already draw paving (501.5) as a map object, freemapper does not draw the way twice: the part within the
@@ -1820,7 +1820,7 @@ land cover are under CC BY 4.0. The catalogue gives the laser data the licence "
 Credit: "© Lantmäteriet". Paths and buildings come from OpenStreetMap (ADR 0206); the register Byggnad is not part of
 this stage.
 
-There is no orthophoto: the map has no orthophoto template, and `derive` says so. There are no permit notes either. The
+There is no orthophoto: the map has no orthophoto template, and `derive` says so. Permit notes exist only for the protected areas (see below). The
 buildings are as complete as OpenStreetMap is, good in towns and thinner in the countryside. The land cover also gives
 marsh from the wetland layer of Marktäcke.
 
@@ -1855,6 +1855,21 @@ contours there. The land cover (`Marktäcke`) is drawn as forest, built-up land,
 land" says too little about what grows there and is left out. A land cover GeoPackage over 1 GiB stops the run with a
 message. An area must lie wholly in Sweden.
 
+#### Permit notes in Sweden
+
+For a map area in Sweden the notes come from the nature conservation register (Naturvårdsregistret) of the Swedish
+Environmental Protection Agency (Naturvårdsverket, `geodata.naturvardsverket.se`, ADR 0218), not from the BfN and the
+BKG. The service is open and needs no account; the data are under CC0, and the credit reads "Källa:
+Naturvårdsverket". freemapper reads the protected areas that are in force (status "Gällande"): national parks, nature
+reserves (also the old naturvårdsområden), cultural reserves, nature monuments (naturminne), biotope protection areas,
+animal and plant protection areas, landscape image protection areas, water protection areas and temporary bans.
+Areas that are decided or appealed and not yet in force are left out. The hint names the Environmental Code
+(Miljöbalken, SFS 1998:808, chapter 7): the decision on a nature reserve, a nature monument or a cultural reserve sets
+the restrictions, up to a ban on entering for the whole year or a part of it (7 kap. 5, 9 and 10 §), and the county
+administrative board (länsstyrelsen) or the municipality may grant an exemption where there are special reasons
+(7 kap. 7 §). Not included are the Natura 2000 sites, the shore protection (strandskydd), administrative units and
+monuments; there is no hint on forest, roads or monuments yet. The hint is not legal advice.
+
 ### Switzerland
 
 Switzerland is a preview. The terrain model swissALTI3D (contours, hillshade, slope, relief), the surface model
@@ -1876,7 +1891,7 @@ Switzerland (about 550 MB) into the cache. The land cover is a Shapefile of 1 to
 western half of the country, without a spatial index: the first map in a half downloads 0.4 to 0.6 GB, unpacks it into
 the cache and reads it record by record; the buildings are a second set of two files of 0.4 to 0.5 GB with a table of 1.2 GB, read the same way; every later map in that half reads the cache. The tiles are in the Swiss system LV95; freemapper moves them into UTM 32
 with the approximate formulas of swisstopo, which are good to about 0.3 m. An area must lie wholly in Switzerland;
-Liechtenstein is not part of it yet.
+Liechtenstein counts as part of it (ADR 0217): its paths come from its own OSM extract of 3.5 MB, which an area there downloads in place of the Swiss one.
 
 ### Austria
 

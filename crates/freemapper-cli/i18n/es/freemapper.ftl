@@ -1057,6 +1057,15 @@ permits-object-kind = { $kind ->
         [natura2000-habitats-cz] Sitio Natura 2000 de hábitats (evropsky významná lokalita, EVL)
         [natura2000-birds-cz] Sitio Natura 2000 de aves (ptačí oblast, PO)
         [memorial-tree] Árbol monumental (památný strom)
+        [national-park-se] Parque nacional (nationalpark)
+        [nature-reserve-se] Reserva natural (naturreservat)
+        [culture-reserve-se] Reserva cultural (kulturreservat)
+        [nature-monument-se] Monumento natural (naturminne)
+        [biotope-protection-se] Área de protección de biotopos (biotopskyddsområde)
+        [animal-plant-protection-se] Área de protección de animales y plantas (djur- och växtskyddsområde)
+        [landscape-image-protection-se] Área de protección del paisaje (landskapsbildsskyddsområde)
+        [water-protection-area-se] Zona de protección de aguas (vattenskyddsområde)
+        [interim-ban-se] Prohibición provisional (interimistiskt förbud)
        *[special-rules] Área con normas especiales
     }
 permits-object-count = { $count } objetos
@@ -1165,6 +1174,7 @@ permits-hint-forest-owner-cz = Un evento social masivo, por ejemplo deportivo o 
        *[other] {" "}({ $orp})
     }, o a la oficina regional si el evento sobrepasa el distrito de ese municipio, como máximo 30 días antes del evento. La notificación indica la fecha y el lugar, cómo se dota de personal el evento, el número previsto de participantes y los consentimientos escritos de los propietarios (mismo párrafo). Estas notas no muestran quién es el propietario del bosque; consulte pronto a los propietarios forestales.
 permits-hint-roads-cz = Un evento que usa una carretera de forma distinta de la habitual, por ejemplo un evento deportivo, cultural o similar que pueda poner en peligro la seguridad o la fluidez del tráfico, necesita el permiso de la oficina competente de administración de carreteras. Se concede con el consentimiento previo del propietario de la carretera y, donde la seguridad o la fluidez del tráfico puedan verse afectadas, de la Policía de la República Checa (ley de carreteras, Ley n.º 13/1997 Sb., § 25 odst. 1 y odst. 6 písm. d). La oficina es el ayuntamiento para las carreteras locales o la oficina del municipio con competencias ampliadas donde esta decide, y la oficina del municipio con competencias ampliadas para las carreteras de segunda y tercera clase (§ 40 odst. 4 y 5). Municipios en el área del mapa: { $gmina }. Estas notas no muestran la clase de las carreteras.
+permits-hint-protected-areas-se = En el área del mapa hay zonas protegidas de conservación de la naturaleza. Según el Código Medioambiental sueco (Miljöbalken, SFS 1998:808, capítulo 7), la resolución sobre una reserva natural, un monumento natural o una reserva cultural fija las restricciones que rigen allí, y pueden incluir la prohibición de entrar en la zona durante todo el año o parte de él (7 kap. 5, 9 y 10 §). La junta administrativa del condado (länsstyrelsen) o el municipio que dictó la resolución puede conceder una excepción si hay motivos especiales (7 kap. 7 §). En un parque nacional, las normas restringen el uso de la tierra y del agua (7 kap. 3 §). En un área de protección de animales y plantas, las normas pueden limitar el derecho del público a permanecer allí (7 kap. 12 §). En un área de protección de biotopos está prohibida cualquier actividad o medida que pueda dañar el medio natural (7 kap. 11 §). Quien ejerce el derecho de acceso público a la naturaleza (allemansrätten) debe mostrar consideración (7 kap. 1 §). Consulte con tiempo a la junta administrativa del condado o a quien gestione la zona cuando planee un evento allí.
 permits-section-water-protection = Zonas de protección de aguas ({ $source })
 permits-section-forest-functions = Funciones del bosque y bosque protegido ({ $source })
 permits-none-water-protection = Según { $source }, ninguna zona de protección de aguas está en el área del mapa.

@@ -611,7 +611,7 @@ Meer, das nicht im Kataster steht, bleibt weiß. freemapper liest die Küstenlin
   Schulgelände) sind 520 in ihrer eigenen Form; ein privates Becken bleibt Wasser. Prüfen Sie die 520 vor Ort
   an Schildern und Zäunen und halten Sie die Eingänge frei (ISSprOM 520). Ein Militärgelände (`landuse=military`)
   und ein Gefängnis (`amenity=prison`) sind ebenfalls Kandidaten, auf Sprintkarten als 709, auf Waldkarten als 520.2
-  bzw. 520; Wohn-, Gewerbe- und Industrieflächen ohne `access=private|no` sind es nicht (ADR 0214).
+  bzw. 520; Wohn-, Gewerbe- und Industrieflächen ohne `access=private|no` sind es nicht (ADR 0217).
 - Wege nach Oberfläche. Verdichteter Kies und Feinkies ist fest („hard gravel“ in ISSprOM 501), ein solcher Weg
   ist daher eine befestigte Linie in der Karte (501.6 bis 501.9 nach `width`: 1,4, 2, 3, 4 m) und kein
   unbefestigter Weg. Liegt dort schon ALKIS- oder Befahrungs-Pflaster (501.5) als Kartenobjekt, zeichnet freemapper den Weg
@@ -1904,7 +1904,7 @@ Bodenbedeckung. Geländemodell und Bodenbedeckung stehen unter CC BY 4.0. Der Ka
 OpenStreetMap (ADR 0206); das Register Byggnad gehört nicht zu dieser Stufe.
 
 Es gibt kein Luftbild: Die Karte hat keine Luftbild-Vorlage, und `derive` meldet das. Genehmigungshinweise gibt es
-ebenfalls nicht. Die Gebäude sind so vollständig wie OpenStreetMap, in Städten gut, auf dem Land dünner. Die
+nur zu den Schutzgebieten (siehe unten). Die Gebäude sind so vollständig wie OpenStreetMap, in Städten gut, auf dem Land dünner. Die
 Bodenbedeckung liefert auch Sumpf aus der Feuchtgebiets-Ebene von Marktäcke.
 
 Die Downloads der Lantmäteriet brauchen ein privates Konto bei Geotorget, das drei Produkte bestellt hat: Markhöjdmodell
@@ -1939,6 +1939,21 @@ wird als Wald, Bebauung, Wasser und Platz gezeichnet; die Klasse „offene Fläc
 und bleibt weg. Ein GeoPackage der Bodenbedeckung über 1 GiB bricht den Lauf mit einer Meldung ab. Das Gebiet muss ganz
 in Schweden liegen.
 
+#### Hinweise zu Genehmigungen in Schweden
+
+Für ein Kartengebiet in Schweden stammen die Hinweise aus dem Naturvårdsregistret der Naturvårdsverket
+(`geodata.naturvardsverket.se`, ADR 0218), nicht von BfN und BKG. Der Dienst ist offen und braucht kein Konto; die
+Daten stehen unter CC0, die Quellenangabe lautet „Källa: Naturvårdsverket“. freemapper liest die Schutzgebiete, die
+Rechtskraft haben (Status „Gällande“): Nationalparks, Naturreservate (auch die alten Naturvårdsområden),
+Kulturreservate, Naturdenkmale (naturminne), Biotopschutzgebiete, Tier- und Pflanzenschutzgebiete, Gebiete des
+Landschaftsbildschutzes, Wasserschutzgebiete und vorläufige Verbote. Beschlossene oder angefochtene Gebiete, die noch
+keine Rechtskraft haben, fehlen. Der Hinweis nennt das Umweltgesetzbuch (Miljöbalken, SFS 1998:808, Kapitel 7): Der
+Beschluss über ein Naturreservat, ein Naturdenkmal oder ein Kulturreservat legt die Einschränkungen fest, bis hin zu
+einem Betretungsverbot für das ganze Jahr oder einen Teil davon (7 kap. 5, 9 und 10 §), und die Länsstyrelse oder die
+Gemeinde kann bei besonderen Gründen eine Ausnahme erteilen (7 kap. 7 §). Nicht enthalten sind die
+Natura-2000-Gebiete, der Strandschutz (strandskydd), Verwaltungseinheiten und Denkmäler; ein Hinweis zu Wald,
+Straßen oder Denkmälern fehlt noch. Der Hinweis ersetzt keine Rechtsberatung.
+
 ### Schweiz
 
 Die Schweiz ist eine Vorschau. Das Geländemodell swissALTI3D (Höhenlinien, Schummerung, Hangneigung, Relief), das
@@ -1961,7 +1976,7 @@ OSM-Auszug der Schweiz (etwa 550 MB) in den Cache. Die Bodenbedeckung ist ein Sh
 und eines für die westliche Landeshälfte, ohne Raumindex: Die erste Karte in einer Hälfte lädt 0,4 bis 0,6 GB, entpackt
 sie in den Cache und liest sie Datensatz für Datensatz; die Gebäude sind ein zweites Paar Dateien von 0,4 bis 0,5 GB mit einer Tabelle von 1,2 GB, auf dieselbe Weise gelesen; jede weitere Karte in dieser Hälfte liest den Cache. Die Kacheln liegen im Schweizer System LV95; freemapper rechnet sie
 mit den Näherungsformeln der swisstopo nach UTM 32 um, die auf etwa 0,3 m genau sind. Das Gebiet muss ganz in der
-Schweiz liegen; Liechtenstein gehört noch nicht dazu.
+Schweiz oder in Liechtenstein liegen (ADR 0217); die Wege Liechtensteins kommen aus dessen eigenem OSM-Auszug von 3,5 MB, den ein Gebiet dort statt des Schweizer lädt.
 
 ### Österreich
 

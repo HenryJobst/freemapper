@@ -2641,3 +2641,141 @@ mod czechia {
         assert_eq!(again, notes);
     }
 }
+
+/// The permit notes of a map area in Sweden (ADR 0218): the nature conservation register answers,
+/// the German national sources are not asked, and the notes carry the Swedish hint.
+#[cfg(test)]
+mod sweden {
+    use super::*;
+    use crate::fetch::test_support::MapFetcher;
+    use crate::permits::notes::hint_key;
+    use crate::permits::store::write_permit_notes;
+    use crate::project::{MapKind, init_project};
+    use freemapper_adapter_api::permits::ProtectedObjectKind;
+    use tempfile::TempDir;
+
+    const FIXTURE: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../adapters/se/tests/fixtures/permits/naturvardsregistret-stockholm.json"
+    );
+
+    /// A map area of about 2 km × 2.2 km in Stockholm: min lon, min lat, max lon, max lat.
+    const AREA: [f64; 4] = [18.04, 59.32, 18.07, 59.34];
+
+    fn project() -> (TempDir, ProjectFile) {
+        let dir = tempfile::tempdir().unwrap();
+        let [w, s, e, n] = AREA;
+        let geojson = format!(
+            r#"{{"type":"Polygon","coordinates":[[[{w},{s}],[{e},{s}],[{e},{n}],[{w},{n}],[{w},{s}]]]}}"#
+        );
+        let area = MapArea::from_geojson(&geojson).unwrap();
+        let project = init_project(
+            dir.path(),
+            &area,
+            MapKind::Forest,
+            None,
+            "2026-11-29".parse().unwrap(),
+            None,
+        )
+        .unwrap();
+        (dir, project)
+    }
+
+    fn fetch(
+        project: &ProjectFile,
+        dir: &Path,
+        fetcher: &dyn Fetcher,
+        offline: bool,
+    ) -> Result<Inputs, PermitsError> {
+        let root = tempfile::tempdir().unwrap();
+        let cache = Cache::new(root.path().to_path_buf());
+        fetch_inputs(project, dir, fetcher, &cache, offline, &mut |_: Note| {})
+    }
+
+    /// The real service answers Stockholm with areas in force: the box in EPSG:3006, northing
+    /// first, is read (a box in the wrong order finds nothing).
+    #[test]
+    #[ignore = "network"]
+    fn live_the_register_answers_stockholm() {
+        let registry = crate::adapters::registry();
+        let sweden = registry.get("sweden").unwrap();
+        let source = &sweden.permit_sources()[0];
+        let rect = geo_types::Rect::new(
+            geo_types::coord! { x: AREA[0], y: AREA[1] },
+            geo_types::coord! { x: AREA[2], y: AREA[3] },
+        );
+        let scratch = tempfile::tempdir().unwrap();
+        let part = scratch.path().join("live.part");
+        let layers = source
+            .fetch(&crate::fetch::HttpFetcher::new(), &rect, &part)
+            .unwrap();
+        let findings = source.findings("skyddade-omraden", &layers[0]);
+        eprintln!("{} features, {} findings", layers[0].len(), findings.len());
+        assert!(!layers[0].is_empty());
+        assert_eq!(layers[0].len(), findings.len());
+    }
+
+    #[test]
+    fn a_swedish_map_area_is_asked_without_vg250_and_the_bfn_and_gets_the_swedish_hint() {
+        let (dir, project) = project();
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            "https://geodata.naturvardsverket.se/",
+            std::fs::read(FIXTURE).unwrap(),
+        );
+        let online = fetch(&project, dir.path(), &fetcher, false).unwrap();
+        assert!(!online.national);
+        assert_eq!(online.admin, SourceInput::NotRead);
+        let asked = fetcher.log.borrow().clone();
+        assert!(!asked.is_empty());
+        assert!(
+            asked.iter().all(|u| u
+                .starts_with("https://geodata.naturvardsverket.se/naturvardsregistret/wfs?")
+                && u.contains("bbox=65")
+                && u.ends_with("urn:ogc:def:crs:EPSG::3006")),
+            "{asked:?}"
+        );
+        assert_eq!(
+            online
+                .regional
+                .iter()
+                .map(|r| (r.adapter.as_str(), r.source.key.as_str()))
+                .collect::<Vec<_>>(),
+            [("sweden", "naturvardsregistret")]
+        );
+        assert_eq!(online.regional[0].source.country.as_deref(), Some("se"));
+        let today = "2026-11-29".parse().unwrap();
+        let notes = write_permit_notes(dir.path(), &project, &online, today).unwrap();
+        let kinds: Vec<_> = notes.regional[0]
+            .protected_objects
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|o| o.kind)
+            .collect();
+        // The decided and the appealed areas are not in force and stay out.
+        assert_eq!(kinds.len(), 3, "{kinds:?}");
+        for kind in [
+            ProtectedObjectKind::NatureReserveSe,
+            ProtectedObjectKind::NatureMonumentSe,
+            ProtectedObjectKind::WaterProtectionAreaSe,
+        ] {
+            assert!(kinds.contains(&kind), "{kinds:?}");
+        }
+        let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
+        assert_eq!(keys, [hint_key::PROTECTED_AREAS_SE]);
+        let stored = std::fs::read_to_string(dir.path().join("permits.json")).unwrap();
+        assert!(
+            !stored.contains("vg250") && !stored.contains("bfn"),
+            "{stored}"
+        );
+        assert!(stored.contains(r#""country": "se""#), "{stored}");
+
+        // Offline, the stored inputs give the same notes with the same hint.
+        let offline = fetch(&project, dir.path(), &MapFetcher::default(), true).unwrap();
+        assert!(!offline.national);
+        assert_eq!(offline.regional, online.regional);
+        let again = write_permit_notes(dir.path(), &project, &offline, today).unwrap();
+        assert_eq!(again, notes);
+    }
+}

@@ -1055,6 +1055,15 @@ permits-object-kind = { $kind ->
         [natura2000-habitats-cz] Sítio Natura 2000 para habitats (evropsky významná lokalita, EVL)
         [natura2000-birds-cz] Sítio Natura 2000 para aves (ptačí oblast, PO)
         [memorial-tree] Árvore notável (památný strom)
+        [national-park-se] Parque nacional (nationalpark)
+        [nature-reserve-se] Reserva natural (naturreservat)
+        [culture-reserve-se] Reserva cultural (kulturreservat)
+        [nature-monument-se] Monumento natural (naturminne)
+        [biotope-protection-se] Área de proteção de biótopos (biotopskyddsområde)
+        [animal-plant-protection-se] Área de proteção de animais e plantas (djur- och växtskyddsområde)
+        [landscape-image-protection-se] Área de proteção da paisagem (landskapsbildsskyddsområde)
+        [water-protection-area-se] Área de proteção das águas (vattenskyddsområde)
+        [interim-ban-se] Proibição provisória (interimistiskt förbud)
        *[special-rules] Área com regras especiais
     }
 permits-object-count = { $count } objetos
@@ -1163,6 +1172,7 @@ permits-hint-forest-owner-cz = Um evento desportivo, cultural ou social de massa
        *[other] {" "}({ $orp})
     }, ou ao gabinete regional se o evento ultrapassar o território de um desses municípios, o mais tardar 30 dias antes do evento. A comunicação indica a data e o local, como o evento é assegurado, o número esperado de participantes e os consentimentos escritos dos proprietários (mesmo parágrafo). Estas notas não indicam quem é o proprietário da floresta; pergunte cedo aos proprietários florestais.
 permits-hint-roads-cz = Um evento que usa uma estrada de forma diferente da habitual, por exemplo um evento desportivo, cultural ou semelhante que possa pôr em perigo a segurança ou a fluidez do trânsito, precisa de licença do gabinete competente da administração rodoviária. É emitida com o consentimento prévio do proprietário da estrada e, quando a segurança ou a fluidez do trânsito puderem ser afetadas, da Polícia da República Checa (lei das estradas, lei n.º 13/1997 Sb., § 25 odst. 1 e odst. 6 písm. d). O gabinete é a câmara municipal para as estradas locais, ou o gabinete do município com competências alargadas onde este decide, e o gabinete do município com competências alargadas para as estradas de segunda e terceira classe (§ 40 odst. 4 e 5). Municípios na área do mapa: { $gmina }. Estas notas não indicam a classe das estradas.
+permits-hint-protected-areas-se = Na área do mapa há áreas protegidas de conservação da natureza. Segundo o Código do Ambiente sueco (Miljöbalken, SFS 1998:808, capítulo 7), a decisão sobre uma reserva natural, um monumento natural ou uma reserva cultural fixa as restrições que ali se aplicam, e elas podem incluir a proibição de entrar na área durante todo o ano ou parte dele (7 kap. 5, 9 e 10 §). O conselho administrativo do condado (länsstyrelsen) ou o município que tomou a decisão pode conceder uma exceção havendo razões especiais (7 kap. 7 §). Num parque nacional, regulamentos restringem o uso da terra e da água (7 kap. 3 §). Numa área de proteção de animais e plantas, regulamentos podem limitar o direito do público de permanecer ali (7 kap. 12 §). Numa área de proteção de biótopos, é proibida qualquer atividade ou medida que possa prejudicar o meio natural (7 kap. 11 §). Quem usa o direito de acesso público à natureza (allemansrätten) deve mostrar consideração (7 kap. 1 §). Pergunte cedo ao conselho administrativo do condado ou ao gestor da área quando planear um evento ali.
 permits-section-water-protection = Áreas de proteção da água ({ $source })
 permits-section-forest-functions = Funções da floresta e floresta protegida ({ $source })
 permits-none-water-protection = Segundo { $source }, nenhuma área de proteção da água fica na área do mapa.
