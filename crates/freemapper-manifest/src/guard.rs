@@ -89,6 +89,10 @@ impl RasterBackend for GuardedRasters {
         })
     }
 
+    fn has_terrain(&self) -> bool {
+        self.inner.has_terrain()
+    }
+
     fn trust(&self) -> Option<&TrustAnchors> {
         self.inner.trust()
     }

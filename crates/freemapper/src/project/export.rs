@@ -121,6 +121,15 @@ pub(super) fn read_stored_contours(
     }))
 }
 
+/// Whether the raster provider of the project's region has no terrain model.
+fn region_lacks_terrain(project: &ProjectFile) -> bool {
+    project
+        .region_bbox()
+        .ok()
+        .and_then(|bbox| super::raster_backend(&bbox).ok())
+        .is_some_and(|backend| !backend.has_terrain())
+}
+
 /// The terrain model the derived candidates come from (that of the area's raster provider) and
 /// the newest currency of its tiles, as tag values.
 fn terrain_provenance(project: &ProjectFile) -> Result<(String, Option<String>), ProjectError> {
@@ -1588,14 +1597,19 @@ pub fn build_project(dir: &Path) -> Result<BuiltProject, ProjectError> {
     let stored = read_stored(dir, &project, &area)?;
     // The interval of the sheet: that of the stored contours; without lines it is the one the
     // next derive takes.
-    let contour_interval_m = stored.contours.as_ref().map_or_else(
-        || {
-            project
-                .contour_interval_m
-                .unwrap_or_else(|| project.map_kind.contour_interval_m())
-        },
-        |contours| contours.interval,
-    );
+    // A region without a terrain model has no contours and names no interval (ADR 0227).
+    let contour_interval_m = if region_lacks_terrain(&project) {
+        None
+    } else {
+        Some(stored.contours.as_ref().map_or_else(
+            || {
+                project
+                    .contour_interval_m
+                    .unwrap_or_else(|| project.map_kind.contour_interval_m())
+            },
+            |contours| contours.interval,
+        ))
+    };
     let saved_content = content_settings(&project);
     // The objects of the map and the candidates (`build/assembly.rs`).
     let objects = build(

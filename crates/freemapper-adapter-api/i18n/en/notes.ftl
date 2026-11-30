@@ -7,6 +7,10 @@ note-warning = warning: { $text }
 warning-other-zone = the map area lies in UTM zone { $zone } (EPSG:{ $epsg }); freemapper fetches everything again in that zone
 warning-other-state = the map area now lies in another state's data; freemapper fetches everything again
 warning-no-orthophoto = this region has no orthophoto; the map has no orthophoto template
+warning-no-terrain = this region has no terrain model yet; the map has no hillshade, slope, relief or nDSM template, no contours and no terrain candidates (banks, knolls, depressions, rock faces), and stairs get their direction from the long side
+warning-tlbg-heights-down = the download host of Thuringia (geoportal.geoportal-th.de) shows a maintenance page instead of the height data
+warning-tlbg-heights-unread = the download host of Thuringia serves its height data again, but freemapper cannot read the tiles yet; report it at https://github.com/HenryJobst/freemapper/issues
+warning-tlbg-heights-unreachable = the download host of Thuringia gives no answer ({ $error }); a map there has no height data in any case
 warning-terrain-area-uncovered = { $model } has no tile for { $percent } % of the map area; there the terrain is missing, so no contours, hillshade or slope
 warning-beyond-coverage = part of the map area lies outside the supported states. It lies abroad, at sea or in a state freemapper does not support yet, such as Thuringia. The states have no data there, so the orthophoto can be white and ALKIS gives no buildings or land use
 # A warning whose text is an error.

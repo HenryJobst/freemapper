@@ -68,7 +68,8 @@ impl PaperRect {
 pub struct PeripheralInfo {
     pub title: String,
     pub scale_denominator: u32,
-    pub contour_interval_m: f64,
+    /// The contour interval of the sheet; none for a map without contours (ADR 0227).
+    pub contour_interval_m: Option<f64>,
     /// Attribution lines, the freemapper credit line last.
     pub attribution: Vec<String>,
 }
@@ -210,11 +211,14 @@ pub fn info_block(
     objects.push(text(
         text_id,
         (x0, y),
-        format!(
-            "Maßstab 1:{} · Äquidistanz {} m",
-            info.scale_denominator,
-            german_number(info.contour_interval_m)
-        ),
+        match info.contour_interval_m {
+            Some(interval) => format!(
+                "Maßstab 1:{} · Äquidistanz {} m",
+                info.scale_denominator,
+                german_number(interval)
+            ),
+            None => format!("Maßstab 1:{}", info.scale_denominator),
+        },
         ALIGN_LEFT,
     ));
 
@@ -272,7 +276,7 @@ mod tests {
         PeripheralInfo {
             title: "Clara-Zetkin-Schule".to_string(),
             scale_denominator,
-            contour_interval_m,
+            contour_interval_m: Some(contour_interval_m),
             attribution: vec!["© OSM".to_string(), "Created with freemapper".to_string()],
         }
     }
@@ -349,6 +353,18 @@ mod tests {
         );
         assert_eq!(Some(objects[0].symbol_id), set.id_for_code("991"));
         assert_eq!(objects[0].coords[0].x, -50_000);
+    }
+
+    /// A map without contours names no interval (ADR 0227).
+    #[test]
+    fn a_map_without_contours_names_the_scale_only() {
+        let set = school_set();
+        let without = PeripheralInfo {
+            contour_interval_m: None,
+            ..info(4000, 2.0)
+        };
+        let objects = info_block(&rect_mm(-50.0, -50.0, 50.0, 50.0), &without, &set);
+        assert_eq!(texts(&objects)[1], "Maßstab 1:4000");
     }
 
     #[test]

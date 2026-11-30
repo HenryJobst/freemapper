@@ -610,6 +610,10 @@ impl RasterBackend for Estimating {
         self.inner.fetch(env, project, bbox)
     }
 
+    fn has_terrain(&self) -> bool {
+        self.inner.has_terrain()
+    }
+
     fn trust(&self) -> Option<&freemapper_adapter_api::trust::TrustAnchors> {
         self.inner.trust()
     }

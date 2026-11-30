@@ -200,6 +200,14 @@ pub trait RasterBackend: Send + Sync {
         Vec::new()
     }
 
+    /// Whether the region has a terrain model. `false`: `derive` writes no hillshade, slope,
+    /// relief, contours, landforms, vegetation or nDSM and says so once (ADR 0227); a forest map,
+    /// which cannot do without them, stops at the fetch. The default is `true`; a backend that
+    /// wraps another and has no answer of its own forwards this one.
+    fn has_terrain(&self) -> bool {
+        true
+    }
+
     /// What `derive` reads for `area`. The default is that of a per-area provider.
     fn derive_inputs(
         &self,
