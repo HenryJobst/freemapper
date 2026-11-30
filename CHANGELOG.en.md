@@ -15,6 +15,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Passages: Cutting them out of the buildings runs the costly area calculation only for buildings a passage meets; the result stays the same.
 - Switzerland: A rock face of the terrain cuts only rock, scree and boulder fields out, no other area; a test holds that (ADR 0220).
 - Switzerland: The limit on unpacking the point clouds (size of the laser file) and the offsets of the converted tiles are now held by tests; a laser file may be exactly as large as the limit, not one byte more.
 - README and manual: The Sweden row links to the examples like the rows of Poland and Czechia, and Czechia counts as usable instead of a preview.
