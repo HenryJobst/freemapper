@@ -66,8 +66,8 @@ Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `download.geofabrik.de`.
 - **Orthophoto**: tiles in Web Mercator are fetched and warped into the project grid at 0.2 m (ADR 0216).
 - **Paths and land use from OpenStreetMap.** The BEV has a cadastre (DKM) as one 18 GB GeoPackage that SQLite reads
   badly by range, and no open land cover that the adapter reads.
-- **Buildings**: see "Buildings" below (ADR 0221): the services of Tirol and Vienna, OpenStreetMap elsewhere.
-- **Permit notes**: see "Protected areas" below (ADR 0222).
+- **Buildings**: see "Buildings" below (ADR 0223): the services of Tirol and Vienna, OpenStreetMap elsewhere.
+- **Permit notes**: see "Protected areas" below (ADR 0224).
 - **Contours**: the alpine tiles have steep slopes; `--contour-interval auto` takes 10 m in steep land, `5` keeps 5 m.
 - **Offline cache**: the models are stored in the project; nothing of the tiles stays in the cache.
 

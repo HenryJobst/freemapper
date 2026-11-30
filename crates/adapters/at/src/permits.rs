@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The source of the permit notes of Austria (ADR 0222): the protected areas of the nature
+//! The source of the permit notes of Austria (ADR 0224): the protected areas of the nature
 //! conservation of the nine states, as the Umweltbundesamt (Environment Agency Austria) puts them
 //! together from the INSPIRE services of the states once a year. Its WFS 2.0 is open, without a
 //! login, and answers GeoJSON in WGS 84, longitude first.

@@ -751,6 +751,56 @@ mod tests {
             max_n: 2_799_997.0,
         };
         assert_eq!(tiles_under(&below), [(4_750_000, 2_750_000)]);
+        // Within the cell beyond the line (a metre) the next tile counts, on either side.
+        let just_north = BoundingBox {
+            min_n: 2_800_000.5,
+            max_n: 2_800_100.0,
+            ..beside
+        };
+        assert_eq!(
+            tiles_under(&just_north),
+            [(4_750_000, 2_750_000), (4_750_000, 2_800_000)]
+        );
+        let just_south = BoundingBox {
+            min_n: 2_799_900.0,
+            max_n: 2_799_999.5,
+            ..beside
+        };
+        assert_eq!(
+            tiles_under(&just_south),
+            [(4_750_000, 2_750_000), (4_750_000, 2_800_000)]
+        );
+    }
+
+    /// The blocks of the last column and the last row of a tile reach beyond its cells; what lies
+    /// there (-9999 in the file) is not copied into the window, which stays empty beside the tile.
+    #[test]
+    fn the_padding_of_the_last_blocks_stays_out_of_the_window() {
+        // The south tile ends at the east at 4 794 499.5 and at the south at 2 799 800.5.
+        let area = BoundingBox {
+            min_e: 4_794_460.0,
+            min_n: 2_799_790.0,
+            max_e: 4_794_520.0,
+            max_n: 2_799_830.0,
+        };
+        let fetcher = served();
+        let (window, _) = read_window(&fetcher, Model::Terrain, &area, &mut |_| {}).unwrap();
+        let (mut inside, mut outside) = (0, 0);
+        for y in 0..window.grid.height {
+            for x in 0..window.grid.width {
+                let e = window.grid.west + (f64::from(x) + 0.5);
+                let n = window.grid.north - (f64::from(y) + 0.5);
+                let z = window.get(x, y);
+                if e < 4_794_499.5 && n > 2_799_800.5 {
+                    inside += 1;
+                    assert!((z - terrain(e, n)).abs() < 1e-3, "({x}, {y}): {z}");
+                } else {
+                    outside += 1;
+                    assert!(z.is_nan(), "({x}, {y}): {z}");
+                }
+            }
+        }
+        assert!(inside > 100 && outside > 100, "{inside} {outside}");
     }
 
     /// The window of the two tiles under the area.
@@ -947,6 +997,29 @@ mod tests {
                     (z - terrain(at.easting, at.northing)).abs() < 1e-3,
                     "({x}, {y}): {z}"
                 );
+            }
+        }
+    }
+
+    /// The cells of the project grid are placed by their size: a coarser grid reads the same
+    /// slope at the middles of its own cells.
+    #[test]
+    fn the_warp_places_cells_of_every_size_by_their_middle() {
+        let (window, _) = window(Model::Terrain);
+        for size in [0.5, 2.0] {
+            let grid = GridSpec::covering(&area(), size);
+            let out = warp_into_project(&window, grid, Crs::Utm33);
+            for y in 0..grid.height {
+                for x in 0..grid.width {
+                    let e = grid.west + (f64::from(x) + 0.5) * size;
+                    let n = grid.north - (f64::from(y) + 0.5) * size;
+                    let at = Laea::of_project(Crs::Utm33, e, n).unwrap();
+                    let z = out.get(x, y);
+                    assert!(
+                        (z - terrain(at.easting, at.northing)).abs() < 1e-2,
+                        "{size}: ({x}, {y}): {z}"
+                    );
+                }
             }
         }
     }

@@ -361,7 +361,24 @@ pub enum ProtectedObjectKind {
     WaterProtectionAreaSe,
     /// A Swedish temporary ban (interimistiskt förbud) before an area is protected.
     InterimBanSe,
-    /// An Austrian national park (Nationalpark), or a zone of it (ADR 0222). Nature conservation
+    /// The Swiss National Park (ADR 0221).
+    NationalParkCh,
+    /// A Swiss park of national importance other than the National Park: a regional nature park
+    /// or a nature discovery park.
+    NatureParkCh,
+    /// An object of a federal inventory of nature conservation in Switzerland (BLN, floodplains,
+    /// fens, bogs, mire landscapes, amphibian spawning sites, dry meadows and pastures).
+    FederalInventoryCh,
+    /// A federal game reserve (Jagdbanngebiet) or a water and migratory bird reserve of
+    /// Switzerland.
+    GameReserveCh,
+    /// A forest reserve (Waldreservat) of a canton, as the federal office collects them.
+    ForestReserveCh,
+    /// A Swiss site of the Emerald network of the Bern Convention.
+    EmeraldSiteCh,
+    /// A wildlife quiet zone (Wildruhezone) of a canton.
+    WildlifeQuietZoneCh,
+    /// An Austrian national park (Nationalpark), or a zone of it (ADR 0224). Nature conservation
     /// is a matter of the states, so each park has an act of its state.
     NationalParkAt,
     /// An Austrian nature reserve (Naturschutzgebiet), or a zone of it.
@@ -824,6 +841,30 @@ mod tests {
                 "water-protection-area-se",
             ),
             (ProtectedObjectKind::InterimBanSe, "interim-ban-se"),
+        ];
+        for (kind, name) in kinds {
+            assert!(kind.needs_nature_authority(), "{kind:?}");
+            assert_eq!(serde_json::to_value(kind).unwrap(), name);
+        }
+    }
+
+    /// Every Swiss kind names the nature authority and has a kebab-case name of its own.
+    #[test]
+    fn the_swiss_kinds_name_the_nature_authority_and_are_kebab_case() {
+        let kinds = [
+            (ProtectedObjectKind::NationalParkCh, "national-park-ch"),
+            (ProtectedObjectKind::NatureParkCh, "nature-park-ch"),
+            (
+                ProtectedObjectKind::FederalInventoryCh,
+                "federal-inventory-ch",
+            ),
+            (ProtectedObjectKind::GameReserveCh, "game-reserve-ch"),
+            (ProtectedObjectKind::ForestReserveCh, "forest-reserve-ch"),
+            (ProtectedObjectKind::EmeraldSiteCh, "emerald-site-ch"),
+            (
+                ProtectedObjectKind::WildlifeQuietZoneCh,
+                "wildlife-quiet-zone-ch",
+            ),
         ];
         for (kind, name) in kinds {
             assert!(kind.needs_nature_authority(), "{kind:?}");

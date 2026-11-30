@@ -1,4 +1,4 @@
-# 0222. Austria: permit notes, stage A: protected areas
+# 0224. Austria: permit notes, stage A: protected areas
 
 Date: 2026-11-30
 Status: Accepted, extends ADR 0175, ADR 0201 and ADR 0218

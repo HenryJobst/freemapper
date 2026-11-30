@@ -1155,7 +1155,7 @@ pub(crate) fn buildings_from_osm(region_bbox: &BoundingBox) -> bool {
 }
 
 /// Whether the region of a map of `region_bbox` has no cadastre but a service of buildings of its
-/// own for this area (Austria in Tirol and Vienna, ADR 0221): its `AlkisSource::buildings` is
+/// own for this area (Austria in Tirol and Vienna, ADR 0223): its `AlkisSource::buildings` is
 /// asked although the land use comes from OSM.
 pub(crate) fn buildings_from_service_without_cadastre(region_bbox: &BoundingBox) -> bool {
     raster_region_in(registry(), region_bbox).is_some_and(|adapter| {
@@ -12820,7 +12820,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     /// Innsbruck lies well inside Tirol: an online fetch of the buildings of a map there asks the
     /// roofs of the state, although Austria has no cadastre, and stores their footprints.
     /// Salzburg has no such service: nothing is asked, and the buildings come from the OSM
-    /// extract (ADR 0221).
+    /// extract (ADR 0223).
     #[test]
     fn online_fetch_in_tirol_asks_the_roofs_of_the_state_and_in_salzburg_nothing() {
         let run = |region: BoundingBox, crs: Crs, answer: String| {

@@ -34,7 +34,7 @@ use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo::MapCoords;
 use geo_types::MultiPolygon;
 
-use crate::buildings::{self, Service, StateBuildings};
+use crate::buildings::{self, StateBuildings};
 use crate::orthophoto;
 use crate::permits;
 use crate::rasters::{BevRasters, DATA_HOST, PROVIDER};
@@ -51,8 +51,8 @@ pub const CREDIT_BEV: &str = "© BEV (CC BY 4.0)";
 pub const CREDIT_BASEMAP: &str = "Datenquelle: basemap.at (CC BY 4.0)";
 
 /// The hosts the adapter asks besides what a person allowed: the tiles of the BEV, the tiles of
-/// basemap.at, the services of the buildings of Tirol and Vienna (ADR 0221) and the service of the
-/// protected areas of the Umweltbundesamt (ADR 0222). The OSM extract comes through the core hosts.
+/// basemap.at, the services of the buildings of Tirol and Vienna (ADR 0223) and the service of the
+/// protected areas of the Umweltbundesamt (ADR 0224). The OSM extract comes through the core hosts.
 pub const HOSTS: [&str; 5] = [
     DATA_HOST,
     orthophoto::HOST,
@@ -155,7 +155,7 @@ impl Austria {
                 crs: Crs::Utm33,
                 country: Country::At,
                 // The rasters; buildings, paths and land use are those of OSM (ADR 0215), the
-                // buildings of Tirol and Vienna those of their services (ADR 0221).
+                // buildings of Tirol and Vienna those of their services (ADR 0223).
                 coverage: Coverage::Rasters,
                 object_id_prefix: None,
                 osm: vec![OsmExtractInfo {
@@ -176,42 +176,40 @@ impl Austria {
 }
 
 impl Austria {
-    /// The credit of the service the buildings of a project came from. The record of the
-    /// buildings names no state, so it is told from the area of the terrain model or the
-    /// orthophoto (the zone of the map is not recorded either, so both are tried); without
-    /// either record both credits stand.
-    fn building_credits(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
-        let area = used
+    /// The credit of the service the buildings of a project came from, if they came from one. The
+    /// record of the buildings names no state (the registry knows no object id prefix of
+    /// Austria), so it is told from the area of the terrain model or the orthophoto, which the
+    /// engine fetches for the area of the buildings plus a margin: the margin of the border is
+    /// shortened by as much, so that an area that took its buildings from a service is
+    /// found. The zone of the map is not recorded either, so both zones are tried.
+    fn building_credit(&self, used: &UsedSources<'_>) -> Option<CreditLine> {
+        let [min_e, min_n, max_e, max_n] = used
             .terrain
             .map(|r| r.bbox)
-            .or_else(|| used.orthophoto.map(|r| r.bbox));
-        let found = area.and_then(|[min_e, min_n, max_e, max_n]| {
-            [Crs::Utm32, Crs::Utm33].into_iter().find_map(|zone| {
-                let corner = |e, n| {
-                    Crs::Utm33.reproject(
-                        zone,
-                        freemapper_georef::crs::ProjectedPoint {
-                            easting: e,
-                            northing: n,
-                        },
-                    )
-                };
-                let (low, high) = (corner(min_e, min_n)?, corner(max_e, max_n)?);
-                self.buildings.service_in(&BoundingBox {
-                    min_e: low.easting,
-                    min_n: low.northing,
-                    max_e: high.easting,
-                    max_n: high.northing,
-                })
-            })
-        });
-        match found {
-            Some(service) => vec![CreditLine::new(service.credit())],
-            None => [Service::Tirol, Service::Wien]
-                .into_iter()
-                .map(|s| CreditLine::new(s.credit()))
-                .collect(),
-        }
+            .or_else(|| used.orthophoto.map(|r| r.bbox))?;
+        [Crs::Utm32, Crs::Utm33].into_iter().find_map(|zone| {
+            let corner = |e, n| {
+                Crs::Utm33.reproject(
+                    zone,
+                    freemapper_georef::crs::ProjectedPoint {
+                        easting: e,
+                        northing: n,
+                    },
+                )
+            };
+            let (low, high) = (corner(min_e, min_n)?, corner(max_e, max_n)?);
+            self.buildings
+                .service_within(
+                    &BoundingBox {
+                        min_e: low.easting,
+                        min_n: low.northing,
+                        max_e: high.easting,
+                        max_n: high.northing,
+                    },
+                    buildings::BORDER_MARGIN_M - buildings::RASTER_MARGIN_M,
+                )
+                .map(|service| CreditLine::new(service.credit()))
+        })
     }
 }
 
@@ -239,13 +237,11 @@ impl RegionAdapter for Austria {
     /// The credit of the BEV for a project whose rasters came from it and holds a terrain model,
     /// and the credit of basemap.at for one that holds the orthophoto.
     fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
-        let mut lines = Vec::new();
-        if used.has_alkis_of(AUSTRIA) {
-            lines.extend(self.building_credits(used));
-        }
         if !used.rasters_from(PROVIDER) {
-            return lines;
+            return Vec::new();
         }
+        let mut lines = Vec::new();
+        lines.extend(self.building_credit(used));
         if used.terrain.is_some() {
             lines.push(CreditLine::new(CREDIT_BEV));
         }
@@ -271,7 +267,7 @@ impl RegionAdapter for Austria {
         self.buildings.service_in(region_bbox).is_none()
     }
 
-    /// The protected areas of the Umweltbundesamt (ADR 0222).
+    /// The protected areas of the Umweltbundesamt (ADR 0224).
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
         &self.permits
     }
@@ -597,56 +593,49 @@ mod tests {
     #[test]
     fn the_credit_of_the_buildings_names_the_state_that_gave_them() {
         let at = Austria::new(&[]);
-        let day = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
-        fn used(terrain: Option<&WcsRecord>, day: NaiveDate) -> UsedSources<'_> {
+        fn used(terrain: Option<&WcsRecord>) -> UsedSources<'_> {
             UsedSources {
                 raster_provider: Some(AdapterId::built_in(PROVIDER)),
                 terrain,
-                alkis: vec![freemapper_adapter_api::credit::AlkisUse {
-                    regions: vec![AdapterId::built_in(AUSTRIA)],
-                    fetched: day,
-                }],
                 ..UsedSources::default()
             }
         }
         let innsbruck = area_at(47.2692, 11.4041, Crs::Utm32);
         assert_eq!(
-            at.attribution(&used(Some(&innsbruck), day)),
+            at.attribution(&used(Some(&innsbruck))),
             vec![
-                CreditLine::new(Service::Tirol.credit()),
+                CreditLine::new(buildings::CREDIT_TIROL),
                 CreditLine::new(CREDIT_BEV)
             ]
         );
         let vienna = area_at(48.2082, 16.3738, Crs::Utm33);
         assert_eq!(
-            at.attribution(&used(Some(&vienna), day)),
+            at.attribution(&used(Some(&vienna))),
             vec![
-                CreditLine::new(Service::Wien.credit()),
+                CreditLine::new(buildings::CREDIT_WIEN),
                 CreditLine::new(CREDIT_BEV)
             ]
         );
         // East Tyrol is in zone 33.
         let lienz = area_at(46.8290, 12.7690, Crs::Utm33);
         assert_eq!(
-            at.attribution(&used(Some(&lienz), day))[0],
-            CreditLine::new(Service::Tirol.credit())
+            at.attribution(&used(Some(&lienz)))[0],
+            CreditLine::new(buildings::CREDIT_TIROL)
         );
-        // Without a record of the area both states are named.
-        let both = at.attribution(&used(None, day));
+        // Salzburg takes its buildings from OpenStreetMap: no state is named.
+        let salzburg = area_at(47.8095, 13.0550, Crs::Utm33);
         assert_eq!(
-            both,
-            vec![
-                CreditLine::new(Service::Tirol.credit()),
-                CreditLine::new(Service::Wien.credit())
-            ]
+            at.attribution(&used(Some(&salzburg))),
+            vec![CreditLine::new(CREDIT_BEV)]
         );
-        // A project without buildings of the adapter names neither.
-        let without = UsedSources {
-            raster_provider: Some(AdapterId::built_in(PROVIDER)),
+        // Without a record of the area no state is named, and nothing of another provider.
+        assert!(at.attribution(&used(None)).is_empty());
+        let foreign = UsedSources {
+            raster_provider: Some(AdapterId::built_in("gugik")),
             terrain: Some(&innsbruck),
             ..UsedSources::default()
         };
-        assert_eq!(at.attribution(&without), vec![CreditLine::new(CREDIT_BEV)]);
+        assert!(at.attribution(&foreign).is_empty());
     }
 
     #[test]

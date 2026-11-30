@@ -1881,7 +1881,7 @@ rock, scree and boulder fields (also where trees stand loosely on them) are map 
 leaves it out; check the rest against the orthophoto and in the terrain, a rock area may be a cliff as well. Glaciers and snow are left out: the symbol sets have nothing for them.
 The buildings come from swissTLM3D too (ADR 0211): buildings, towers, chapels and greenhouses as buildings, open buildings and roofs on posts as canopies; tanks, large walls, sites under construction and underground buildings are left out. Footprints that overlap or touch are one area (in the old town of Bern a fifth of the footprint area lies over another), so a row of houses is one block. In that old town swissTLM3D has 760 footprints where OpenStreetMap has 284. The paths come from OpenStreetMap (ADR 0206, ADR 0208).
 The laser point clouds of swissSURFACE3D (ADR 0213) feed the vegetation of forest maps (`--content-set vegetation=candidates` or `map`): freemapper downloads the `.las.zip` of each square kilometre (about 140 MB per km², kept only as a converted file of 40 to 70 MB in the cache), moves the points into UTM 32 and reads them like any other cloud. A tile that cannot be read is skipped with a warning.
-There are no permit notes for Swiss areas yet: `permits` says so and writes nothing.
+The permit notes of Swiss areas are described at the end of this chapter.
 
 The program texts exist in German, French and Italian (`--lang fr`, `--lang it`).
 
@@ -1892,6 +1892,24 @@ western half of the country, without a spatial index: the first map in a half do
 the cache and reads it record by record; the buildings are a second set of two files of 0.4 to 0.5 GB with a table of 1.2 GB, read the same way; every later map in that half reads the cache. The tiles are in the Swiss system LV95; freemapper moves them into UTM 32
 with the approximate formulas of swisstopo, which are good to about 0.3 m. An area must lie wholly in Switzerland;
 Liechtenstein counts as part of it (ADR 0217): its paths come from its own OSM extract of 3.5 MB, which an area there downloads in place of the Swiss one.
+
+#### Permit notes in Switzerland
+
+For a map area in Switzerland the notes come from the Federal Office for the Environment (BAFU) through the identify
+service of the federal geoportal (`api3.geo.admin.ch`, ADR 0221), not from the BfN and the BKG. The service is open and
+needs no account; the credit reads "Quelle: Bundesamt für Umwelt BAFU". freemapper asks 13 layers: the federal
+inventories (BLN, floodplains, fens, raised bogs, mire landscapes, amphibian spawning sites, dry meadows and
+pastures), the federal game reserves and the water and migratory bird reserves, the forest reserves, the Swiss
+National Park and the other parks of national importance, the Emerald sites and the wildlife quiet zones of the
+cantons. A layer that fills a whole answer (200 areas) stops the run with a message, because the service gives no
+second page. The hint on protected areas names the Federal Act on the Protection of Nature and Cultural Heritage
+(NHG, SR 451, art. 6: an object in a federal inventory deserves in particular to be preserved undiminished), the
+Hunting Act (JSG, SR 922.0, art. 11 para. 5: hunting is banned in game and bird reserves, which is no ban on
+entering; art. 7 para. 4: the cantons protect wildlife from disturbance) and the Forest Act (WaG, SR 921.0, art. 20
+para. 4: forest reserves). A map area with forest also gets a hint on art. 14 of the Forest Act: the cantons may
+restrict access to forest areas and make large events in the forest subject to a permit. Not included are the
+protected areas of the cantons and municipalities, the administrative units, the monuments and the owners of the
+forest; the notes name the cantonal offices in general terms and give no address. The hint is not legal advice.
 
 ### Austria
 
@@ -1904,7 +1922,7 @@ not ask for thousands of tiles (ADR 0216). Paths and land use come from OpenStre
 states in Tirol and in Vienna (the roofs of the Land Tirol, credit "Datenquelle: Land Tirol – data.tirol.gv.at (CC BY
 4.0)"; the multi-purpose map of the city of Vienna, "Datenquelle: Stadt Wien – data.wien.gv.at (CC BY 3.0 AT)") and
 from OpenStreetMap everywhere else; an area takes one source as a whole, and within 1 km of the border of the state
-OpenStreetMap applies, so that the sources do not mix (ADR 0221). Footprints that overlap are merged into one area. The
+OpenStreetMap applies, so that the sources do not mix (ADR 0223). Footprints that overlap are merged into one area. The
 buildings of the BEV for the whole country (2.6 GB, another coordinate system) and the cadastre (18 GB) are not read
 yet.
 
@@ -1919,7 +1937,7 @@ hundred metres accurate. In the Alps `--contour-interval auto` takes 10 m in ste
 #### Permit notes in Austria
 
 For an area in Austria the notes come from the collection of protected areas of the Umweltbundesamt (Environment Agency
-Austria, `dservices7.arcgis.com`, ADR 0222), not from the BfN and the BKG. The service is open and needs no account;
+Austria, `dservices7.arcgis.com`, ADR 0224), not from the BfN and the BKG. The service is open and needs no account;
 the data are under CC BY 4.0 and the credit reads "© Umweltbundesamt, Zusammenstellung der INSPIRE-Dienste der
 Länder". freemapper reads the national parks, nature reserves, European protected areas (Natura 2000), landscape
 protection areas, protected landscape parts, nature parks, biosphere parks and other protected areas of the states,

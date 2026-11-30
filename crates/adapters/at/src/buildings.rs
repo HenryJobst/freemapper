@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The building footprints of Austria where a state publishes them (ADR 0221): the roofs of
+//! The building footprints of Austria where a state publishes them (ADR 0223): the roofs of
 //! Tirol (the Land Tirol, CC BY 4.0, a WFS of 494 000 buildings) and the buildings of the
 //! multi-purpose map of Vienna (Stadt Wien, CC BY 3.0 AT, a WFS). The BEV has footprints for the
 //! whole country as a 2.6 GB GeoPackage; it is not read yet (docs/regions/austria-reference.md).
@@ -19,7 +19,7 @@ use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{get_with_retries, one_line};
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::BoundingBox;
-use geo::{Area, Contains, Coord, LineString, MultiPolygon, Polygon, Rect};
+use geo::{Contains, Coord, LineString, MultiPolygon, Polygon, Rect};
 use serde_json::{Value, json};
 
 /// The host of the Tirol WFS (an ArcGIS Online service of the Land Tirol).
@@ -46,6 +46,10 @@ const WIEN_MAX_FEATURES: usize = 200_000;
 /// state is asked, so that an area near the border of the state is left to OpenStreetMap
 /// (metres).
 pub const BORDER_MARGIN_M: f64 = 1_000.0;
+
+/// The most the rasters of a project reach over the area of its buildings (metres): the
+/// credit looks for the state with the border margin shortened by it.
+pub const RASTER_MARGIN_M: f64 = 300.0;
 
 /// The `gebnutzbez` of a real building, as the build reads it.
 const BUILDING: &str = "Gebäude";
@@ -93,14 +97,24 @@ pub fn service_in(
     wien: &MultiPolygon<f64>,
     window: &BoundingBox,
 ) -> Option<Service> {
+    service_within(tirol, wien, window, BORDER_MARGIN_M)
+}
+
+/// [`service_in`] with a margin of `margin` metres.
+pub fn service_within(
+    tirol: &MultiPolygon<f64>,
+    wien: &MultiPolygon<f64>,
+    window: &BoundingBox,
+    margin: f64,
+) -> Option<Service> {
     let rect = Rect::new(
         Coord {
-            x: window.min_e - BORDER_MARGIN_M,
-            y: window.min_n - BORDER_MARGIN_M,
+            x: window.min_e - margin,
+            y: window.min_n - margin,
         },
         Coord {
-            x: window.max_e + BORDER_MARGIN_M,
-            y: window.max_n + BORDER_MARGIN_M,
+            x: window.max_e + margin,
+            y: window.max_n + margin,
         },
     )
     .to_polygon();
@@ -255,6 +269,11 @@ impl StateBuildings {
     pub fn service_in(&self, window: &BoundingBox) -> Option<Service> {
         service_in(&self.tirol, &self.wien, window)
     }
+
+    /// [`Self::service_in`] with a margin of `margin` metres.
+    pub fn service_within(&self, window: &BoundingBox, margin: f64) -> Option<Service> {
+        service_within(&self.tirol, &self.wien, window, margin)
+    }
 }
 
 impl AlkisSource for StateBuildings {
@@ -298,6 +317,7 @@ impl AlkisSource for StateBuildings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use geo::Area;
 
     fn square(x: f64, y: f64, side: f64) -> Polygon<f64> {
         Polygon::new(

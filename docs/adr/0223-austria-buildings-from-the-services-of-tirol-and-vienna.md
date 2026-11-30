@@ -1,4 +1,4 @@
-# 0221. Austria: buildings from the services of Tirol and Vienna
+# 0223. Austria: buildings from the services of Tirol and Vienna
 
 Date: 2026-11-30
 Status: Accepted, extends ADR 0215 and ADR 0206
@@ -44,8 +44,9 @@ The engine takes the buildings of a project from one file, from the cadastre or,
   in the order of the union.
 - **Credit.** `Datenquelle: Land Tirol – data.tirol.gv.at (CC BY 4.0)` and `Datenquelle: Stadt Wien – data.wien.gv.at
   (CC BY 3.0 AT)`, named when the project holds buildings of the adapter. The record of the buildings names no state, so
-  the adapter finds it from the area of the terrain model or the orthophoto in both zones; with neither record both
-  lines stand.
+  the adapter finds it from the area of the terrain model or the orthophoto in both zones, with the border margin
+  shortened by the 300 m the rasters reach over the area; without either record no state is named. (The registry
+  knows no object id prefix of Austria, so the record of the buildings has no region either.)
 - **Hosts.** `dservices3.arcgis.com` (the ArcGIS Online service of the Land Tirol) and `data.wien.gv.at` join the hosts of
   the adapter.
 
