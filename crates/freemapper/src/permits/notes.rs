@@ -25,7 +25,7 @@ use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
     CZECH, DistrictOffices, ForestFunctionKind, HintFacts, Municipality, RegionalInput,
-    RegionalNotes, SWEDISH, assemble_regional,
+    RegionalNotes, SWEDISH, SWISS, assemble_regional,
 };
 use crate::project::MapKind;
 use freemapper_adapter_api::permits::inner_zone;
@@ -142,6 +142,11 @@ pub mod hint_key {
     /// No args: protected areas or objects of the nature conservation register lie on the map
     /// in Sweden (ADR 0218).
     pub const PROTECTED_AREAS_SE: &str = "permits-hint-protected-areas-se";
+    /// No args: protected areas or inventory objects of the BAFU lie on the map in Switzerland
+    /// (ADR 0221).
+    pub const PROTECTED_AREAS_CH: &str = "permits-hint-protected-areas-ch";
+    /// No args: the map in Switzerland holds forest (WaG art. 14, ADR 0221).
+    pub const FOREST_CH: &str = "permits-hint-forest-ch";
 }
 
 /// The credit line of the OSM data, as on the map.
@@ -1107,6 +1112,9 @@ fn regional_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]
     {
         return swedish_hints(operated, regional);
     }
+    if regional.iter().any(|f| f.country.as_deref() == Some(SWISS)) {
+        return swiss_hints(forest, operated, regional);
+    }
     let mut hints = Vec::new();
     if regional.iter().any(|f| f.nature_objects) {
         hints.push(Hint::new(hint_key::PROTECTED_AREAS_PL, &[]));
@@ -1271,6 +1279,39 @@ fn swedish_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> 
     let mut hints = Vec::new();
     if regional.iter().any(|f| f.nature_objects) {
         hints.push(Hint::new(hint_key::PROTECTED_AREAS_SE, &[]));
+    }
+    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
+        hints.push(Hint::new(
+            hint_key::PARK_OPERATOR,
+            &[("operator", operator)],
+        ));
+    }
+    let schools = [
+        "amenity=school",
+        "amenity=kindergarten",
+        "amenity=college",
+        "amenity=university",
+    ];
+    for operator in runners(operated, &schools) {
+        hints.push(Hint::new(
+            hint_key::SCHOOL_OPERATOR,
+            &[("operator", operator)],
+        ));
+    }
+    once(hints)
+}
+
+/// The hints of a map area in Switzerland (ADR 0221): the protected areas and inventories of the
+/// BAFU, the forest law of the cantons for a map with forest, and the operators OSM names for a
+/// park or a school. The notes of Switzerland have no hint on monuments, roads or the
+/// administrative units yet.
+fn swiss_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
+    let mut hints = Vec::new();
+    if regional.iter().any(|f| f.nature_objects) {
+        hints.push(Hint::new(hint_key::PROTECTED_AREAS_CH, &[]));
+    }
+    if forest {
+        hints.push(Hint::new(hint_key::FOREST_CH, &[]));
     }
     for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
         hints.push(Hint::new(
@@ -4596,6 +4637,96 @@ mod tests {
                     operated("way/2", "amenity=school", "Utbildningsförvaltningen"),
                 ],
                 vec![swedish_input(vec![])],
+            ),
+        );
+        assert_eq!(
+            keys(&found),
+            [hint_key::PARK_OPERATOR, hint_key::SCHOOL_OPERATOR]
+        );
+    }
+
+    // Notes of a map area in Switzerland (ADR 0221).
+
+    fn swiss_input(findings: Vec<PermitFinding>) -> RegionalInput {
+        RegionalInput {
+            adapter: "switzerland".into(),
+            source: RegionalSource {
+                country: Some("ch".into()),
+                ..regional_source("bafu-protected-areas", PermitSection::ProtectedObjects)
+            },
+            findings: read(findings),
+        }
+    }
+
+    fn swiss_object(kind: ProtectedObjectKind) -> RegionalInput {
+        swiss_input(vec![polish_object(
+            kind,
+            "BLN: Aarelandschaft",
+            square(13.0, 52.0, 13.1, 52.1),
+        )])
+    }
+
+    /// Every protected kind of Switzerland brings the Swiss hint on protected areas, and none of
+    /// the Polish, Czech or Swedish ones.
+    #[test]
+    fn every_swiss_kind_brings_the_hint_on_protected_areas() {
+        for kind in [
+            ProtectedObjectKind::NationalParkCh,
+            ProtectedObjectKind::NatureParkCh,
+            ProtectedObjectKind::FederalInventoryCh,
+            ProtectedObjectKind::GameReserveCh,
+            ProtectedObjectKind::ForestReserveCh,
+            ProtectedObjectKind::EmeraldSiteCh,
+            ProtectedObjectKind::WildlifeQuietZoneCh,
+        ] {
+            // On a sprint map with OSM read and no forest, only the protected areas count.
+            let found = notes(MapKind::Sprint, &polish(vec![], vec![swiss_object(kind)]));
+            assert_eq!(keys(&found), [hint_key::PROTECTED_AREAS_CH], "{kind:?}");
+        }
+    }
+
+    /// A Swiss forest map gets the forest hint, a sprint map without forest does not, and a map
+    /// area without a protected area gets no hint of the other countries.
+    #[test]
+    fn a_swiss_map_area_gets_the_forest_hint_only_with_forest_and_nothing_else() {
+        let found = notes(MapKind::Forest, &polish(vec![], vec![swiss_input(vec![])]));
+        assert_eq!(keys(&found), [hint_key::FOREST_CH]);
+        let found = notes(MapKind::Sprint, &polish(vec![], vec![swiss_input(vec![])]));
+        assert!(found.hints.is_empty(), "{:?}", keys(&found));
+        let found = notes(
+            MapKind::Forest,
+            &polish(
+                vec![],
+                vec![swiss_object(ProtectedObjectKind::GameReserveCh)],
+            ),
+        );
+        assert_eq!(
+            keys(&found),
+            [hint_key::PROTECTED_AREAS_CH, hint_key::FOREST_CH]
+        );
+    }
+
+    /// The operators OSM names for a park or a school come with the Swiss hints.
+    #[test]
+    fn a_swiss_map_area_names_the_operators_osm_gives() {
+        let operated = |id: &str, object: &str, operator: &str| {
+            let mut f = finding(
+                OsmFindingKind::Operated,
+                id,
+                object,
+                square(13.0, 52.0, 13.1, 52.1),
+            );
+            f.operator = Some(operator.into());
+            f
+        };
+        let found = notes(
+            MapKind::Sprint,
+            &polish(
+                vec![
+                    operated("way/1", "leisure=park", "Stadtgrün Bern"),
+                    operated("way/2", "amenity=school", "Schulamt der Stadt Bern"),
+                ],
+                vec![swiss_input(vec![])],
             ),
         );
         assert_eq!(

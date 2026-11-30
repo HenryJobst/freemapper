@@ -1056,6 +1056,13 @@ permits-object-kind = { $kind ->
         [landscape-image-protection-se] Maastikupildi kaitseala (landskapsbildsskyddsområde)
         [water-protection-area-se] Veekaitseala (vattenskyddsområde)
         [interim-ban-se] Ajutine keeld (interimistiskt förbud)
+        [national-park-ch] Šveitsi rahvuspark (Schweizerischer Nationalpark)
+        [nature-park-ch] Riikliku tähtsusega loodusrahvuspark (Naturpark)
+        [federal-inventory-ch] Föderaalse nimekirja objekt (Bundesinventar)
+        [game-reserve-ch] Föderaalne jahikeeluala või linnukaitseala (Jagdbanngebiet)
+        [forest-reserve-ch] Metsakaitseala (Waldreservat)
+        [emerald-site-ch] Smaragdiala (Smaragd-Gebiet)
+        [wildlife-quiet-zone-ch] Looma rahuala (Wildruhezone)
        *[special-rules] Erireeglitega ala
     }
 permits-object-count = { $count } objekti
@@ -1165,6 +1172,8 @@ permits-hint-forest-owner-cz = Metsafunktsiooniga maal võib ühiskondliku massi
     }, või piirkonnaametile, kui üritus ulatub sellise valla piirkonnast kaugemale, hiljemalt 30 päeva enne üritust. Teatises on kuupäev ja koht, üritusele töötajate määramine, osalejate eeldatav arv ja omanike kirjalikud nõusolekud (sama lõige). Need märkused ei näita, kes metsa omab; küsige metsaomanikelt varakult.
 permits-hint-roads-cz = Üritus, mis kasutab teed tavapärasest erinevalt, näiteks spordi-, kultuuri- või muu sarnane üritus, mis võib ohustada liiklusohutust või liiklussujuvust, vajab pädeva teehaldusameti luba. See antakse tee omaniku eelneval nõusolekul ja kui liiklusohutus või liiklussujuvus võib olla mõjutatud, ka Tšehhi Vabariigi politsei nõusolekul (teeseadus, seadus nr 13/1997 Sb., § 25 odst. 1 ja odst. 6 písm. d). Amet on kohalike teede puhul vallaamet või laiendatud pädevusega valla amet, kus see otsustab, ning teise ja kolmanda klassi teede puhul laiendatud pädevusega valla amet (§ 40 odst. 4 ja 5). Vallad kaardialal: { $gmina }. Need märkused ei näita teede klassi.
 permits-hint-protected-areas-se = Kaardi alal asuvad looduskaitse kaitsealad. Rootsi keskkonnaseadustiku (Miljöbalken, SFS 1998:808, 7. peatükk) järgi sätestab looduskaitseala, loodusmälestise või kultuurireservaadi kohta tehtud otsus seal kehtivad piirangud ning need võivad hõlmata sisenemiskeeldu kogu aastaks või osaks aastast (7 kap. 5, 9 ja 10 §). Maakonna haldusamet (länsstyrelsen) või otsuse teinud vald võib erilistel põhjustel anda erandi (7 kap. 7 §). Rahvuspargis piiravad maa ja vee kasutamist eeskirjad (7 kap. 3 §). Looma- ja taimekaitsealal võivad eeskirjad piirata üldsuse õigust seal viibida (7 kap. 12 §). Biotoobikaitsealal on keelatud iga tegevus ja meede, mis võib loodust kahjustada (7 kap. 11 §). Kes kasutab avalikku juurdepääsuõigust loodusele (allemansrätten), peab olema arvestav (7 kap. 1 §). Küsige maakonna haldusametilt või ala haldajalt aegsasti, kui plaanite seal üritust.
+permits-hint-protected-areas-ch = Kaardiala sees on looduskaitse kaitsealasid või nimekirjaobjekte. Föderaalse loodus- ja maastikukaitseseaduse (NHG, SR 451, art 6) kohaselt näitab riikliku tähtsusega objekti kandmine föderaalsesse nimekirja, et see väärib eriti puutumatuna säilitamist ja igal juhul võimalikult suurt hoolt. Föderaalsetel jahikeeluladel ja linnukaitsealadel on jaht keelatud (jahiseadus, JSG, SR 922.0, art 11 lg 5); see ei ole sissepääsukeeld. Kantonid hoolitsevad selle eest, et metsikuid imetajaid ja linde kaitstaks piisavalt häirimise eest (JSG art 7 lg 4); looma rahualal nimetavad föderaalameti andmed tsoon tsooni haaval sissepääsukeelu või kohustuse hoida radadel. Kantonid võivad määrata metsakaitsealasid (metsaseadus, WaG, SR 921.0, art 20 lg 4). Küsige õigel ajal kantoni looduskaitseametilt, kui kavandate seal ürituse.
+permits-hint-forest-ch = Kaardiala sisaldab metsa. Kantonid hoolitsevad selle eest, et mets oleks üldsusele juurdepääsetav; kui metsa säilitamine või muu avalik huvi, eelkõige taimede ja metsloomade kaitse, seda nõuab, piiravad nad juurdepääsu teatud metsaaladele ja allutavad suured üritused metsas loakohustusele (metsaseadus, WaG, SR 921.0, art 14). Küsige õigel ajal kantoni metsateenistuselt ja metsaomanikelt, kui kavandate seal ürituse.
 permits-section-water-protection = Veekaitsealad ({ $source })
 permits-section-forest-functions = Metsafunktsioonid ja kaitsemets ({ $source })
 permits-none-water-protection = { $source } järgi ei asu kaardialal veekaitseala.

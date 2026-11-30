@@ -1,0 +1,343 @@
+{
+ "ch.bafu.bundesinventare-bln": [
+  {
+   "type": "Feature",
+   "id": 1314,
+   "featureId": 1314,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.44,
+        46.94
+       ],
+       [
+        7.442,
+        46.94
+       ],
+       [
+        7.442,
+        46.942
+       ],
+       [
+        7.44,
+        46.942
+       ],
+       [
+        7.44,
+        46.94
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "bln_name": "Aarelandschaft zwischen Thun und Bern",
+    "bln_obj": 1314,
+    "bln_fl": 1027.4,
+    "linkurldescription": "https://example.org/1314.pdf"
+   }
+  }
+ ],
+ "ch.bafu.bundesinventare-auen": [
+  {
+   "type": "Feature",
+   "id": 69,
+   "featureId": 69,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.45,
+        46.945
+       ],
+       [
+        7.452,
+        46.945
+       ],
+       [
+        7.452,
+        46.947
+       ],
+       [
+        7.45,
+        46.947
+       ],
+       [
+        7.45,
+        46.945
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "name": "Belper Giessen",
+    "objnummer": 69,
+    "auen_type_de": "Fliessgewässer"
+   }
+  }
+ ],
+ "ch.bafu.bundesinventare-jagdbanngebiete": [
+  {
+   "type": "Feature",
+   "id": 5,
+   "featureId": 5,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.447,
+        46.948
+       ],
+       [
+        7.449,
+        46.948
+       ],
+       [
+        7.449,
+        46.95
+       ],
+       [
+        7.447,
+        46.95
+       ],
+       [
+        7.447,
+        46.948
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "objektnummer": "5",
+    "gebietsname": "Augstmatthorn",
+    "flaeche_ha": 2011.7,
+    "typ_de": "Gebiet mit partiellen Schutzbestimmungen"
+   }
+  }
+ ],
+ "ch.bafu.waldreservate": [
+  {
+   "type": "Feature",
+   "id": 160,
+   "featureId": 160,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.442,
+        46.95
+       ],
+       [
+        7.444,
+        46.95
+       ],
+       [
+        7.444,
+        46.952000000000005
+       ],
+       [
+        7.442,
+        46.952000000000005
+       ],
+       [
+        7.442,
+        46.95
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "gisflaeche": 21.0,
+    "objnummer": "160_BE_1454",
+    "name": "Aareufer Bremgartenwald",
+    "mcpfe_class_de": "MCPFE1.2 Minimale Eingriffe"
+   }
+  }
+ ],
+ "ch.bafu.schutzgebiete-paerke_nationaler_bedeutung_perimeter": [
+  {
+   "type": "Feature",
+   "id": 1,
+   "featureId": 1,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.443,
+        46.942
+       ],
+       [
+        7.444999999999999,
+        46.942
+       ],
+       [
+        7.444999999999999,
+        46.944
+       ],
+       [
+        7.443,
+        46.944
+       ],
+       [
+        7.443,
+        46.942
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "name": "Naturpark Gantrisch",
+    "kategorie": "RN",
+    "status": "P"
+   }
+  }
+ ],
+ "ch.bafu.wrz-wildruhezonen_portal": [
+  {
+   "type": "Feature",
+   "id": 41,
+   "featureId": 41,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.452,
+        46.952
+       ],
+       [
+        7.454,
+        46.952
+       ],
+       [
+        7.454,
+        46.954
+       ],
+       [
+        7.452,
+        46.954
+       ],
+       [
+        7.452,
+        46.952
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "wrz_name": "Wildruhezone Bremgartenwald (Nr. 12.0)",
+    "schutzs_de": "rechtsverbindlich",
+    "bestimmung": "R100",
+    "best_de": "Betreten oder befahren nur auf eingezeichneten Wegen oder Routen gestattet",
+    "grundlage": "RRB 2021/1041"
+   }
+  }
+ ],
+ "ch.bafu.schutzgebiete-smaragd": [
+  {
+   "type": "Feature",
+   "id": 28,
+   "featureId": 28,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.448,
+        46.944
+       ],
+       [
+        7.45,
+        46.944
+       ],
+       [
+        7.45,
+        46.946000000000005
+       ],
+       [
+        7.448,
+        46.946000000000005
+       ],
+       [
+        7.448,
+        46.944
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "em_name": "Belpau",
+    "em_obj": 28,
+    "em_gf": 436.28
+   }
+  }
+ ]
+}

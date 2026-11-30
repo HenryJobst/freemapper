@@ -23,6 +23,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::{
     PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
 };
@@ -38,6 +39,7 @@ use geo::MapCoords;
 use geo_types::MultiPolygon;
 
 use crate::cloud::SwisstopoClouds;
+use crate::permits::PERMITS_HOST;
 use crate::rasters::{DATA_HOST, PROVIDER, SwisstopoRasters, WMS, WMS_HOST};
 use crate::tlm::TlmLandCover;
 
@@ -49,10 +51,10 @@ pub const SWITZERLAND: &str = "switzerland";
 /// since 1 March 2021; the terms ask for the source and a note when the data were changed.
 pub const CREDIT: &str = "© swisstopo";
 
-/// The hosts the adapter asks besides what a person allowed: the tiles with the STAC API, and the
-/// WMS of the federal geoportal. The OSM extract comes through the core hosts, and the area page
+/// The hosts the adapter asks besides what a person allowed: the tiles with the STAC API, the
+/// WMS of the federal geoportal and its identify service for the permit notes (ADR 0221). The OSM extract comes through the core hosts, and the area page
 /// asks the WMS itself, in the browser.
-pub const HOSTS: [&str; 2] = [DATA_HOST, WMS_HOST];
+pub const HOSTS: [&str; 3] = [DATA_HOST, WMS_HOST, PERMITS_HOST];
 
 /// The state borders of Switzerland and of Liechtenstein, which swisstopo covers with its models
 /// and its vector data (Natural Earth 1:10 m), WGS 84.
@@ -96,6 +98,8 @@ pub struct Switzerland {
     rasters: GuardedRasters,
     land_cover: TlmLandCover,
     clouds: GuardedClouds,
+    /// The protected areas of the Federal Office for the Environment (ADR 0221).
+    permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
     extract: MultiPolygon<f64>,
     extract_li: MultiPolygon<f64>,
@@ -119,9 +123,9 @@ impl Switzerland {
         });
         Self {
             declared: Declared {
-                revision: 1,
+                revision: 2,
                 hosts: HOSTS.iter().map(ToString::to_string).collect(),
-                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 11, 29),
+                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 11, 30),
             },
             rasters: GuardedRasters {
                 inner: SwisstopoRasters::new(),
@@ -134,6 +138,7 @@ impl Switzerland {
                 inner: SwisstopoClouds::new(),
                 policy: policy.clone(),
             },
+            permits: crate::permits::sources(),
             policy,
             info: RegionInfo {
                 id: AdapterId::built_in(SWITZERLAND),
@@ -244,6 +249,11 @@ impl RegionAdapter for Switzerland {
     /// The laser point clouds of swisstopo, converted into UTM 32 (ADR 0213).
     fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
         Some(&self.clouds)
+    }
+
+    /// The protected areas and federal inventories of the BAFU (ADR 0221).
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 }
 
@@ -444,12 +454,13 @@ mod tests {
     }
 
     #[test]
-    fn the_adapter_asks_the_two_hosts_of_the_geoportal_and_those_a_person_allowed() {
+    fn the_adapter_asks_the_three_hosts_of_the_geoportal_and_those_a_person_allowed() {
         let plain = Switzerland::new(&[]);
         assert_eq!(
             plain.declared().unwrap().hosts,
-            ["data.geo.admin.ch", "wms.geo.admin.ch"]
+            ["data.geo.admin.ch", "wms.geo.admin.ch", "api3.geo.admin.ch"]
         );
+        assert_eq!(plain.declared().unwrap().revision, 2);
         let policy = plain.policy().unwrap();
         assert!(
             policy
@@ -461,6 +472,17 @@ mod tests {
                 .check_url("https://wms.geo.admin.ch/?SERVICE=WMS")
                 .is_ok()
         );
+        assert!(
+            policy
+                .check_url("https://api3.geo.admin.ch/rest/services/api/MapServer/identify")
+                .is_ok()
+        );
+        let keys: Vec<_> = plain
+            .permit_sources()
+            .iter()
+            .map(|s| s.info().key)
+            .collect();
+        assert_eq!(keys, ["bafu-protected-areas"]);
         assert!(policy.check_url("https://example.org/x").is_err());
         let wider = Switzerland::new(&["mirror.example.org".to_string()]);
         assert!(
