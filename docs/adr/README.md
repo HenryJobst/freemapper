@@ -242,6 +242,8 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0217](0217-switzerland-includes-liechtenstein.md) | Switzerland: Liechtenstein belongs to the adapter | Accepted, extends ADR 0208 | 2026-11-30 |
 | [0214](0214-closed-ground-from-the-mapper-tables.md) | Closed ground from the Mapper tables | Accepted, extends ADR 0073 | 2026-11-30 |
 | [0213](0213-switzerland-point-clouds-converted-to-utm-32.md) | Switzerland: the point clouds, converted into UTM 32 | Accepted, extends ADR 0208 and ADR 0105 | 2026-11-30 |
+| [0216](0216-austria-orthophoto-from-the-tiles-of-basemap-at.md) | Austria: the orthophoto from the tiles of basemap.at | Accepted, extends ADR 0215 | 2026-11-29 |
+| [0215](0215-austria-one-national-adapter-with-bev-rasters.md) | Austria: one national adapter with the rasters of the BEV | Accepted, follows ADR 0164, ADR 0197 and ADR 0208 | 2026-11-29 |
 | [0212](0212-passages-are-cut-out-of-their-buildings.md) | Passages are cut out of the buildings they lie in | Accepted, extends ADR 0076 and ADR 0078 | 2026-11-29 |
 | [0211](0211-switzerland-buildings-from-swisstlm3d.md) | Switzerland: the buildings from swissTLM3D | Accepted, extends ADR 0209 | 2026-11-29 |
 | [0210](0210-rock-scree-and-boulders-from-swisstlm3d.md) | Rock, scree and boulders from swissTLM3D as terrain candidates | Accepted, extends ADR 0209 | 2026-11-29 |

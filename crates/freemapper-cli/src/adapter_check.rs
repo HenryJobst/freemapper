@@ -544,7 +544,7 @@ mod tests {
     }
 
     const SQUARE: &str = r#"{"type":"Feature","properties":{},"geometry":{"type":"Polygon","coordinates":
-        [[[600000,5300000],[640000,5300000],[640000,5340000],[600000,5340000],[600000,5300000]]]}}"#;
+        [[[600000,4500000],[640000,4500000],[640000,4540000],[600000,4540000],[600000,4500000]]]}}"#;
 
     /// The folder of a valid adapter `mine` in `dir`, far from the built-in states.
     fn write(dir: &Path) -> PathBuf {

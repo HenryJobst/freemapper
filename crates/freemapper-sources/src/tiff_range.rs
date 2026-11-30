@@ -13,6 +13,9 @@ const MAX_ENTRIES: u64 = 512;
 const ARRAYS_IN_ONE_RANGE: u64 = 1 << 20;
 /// Largest array of an IFD read: the offsets of a million blocks.
 const MAX_ARRAY_BYTES: u64 = 8 << 20;
+/// The largest offset the layout accepts, for the directory, the arrays and the blocks: no file
+/// is that long, and sums of two offsets or an offset and a length stay below `u64::MAX`.
+const MAX_OFFSET: u64 = u64::MAX / 2;
 /// Largest block read (the `tiff` crate's limit for a chunk).
 const MAX_BLOCK_BYTES: u64 = 128 * 1024 * 1024;
 /// Largest range of blocks read at once.
@@ -59,6 +62,41 @@ impl TiledTiff {
         }
     }
 
+    /// The blocks that lie under `area` (in the CRS of the file), row by row; none when the area
+    /// misses the image.
+    pub fn blocks_under(&self, area: &crate::crs::BoundingBox) -> Vec<usize> {
+        let bounds = self.grid().bounds();
+        let overlaps = area.min_e < bounds.max_e
+            && area.max_e > bounds.min_e
+            && area.min_n < bounds.max_n
+            && area.max_n > bounds.min_n;
+        if !overlaps {
+            return Vec::new();
+        }
+        let pixel = self.pixel;
+        let across = self.blocks_across();
+        let down = self.height.div_ceil(self.block_height);
+        let column = |e: f64| {
+            ((e - bounds.min_e) / (f64::from(self.block_width) * pixel))
+                .floor()
+                .clamp(0.0, f64::from(across - 1)) as u32
+        };
+        let row = |n: f64| {
+            ((bounds.max_n - n) / (f64::from(self.block_height) * pixel))
+                .floor()
+                .clamp(0.0, f64::from(down - 1)) as u32
+        };
+        let (x0, x1) = (column(area.min_e), column(area.max_e - 1e-9));
+        let (y0, y1) = (row(area.max_n), row(area.min_n + 1e-9));
+        let mut blocks = Vec::new();
+        for by in y0..=y1 {
+            for bx in x0..=x1 {
+                blocks.push((by * across + bx) as usize);
+            }
+        }
+        blocks
+    }
+
     /// The bytes of the blocks still to read for `blocks`.
     pub fn bytes_of(&self, blocks: &[usize]) -> u64 {
         blocks.iter().filter_map(|&i| self.counts.get(i)).sum()
@@ -73,12 +111,13 @@ impl TiledTiff {
     }
 }
 
-/// One IFD entry: its tag, type, count, and the four bytes of its value or offset.
+/// One IFD entry: its tag, type, count, and the bytes of its value or offset (four in a classic
+/// TIFF, eight in a BigTIFF; the shorter value is padded with zeros).
 struct Entry {
     tag: u16,
     kind: u16,
     count: u64,
-    value: [u8; 4],
+    value: [u8; 8],
 }
 
 /// The bytes of one value of a TIFF type, 0 for an unknown type.
@@ -87,15 +126,16 @@ fn type_size(kind: u16) -> u64 {
         1 | 2 | 6 | 7 => 1,
         3 | 8 => 2,
         4 | 9 | 11 => 4,
-        5 | 10 | 12 => 8,
+        5 | 10 | 12 | 16..=18 => 8,
         _ => 0,
     }
 }
 
 /// The layout of the tiled TIFF at `url`, read by range: its header, the count of its first IFD,
 /// its entries, then the arrays it needs (block offsets and sizes, pixel scale, tiepoint, GDAL
-/// metadata), in one range if they lie within 1 MB of each other. Anything but a classic tiled
-/// TIFF of one Float32 sample with LZW or Deflate is an error that names what the file has.
+/// metadata), in one range if they lie within 1 MB of each other. A classic TIFF and a BigTIFF
+/// (the 50 km tiles of the BEV are one) are read alike. Anything but a tiled TIFF of one Float32
+/// sample with LZW or Deflate is an error that names what the file has.
 ///
 /// The outer error is a failed request; the inner one says what the file has instead, so the
 /// caller can read the file another way.
@@ -126,10 +166,11 @@ impl From<FetchError> for LayoutError {
 fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
     let wrong = LayoutError::Format;
     let header = get_range_with_retries(fetcher, url, ByteRange::From { start: 0, len: 8 })?;
-    let little = match &header[..4] {
-        b"II*\0" => true,
-        b"MM\0*" => false,
-        b"II+\0" | b"MM\0+" => return Err(wrong("a BigTIFF, which is not read by range".into())),
+    let (little, big) = match &header[..4] {
+        b"II*\0" => (true, false),
+        b"MM\0*" => (false, false),
+        b"II+\0" => (true, true),
+        b"MM\0+" => (false, true),
         _ => return Err(wrong("not a TIFF".into())),
     };
     let u16_at = |b: &[u8], at: usize| {
@@ -148,9 +189,43 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
             u32::from_be_bytes(word)
         }
     };
-    let ifd = u64::from(u32_at(&header, 4));
-    let count = get_range_with_retries(fetcher, url, ByteRange::From { start: ifd, len: 2 })?;
-    let n = u64::from(u16_at(&count, 0));
+    let u64_at = |b: &[u8], at: usize| {
+        let mut word = [0u8; 8];
+        word.copy_from_slice(&b[at..at + 8]);
+        if little {
+            u64::from_le_bytes(word)
+        } else {
+            u64::from_be_bytes(word)
+        }
+    };
+    // The bytes of an entry that hold its value: four in a classic TIFF, eight in a BigTIFF.
+    let inline = if big { 8 } else { 4 };
+    let (ifd, count_len, entry_len) = if big {
+        // The offset sits in the second half of the 16-byte header.
+        if u16_at(&header, 4) != 8 {
+            return Err(wrong("a BigTIFF with offsets of another size".into()));
+        }
+        let rest = get_range_with_retries(fetcher, url, ByteRange::From { start: 8, len: 8 })?;
+        (u64_at(&rest, 0), 8, 20)
+    } else {
+        (u64::from(u32_at(&header, 4)), 2, 12)
+    };
+    if ifd > MAX_OFFSET {
+        return Err(wrong(format!("an IFD at byte {ifd}, beyond any file")));
+    }
+    let count = get_range_with_retries(
+        fetcher,
+        url,
+        ByteRange::From {
+            start: ifd,
+            len: count_len,
+        },
+    )?;
+    let n = if big {
+        u64_at(&count, 0)
+    } else {
+        u64::from(u16_at(&count, 0))
+    };
     if n == 0 || n > MAX_ENTRIES {
         return Err(wrong(format!("an IFD of {n} entries")));
     }
@@ -158,19 +233,25 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
         fetcher,
         url,
         ByteRange::From {
-            start: ifd + 2,
-            len: 12 * n,
+            start: ifd + count_len,
+            len: entry_len as u64 * n,
         },
     )?;
     let entries: Vec<Entry> = raw
-        .as_chunks::<12>()
-        .0
-        .iter()
-        .map(|e| Entry {
-            tag: u16_at(e, 0),
-            kind: u16_at(e, 2),
-            count: u64::from(u32_at(e, 4)),
-            value: [e[8], e[9], e[10], e[11]],
+        .chunks_exact(entry_len)
+        .map(|e| {
+            let mut value = [0u8; 8];
+            value[..inline].copy_from_slice(&e[entry_len - inline..]);
+            Entry {
+                tag: u16_at(e, 0),
+                kind: u16_at(e, 2),
+                count: if big {
+                    u64_at(e, 4)
+                } else {
+                    u64::from(u32_at(e, 4))
+                },
+                value,
+            }
         })
         .collect();
     let find = |tag: u16| entries.iter().find(|e| e.tag == tag);
@@ -179,6 +260,7 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
         match find(tag) {
             Some(e) if e.count == 1 && e.kind == 3 => Ok(u64::from(u16_at(&e.value, 0))),
             Some(e) if e.count == 1 && e.kind == 4 => Ok(u64::from(u32_at(&e.value, 0))),
+            Some(e) if e.count == 1 && e.kind == 16 => Ok(u64_at(&e.value, 0)),
             Some(e) => Err(wrong(format!(
                 "tag {tag} of type {} with {} values",
                 e.kind, e.count
@@ -229,11 +311,21 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
         .filter(|e| wanted.contains(&e.tag))
         .filter_map(|e| {
             let len = type_size(e.kind).checked_mul(e.count)?;
-            (len > 4).then(|| (e.tag, u64::from(u32_at(&e.value, 0)), len))
+            (len > inline as u64).then(|| {
+                let at = if big {
+                    u64_at(&e.value, 0)
+                } else {
+                    u64::from(u32_at(&e.value, 0))
+                };
+                (e.tag, at, len)
+            })
         })
         .collect();
     if let Some((tag, _, len)) = outside.iter().find(|(_, _, len)| *len > MAX_ARRAY_BYTES) {
         return Err(wrong(format!("tag {tag} with {len} bytes")));
+    }
+    if let Some((tag, at, _)) = outside.iter().find(|(_, at, _)| *at > MAX_OFFSET) {
+        return Err(wrong(format!("tag {tag} at byte {at}, beyond any file")));
     }
     let mut arrays: Vec<(u16, Vec<u8>)> = Vec::new();
     if let (Some(start), Some(end)) = (
@@ -273,7 +365,7 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
         match arrays.iter().find(|(t, _)| *t == tag) {
             Some((_, bytes)) => Some(bytes.clone()),
             None => {
-                let len = (type_size(e.kind) * e.count).min(4) as usize;
+                let len = (type_size(e.kind) * e.count).min(inline as u64) as usize;
                 Some(e.value[..len].to_vec())
             }
         }
@@ -294,6 +386,12 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
                 .iter()
                 .map(|b| u64::from(u32_at(b, 0)))
                 .collect()),
+            16 => Ok(bytes
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .map(|b| u64_at(b, 0))
+                .collect()),
             kind => Err(wrong(format!("tag {tag} of type {kind}"))),
         }
     };
@@ -313,6 +411,16 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
             .collect())
     };
     let (offsets, counts) = (integers(324)?, integers(325)?);
+    if let Some(i) = offsets
+        .iter()
+        .zip(&counts)
+        .position(|(at, len)| *at > MAX_OFFSET || *len > MAX_OFFSET)
+    {
+        return Err(wrong(format!(
+            "block {i} at byte {} with {} bytes, beyond any file",
+            offsets[i], counts[i]
+        )));
+    }
     let blocks = width.div_ceil(block_width) * height.div_ceil(block_height);
     if offsets.len() as u64 != blocks || counts.len() as u64 != blocks {
         return Err(wrong(format!(
@@ -665,17 +773,180 @@ mod tests {
         server.insert(URL, bytes.clone());
         assert!(refused(server).contains("an IFD of 0 entries"));
         // The header says what the file is.
-        for (magic, expected) in [
-            (&b"II+\0"[..], "BigTIFF"),
-            (&b"MM\0+"[..], "BigTIFF"),
-            (&b"GIF8"[..], "not a TIFF"),
+        bytes[..4].copy_from_slice(b"GIF8");
+        let server = MapFetcher::default();
+        server.insert(URL, bytes.clone());
+        let error = refused(server);
+        assert!(error.contains("not a TIFF"), "{error}");
+    }
+
+    /// The blocks under an area: one block, two side by side, two on top of each other, all of
+    /// them, and none for an area that misses the image or only touches its edge.
+    #[test]
+    fn the_blocks_under_an_area_are_those_it_touches() {
+        let server = served(None);
+        let layout = read_layout(&server, URL).unwrap().unwrap();
+        // 3 blocks across, 2 down, each 3.2 m by 3.2 m; the image is 8 m by 4.8 m.
+        let area = |min_e: f64, max_e: f64, min_n: f64, max_n: f64| crate::crs::BoundingBox {
+            min_e,
+            min_n,
+            max_e,
+            max_n,
+        };
+        let top = 5_480_000.0;
+        assert_eq!(
+            layout.blocks_under(&area(655_000.0, 655_008.0, top - 4.8, top)),
+            [0, 1, 2, 3, 4, 5]
+        );
+        assert_eq!(
+            layout.blocks_under(&area(655_000.5, 655_001.0, top - 1.0, top - 0.5)),
+            [0]
+        );
+        assert_eq!(
+            layout.blocks_under(&area(655_003.0, 655_003.5, top - 1.0, top - 0.5)),
+            [0, 1]
+        );
+        assert_eq!(
+            layout.blocks_under(&area(655_000.5, 655_001.0, top - 3.5, top - 2.5)),
+            [0, 3]
+        );
+        assert_eq!(
+            layout.blocks_under(&area(655_007.0, 655_007.5, top - 4.0, top - 3.9)),
+            [5]
+        );
+        for outside in [
+            area(655_008.0, 655_009.0, top - 4.8, top),
+            area(654_990.0, 655_000.0, top - 4.8, top),
+            area(655_000.0, 655_008.0, top, top + 1.0),
+            area(655_000.0, 655_008.0, top - 6.0, top - 4.8),
         ] {
-            bytes[..4].copy_from_slice(magic);
-            let server = MapFetcher::default();
-            server.insert(URL, bytes.clone());
-            let error = refused(server);
-            assert!(error.contains(expected), "{expected}: {error}");
+            assert!(layout.blocks_under(&outside).is_empty(), "{outside:?}");
         }
+    }
+
+    /// A BigTIFF is read like the classic file it was made from: the same layout, the same blocks.
+    #[test]
+    fn a_bigtiff_is_read_like_the_classic_file() {
+        let grid = grid();
+        let values = values(&grid);
+        for compression in [5, 8] {
+            let classic = MapFetcher::default();
+            let bytes = crate::testing::tiled_float_tiff_with(
+                &grid,
+                &values,
+                16,
+                3,
+                Some(
+                    "<GDALMetadata><Item name=\"BILDFLUG_DATUM\">2023-09-15</Item></GDALMetadata>",
+                ),
+                compression,
+            );
+            classic.insert(URL, bytes.clone());
+            let big = MapFetcher::default();
+            big.insert(URL, crate::testing::to_bigtiff(&bytes));
+            let (a, b) = (
+                read_layout(&classic, URL).unwrap().unwrap(),
+                read_layout(&big, URL).unwrap().unwrap(),
+            );
+            assert_eq!((a.width, a.height), (b.width, b.height));
+            assert_eq!(a.grid().west.to_bits(), b.grid().west.to_bits());
+            assert_eq!(a.block_count(), b.block_count());
+            assert_eq!(
+                b.metadata_item("BILDFLUG_DATUM").as_deref(),
+                Some("2023-09-15")
+            );
+            let bits = |layout: &TiledTiff, server: &MapFetcher| -> Vec<(usize, Vec<u32>)> {
+                read_blocks(server, URL, layout, &[0, 4, 5])
+                    .unwrap()
+                    .into_iter()
+                    .map(|(i, v)| (i, v.into_iter().map(f32::to_bits).collect()))
+                    .collect()
+            };
+            assert_eq!(bits(&a, &classic), bits(&b, &big));
+        }
+    }
+
+    /// The offset of the entry of `tag` in a little-endian BigTIFF made by `to_bigtiff`.
+    fn big_entry_at(bytes: &[u8], tag: u16) -> usize {
+        let u64_at = |at: usize| u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap()) as usize;
+        let (ifd, n) = (u64_at(8), u64_at(u64_at(8)));
+        (0..n)
+            .map(|i| ifd + 8 + i * 20)
+            .find(|at| u16::from_le_bytes(bytes[*at..*at + 2].try_into().unwrap()) == tag)
+            .unwrap_or_else(|| panic!("no tag {tag}"))
+    }
+
+    /// A file that sends the reader beyond any file (a directory, an array or a block at an
+    /// offset near `u64::MAX`) is refused with what it says, and does not overflow a sum or
+    /// slice out of range.
+    #[test]
+    fn offsets_beyond_any_file_are_refused_and_do_not_overflow() {
+        let grid = grid();
+        let good = crate::testing::to_bigtiff(&crate::testing::tiled_float_tiff(
+            &grid,
+            &values(&grid),
+            16,
+            3,
+            None,
+        ));
+        let refused = |bytes: Vec<u8>| {
+            let server = MapFetcher::default();
+            server.insert(URL, bytes);
+            read_layout(&server, URL).unwrap().unwrap_err()
+        };
+        // The directory.
+        for at in [u64::MAX, u64::MAX / 2 + 1, u64::MAX - 7] {
+            let mut bytes = good.clone();
+            bytes[8..16].copy_from_slice(&at.to_le_bytes());
+            let error = refused(bytes);
+            assert!(error.contains("beyond any file"), "{error}");
+        }
+        // An array (the pixel scale) that starts near the end of the address space: the sum of its
+        // offset and its length would overflow.
+        for at in [u64::MAX - 3, u64::MAX / 2 + 1] {
+            let mut bytes = good.clone();
+            let entry = big_entry_at(&bytes, 33550);
+            bytes[entry + 12..entry + 20].copy_from_slice(&at.to_le_bytes());
+            let error = refused(bytes);
+            assert!(error.contains("tag 33550 at byte"), "{error}");
+            assert!(error.contains("beyond any file"), "{error}");
+        }
+        // The offset of a block: the first, and the last of the six.
+        for (block, at) in [(0usize, u64::MAX - 1), (5, u64::MAX / 2 + 1)] {
+            let mut bytes = good.clone();
+            let entry = big_entry_at(&bytes, 324);
+            let array =
+                u64::from_le_bytes(bytes[entry + 12..entry + 20].try_into().unwrap()) as usize;
+            bytes[array + block * 8..array + block * 8 + 8].copy_from_slice(&at.to_le_bytes());
+            let error = refused(bytes);
+            assert!(
+                error.contains(&format!("block {block} at byte {at}")),
+                "{error}"
+            );
+            assert!(error.contains("beyond any file"), "{error}");
+        }
+        // The file as it was is still read.
+        let server = MapFetcher::default();
+        server.insert(URL, good);
+        assert!(read_layout(&server, URL).unwrap().is_ok());
+    }
+
+    /// A BigTIFF that says it has offsets of another size is refused.
+    #[test]
+    fn a_bigtiff_with_offsets_of_another_size_is_refused() {
+        let grid = grid();
+        let mut bytes = crate::testing::to_bigtiff(&crate::testing::tiled_float_tiff(
+            &grid,
+            &values(&grid),
+            16,
+            3,
+            None,
+        ));
+        bytes[4] = 4;
+        let server = MapFetcher::default();
+        server.insert(URL, bytes);
+        let error = read_layout(&server, URL).unwrap().unwrap_err();
+        assert!(error.contains("offsets of another size"), "{error}");
     }
 
     /// The test file with the type of the entry of `tag` changed to `kind`.
