@@ -181,4 +181,91 @@ mod tests {
         assert_eq!(info.cache_dir.as_deref(), Some("tlbg"));
         assert_eq!(info.terrain_source, "tlbg-dgm1");
     }
+
+    /// A project that only has a folder: the fetch of this backend touches nothing of it.
+    struct Bare {
+        tiles: Vec<freemapper_adapter_api::records::TileRecord>,
+        ndsm: Vec<freemapper_adapter_api::records::NdsmRecord>,
+        orthophoto: Option<freemapper_adapter_api::records::WmsRecord>,
+        terrain: Option<freemapper_adapter_api::records::WcsRecord>,
+        surface: Option<freemapper_adapter_api::records::WcsRecord>,
+    }
+
+    impl RasterProject for Bare {
+        fn records(&mut self) -> freemapper_adapter_api::project::RasterRecords<'_> {
+            freemapper_adapter_api::project::RasterRecords {
+                tiles: &mut self.tiles,
+                ndsm_tiles: &mut self.ndsm,
+                orthophoto: &mut self.orthophoto,
+                terrain: &mut self.terrain,
+                surface: &mut self.surface,
+            }
+        }
+
+        fn save(&mut self) -> Result<(), AdapterError> {
+            Ok(())
+        }
+
+        fn dir(&self) -> &std::path::Path {
+            std::path::Path::new(".")
+        }
+
+        fn region_bbox(&self) -> BoundingBox {
+            BoundingBox {
+                min_e: 0.0,
+                min_n: 0.0,
+                max_e: 1.0,
+                max_n: 1.0,
+            }
+        }
+
+        fn crs(&self) -> crate::crs::Crs {
+            crate::crs::Crs::Utm32
+        }
+    }
+
+    /// A run stops at the fetch, online with the cause and offline because nothing was ever
+    /// stored, and it asks the host for nothing but the description of the height data.
+    #[test]
+    fn the_fetch_stops_with_the_cause_online_and_with_no_stored_model_offline() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert(HEIGHTS, MAINTENANCE.to_vec());
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().to_path_buf());
+        let registry = freemapper_adapter_api::registry::Registry::new();
+        let mut project = Bare {
+            tiles: Vec::new(),
+            ndsm: Vec::new(),
+            orthophoto: None,
+            terrain: None,
+            surface: None,
+        };
+        let bbox = project.region_bbox();
+        let backend = TlbgBackend::new();
+        let mut run = |mode| {
+            let mut env = AdapterEnv {
+                fetcher: &fetcher,
+                regions: &registry,
+                cache: &cache,
+                mode,
+                today: crate::clock::today(),
+                skip_surface: false,
+                progress: &mut |_| {},
+            };
+            backend.fetch(&mut env, &mut project, &bbox).unwrap_err()
+        };
+        assert!(matches!(
+            run(FetchMode::Online),
+            AdapterError::Fetch(FetchError::Http { .. })
+        ));
+        assert!(matches!(
+            run(FetchMode::Offline),
+            AdapterError::TerrainNotFetched
+        ));
+        assert_eq!(
+            fetcher.log.borrow().len(),
+            1,
+            "only the description is asked"
+        );
+    }
 }
