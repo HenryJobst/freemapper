@@ -898,6 +898,21 @@ pub fn adapters() -> Vec<Arc<dyn RegionAdapter>> {
 mod tests {
     use super::*;
 
+    /// What the states ask of their tables by name: the ids of the cadastre objects, the CRS of
+    /// the map and whether the rasters come per area.
+    #[test]
+    fn thuringia_has_its_prefix_crs_and_per_area_rasters() {
+        assert_eq!(State::Thueringen.object_id_prefix(), "DETH");
+        assert_eq!(State::Thueringen.crs(), Crs::Utm32);
+        assert_eq!(State::Thueringen.agency(), Agency::Tlbg);
+        assert!(Agency::Tlbg.per_area());
+        // The tile providers fetch recorded tiles, not per area.
+        assert!(!Agency::Lgb.per_area() && !Agency::GeoSn.per_area());
+        // Brandenburg lies in zone 33, Bavaria in zone 32.
+        assert_eq!(State::Brandenburg.crs(), Crs::Utm33);
+        assert_eq!(State::Bayern.crs(), Crs::Utm32);
+    }
+
     #[test]
     fn no_state_takes_its_buildings_from_openstreetmap() {
         // The default of `RegionAdapter::buildings_from_osm`: the states have a cadastre.

@@ -14,7 +14,7 @@ use freemapper_adapter_api::extras::{NasModel, NasSchema, TreeFields, TreeFormat
 use freemapper_adapter_api::records::{Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_manifest::adapter::{AdapterFiles, ManifestAdapter, Parse};
-use freemapper_manifest::model::Alkis;
+use freemapper_manifest::model::{Alkis, Normalise};
 use freemapper_manifest::{ManifestError, alkis, estimate, extras, parse};
 use freemapper_sources::alkis_source::{Normaliser, OgcApiAlkis};
 use freemapper_sources::wfs::WfsService;
@@ -141,6 +141,39 @@ fn a_wfs_table_builds_the_service() {
     assert!(!alkis::wfs_service(wfs).sorted);
     let wrong = sample().replace("kind = \"wfs\"\n", "kind = \"wfs\"\nsorted = \"no\"\n");
     assert!(parse(&wrong, Path::new("sample")).is_err());
+}
+
+/// `normalise` is no longer for the OGC API alone: a WFS table takes the presets too, and
+/// without the key it reads the LGB spellings.
+#[test]
+fn a_wfs_table_takes_a_normalise_preset() {
+    let preset_of = |text: &str| {
+        let manifest = parse(text, Path::new("sample")).unwrap();
+        let Some(Alkis::Wfs(wfs)) = manifest.alkis else {
+            panic!("{:?}", manifest.alkis);
+        };
+        wfs.normalise
+    };
+    let with = |preset: &str| {
+        sample().replace(
+            "kind = \"wfs\"\n",
+            &format!("kind = \"wfs\"\nnormalise = \"{preset}\"\n"),
+        )
+    };
+    assert_eq!(preset_of(&sample()), Normalise::Lgb);
+    assert_eq!(preset_of(&with("lgb")), Normalise::Lgb);
+    assert_eq!(preset_of(&with("hamburg-ascii")), Normalise::HamburgAscii);
+    assert_eq!(
+        preset_of(&with("thuringia-ascii")),
+        Normalise::ThuringiaAscii
+    );
+    let findings = parse(&with("nowhere"), Path::new("sample")).unwrap_err();
+    assert_eq!(codes(&findings), ["manifest.normalise"], "{findings:?}");
+    assert_eq!(
+        Normalise::from_id("thuringia-ascii"),
+        Some(Normalise::ThuringiaAscii)
+    );
+    assert_eq!(Normalise::from_id("nowhere"), None);
 }
 
 #[test]
