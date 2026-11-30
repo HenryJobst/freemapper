@@ -13,6 +13,9 @@ vektor = "vektor"
 # ("ser gärna", "referens").
 ser = "ser"
 referens = "referens"
+# Swedish words of the licence sentence of the National Heritage Board quoted in ADR 0219
+# ("som källa").
+som = "som"
 # The International Orienteering Federation, written as IOF in running text and
 # as `iof` in file and element names.
 IOF = "IOF"

@@ -147,6 +147,9 @@ pub mod hint_key {
     pub const PROTECTED_AREAS_CH: &str = "permits-hint-protected-areas-ch";
     /// No args: the map in Switzerland holds forest (WaG art. 14, ADR 0221).
     pub const FOREST_CH: &str = "permits-hint-forest-ch";
+    /// No args: ancient monuments or other remains of cultural history of the register of the
+    /// National Heritage Board lie on the map in Sweden (ADR 0219).
+    pub const MONUMENTS_SE: &str = "permits-hint-monuments-se";
 }
 
 /// The credit line of the OSM data, as on the map.
@@ -1273,12 +1276,15 @@ fn czech_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -
 }
 
 /// The hints of a map area in Sweden (ADR 0218): the protected areas of the nature conservation
-/// register and the operators OSM names for a park or a school. The notes of Sweden have no
-/// hint on forest owners, monuments or roads yet.
+/// register, the remains of the register of the National Heritage Board and the operators OSM
+/// names for a park or a school. The notes of Sweden have no hint on forest owners or roads yet.
 fn swedish_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
     let mut hints = Vec::new();
     if regional.iter().any(|f| f.nature_objects) {
         hints.push(Hint::new(hint_key::PROTECTED_AREAS_SE, &[]));
+    }
+    if regional.iter().any(|f| f.monuments > 0) {
+        hints.push(Hint::new(hint_key::MONUMENTS_SE, &[]));
     }
     for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
         hints.push(Hint::new(
@@ -4608,6 +4614,72 @@ mod tests {
             let found = notes(MapKind::Forest, &polish(vec![], vec![swedish_object(kind)]));
             assert_eq!(keys(&found), [hint_key::PROTECTED_AREAS_SE], "{kind:?}");
         }
+    }
+
+    fn swedish_monuments(kinds: &[&str]) -> RegionalInput {
+        RegionalInput {
+            adapter: "sweden".into(),
+            source: RegionalSource {
+                country: Some("se".into()),
+                ..regional_source("lamningar", PermitSection::Monuments)
+            },
+            findings: read(
+                kinds
+                    .iter()
+                    .map(|kind| {
+                        area(
+                            FindingKind::Monument {
+                                kind: (*kind).into(),
+                                link: Some("https://pub.raa.se/visa/objekt/lamning/u-1".into()),
+                            },
+                            square(13.01, 52.01, 13.02, 52.02),
+                        )
+                    })
+                    .collect(),
+            ),
+        }
+    }
+
+    /// Remains of the register bring the Swedish hint on monuments, counted by assessment, and
+    /// none when there are none; the Swedish hints stay free of the Polish and Czech ones.
+    #[test]
+    fn swedish_monuments_bring_their_hint_and_are_counted_by_assessment() {
+        let found = notes(
+            MapKind::Sprint,
+            &polish(
+                vec![],
+                vec![swedish_monuments(&[
+                    "Fornlämning",
+                    "Fornlämning",
+                    "Övrig kulturhistorisk lämning",
+                ])],
+            ),
+        );
+        assert_eq!(keys(&found), [hint_key::MONUMENTS_SE]);
+        let monuments = found.regional[0].monuments.as_ref().unwrap();
+        assert_eq!(monuments.total, 3);
+        assert_eq!(monuments.groups[0].kind, "Fornlämning");
+        assert_eq!(monuments.groups[0].count, 2);
+        let found = notes(
+            MapKind::Sprint,
+            &polish(vec![], vec![swedish_monuments(&[])]),
+        );
+        assert!(found.hints.is_empty(), "{:?}", keys(&found));
+        // Protected areas and monuments together: both hints, areas first.
+        let found = notes(
+            MapKind::Forest,
+            &polish(
+                vec![],
+                vec![
+                    swedish_object(ProtectedObjectKind::NatureReserveSe),
+                    swedish_monuments(&["Möjlig fornlämning"]),
+                ],
+            ),
+        );
+        assert_eq!(
+            keys(&found),
+            [hint_key::PROTECTED_AREAS_SE, hint_key::MONUMENTS_SE]
+        );
     }
 
     /// A Swedish map area without a protected area gets no hint of the Polish or Czech kind, also

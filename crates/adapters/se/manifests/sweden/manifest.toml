@@ -5,7 +5,7 @@ format = 1
 [adapter]
 id = "sweden"
 provider = "lantmateriet"
-revision = 2
+revision = 3
 min_freemapper = "0.28.0"
 crs = 25833
 object_id_prefix = "SE"
@@ -15,7 +15,7 @@ maintainers = ["github:HenryJobst"]
 last_verified = "2026-11-29"
 
 [net]
-hosts = ["api.lantmateriet.se", "dl1.lantmateriet.se", "geodata.naturvardsverket.se"]
+hosts = ["api.lantmateriet.se", "dl1.lantmateriet.se", "geodata.naturvardsverket.se", "pub.raa.se"]
 
 # Natural Earth 1:10m, public domain; the land border to a few hundred metres.
 [boundary]

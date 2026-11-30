@@ -62,7 +62,8 @@ pub struct SwedenAdapter {
     alkis: Box<dyn AlkisSource>,
     /// The laser data, from `[point_cloud] kind = "stac-copc"`.
     point_cloud: Box<dyn PointCloudBackend>,
-    /// The protected areas of the Swedish Environmental Protection Agency (ADR 0218).
+    /// The protected areas of the Swedish Environmental Protection Agency (ADR 0218) and the
+    /// monuments of the National Heritage Board (ADR 0219).
     permits: Vec<Box<dyn PermitSource>>,
 }
 
@@ -108,7 +109,10 @@ impl SwedenAdapter {
                 inner: Box::new(CopcBackend::new(&cloud.url)),
                 policy,
             }),
-            permits: crate::permits::sources(),
+            permits: crate::permits::sources()
+                .into_iter()
+                .chain(crate::monuments::sources())
+                .collect(),
             manifest,
         }
     }
@@ -163,7 +167,8 @@ impl RegionAdapter for SwedenAdapter {
         Some(self.point_cloud.as_ref())
     }
 
-    /// The protected areas of the nature conservation register (ADR 0218).
+    /// The protected areas of the nature conservation register (ADR 0218) and the monuments of
+    /// the register of the National Heritage Board (ADR 0219).
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
         &self.permits
     }
@@ -245,7 +250,8 @@ mod tests {
             [
                 "api.lantmateriet.se",
                 "dl1.lantmateriet.se",
-                "geodata.naturvardsverket.se"
+                "geodata.naturvardsverket.se",
+                "pub.raa.se"
             ]
         );
         assert!(
@@ -260,7 +266,14 @@ mod tests {
             .iter()
             .map(|s| s.info().key)
             .collect();
-        assert_eq!(keys, ["naturvardsregistret"]);
+        assert_eq!(keys, ["naturvardsregistret", "lamningar"]);
+        assert!(
+            adapter
+                .policy()
+                .unwrap()
+                .check_url("https://pub.raa.se/nedladdning/datauttag/lamningar_v1/kommun/x.gpkg")
+                .is_ok()
+        );
         let policy = adapter.policy().expect("held to its hosts");
         assert!(
             policy
