@@ -8,12 +8,15 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Switzerland: A rock face of the terrain cuts only rock, scree and boulder fields out, no other area; a test holds that (ADR 0220).
+- Switzerland: The limit on unpacking the point clouds (size of the laser file) and the offsets of the converted tiles are now held by tests; a laser file may be exactly as large as the limit, not one byte more.
 - README and manual: The Sweden row links to the examples like the rows of Poland and Czechia, and Czechia counts as usable instead of a preview.
 - Sweden: A land cover GeoPackage over 1 GiB is no longer cut silently; the run stops with a message that names the zip file and the limit.
 - The Sweden chapter of the manual and the note on the Swedish examples are shorter and plainer; the manual now also names the 1 GiB limit for the GeoPackage.
 
 ### Added
 
+- Switzerland: rock, scree and boulder fields from swissTLM3D are map objects instead of candidates (ADR 0220): bare rock (214), stony ground (210) and boulder field (208) are on the map at once. Where the terrain shows a rock face (206) the area leaves it out; the face stays a candidate of the terrain layer.
 - Switzerland: Liechtenstein is part of it now (ADR 0217). An area in the principality is no longer refused: terrain, surface model, orthophoto, point clouds, land cover and buildings come from swisstopo, the paths from the extract of Liechtenstein (3.5 MB). An area on the border reads both extracts.
 - Closed ground from the OpenOrienteering Mapper OSM tables (issue #231, ADR 0214): military areas (`landuse=military`) and prisons (`amenity=prison`) are candidates for out-of-bounds, 709 on sprint maps and 520.2 or 520 on forest maps. Residential, commercial and industrial land becomes a candidate only when `access=private|no` shuts it. The permit notes also name the operator of a prison.
 - Switzerland: laser point clouds for the vegetation of forest maps (ADR 0213). swisstopo's swissSURFACE3D tiles (LAS 1.2 in a zip, 1 km, about 140 MB, in LV95) are downloaded for the area, unpacked and converted once into UTM 32 (`cloud::SwisstopoClouds`, `Lv95::to_project`), kept as LAZ in the cache and read by `derive` like any other cloud; heights, classes and echoes stay. A tile that fails is left out with a warning.

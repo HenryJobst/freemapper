@@ -1,7 +1,7 @@
 # 0210. Rock, scree and boulders from swissTLM3D as terrain candidates
 
 Date: 2026-11-29
-Status: Accepted, extends ADR 0209
+Status: Accepted, extends ADR 0209; the three kinds became map objects in ADR 0220
 
 ## Context
 

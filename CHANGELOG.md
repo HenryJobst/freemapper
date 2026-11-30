@@ -8,12 +8,15 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Schweiz: Eine Felswand des Geländes schneidet nur Fels, Geröll und Blockfelder aus, andere Flächen nicht; ein Test hält das fest (ADR 0220).
+- Schweiz: Die Grenzen beim Entpacken der Punktwolken (Größe der Laserdatei) und die Versätze der umgerechneten Kacheln sind jetzt durch Tests abgesichert; eine Laserdatei darf genau so groß sein wie die Grenze, nicht ein Byte mehr.
 - README und Handbuch: Die Zeile zu Schweden verweist wie die zu Polen und Tschechien auf die Beispiele, und Tschechien gilt als nutzbar statt als Vorschau.
 - Schweden: Ein GeoPackage der Bodenbedeckung über 1 GiB wird nicht mehr still abgeschnitten, sondern bricht den Lauf mit einer Meldung ab, die die Zip-Datei und die Grenze nennt.
 - Das Kapitel Schweden im Handbuch und der Hinweis zu den schwedischen Beispielen sind kürzer und klarer formuliert; das Handbuch nennt jetzt auch die Grenze von 1 GiB für das GeoPackage.
 
 ### Hinzugefügt
 
+- Schweiz: Fels, Geröll und Blockfelder aus swissTLM3D sind Kartenobjekte statt Kandidaten (ADR 0220): nackter Fels (214), Geröllboden (210) und Blockfeld (208) stehen sofort auf der Karte. Wo das Gelände eine Felswand zeigt (206), spart die Fläche sie aus; die Wand bleibt Kandidat der Geländeebene.
 - Schweiz: Liechtenstein gehört jetzt dazu (ADR 0217). Ein Gebiet im Fürstentum wird nicht mehr abgelehnt: Gelände, Oberflächenmodell, Luftbild, Punktwolken, Bodenbedeckung und Gebäude kommen von der swisstopo, die Wege aus dem eigenen OSM-Auszug von Liechtenstein (3,5 MB). Ein Gebiet an der Grenze liest beide Auszüge.
 - Sperrgebiete aus den OSM-Tabellen von OpenOrienteering Mapper (Ticket #231, ADR 0214): Militärgelände (`landuse=military`) und Gefängnisse (`amenity=prison`) sind Kandidaten für verbotenes Gebiet, auf Sprintkarten als 709, auf Waldkarten als 520.2 bzw. 520. Wohn-, Gewerbe- und Industrieflächen werden nur Kandidaten, wenn `access=private|no` sie sperrt. Die Genehmigungshinweise nennen auch den Betreiber eines Gefängnisses.
 - Schweiz: Laser-Punktwolken für die Vegetation von Waldkarten (ADR 0213). Die Kacheln von swissSURFACE3D der swisstopo (LAS 1.2 im Zip, 1 km, rund 140 MB, in LV95) werden für das Gebiet geladen, entpackt und einmal nach UTM 32 umgerechnet (`cloud::SwisstopoClouds`, `Lv95::to_project`), als LAZ im Cache gehalten und von `derive` wie jede andere Wolke gelesen; Höhen, Klassen und Echos bleiben. Eine Kachel, die scheitert, bleibt mit einer Warnung weg.

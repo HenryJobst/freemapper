@@ -641,6 +641,14 @@ mod tests {
             published: None,
         };
         assert!(clouds.cached(&cache, &record).is_none());
+        // One that it has is found.
+        let dir = scratch.path().join("cache/swisstopo/pointcloud");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("swisssurface3d_2023_2599-1198.laz"), b"x").unwrap();
+        assert_eq!(
+            clouds.cached(&cache, &record),
+            Some(dir.join("swisssurface3d_2023_2599-1198.laz"))
+        );
     }
 
     #[test]
