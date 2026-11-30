@@ -8,6 +8,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Austria: buildings from the services of Tirol (the roofs of the Land) and Vienna (the multi-purpose map of the city) where an area lies wholly inside the state with a margin of 1 km, from OpenStreetMap elsewhere; overlapping footprints are merged into one area (ADR 0221). Until now maps in Austria had no buildings, because the switch for the OSM buildings was missing (ADR 0215 said they come from OSM).
+- Permit notes for Austria (stage A): the protected areas of the states from the collection of the Umweltbundesamt (open, CC BY 4.0), eight kinds (national park, nature reserve, European protected area, landscape protection area, protected landscape part, nature park, biosphere park, other protected area), one hint in 21 languages (ADR 0222). Not built: administrative units, monuments, forest and road hints.
 - Two examples for Switzerland: a sprint in the old town of Bern (1:4000) and a forest map in the Lauterbrunnen valley (1:10 000, with vegetation from the laser data as candidates). The valley shows rock, scree and rock-face areas; there is little forest. The check `g5_examples_roundtrip` counts them.
 
 ### Fixed

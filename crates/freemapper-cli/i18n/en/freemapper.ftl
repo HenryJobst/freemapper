@@ -1056,6 +1056,14 @@ permits-object-kind = { $kind ->
         [landscape-image-protection-se] Landscape image protection area (landskapsbildsskyddsområde)
         [water-protection-area-se] Water protection area (vattenskyddsområde)
         [interim-ban-se] Temporary ban (interimistiskt förbud)
+        [national-park-at] National park (Nationalpark)
+        [nature-reserve-at] Nature reserve (Naturschutzgebiet)
+        [european-protected-area-at] European protected area, Natura 2000 (Europaschutzgebiet)
+        [landscape-protection-at] Landscape protection area (Landschaftsschutzgebiet)
+        [protected-landscape-part-at] Protected landscape part (geschützter Landschaftsteil)
+        [nature-park-at] Nature park (Naturpark)
+        [biosphere-reserve-at] Biosphere park (Biosphärenpark)
+        [other-protected-area-at] Other protected area (sonstiges Schutzgebiet)
        *[special-rules] Area with special rules
     }
 permits-object-count = { $count } objects
@@ -1165,6 +1173,7 @@ permits-hint-forest-owner-cz = A mass sports, cultural or other social event on 
     }, or to the regional office if the event reaches beyond the district of such a municipality, at the latest 30 days before the event. The notice states date and place, how the event is staffed, the expected number of participants and the written consents of the owners (same paragraph). These notes do not show who owns the forest; ask the forest owners early.
 permits-hint-roads-cz = An event that uses a road in a way other than usual, for example a sports, cultural or similar event that could endanger the safety or the flow of road traffic, needs the permit of the competent road administration office. It is issued with the prior consent of the owner of the road and, where the safety or flow of traffic may be affected, of the Police of the Czech Republic (Act on Roads, Act No. 13/1997 Sb., § 25 odst. 1 and odst. 6 písm. d). The office is the municipal office for local roads, or the office of the municipality with extended powers where it decides, and the office of the municipality with extended powers for roads of the second and third class (§ 40 odst. 4 and 5). Municipalities in the map area: { $gmina }. These notes do not show the class of the roads.
 permits-hint-protected-areas-se = Protected areas of nature conservation lie in the map area. Under the Environmental Code (Miljöbalken, SFS 1998:808, chapter 7), the decision on a nature reserve, a nature monument or a cultural reserve states the restrictions that apply there, and they can include a ban on entering the area during all or parts of the year (7 kap. 5, 9 and 10 §). The county administrative board (länsstyrelsen) or the municipality that made the decision may grant an exemption where there are special reasons (7 kap. 7 §). In a national park, regulations restrict the use of land and water (7 kap. 3 §). In an animal and plant protection area, regulations can limit the right of the public to stay there (7 kap. 12 §). In a biotope protection area, no activity or measure that may damage the natural environment is allowed (7 kap. 11 §). Whoever uses the right of public access (allemansrätten) must show consideration (7 kap. 1 §). Ask the county administrative board or the manager of the area early when you plan an event there.
+permits-hint-protected-areas-at = Protected areas of nature conservation lie in the map area. In Austria, nature conservation is a matter of the states (Länder): each state has its own nature conservation act (Naturschutzgesetz), and the ordinance on a protected area (Verordnung) states what is allowed there. It can ban or restrict events, leaving the marked paths and motor vehicles, or make them depend on a permit of the nature conservation authority. The rules are strictest in a national park and a nature reserve. The nature conservation authority is, as the state has it, the district administrative authority (Bezirksverwaltungsbehörde) or the state government (Landesregierung). Ask it or the manager of the area early when you plan an event there. These notes do not show which rules apply to a given area.
 permits-section-water-protection = Water protection areas ({ $source })
 permits-section-forest-functions = Forest functions and protected forest ({ $source })
 permits-none-water-protection = According to { $source }, no water protection area lies in the map area.

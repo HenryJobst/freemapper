@@ -1064,6 +1064,14 @@ permits-object-kind = { $kind ->
         [landscape-image-protection-se] Oblasť ochrany krajinného rázu (landskapsbildsskyddsområde)
         [water-protection-area-se] Ochranné pásmo vôd (vattenskyddsområde)
         [interim-ban-se] Dočasný zákaz (interimistiskt förbud)
+        [national-park-at] Národný park (Nationalpark)
+        [nature-reserve-at] Prírodná rezervácia (Naturschutzgebiet)
+        [european-protected-area-at] Európske chránené územie, Natura 2000 (Europaschutzgebiet)
+        [landscape-protection-at] Chránená krajinná oblasť (Landschaftsschutzgebiet)
+        [protected-landscape-part-at] Chránená časť krajiny (geschützter Landschaftsteil)
+        [nature-park-at] Prírodný park (Naturpark)
+        [biosphere-reserve-at] Biosférický park (Biosphärenpark)
+        [other-protected-area-at] Iné chránené územie (sonstiges Schutzgebiet)
        *[special-rules] Oblasť so zvláštnymi pravidlami
     }
 permits-object-count = { $count } objektov
@@ -1173,6 +1181,7 @@ permits-hint-forest-owner-cz = Hromadné športové, kultúrne alebo iné spolo�
     }, alebo krajskému úradu, ak podujatie presahuje obvod takej obce, najneskôr 30 dní pred podujatím. Oznámenie uvádza dátum a miesto, ako je podujatie zabezpečené, očakávaný počet účastníkov a písomné súhlasy vlastníkov (ten istý paragraf). Tieto poznámky neukazujú, komu les patrí; opýtajte sa vlastníkov lesa včas.
 permits-hint-roads-cz = Podujatie, ktoré využíva cestu inak ako obvykle, napríklad športové, kultúrne alebo podobné podujatie, ktoré by mohlo ohroziť bezpečnosť alebo plynulosť cestnej premávky, potrebuje povolenie príslušného cestného správneho úradu. Vydáva sa s predchádzajúcim súhlasom vlastníka cesty a, ak môže byť dotknutá bezpečnosť alebo plynulosť premávky, Polície Českej republiky (zákon o cestách, zákon č. 13/1997 Sb., § 25 odst. 1 a odst. 6 písm. d). Úradom je obecný úrad pre miestne cesty alebo úrad obce s rozšírenou pôsobnosťou tam, kde rozhoduje, a úrad obce s rozšírenou pôsobnosťou pre cesty druhej a tretej triedy (§ 40 odst. 4 a 5). Obce v oblasti mapy: { $gmina }. Tieto poznámky neukazujú triedu ciest.
 permits-hint-protected-areas-se = V oblasti mapy ležia chránené územia ochrany prírody. Podľa švédskeho zákonníka o životnom prostredí (Miljöbalken, SFS 1998:808, kapitola 7) rozhodnutie o prírodnej rezervácii, prírodnej pamiatke alebo kultúrnej rezervácii určuje obmedzenia, ktoré tam platia, a môžu zahŕňať zákaz vstupu počas celého roka alebo jeho časti (7 kap. 5, 9 a 10 §). Správny úrad kraja (länsstyrelsen) alebo obec, ktorá rozhodnutie vydala, môže z osobitných dôvodov udeliť výnimku (7 kap. 7 §). V národnom parku obmedzujú používanie pôdy a vôd predpisy (7 kap. 3 §). V oblasti ochrany živočíchov a rastlín môžu predpisy obmedziť právo verejnosti zdržiavať sa tam (7 kap. 12 §). V oblasti ochrany biotopov je zakázaná každá činnosť a opatrenie, ktoré môže poškodiť prírodné prostredie (7 kap. 11 §). Kto využíva právo verejného prístupu do prírody (allemansrätten), musí brať ohľad na prírodu (7 kap. 1 §). Opýtajte sa včas správneho úradu kraja alebo správcu územia, keď tam plánujete podujatie.
+permits-hint-protected-areas-at = V území mapy ležia chránené územia ochrany prírody. V Rakúsku je ochrana prírody vecou spolkových krajín (Länder): každá krajina má vlastný zákon na ochranu prírody (Naturschutzgesetz) a nariadenie o chránenom území (Verordnung) určuje, čo je v ňom dovolené. Môže zakazovať alebo obmedzovať podujatia, opustenie značených chodníkov a motorové vozidlá, alebo ich viazať na povolenie orgánu ochrany prírody. Najprísnejšie pravidlá platia v národnom parku a v prírodnej rezervácii. Orgánom ochrany prírody je podľa krajiny okresný správny orgán (Bezirksverwaltungsbehörde) alebo krajinská vláda (Landesregierung). Opýtajte sa ho alebo správcu územia včas, ak tam plánujete podujatie. Tieto poznámky neukazujú, aké pravidlá platia pre určité územie.
 permits-section-water-protection = Ochranné pásma vôd ({ $source })
 permits-section-forest-functions = Funkcie lesa a ochranný les ({ $source })
 permits-none-water-protection = Podľa { $source } v oblasti mapy neleží žiadne ochranné pásmo vôd.

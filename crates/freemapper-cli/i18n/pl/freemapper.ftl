@@ -1078,6 +1078,14 @@ permits-object-kind = { $kind ->
         [landscape-image-protection-se] Obszar ochrony wyglądu krajobrazu (landskapsbildsskyddsområde)
         [water-protection-area-se] Strefa ochrony wód (vattenskyddsområde)
         [interim-ban-se] Tymczasowy zakaz (interimistiskt förbud)
+        [national-park-at] Park narodowy (Nationalpark)
+        [nature-reserve-at] Rezerwat przyrody (Naturschutzgebiet)
+        [european-protected-area-at] Europejski obszar chroniony, Natura 2000 (Europaschutzgebiet)
+        [landscape-protection-at] Obszar chronionego krajobrazu (Landschaftsschutzgebiet)
+        [protected-landscape-part-at] Chroniona część krajobrazu (geschützter Landschaftsteil)
+        [nature-park-at] Park przyrody (Naturpark)
+        [biosphere-reserve-at] Park biosfery (Biosphärenpark)
+        [other-protected-area-at] Inny obszar chroniony (sonstiges Schutzgebiet)
        *[special-rules] Obszar ze szczególnymi zasadami
     }
 permits-object-count = { $count ->
@@ -1192,6 +1200,7 @@ permits-hint-forest-owner-cz = Masowa impreza sportowa, kulturalna lub inna spo�
     }, albo do urzędu regionalnego, jeśli impreza wykracza poza okręg takiej gminy, najpóźniej 30 dni przed imprezą. Zgłoszenie podaje datę i miejsce, sposób obsady imprezy, spodziewaną liczbę uczestników i pisemne zgody właścicieli (ten sam paragraf). Te wskazówki nie pokazują, do kogo należy las; zapytaj właścicieli lasu odpowiednio wcześnie.
 permits-hint-roads-cz = Impreza, która korzysta z drogi w sposób inny niż zwykły, na przykład impreza sportowa, kulturalna lub podobna, która mogłaby zagrozić bezpieczeństwu lub płynności ruchu drogowego, wymaga zezwolenia właściwego urzędu drogowego. Wydaje się je za uprzednią zgodą właściciela drogi i, gdy może to wpłynąć na bezpieczeństwo lub płynność ruchu, Policji Republiki Czeskiej (ustawa o drogach, ustawa nr 13/1997 Sb., § 25 odst. 1 i odst. 6 písm. d). Urzędem jest urząd gminy dla dróg lokalnych albo urząd gminy z rozszerzonymi uprawnieniami, gdzie ten decyduje, a dla dróg drugiej i trzeciej klasy urząd gminy z rozszerzonymi uprawnieniami (§ 40 odst. 4 i 5). Gminy w obszarze mapy: { $gmina }. Te wskazówki nie pokazują klasy dróg.
 permits-hint-protected-areas-se = W obszarze mapy leżą obszary chronione w ramach ochrony przyrody. Według szwedzkiego kodeksu ochrony środowiska (Miljöbalken, SFS 1998:808, rozdział 7) decyzja o rezerwacie przyrody, pomniku przyrody lub rezerwacie kulturowym określa obowiązujące tam ograniczenia, a mogą one obejmować zakaz wstępu na cały rok lub jego część (7 kap. 5, 9 i 10 §). Zarząd regionu (länsstyrelsen) lub gmina, która wydała decyzję, może udzielić wyjątku z ważnych powodów (7 kap. 7 §). W parku narodowym przepisy ograniczają korzystanie z gruntów i wód (7 kap. 3 §). W obszarze ochrony zwierząt i roślin przepisy mogą ograniczać prawo ogółu do przebywania na tym terenie (7 kap. 12 §). W obszarze ochrony biotopów zabronione jest każde działanie, które może zaszkodzić środowisku przyrodniczemu (7 kap. 11 §). Kto korzysta z prawa powszechnego dostępu do natury (allemansrätten), musi okazywać wzgląd na przyrodę (7 kap. 1 §). Zapytaj zarząd regionu lub zarządcę obszaru z wyprzedzeniem, gdy planujesz tam imprezę.
+permits-hint-protected-areas-at = Na obszarze mapy leżą obszary chronione przyrody. W Austrii ochrona przyrody należy do krajów związkowych (Länder): każdy kraj ma własną ustawę o ochronie przyrody (Naturschutzgesetz), a rozporządzenie dotyczące obszaru chronionego (Verordnung) określa, co jest tam dozwolone. Może zakazywać lub ograniczać imprezy, schodzenie ze znakowanych szlaków i pojazdy silnikowe albo uzależniać je od zezwolenia organu ochrony przyrody. Najostrzejsze zasady obowiązują w parku narodowym i w rezerwacie przyrody. Organem ochrony przyrody jest, zależnie od kraju, powiatowy organ administracji (Bezirksverwaltungsbehörde) albo rząd kraju (Landesregierung). Zapytaj go lub zarządcę obszaru odpowiednio wcześnie, jeśli planujesz tam imprezę. Te wskazówki nie pokazują, jakie zasady obowiązują na danym obszarze.
 permits-section-water-protection = Strefy ochrony wód ({ $source })
 permits-section-forest-functions = Funkcje lasu i lasy ochronne ({ $source })
 permits-none-water-protection = Według { $source } w obszarze mapy nie leży żadna strefa ochrony wód.

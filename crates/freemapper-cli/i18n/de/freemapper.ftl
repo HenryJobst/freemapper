@@ -1073,6 +1073,14 @@ permits-object-kind = { $kind ->
         [landscape-image-protection-se] Landschaftsbildschutzgebiet (landskapsbildsskyddsområde)
         [water-protection-area-se] Wasserschutzgebiet (vattenskyddsområde)
         [interim-ban-se] Vorläufiges Verbot (interimistiskt förbud)
+        [national-park-at] Nationalpark
+        [nature-reserve-at] Naturschutzgebiet
+        [european-protected-area-at] Europaschutzgebiet (Natura 2000)
+        [landscape-protection-at] Landschaftsschutzgebiet
+        [protected-landscape-part-at] Geschützter Landschaftsteil
+        [nature-park-at] Naturpark
+        [biosphere-reserve-at] Biosphärenpark
+        [other-protected-area-at] Sonstiges Schutzgebiet
        *[special-rules] Fläche mit besonderer Regelung
     }
 permits-object-count = { $count } Objekte
@@ -1182,6 +1190,7 @@ permits-hint-forest-owner-cz = Eine gesellschaftliche Massenveranstaltung, etwa 
     } anzeigen, oder dem Kreisamt, wenn die Veranstaltung über den Bezirk einer solchen Gemeinde hinausreicht. Die Anzeige nennt Datum und Ort, die Besetzung der Veranstaltung, die erwartete Teilnehmerzahl und die schriftlichen Zustimmungen der Eigentümer (derselbe Absatz). Diese Hinweise zeigen nicht, wem der Wald gehört; fragen Sie die Waldbesitzer früh.
 permits-hint-roads-cz = Eine Veranstaltung, die eine Straße anders als üblich nutzt, etwa eine sportliche, kulturelle oder ähnliche Veranstaltung, die die Sicherheit oder Flüssigkeit des Straßenverkehrs gefährden könnte, braucht die Erlaubnis des zuständigen Straßenverwaltungsamts. Sie wird mit vorheriger Zustimmung des Straßeneigentümers erteilt und, wo Sicherheit oder Flüssigkeit des Verkehrs betroffen sein können, der Polizei der Tschechischen Republik (Straßengesetz, Gesetz Nr. 13/1997 Sb., § 25 Abs. 1 und Abs. 6 Buchst. d). Das Amt ist bei örtlichen Straßen das Gemeindeamt oder, wo es entscheidet, das Amt der Gemeinde mit erweiterter Zuständigkeit, bei Straßen zweiter und dritter Klasse das Amt der Gemeinde mit erweiterter Zuständigkeit (§ 40 Abs. 4 und 5). Gemeinden im Kartengebiet: { $gmina }. Diese Hinweise zeigen nicht, welcher Klasse die Straßen angehören.
 permits-hint-protected-areas-se = Im Kartengebiet liegen Schutzgebiete des Naturschutzes. Nach dem Umweltgesetzbuch (Miljöbalken, SFS 1998:808, Kapitel 7) legt der Beschluss über ein Naturreservat, ein Naturdenkmal oder ein Kulturreservat die Einschränkungen fest, die dort gelten; sie können ein Betretungsverbot für das ganze Jahr oder für einen Teil des Jahres enthalten (7 kap. 5, 9 und 10 §). Die Provinzverwaltung (länsstyrelsen) oder die Gemeinde, die den Beschluss erlassen hat, kann bei besonderen Gründen eine Ausnahme erteilen (7 kap. 7 §). In einem Nationalpark schränken Vorschriften die Nutzung von Land und Wasser ein (7 kap. 3 §). In einem Tier- und Pflanzenschutzgebiet können Vorschriften das Recht der Öffentlichkeit zum Aufenthalt einschränken (7 kap. 12 §). In einem Biotopschutzgebiet ist jede Tätigkeit und Maßnahme verboten, die die Natur schädigen kann (7 kap. 11 §). Wer das Jedermannsrecht (allemansrätten) nutzt, muss Rücksicht nehmen (7 kap. 1 §). Fragen Sie die Provinzverwaltung oder den Verwalter des Gebiets früh, wenn Sie dort eine Veranstaltung planen.
+permits-hint-protected-areas-at = Im Kartengebiet liegen Schutzgebiete des Naturschutzes. In Österreich ist der Naturschutz Sache der Länder: Jedes Land hat sein eigenes Naturschutzgesetz, und die Verordnung zu einem Schutzgebiet legt fest, was dort erlaubt ist. Sie kann Veranstaltungen, das Verlassen der markierten Wege und Kraftfahrzeuge verbieten oder einschränken oder von einer Bewilligung der Naturschutzbehörde abhängig machen. In einem Nationalpark und in einem Naturschutzgebiet sind die Regeln am strengsten. Naturschutzbehörde ist, je nach Land, die Bezirksverwaltungsbehörde oder die Landesregierung. Fragen Sie sie oder den Verwalter des Gebiets früh, wenn Sie dort eine Veranstaltung planen. Diese Hinweise zeigen nicht, welche Regeln für ein bestimmtes Gebiet gelten.
 permits-section-water-protection = Wasserschutzgebiete ({ $source })
 permits-section-forest-functions = Waldfunktionen und Schutzwald ({ $source })
 permits-none-water-protection = Laut { $source } liegt im Kartengebiet kein Wasserschutzgebiet.

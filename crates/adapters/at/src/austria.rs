@@ -22,6 +22,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
@@ -33,7 +34,9 @@ use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo::MapCoords;
 use geo_types::MultiPolygon;
 
+use crate::buildings::{self, Service, StateBuildings};
 use crate::orthophoto;
+use crate::permits;
 use crate::rasters::{BevRasters, DATA_HOST, PROVIDER};
 
 /// The id of the adapter.
@@ -47,12 +50,24 @@ pub const CREDIT_BEV: &str = "© BEV (CC BY 4.0)";
 /// licence (Open Government Data Austria, CC BY 4.0).
 pub const CREDIT_BASEMAP: &str = "Datenquelle: basemap.at (CC BY 4.0)";
 
-/// The hosts the adapter asks besides what a person allowed: the tiles of the BEV and the tiles of
-/// basemap.at. The OSM extract comes through the core hosts.
-pub const HOSTS: [&str; 2] = [DATA_HOST, orthophoto::HOST];
+/// The hosts the adapter asks besides what a person allowed: the tiles of the BEV, the tiles of
+/// basemap.at, the services of the buildings of Tirol and Vienna (ADR 0221) and the service of the
+/// protected areas of the Umweltbundesamt (ADR 0222). The OSM extract comes through the core hosts.
+pub const HOSTS: [&str; 5] = [
+    DATA_HOST,
+    orthophoto::HOST,
+    buildings::TIROL_HOST,
+    buildings::WIEN_HOST,
+    permits::UMWELTBUNDESAMT_HOST,
+];
 
 /// The state border of Austria (Natural Earth 1:10 m), WGS 84.
 const BOUNDARY: &str = include_str!("../data/austria.geojson");
+
+/// The state borders of Tirol and Vienna (Natural Earth 1:10 m), WGS 84: where the buildings
+/// come from the service of the state.
+const TIROL: &str = include_str!("../data/tirol.geojson");
+const WIEN: &str = include_str!("../data/wien.geojson");
 
 /// The clipping polygon of the Geofabrik extract of Austria, WGS 84.
 const EXTRACT_BOUNDARY: &str = include_str!("../data/extract.geojson");
@@ -62,7 +77,7 @@ const EXTRACT_BOUNDARY: &str = include_str!("../data/extract.geojson");
 const EXTRACT: (&str, f64) = ("europe/austria/austria", 817.0);
 
 /// The first geometry of an embedded GeoJSON feature in WGS 84, projected to EPSG:25833.
-fn project(text: &str) -> MultiPolygon<f64> {
+pub(crate) fn project(text: &str) -> MultiPolygon<f64> {
     let geojson: geojson::GeoJson = text.parse().expect("embedded boundary is GeoJSON");
     let geojson::GeoJson::Feature(feature) = geojson else {
         panic!("embedded boundary is a feature");
@@ -85,6 +100,8 @@ pub struct Austria {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
+    pub(crate) buildings: StateBuildings,
+    permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
     extract: MultiPolygon<f64>,
 }
@@ -115,6 +132,12 @@ impl Austria {
                 inner: BevRasters::new(),
                 policy: policy.clone(),
             },
+            buildings: StateBuildings {
+                policy: policy.clone(),
+                tirol: project(TIROL),
+                wien: project(WIEN),
+            },
+            permits: permits::sources(),
             policy,
             info: RegionInfo {
                 id: AdapterId::built_in(AUSTRIA),
@@ -131,7 +154,8 @@ impl Austria {
                 // The zone of a map is chosen by its centre ([`RegionAdapter::crs_for`]).
                 crs: Crs::Utm33,
                 country: Country::At,
-                // The rasters; buildings, paths and land use are those of OSM (ADR 0215).
+                // The rasters; buildings, paths and land use are those of OSM (ADR 0215), the
+                // buildings of Tirol and Vienna those of their services (ADR 0221).
                 coverage: Coverage::Rasters,
                 object_id_prefix: None,
                 osm: vec![OsmExtractInfo {
@@ -147,6 +171,46 @@ impl Austria {
             },
             boundary: project(BOUNDARY),
             extract: project(EXTRACT_BOUNDARY),
+        }
+    }
+}
+
+impl Austria {
+    /// The credit of the service the buildings of a project came from. The record of the
+    /// buildings names no state, so it is told from the area of the terrain model or the
+    /// orthophoto (the zone of the map is not recorded either, so both are tried); without
+    /// either record both credits stand.
+    fn building_credits(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
+        let area = used
+            .terrain
+            .map(|r| r.bbox)
+            .or_else(|| used.orthophoto.map(|r| r.bbox));
+        let found = area.and_then(|[min_e, min_n, max_e, max_n]| {
+            [Crs::Utm32, Crs::Utm33].into_iter().find_map(|zone| {
+                let corner = |e, n| {
+                    Crs::Utm33.reproject(
+                        zone,
+                        freemapper_georef::crs::ProjectedPoint {
+                            easting: e,
+                            northing: n,
+                        },
+                    )
+                };
+                let (low, high) = (corner(min_e, min_n)?, corner(max_e, max_n)?);
+                self.buildings.service_in(&BoundingBox {
+                    min_e: low.easting,
+                    min_n: low.northing,
+                    max_e: high.easting,
+                    max_n: high.northing,
+                })
+            })
+        });
+        match found {
+            Some(service) => vec![CreditLine::new(service.credit())],
+            None => [Service::Tirol, Service::Wien]
+                .into_iter()
+                .map(|s| CreditLine::new(s.credit()))
+                .collect(),
         }
     }
 }
@@ -175,10 +239,13 @@ impl RegionAdapter for Austria {
     /// The credit of the BEV for a project whose rasters came from it and holds a terrain model,
     /// and the credit of basemap.at for one that holds the orthophoto.
     fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
-        if !used.rasters_from(PROVIDER) {
-            return Vec::new();
-        }
         let mut lines = Vec::new();
+        if used.has_alkis_of(AUSTRIA) {
+            lines.extend(self.building_credits(used));
+        }
+        if !used.rasters_from(PROVIDER) {
+            return lines;
+        }
         if used.terrain.is_some() {
             lines.push(CreditLine::new(CREDIT_BEV));
         }
@@ -188,9 +255,25 @@ impl RegionAdapter for Austria {
         lines
     }
 
-    /// No register: buildings, paths and land use come from OpenStreetMap.
+    /// The buildings of Tirol and Vienna ([`StateBuildings`]); there is no land use of the
+    /// register, it comes from OpenStreetMap with the paths.
     fn alkis(&self) -> Option<&dyn AlkisSource> {
-        None
+        Some(&self.buildings)
+    }
+
+    /// The buildings of OpenStreetMap, where no state service has them: the whole country but
+    /// the maps well inside Tirol or Vienna.
+    fn buildings_from_osm(&self) -> bool {
+        true
+    }
+
+    fn buildings_from_osm_in(&self, region_bbox: &BoundingBox) -> bool {
+        self.buildings.service_in(region_bbox).is_none()
+    }
+
+    /// The protected areas of the Umweltbundesamt (ADR 0222).
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {
@@ -341,7 +424,8 @@ mod tests {
         let at = Austria::new(&[]);
         assert_eq!(at.info().country, Country::At);
         assert_eq!(at.info().coverage, Coverage::Rasters);
-        assert!(at.alkis().is_none());
+        assert!(at.alkis().is_some());
+        assert!(at.buildings_from_osm());
         assert!(at.rasters().is_some());
         assert!(at.info().preview.is_none());
         assert_eq!(at.info().provider, AdapterId::built_in(PROVIDER));
@@ -364,7 +448,13 @@ mod tests {
         let plain = Austria::new(&[]);
         assert_eq!(
             plain.declared().unwrap().hosts,
-            ["data.bev.gv.at", "mapsneu.wien.gv.at"]
+            [
+                "data.bev.gv.at",
+                "mapsneu.wien.gv.at",
+                "dservices3.arcgis.com",
+                "data.wien.gv.at",
+                "dservices7.arcgis.com"
+            ]
         );
         let policy = plain.policy().unwrap();
         assert!(
@@ -446,6 +536,117 @@ mod tests {
             ..UsedSources::default()
         };
         assert!(at.attribution(&foreign).is_empty());
+    }
+
+    /// A map area of 1 km round `lat`, `lon` in the zone of the map, as the record of its terrain
+    /// model has it.
+    fn area_at(lat: f64, lon: f64, zone: Crs) -> WcsRecord {
+        let p = zone.forward(LatLon { lat, lon });
+        WcsRecord {
+            fetched: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
+            bbox: [
+                p.easting - 500.0,
+                p.northing - 500.0,
+                p.easting + 500.0,
+                p.northing + 500.0,
+            ],
+            date: None,
+        }
+    }
+
+    /// The window of a map of 1 km round a place, in EPSG:25833 as the engine asks.
+    fn window_at(lat: f64, lon: f64) -> BoundingBox {
+        let p = Crs::Utm33.forward(LatLon { lat, lon });
+        BoundingBox {
+            min_e: p.easting - 500.0,
+            min_n: p.northing - 500.0,
+            max_e: p.easting + 500.0,
+            max_n: p.northing + 500.0,
+        }
+    }
+
+    #[test]
+    fn the_buildings_come_from_the_service_of_tirol_or_vienna_and_from_openstreetmap_elsewhere() {
+        let at = Austria::new(&[]);
+        // Innsbruck and Vienna have a service, Salzburg and Graz do not.
+        assert!(
+            !at.buildings_from_osm_in(&window_at(47.2692, 11.4041)),
+            "Innsbruck"
+        );
+        assert!(
+            !at.buildings_from_osm_in(&window_at(48.2082, 16.3738)),
+            "Wien"
+        );
+        assert!(
+            at.buildings_from_osm_in(&window_at(47.8095, 13.0550)),
+            "Salzburg"
+        );
+        assert!(
+            at.buildings_from_osm_in(&window_at(47.0707, 15.4395)),
+            "Graz"
+        );
+        // Over the border to Bavaria (Kiefersfelden).
+        assert!(
+            at.buildings_from_osm_in(&window_at(47.6150, 12.1850)),
+            "Kiefersfelden"
+        );
+        // The default for the whole region is OpenStreetMap.
+        assert!(at.buildings_from_osm());
+    }
+
+    #[test]
+    fn the_credit_of_the_buildings_names_the_state_that_gave_them() {
+        let at = Austria::new(&[]);
+        let day = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        fn used(terrain: Option<&WcsRecord>, day: NaiveDate) -> UsedSources<'_> {
+            UsedSources {
+                raster_provider: Some(AdapterId::built_in(PROVIDER)),
+                terrain,
+                alkis: vec![freemapper_adapter_api::credit::AlkisUse {
+                    regions: vec![AdapterId::built_in(AUSTRIA)],
+                    fetched: day,
+                }],
+                ..UsedSources::default()
+            }
+        }
+        let innsbruck = area_at(47.2692, 11.4041, Crs::Utm32);
+        assert_eq!(
+            at.attribution(&used(Some(&innsbruck), day)),
+            vec![
+                CreditLine::new(Service::Tirol.credit()),
+                CreditLine::new(CREDIT_BEV)
+            ]
+        );
+        let vienna = area_at(48.2082, 16.3738, Crs::Utm33);
+        assert_eq!(
+            at.attribution(&used(Some(&vienna), day)),
+            vec![
+                CreditLine::new(Service::Wien.credit()),
+                CreditLine::new(CREDIT_BEV)
+            ]
+        );
+        // East Tyrol is in zone 33.
+        let lienz = area_at(46.8290, 12.7690, Crs::Utm33);
+        assert_eq!(
+            at.attribution(&used(Some(&lienz), day))[0],
+            CreditLine::new(Service::Tirol.credit())
+        );
+        // Without a record of the area both states are named.
+        let both = at.attribution(&used(None, day));
+        assert_eq!(
+            both,
+            vec![
+                CreditLine::new(Service::Tirol.credit()),
+                CreditLine::new(Service::Wien.credit())
+            ]
+        );
+        // A project without buildings of the adapter names neither.
+        let without = UsedSources {
+            raster_provider: Some(AdapterId::built_in(PROVIDER)),
+            terrain: Some(&innsbruck),
+            ..UsedSources::default()
+        };
+        assert_eq!(at.attribution(&without), vec![CreditLine::new(CREDIT_BEV)]);
     }
 
     #[test]

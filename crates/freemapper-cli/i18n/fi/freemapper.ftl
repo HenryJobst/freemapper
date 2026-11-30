@@ -1056,6 +1056,14 @@ permits-object-kind = { $kind ->
         [landscape-image-protection-se] Maisemakuvan suojelualue (landskapsbildsskyddsområde)
         [water-protection-area-se] Vesiensuojelualue (vattenskyddsområde)
         [interim-ban-se] Väliaikainen kielto (interimistiskt förbud)
+        [national-park-at] Kansallispuisto (Nationalpark)
+        [nature-reserve-at] Luonnonsuojelualue (Naturschutzgebiet)
+        [european-protected-area-at] Euroopan suojelualue, Natura 2000 (Europaschutzgebiet)
+        [landscape-protection-at] Maisemansuojelualue (Landschaftsschutzgebiet)
+        [protected-landscape-part-at] Suojeltu maisemakokonaisuus (geschützter Landschaftsteil)
+        [nature-park-at] Luontopuisto (Naturpark)
+        [biosphere-reserve-at] Biosfääripuisto (Biosphärenpark)
+        [other-protected-area-at] Muu suojelualue (sonstiges Schutzgebiet)
        *[special-rules] Alue erityissäännöin
     }
 permits-object-count = { $count } kohdetta
@@ -1165,6 +1173,7 @@ permits-hint-forest-owner-cz = Metsätoimintoihin tarkoitetulla maalla saa järj
     }, tai alueelliselle virastolle, jos tapahtuma ulottuu tällaisen kunnan alueen ulkopuolelle, viimeistään 30 päivää ennen tapahtumaa. Ilmoituksessa ilmoitetaan päivämäärä ja paikka, tapahtuman henkilöstö, odotettu osallistujamäärä ja omistajien kirjalliset suostumukset (sama kohta). Nämä huomautukset eivät näytä, kuka metsän omistaa; kysy metsänomistajilta ajoissa.
 permits-hint-roads-cz = Tapahtuma, joka käyttää tietä tavallisesta poikkeavalla tavalla, esimerkiksi urheilu-, kulttuuri- tai muu vastaava tapahtuma, joka voi vaarantaa liikenneturvallisuuden tai liikenteen sujuvuuden, tarvitsee toimivaltaisen tienpitoviranomaisen luvan. Se myönnetään tien omistajan ennakkosuostumuksella ja, jos liikenneturvallisuus tai liikenteen sujuvuus voi vaarantua, Tšekin tasavallan poliisin suostumuksella (tielaki, laki nro 13/1997 Sb., § 25 odst. 1 ja odst. 6 písm. d). Viranomainen on paikallisteiden osalta kunnanvirasto tai laajennetun toimivallan kunnan virasto, kun se päättää, ja toisen ja kolmannen luokan teiden osalta laajennetun toimivallan kunnan virasto (§ 40 odst. 4 ja 5). Kunnat karttaalueella: { $gmina }. Nämä huomautukset eivät näytä teiden luokkaa.
 permits-hint-protected-areas-se = Karttaalueella on luonnonsuojelualueita. Ruotsin ympäristökaaren (Miljöbalken, SFS 1998:808, 7 luku) mukaan luonnonsuojelualuetta, luonnonmuistomerkkiä tai kulttuurireservaattia koskeva päätös määrää siellä voimassa olevat rajoitukset, ja ne voivat sisältää pääsykiellon koko vuodeksi tai osaksi vuotta (7 kap. 5, 9 ja 10 §). Lääninhallitus (länsstyrelsen) tai päätöksen tehnyt kunta voi myöntää poikkeuksen erityisistä syistä (7 kap. 7 §). Kansallispuistossa määräykset rajoittavat maan ja veden käyttöä (7 kap. 3 §). Eläin- ja kasvisuojelualueella määräykset voivat rajoittaa yleisön oikeutta oleskella alueella (7 kap. 12 §). Biotoopin suojelualueella on kielletty kaikki toiminta ja toimenpide, joka voi vahingoittaa luonnonympäristöä (7 kap. 11 §). Jokamiehenoikeutta (allemansrätten) käyttävän on otettava luonto huomioon (7 kap. 1 §). Kysy lääninhallitukselta tai alueen hoitajalta ajoissa, kun suunnittelet sinne tapahtumaa.
+permits-hint-protected-areas-at = Karttaalueella on luonnonsuojelualueita. Itävallassa luonnonsuojelu on osavaltioiden (Länder) asia: jokaisella osavaltiolla on oma luonnonsuojelulakinsa (Naturschutzgesetz), ja suojelualueen asetus (Verordnung) määrää, mitä siellä saa tehdä. Se voi kieltää tai rajoittaa tapahtumia, merkityiltä poluilta poistumista ja moottoriajoneuvoja tai asettaa ne luonnonsuojeluviranomaisen luvan varaan. Säännöt ovat tiukimmat kansallispuistossa ja luonnonsuojelualueella. Luonnonsuojeluviranomainen on osavaltiosta riippuen piirin hallintoviranomainen (Bezirksverwaltungsbehörde) tai osavaltion hallitus (Landesregierung). Kysy siltä tai alueen hoitajalta ajoissa, jos suunnittelet siellä tapahtumaa. Nämä tiedot eivät kerro, mitkä säännöt koskevat tiettyä aluetta.
 permits-section-water-protection = Vedensuojelualueet ({ $source })
 permits-section-forest-functions = Metsän toiminnot ja suojametsä ({ $source })
 permits-none-water-protection = Lähteen { $source } mukaan kartta-alueella ei ole vedensuojelualuetta.

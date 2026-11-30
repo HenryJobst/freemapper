@@ -1056,6 +1056,14 @@ permits-object-kind = { $kind ->
         [landscape-image-protection-se] Maastikupildi kaitseala (landskapsbildsskyddsområde)
         [water-protection-area-se] Veekaitseala (vattenskyddsområde)
         [interim-ban-se] Ajutine keeld (interimistiskt förbud)
+        [national-park-at] Rahvuspark (Nationalpark)
+        [nature-reserve-at] Looduskaitseala (Naturschutzgebiet)
+        [european-protected-area-at] Euroopa kaitseala, Natura 2000 (Europaschutzgebiet)
+        [landscape-protection-at] Maastikukaitseala (Landschaftsschutzgebiet)
+        [protected-landscape-part-at] Kaitstav maastikuosa (geschützter Landschaftsteil)
+        [nature-park-at] Looduspark (Naturpark)
+        [biosphere-reserve-at] Biosfääripark (Biosphärenpark)
+        [other-protected-area-at] Muu kaitseala (sonstiges Schutzgebiet)
        *[special-rules] Erireeglitega ala
     }
 permits-object-count = { $count } objekti
@@ -1165,6 +1173,7 @@ permits-hint-forest-owner-cz = Metsafunktsiooniga maal võib ühiskondliku massi
     }, või piirkonnaametile, kui üritus ulatub sellise valla piirkonnast kaugemale, hiljemalt 30 päeva enne üritust. Teatises on kuupäev ja koht, üritusele töötajate määramine, osalejate eeldatav arv ja omanike kirjalikud nõusolekud (sama lõige). Need märkused ei näita, kes metsa omab; küsige metsaomanikelt varakult.
 permits-hint-roads-cz = Üritus, mis kasutab teed tavapärasest erinevalt, näiteks spordi-, kultuuri- või muu sarnane üritus, mis võib ohustada liiklusohutust või liiklussujuvust, vajab pädeva teehaldusameti luba. See antakse tee omaniku eelneval nõusolekul ja kui liiklusohutus või liiklussujuvus võib olla mõjutatud, ka Tšehhi Vabariigi politsei nõusolekul (teeseadus, seadus nr 13/1997 Sb., § 25 odst. 1 ja odst. 6 písm. d). Amet on kohalike teede puhul vallaamet või laiendatud pädevusega valla amet, kus see otsustab, ning teise ja kolmanda klassi teede puhul laiendatud pädevusega valla amet (§ 40 odst. 4 ja 5). Vallad kaardialal: { $gmina }. Need märkused ei näita teede klassi.
 permits-hint-protected-areas-se = Kaardi alal asuvad looduskaitse kaitsealad. Rootsi keskkonnaseadustiku (Miljöbalken, SFS 1998:808, 7. peatükk) järgi sätestab looduskaitseala, loodusmälestise või kultuurireservaadi kohta tehtud otsus seal kehtivad piirangud ning need võivad hõlmata sisenemiskeeldu kogu aastaks või osaks aastast (7 kap. 5, 9 ja 10 §). Maakonna haldusamet (länsstyrelsen) või otsuse teinud vald võib erilistel põhjustel anda erandi (7 kap. 7 §). Rahvuspargis piiravad maa ja vee kasutamist eeskirjad (7 kap. 3 §). Looma- ja taimekaitsealal võivad eeskirjad piirata üldsuse õigust seal viibida (7 kap. 12 §). Biotoobikaitsealal on keelatud iga tegevus ja meede, mis võib loodust kahjustada (7 kap. 11 §). Kes kasutab avalikku juurdepääsuõigust loodusele (allemansrätten), peab olema arvestav (7 kap. 1 §). Küsige maakonna haldusametilt või ala haldajalt aegsasti, kui plaanite seal üritust.
+permits-hint-protected-areas-at = Kaardiala jääb kaitstavaid loodusalasid. Austrias on looduskaitse liidumaade (Länder) ülesanne: igal liidumaal on oma looduskaitseseadus (Naturschutzgesetz) ja kaitseala määrus (Verordnung) sätestab, mis seal on lubatud. See võib keelata või piirata üritusi, märgitud radadelt lahkumist ja mootorsõidukeid või siduda need looduskaitseasutuse loaga. Kõige rangemad on reeglid rahvuspargis ja looduskaitsealal. Looduskaitseasutus on liidumaa järgi piirkonna haldusasutus (Bezirksverwaltungsbehörde) või liidumaa valitsus (Landesregierung). Küsige neilt või ala haldajalt varakult, kui kavandate seal üritust. Need märkused ei näita, millised reeglid kehtivad konkreetsel alal.
 permits-section-water-protection = Veekaitsealad ({ $source })
 permits-section-forest-functions = Metsafunktsioonid ja kaitsemets ({ $source })
 permits-none-water-protection = { $source } järgi ei asu kaardialal veekaitseala.

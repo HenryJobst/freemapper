@@ -1985,10 +1985,13 @@ Oberflächenmodell (das nDOM, also Bäume und Vegetation) stammen aus der Lasers
 Bundesamts für Eich- und Vermessungswesen, das sie als offene Daten unter CC BY 4.0 ohne Schlüssel und ohne Konto
 bereitstellt (Quellenangabe „© BEV (CC BY 4.0)“). Das Luftbild kommt als Kacheln von basemap.at (Quellenangabe
 „Datenquelle: basemap.at (CC BY 4.0)“) mit etwa 0,2 m Bodenauflösung; für ein Gebiet von mehr als etwa 2 km
-Seitenlänge nimmt freemapper eine gröbere Stufe, damit es nicht Tausende Kacheln abruft (ADR 0216). Gebäude, Wege
-und Flächennutzung kommen aus OpenStreetMap (ADR 0206, ADR 0215); das Kataster des BEV ist eine einzige Datei von
-18 GB und wird noch nicht gelesen. Für Gebiete in Österreich gibt es noch keine Genehmigungshinweise: `permits` sagt
-das und schreibt nichts.
+Seitenlänge nimmt freemapper eine gröbere Stufe, damit es nicht Tausende Kacheln abruft (ADR 0216). Wege
+und Flächennutzung kommen aus OpenStreetMap (ADR 0206, ADR 0215). Die Gebäude stammen in Tirol und in Wien aus den
+Diensten der beiden Länder (Dachflächen des Landes Tirol, Quellenangabe „Datenquelle: Land Tirol – data.tirol.gv.at
+(CC BY 4.0)“; Mehrzweckkarte der Stadt Wien, „Datenquelle: Stadt Wien – data.wien.gv.at (CC BY 3.0 AT)“), überall sonst
+aus OpenStreetMap; ein Gebiet nimmt eine Quelle ganz, und nahe der Landesgrenze (1 km) gilt OpenStreetMap, damit sich
+die Quellen nicht mischen (ADR 0221). Überlappende Grundrisse werden zu einer Fläche vereinigt. Die Gebäude des BEV
+für das ganze Land (2,6 GB, anderes Koordinatensystem) und das Kataster (18 GB) werden noch nicht gelesen.
 
 Das Gelände wird per Bereichsanfrage aus den 50-km-Kacheln des neuesten Jahrgangs gelesen. Jede Kachel ist 8 bis
 13 GB groß, freemapper lädt aber nie eine ganze: Ein Quadratkilometer kostet rund 4 MB je Modell und 6 MB für das
@@ -1997,6 +2000,19 @@ im europäischen System LAEA (EPSG:3035); freemapper rechnet sie in das UTM-Syst
 von 12° Ost (Vorarlberg, Tirol) und in Zone 33 östlich davon. Das Gebiet muss ganz in Österreich liegen; die Grenze
 stammt von Natural Earth und ist auf einige hundert Meter genau. In den Alpen nimmt `--contour-interval auto` im
 steilen Gelände 10 m; 5 m bleibt mit `--contour-interval 5`.
+
+#### Genehmigungshinweise in Österreich
+
+Für ein Gebiet in Österreich kommen die Hinweise aus der Sammlung der Schutzgebiete des Umweltbundesamts
+(`dservices7.arcgis.com`, ADR 0222), nicht vom BfN und vom BKG. Der Dienst ist offen und braucht kein Konto; die Daten
+stehen unter CC BY 4.0, die Quellenangabe lautet „© Umweltbundesamt, Zusammenstellung der INSPIRE-Dienste der Länder“.
+freemapper liest Nationalparks, Naturschutzgebiete, Europaschutzgebiete (Natura 2000), Landschaftsschutzgebiete,
+geschützte Landschaftsteile, Naturparks, Biosphärenparks und sonstige Schutzgebiete der Länder, auch ihre Zonen. Der
+Naturschutz ist in Österreich Sache der Länder; der Hinweis sagt, was für alle gilt (die Verordnung zum Gebiet regelt, was
+dort erlaubt ist, und Veranstaltungen, das Verlassen der Wege und Kraftfahrzeuge können verboten oder bewilligungspflichtig
+sein) und nennt als Behörde die Bezirksverwaltungsbehörde oder die Landesregierung. Nicht gelesen werden Verwaltungseinheiten
+(das BEV liefert sie als Datei von 152 MB), Denkmäler (das Bundesdenkmalamt hat keine offenen Geometrien), Wasserschutzgebiete
+und Schutzwälder; die Hinweise zu Waldbesitzern und Straßen fehlen noch.
 
 ### Eigene Adapter
 

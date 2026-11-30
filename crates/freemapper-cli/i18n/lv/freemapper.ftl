@@ -1063,6 +1063,14 @@ permits-object-kind = { $kind ->
         [landscape-image-protection-se] Ainavas aizsardzības teritorija (landskapsbildsskyddsområde)
         [water-protection-area-se] Ūdens aizsardzības teritorija (vattenskyddsområde)
         [interim-ban-se] Pagaidu aizliegums (interimistiskt förbud)
+        [national-park-at] Nacionālais parks (Nationalpark)
+        [nature-reserve-at] Dabas rezervāts (Naturschutzgebiet)
+        [european-protected-area-at] Eiropas aizsargājamā teritorija, Natura 2000 (Europaschutzgebiet)
+        [landscape-protection-at] Ainavu aizsardzības teritorija (Landschaftsschutzgebiet)
+        [protected-landscape-part-at] Aizsargājama ainavas daļa (geschützter Landschaftsteil)
+        [nature-park-at] Dabas parks (Naturpark)
+        [biosphere-reserve-at] Biosfēras parks (Biosphärenpark)
+        [other-protected-area-at] Cita aizsargājamā teritorija (sonstiges Schutzgebiet)
        *[special-rules] Teritorija ar īpašiem noteikumiem
     }
 permits-object-count = objekti: { $count }
@@ -1172,6 +1180,7 @@ permits-hint-forest-owner-cz = Masu sporta, kultūras vai cits sabiedrisks pasā
     }, vai reģiona birojam, ja pasākums sniedzas ārpus šādas pašvaldības apgabala, vēlākais 30 dienas pirms pasākuma. Paziņojumā norāda datumu un vietu, kā pasākums tiek nodrošināts, paredzamo dalībnieku skaitu un īpašnieku rakstiskās piekrišanas (tā pati daļa). Šīs piezīmes nerāda, kam pieder mežs; savlaicīgi vērsieties pie meža īpašniekiem.
 permits-hint-roads-cz = Pasākumam, kas izmanto ceļu citādi nekā ierasts, piemēram, sporta, kultūras vai līdzīgam pasākumam, kas varētu apdraudēt ceļu satiksmes drošību vai plūsmu, vajadzīga kompetentās ceļu administrācijas iestādes atļauja. To izsniedz ar ceļa īpašnieka un, ja var tikt ietekmēta satiksmes drošība vai plūsma, Čehijas Republikas policijas iepriekšēju piekrišanu (Ceļu likums, likums Nr. 13/1997 Sb., § 25 odst. 1 un odst. 6 písm. d). Iestāde ir pašvaldības birojs vietējiem ceļiem vai paplašināto pilnvaru pašvaldības birojs, kur tas lemj, bet otrās un trešās klases ceļiem paplašināto pilnvaru pašvaldības birojs (§ 40 odst. 4 un 5). Pašvaldības kartes teritorijā: { $gmina }. Šīs piezīmes nerāda ceļu klasi.
 permits-hint-protected-areas-se = Kartes teritorijā atrodas dabas aizsardzības aizsargājamas teritorijas. Saskaņā ar Zviedrijas Vides kodeksu (Miljöbalken, SFS 1998:808, 7. nodaļa) lēmumā par dabas rezervātu, dabas pieminekli vai kultūras rezervātu ir noteikti tur spēkā esošie ierobežojumi, un tie var ietvert ieejas aizliegumu visu gadu vai tā daļu (7 kap. 5, 9 un 10 §). Apgabala pārvalde (länsstyrelsen) vai pašvaldība, kas pieņēma lēmumu, īpašu iemeslu dēļ var piešķirt izņēmumu (7 kap. 7 §). Nacionālajā parkā zemes un ūdens izmantošanu ierobežo noteikumi (7 kap. 3 §). Dzīvnieku un augu aizsardzības teritorijā noteikumi var ierobežot sabiedrības tiesības tur uzturēties (7 kap. 12 §). Biotopu aizsardzības teritorijā ir aizliegta jebkura darbība un pasākums, kas var kaitēt dabas videi (7 kap. 11 §). Tam, kas izmanto vispārējās piekļuves tiesības dabai (allemansrätten), jāizturas saudzīgi (7 kap. 1 §). Jautājiet apgabala pārvaldei vai teritorijas pārvaldītājam savlaicīgi, kad plānojat tur pasākumu.
+permits-hint-protected-areas-at = Kartes teritorijā atrodas dabas aizsardzības teritorijas. Austrijā dabas aizsardzība ir federālo zemju (Länder) pārziņā: katrai zemei ir savs dabas aizsardzības likums (Naturschutzgesetz), un aizsargājamās teritorijas noteikumi (Verordnung) nosaka, kas tur ir atļauts. Tie var aizliegt vai ierobežot pasākumus, iziešanu no marķētajām takām un mehāniskos transportlīdzekļus vai pakārtot tos dabas aizsardzības iestādes atļaujai. Stingrākie noteikumi ir nacionālajā parkā un dabas liegumā. Dabas aizsardzības iestāde atkarībā no zemes ir apgabala pārvaldes iestāde (Bezirksverwaltungsbehörde) vai zemes valdība (Landesregierung). Vērsieties pie tās vai teritorijas pārvaldītāja laikus, ja plānojat tur pasākumu. Šīs piezīmes nerāda, kādi noteikumi attiecas uz konkrētu teritoriju.
 permits-section-water-protection = Ūdens aizsardzības zonas ({ $source })
 permits-section-forest-functions = Meža funkcijas un aizsargājamais mežs ({ $source })
 permits-none-water-protection = Pēc { $source } datiem kartes apgabalā nav ūdens aizsardzības zonu.

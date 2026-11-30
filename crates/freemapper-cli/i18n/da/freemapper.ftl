@@ -1056,6 +1056,14 @@ permits-object-kind = { $kind ->
         [landscape-image-protection-se] Landskabsbilledbeskyttelsesområde (landskapsbildsskyddsområde)
         [water-protection-area-se] Vandbeskyttelsesområde (vattenskyddsområde)
         [interim-ban-se] Midlertidigt forbud (interimistiskt förbud)
+        [national-park-at] Nationalpark (Nationalpark)
+        [nature-reserve-at] Naturreservat (Naturschutzgebiet)
+        [european-protected-area-at] Europæisk beskyttet område, Natura 2000 (Europaschutzgebiet)
+        [landscape-protection-at] Landskabsbeskyttelsesområde (Landschaftsschutzgebiet)
+        [protected-landscape-part-at] Beskyttet landskabsdel (geschützter Landschaftsteil)
+        [nature-park-at] Naturpark (Naturpark)
+        [biosphere-reserve-at] Biosfærepark (Biosphärenpark)
+        [other-protected-area-at] Andet beskyttet område (sonstiges Schutzgebiet)
        *[special-rules] Område med særlige regler
     }
 permits-object-count = { $count } objekter
@@ -1165,6 +1173,7 @@ permits-hint-forest-owner-cz = Et socialt massearrangement, for eksempel et spor
     }, eller til regionskontoret, hvis arrangementet rækker ud over en sådan kommunes område, senest 30 dage før arrangementet. Anmeldelsen angiver dato og sted, hvordan arrangementet bemandes, det forventede antal deltagere og ejernes skriftlige samtykker (samme paragraf). Disse noter viser ikke, hvem der ejer skoven; spørg skovejerne tidligt.
 permits-hint-roads-cz = Et arrangement, der bruger en vej på en anden måde end sædvanlig, for eksempel et sportsligt, kulturelt eller lignende arrangement, der kan true færdselssikkerheden eller trafikafviklingen, kræver tilladelse fra den kompetente vejmyndighed. Den udstedes med forudgående samtykke fra vejens ejer og, hvor færdselssikkerheden eller trafikafviklingen kan blive berørt, fra Tjekkiets politi (vejloven, lov nr. 13/1997 Sb., § 25 odst. 1 og odst. 6 písm. d). Myndigheden er kommunekontoret for lokale veje eller kontoret i kommunen med udvidede beføjelser, hvor det afgør, og kontoret i kommunen med udvidede beføjelser for veje af anden og tredje klasse (§ 40 odst. 4 og 5). Kommuner i kortområdet: { $gmina }. Disse noter viser ikke vejenes klasse.
 permits-hint-protected-areas-se = I kortområdet ligger beskyttede områder til naturbeskyttelse. Efter den svenske miljøbalk (Miljöbalken, SFS 1998:808, kapitel 7) fastsætter afgørelsen om et naturreservat, et naturmindesmærke eller et kulturreservat de begrænsninger, der gælder dér, og de kan omfatte et forbud mod adgang hele året eller en del af året (7 kap. 5, 9 og 10 §). Länsstyrelsen eller den kommune, der har truffet afgørelsen, kan give dispensation, hvis der er særlige grunde (7 kap. 7 §). I en nationalpark begrænser forskrifter brugen af land og vand (7 kap. 3 §). I et dyre- og plantebeskyttelsesområde kan forskrifter begrænse offentlighedens ret til at opholde sig dér (7 kap. 12 §). I et biotopbeskyttelsesområde er enhver virksomhed og foranstaltning, der kan skade naturmiljøet, forbudt (7 kap. 11 §). Den, der bruger almindelig færdselsret i naturen (allemansrätten), skal vise hensyn (7 kap. 1 §). Spørg länsstyrelsen eller områdets forvalter i god tid, når du planlægger en begivenhed dér.
+permits-hint-protected-areas-at = I kortområdet ligger beskyttede naturområder. I Østrig er naturbeskyttelse en sag for delstaterne (Länder): hver delstat har sin egen naturbeskyttelseslov (Naturschutzgesetz), og forordningen om et beskyttet område (Verordnung) fastlægger, hvad der er tilladt der. Den kan forbyde eller begrænse arrangementer, at forlade de afmærkede stier og motorkøretøjer eller gøre dem afhængige af en tilladelse fra naturbeskyttelsesmyndigheden. Reglerne er strengest i en nationalpark og et naturreservat. Naturbeskyttelsesmyndigheden er, afhængigt af delstaten, distriktsforvaltningsmyndigheden (Bezirksverwaltungsbehörde) eller delstatsregeringen (Landesregierung). Spørg den eller områdets forvalter i god tid, hvis du planlægger et arrangement der. Disse oplysninger viser ikke, hvilke regler der gælder for et bestemt område.
 permits-section-water-protection = Vandbeskyttelsesområder ({ $source })
 permits-section-forest-functions = Skovfunktioner og beskyttet skov ({ $source })
 permits-none-water-protection = Ifølge { $source } ligger intet vandbeskyttelsesområde i kortområdet.

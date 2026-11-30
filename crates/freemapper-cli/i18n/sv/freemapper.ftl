@@ -1056,6 +1056,14 @@ permits-object-kind = { $kind ->
         [landscape-image-protection-se] Landskapsbildsskyddsområde
         [water-protection-area-se] Vattenskyddsområde
         [interim-ban-se] Interimistiskt förbud
+        [national-park-at] Nationalpark (Nationalpark)
+        [nature-reserve-at] Naturreservat (Naturschutzgebiet)
+        [european-protected-area-at] Europeiskt skyddat område, Natura 2000 (Europaschutzgebiet)
+        [landscape-protection-at] Landskapsskyddsområde (Landschaftsschutzgebiet)
+        [protected-landscape-part-at] Skyddad landskapsdel (geschützter Landschaftsteil)
+        [nature-park-at] Naturpark (Naturpark)
+        [biosphere-reserve-at] Biosfärpark (Biosphärenpark)
+        [other-protected-area-at] Annat skyddat område (sonstiges Schutzgebiet)
        *[special-rules] Område med särskilda regler
     }
 permits-object-count = { $count } objekt
@@ -1165,6 +1173,7 @@ permits-hint-forest-owner-cz = Ett stort idrotts-, kultur- eller annat samhälls
     }, eller till regionkontoret om evenemanget sträcker sig utanför en sådan kommuns distrikt, senast 30 dagar före evenemanget. Anmälan anger datum och plats, hur evenemanget bemannas, det förväntade antalet deltagare och ägarnas skriftliga samtycken (samma paragraf). Dessa anteckningar visar inte vem som äger skogen; fråga skogsägarna i god tid.
 permits-hint-roads-cz = Ett evenemang som använder en väg på annat sätt än vanligt, till exempel ett idrotts-, kultur- eller liknande evenemang som kan äventyra trafiksäkerheten eller trafikflödet, kräver tillstånd av den behöriga vägmyndigheten. Det ges med förhandssamtycke från vägens ägare och, där trafiksäkerheten eller trafikflödet kan påverkas, från Tjeckiens polis (vägagen, lag nr 13/1997 Sb., § 25 odst. 1 och odst. 6 písm. d). Myndigheten är kommunkontoret för lokala vägar, eller kontoret för kommunen med utökade befogenheter där det beslutar, och kontoret för kommunen med utökade befogenheter för vägar av andra och tredje klass (§ 40 odst. 4 och 5). Kommuner i kartområdet: { $gmina }. Dessa anteckningar visar inte vägarnas klass.
 permits-hint-protected-areas-se = I kartområdet ligger skyddade områden för naturvård. Enligt miljöbalken (SFS 1998:808, 7 kap.) anger beslutet om ett naturreservat, ett naturminne eller ett kulturreservat de inskränkningar som gäller där, och de kan innebära att tillträde förbjuds under hela eller delar av året (7 kap. 5, 9 och 10 §). Länsstyrelsen eller den kommun som har meddelat beslutet får ge dispens om det finns särskilda skäl (7 kap. 7 §). I en nationalpark får föreskrifter om inskränkningar i rätten att använda mark eller vatten meddelas (7 kap. 3 §). I ett djur- och växtskyddsområde kan föreskrifter inskränka allmänhetens rätt att uppehålla sig inom området (7 kap. 12 §). Inom ett biotopskyddsområde får man inte bedriva en verksamhet eller vidta en åtgärd som kan skada naturmiljön (7 kap. 11 §). Den som utnyttjar allemansrätten ska visa hänsyn och varsamhet (7 kap. 1 §). Fråga länsstyrelsen eller områdets förvaltare i god tid när du planerar en aktivitet där.
+permits-hint-protected-areas-at = I kartområdet ligger skyddade naturområden. I Österrike är naturvården en fråga för delstaterna (Länder): varje delstat har sin egen naturvårdslag (Naturschutzgesetz), och förordningen för ett skyddat område (Verordnung) fastställer vad som är tillåtet där. Den kan förbjuda eller begränsa evenemang, att lämna de markerade stigarna och motorfordon, eller göra dem beroende av tillstånd från naturvårdsmyndigheten. Reglerna är strängast i en nationalpark och ett naturreservat. Naturvårdsmyndigheten är, beroende på delstat, distriktets förvaltningsmyndighet (Bezirksverwaltungsbehörde) eller delstatsregeringen (Landesregierung). Fråga den eller områdets förvaltare i god tid om du planerar ett evenemang där. De här anteckningarna visar inte vilka regler som gäller för ett visst område.
 permits-section-water-protection = Vattenskyddsområden ({ $source })
 permits-section-forest-functions = Skogsfunktioner och skyddsskog ({ $source })
 permits-none-water-protection = Enligt { $source } ligger inget vattenskyddsområde i kartområdet.

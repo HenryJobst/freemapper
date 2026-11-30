@@ -1,0 +1,14 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": 1,
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [[[[11.38, 47.28], [11.42, 47.28], [11.42, 47.31], [11.38, 47.31], [11.38, 47.28]]]]
+   },
+   "properties": {"SG_NAME": "Karwendel", "ZONEN": "", "KAT": "ESG", "KAT_SUB": "FFH+VSR", "NATURA2000_CODE": "AT3304000"}
+  }
+ ]
+}

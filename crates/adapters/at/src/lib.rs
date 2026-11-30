@@ -10,8 +10,10 @@
 //! Terms follow `docs/glossary.md`.
 
 pub mod austria;
+pub mod buildings;
 pub mod laea;
 pub mod orthophoto;
+pub mod permits;
 pub mod rasters;
 
 pub use austria::{AUSTRIA, register, register_with_hosts};

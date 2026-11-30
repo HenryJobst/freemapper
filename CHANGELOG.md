@@ -8,6 +8,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Österreich: Gebäude aus den Diensten von Tirol (Dachflächen des Landes) und Wien (Mehrzweckkarte der Stadt), wo ein Gebiet mit einem Rand von 1 km ganz im Land liegt, sonst aus OpenStreetMap; überlappende Grundrisse werden zu einer Fläche vereinigt (ADR 0221). Bisher hatten Karten in Österreich keine Gebäude, weil der Schalter für die OSM-Gebäude fehlte (ADR 0215 sagte, sie kämen aus OSM).
+- Genehmigungshinweise für Österreich (Stufe A): Schutzgebiete der Länder aus der Sammlung des Umweltbundesamts (offen, CC BY 4.0), acht Arten (Nationalpark, Naturschutzgebiet, Europaschutzgebiet, Landschaftsschutzgebiet, geschützter Landschaftsteil, Naturpark, Biosphärenpark, sonstiges Schutzgebiet), ein Hinweis in 21 Sprachen (ADR 0222). Nicht gebaut: Verwaltungseinheiten, Denkmäler, Wald- und Straßenhinweise.
 - Zwei Beispiele für die Schweiz: ein Sprint in der Altstadt von Bern (1:4000) und eine Waldkarte im Lauterbrunnental (1:10 000, mit Vegetation aus den Laserdaten als Kandidaten). Das Tal zeigt Fels, Geröll und Felswandflächen, der Wald dort ist spärlich. Die Prüfung `g5_examples_roundtrip` zählt sie mit.
 
 ### Behoben

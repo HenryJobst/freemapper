@@ -1074,6 +1074,14 @@ permits-object-kind = { $kind ->
         [landscape-image-protection-se] Kraštovaizdžio apsaugos teritorija (landskapsbildsskyddsområde)
         [water-protection-area-se] Vandens apsaugos teritorija (vattenskyddsområde)
         [interim-ban-se] Laikinas draudimas (interimistiskt förbud)
+        [national-park-at] Nacionalinis parkas (Nationalpark)
+        [nature-reserve-at] Gamtos rezervatas (Naturschutzgebiet)
+        [european-protected-area-at] Europos saugoma teritorija, Natura 2000 (Europaschutzgebiet)
+        [landscape-protection-at] Kraštovaizdžio apsaugos teritorija (Landschaftsschutzgebiet)
+        [protected-landscape-part-at] Saugoma kraštovaizdžio dalis (geschützter Landschaftsteil)
+        [nature-park-at] Gamtos parkas (Naturpark)
+        [biosphere-reserve-at] Biosferos parkas (Biosphärenpark)
+        [other-protected-area-at] Kita saugoma teritorija (sonstiges Schutzgebiet)
        *[special-rules] Plotas su ypatingomis taisyklėmis
     }
 permits-object-count = objektų: { $count }
@@ -1183,6 +1191,7 @@ permits-hint-forest-owner-cz = Masinis sporto, kultūros ar kitoks visuomeninis 
     }, arba regiono biurui, jei renginys išeina už tokios savivaldybės apskrities ribų, ne vėliau kaip likus 30 dienų iki renginio. Pranešime nurodoma data ir vieta, kaip organizuojamas aptarnavimas, numatomas dalyvių skaičius ir rašytiniai savininkų sutikimai (ta pati dalis). Šios pastabos nerodo, kam priklauso miškas; anksti kreipkitės į miško savininkus.
 permits-hint-roads-cz = Renginiui, kuriame kelias naudojamas ne įprastu būdu, pavyzdžiui, sporto, kultūros ar panašiam renginiui, galinčiam kelti pavojų kelių eismo saugumui ar srautui, reikia kompetentingos kelių administravimo institucijos leidimo. Jis išduodamas iš anksto gavus kelio savininko ir, jei gali būti paveiktas eismo saugumas ar srautas, Čekijos Respublikos policijos sutikimą (Kelių įstatymas, Įstatymas Nr. 13/1997 Sb., § 25 odst. 1 ir odst. 6 písm. d). Institucija yra savivaldybės biuras vietiniams keliams arba išplėstinių įgaliojimų savivaldybės biuras, kai jis sprendžia, o antros ir trečios klasės keliams išplėstinių įgaliojimų savivaldybės biuras (§ 40 odst. 4 ir 5). Savivaldybės žemėlapio teritorijoje: { $gmina }. Šios pastabos nerodo kelių klasės.
 permits-hint-protected-areas-se = Žemėlapio plote yra gamtos apsaugos saugomų teritorijų. Pagal Švedijos aplinkos kodeksą (Miljöbalken, SFS 1998:808, 7 skyrius) sprendime dėl gamtos rezervato, gamtos paminklo ar kultūros rezervato nustatyti ten galiojantys apribojimai, kurie gali apimti draudimą įeiti visus metus arba jų dalį (7 kap. 5, 9 ir 10 §). Apskrities administracija (länsstyrelsen) arba sprendimą priėmusi savivaldybė gali dėl ypatingų priežasčių suteikti išimtį (7 kap. 7 §). Nacionaliniame parke žemės ir vandens naudojimą riboja taisyklės (7 kap. 3 §). Gyvūnų ir augalų apsaugos teritorijoje taisyklės gali apriboti visuomenės teisę ten būti (7 kap. 12 §). Biotopų apsaugos teritorijoje draudžiama bet kokia veikla ir priemonė, galinti pakenkti gamtinei aplinkai (7 kap. 11 §). Kas naudojasi visuotine teise patekti į gamtą (allemansrätten), turi elgtis atsargiai ir pagarbiai (7 kap. 1 §). Pasiteiraukite apskrities administracijos arba teritorijos tvarkytojo iš anksto, kai planuojate ten renginį.
+permits-hint-protected-areas-at = Žemėlapio plote yra saugomų gamtos teritorijų. Austrijoje gamtos apsauga yra federalinių žemių (Länder) reikalas: kiekviena žemė turi savo gamtos apsaugos įstatymą (Naturschutzgesetz), o saugomos teritorijos nuostatai (Verordnung) nustato, kas joje leidžiama. Jie gali drausti ar riboti renginius, išėjimą iš pažymėtų takų ir motorines transporto priemones arba pareikalauti gamtos apsaugos institucijos leidimo. Griežčiausios taisyklės yra nacionaliniame parke ir gamtos rezervate. Gamtos apsaugos institucija, priklausomai nuo žemės, yra apskrities administracinė institucija (Bezirksverwaltungsbehörde) arba žemės vyriausybė (Landesregierung). Kreipkitės į ją ar teritorijos valdytoją iš anksto, jei planuojate ten renginį. Šios pastabos nerodo, kokios taisyklės taikomos konkrečiai teritorijai.
 permits-section-water-protection = Vandens apsaugos zonos ({ $source })
 permits-section-forest-functions = Miško funkcijos ir apsauginis miškas ({ $source })
 permits-none-water-protection = Pagal { $source } žemėlapio plote vandens apsaugos zonų nėra.

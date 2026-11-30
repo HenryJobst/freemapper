@@ -286,6 +286,9 @@ pub(crate) const CZECH: &str = "cz";
 /// The country code of the sources whose notes get the Swedish hints (ADR 0218).
 pub(crate) const SWEDISH: &str = "se";
 
+/// The country code of the sources whose notes get the Austrian hints (ADR 0222).
+pub(crate) const AUSTRIAN: &str = "at";
+
 /// What the hints need of the regional part of one adapter.
 #[derive(Debug, Default)]
 pub(crate) struct HintFacts {
