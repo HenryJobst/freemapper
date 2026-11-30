@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Two examples for Switzerland: a sprint in the old town of Bern (1:4000) and a forest map in the Lauterbrunnen valley (1:10 000, with vegetation from the laser data as candidates). The valley shows rock, scree and rock-face areas; there is little forest. The check `g5_examples_roundtrip` counts them.
+
 ### Fixed
 
 - Switzerland: A rock face of the terrain cuts only rock, scree and boulder fields out, no other area; a test holds that (ADR 0220).

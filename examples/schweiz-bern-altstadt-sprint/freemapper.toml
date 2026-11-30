@@ -1,0 +1,42 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-11-30"
+buffer_m = 50.0
+crs = 25832
+provider = "swisstopo"
+title = "Altstadt Bern"
+tiles = []
+
+[map_area]
+coordinates = [[[7.442, 46.9455], [7.454, 46.9455], [7.454, 46.95], [7.442, 46.95], [7.442, 46.9455]]]
+type = "Polygon"
+
+[buildings]
+bbox = [381382.0, 5200217.0, 382406.0, 5200836.0]
+fetched = "2026-11-30"
+latest_update = "2026-01-30"
+count = 215
+
+[land_use]
+bbox = [381382.0, 5200217.0, 382406.0, 5200836.0]
+fetched = "2026-11-30"
+count = 9
+
+[osm]
+extract = "2026-11-28"
+area = [46.94505084, 7.44134206, 46.95044916, 7.45465794]
+count = 1527
+
+[orthophoto]
+fetched = "2026-11-30"
+bbox = [381382.734, 5200217.749, 382405.808, 5200835.88]
+
+[terrain]
+fetched = "2026-11-30"
+bbox = [381382.734, 5200217.749, 382405.808, 5200835.88]
+date = "2025"
+
+[surface]
+fetched = "2026-11-30"
+bbox = [381382.734, 5200217.749, 382405.808, 5200835.88]
+date = "2023"
