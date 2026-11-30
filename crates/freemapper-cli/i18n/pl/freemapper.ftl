@@ -1163,6 +1163,7 @@ permits-register-history-nearby = Dalsze pomniki historii w prostokącie wokół
 permits-register-history-left = Kolejnych { $count } jest tu tylko policzonych, bez nazw.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Według { $source } w obszarze mapy nie leży żaden las państwowy kraju związkowego.
 permits-forest-units-reach = Urząd leśny odpowiada za las na swoim obszarze. Jego obszar może obejmować także miasta i pola.
 permits-state-forest-office = właściwy: { $office }

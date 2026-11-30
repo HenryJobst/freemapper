@@ -1154,6 +1154,7 @@ permits-register-history-nearby = Daugiau istorijos paminklų stačiakampyje apl
 permits-register-history-left = Dar { $count } čia tik suskaičiuoti, be pavadinimų.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Pagal { $source } žemėlapio plote federalinės žemės miško nėra.
 permits-forest-units-reach = Miškų tarnyba atsako už savo ploto mišką. Jos plotas gali apimti ir miestus bei laukus.
 permits-state-forest-office = atsakinga: { $office }

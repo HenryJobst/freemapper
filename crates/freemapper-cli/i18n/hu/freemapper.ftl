@@ -1136,6 +1136,7 @@ permits-register-history-nearby = További történelmi emlékek a térképterü
 permits-register-history-left = További { $count } itt csak meg van számolva, név nélkül.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = A(z) { $source } szerint nincs tartományi erdő a térképterületen.
 permits-forest-units-reach = Az erdészeti hivatal a saját területén lévő erdőért felel. A területe városokat és mezőket is magában foglalhat.
 permits-state-forest-office = illetékes: { $office }

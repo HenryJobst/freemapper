@@ -18,9 +18,9 @@ use freemapper::permits::notes::{
     ProtectedEntry, Share, SourceStatus, hint_key,
 };
 use freemapper::permits::regional::{
-    AdminUnitEntry, ForestFunctionEntry, ForestUnitEntry, GreenSpaceEntry, PermitSection,
-    ProtectedObjectEntry, ProtectedObjectKind, RegionalNotes, RegionalStatus, RegisterMonuments,
-    StateForestEntry, WaterProtectionEntry, Words,
+    AdminUnitEntry, AdminUnitLevel, ForestFunctionEntry, ForestUnitEntry, GreenSpaceEntry,
+    PermitSection, ProtectedObjectEntry, ProtectedObjectKind, RegionalNotes, RegionalStatus,
+    RegisterMonuments, StateForestEntry, WaterProtectionEntry, Words,
 };
 use freemapper::permits::store::{PERMITS_JSON, PERMITS_MD, write_permit_notes};
 use freemapper::project::{MapKind, ProjectFile};
@@ -721,16 +721,21 @@ fn green_space_line(lang: &Lang, s: &Share<GreenSpaceEntry>) -> String {
 /// "województwo lubuskie (TERYT 08): 100 %" (ADR 0181).
 fn admin_unit_line(lang: &Lang, adapter: &str, s: &Share<AdminUnitEntry>) -> String {
     let u = &s.item;
-    // The code is that of RÚIAN in Czechia (ADR 0201), else the Polish TERYT.
-    let code_text = if adapter == "cesko" {
-        "permits-admin-unit-code-ruian"
-    } else {
-        "permits-admin-unit-code"
+    // The code is that of RÚIAN in Czechia (ADR 0201), the number of the Federal Statistical Office
+    // (BFS) for a municipality and the abbreviation for a canton in Switzerland (ADR 0222), else
+    // the Polish TERYT.
+    let (code_text, code) = match adapter {
+        "cesko" => ("permits-admin-unit-code-ruian", u.code.clone()),
+        "switzerland" if u.level == AdminUnitLevel::Municipality => {
+            ("permits-admin-unit-code-ch", format!("BFS {}", u.code))
+        }
+        "switzerland" => ("permits-admin-unit-code-ch", u.code.clone()),
+        _ => ("permits-admin-unit-code", u.code.clone()),
     };
     let name = t(
         lang,
         code_text,
-        &[("name", arg(md(&u.name))), ("code", arg(md(&u.code)))],
+        &[("name", arg(md(&u.name))), ("code", arg(md(&code)))],
     );
     format!(
         "- {}",
@@ -2404,7 +2409,7 @@ mod tests {
     fn the_code_of_an_administrative_unit_names_its_register() {
         let unit = share(
             AdminUnitEntry {
-                level: freemapper::permits::regional::AdminUnitLevel::Municipality,
+                level: AdminUnitLevel::Municipality,
                 name: "obec Adršpach".into(),
                 code: "547786".into(),
             },
@@ -2419,6 +2424,23 @@ mod tests {
             );
             let polish = admin_unit_line(&lang, "polska", &unit);
             assert!(polish.contains("(TERYT 547786)"), "{code}: {polish}");
+            // Switzerland: the BFS number of a municipality and the abbreviation of a canton.
+            let swiss = admin_unit_line(&lang, "switzerland", &unit);
+            assert!(swiss.contains("(BFS 547786)"), "{code}: {swiss}");
+            let canton = share(
+                AdminUnitEntry {
+                    level: AdminUnitLevel::Region,
+                    name: "Kanton: Bern".into(),
+                    code: "BE".into(),
+                },
+                100.0,
+            );
+            let swiss = admin_unit_line(&lang, "switzerland", &canton);
+            assert!(swiss.contains("Kanton: Bern (BE)"), "{code}: {swiss}");
+            assert!(
+                !swiss.contains("BFS") && !swiss.contains("TERYT"),
+                "{code}: {swiss}"
+            );
         }
     }
 

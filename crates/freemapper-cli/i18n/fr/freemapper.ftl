@@ -1142,6 +1142,7 @@ permits-register-history-nearby = Autres monuments de l'histoire dans le rectang
 permits-register-history-left = { $count } autres sont seulement comptés ici, sans leur nom.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Selon { $source }, aucune forêt domaniale du Land ne se trouve dans la zone de la carte.
 permits-forest-units-reach = Un office forestier est compétent pour la forêt de son ressort. Son ressort peut aussi englober des villes et des champs.
 permits-state-forest-office = compétent : { $office }

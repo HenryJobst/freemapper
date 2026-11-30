@@ -16,8 +16,8 @@ use freemapper_adapter_api::error::FetchError;
 use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries, one_line};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
-    FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo, ProtectedObjectKind,
-    Wording,
+    AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
+    ProtectedObjectKind, Wording,
 };
 use geo_types::{Geometry, Rect};
 use serde_json::{Map, Value, json};
@@ -152,9 +152,108 @@ const KEYS: [&str; 13] = [
 /// The category of the Swiss National Park in the layer of the parks.
 const NATIONAL_PARK: &str = "SNP";
 
+/// The credit line of the boundaries: swisstopo, as for its other data (ADR 0208).
+pub const CREDIT_BOUNDARIES: &str = "© swisstopo";
+
+/// The credit line of the cultural property layers (ADR 0222): the federal offices that keep
+/// the inventories.
+pub const CREDIT_HERITAGE: &str =
+    "Quelle: Bundesamt für Bevölkerungsschutz BABS, Bundesamt für Kultur BAK";
+
+/// The layers of the boundaries: the cantons and the municipalities. The layer of the
+/// municipalities is a time series of one entry per year, so it is asked for one year.
+const BOUNDARY_LAYERS: [Layer; 2] = [
+    Layer {
+        key: "kantone",
+        id: "ch.swisstopo.swissboundaries3d-kanton-flaeche.fill",
+        name: "name",
+        label: "Kanton",
+    },
+    Layer {
+        key: "gemeinden",
+        id: "ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill",
+        name: "gemname",
+        label: "Gemeinde",
+    },
+];
+
+/// The layers of the cultural property: the inventory of cultural property of national
+/// importance (KGS, points), the townscapes of the federal inventory ISOS (one point per
+/// site) and the UNESCO World Heritage cultural sites (areas).
+const HERITAGE_LAYERS: [Layer; 3] = [
+    Layer {
+        key: "kgs",
+        id: "ch.babs.kulturgueter",
+        name: "beschreibung",
+        label: "KGS-Objekt",
+    },
+    Layer {
+        key: "isos",
+        id: "ch.bak.bundesinventar-schuetzenswerte-ortsbilder",
+        name: "name",
+        label: "ISOS-Ortsbild",
+    },
+    Layer {
+        key: "welterbe",
+        id: "ch.bak.schutzgebiete-unesco_weltkulturerbe",
+        name: "name_de",
+        label: "UNESCO-Welterbe",
+    },
+];
+
 /// The sources of Switzerland.
 pub fn sources() -> Vec<Box<dyn PermitSource>> {
-    vec![Box::new(Bafu {
+    vec![
+        protected_areas(),
+        Box::new(Boundaries {
+            info: PermitSourceInfo {
+                key: "swisstopo-boundaries",
+                label: Wording {
+                    en: "swisstopo",
+                    de: "swisstopo",
+                },
+                what: Wording {
+                    en: "cantons and municipalities",
+                    de: "Kantone und Gemeinden",
+                },
+                credit: CREDIT_BOUNDARIES,
+                note: None,
+                sampled: false,
+                gaps: None,
+                layers: &["kantone", "gemeinden"],
+                sections: &[PermitSection::AdminUnits],
+                offices: None,
+            },
+        }),
+        Box::new(Heritage {
+            info: PermitSourceInfo {
+                key: "federal-heritage",
+                label: Wording {
+                    en: "BABS and BAK",
+                    de: "BABS und BAK",
+                },
+                what: Wording {
+                    en: "cultural property of national importance",
+                    de: "Kulturgüter von nationaler Bedeutung",
+                },
+                credit: CREDIT_HERITAGE,
+                note: None,
+                sampled: false,
+                gaps: Some(Wording {
+                    en: "the cultural property of regional importance and the monument lists of the cantons are not in it; the townscapes of ISOS are one point per site",
+                    de: "die Kulturgüter von regionaler Bedeutung und die Denkmallisten der Kantone fehlen darin; die Ortsbilder des ISOS sind ein Punkt je Ortsbild",
+                }),
+                layers: &["kgs", "isos", "welterbe"],
+                sections: &[PermitSection::Monuments],
+                offices: None,
+            },
+        }),
+    ]
+}
+
+/// The source of the protected areas of the BAFU.
+fn protected_areas() -> Box<dyn PermitSource> {
+    Box::new(Bafu {
         info: PermitSourceInfo {
             key: "bafu-protected-areas",
             label: Wording {
@@ -176,7 +275,7 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
             sections: &[PermitSection::ProtectedObjects],
             offices: None,
         },
-    })]
+    })
 }
 
 /// The protected areas and inventories of the BAFU.
@@ -186,13 +285,16 @@ struct Bafu {
 
 /// The URL of the features of `layer` inside `bbox` (WGS 84): the geometry of the answer comes as
 /// GeoJSON in WGS 84, and the tolerance 0 keeps to the box.
-fn query_url(layer: &Layer, bbox: &Rect<f64>) -> String {
+fn query_url(layer: &Layer, bbox: &Rect<f64>, year: Option<i32>) -> String {
     let (w, s, e, n) = (bbox.min().x, bbox.min().y, bbox.max().x, bbox.max().y);
+    let time = year
+        .map(|y| format!("&timeInstant={y}"))
+        .unwrap_or_default();
     format!(
         "{IDENTIFY}?geometryType=esriGeometryEnvelope&geometry={w:.6},{s:.6},{e:.6},{n:.6}\
          &sr=4326&layers=all:{id}&mapExtent={w:.6},{s:.6},{e:.6},{n:.6}\
          &imageDisplay=1000,1000,96&tolerance=0&returnGeometry=true&geometryFormat=geojson\
-         &lang=de&limit={PAGE}",
+         &lang=de&limit={PAGE}{time}",
         id = layer.id,
     )
 }
@@ -220,6 +322,31 @@ fn read_page(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
             Err(wrong(format!("the answer has no results: {detail}")))
         }
     }
+}
+
+/// The features of `layer` inside `bbox`, as the service gives them. A full answer is an error and
+/// not a silent cut: the service has no second page.
+fn fetch_layer(
+    fetcher: &dyn Fetcher,
+    layer: &Layer,
+    bbox: &Rect<f64>,
+    part: &Path,
+    year: Option<i32>,
+) -> Result<Vec<Value>, FetchError> {
+    let url = query_url(layer, bbox, year);
+    let page = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
+        read_page(&url, bytes)
+    })?;
+    if page.len() >= PAGE {
+        return Err(FetchError::Http {
+            url,
+            message: format!(
+                "the layer {} holds {PAGE} or more areas in the box, more than one answer gives",
+                layer.id
+            ),
+        });
+    }
+    Ok(page)
 }
 
 /// The text of the property `key`, trimmed; `None` when it is missing, not text or blank.
@@ -307,19 +434,7 @@ impl PermitSource for Bafu {
     ) -> Result<Vec<Vec<Value>>, FetchError> {
         let mut out = Vec::new();
         for layer in &LAYERS {
-            let url = query_url(layer, bbox);
-            let page = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
-                read_page(&url, bytes)
-            })?;
-            if page.len() >= PAGE {
-                return Err(FetchError::Http {
-                    url,
-                    message: format!(
-                        "the layer {} holds {PAGE} or more areas in the box, more than one answer gives",
-                        layer.id
-                    ),
-                });
-            }
+            let page = fetch_layer(fetcher, layer, bbox, part, None)?;
             let mut seen = HashSet::new();
             out.push(
                 page.into_iter()
@@ -342,6 +457,218 @@ impl PermitSource for Bafu {
                         kind,
                         name: property(feature, "name"),
                         citation: property(feature, "basis"),
+                    },
+                    geometry: geometry_of(feature)?,
+                })
+            })
+            .collect()
+    }
+}
+
+/// The cantons and municipalities of swissBOUNDARIES3D.
+struct Boundaries {
+    info: PermitSourceInfo,
+}
+
+/// The cultural property of the federal offices.
+struct Heritage {
+    info: PermitSourceInfo,
+}
+
+/// The boolean property `key`; `None` when it is missing or not a boolean.
+fn flag(feature: &Value, key: &str) -> Option<bool> {
+    feature.get("properties")?.get(key)?.as_bool()
+}
+
+/// What the notes read of a canton or a municipality: the name with `Kanton` or `Gemeinde` before
+/// it, and the code: the abbreviation of a canton, the number of the Federal Statistical Office
+/// (BFS) of a municipality.
+fn slim_unit(layer: &Layer, feature: Value) -> Option<(String, Value)> {
+    let id = id_of(&feature)?;
+    let name = property(&feature, layer.name)?;
+    let code = if layer.key == "kantone" {
+        property(&feature, "ak")?
+    } else {
+        // The municipalities of the layer in force: the others belong to an earlier year.
+        if flag(&feature, "is_current_jahr") != Some(true) {
+            return None;
+        }
+        feature
+            .get("properties")?
+            .get("gde_nr")?
+            .as_i64()?
+            .to_string()
+    };
+    Some((
+        id,
+        json!({
+            "type": "Feature",
+            "geometry": feature.get("geometry")?,
+            "properties": {"name": format!("{}: {name}", layer.label), "code": code},
+        }),
+    ))
+}
+
+/// The identifier of a result of the service.
+fn id_of(feature: &Value) -> Option<String> {
+    Some(
+        match feature.get("id").or_else(|| feature.get("featureId"))? {
+            Value::String(s) => s.clone(),
+            other => other.to_string(),
+        },
+    )
+}
+
+/// What the notes read of a cultural property: the name with the kind before it and the link of
+/// an ISOS townscape.
+fn slim_heritage(layer: &Layer, feature: Value) -> Option<(String, Value)> {
+    let id = id_of(&feature)?;
+    let name = property(&feature, layer.name)?;
+    let mut kept = Map::new();
+    kept.insert(
+        "name".to_string(),
+        Value::String(format!("{}: {name}", layer.label)),
+    );
+    kept.insert("kind".to_string(), Value::String(layer.label.to_string()));
+    if layer.key == "isos"
+        && let Some(url) = property(&feature, "url")
+        && url.starts_with("https://")
+    {
+        kept.insert("link".to_string(), Value::String(url));
+    }
+    Some((
+        id,
+        json!({
+            "type": "Feature",
+            "geometry": feature.get("geometry")?,
+            "properties": kept,
+        }),
+    ))
+}
+
+/// The year the layer of the municipalities is asked for: this one, and the one before it when
+/// the layer has no entry in force for this one yet.
+fn years() -> [i32; 2] {
+    use chrono::Datelike;
+    let year = chrono::Utc::now().year();
+    [year, year - 1]
+}
+
+impl PermitSource for Boundaries {
+    fn info(&self) -> &PermitSourceInfo {
+        &self.info
+    }
+
+    fn country(&self) -> Option<Country> {
+        Some(Country::Ch)
+    }
+
+    fn fetch(
+        &self,
+        fetcher: &dyn Fetcher,
+        bbox: &Rect<f64>,
+        part: &Path,
+    ) -> Result<Vec<Vec<Value>>, FetchError> {
+        self.fetch_in_years(fetcher, bbox, part, years())
+    }
+
+    fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
+        let level = match layer {
+            "kantone" => AdminUnitLevel::Region,
+            "gemeinden" => AdminUnitLevel::Municipality,
+            _ => return Vec::new(),
+        };
+        features
+            .iter()
+            .filter_map(|feature| {
+                Some(PermitFinding {
+                    kind: FindingKind::AdminUnit {
+                        level,
+                        name: property(feature, "name")?,
+                        code: property(feature, "code")?,
+                    },
+                    geometry: geometry_of(feature)?,
+                })
+            })
+            .collect()
+    }
+}
+
+impl Boundaries {
+    /// [`PermitSource::fetch`] with the years to ask for the layer of the municipalities, the
+    /// first with a municipality in force wins.
+    fn fetch_in_years(
+        &self,
+        fetcher: &dyn Fetcher,
+        bbox: &Rect<f64>,
+        part: &Path,
+        years: [i32; 2],
+    ) -> Result<Vec<Vec<Value>>, FetchError> {
+        let dedupe = |layer: &Layer, page: Vec<Value>| -> Vec<Value> {
+            let mut seen = HashSet::new();
+            page.into_iter()
+                .filter_map(|feature| slim_unit(layer, feature))
+                .filter(|(id, _)| seen.insert(id.clone()))
+                .map(|(_, feature)| feature)
+                .collect()
+        };
+        let cantons = dedupe(
+            &BOUNDARY_LAYERS[0],
+            fetch_layer(fetcher, &BOUNDARY_LAYERS[0], bbox, part, None)?,
+        );
+        let mut municipalities = Vec::new();
+        for year in years {
+            let page = fetch_layer(fetcher, &BOUNDARY_LAYERS[1], bbox, part, Some(year))?;
+            municipalities = dedupe(&BOUNDARY_LAYERS[1], page);
+            if !municipalities.is_empty() {
+                break;
+            }
+        }
+        Ok(vec![cantons, municipalities])
+    }
+}
+
+impl PermitSource for Heritage {
+    fn info(&self) -> &PermitSourceInfo {
+        &self.info
+    }
+
+    fn country(&self) -> Option<Country> {
+        Some(Country::Ch)
+    }
+
+    fn fetch(
+        &self,
+        fetcher: &dyn Fetcher,
+        bbox: &Rect<f64>,
+        part: &Path,
+    ) -> Result<Vec<Vec<Value>>, FetchError> {
+        let mut out = Vec::new();
+        for layer in &HERITAGE_LAYERS {
+            let page = fetch_layer(fetcher, layer, bbox, part, None)?;
+            let mut seen = HashSet::new();
+            out.push(
+                page.into_iter()
+                    .filter_map(|feature| slim_heritage(layer, feature))
+                    .filter(|(id, _)| seen.insert(id.clone()))
+                    .map(|(_, feature)| feature)
+                    .collect(),
+            );
+        }
+        Ok(out)
+    }
+
+    fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
+        if !HERITAGE_LAYERS.iter().any(|l| l.key == layer) {
+            return Vec::new();
+        }
+        features
+            .iter()
+            .filter_map(|feature| {
+                Some(PermitFinding {
+                    kind: FindingKind::Monument {
+                        kind: property(feature, "kind")?,
+                        link: property(feature, "link"),
                     },
                     geometry: geometry_of(feature)?,
                 })
@@ -659,5 +986,200 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(error.contains("no list of results"), "{error}");
+    }
+
+    /// The source with the key `key`.
+    fn source(key: &str) -> Box<dyn PermitSource> {
+        sources().into_iter().find(|s| s.info().key == key).unwrap()
+    }
+
+    fn fetch_from(
+        source: &dyn PermitSource,
+        service: &dyn Fetcher,
+    ) -> Result<Vec<Vec<Value>>, FetchError> {
+        let part = tempfile::tempdir().unwrap();
+        source.fetch(service, &bern(), &part.path().join("x.part"))
+    }
+
+    #[test]
+    fn the_three_sources_have_their_own_keys_sections_and_layers() {
+        let all = sources();
+        let keys: Vec<_> = all.iter().map(|s| s.info().key).collect();
+        assert_eq!(
+            keys,
+            [
+                "bafu-protected-areas",
+                "swisstopo-boundaries",
+                "federal-heritage"
+            ]
+        );
+        assert_eq!(all[1].info().sections, [PermitSection::AdminUnits]);
+        assert_eq!(all[1].info().layers, ["kantone", "gemeinden"]);
+        assert_eq!(all[2].info().sections, [PermitSection::Monuments]);
+        assert_eq!(all[2].info().layers, ["kgs", "isos", "welterbe"]);
+        assert!(all.iter().all(|s| s.country() == Some(Country::Ch)));
+        assert!(all.iter().all(|s| s.info().credit.len() > 5));
+    }
+
+    #[test]
+    fn a_canton_and_the_municipalities_in_force_become_administrative_units() {
+        let service = answering(vec![
+            (
+                "ch.swisstopo.swissboundaries3d-kanton-flaeche.fill",
+                vec![area(2, json!({"ak": "BE", "name": "Bern"}))],
+            ),
+            (
+                "ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill",
+                vec![
+                    area(
+                        351,
+                        json!({"gemname": "Bern", "gde_nr": 351, "is_current_jahr": true}),
+                    ),
+                    area(
+                        1351,
+                        json!({"gemname": "Bern", "gde_nr": 351, "is_current_jahr": false}),
+                    ),
+                    area(352, json!({"gemname": "Köniz", "is_current_jahr": true})),
+                ],
+            ),
+        ]);
+        let boundaries = source("swisstopo-boundaries");
+        let layers = fetch_from(boundaries.as_ref(), &service).unwrap();
+        // The municipality of an earlier year and the one without a number are left out.
+        assert_eq!(layers[0].len(), 1);
+        assert_eq!(layers[1].len(), 1);
+        let units = |layer: &str, features: &[Value]| -> Vec<(AdminUnitLevel, String, String)> {
+            boundaries
+                .findings(layer, features)
+                .into_iter()
+                .map(|f| match f.kind {
+                    FindingKind::AdminUnit { level, name, code } => (level, name, code),
+                    other => panic!("{other:?}"),
+                })
+                .collect()
+        };
+        assert_eq!(
+            units("kantone", &layers[0]),
+            [(AdminUnitLevel::Region, "Kanton: Bern".into(), "BE".into())]
+        );
+        assert_eq!(
+            units("gemeinden", &layers[1]),
+            [(
+                AdminUnitLevel::Municipality,
+                "Gemeinde: Bern".into(),
+                "351".into()
+            )]
+        );
+        assert!(boundaries.findings("other", &layers[0]).is_empty());
+        // The layer of the municipalities is a time series: it is asked for one year.
+        let asked = service.asked.borrow();
+        assert!(!asked[0].contains("timeInstant"), "{}", asked[0]);
+        assert!(asked[1].contains("&timeInstant="), "{}", asked[1]);
+    }
+
+    /// A service that answers the layer of the municipalities only for one year.
+    struct OneYear(i32);
+
+    impl Fetcher for OneYear {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            let results = if url.contains(&format!("timeInstant={}", self.0)) {
+                vec![area(
+                    1,
+                    json!({"gemname": "Bern", "gde_nr": 351, "is_current_jahr": true}),
+                )]
+            } else {
+                Vec::new()
+            };
+            Ok(serde_json::to_vec(&json!({ "results": results })).unwrap())
+        }
+    }
+
+    #[test]
+    fn the_municipalities_come_from_the_year_before_when_this_year_has_none_in_force() {
+        let part = tempfile::tempdir().unwrap();
+        let part = part.path().join("x.part");
+        let boundaries = Boundaries {
+            info: sources().remove(1).info().clone(),
+        };
+        let layers = boundaries
+            .fetch_in_years(&OneYear(2025), &bern(), &part, [2026, 2025])
+            .unwrap();
+        assert_eq!(layers[1].len(), 1);
+        // With the year the service knows first, the other year is not asked.
+        let layers = boundaries
+            .fetch_in_years(&OneYear(2026), &bern(), &part, [2026, 2025])
+            .unwrap();
+        assert_eq!(layers[1].len(), 1);
+        // With none of the two years, the layer is empty.
+        let layers = boundaries
+            .fetch_in_years(&OneYear(1999), &bern(), &part, [2026, 2025])
+            .unwrap();
+        assert!(layers[1].is_empty());
+        assert!(years()[0] > 2025 && years()[1] == years()[0] - 1);
+    }
+
+    #[test]
+    fn cultural_property_becomes_monuments_and_only_a_townscape_keeps_its_https_link() {
+        let service = answering(vec![
+            (
+                "ch.babs.kulturgueter",
+                vec![area(
+                    11620,
+                    json!({"beschreibung": "Gesellschaftshaus zu Pfistern", "url": "https://x"}),
+                )],
+            ),
+            (
+                "ch.bak.bundesinventar-schuetzenswerte-ortsbilder",
+                vec![
+                    area(
+                        499,
+                        json!({"name": "Bern", "url": "https://www.gisos.bak.admin.ch/sites/499"}),
+                    ),
+                    area(
+                        500,
+                        json!({"name": "Thun", "url": "http://insecure.example"}),
+                    ),
+                ],
+            ),
+            (
+                "ch.bak.schutzgebiete-unesco_weltkulturerbe",
+                vec![area(1, json!({"name_de": "Bern, Altstadt"}))],
+            ),
+        ]);
+        let heritage = source("federal-heritage");
+        let layers = fetch_from(heritage.as_ref(), &service).unwrap();
+        let monuments = |layer: &str, features: &[Value]| -> Vec<(String, Option<String>)> {
+            heritage
+                .findings(layer, features)
+                .into_iter()
+                .map(|f| match f.kind {
+                    FindingKind::Monument { kind, link } => (kind, link),
+                    other => panic!("{other:?}"),
+                })
+                .collect()
+        };
+        assert_eq!(
+            monuments("kgs", &layers[0]),
+            [("KGS-Objekt".to_string(), None)]
+        );
+        assert_eq!(
+            monuments("isos", &layers[1]),
+            [
+                (
+                    "ISOS-Ortsbild".to_string(),
+                    Some("https://www.gisos.bak.admin.ch/sites/499".to_string())
+                ),
+                ("ISOS-Ortsbild".to_string(), None)
+            ]
+        );
+        assert_eq!(
+            monuments("welterbe", &layers[2]),
+            [("UNESCO-Welterbe".to_string(), None)]
+        );
+        assert!(heritage.findings("other", &layers[0]).is_empty());
+        assert_eq!(
+            layers[0][0]["properties"]["name"],
+            "KGS-Objekt: Gesellschaftshaus zu Pfistern"
+        );
     }
 }

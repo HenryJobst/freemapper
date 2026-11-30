@@ -1136,6 +1136,7 @@ permits-register-history-nearby = Fler historiens minnesmärken i rektangeln run
 permits-register-history-left = { $count } till räknas här bara, utan namn.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Enligt { $source } ligger ingen delstatsskog i kartområdet.
 permits-forest-units-reach = En skogsmyndighet ansvarar för skogen inom sitt område. Dess område kan också omfatta städer och åkermark.
 permits-state-forest-office = ansvarig: { $office }

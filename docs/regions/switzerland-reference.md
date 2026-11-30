@@ -91,6 +91,23 @@ restrict it for certain forest areas and make large events in the forest subject
 of the forest or other public interests require it) and art. 20 para. 4 ("Die Kantone können ... angemessene Flächen
 als Waldreservate ausscheiden").
 
+## Administrative units and cultural property (measured 2026-11-30)
+
+The same identify service answers the boundaries and the cultural property. `ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill`
+is a time series (one entry per year since 1850; `is_current_jahr` is true for the newest): without `timeInstant` a box of
+5 km fills the 200 features with old years, with `&timeInstant=2026` it gives the 5 municipalities in force (Bern, Bremgarten
+bei Bern, Kirchlindach, Köniz, Wohlen bei Bern; attributes `gemname`, `gde_nr` = number of the Federal Statistical Office,
+`kanton`). The canton layer answers `ak` and `name`. Liechtenstein: Vaduz (`gde_nr` 7001, `kanton` empty) is in the
+municipality layer; the canton layer has nothing there.
+
+| Layer | Geometry | Attributes read |
+|---|---|---|
+| `ch.babs.kulturgueter` (KGS, national importance) | point | `beschreibung`, `kgs_nr`, `kgs_kategorie`, `gemeinde`, `kanton` |
+| `ch.bak.bundesinventar-schuetzenswerte-ortsbilder` (ISOS) | point, one per site | `name`, `url` (sheet of the site) |
+| `ch.bak.schutzgebiete-unesco_weltkulturerbe` | area | `name_de` |
+
+The old town of Bern (a box of 1.1 km × 0.9 km) holds 66 KGS objects, one ISOS site and the UNESCO area "Bern, Altstadt".
+
 ## What this means for the build
 
 - **Heights in LV95, the project in UTM 32**: no service reprojects heights, so the adapter reads the

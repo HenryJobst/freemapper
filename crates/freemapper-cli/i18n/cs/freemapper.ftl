@@ -1147,6 +1147,7 @@ permits-register-history-nearby = Další památky dějin v obdélníku kolem ob
 permits-register-history-left = Dalších { $count } je zde jen započteno, bez názvů.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Podle { $source } v území mapy neleží žádný les spolkové země.
 permits-forest-units-reach = Lesní úřad odpovídá za les ve své působnosti. Jeho působnost může zahrnovat i města a pole.
 permits-state-forest-office = příslušný úřad: { $office }

@@ -1143,6 +1143,7 @@ permits-register-history-nearby = Vēl vēstures pieminekļi taisnstūrī ap kar
 permits-register-history-left = Vēl { $count } šeit tikai saskaitīti, bez nosaukumiem.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Pēc { $source } datiem kartes apgabalā nav valsts meža.
 permits-forest-units-reach = Mežniecība atbild par mežu savā teritorijā. Tās teritorija var ietvert arī pilsētas un laukus.
 permits-state-forest-office = atbildīga: { $office }

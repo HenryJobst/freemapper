@@ -2,7 +2,7 @@
 
 Date: 2026-11-30
 
-Status: Accepted
+Status: Accepted, extended by ADR 0222
 
 Refs: ADR 0175, ADR 0201, ADR 0208, ADR 0218.
 
@@ -27,8 +27,8 @@ The federal geoportal was probed by hand on 30 November 2026 without a key, over
 
 ## Not built, and why
 
-- **Administrative units (cantons, municipalities).** The layer of the municipalities is a time series with 145 entries for a box of 5 km; picking the current ones and the share per unit is a decision of its own.
-- **Monuments (ISOS, cantonal lists), forest owners and roads.** No open federal layer answers them in one place; the cantons run the registers.
+- **Administrative units and cultural property.** Stage B (ADR 0222) adds them.
+- **Forest owners and roads.** No open federal layer answers them; the cantons run the registers.
 - **The protected areas of the cantons and municipalities.** Not in the federal layers; the source says so in its `gaps`.
 - **The Pro Natura reserves and the historical traffic routes (IVS).** The first belong to a private association, the second are no protection for entering an area.
 - **The Swiss National Park layer of its own.** The identify service has no table for `ch.bafu.schutzgebiete-schweizerischer_nationalpark`; the park comes through the layer of the parks (category `SNP`).
