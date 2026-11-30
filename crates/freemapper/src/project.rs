@@ -1155,7 +1155,7 @@ pub(crate) fn buildings_from_osm(region_bbox: &BoundingBox) -> bool {
 }
 
 /// Whether the region of a map of `region_bbox` has no cadastre but a service of buildings of its
-/// own for this area (Austria in Tirol and Vienna, ADR 0223): its `AlkisSource::buildings` is
+/// own for this area (Austria: Tirol, Vienna and the BEV, ADR 0223, 0225): its `AlkisSource::buildings` is
 /// asked although the land use comes from OSM.
 pub(crate) fn buildings_from_service_without_cadastre(region_bbox: &BoundingBox) -> bool {
     raster_region_in(registry(), region_bbox).is_some_and(|adapter| {
@@ -1211,9 +1211,9 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         Some(Country::Se) => "Lantmäteriet",
         // It has no cadastre in this stage: its buildings and land use come from OpenStreetMap.
         Some(Country::Ch) => "swisstopo",
-        // No cadastre: the buildings of Tirol and Vienna come from the services of the two (ADR
-        // 0219), the rest from OpenStreetMap.
-        Some(Country::At) => "Tirol/Wien",
+        // No cadastre: the buildings come from the services of Tirol and Vienna, elsewhere from
+        // the BEV (ADR 0223, 0225).
+        Some(Country::At) => "BEV/Tirol/Wien",
         Some(Country::De) | None => "ALKIS",
     }
 }
@@ -12819,14 +12819,17 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
 
     /// Innsbruck lies well inside Tirol: an online fetch of the buildings of a map there asks the
     /// roofs of the state, although Austria has no cadastre, and stores their footprints.
-    /// Salzburg has no such service: nothing is asked, and the buildings come from the OSM
-    /// extract (ADR 0223).
+    /// Salzburg has no such service: the BEV is asked (ADR 0223, 0225).
     #[test]
-    fn online_fetch_in_tirol_asks_the_roofs_of_the_state_and_in_salzburg_nothing() {
+    fn online_fetch_in_tirol_asks_the_roofs_of_the_state_and_in_salzburg_the_bev() {
         let run = |region: BoundingBox, crs: Crs, answer: String| {
             let area = FetchArea::new(region, crs);
             let fetcher = MapFetcher::default();
-            fetcher.insert_prefix("https://dservices3.arcgis.com/", answer.into_bytes());
+            fetcher.insert_prefix(
+                "https://dservices3.arcgis.com/",
+                answer.clone().into_bytes(),
+            );
+            fetcher.insert_prefix("https://data.bev.gv.at/", answer.into_bytes());
             let cache_dir = tempfile::tempdir().unwrap();
             let cache = CacheDir::new(cache_dir.path().to_path_buf());
             let dir = tempfile::tempdir().unwrap();
@@ -12873,16 +12876,17 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(
             lines
                 .iter()
-                .any(|l| l.contains("downloading Tirol/Wien buildings")),
+                .any(|l| l.contains("downloading BEV/Tirol/Wien buildings")),
             "{lines:?}"
         );
-        // Salzburg: no request, an empty store, and no cadastre line.
+        // Salzburg: the BEV is asked, and its footprints are stored.
         let salzburg = lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040);
-        let (record, stored, log, lines) = run(salzburg, Crs::Utm33, answer);
-        assert!(record.is_none());
-        assert!(log.is_empty(), "{log:?}");
+        let (record, stored, log, _) = run(salzburg, Crs::Utm33, answer);
+        assert!(record.is_some());
+        assert_eq!(log.len(), 1, "{log:?}");
+        assert!(log[0].contains("BEVdataDLM"), "{log:?}");
         assert!(!stored.contains("ATTI"), "{stored}");
-        assert!(lines.is_empty(), "{lines:?}");
+        assert_eq!(stored.matches("ATBV").count(), 2, "{stored}");
     }
     /// The progress lines of the cadastre downloads say ALKIS for a map in Germany, EGiB for
     /// one in Poland and RÚIAN for one in Czechia; the same message ids serve both.
