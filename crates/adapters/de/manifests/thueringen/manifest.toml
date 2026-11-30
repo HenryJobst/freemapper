@@ -1,7 +1,7 @@
 # Thuringia: the simplified ALKIS from the WFS of the Geoproxy (deegree: GML only, ASCII class names, no
 # `rellage`, `SORTBY` ignored), a WMS orthophoto, and the heights through code. The height data lie on the
 # download host of the state, which has served only a maintenance page since the first survey: until it answers,
-# a run stops with a message that says so (ADR 0226).
+# a map has no terrain and the run says so (ADR 0226, 0227).
 format = 1
 
 [adapter]
