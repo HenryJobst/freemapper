@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Switzerland: The limit on unpacking the point clouds (size of the laser file) and the offsets of the converted tiles are now held by tests; a laser file may be exactly as large as the limit, not one byte more.
 - README and manual: The Sweden row links to the examples like the rows of Poland and Czechia, and Czechia counts as usable instead of a preview.
 - Sweden: A land cover GeoPackage over 1 GiB is no longer cut silently; the run stops with a message that names the zip file and the limit.
 - The Sweden chapter of the manual and the note on the Swedish examples are shorter and plainer; the manual now also names the 1 GiB limit for the GeoPackage.
