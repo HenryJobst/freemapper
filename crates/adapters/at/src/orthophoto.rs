@@ -101,12 +101,16 @@ fn tile_range(crs: Crs, grid: &GridSpec, zoom: u32) -> Option<(Span, Span)> {
     ))
 }
 
+/// The number of tiles in a block of columns and rows (both ends included).
+fn tile_count(xs: Span, ys: Span) -> u64 {
+    u64::from(xs.1 - xs.0 + 1) * u64::from(ys.1 - ys.0 + 1)
+}
+
 /// The sharpest zoom at which the area needs at most [`MAX_TILES`] tiles, with its tile ranges.
 fn zoom_for(crs: Crs, grid: &GridSpec) -> Option<(u32, Span, Span)> {
     (MIN_ZOOM..=MAX_ZOOM).rev().find_map(|zoom| {
         let (xs, ys) = tile_range(crs, grid, zoom)?;
-        let count = u64::from(xs.1 - xs.0 + 1) * u64::from(ys.1 - ys.0 + 1);
-        (count <= MAX_TILES).then_some((zoom, xs, ys))
+        (tile_count(xs, ys) <= MAX_TILES).then_some((zoom, xs, ys))
     })
 }
 
@@ -379,6 +383,68 @@ mod tests {
             zoom_for(Crs::Utm33, &GridSpec::covering(&big, ORTHOPHOTO_PIXEL_M)).unwrap();
         assert!(zoom < 19, "{zoom}");
         assert!(u64::from(xs.1 - xs.0 + 1) * u64::from(ys.1 - ys.0 + 1) <= MAX_TILES);
+    }
+
+    #[test]
+    fn the_tiles_of_a_block_are_counted_with_both_ends() {
+        assert_eq!(tile_count((5, 5), (7, 9)), 3);
+        assert_eq!(tile_count((0, 39), (0, 39)), MAX_TILES);
+        assert_eq!(tile_count((10, 50), (3, 42)), 41 * 40);
+    }
+
+    /// The latitude and longitude of a pixel of the tile grid of `zoom`.
+    fn degrees_of_pixel(x: f64, y: f64, zoom: u32) -> LatLon {
+        let world = f64::from(TILE_PX) * f64::from(1u32 << zoom);
+        LatLon {
+            lat: (std::f64::consts::PI * (1.0 - 2.0 * y / world))
+                .sinh()
+                .atan()
+                .to_degrees(),
+            lon: x / world * 360.0 - 180.0,
+        }
+    }
+
+    /// The tiles of a point-sized area are the tile it lies in and, when it lies within a pixel
+    /// of a tile's edge, the neighbour across the edge (the margin of one pixel keeps the
+    /// bilinear read inside the tiles that are fetched).
+    #[test]
+    fn the_margin_of_one_pixel_reaches_the_tile_across_the_edge() {
+        let zoom = 19;
+        let (tx, ty) = (285_990u32, 181_796u32);
+        let tile_px = f64::from(TILE_PX);
+        // The area is one pixel wide: from half a pixel before to half a pixel after `c`.
+        let tiles_at = |cx: f64, cy: f64| {
+            let at = degrees_of_pixel(cx, cy, zoom);
+            let c = Crs::Utm33.forward(at);
+            let area = BoundingBox {
+                min_e: c.easting - 0.05,
+                min_n: c.northing - 0.05,
+                max_e: c.easting + 0.05,
+                max_n: c.northing + 0.05,
+            };
+            tile_range(
+                Crs::Utm33,
+                &GridSpec::covering(&area, ORTHOPHOTO_PIXEL_M),
+                zoom,
+            )
+            .unwrap()
+        };
+        let (base_x, base_y) = (f64::from(tx) * tile_px, f64::from(ty) * tile_px);
+        // Just inside the tile on its west and north edge: the tile before it is needed too.
+        assert_eq!(
+            tiles_at(base_x + 1.5, base_y + 1.0),
+            ((tx - 1, tx), (ty - 1, ty))
+        );
+        // Just inside it on its east and south edge: the tile after it.
+        assert_eq!(
+            tiles_at(base_x + 255.0, base_y + 255.0),
+            ((tx, tx + 1), (ty, ty + 1))
+        );
+        // In the middle: this tile alone.
+        assert_eq!(
+            tiles_at(base_x + 128.0, base_y + 128.0),
+            ((tx, tx), (ty, ty))
+        );
     }
 
     #[test]
