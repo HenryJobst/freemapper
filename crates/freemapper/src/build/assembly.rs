@@ -2151,11 +2151,15 @@ mod tests {
             height_m: 5.0,
         };
         let landforms = Landforms {
-            forms: vec![form(LandformKind::Cliff), form(LandformKind::RockFace)],
+            forms: vec![
+                form(LandformKind::Cliff),
+                form(LandformKind::RockFace),
+                form(LandformKind::RockFace),
+            ],
             source: "x".to_string(),
             currency: None,
         };
-        assert_eq!(rock_face_polygons(Some(&landforms)).len(), 1);
+        assert_eq!(rock_face_polygons(Some(&landforms)).len(), 2);
         assert!(rock_face_polygons(None).is_empty());
     }
 

@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Schweiz: Eine Felswand des Geländes schneidet nur Fels, Geröll und Blockfelder aus, andere Flächen nicht; ein Test hält das fest (ADR 0220).
 - Schweiz: Die Grenzen beim Entpacken der Punktwolken (Größe der Laserdatei) und die Versätze der umgerechneten Kacheln sind jetzt durch Tests abgesichert; eine Laserdatei darf genau so groß sein wie die Grenze, nicht ein Byte mehr.
 - README und Handbuch: Die Zeile zu Schweden verweist wie die zu Polen und Tschechien auf die Beispiele, und Tschechien gilt als nutzbar statt als Vorschau.
 - Schweden: Ein GeoPackage der Bodenbedeckung über 1 GiB wird nicht mehr still abgeschnitten, sondern bricht den Lauf mit einer Meldung ab, die die Zip-Datei und die Grenze nennt.

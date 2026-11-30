@@ -183,7 +183,7 @@ pub fn open_land_objects(
                 _ => vec![part.clone()],
             };
             // Rock, scree and boulders give way to a rock face of the terrain, which is black.
-            let open = if ROCK_CODES.contains(&class.code) && !faces.0.is_empty() {
+            let open = if ROCK_CODES.contains(&class.code) {
                 open.iter()
                     .flat_map(|p| MultiPolygon(vec![p.clone()]).difference(&faces).0)
                     .collect()
@@ -532,6 +532,40 @@ mod tests {
             "freemapper:nutzart".to_string(),
             "Unland/Vegetationslose Fläche / Fels".to_string()
         )));
+    }
+
+    #[test]
+    fn a_rock_face_cuts_nothing_but_rock_scree_and_boulders() {
+        let f = fixture();
+        let set = MapKind::Sprint.symbol_set(4000);
+        let park = land(
+            "Sport-, Freizeit- und Erholungsfläche",
+            Some("Park"),
+            vec![square(&f, -100.0, -100.0, 60.0)],
+        );
+        let face = square(&f, -130.0, -100.0, 60.0);
+        let found = |faces: &[Polygon<f64>]| {
+            open_land_objects(
+                std::slice::from_ref(&park),
+                &f.area,
+                &f.clip,
+                MapKind::Sprint,
+                &f.georef,
+                &set,
+                Cover {
+                    rock_faces: faces,
+                    ..Cover::default()
+                },
+            )
+            .unwrap()
+        };
+        let width = |o: &MapObject| {
+            let xs = o.coords.iter().map(|c| c.x);
+            xs.clone().max().unwrap() - xs.min().unwrap()
+        };
+        let (free, over) = (found(&[]), found(std::slice::from_ref(&face)));
+        assert_eq!((free.map.len(), over.map.len()), (1, 1));
+        assert_eq!(width(&over.map[0]), width(&free.map[0]));
     }
 
     #[test]
