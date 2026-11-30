@@ -94,11 +94,11 @@ pub fn open_buildings(objects: &mut Vec<MapObject>, symbol_set: &SymbolSet) -> u
             result.push(object);
             continue;
         };
-        // A building whose box misses the passages cannot be cut; the area test below tells a
-        // building that a passage only passes by from one it cuts.
+        // Cheap tests first: the costly difference below runs only for buildings a passage meets.
         let touched = polygon
             .bounding_rect()
-            .is_some_and(|bounds| bounds.intersects(&open_bounds));
+            .is_some_and(|bounds| bounds.intersects(&open_bounds))
+            && polygon.intersects(&open);
         if !touched {
             result.push(object);
             continue;
