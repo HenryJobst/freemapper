@@ -2022,9 +2022,12 @@ Seitenlänge nimmt freemapper eine gröbere Stufe, damit es nicht Tausende Kache
 und Flächennutzung kommen aus OpenStreetMap (ADR 0206, ADR 0215). Die Gebäude stammen in Tirol und in Wien aus den
 Diensten der beiden Länder (Dachflächen des Landes Tirol, Quellenangabe „Datenquelle: Land Tirol – data.tirol.gv.at
 (CC BY 4.0)“; Mehrzweckkarte der Stadt Wien, „Datenquelle: Stadt Wien – data.wien.gv.at (CC BY 3.0 AT)“), überall sonst
-aus OpenStreetMap; ein Gebiet nimmt eine Quelle ganz, und nahe der Landesgrenze (1 km) gilt OpenStreetMap, damit sich
-die Quellen nicht mischen (ADR 0223). Überlappende Grundrisse werden zu einer Fläche vereinigt. Die Gebäude des BEV
-für das ganze Land (2,6 GB, anderes Koordinatensystem) und das Kataster (18 GB) werden noch nicht gelesen.
+aus dem Kartendienst des BEV („© BEV (CC BY 4.0)“, Bauwerke des DLM); ein Gebiet nimmt eine Quelle ganz, und nahe der
+Landesgrenze von Tirol und Wien (1 km) gilt das BEV, damit sich die Quellen nicht mischen (ADR 0223, ADR 0228). Das BEV
+hat auf dem Land bis zu 40 % mehr Gebäude als OpenStreetMap; ein Quadratkilometer kostet bis zu 1 MB, ein
+Gebiet von 2 km Seitenlänge eine Anfrage. Überlappende Grundrisse werden zu einer Fläche vereinigt. Antwortet der Dienst
+des BEV nicht, bricht der Abruf mit dessen Meldung ab; es gibt keinen Rückfall auf OpenStreetMap. Das Kataster (18 GB)
+wird nicht gelesen.
 
 Das Gelände wird per Bereichsanfrage aus den 50-km-Kacheln des neuesten Jahrgangs gelesen. Jede Kachel ist 8 bis
 13 GB groß, freemapper lädt aber nie eine ganze: Ein Quadratkilometer kostet rund 4 MB je Modell und 6 MB für das

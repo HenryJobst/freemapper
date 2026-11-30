@@ -774,7 +774,12 @@ mod tests {
                 collection(&[
                     bev_house("BWK_8100_BAUWERK_F.1", c.easting, c.northing, "Nein"),
                     bev_house("BWK_8100_BAUWERK_F.2", c.easting + 100.0, c.northing, "Ja"),
-                    bev_house("BWK_8100_BAUWERK_F.3", c.easting + 200.0, c.northing, "Nein"),
+                    bev_house(
+                        "BWK_8100_BAUWERK_F.3",
+                        c.easting + 200.0,
+                        c.northing,
+                        "Nein",
+                    ),
                 ]),
             );
             let part = run(&fetcher, 47.8095, 13.0550, Crs::Utm33, false).unwrap();
@@ -788,7 +793,10 @@ mod tests {
             let log = fetcher.log.borrow().clone();
             assert_eq!(log.len(), 1, "{log:?}");
             assert!(log[0].contains("layers=BWK_8100_BAUWERK_F"), "{log:?}");
-            assert!(log[0].contains("format=application/json;type=geojson"), "{log:?}");
+            assert!(
+                log[0].contains("format=application/json;type=geojson"),
+                "{log:?}"
+            );
             assert!(log[0].contains("srs=EPSG:25833&bbox="), "{log:?}");
         }
 
@@ -804,11 +812,15 @@ mod tests {
                 BEV_WMS,
                 collection(&[
                     bev_house("BWK_8100_BAUWERK_F.1", c.easting, c.northing, "Nein"),
-                    bev_house("BWK_8100_BAUWERK_F.2", c.easting + 100.0, c.northing, "Nein"),
+                    bev_house(
+                        "BWK_8100_BAUWERK_F.2",
+                        c.easting + 100.0,
+                        c.northing,
+                        "Nein",
+                    ),
                 ]),
             );
-            let part =
-                run_sized(&fetcher, 47.8095, 13.0550, Crs::Utm33, false, 3_000.0).unwrap();
+            let part = run_sized(&fetcher, 47.8095, 13.0550, Crs::Utm33, false, 3_000.0).unwrap();
             assert_eq!(part.features.len(), 2);
             // 6 km and the edge: two windows on a side.
             assert_eq!(fetcher.log.borrow().len(), 4);
@@ -844,7 +856,11 @@ mod tests {
             assert_eq!((windows[1].min_e, windows[1].max_e), (3_600.0, 7_400.0));
             // The windows overlap by twice the edge.
             assert_eq!(windows[0].max_e - windows[1].min_e, 2.0 * BEV_EDGE_M);
-            assert!(windows.iter().all(|w| w.min_n == -400.0 && w.max_n == 1_400.0));
+            assert!(
+                windows
+                    .iter()
+                    .all(|w| w.min_n == -400.0 && w.max_n == 1_400.0)
+            );
         }
 
         #[test]
@@ -858,7 +874,10 @@ mod tests {
             let url = bev_url(&window, 25832);
             assert!(url.starts_with("https://data.bev.gv.at/geoserver/BEVdataDLM/wms?"));
             assert!(url.contains("request=GetMap&layers=BWK_8100_BAUWERK_F&styles=&format="));
-            assert!(url.contains("&srs=EPSG:25832&bbox=1,2,3,4&width=512&height=512"), "{url}");
+            assert!(
+                url.contains("&srs=EPSG:25832&bbox=1,2,3,4&width=512&height=512"),
+                "{url}"
+            );
         }
 
         #[test]

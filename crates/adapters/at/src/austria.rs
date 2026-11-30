@@ -252,7 +252,7 @@ impl RegionAdapter for Austria {
     }
 
     /// The buildings of Tirol and Vienna from the services of the two states, elsewhere those of
-    /// the BEV ([`StateBuildings`], ADR 0225); there is no land use of the register, it comes
+    /// the BEV ([`StateBuildings`], ADR 0228); there is no land use of the register, it comes
     /// from OpenStreetMap with the paths. No building comes from OpenStreetMap
     /// (`buildings_from_osm` is false).
     fn alkis(&self) -> Option<&dyn AlkisSource> {
@@ -635,12 +635,8 @@ mod tests {
     #[test]
     fn the_guarded_rasters_give_the_estimate_of_the_backend() {
         let at = Austria::new(&[]);
-        let bbox = BoundingBox {
-            min_e: 600_000.0,
-            min_n: 5_340_000.0,
-            max_e: 602_000.0,
-            max_n: 5_342_000.0,
-        };
+        // 1 km² round Salzburg: no state service has the buildings there.
+        let bbox = window_at(47.8095, 13.0550);
         let scratch = tempfile::tempdir().unwrap();
         let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
         let items = at.estimate(
@@ -651,8 +647,30 @@ mod tests {
             },
             &EstimateEnv { cache: &cache },
         );
-        assert_eq!(items.len(), 3, "{items:?}");
+        // The three rasters and the buildings of the BEV: 1 km² at 0.5 MB.
+        assert_eq!(items.len(), 4, "{items:?}");
         assert!(items[0].what.contains("BEV terrain model"));
+        assert!(items[3].what.contains("BEV buildings"));
+        assert!((items[3].megabytes - 0.5).abs() < 1e-9, "{items:?}");
+        assert_eq!(items[3].part, Part::MapData);
+    }
+
+    /// A map inside Tirol takes its buildings from the service of the state: no item of the BEV.
+    #[test]
+    fn the_estimate_names_no_buildings_of_the_bev_where_a_state_has_them() {
+        let at = Austria::new(&[]);
+        let bbox = window_at(47.2692, 11.4041);
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
+        let items = at.estimate(
+            &EstimateArea {
+                bbox_25833: bbox,
+                map_bbox: bbox,
+                today: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
+            },
+            &EstimateEnv { cache: &cache },
+        );
+        assert_eq!(items.len(), 3, "{items:?}");
     }
 
     /// The guarded rasters of the adapter pass the fetch on to the backend, over the hosts of the
