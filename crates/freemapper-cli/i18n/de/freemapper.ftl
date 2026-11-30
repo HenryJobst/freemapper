@@ -1153,6 +1153,7 @@ permits-register-history-nearby = Weitere Denkmäler der Geschichte im Rechteck 
 permits-register-history-left = { $count } weitere werden hier nur gezählt, ohne Namen.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Laut { $source } liegt im Kartengebiet kein Staatswald.
 permits-forest-units-reach = Die Forstdienststelle ist für den Wald in ihrem Bereich zuständig. Ihr Bereich kann auch Siedlungen und Felder umfassen.
 permits-state-forest-office = zuständig: { $office }

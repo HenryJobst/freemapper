@@ -1146,6 +1146,7 @@ permits-register-history-nearby = Otros monumentos de la historia en el rectáng
 permits-register-history-left = Otros { $count } solo se cuentan aquí, sin sus nombres.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Según { $source }, ningún bosque del estado está en el área del mapa.
 permits-forest-units-reach = Una oficina forestal es competente para el bosque de su demarcación. Su demarcación puede abarcar también ciudades y campos.
 permits-state-forest-office = competente: { $office }

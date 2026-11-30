@@ -1136,6 +1136,7 @@ permits-register-history-nearby = Lisää historian muistomerkkejä karttaalueen
 permits-register-history-left = { $count } muuta on tässä vain laskettu, ilman nimiä.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Lähteen { $source } mukaan kartta-alueella ei ole valtion metsää.
 permits-forest-units-reach = Metsätoimisto vastaa alueensa metsästä. Sen alue voi kattaa myös kaupunkeja ja peltoja.
 permits-state-forest-office = vastuussa: { $office }

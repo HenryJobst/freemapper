@@ -1152,6 +1152,7 @@ permits-register-history-nearby = Ще пам'ятки історії в пря�
 permits-register-history-left = Ще { $count } тут лише пораховано, без назв.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = За даними { $source }, на території карти немає лісу федеральної землі.
 permits-forest-units-reach = Лісництво відповідає за ліс у своїй зоні. Його зона може охоплювати також міста й поля.
 permits-state-forest-office = відповідальний: { $office }

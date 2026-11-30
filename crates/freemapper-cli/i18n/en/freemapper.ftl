@@ -1136,6 +1136,7 @@ permits-register-history-nearby = Further monuments of history in the rectangle 
 permits-register-history-left = { $count } more are only counted here, without their names.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = According to { $source }, no state forest lies in the map area.
 permits-forest-units-reach = A forest office is in charge of the forest in its area. Its area can take in towns and fields as well.
 permits-state-forest-office = in charge: { $office }

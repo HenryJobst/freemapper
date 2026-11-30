@@ -482,7 +482,14 @@ mod tests {
             .iter()
             .map(|s| s.info().key)
             .collect();
-        assert_eq!(keys, ["bafu-protected-areas"]);
+        assert_eq!(
+            keys,
+            [
+                "bafu-protected-areas",
+                "swisstopo-boundaries",
+                "federal-heritage"
+            ]
+        );
         assert!(policy.check_url("https://example.org/x").is_err());
         let wider = Switzerland::new(&["mirror.example.org".to_string()]);
         assert!(

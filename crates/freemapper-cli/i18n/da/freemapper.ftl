@@ -1136,6 +1136,7 @@ permits-register-history-nearby = Yderligere historiens mindesmærker i rektangl
 permits-register-history-left = { $count } flere er kun talt med her, uden navne.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Ifølge { $source } ligger ingen delstatsskov i kortområdet.
 permits-forest-units-reach = Et skovdistrikt er ansvarligt for skoven i sit område. Dets område kan også omfatte byer og marker.
 permits-state-forest-office = ansvarlig: { $office }

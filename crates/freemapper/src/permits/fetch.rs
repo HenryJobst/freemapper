@@ -2959,27 +2959,37 @@ mod switzerland {
     fn live_the_federal_geoportal_answers_bern() {
         let registry = crate::adapters::registry();
         let switzerland = registry.get("switzerland").unwrap();
-        let source = &switzerland.permit_sources()[0];
         let rect = geo_types::Rect::new(
             geo_types::coord! { x: LIVE[0], y: LIVE[1] },
             geo_types::coord! { x: LIVE[2], y: LIVE[3] },
         );
         let scratch = tempfile::tempdir().unwrap();
         let part = scratch.path().join("live.part");
-        let layers = source
-            .fetch(&crate::fetch::HttpFetcher::new(), &rect, &part)
-            .unwrap();
-        let total: usize = layers.iter().map(Vec::len).sum();
-        let found: usize = source
-            .info()
-            .layers
-            .iter()
-            .zip(&layers)
-            .map(|(key, features)| source.findings(key, features).len())
-            .sum();
-        eprintln!("{total} features, {found} findings");
-        assert!(total > 0);
-        assert_eq!(total, found);
+        let mut found = std::collections::BTreeMap::new();
+        for source in switzerland.permit_sources() {
+            let layers = source
+                .fetch(&crate::fetch::HttpFetcher::new(), &rect, &part)
+                .unwrap();
+            let total: usize = layers.iter().map(Vec::len).sum();
+            let findings: usize = source
+                .info()
+                .layers
+                .iter()
+                .zip(&layers)
+                .map(|(key, features)| source.findings(key, features).len())
+                .sum();
+            eprintln!(
+                "{}: {total} features, {findings} findings",
+                source.info().key
+            );
+            assert_eq!(total, findings, "{}", source.info().key);
+            found.insert(source.info().key, total);
+        }
+        // The Aare and the Elfenau hold inventories; the box holds the canton, municipalities and
+        // cultural property.
+        assert!(found["bafu-protected-areas"] > 0, "{found:?}");
+        assert!(found["swisstopo-boundaries"] >= 2, "{found:?}");
+        assert!(found["federal-heritage"] > 0, "{found:?}");
     }
 
     #[test]
@@ -2990,7 +3000,8 @@ mod switzerland {
         assert!(!online.national);
         assert_eq!(online.admin, SourceInput::NotRead);
         let asked = fetcher.log.borrow().clone();
-        assert_eq!(asked.len(), 13, "{asked:?}");
+        // 13 layers of the BAFU, the cantons and the municipalities, the three heritage layers.
+        assert_eq!(asked.len(), 18, "{asked:?}");
         assert!(
             asked.iter().all(|u| u
                 .starts_with("https://api3.geo.admin.ch/rest/services/api/MapServer/identify?")
@@ -3003,7 +3014,11 @@ mod switzerland {
                 .iter()
                 .map(|r| (r.adapter.as_str(), r.source.key.as_str()))
                 .collect::<Vec<_>>(),
-            [("switzerland", "bafu-protected-areas")]
+            [
+                ("switzerland", "bafu-protected-areas"),
+                ("switzerland", "swisstopo-boundaries"),
+                ("switzerland", "federal-heritage"),
+            ]
         );
         assert_eq!(online.regional[0].source.country.as_deref(), Some("ch"));
         let today = "2026-11-30".parse().unwrap();
@@ -3026,6 +3041,24 @@ mod switzerland {
         ] {
             assert!(kinds.contains(&kind), "{kinds:?}");
         }
+        // The cantons and the municipalities in force, by level; the municipality of an earlier
+        // year is left out.
+        let units: Vec<(String, String)> = notes.regional[0]
+            .admin_units
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|u| (u.item.name.clone(), u.item.code.clone()))
+            .collect();
+        assert_eq!(
+            units,
+            [
+                ("Kanton: Bern".to_string(), "BE".to_string()),
+                ("Gemeinde: Bern".to_string(), "351".to_string())
+            ]
+        );
+        // Two cultural properties, the townscape and the World Heritage site.
+        assert_eq!(notes.regional[0].monuments.as_ref().unwrap().total, 4);
         let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
         assert_eq!(keys, [hint_key::PROTECTED_AREAS_CH, hint_key::FOREST_CH]);
         let stored = std::fs::read_to_string(dir.path().join("permits.json")).unwrap();

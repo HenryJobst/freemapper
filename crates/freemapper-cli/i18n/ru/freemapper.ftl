@@ -1157,6 +1157,7 @@ permits-register-history-nearby = Ещё памятники истории в п
 permits-register-history-left = Ещё { $count } здесь только подсчитаны, без названий.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = По данным { $source }, в области карты нет леса федеральной земли.
 permits-forest-units-reach = Лесничество отвечает за лес в своём районе. Его район может охватывать также города и поля.
 permits-state-forest-office = отвечает: { $office }

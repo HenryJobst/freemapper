@@ -1136,6 +1136,7 @@ permits-register-history-nearby = Veel ajaloo mälestisi kaardiala ümbruse rist
 permits-register-history-left = Veel { $count } on siin ainult loetud, ilma nimedeta.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = { $source } järgi ei asu kaardialal riigimetsa.
 permits-forest-units-reach = Metsaamet vastutab oma piirkonna metsa eest. Selle piirkond võib hõlmata ka linnu ja põlde.
 permits-state-forest-office = vastutaja: { $office }

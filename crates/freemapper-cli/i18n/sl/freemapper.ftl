@@ -1150,6 +1150,7 @@ permits-register-history-nearby = Nadaljnji spomeniki zgodovine v pravokotniku o
 permits-register-history-left = Še { $count } jih je tu samo preštetih, brez imen.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Po { $source } na območju karte ni državnega gozda.
 permits-forest-units-reach = Gozdarski urad je pristojen za gozd na svojem območju. Njegovo območje lahko zajema tudi mesta in polja.
 permits-state-forest-office = pristojen: { $office }

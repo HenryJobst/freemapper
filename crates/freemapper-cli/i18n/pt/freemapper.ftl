@@ -1144,6 +1144,7 @@ permits-register-history-nearby = Outros monumentos da história no retângulo e
 permits-register-history-left = Mais { $count } são apenas contados aqui, sem os nomes.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Segundo { $source }, nenhuma floresta do estado federado fica na área do mapa.
 permits-forest-units-reach = Um serviço florestal é competente para a floresta da sua área. A sua área pode abranger também cidades e campos.
 permits-state-forest-office = competente: { $office }

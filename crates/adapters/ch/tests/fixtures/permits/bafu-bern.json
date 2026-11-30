@@ -339,5 +339,282 @@
     "em_gf": 436.28
    }
   }
+ ],
+ "ch.swisstopo.swissboundaries3d-kanton-flaeche.fill": [
+  {
+   "type": "Feature",
+   "id": 2,
+   "featureId": 2,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.3,
+        46.85
+       ],
+       [
+        7.6,
+        46.85
+       ],
+       [
+        7.6,
+        47.15
+       ],
+       [
+        7.3,
+        47.15
+       ],
+       [
+        7.3,
+        46.85
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "ak": "BE",
+    "name": "Bern",
+    "flaeche": 593889.0
+   }
+  }
+ ],
+ "ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill": [
+  {
+   "type": "Feature",
+   "id": "351",
+   "featureId": "351",
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.3,
+        46.85
+       ],
+       [
+        7.6,
+        46.85
+       ],
+       [
+        7.6,
+        47.15
+       ],
+       [
+        7.3,
+        47.15
+       ],
+       [
+        7.3,
+        46.85
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "gemname": "Bern",
+    "gde_nr": 351,
+    "jahr": 2026,
+    "is_current_jahr": true,
+    "objektart_lookup": "gemeindegebiet"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "9351",
+   "featureId": "9351",
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.3,
+        46.85
+       ],
+       [
+        7.6,
+        46.85
+       ],
+       [
+        7.6,
+        47.15
+       ],
+       [
+        7.3,
+        47.15
+       ],
+       [
+        7.3,
+        46.85
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "gemname": "Bern (alt)",
+    "gde_nr": 351,
+    "jahr": 2025,
+    "is_current_jahr": false,
+    "objektart_lookup": "gemeindegebiet"
+   }
+  }
+ ],
+ "ch.babs.kulturgueter": [
+  {
+   "type": "Feature",
+   "id": 11620,
+   "featureId": 11620,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.447,
+     46.948
+    ]
+   },
+   "properties": {
+    "kgs_nr": "KGS_NR11620",
+    "beschreibung": "Gesellschaftshaus zu Pfistern",
+    "gemeinde": "Bern",
+    "kanton": "BE",
+    "kgs_kategorie": "A.A"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 11716,
+   "featureId": 11716,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.45,
+     46.949
+    ]
+   },
+   "properties": {
+    "kgs_nr": "KGS_NR11716",
+    "beschreibung": "Haus",
+    "gemeinde": "Bern",
+    "kanton": "BE",
+    "kgs_kategorie": "A.A"
+   }
+  }
+ ],
+ "ch.bak.bundesinventar-schuetzenswerte-ortsbilder": [
+  {
+   "type": "Feature",
+   "id": 499,
+   "featureId": 499,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     7.4474,
+     46.948
+    ]
+   },
+   "properties": {
+    "nummer": 499,
+    "kantone": [
+     "BE"
+    ],
+    "name": "Bern",
+    "siedlungskategorie": "Stadt",
+    "url": "https://www.gisos.bak.admin.ch/sites/499"
+   }
+  }
+ ],
+ "ch.bak.schutzgebiete-unesco_weltkulturerbe": [
+  {
+   "type": "Feature",
+   "id": 1,
+   "featureId": 1,
+   "layerBodId": "x",
+   "bbox": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        7.44,
+        46.94
+       ],
+       [
+        7.46,
+        46.94
+       ],
+       [
+        7.46,
+        46.96
+       ],
+       [
+        7.44,
+        46.96
+       ],
+       [
+        7.44,
+        46.94
+       ]
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "name_de": "Bern, Altstadt",
+    "type_de": "Welterbestätte"
+   }
+  }
  ]
 }

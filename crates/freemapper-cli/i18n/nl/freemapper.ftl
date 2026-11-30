@@ -1136,6 +1136,7 @@ permits-register-history-nearby = Verdere monumenten van de geschiedenis in de r
 permits-register-history-left = Nog { $count } worden hier alleen geteld, zonder namen.
 permits-admin-unit-code = { $name } (TERYT { $code })
 permits-admin-unit-code-ruian = { $name } (RÚIAN { $code })
+permits-admin-unit-code-ch = { $name } ({ $code })
 permits-none-state-forest = Volgens { $source } ligt er geen staatsbos in het kaartgebied.
 permits-forest-units-reach = Een bosbeheerkantoor is verantwoordelijk voor het bos in zijn gebied. Zijn gebied kan ook steden en akkers omvatten.
 permits-state-forest-office = verantwoordelijk: { $office }
