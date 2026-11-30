@@ -53,6 +53,8 @@ records): Fels 123 333, Gehoelzflaeche 100 839, Lockergestein 81 155, Wald 48 86
 Toteis 3 127, Felsbloecke 1 315, Gletscher 865, Felsbloecke locker 766, Fliessgewaesser 579. A trial in the Bernese Oberland
 (a 600 m area): one half unpacked (1 GB in the cache), three land use parts came out (wood, marsh, pond).
 
+Rock, scree and boulders are map objects since ADR 0220 (a rock face of the terrain is cut out of them).
+
 ## What this means for the build
 
 - **Heights in LV95, the project in UTM 32**: no service reprojects heights, so the adapter reads the

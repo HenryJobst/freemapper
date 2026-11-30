@@ -41,7 +41,7 @@ use crate::build::line_cuts::{
     CONTOUR_CODES, MIN_PIECE_MM, NORTH_LINE_CODES, contour_cut_outs, cut_lines_at_ways,
 };
 use crate::build::open_land::{
-    OpenLandObjects, drop_open_land_under_alkis, open_land_objects, osm_forest_polygons,
+    Cover, OpenLandObjects, drop_open_land_under_alkis, open_land_objects, osm_forest_polygons,
 };
 use crate::build::out_of_bounds::{is_out_of_bounds_part, out_of_bounds_objects};
 use crate::build::passages::{hide_unreachable as hide_unreachable_passages, open_buildings};
@@ -64,6 +64,7 @@ use crate::build::water::{
 };
 use crate::crs::{BoundingBox, LatLon};
 use crate::derive::contours::MIN_LENGTH_MM as CONTOUR_MIN_LENGTH_MM;
+use crate::derive::landforms::LandformKind;
 use crate::georef::{GeorefError, Georeferencing};
 use crate::measure::{SymbolMm, SymbolScale};
 use crate::omap::{MapObject, MapObjectKind, SymbolSet, closed_ring};
@@ -126,6 +127,16 @@ pub struct Stored {
     pub contours: Option<Contours>,
     pub landforms: Option<Landforms>,
     pub vegetation: Option<Vegetation>,
+}
+
+/// The rock faces of the terrain as polygons (the map's CRS): rock of the land cover leaves them out.
+fn rock_face_polygons(landforms: Option<&Landforms>) -> Vec<geo_types::Polygon<f64>> {
+    landforms
+        .into_iter()
+        .flat_map(|l| &l.forms)
+        .filter(|f| f.kind == LandformKind::RockFace)
+        .map(|f| geo_types::Polygon::new(f.points.clone().into(), vec![]))
+        .collect()
 }
 
 /// Line symbol used for the map area outline in the candidates template map.
@@ -536,7 +547,10 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
         frame.map_kind,
         &frame.georef,
         &frame.symbol_set,
-        &osm_forest,
+        Cover {
+            osm_forest: &osm_forest,
+            rock_faces: &rock_face_polygons(stored.landforms.as_ref()),
+        },
     )?;
     // 520 candidates for the private land around the map area.
     let out_of_bounds = out_of_bounds_objects(
@@ -1191,7 +1205,7 @@ mod tests {
     use super::*;
     use crate::build::content::{Group, POINT_CLOUD_KEY, Place, Profile};
     use crate::build::points::test_support::{Fixture, fixture};
-    use crate::derive::landforms::{Landform, LandformKind};
+    use crate::derive::landforms::Landform;
     use crate::omap::MapObjectKind;
     use crate::omap::coord::MapCoord;
     use crate::sources::osm::OsmGeometry;
@@ -2126,6 +2140,23 @@ mod tests {
             "{:?}",
             kept[0].tags
         );
+    }
+
+    #[test]
+    fn only_the_rock_faces_of_the_landforms_are_polygons_for_the_land_cover() {
+        let form = |kind| Landform {
+            kind,
+            points: vec![(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 0.0)],
+            rotation_deg: 0.0,
+            height_m: 5.0,
+        };
+        let landforms = Landforms {
+            forms: vec![form(LandformKind::Cliff), form(LandformKind::RockFace)],
+            source: "x".to_string(),
+            currency: None,
+        };
+        assert_eq!(rock_face_polygons(Some(&landforms)).len(), 1);
+        assert!(rock_face_polygons(None).is_empty());
     }
 
     #[test]

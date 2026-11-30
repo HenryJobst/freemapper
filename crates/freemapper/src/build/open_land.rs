@@ -36,6 +36,8 @@ const BARE_ROCK_CODE: &str = "214";
 const STONY_GROUND_CODE: &str = "210";
 /// ISOM and ISSprOM 208 boulder field.
 const BOULDER_FIELD_CODE: &str = "208";
+/// The symbols of rock, scree and boulders of swissTLM3D.
+const ROCK_CODES: [&str; 3] = [BARE_ROCK_CODE, STONY_GROUND_CODE, BOULDER_FIELD_CODE];
 
 /// The land use class of bare ground (`Unland/Vegetationslose Fläche`) and the `bez` that swissTLM3D
 /// gives its three kinds (ADR 0210). German ALKIS has the class with other kinds (`Fels, Felsblock,
@@ -99,20 +101,28 @@ pub fn open_land_class(land: &LandUse) -> Option<OpenLandClass> {
     if is("Moor") || is("Sumpf") {
         return class(ROUGH_OPEN_LAND_CODE, false);
     }
-    // Rock, scree and boulders of swissTLM3D: candidates, as OSM's bare rock is. Where the ground
-    // is steep the rock may be a face or a cliff, which the terrain says better (ADR 0210).
+    // Rock, scree and boulders of swissTLM3D are map objects (ADR 0220; candidates before, ADR
+    // 0210). Where the terrain shows a rock face the area leaves it out ([`open_land_objects`]).
     if is(BARE_GROUND) {
         return if bez_is(&[BARE_ROCK_BEZ]) {
-            class(BARE_ROCK_CODE, false)
+            class(BARE_ROCK_CODE, true)
         } else if bez_is(&[SCREE_BEZ]) {
-            class(STONY_GROUND_CODE, false)
+            class(STONY_GROUND_CODE, true)
         } else if bez_is(&[BOULDERS_BEZ]) {
-            class(BOULDER_FIELD_CODE, false)
+            class(BOULDER_FIELD_CODE, true)
         } else {
             None
         };
     }
     None
+}
+
+/// What lies over the land use and takes room from it: the OSM forest (the map's CRS, a forest
+/// map's white paper) and the rock faces of the terrain (rock, scree and boulders leave them out).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Cover<'a> {
+    pub osm_forest: &'a [Polygon<f64>],
+    pub rock_faces: &'a [Polygon<f64>],
 }
 
 /// The open land of [`open_land_objects`].
@@ -134,8 +144,13 @@ pub fn open_land_objects(
     kind: MapKind,
     georef: &Georeferencing,
     symbol_set: &SymbolSet,
-    osm_forest: &[Polygon<f64>],
+    cover: Cover<'_>,
 ) -> Result<OpenLandObjects, GeorefError> {
+    let Cover {
+        osm_forest,
+        rock_faces,
+    } = cover;
+    let faces = geo::unary_union(rock_faces);
     let forest = (kind == MapKind::Forest).then(|| forest_cover(land_use, osm_forest, clip));
     let clip = LandClip::new(
         clip,
@@ -166,6 +181,14 @@ pub fn open_land_objects(
                     MultiPolygon(vec![part.clone()]).difference(forest).0
                 }
                 _ => vec![part.clone()],
+            };
+            // Rock, scree and boulders give way to a rock face of the terrain, which is black.
+            let open = if ROCK_CODES.contains(&class.code) && !faces.0.is_empty() {
+                open.iter()
+                    .flat_map(|p| MultiPolygon(vec![p.clone()]).difference(&faces).0)
+                    .collect()
+            } else {
+                open
             };
             for open in &open {
                 for piece in clipped_pieces(open, &clip, f64::INFINITY) {
@@ -432,14 +455,14 @@ mod tests {
         assert_eq!(class("Gehölz", None), map("405"));
         assert_eq!(class("Heide", None), map("403"));
         assert_eq!(class("Moor", None), candidate("403"));
-        // Rock, scree and boulders of swissTLM3D are candidates; the bare ground of German ALKIS
+        // Rock, scree and boulders of swissTLM3D are map objects; the bare ground of German ALKIS
         // and bare ground of no known kind are no land use.
-        assert_eq!(class(BARE_GROUND, Some("Fels")), candidate("214"));
-        assert_eq!(class(BARE_GROUND, Some("Lockergestein")), candidate("210"));
-        assert_eq!(class(BARE_GROUND, Some("Felsblöcke")), candidate("208"));
+        assert_eq!(class(BARE_GROUND, Some("Fels")), map("214"));
+        assert_eq!(class(BARE_GROUND, Some("Lockergestein")), map("210"));
+        assert_eq!(class(BARE_GROUND, Some("Felsblöcke")), map("208"));
         assert_eq!(
             class("Unland Vegetationslose Flaeche", Some("Felsbloecke")),
-            candidate("208")
+            map("208")
         );
         assert_eq!(
             class(BARE_GROUND, Some("Fels, Felsblock, Felsplatte")),
@@ -469,7 +492,7 @@ mod tests {
     }
 
     #[test]
-    fn rock_scree_and_boulders_are_terrain_candidates_never_map_objects() {
+    fn rock_scree_and_boulders_are_map_objects_and_other_bare_ground_is_nothing() {
         let f = fixture();
         let set = MapKind::Forest.symbol_set(10000);
         let rock = land(
@@ -495,27 +518,83 @@ mod tests {
             MapKind::Forest,
             &f.georef,
             &set,
-            &[],
+            Cover::default(),
         )
         .unwrap();
-        assert!(found.map.is_empty());
+        assert!(found.candidates.is_empty());
         let codes: Vec<Option<u32>> = ["214", "210", "208"]
             .iter()
             .map(|c| set.id_for_code(c))
             .collect();
-        let got: Vec<Option<u32>> = found.candidates.iter().map(|o| Some(o.symbol_id)).collect();
+        let got: Vec<Option<u32>> = found.map.iter().map(|o| Some(o.symbol_id)).collect();
         assert_eq!(got, codes);
-        assert!(found.candidates[0].tags.contains(&(
+        assert!(found.map[0].tags.contains(&(
             "freemapper:nutzart".to_string(),
             "Unland/Vegetationslose Fläche / Fels".to_string()
         )));
-        // All three are terrain candidates.
-        for code in ["214", "210", "208"] {
-            assert_eq!(
-                crate::build::candidate_layers::CandidateLayer::of_code(code),
-                Some(crate::build::candidate_layers::CandidateLayer::Terrain)
-            );
-        }
+    }
+
+    #[test]
+    fn a_rock_face_of_the_terrain_is_cut_out_of_rock_scree_and_boulders() {
+        let f = fixture();
+        let set = MapKind::Forest.symbol_set(10000);
+        let rock = land(
+            BARE_GROUND,
+            Some(BARE_ROCK_BEZ),
+            vec![square(&f, -100.0, -100.0, 60.0)],
+        );
+        let scree = land(
+            BARE_GROUND,
+            Some(SCREE_BEZ),
+            vec![square(&f, 0.0, -100.0, 60.0)],
+        );
+        // One face over the western half of the rock and nothing over the scree.
+        let face = square(&f, -130.0, -100.0, 60.0);
+        let area_of = |objects: &[MapObject], code: &str| -> usize {
+            objects
+                .iter()
+                .filter(|o| Some(o.symbol_id) == set.id_for_code(code))
+                .count()
+        };
+        let free = open_land_objects(
+            &[rock.clone(), scree.clone()],
+            &f.area,
+            &f.clip,
+            MapKind::Forest,
+            &f.georef,
+            &set,
+            Cover::default(),
+        )
+        .unwrap();
+        let cut = open_land_objects(
+            &[rock, scree],
+            &f.area,
+            &f.clip,
+            MapKind::Forest,
+            &f.georef,
+            &set,
+            Cover {
+                rock_faces: std::slice::from_ref(&face),
+                ..Cover::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            (area_of(&free.map, "214"), area_of(&free.map, "210")),
+            (1, 1)
+        );
+        assert_eq!((area_of(&cut.map, "214"), area_of(&cut.map, "210")), (1, 1));
+        let extent = |objects: &[MapObject], code: &str| -> i32 {
+            let o = objects
+                .iter()
+                .find(|o| Some(o.symbol_id) == set.id_for_code(code))
+                .unwrap();
+            let xs = o.coords.iter().map(|c| c.x);
+            xs.clone().max().unwrap() - xs.min().unwrap()
+        };
+        // The rock lost its left half, the scree is as wide as before.
+        assert!(extent(&cut.map, "214") < extent(&free.map, "214") * 3 / 4);
+        assert_eq!(extent(&cut.map, "210"), extent(&free.map, "210"));
     }
 
     #[test]
@@ -536,7 +615,7 @@ mod tests {
             MapKind::Sprint,
             &f.georef,
             &set,
-            &[],
+            Cover::default(),
         )
         .unwrap();
         assert_eq!(found.map.len(), 1);
@@ -571,7 +650,7 @@ mod tests {
             MapKind::Schoolyard,
             &f.georef,
             &set,
-            &[],
+            Cover::default(),
         )
         .unwrap();
         assert!(found.map.is_empty() && found.candidates.is_empty());
@@ -588,7 +667,7 @@ mod tests {
             MapKind::Schoolyard,
             &f.georef,
             &set,
-            &[],
+            Cover::default(),
         )
         .unwrap();
         assert_eq!(found.map.len(), 1);
@@ -623,7 +702,10 @@ mod tests {
                 kind,
                 &georef,
                 &set,
-                &forest,
+                Cover {
+                    osm_forest: &forest,
+                    ..Cover::default()
+                },
             )
             .unwrap();
             let open: Vec<_> = found
