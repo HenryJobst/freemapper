@@ -119,5 +119,8 @@ Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `download.geofabrik.de`.
 ## Contour interval in the Alps
 
 `--contour-interval auto` gives a forest map 2.5 m in flat land and 10 m in steep land; `--contour-interval 5` keeps
-5 m. A map of the Alps at 1:15 000 has not been made in this stage, so the choice of the interval there is open; a
-session of its own examines the interval in alpine terrain, and this stage makes no change to it.
+5 m. Measured on the forest example of the Nordkette above Innsbruck (1:10 000, a steep north slope with gullies): `auto` chose 5 m, and on the steepest part the contours then lie so close
+that the map is hard to read; 10 m (`--contour-interval 10`, as for the Bastei and the Bodetal) reads well and keeps
+the shape of the gullies. The example therefore uses 10 m, saved as `[contours] interval_m`. A map at 1:15 000 has
+not been made, and the rule for `auto` itself is not changed here: a session of its own examines the interval in
+alpine terrain.

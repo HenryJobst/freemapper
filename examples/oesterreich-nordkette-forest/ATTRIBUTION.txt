@@ -1,0 +1,6 @@
+© OpenStreetMap contributors, ODbL
+Datenquelle: Land Tirol – data.tirol.gv.at (CC BY 4.0)
+© BEV (CC BY 4.0)
+Datenquelle: basemap.at (CC BY 4.0)
+
+Created with freemapper – https://github.com/HenryJobst/freemapper
