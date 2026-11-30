@@ -508,6 +508,18 @@ Naturvårdsverket“ [doc]. Der Dienst hat Eigenheiten, die der Leser kennen mus
   Överklagat; der Adapter nimmt nur Gällande. Der Feature-Typ `SkyddadePunkter` ist leer.
 * Natura 2000 und der Strandschutz stehen nicht in diesem Feature-Typ.
 
+**Nachtrag vom 2026-11-30: die Denkmäler (ADR 0219).** Das Riksantikvarieämbetet bietet sein Register der
+Lämningar ohne Konto unter `https://pub.raa.se/nedladdning/datauttag/lamningar_v1/` als GeoPackage an: je Gemeinde
+(`kommun/lämningar_kommun_<name>.gpkg`, 2 bis 10 MB, 290 Dateien), je Län (`lan/`, 60 bis 290 MB) und für das ganze Land
+(`lämningar_sverige.gpkg`, 2,3 GB), jede Nacht neu [live]. Die Produktbeschreibung (30. September 2025) nennt die
+Lizenz „Public Domain“ mit der Bitte um Quellenangabe und Datum [doc]. Die Tabellen heißen `lamning` (Attribute) und
+`point`, `linestring`, `polygon` (Geometrien in EPSG:3006, über `lamning_uuid` verbunden), dazu `egenskap`,
+`ingaendelamning` und eine Ebene `lägesosäkerhet`. `antikvariskbedomning` ist Fornlämning, Möjlig fornlämning, Övrig
+kulturhistorisk lämning, Ej kulturhistorisk lämning oder Ingen antikvarisk bedömning. Offene, kontofreie
+Gemeindegrenzen gibt es nicht: Lantmäteriets „Kommun, län och rike“ ist beim Geotorget zu bestellen, die WFS der SCB hat
+keine Gemeindeebene. Der Adapter bestimmt die Gemeindedateien deshalb über eine Tabelle von 5-km-Feldern, die aus den
+Dateien selbst entsteht (`crates/adapters/se/data/make_lamningar_cells.py`).
+
 ### 7.2 Nationella marktäckedata: Bodenbedeckung ohne Konto
 
 Naturvårdsverket führt mit zehn anderen Behörden (darunter Lantmäteriet und Skogsstyrelsen) eine landesweite

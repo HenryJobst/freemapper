@@ -239,6 +239,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0191](0191-poland-monuments-of-history-in-the-permit-notes.md) | The Pomniki historii in the Polish permit notes | Accepted, extends ADR 0190 | 2026-11-23 |
 | [0221](0221-switzerland-permit-notes.md) | Permit notes in Switzerland, stage A: protected areas | Accepted, extends ADR 0175 and ADR 0218 | 2026-11-30 |
 | [0220](0220-swiss-rock-scree-and-boulders-are-map-objects.md) | Swiss rock, scree and boulders are map objects | Accepted, extends ADR 0210 | 2026-11-30 |
+| [0219](0219-sweden-monuments-in-the-permit-notes.md) | Permit notes in Sweden, stage B: the monuments | Accepted, extends ADR 0218 | 2026-11-30 |
 | [0218](0218-sweden-permit-notes.md) | Permit notes in Sweden, stage A: protected areas | Accepted, extends ADR 0175 and ADR 0201 | 2026-11-29 |
 | [0217](0217-switzerland-includes-liechtenstein.md) | Switzerland: Liechtenstein belongs to the adapter | Accepted, extends ADR 0208 | 2026-11-30 |
 | [0214](0214-closed-ground-from-the-mapper-tables.md) | Closed ground from the Mapper tables | Accepted, extends ADR 0073 | 2026-11-30 |

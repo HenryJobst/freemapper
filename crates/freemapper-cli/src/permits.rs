@@ -1481,6 +1481,7 @@ fn used_ids() -> Vec<String> {
             hint_key::PROTECTED_AREAS_SE,
             hint_key::PROTECTED_AREAS_CH,
             hint_key::FOREST_CH,
+            hint_key::MONUMENTS_SE,
         ]
         .map(String::from),
     );
@@ -2222,6 +2223,32 @@ mod tests {
                 assert!(!seen.contains(&label), "{code} {kind:?}: {label}");
                 seen.push(label);
             }
+        }
+    }
+
+    /// The Swedish hint on monuments quotes the Heritage Conservation Act in every language.
+    #[test]
+    fn the_swedish_monument_hint_quotes_the_heritage_conservation_act_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![hint(hint_key::MONUMENTS_SE, &[])];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            for needle in [
+                "1988:950",
+                "2 kap. 6 §",
+                "2 kap. 2 § ",
+                "fornlämningsområde",
+            ] {
+                assert!(text.contains(needle), "{code} {needle}\n{text}");
+            }
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
         }
     }
 
