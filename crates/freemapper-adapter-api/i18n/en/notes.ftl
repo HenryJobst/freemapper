@@ -114,6 +114,7 @@ warning-alkis-coverage-unknown = { $cadastre } buildings coverage unknown; run `
 progress-alkis-buildings-download = downloading { $cadastre } buildings
 progress-alkis-buildings = { $count } { $cadastre } buildings
 warning-alkis-no-buildings = no { $cadastre } buildings found in the map area
+warning-buildings-service-down-osm = the { $cadastre } buildings could not be read ({ $error }); the buildings come from OpenStreetMap instead
 progress-alkis-skipped = skipped { $count } { $cadastre } features: { $list }
 warning-alkis-buildings-changed = { $cadastre } buildings changed upstream ({ $changes })
 progress-alkis-no-land-use-stored = no { $cadastre } land use stored; run `freemapper fetch` online for out-of-bounds candidates

@@ -130,6 +130,7 @@ progress-alkis-buildings = { $count ->
        *[other] { $count } { $cadastre } pastatų
     }
 warning-alkis-no-buildings = žemėlapio plote { $cadastre } pastatų nerasta
+warning-buildings-service-down-osm = nepavyko nuskaityti { $cadastre } pastatų ({ $error }); pastatai imami iš OpenStreetMap
 progress-alkis-skipped = praleista { $count ->
         [one] { $count } { $cadastre } objektas
         [few] { $count } { $cadastre } objektai

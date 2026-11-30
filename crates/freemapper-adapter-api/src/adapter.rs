@@ -111,6 +111,15 @@ pub trait RegionAdapter: Send + Sync {
         self.buildings_from_osm()
     }
 
+    /// Whether a fetch that finds the service of the buildings of this region down (no answer, a
+    /// server error, an answer too large) keeps the `building` ways and relations of the OSM
+    /// extract instead and says so in a warning. `false` for most: a missing cadastre is an error.
+    /// A region whose buildings come from a service without a cadastre behind it (Austria) says
+    /// `true`, so that a map is still possible while the service is down.
+    fn buildings_fall_back_to_osm(&self) -> bool {
+        false
+    }
+
     /// The raster templates the adapter fetches with code of its own; empty for most.
     fn templates(&self) -> &[Box<dyn RasterTemplate>] {
         &[]

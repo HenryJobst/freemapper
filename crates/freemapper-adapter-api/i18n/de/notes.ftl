@@ -122,6 +122,7 @@ progress-alkis-buildings = { $count ->
        *[other] { $count } { $cadastre }-Gebäude
     }
 warning-alkis-no-buildings = Im Kartengebiet wurden keine { $cadastre }-Gebäude gefunden
+warning-buildings-service-down-osm = Die { $cadastre }-Gebäude konnten nicht gelesen werden ({ $error }); die Gebäude stammen stattdessen aus OpenStreetMap
 progress-alkis-skipped = { $count ->
         [one] 1 { $cadastre }-Objekt
        *[other] { $count } { $cadastre }-Objekte

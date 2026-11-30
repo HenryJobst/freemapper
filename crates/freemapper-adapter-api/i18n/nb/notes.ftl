@@ -121,6 +121,7 @@ warning-alkis-coverage-unknown = dekningen av { $cadastre }-bygninger er ukjent;
 progress-alkis-buildings-download = laster ned { $cadastre }-bygninger
 progress-alkis-buildings = { $count } { $cadastre }-bygninger
 warning-alkis-no-buildings = ingen { $cadastre }-bygninger funnet i kartområdet
+warning-buildings-service-down-osm = { $cadastre }-bygningene kunne ikke leses ({ $error }); bygningene kommer i stedet fra OpenStreetMap
 progress-alkis-skipped = hoppet over { $count } { $cadastre }-objekter: { $list }
 warning-alkis-buildings-changed = { $cadastre }-bygninger er endret hos leverandøren ({ $changes })
 progress-alkis-no-land-use-stored = ingen { $cadastre }-arealbruk lagret; kjør `freemapper fetch` tilkoblet for forbudsområdekandidater

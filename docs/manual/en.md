@@ -1935,15 +1935,15 @@ the trees and the vegetation) come from the airborne laser scanning of the BEV, 
 surveying, which publishes them as open data under CC BY 4.0 without a key or an account (credit "© BEV (CC BY
 4.0)"). The orthophoto comes as tiles from basemap.at (credit "Datenquelle: basemap.at (CC BY 4.0)") at about
 0.2 m on the ground; for an area of more than about 2 km on a side freemapper takes a coarser zoom, so that it does
-not ask for thousands of tiles (ADR 0216). Paths and land use come from OpenStreetMap (ADR 0206, ADR 0215). The buildings come from the services of the two
-states in Tirol and in Vienna (the roofs of the Land Tirol, credit "Datenquelle: Land Tirol – data.tirol.gv.at (CC BY
-4.0)"; the multi-purpose map of the city of Vienna, "Datenquelle: Stadt Wien – data.wien.gv.at (CC BY 3.0 AT)") and
-from the map service of the BEV everywhere else ("© BEV (CC BY 4.0)", the building areas of the DLM); an area takes one
-source as a whole, and within 1 km of the border of Tirol and Vienna the BEV applies, so that the sources do not mix
-(ADR 0223, ADR 0228). In the country the BEV has up to 40 % more buildings than OpenStreetMap; a square kilometre
-costs up to 1 MB, an area of 2 km on a side one request. Footprints that overlap are merged into one area. When the
-service of the BEV does not answer, the fetch stops with its message; there is no fallback to OpenStreetMap. The
-cadastre (18 GB) is not read.
+not ask for thousands of tiles (ADR 0216). Paths and land use come from OpenStreetMap (ADR 0206, ADR 0215). The buildings come from the services of the two states in Tirol and in Vienna: the roofs of the Land Tirol
+(credit "Datenquelle: Land Tirol – data.tirol.gv.at (CC BY 4.0)") and the multi-purpose map of the city of Vienna
+("Datenquelle: Stadt Wien – data.wien.gv.at (CC BY 3.0 AT)"). Everywhere else they come from the map service of the BEV
+("© BEV (CC BY 4.0)", the building areas of the DLM). An area takes one source as a whole. When it lies within 1 km of
+the border of Tirol or Vienna, the BEV applies, so that the sources do not mix (ADR 0223, ADR 0228). In the country the
+BEV has up to 40 % more buildings than OpenStreetMap. A square kilometre costs up to 1 MB, an area of 2 km on a side one
+request. Footprints that overlap are merged into one area. When the service of buildings does not answer, freemapper
+takes the buildings from OpenStreetMap and prints a warning. The next run asks the service again. freemapper does not
+read the cadastre (18 GB).
 
 The terrain is read by range from the 50 km tiles of the newest release. Each tile is 8 to 13 GB, but freemapper
 never downloads a whole one: a square kilometre costs about 4 MB for each model and 6 MB for the orthophoto. The

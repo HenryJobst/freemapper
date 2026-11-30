@@ -121,6 +121,7 @@ warning-alkis-coverage-unknown = { $cadastre }-rakennusten kattavuus tuntematon;
 progress-alkis-buildings-download = ladataan { $cadastre }-rakennuksia
 progress-alkis-buildings = { $count } { $cadastre }-rakennusta
 warning-alkis-no-buildings = kartta-alueelta ei löytynyt { $cadastre }-rakennuksia
+warning-buildings-service-down-osm = { $cadastre }-rakennuksia ei voitu lukea ({ $error }); rakennukset tulevat sen sijaan OpenStreetMapista
 progress-alkis-skipped = ohitettiin { $count } { $cadastre }-kohdetta: { $list }
 warning-alkis-buildings-changed = { $cadastre }-rakennukset muuttuivat lähteessä ({ $changes })
 progress-alkis-no-land-use-stored = { $cadastre }-maankäyttöä ei ole tallennettu; aja `freemapper fetch` verkossa kiellettyjen alueiden ehdokkaita varten

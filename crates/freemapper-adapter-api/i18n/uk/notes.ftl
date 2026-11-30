@@ -127,6 +127,7 @@ warning-alkis-coverage-unknown = покриття будівлями { $cadastre
 progress-alkis-buildings-download = завантаження будівель { $cadastre }
 progress-alkis-buildings = будівель { $cadastre }: { $count }
 warning-alkis-no-buildings = на території карти не знайдено будівель { $cadastre }
+warning-buildings-service-down-osm = не вдалося прочитати будівлі { $cadastre } ({ $error }); натомість будівлі беруться з OpenStreetMap
 progress-alkis-skipped = пропущено об'єктів { $cadastre }: { $count }: { $list }
 warning-alkis-buildings-changed = будівлі { $cadastre } змінилися в постачальника ({ $changes })
 progress-alkis-no-land-use-stored = землекористування { $cadastre } не збережено; запустіть `freemapper fetch` з мережею, щоб отримати кандидатів заборонених зон

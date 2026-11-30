@@ -114,6 +114,7 @@ warning-alkis-coverage-unknown = couverture des bâtiments { $cadastre } inconnu
 progress-alkis-buildings-download = téléchargement des bâtiments { $cadastre }
 progress-alkis-buildings = { $count } bâtiments { $cadastre }
 warning-alkis-no-buildings = aucun bâtiment { $cadastre } trouvé dans la zone de la carte
+warning-buildings-service-down-osm = les bâtiments { $cadastre } n'ont pas pu être lus ({ $error }) ; les bâtiments viennent d'OpenStreetMap à la place
 progress-alkis-skipped = { $count } objets { $cadastre } ignorés : { $list }
 warning-alkis-buildings-changed = les bâtiments { $cadastre } ont changé chez le fournisseur ({ $changes })
 progress-alkis-no-land-use-stored = aucune occupation du sol { $cadastre } enregistrée ; lancez `freemapper fetch` en ligne pour les candidats de zones interdites

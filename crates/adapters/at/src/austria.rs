@@ -259,6 +259,11 @@ impl RegionAdapter for Austria {
         Some(&self.buildings)
     }
 
+    /// The OSM buildings stand in for a service of buildings that is down (ADR 0228).
+    fn buildings_fall_back_to_osm(&self) -> bool {
+        true
+    }
+
     /// The protected areas of the Umweltbundesamt (ADR 0224).
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
         &self.permits

@@ -133,9 +133,9 @@ Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `download.geofabrik.de`.
       nearly every OSM building has a BEV footprint beside it (97 to 99 %).
   - Decision (1 December 2026, ADR 0228): the BEV supplies the buildings of every map area the state services of Tirol
     and Vienna do not cover, in squares of at most 4 km with a margin of 200 m, in the CRS of the map, deduplicated by
-    `id`; no building comes from OSM any more. A download per map of about 0.5 MB per km² instead of 2.59 GB once.
-    Not kept: the heights and the address register number (the engine uses none). A failing window is an error, no
-    silent fallback to OSM.
+    `id`. A download per map of about 0.5 MB per km² instead of 2.59 GB once. Not kept: the heights and the address
+    register number (the engine uses none). When a service of buildings does not answer, the buildings come from OSM
+    with a warning (`buildings_fall_back_to_osm`), and the next online run asks the service again.
 - **Tirol** (the Land Tirol, "Gebäude Tirol"): WFS 2.0 at `dservices3.arcgis.com/hG7UfxX49PQ8XkXh/arcgis/services/Gebaeude/WFSServer`,
   feature type `Gebaeude:Gebaeude`, `outputFormat=GEOJSON`, `srsName=EPSG:25832` or `25833`, `bbox=minE,minN,maxE,maxN,EPSG:25832`.
   Constraint "CC BY 4.0 AT". 494 079 roofs (the shape from the remote sensing, with the maximum and median height above

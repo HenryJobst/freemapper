@@ -2019,15 +2019,15 @@ Bundesamts für Eich- und Vermessungswesen, das sie als offene Daten unter CC BY
 bereitstellt (Quellenangabe „© BEV (CC BY 4.0)“). Das Luftbild kommt als Kacheln von basemap.at (Quellenangabe
 „Datenquelle: basemap.at (CC BY 4.0)“) mit etwa 0,2 m Bodenauflösung; für ein Gebiet von mehr als etwa 2 km
 Seitenlänge nimmt freemapper eine gröbere Stufe, damit es nicht Tausende Kacheln abruft (ADR 0216). Wege
-und Flächennutzung kommen aus OpenStreetMap (ADR 0206, ADR 0215). Die Gebäude stammen in Tirol und in Wien aus den
-Diensten der beiden Länder (Dachflächen des Landes Tirol, Quellenangabe „Datenquelle: Land Tirol – data.tirol.gv.at
-(CC BY 4.0)“; Mehrzweckkarte der Stadt Wien, „Datenquelle: Stadt Wien – data.wien.gv.at (CC BY 3.0 AT)“), überall sonst
-aus dem Kartendienst des BEV („© BEV (CC BY 4.0)“, Bauwerke des DLM); ein Gebiet nimmt eine Quelle ganz, und nahe der
-Landesgrenze von Tirol und Wien (1 km) gilt das BEV, damit sich die Quellen nicht mischen (ADR 0223, ADR 0228). Das BEV
-hat auf dem Land bis zu 40 % mehr Gebäude als OpenStreetMap; ein Quadratkilometer kostet bis zu 1 MB, ein
-Gebiet von 2 km Seitenlänge eine Anfrage. Überlappende Grundrisse werden zu einer Fläche vereinigt. Antwortet der Dienst
-des BEV nicht, bricht der Abruf mit dessen Meldung ab; es gibt keinen Rückfall auf OpenStreetMap. Das Kataster (18 GB)
-wird nicht gelesen.
+und Flächennutzung kommen aus OpenStreetMap (ADR 0206, ADR 0215). Die Gebäude kommen in Tirol und in Wien aus den Diensten der beiden Länder: Dachflächen des Landes Tirol
+(„Datenquelle: Land Tirol – data.tirol.gv.at (CC BY 4.0)“) und die Mehrzweckkarte der Stadt Wien („Datenquelle: Stadt
+Wien – data.wien.gv.at (CC BY 3.0 AT)“). Überall sonst kommen sie aus dem Kartendienst des BEV („© BEV (CC BY 4.0)“,
+Bauwerke des DLM). Ein Gebiet nimmt eine Quelle ganz. Liegt es näher als 1 km an der Landesgrenze von Tirol oder Wien,
+gilt das BEV, damit sich die Quellen nicht mischen (ADR 0223, ADR 0228). Auf dem Land hat das BEV bis zu 40 % mehr
+Gebäude als OpenStreetMap. Ein Quadratkilometer kostet bis zu 1 MB, ein Gebiet von 2 km Seitenlänge eine Anfrage.
+Überlappende Grundrisse werden zu einer Fläche vereint. Antwortet der Dienst für Gebäude nicht, nimmt freemapper die
+Gebäude aus OpenStreetMap und gibt eine Warnung aus. Der nächste Lauf fragt den Dienst wieder. Das Kataster (18 GB)
+liest freemapper nicht.
 
 Das Gelände wird per Bereichsanfrage aus den 50-km-Kacheln des neuesten Jahrgangs gelesen. Jede Kachel ist 8 bis
 13 GB groß, freemapper lädt aber nie eine ganze: Ein Quadratkilometer kostet rund 4 MB je Modell und 6 MB für das

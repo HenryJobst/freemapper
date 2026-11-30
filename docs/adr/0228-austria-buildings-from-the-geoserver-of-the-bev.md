@@ -41,16 +41,23 @@ more (Bregenzerwald), nearly every OSM building has a BEV footprint beside it.
   footprints the renderer drops at an edge come with the next window; the answers are put together by the `id` of the
   feature. The request asks for the CRS of the map (EPSG:25832 or 25833), so no coordinate is transformed. A record
   the BEV marked deleted (`DEL_FLAG` `Ja`) is left out.
-- **No building comes from OpenStreetMap any more** in Austria: `buildings_from_osm()` and `buildings_from_osm_in()`
-  answer `false`. The Tirol and Vienna services keep their place where an area lies wholly inside the state with a
+- **No building comes from OpenStreetMap while a service answers** in Austria: `buildings_from_osm()` and
+  `buildings_from_osm_in()` answer `false`. The Tirol and Vienna services keep their place where an area lies wholly inside the state with a
   margin of 1 km (ADR 0223); the BEV supplies everything else, near a state border too, so a map still takes one source
   as a whole. OpenStreetMap stays the source of paths and land use.
 - **Dissolve and ids.** The footprints are dissolved as those of the states (`dissolve`); the ids are `ATBV<n>`. The
   heights and the address register number of the BEV are not kept: the engine uses none of them, and OSM buildings
   carry no `funktion` either.
-- **Failure.** A window that stays unanswered after the usual retries fails the fetch with the message of the service;
-  there is no silent fallback to OpenStreetMap, and a run that is repeated asks again. Fetching buildings from OSM again
-  when the BEV is down would need the engine to decide after the fetch, which it does not today (ADR 0206).
+- **Failure: OSM stands in, with a warning.** `RegionAdapter::buildings_fall_back_to_osm()` (default `false`; Austria
+  `true`) lets the engine choose the source after the request instead of before it
+  (`fetch_buildings_or_fall_back`). When the service of the buildings (the BEV, Tirol or Vienna) does not answer after
+  the usual retries (no connection, a server error, an answer that is too large, an address that does not exist) or,
+  offline, nothing is stored, the fetch says `warning: the BEV/Tirol/Wien buildings could not be read (…); the buildings
+  come from OpenStreetMap instead`, keeps the file of the buildings (an empty one if there is none) and has the fetch of
+  the OSM extract store its `building` ways and relations as the buildings of the project (ADR 0206). A refusal of the
+  host policy, a full disk and a stop are not a failure of the service: they stay errors. The next online run asks the
+  service again and replaces the OSM buildings with its own. A German state has no fallback: a missing cadastre is an
+  error there.
 - **Estimate.** `estimate_download` names "BEV buildings (DLM)" with 0.5 MB per km² of the map.
 - **Credit.** The line `© BEV (CC BY 4.0)` that a project with the terrain model of the BEV carries already names
   the source of the buildings, so no line is added. The host `data.bev.gv.at` is already one of the adapter's hosts.
@@ -64,7 +71,8 @@ more (Bregenzerwald), nearly every OSM building has a BEV footprint beside it.
 - The BEV layer holds block footprints of the building shell (LoD1) from the cadastre and the aerial survey: sheds
   and carports of a plot are less complete in towns than in OpenStreetMap, which is why Innsbruck and Salzburg show
   86 to 92 % in one direction.
-- Open: a fallback to OpenStreetMap when the service of the BEV is down (the engine would decide after the fetch); the
-  newer release of the GeoPackage (the server shows the current state, the file the one of 25 March 2025).
+- A map in Austria is possible while the BEV is down, with the OSM buildings and a warning; the buildings of such a map
+  differ from those of a later run, so a printed map is made after the warning has gone.
+- Open: the newer release of the GeoPackage (the server shows the current state, the file the one of 25 March 2025).
 
 Source: `docs/regions/austria-reference.md`.

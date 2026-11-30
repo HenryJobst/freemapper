@@ -114,6 +114,7 @@ warning-alkis-coverage-unknown = { $cadastre } ēku pārklājums nav zināms; pa
 progress-alkis-buildings-download = lejupielādē { $cadastre } ēkas
 progress-alkis-buildings = { $cadastre } ēkas: { $count }
 warning-alkis-no-buildings = kartes apgabalā netika atrastas { $cadastre } ēkas
+warning-buildings-service-down-osm = neizdevās nolasīt { $cadastre } ēkas ({ $error }); ēkas tiek ņemtas no OpenStreetMap
 progress-alkis-skipped = izlaisti { $cadastre } objekti: { $count }: { $list }
 warning-alkis-buildings-changed = { $cadastre } ēkas avotā mainījušās ({ $changes })
 progress-alkis-no-land-use-stored = nav saglabātas { $cadastre } zemes izmantošanas; aizliegto zonu kandidātiem palaidiet `freemapper fetch` tiešsaistē

@@ -1165,6 +1165,57 @@ pub(crate) fn buildings_from_service_without_cadastre(region_bbox: &BoundingBox)
     })
 }
 
+/// Whether the region of a map of `region_bbox` keeps the OSM buildings when the service of its
+/// buildings does not answer ([`RegionAdapter::buildings_fall_back_to_osm`]).
+pub(crate) fn buildings_fall_back_to_osm(region_bbox: &BoundingBox) -> bool {
+    raster_region_in(registry(), region_bbox)
+        .is_some_and(|adapter| adapter.buildings_fall_back_to_osm())
+}
+
+/// Whether `error` says that a service did not answer: no connection, a server error, an answer
+/// that is too large, an address that does not exist, or (offline) nothing stored. A refusal of
+/// the host policy, a full disk and a stop are not: they must reach the person as they are.
+fn service_did_not_answer(error: &ProjectError) -> bool {
+    matches!(
+        error,
+        ProjectError::Fetch(
+            FetchError::Http { .. } | FetchError::NotFound(_) | FetchError::TooLarge { .. }
+        ) | ProjectError::BuildingsNotFetched
+    )
+}
+
+/// [`fetch_buildings_into`], and for a region that falls back to OSM
+/// ([`buildings_fall_back_to_osm`]) a service that does not answer is a warning: the file of the
+/// buildings stays as it is (an empty one if there is none), no record is returned, and the
+/// second value is `true`, so that the fetch of the OSM extract keeps its buildings.
+fn fetch_buildings_or_fall_back(
+    dir: &Path,
+    fetcher: &dyn Fetcher,
+    cache: &CacheDir,
+    area: &FetchArea,
+    mode: FetchMode,
+    previous: Option<&AlkisRecord>,
+    progress: &mut dyn FnMut(Note),
+) -> Result<(Option<AlkisRecord>, bool), ProjectError> {
+    match fetch_buildings_into(dir, fetcher, cache, area, mode, previous, progress) {
+        Err(error)
+            if buildings_fall_back_to_osm(&area.region_bbox) && service_did_not_answer(&error) =>
+        {
+            progress(note!(
+                "warning-buildings-service-down-osm",
+                cadastre = cadastre_name(&area.region_bbox),
+                error = error.to_string()
+            ));
+            let path = dir.join(BUILDINGS_RELPATH);
+            if !path.exists() {
+                write_inside(dir, &path, br#"{"features":[],"type":"FeatureCollection"}"#)?;
+            }
+            Ok((None, true))
+        }
+        other => Ok((other?, false)),
+    }
+}
+
 /// Stores the OSM buildings `features` as the buildings of the project in [`BUILDINGS_RELPATH`]
 /// and returns their record. They have no register: the record names no region.
 fn store_osm_buildings(
@@ -1500,7 +1551,8 @@ fn fetch_project_parts(
         bbox: project.bbox()?,
     };
     let previous = project.buildings.as_ref();
-    let buildings = fetch_buildings_into(dir, fetcher, cache, &area, mode, previous, progress)?;
+    let (buildings, osm_buildings) =
+        fetch_buildings_or_fall_back(dir, fetcher, cache, &area, mode, previous, progress)?;
     stop_if(cancelled)?;
     if let Some(record) = buildings {
         project.buildings = Some(record);
@@ -1592,8 +1644,16 @@ fn fetch_project_parts(
         return Ok(project);
     }
     let skip_update = skips(Part::OsmUpdate);
-    let (osm, building_features) =
-        fetch_osm_into(dir, fetcher, cache, mode, skip_update, &project, progress)?;
+    let (osm, building_features) = fetch_osm_into(
+        dir,
+        fetcher,
+        cache,
+        mode,
+        skip_update,
+        &project,
+        osm_buildings,
+        progress,
+    )?;
     stop_if(cancelled)?;
     project.osm = Some(osm);
     // The buildings of a region without a register are the ones of the extract just read.
@@ -1913,6 +1973,7 @@ fn fetch_k5_into(
 /// [`OSM_CANDIDATES_RELPATH`]; a feature in two extracts is kept once. Offline from the cached
 /// extracts, and so is every extract with a cached copy when `skip_update` (no disk space for a
 /// newer one).
+#[allow(clippy::too_many_arguments)]
 fn fetch_osm_into(
     dir: &Path,
     fetcher: &dyn Fetcher,
@@ -1920,11 +1981,13 @@ fn fetch_osm_into(
     mode: FetchMode,
     skip_update: bool,
     project: &ProjectFile,
+    osm_buildings: bool,
     progress: &mut dyn FnMut(Note),
 ) -> Result<(OsmRecord, Option<Vec<OsmFeature>>), ProjectError> {
     let area = project.area()?.geo_box(project.buffer_m);
-    // A region without a register of buildings keeps the ones of the extract (ADR 0206).
-    let buildings = buildings_from_osm(&project.region_bbox()?);
+    // A region without a register of buildings keeps the ones of the extract (ADR 0206), and so
+    // does one whose service of buildings did not answer ([`fetch_buildings_or_fall_back`]).
+    let buildings = osm_buildings || buildings_from_osm(&project.region_bbox()?);
     let mut extracts = Vec::new();
     for source in extracts_for(&project.region_bbox()?, progress) {
         let mode = if skip_update && cached_extract_date(cache, &source).is_some() {
@@ -13001,6 +13064,131 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     /// The projected box (EPSG:25833) of a lon/lat rectangle, as `check_area` gets it.
+    /// Only a service that does not answer makes the buildings fall back to OSM: a refusal of
+    /// the host policy, a full disk and a stop reach the person as they are.
+    #[test]
+    fn only_a_service_that_does_not_answer_is_a_reason_to_fall_back_to_osm() {
+        let http = FetchError::Http {
+            url: "https://example.org/".into(),
+            message: "HTTP 503".into(),
+        };
+        assert!(service_did_not_answer(&ProjectError::Fetch(http)));
+        assert!(service_did_not_answer(&ProjectError::Fetch(
+            FetchError::NotFound("https://example.org/".into())
+        )));
+        assert!(service_did_not_answer(&ProjectError::Fetch(
+            FetchError::TooLarge {
+                url: "https://example.org/".into(),
+                limit_mb: 1,
+            }
+        )));
+        assert!(service_did_not_answer(&ProjectError::BuildingsNotFetched));
+        assert!(!service_did_not_answer(&ProjectError::Cancelled));
+        assert!(!service_did_not_answer(&ProjectError::Fetch(
+            FetchError::Cancelled
+        )));
+        assert!(!service_did_not_answer(&ProjectError::Io(
+            PathBuf::from("x"),
+            std::io::Error::other("disk full"),
+        )));
+    }
+
+    /// Austria falls back to the OSM buildings; a German state does not.
+    #[test]
+    fn only_austria_falls_back_to_osm_buildings() {
+        assert!(buildings_fall_back_to_osm(&lon_lat_box(
+            13.0500, 47.7990, 13.0600, 47.8040
+        )));
+        assert!(!buildings_fall_back_to_osm(&lon_lat_box(
+            13.370, 52.510, 13.380, 52.516
+        )));
+    }
+
+    /// A service of buildings that does not answer is a warning in Austria, and the buildings of
+    /// the OSM extract stand in (ADR 0228); the same failure in Germany is an error.
+    #[test]
+    fn a_service_of_buildings_that_does_not_answer_falls_back_to_osm_in_austria_only() {
+        let run = |region: BoundingBox, crs: Crs, mode: FetchMode| {
+            let area = FetchArea::new(region, crs);
+            // Nothing is served: every request fails.
+            let fetcher = MapFetcher::default();
+            let cache_dir = tempfile::tempdir().unwrap();
+            let cache = CacheDir::new(cache_dir.path().to_path_buf());
+            let dir = tempfile::tempdir().unwrap();
+            let mut lines = Vec::new();
+            let mut progress = |note: Note| lines.push(note.to_string());
+            let result = fetch_buildings_or_fall_back(
+                dir.path(),
+                &fetcher,
+                &cache,
+                &area,
+                mode,
+                None,
+                &mut progress,
+            );
+            let stored = std::fs::read_to_string(dir.path().join(BUILDINGS_RELPATH)).ok();
+            (result, stored, lines)
+        };
+        let salzburg = lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040);
+        let (result, stored, lines) = run(salzburg, Crs::Utm33, FetchMode::Online);
+        let (record, osm) = result.unwrap();
+        assert!(record.is_none());
+        assert!(osm, "the OSM buildings stand in");
+        assert_eq!(
+            stored.as_deref(),
+            Some(r#"{"features":[],"type":"FeatureCollection"}"#)
+        );
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("buildings could not be read")
+                    && l.contains("come from OpenStreetMap")),
+            "{lines:?}"
+        );
+        // Offline with nothing stored: the same.
+        let (result, _, lines) = run(salzburg, Crs::Utm33, FetchMode::Offline);
+        assert!(result.unwrap().1);
+        assert!(
+            lines.iter().any(|l| l.contains("come from OpenStreetMap")),
+            "{lines:?}"
+        );
+        // A German state keeps the error.
+        let berlin = lon_lat_box(13.370, 52.510, 13.380, 52.516);
+        let (result, _, lines) = run(berlin, Crs::Utm33, FetchMode::Online);
+        assert!(result.is_err());
+        assert!(
+            lines.iter().all(|l| !l.contains("come from OpenStreetMap")),
+            "{lines:?}"
+        );
+    }
+
+    /// A service that answers is no reason to ask OSM for the buildings.
+    #[test]
+    fn a_service_of_buildings_that_answers_does_not_make_osm_stand_in() {
+        let area = FetchArea::new(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040), Crs::Utm33);
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            "https://data.bev.gv.at/",
+            br#"{"type":"FeatureCollection","features":[]}"#.to_vec(),
+        );
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(cache_dir.path().to_path_buf());
+        let dir = tempfile::tempdir().unwrap();
+        let mut progress = |_: Note| {};
+        let (record, osm) = fetch_buildings_or_fall_back(
+            dir.path(),
+            &fetcher,
+            &cache,
+            &area,
+            FetchMode::Online,
+            None,
+            &mut progress,
+        )
+        .unwrap();
+        assert!(record.is_some());
+        assert!(!osm);
+    }
+
     fn lon_lat_box(west: f64, south: f64, east: f64, north: f64) -> BoundingBox {
         let text = format!(
             r#"{{"type":"Feature","properties":{{}},"geometry":{{"type":"Polygon","coordinates":[[[{west},{south}],[{east},{south}],[{east},{north}],[{west},{north}],[{west},{south}]]]}}}}"#
