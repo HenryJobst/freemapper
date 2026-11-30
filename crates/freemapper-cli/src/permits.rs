@@ -1479,6 +1479,8 @@ fn used_ids() -> Vec<String> {
             hint_key::FOREST_OWNER_CZ,
             hint_key::ROADS_CZ,
             hint_key::PROTECTED_AREAS_SE,
+            hint_key::PROTECTED_AREAS_CH,
+            hint_key::FOREST_CH,
         ]
         .map(String::from),
     );
@@ -2238,6 +2240,64 @@ mod tests {
             assert!(text.contains("7 kap. 5, 9"), "{code}\n{text}");
             assert!(text.contains("allemansrätten"), "{code}\n{text}");
             assert!(text.contains('§'), "{code}\n{text}");
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
+        }
+    }
+
+    /// Each kind of protected object of Switzerland has a label of its own in every language, with
+    /// the German term; none falls through to the label of an area with special rules.
+    #[test]
+    fn every_swiss_kind_has_a_label_in_every_language() {
+        let terms = [
+            (ProtectedObjectKind::NationalParkCh, "nationalpark"),
+            (ProtectedObjectKind::NatureParkCh, "naturpark"),
+            (ProtectedObjectKind::FederalInventoryCh, "bundesinventar"),
+            (ProtectedObjectKind::GameReserveCh, "jagdbanngebiet"),
+            (ProtectedObjectKind::ForestReserveCh, "waldreservat"),
+            (ProtectedObjectKind::EmeraldSiteCh, "smaragd-gebiet"),
+            (ProtectedObjectKind::WildlifeQuietZoneCh, "wildruhezone"),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let fallback = object_kind(&lang, ProtectedObjectKind::SpecialRules);
+            let mut seen = vec![fallback];
+            for (kind, term) in terms {
+                let label = object_kind(&lang, kind);
+                // German writes its own terms without a bracket; the others name the German term.
+                if code != "de" {
+                    assert!(
+                        label.to_lowercase().contains(term),
+                        "{code} {kind:?}: {label}"
+                    );
+                }
+                assert!(!seen.contains(&label), "{code} {kind:?}: {label}");
+                seen.push(label);
+            }
+        }
+    }
+
+    /// The Swiss hints quote the federal acts in every language and leave no placeholder.
+    #[test]
+    fn the_swiss_hints_quote_the_federal_acts_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![
+            hint(hint_key::PROTECTED_AREAS_CH, &[]),
+            hint(hint_key::FOREST_CH, &[]),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            // The systematic numbers of the acts (SR in German, RS in French, Italian and
+            // Portuguese) stand in every language, the abbreviations of the acts do not.
+            for number in ["451", "922.0", "921.0"] {
+                assert!(text.contains(number), "{code} {number}\n{text}");
+            }
             assert!(
                 !text.contains('$') && !text.contains("{ "),
                 "{code}\n{text}"

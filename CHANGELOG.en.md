@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Permit notes for Switzerland, stage A (ADR 0221): `freemapper permits` reads the protected areas of the Federal Office for the Environment (BAFU) for a map area in Switzerland through the open identify service of the federal geoportal: federal inventories (BLN, floodplains, fens, bogs, amphibian sites, dry meadows), game and bird reserves, forest reserves, the National Park and other parks, Emerald sites and the wildlife quiet zones of the cantons. Seven new kinds, two hints in 21 languages that cite NHG, JSG and WaG (art. 14: access and large events in the forest). Not included: cantonal protected areas, administrative units, monuments. The adapter now also asks `api3.geo.admin.ch`.
 - Two examples for Switzerland: a sprint in the old town of Bern (1:4000) and a forest map in the Lauterbrunnen valley (1:10 000, with vegetation from the laser data as candidates). The valley shows rock, scree and rock-face areas; there is little forest. The check `g5_examples_roundtrip` counts them.
 
 ### Fixed

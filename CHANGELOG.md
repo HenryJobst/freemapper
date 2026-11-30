@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Genehmigungshinweise für die Schweiz, Stufe A (ADR 0221): `freemapper permits` liest für ein Kartengebiet in der Schweiz die Schutzgebiete des Bundesamts für Umwelt (BAFU) über den offenen Identify-Dienst des Bundesgeoportals: Bundesinventare (BLN, Auen, Moore, Amphibienlaichgebiete, Trockenwiesen), Jagdbanngebiete und Vogelreservate, Waldreservate, Nationalpark und Pärke, Smaragd-Gebiete und die Wildruhezonen der Kantone. Sieben neue Arten, zwei Hinweise in 21 Sprachen mit Verweisen auf NHG, JSG und WaG (Art. 14: Zugang und grosse Veranstaltungen im Wald). Nicht enthalten: kantonale Schutzgebiete, Verwaltungseinheiten, Denkmäler. Der Adapter fragt jetzt auch `api3.geo.admin.ch`.
 - Zwei Beispiele für die Schweiz: ein Sprint in der Altstadt von Bern (1:4000) und eine Waldkarte im Lauterbrunnental (1:10 000, mit Vegetation aus den Laserdaten als Kandidaten). Das Tal zeigt Fels, Geröll und Felswandflächen, der Wald dort ist spärlich. Die Prüfung `g5_examples_roundtrip` zählt sie mit.
 
 ### Behoben

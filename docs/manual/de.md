@@ -1965,8 +1965,7 @@ Felswand zeigt (206, ein Kandidat), spart die Fläche sie aus; prüfe den Rest a
 Felsfläche kann auch ein Absatz sein. Gletscher und Schnee bleiben weg: Die Symbolsätze haben dafür nichts. Auch die Gebäude kommen aus swissTLM3D (ADR 0211): Gebäude, Türme, Kapellen und
 Gewächshäuser als Gebäude, offene Gebäude und Flugdächer als Überdachungen; Tanks, große Mauern, Baustellen und unterirdische
 Gebäude bleiben weg. Grundrisse, die sich überlappen oder berühren, sind eine Fläche (in der Berner Altstadt liegt ein Fünftel der Grundrissfläche über einem anderen), eine Häuserzeile ist also ein Block. In dieser Altstadt hat swissTLM3D 760 Grundrisse, wo OpenStreetMap 284 hat. Die Wege kommen aus OpenStreetMap
-(ADR 0206, ADR 0208). Die Laser-Punktwolken der swissSURFACE3D (ADR 0213) speisen die Vegetation von Waldkarten (`--content-set vegetation=candidates` oder `map`): freemapper lädt die `.las.zip` jedes Quadratkilometers (etwa 140 MB je km²), rechnet die Punkte nach UTM 32 um und legt sie als Datei von 40 bis 70 MB im Cache ab. Eine Kachel, die sich nicht lesen lässt, wird mit einer Warnung übersprungen. Für Gebiete in der Schweiz gibt es noch
-keine Genehmigungshinweise: `permits` sagt das und schreibt nichts.
+(ADR 0206, ADR 0208). Die Laser-Punktwolken der swissSURFACE3D (ADR 0213) speisen die Vegetation von Waldkarten (`--content-set vegetation=candidates` oder `map`): freemapper lädt die `.las.zip` jedes Quadratkilometers (etwa 140 MB je km²), rechnet die Punkte nach UTM 32 um und legt sie als Datei von 40 bis 70 MB im Cache ab. Eine Kachel, die sich nicht lesen lässt, wird mit einer Warnung übersprungen. Die Genehmigungshinweise für Gebiete in der Schweiz stehen am Ende dieses Kapitels.
 
 Die Programmtexte gibt es auf Deutsch, Französisch und Italienisch (`--lang fr`, `--lang it`).
 
@@ -1977,6 +1976,24 @@ und eines für die westliche Landeshälfte, ohne Raumindex: Die erste Karte in e
 sie in den Cache und liest sie Datensatz für Datensatz; die Gebäude sind ein zweites Paar Dateien von 0,4 bis 0,5 GB mit einer Tabelle von 1,2 GB, auf dieselbe Weise gelesen; jede weitere Karte in dieser Hälfte liest den Cache. Die Kacheln liegen im Schweizer System LV95; freemapper rechnet sie
 mit den Näherungsformeln der swisstopo nach UTM 32 um, die auf etwa 0,3 m genau sind. Das Gebiet muss ganz in der
 Schweiz oder in Liechtenstein liegen (ADR 0217); die Wege Liechtensteins kommen aus dessen eigenem OSM-Auszug von 3,5 MB, den ein Gebiet dort statt des Schweizer lädt.
+
+#### Hinweise zu Genehmigungen in der Schweiz
+
+Für ein Kartengebiet in der Schweiz stammen die Hinweise vom Bundesamt für Umwelt (BAFU) über den Identify-Dienst des
+Bundesgeoportals (`api3.geo.admin.ch`, ADR 0221), nicht von BfN und BKG. Der Dienst ist offen und braucht kein Konto;
+die Quellenangabe lautet „Quelle: Bundesamt für Umwelt BAFU“. freemapper fragt 13 Ebenen ab: die Bundesinventare (BLN,
+Auen, Flachmoore, Hochmoore, Moorlandschaften, Amphibienlaichgebiete, Trockenwiesen und -weiden), die eidgenössischen
+Jagdbanngebiete und die Wasser- und Zugvogelreservate, die Waldreservate, den Schweizerischen Nationalpark und die
+anderen Pärke von nationaler Bedeutung, die Smaragd-Gebiete und die Wildruhezonen der Kantone. Füllt eine Ebene eine
+ganze Antwort (200 Gebiete), bricht der Lauf mit einer Meldung ab, denn der Dienst gibt keine zweite Seite. Der Hinweis
+zu den Schutzgebieten nennt das Natur- und Heimatschutzgesetz (NHG, SR 451, Art. 6: Ein Objekt in einem Bundesinventar
+verdient in besonderem Masse die ungeschmälerte Erhaltung), das Jagdgesetz (JSG, SR 922.0, Art. 11 Abs. 5: In Jagdbann-
+und Vogelreservaten ist die Jagd verboten, ein Betretungsverbot ist das nicht; Art. 7 Abs. 4: Die Kantone schützen das
+Wild vor Störung) und das Waldgesetz (WaG, SR 921.0, Art. 20 Abs. 4: Waldreservate). Ein Kartengebiet mit Wald bekommt
+dazu einen Hinweis auf Art. 14 des Waldgesetzes: Die Kantone können die Zugänglichkeit von Waldgebieten einschränken
+und grosse Veranstaltungen im Wald einer Bewilligung unterstellen. Nicht enthalten sind die Schutzgebiete der Kantone
+und Gemeinden, Verwaltungseinheiten, Denkmäler und die Waldeigentümer; die Hinweise nennen die kantonalen Stellen nur
+allgemein und geben keine Adresse an. Der Hinweis ersetzt keine Rechtsberatung.
 
 ### Österreich
 

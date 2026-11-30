@@ -2779,3 +2779,175 @@ mod sweden {
         assert_eq!(again, notes);
     }
 }
+
+/// The permit notes of a map area in Switzerland (ADR 0221): the federal geoportal answers per
+/// layer, the German national sources are not asked, and the notes carry the Swiss hints.
+#[cfg(test)]
+mod switzerland {
+    use super::*;
+    use crate::fetch::test_support::MapFetcher;
+    use crate::permits::notes::hint_key;
+    use crate::permits::store::write_permit_notes;
+    use crate::project::{MapKind, init_project};
+    use freemapper_adapter_api::permits::ProtectedObjectKind;
+    use tempfile::TempDir;
+
+    const FIXTURE: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../adapters/ch/tests/fixtures/permits/bafu-bern.json"
+    );
+
+    /// A map area of about 1.1 km × 1.7 km in Bern: min lon, min lat, max lon, max lat.
+    const AREA: [f64; 4] = [7.44, 46.94, 7.455, 46.955];
+
+    /// The box of the live test: Bern with the Aare, the Elfenau and the Bremgartenwald around
+    /// it, where the federal inventories hold areas (the old town alone holds none).
+    const LIVE: [f64; 4] = [7.40, 46.93, 7.47, 46.97];
+
+    fn project() -> (TempDir, ProjectFile) {
+        let dir = tempfile::tempdir().unwrap();
+        let [w, s, e, n] = AREA;
+        let geojson = format!(
+            r#"{{"type":"Polygon","coordinates":[[[{w},{s}],[{e},{s}],[{e},{n}],[{w},{n}],[{w},{s}]]]}}"#
+        );
+        let area = MapArea::from_geojson(&geojson).unwrap();
+        let project = init_project(
+            dir.path(),
+            &area,
+            MapKind::Forest,
+            None,
+            "2026-11-30".parse().unwrap(),
+            None,
+        )
+        .unwrap();
+        (dir, project)
+    }
+
+    fn fetch(
+        project: &ProjectFile,
+        dir: &Path,
+        fetcher: &dyn Fetcher,
+        offline: bool,
+    ) -> Result<Inputs, PermitsError> {
+        let root = tempfile::tempdir().unwrap();
+        let cache = Cache::new(root.path().to_path_buf());
+        fetch_inputs(project, dir, fetcher, &cache, offline, &mut |_: Note| {})
+    }
+
+    /// The service answers every layer with the features of the fixture for it, and an empty
+    /// list for the others.
+    fn service() -> MapFetcher {
+        const PREFIX: &str = "https://api3.geo.admin.ch/rest/services/api/MapServer/identify?";
+        let fixture: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(FIXTURE).unwrap()).unwrap();
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(PREFIX, br#"{"results": []}"#.to_vec());
+        // The exact address of a layer comes from a first round of requests.
+        let (_dir, project) = project();
+        let probe = MapFetcher::default();
+        probe.insert_prefix(PREFIX, br#"{"results": []}"#.to_vec());
+        let dir = tempfile::tempdir().unwrap();
+        fetch(&project, dir.path(), &probe, false).unwrap();
+        for url in probe.log.borrow().iter().filter(|u| u.starts_with(PREFIX)) {
+            for (layer, features) in fixture.as_object().unwrap() {
+                if url.contains(&format!("layers=all:{layer}&")) {
+                    let answer = serde_json::json!({ "results": features });
+                    fetcher.insert(url, serde_json::to_vec(&answer).unwrap());
+                }
+            }
+        }
+        fetcher
+    }
+
+    /// The real service answers Bern with areas: the box in WGS 84 and the layer ids are read
+    /// (a wrong id is an error with the detail).
+    #[test]
+    #[ignore = "network"]
+    fn live_the_federal_geoportal_answers_bern() {
+        let registry = crate::adapters::registry();
+        let switzerland = registry.get("switzerland").unwrap();
+        let source = &switzerland.permit_sources()[0];
+        let rect = geo_types::Rect::new(
+            geo_types::coord! { x: LIVE[0], y: LIVE[1] },
+            geo_types::coord! { x: LIVE[2], y: LIVE[3] },
+        );
+        let scratch = tempfile::tempdir().unwrap();
+        let part = scratch.path().join("live.part");
+        let layers = source
+            .fetch(&crate::fetch::HttpFetcher::new(), &rect, &part)
+            .unwrap();
+        let total: usize = layers.iter().map(Vec::len).sum();
+        let found: usize = source
+            .info()
+            .layers
+            .iter()
+            .zip(&layers)
+            .map(|(key, features)| source.findings(key, features).len())
+            .sum();
+        eprintln!("{total} features, {found} findings");
+        assert!(total > 0);
+        assert_eq!(total, found);
+    }
+
+    #[test]
+    fn a_swiss_map_area_is_asked_without_vg250_and_the_bfn_and_gets_the_swiss_hints() {
+        let (dir, project) = project();
+        let fetcher = service();
+        let online = fetch(&project, dir.path(), &fetcher, false).unwrap();
+        assert!(!online.national);
+        assert_eq!(online.admin, SourceInput::NotRead);
+        let asked = fetcher.log.borrow().clone();
+        assert_eq!(asked.len(), 13, "{asked:?}");
+        assert!(
+            asked.iter().all(|u| u
+                .starts_with("https://api3.geo.admin.ch/rest/services/api/MapServer/identify?")
+                && u.contains("&sr=4326&")),
+            "{asked:?}"
+        );
+        assert_eq!(
+            online
+                .regional
+                .iter()
+                .map(|r| (r.adapter.as_str(), r.source.key.as_str()))
+                .collect::<Vec<_>>(),
+            [("switzerland", "bafu-protected-areas")]
+        );
+        assert_eq!(online.regional[0].source.country.as_deref(), Some("ch"));
+        let today = "2026-11-30".parse().unwrap();
+        let notes = write_permit_notes(dir.path(), &project, &online, today).unwrap();
+        let kinds: Vec<_> = notes.regional[0]
+            .protected_objects
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|o| o.kind)
+            .collect();
+        assert_eq!(kinds.len(), 7, "{kinds:?}");
+        for kind in [
+            ProtectedObjectKind::FederalInventoryCh,
+            ProtectedObjectKind::GameReserveCh,
+            ProtectedObjectKind::ForestReserveCh,
+            ProtectedObjectKind::NatureParkCh,
+            ProtectedObjectKind::WildlifeQuietZoneCh,
+            ProtectedObjectKind::EmeraldSiteCh,
+        ] {
+            assert!(kinds.contains(&kind), "{kinds:?}");
+        }
+        let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
+        assert_eq!(keys, [hint_key::PROTECTED_AREAS_CH, hint_key::FOREST_CH]);
+        let stored = std::fs::read_to_string(dir.path().join("permits.json")).unwrap();
+        assert!(
+            !stored.contains("vg250") && !stored.contains("bfn"),
+            "{stored}"
+        );
+        assert!(stored.contains(r#""country": "ch""#), "{stored}");
+        assert!(stored.contains("RRB 2021/1041"), "{stored}");
+
+        // Offline, the stored inputs give the same notes with the same hints.
+        let offline = fetch(&project, dir.path(), &MapFetcher::default(), true).unwrap();
+        assert!(!offline.national);
+        assert_eq!(offline.regional, online.regional);
+        let again = write_permit_notes(dir.path(), &project, &offline, today).unwrap();
+        assert_eq!(again, notes);
+    }
+}

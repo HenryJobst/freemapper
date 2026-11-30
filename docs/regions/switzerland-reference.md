@@ -2,7 +2,7 @@
 
 Probed live on 2026-11-29. No key, no login, only https. The data holder is the Federal Office of
 Topography swisstopo; its open government data are published on the federal geoportal
-(`data.geo.admin.ch`, `wms.geo.admin.ch`).
+(`data.geo.admin.ch`, `wms.geo.admin.ch`; the permit notes also ask `api3.geo.admin.ch`, ADR 0221).
 
 ## Licence
 
@@ -28,7 +28,7 @@ line carry `© swisstopo`.
 | Coordinate service `reframe` | `https://geodesy.geo.admin.ch/reframe/wgs84tolv95` | used once to check the LV95 formulas |
 | OSM | `https://download.geofabrik.de/europe/switzerland/switzerland-latest.osm.pbf` | 552 MB |
 
-Hosts to name: `data.geo.admin.ch`, `wms.geo.admin.ch`, `download.geofabrik.de`.
+Hosts to name: `data.geo.admin.ch`, `wms.geo.admin.ch`, `api3.geo.admin.ch`, `download.geofabrik.de`.
 
 ## Checked with a request
 
@@ -54,6 +54,42 @@ Toteis 3 127, Felsbloecke 1 315, Gletscher 865, Felsbloecke locker 766, Fliessge
 (a 600 m area): one half unpacked (1 GB in the cache), three land use parts came out (wood, marsh, pond).
 
 Rock, scree and boulders are map objects since ADR 0220 (a rock face of the terrain is cut out of them).
+
+## Protected areas for the permit notes (BAFU, measured 2026-11-30)
+
+The identify service of the federal geoportal answers GeoJSON without a key:
+`https://api3.geo.admin.ch/rest/services/api/MapServer/identify?geometryType=esriGeometryEnvelope&geometry=<w>,<s>,<e>,<n>&sr=4326&layers=all:<layer>&mapExtent=<same box>&imageDisplay=1000,1000,96&tolerance=0&returnGeometry=true&geometryFormat=geojson&lang=de&limit=200`.
+Several layers go in one request as `layers=all:<a>,<b>` (a second `all:` fails with "No GeoTable was found"), but
+the answer is capped at 200 features together, so freemapper asks one layer at a time. With `geometryFormat=geojson`
+the attributes are under `properties`; a multipart area comes once per part with the same id. A box of 5 km × 4.5 km
+around Bern gave the BLN object "Aarelandschaft zwischen Thun und Bern", the floodplain "Belper Giessen", four
+amphibian sites, the forest reserve "Aareufer Bremgartenwald" and more; the old town alone holds none. The layers the
+notes read and the attribute of the name:
+
+| Layer | Name attribute |
+|---|---|
+| `ch.bafu.bundesinventare-bln` | `bln_name` |
+| `ch.bafu.bundesinventare-auen`, `-flachmoore`, `-hochmoore`, `-moorlandschaften`, `-amphibien`, `-trockenwiesen_trockenweiden`, `-vogelreservate` | `name` |
+| `ch.bafu.bundesinventare-jagdbanngebiete` | `gebietsname` |
+| `ch.bafu.waldreservate` | `name` |
+| `ch.bafu.schutzgebiete-paerke_nationaler_bedeutung_perimeter` | `name`, with `kategorie` (`SNP` National Park, `RN` regional nature park, `NE` nature discovery park) |
+| `ch.bafu.schutzgebiete-smaragd` | `em_name` |
+| `ch.bafu.wrz-wildruhezonen_portal` | `wrz_name`, with `grundlage` (legal basis), `best_de` (the rule) and `schutzs_de` |
+
+Not read: `ch.bafu.schutzgebiete-schweizerischer_nationalpark` (the identify service has no table for it),
+`ch.pronatura.naturschutzgebiete` (reserves of a private association), `ch.astra.ivs-nat` (historical traffic routes),
+and the layers of the federal monument inventory. The layer `ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill` is
+a time series (`is_current_jahr`) and gives 145 municipalities for a box of 5 km, so the administrative units wait for
+a decision of their own.
+
+Wording of the acts, read on `fedlex.data.admin.ch` on 30 November 2026 (HTML of the consolidated versions: WaG
+of 1 August 2025, NHG of 1 August 2025, JSG of 1 February 2025): NHG art. 6 para. 1 ("in besonderem Masse die
+ungeschmälerte Erhaltung, jedenfalls aber ... die grösstmögliche Schonung verdient"); JSG art. 11 para. 5 ("In den
+Jagdbanngebieten und Vogelreservaten ist die Jagd verboten") and art. 7 para. 4 ("Die Kantone sorgen für einen
+ausreichenden Schutz der wildlebenden Säugetiere und Vögel vor Störung"); WaG art. 14 (accessibility; the cantons
+restrict it for certain forest areas and make large events in the forest subject to a permit where the preservation
+of the forest or other public interests require it) and art. 20 para. 4 ("Die Kantone können ... angemessene Flächen
+als Waldreservate ausscheiden").
 
 ## What this means for the build
 

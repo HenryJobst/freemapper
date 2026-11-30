@@ -11,6 +11,7 @@
 
 pub mod cloud;
 pub mod lv95;
+pub mod permits;
 pub mod rasters;
 pub mod switzerland;
 pub mod tlm;
