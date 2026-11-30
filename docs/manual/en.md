@@ -1876,9 +1876,9 @@ Switzerland is a preview. The terrain model swissALTI3D (contours, hillshade, sl
 swissSURFACE3D (the nDSM, so the trees and the vegetation) and the orthophoto SWISSIMAGE come from swisstopo, which
 publishes them as open government data without a key or an account (credit "© swisstopo"). The land cover comes from
 swissTLM3D, the vector data of swisstopo (ADR 0209, ADR 0210): woods, scrub, marsh and water become land use. Bare
-rock, scree and boulder fields (also where trees stand loosely on them) are candidates in the terrain layer, as bare rock
-(214), stony ground (210) and boulder field (208); check them against the orthophoto and in the terrain, a rock area may be
-a face or a cliff as well. Glaciers and snow are left out: the symbol sets have nothing for them.
+rock, scree and boulder fields (also where trees stand loosely on them) are map objects (ADR 0220): bare rock
+(214), stony ground (210) and boulder field (208). Where the terrain shows a rock face (206, a candidate), the area
+leaves it out; check the rest against the orthophoto and in the terrain, a rock area may be a cliff as well. Glaciers and snow are left out: the symbol sets have nothing for them.
 The buildings come from swissTLM3D too (ADR 0211): buildings, towers, chapels and greenhouses as buildings, open buildings and roofs on posts as canopies; tanks, large walls, sites under construction and underground buildings are left out. Footprints that overlap or touch are one area (in the old town of Bern a fifth of the footprint area lies over another), so a row of houses is one block. In that old town swissTLM3D has 760 footprints where OpenStreetMap has 284. The paths come from OpenStreetMap (ADR 0206, ADR 0208).
 The laser point clouds of swissSURFACE3D (ADR 0213) feed the vegetation of forest maps (`--content-set vegetation=candidates` or `map`): freemapper downloads the `.las.zip` of each square kilometre (about 140 MB per km², kept only as a converted file of 40 to 70 MB in the cache), moves the points into UTM 32 and reads them like any other cloud. A tile that cannot be read is skipped with a warning.
 There are no permit notes for Swiss areas yet: `permits` says so and writes nothing.
