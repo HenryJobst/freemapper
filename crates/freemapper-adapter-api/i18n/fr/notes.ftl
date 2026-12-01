@@ -7,6 +7,10 @@ note-warning = avertissement : { $text }
 warning-other-zone = la zone de la carte se trouve dans le fuseau UTM { $zone } (EPSG:{ $epsg }) ; freemapper télécharge tout à nouveau dans ce fuseau
 warning-other-state = la zone de la carte se trouve maintenant dans les données d'un autre Land ; freemapper télécharge tout à nouveau
 warning-no-orthophoto = cette région n'a pas d'orthophoto ; la carte n'a pas de fond d'orthophoto
+warning-no-terrain = cette région n'a pas encore de modèle de terrain ; la carte n'a ni modèle d'ombrage, de pente, de relief ou de nDSM, ni courbes de niveau, ni candidats de terrain (talus, bosses, dépressions, parois rocheuses), et les escaliers prennent leur direction du grand côté
+warning-tlbg-heights-down = le serveur de téléchargement de la Thuringe (geoportal.geoportal-th.de) affiche une page de maintenance au lieu des données d'altitude
+warning-tlbg-heights-unread = le serveur de téléchargement de la Thuringe fournit de nouveau ses données d'altitude, mais freemapper ne sait pas encore lire les dalles ; signalez-le sur https://github.com/HenryJobst/freemapper/issues
+warning-tlbg-heights-unreachable = le serveur de téléchargement de la Thuringe ne répond pas ({ $error }) ; une carte de cette région n'a de toute façon pas de données d'altitude
 warning-terrain-area-uncovered = { $model } n’a pas de dalle pour { $percent } % de la zone de la carte ; le terrain y manque, donc il n’y a ni courbes de niveau, ni ombrage, ni pente
 warning-beyond-coverage = une partie de la zone de la carte se trouve hors des Länder pris en charge. Elle se trouve à l'étranger, en mer ou dans un Land que freemapper ne prend pas encore en charge, comme la Thuringe. Les Länder n'ont pas de données là-bas ; l'orthophotographie peut donc être blanche, et ALKIS ne donne ni bâtiments ni occupation du sol
 # A warning whose text is an error.

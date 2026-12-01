@@ -154,6 +154,10 @@ pub enum ProjectError {
     #[error("no terrain model stored for this map area; run `freemapper fetch` online first")]
     TerrainNotFetched,
     #[error(
+        "a forest map needs a terrain model, and this region has none yet; make a sprint or schoolyard map there, or wait until the state publishes heights"
+    )]
+    TerrainRequired,
+    #[error(
         "the data of {name} need a login: set the environment variables {user_env} (the user name) and {password_env} (the password); the account must have ordered: {}",
         .products.join(", ")
     )]
@@ -1500,6 +1504,13 @@ fn fetch_project_parts(
     {
         progress(note!("warning-beyond-coverage"));
     }
+    // A forest map is made of the terrain: refuse it before anything is downloaded (ADR 0227).
+    if project.map_kind == MapKind::Forest
+        && !osm_only(&region_bbox)
+        && !raster_backend(&region_bbox)?.has_terrain()
+    {
+        return Err(ProjectError::TerrainRequired);
+    }
     // Offline nothing is downloaded, so nothing needs room.
     let plan = match mode {
         FetchMode::Online => check_space(dir, cache, &project, &region_bbox, &bbox, progress)?,
@@ -2628,11 +2639,15 @@ pub fn derive_project_cancellable(
     if osm_only(&project.region_bbox()?) {
         return Ok(Vec::new());
     }
-    if project.tiles.is_empty() && project.terrain.is_none() {
+    if project.tiles.is_empty() && project.terrain.is_none() && project.orthophoto.is_none() {
         return Err(ProjectError::NotFetched);
     }
     let bbox = project.bbox()?;
     let region_bbox = project.region_bbox()?;
+    let has_terrain = raster_backend(&region_bbox)?.has_terrain();
+    if !has_terrain && project.map_kind == MapKind::Forest {
+        return Err(ProjectError::TerrainRequired);
+    }
     let inputs = raster_backend(&region_bbox)?.derive_inputs(
         &DeriveEnv {
             regions: registry(),
@@ -2664,7 +2679,10 @@ pub fn derive_project_cancellable(
     )?;
     // Where the orthophoto shows rock, for the cliffs of a forest or sprint map (ADR 0126).
     let rock_seen_path = dir.join(ROCK_SEEN_RELPATH);
-    if has_orthophoto && matches!(project.map_kind, MapKind::Forest | MapKind::Sprint) {
+    if has_orthophoto
+        && has_terrain
+        && matches!(project.map_kind, MapKind::Forest | MapKind::Sprint)
+    {
         progress(note!("progress-writing", path = ROCK_SEEN_RELPATH));
         let world = std::fs::read_to_string(orthophoto.with_extension("jgw"))
             .map_err(|e| ProjectError::Io(orthophoto.with_extension("jgw"), e))?;
@@ -2684,6 +2702,14 @@ pub fn derive_project_cancellable(
         freemapper_fs::remove_inside(dir, &rock_seen_path);
     }
 
+    if !has_terrain {
+        return derive_without_terrain(
+            &mut project,
+            dir,
+            has_orthophoto.then_some(orthophoto),
+            progress,
+        );
+    }
     let stored_model = |record: &Option<WcsRecord>, relpath: &str| {
         record.as_ref().is_some_and(|r| r.covers(&bbox)) && dir.join(relpath).exists()
     };
@@ -2940,6 +2966,40 @@ pub fn derive_project_cancellable(
     written.push(landforms_path);
     written.extend(vegetation);
     Ok(written)
+}
+
+/// What `derive` does for a region without a terrain model (ADR 0227): nothing that needs
+/// heights is written, what an earlier derive wrote of it goes, and one warning says so. The
+/// orthophoto is written already; the export draws the objects and lists the templates there are.
+fn derive_without_terrain(
+    project: &mut ProjectFile,
+    dir: &Path,
+    orthophoto: Option<PathBuf>,
+    progress: &mut dyn FnMut(Note),
+) -> Result<Vec<PathBuf>, ProjectError> {
+    progress(note!("warning-no-terrain"));
+    let png = |relpath: &str| dir.join(relpath);
+    let mut stale = vec![
+        png(HILLSHADE_RELPATH),
+        png(SLOPE_RELPATH),
+        png(RELIEF_RELPATH),
+        png(CONTOURS_RELPATH),
+        png(LANDFORMS_RELPATH),
+        png(VEGETATION_RELPATH),
+        png(NDSM_RELPATH),
+        png(TREE_COVER_RELPATH),
+        png(TERRAIN_MOSAIC_RELPATH),
+    ];
+    for path in [NDSM_RELPATH, TREE_COVER_RELPATH, TERRAIN_MOSAIC_RELPATH] {
+        stale.push(png(path).with_extension(if path == NDSM_RELPATH { "pgw" } else { "tfw" }));
+    }
+    for path in &stale {
+        freemapper_fs::remove_inside(dir, path);
+    }
+    if project.contours.take().is_some() {
+        project.save(dir)?;
+    }
+    Ok(orthophoto.into_iter().collect())
 }
 
 /// Path of the project's map file: `<dir>/<dir name>.omap`.
@@ -6221,6 +6281,188 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         for file in ["orthophoto.jgw", "hillshade.pgw", "slope.pgw", "relief.pgw"] {
             assert!(templates.join(file).exists(), "{file} missing");
         }
+    }
+
+    /// The Carl-Zeiss-Gymnasium in Jena: Thuringia has an orthophoto and a cadastre but no
+    /// height model (ADR 0227).
+    fn jena_project(dir: &Path, kind: MapKind) {
+        let area = MapArea::from_geojson(
+            r#"{"type":"Polygon","coordinates":[[[11.6075,50.9519],[11.6107,50.9519],[11.6107,50.9543],[11.6075,50.9543],[11.6075,50.9519]]]}"#,
+        )
+        .unwrap();
+        let date = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        init_project(dir, &area, kind, None, date, None).unwrap();
+    }
+
+    const THURINGIA_HEIGHTS: &str = "https://geoportal.geoportal-th.de/hoehendaten/Uebersichten/README_Hoehendaten_2020-2025.pdf";
+    const THURINGIA_WMS: &str = "https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP?";
+
+    /// The services of Thuringia as they answer today: the orthophoto of the size the area needs
+    /// (one piece) and the maintenance page of the download host.
+    fn serve_thuringia(fetcher: &MapFetcher, project: &ProjectFile) {
+        let grid = crate::raster::GridSpec::covering(&project.bbox().unwrap(), 0.2);
+        assert!(grid.width <= 5000 && grid.height <= 5000, "one piece");
+        fetcher.insert_prefix(
+            THURINGIA_WMS,
+            crate::fetch::test_support::solid_jpeg(grid.width, grid.height, [90, 110, 70]),
+        );
+        fetcher.insert(
+            THURINGIA_HEIGHTS,
+            b"<html>Serviceinformation</html>".to_vec(),
+        );
+        // The cadastre answers an area without a building or a use: no feature.
+        fetcher.insert_prefix(
+            "https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs",
+            br#"<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" numberMatched="0" numberReturned="0"/>"#.to_vec(),
+        );
+    }
+
+    /// A sprint map of Thuringia is made without a terrain model: derive writes the orthophoto
+    /// and nothing that needs heights, says so once, and the map names the orthophoto and no
+    /// hillshade (ADR 0227).
+    #[test]
+    fn a_sprint_map_without_terrain_is_made_of_the_orthophoto_and_the_objects() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        jena_project(dir.path(), MapKind::Sprint);
+        let fetcher = MapFetcher::default();
+        serve_thuringia(&fetcher, &ProjectFile::load(dir.path()).unwrap());
+        let mut notes = Vec::new();
+        let project =
+            fetch_project_sources(dir.path(), &fetcher, &cache, FetchMode::Online, &mut |n| {
+                notes.push(n.to_string())
+            })
+            .unwrap();
+        assert!(project.orthophoto.is_some());
+        assert!(project.terrain.is_none() && project.tiles.is_empty());
+        let written =
+            derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
+        assert_eq!(written, [dir.path().join("templates/orthophoto.jpg")]);
+        for relpath in [
+            HILLSHADE_RELPATH,
+            SLOPE_RELPATH,
+            RELIEF_RELPATH,
+            NDSM_RELPATH,
+            CONTOURS_RELPATH,
+            LANDFORMS_RELPATH,
+            ROCK_SEEN_RELPATH,
+        ] {
+            assert!(!dir.path().join(relpath).exists(), "{relpath}");
+        }
+        let said = notes
+            .iter()
+            .filter(|n| n.contains("no terrain model yet"))
+            .count();
+        assert_eq!(said, 1, "{notes:?}");
+        let map = export_starter_project(dir.path(), false).unwrap();
+        let text = std::fs::read_to_string(map).unwrap();
+        assert!(text.contains("orthophoto.jpg"));
+        assert!(!text.contains("hillshade.png") && !text.contains("slope.png"));
+        // The sheet names the scale and no contour interval: there are no contours.
+        assert!(text.contains("<text>Maßstab 1:4000</text>"), "{text}");
+        assert!(!text.contains("Äquidistanz"));
+        // The training map and the PDFs read the terrain only where there is one.
+        export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
+        export_pdf(dir.path(), false, PdfSources::Auto).unwrap();
+        export_candidates_pdf(dir.path(), false, PdfSources::Auto).unwrap();
+    }
+
+    /// What an earlier derive wrote of the heights goes when the region has none, and the stored
+    /// interval of the contours with it.
+    #[test]
+    fn derive_without_terrain_removes_what_needs_heights() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.contours = Some(ContourRecord { interval_m: 5.0 });
+        project.save(dir.path()).unwrap();
+        let old = [
+            HILLSHADE_RELPATH,
+            SLOPE_RELPATH,
+            RELIEF_RELPATH,
+            CONTOURS_RELPATH,
+            LANDFORMS_RELPATH,
+            VEGETATION_RELPATH,
+            NDSM_RELPATH,
+            TREE_COVER_RELPATH,
+            TERRAIN_MOSAIC_RELPATH,
+        ];
+        for relpath in old {
+            let path = dir.path().join(relpath);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, b"old").unwrap();
+        }
+        let sidecar = dir.path().join(NDSM_RELPATH).with_extension("pgw");
+        std::fs::write(&sidecar, b"old").unwrap();
+        let mut notes = Vec::new();
+        let photo = dir.path().join(ORTHOPHOTO_RELPATH);
+        let written =
+            derive_without_terrain(&mut project, dir.path(), Some(photo.clone()), &mut |n| {
+                notes.push(n.to_string())
+            })
+            .unwrap();
+        assert_eq!(written, [photo]);
+        for relpath in old {
+            assert!(!dir.path().join(relpath).exists(), "{relpath}");
+        }
+        assert!(!sidecar.exists());
+        assert!(
+            notes.iter().any(|n| n.contains("no terrain model yet")),
+            "{notes:?}"
+        );
+        assert_eq!(ProjectFile::load(dir.path()).unwrap().contours, None);
+        // No orthophoto, no template.
+        assert!(
+            derive_without_terrain(&mut project, dir.path(), None, &mut |_| {})
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    /// A forest map is made of the terrain: it stops at the fetch, before a request, and a
+    /// project whose kind was changed after the fetch stops at the derive.
+    #[test]
+    fn a_forest_map_without_terrain_stops_before_anything_is_fetched() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        jena_project(dir.path(), MapKind::Forest);
+        let fetcher = MapFetcher::default();
+        let error = fetch_project(dir.path(), &fetcher, &cache, FetchMode::Online, &mut |_| {})
+            .unwrap_err();
+        assert!(matches!(error, ProjectError::TerrainRequired), "{error}");
+        assert!(fetcher.log.borrow().is_empty());
+
+        // The sprint map is fetched; the kind then becomes forest.
+        let sprint = tempfile::tempdir().unwrap();
+        jena_project(sprint.path(), MapKind::Sprint);
+        serve_thuringia(&fetcher, &ProjectFile::load(sprint.path()).unwrap());
+        fetch_project_sources(
+            sprint.path(),
+            &fetcher,
+            &cache,
+            FetchMode::Online,
+            &mut |_| {},
+        )
+        .unwrap();
+        let mut project = ProjectFile::load(sprint.path()).unwrap();
+        project.map_kind = MapKind::Forest;
+        project.save(sprint.path()).unwrap();
+        let error = derive_project(sprint.path(), &cache, &mut |_| {}).unwrap_err();
+        assert!(matches!(error, ProjectError::TerrainRequired), "{error}");
+    }
+
+    /// A project that has the orthophoto and no terrain model is fetched: derive does not say
+    /// "not fetched" for it.
+    #[test]
+    fn derive_before_fetch_still_fails_without_any_raster() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        jena_project(dir.path(), MapKind::Sprint);
+        let error = derive_project(dir.path(), &cache, &mut |_| {}).unwrap_err();
+        assert!(matches!(error, ProjectError::NotFetched), "{error}");
     }
 
     /// The union of the candidate layer files of `dir`, as one text: what
@@ -13425,7 +13667,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             info: PeripheralInfo {
                 title: String::new(),
                 scale_denominator: 1000,
-                contour_interval_m: 5.0,
+                contour_interval_m: Some(5.0),
                 attribution: Vec::new(),
             },
             content_settings: ContentSettings::default(),
@@ -13483,7 +13725,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             info: PeripheralInfo {
                 title: String::new(),
                 scale_denominator: 4000,
-                contour_interval_m: 5.0,
+                contour_interval_m: Some(5.0),
                 attribution: Vec::new(),
             },
             content_settings: ContentSettings::default(),

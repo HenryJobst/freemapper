@@ -5,6 +5,10 @@ note-warning = Warnung: { $text }
 warning-other-zone = Das Kartengebiet liegt in UTM-Zone { $zone } (EPSG:{ $epsg }); freemapper lädt alles in dieser Zone neu
 warning-other-state = Das Kartengebiet liegt jetzt in den Daten eines anderen Bundeslands; freemapper lädt alles neu
 warning-no-orthophoto = Für diese Region gibt es kein Orthofoto; die Karte hat keine Orthofoto-Vorlage
+warning-no-terrain = Für diese Region gibt es noch kein Geländemodell; die Karte hat keine Vorlagen für Schummerung, Hangneigung, Relief und nDOM, keine Höhenlinien und keine Geländekandidaten (Böschungen, Kuppen, Senken, Felswände), und Treppen bekommen ihre Richtung von der langen Seite
+warning-tlbg-heights-down = Der Download-Server von Thüringen (geoportal.geoportal-th.de) zeigt statt der Höhendaten eine Wartungsseite
+warning-tlbg-heights-unread = Der Download-Server von Thüringen liefert seine Höhendaten wieder, aber freemapper kann die Kacheln noch nicht lesen; melden Sie es unter https://github.com/HenryJobst/freemapper/issues
+warning-tlbg-heights-unreachable = Der Download-Server von Thüringen antwortet nicht ({ $error }); eine Karte dort hat ohnehin keine Höhendaten
 warning-terrain-area-uncovered = { $model } hat für { $percent } % des Kartengebiets keine Kachel; dort fehlt das Gelände, also gibt es dort keine Höhenlinien, Schummerung oder Neigung
 warning-beyond-coverage = Ein Teil des Kartengebiets liegt außerhalb der unterstützten Bundesländer: im Ausland, auf See oder in einem Bundesland, das freemapper noch nicht unterstützt, etwa Thüringen. Die Bundesländer haben dort keine Daten; das Orthophoto kann dort weiß sein, und ALKIS liefert weder Gebäude noch Nutzung
 # Eine Warnung, deren Text ein Fehler ist.

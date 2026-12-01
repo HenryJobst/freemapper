@@ -7,6 +7,10 @@ note-warning = avviso: { $text }
 warning-other-zone = l'area della carta si trova nella zona UTM { $zone } (EPSG:{ $epsg }); freemapper scarica di nuovo tutto in quella zona
 warning-other-state = l'area della carta ora si trova nei dati di un altro Land; freemapper scarica di nuovo tutto
 warning-no-orthophoto = questa regione non ha ortofoto; la mappa non ha il modello ortofoto
+warning-no-terrain = questa regione non ha ancora un modello del terreno; la mappa non ha il modello di ombreggiatura, pendenza, rilievo o nDSM, né curve di livello, né candidati del terreno (scarpate, dossi, depressioni, pareti rocciose), e le scale prendono la direzione dal lato lungo
+warning-tlbg-heights-down = il server di download della Turingia (geoportal.geoportal-th.de) mostra una pagina di manutenzione invece dei dati di altezza
+warning-tlbg-heights-unread = il server di download della Turingia offre di nuovo i dati di altezza, ma freemapper non sa ancora leggere le tessere; segnalalo su https://github.com/HenryJobst/freemapper/issues
+warning-tlbg-heights-unreachable = il server di download della Turingia non risponde ({ $error }); una mappa lì non ha comunque dati di altezza
 warning-terrain-area-uncovered = { $model } non ha tessere per il { $percent } % dell’area della mappa; lì manca il terreno, quindi non ci sono curve di livello, ombreggiatura né pendenza
 warning-beyond-coverage = una parte dell'area della carta si trova fuori dai Land supportati. Si trova all'estero, in mare o in un Land che freemapper non supporta ancora, come la Turingia. Lì i Land non hanno dati, quindi l'ortofoto può essere bianca e ALKIS non fornisce edifici né uso del suolo
 # A warning whose text is an error.

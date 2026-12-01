@@ -45,3 +45,10 @@ it. Making the model optional would change `derive`, `build` and `export`, and n
 - The 16th region changes counts in tests that listed 15 states or 20 adapters.
 - When the host answers again, `freemapper adapters probe` and the next session start show it; the work left is the
   tile reader and its tests, then the state moves into the lists of usable states.
+
+## Addendum (ADR 0227)
+
+ADR 0227 made the terrain model optional. The backend `tlbg` therefore no longer stops a run: it fetches the
+orthophoto, asks the download host once for the description of the height data and reports the answer as a warning,
+and a map has no terrain. A forest map still stops at the fetch. The consequences above about the run ending at the
+fetch hold no longer; the rest stands.

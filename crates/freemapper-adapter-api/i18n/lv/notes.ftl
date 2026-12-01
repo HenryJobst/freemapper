@@ -7,6 +7,10 @@ note-warning = brīdinājums: { $text }
 warning-other-zone = kartes apgabals atrodas UTM zonā { $zone } (EPSG:{ $epsg }); freemapper visu lejupielādē no jauna šajā zonā
 warning-other-state = kartes apgabals tagad atrodas citas federālās zemes datos; freemapper visu lejupielādē no jauna
 warning-no-orthophoto = šim reģionam nav ortofoto; kartei nav ortofoto sagataves
+warning-no-terrain = šim reģionam vēl nav reljefa modeļa; kartei nav ēnojuma, nogāzes, reljefa vai nDSM sagataves, nav augstuma līniju un reljefa kandidātu (nogāžu, pauguru, ieplaku, klinšu sienu), un kāpņu virzienu nosaka pēc garākās malas
+warning-tlbg-heights-down = Tīringenes lejupielādes serveris (geoportal.geoportal-th.de) augstuma datu vietā rāda apkopes lapu
+warning-tlbg-heights-unread = Tīringenes lejupielādes serveris atkal sniedz augstuma datus, bet freemapper vēl nespēj nolasīt flīzes; ziņojiet par to https://github.com/HenryJobst/freemapper/issues
+warning-tlbg-heights-unreachable = Tīringenes lejupielādes serveris neatbild ({ $error }); tur kartei jebkurā gadījumā nav augstuma datu
 warning-terrain-area-uncovered = { $model } nav flīžu { $percent } % kartes apgabala; tur trūkst reljefa, tāpēc nav augstuma līniju, ēnojuma vai nogāzes
 warning-beyond-coverage = daļa kartes apgabala atrodas ārpus atbalstītajām federālajām zemēm. Tā atrodas ārzemēs, jūrā vai federālajā zemē, ko freemapper vēl neatbalsta, piemēram, Tīringenē. Tur zemēm nav datu, tāpēc ortofoto var būt balts un ALKIS nedod ēkas vai zemes izmantošanu
 # A warning whose text is an error.

@@ -7,6 +7,10 @@ note-warning = figyelmeztetés: { $text }
 warning-other-zone = a térképterület a { $zone } UTM-zónában fekszik (EPSG:{ $epsg }); a freemapper ebben a zónában mindent újra letölt
 warning-other-state = a térképterület most egy másik tartomány adataihoz tartozik; a freemapper mindent újra letölt
 warning-no-orthophoto = ehhez a régióhoz nincs ortofotó; a térképnek nincs ortofotó-sablonja
+warning-no-terrain = ennek a területnek még nincs domborzatmodellje; a térképen nincs árnyékolás-, lejtés-, relief- és nDSM-sablon, nincsenek szintvonalak és terepjelöltek (rézsűk, halmok, mélyedések, sziklafalak), a lépcsők iránya pedig a hosszabbik oldalból adódik
+warning-tlbg-heights-down = Türingia letöltési kiszolgálója (geoportal.geoportal-th.de) a magassági adatok helyett karbantartási oldalt mutat
+warning-tlbg-heights-unread = Türingia letöltési kiszolgálója újra adja a magassági adatokat, de a freemapper még nem tudja beolvasni a csempéket; jelezze itt: https://github.com/HenryJobst/freemapper/issues
+warning-tlbg-heights-unreachable = Türingia letöltési kiszolgálója nem válaszol ({ $error }); az ottani térképnek így is nincsenek magassági adatai
 warning-terrain-area-uncovered = A(z) { $model } a térképterület { $percent } %-ához nem tartalmaz csempét; ott hiányzik a domborzat, így nincsenek szintvonalak, domborzatárnyékolás és lejtés
 warning-beyond-coverage = a térképterület egy része a támogatott tartományokon kívül esik. Külföldön, a tengeren vagy olyan tartományban van, amelyet a freemapper még nem támogat, például Türingiában. Ott a tartományoknak nincs adatuk, ezért az ortofotó lehet fehér, az ALKIS pedig nem ad épületeket és földhasználatot
 # A warning whose text is an error.
