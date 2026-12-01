@@ -284,3 +284,37 @@ mod config_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod terrain_tests {
+    use super::*;
+
+    /// A backend that leaves `has_terrain` to the default.
+    struct Plain(ProviderInfo);
+
+    impl RasterBackend for Plain {
+        fn provider(&self) -> &ProviderInfo {
+            &self.0
+        }
+
+        fn fetch(
+            &self,
+            _env: &mut AdapterEnv<'_>,
+            _project: &mut dyn RasterProject,
+            _bbox: &BoundingBox,
+        ) -> Result<(), AdapterError> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_backend_has_a_terrain_model_unless_it_says_otherwise() {
+        let backend = Plain(ProviderInfo {
+            id: AdapterId::built_in("plain"),
+            cache_dir: None,
+            terrain_source: String::new(),
+            kind: RasterKind::PerArea,
+        });
+        assert!(backend.has_terrain());
+    }
+}

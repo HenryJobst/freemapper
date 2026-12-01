@@ -902,6 +902,46 @@ pub fn adapters() -> Vec<Arc<dyn RegionAdapter>> {
 mod tests {
     use super::*;
 
+    /// A backend that fetches nothing and says whether its region has a terrain model.
+    struct Heights(bool, freemapper_adapter_api::rasters::ProviderInfo);
+
+    impl RasterBackend for Heights {
+        fn provider(&self) -> &freemapper_adapter_api::rasters::ProviderInfo {
+            &self.1
+        }
+
+        fn has_terrain(&self) -> bool {
+            self.0
+        }
+
+        fn fetch(
+            &self,
+            _env: &mut freemapper_adapter_api::env::AdapterEnv<'_>,
+            _project: &mut dyn freemapper_adapter_api::project::RasterProject,
+            _bbox: &BoundingBox,
+        ) -> Result<(), freemapper_adapter_api::error::AdapterError> {
+            Ok(())
+        }
+    }
+
+    /// The estimating wrapper asks the backend it wraps whether the region has a terrain model.
+    #[test]
+    fn an_estimating_backend_forwards_whether_its_region_has_a_terrain_model() {
+        for terrain in [true, false] {
+            let info = freemapper_adapter_api::rasters::ProviderInfo {
+                id: freemapper_adapter_api::records::AdapterId::built_in("heights"),
+                cache_dir: None,
+                terrain_source: String::new(),
+                kind: freemapper_adapter_api::rasters::RasterKind::PerArea,
+            };
+            let estimating = Estimating {
+                inner: Box::new(Heights(terrain, info)),
+                agency: Agency::Tlbg,
+            };
+            assert_eq!(estimating.has_terrain(), terrain);
+        }
+    }
+
     /// What the states ask of their tables by name: the ids of the cadastre objects, the CRS of
     /// the map and whether the rasters come per area.
     #[test]
