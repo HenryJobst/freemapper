@@ -6,6 +6,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+## [0.31.0] - 2026-12-01
+
 ### Hinzugefügt
 
 - Genehmigungshinweise für Österreich: Bundesland, politischer Bezirk und Gemeinde, in denen das Gebiet liegt, kommen jetzt aus dem offenen WFS der Statistik Austria (ADR 0229, CC BY 4.0). Zu Denkmälern gibt es keine Quelle mit der Lage: Bei jedem Gebiet in Österreich weist ein Hinweis darauf hin, nennt die Denkmalliste des Bundesdenkmalamts (ohne Position) und das Landeskonservatorat als Stelle für Fragen (ADR 0230), in allen 21 Sprachen.

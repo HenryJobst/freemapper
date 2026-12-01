@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-01
+
 ### Added
 
 - Permit notes for Austria: the state, the political district and the municipality the area lies in now come from the open WFS of Statistik Austria (ADR 0229, CC BY 4.0). No source gives the position of the monuments: every area in Austria gets a hint that says so, names the list of the Bundesdenkmalamt (without a position) and its regional office (Landeskonservatorat) as the place to ask (ADR 0230), in all 21 languages.
