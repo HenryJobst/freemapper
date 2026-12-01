@@ -7,6 +7,10 @@ note-warning = warning: { $text }
 warning-other-zone = oblasť mapy leží v pásme UTM { $zone } (EPSG:{ $epsg }); freemapper v ňom stiahne všetko znova
 warning-other-state = oblasť mapy teraz leží v dátach inej spolkovej krajiny; freemapper stiahne všetko znova
 warning-no-orthophoto = pre tento región neexistuje ortofoto; mapa nemá šablónu s ortofotom
+warning-no-terrain = tento región zatiaľ nemá model terénu; mapa nemá šablónu tieňovaného reliéfu, sklonu, reliéfu ani nDSM, žiadne vrstevnice a žiadnych kandidátov terénu (svahy, pahorky, preliačiny, skalné steny) a schody dostanú smer podľa dlhšej strany
+warning-tlbg-heights-down = sťahovací server Durínska (geoportal.geoportal-th.de) namiesto výškových údajov zobrazuje stránku o údržbe
+warning-tlbg-heights-unread = sťahovací server Durínska opäť poskytuje výškové údaje, ale freemapper dlaždice zatiaľ nevie čítať; nahláste to na https://github.com/HenryJobst/freemapper/issues
+warning-tlbg-heights-unreachable = sťahovací server Durínska neodpovedá ({ $error }); mapa tam v každom prípade nemá výškové údaje
 warning-terrain-area-uncovered = { $model } nemá dlaždicu pre { $percent } % územia mapy; chýba tam terén, takže tam nie sú vrstevnice, tieňovanie ani sklon
 warning-beyond-coverage = časť oblasti mapy leží mimo podporovaných spolkových krajín. Leží v zahraničí, na mori alebo v spolkovej krajine, ktorú freemapper zatiaľ nepodporuje, napríklad v Durínsku. Spolkové krajiny tam nemajú dáta, takže ortofoto môže byť biele a ALKIS nedá žiadne budovy ani využitie pôdy
 # A warning whose text is an error.

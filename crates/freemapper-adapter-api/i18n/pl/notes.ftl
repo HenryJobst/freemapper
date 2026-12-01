@@ -7,6 +7,10 @@ note-warning = ostrzeżenie: { $text }
 warning-other-zone = obszar mapy leży w strefie UTM { $zone } (EPSG:{ $epsg }); freemapper pobiera wszystko ponownie w tej strefie
 warning-other-state = obszar mapy leży teraz w danych innego kraju związkowego; freemapper pobiera wszystko ponownie
 warning-no-orthophoto = dla tego regionu nie ma ortofotomapy; mapa nie ma szablonu z ortofotomapą
+warning-no-terrain = ten region nie ma jeszcze modelu terenu; mapa nie ma szablonu cieniowania, nachylenia, rzeźby ani nDSM, nie ma warstwic ani kandydatów terenowych (skarp, pagórków, zagłębień, ścian skalnych), a schody dostają kierunek od dłuższego boku
+warning-tlbg-heights-down = serwer pobierania Turyngii (geoportal.geoportal-th.de) pokazuje stronę konserwacji zamiast danych wysokościowych
+warning-tlbg-heights-unread = serwer pobierania Turyngii znów udostępnia dane wysokościowe, ale freemapper nie umie jeszcze odczytać kafli; zgłoś to na https://github.com/HenryJobst/freemapper/issues
+warning-tlbg-heights-unreachable = serwer pobierania Turyngii nie odpowiada ({ $error }); mapa tam i tak nie ma danych wysokościowych
 warning-terrain-area-uncovered = { $model } nie ma kafelka dla { $percent } % obszaru mapy; brakuje tam terenu, więc nie ma warstwic, cieniowania ani nachylenia
 warning-beyond-coverage = część obszaru mapy leży poza obsługiwanymi krajami związkowymi. Leży za granicą, na morzu albo w kraju związkowym, którego freemapper jeszcze nie obsługuje, na przykład w Turyngii. Brak tam danych, więc ortofotomapa może być biała, a ALKIS nie poda budynków ani użytków gruntowych
 # A warning whose text is an error.

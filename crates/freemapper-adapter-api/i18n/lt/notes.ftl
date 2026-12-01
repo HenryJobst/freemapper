@@ -7,6 +7,10 @@ note-warning = įspėjimas: { $text }
 warning-other-zone = žemėlapio plotas yra UTM zonoje { $zone } (EPSG:{ $epsg }); freemapper iš naujo atsisiunčia viską šioje zonoje
 warning-other-state = žemėlapio plotas dabar yra kitos federalinės žemės duomenų ribose; freemapper iš naujo atsisiunčia viską
 warning-no-orthophoto = šiam regionui ortofotografijos nėra; žemėlapis neturi ortofotografijos šablono
+warning-no-terrain = šis regionas dar neturi reljefo modelio; žemėlapyje nėra šešėliavimo, nuolydžio, reljefo ar nDSM šablono, nėra aukščio linijų ir reljefo kandidatų (šlaitų, kauburių, įdubų, uolų sienų), o laiptų kryptis imama pagal ilgesnę pusę
+warning-tlbg-heights-down = Tiuringijos atsisiuntimo serveris (geoportal.geoportal-th.de) vietoj aukščio duomenų rodo priežiūros puslapį
+warning-tlbg-heights-unread = Tiuringijos atsisiuntimo serveris vėl teikia aukščio duomenis, bet freemapper dar nemoka nuskaityti plytelių; praneškite apie tai adresu https://github.com/HenryJobst/freemapper/issues
+warning-tlbg-heights-unreachable = Tiuringijos atsisiuntimo serveris neatsako ({ $error }); ten esantis žemėlapis bet kuriuo atveju neturi aukščio duomenų
 warning-terrain-area-uncovered = { $model } neturi plytelės { $percent } % žemėlapio ploto; ten trūksta reljefo, todėl nėra horizontalių, šešėliavimo ar nuolydžio
 warning-beyond-coverage = dalis žemėlapio ploto yra už palaikomų federalinių žemių ribų: užsienyje, jūroje arba federalinėje žemėje, kurios freemapper dar nepalaiko, pavyzdžiui, Tiuringijoje. Ten federalinės žemės duomenų neturi, todėl ortofoto gali būti baltas, o ALKIS nepateikia nei pastatų, nei žemės naudojimo
 # A warning whose text is an error.

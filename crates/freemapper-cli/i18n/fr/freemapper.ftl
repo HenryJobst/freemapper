@@ -505,6 +505,7 @@ error-project-tiles-outdated = la zone de la carte a besoin des tuiles { $tiles 
 error-project-buildings-not-fetched = aucun bâtiment ALKIS enregistré pour cette zone de carte ; lancez d'abord `freemapper fetch` en ligne
 error-project-orthophoto-not-fetched = aucune orthophotographie enregistrée pour cette zone de carte ; lancez d'abord `freemapper fetch` en ligne
 error-project-terrain-not-fetched = aucun modèle de terrain enregistré pour cette zone de carte ; lancez d'abord `freemapper fetch` en ligne
+error-project-terrain-required = une carte de forêt a besoin d'un modèle de terrain et cette région n'en a pas encore ; faites-y une carte de sprint ou de cour d'école, ou attendez que le Land publie les altitudes
 error-project-credentials-missing = les données de { $name } demandent une connexion : définissez les variables d'environnement { $user_env } (le nom d'utilisateur) et { $password_env } (le mot de passe) ; le compte doit avoir commandé : { $products }
 error-project-candidates-outdated = les candidats OSM enregistrés ne couvrent pas la zone de la carte ; lancez `freemapper fetch`
 error-project-stored = { $path } : { $message } ; relancez `freemapper fetch`

@@ -499,6 +499,7 @@ error-project-tiles-outdated = a térképterülethez olyan csempék kellenek ({ 
 error-project-buildings-not-fetched = ehhez a térképterülethez nincs eltárolt ALKIS-épület; előbb futtassa a `freemapper fetch` parancsot online
 error-project-orthophoto-not-fetched = ehhez a térképterülethez nincs eltárolt ortofotó; előbb futtassa a `freemapper fetch` parancsot online
 error-project-terrain-not-fetched = ehhez a térképterülethez nincs eltárolt terepmodell; előbb futtassa a `freemapper fetch` parancsot online
+error-project-terrain-required = az erdőtérképhez domborzatmodell kell, ennek a területnek pedig még nincs; készítsen ott sprint- vagy iskolaudvar-térképet, vagy várjon, amíg a tartomány közzéteszi a magassági adatokat
 error-project-credentials-missing = { $name } adataihoz bejelentkezés kell: állítsa be a { $user_env } (felhasználónév) és { $password_env } (jelszó) környezeti változót; a fióknak meg kell rendelnie: { $products }
 error-project-candidates-outdated = a tárolt OSM-jelöltek nem fedik le a térképterületet; futtassa a `freemapper fetch` parancsot
 error-project-stored = { $path }: { $message }; futtassa újra a `freemapper fetch` parancsot

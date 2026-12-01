@@ -505,6 +505,7 @@ error-project-tiles-outdated = l'area della carta richiede i riquadri { $tiles }
 error-project-buildings-not-fetched = nessun edificio ALKIS salvato per questa area della carta; esegui prima `freemapper fetch` online
 error-project-orthophoto-not-fetched = nessuna ortofoto salvata per questa area della carta; esegui prima `freemapper fetch` online
 error-project-terrain-not-fetched = nessun modello del terreno salvato per questa area della carta; esegui prima `freemapper fetch` online
+error-project-terrain-required = una mappa di bosco richiede un modello del terreno e questa regione non ne ha ancora uno; crei lì una mappa sprint o di cortile scolastico, oppure attenda che il Land pubblichi le altezze
 error-project-credentials-missing = i dati di { $name } richiedono un accesso: imposta le variabili d'ambiente { $user_env } (il nome utente) e { $password_env } (la password); l'account deve aver ordinato: { $products }
 error-project-candidates-outdated = i candidati OSM salvati non coprono l'area della carta; esegui `freemapper fetch`
 error-project-stored = { $path }: { $message }; esegui di nuovo `freemapper fetch`

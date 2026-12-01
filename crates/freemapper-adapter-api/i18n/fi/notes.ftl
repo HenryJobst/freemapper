@@ -7,6 +7,10 @@ note-warning = varoitus: { $text }
 warning-other-zone = kartta-alue on UTM-vyöhykkeellä { $zone } (EPSG:{ $epsg }); freemapper hakee kaiken uudelleen tässä vyöhykkeessä
 warning-other-state = kartta-alue on nyt toisen osavaltion tiedoissa; freemapper hakee kaiken uudelleen
 warning-no-orthophoto = tälle alueelle ei ole ortokuvaa; kartalla ei ole ortokuvapohjaa
+warning-no-terrain = tällä alueella ei ole vielä maastomallia; kartalla ei ole rinnevarjostus-, kaltevuus-, reliefi- tai nDSM-pohjaa, ei korkeuskäyriä eikä maastoehdokkaita (törmät, kumpareet, painanteet, kallioseinämät), ja portaiden suunta otetaan pitkältä sivulta
+warning-tlbg-heights-down = Thüringenin latauspalvelin (geoportal.geoportal-th.de) näyttää korkeustietojen sijaan huoltosivun
+warning-tlbg-heights-unread = Thüringenin latauspalvelin tarjoaa korkeustietonsa taas, mutta freemapper ei vielä osaa lukea ruutuja; ilmoita asiasta osoitteessa https://github.com/HenryJobst/freemapper/issues
+warning-tlbg-heights-unreachable = Thüringenin latauspalvelin ei vastaa ({ $error }); sikäläisellä kartalla ei ole joka tapauksessa korkeustietoja
 warning-terrain-area-uncovered = { $model } ei sisällä ruutua { $percent } %:lle karttaalueesta; siellä maasto puuttuu, joten korkeuskäyriä, rinnevarjostusta tai kaltevuutta ei ole
 warning-beyond-coverage = osa kartta-alueesta on tuettujen osavaltioiden ulkopuolella. Se on ulkomailla, merellä tai osavaltiossa, jota freemapper ei vielä tue, kuten Thüringenissä. Osavaltioilla ei ole siellä tietoja, joten ortokuva voi olla valkoinen eikä ALKIS anna rakennuksia tai maankäyttöä
 # A warning whose text is an error.

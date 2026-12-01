@@ -7,6 +7,10 @@ note-warning = advarsel: { $text }
 warning-other-zone = kortområdet ligger i UTM-zone { $zone } (EPSG:{ $epsg }); freemapper henter alt igen i den zone
 warning-other-state = kortområdet ligger nu i en anden delstats data; freemapper henter alt igen
 warning-no-orthophoto = der findes intet ortofoto for denne region; kortet har ingen ortofotoskabelon
+warning-no-terrain = denne region har endnu ingen terrænmodel; kortet har ingen skyggerelief-, hældnings-, relief- eller nDSM-skabelon, ingen højdekurver og ingen terrækandidater (skrænter, knolde, fordybninger, klippevægge), og trapper får deres retning fra den lange side
+warning-tlbg-heights-down = downloadværten for Thüringen (geoportal.geoportal-th.de) viser en vedligeholdelsesside i stedet for højdedata
+warning-tlbg-heights-unread = downloadværten for Thüringen leverer igen sine højdedata, men freemapper kan endnu ikke læse fliserne; meld det på https://github.com/HenryJobst/freemapper/issues
+warning-tlbg-heights-unreachable = downloadværten for Thüringen svarer ikke ({ $error }); et kort der har under alle omstændigheder ingen højdedata
 warning-terrain-area-uncovered = { $model } har ingen flise til { $percent } % af kortområdet; terrænet mangler der, så der er ingen højdekurver, skyggerelief eller hældning
 warning-beyond-coverage = en del af kortområdet ligger uden for de understøttede delstater. Den ligger i udlandet, på havet eller i en delstat, freemapper endnu ikke understøtter, for eksempel Thüringen. Delstaterne har ingen data dér, så ortofotoet kan være hvidt, og ALKIS giver ingen bygninger eller arealanvendelse
 # A warning whose text is an error.

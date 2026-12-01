@@ -154,7 +154,7 @@ pub enum ProjectError {
     #[error("no terrain model stored for this map area; run `freemapper fetch` online first")]
     TerrainNotFetched,
     #[error(
-        "a forest map needs a terrain model, and this region has none yet; make a sprint or schoolyard map there"
+        "a forest map needs a terrain model, and this region has none yet; make a sprint or schoolyard map there, or wait until the state publishes heights"
     )]
     TerrainRequired,
     #[error(
