@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- README and manual list Austria and Switzerland as usable instead of a preview.
+
 ## [0.31.0] - 2026-12-01
 
 ### Added

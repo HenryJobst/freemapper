@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- README und Handbuch führen Österreich und die Schweiz als nutzbar statt als Vorschau.
+
 ## [0.31.0] - 2026-12-01
 
 ### Hinzugefügt
