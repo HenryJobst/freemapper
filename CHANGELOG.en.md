@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- The manual has a chapter each on Poland and Czechia in section 13: sources, licences, credits and quirks of the data.
+
 ### Changed
 
 - README and manual list Austria and Switzerland as usable instead of a preview.

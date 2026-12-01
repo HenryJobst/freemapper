@@ -1895,6 +1895,37 @@ weit über die Grenze, bleiben die Vorlagen jenseits davon leer, soweit Luftbild
 Bundeslandes dort enden. Manche Dienste reichen weiter: Luftbild und Höhenmodelle des LGLN decken auch die
 Hamburger Ecke bei Harburg ab, und die Höhenmodelle des LVermGeo RP reichen bei Mainz über den Rhein. freemapper meldet, wenn ein Gebiet über eine Grenze reicht.
 
+### Polen
+
+Polen ist nutzbar. Die Karte kombiniert OpenStreetMap mit Gelände, Oberflächenmodell und Orthofoto der Behörde GUGiK
+(Główny Urząd Geodezji i Kartografii, Quellenangabe „© GUGiK, geoportal.gov.pl“). Die Daten sind offen und brauchen
+weder Schlüssel noch Konto. Welche Kacheln es für ein Gebiet gibt, fragt freemapper bei den Index-Diensten der GUGiK
+ab (`mapy.geoportal.gov.pl`); die Dateien selbst liegen auf `opendata.geoportal.gov.pl` (ADR 0170). Gibt es mehrere
+Jahrgänge, nimmt freemapper Laserscan vor Photogrammetrie, die feinere Auflösung vor der gröberen und den neueren
+Flug vor dem älteren. Das Oberflächenmodell gibt es nur aus Laserscan (0,5 m); ohne Scan hat die Karte kein nDOM.
+Infrarot-Orthofotos (CIR) nimmt freemapper nie, und beim Orthofoto nichts feiner als 0,25 m (ADR 0167).
+
+Gebäude und Landnutzung kommen aus dem Kataster EGiB. Wo er nichts liefert (Gemeinden ohne Katasterdienst, Städte mit
+leeren Nutzungsklassen), füllt BDOT10k auf, die topografische Datenbank der GUGiK, die „für jeden Zweck“ frei nutzbar
+ist (ADR 0178). Dafür lädt freemapper das GML-Archiv des Powiats (7 bis 89 MB) in den Cache. Eine Waldkarte
+übernimmt aus BDOT10k außerdem Straßen und Wege als Kandidaten, wo OpenStreetMap im Umkreis von 10 m keinen hat; dazu
+liest freemapper nur zwei Dateien des Archivs (etwa 2 MB, ADR 0187). Das Gebiet muss ganz in Polen liegen. Die
+Hinweise zu Genehmigungen stehen im Abschnitt „Hinweise zu Genehmigungen in Polen“ weiter vorn; die Quellen und
+Dienste sind in `docs/regions/poland-reference.md` festgehalten.
+
+### Tschechien
+
+Tschechien ist nutzbar. Das Gelände (DMR 5G, 2-m-Raster), das Oberflächenmodell (DMP 1G), das Luftbild, die Gebäude
+(Register RÚIAN) und die Landnutzung (ZABAGED, Straßen, Gewässer, Wald, Wiesen) kommen vom Amt für Vermessung und
+Kataster ČÚZK. Alle Dienste liegen auf `ags.cuzk.gov.cz`, sind offen und brauchen weder Schlüssel noch Konto; die Daten
+stehen unter CC BY 4.0, die Quellenangabe lautet „© ČÚZK (CC BY 4.0)“. Die Dienste liefern fertige Mosaike, ein
+Kachelindex wie in Polen ist nicht nötig. Der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen, und das
+Gebiet muss ganz in Tschechien liegen. Für die Vegetationsdichte einer Waldkarte liest freemapper die Laserpunktwolke
+des DMR 5G. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein
+interpolierter Erdboden ist. Die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die
+Hinweise zu Genehmigungen stehen im Abschnitt „Hinweise zu Genehmigungen in Tschechien“ weiter vorn; die Quellen und
+Dienste sind in `docs/regions/czech-reference.md` festgehalten.
+
 ### Schweden
 
 Schweden ist eine Vorschau für Waldkarten und für Karten, die kein Luftbild brauchen. Die Lantmäteriet liefert das

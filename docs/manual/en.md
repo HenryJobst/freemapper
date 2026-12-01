@@ -1812,6 +1812,36 @@ across the border, the templates on the other side stay empty where that state's
 models end. Some services reach further: the LGLN orthophoto and height models also cover the Hamburg
 corner at Harburg, and the LVermGeo RP height models reach across the Rhine at Mainz. freemapper tells you when an area crosses a border.
 
+### Poland
+
+Poland is usable. The map combines OpenStreetMap with terrain, surface model and orthophoto from the agency GUGiK
+(Główny Urząd Geodezji i Kartografii, credit "© GUGiK, geoportal.gov.pl"). The data are open and need no key or account.
+freemapper asks the index services of GUGiK (`mapy.geoportal.gov.pl`) which sheets exist for an area; the files
+themselves sit on `opendata.geoportal.gov.pl` (ADR 0170). Where several flight years exist, freemapper takes laser
+scan over photogrammetry, the finer resolution over the coarser and the newer flight over the older. The surface model
+exists only from laser scan (0.5 m); without a scan the map has no nDSM. freemapper never uses infrared orthophotos
+(CIR) and nothing finer than 0.25 m for the orthophoto (ADR 0167).
+
+Buildings and land use come from the EGiB cadastre. Where it returns nothing (municipalities without a cadastre
+service, cities with empty land-use classes), BDOT10k fills in, the topographic database of GUGiK, which "can be used
+for any purpose" (ADR 0178). For that freemapper loads the GML archive of the powiat (7 to 89 MB) into the cache. A
+forest map also takes roads and paths from BDOT10k as candidates where OpenStreetMap has none within 10 m; for that
+freemapper reads only two files of the archive (about 2 MB, ADR 0187). The area must lie entirely in Poland. The
+permit notes are in the section "Permit notes in Poland" earlier; the sources and services are recorded in
+`docs/regions/poland-reference.md`.
+
+### Czechia
+
+Czechia is usable. The terrain (DMR 5G, a 2 m raster), the surface model (DMP 1G), the aerial photo, the buildings
+(register RÚIAN) and the land use (ZABAGED: roads, water, forest, meadows) come from the Czech Office for Surveying and
+Cadastre ČÚZK. All services sit on `ags.cuzk.gov.cz`, are open and need no key or account; the data are under CC BY 4.0
+and the credit reads "© ČÚZK (CC BY 4.0)". The services deliver finished mosaics, so no sheet index is needed as in
+Poland. The OSM extract of the whole country (about 910 MB) is loaded once, and the area must lie entirely in Czechia.
+For the vegetation density of a forest map freemapper reads the laser point cloud of the DMR 5G. Contours wriggle in
+densely built old towns because the terrain model there is an interpolated ground. The RÚIAN parcels have been outdated
+since December 2021 and are not used. The permit notes are in the section "Permit notes in Czechia" earlier; the
+sources and services are recorded in `docs/regions/czech-reference.md`.
+
 ### Sweden
 
 Sweden is a preview for forest maps and for maps that need no orthophoto. Lantmäteriet supplies the terrain model

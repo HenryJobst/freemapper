@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Das Handbuch hat je ein Kapitel zu Polen und zu Tschechien in Abschnitt 13: Quellen, Lizenzen, Quellenangaben und Eigenheiten der Daten.
+
 ### Geändert
 
 - README und Handbuch führen Österreich und die Schweiz als nutzbar statt als Vorschau.
