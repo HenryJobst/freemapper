@@ -10,6 +10,7 @@
 //! Terms follow `docs/glossary.md`.
 
 pub mod austria;
+pub mod boundaries;
 pub mod buildings;
 pub mod laea;
 pub mod orthophoto;

@@ -1490,6 +1490,7 @@ fn used_ids() -> Vec<String> {
             hint_key::ROADS_CZ,
             hint_key::PROTECTED_AREAS_SE,
             hint_key::PROTECTED_AREAS_AT,
+            hint_key::MONUMENTS_AT,
             hint_key::PROTECTED_AREAS_CH,
             hint_key::FOREST_CH,
             hint_key::MONUMENTS_SE,

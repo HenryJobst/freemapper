@@ -34,6 +34,7 @@ use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo::MapCoords;
 use geo_types::MultiPolygon;
 
+use crate::boundaries;
 use crate::buildings::{self, StateBuildings};
 use crate::orthophoto;
 use crate::permits;
@@ -52,13 +53,15 @@ pub const CREDIT_BASEMAP: &str = "Datenquelle: basemap.at (CC BY 4.0)";
 
 /// The hosts the adapter asks besides what a person allowed: the tiles of the BEV, the tiles of
 /// basemap.at, the services of the buildings of Tirol and Vienna (ADR 0223) and the service of the
-/// protected areas of the Umweltbundesamt (ADR 0224). The OSM extract comes through the core hosts.
-pub const HOSTS: [&str; 5] = [
+/// protected areas of the Umweltbundesamt (ADR 0224) and the administrative units of Statistik
+/// Austria (ADR 0229). The OSM extract comes through the core hosts.
+pub const HOSTS: [&str; 6] = [
     DATA_HOST,
     orthophoto::HOST,
     buildings::TIROL_HOST,
     buildings::WIEN_HOST,
     permits::UMWELTBUNDESAMT_HOST,
+    boundaries::STATISTIK_HOST,
 ];
 
 /// The state border of Austria (Natural Earth 1:10 m), WGS 84.
@@ -459,7 +462,8 @@ mod tests {
                 "mapsneu.wien.gv.at",
                 "dservices3.arcgis.com",
                 "data.wien.gv.at",
-                "dservices7.arcgis.com"
+                "dservices7.arcgis.com",
+                "www.statistik.at"
             ]
         );
         let policy = plain.policy().unwrap();

@@ -2046,8 +2046,14 @@ freemapper liest Nationalparks, Naturschutzgebiete, Europaschutzgebiete (Natura 
 geschützte Landschaftsteile, Naturparks, Biosphärenparks und sonstige Schutzgebiete der Länder, auch ihre Zonen. Der
 Naturschutz ist in Österreich Sache der Länder; der Hinweis sagt, was für alle gilt (die Verordnung zum Gebiet regelt, was
 dort erlaubt ist, und Veranstaltungen, das Verlassen der Wege und Kraftfahrzeuge können verboten oder bewilligungspflichtig
-sein) und nennt als Behörde die Bezirksverwaltungsbehörde oder die Landesregierung. Nicht gelesen werden Verwaltungseinheiten
-(das BEV liefert sie als Datei von 152 MB), Denkmäler (das Bundesdenkmalamt hat keine offenen Geometrien), Wasserschutzgebiete
+sein) und nennt als Behörde die Bezirksverwaltungsbehörde oder die Landesregierung. Die Verwaltungseinheiten, in denen das
+Gebiet liegt (Bundesland, politischer Bezirk und Gemeinde), kommen vom offenen WFS „Regionale Gliederungen“ der Statistik
+Austria (`www.statistik.at`, ADR 0229, CC BY 4.0, Quelle „Datenquelle: Statistik Austria - data.statistik.gv.at“); in Wien
+nennt er die 23 Gemeindebezirke als Gemeinden und die Stadt als Bezirk „Wien“. Zu Denkmälern gibt es keine Quelle mit der
+Lage (ADR 0230): Das Bundesdenkmalamt veröffentlicht je Bundesland eine Liste der geschützten unbeweglichen Denkmale nach
+Gemeinde und Adresse, aber ohne Position. Die Hinweise sagen das bei jedem Gebiet in Österreich, damit niemand „keine
+Denkmäler“ liest, nennen das Landeskonservatorat des Bundesdenkmalamts als Stelle für Fragen und weisen darauf hin, dass
+Zerstörung oder Veränderung eines geschützten Denkmals bewilligungspflichtig ist. Nicht gelesen werden Wasserschutzgebiete
 und Schutzwälder; die Hinweise zu Waldbesitzern und Straßen fehlen noch.
 
 ### Eigene Adapter

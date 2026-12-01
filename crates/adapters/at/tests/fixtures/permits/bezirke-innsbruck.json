@@ -1,0 +1,90 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "STATISTIK_AUSTRIA_POLBEZ_20260101.701",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        11.33,
+        47.24
+       ],
+       [
+        11.47,
+        47.24
+       ],
+       [
+        11.47,
+        47.32
+       ],
+       [
+        11.33,
+        47.32
+       ],
+       [
+        11.33,
+        47.24
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "the_geom",
+   "properties": {
+    "g_id": "701",
+    "g_name": "Innsbruck-Stadt"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "STATISTIK_AUSTRIA_POLBEZ_20260101.703",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        11.41,
+        47.28
+       ],
+       [
+        11.6,
+        47.28
+       ],
+       [
+        11.6,
+        47.3
+       ],
+       [
+        11.41,
+        47.3
+       ],
+       [
+        11.41,
+        47.28
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "the_geom",
+   "properties": {
+    "g_id": "703",
+    "g_name": "Innsbruck-Land"
+   }
+  }
+ ],
+ "totalFeatures": 2,
+ "numberMatched": 2,
+ "numberReturned": 2,
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}

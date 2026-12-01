@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Genehmigungshinweise für Österreich: Bundesland, politischer Bezirk und Gemeinde, in denen das Gebiet liegt, kommen jetzt aus dem offenen WFS der Statistik Austria (ADR 0229, CC BY 4.0). Zu Denkmälern gibt es keine Quelle mit der Lage: Bei jedem Gebiet in Österreich weist ein Hinweis darauf hin, nennt die Denkmalliste des Bundesdenkmalamts (ohne Position) und das Landeskonservatorat als Stelle für Fragen (ADR 0230), in allen 21 Sprachen.
 - Genehmigungshinweise für die Schweiz: Die Bezirke kommen als weitere Verwaltungsebene dazu (swissBOUNDARIES3D, ADR 0225), mit dem Namen und ohne Nummer, weil die Ebene keine hat.
 - Schweiz: Recherche zu Hinweisen für Kulturgüter, Straßen und Waldeigentümer in der Referenz festgehalten (keine nutzbare Quelle gefunden, kein Code geändert).
 - Karten ohne Geländemodell (ADR 0227): Eine Region kann sagen, dass sie keine Höhendaten hat. `derive` schreibt dann nur das Luftbild, entfernt Vorlagen und Dateien, die Höhen brauchen (Schummerung, Hangneigung, Relief, nDOM, Höhenlinien, Geländekandidaten, Vegetation aus Punktwolken), und warnt einmal; die Randangaben nennen keine Äquidistanz. Eine Waldkarte bricht in so einer Region vor dem Abruf mit einer Meldung ab. Thüringen nutzt das: Luftbild und Kataster laufen, der Download-Server des Landes wird nur nach einer Beschreibung gefragt, und die Warnung nennt, was er antwortet.

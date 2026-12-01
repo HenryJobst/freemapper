@@ -3089,7 +3089,7 @@ mod austria {
     use crate::permits::notes::hint_key;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
-    use freemapper_adapter_api::permits::ProtectedObjectKind;
+    use freemapper_adapter_api::permits::{AdminUnitLevel, ProtectedObjectKind};
     use tempfile::TempDir;
 
     const DIR: &str = concat!(
@@ -3101,6 +3101,9 @@ mod austria {
     const AREA: [f64; 4] = [11.38, 47.28, 11.42, 47.31];
 
     const WFS: &str = "https://dservices7.arcgis.com/JhrnFQUbVgiJfOG5/arcgis/services/SG_AT_2025_v_April/WFSServer";
+
+    /// The WFS of Statistik Austria, which gives the administrative units.
+    const STATISTIK: &str = "https://www.statistik.at/gs-open/GEODATA/ows";
 
     fn project() -> (TempDir, ProjectFile) {
         let dir = tempfile::tempdir().unwrap();
@@ -3152,6 +3155,20 @@ mod austria {
                 std::fs::read(format!("{DIR}/{file}")).unwrap(),
             );
         }
+        // The units of Statistik Austria, for whatever year the layer is asked.
+        for (stem, file) in [
+            ("NUTS2", "bundesland-tirol.json"),
+            ("POLBEZ", "bezirke-innsbruck.json"),
+            ("GEM", "gemeinden-innsbruck.json"),
+        ] {
+            fetcher.insert_prefix(
+                &format!(
+                    "{STATISTIK}?service=WFS&version=1.0.0&request=GetFeature\
+                     &typeName=GEODATA:STATISTIK_AUSTRIA_{stem}_"
+                ),
+                std::fs::read(format!("{DIR}/{file}")).unwrap(),
+            );
+        }
         fetcher
     }
 
@@ -3196,12 +3213,23 @@ mod austria {
         assert!(!online.national);
         assert_eq!(online.admin, SourceInput::NotRead);
         let asked = fetcher.log.borrow().clone();
-        assert_eq!(asked.len(), 8, "{asked:?}");
+        assert_eq!(asked.len(), 11, "{asked:?}");
+        let (statistik, collection): (Vec<_>, Vec<_>) =
+            asked.iter().partition(|u| u.starts_with(STATISTIK));
+        // The collection of the Umweltbundesamt takes the box latitude first, the units of
+        // Statistik Austria longitude first.
+        assert_eq!(collection.len(), 8, "{asked:?}");
         assert!(
-            asked.iter().all(|u| u.starts_with(WFS)
+            collection.iter().all(|u| u.starts_with(WFS)
                 && u.contains("srsName=EPSG:4326")
                 && u.contains("bbox=47.28")
                 && u.ends_with(",EPSG:4326")),
+            "{asked:?}"
+        );
+        assert_eq!(statistik.len(), 3, "{asked:?}");
+        assert!(
+            statistik.iter().all(|u| u.contains("srsName=EPSG:4326")
+                && u.contains("bbox=11.380000,47.280000,11.420000,47.310000,EPSG:4326")),
             "{asked:?}"
         );
         assert_eq!(
@@ -3210,7 +3238,10 @@ mod austria {
                 .iter()
                 .map(|r| (r.adapter.as_str(), r.source.key.as_str()))
                 .collect::<Vec<_>>(),
-            [("austria", "umweltbundesamt")]
+            [
+                ("austria", "umweltbundesamt"),
+                ("austria", "statistik-austria")
+            ]
         );
         assert_eq!(online.regional[0].source.country.as_deref(), Some("at"));
         let today = "2026-11-30".parse().unwrap();
@@ -3230,7 +3261,21 @@ mod austria {
         }
         assert_eq!(kinds.len(), 3, "{kinds:?}");
         let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
-        assert_eq!(keys, [hint_key::PROTECTED_AREAS_AT]);
+        assert_eq!(keys, [hint_key::PROTECTED_AREAS_AT, hint_key::MONUMENTS_AT]);
+        let units: Vec<(AdminUnitLevel, &str)> = notes.regional[0]
+            .admin_units
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|u| (u.item.level, u.item.name.as_str()))
+            .collect();
+        assert_eq!(
+            units[0],
+            (AdminUnitLevel::Region, "Bundesland: Tirol"),
+            "{units:?}"
+        );
+        assert!(units.contains(&(AdminUnitLevel::County, "Bezirk: Innsbruck-Stadt")));
+        assert!(units.contains(&(AdminUnitLevel::Municipality, "Gemeinde: Innsbruck")));
         let stored = std::fs::read_to_string(dir.path().join("permits.json")).unwrap();
         assert!(
             !stored.contains("vg250") && !stored.contains("bfn"),

@@ -166,12 +166,26 @@ Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `download.geofabrik.de`.
   `RG`, `GLR`, `PSG` and others), and the IUCN layers, `RAMSAR_AT_2025__exkl._K_-_Lendspitzl_` and
   `UNESCO_AT__unvollständig_`, which repeat or overlap them. Properties: `SG_NAME`, `ZONEN`, `KAT`, `KAT_SUB`, `IUCN`,
   `BEZIRK`, `GEMEINDE`, `VO_aktuell`, `NATURA2000_CODE`.
-- **Administrative units**: the BEV has "Verwaltungsgrenzen (VGD) INSPIRE" of 1 April 2026 as a shapefile archive
-  (`data.bev.gv.at/download/Verwaltungsgrenzen/shp/20260401/AT_INSPIRE_AU_AdministrativeUnits_SHP_CSV_20260402.zip`, 152 MB)
-  and a GeoPackage in EPSG:3416 (`…/gpkg/20260401/AT_INSPIRE_BEV_AU_AB_epsg3416_20260402.gpkg`, 296 MB), both with
-  `Accept-Ranges`. The WFS of `data.bev.gv.at/geoserver/INSdataAU` is switched off; its WMS answers a point with the INSPIRE
-  ids only (`AT.0002.I.4.PB.701` is a district), without names. Not read yet.
-- **Monuments**: no open geometry of the Bundesdenkmalamt.
+- **Administrative units (built, ADR 0229)**: Statistik Austria, the open WFS "Regionale Gliederungen" at
+  `https://www.statistik.at/gs-open/GEODATA/ows` (WFS 1.0.0, `outputFormat=application/json`, `srsName=EPSG:4326`, box
+  longitude first, four decimals), CC BY 4.0, source "Datenquelle: Statistik Austria - data.statistik.gv.at". Layers carry
+  their date: `GEODATA:STATISTIK_AUSTRIA_NUTS2_20260101` (the nine states, `g_id` `AT33`, `g_name` `Tirol`),
+  `STATISTIK_AUSTRIA_POLBEZ_20260101` (political districts, `701` `Innsbruck-Stadt`) and `STATISTIK_AUSTRIA_GEM_20260101`
+  (municipalities, `70101` `Innsbruck`; in Vienna the 23 districts of the city, `90101` `Wien-Innere Stadt`); one set for each
+  1 January back to 2011, an unknown layer is answered with an XML `ServiceException`. In the box of the Innsbruck example
+  0.09 MB (municipalities), 0.96 MB (districts) and 1.7 MB (state): the shapes are not generalised.
+  The BEV has "Verwaltungsgrenzen (VGD) INSPIRE" of 1 April 2026 only as files of the whole country (152 MB shapefile
+  archive, 296 MB GeoPackage in EPSG:3416); its WFS `data.bev.gv.at/geoserver/INSdataAU` is switched off ("Service
+  GeoServer Enterprise WFS is disabled"), its WMS answers INSPIRE ids without names.
+- **Monuments (hint only, ADR 0230)**: the Bundesdenkmalamt publishes the Denkmalliste, a CSV for each of the nine states
+  ("Denkmalliste Tirol 2026", `data.gv.at`, host `www.bda.gv.at`, licence CC BY, updated on 1 January): `HERIS-ID`,
+  `Bundesland`, `Gemeinde`, `KG`, `Objekttitel`, `Adresse`, `Grundstücksnummern`, `Denkmalschutz Status`; 800 KB for
+  Tirol. It has **no position**, is not legally binding and does not give the extent of the protection. The services
+  of Vienna (`ARCHAEOSDLGOGD`, `ARCHAEOSTRASSENOGD`, `BEFUNDARCHAEOOGD`, `SCHUTZZONEOGD` of the building code,
+  `NATDENKMALPKTOGD` for natural monuments) and the religious monuments of Styria (Shape) are not the list of the
+  Denkmalschutzgesetz. No open layer of monuments with positions was found for the other states. A join of the list by
+  municipality would put every monument "somewhere in the municipality", which says little for a map area; the notes
+  carry a hint instead.
 
 ## Contour interval in the Alps
 

@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Permit notes for Austria: the state, the political district and the municipality the area lies in now come from the open WFS of Statistik Austria (ADR 0229, CC BY 4.0). No source gives the position of the monuments: every area in Austria gets a hint that says so, names the list of the Bundesdenkmalamt (without a position) and its regional office (Landeskonservatorat) as the place to ask (ADR 0230), in all 21 languages.
 - Permit notes for Switzerland: the districts are one more administrative level (swissBOUNDARIES3D, ADR 0225), with the name and without a number, as the layer has none.
 - Switzerland: research on hints for cultural property, roads and forest owners recorded in the reference (no usable source found, no code changed).
 - Maps without a terrain model (ADR 0227): A region can say that it has no height data. `derive` then writes only the aerial photo, removes templates and files that need heights (hillshade, slope, relief, nDSM, contours, terrain candidates, vegetation from point clouds) and warns once; the sheet names no contour interval. A forest map in such a region stops before the fetch with a message. Thuringia uses it: orthophoto and cadastre work, the download server of the state is asked only for a description, and the warning says what it answers.

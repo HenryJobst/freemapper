@@ -1,0 +1,90 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "STATISTIK_AUSTRIA_GEM_20260101.70101",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        11.33,
+        47.24
+       ],
+       [
+        11.47,
+        47.24
+       ],
+       [
+        11.47,
+        47.32
+       ],
+       [
+        11.33,
+        47.32
+       ],
+       [
+        11.33,
+        47.24
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "the_geom",
+   "properties": {
+    "g_id": "70101",
+    "g_name": "Innsbruck"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "STATISTIK_AUSTRIA_GEM_20260101.70346",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        11.41,
+        47.28
+       ],
+       [
+        11.45,
+        47.28
+       ],
+       [
+        11.45,
+        47.3
+       ],
+       [
+        11.41,
+        47.3
+       ],
+       [
+        11.41,
+        47.28
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "the_geom",
+   "properties": {
+    "g_id": "70346",
+    "g_name": "Rum"
+   }
+  }
+ ],
+ "totalFeatures": 2,
+ "numberMatched": 2,
+ "numberReturned": 2,
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}
