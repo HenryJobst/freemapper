@@ -204,6 +204,7 @@ impl Localize for ProjectError {
                 text(lang, "error-project-orthophoto-not-fetched", &[])
             }
             ProjectError::TerrainNotFetched => text(lang, "error-project-terrain-not-fetched", &[]),
+            ProjectError::TerrainRequired => text(lang, "error-project-terrain-required", &[]),
             ProjectError::CredentialsMissing {
                 name,
                 user_env,
@@ -916,6 +917,7 @@ mod tests {
             ProjectError::BuildingsNotFetched,
             ProjectError::OrthophotoNotFetched,
             ProjectError::TerrainNotFetched,
+            ProjectError::TerrainRequired,
             ProjectError::CredentialsMissing {
                 name: "Sweden".into(),
                 user_env: "FREEMAPPER_LM_USER".into(),

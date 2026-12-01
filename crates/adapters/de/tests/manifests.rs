@@ -12,7 +12,9 @@ use freemapper_adapters_de::states::alkis::{
     BUILDINGS_ENDPOINT, LAND_USE_ENDPOINT, MV_BUILDINGS_ENDPOINT, MV_LAND_USE_ENDPOINT,
 };
 use freemapper_adapters_de::states::{State, StateAdapter, StateFiles};
-use freemapper_adapters_de::{bfg_permits, geobremen, ldbv, ldbv_las, lgl_bw, lgv, lvgl, states};
+use freemapper_adapters_de::{
+    bfg_permits, geobremen, ldbv, ldbv_las, lgl_bw, lgv, lvgl, states, tlbg,
+};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_manifest::adapter::{ManifestAdapter, Parse};
 use freemapper_manifest::model::Alkis;
@@ -561,6 +563,12 @@ fn recorded_hosts(state: State) -> Vec<String> {
             // The Naturdenkmale of the LfU, declared in the manifest (ADR 0146, issue #273).
             "https://www.lfu.bayern.de/gdi/wfs/natur/schutzgebiete",
         ],
+        // The Geoproxy of the state and the height host the backend asks.
+        State::Thueringen => &[
+            tlbg::WMS.url.as_ref(),
+            tlbg::HEIGHTS,
+            wfs::TLBG.url.as_ref(),
+        ],
         _ => &[],
     };
     if !written.is_empty() {
@@ -714,8 +722,8 @@ fn every_manifest_names_its_state() {
         assert_eq!(from_file.bounds(), built_in.bounds(), "{}", state.id());
         assert!(built_in.alkis().is_some(), "{}", state.id());
     }
-    assert_eq!(State::ALL.len(), 15);
-    assert_eq!(states::adapters().len(), 15);
+    assert_eq!(State::ALL.len(), 16);
+    assert_eq!(states::adapters().len(), 16);
 }
 
 /// Saarland asks the WFS of the geoportal with the type names of its ArcGIS server and

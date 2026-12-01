@@ -75,6 +75,7 @@ fn the_backends_that_take_addresses_are_those_of_the_states() {
             "ldbv",
             "lgln",
             "lgv",
+            "tlbg",
         ]
     );
 }
@@ -239,6 +240,7 @@ fn the_backends_that_take_endpoints_and_the_names_they_ask() {
             ("lvermgeo-sh", vec!["portal", "atom"]),
             ("geosn", vec!["index", "dgm1", "dom1"]),
             ("ldbv", vec!["files"]),
+            ("tlbg", vec!["heights"]),
         ]
     );
 }

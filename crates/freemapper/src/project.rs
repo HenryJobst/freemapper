@@ -154,6 +154,10 @@ pub enum ProjectError {
     #[error("no terrain model stored for this map area; run `freemapper fetch` online first")]
     TerrainNotFetched,
     #[error(
+        "a forest map needs a terrain model, and this region has none yet; make a sprint or schoolyard map there, or wait until the state publishes heights"
+    )]
+    TerrainRequired,
+    #[error(
         "the data of {name} need a login: set the environment variables {user_env} (the user name) and {password_env} (the password); the account must have ordered: {}",
         .products.join(", ")
     )]
@@ -1155,7 +1159,7 @@ pub(crate) fn buildings_from_osm(region_bbox: &BoundingBox) -> bool {
 }
 
 /// Whether the region of a map of `region_bbox` has no cadastre but a service of buildings of its
-/// own for this area (Austria in Tirol and Vienna, ADR 0223): its `AlkisSource::buildings` is
+/// own for this area (Austria: Tirol, Vienna and the BEV, ADR 0223, 0228): its `AlkisSource::buildings` is
 /// asked although the land use comes from OSM.
 pub(crate) fn buildings_from_service_without_cadastre(region_bbox: &BoundingBox) -> bool {
     raster_region_in(registry(), region_bbox).is_some_and(|adapter| {
@@ -1163,6 +1167,57 @@ pub(crate) fn buildings_from_service_without_cadastre(region_bbox: &BoundingBox)
             && adapter.alkis().is_some()
             && !adapter.buildings_from_osm_in(region_bbox)
     })
+}
+
+/// Whether the region of a map of `region_bbox` keeps the OSM buildings when the service of its
+/// buildings does not answer ([`RegionAdapter::buildings_fall_back_to_osm`]).
+pub(crate) fn buildings_fall_back_to_osm(region_bbox: &BoundingBox) -> bool {
+    raster_region_in(registry(), region_bbox)
+        .is_some_and(|adapter| adapter.buildings_fall_back_to_osm())
+}
+
+/// Whether `error` says that a service did not answer: no connection, a server error, an answer
+/// that is too large, an address that does not exist, or (offline) nothing stored. A refusal of
+/// the host policy, a full disk and a stop are not: they must reach the person as they are.
+fn service_did_not_answer(error: &ProjectError) -> bool {
+    matches!(
+        error,
+        ProjectError::Fetch(
+            FetchError::Http { .. } | FetchError::NotFound(_) | FetchError::TooLarge { .. }
+        ) | ProjectError::BuildingsNotFetched
+    )
+}
+
+/// [`fetch_buildings_into`], and for a region that falls back to OSM
+/// ([`buildings_fall_back_to_osm`]) a service that does not answer is a warning: the file of the
+/// buildings stays as it is (an empty one if there is none), no record is returned, and the
+/// second value is `true`, so that the fetch of the OSM extract keeps its buildings.
+fn fetch_buildings_or_fall_back(
+    dir: &Path,
+    fetcher: &dyn Fetcher,
+    cache: &CacheDir,
+    area: &FetchArea,
+    mode: FetchMode,
+    previous: Option<&AlkisRecord>,
+    progress: &mut dyn FnMut(Note),
+) -> Result<(Option<AlkisRecord>, bool), ProjectError> {
+    match fetch_buildings_into(dir, fetcher, cache, area, mode, previous, progress) {
+        Err(error)
+            if buildings_fall_back_to_osm(&area.region_bbox) && service_did_not_answer(&error) =>
+        {
+            progress(note!(
+                "warning-buildings-service-down-osm",
+                cadastre = cadastre_name(&area.region_bbox),
+                error = error.to_string()
+            ));
+            let path = dir.join(BUILDINGS_RELPATH);
+            if !path.exists() {
+                write_inside(dir, &path, br#"{"features":[],"type":"FeatureCollection"}"#)?;
+            }
+            Ok((None, true))
+        }
+        other => Ok((other?, false)),
+    }
 }
 
 /// Stores the OSM buildings `features` as the buildings of the project in [`BUILDINGS_RELPATH`]
@@ -1211,9 +1266,9 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         Some(Country::Se) => "Lantmäteriet",
         // It has no cadastre in this stage: its buildings and land use come from OpenStreetMap.
         Some(Country::Ch) => "swisstopo",
-        // No cadastre: the buildings of Tirol and Vienna come from the services of the two (ADR
-        // 0219), the rest from OpenStreetMap.
-        Some(Country::At) => "Tirol/Wien",
+        // No cadastre: the buildings come from the services of Tirol and Vienna, elsewhere from
+        // the BEV (ADR 0223, 0228).
+        Some(Country::At) => "BEV/Tirol/Wien",
         Some(Country::De) | None => "ALKIS",
     }
 }
@@ -1449,6 +1504,13 @@ fn fetch_project_parts(
     {
         progress(note!("warning-beyond-coverage"));
     }
+    // A forest map is made of the terrain: refuse it before anything is downloaded (ADR 0227).
+    if project.map_kind == MapKind::Forest
+        && !osm_only(&region_bbox)
+        && !raster_backend(&region_bbox)?.has_terrain()
+    {
+        return Err(ProjectError::TerrainRequired);
+    }
     // Offline nothing is downloaded, so nothing needs room.
     let plan = match mode {
         FetchMode::Online => check_space(dir, cache, &project, &region_bbox, &bbox, progress)?,
@@ -1500,7 +1562,8 @@ fn fetch_project_parts(
         bbox: project.bbox()?,
     };
     let previous = project.buildings.as_ref();
-    let buildings = fetch_buildings_into(dir, fetcher, cache, &area, mode, previous, progress)?;
+    let (buildings, osm_buildings) =
+        fetch_buildings_or_fall_back(dir, fetcher, cache, &area, mode, previous, progress)?;
     stop_if(cancelled)?;
     if let Some(record) = buildings {
         project.buildings = Some(record);
@@ -1592,8 +1655,16 @@ fn fetch_project_parts(
         return Ok(project);
     }
     let skip_update = skips(Part::OsmUpdate);
-    let (osm, building_features) =
-        fetch_osm_into(dir, fetcher, cache, mode, skip_update, &project, progress)?;
+    let (osm, building_features) = fetch_osm_into(
+        dir,
+        fetcher,
+        cache,
+        mode,
+        skip_update,
+        &project,
+        osm_buildings,
+        progress,
+    )?;
     stop_if(cancelled)?;
     project.osm = Some(osm);
     // The buildings of a region without a register are the ones of the extract just read.
@@ -1913,6 +1984,7 @@ fn fetch_k5_into(
 /// [`OSM_CANDIDATES_RELPATH`]; a feature in two extracts is kept once. Offline from the cached
 /// extracts, and so is every extract with a cached copy when `skip_update` (no disk space for a
 /// newer one).
+#[allow(clippy::too_many_arguments)]
 fn fetch_osm_into(
     dir: &Path,
     fetcher: &dyn Fetcher,
@@ -1920,11 +1992,13 @@ fn fetch_osm_into(
     mode: FetchMode,
     skip_update: bool,
     project: &ProjectFile,
+    osm_buildings: bool,
     progress: &mut dyn FnMut(Note),
 ) -> Result<(OsmRecord, Option<Vec<OsmFeature>>), ProjectError> {
     let area = project.area()?.geo_box(project.buffer_m);
-    // A region without a register of buildings keeps the ones of the extract (ADR 0206).
-    let buildings = buildings_from_osm(&project.region_bbox()?);
+    // A region without a register of buildings keeps the ones of the extract (ADR 0206), and so
+    // does one whose service of buildings did not answer ([`fetch_buildings_or_fall_back`]).
+    let buildings = osm_buildings || buildings_from_osm(&project.region_bbox()?);
     let mut extracts = Vec::new();
     for source in extracts_for(&project.region_bbox()?, progress) {
         let mode = if skip_update && cached_extract_date(cache, &source).is_some() {
@@ -2565,11 +2639,15 @@ pub fn derive_project_cancellable(
     if osm_only(&project.region_bbox()?) {
         return Ok(Vec::new());
     }
-    if project.tiles.is_empty() && project.terrain.is_none() {
+    if project.tiles.is_empty() && project.terrain.is_none() && project.orthophoto.is_none() {
         return Err(ProjectError::NotFetched);
     }
     let bbox = project.bbox()?;
     let region_bbox = project.region_bbox()?;
+    let has_terrain = raster_backend(&region_bbox)?.has_terrain();
+    if !has_terrain && project.map_kind == MapKind::Forest {
+        return Err(ProjectError::TerrainRequired);
+    }
     let inputs = raster_backend(&region_bbox)?.derive_inputs(
         &DeriveEnv {
             regions: registry(),
@@ -2601,7 +2679,10 @@ pub fn derive_project_cancellable(
     )?;
     // Where the orthophoto shows rock, for the cliffs of a forest or sprint map (ADR 0126).
     let rock_seen_path = dir.join(ROCK_SEEN_RELPATH);
-    if has_orthophoto && matches!(project.map_kind, MapKind::Forest | MapKind::Sprint) {
+    if has_orthophoto
+        && has_terrain
+        && matches!(project.map_kind, MapKind::Forest | MapKind::Sprint)
+    {
         progress(note!("progress-writing", path = ROCK_SEEN_RELPATH));
         let world = std::fs::read_to_string(orthophoto.with_extension("jgw"))
             .map_err(|e| ProjectError::Io(orthophoto.with_extension("jgw"), e))?;
@@ -2621,6 +2702,14 @@ pub fn derive_project_cancellable(
         freemapper_fs::remove_inside(dir, &rock_seen_path);
     }
 
+    if !has_terrain {
+        return derive_without_terrain(
+            &mut project,
+            dir,
+            has_orthophoto.then_some(orthophoto),
+            progress,
+        );
+    }
     let stored_model = |record: &Option<WcsRecord>, relpath: &str| {
         record.as_ref().is_some_and(|r| r.covers(&bbox)) && dir.join(relpath).exists()
     };
@@ -2877,6 +2966,40 @@ pub fn derive_project_cancellable(
     written.push(landforms_path);
     written.extend(vegetation);
     Ok(written)
+}
+
+/// What `derive` does for a region without a terrain model (ADR 0227): nothing that needs
+/// heights is written, what an earlier derive wrote of it goes, and one warning says so. The
+/// orthophoto is written already; the export draws the objects and lists the templates there are.
+fn derive_without_terrain(
+    project: &mut ProjectFile,
+    dir: &Path,
+    orthophoto: Option<PathBuf>,
+    progress: &mut dyn FnMut(Note),
+) -> Result<Vec<PathBuf>, ProjectError> {
+    progress(note!("warning-no-terrain"));
+    let png = |relpath: &str| dir.join(relpath);
+    let mut stale = vec![
+        png(HILLSHADE_RELPATH),
+        png(SLOPE_RELPATH),
+        png(RELIEF_RELPATH),
+        png(CONTOURS_RELPATH),
+        png(LANDFORMS_RELPATH),
+        png(VEGETATION_RELPATH),
+        png(NDSM_RELPATH),
+        png(TREE_COVER_RELPATH),
+        png(TERRAIN_MOSAIC_RELPATH),
+    ];
+    for path in [NDSM_RELPATH, TREE_COVER_RELPATH, TERRAIN_MOSAIC_RELPATH] {
+        stale.push(png(path).with_extension(if path == NDSM_RELPATH { "pgw" } else { "tfw" }));
+    }
+    for path in &stale {
+        freemapper_fs::remove_inside(dir, path);
+    }
+    if project.contours.take().is_some() {
+        project.save(dir)?;
+    }
+    Ok(orthophoto.into_iter().collect())
 }
 
 /// Path of the project's map file: `<dir>/<dir name>.omap`.
@@ -3751,9 +3874,9 @@ mod tests {
     #[test]
     fn init_refuses_area_outside_lgb_data() {
         let dir = tempfile::tempdir().unwrap();
-        // Erfurt: Thuringia is the one state without data sources.
-        let project = dir.path().join("erfurt");
-        let erfurt = MapArea::from_geojson(r#"{"type":"Polygon","coordinates":[[[11.03,50.975],[11.04,50.975],[11.04,50.985],[11.03,50.985],[11.03,50.975]]]}"#).unwrap();
+        // Luxembourg: no region has data there.
+        let project = dir.path().join("luxembourg");
+        let erfurt = MapArea::from_geojson(r#"{"type":"Polygon","coordinates":[[[6.13,49.61],[6.14,49.61],[6.14,49.62],[6.13,49.62],[6.13,49.61]]]}"#).unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
         let err = init_project(&project, &erfurt, MapKind::Sprint, None, date, None).unwrap_err();
         assert!(matches!(err, ProjectError::OutsideCoverage), "{err:?}");
@@ -6158,6 +6281,188 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         for file in ["orthophoto.jgw", "hillshade.pgw", "slope.pgw", "relief.pgw"] {
             assert!(templates.join(file).exists(), "{file} missing");
         }
+    }
+
+    /// The Carl-Zeiss-Gymnasium in Jena: Thuringia has an orthophoto and a cadastre but no
+    /// height model (ADR 0227).
+    fn jena_project(dir: &Path, kind: MapKind) {
+        let area = MapArea::from_geojson(
+            r#"{"type":"Polygon","coordinates":[[[11.6075,50.9519],[11.6107,50.9519],[11.6107,50.9543],[11.6075,50.9543],[11.6075,50.9519]]]}"#,
+        )
+        .unwrap();
+        let date = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        init_project(dir, &area, kind, None, date, None).unwrap();
+    }
+
+    const THURINGIA_HEIGHTS: &str = "https://geoportal.geoportal-th.de/hoehendaten/Uebersichten/README_Hoehendaten_2020-2025.pdf";
+    const THURINGIA_WMS: &str = "https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP?";
+
+    /// The services of Thuringia as they answer today: the orthophoto of the size the area needs
+    /// (one piece) and the maintenance page of the download host.
+    fn serve_thuringia(fetcher: &MapFetcher, project: &ProjectFile) {
+        let grid = crate::raster::GridSpec::covering(&project.bbox().unwrap(), 0.2);
+        assert!(grid.width <= 5000 && grid.height <= 5000, "one piece");
+        fetcher.insert_prefix(
+            THURINGIA_WMS,
+            crate::fetch::test_support::solid_jpeg(grid.width, grid.height, [90, 110, 70]),
+        );
+        fetcher.insert(
+            THURINGIA_HEIGHTS,
+            b"<html>Serviceinformation</html>".to_vec(),
+        );
+        // The cadastre answers an area without a building or a use: no feature.
+        fetcher.insert_prefix(
+            "https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs",
+            br#"<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" numberMatched="0" numberReturned="0"/>"#.to_vec(),
+        );
+    }
+
+    /// A sprint map of Thuringia is made without a terrain model: derive writes the orthophoto
+    /// and nothing that needs heights, says so once, and the map names the orthophoto and no
+    /// hillshade (ADR 0227).
+    #[test]
+    fn a_sprint_map_without_terrain_is_made_of_the_orthophoto_and_the_objects() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        jena_project(dir.path(), MapKind::Sprint);
+        let fetcher = MapFetcher::default();
+        serve_thuringia(&fetcher, &ProjectFile::load(dir.path()).unwrap());
+        let mut notes = Vec::new();
+        let project =
+            fetch_project_sources(dir.path(), &fetcher, &cache, FetchMode::Online, &mut |n| {
+                notes.push(n.to_string())
+            })
+            .unwrap();
+        assert!(project.orthophoto.is_some());
+        assert!(project.terrain.is_none() && project.tiles.is_empty());
+        let written =
+            derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
+        assert_eq!(written, [dir.path().join("templates/orthophoto.jpg")]);
+        for relpath in [
+            HILLSHADE_RELPATH,
+            SLOPE_RELPATH,
+            RELIEF_RELPATH,
+            NDSM_RELPATH,
+            CONTOURS_RELPATH,
+            LANDFORMS_RELPATH,
+            ROCK_SEEN_RELPATH,
+        ] {
+            assert!(!dir.path().join(relpath).exists(), "{relpath}");
+        }
+        let said = notes
+            .iter()
+            .filter(|n| n.contains("no terrain model yet"))
+            .count();
+        assert_eq!(said, 1, "{notes:?}");
+        let map = export_starter_project(dir.path(), false).unwrap();
+        let text = std::fs::read_to_string(map).unwrap();
+        assert!(text.contains("orthophoto.jpg"));
+        assert!(!text.contains("hillshade.png") && !text.contains("slope.png"));
+        // The sheet names the scale and no contour interval: there are no contours.
+        assert!(text.contains("<text>Maßstab 1:4000</text>"), "{text}");
+        assert!(!text.contains("Äquidistanz"));
+        // The training map and the PDFs read the terrain only where there is one.
+        export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
+        export_pdf(dir.path(), false, PdfSources::Auto).unwrap();
+        export_candidates_pdf(dir.path(), false, PdfSources::Auto).unwrap();
+    }
+
+    /// What an earlier derive wrote of the heights goes when the region has none, and the stored
+    /// interval of the contours with it.
+    #[test]
+    fn derive_without_terrain_removes_what_needs_heights() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.contours = Some(ContourRecord { interval_m: 5.0 });
+        project.save(dir.path()).unwrap();
+        let old = [
+            HILLSHADE_RELPATH,
+            SLOPE_RELPATH,
+            RELIEF_RELPATH,
+            CONTOURS_RELPATH,
+            LANDFORMS_RELPATH,
+            VEGETATION_RELPATH,
+            NDSM_RELPATH,
+            TREE_COVER_RELPATH,
+            TERRAIN_MOSAIC_RELPATH,
+        ];
+        for relpath in old {
+            let path = dir.path().join(relpath);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, b"old").unwrap();
+        }
+        let sidecar = dir.path().join(NDSM_RELPATH).with_extension("pgw");
+        std::fs::write(&sidecar, b"old").unwrap();
+        let mut notes = Vec::new();
+        let photo = dir.path().join(ORTHOPHOTO_RELPATH);
+        let written =
+            derive_without_terrain(&mut project, dir.path(), Some(photo.clone()), &mut |n| {
+                notes.push(n.to_string())
+            })
+            .unwrap();
+        assert_eq!(written, [photo]);
+        for relpath in old {
+            assert!(!dir.path().join(relpath).exists(), "{relpath}");
+        }
+        assert!(!sidecar.exists());
+        assert!(
+            notes.iter().any(|n| n.contains("no terrain model yet")),
+            "{notes:?}"
+        );
+        assert_eq!(ProjectFile::load(dir.path()).unwrap().contours, None);
+        // No orthophoto, no template.
+        assert!(
+            derive_without_terrain(&mut project, dir.path(), None, &mut |_| {})
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    /// A forest map is made of the terrain: it stops at the fetch, before a request, and a
+    /// project whose kind was changed after the fetch stops at the derive.
+    #[test]
+    fn a_forest_map_without_terrain_stops_before_anything_is_fetched() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        jena_project(dir.path(), MapKind::Forest);
+        let fetcher = MapFetcher::default();
+        let error = fetch_project(dir.path(), &fetcher, &cache, FetchMode::Online, &mut |_| {})
+            .unwrap_err();
+        assert!(matches!(error, ProjectError::TerrainRequired), "{error}");
+        assert!(fetcher.log.borrow().is_empty());
+
+        // The sprint map is fetched; the kind then becomes forest.
+        let sprint = tempfile::tempdir().unwrap();
+        jena_project(sprint.path(), MapKind::Sprint);
+        serve_thuringia(&fetcher, &ProjectFile::load(sprint.path()).unwrap());
+        fetch_project_sources(
+            sprint.path(),
+            &fetcher,
+            &cache,
+            FetchMode::Online,
+            &mut |_| {},
+        )
+        .unwrap();
+        let mut project = ProjectFile::load(sprint.path()).unwrap();
+        project.map_kind = MapKind::Forest;
+        project.save(sprint.path()).unwrap();
+        let error = derive_project(sprint.path(), &cache, &mut |_| {}).unwrap_err();
+        assert!(matches!(error, ProjectError::TerrainRequired), "{error}");
+    }
+
+    /// A project that has the orthophoto and no terrain model is fetched: derive does not say
+    /// "not fetched" for it.
+    #[test]
+    fn derive_before_fetch_still_fails_without_any_raster() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        jena_project(dir.path(), MapKind::Sprint);
+        let error = derive_project(dir.path(), &cache, &mut |_| {}).unwrap_err();
+        assert!(matches!(error, ProjectError::NotFetched), "{error}");
     }
 
     /// The union of the candidate layer files of `dir`, as one text: what
@@ -10319,17 +10624,14 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     #[test]
-    fn ni_area_reaching_into_thuringia_is_warned() {
-        // Gerblingerode in Lower Saxony, on the border to Teistungen in Thuringia, which is no
-        // region yet: the first 600 m area north of Teistungen whose centre lies in
-        // Niedersachsen.
-        let (e, n) = (0..60)
-            .map(|step| (588_349.0, 5_702_860.0 + f64::from(step) * 50.0))
-            .find(|&(e, n)| {
-                raster_region(&utm32_area_at(e, n, 300.0).projected_bbox())
-                    == Some(regions::NIEDERSACHSEN)
-            })
-            .expect("a centre in Niedersachsen");
+    fn ni_area_reaching_into_the_netherlands_is_warned() {
+        // The border of Lower Saxony to the Netherlands in the Emsland, which is no region: a
+        // 600 m area whose centre lies 150 m inside Niedersachsen.
+        let (e, n) = (354_145.0, 5_835_409.0);
+        assert_eq!(
+            raster_region(&utm32_area_at(e, n, 300.0).projected_bbox()),
+            Some(regions::NIEDERSACHSEN)
+        );
         let fetcher = MapFetcher::default();
         let (dir, _cache_dir, cache) = ni_project_of(&fetcher, &utm32_area_at(e, n, 300.0));
         let (project, messages) = fetch(dir.path(), &fetcher, &cache);
@@ -10342,8 +10644,8 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             1,
             "{messages:?}"
         );
-        // Thuringia is not a region: the border message between two supported states stays
-        // out.
+        // The Netherlands are not a region: the border message between two supported states
+        // stays out.
         assert!(
             !messages
                 .iter()
@@ -10361,10 +10663,10 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     #[test]
-    fn ni_area_reaching_into_thuringia_names_unsupported_states() {
-        // East of Duderstadt on 51.50 N the NI/TH border crosses near 25832 E 590304: a 600 m
-        // area centred 150 m west of it lies in Niedersachsen and reaches into Thuringia.
-        let area = utm32_area_at(590_150.0, 5_706_232.0, 300.0);
+    fn ni_area_reaching_into_the_netherlands_names_unsupported_states() {
+        // The same place on the Dutch border: a 600 m area centred 150 m inside Niedersachsen
+        // reaches abroad.
+        let area = utm32_area_at(354_145.0, 5_835_409.0, 300.0);
         assert_eq!(
             raster_region(&area.projected_bbox()),
             Some(regions::NIEDERSACHSEN)
@@ -10380,7 +10682,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             })
             .collect();
         assert_eq!(warnings, [BEYOND_COVERAGE_WARNING], "{messages:?}");
-        // Thuringia is a German state freemapper does not support yet: the text must say so.
+        // The text says what lies beyond: abroad, at sea or a state without support.
         assert!(
             BEYOND_COVERAGE_WARNING.contains("a state freemapper does not support yet"),
             "{BEYOND_COVERAGE_WARNING}"
@@ -12819,14 +13121,17 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
 
     /// Innsbruck lies well inside Tirol: an online fetch of the buildings of a map there asks the
     /// roofs of the state, although Austria has no cadastre, and stores their footprints.
-    /// Salzburg has no such service: nothing is asked, and the buildings come from the OSM
-    /// extract (ADR 0223).
+    /// Salzburg has no such service: the BEV is asked (ADR 0223, 0228).
     #[test]
-    fn online_fetch_in_tirol_asks_the_roofs_of_the_state_and_in_salzburg_nothing() {
+    fn online_fetch_in_tirol_asks_the_roofs_of_the_state_and_in_salzburg_the_bev() {
         let run = |region: BoundingBox, crs: Crs, answer: String| {
             let area = FetchArea::new(region, crs);
             let fetcher = MapFetcher::default();
-            fetcher.insert_prefix("https://dservices3.arcgis.com/", answer.into_bytes());
+            fetcher.insert_prefix(
+                "https://dservices3.arcgis.com/",
+                answer.clone().into_bytes(),
+            );
+            fetcher.insert_prefix("https://data.bev.gv.at/", answer.into_bytes());
             let cache_dir = tempfile::tempdir().unwrap();
             let cache = CacheDir::new(cache_dir.path().to_path_buf());
             let dir = tempfile::tempdir().unwrap();
@@ -12873,16 +13178,17 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(
             lines
                 .iter()
-                .any(|l| l.contains("downloading Tirol/Wien buildings")),
+                .any(|l| l.contains("downloading BEV/Tirol/Wien buildings")),
             "{lines:?}"
         );
-        // Salzburg: no request, an empty store, and no cadastre line.
+        // Salzburg: the BEV is asked, and its footprints are stored.
         let salzburg = lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040);
-        let (record, stored, log, lines) = run(salzburg, Crs::Utm33, answer);
-        assert!(record.is_none());
-        assert!(log.is_empty(), "{log:?}");
+        let (record, stored, log, _) = run(salzburg, Crs::Utm33, answer);
+        assert!(record.is_some());
+        assert_eq!(log.len(), 1, "{log:?}");
+        assert!(log[0].contains("BEVdataDLM"), "{log:?}");
         assert!(!stored.contains("ATTI"), "{stored}");
-        assert!(lines.is_empty(), "{lines:?}");
+        assert_eq!(stored.matches("ATBV").count(), 2, "{stored}");
     }
     /// The progress lines of the cadastre downloads say ALKIS for a map in Germany, EGiB for
     /// one in Poland and RÚIAN for one in Czechia; the same message ids serve both.
@@ -12997,6 +13303,131 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     /// The projected box (EPSG:25833) of a lon/lat rectangle, as `check_area` gets it.
+    /// Only a service that does not answer makes the buildings fall back to OSM: a refusal of
+    /// the host policy, a full disk and a stop reach the person as they are.
+    #[test]
+    fn only_a_service_that_does_not_answer_is_a_reason_to_fall_back_to_osm() {
+        let http = FetchError::Http {
+            url: "https://example.org/".into(),
+            message: "HTTP 503".into(),
+        };
+        assert!(service_did_not_answer(&ProjectError::Fetch(http)));
+        assert!(service_did_not_answer(&ProjectError::Fetch(
+            FetchError::NotFound("https://example.org/".into())
+        )));
+        assert!(service_did_not_answer(&ProjectError::Fetch(
+            FetchError::TooLarge {
+                url: "https://example.org/".into(),
+                limit_mb: 1,
+            }
+        )));
+        assert!(service_did_not_answer(&ProjectError::BuildingsNotFetched));
+        assert!(!service_did_not_answer(&ProjectError::Cancelled));
+        assert!(!service_did_not_answer(&ProjectError::Fetch(
+            FetchError::Cancelled
+        )));
+        assert!(!service_did_not_answer(&ProjectError::Io(
+            PathBuf::from("x"),
+            std::io::Error::other("disk full"),
+        )));
+    }
+
+    /// Austria falls back to the OSM buildings; a German state does not.
+    #[test]
+    fn only_austria_falls_back_to_osm_buildings() {
+        assert!(buildings_fall_back_to_osm(&lon_lat_box(
+            13.0500, 47.7990, 13.0600, 47.8040
+        )));
+        assert!(!buildings_fall_back_to_osm(&lon_lat_box(
+            13.370, 52.510, 13.380, 52.516
+        )));
+    }
+
+    /// A service of buildings that does not answer is a warning in Austria, and the buildings of
+    /// the OSM extract stand in (ADR 0228); the same failure in Germany is an error.
+    #[test]
+    fn a_service_of_buildings_that_does_not_answer_falls_back_to_osm_in_austria_only() {
+        let run = |region: BoundingBox, crs: Crs, mode: FetchMode| {
+            let area = FetchArea::new(region, crs);
+            // Nothing is served: every request fails.
+            let fetcher = MapFetcher::default();
+            let cache_dir = tempfile::tempdir().unwrap();
+            let cache = CacheDir::new(cache_dir.path().to_path_buf());
+            let dir = tempfile::tempdir().unwrap();
+            let mut lines = Vec::new();
+            let mut progress = |note: Note| lines.push(note.to_string());
+            let result = fetch_buildings_or_fall_back(
+                dir.path(),
+                &fetcher,
+                &cache,
+                &area,
+                mode,
+                None,
+                &mut progress,
+            );
+            let stored = std::fs::read_to_string(dir.path().join(BUILDINGS_RELPATH)).ok();
+            (result, stored, lines)
+        };
+        let salzburg = lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040);
+        let (result, stored, lines) = run(salzburg, Crs::Utm33, FetchMode::Online);
+        let (record, osm) = result.unwrap();
+        assert!(record.is_none());
+        assert!(osm, "the OSM buildings stand in");
+        assert_eq!(
+            stored.as_deref(),
+            Some(r#"{"features":[],"type":"FeatureCollection"}"#)
+        );
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.contains("buildings could not be read")
+                    && l.contains("come from OpenStreetMap")),
+            "{lines:?}"
+        );
+        // Offline with nothing stored: the same.
+        let (result, _, lines) = run(salzburg, Crs::Utm33, FetchMode::Offline);
+        assert!(result.unwrap().1);
+        assert!(
+            lines.iter().any(|l| l.contains("come from OpenStreetMap")),
+            "{lines:?}"
+        );
+        // A German state keeps the error.
+        let berlin = lon_lat_box(13.370, 52.510, 13.380, 52.516);
+        let (result, _, lines) = run(berlin, Crs::Utm33, FetchMode::Online);
+        assert!(result.is_err());
+        assert!(
+            lines.iter().all(|l| !l.contains("come from OpenStreetMap")),
+            "{lines:?}"
+        );
+    }
+
+    /// A service that answers is no reason to ask OSM for the buildings.
+    #[test]
+    fn a_service_of_buildings_that_answers_does_not_make_osm_stand_in() {
+        let area = FetchArea::new(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040), Crs::Utm33);
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            "https://data.bev.gv.at/",
+            br#"{"type":"FeatureCollection","features":[]}"#.to_vec(),
+        );
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(cache_dir.path().to_path_buf());
+        let dir = tempfile::tempdir().unwrap();
+        let mut progress = |_: Note| {};
+        let (record, osm) = fetch_buildings_or_fall_back(
+            dir.path(),
+            &fetcher,
+            &cache,
+            &area,
+            FetchMode::Online,
+            None,
+            &mut progress,
+        )
+        .unwrap();
+        assert!(record.is_some());
+        assert!(!osm);
+    }
+
     fn lon_lat_box(west: f64, south: f64, east: f64, north: f64) -> BoundingBox {
         let text = format!(
             r#"{{"type":"Feature","properties":{{}},"geometry":{{"type":"Polygon","coordinates":[[[{west},{south}],[{east},{south}],[{east},{north}],[{west},{north}],[{west},{south}]]]}}}}"#
@@ -13236,7 +13667,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             info: PeripheralInfo {
                 title: String::new(),
                 scale_denominator: 1000,
-                contour_interval_m: 5.0,
+                contour_interval_m: Some(5.0),
                 attribution: Vec::new(),
             },
             content_settings: ContentSettings::default(),
@@ -13294,7 +13725,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             info: PeripheralInfo {
                 title: String::new(),
                 scale_denominator: 4000,
-                contour_interval_m: 5.0,
+                contour_interval_m: Some(5.0),
                 attribution: Vec::new(),
             },
             content_settings: ContentSettings::default(),

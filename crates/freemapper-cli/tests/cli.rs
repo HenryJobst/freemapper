@@ -2532,17 +2532,18 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
     let (out, err) = list(&["--json"]);
     let json: serde_json::Value = serde_json::from_str(&out).unwrap();
     let adapters = json["adapters"].as_array().unwrap();
-    assert_eq!(adapters.len(), 21, "{out}");
+    assert_eq!(adapters.len(), 22, "{out}");
     assert_eq!(adapters[0]["id"], "brandenburg");
     assert_eq!(adapters[0]["source"], "built-in");
-    assert_eq!(adapters[15]["id"], "polska");
-    assert_eq!(adapters[16]["id"], "cesko");
-    assert_eq!(adapters[17]["id"], "sweden");
-    assert_eq!(adapters[18]["id"], "switzerland");
-    assert_eq!(adapters[19]["id"], "austria");
-    assert_eq!(adapters[20]["id"], "mine");
-    assert_eq!(adapters[20]["source"], "user");
-    assert_eq!(adapters[20]["revision"], 2);
+    assert_eq!(adapters[15]["id"], "thueringen");
+    assert_eq!(adapters[16]["id"], "polska");
+    assert_eq!(adapters[17]["id"], "cesko");
+    assert_eq!(adapters[18]["id"], "sweden");
+    assert_eq!(adapters[19]["id"], "switzerland");
+    assert_eq!(adapters[20]["id"], "austria");
+    assert_eq!(adapters[21]["id"], "mine");
+    assert_eq!(adapters[21]["source"], "user");
+    assert_eq!(adapters[21]["revision"], 2);
     assert_eq!(json["warnings"][0]["skipped"], true);
     assert_eq!(
         json["warnings"][0]["findings"][0]["code"],
@@ -2552,22 +2553,22 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
     // The project's adapters only when asked for.
     let (out, _) = list(&["--json", "--project", project.path().to_str().unwrap()]);
     let json: serde_json::Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(json["adapters"][21]["id"], "theirs");
-    assert_eq!(json["adapters"][21]["source"], "project");
+    assert_eq!(json["adapters"][22]["id"], "theirs");
+    assert_eq!(json["adapters"][22]["source"], "project");
     // As text, with the warning on stderr.
     let (out, err) = list(&[]);
     let lines: Vec<&str> = out.lines().collect();
-    assert_eq!(lines.len(), 22, "{out}");
+    assert_eq!(lines.len(), 23, "{out}");
     assert!(
         lines[0].starts_with("brandenburg  Brandenburg  built in  revision 2  "),
         "{out}"
     );
     assert_eq!(
-        lines[20],
+        lines[21],
         "mine  Sample  from your folder  revision 2  checked never  hosts: geo.example.org  shares ground with: Brandenburg"
     );
     assert!(
-        lines[21].starts_with("Your adapters are read from "),
+        lines[22].starts_with("Your adapters are read from "),
         "{out}"
     );
     assert!(err.starts_with("warning: the adapter in "), "{err}");
@@ -2578,7 +2579,7 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
 }
 
 /// The ids of the built-in states a manifest declares.
-const STATES: [&str; 15] = [
+const STATES: [&str; 16] = [
     "brandenburg",
     "berlin",
     "saxony",
@@ -2594,6 +2595,7 @@ const STATES: [&str; 15] = [
     "badenwuerttemberg",
     "bremen",
     "bayern",
+    "thueringen",
 ];
 
 /// `adapters export` writes the built-in adapter of a state as a folder that passes
@@ -2718,7 +2720,7 @@ fn adapters_export_writes_a_folder_that_replaces_the_built_in_adapter() {
         .unwrap();
     let json: serde_json::Value =
         serde_json::from_str(&String::from_utf8(output.stdout).unwrap()).unwrap();
-    assert_eq!(json["adapters"].as_array().unwrap().len(), 20, "{json}");
+    assert_eq!(json["adapters"].as_array().unwrap().len(), 21, "{json}");
     for id in STATES {
         let adapter = json["adapters"]
             .as_array()

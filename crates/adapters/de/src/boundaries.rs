@@ -31,6 +31,7 @@ pub const SAARLAND: &str = "saarland";
 pub const BADEN_WUERTTEMBERG: &str = "badenwuerttemberg";
 pub const BREMEN: &str = "bremen";
 pub const BAYERN: &str = "bayern";
+pub const THUERINGEN: &str = "thueringen";
 
 /// Brandenburg from LGB ALKIS `verwaltungseinheit` DE12, with Berlin as a hole (dl-de/by-2-0).
 const BRANDENBURG_BOUNDARY: &str = include_str!("../manifests/brandenburg/boundary.geojson");
@@ -90,9 +91,13 @@ const BREMEN_BOUNDARY: &str = include_str!("../manifests/bremen/boundary.geojson
 /// degenerate holes of the source (15 m² and less) are left out. The largest state: its
 /// eastings in EPSG:25833 run from 69 km to 415 km.
 const BAYERN_BOUNDARY: &str = include_str!("../manifests/bayern/boundary.geojson");
+/// Thuringia from the boundary WFS of the GDI-Th (`tlvermgeo:th_etrs89utm32_land`; simplified
+/// 25 m with the topology kept, EPSG:25833; CC BY 4.0): five parts, the seven holes are
+/// Saxony-Anhalt's enclaves around Billroda and Tauhardt, and four are small exclaves.
+const THUERINGEN_BOUNDARY: &str = include_str!("../manifests/thueringen/boundary.geojson");
 
 /// The states in the order of the registry, each with its boundary.
-const STATES: [(&str, &str); 15] = [
+const STATES: [(&str, &str); 16] = [
     (BRANDENBURG, BRANDENBURG_BOUNDARY),
     (BERLIN, BERLIN_BOUNDARY),
     (SAXONY, SAXONY_BOUNDARY),
@@ -108,6 +113,7 @@ const STATES: [(&str, &str); 15] = [
     (BADEN_WUERTTEMBERG, BADEN_WUERTTEMBERG_BOUNDARY),
     (BREMEN, BREMEN_BOUNDARY),
     (BAYERN, BAYERN_BOUNDARY),
+    (THUERINGEN, THUERINGEN_BOUNDARY),
 ];
 
 /// The outline of a state: its boundary and the box around it.
@@ -136,7 +142,8 @@ pub fn boundary_text(id: &str) -> Option<&'static str> {
 
 /// The outline of the state `id`, parsed once.
 pub fn outline(id: &str) -> Option<&'static StateOutline> {
-    static OUTLINES: [OnceLock<StateOutline>; 15] = [
+    static OUTLINES: [OnceLock<StateOutline>; 16] = [
+        OnceLock::new(),
         OnceLock::new(),
         OnceLock::new(),
         OnceLock::new(),
@@ -241,7 +248,15 @@ mod tests {
             );
             assert!(boundary_text(id).is_some(), "{id}");
         }
-        assert!(outline("thueringen").is_none());
+        assert!(outline("nowhere").is_none());
+        // Erfurt and Jena (EPSG:25833) lie in Thuringia; the Saxony-Anhalt enclave at Billroda
+        // is a hole of it.
+        assert!(contains_point(THUERINGEN, 221_383.0, 5_653_399.0), "Erfurt");
+        assert!(contains_point(THUERINGEN, 261_846.0, 5_650_036.0), "Jena");
+        assert!(
+            !contains_point(THUERINGEN, 251_711.0, 5_677_770.0),
+            "Billroda"
+        );
         // Hamburg city hall lies in Hamburg and not in Schleswig-Holstein.
         let (e, n) = (165_800.0, 5_945_300.0);
         assert_eq!(

@@ -113,7 +113,7 @@ but an adapter has `[alkis]`, `[orthophoto]` or both.
 | `sorted` | true or false | no | – | `false` for a WFS that answers `SORTBY` with an exception; freemapper then pages without it and sorts the features itself. Default `true`. |
 | `buildings` | URL | – | yes | The items endpoint of the buildings collection. |
 | `land_use` | URL | – | yes | The items endpoint of the land use collection. |
-| `normalise` | text | – | no | `lgb` (default): the service writes the class names as the LGB does. `hamburg-ascii`: it writes them in ASCII (`Wohnbauflaeche`). |
+| `normalise` | text | no | no | `lgb` (default): the service writes the class names as the LGB does. `hamburg-ascii`: it writes them in ASCII (`Wohnbauflaeche`). `thuringia-ascii`: as `hamburg-ascii`, and a building with the function `Tiefgarage` counts as underground, because the service has no `rellage`. |
 
 `stac-gpkg` (land cover only, no buildings): `kind`, `stac` (the STAC API, https on a host of `[net] hosts`, no
 query, no trailing slash) and `collection` (the collection with one GeoPackage per municipality: 1 to 64 letters,

@@ -1,5 +1,11 @@
 # Thuringia (TLBG / GDI-Th) data sources for freemapper — live-verified reference
 
+> **Status 2026-11-30:** the adapter is built in without height data (ADR 0226, `crates/adapters/de/src/tlbg.rs`,
+> `manifests/thueringen/`). The download host was still down: `README_Hoehendaten_2020-2025.pdf` answered the 970-byte
+> maintenance page. The BKG's DGM1 is no way around it: it needs a licence activation and costs 8,000 EUR (DGM5: authorities
+> only, DGM25: too coarse). Left to do when the host answers: the tile addresses, the zip layout and the TIFF tags of §15, then
+> the reader.
+
 Verified live on 2026-11-08, 01:20–03:00 UTC (Sunday night, Europe/Berlin). Provider: **Thüringer Landesamt für
 Bodenmanagement und Geoinformation (TLBG)**, Erfurt; the data infrastructure is run as **GDI-Th** (Geodateninfrastruktur
 Thüringen) and the source note is always **"© GDI-Th"**. Older texts and metadata still say TLVermGeo (the former
@@ -607,3 +613,15 @@ Staatliches Gymnasium Zur Himmelspforte,Staatliches Gymnasium 5".
 Network note: total transfer ≈ 130 MB, mostly ALKIS (two 31 MB cap tests, deleted; ≈ 25 MB samples), WMS probes (≈ 25 MB), Wayback archives
 and the FOSSGIS slides (3 MB). No tile was downloaded (host down). Disk usage under `th/` ≈ 62 MB (plus a shapely venv under
 `scratchpad/venv`).
+
+---
+
+## 16. Status after ADR 0227 (2026-11-30)
+
+The adapter (ADR 0226) fetches the orthophoto from the WMS and the cadastre from the WFS. A region without a terrain
+model is a state `derive` knows (ADR 0227): the map has the orthophoto, the objects of the cadastre and OSM, no
+hillshade, slope, relief, nDSM, contours or terrain candidates, and the sheet names no contour interval. A forest map
+stops at the fetch. At every online fetch the adapter asks the download host once for the description of the height
+data and reports what it answers (maintenance page, the file again, or no answer); the tile reader follows when the
+host serves the tiles. Still not decided: any paid or licensed height source (BKG DGM1: 8,000 EUR, DGM5 for
+authorities only, DGM25 too coarse, checked 2026-11-30).

@@ -505,6 +505,7 @@ error-project-tiles-outdated = žemėlapio plotui reikia plytelių { $tiles }, k
 error-project-buildings-not-fetched = šiam žemėlapio plotui ALKIS pastatų neišsaugota; pirmiausia paleiskite `freemapper fetch` su tinklo ryšiu
 error-project-orthophoto-not-fetched = šiam žemėlapio plotui ortofoto neišsaugota; pirmiausia paleiskite `freemapper fetch` su tinklo ryšiu
 error-project-terrain-not-fetched = šiam žemėlapio plotui reljefo modelio neišsaugota; pirmiausia paleiskite `freemapper fetch` su tinklo ryšiu
+error-project-terrain-required = miško žemėlapiui reikia reljefo modelio, o šis regionas jo dar neturi; sukurkite ten sprinto arba mokyklos kiemo žemėlapį arba palaukite, kol žemė paskelbs aukščio duomenis
 error-project-credentials-missing = { $name } duomenims reikia prisijungimo: nustatykite aplinkos kintamuosius { $user_env } (naudotojo vardas) ir { $password_env } (slaptažodis); paskyra turi būti užsisakiusi: { $products }
 error-project-candidates-outdated = išsaugoti OSM kandidatai neapima žemėlapio ploto; paleiskite `freemapper fetch`
 error-project-stored = { $path }: { $message }; dar kartą paleiskite `freemapper fetch`

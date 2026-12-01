@@ -117,7 +117,7 @@ kann fehlen, aber ein Adapter hat `[alkis]`, `[orthophoto]` oder beide.
 | `sorted` | wahr oder falsch | nein | – | `false` für einen WFS, der `SORTBY` mit einer Exception beantwortet; freemapper blättert dann ohne und sortiert die Objekte selbst. Vorgabe `true`. |
 | `buildings` | URL | – | ja | Der Items-Endpunkt der Gebäude-Collection. |
 | `land_use` | URL | – | ja | Der Items-Endpunkt der Nutzungs-Collection. |
-| `normalise` | Text | – | nein | `lgb` (Vorgabe): Der Dienst schreibt die Klassennamen wie die LGB. `hamburg-ascii`: Er schreibt sie in ASCII (`Wohnbauflaeche`). |
+| `normalise` | Text | nein | nein | `lgb` (Vorgabe): Der Dienst schreibt die Klassennamen wie die LGB. `hamburg-ascii`: Er schreibt sie in ASCII (`Wohnbauflaeche`). `thuringia-ascii`: wie `hamburg-ascii`, und ein Gebäude mit der Funktion `Tiefgarage` gilt als unterirdisch, weil der Dienst kein `rellage` kennt. |
 
 `stac-gpkg` (nur Bodenbedeckung, keine Gebäude): `kind`, `stac` (die STAC-API, https, ein Host aus `[net] hosts`,
 keine Abfrage, kein Schrägstrich am Ende) und `collection` (die Sammlung mit einem GeoPackage je Gemeinde: 1 bis 64

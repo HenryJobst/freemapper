@@ -763,7 +763,7 @@ mod tests {
             "the map area lies outside the supported states (Brandenburg, Berlin, Saxony, \
              Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, \
              North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, \
-             Baden-Württemberg, Bremen, Bavaria, Poland, Czechia, Sweden, Switzerland, Austria); freemapper has data sources for those only so far"
+             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria); freemapper has data sources for those only so far"
         );
         assert_eq!(region_names("de")[2], "Sachsen");
     }
@@ -814,11 +814,11 @@ mod tests {
     }
 
     #[test]
-    fn registry_lists_the_fifteen_states_poland_czechia_sweden_switzerland_and_austria() {
+    fn registry_lists_the_sixteen_states_poland_czechia_sweden_switzerland_and_austria() {
         let built_in = builtin();
         let ids: Vec<&str> = built_in.adapters().map(|a| a.info().id.as_str()).collect();
         let mut all: Vec<String> = regions::ALL.iter().map(ToString::to_string).collect();
-        assert_eq!(all.len(), 15);
+        assert_eq!(all.len(), 16);
         all.push("polska".to_string());
         all.push("cesko".to_string());
         all.push("sweden".to_string());
@@ -836,6 +836,7 @@ mod tests {
                 "badenwuerttemberg",
                 "bremen",
                 "bayern",
+                "thueringen",
                 "polska",
                 "cesko",
                 "sweden",
@@ -844,7 +845,7 @@ mod tests {
             ]
         );
         // The registry of the process is the built-in one unless another was installed.
-        assert_eq!(registry().len(), 20);
+        assert_eq!(registry().len(), 21);
     }
 
     /// G1 records what the enums of v0.12.0 answered; the adapters must say the same.

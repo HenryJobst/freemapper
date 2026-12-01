@@ -19,6 +19,8 @@ use crate::wfs::{self, WfsService};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WfsAlkis {
     pub service: WfsService,
+    /// How the features become features in the LGB spellings.
+    pub normalise: Normaliser,
 }
 
 impl AlkisSource for WfsAlkis {
@@ -28,7 +30,10 @@ impl AlkisSource for WfsAlkis {
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
         let crs = self.service.crs;
-        let features = wfs::fetch_buildings(env.fetcher, &self.service, &area.bbox_for(crs))?;
+        let features = wfs::fetch_buildings(env.fetcher, &self.service, &area.bbox_for(crs))?
+            .into_iter()
+            .map(|f| self.normalise.building(f))
+            .collect();
         Ok(AlkisPart { features, crs })
     }
 
@@ -38,7 +43,10 @@ impl AlkisSource for WfsAlkis {
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
         let crs = self.service.crs;
-        let features = wfs::fetch_land_use(env.fetcher, &self.service, &area.bbox_for(crs))?;
+        let features = wfs::fetch_land_use(env.fetcher, &self.service, &area.bbox_for(crs))?
+            .into_iter()
+            .map(|f| self.normalise.land_use(f))
+            .collect();
         Ok(AlkisPart { features, crs })
     }
 }
@@ -50,6 +58,9 @@ pub enum Normaliser {
     Lgb,
     /// The service writes the class names in ASCII (Hamburg: `Wohnbauflaeche`).
     HamburgAscii,
+    /// As [`Self::HamburgAscii`], and the service has no `rellage`: a building with the function
+    /// `Tiefgarage` is the underground one (Thuringia).
+    ThuringiaAscii,
 }
 
 impl Normaliser {
@@ -57,13 +68,14 @@ impl Normaliser {
         match self {
             Self::Lgb => feature,
             Self::HamburgAscii => normalise_building(feature),
+            Self::ThuringiaAscii => mark_underground_garage(normalise_building(feature)),
         }
     }
 
     fn land_use(self, feature: Value) -> Value {
         match self {
             Self::Lgb => feature,
-            Self::HamburgAscii => normalise_land_use(feature),
+            Self::HamburgAscii | Self::ThuringiaAscii => normalise_land_use(feature),
         }
     }
 }
@@ -177,6 +189,22 @@ pub const LAND_USE_CLASSES: [&str; 26] = [
     "Meer",
 ];
 
+/// The `rellage` the readers take for an underground building.
+const UNDERGROUND_RELLAGE: &str = "Unter der Erdoberfläche";
+
+/// `feature` with `rellage` set when its `funktion` is `Tiefgarage`: Thuringia's cadastre has no
+/// `rellage`, and an underground garage is a `Gebäude` there like any other.
+fn mark_underground_garage(mut feature: Value) -> Value {
+    if let Some(properties) = feature
+        .get_mut("properties")
+        .and_then(Value::as_object_mut)
+        .filter(|p| p.get("funktion").and_then(Value::as_str) == Some("Tiefgarage"))
+    {
+        properties.insert("rellage".to_string(), Value::from(UNDERGROUND_RELLAGE));
+    }
+    feature
+}
+
 /// A Hamburg building feature with the LGB spellings (`Gebaeude` → `Gebäude`).
 pub fn normalise_building(feature: Value) -> Value {
     normalise(feature, "gebnutzbez", &BUILDING_KINDS)
@@ -230,4 +258,61 @@ pub fn spelling_key(text: &str) -> String {
         }
     }
     key.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// The sample features of the Carl-Zeiss-Gymnasium in Jena (`docs/regions/thueringen-reference.md`,
+    /// 8.3): the spellings the service writes, and a garage without `rellage`.
+    fn building(kind: &str, function: &str) -> Value {
+        json!({"type": "Feature", "properties": {"gebnutzbez": kind, "funktion": function}})
+    }
+
+    #[test]
+    fn thuringia_spells_the_classes_like_the_lgb_and_marks_the_underground_garage() {
+        let normalise = Normaliser::ThuringiaAscii;
+        let school = normalise.building(building("Gebaeude", "Allgemein bildende Schule"));
+        assert_eq!(school["properties"]["gebnutzbez"], "Gebäude");
+        assert!(school["properties"].get("rellage").is_none());
+        let garage = normalise.building(building("Gebaeude", "Tiefgarage"));
+        assert_eq!(garage["properties"]["gebnutzbez"], "Gebäude");
+        assert_eq!(garage["properties"]["rellage"], "Unter der Erdoberfläche");
+        let canopy = normalise.building(building(
+            "Sonstiges Bauwerk Oder Sonstige Einrichtung",
+            "Überdachung",
+        ));
+        assert_eq!(
+            canopy["properties"]["gebnutzbez"],
+            "Sonstiges Bauwerk oder sonstige Einrichtung"
+        );
+        // Hamburg's preset leaves a garage as it is: only Thuringia lacks `rellage`.
+        let hamburg = Normaliser::HamburgAscii.building(building("Gebaeude", "Tiefgarage"));
+        assert!(hamburg["properties"].get("rellage").is_none());
+    }
+
+    #[test]
+    fn thuringia_spells_the_land_use_like_the_lgb() {
+        for (written, lgb) in [
+            ("Strassenverkehr", "Straßenverkehr"),
+            (
+                "Industrie Und Gewerbeflaeche",
+                "Industrie- und Gewerbefläche",
+            ),
+            (
+                "Sport Freizeit Und Erholungsflaeche",
+                "Sport-, Freizeit- und Erholungsfläche",
+            ),
+            (
+                "Unland Vegetationslose Flaeche",
+                "Unland/Vegetationslose Fläche",
+            ),
+        ] {
+            let feature = json!({"properties": {"nutzart": written}});
+            let normalised = Normaliser::ThuringiaAscii.land_use(feature);
+            assert_eq!(normalised["properties"]["nutzart"], lgb);
+        }
+    }
 }

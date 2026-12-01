@@ -239,7 +239,10 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0191](0191-poland-monuments-of-history-in-the-permit-notes.md) | The Pomniki historii in the Polish permit notes | Accepted, extends ADR 0190 | 2026-11-23 |
 | [0230](0230-austria-monuments-hint-without-a-source.md) | Austria: the monuments hint, without a source of positions | Accepted, extends ADR 0224 | 2026-11-30 |
 | [0229](0229-austria-administrative-units-from-statistik-austria.md) | Austria: administrative units in the permit notes | Accepted, extends ADR 0224 and ADR 0181 | 2026-11-30 |
+| [0228](0228-austria-buildings-from-the-geoserver-of-the-bev.md) | Austria: buildings from the GeoServer of the BEV | Accepted, extends ADR 0223 | 2026-11-30 |
 | [0225](0225-switzerland-districts-in-the-permit-notes.md) | Permit notes in Switzerland: the districts | Accepted, extends ADR 0222 | 2026-11-30 |
+| [0227](0227-maps-without-a-terrain-model.md) | Maps without a terrain model | Accepted, extends ADR 0203 and ADR 0226 | 2026-11-30 |
+| [0226](0226-thuringia-adapter-without-height-data.md) | Thuringia: the adapter without height data | Accepted, extends ADR 0082 | 2026-11-30 |
 | [0224](0224-austria-permit-notes-stage-a-protected-areas.md) | Austria: permit notes, stage A: protected areas | Accepted, extends ADR 0175, ADR 0201 and ADR 0218 | 2026-11-30 |
 | [0223](0223-austria-buildings-from-the-services-of-tirol-and-vienna.md) | Austria: buildings from the services of Tirol and Vienna | Accepted, extends ADR 0215 and ADR 0206 | 2026-11-30 |
 | [0222](0222-switzerland-administrative-units-and-cultural-property.md) | Permit notes in Switzerland, stage B: administrative units and cultural property | Accepted, extends ADR 0221 | 2026-11-30 |

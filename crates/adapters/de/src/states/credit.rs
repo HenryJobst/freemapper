@@ -42,6 +42,10 @@ pub const CC_BY_LICENCE_NOTE: &str = "Lizenz CC BY 4.0 (Namensnennung 4.0 Intern
 pub const SH_ATTRIBUTION: &str = "© GeoBasis-DE/LVermGeo SH/CC BY 4.0 (Quelle verändert)";
 
 /// The credit of the Bayerische Vermessungsverwaltung for changed data, as its FAQ writes it.
+/// The line the reference recommends for Thuringia: CC BY 4.0 asks for the source note, the licence
+/// with its link and a note of changes. It names no year.
+pub const TH_ATTRIBUTION: &str =
+    "Geobasisdaten: © GDI-Th, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), verändert";
 pub const BY_ATTRIBUTION: &str = "Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (Daten verändert), Lizenz: CC BY 4.0";
 
 /// The LAiV M-V credit the licence prescribes for changed data.
@@ -140,6 +144,9 @@ pub fn lines(state: State, used: &UsedSources<'_>) -> Vec<CreditLine> {
         // The source note the FAQ of the agency gives for changed data, kept whole; it names
         // no year.
         State::Bayern => year().map(|_| CreditLine::with_licence(BY_ATTRIBUTION, CC_BY_LICENCE_NOTE)),
+        State::Thueringen => {
+            year().map(|_| CreditLine::with_licence(TH_ATTRIBUTION, CC_BY_LICENCE_NOTE))
+        }
     };
     line.into_iter().collect()
 }

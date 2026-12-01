@@ -200,6 +200,14 @@ pub trait RasterBackend: Send + Sync {
         Vec::new()
     }
 
+    /// Whether the region has a terrain model. `false`: `derive` writes no hillshade, slope,
+    /// relief, contours, landforms, vegetation or nDSM and says so once (ADR 0227); a forest map,
+    /// which cannot do without them, stops at the fetch. The default is `true`; a backend that
+    /// wraps another and has no answer of its own forwards this one.
+    fn has_terrain(&self) -> bool {
+        true
+    }
+
     /// What `derive` reads for `area`. The default is that of a per-area provider.
     fn derive_inputs(
         &self,
@@ -274,5 +282,39 @@ mod config_tests {
             missing.contains("`c`") && missing.contains("`b1`"),
             "{missing}"
         );
+    }
+}
+
+#[cfg(test)]
+mod terrain_tests {
+    use super::*;
+
+    /// A backend that leaves `has_terrain` to the default.
+    struct Plain(ProviderInfo);
+
+    impl RasterBackend for Plain {
+        fn provider(&self) -> &ProviderInfo {
+            &self.0
+        }
+
+        fn fetch(
+            &self,
+            _env: &mut AdapterEnv<'_>,
+            _project: &mut dyn RasterProject,
+            _bbox: &BoundingBox,
+        ) -> Result<(), AdapterError> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_backend_has_a_terrain_model_unless_it_says_otherwise() {
+        let backend = Plain(ProviderInfo {
+            id: AdapterId::built_in("plain"),
+            cache_dir: None,
+            terrain_source: String::new(),
+            kind: RasterKind::PerArea,
+        });
+        assert!(backend.has_terrain());
     }
 }

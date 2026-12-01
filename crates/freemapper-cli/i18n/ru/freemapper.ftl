@@ -511,6 +511,7 @@ error-project-tiles-outdated = для области карты нужны пл�
 error-project-buildings-not-fetched = для этой области карты не сохранены здания ALKIS; сначала выполни `freemapper fetch` онлайн
 error-project-orthophoto-not-fetched = для этой области карты не сохранён ортофотоплан; сначала выполни `freemapper fetch` онлайн
 error-project-terrain-not-fetched = для этой области карты не сохранена модель рельефа; сначала выполни `freemapper fetch` онлайн
+error-project-terrain-required = для карты леса нужна модель рельефа, а для этого региона её пока нет; сделайте там спринтерскую или школьную карту либо подождите, пока земля опубликует данные о высотах
 error-project-credentials-missing = данные для { $name } требуют входа: задайте переменные окружения { $user_env } (имя пользователя) и { $password_env } (пароль); в учётной записи должны быть заказаны: { $products }
 error-project-candidates-outdated = сохранённые кандидаты OSM не покрывают область карты; выполни `freemapper fetch`
 error-project-stored = { $path }: { $message }; выполни `freemapper fetch` снова

@@ -65,12 +65,12 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 
 | Country | Status | Area |
 |---|---|---|
-| Germany | complete | 15 of 16 states, Thuringia is missing ([table](#regions)) |
+| Germany | complete | 15 of 16 states; Thuringia is a preview without terrain ([table](#regions)) |
 | Poland | usable | sprint and forest maps for all of Poland: terrain model, orthophoto, buildings and land use from GUGiK (cadastre EGiB), permit notes; [examples](examples/international.en.md) |
 | Sweden | preview | forest maps and maps without an orthophoto for all of Sweden: terrain model and laser point clouds from Lantmäteriet (free Geotorget account, no orthophoto yet); paths and buildings from OpenStreetMap; permit notes on protected areas (Naturvårdsverket) and monuments (Riksantikvarieämbetet); [examples](examples/international.en.md) |
 | Czechia | usable | maps for all of Czechia: terrain model, surface model, orthophoto, buildings (RÚIAN) and land use (ZABAGED) from ČÚZK; permit notes (protected areas, administrative units, monuments); [examples](examples/international.en.md) |
 | Switzerland | preview | maps for all of Switzerland and Liechtenstein: terrain model, surface model and orthophoto from swisstopo (open, no key); land cover from swissTLM3D (rock, scree and boulder fields as map objects); laser point clouds for the vegetation of forest maps; buildings from swissTLM3D, paths from OpenStreetMap, permit notes on protected areas (BAFU), canton, municipality and cultural property; program texts also in French and Italian |
-| Austria | preview | maps for all of Austria: terrain model and surface model from the BEV (open, no key), orthophoto from basemap.at; buildings in Tirol and Vienna from the services of the two, elsewhere from OpenStreetMap; paths and land use from OpenStreetMap; permit notes: protected areas (Umweltbundesamt), state, district and municipality (Statistik Austria) and a hint on monuments |
+| Austria | preview | maps for all of Austria: terrain model and surface model from the BEV (open, no key), orthophoto from basemap.at; buildings in Tirol and Vienna from the services of the two, elsewhere from the BEV; paths and land use from OpenStreetMap; permit notes: protected areas (Umweltbundesamt), state, district and municipality (Statistik Austria) and a hint on monuments |
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 
@@ -121,7 +121,7 @@ standard ones can be added as a folder with a manifest, without Rust; the
 further states,
 first Saxony (water axes, hedges and tree rows from the Basis-DLM, the trees of Leipzig and Dresden), then
 Saxony-Anhalt and Hamburg. Later come gym maps for indoor orienteering, and the last English remains in the German program texts (`--lang de`).
-Thuringia, the last state still missing, follows once its height-data server is
+Thuringia, the last state, is a preview without terrain (cadastre, orthophoto and boundary, ADR 0226, 0227): the height-data server of the state shows only a maintenance page, so schoolyard and sprint maps there have no terrain (no contours, no hillshade, no banks) and a forest map is not possible. The terrain follows once the server is
 back. Poland is usable: terrain model, aerial photo, buildings and land use from GUGiK, the cadastre EGiB, permit notes and examples (ADR 0164, 0170, 0171, 0175); Czechia is usable with the terrain, orthophoto, building and land use data of ČÚZK and with permit notes (ADR 0197, 0201); the other neighbouring countries come later. The program texts exist in German, English and Polish and in 18 more languages, drafted by machine and not read by native speakers; corrections are welcome as an issue or a pull request (manual, chapter 15). Design:
 [`docs/superpowers/specs/2026-11-07-freemapper-design.md`](https://github.com/HenryJobst/freemapper/blob/main/docs/superpowers/specs/2026-11-07-freemapper-design.md).
 
@@ -346,6 +346,7 @@ freemapper run vorstadt
 | Baden-Württemberg | LGL | nDOM1, 1 m (from the aerial images of a summer flight) | map in UTM zone 32 (EPSG:25832); height models as 1 km tiles out of the 2 km archives; orthophoto white beyond the state border; the cadastre has no canopies |
 | Bremen | Landesamt GeoInformation Bremen, also the full ALKIS | DOM1 − DGM1, 1 m (laser scan of 2017, Bremerhaven 2015) | map in UTM zone 32 (EPSG:25832); height models eight to ten years older than the orthophoto; orthophoto white and templates empty beyond the state border; stairs, retaining walls, embankments and bridges from the full ALKIS |
 | Bavaria | Bayerische Vermessungsverwaltung; buildings from the LoD2 tiles, land use from the files of the Kreise | DOM20 − DGM1, reduced to 1 m (from the aerial pictures of the orthophoto flight) | map in UTM zone 32 (EPSG:25832), also east of 12° E; the cadastre has no service, so freemapper downloads files: 3 to 160 MB per 2 km tile of buildings, 2 to 13 MB of land use per Kreis; surface model about 45 MB per km² of the map area; no stairs, walls or embankments from the cadastre; springs, caves, towers, fountains, monuments and, on forest maps, missing paths as candidates from the landscape model (ATKIS Basis-DLM) |
+| Thuringia (preview, no terrain) | TLBG (GDI-Th), CC BY 4.0; buildings and land use from the simplified ALKIS (WFS) | none yet: the download host of the state serves only a maintenance page, and the state has no WCS | orthophoto (WMS, 5000 px) and cadastre work; the map has no terrain, a run says so once, and a forest map is not possible; the terrain model follows when the host answers again (ADR 0226, 0227) |
 
 In every state except Saxony and Saxony-Anhalt, the ALKIS canopies are map objects and the building passages
 candidates. At a state border freemapper queries the cadastre of both states and reads both OSM extracts; the

@@ -54,6 +54,7 @@ pub mod shape_permits;
 mod state_permits;
 pub mod states;
 pub mod tile_fetch;
+pub mod tlbg;
 pub mod wfs_permits;
 #[cfg(test)]
 mod wuh_permits;

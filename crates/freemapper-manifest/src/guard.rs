@@ -89,6 +89,10 @@ impl RasterBackend for GuardedRasters {
         })
     }
 
+    fn has_terrain(&self) -> bool {
+        self.inner.has_terrain()
+    }
+
     fn trust(&self) -> Option<&TrustAnchors> {
         self.inner.trust()
     }
@@ -360,5 +364,46 @@ mod tests {
             matches!(refused, AdapterError::Fetch(FetchError::NotAllowed { .. })),
             "{refused:?}"
         );
+    }
+
+    /// A backend that fetches nothing and says whether its region has a terrain model.
+    struct Heights(bool, freemapper_adapter_api::rasters::ProviderInfo);
+
+    impl RasterBackend for Heights {
+        fn provider(&self) -> &freemapper_adapter_api::rasters::ProviderInfo {
+            &self.1
+        }
+
+        fn has_terrain(&self) -> bool {
+            self.0
+        }
+
+        fn fetch(
+            &self,
+            _env: &mut AdapterEnv<'_>,
+            _project: &mut dyn RasterProject,
+            _bbox: &BoundingBox,
+        ) -> Result<(), AdapterError> {
+            Ok(())
+        }
+    }
+
+    /// The guard asks the backend it wraps whether the region has a terrain model.
+    #[test]
+    fn a_guarded_backend_forwards_whether_its_region_has_a_terrain_model() {
+        let policy = Arc::new(UrlPolicy::new(["geo.example.org"]).unwrap());
+        for terrain in [true, false] {
+            let info = freemapper_adapter_api::rasters::ProviderInfo {
+                id: freemapper_adapter_api::records::AdapterId::built_in("heights"),
+                cache_dir: None,
+                terrain_source: String::new(),
+                kind: freemapper_adapter_api::rasters::RasterKind::PerArea,
+            };
+            let guarded = GuardedRasters {
+                inner: Arc::new(Heights(terrain, info)),
+                policy: Arc::clone(&policy),
+            };
+            assert_eq!(guarded.has_terrain(), terrain);
+        }
     }
 }
