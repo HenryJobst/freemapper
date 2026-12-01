@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Genehmigungshinweise für Österreich: Bundesland, politischer Bezirk und Gemeinde, in denen das Gebiet liegt, kommen jetzt aus dem offenen WFS der Statistik Austria (ADR 0229, CC BY 4.0). Zu Denkmälern gibt es keine Quelle mit der Lage: Bei jedem Gebiet in Österreich weist ein Hinweis darauf hin, nennt die Denkmalliste des Bundesdenkmalamts (ohne Position) und das Landeskonservatorat als Stelle für Fragen (ADR 0230), in allen 21 Sprachen.
 - Genehmigungshinweise für die Schweiz: Die Bezirke kommen als weitere Verwaltungsebene dazu (swissBOUNDARIES3D, ADR 0225), mit dem Namen und ohne Nummer, weil die Ebene keine hat.
 - Schweiz: Recherche zu Hinweisen für Kulturgüter, Straßen und Waldeigentümer in der Referenz festgehalten (keine nutzbare Quelle gefunden, kein Code geändert).
 - Österreich: Gebäude aus den Diensten von Tirol (Dachflächen des Landes) und Wien (Mehrzweckkarte der Stadt), wo ein Gebiet mit einem Rand von 1 km ganz im Land liegt, sonst aus OpenStreetMap; überlappende Grundrisse werden zu einer Fläche vereinigt (ADR 0223). Bisher hatten Karten in Österreich keine Gebäude, weil der Schalter für die OSM-Gebäude fehlte (ADR 0215 sagte, sie kämen aus OSM).

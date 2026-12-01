@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Permit notes for Austria: the state, the political district and the municipality the area lies in now come from the open WFS of Statistik Austria (ADR 0229, CC BY 4.0). No source gives the position of the monuments: every area in Austria gets a hint that says so, names the list of the Bundesdenkmalamt (without a position) and its regional office (Landeskonservatorat) as the place to ask (ADR 0230), in all 21 languages.
 - Permit notes for Switzerland: the districts are one more administrative level (swissBOUNDARIES3D, ADR 0225), with the name and without a number, as the layer has none.
 - Switzerland: research on hints for cultural property, roads and forest owners recorded in the reference (no usable source found, no code changed).
 - Austria: buildings from the services of Tirol (the roofs of the Land) and Vienna (the multi-purpose map of the city) where an area lies wholly inside the state with a margin of 1 km, from OpenStreetMap elsewhere; overlapping footprints are merged into one area (ADR 0223). Until now maps in Austria had no buildings, because the switch for the OSM buildings was missing (ADR 0215 said they come from OSM).

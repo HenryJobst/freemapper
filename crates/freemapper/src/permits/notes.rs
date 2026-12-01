@@ -144,6 +144,9 @@ pub mod hint_key {
     pub const PROTECTED_AREAS_SE: &str = "permits-hint-protected-areas-se";
     /// No args: protected areas of the states lie on the map in Austria (ADR 0224).
     pub const PROTECTED_AREAS_AT: &str = "permits-hint-protected-areas-at";
+    /// No args: the map is in Austria, where no source gives the position of the monuments; the
+    /// hint names the list of the Bundesdenkmalamt and the regional office to ask (ADR 0230).
+    pub const MONUMENTS_AT: &str = "permits-hint-monuments-at";
     /// No args: protected areas or inventory objects of the BAFU lie on the map in Switzerland
     /// (ADR 0221).
     pub const PROTECTED_AREAS_CH: &str = "permits-hint-protected-areas-ch";
@@ -1348,14 +1351,15 @@ fn swiss_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -
     once(hints)
 }
 
-/// The hints of a map area in Austria (ADR 0224): the protected areas of the states and the
-/// operators OSM names for a park or a school. The notes of Austria have no hint on forest
-/// owners, monuments or roads yet.
+/// The hints of a map area in Austria (ADR 0224, 0230): the protected areas of the states, the
+/// monuments (always: no source gives their position, and the hint says so) and the operators OSM
+/// names for a park or a school. The notes of Austria have no hint on forest owners or roads yet.
 fn austrian_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
     let mut hints = Vec::new();
     if regional.iter().any(|f| f.nature_objects) {
         hints.push(Hint::new(hint_key::PROTECTED_AREAS_AT, &[]));
     }
+    hints.push(Hint::new(hint_key::MONUMENTS_AT, &[]));
     for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
         hints.push(Hint::new(
             hint_key::PARK_OPERATOR,
@@ -4883,19 +4887,25 @@ mod tests {
                 MapKind::Forest,
                 &polish(vec![], vec![austrian_object(kind)]),
             );
-            assert_eq!(keys(&found), [hint_key::PROTECTED_AREAS_AT], "{kind:?}");
+            assert_eq!(
+                keys(&found),
+                [hint_key::PROTECTED_AREAS_AT, hint_key::MONUMENTS_AT],
+                "{kind:?}"
+            );
         }
     }
 
     /// An Austrian map area without a protected area gets no hint of the other countries, also on
-    /// a forest map; the operators OSM names come with it.
+    /// a forest map; the monuments hint and the operators OSM names come with it.
     #[test]
     fn an_austrian_map_area_gets_only_what_applies() {
         let found = notes(
             MapKind::Forest,
             &polish(vec![], vec![austrian_input(vec![])]),
         );
-        assert!(found.hints.is_empty(), "{:?}", keys(&found));
+        // The monuments hint is the one that comes without a finding: no source gives their
+        // position, and the hint says so.
+        assert_eq!(keys(&found), [hint_key::MONUMENTS_AT]);
         let operated = |id: &str, object: &str, operator: &str| {
             let mut f = finding(
                 OsmFindingKind::Operated,
@@ -4918,7 +4928,11 @@ mod tests {
         );
         assert_eq!(
             keys(&found),
-            [hint_key::PARK_OPERATOR, hint_key::SCHOOL_OPERATOR]
+            [
+                hint_key::MONUMENTS_AT,
+                hint_key::PARK_OPERATOR,
+                hint_key::SCHOOL_OPERATOR
+            ]
         );
     }
 }

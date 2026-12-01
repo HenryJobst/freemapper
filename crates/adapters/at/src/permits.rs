@@ -109,31 +109,34 @@ const KEYS: [&str; 8] = [
 
 /// The sources of Austria.
 pub fn sources() -> Vec<Box<dyn PermitSource>> {
-    vec![Box::new(Schutzgebiete {
-        info: PermitSourceInfo {
-            key: "umweltbundesamt",
-            label: Wording {
-                en: "Umweltbundesamt",
-                de: "Umweltbundesamt",
-            },
-            what: Wording {
-                en: "protected areas of nature conservation of the states",
-                de: "Schutzgebiete des Naturschutzes der Länder",
-            },
-            credit: CREDIT,
-            note: None,
-            sampled: false,
-            gaps: Some(Wording {
-                en: "the collection is made once a year from the services of the states; \
+    vec![
+        Box::new(Schutzgebiete {
+            info: PermitSourceInfo {
+                key: "umweltbundesamt",
+                label: Wording {
+                    en: "Umweltbundesamt",
+                    de: "Umweltbundesamt",
+                },
+                what: Wording {
+                    en: "protected areas of nature conservation of the states",
+                    de: "Schutzgebiete des Naturschutzes der Länder",
+                },
+                credit: CREDIT,
+                note: None,
+                sampled: false,
+                gaps: Some(Wording {
+                    en: "the collection is made once a year from the services of the states; \
                      water protection areas, protected forests and monuments are not in it",
-                de: "die Sammlung entsteht einmal im Jahr aus den Diensten der Länder; \
+                    de: "die Sammlung entsteht einmal im Jahr aus den Diensten der Länder; \
                      Wasserschutzgebiete, Schutzwälder und Denkmäler fehlen darin",
-            }),
-            layers: &KEYS,
-            sections: &[PermitSection::ProtectedObjects],
-            offices: None,
-        },
-    })]
+                }),
+                layers: &KEYS,
+                sections: &[PermitSection::ProtectedObjects],
+                offices: None,
+            },
+        }),
+        crate::boundaries::source(),
+    ]
 }
 
 /// The protected areas of the collection.
@@ -173,7 +176,7 @@ fn slim(feature: Value) -> Option<Value> {
 }
 
 /// The features of one answer. The service answers an error as XML with the code 200.
-fn read_page(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
+pub(crate) fn read_page(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
     let wrong = |message: String| FetchError::Http {
         url: url.to_string(),
         message,
@@ -192,13 +195,13 @@ fn read_page(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
 }
 
 /// The text of the property `key`, trimmed; `None` when it is missing, not text or blank.
-fn property(feature: &Value, key: &str) -> Option<String> {
+pub(crate) fn property(feature: &Value, key: &str) -> Option<String> {
     let text = feature.get("properties")?.get(key)?.as_str()?.trim();
     (!text.is_empty()).then(|| text.to_string())
 }
 
 /// The geometry of a feature as GeoJSON in WGS 84, longitude first.
-fn geometry_of(feature: &Value) -> Option<Geometry<f64>> {
+pub(crate) fn geometry_of(feature: &Value) -> Option<Geometry<f64>> {
     let geometry =
         serde_json::from_value::<geojson::Geometry>(feature.get("geometry")?.clone()).ok()?;
     Geometry::<f64>::try_from(geometry).ok()

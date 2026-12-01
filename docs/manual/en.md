@@ -1960,9 +1960,16 @@ Länder". freemapper reads the national parks, nature reserves, European protect
 protection areas, protected landscape parts, nature parks, biosphere parks and other protected areas of the states,
 zones included. Nature conservation is a matter of the states in Austria; the hint says what holds for all of them (the
 ordinance on the area states what is allowed there, and events, leaving the paths and motor vehicles can be banned or
-need a permit) and names the district administrative authority or the state government as the authority. Not read:
-administrative units (the BEV gives them as a file of 152 MB), monuments (the Bundesdenkmalamt has no open geometry),
-water protection areas and protected forests; the hints on forest owners and roads are missing too.
+need a permit) and names the district administrative authority or the state government as the authority. The administrative
+units the area lies in (state, political district and municipality) come from the open WFS "Regionale Gliederungen" of
+Statistik Austria (`www.statistik.at`, ADR 0229, CC BY 4.0, source "Datenquelle: Statistik Austria -
+data.statistik.gv.at"); in Vienna it names the 23 districts of the city as municipalities and the city as the district
+"Wien". There is no source with the position of the monuments (ADR 0230): the Bundesdenkmalamt publishes a list of the
+immovable monuments under protection for each state, by municipality and address, but without a position. The hints say
+so for every area in Austria, so that nobody reads "no monuments", name the regional office of the Bundesdenkmalamt
+(Landeskonservatorat) as the place to ask, and point out that the destruction or alteration of a protected monument
+needs a permit. Not read: water protection areas and protected forests; the hints on forest owners and roads are
+missing too.
 
 ### Adapters of your own
 

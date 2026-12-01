@@ -1,0 +1,52 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "STATISTIK_AUSTRIA_NUTS2_20260101.AT33",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        10.0,
+        46.6
+       ],
+       [
+        12.2,
+        46.6
+       ],
+       [
+        12.2,
+        47.8
+       ],
+       [
+        10.0,
+        47.8
+       ],
+       [
+        10.0,
+        46.6
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "the_geom",
+   "properties": {
+    "g_id": "AT33",
+    "g_name": "Tirol"
+   }
+  }
+ ],
+ "totalFeatures": 1,
+ "numberMatched": 1,
+ "numberReturned": 1,
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}
