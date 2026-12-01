@@ -56,6 +56,7 @@ pub enum State {
     BadenWuerttemberg,
     Bremen,
     Bayern,
+    Thueringen,
 }
 
 /// Who serves the rasters of a state (orthophoto, terrain and surface models).
@@ -89,6 +90,8 @@ pub enum Agency {
     GeoBremen,
     /// Bayerische Vermessungsverwaltung, by its state office the LDBV (EPSG:25832).
     Ldbv,
+    /// TLBG, Thuringia (EPSG:25832).
+    Tlbg,
 }
 
 impl Agency {
@@ -109,6 +112,7 @@ impl Agency {
             Self::LglBw => "lglbw",
             Self::GeoBremen => "geobremen",
             Self::Ldbv => "ldbv",
+            Self::Tlbg => "tlbg",
         }
     }
 
@@ -129,6 +133,7 @@ impl Agency {
             Self::LglBw => "lgl-bw-dgm1",
             Self::GeoBremen => "geobremen-dgm1",
             Self::Ldbv => "ldbv-dgm1",
+            Self::Tlbg => "tlbg-dgm1",
         }
     }
 
@@ -149,13 +154,14 @@ impl Agency {
                 | Self::LglBw
                 | Self::GeoBremen
                 | Self::Ldbv
+                | Self::Tlbg
         )
     }
 }
 
 impl State {
     /// All states, in the order they are listed and queried.
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::Brandenburg,
         Self::Berlin,
         Self::Saxony,
@@ -171,6 +177,7 @@ impl State {
         Self::BadenWuerttemberg,
         Self::Bremen,
         Self::Bayern,
+        Self::Thueringen,
     ];
 
     /// The id of the adapter of the state: its name in the project file.
@@ -191,6 +198,7 @@ impl State {
             Self::BadenWuerttemberg => "badenwuerttemberg",
             Self::Bremen => "bremen",
             Self::Bayern => "bayern",
+            Self::Thueringen => "thueringen",
         }
     }
 
@@ -212,6 +220,7 @@ impl State {
             Self::BadenWuerttemberg => "DEBW",
             Self::Bremen => "DEHB",
             Self::Bayern => "DEBY",
+            Self::Thueringen => "DETH",
         }
     }
 
@@ -231,6 +240,7 @@ impl State {
             Self::BadenWuerttemberg => Agency::LglBw,
             Self::Bremen => Agency::GeoBremen,
             Self::Bayern => Agency::Ldbv,
+            Self::Thueringen => Agency::Tlbg,
         }
     }
 
@@ -247,7 +257,8 @@ impl State {
             | Self::Saarland
             | Self::BadenWuerttemberg
             | Self::Bremen
-            | Self::Bayern => Crs::Utm32,
+            | Self::Bayern
+            | Self::Thueringen => Crs::Utm32,
             _ => Crs::Utm33,
         }
     }
@@ -256,7 +267,7 @@ impl State {
 /// The manifests of the states, in the order of [`State::ALL`]. A manifest holds what a state
 /// declares: who it is, its OSM extracts, its ALKIS service, its credit, its preview and which
 /// code fetches its rasters.
-const MANIFESTS: [&str; 15] = [
+const MANIFESTS: [&str; 16] = [
     include_str!("../../manifests/brandenburg/manifest.toml"),
     include_str!("../../manifests/berlin/manifest.toml"),
     include_str!("../../manifests/saxony/manifest.toml"),
@@ -272,6 +283,7 @@ const MANIFESTS: [&str; 15] = [
     include_str!("../../manifests/badenwuerttemberg/manifest.toml"),
     include_str!("../../manifests/bremen/manifest.toml"),
     include_str!("../../manifests/bayern/manifest.toml"),
+    include_str!("../../manifests/thueringen/manifest.toml"),
 ];
 
 /// The boundaries of the five OSM extracts of North Rhine-Westphalia: Geofabrik's
@@ -491,11 +503,12 @@ pub fn backend_name(agency: Agency) -> Option<&'static str> {
         Agency::LglBw => Some("lgl-bw"),
         Agency::GeoBremen => Some("geobremen"),
         Agency::Ldbv => Some("ldbv"),
+        Agency::Tlbg => Some("tlbg"),
     }
 }
 
 /// The agencies whose rasters code of this crate fetches, in the order of the states.
-const AGENCIES: [Agency; 14] = [
+const AGENCIES: [Agency; 15] = [
     Agency::Lgb,
     Agency::GeoSn,
     Agency::LvermGeo,
@@ -510,6 +523,7 @@ const AGENCIES: [Agency; 14] = [
     Agency::LglBw,
     Agency::GeoBremen,
     Agency::Ldbv,
+    Agency::Tlbg,
 ];
 
 /// Adds the raster backends of this crate to `registry`, each under the name the manifests
@@ -748,6 +762,8 @@ impl StateAdapter {
             // The Naturdenkmale of the NLWKN are declared in its manifest (issue #273).
             State::Niedersachsen => vec![crate::bfg_permits::source()],
             State::MecklenburgVorpommern => vec![crate::bfg_permits::source()],
+            // The state has no open service of its own for the notes yet; the federal ones apply.
+            State::Thueringen => Vec::new(),
         };
         let mut permits = permits;
         permits.extend(declared_permits);
@@ -881,6 +897,21 @@ pub fn adapters() -> Vec<Arc<dyn RegionAdapter>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What the states ask of their tables by name: the ids of the cadastre objects, the CRS of
+    /// the map and whether the rasters come per area.
+    #[test]
+    fn thuringia_has_its_prefix_crs_and_per_area_rasters() {
+        assert_eq!(State::Thueringen.object_id_prefix(), "DETH");
+        assert_eq!(State::Thueringen.crs(), Crs::Utm32);
+        assert_eq!(State::Thueringen.agency(), Agency::Tlbg);
+        assert!(Agency::Tlbg.per_area());
+        // The tile providers fetch recorded tiles, not per area.
+        assert!(!Agency::Lgb.per_area() && !Agency::GeoSn.per_area());
+        // Brandenburg lies in zone 33, Bavaria in zone 32.
+        assert_eq!(State::Brandenburg.crs(), Crs::Utm33);
+        assert_eq!(State::Bayern.crs(), Crs::Utm32);
+    }
 
     #[test]
     fn no_state_takes_its_buildings_from_openstreetmap() {
@@ -1361,7 +1392,7 @@ mod tests {
                 services.push((&one.wms, &one.layer));
             }
         }
-        assert_eq!(services.len(), 14);
+        assert_eq!(services.len(), 15);
         assert_eq!(previews[0], previews[1]);
     }
 
@@ -1426,6 +1457,11 @@ mod tests {
             let Some(name) = backend_name(state.agency()) else {
                 continue;
             };
+            // Thuringia's run stops before it downloads anything (no height data), so it has
+            // nothing to estimate.
+            if state == State::Thueringen {
+                continue;
+            }
             let backend = backends.backend(name).expect("registered");
             // 2 km around the middle of the state's box (EPSG:25833).
             let b = outline(state.id()).unwrap().bounds();
@@ -1454,7 +1490,10 @@ mod tests {
             );
             checked += 1;
         }
-        assert_eq!(checked, 14, "every state but Saxony-Anhalt names a backend");
+        assert_eq!(
+            checked, 14,
+            "every state but Saxony-Anhalt and Thuringia names a backend"
+        );
     }
 
     /// Berlin brings the six services of the Geoportal Berlin for the permit notes (ADR 0120,
@@ -1650,7 +1689,7 @@ mod tests {
         }
         let mut registry = Registry::new();
         register(&mut registry).unwrap();
-        assert_eq!(registry.len(), 15);
+        assert_eq!(registry.len(), 16);
         assert_eq!(
             registry.backend_names().collect::<Vec<_>>(),
             [
@@ -1666,7 +1705,8 @@ mod tests {
                 "lgv",
                 "lvermgeo-rp",
                 "lvermgeo-sh",
-                "lvgl"
+                "lvgl",
+                "tlbg"
             ]
         );
         // A second registration is refused: a name is taken once.

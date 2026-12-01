@@ -1,5 +1,11 @@
 # Thuringia (TLBG / GDI-Th) data sources for freemapper — live-verified reference
 
+> **Status 2026-11-30:** the adapter is built in without height data (ADR 0226, `crates/adapters/de/src/tlbg.rs`,
+> `manifests/thueringen/`). The download host was still down: `README_Hoehendaten_2020-2025.pdf` answered the 970-byte
+> maintenance page. The BKG's DGM1 is no way around it: it needs a licence activation and costs 8,000 EUR (DGM5: authorities
+> only, DGM25: too coarse). Left to do when the host answers: the tile addresses, the zip layout and the TIFF tags of §15, then
+> the reader.
+
 Verified live on 2026-11-08, 01:20–03:00 UTC (Sunday night, Europe/Berlin). Provider: **Thüringer Landesamt für
 Bodenmanagement und Geoinformation (TLBG)**, Erfurt; the data infrastructure is run as **GDI-Th** (Geodateninfrastruktur
 Thüringen) and the source note is always **"© GDI-Th"**. Older texts and metadata still say TLVermGeo (the former

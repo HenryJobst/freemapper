@@ -145,7 +145,7 @@ fn is_slug(text: &str, max: usize) -> bool {
 
 /// The raster backends whose `[orthophoto]` may state the address of the WMS they ask (issue
 /// #273): `url`, `layer` and `max_px`. The code of the backend keeps everything else.
-pub const TAKES_ADDRESSES: [&str; 10] = [
+pub const TAKES_ADDRESSES: [&str; 11] = [
     "geosn",
     "hvbg",
     "lvermgeo-rp",
@@ -156,11 +156,12 @@ pub const TAKES_ADDRESSES: [&str; 10] = [
     "ldbv",
     "lgln",
     "lgv",
+    "tlbg",
 ];
 
 /// The raster backends whose `[orthophoto]` states more addresses (`endpoints`), with the names
 /// each asks for (issue #273). The code of the backend keeps what it does with them.
-pub const TAKES_ENDPOINTS: [(&str, &[&str]); 14] = [
+pub const TAKES_ENDPOINTS: [(&str, &[&str]); 15] = [
     ("lgv", &["metadata", "dgm1", "bdom"]),
     ("geobasis-nrw", &["hm"]),
     (
@@ -178,6 +179,7 @@ pub const TAKES_ENDPOINTS: [(&str, &[&str]); 14] = [
     ("lvermgeo-sh", &["portal", "atom"]),
     ("geosn", &["index", "dgm1", "dom1"]),
     ("ldbv", &["files"]),
+    ("tlbg", &["heights"]),
 ];
 
 /// The names of the addresses the raster backend `backend` asks; none for a backend not in
@@ -1256,7 +1258,25 @@ impl Check<'_> {
             crs: crs?,
             square_bez: square_bez?,
             sorted,
+            normalise: Normalise::Lgb,
         })
+    }
+
+    /// The preset of `alkis.normalise`; `lgb` where the key is left out.
+    fn normalise_preset(&mut self, raw: Option<&Spanned<String>>) -> Option<Normalise> {
+        let Some(preset) = raw else {
+            return Some(Normalise::Lgb);
+        };
+        let normalise = Normalise::from_id(preset.get_ref());
+        if normalise.is_none() {
+            self.fail(
+                "manifest.normalise",
+                &preset.span(),
+                "alkis.normalise",
+                "a preset is `lgb`, `hamburg-ascii` or `thuringia-ascii`",
+            );
+        }
+        normalise
     }
 
     fn alkis(
@@ -1273,7 +1293,6 @@ impl Check<'_> {
                 let fine = [
                     self.absent(raw.buildings.as_ref(), "alkis.buildings", kind),
                     self.absent(raw.land_use.as_ref(), "alkis.land_use", kind),
-                    self.absent(raw.normalise.as_ref(), "alkis.normalise", kind),
                     self.absent(
                         raw.fallback.as_ref().map(|fallback| &fallback.url),
                         "alkis.fallback",
@@ -1304,7 +1323,11 @@ impl Check<'_> {
                     raw.sorted.as_ref().is_none_or(|sorted| *sorted.get_ref()),
                     crs,
                 );
-                fine.then_some(Alkis::Wfs(wfs?))
+                let normalise = self.normalise_preset(raw.normalise.as_ref());
+                fine.then_some(Alkis::Wfs(Wfs {
+                    normalise: normalise?,
+                    ..wfs?
+                }))
             }
             "ogc-api-features" => {
                 let kind = "kind `ogc-api-features`";
@@ -1326,21 +1349,7 @@ impl Check<'_> {
                 let land_use = self
                     .required(raw.land_use.as_ref(), &at, "alkis.land_use", kind)
                     .and_then(|url| self.url(url, "alkis.land_use"));
-                let normalise = match &raw.normalise {
-                    Some(preset) => {
-                        let normalise = Normalise::from_id(preset.get_ref());
-                        if normalise.is_none() {
-                            self.fail(
-                                "manifest.normalise",
-                                &preset.span(),
-                                "alkis.normalise",
-                                "a preset is `lgb` or `hamburg-ascii`",
-                            );
-                        }
-                        normalise
-                    }
-                    None => Some(Normalise::Lgb),
-                };
+                let normalise = self.normalise_preset(raw.normalise.as_ref());
                 let fallback = match &raw.fallback {
                     Some(fallback) => {
                         if let Some(kind) = fallback

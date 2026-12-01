@@ -3814,9 +3814,9 @@ mod tests {
     #[test]
     fn init_refuses_area_outside_lgb_data() {
         let dir = tempfile::tempdir().unwrap();
-        // Erfurt: Thuringia is the one state without data sources.
-        let project = dir.path().join("erfurt");
-        let erfurt = MapArea::from_geojson(r#"{"type":"Polygon","coordinates":[[[11.03,50.975],[11.04,50.975],[11.04,50.985],[11.03,50.985],[11.03,50.975]]]}"#).unwrap();
+        // Luxembourg: no region has data there.
+        let project = dir.path().join("luxembourg");
+        let erfurt = MapArea::from_geojson(r#"{"type":"Polygon","coordinates":[[[6.13,49.61],[6.14,49.61],[6.14,49.62],[6.13,49.62],[6.13,49.61]]]}"#).unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
         let err = init_project(&project, &erfurt, MapKind::Sprint, None, date, None).unwrap_err();
         assert!(matches!(err, ProjectError::OutsideCoverage), "{err:?}");
@@ -10382,17 +10382,14 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     #[test]
-    fn ni_area_reaching_into_thuringia_is_warned() {
-        // Gerblingerode in Lower Saxony, on the border to Teistungen in Thuringia, which is no
-        // region yet: the first 600 m area north of Teistungen whose centre lies in
-        // Niedersachsen.
-        let (e, n) = (0..60)
-            .map(|step| (588_349.0, 5_702_860.0 + f64::from(step) * 50.0))
-            .find(|&(e, n)| {
-                raster_region(&utm32_area_at(e, n, 300.0).projected_bbox())
-                    == Some(regions::NIEDERSACHSEN)
-            })
-            .expect("a centre in Niedersachsen");
+    fn ni_area_reaching_into_the_netherlands_is_warned() {
+        // The border of Lower Saxony to the Netherlands in the Emsland, which is no region: a
+        // 600 m area whose centre lies 150 m inside Niedersachsen.
+        let (e, n) = (354_145.0, 5_835_409.0);
+        assert_eq!(
+            raster_region(&utm32_area_at(e, n, 300.0).projected_bbox()),
+            Some(regions::NIEDERSACHSEN)
+        );
         let fetcher = MapFetcher::default();
         let (dir, _cache_dir, cache) = ni_project_of(&fetcher, &utm32_area_at(e, n, 300.0));
         let (project, messages) = fetch(dir.path(), &fetcher, &cache);
@@ -10405,8 +10402,8 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             1,
             "{messages:?}"
         );
-        // Thuringia is not a region: the border message between two supported states stays
-        // out.
+        // The Netherlands are not a region: the border message between two supported states
+        // stays out.
         assert!(
             !messages
                 .iter()
@@ -10424,10 +10421,10 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     #[test]
-    fn ni_area_reaching_into_thuringia_names_unsupported_states() {
-        // East of Duderstadt on 51.50 N the NI/TH border crosses near 25832 E 590304: a 600 m
-        // area centred 150 m west of it lies in Niedersachsen and reaches into Thuringia.
-        let area = utm32_area_at(590_150.0, 5_706_232.0, 300.0);
+    fn ni_area_reaching_into_the_netherlands_names_unsupported_states() {
+        // The same place on the Dutch border: a 600 m area centred 150 m inside Niedersachsen
+        // reaches abroad.
+        let area = utm32_area_at(354_145.0, 5_835_409.0, 300.0);
         assert_eq!(
             raster_region(&area.projected_bbox()),
             Some(regions::NIEDERSACHSEN)
@@ -10443,7 +10440,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             })
             .collect();
         assert_eq!(warnings, [BEYOND_COVERAGE_WARNING], "{messages:?}");
-        // Thuringia is a German state freemapper does not support yet: the text must say so.
+        // The text says what lies beyond: abroad, at sea or a state without support.
         assert!(
             BEYOND_COVERAGE_WARNING.contains("a state freemapper does not support yet"),
             "{BEYOND_COVERAGE_WARNING}"

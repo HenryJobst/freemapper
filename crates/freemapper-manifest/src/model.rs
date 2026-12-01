@@ -204,6 +204,8 @@ pub struct Wfs {
     pub square_bez: Option<String>,
     /// Whether the service takes `SORTBY`; `sorted = false` in the manifest says it does not.
     pub sorted: bool,
+    /// How the features become the LGB spellings; `Lgb` for a fallback.
+    pub normalise: Normalise,
 }
 
 /// The presets that turn the features of a service into the LGB spellings.
@@ -211,6 +213,7 @@ pub struct Wfs {
 pub enum Normalise {
     Lgb,
     HamburgAscii,
+    ThuringiaAscii,
 }
 
 impl Normalise {
@@ -218,6 +221,7 @@ impl Normalise {
         match id {
             "lgb" => Some(Self::Lgb),
             "hamburg-ascii" => Some(Self::HamburgAscii),
+            "thuringia-ascii" => Some(Self::ThuringiaAscii),
             _ => None,
         }
     }
