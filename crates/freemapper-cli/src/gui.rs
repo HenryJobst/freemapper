@@ -599,6 +599,24 @@ pub(crate) enum Tool {
 }
 
 /// The window: the model and what only the drawing needs.
+/// A newer version that an earlier check found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct UpdateNotice {
+    pub(crate) version: String,
+    /// The link to its release notes, only when it is one of GitHub's.
+    pub(crate) notes: Option<String>,
+}
+
+/// The notice for what the record of the update check holds.
+pub(crate) fn update_notice_of<V: std::fmt::Display>(
+    found: Option<(V, String)>,
+) -> Option<UpdateNotice> {
+    found.map(|(version, notes)| UpdateNotice {
+        version: version.to_string(),
+        notes: Some(notes).filter(|n| n.starts_with("https://github.com/")),
+    })
+}
+
 /// The paper frame being placed on the map: chosen in the panel, moved with the pointer.
 struct Placing {
     format: Option<PaperFormat>,
@@ -647,6 +665,7 @@ pub(crate) struct Window {
     attached: bool,
     last_wheel: Duration,
     placing: Placing,
+    update: Option<UpdateNotice>,
 }
 
 impl Window {
@@ -689,6 +708,7 @@ impl Window {
             seen: 0,
             attached: false,
             last_wheel: Duration::ZERO,
+            update: None,
             placing: Placing {
                 format: None,
                 orientation: Orientation::Landscape,
@@ -696,6 +716,23 @@ impl Window {
                 grab: None,
             },
         }
+    }
+
+    /// Tells the window of a newer version; it shows the notice at the top of the panel.
+    pub(crate) fn set_update(&mut self, notice: Option<UpdateNotice>) {
+        self.update = notice;
+        self.revision += 1;
+    }
+
+    /// The sentence of the update notice, with the command that updates.
+    fn update_text(&self) -> Option<String> {
+        let notice = self.update.as_ref()?;
+        let said = TEXTS.text(
+            &self.model.lang,
+            "page-update-available",
+            &[("version", v(&notice.version))],
+        );
+        Some(format!("{said} freemapper update."))
     }
 
     /// Chooses the format of the frame to place; `None` takes the frame from the map. A new frame
@@ -1735,6 +1772,14 @@ impl App for Window {
                 .children(|ui| self.map_view(ui));
             ui.scroll().w(460).h_fill().p(20).children(|ui| {
                 ui.column().gap(12).w_fill().children(|ui| {
+                    if let Some(text) = self.update_text() {
+                        ui.alert(text);
+                        if let Some(link) = self.update.as_ref().and_then(|u| u.notes.clone()) {
+                            ui.text(format!("{} {link}", self.text("page-update-notes")))
+                                .muted()
+                                .text_sm();
+                        }
+                    }
                     match self.summary.clone() {
                         Err(error) => {
                             ui.alert(error).danger();
@@ -1840,6 +1885,7 @@ impl App for Window {
 
 /// Opens the window for `dir` and returns when it is closed.
 pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> {
+    let window_cache_root = cache.root().to_path_buf();
     let model = Model::new(
         dir,
         cache,
@@ -1849,12 +1895,16 @@ pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> 
     );
     let tiles = ProxySource::new()?;
     let finder = Nominatim::new(lang);
-    let window = Window::new(
+    let ctx = crate::update::background::CheckContext::of_command(Some(window_cache_root), false);
+    let mut window = Window::new(
         model,
         Arc::new(RealOpener),
         Arc::new(tiles),
         Arc::new(finder),
     );
+    window.set_update(update_notice_of(
+        crate::update::background::recorded_update(&ctx),
+    ));
     cpui::run(cpui::Options::new("freemapper").size(1180, 780), window)
         .map_err(|e| anyhow::anyhow!("{e}"))
 }
@@ -2772,6 +2822,44 @@ mod tests {
         window.pick_format(Some(PaperFormat::A3));
 
         assert!(colours_drawn(&mut window) > 8);
+    }
+
+    #[test]
+    fn no_recorded_update_means_no_notice() {
+        assert_eq!(update_notice_of(None::<(String, String)>), None);
+    }
+
+    #[test]
+    fn a_recorded_update_carries_its_version_and_a_github_link() {
+        let notice = update_notice_of(Some((
+            "0.32.0".to_string(),
+            "https://github.com/o/r/releases/tag/v0.32.0".to_string(),
+        )))
+        .unwrap();
+        assert_eq!(notice.version, "0.32.0");
+        assert_eq!(
+            notice.notes.as_deref(),
+            Some("https://github.com/o/r/releases/tag/v0.32.0")
+        );
+    }
+
+    #[test]
+    fn a_link_that_is_not_github_is_left_out() {
+        let notice = update_notice_of(Some((
+            "0.32.0".to_string(),
+            "https://evil.example/x".to_string(),
+        )))
+        .unwrap();
+        assert_eq!(notice.notes, None);
+    }
+
+    #[test]
+    fn the_window_says_that_an_update_is_there() {
+        let (_root, mut window) = empty_window();
+        let plain = colours_drawn(&mut window);
+        window.set_update(update_notice_of(Some(("9.9.9".to_string(), String::new()))));
+        assert!(window.update_text().unwrap().contains("9.9.9"));
+        assert!(colours_drawn(&mut window) >= plain);
     }
 
     #[test]
