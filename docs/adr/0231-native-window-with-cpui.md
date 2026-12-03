@@ -28,12 +28,22 @@ for a slippy map: OpenStreetMap tiles, drag to move, wheel to zoom, a rectangle 
 - **No new messages beyond three**: the window uses the texts of the page (`page-*`). `help-gui`, `help-gui-dir` and
   `cli-gui-not-built` are new, in all 21 languages.
 
+## What the window does besides
+
+- **A new project from the map.** A folder without `freemapper.toml` shows the kind, the scale and the title next to
+  the map; saving the chosen area writes the project with `init_project_with_content`, the call of the page. The buffer
+  of the check is the one of the chosen kind until the project exists.
+- **Rectangle, polygon and place search**, with the texts of the page. A rectangle is two clicks or a drag, a polygon is
+  closed by a click on its first or last corner or by "Close polygon"; Esc drops it, Backspace takes back a corner. The
+  search runs in the background through `Nominatim`, which keeps to one request a second like the page and the MCP
+  server. A place with an outline is the area; a point is not.
+- **The outlines of the data tiles** of the chosen area are drawn on the map. The arrow keys move the map and `+` and
+  `-` zoom it while it has the focus.
+
 ## Not decided here
 
-- **A new project from the map.** The window changes the area of a saved project; kind, scale and title still come
-  from `select` or `init`.
-- Polygons, the place search and the outlines of the data tiles on the map.
 - Release builds with the window. That needs a look at the size of the binary and at the release workflow.
+- Paper frames, the content profile and the terrain settings of the page. They stay on the page.
 
 ## Consequences
 

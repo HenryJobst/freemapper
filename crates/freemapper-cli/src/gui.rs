@@ -3,8 +3,8 @@
 //! The native window of `freemapper gui`: the run panel of the selection page without a browser.
 
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use cpui::{App, Color, Frame, Rect, Sizing, Stroke, Ui};
@@ -12,11 +12,16 @@ use freemapper::area::MapArea;
 use freemapper::fetch::Cache;
 use freemapper::layers::preview_area;
 use freemapper::project::{
-    PdfSources, ProjectError, ProjectFile, map_path, set_map_area_with_content,
+    MapKind, PdfSources, ProjectError, ProjectFile, init_project_with_content, map_path,
+    set_map_area_with_content,
 };
 
 use crate::estimate::estimate_json;
-use crate::gui_map::{LonLatBox, MAX_ZOOM, MapState, TILE, View, area_of, box_of, lonlat_to_world};
+use crate::gui_map::{
+    KeyMove, LonLatBox, MAX_ZOOM, MapState, PolygonClick, TILE, View, area_of, area_of_ring,
+    box_of, lonlat_to_world,
+};
+use crate::gui_places::{Nominatim, PlaceFinder, PlaceHit};
 use crate::gui_tiles::{Basemap, ProxySource, TileSource, TileState};
 use crate::jobs::{JobHub, JobId, JobState, JobStatus};
 use crate::lock::{Who, acquire};
@@ -90,10 +95,20 @@ pub(crate) struct AreaCheck {
     pub(crate) height_m: f64,
     /// The data tiles it needs, as named on the page.
     pub(crate) tiles: Vec<String>,
+    /// The outlines of those tiles as (longitude, latitude) corners, for drawing.
+    pub(crate) outlines: Vec<[(f64, f64); 4]>,
     /// What a run would still download.
     pub(crate) megabytes: f64,
     /// Why the area cannot be used, in the user's language.
     pub(crate) problem: Option<String>,
+}
+
+/// What a new project gets, chosen in the window before the area is saved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Draft {
+    pub(crate) kind: MapKind,
+    pub(crate) scale: u32,
+    pub(crate) title: String,
 }
 
 /// What saving an area did besides writing it.
@@ -113,6 +128,7 @@ pub(crate) struct Model {
     hub: Arc<JobHub>,
     runner: Arc<dyn PipelineRunner>,
     options: RunOptions,
+    draft: Draft,
     job_id: Option<JobId>,
     job: Option<JobStatus>,
     since: usize,
@@ -134,6 +150,11 @@ impl Model {
             hub,
             runner,
             options: RunOptions::default(),
+            draft: Draft {
+                kind: MapKind::Schoolyard,
+                scale: MapKind::Schoolyard.default_scale(),
+                title: String::new(),
+            },
             job_id: None,
             job: None,
             since: 0,
@@ -165,21 +186,67 @@ impl Model {
         ProjectFile::load(&self.dir).ok()?.area().ok()
     }
 
+    /// What a new project would get; only used while the folder has no project.
+    pub(crate) fn draft(&self) -> &Draft {
+        &self.draft
+    }
+
+    /// Chooses the map kind of a new project; its default scale comes with it.
+    pub(crate) fn set_draft_kind(&mut self, kind: MapKind) {
+        self.draft.kind = kind;
+        self.draft.scale = kind.default_scale();
+    }
+
+    pub(crate) fn draft_mut(&mut self) -> &mut Draft {
+        &mut self.draft
+    }
+
+    /// Writes a new project with the draft's kind, scale and title around `area`.
+    pub(crate) fn create_project(&mut self, area: &MapArea) -> Result<(), String> {
+        let lang = &self.lang;
+        // A folder that exists may be in use by a terminal; a new one cannot be.
+        let _lock = if self.dir.is_dir() {
+            Some(acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, lang))?)
+        } else {
+            None
+        };
+        let draft = &self.draft;
+        let title = Some(draft.title.trim().to_string()).filter(|t| !t.is_empty());
+        let today = chrono::Local::now().date_naive();
+        init_project_with_content(
+            &self.dir,
+            area,
+            draft.kind,
+            Some(draft.scale),
+            today,
+            title,
+            None,
+        )
+        .map(drop)
+        .map_err(|e| crate::errors::message(&e, lang))
+    }
+
     /// What `area` would mean for the project, with its buffer.
     pub(crate) fn check_area(&self, area: &MapArea) -> AreaCheck {
         let none = |problem: String| AreaCheck {
             width_m: 0.0,
             height_m: 0.0,
             tiles: Vec::new(),
+            outlines: Vec::new(),
             megabytes: 0.0,
             problem: Some(problem),
         };
-        let project = match ProjectFile::load(&self.dir) {
-            Ok(project) => project,
-            Err(e) => return none(crate::errors::message(&e, &self.lang)),
+        // A folder without a project: the buffer of the kind a new one would get.
+        let buffer_m = if self.dir.join("freemapper.toml").exists() {
+            match ProjectFile::load(&self.dir) {
+                Ok(project) => project.buffer_m,
+                Err(e) => return none(crate::errors::message(&e, &self.lang)),
+            }
+        } else {
+            self.draft.kind.default_buffer_m()
         };
         let today = chrono::Local::now().date_naive();
-        let preview = preview_area(area, project.buffer_m, &self.cache, today);
+        let preview = preview_area(area, buffer_m, &self.cache, today);
         let problem = if preview.outside_coverage {
             Some(ProjectError::OutsideCoverage)
         } else if preview.too_large {
@@ -194,6 +261,11 @@ impl Model {
             width_m: preview.width_m,
             height_m: preview.height_m,
             tiles: preview.tiles.iter().map(|t| t.name.clone()).collect(),
+            outlines: preview
+                .tiles
+                .iter()
+                .map(|t| t.corners.map(|c| (c.lon, c.lat)))
+                .collect(),
             megabytes: preview.estimate.total_megabytes,
             problem: problem.map(|e| crate::errors::message(&e, &self.lang)),
         }
@@ -315,6 +387,14 @@ impl Model {
     }
 }
 
+/// What a click or a drag on the map does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Tool {
+    Move,
+    Rectangle,
+    Polygon,
+}
+
 /// The window: the model and what only the drawing needs.
 pub(crate) struct Window {
     model: Model,
@@ -328,8 +408,19 @@ pub(crate) struct Window {
     ticker: Option<Arc<AtomicBool>>,
     map: MapState,
     basemap: Basemap,
-    /// The rectangle tool is on: a drag draws a rectangle instead of moving the map.
-    rectangle: bool,
+    /// What a click or a drag on the map does.
+    tool: Tool,
+    finder: Arc<dyn PlaceFinder>,
+    /// The text of the place search, its hits, and whether a search has answered yet.
+    query: String,
+    hits: Vec<PlaceHit>,
+    searched: bool,
+    search_rx: Option<mpsc::Receiver<Result<Vec<PlaceHit>, String>>>,
+    lookup_rx: Option<mpsc::Receiver<Result<MapArea, String>>>,
+    /// The size of the map as last drawn.
+    viewport: (f64, f64),
+    /// Wakes the window when a search or a tile has answered.
+    redraw: Arc<dyn Fn() + Send + Sync>,
     /// The chosen rectangle as an area, with what it would mean for the project.
     chosen: Option<(MapArea, AreaCheck)>,
     /// What saving the area said: the text, or the refusal.
@@ -349,6 +440,7 @@ impl Window {
         model: Model,
         opener: Arc<dyn FolderOpener>,
         tiles: Arc<dyn TileSource>,
+        finder: Arc<dyn PlaceFinder>,
     ) -> Self {
         let summary = model.project();
         let saved = model.saved_area().map(|area| box_of(&area));
@@ -367,7 +459,15 @@ impl Window {
             ticker: None,
             map: MapState::new(view, saved),
             basemap: Basemap::new(tiles),
-            rectangle: false,
+            tool: Tool::Move,
+            finder,
+            query: String::new(),
+            hits: Vec::new(),
+            searched: false,
+            search_rx: None,
+            lookup_rx: None,
+            viewport: (700.0, 600.0),
+            redraw: Arc::new(|| {}),
             chosen: None,
             area_notice: None,
             revision: 1,
@@ -393,8 +493,40 @@ impl Window {
     /// The user ended a rectangle on the map.
     fn choose(&mut self, bounds: LonLatBox) {
         let Ok(area) = area_of(bounds) else { return };
-        let check = self.model.check_area(&area);
         self.map.select(bounds);
+        self.set_choice(area);
+    }
+
+    /// The user closed a polygon on the map.
+    fn choose_ring(&mut self, ring: Vec<(f64, f64)>) {
+        match area_of_ring(&ring) {
+            Ok(area) => {
+                self.map.select_ring(ring, box_of(&area));
+                self.set_choice(area);
+            }
+            Err(e) => {
+                self.area_notice = Some(Err(crate::errors::message(&e, &self.model.lang)));
+            }
+        }
+    }
+
+    /// A place from the search: its outline is the chosen area and the map goes there.
+    fn choose_place(&mut self, area: MapArea) {
+        let mut ring: Vec<(f64, f64)> = area
+            .polygon
+            .exterior()
+            .coords()
+            .map(|c| (c.x, c.y))
+            .collect();
+        ring.pop(); // the ring comes closed
+        let bounds = box_of(&area);
+        self.map.select_ring(ring, bounds);
+        self.map.view = View::fit(bounds, (self.viewport.0 * 0.7, self.viewport.1 * 0.7));
+        self.set_choice(area);
+    }
+
+    fn set_choice(&mut self, area: MapArea) {
+        let check = self.model.check_area(&area);
         self.chosen = Some((area, check));
         self.area_notice = None;
     }
@@ -405,12 +537,115 @@ impl Window {
         self.chosen = None;
     }
 
+    /// A click on the map, in pixels from its middle, with the tool that is on.
+    fn map_click(&mut self, at: (f64, f64)) {
+        match self.tool {
+            Tool::Move => {}
+            Tool::Rectangle => {
+                if let Some(bounds) = self.map.rectangle_click(at) {
+                    self.choose(bounds);
+                }
+            }
+            Tool::Polygon => {
+                if let PolygonClick::Closed(ring) = self.map.polygon_click(at) {
+                    self.choose_ring(ring);
+                }
+            }
+        }
+    }
+
+    /// Searches the places for the text in the search box, in the background.
+    fn search(&mut self) {
+        let query = self.query.trim().to_string();
+        if query.is_empty() {
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        let (finder, redraw) = (Arc::clone(&self.finder), Arc::clone(&self.redraw));
+        std::thread::spawn(move || {
+            let _ = tx.send(finder.find(&query));
+            redraw();
+        });
+        self.search_rx = Some(rx);
+        self.searched = false;
+    }
+
+    /// Takes what the background search and lookup have answered.
+    fn poll_places(&mut self) {
+        if let Some(rx) = &self.search_rx {
+            match rx.try_recv() {
+                Ok(answer) => {
+                    self.search_rx = None;
+                    self.searched = true;
+                    match answer {
+                        Ok(hits) => self.hits = hits,
+                        Err(e) => {
+                            self.hits.clear();
+                            self.area_notice = Some(Err(e));
+                        }
+                    }
+                }
+                Err(mpsc::TryRecvError::Empty) => {}
+                Err(mpsc::TryRecvError::Disconnected) => self.search_rx = None,
+            }
+        }
+        if let Some(rx) = &self.lookup_rx {
+            match rx.try_recv() {
+                Ok(answer) => {
+                    self.lookup_rx = None;
+                    match answer {
+                        Ok(area) => self.choose_place(area),
+                        Err(e) => self.area_notice = Some(Err(e)),
+                    }
+                }
+                Err(mpsc::TryRecvError::Empty) => {}
+                Err(mpsc::TryRecvError::Disconnected) => self.lookup_rx = None,
+            }
+        }
+    }
+
+    /// Takes the place `index` of the hits as the area, in the background.
+    fn pick_place(&mut self, index: usize) {
+        let Some(hit) = self.hits.get(index).filter(|hit| hit.has_area) else {
+            return;
+        };
+        let (tx, rx) = mpsc::channel();
+        let (finder, redraw) = (Arc::clone(&self.finder), Arc::clone(&self.redraw));
+        let osm_id = hit.osm_id.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(finder.area(&osm_id));
+            redraw();
+        });
+        self.lookup_rx = Some(rx);
+    }
+
+    /// Closes the polygon being drawn.
+    fn finish_polygon(&mut self) {
+        if let Some(ring) = self.map.finish_polygon() {
+            self.choose_ring(ring);
+        }
+    }
+
+    /// Esc: drops what is being drawn.
+    fn cancel_drawing(&mut self) {
+        self.map.cancel_drawing();
+    }
+
     /// Saves the chosen area into the project.
     fn save_chosen(&mut self) {
         let Some((area, _)) = self.chosen.clone() else {
             return;
         };
-        self.area_notice = Some(match self.model.save_area(&area) {
+        let exists = self.model.dir.join("freemapper.toml").exists();
+        let result = if exists {
+            self.model.save_area(&area)
+        } else {
+            self.model.create_project(&area).map(|()| AreaSaved {
+                zone_changed: false,
+                provider_changed: false,
+            })
+        };
+        self.area_notice = Some(match result {
             Ok(saved) => {
                 self.chosen = None;
                 self.map.saved_now();
@@ -574,11 +809,13 @@ impl Window {
             return;
         }
         self.attached = true;
-        let (arrived, waker) = (Arc::clone(&self.arrived), waker.clone());
+        let (arrived, wake) = (Arc::clone(&self.arrived), waker.clone());
         self.basemap.on_arrival(Arc::new(move || {
             arrived.fetch_add(1, Ordering::Relaxed);
-            waker.wake();
+            wake.wake();
         }));
+        let wake = waker.clone();
+        self.redraw = Arc::new(move || wake.wake());
     }
 
     /// The pointer on the map: drag to move it, drag with the rectangle tool (or Shift) to
@@ -588,6 +825,7 @@ impl Window {
         let (pressed, released, down, shift) =
             (input.pressed, input.released, input.down, input.shift);
         let (scroll, pointer) = (input.scroll, input.pointer);
+        let (input_keys, input_text) = (input.keys.clone(), input.text.clone());
         let rect = area.rect();
         let inside = pointer.is_some_and(|(x, y)| {
             x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h
@@ -598,7 +836,11 @@ impl Window {
                 f64::from(y - rect.y - rect.h / 2.0),
             );
             if pressed && inside && !self.map.dragging() {
-                self.map.press(at, shift || self.rectangle);
+                self.map.press(at, shift || self.tool == Tool::Rectangle);
+            }
+            if inside && !down && self.tool == Tool::Rectangle {
+                self.map.hover(at);
+                self.revision += 1;
             }
             if down && self.map.dragging() {
                 self.map.moved(at);
@@ -617,9 +859,48 @@ impl Window {
                 }
             }
         }
+        if area.focused() {
+            use cpui::Key;
+            for key in &input_keys {
+                match key {
+                    Key::Escape => {
+                        self.cancel_drawing();
+                        self.revision += 1;
+                        continue;
+                    }
+                    Key::Backspace if self.tool == Tool::Polygon => {
+                        self.map.undo_corner();
+                        self.revision += 1;
+                        continue;
+                    }
+                    _ => {}
+                }
+                let step = match key {
+                    Key::Left => KeyMove::Left,
+                    Key::Right => KeyMove::Right,
+                    Key::Up => KeyMove::Up,
+                    Key::Down => KeyMove::Down,
+                    _ => continue,
+                };
+                self.map.step(step);
+                self.revision += 1;
+            }
+            for typed in input_text.chars() {
+                let step = match typed {
+                    '+' | '=' => KeyMove::ZoomIn,
+                    '-' | '−' => KeyMove::ZoomOut,
+                    _ => continue,
+                };
+                self.map.step(step);
+                self.revision += 1;
+            }
+        }
         if (released || !down) && self.map.dragging() {
             if let Some(bounds) = self.map.release() {
                 self.choose(bounds);
+            }
+            if let Some(at) = self.map.take_click() {
+                self.map_click(at);
             }
             self.revision += 1;
         }
@@ -641,10 +922,22 @@ impl Window {
                 self.map.zoom(1, (0.0, 0.0));
                 self.revision += 1;
             }
-            let rectangle = self.text("page-rectangle");
-            let tool = ui.button(rectangle);
-            if (if self.rectangle { tool.primary() } else { tool }).clicked() {
-                self.rectangle = !self.rectangle;
+            for (tool, id) in [
+                (Tool::Rectangle, "page-rectangle"),
+                (Tool::Polygon, "page-polygon"),
+            ] {
+                let on = self.tool == tool;
+                let button = ui.button(self.text(id));
+                if (if on { button.primary() } else { button }).clicked() {
+                    self.cancel_drawing();
+                    self.tool = if on { Tool::Move } else { tool };
+                }
+            }
+            if self.map.corners().len() >= 3
+                && ui.button(self.text("page-finish-polygon")).clicked()
+            {
+                self.finish_polygon();
+                self.revision += 1;
             }
             if self.chosen.is_some() && ui.button(self.text("page-clear")).clicked() {
                 self.clear_choice();
@@ -652,6 +945,14 @@ impl Window {
             }
             ui.spacer();
             ui.text("© OpenStreetMap contributors").muted().text_sm();
+        });
+        let hint = match self.tool {
+            Tool::Move => "page-hint-idle",
+            Tool::Rectangle => "page-hint-rectangle",
+            Tool::Polygon => "page-hint-polygon",
+        };
+        ui.row().w_fill().px(12).children(|ui| {
+            ui.text(self.text(hint)).muted().text_sm();
         });
         let area = ui
             .custom_area(0, Sizing::FILL, Sizing::FILL)
@@ -666,8 +967,84 @@ impl Window {
         }
     }
 
+    /// The place search: a box, the hits, and what is going on.
+    fn place_search(&mut self, ui: &mut Ui<'_>) {
+        ui.text(self.text("page-pick")).muted();
+        let placeholder = self.text("page-query-placeholder");
+        let submitted = ui
+            .text_input(&mut self.query)
+            .placeholder(placeholder)
+            .submitted();
+        let busy = self.search_rx.is_some();
+        if (ui
+            .button(self.text("page-search-button"))
+            .disabled(busy)
+            .clicked()
+            || submitted)
+            && !busy
+        {
+            self.search();
+        }
+        if busy {
+            ui.text(self.text("page-searching")).muted();
+        } else if self.searched && self.hits.is_empty() {
+            ui.text(self.text("page-no-results")).muted();
+        }
+        for index in 0..self.hits.len() {
+            let hit = self.hits[index].clone();
+            if hit.has_area {
+                if ui.button(&hit.display_name).clicked() {
+                    self.pick_place(index);
+                }
+            } else {
+                ui.text(format_args!(
+                    "{} ({})",
+                    hit.display_name,
+                    self.text("page-point-only")
+                ))
+                .muted()
+                .text_sm();
+            }
+        }
+    }
+
+    /// Kind, scale and title of a project that does not exist yet.
+    fn draft_fields(&mut self, ui: &mut Ui<'_>) {
+        let kinds = [
+            (MapKind::Schoolyard, self.text("page-schoolyard")),
+            (MapKind::Sprint, self.text("page-sprint")),
+            (MapKind::Forest, self.text("page-forest")),
+        ];
+        ui.text(self.text("page-kind")).muted();
+        let mut kind = self.model.draft().kind;
+        ui.select(&mut kind, &kinds);
+        if kind != self.model.draft().kind {
+            self.model.set_draft_kind(kind);
+            self.recheck();
+        }
+        ui.text(self.text("page-scale")).muted();
+        let scales: Vec<(u32, String)> = kind
+            .allowed_scales()
+            .iter()
+            .map(|&s| (s, format!("1:{s}")))
+            .collect();
+        let mut scale = self.model.draft().scale;
+        ui.select(&mut scale, &scales);
+        self.model.draft_mut().scale = scale;
+        ui.text(self.text("page-map-title")).muted();
+        ui.text_input(&mut self.model.draft_mut().title);
+    }
+
+    /// The kind of a new project sets the buffer: check the chosen area again.
+    fn recheck(&mut self) {
+        if let Some((area, _)) = self.chosen.clone() {
+            self.set_choice(area);
+        }
+    }
+
     /// The area part of the panel: what the chosen rectangle would mean, and the save.
     fn area_section(&mut self, ui: &mut Ui<'_>) {
+        self.place_search(ui);
         match self.area_notice.clone() {
             Some(Ok(said)) => {
                 ui.alert(said);
@@ -729,6 +1106,7 @@ impl Window {
     }
 
     fn paint_map(&mut self, frame: &mut Frame<'_>, rect: Rect) {
+        self.viewport = (f64::from(rect.w), f64::from(rect.h));
         let view = self.map.view;
         // A sharp screen loads the next zoom level so the tiles stay crisp.
         let detail = i32::from(frame.scale() >= 1.5 && view.zoom < MAX_ZOOM);
@@ -798,8 +1176,49 @@ impl Window {
         if let Some(saved) = self.map.saved() {
             outline(frame, saved, Color::hex(0x0016_a34a), 0.0);
         }
-        if let Some(chosen) = self.map.chosen() {
-            outline(frame, chosen, Color::hex(0x0025_63eb), 0.18);
+        if let Some((_, check)) = &self.chosen {
+            for corners in &check.outlines {
+                let edge = |a: (f64, f64), b: (f64, f64)| {
+                    let (x1, y1) = to_screen(lonlat_to_world(a.0, a.1, view.zoom));
+                    let (x2, y2) = to_screen(lonlat_to_world(b.0, b.1, view.zoom));
+                    Stroke::Line(x1, y1, x2, y2)
+                };
+                let edges: Vec<Stroke> = (0..4)
+                    .map(|i| edge(corners[i], corners[(i + 1) % 4]))
+                    .collect();
+                frame.stroke(&edges, 1.0, Color::hex(0x0094_a3b8), rect);
+            }
+        }
+        let accent = Color::hex(0x0025_63eb);
+        if let Some(ring) = self.map.outline() {
+            let points: Vec<(f32, f32)> = ring
+                .iter()
+                .map(|&(lon, lat)| to_screen(lonlat_to_world(lon, lat, view.zoom)))
+                .collect();
+            let edges: Vec<Stroke> = (0..points.len())
+                .map(|i| {
+                    let (a, b) = (points[i], points[(i + 1) % points.len()]);
+                    Stroke::Line(a.0, a.1, b.0, b.1)
+                })
+                .collect();
+            frame.stroke(&edges, 2.0, accent, rect);
+        } else if let Some(chosen) = self.map.chosen() {
+            outline(frame, chosen, accent, 0.18);
+        }
+        // The polygon being drawn: its corners and the edges between them.
+        let drawn: Vec<(f32, f32)> = self
+            .map
+            .corners()
+            .iter()
+            .map(|&(lon, lat)| to_screen(lonlat_to_world(lon, lat, view.zoom)))
+            .collect();
+        let edges: Vec<Stroke> = drawn
+            .windows(2)
+            .map(|w| Stroke::Line(w[0].0, w[0].1, w[1].0, w[1].1))
+            .collect();
+        frame.stroke(&edges, 2.0, accent, rect);
+        for (x, y) in drawn {
+            frame.rect(Rect::new(x - 3.0, y - 3.0, 6.0, 6.0), accent);
         }
     }
 }
@@ -817,6 +1236,7 @@ impl App for Window {
         }
         let waker = ui.waker();
         self.attach(&waker);
+        self.poll_places();
         ui.row().w_fill().h_fill().children(|ui| {
             ui.column()
                 .w_fill()
@@ -830,7 +1250,11 @@ impl App for Window {
                             return;
                         }
                         Ok(None) => {
-                            ui.alert(self.text("cli-run-no-project"));
+                            ui.heading(self.text("page-settings"));
+                            self.draft_fields(ui);
+                            ui.separator();
+                            ui.heading(self.text("page-summary"));
+                            self.area_section(ui);
                             return;
                         }
                         Ok(Some(summary)) => {
@@ -924,12 +1348,18 @@ pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> 
     let model = Model::new(
         dir,
         cache,
-        lang,
+        lang.clone(),
         Arc::new(JobHub::default()),
         Arc::new(RealRunner),
     );
     let tiles = ProxySource::new()?;
-    let window = Window::new(model, Arc::new(RealOpener), Arc::new(tiles));
+    let finder = Nominatim::new(lang);
+    let window = Window::new(
+        model,
+        Arc::new(RealOpener),
+        Arc::new(tiles),
+        Arc::new(finder),
+    );
     cpui::run(cpui::Options::new("freemapper").size(1180, 780), window)
         .map_err(|e| anyhow::anyhow!("{e}"))
 }
@@ -1211,6 +1641,15 @@ mod tests {
         assert!((2_200.0..5_500.0).contains(&check.height_m), "{check:?}");
         assert!(!check.tiles.is_empty(), "{check:?}");
         assert!(check.megabytes > 0.0, "{check:?}");
+        // Every tile has its four corners, near the area (a tile is 1 or 2 km wide).
+        assert_eq!(check.outlines.len(), check.tiles.len());
+        for corners in &check.outlines {
+            assert!(
+                corners
+                    .iter()
+                    .all(|(lon, lat)| (lon - 13.31).abs() < 0.1 && (lat - 52.51).abs() < 0.1)
+            );
+        }
     }
 
     #[test]
@@ -1486,8 +1925,262 @@ mod tests {
         }
     }
 
+    /// Places from a list; a search for "fail" fails.
+    struct FakePlaces {
+        hits: Vec<PlaceHit>,
+        area: MapArea,
+    }
+
+    impl PlaceFinder for FakePlaces {
+        fn find(&self, query: &str) -> Result<Vec<PlaceHit>, String> {
+            match query {
+                "fail" => Err("Nominatim does not answer".to_string()),
+                "nothing" => Ok(Vec::new()),
+                _ => Ok(self.hits.clone()),
+            }
+        }
+
+        fn area(&self, _osm_id: &str) -> Result<MapArea, String> {
+            Ok(self.area.clone())
+        }
+    }
+
+    fn school_places() -> FakePlaces {
+        let hit = |id: &str, area: bool| PlaceHit {
+            osm_id: id.to_string(),
+            name: "School".to_string(),
+            display_name: format!("School, {id}"),
+            has_area: area,
+        };
+        FakePlaces {
+            hits: vec![hit("way/1", true), hit("node/2", false)],
+            area: crate::gui_map::area_of_ring(&[(13.30, 52.50), (13.34, 52.50), (13.32, 52.53)])
+                .unwrap(),
+        }
+    }
+
     fn window_for(model: Model) -> Window {
-        Window::new(model, Arc::new(FakeOpener), Arc::new(NoTiles))
+        Window::new(
+            model,
+            Arc::new(FakeOpener),
+            Arc::new(NoTiles),
+            Arc::new(school_places()),
+        )
+    }
+
+    /// Waits for the background search or lookup to answer.
+    fn settle(window: &mut Window) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            window.poll_places();
+            if window.search_rx.is_none() && window.lookup_rx.is_none() {
+                return;
+            }
+            assert!(Instant::now() < deadline, "the places did not answer");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// A window over a folder that has no project yet.
+    fn window_without_project() -> (tempfile::TempDir, Window) {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("new");
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+        (root, window)
+    }
+
+    #[test]
+    fn a_search_lists_the_places_it_found() {
+        let (_root, mut window) = window_without_project();
+        window.query = "school".to_string();
+        window.search();
+        settle(&mut window);
+        assert_eq!(window.hits.len(), 2);
+        assert!(window.searched);
+    }
+
+    #[test]
+    fn a_search_that_finds_nothing_says_it_was_made() {
+        let (_root, mut window) = window_without_project();
+        window.query = "nothing".to_string();
+        window.search();
+        settle(&mut window);
+        assert!(window.hits.is_empty() && window.searched);
+    }
+
+    #[test]
+    fn a_search_that_fails_says_why() {
+        let (_root, mut window) = window_without_project();
+        window.query = "fail".to_string();
+        window.search();
+        settle(&mut window);
+        assert_eq!(
+            window.area_notice(),
+            Some(&Err("Nominatim does not answer".to_string()))
+        );
+    }
+
+    #[test]
+    fn an_empty_search_asks_nobody() {
+        let (_root, mut window) = window_without_project();
+        window.query = "   ".to_string();
+        window.search();
+        assert!(window.search_rx.is_none() && !window.searched);
+    }
+
+    #[test]
+    fn a_picked_place_becomes_the_chosen_area_with_its_outline() {
+        let (_root, mut window) = window_without_project();
+        window.query = "school".to_string();
+        window.search();
+        settle(&mut window);
+
+        window.pick_place(0);
+        settle(&mut window);
+
+        assert!(window.check().is_some());
+        assert_eq!(window.map.outline().map(<[_]>::len), Some(3));
+        // The map moved to the place.
+        let (lon, _) =
+            crate::gui_map::world_to_lonlat(window.map.view.center, window.map.view.zoom);
+        assert!((lon - 13.32).abs() < 0.05, "{lon}");
+    }
+
+    #[test]
+    fn a_place_that_is_a_point_cannot_be_picked() {
+        let (_root, mut window) = window_without_project();
+        window.query = "school".to_string();
+        window.search();
+        settle(&mut window);
+
+        window.pick_place(1);
+
+        assert!(window.lookup_rx.is_none() && window.check().is_none());
+    }
+
+    #[test]
+    fn two_clicks_with_the_rectangle_tool_choose_an_area() {
+        let (_root, mut window) = window_without_project();
+        window.tool = Tool::Rectangle;
+        window.map_click((-30.0, -20.0));
+        assert!(window.check().is_none());
+        window.map_click((30.0, 20.0));
+        assert!(window.check().is_some());
+    }
+
+    #[test]
+    fn clicks_with_the_polygon_tool_draw_and_close_an_area() {
+        let (_root, mut window) = window_without_project();
+        window.tool = Tool::Polygon;
+        window.map_click((-40.0, 40.0));
+        window.map_click((40.0, 40.0));
+        window.map_click((0.0, -40.0));
+        window.finish_polygon();
+        assert!(window.check().is_some());
+        assert_eq!(window.map.outline().map(<[_]>::len), Some(3));
+    }
+
+    #[test]
+    fn a_polygon_whose_edges_cross_says_so_and_is_not_chosen() {
+        let (_root, mut window) = window_without_project();
+        window.tool = Tool::Polygon;
+        for at in [(-40.0, 40.0), (40.0, -40.0), (40.0, 40.0), (-40.0, -40.0)] {
+            window.map_click(at);
+        }
+        window.finish_polygon();
+        assert!(window.check().is_none());
+        assert!(matches!(window.area_notice(), Some(Err(_))));
+    }
+
+    #[test]
+    fn escape_drops_the_corners_drawn_so_far() {
+        let (_root, mut window) = window_without_project();
+        window.tool = Tool::Polygon;
+        window.map_click((-40.0, 40.0));
+        window.map_click((40.0, 40.0));
+        window.cancel_drawing();
+        assert!(window.map.corners().is_empty());
+    }
+
+    #[test]
+    fn a_new_project_is_written_with_the_chosen_kind_scale_and_title() {
+        let (_root, mut window) = window_without_project();
+        window.model.set_draft_kind(MapKind::Sprint);
+        window.model.draft_mut().title = "Altstadt".to_string();
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        window.save_chosen();
+
+        assert_eq!(
+            window.area_notice(),
+            Some(&Ok("Saved to freemapper.toml.".to_string()))
+        );
+        let summary = window.model.project().unwrap().expect("a project now");
+        assert_eq!(
+            (summary.title.as_str(), summary.kind, summary.scale),
+            ("Altstadt", "sprint", 4000)
+        );
+        assert!(matches!(window.summary, Ok(Some(_))), "the panel shows it");
+    }
+
+    #[test]
+    fn the_draft_takes_the_default_scale_of_its_kind() {
+        let (_root, mut window) = window_without_project();
+        window.model.set_draft_kind(MapKind::Forest);
+        assert_eq!(window.model.draft().scale, 15_000);
+    }
+
+    #[test]
+    fn a_scale_the_kind_does_not_allow_is_refused_and_nothing_is_written() {
+        let (root, mut window) = window_without_project();
+        window.model.draft_mut().scale = 123;
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        window.save_chosen();
+
+        assert!(matches!(window.area_notice(), Some(Err(_))));
+        assert!(!root.path().join("new/freemapper.toml").exists());
+    }
+
+    #[test]
+    fn a_new_project_outside_the_supported_states_is_refused() {
+        let (root, mut window) = window_without_project();
+        window.choose(LonLatBox {
+            west: 2.30,
+            north: 48.86,
+            east: 2.32,
+            south: 48.84,
+        });
+        window.save_chosen();
+        assert!(matches!(window.area_notice(), Some(Err(_))));
+        assert!(!root.path().join("new/freemapper.toml").exists());
+    }
+
+    #[test]
+    fn the_buffer_of_a_new_project_comes_from_its_kind() {
+        let (_root, mut window) = window_without_project();
+        let area = LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        };
+        window.choose(area);
+        let schoolyard = window.check().unwrap().width_m;
+        window.model.set_draft_kind(MapKind::Forest);
+        window.choose(area);
+        let forest = window.check().unwrap().width_m;
+        assert!(forest > schoolyard, "{forest} {schoolyard}");
     }
 
     #[test]
@@ -1650,6 +2343,7 @@ mod tests {
             model_in(&dir, &root.path().join("cache")),
             Arc::new(FakeOpener),
             Arc::new(RedTiles),
+            Arc::new(school_places()),
         );
         let (before, _) = background_of(&mut window);
         let deadline = Instant::now() + Duration::from_secs(10);

@@ -202,6 +202,45 @@ pub(crate) fn box_of(area: &MapArea) -> LonLatBox {
     bounds
 }
 
+/// A pointer that moves less than this many pixels between press and release clicked.
+pub(crate) const CLICK_SLOP: f64 = 4.0;
+/// A click this close to a corner of the polygon (in pixels) is a click on that corner.
+pub(crate) const CORNER_REACH: f64 = 8.0;
+
+/// What a click on the map did to the polygon being drawn.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum PolygonClick {
+    Added,
+    /// The corners as a ring of (longitude, latitude), not closed.
+    Closed(Vec<(f64, f64)>),
+}
+
+/// The map area of a ring of (longitude, latitude) corners, not closed.
+pub(crate) fn area_of_ring(ring: &[(f64, f64)]) -> Result<MapArea, freemapper::area::AreaError> {
+    let mut closed: Vec<[f64; 2]> = ring.iter().map(|&(lon, lat)| [lon, lat]).collect();
+    if let Some(first) = closed.first().copied() {
+        closed.push(first);
+    }
+    let geojson = serde_json::json!({ "type": "Polygon", "coordinates": [closed] });
+    let area = MapArea::from_geojson(&geojson.to_string())?;
+    area.validate()?;
+    Ok(area)
+}
+
+/// What a key does to the map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum KeyMove {
+    Left,
+    Right,
+    Up,
+    Down,
+    ZoomIn,
+    ZoomOut,
+}
+
+/// Pixels an arrow key moves the map.
+pub(crate) const KEY_STEP: f64 = 96.0;
+
 /// What the pointer is doing on the map.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Gesture {
@@ -219,6 +258,16 @@ pub(crate) struct MapState {
     live: Option<LonLatBox>,
     selection: Option<LonLatBox>,
     saved: Option<LonLatBox>,
+    /// Where the pointer was last, and how far it went since the press.
+    last: (f64, f64),
+    travelled: f64,
+    clicked: Option<(f64, f64)>,
+    /// The first corner of a rectangle that waits for its second.
+    anchor: Option<World>,
+    /// The corners of the polygon being drawn, as (longitude, latitude).
+    corners: Vec<(f64, f64)>,
+    /// The outline of the chosen area when it is no rectangle.
+    outline: Option<Vec<(f64, f64)>>,
 }
 
 impl MapState {
@@ -229,11 +278,19 @@ impl MapState {
             live: None,
             selection: None,
             saved,
+            last: (0.0, 0.0),
+            travelled: 0.0,
+            clicked: None,
+            anchor: None,
+            corners: Vec::new(),
+            outline: None,
         }
     }
 
     /// The pointer goes down: a rectangle starts with `select`, the map is dragged otherwise.
     pub(crate) fn press(&mut self, at: (f64, f64), select: bool) {
+        self.last = at;
+        self.travelled = 0.0;
         self.gesture = if select {
             Gesture::Select {
                 from: self.view.world_at(at),
@@ -245,6 +302,11 @@ impl MapState {
 
     /// The pointer moves with the button down.
     pub(crate) fn moved(&mut self, at: (f64, f64)) {
+        if self.gesture == Gesture::Idle {
+            return;
+        }
+        self.travelled += (at.0 - self.last.0).hypot(at.1 - self.last.1);
+        self.last = at;
         match self.gesture {
             Gesture::Idle => {}
             Gesture::Pan { last } => {
@@ -260,7 +322,13 @@ impl MapState {
     /// The button goes up. Returns the rectangle when this ended one that is an area.
     pub(crate) fn release(&mut self) -> Option<LonLatBox> {
         let ended = matches!(self.gesture, Gesture::Select { .. });
+        let pressed = self.gesture != Gesture::Idle;
         self.gesture = Gesture::Idle;
+        if pressed && self.travelled < CLICK_SLOP {
+            self.live = None;
+            self.clicked = Some(self.last);
+            return None;
+        }
         if !ended {
             return None;
         }
@@ -290,12 +358,14 @@ impl MapState {
     pub(crate) fn select(&mut self, bounds: LonLatBox) {
         self.live = None;
         self.selection = Some(bounds);
+        self.outline = None;
     }
 
     /// Forgets the chosen rectangle.
     pub(crate) fn clear(&mut self) {
         self.live = None;
         self.selection = None;
+        self.outline = None;
     }
 
     /// The area was saved: the chosen rectangle is the saved one now.
@@ -304,6 +374,94 @@ impl MapState {
             self.saved = Some(chosen);
         }
         self.live = None;
+        self.outline = None;
+    }
+
+    /// A key moves the map by a step or zooms around the middle.
+    pub(crate) fn step(&mut self, step: KeyMove) {
+        let moved = |dx: f64, dy: f64| (dx, dy);
+        match step {
+            KeyMove::Left => self.view.pan(moved(KEY_STEP, 0.0)),
+            KeyMove::Right => self.view.pan(moved(-KEY_STEP, 0.0)),
+            KeyMove::Up => self.view.pan(moved(0.0, KEY_STEP)),
+            KeyMove::Down => self.view.pan(moved(0.0, -KEY_STEP)),
+            KeyMove::ZoomIn => self.zoom(1, (0.0, 0.0)),
+            KeyMove::ZoomOut => self.zoom(-1, (0.0, 0.0)),
+        }
+    }
+
+    /// The click that the last press and release made, once.
+    pub(crate) fn take_click(&mut self) -> Option<(f64, f64)> {
+        self.clicked.take()
+    }
+
+    /// A click with the rectangle tool: the first sets a corner, the second the opposite one.
+    pub(crate) fn rectangle_click(&mut self, at: (f64, f64)) -> Option<LonLatBox> {
+        let corner = self.view.world_at(at);
+        let Some(first) = self.anchor.take() else {
+            self.anchor = Some(corner);
+            return None;
+        };
+        self.live = None;
+        let bounds = dragged_box(&self.view, first, corner);
+        area_of(bounds).ok()?;
+        self.select(bounds);
+        Some(bounds)
+    }
+
+    /// The pointer moves without a button: a rectangle that waits for its second corner follows.
+    pub(crate) fn hover(&mut self, at: (f64, f64)) {
+        if let Some(first) = self.anchor {
+            self.live = Some(dragged_box(&self.view, first, self.view.world_at(at)));
+        }
+    }
+
+    /// A click with the polygon tool.
+    pub(crate) fn polygon_click(&mut self, at: (f64, f64)) -> PolygonClick {
+        let point = self.view.world_at(at);
+        if self.corners.len() >= 3 {
+            let near = |&(lon, lat): &(f64, f64)| {
+                let (x, y) = lonlat_to_world(lon, lat, self.view.zoom);
+                (x - point.0).hypot(y - point.1) <= CORNER_REACH
+            };
+            if self.corners.first().is_some_and(near) || self.corners.last().is_some_and(near) {
+                return PolygonClick::Closed(std::mem::take(&mut self.corners));
+            }
+        }
+        self.corners.push(world_to_lonlat(point, self.view.zoom));
+        PolygonClick::Added
+    }
+
+    /// The corners of the polygon being drawn.
+    pub(crate) fn corners(&self) -> &[(f64, f64)] {
+        &self.corners
+    }
+
+    /// Closes the polygon being drawn, when it has three corners.
+    pub(crate) fn finish_polygon(&mut self) -> Option<Vec<(f64, f64)>> {
+        (self.corners.len() >= 3).then(|| std::mem::take(&mut self.corners))
+    }
+
+    pub(crate) fn undo_corner(&mut self) {
+        self.corners.pop();
+    }
+
+    /// Drops the polygon and the first corner of a rectangle that are being drawn.
+    pub(crate) fn cancel_drawing(&mut self) {
+        self.corners.clear();
+        self.anchor = None;
+        self.live = None;
+    }
+
+    /// Takes a ring as the chosen area; its outline is drawn instead of the box.
+    pub(crate) fn select_ring(&mut self, ring: Vec<(f64, f64)>, bounds: LonLatBox) {
+        self.select(bounds);
+        self.outline = Some(ring);
+    }
+
+    /// The outline of the chosen area when it is no rectangle.
+    pub(crate) fn outline(&self) -> Option<&[(f64, f64)]> {
+        self.outline.as_deref()
     }
 
     pub(crate) fn dragging(&self) -> bool {
@@ -609,5 +767,177 @@ mod tests {
         map.clear();
         assert_eq!(map.chosen(), None);
         assert_eq!(map.saved(), Some(saved));
+    }
+
+    #[test]
+    fn an_arrow_key_moves_the_view_by_a_step_in_its_direction() {
+        let mut map = state();
+        let start = map.view.center;
+        map.step(KeyMove::Right);
+        assert!(close(map.view.center.0, start.0 + KEY_STEP) && close(map.view.center.1, start.1));
+        map.step(KeyMove::Down);
+        map.step(KeyMove::Left);
+        map.step(KeyMove::Left);
+        map.step(KeyMove::Up);
+        map.step(KeyMove::Up);
+        assert!(close(map.view.center.0, start.0 - KEY_STEP));
+        assert!(close(map.view.center.1, start.1 - KEY_STEP));
+    }
+
+    #[test]
+    fn plus_and_minus_zoom_around_the_middle() {
+        let mut map = state();
+        let middle = world_to_lonlat(map.view.center, map.view.zoom);
+        map.step(KeyMove::ZoomIn);
+        assert_eq!(map.view.zoom, 13);
+        let after = world_to_lonlat(map.view.center, map.view.zoom);
+        assert!(close(middle.0, after.0) && close(middle.1, after.1));
+        map.step(KeyMove::ZoomOut);
+        map.step(KeyMove::ZoomOut);
+        assert_eq!(map.view.zoom, 11);
+    }
+
+    fn triangle() -> Vec<(f64, f64)> {
+        vec![(13.30, 52.50), (13.34, 52.50), (13.32, 52.53)]
+    }
+
+    #[test]
+    fn a_ring_of_corners_becomes_a_valid_area() {
+        let area = area_of_ring(&triangle()).expect("an area");
+        area.validate().unwrap();
+        let bounds = box_of(&area);
+        assert!(close(bounds.west, 13.30) && close(bounds.east, 13.34));
+    }
+
+    #[test]
+    fn two_corners_and_crossing_edges_are_no_area() {
+        assert!(area_of_ring(&[(13.30, 52.50), (13.34, 52.50)]).is_err());
+        let bow_tie = [
+            (13.30, 52.50),
+            (13.34, 52.53),
+            (13.34, 52.50),
+            (13.30, 52.53),
+        ];
+        assert!(area_of_ring(&bow_tie).is_err());
+    }
+
+    #[test]
+    fn a_press_and_release_in_place_is_a_click_once() {
+        let mut map = state();
+        map.press((30.0, 40.0), false);
+        map.moved((31.0, 41.0));
+        map.release();
+        assert_eq!(map.take_click(), Some((31.0, 41.0)));
+        assert_eq!(map.take_click(), None);
+    }
+
+    #[test]
+    fn a_drag_is_no_click() {
+        let mut map = state();
+        map.press((30.0, 40.0), false);
+        map.moved((60.0, 40.0));
+        map.release();
+        assert_eq!(map.take_click(), None);
+    }
+
+    #[test]
+    fn a_click_with_the_rectangle_tool_that_does_not_move_leaves_no_tiny_rectangle() {
+        let mut map = state();
+        map.press((30.0, 40.0), true);
+        map.moved((31.0, 40.0));
+        assert_eq!(map.release(), None);
+        assert_eq!(map.chosen(), None);
+        assert!(map.take_click().is_some());
+    }
+
+    #[test]
+    fn two_clicks_make_a_rectangle_and_the_pointer_in_between_shows_it() {
+        let mut map = state();
+        assert_eq!(map.rectangle_click((-50.0, -30.0)), None);
+        map.hover((70.0, 40.0));
+        let live = map.chosen().expect("the rectangle follows the pointer");
+        let done = map.rectangle_click((70.0, 40.0)).expect("an area");
+        assert_eq!(live, done);
+        assert_eq!(map.chosen(), Some(done));
+        // A new rectangle starts with a new first corner.
+        assert_eq!(map.rectangle_click((0.0, 0.0)), None);
+    }
+
+    #[test]
+    fn a_second_click_on_the_first_corner_makes_no_rectangle() {
+        let mut map = state();
+        map.rectangle_click((10.0, 10.0));
+        assert_eq!(map.rectangle_click((10.0, 10.0)), None);
+        assert_eq!(map.chosen(), None);
+    }
+
+    #[test]
+    fn clicks_add_corners_and_a_click_on_the_first_closes_the_polygon() {
+        let mut map = state();
+        assert_eq!(map.polygon_click((-50.0, 50.0)), PolygonClick::Added);
+        assert_eq!(map.polygon_click((50.0, 50.0)), PolygonClick::Added);
+        // Two corners are no polygon yet: a click on the first adds a third corner.
+        assert_eq!(map.polygon_click((-50.0, 50.0)), PolygonClick::Added);
+        assert_eq!(map.corners().len(), 3);
+        match map.polygon_click((-47.0, 52.0)) {
+            PolygonClick::Closed(ring) => assert_eq!(ring.len(), 3),
+            other => panic!("{other:?}"),
+        }
+        assert!(map.corners().is_empty());
+    }
+
+    #[test]
+    fn a_polygon_is_closed_by_a_click_on_its_last_corner_too() {
+        let mut map = state();
+        map.polygon_click((-50.0, 50.0));
+        map.polygon_click((50.0, 50.0));
+        map.polygon_click((0.0, -50.0));
+        assert!(matches!(
+            map.polygon_click((1.0, -49.0)),
+            PolygonClick::Closed(_)
+        ));
+    }
+
+    #[test]
+    fn corners_come_off_again_and_drawing_can_be_cancelled() {
+        let mut map = state();
+        map.polygon_click((-50.0, 50.0));
+        map.polygon_click((50.0, 50.0));
+        map.undo_corner();
+        assert_eq!(map.corners().len(), 1);
+        map.rectangle_click((5.0, 5.0));
+        map.cancel_drawing();
+        assert!(map.corners().is_empty());
+        assert_eq!(
+            map.rectangle_click((5.0, 5.0)),
+            None,
+            "the first corner was dropped"
+        );
+    }
+
+    #[test]
+    fn a_polygon_with_fewer_than_three_corners_is_not_finished() {
+        let mut map = state();
+        map.polygon_click((-50.0, 50.0));
+        map.polygon_click((50.0, 50.0));
+        assert_eq!(map.finish_polygon(), None);
+        map.polygon_click((0.0, -50.0));
+        assert_eq!(map.finish_polygon().map(|r| r.len()), Some(3));
+        assert!(map.corners().is_empty());
+    }
+
+    #[test]
+    fn a_chosen_ring_shows_its_outline_until_something_else_is_chosen() {
+        let mut map = state();
+        let ring = triangle();
+        let bounds = box_of(&area_of_ring(&ring).unwrap());
+        map.select_ring(ring.clone(), bounds);
+        assert_eq!(map.chosen(), Some(bounds));
+        assert_eq!(map.outline(), Some(ring.as_slice()));
+        map.select(bounds);
+        assert_eq!(map.outline(), None);
+        map.select_ring(ring, bounds);
+        map.clear();
+        assert_eq!(map.outline(), None);
     }
 }

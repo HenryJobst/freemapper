@@ -13,6 +13,8 @@ mod gui;
 #[cfg(feature = "gui")]
 mod gui_map;
 #[cfg(feature = "gui")]
+mod gui_places;
+#[cfg(feature = "gui")]
 mod gui_tiles;
 mod help;
 mod hosts;
