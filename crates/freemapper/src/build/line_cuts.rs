@@ -3,7 +3,7 @@
 //! Lines cut where other symbols need the room.
 //!
 //! The contours run through all symbols, paving, paths and buildings too (ISSprOM 2019-2, 101).
-//! They are cut out only where they touch a small landform, a rock face or a stairway: a small
+//! They are cut out at uncrossable water and where they touch a small landform, a rock face or a stairway: a small
 //! earth wall (105), a small knoll (109), a small elongated knoll (110), a small depression (111),
 //! a pit or hole (112), a prominent landform feature (115), a gigantic boulder, rock pillar or
 //! massive cliff in plan shape (206, ADR 0200) and a stairway (532), as drawn on the map and
@@ -17,10 +17,11 @@
 //! A line is cut where it runs inside one of these footprints; stubs shorter than 1 mm on paper
 //! are dropped, as along a shore.
 
-use geo::{BooleanOps as _, BoundingRect as _, Intersects as _};
+use geo::{BooleanOps as _, BoundingRect as _, Intersects as _, Validation as _};
 use geo_types::{Coord, LineString, MultiPolygon, Polygon};
 
 use crate::build::conflicts::Footprints;
+use crate::build::geometry::object_polygon;
 use crate::build::points::{HIDDEN_KEY, in_map_units, projected, stair_footprints};
 use crate::build::water::outside_water;
 use crate::crs::ProjectedPoint;
@@ -46,7 +47,7 @@ pub const CONTOUR_CUT_OUT_CODES: [&str; 7] = ["105", "109", "110", "111", "112",
 const ISOM_EARTH_WALL_CODE: &str = "105";
 
 /// Where the contours are cut out (ISSprOM 2019-2, 101): the drawn extent of the small
-/// landforms ([`CONTOUR_CUT_OUT_CODES`]) and the footprints of the stairways among `map` and
+/// landforms ([`CONTOUR_CUT_OUT_CODES`]), uncrossable water and stairways among `map` and
 /// `candidates`, in the map's CRS. A hidden candidate (`freemapper:hidden`) is not drawn on the
 /// training map and cuts nothing.
 pub fn contour_cut_outs(
@@ -62,6 +63,15 @@ pub fn contour_cut_outs(
             .filter(|o| !o.tags.iter().any(|(k, _)| k == HIDDEN_KEY))
     };
     let mut cut_outs = stair_footprints(shown(), kind, georef, symbol_set);
+    if let Some(water) = symbol_set.id_for_code("301") {
+        cut_outs.extend(
+            shown()
+                .filter(|o| o.symbol_id == water)
+                .filter_map(object_polygon)
+                .filter(|p| p.is_valid())
+                .map(|p| projected(&p, georef)),
+        );
+    }
     let ids: Vec<u32> = CONTOUR_CUT_OUT_CODES
         .iter()
         .filter(|&&code| kind != MapKind::Forest || code != ISOM_EARTH_WALL_CODE)

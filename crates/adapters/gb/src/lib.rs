@@ -4,6 +4,7 @@
 
 pub mod terrain50;
 
+mod permits;
 mod region;
 
 pub use region::register;

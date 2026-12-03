@@ -10484,6 +10484,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
         "registry+https://github.com/rust-lang/crates.io-index#geojson@1.0.0",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
+        "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.154",
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
         "registry+https://github.com/rust-lang/crates.io-index#tiff@0.11.3",
         "registry+https://github.com/rust-lang/crates.io-index#toml@1.2.1+spec-1.1.0",

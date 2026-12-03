@@ -274,9 +274,7 @@ pub enum AdminUnitLevel {
     Region,
     /// The second level (Polish powiat, Czech okres).
     County,
-    /// The district of a municipality with extended powers (Czech obec s rozšířenou působností,
-    /// ORP), between the county and the municipality (ADR 0201). Its office is the heritage
-    /// and forest authority of the municipalities in its district.
+    /// A local authority district, such as a Czech ORP (ADR 0201) or a British council area.
     AuthorityDistrict,
     /// The municipality (Polish gmina).
     Municipality,

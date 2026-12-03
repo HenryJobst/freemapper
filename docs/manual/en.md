@@ -1941,6 +1941,10 @@ and [source reference](../regions/great-britain-reference.md).
 England uses Geofabrik county extracts. Scotland and Wales use their national extracts. Areas
 must lie within Great Britain (ADR 0231).
 
+`freemapper permits` lists the local authorities from the Office for National Statistics,
+with their codes, Welsh names where published, and their shares of the map area. The source
+also works offline after the first successful permit run. See ADR 0232 for the data source.
+
 ### Austria
 
 Austria is usable. The terrain model (contours, hillshade, slope, relief) and the surface model (the nDSM, so

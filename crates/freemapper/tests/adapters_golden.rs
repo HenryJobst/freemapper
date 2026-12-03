@@ -1453,6 +1453,17 @@ fn g5_examples_roundtrip() {
                 MapKind::Forest => 1,
                 kind => panic!("unexpected British example kind {kind:?}"),
             };
+            for file in ["map.webp", "map-thumb.webp"] {
+                let preview = example.join("layers").join(file);
+                let image = image::open(&preview).unwrap().to_rgb8();
+                assert!(
+                    image
+                        .pixels()
+                        .any(|pixel| pixel.0.into_iter().any(|channel| channel < 250)),
+                    "{} is blank",
+                    preview.display()
+                );
+            }
             british[country][kind] += 1;
         } else {
             german += 1;

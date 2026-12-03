@@ -21,7 +21,8 @@ Great Britain is a preview: OpenStreetMap buildings, paths and land use for scho
 England, Scotland and Wales, with regional Geofabrik extracts. The terrain is the Environment Agency 1 m LiDAR in
 England, the Welsh Government 1 m LiDAR in Wales and the Scottish Land LiDAR Programme 0.5 m tiles where published.
 Where a map has no LiDAR coverage it uses the 50 m OS Terrain 50 archive (about 162 MB, downloaded once into the
-cache). There is no orthophoto. The area must lie wholly in Great Britain.
+cache). There is no orthophoto. The area must lie wholly in Great Britain. Permit notes list local authorities
+from the Office for National Statistics (services1.arcgis.com).
 
 ## Install
 

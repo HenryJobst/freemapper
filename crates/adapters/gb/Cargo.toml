@@ -17,6 +17,7 @@ geo-types.workspace = true
 geojson.workspace = true
 thiserror.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 tiff.workspace = true
 toml.workspace = true
 zip.workspace = true

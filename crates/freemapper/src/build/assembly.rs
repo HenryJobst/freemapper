@@ -1583,6 +1583,34 @@ mod tests {
     }
 
     #[test]
+    fn contours_stop_at_visible_osm_water() {
+        let f = fixture(MapKind::Sprint);
+        let contour = path(&f, "101", &[(-40.0, 20.0), (80.0, 20.0)]);
+        let water = square(&f, "301", (0.0, 0.0), 40.0);
+        for water_place in [Place::Map, Place::Candidates, Place::Off] {
+            let placed = placed_with(
+                &f,
+                vec![water.clone()],
+                vec![contour.clone()],
+                &[
+                    (Group::WaterFeatures, water_place),
+                    (Group::Contours, Place::Candidates),
+                ],
+            );
+            let pieces = of_symbol(&placed.candidates, f.id("101"));
+            if water_place == Place::Off {
+                assert_eq!(pieces, [&contour]);
+            } else {
+                assert_eq!(pieces.len(), 2, "{water_place:?}: {pieces:?}");
+                assert!(pieces.iter().all(|p| p.coords.iter().all(|c| {
+                    let x = f64::from(c.x) / f.metre();
+                    x <= 0.01 || x >= 39.99
+                })));
+            }
+        }
+    }
+
+    #[test]
     fn a_contour_stops_at_a_stair() {
         let f = fixture(MapKind::Sprint);
         // A stair 4 m wide on paper's 1 mm (532.9) across a contour on the map, and one across a

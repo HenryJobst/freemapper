@@ -8,11 +8,16 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Great Britain permit notes list the local authorities from the Office for National Statistics (ADR 0232).
 - Great Britain preview (ADR 0231): schoolyard, sprint and forest maps from regional OpenStreetMap extracts. Terrain comes from 1 m LiDAR in England and Wales or 0.5 m LiDAR in Scotland where published, with OS Terrain 50 as a national fallback. No aerial imagery.
 
 ### Changed
 
 - README and manual list Austria and Switzerland as usable instead of a preview.
+
+### Fixed
+
+- Contours stop at uncrossable water areas from OpenStreetMap. The British base map previews show the map again.
 
 ## [0.31.0] - 2026-12-01
 

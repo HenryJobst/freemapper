@@ -228,6 +228,7 @@ mod tests {
             ("messages", v("m")),
             ("program", v("open")),
             ("files", v("a.omap")),
+            ("councils", v("Cardiff / Caerdydd")),
             ("message", v("m")),
             ("attempts", n(3)),
             ("scale", v(4000)),

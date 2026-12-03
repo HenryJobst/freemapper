@@ -730,6 +730,7 @@ fn admin_unit_line(lang: &Lang, adapter: &str, s: &Share<AdminUnitEntry>) -> Str
             ("permits-admin-unit-code-ch", format!("BFS {}", u.code))
         }
         "switzerland" => ("permits-admin-unit-code-ch", u.code.clone()),
+        "greatbritain" => ("permits-admin-unit-code-ch", format!("ONS {}", u.code)),
         _ => ("permits-admin-unit-code", u.code.clone()),
     };
     // A district of Switzerland has a name and no number (ADR 0223).
