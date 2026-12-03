@@ -10,6 +10,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 - `freemapper gui <folder>` opens a window of its own instead of the browser page (ADR 0231): the OSM map on the left with moving, zoom and a rectangle for the area, on the right the size, tiles and download of the chosen area, saving into the project and the run panel with options, progress, cancel and result. The window hangs on the Cargo feature `gui` (off in the release builds); without it the command says how to build it. A new project from the map is not there yet; `select` and `init` stay for that.
 
+### Changed
+
+- The minimum supported Rust version (MSRV) is 1.89 instead of 1.88, because the window of `freemapper gui` needs it (ADR 0231).
+
 ## [0.31.0] - 2026-12-01
 
 ### Added

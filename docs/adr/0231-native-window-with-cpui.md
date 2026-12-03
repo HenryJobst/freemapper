@@ -33,12 +33,12 @@ for a slippy map: OpenStreetMap tiles, drag to move, wheel to zoom, a rectangle 
 - **A new project from the map.** The window changes the area of a saved project; kind, scale and title still come
   from `select` or `init`.
 - Polygons, the place search and the outlines of the data tiles on the map.
-- Release builds with the window. That needs the MSRV question below and a look at the size of the binary.
+- Release builds with the window. That needs a look at the size of the binary and at the release workflow.
 
 ## Consequences
 
-- CPUI needs Rust 1.89; the workspace says 1.88. The default build does not compile CPUI, so the MSRV gate is not
-  affected, but a build with `gui` is.
+- CPUI needs Rust 1.89, and the MSRV gate checks with all features. **The MSRV of the workspace goes from 1.88 to
+  1.89** (`Cargo.toml`, CI, the badges); the gate passes with it.
 - CPUI and its dependencies are new entries in `Cargo.lock`. `cargo deny` and the SBOM have to be run for them.
 - The translations of the three messages are by the author of this change and want a native reader.
 - The mouse glue of the window (pointer events to gestures) is not tested automatically; the gestures behind it are.
