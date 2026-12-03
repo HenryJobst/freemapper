@@ -9,12 +9,13 @@ use std::time::Duration;
 
 use cpui::{App, Color, Frame, Rect, Sizing, Stroke, Ui};
 use freemapper::area::MapArea;
+use freemapper::build::content::{ContentSettings, Group, Place, Profile};
 use freemapper::fetch::Cache;
 use freemapper::layers::preview_area;
 use freemapper::project::{
     MapKind, PdfSources, ProjectError, ProjectFile, check_contour_interval, check_face_slope,
-    check_steep_slope, init_project_with_content, map_path, set_contour_interval, set_face_slope,
-    set_map_area_with_content, set_steep_slope,
+    check_steep_slope, init_project_with_content, map_path, set_content, set_contour_interval,
+    set_face_slope, set_map_area_with_content, set_steep_slope,
 };
 
 use crate::estimate::estimate_json;
@@ -185,6 +186,9 @@ pub(crate) struct Model {
     /// The terrain settings as the window edits them, and as the file holds them.
     terrain: Terrain,
     stored_terrain: Terrain,
+    /// What goes onto the map, as the window edits it, and as the file holds it.
+    content: ContentSettings,
+    stored_content: ContentSettings,
 }
 
 /// The revision of `freemapper.toml` in `dir`, or `None` while there is none.
@@ -203,7 +207,13 @@ impl Model {
         runner: Arc<dyn PipelineRunner>,
     ) -> Self {
         let stored_terrain = Terrain::stored(&dir);
+        let stored_content = ProjectFile::load(&dir)
+            .ok()
+            .and_then(|project| project.content)
+            .unwrap_or_default();
         Self {
+            content: stored_content.clone(),
+            stored_content,
             terrain: stored_terrain,
             stored_terrain,
             seen: project_revision(&dir),
@@ -283,7 +293,7 @@ impl Model {
             Some(draft.scale),
             today,
             title,
-            None,
+            Some(self.content.clone()).filter(|c| *c != ContentSettings::default()),
         )
         .map_err(|e| crate::errors::message(&e, lang))?;
         let lang = self.lang.clone();
@@ -320,10 +330,30 @@ impl Model {
             set_face_slope(&self.dir, new.face)?;
         }
         self.stored_terrain = new;
+        if self.content != self.stored_content {
+            // The default is the absence of the table, as `freemapper content` leaves it.
+            let content = Some(self.content.clone()).filter(|c| *c != ContentSettings::default());
+            set_content(&self.dir, content)?;
+            self.stored_content = self.content.clone();
+        }
         Ok(())
     }
 
-    /// Writes the terrain settings into the project. Refused like `save_area`: while a run goes
+    /// What goes onto the map, as the window edits it.
+    pub(crate) fn content(&self) -> &ContentSettings {
+        &self.content
+    }
+
+    pub(crate) fn content_mut(&mut self) -> &mut ContentSettings {
+        &mut self.content
+    }
+
+    /// Whether the terrain settings or the content settings differ from the ones in the file.
+    pub(crate) fn settings_changed(&self) -> bool {
+        self.terrain_changed() || self.content != self.stored_content
+    }
+
+    /// Writes the terrain and content settings into the project. Refused like `save_area`: while a run goes
     /// on, while another program holds the folder, and when the file changed since it was read.
     pub(crate) fn save_terrain(&mut self) -> Result<(), String> {
         if !self.dir.join("freemapper.toml").exists() {
@@ -1171,9 +1201,8 @@ impl Window {
         ui.text_input(&mut self.model.draft_mut().title);
     }
 
-    /// The contour interval and the two slope thresholds. A saved project keeps them with its own
-    /// save button; a new one gets them with the project.
-    fn terrain_fields(&mut self, ui: &mut Ui<'_>, saved: bool) {
+    /// The contour interval and the two slope thresholds.
+    fn terrain_fields(&mut self, ui: &mut Ui<'_>) {
         let degrees = |d: f64| format!("{}°", d);
         let metres = |m: f64| format!("{} m", m);
         let mut terrain = self.model.terrain();
@@ -1223,10 +1252,58 @@ impl Window {
         );
         ui.text(self.text("page-face-slope-hint")).muted().text_sm();
         *self.model.terrain_mut() = terrain;
+    }
+
+    /// What goes onto the map: the profile, and for each group the place it goes to.
+    fn content_fields(&mut self, ui: &mut Ui<'_>) {
+        ui.heading(self.text("page-content-heading"));
+        ui.text(self.text("page-content-help")).muted().text_sm();
+        ui.text(self.text("page-content-profile-legend")).muted();
+        let profiles = [
+            (Profile::Safe, self.text("page-content-profile-safe")),
+            (
+                Profile::Balanced,
+                self.text("page-content-profile-balanced"),
+            ),
+            (Profile::Full, self.text("page-content-profile-full")),
+        ];
+        let mut profile = self.model.content().profile;
+        ui.select(&mut profile, &profiles);
+        self.model.content_mut().profile = profile;
+        ui.text(self.text(&format!("page-content-profile-{}-hint", profile.name())))
+            .muted()
+            .text_sm();
+        ui.text(self.text("page-content-groups-legend")).muted();
+        ui.text(self.text("page-content-groups-help"))
+            .muted()
+            .text_sm();
+        let places = [
+            (None, self.text("page-content-place-profile")),
+            (Some(Place::Map), self.text("page-content-place-map")),
+            (
+                Some(Place::Candidates),
+                self.text("page-content-place-candidates"),
+            ),
+            (Some(Place::Off), self.text("page-content-place-off")),
+        ];
+        for group in Group::ALL {
+            ui.text(self.text(&format!("page-content-group-{}", group.name())));
+            let mut place = self.model.content().choice(group);
+            ui.select(&mut place, &places);
+            self.model.content_mut().set(group, place);
+        }
+    }
+
+    /// The terrain and content settings, and for a saved project their save button. A new
+    /// project gets them with the project.
+    fn settings_block(&mut self, ui: &mut Ui<'_>, saved: bool) {
+        self.terrain_fields(ui);
+        ui.separator();
+        self.content_fields(ui);
         if saved {
             let save = ui
                 .button(self.text("page-save"))
-                .disabled(!self.model.terrain_changed() || self.running());
+                .disabled(!self.model.settings_changed() || self.running());
             if save.clicked() {
                 self.area_notice =
                     Some(self.model.save_terrain().map(|()| self.text("page-saved")));
@@ -1451,7 +1528,7 @@ impl App for Window {
                         Ok(None) => {
                             ui.heading(self.text("page-settings"));
                             self.draft_fields(ui);
-                            self.terrain_fields(ui, false);
+                            self.settings_block(ui, false);
                             ui.separator();
                             ui.heading(self.text("page-summary"));
                             self.area_section(ui);
@@ -1466,7 +1543,7 @@ impl App for Window {
                     }
                     ui.separator();
                     ui.heading(self.text("page-settings"));
-                    self.terrain_fields(ui, true);
+                    self.settings_block(ui, true);
                     ui.separator();
                     ui.heading(self.text("page-summary"));
                     self.area_section(ui);
@@ -1575,6 +1652,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use freemapper::area::MapArea;
+    use freemapper::build::content::{ContentSettings, Group, Place, Profile};
     use freemapper::fetch::Cache;
     use freemapper::project::{MapKind, init_project};
 
@@ -2174,6 +2252,94 @@ mod tests {
         let model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
 
         assert!(colours_drawn(&mut window_for(model)) > 8);
+    }
+
+    fn stored_content(dir: &Path) -> Option<ContentSettings> {
+        freemapper::project::ProjectFile::load(dir).unwrap().content
+    }
+
+    #[test]
+    fn the_content_settings_are_the_ones_of_the_project() {
+        let (root, dir) = saved_project();
+        let mut stored = ContentSettings::with_profile(Profile::Full);
+        stored.set(Group::Walls, Some(Place::Off));
+        freemapper::project::set_content(&dir, Some(stored.clone())).unwrap();
+
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        assert_eq!(model.content(), &stored);
+    }
+
+    #[test]
+    fn a_project_without_content_settings_shows_the_balanced_profile() {
+        let (root, dir) = saved_project();
+
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        assert_eq!(model.content().profile, Profile::Balanced);
+        assert!(!model.settings_changed());
+    }
+
+    #[test]
+    fn saving_writes_the_profile_and_the_group_choices() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.content_mut().profile = Profile::Safe;
+        model.content_mut().set(Group::Trees, Some(Place::Map));
+        assert!(model.settings_changed());
+
+        model.save_terrain().unwrap();
+
+        let stored = stored_content(&dir).unwrap();
+        assert_eq!(stored.profile, Profile::Safe);
+        assert_eq!(stored.choice(Group::Trees), Some(Place::Map));
+        assert!(!model.settings_changed());
+    }
+
+    #[test]
+    fn going_back_to_the_default_removes_the_content_table() {
+        let (root, dir) = saved_project();
+        freemapper::project::set_content(&dir, Some(ContentSettings::with_profile(Profile::Full)))
+            .unwrap();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        *model.content_mut() = ContentSettings::default();
+
+        model.save_terrain().unwrap();
+
+        assert_eq!(stored_content(&dir), None);
+    }
+
+    #[test]
+    fn saving_the_content_is_refused_when_another_program_changed_the_project() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        freemapper::project::set_content(&dir, Some(ContentSettings::with_profile(Profile::Full)))
+            .unwrap();
+        model.content_mut().profile = Profile::Safe;
+
+        let refusal = model.save_terrain().unwrap_err();
+
+        assert!(refusal.contains("changed in another window"), "{refusal}");
+        assert_eq!(stored_content(&dir).unwrap().profile, Profile::Full);
+    }
+
+    #[test]
+    fn a_new_project_gets_the_content_chosen_before() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("neu");
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.content_mut().profile = Profile::Full;
+        model
+            .content_mut()
+            .set(Group::Fences, Some(Place::Candidates));
+
+        model
+            .create_project(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap();
+
+        let stored = stored_content(&dir).unwrap();
+        assert_eq!(stored.profile, Profile::Full);
+        assert_eq!(stored.choice(Group::Fences), Some(Place::Candidates));
     }
 
     #[test]
