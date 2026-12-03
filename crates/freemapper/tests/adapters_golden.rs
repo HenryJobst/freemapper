@@ -1406,6 +1406,7 @@ fn record_state() {
 fn g5_examples_roundtrip() {
     let (mut german, mut polish, mut czech, mut swedish, mut swiss, mut austrian) =
         (0, 0, 0, 0, 0, 0);
+    let mut british = [[0; 2]; 3];
     for entry in std::fs::read_dir(examples_dir()).unwrap() {
         let example = entry.unwrap().path();
         let Ok(original) = std::fs::read_to_string(example.join("freemapper.toml")) else {
@@ -1432,6 +1433,27 @@ fn g5_examples_roundtrip() {
             swiss += 1;
         } else if name.starts_with("oesterreich-") {
             austrian += 1;
+        } else if let Some((country, terrain)) = [
+            ("england", "Environment Agency LiDAR DTM 1 m"),
+            ("wales", "Welsh Government LiDAR DTM 1 m"),
+            ("scotland", "Scottish Land LiDAR DTM 0.5 m"),
+        ]
+        .iter()
+        .enumerate()
+        .find_map(|(i, (prefix, source))| {
+            name.starts_with(&format!("{prefix}-"))
+                .then_some((i, *source))
+        }) {
+            assert_eq!(
+                project.terrain.as_ref().and_then(|r| r.source.as_deref()),
+                Some(terrain)
+            );
+            let kind = match project.map_kind {
+                MapKind::Sprint => 0,
+                MapKind::Forest => 1,
+                kind => panic!("unexpected British example kind {kind:?}"),
+            };
+            british[country][kind] += 1;
         } else {
             german += 1;
         }
@@ -1442,6 +1464,11 @@ fn g5_examples_roundtrip() {
     assert_eq!(swedish, 2, "one sprint and one forest example of Sweden");
     assert_eq!(swiss, 2, "one sprint and one forest example of Switzerland");
     assert_eq!(austrian, 2, "one sprint and one forest example of Austria");
+    assert_eq!(
+        british,
+        [[1, 1]; 3],
+        "one sprint and one forest example per British country"
+    );
 }
 
 /// A project of a colleague with an adapter that is not installed here: the error names the

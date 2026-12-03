@@ -1,0 +1,33 @@
+licence_credit = "Open Government Licence v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)"
+
+[adapter]
+id = "greatbritain"
+
+[net]
+hosts = [
+    "api.os.uk",
+    "omseprd1stdstordownload.blob.core.windows.net",
+    "cdn.proj.org",
+    "environment.data.gov.uk",
+    "dmwproductionblob.blob.core.windows.net",
+    "srsp-open-data.s3.amazonaws.com",
+]
+
+[terrain]
+england_wcs = "https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs"
+wales_cog = "https://dmwproductionblob.blob.core.windows.net/cogs/lidar/wales_dtm_32bit_cog.tif"
+scotland_tile = "https://srsp-open-data.s3.amazonaws.com/lidar/national-lidar-programme/dtm/27700/gridded/{tile}_50cm_DTM_ScotlandNationalLiDAR.tif"
+terrain50 = "https://api.os.uk/downloads/v1/products/Terrain50/downloads?area=GB&format=ASCII+Grid+and+GML+%28Grid%29&redirect"
+ostn15 = "https://cdn.proj.org/uk_os_OSTN15_NTv2_OSGBtoETRS.tif"
+
+[probe]
+scotland_sample = "https://srsp-open-data.s3.amazonaws.com/lidar/national-lidar-programme/dtm/27700/gridded/NG2004_50cm_DTM_ScotlandNationalLiDAR.tif"
+
+[[osm.extract]]
+geofabrik = "europe/united-kingdom/england/rutland"
+
+[[osm.extract]]
+geofabrik = "europe/united-kingdom/wales"
+
+[[osm.extract]]
+geofabrik = "europe/united-kingdom/scotland"

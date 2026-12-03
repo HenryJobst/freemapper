@@ -683,10 +683,8 @@ fn extract_indices(
     }
     let nearest = nearest_extract(adapter, bbox);
     if let Some(index) = nearest {
-        progress(note!(
-            "warning-osm-nrw-nearest",
-            district = adapter.info().osm[index].label.as_str()
-        ));
+        let label = adapter.info().osm[index].label.as_str();
+        progress(adapter.osm_extract_fallback_note(label));
     }
     nearest.into_iter().collect()
 }
@@ -1505,6 +1503,12 @@ mod tests {
         let read = extracts_for_in(&square(2), &inside, &mut |m| messages.push(m.to_string()));
         assert_eq!(read.len(), 1);
         assert_eq!(messages.len(), 1, "{messages:?}");
+        assert_eq!(
+            messages,
+            [
+                "warning: no OSM extract within 100 m of the area; reading the nearest, Square, part 0"
+            ]
+        );
         // Outside the region nothing is read.
         let outside = BoundingBox {
             min_e: 500_000.0,

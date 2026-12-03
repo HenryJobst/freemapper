@@ -306,6 +306,7 @@ mod tests {
         assert_eq!(texts(&alkis), [line(2025)]);
 
         let terrain = WcsRecord {
+            source: None,
             fetched: day(2026),
             bbox: [0.0; 4],
             date: None,

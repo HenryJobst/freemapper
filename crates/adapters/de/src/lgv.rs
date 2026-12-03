@@ -419,6 +419,7 @@ fn fetch_rasters(
     )?;
     // Offline the tiles come from the cache: they were fetched when the record says.
     let record = |model: Model, old: &Option<WcsRecord>| WcsRecord {
+        source: None,
         fetched: match (mode, old) {
             (FetchMode::Offline, Some(old)) => old.fetched,
             _ => env.today,

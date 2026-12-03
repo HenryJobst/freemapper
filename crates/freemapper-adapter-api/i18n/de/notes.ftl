@@ -232,7 +232,6 @@ warning-trees-skipped = Baumkataster { $id } nicht verfügbar ({ $detail }); Bä
 
 progress-writing = { $path } wird geschrieben
 progress-contours-steep = Höhenlinien alle { $interval } m: Das Gelände ist so steil, dass Linien alle { $default } m zusammenlaufen würden; mit einer Äquidistanz von { $default } m im Projekt bleiben sie (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = Für diese Region gibt es noch keine Geländedaten: Die Karte entsteht allein aus OpenStreetMap, ohne Höhenlinien, Vorlagen und Gebäude
 progress-no-ndsm-recorded = Kein nDSM vermerkt; rufen Sie `freemapper fetch` auf, um die nDSM-Vorlage zu erhalten
 warning-ndsm-tile-invalid = Ungültige nDSM-Kachel { $tile } in freemapper.toml; übersprungen
 warning-ndsm-not-cached = nDSM { $tile } liegt nicht im Zwischenspeicher; rufen Sie `freemapper fetch` auf
@@ -266,6 +265,7 @@ warning-point-clouds-unavailable = Die Laserpunktwolken sind nicht verfügbar ({
 progress-no-point-clouds = Hier gibt es noch keine Laserpunktwolken für die Vegetation: Das Bundesland veröffentlicht keine, die freemapper lesen kann, oder nicht im Koordinatensystem der Karte
 warning-point-clouds-not-fetched = Die Vegetation ist gewählt, aber es sind keine Punktwolken geladen; rufen Sie `freemapper fetch` auf, um sie zu laden
 warning-point-cloud-unreadable = Punktwolke { $tile } nicht lesbar ({ $error }); löschen Sie { $path } und rufen Sie `freemapper fetch` auf
+warning-osm-extract-nearest = Kein OSM-Auszug liegt näher als 100 m am Gebiet. Der nächste wird gelesen, { $extract }
 warning-osm-nrw-nearest = Kein Kreis-Auszug für Nordrhein-Westfalen liegt näher als 100 m am Gebiet; der nächste wird gelesen, { $district }
 warning-osm-disk-full-cached = Der Datenträger ist voll, deshalb verwendet freemapper den OSM-Auszug vom { $date } aus dem Zwischenspeicher. Schaffen Sie Platz und rufen Sie `freemapper fetch` erneut auf, um einen neueren zu erhalten
 warning-osm-geofabrik-unavailable = Geofabrik nicht verfügbar ({ $error }); der OSM-Auszug vom { $date } aus dem Zwischenspeicher wird verwendet

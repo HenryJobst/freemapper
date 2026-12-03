@@ -531,6 +531,7 @@ mod tests {
         let ch = Switzerland::new(&[]);
         assert!(ch.attribution(&UsedSources::default()).is_empty());
         let terrain = WcsRecord {
+            source: None,
             fetched: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
             bbox: [0.0; 4],
             date: None,

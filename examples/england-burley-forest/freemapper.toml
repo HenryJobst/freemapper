@@ -1,0 +1,27 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-12-03"
+buffer_m = 100.0
+crs = 25830
+provider = "greatbritain"
+title = "Burley Wood"
+tiles = []
+
+[map_area]
+coordinates = [[[-0.701, 52.681], [-0.6829999999999999, 52.681], [-0.6829999999999999, 52.691], [-0.701, 52.691], [-0.701, 52.681]]]
+type = "Polygon"
+
+[buildings]
+bbox = [655274.0, 5839165.0, 656728.0, 5840517.0]
+fetched = "2026-12-03"
+count = 104
+
+[osm]
+extract = "2026-12-01"
+area = [52.68010169, -0.70248191, 52.69189831, -0.68151809]
+count = 335
+
+[terrain]
+source = "Environment Agency LiDAR DTM 1 m"
+fetched = "2026-12-03"
+bbox = [655274.957, 5839165.551, 656727.076, 5840516.664]

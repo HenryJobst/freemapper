@@ -1,0 +1,52 @@
+# Great Britain source reference
+
+The preview covers England, Wales and Scotland, including their islands. It uses regional
+Geofabrik OpenStreetMap extracts for buildings, paths and land use. The boundary comes from
+the Natural Earth 1:10m map subunits. Northern Ireland is outside the adapter.
+
+## Terrain
+
+| Coverage | Source | Native grid | Access |
+|---|---|---|---|
+| England | [Environment Agency LiDAR Composite DTM][england] | 1 m | WCS in EPSG:27700; asks for one window. The provider reports about 99% coverage. |
+| Wales | [Welsh Government LiDAR DTM][wales] | 1 m | Float32 Cloud Optimized GeoTIFF in EPSG:27700; reads the affected blocks by HTTP range. |
+| Scotland | [Scottish Land LiDAR Programme][scotland] | 0.5 m | GeoTIFFs in EPSG:27700; reads the blocks of the available 1 km tiles. Acquisition continues through 2027. |
+| Great Britain | [Ordnance Survey Terrain 50][terrain50] | 50 m | National ZIP, about 162 MB, cached on first use. Used when no LiDAR height reaches the requested map window. |
+
+LiDAR products use the Open Government Licence with their respective attributions. The
+adapter records the selected dataset in the project and attributes it on the map. A partially
+covered LiDAR window retains its missing cells. Resampling keeps the native cell size in the
+map's ETRS89 / UTM zone. Terrain 50 produces 10 m contours by default and does not
+generate detailed terrain candidates from its coarse grid. The horizontal transformation uses the [OSTN15 GeoTIFF][ostn15]
+from PROJ-data (BSD-2-Clause). Elevations keep their source vertical datum.
+
+Endpoint addresses and the host allowlist are in
+[`sources.toml`](../../crates/adapters/gb/data/sources.toml). The nightly probe uses WCS
+capabilities for England and headers for the two COG sources, the OS Terrain 50 download and
+the OSTN15 grid. The probe checks representative Geofabrik downloads as well.
+
+## Orthophotos
+
+The [APGB agreement][apgb] supplies national photography to eligible public-sector users.
+The open Environment Agency [vertical photography][ea-photo] is available for individual
+projects at 10–50 cm in ECW format. No open, national orthophoto has been established for the
+adapter. The example maps use the terrain and OpenStreetMap.
+
+## Examples
+
+| Country | Sprint | Forest |
+|---|---|---|
+| England | [Oakham](../../examples/england-oakham-sprint/) | [Burley Wood](../../examples/england-burley-forest/) |
+| Wales | [Cardiff](../../examples/wales-cardiff-sprint/) | [Fforest Fawr](../../examples/wales-fforest-fawr-forest/) |
+| Scotland | [St Andrews](../../examples/scotland-st-andrews-sprint/) | [Dunino Den](../../examples/scotland-dunino-forest/) |
+
+All six examples use their respective native LiDAR source. The OpenStreetMap extracts used
+for the examples are dated 2026-12-01.
+
+[england]: https://environment.data.gov.uk/dataset/13787b9a-26a4-4775-8523-806d13af58fc
+[wales]: https://datamap.gov.wales/maps/lidar-viewer/
+[scotland]: https://www.data.gov.uk/dataset/3b97cedc-bd0e-4602-bf6a-dadae3c5b54d/scottish-land-lidar-programme-dtm
+[terrain50]: https://www.ordnancesurvey.co.uk/products/os-terrain-50
+[ostn15]: https://github.com/OSGeo/PROJ-data/tree/master/uk_os
+[apgb]: https://www.gov.uk/guidance/public-sector-contracts
+[ea-photo]: https://dsp.environment.data.gov.uk/dataset/dae203a8-ba24-4c54-bab0-866b9faadb58

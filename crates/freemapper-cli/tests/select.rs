@@ -228,20 +228,23 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             "cesko",
             "sweden",
             "switzerland",
-            "austria"
+            "austria",
+            "greatbritain",
         ]
     );
     assert_eq!(
         adapters[2]["names"],
         json!({ "en": "Saxony", "de": "Sachsen" })
     );
-    // Every region has an aerial photo over https; Brandenburg and Berlin share LGB's.
+    // Aerial photo previews use HTTPS; Brandenburg and Berlin share LGB's service.
     let mut services = Vec::new();
     for adapter in adapters {
         let preview = &adapter["preview"];
-        // Sweden has no orthophoto in its first stage, so the page shows no aerial photo there;
-        // the orthophoto of Austria is a set of map tiles, no WMS, so the page shows none either.
-        if adapter["id"] == "sweden" || adapter["id"] == "austria" {
+        // Sweden and Great Britain have no orthophotos. Austria uses map tiles.
+        if matches!(
+            adapter["id"].as_str(),
+            Some("sweden" | "austria" | "greatbritain")
+        ) {
             assert!(preview.is_null(), "{preview}");
             continue;
         }

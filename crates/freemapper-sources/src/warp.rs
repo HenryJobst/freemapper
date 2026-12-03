@@ -153,7 +153,7 @@ fn sample_rgb(
 
 /// The height of `src` at a position in its own grid; `None` outside it and where the pixel the
 /// position lies in holds nothing.
-fn sample(src: &Raster<f32>, easting: f64, northing: f64, how: Resample) -> Option<f32> {
+pub fn sample(src: &Raster<f32>, easting: f64, northing: f64, how: Resample) -> Option<f32> {
     let g = &src.grid;
     // Position in pixels from the north-west corner; pixel `i` spans `i..i + 1`.
     let fx = (easting - g.west) / g.pixel_size;

@@ -2011,6 +2011,20 @@ UNESCO-Welterbe) als Denkmäler. Nicht enthalten sind die Schutzgebiete der Kant
 Denkmallisten der Kantone und die Waldeigentümer; die Hinweise nennen die kantonalen Stellen nur allgemein und geben
 keine Adresse an. Der Hinweis ersetzt keine Rechtsberatung.
 
+### Großbritannien
+
+Die Vorschau erstellt Schulhof-, Sprint- und Waldkarten in England, Schottland und Wales.
+Je nach Kartenmitte liegt die Karte in ETRS89 / UTM 29N, 30N oder 31N. Die Geländedaten
+stammen aus 1-m-LiDAR in England und Wales und aus den verfügbaren 0,5-m-Kacheln des
+Scottish Land LiDAR Programme. OSTN15 richtet das Gelände an OpenStreetMap aus. Liefert LiDAR
+für das gewählte Gebiet keine Höhenwerte, kommt OS Terrain 50 zum Einsatz. Das 50-m-Archiv
+belegt rund 162 MB im Cache und wird einmal geladen. Luftbilder sind nicht eingebunden.
+Siehe die [britischen Beispielkarten](../../examples/international.md#england) und die
+[Quellenreferenz](../regions/great-britain-reference.md).
+
+England nutzt die Geofabrik-Auszüge der Grafschaften, Schottland und Wales jeweils den
+Landesauszug. Das Kartengebiet muss vollständig in Großbritannien liegen (ADR 0231).
+
 ### Österreich
 
 Österreich ist nutzbar. Das Geländemodell (Höhenlinien, Schummerung, Hangneigung, Relief) und das

@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "components": [
     {
-      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-contract@0.33.0",
+      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-contract@0.35.0",
       "description": "The contract between freemapper's map and sidecar and the programs that read them: map kinds, the sidecar reader, object classes, census, vocabulary and rules",
       "externalReferences": [
         {
@@ -16,13 +16,13 @@
         }
       ],
       "name": "freemapper-contract",
-      "purl": "pkg:cargo/freemapper-contract@0.33.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%4002e3abe141faa6b17af91e7cf4dae32b8e3c061f",
+      "purl": "pkg:cargo/freemapper-contract@0.35.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%40bfad21c0d51d0373e66c36993ad12592da562521",
       "scope": "required",
       "type": "library",
-      "version": "0.33.0"
+      "version": "0.35.0"
     },
     {
-      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-course@0.33.0",
+      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-course@0.35.0",
       "description": "Orienteering courses: course model, Purple Pen and IOF XML readers, a Purple Pen writer with patch mode, fitting to the map, number placement, the control description symbols",
       "externalReferences": [
         {
@@ -36,13 +36,13 @@
         }
       ],
       "name": "freemapper-course",
-      "purl": "pkg:cargo/freemapper-course@0.33.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%4002e3abe141faa6b17af91e7cf4dae32b8e3c061f",
+      "purl": "pkg:cargo/freemapper-course@0.35.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%40bfad21c0d51d0373e66c36993ad12592da562521",
       "scope": "required",
       "type": "library",
-      "version": "0.33.0"
+      "version": "0.35.0"
     },
     {
-      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-fs@0.33.0",
+      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-fs@0.35.0",
       "description": "Writes, copies and removals inside a project folder that never follow a link",
       "externalReferences": [
         {
@@ -56,13 +56,13 @@
         }
       ],
       "name": "freemapper-fs",
-      "purl": "pkg:cargo/freemapper-fs@0.33.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%4002e3abe141faa6b17af91e7cf4dae32b8e3c061f",
+      "purl": "pkg:cargo/freemapper-fs@0.35.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%40bfad21c0d51d0373e66c36993ad12592da562521",
       "scope": "required",
       "type": "library",
-      "version": "0.33.0"
+      "version": "0.35.0"
     },
     {
-      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
+      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
       "description": "Coordinate reference systems for the freemapper suite: UTM (Transverse Mercator), EPSG:25832/25833, bounding boxes and tile ids",
       "externalReferences": [
         {
@@ -76,13 +76,13 @@
         }
       ],
       "name": "freemapper-georef",
-      "purl": "pkg:cargo/freemapper-georef@0.33.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%4002e3abe141faa6b17af91e7cf4dae32b8e3c061f",
+      "purl": "pkg:cargo/freemapper-georef@0.35.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%40bfad21c0d51d0373e66c36993ad12592da562521",
       "scope": "required",
       "type": "library",
-      "version": "0.33.0"
+      "version": "0.35.0"
     },
     {
-      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-omap@0.33.0",
+      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-omap@0.35.0",
       "description": "OpenOrienteering Mapper files: map model, .omap reader, embedded symbol sets",
       "externalReferences": [
         {
@@ -96,13 +96,13 @@
         }
       ],
       "name": "freemapper-omap",
-      "purl": "pkg:cargo/freemapper-omap@0.33.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%4002e3abe141faa6b17af91e7cf4dae32b8e3c061f",
+      "purl": "pkg:cargo/freemapper-omap@0.35.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%40bfad21c0d51d0373e66c36993ad12592da562521",
       "scope": "required",
       "type": "library",
-      "version": "0.33.0"
+      "version": "0.35.0"
     },
     {
-      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-render@0.33.0",
+      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-render@0.35.0",
       "description": "Renderer for OpenOrienteering Mapper maps: symbol drawing, the page builder, the render page model, PDF and SVG backends, Arimo text metrics",
       "externalReferences": [
         {
@@ -116,13 +116,13 @@
         }
       ],
       "name": "freemapper-render",
-      "purl": "pkg:cargo/freemapper-render@0.33.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%4002e3abe141faa6b17af91e7cf4dae32b8e3c061f",
+      "purl": "pkg:cargo/freemapper-render@0.35.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%40bfad21c0d51d0373e66c36993ad12592da562521",
       "scope": "required",
       "type": "library",
-      "version": "0.33.0"
+      "version": "0.35.0"
     },
     {
-      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-text@0.33.0",
+      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-text@0.35.0",
       "description": "Program texts from Fluent catalogs: language detection, lookup with English fallback, catalog checks",
       "externalReferences": [
         {
@@ -136,13 +136,13 @@
         }
       ],
       "name": "freemapper-text",
-      "purl": "pkg:cargo/freemapper-text@0.33.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%4002e3abe141faa6b17af91e7cf4dae32b8e3c061f",
+      "purl": "pkg:cargo/freemapper-text@0.35.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%40bfad21c0d51d0373e66c36993ad12592da562521",
       "scope": "required",
       "type": "library",
-      "version": "0.33.0"
+      "version": "0.35.0"
     },
     {
-      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-update@0.33.0",
+      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-update@0.35.0",
       "description": "The pure parts of a self-update for the freemapper suite: manifest, signature, versions, host rule, check record, binary swap",
       "externalReferences": [
         {
@@ -156,13 +156,13 @@
         }
       ],
       "name": "freemapper-update",
-      "purl": "pkg:cargo/freemapper-update@0.33.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%4002e3abe141faa6b17af91e7cf4dae32b8e3c061f",
+      "purl": "pkg:cargo/freemapper-update@0.35.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%40bfad21c0d51d0373e66c36993ad12592da562521",
       "scope": "required",
       "type": "library",
-      "version": "0.33.0"
+      "version": "0.35.0"
     },
     {
-      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-web@0.33.0",
+      "bom-ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-web@0.35.0",
       "description": "Shell for the local web pages of the suite: guarded 127.0.0.1 server, token path, embedded assets",
       "externalReferences": [
         {
@@ -176,10 +176,10 @@
         }
       ],
       "name": "freemapper-web",
-      "purl": "pkg:cargo/freemapper-web@0.33.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%4002e3abe141faa6b17af91e7cf4dae32b8e3c061f",
+      "purl": "pkg:cargo/freemapper-web@0.35.0?vcs_url=git%2Bhttps://github.com/HenryJobst/freemapper-core%40bfad21c0d51d0373e66c36993ad12592da562521",
       "scope": "required",
       "type": "library",
-      "version": "0.33.0"
+      "version": "0.35.0"
     },
     {
       "bom-ref": "path+file://./crates/adapters/at#freemapper-adapters-at@0.31.0",
@@ -257,6 +257,26 @@
       ],
       "name": "freemapper-adapters-de",
       "purl": "pkg:cargo/freemapper-adapters-de@0.31.0?download_url=file://../adapters/de",
+      "scope": "required",
+      "type": "library",
+      "version": "0.31.0"
+    },
+    {
+      "bom-ref": "path+file://./crates/adapters/gb#freemapper-adapters-gb@0.31.0",
+      "description": "Data sources for the Great Britain region adapter",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/HenryJobst/freemapper"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "AGPL-3.0-or-later"
+        }
+      ],
+      "name": "freemapper-adapters-gb",
+      "purl": "pkg:cargo/freemapper-adapters-gb@0.31.0?download_url=file://../adapters/gb",
       "scope": "required",
       "type": "library",
       "version": "0.31.0"
@@ -5312,7 +5332,7 @@
       "version": "2.3.2"
     },
     {
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
       "description": "A lightweight version of pin-project written with declarative macros. ",
       "externalReferences": [
         {
@@ -5323,7 +5343,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+          "content": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
         }
       ],
       "licenses": [
@@ -5332,10 +5352,10 @@
         }
       ],
       "name": "pin-project-lite",
-      "purl": "pkg:cargo/pin-project-lite@0.2.17",
+      "purl": "pkg:cargo/pin-project-lite@0.2.19",
       "scope": "required",
       "type": "library",
-      "version": "0.2.17"
+      "version": "0.2.19"
     },
     {
       "author": "The image-rs Developers",
@@ -10313,43 +10333,43 @@
   "dependencies": [
     {
       "dependsOn": [
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-omap@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-omap@0.35.0",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
         "registry+https://github.com/rust-lang/crates.io-index#toml@1.2.1+spec-1.1.0"
       ],
-      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-contract@0.33.0"
+      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-contract@0.35.0"
     },
     {
       "dependsOn": [
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-omap@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-omap@0.35.0",
         "registry+https://github.com/rust-lang/crates.io-index#quick-xml@0.42.0",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21"
       ],
-      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-course@0.33.0"
+      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-course@0.35.0"
     },
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#same-file@1.0.6"
       ],
-      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-fs@0.33.0"
+      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-fs@0.35.0"
     },
     {
-      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0"
+      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0"
     },
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#quick-xml@0.42.0",
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21"
       ],
-      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-omap@0.33.0"
+      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-omap@0.35.0"
     },
     {
       "dependsOn": [
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-course@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-omap@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-course@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-omap@0.35.0",
         "registry+https://github.com/rust-lang/crates.io-index#image@0.25.10",
         "registry+https://github.com/rust-lang/crates.io-index#miniz_oxide@0.9.1",
         "registry+https://github.com/rust-lang/crates.io-index#pdf-writer@0.15.0",
@@ -10359,7 +10379,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#subsetter@0.2.6",
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21"
       ],
-      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-render@0.33.0"
+      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-render@0.35.0"
     },
     {
       "dependsOn": [
@@ -10367,12 +10387,12 @@
         "registry+https://github.com/rust-lang/crates.io-index#fluent-syntax@0.12.0",
         "registry+https://github.com/rust-lang/crates.io-index#unic-langid@0.9.6"
       ],
-      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-text@0.33.0"
+      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-text@0.35.0"
     },
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#flate2@1.1.11",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-fs@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-fs@0.35.0",
         "registry+https://github.com/rust-lang/crates.io-index#minisign-verify@0.3.0",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
         "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.154",
@@ -10380,7 +10400,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
         "registry+https://github.com/rust-lang/crates.io-index#toml@1.2.1+spec-1.1.0"
       ],
-      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-update@0.33.0"
+      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-update@0.35.0"
     },
     {
       "dependsOn": [
@@ -10390,13 +10410,13 @@
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.54.1"
       ],
-      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-web@0.33.0"
+      "ref": "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-web@0.35.0"
     },
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
         "path+file://./crates/freemapper-adapter-api#0.31.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
         "path+file://./crates/freemapper-sources#0.31.0",
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
         "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
@@ -10410,7 +10430,7 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
         "path+file://./crates/freemapper-adapter-api#0.31.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
         "path+file://./crates/freemapper-sources#0.31.0",
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
         "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
@@ -10425,7 +10445,7 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
         "path+file://./crates/freemapper-adapter-api#0.31.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
         "path+file://./crates/freemapper-sources#0.31.0",
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
         "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
@@ -10438,9 +10458,9 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
         "path+file://./crates/freemapper-adapter-api#0.31.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-contract@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-fs@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-contract@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-fs@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
         "path+file://./crates/freemapper-manifest#0.31.0",
         "path+file://./crates/freemapper-sources#0.31.0",
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
@@ -10456,10 +10476,27 @@
     },
     {
       "dependsOn": [
+        "path+file://./crates/freemapper-adapter-api#0.31.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-fs@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
+        "path+file://./crates/freemapper-sources#0.31.0",
+        "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
+        "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
+        "registry+https://github.com/rust-lang/crates.io-index#geojson@1.0.0",
+        "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
+        "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
+        "registry+https://github.com/rust-lang/crates.io-index#tiff@0.11.3",
+        "registry+https://github.com/rust-lang/crates.io-index#toml@1.2.1+spec-1.1.0",
+        "registry+https://github.com/rust-lang/crates.io-index#zip@9.0.5"
+      ],
+      "ref": "path+file://./crates/adapters/gb#freemapper-adapters-gb@0.31.0"
+    },
+    {
+      "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
         "path+file://./crates/freemapper-adapter-api#0.31.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-contract@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-contract@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
         "path+file://./crates/freemapper-sources#0.31.0",
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
         "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
@@ -10475,7 +10512,7 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
         "path+file://./crates/freemapper-adapter-api#0.31.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
         "path+file://./crates/freemapper-manifest#0.31.0",
         "path+file://./crates/freemapper-sources#0.31.0",
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
@@ -10499,13 +10536,14 @@
         "path+file://./crates/adapters/ch#freemapper-adapters-ch@0.31.0",
         "path+file://./crates/adapters/cz#freemapper-adapters-cz@0.31.0",
         "path+file://./crates/adapters/de#freemapper-adapters-de@0.31.0",
+        "path+file://./crates/adapters/gb#freemapper-adapters-gb@0.31.0",
         "path+file://./crates/adapters/pl#freemapper-adapters-pl@0.31.0",
         "path+file://./crates/adapters/se#freemapper-adapters-se@0.31.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-contract@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-fs@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-omap@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-render@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-contract@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-fs@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-omap@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-render@0.35.0",
         "path+file://./crates/freemapper-sources#0.31.0",
         "registry+https://github.com/rust-lang/crates.io-index#fs4@0.13.1",
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
@@ -10534,10 +10572,10 @@
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-contract@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-fs@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-text@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-contract@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-fs@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-text@0.35.0",
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
         "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
@@ -10555,11 +10593,11 @@
         "registry+https://github.com/rust-lang/crates.io-index#clap@4.6.7",
         "registry+https://github.com/rust-lang/crates.io-index#dirs@7.0.0",
         "path+file://./crates/freemapper#0.31.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-fs@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-fs@0.35.0",
         "path+file://./crates/freemapper-manifest#0.31.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-text@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-update@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-web@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-text@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-update@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-web@0.35.0",
         "registry+https://github.com/rust-lang/crates.io-index#rmcp@3.6.0",
         "registry+https://github.com/rust-lang/crates.io-index#rust-embed@8.13.0",
         "registry+https://github.com/rust-lang/crates.io-index#schemars@1.2.3",
@@ -10576,8 +10614,8 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
         "path+file://./crates/freemapper-adapter-api#0.31.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-fs@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-fs@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
         "path+file://./crates/freemapper-sources#0.31.0",
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
         "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
@@ -10594,9 +10632,9 @@
         "registry+https://github.com/rust-lang/crates.io-index#crc32fast@1.5.4",
         "registry+https://github.com/rust-lang/crates.io-index#deflate64@0.1.12",
         "path+file://./crates/freemapper-adapter-api#0.31.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-contract@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-fs@0.33.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.33.0#freemapper-georef@0.33.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-contract@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-fs@0.35.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#freemapper-georef@0.35.0",
         "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
         "registry+https://github.com/rust-lang/crates.io-index#geojson@1.0.0",
         "registry+https://github.com/rust-lang/crates.io-index#image@0.25.10",
@@ -10751,7 +10789,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#http-body@1.1.0",
         "registry+https://github.com/rust-lang/crates.io-index#http-body-util@0.1.5",
         "registry+https://github.com/rust-lang/crates.io-index#mime@0.3.17",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#sync_wrapper@1.0.2",
         "registry+https://github.com/rust-lang/crates.io-index#tower-layer@0.3.3",
         "registry+https://github.com/rust-lang/crates.io-index#tower-service@0.3.3",
@@ -10775,7 +10813,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#memchr@2.8.3",
         "registry+https://github.com/rust-lang/crates.io-index#mime@0.3.17",
         "registry+https://github.com/rust-lang/crates.io-index#percent-encoding@2.3.2",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#serde_core@1.0.229",
         "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.154",
         "registry+https://github.com/rust-lang/crates.io-index#serde_path_to_error@0.1.20",
@@ -11145,7 +11183,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#futures-sink@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#futures-task@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#memchr@2.8.3",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#slab@0.4.12"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#futures-util@0.3.34"
@@ -11331,7 +11369,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#futures-core@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#http@1.5.0",
         "registry+https://github.com/rust-lang/crates.io-index#http-body@1.1.0",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17"
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#http-body-util@0.1.5"
     },
@@ -11367,7 +11405,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#http@1.5.0",
         "registry+https://github.com/rust-lang/crates.io-index#http-body@1.1.0",
         "registry+https://github.com/rust-lang/crates.io-index#hyper@1.12.0",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.54.1",
         "registry+https://github.com/rust-lang/crates.io-index#tower-service@0.3.3"
       ],
@@ -11383,7 +11421,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#httparse@1.10.1",
         "registry+https://github.com/rust-lang/crates.io-index#httpdate@1.0.3",
         "registry+https://github.com/rust-lang/crates.io-index#itoa@1.0.18",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#smallvec@1.16.5",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.54.1"
       ],
@@ -11658,7 +11696,7 @@
       "ref": "registry+https://github.com/rust-lang/crates.io-index#percent-encoding@2.3.2"
     },
     {
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19"
     },
     {
       "dependsOn": [
@@ -11850,7 +11888,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#indexmap@2.14.2",
         "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
         "registry+https://github.com/rust-lang/crates.io-index#pastey@0.2.3",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#rmcp-macros@3.6.0",
         "registry+https://github.com/rust-lang/crates.io-index#schemars@1.2.3",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
@@ -12324,7 +12362,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#futures-core@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#futures-sink@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.54.1"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#tokio-util@0.7.20"
@@ -12334,7 +12372,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#bytes@1.12.1",
         "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
         "registry+https://github.com/rust-lang/crates.io-index#mio@1.2.4",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#signal-hook-registry@1.4.8",
         "registry+https://github.com/rust-lang/crates.io-index#socket2@0.6.5",
         "registry+https://github.com/rust-lang/crates.io-index#tokio-macros@2.7.2",
@@ -12379,7 +12417,7 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#futures-core@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#futures-util@0.3.34",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#sync_wrapper@1.0.2",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.54.1",
         "registry+https://github.com/rust-lang/crates.io-index#tower-layer@0.3.3",
@@ -12405,7 +12443,7 @@
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#log@0.4.35",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#tracing-attributes@0.1.31",
         "registry+https://github.com/rust-lang/crates.io-index#tracing-core@0.1.36"
       ],

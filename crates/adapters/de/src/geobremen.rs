@@ -1168,6 +1168,7 @@ mod tests {
         assert!(surface.get(150, 5).is_nan());
         let record = |date: &str| {
             Some(WcsRecord {
+                source: None,
                 fetched: "2026-11-13".parse().unwrap(),
                 bbox: stored_bbox(&bbox),
                 date: Some(date.to_string()),

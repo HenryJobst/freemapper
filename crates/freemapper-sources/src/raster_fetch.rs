@@ -160,6 +160,7 @@ pub fn height_record(
     old: &Option<WcsRecord>,
 ) -> WcsRecord {
     WcsRecord {
+        source: None,
         fetched: match (mode, old) {
             (FetchMode::Offline, Some(old)) => old.fetched,
             _ => today,

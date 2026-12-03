@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Großbritannien als Vorschau (ADR 0231): Schulhof-, Sprint- und Waldkarten aus regionalen OpenStreetMap-Auszügen. Die Geländedaten kommen aus 1-m-LiDAR in England und Wales oder verfügbaren 0,5-m-Kacheln in Schottland. OS Terrain 50 dient als landesweite Rückfallquelle. Luftbilder sind nicht eingebunden.
+
 ### Geändert
 
 - README und Handbuch führen Österreich und die Schweiz als nutzbar statt als Vorschau.

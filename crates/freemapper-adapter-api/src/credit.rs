@@ -148,6 +148,7 @@ mod tests {
     fn the_year_is_that_of_the_newest_fetch_of_the_provider() {
         let (terrain, orthophoto) = (
             WcsRecord {
+                source: None,
                 fetched: day(2024),
                 bbox: [0.0; 4],
                 date: None,

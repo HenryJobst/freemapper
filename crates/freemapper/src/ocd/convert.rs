@@ -432,6 +432,9 @@ fn background_string(
 /// not checked in OCAD yet, like the rest of the OCAD output).
 fn ocad_grid_code(crs: crate::crs::Crs) -> u32 {
     match crs {
+        crate::crs::Crs::Utm29 => 63002,
+        crate::crs::Crs::Utm30 => 63003,
+        crate::crs::Crs::Utm31 => 63004,
         crate::crs::Crs::Utm32 => 8007,
         crate::crs::Crs::Utm33 => 8008,
         crate::crs::Crs::Utm34 => 8009,
@@ -535,7 +538,14 @@ mod tests {
     #[test]
     fn ocad_grid_code_follows_the_utm_zone() {
         use crate::crs::Crs;
-        for (crs, code) in [(Crs::Utm32, 8007), (Crs::Utm33, 8008), (Crs::Utm34, 8009)] {
+        for (crs, code) in [
+            (Crs::Utm29, 63002),
+            (Crs::Utm30, 63003),
+            (Crs::Utm31, 63004),
+            (Crs::Utm32, 8007),
+            (Crs::Utm33, 8008),
+            (Crs::Utm34, 8009),
+        ] {
             assert_eq!(ocad_grid_code(crs), code);
         }
     }
