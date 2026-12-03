@@ -12,8 +12,9 @@ use freemapper::area::MapArea;
 use freemapper::fetch::Cache;
 use freemapper::layers::preview_area;
 use freemapper::project::{
-    MapKind, PdfSources, ProjectError, ProjectFile, init_project_with_content, map_path,
-    set_map_area_with_content,
+    MapKind, PdfSources, ProjectError, ProjectFile, check_contour_interval, check_face_slope,
+    check_steep_slope, init_project_with_content, map_path, set_contour_interval, set_face_slope,
+    set_map_area_with_content, set_steep_slope,
 };
 
 use crate::estimate::estimate_json;
@@ -120,6 +121,51 @@ pub(crate) struct AreaSaved {
     pub(crate) provider_changed: bool,
 }
 
+/// The values a terrain list offers: `base`, and `stored` when the list lacks it, in order. A value
+/// that another program wrote stays selectable, as on the page.
+fn choices(base: &[f64], stored: Option<f64>) -> Vec<f64> {
+    let mut list = base.to_vec();
+    if let Some(value) = stored
+        && !list.contains(&value)
+    {
+        list.push(value);
+    }
+    list.sort_by(f64::total_cmp);
+    list
+}
+
+/// The key of a terrain choice in a list: 0 is the automatic one, a value is stored in tenths.
+fn key_of(value: Option<f64>) -> i64 {
+    value.map_or(0, |v| (v * 10.0).round() as i64)
+}
+
+fn value_of(key: i64) -> Option<f64> {
+    (key != 0).then(|| key as f64 / 10.0)
+}
+
+/// The terrain settings of a project: what `derive` traces and looks for. `None` is the automatic
+/// choice of each.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub(crate) struct Terrain {
+    pub(crate) contour: Option<f64>,
+    pub(crate) steep: Option<f64>,
+    pub(crate) face: Option<f64>,
+}
+
+impl Terrain {
+    /// The settings stored in the project of `dir`; the automatic ones without a project.
+    fn stored(dir: &Path) -> Self {
+        ProjectFile::load(dir).map_or_else(
+            |_| Self::default(),
+            |project| Self {
+                contour: project.contour_interval_m,
+                steep: project.steep_slope_deg,
+                face: project.face_slope_deg,
+            },
+        )
+    }
+}
+
 /// What the window knows and does, apart from drawing it.
 pub(crate) struct Model {
     dir: PathBuf,
@@ -136,6 +182,9 @@ pub(crate) struct Model {
     /// The revision of `freemapper.toml` as the window last read or wrote it (core ADR 0030);
     /// `None` while the folder has no project.
     seen: Option<String>,
+    /// The terrain settings as the window edits them, and as the file holds them.
+    terrain: Terrain,
+    stored_terrain: Terrain,
 }
 
 /// The revision of `freemapper.toml` in `dir`, or `None` while there is none.
@@ -153,7 +202,10 @@ impl Model {
         hub: Arc<JobHub>,
         runner: Arc<dyn PipelineRunner>,
     ) -> Self {
+        let stored_terrain = Terrain::stored(&dir);
         Self {
+            terrain: stored_terrain,
+            stored_terrain,
             seen: project_revision(&dir),
             dir,
             cache,
@@ -233,8 +285,70 @@ impl Model {
             title,
             None,
         )
-        .map(drop)
         .map_err(|e| crate::errors::message(&e, lang))?;
+        let lang = self.lang.clone();
+        self.write_terrain()
+            .map_err(|e| crate::errors::message(&e, &lang))?;
+        self.seen = project_revision(&self.dir);
+        Ok(())
+    }
+
+    /// The terrain settings as the window edits them.
+    pub(crate) fn terrain(&self) -> Terrain {
+        self.terrain
+    }
+
+    pub(crate) fn terrain_mut(&mut self) -> &mut Terrain {
+        &mut self.terrain
+    }
+
+    /// Whether the edited terrain settings differ from the ones in the file.
+    pub(crate) fn terrain_changed(&self) -> bool {
+        self.terrain != self.stored_terrain
+    }
+
+    /// Writes the edited terrain settings that differ from the stored ones.
+    fn write_terrain(&mut self) -> Result<(), ProjectError> {
+        let (new, old) = (self.terrain, self.stored_terrain);
+        if new.contour != old.contour {
+            set_contour_interval(&self.dir, new.contour)?;
+        }
+        if new.steep != old.steep {
+            set_steep_slope(&self.dir, new.steep)?;
+        }
+        if new.face != old.face {
+            set_face_slope(&self.dir, new.face)?;
+        }
+        self.stored_terrain = new;
+        Ok(())
+    }
+
+    /// Writes the terrain settings into the project. Refused like `save_area`: while a run goes
+    /// on, while another program holds the folder, and when the file changed since it was read.
+    pub(crate) fn save_terrain(&mut self) -> Result<(), String> {
+        if !self.dir.join("freemapper.toml").exists() {
+            return Err(TEXTS.text(&self.lang, "cli-run-no-project", &[]));
+        }
+        if self.hub.running_for(&self.dir) {
+            return Err(TEXTS.text(&self.lang, "cli-save-running", &[]));
+        }
+        let _lock =
+            acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        let current = project_revision(&self.dir);
+        if current != self.seen {
+            self.seen = current;
+            return Err(TEXTS.text(&self.lang, "page-save-stale", &[]));
+        }
+        // Check all three before writing any, so that a refusal leaves the file as it was.
+        let t = self.terrain;
+        let valid = t
+            .contour
+            .map_or(Ok(()), check_contour_interval)
+            .and(t.steep.map_or(Ok(()), check_steep_slope))
+            .and(t.face.map_or(Ok(()), check_face_slope));
+        valid.map_err(|e| crate::errors::message(&e, &self.lang))?;
+        self.write_terrain()
+            .map_err(|e| crate::errors::message(&e, &self.lang))?;
         self.seen = project_revision(&self.dir);
         Ok(())
     }
@@ -1057,6 +1171,69 @@ impl Window {
         ui.text_input(&mut self.model.draft_mut().title);
     }
 
+    /// The contour interval and the two slope thresholds. A saved project keeps them with its own
+    /// save button; a new one gets them with the project.
+    fn terrain_fields(&mut self, ui: &mut Ui<'_>, saved: bool) {
+        let degrees = |d: f64| format!("{}°", d);
+        let metres = |m: f64| format!("{} m", m);
+        let mut terrain = self.model.terrain();
+        let pick = |ui: &mut Ui<'_>,
+                    label: String,
+                    auto: String,
+                    value: &mut Option<f64>,
+                    base: &[f64],
+                    show: &dyn Fn(f64) -> String| {
+            ui.text(label).muted();
+            let mut options = vec![(0_i64, auto)];
+            options.extend(
+                choices(base, *value)
+                    .into_iter()
+                    .map(|v| (key_of(Some(v)), show(v))),
+            );
+            let mut key = key_of(*value);
+            ui.select(&mut key, &options);
+            *value = value_of(key);
+        };
+        pick(
+            ui,
+            self.text("page-contour-interval"),
+            self.text("page-contour-auto"),
+            &mut terrain.contour,
+            &[1.0, 2.0, 2.5, 5.0],
+            &metres,
+        );
+        pick(
+            ui,
+            self.text("page-steep-slope"),
+            self.text("page-steep-slope-auto"),
+            &mut terrain.steep,
+            &[45.0, 55.0, 65.0],
+            &degrees,
+        );
+        ui.text(self.text("page-steep-slope-hint"))
+            .muted()
+            .text_sm();
+        pick(
+            ui,
+            self.text("page-face-slope"),
+            self.text("page-face-slope-auto"),
+            &mut terrain.face,
+            &[65.0, 75.0],
+            &degrees,
+        );
+        ui.text(self.text("page-face-slope-hint")).muted().text_sm();
+        *self.model.terrain_mut() = terrain;
+        if saved {
+            let save = ui
+                .button(self.text("page-save"))
+                .disabled(!self.model.terrain_changed() || self.running());
+            if save.clicked() {
+                self.area_notice =
+                    Some(self.model.save_terrain().map(|()| self.text("page-saved")));
+            }
+        }
+    }
+
     /// The kind of a new project sets the buffer: check the chosen area again.
     fn recheck(&mut self) {
         if let Some((area, _)) = self.chosen.clone() {
@@ -1274,6 +1451,7 @@ impl App for Window {
                         Ok(None) => {
                             ui.heading(self.text("page-settings"));
                             self.draft_fields(ui);
+                            self.terrain_fields(ui, false);
                             ui.separator();
                             ui.heading(self.text("page-summary"));
                             self.area_section(ui);
@@ -1286,6 +1464,9 @@ impl App for Window {
                             ui.text(self.model.dir.display()).muted().text_sm();
                         }
                     }
+                    ui.separator();
+                    ui.heading(self.text("page-settings"));
+                    self.terrain_fields(ui, true);
                     ui.separator();
                     ui.heading(self.text("page-summary"));
                     self.area_section(ui);
@@ -1836,6 +2017,163 @@ mod tests {
 
         model.save_area(&boxed(13.30, 52.52, 13.32, 52.50)).unwrap();
         model.save_area(&boxed(13.84, 52.54, 13.85, 52.53)).unwrap();
+    }
+
+    fn stored_terrain(dir: &Path) -> (Option<f64>, Option<f64>, Option<f64>) {
+        let project = freemapper::project::ProjectFile::load(dir).unwrap();
+        (
+            project.contour_interval_m,
+            project.steep_slope_deg,
+            project.face_slope_deg,
+        )
+    }
+
+    #[test]
+    fn the_terrain_settings_are_the_ones_of_the_project() {
+        let (root, dir) = saved_project();
+        freemapper::project::set_contour_interval(&dir, Some(5.0)).unwrap();
+        freemapper::project::set_steep_slope(&dir, Some(55.0)).unwrap();
+
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        let terrain = model.terrain();
+        assert_eq!(terrain.contour, Some(5.0));
+        assert_eq!(terrain.steep, Some(55.0));
+        assert_eq!(terrain.face, None);
+    }
+
+    #[test]
+    fn saving_the_terrain_writes_all_three_settings() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        *model.terrain_mut() = Terrain {
+            contour: Some(2.5),
+            steep: Some(65.0),
+            face: Some(75.0),
+        };
+
+        model.save_terrain().unwrap();
+
+        assert_eq!(stored_terrain(&dir), (Some(2.5), Some(65.0), Some(75.0)));
+    }
+
+    #[test]
+    fn automatic_takes_a_stored_setting_back() {
+        let (root, dir) = saved_project();
+        freemapper::project::set_contour_interval(&dir, Some(5.0)).unwrap();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.terrain_mut().contour = None;
+
+        model.save_terrain().unwrap();
+
+        assert_eq!(stored_terrain(&dir).0, None);
+    }
+
+    #[test]
+    fn a_threshold_out_of_range_is_refused_and_nothing_is_written() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.terrain_mut().contour = Some(5.0);
+        model.terrain_mut().steep = Some(10.0);
+
+        let refusal = model.save_terrain().unwrap_err();
+
+        assert!(!refusal.is_empty());
+        assert_eq!(stored_terrain(&dir), (None, None, None));
+    }
+
+    #[test]
+    fn saving_the_terrain_is_refused_when_another_program_changed_the_project() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        freemapper::project::set_contour_interval(&dir, Some(1.0)).unwrap();
+        model.terrain_mut().contour = Some(5.0);
+
+        let refusal = model.save_terrain().unwrap_err();
+
+        assert!(refusal.contains("changed in another window"), "{refusal}");
+        assert_eq!(stored_terrain(&dir).0, Some(1.0), "their setting must stay");
+    }
+
+    #[test]
+    fn saving_the_terrain_is_refused_while_a_run_goes_on() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        model.start().unwrap();
+        model.terrain_mut().contour = Some(5.0);
+
+        let refusal = model.save_terrain().unwrap_err();
+
+        assert!(refusal.contains("A run is going on"), "{refusal}");
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut model);
+        assert_eq!(stored_terrain(&dir).0, None);
+    }
+
+    #[test]
+    fn saving_the_terrain_without_a_project_is_refused() {
+        let root = tempfile::tempdir().unwrap();
+        let mut model = model_in(root.path(), &root.path().join("cache"));
+
+        let refusal = model.save_terrain().unwrap_err();
+
+        assert!(refusal.contains("no saved project"), "{refusal}");
+    }
+
+    #[test]
+    fn a_new_project_gets_the_terrain_chosen_before() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("neu");
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.terrain_mut().contour = Some(2.0);
+        model.terrain_mut().face = Some(65.0);
+
+        model
+            .create_project(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap();
+
+        assert_eq!(stored_terrain(&dir), (Some(2.0), None, Some(65.0)));
+    }
+
+    #[test]
+    fn the_terrain_counts_as_changed_only_when_it_differs_from_the_file() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        assert!(!model.terrain_changed());
+
+        model.terrain_mut().steep = Some(55.0);
+        assert!(model.terrain_changed());
+
+        model.save_terrain().unwrap();
+        assert!(!model.terrain_changed());
+    }
+
+    #[test]
+    fn the_choices_keep_a_stored_value_that_the_list_does_not_offer() {
+        assert_eq!(choices(&[1.0, 2.0, 2.5, 5.0], None), [1.0, 2.0, 2.5, 5.0]);
+        assert_eq!(
+            choices(&[45.0, 55.0, 65.0], Some(60.0)),
+            [45.0, 55.0, 60.0, 65.0]
+        );
+        assert_eq!(choices(&[65.0, 75.0], Some(75.0)), [65.0, 75.0]);
+    }
+
+    #[test]
+    fn a_choice_converts_to_a_key_and_back() {
+        assert_eq!(key_of(None), 0);
+        assert_eq!(value_of(key_of(Some(2.5))), Some(2.5));
+        assert_eq!(value_of(key_of(Some(27.0))), Some(27.0));
+        assert_eq!(value_of(0), None);
+    }
+
+    #[test]
+    fn the_window_draws_the_terrain_choices_of_a_saved_project() {
+        let (root, dir) = saved_project();
+        freemapper::project::set_steep_slope(&dir, Some(60.0)).unwrap();
+        let model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+
+        assert!(colours_drawn(&mut window_for(model)) > 8);
     }
 
     #[test]
