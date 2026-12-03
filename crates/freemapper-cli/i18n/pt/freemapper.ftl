@@ -177,6 +177,7 @@ cli-lock-stuck = há algo que não é um ficheiro de bloqueio no caminho e não 
 ## Run routes of the selection page
 
 cli-run-bad-request = As opções da execução não são válidas: { $error }
+cli-gui-not-built = Esta compilação do freemapper não tem janela nativa. Compile-a com `cargo build --release --features gui` ou use `freemapper select` para a página do navegador.
 cli-run-no-project = Ainda não há nenhum projeto guardado nesta pasta. Guarda primeiro a área.
 cli-run-already-running = Já está em curso uma execução ({ $job }) para este projeto. Espera que termine ou cancela-a primeiro.
 cli-run-disk-stops = Não há espaço livre suficiente em disco para a descarga: { $messages }
@@ -676,6 +677,8 @@ help-select-pdf-candidates = A página começa com a impressão de verificação
 help-select-training = A página começa com o mapa de treino marcado
 help-select-pdf-scale-bar = A página começa com a barra de escala nos PDF marcada
 help-select-pdf-sources = A página começa com esta escolha de linhas de fontes nos PDF, como em `run`
+help-gui = Abre o painel de execução de um projeto guardado numa janela nativa em vez do navegador. Requer uma compilação com a funcionalidade `gui`; a área escolhe-se com `select` ou `init`
+help-gui-dir = Pasta do projeto com um freemapper.toml guardado
 help-find = Listar os locais do OpenStreetMap para um nome, áreas primeiro, com o id para init --osm
 help-find-query = Nome do local, p. ex. "Clara-Zetkin-Schule Strausberg"
 help-find-json = Imprimir as correspondências como JSON, com os mesmos campos da ferramenta MCP find_place

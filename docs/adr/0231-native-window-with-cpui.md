@@ -1,0 +1,44 @@
+# 0231. A native window for the area and the run, built with CPUI
+
+Date: 2026-12-03
+Status: Accepted
+
+## Context
+
+The area selection page (`freemapper select`) and the run panel need a browser. Some people want a window of the
+program itself: no local web server, no secret path, no browser tab. CPUI (0.1.3) draws a user interface on the CPU
+into a window, without a web view or a GPU, and has a canvas that takes a bitmap. A spike showed that this is enough
+for a slippy map: OpenStreetMap tiles, drag to move, wheel to zoom, a rectangle to choose an area.
+
+## Decision
+
+- **`freemapper gui <folder>`** opens one window for a saved project: the map on the left, on the right the area and
+  the run panel. The command is always in the help; a build without the Cargo feature `gui` says how to build one with
+  it. **The feature is off by default**, so the release builds do not link CPUI.
+- **No second engine.** The window runs `pipeline::run` through the same `JobHub` as the page and the MCP server, takes
+  the folder lock (`Who::Page`) for as long as a run goes on, checks the disk before it starts, and saves the area
+  with `set_map_area_with_content`, the call of the page. It refuses to save while a run goes on or another program
+  holds the folder.
+- **The base map reuses `TileProxy`** of the page: the same identifying `User-Agent`, at most two connections, the
+  same cache, an agent that refuses addresses of this computer. Pictures are decoded with the `image` crate that the
+  workspace already has.
+- **The logic is kept apart from the drawing**: `gui_map` (Web Mercator, zoom, tiles, gestures, rectangle to area),
+  `gui_tiles` (loading in the background behind a `TileSource`) and the `Model` of `gui` run without a window and carry
+  the tests. The drawing is covered by a smoke test with `Offscreen`.
+- **No new messages beyond three**: the window uses the texts of the page (`page-*`). `help-gui`, `help-gui-dir` and
+  `cli-gui-not-built` are new, in all 21 languages.
+
+## Not decided here
+
+- **A new project from the map.** The window changes the area of a saved project; kind, scale and title still come
+  from `select` or `init`.
+- Polygons, the place search and the outlines of the data tiles on the map.
+- Release builds with the window. That needs the MSRV question below and a look at the size of the binary.
+
+## Consequences
+
+- CPUI needs Rust 1.89; the workspace says 1.88. The default build does not compile CPUI, so the MSRV gate is not
+  affected, but a build with `gui` is.
+- CPUI and its dependencies are new entries in `Cargo.lock`. `cargo deny` and the SBOM have to be run for them.
+- The translations of the three messages are by the author of this change and want a native reader.
+- The mouse glue of the window (pointer events to gestures) is not tested automatically; the gestures behind it are.

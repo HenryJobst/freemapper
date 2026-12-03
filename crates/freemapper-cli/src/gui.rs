@@ -1,0 +1,1700 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The native window of `freemapper gui`: the run panel of the selection page without a browser.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::Duration;
+
+use cpui::{App, Color, Frame, Rect, Sizing, Stroke, Ui};
+use freemapper::area::MapArea;
+use freemapper::fetch::Cache;
+use freemapper::layers::preview_area;
+use freemapper::project::{
+    PdfSources, ProjectError, ProjectFile, map_path, set_map_area_with_content,
+};
+
+use crate::estimate::estimate_json;
+use crate::gui_map::{LonLatBox, MAX_ZOOM, MapState, TILE, View, area_of, box_of, lonlat_to_world};
+use crate::gui_tiles::{Basemap, ProxySource, TileSource, TileState};
+use crate::jobs::{JobHub, JobId, JobState, JobStatus};
+use crate::lock::{Who, acquire};
+use crate::pipeline::{ResultFile, RunOptions, Step, describe};
+use crate::select_run::{FolderOpener, PipelineRunner, RealOpener, RealRunner};
+use crate::text::{Lang, TEXTS, v};
+
+/// `bytes` in the unit that fits, with one decimal from kilobytes on.
+pub(crate) fn human_size(bytes: u64) -> String {
+    const UNITS: [&str; 3] = ["KB", "MB", "GB"];
+    if bytes < 1024 {
+        return format!("{bytes} B");
+    }
+    let mut value = bytes as f64 / 1024.0;
+    let mut unit = 0;
+    while value >= 1024.0 && unit + 1 < UNITS.len() {
+        value /= 1024.0;
+        unit += 1;
+    }
+    format!("{value:.1} {}", UNITS[unit])
+}
+
+/// A file of the result as the page lists it: path, kind and size.
+pub(crate) fn file_line(lang: &Lang, file: &ResultFile) -> String {
+    let kind = TEXTS.text(lang, &format!("page-file-kind-{}", file.kind), &[]);
+    TEXTS.text(
+        lang,
+        "page-file-line",
+        &[
+            ("path", v(&file.relative_path)),
+            ("kind", v(kind)),
+            ("size", v(human_size(file.bytes))),
+        ],
+    )
+}
+
+/// "Step 2 of 3: Computing templates".
+pub(crate) fn step_line(lang: &Lang, step: Step, index: u8, total: u8) -> String {
+    let label = TEXTS.text(lang, &format!("page-{}", step.label_key()), &[]);
+    TEXTS.text(
+        lang,
+        "page-step-line",
+        &[
+            ("index", v(index)),
+            ("total", v(total)),
+            ("label", v(label)),
+        ],
+    )
+}
+
+/// The saved project as the window's head shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Summary {
+    pub(crate) title: String,
+    pub(crate) kind: &'static str,
+    pub(crate) scale: u32,
+}
+
+/// What a start tells the window besides "it runs".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Started {
+    /// "Replace the existing map" was ticked, but there is no map: nothing to replace.
+    pub(crate) force_ignored: bool,
+}
+
+/// What a chosen area would mean for the project.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct AreaCheck {
+    /// Size with the project's buffer, in metres.
+    pub(crate) width_m: f64,
+    pub(crate) height_m: f64,
+    /// The data tiles it needs, as named on the page.
+    pub(crate) tiles: Vec<String>,
+    /// What a run would still download.
+    pub(crate) megabytes: f64,
+    /// Why the area cannot be used, in the user's language.
+    pub(crate) problem: Option<String>,
+}
+
+/// What saving an area did besides writing it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct AreaSaved {
+    /// The area lies in another UTM zone: the data is fetched again by the next run.
+    pub(crate) zone_changed: bool,
+    /// Another provider serves the new area: the data is fetched again by the next run.
+    pub(crate) provider_changed: bool,
+}
+
+/// What the window knows and does, apart from drawing it.
+pub(crate) struct Model {
+    dir: PathBuf,
+    cache: Cache,
+    lang: Lang,
+    hub: Arc<JobHub>,
+    runner: Arc<dyn PipelineRunner>,
+    options: RunOptions,
+    job_id: Option<JobId>,
+    job: Option<JobStatus>,
+    since: usize,
+    lines: Vec<String>,
+}
+
+impl Model {
+    pub(crate) fn new(
+        dir: PathBuf,
+        cache: Cache,
+        lang: Lang,
+        hub: Arc<JobHub>,
+        runner: Arc<dyn PipelineRunner>,
+    ) -> Self {
+        Self {
+            dir,
+            cache,
+            lang,
+            hub,
+            runner,
+            options: RunOptions::default(),
+            job_id: None,
+            job: None,
+            since: 0,
+            lines: Vec::new(),
+        }
+    }
+
+    /// The saved project of the folder; `None` while there is none, the error in the user's
+    /// language when the file cannot be read.
+    pub(crate) fn project(&self) -> Result<Option<Summary>, String> {
+        if !self.dir.join("freemapper.toml").exists() {
+            return Ok(None);
+        }
+        let project =
+            ProjectFile::load(&self.dir).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        let folder = self
+            .dir
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned());
+        Ok(Some(Summary {
+            title: project.title.or(folder).unwrap_or_default(),
+            kind: project.map_kind.name(),
+            scale: project.scale_denominator,
+        }))
+    }
+
+    /// The map area of the saved project.
+    pub(crate) fn saved_area(&self) -> Option<MapArea> {
+        ProjectFile::load(&self.dir).ok()?.area().ok()
+    }
+
+    /// What `area` would mean for the project, with its buffer.
+    pub(crate) fn check_area(&self, area: &MapArea) -> AreaCheck {
+        let none = |problem: String| AreaCheck {
+            width_m: 0.0,
+            height_m: 0.0,
+            tiles: Vec::new(),
+            megabytes: 0.0,
+            problem: Some(problem),
+        };
+        let project = match ProjectFile::load(&self.dir) {
+            Ok(project) => project,
+            Err(e) => return none(crate::errors::message(&e, &self.lang)),
+        };
+        let today = chrono::Local::now().date_naive();
+        let preview = preview_area(area, project.buffer_m, &self.cache, today);
+        let problem = if preview.outside_coverage {
+            Some(ProjectError::OutsideCoverage)
+        } else if preview.too_large {
+            Some(ProjectError::AreaTooLarge {
+                width_m: preview.width_m,
+                height_m: preview.height_m,
+            })
+        } else {
+            None
+        };
+        AreaCheck {
+            width_m: preview.width_m,
+            height_m: preview.height_m,
+            tiles: preview.tiles.iter().map(|t| t.name.clone()).collect(),
+            megabytes: preview.estimate.total_megabytes,
+            problem: problem.map(|e| crate::errors::message(&e, &self.lang)),
+        }
+    }
+
+    /// Writes `area` into the project. Refused while a run goes on or another program holds the
+    /// folder; the refusal is a text for the user.
+    pub(crate) fn save_area(&mut self, area: &MapArea) -> Result<AreaSaved, String> {
+        if !self.dir.join("freemapper.toml").exists() {
+            return Err(TEXTS.text(&self.lang, "cli-run-no-project", &[]));
+        }
+        if self.hub.running_for(&self.dir) {
+            return Err(TEXTS.text(&self.lang, "cli-save-running", &[]));
+        }
+        let _lock =
+            acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        let saved = set_map_area_with_content(&self.dir, area, None)
+            .map_err(|e| crate::errors::message(&e, &self.lang))?;
+        Ok(AreaSaved {
+            zone_changed: saved.zone_changed,
+            provider_changed: saved.provider_changed,
+        })
+    }
+
+    /// The options of the run panel, as the window edits them.
+    pub(crate) fn options_mut(&mut self) -> &mut RunOptions {
+        &mut self.options
+    }
+
+    /// The run of this folder, as last polled.
+    pub(crate) fn job(&self) -> Option<&JobStatus> {
+        self.job.as_ref()
+    }
+
+    /// The progress lines of the run so far.
+    pub(crate) fn lines(&self) -> &[String] {
+        &self.lines
+    }
+
+    /// Starts a run with the chosen options; the refusal is a text for the user.
+    pub(crate) fn start(&mut self) -> Result<Started, String> {
+        if !self.dir.join("freemapper.toml").exists() {
+            return Err(TEXTS.text(&self.lang, "cli-run-no-project", &[]));
+        }
+        let mut options = self.options.clone();
+        // `force` replaces an existing map; without one there is nothing to replace.
+        let force_ignored = options.force && !map_path(&self.dir).exists();
+        if force_ignored {
+            options.force = false;
+        }
+        if !options.offline {
+            self.check_disk()?;
+        }
+        // Held for as long as the run goes on, also against a terminal or an agent.
+        let lock =
+            acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        let id = self.hub.register(&self.dir)?;
+        let (hub, dir, cache) = (Arc::clone(&self.hub), self.dir.clone(), self.cache.clone());
+        let (runner, job_id) = (Arc::clone(&self.runner), id.clone());
+        std::thread::spawn(move || {
+            hub.run_registered(
+                &job_id,
+                Box::new(move |control, progress| {
+                    let _lock = lock;
+                    runner
+                        .run(&dir, &options, &cache, control, progress)
+                        .map_err(|e| describe(e.as_ref()))
+                }),
+            );
+        });
+        self.job_id = Some(id);
+        self.since = 0;
+        self.lines.clear();
+        self.poll();
+        Ok(Started { force_ignored })
+    }
+
+    /// The engine checks the disk again before it downloads; this answers before the job exists.
+    fn check_disk(&self) -> Result<(), String> {
+        let project =
+            ProjectFile::load(&self.dir).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        let Ok(area) = project.area() else {
+            return Ok(()); // the run itself reports a broken area
+        };
+        let today = chrono::Local::now().date_naive();
+        let preview = preview_area(&area, project.buffer_m, &self.cache, today);
+        let estimate = estimate_json(&preview.estimate, &self.cache, &self.dir, &self.lang);
+        if estimate["disk"]["stops"] != true {
+            return Ok(());
+        }
+        let messages: Vec<&str> = estimate["disk"]["messages"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(serde_json::Value::as_str)
+            .collect();
+        Err(TEXTS.text(
+            &self.lang,
+            "cli-run-disk-stops",
+            &[("messages", v(messages.join("; ")))],
+        ))
+    }
+
+    /// Asks the running run to stop; it ends at the next point it looks at the flag.
+    pub(crate) fn cancel(&mut self) {
+        if let Some(id) = &self.job_id {
+            self.hub.cancel(id);
+        }
+    }
+
+    /// Takes over what the run reported since the last call.
+    pub(crate) fn poll(&mut self) {
+        let Some(id) = &self.job_id else { return };
+        if let Some(status) = self.hub.status(id, self.since) {
+            self.since = status.next;
+            self.lines.extend(status.lines.iter().cloned());
+            self.job = Some(status);
+        }
+    }
+}
+
+/// The window: the model and what only the drawing needs.
+pub(crate) struct Window {
+    model: Model,
+    opener: Arc<dyn FolderOpener>,
+    summary: Result<Option<Summary>, String>,
+    /// Said by the last start or by the file manager; shown under the buttons.
+    notice: Option<String>,
+    cancelling: bool,
+    was_running: bool,
+    /// Lets the redraw timer of a run stop.
+    ticker: Option<Arc<AtomicBool>>,
+    map: MapState,
+    basemap: Basemap,
+    /// The rectangle tool is on: a drag draws a rectangle instead of moving the map.
+    rectangle: bool,
+    /// The chosen rectangle as an area, with what it would mean for the project.
+    chosen: Option<(MapArea, AreaCheck)>,
+    /// What saving the area said: the text, or the refusal.
+    area_notice: Option<Result<String, String>>,
+    /// Makes the map's drawing area draw again: counts what changed on the map.
+    revision: u64,
+    /// Tiles that arrived, counted by the loading threads, and how many of them the window saw.
+    arrived: Arc<AtomicU64>,
+    seen: u64,
+    /// The loading threads know whom to wake.
+    attached: bool,
+    last_wheel: Duration,
+}
+
+impl Window {
+    pub(crate) fn new(
+        model: Model,
+        opener: Arc<dyn FolderOpener>,
+        tiles: Arc<dyn TileSource>,
+    ) -> Self {
+        let summary = model.project();
+        let saved = model.saved_area().map(|area| box_of(&area));
+        // The saved area fills about two thirds of a first guess of the map's size.
+        let view = saved.map_or_else(
+            || View::at(13.4, 52.52, 9),
+            |bounds| View::fit(bounds, (380.0, 380.0)),
+        );
+        Self {
+            model,
+            opener,
+            summary,
+            notice: None,
+            cancelling: false,
+            was_running: false,
+            ticker: None,
+            map: MapState::new(view, saved),
+            basemap: Basemap::new(tiles),
+            rectangle: false,
+            chosen: None,
+            area_notice: None,
+            revision: 1,
+            arrived: Arc::new(AtomicU64::new(0)),
+            seen: 0,
+            attached: false,
+            last_wheel: Duration::ZERO,
+        }
+    }
+
+    /// The area the user has chosen on the map and what it would mean.
+    #[cfg(test)]
+    pub(crate) fn check(&self) -> Option<&AreaCheck> {
+        self.chosen.as_ref().map(|(_, check)| check)
+    }
+
+    /// What saving the area said last.
+    #[cfg(test)]
+    pub(crate) fn area_notice(&self) -> Option<&Result<String, String>> {
+        self.area_notice.as_ref()
+    }
+
+    /// The user ended a rectangle on the map.
+    fn choose(&mut self, bounds: LonLatBox) {
+        let Ok(area) = area_of(bounds) else { return };
+        let check = self.model.check_area(&area);
+        self.map.select(bounds);
+        self.chosen = Some((area, check));
+        self.area_notice = None;
+    }
+
+    /// Forgets the chosen rectangle.
+    fn clear_choice(&mut self) {
+        self.map.clear();
+        self.chosen = None;
+    }
+
+    /// Saves the chosen area into the project.
+    fn save_chosen(&mut self) {
+        let Some((area, _)) = self.chosen.clone() else {
+            return;
+        };
+        self.area_notice = Some(match self.model.save_area(&area) {
+            Ok(saved) => {
+                self.chosen = None;
+                self.map.saved_now();
+                self.summary = self.model.project();
+                Ok(self.text(if saved.zone_changed {
+                    "page-zone-changed"
+                } else if saved.provider_changed {
+                    "page-provider-changed"
+                } else {
+                    "page-saved"
+                }))
+            }
+            Err(refusal) => Err(refusal),
+        });
+    }
+
+    fn running(&self) -> bool {
+        self.model
+            .job()
+            .is_some_and(|job| job.state == JobState::Running)
+    }
+
+    fn text(&self, id: &str) -> String {
+        TEXTS.text(&self.model.lang, id, &[])
+    }
+
+    fn start(&mut self, waker: &cpui::Waker) {
+        match self.model.start() {
+            Ok(started) => {
+                let _ = started; // `force_ignored` needs no word: the run simply makes the map
+                self.notice = None;
+                self.cancelling = false;
+                self.was_running = true;
+                // The window redraws on events only; while a run goes on it asks for a frame
+                // a few times a second to show the new lines.
+                let stop = Arc::new(AtomicBool::new(false));
+                let (flag, waker) = (Arc::clone(&stop), waker.clone());
+                std::thread::spawn(move || {
+                    while !flag.load(Ordering::Relaxed) {
+                        std::thread::sleep(Duration::from_millis(150));
+                        waker.wake();
+                    }
+                    waker.wake();
+                });
+                self.ticker = Some(stop);
+            }
+            Err(refusal) => self.notice = Some(refusal),
+        }
+    }
+
+    /// The panel's options. Disabled while a run goes on.
+    fn options(&mut self, ui: &mut Ui<'_>) {
+        let running = self.running();
+        let labels: Vec<String> = [
+            "page-opt-ocad",
+            "page-opt-pdf",
+            "page-opt-pdf-candidates",
+            "page-opt-training",
+            "page-opt-scale-bar",
+            "page-opt-sources",
+            "page-sources-auto",
+            "page-sources-full",
+            "page-sources-credit-only",
+            "page-opt-offline",
+            "page-opt-permits",
+            "page-opt-force",
+        ]
+        .iter()
+        .map(|id| self.text(id))
+        .collect();
+        let o = self.model.options_mut();
+        ui.checkbox(&mut o.ocad, &labels[0]).disabled(running);
+        ui.checkbox(&mut o.pdf, &labels[1]).disabled(running);
+        ui.checkbox(&mut o.pdf_candidates, &labels[2])
+            .disabled(running);
+        ui.checkbox(&mut o.training, &labels[3]).disabled(running);
+        if o.pdf || o.pdf_candidates {
+            ui.checkbox(&mut o.pdf_scale_bar, &labels[4])
+                .disabled(running);
+            ui.row().gap(8).children(|ui| {
+                ui.text(&labels[5]);
+                let choices = [
+                    (PdfSources::Auto, labels[6].as_str()),
+                    (PdfSources::Full, labels[7].as_str()),
+                    (PdfSources::CreditOnly, labels[8].as_str()),
+                ];
+                ui.select(&mut o.pdf_sources, &choices).disabled(running);
+            });
+        }
+        ui.checkbox(&mut o.offline, &labels[9]).disabled(running);
+        ui.checkbox(&mut o.permits, &labels[10]).disabled(running);
+        ui.checkbox(&mut o.force, &labels[11]).disabled(running);
+    }
+
+    /// The progress of the run and what it wrote.
+    fn run_view(&mut self, ui: &mut Ui<'_>) {
+        let lang = self.model.lang.clone();
+        let Some(job) = self.model.job() else { return };
+        let (state, phase) = (job.state, job.phase);
+        if let Some((step, index, total)) = phase {
+            ui.text(step_line(&lang, step, index, total));
+            let done = if state == JobState::Finished {
+                1.0
+            } else {
+                f64::from(index.saturating_sub(1)) / f64::from(total.max(1))
+            };
+            ui.progress(done);
+        }
+        let label = self.text("page-log-label");
+        ui.text(label).muted();
+        ui.scroll()
+            .h(160)
+            .stick_to_end()
+            .bordered()
+            .p(8)
+            .children(|ui| {
+                for line in self.model.lines() {
+                    ui.text(line).mono().text_sm();
+                }
+            });
+        let Some(job) = self.model.job() else { return };
+        match job.state {
+            JobState::Running => {}
+            JobState::Finished => {
+                ui.heading(self.text("page-result-title-done"));
+                if let Some(report) = &job.report {
+                    ui.text(self.text("page-where-files"));
+                    for file in &report.files {
+                        ui.text(file_line(&lang, file)).mono().text_sm();
+                    }
+                    if report.kept_map {
+                        ui.alert(self.text("page-kept-map"));
+                    }
+                }
+            }
+            JobState::Failed => {
+                ui.heading(self.text("page-result-title-failed"));
+                let error = job.error.clone().unwrap_or_default();
+                ui.alert(TEXTS.text(&lang, "page-result-failed", &[("error", v(error))]))
+                    .danger();
+                ui.text(self.text("page-result-failed-kept")).muted();
+            }
+            JobState::Cancelled => {
+                ui.heading(self.text("page-result-title-cancelled"));
+                ui.text(self.text("page-result-cancelled")).muted();
+            }
+        }
+        if !job.warnings.is_empty() {
+            ui.heading(self.text("page-warnings-heading"));
+            for warning in &job.warnings {
+                ui.alert(warning).warning();
+            }
+        }
+    }
+}
+
+impl Window {
+    /// Lets the loading threads wake the window when a tile has arrived.
+    fn attach(&mut self, waker: &cpui::Waker) {
+        if self.attached {
+            return;
+        }
+        self.attached = true;
+        let (arrived, waker) = (Arc::clone(&self.arrived), waker.clone());
+        self.basemap.on_arrival(Arc::new(move || {
+            arrived.fetch_add(1, Ordering::Relaxed);
+            waker.wake();
+        }));
+    }
+
+    /// The pointer on the map: drag to move it, drag with the rectangle tool (or Shift) to
+    /// choose an area, wheel to zoom.
+    fn map_input(&mut self, ui: &mut Ui<'_>, area: &cpui::Response) {
+        let input = ui.input();
+        let (pressed, released, down, shift) =
+            (input.pressed, input.released, input.down, input.shift);
+        let (scroll, pointer) = (input.scroll, input.pointer);
+        let rect = area.rect();
+        let inside = pointer.is_some_and(|(x, y)| {
+            x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h
+        });
+        if let Some((x, y)) = pointer {
+            let at = (
+                f64::from(x - rect.x - rect.w / 2.0),
+                f64::from(y - rect.y - rect.h / 2.0),
+            );
+            if pressed && inside && !self.map.dragging() {
+                self.map.press(at, shift || self.rectangle);
+            }
+            if down && self.map.dragging() {
+                self.map.moved(at);
+                self.revision += 1;
+            }
+            if self.map.dragging() {
+                ui.grab(area); // keep the pointer when it leaves the map
+            }
+            if inside && scroll != 0.0 {
+                // One zoom level per wheel burst; a trackpad sends many small events.
+                let now = ui.elapsed();
+                if now.saturating_sub(self.last_wheel) > Duration::from_millis(120) {
+                    self.last_wheel = now;
+                    self.map.zoom(if scroll > 0.0 { 1 } else { -1 }, at);
+                    self.revision += 1;
+                }
+            }
+        }
+        if (released || !down) && self.map.dragging() {
+            if let Some(bounds) = self.map.release() {
+                self.choose(bounds);
+            }
+            self.revision += 1;
+        }
+    }
+
+    /// The map with its tool bar.
+    fn map_view(&mut self, ui: &mut Ui<'_>) {
+        let arrived = self.arrived.load(Ordering::Relaxed);
+        if arrived != self.seen {
+            self.seen = arrived;
+            self.revision += 1;
+        }
+        ui.row().w_fill().px(12).py(8).gap(8).children(|ui| {
+            if ui.button("−").clicked() {
+                self.map.zoom(-1, (0.0, 0.0));
+                self.revision += 1;
+            }
+            if ui.button("+").clicked() {
+                self.map.zoom(1, (0.0, 0.0));
+                self.revision += 1;
+            }
+            let rectangle = self.text("page-rectangle");
+            let tool = ui.button(rectangle);
+            if (if self.rectangle { tool.primary() } else { tool }).clicked() {
+                self.rectangle = !self.rectangle;
+            }
+            if self.chosen.is_some() && ui.button(self.text("page-clear")).clicked() {
+                self.clear_choice();
+                self.revision += 1;
+            }
+            ui.spacer();
+            ui.text("© OpenStreetMap contributors").muted().text_sm();
+        });
+        let area = ui
+            .custom_area(0, Sizing::FILL, Sizing::FILL)
+            .opaque()
+            .focusable()
+            .revision(self.revision)
+            .aria_label(self.text("page-layer-osm"))
+            .response();
+        self.map_input(ui, &area);
+        if self.map.dragging() {
+            ui.set_cursor(cpui::CursorIcon::Grabbing);
+        }
+    }
+
+    /// The area part of the panel: what the chosen rectangle would mean, and the save.
+    fn area_section(&mut self, ui: &mut Ui<'_>) {
+        match self.area_notice.clone() {
+            Some(Ok(said)) => {
+                ui.alert(said);
+            }
+            Some(Err(refusal)) => {
+                ui.alert(refusal).danger();
+            }
+            None => {}
+        }
+        let Some((_, check)) = self.chosen.clone() else {
+            return;
+        };
+        if let Some(problem) = &check.problem {
+            ui.alert(problem).danger();
+        } else {
+            let lang = &self.model.lang;
+            ui.text(TEXTS.text(
+                lang,
+                "page-size",
+                &[
+                    ("width", v(format!("{:.0}", check.width_m))),
+                    ("height", v(format!("{:.0}", check.height_m))),
+                ],
+            ));
+            ui.text(TEXTS.text(
+                lang,
+                if check.tiles.len() == 1 {
+                    "page-tiles-one"
+                } else {
+                    "page-tiles-other"
+                },
+                &[
+                    ("n", v(check.tiles.len())),
+                    ("names", v(check.tiles.join(", "))),
+                ],
+            ));
+            ui.text(if check.megabytes > 0.0 {
+                TEXTS.text(
+                    lang,
+                    "page-download",
+                    &[("mb", v(format!("{:.0}", check.megabytes.ceil())))],
+                )
+            } else {
+                self.text("page-download-none")
+            })
+            .muted();
+            if map_path(&self.model.dir).exists() {
+                ui.text(self.text("page-has-map")).muted().text_sm();
+            }
+        }
+        let save = ui
+            .button(self.text("page-save"))
+            .primary()
+            .disabled(check.problem.is_some() || self.running());
+        if save.clicked() {
+            self.save_chosen();
+            self.revision += 1;
+        }
+    }
+
+    fn paint_map(&mut self, frame: &mut Frame<'_>, rect: Rect) {
+        let view = self.map.view;
+        // A sharp screen loads the next zoom level so the tiles stay crisp.
+        let detail = i32::from(frame.scale() >= 1.5 && view.zoom < MAX_ZOOM);
+        let factor = f64::from(1_u32 << detail);
+        let tile_px = (TILE / factor) as f32;
+        frame.rect(rect, Color::hex(0x00e5_e3df));
+        self.basemap.prune(view.zoom + detail);
+        let middle = (rect.x + rect.w / 2.0, rect.y + rect.h / 2.0);
+        let to_screen = |world: (f64, f64)| {
+            (
+                middle.0 + (world.0 - view.center.0) as f32,
+                middle.1 + (world.1 - view.center.1) as f32,
+            )
+        };
+        let size = (f64::from(rect.w), f64::from(rect.h));
+        frame.within(rect, |frame| {
+            for tile in view.tiles(size, detail) {
+                let (x, y) = to_screen((
+                    tile.left as f64 * TILE / factor,
+                    tile.y as f64 * TILE / factor,
+                ));
+                let at = Rect::new(x, y, tile_px, tile_px);
+                match self.basemap.tile((tile.z, tile.x, tile.y)) {
+                    TileState::Ready(p) => {
+                        frame.pixels_scaled(at, p.width, p.height, &p.rgba, rect)
+                    }
+                    _ if tile.z > 0 => {
+                        // Until it is here: the tile one level up, enlarged to this one's place.
+                        let parent = (tile.z - 1, tile.x / 2, tile.y / 2);
+                        if let TileState::Ready(p) = self.basemap.tile(parent) {
+                            let origin = Rect::new(
+                                at.x - (tile.x % 2) as f32 * tile_px,
+                                at.y - (tile.y % 2) as f32 * tile_px,
+                                tile_px * 2.0,
+                                tile_px * 2.0,
+                            );
+                            frame.pixels_scaled(
+                                origin,
+                                p.width,
+                                p.height,
+                                &p.rgba,
+                                at.intersect(rect),
+                            );
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        });
+        let outline = |frame: &mut Frame<'_>, bounds: LonLatBox, colour: Color, fill: f32| {
+            let (west, north) = to_screen(lonlat_to_world(bounds.west, bounds.north, view.zoom));
+            let (east, south) = to_screen(lonlat_to_world(bounds.east, bounds.south, view.zoom));
+            if fill > 0.0 {
+                frame.rect(
+                    Rect::new(west, north, east - west, south - north).intersect(rect),
+                    colour.alpha(fill),
+                );
+            }
+            let edges = [
+                Stroke::Line(west, north, east, north),
+                Stroke::Line(east, north, east, south),
+                Stroke::Line(east, south, west, south),
+                Stroke::Line(west, south, west, north),
+            ];
+            frame.stroke(&edges, 2.0, colour, rect);
+        };
+        if let Some(saved) = self.map.saved() {
+            outline(frame, saved, Color::hex(0x0016_a34a), 0.0);
+        }
+        if let Some(chosen) = self.map.chosen() {
+            outline(frame, chosen, Color::hex(0x0025_63eb), 0.18);
+        }
+    }
+}
+
+impl App for Window {
+    fn ui(&mut self, ui: &mut Ui<'_>) {
+        self.model.poll();
+        let running = self.running();
+        if self.was_running && !running {
+            self.was_running = false;
+            self.summary = self.model.project();
+            if let Some(stop) = self.ticker.take() {
+                stop.store(true, Ordering::Relaxed);
+            }
+        }
+        let waker = ui.waker();
+        self.attach(&waker);
+        ui.row().w_fill().h_fill().children(|ui| {
+            ui.column()
+                .w_fill()
+                .h_fill()
+                .children(|ui| self.map_view(ui));
+            ui.scroll().w(460).h_fill().p(20).children(|ui| {
+                ui.column().gap(12).w_fill().children(|ui| {
+                    match self.summary.clone() {
+                        Err(error) => {
+                            ui.alert(error).danger();
+                            return;
+                        }
+                        Ok(None) => {
+                            ui.alert(self.text("cli-run-no-project"));
+                            return;
+                        }
+                        Ok(Some(summary)) => {
+                            ui.heading(&summary.title);
+                            ui.text(format_args!("{} · 1:{}", summary.kind, summary.scale))
+                                .muted();
+                            ui.text(self.model.dir.display()).muted().text_sm();
+                        }
+                    }
+                    ui.separator();
+                    ui.heading(self.text("page-summary"));
+                    self.area_section(ui);
+                    ui.separator();
+                    ui.heading(self.text("page-run-heading"));
+                    self.options(ui);
+
+                    ui.row().gap(8).children(|ui| {
+                        if running {
+                            let label = self.text(if self.cancelling {
+                                "page-run-cancelling"
+                            } else {
+                                "page-run-cancel"
+                            });
+                            if ui.button(label).disabled(self.cancelling).clicked() {
+                                self.cancelling = true;
+                                self.model.cancel();
+                            }
+                        } else {
+                            let again = self.model.job().is_some();
+                            let label = self.text(if again {
+                                "page-run-again"
+                            } else {
+                                "page-run-start"
+                            });
+                            if ui.button(label).primary().clicked() {
+                                if self.model.options_mut().force
+                                    && map_path(&self.model.dir).exists()
+                                {
+                                    ui.open_dialog("force");
+                                } else {
+                                    self.start(&waker);
+                                }
+                            }
+                        }
+                        if self
+                            .model
+                            .job()
+                            .is_some_and(|job| job.state != JobState::Running)
+                            && ui.button(self.text("page-open-folder")).clicked()
+                        {
+                            self.notice =
+                                Some(match self.opener.open(&self.model.dir, &self.model.lang) {
+                                    Ok(()) => self.text("page-opened-folder"),
+                                    Err(message) => TEXTS.text(
+                                        &self.model.lang,
+                                        "page-open-failed",
+                                        &[
+                                            ("message", v(message)),
+                                            ("dir", v(self.model.dir.display())),
+                                        ],
+                                    ),
+                                });
+                        }
+                    });
+                    if let Some(notice) = &self.notice {
+                        ui.alert(notice).warning();
+                    }
+                    self.run_view(ui);
+                });
+            });
+        });
+        if ui
+            .alert_dialog("force", self.text("page-force-title"))
+            .description(self.text("page-force-text"))
+            .cancel(self.text("page-force-cancel"))
+            .confirm(self.text("page-force-confirm"))
+            .danger()
+            .confirmed()
+        {
+            self.start(&waker);
+        }
+    }
+
+    fn paint(&mut self, _tag: u32, frame: &mut Frame<'_>, rect: Rect) {
+        self.paint_map(frame, rect);
+    }
+}
+
+/// Opens the window for `dir` and returns when it is closed.
+pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> {
+    let model = Model::new(
+        dir,
+        cache,
+        lang,
+        Arc::new(JobHub::default()),
+        Arc::new(RealRunner),
+    );
+    let tiles = ProxySource::new()?;
+    let window = Window::new(model, Arc::new(RealOpener), Arc::new(tiles));
+    cpui::run(cpui::Options::new("freemapper").size(1180, 780), window)
+        .map_err(|e| anyhow::anyhow!("{e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    use freemapper::area::MapArea;
+    use freemapper::fetch::Cache;
+    use freemapper::project::{MapKind, init_project};
+
+    use super::*;
+    use crate::jobs::{JobHub, JobState};
+    use crate::pipeline::{Event, ResultFile, RunControl, RunOptions, RunReport, Step};
+    use crate::select_run::FolderOpener;
+    use crate::text::{Lang, TEXTS};
+
+    /// A run that reports one step, one line and a result at once.
+    struct QuickRunner;
+
+    impl PipelineRunner for QuickRunner {
+        fn run(
+            &self,
+            _dir: &Path,
+            _options: &RunOptions,
+            _cache: &Cache,
+            _control: &RunControl,
+            progress: &mut dyn FnMut(Event),
+        ) -> Result<RunReport, anyhow::Error> {
+            progress(Event::Phase {
+                step: Step::Fetch,
+                index: 1,
+                total: 3,
+            });
+            progress(Event::Line("fetching tiles"));
+            Ok(RunReport {
+                summary: "quick done".to_string(),
+                warnings: Vec::new(),
+                files: vec![ResultFile {
+                    kind: "map",
+                    relative_path: "p.omap".to_string(),
+                    bytes: 10,
+                }],
+                kept_map: false,
+                permits_md: None,
+            })
+        }
+    }
+
+    /// A quick run that remembers the options it got.
+    struct RecordingRunner(Mutex<Vec<RunOptions>>);
+
+    impl PipelineRunner for RecordingRunner {
+        fn run(
+            &self,
+            dir: &Path,
+            options: &RunOptions,
+            cache: &Cache,
+            control: &RunControl,
+            progress: &mut dyn FnMut(Event),
+        ) -> Result<RunReport, anyhow::Error> {
+            self.0.lock().unwrap().push(options.clone());
+            QuickRunner.run(dir, options, cache, control, progress)
+        }
+    }
+
+    /// A run that goes on until the test lets it end or the run is cancelled.
+    #[derive(Default)]
+    struct GatedRunner {
+        release: AtomicBool,
+    }
+
+    impl PipelineRunner for GatedRunner {
+        fn run(
+            &self,
+            dir: &Path,
+            options: &RunOptions,
+            cache: &Cache,
+            control: &RunControl,
+            progress: &mut dyn FnMut(Event),
+        ) -> Result<RunReport, anyhow::Error> {
+            while !self.release.load(Ordering::SeqCst) {
+                if control.is_cancelled() {
+                    return Err(anyhow::anyhow!("cancelled"));
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            QuickRunner.run(dir, options, cache, control, progress)
+        }
+    }
+
+    #[derive(Debug)]
+    struct Tiny;
+
+    impl freemapper::space::DiskSpace for Tiny {
+        fn volume(&self, _path: &Path) -> std::io::Result<freemapper::space::Volume> {
+            Ok(freemapper::space::Volume {
+                id: "tiny".to_string(),
+                available: 1 << 20,
+            })
+        }
+    }
+
+    fn model_on_a_tiny_disk(dir: &Path, root: &Path, runner: Arc<dyn PipelineRunner>) -> Model {
+        let cache = Cache::new(root.join("cache")).with_disk_space(Arc::new(Tiny));
+        Model::new(
+            dir.to_path_buf(),
+            cache,
+            Lang::english(),
+            Arc::new(JobHub::default()),
+            runner,
+        )
+    }
+
+    fn model_in(dir: &Path, cache: &Path) -> Model {
+        model_with(dir, cache, Arc::new(crate::select_run::RealRunner))
+    }
+
+    fn model_with(dir: &Path, cache: &Path, runner: Arc<dyn PipelineRunner>) -> Model {
+        Model::new(
+            dir.to_path_buf(),
+            Cache::new(cache.to_path_buf()),
+            Lang::english(),
+            Arc::new(JobHub::default()),
+            runner,
+        )
+    }
+
+    /// A folder with a saved project, and the root that holds it.
+    fn saved_project() -> (tempfile::TempDir, PathBuf) {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("p");
+        let area = MapArea::from_geojson(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../tests/fixtures/clara-zetkin-schule.geojson"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        let date = chrono::NaiveDate::from_ymd_opt(2026, 11, 11).unwrap();
+        init_project(&dir, &area, MapKind::Schoolyard, None, date, None).unwrap();
+        (root, dir)
+    }
+
+    /// Polls until the run is over; fails after ten seconds.
+    fn finish(model: &mut Model) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            model.poll();
+            if model.job().is_some_and(|j| j.state != JobState::Running) {
+                return;
+            }
+            assert!(Instant::now() < deadline, "the run did not end");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn start_without_a_saved_project_is_refused() {
+        let root = tempfile::tempdir().unwrap();
+        let mut model = model_in(&root.path().join("p"), &root.path().join("cache"));
+
+        let refusal = model.start().unwrap_err();
+
+        assert_eq!(
+            refusal,
+            TEXTS.text(&Lang::english(), "cli-run-no-project", &[])
+        );
+        assert!(model.job().is_none());
+    }
+
+    #[test]
+    fn a_started_run_reports_its_lines_and_its_result() {
+        let (root, dir) = saved_project();
+        let mut model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+
+        model.start().unwrap();
+        finish(&mut model);
+
+        let job = model.job().unwrap();
+        assert_eq!(job.state, JobState::Finished);
+        assert_eq!(job.report.as_ref().unwrap().summary, "quick done");
+        assert_eq!(model.lines(), ["fetching tiles"]);
+    }
+
+    #[test]
+    fn the_chosen_options_reach_the_run() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+
+        model.options_mut().ocad = true;
+        model.options_mut().pdf = true;
+        model.start().unwrap();
+        finish(&mut model);
+
+        let seen = runner.0.lock().unwrap();
+        assert!(seen[0].ocad && seen[0].pdf && !seen[0].offline);
+    }
+
+    #[test]
+    fn force_is_dropped_while_no_map_exists() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+
+        model.options_mut().force = true;
+        let started = model.start().unwrap();
+        finish(&mut model);
+
+        assert!(started.force_ignored);
+        assert!(!runner.0.lock().unwrap()[0].force);
+    }
+
+    #[test]
+    fn force_stays_when_a_map_exists() {
+        let (root, dir) = saved_project();
+        std::fs::write(freemapper::project::map_path(&dir), "<map/>").unwrap();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+
+        model.options_mut().force = true;
+        let started = model.start().unwrap();
+        finish(&mut model);
+
+        assert!(!started.force_ignored);
+        assert!(runner.0.lock().unwrap()[0].force);
+    }
+
+    /// A box of the given corners as an area.
+    fn boxed(west: f64, north: f64, east: f64, south: f64) -> MapArea {
+        crate::gui_map::area_of(crate::gui_map::LonLatBox {
+            west,
+            north,
+            east,
+            south,
+        })
+        .unwrap()
+    }
+
+    /// The area of the project, as the model reads it back.
+    fn saved_box(model: &Model) -> crate::gui_map::LonLatBox {
+        crate::gui_map::box_of(&model.saved_area().expect("a saved area"))
+    }
+
+    #[test]
+    fn the_saved_area_is_the_one_of_the_project() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+        let bounds = saved_box(&model);
+        // The Clara-Zetkin school lies east of Berlin, in Brandenburg.
+        assert!((13.8..13.9).contains(&bounds.west), "{bounds:?}");
+        assert!((52.5..52.6).contains(&bounds.north), "{bounds:?}");
+        assert!(bounds.west < bounds.east && bounds.south < bounds.north);
+    }
+
+    #[test]
+    fn a_folder_without_a_project_has_no_area() {
+        let root = tempfile::tempdir().unwrap();
+        let model = model_in(root.path(), &root.path().join("cache"));
+        assert!(model.saved_area().is_none());
+    }
+
+    #[test]
+    fn an_area_in_berlin_is_checked_with_its_size_and_tiles() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        let check = model.check_area(&boxed(13.30, 52.52, 13.32, 52.50));
+
+        assert_eq!(check.problem, None);
+        // About 1.3 km by 2.2 km, plus the buffer on every side.
+        assert!((1_300.0..4_500.0).contains(&check.width_m), "{check:?}");
+        assert!((2_200.0..5_500.0).contains(&check.height_m), "{check:?}");
+        assert!(!check.tiles.is_empty(), "{check:?}");
+        assert!(check.megabytes > 0.0, "{check:?}");
+    }
+
+    #[test]
+    fn an_area_that_is_too_large_says_so() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        let check = model.check_area(&boxed(12.0, 53.0, 14.0, 52.0));
+
+        let problem = check.problem.expect("a problem");
+        assert!(problem.contains("more than"), "{problem}");
+        assert!(check.tiles.is_empty());
+    }
+
+    #[test]
+    fn an_area_outside_the_supported_states_says_so() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        let check = model.check_area(&boxed(2.30, 48.86, 2.32, 48.84));
+
+        let problem = check.problem.expect("a problem");
+        assert!(
+            problem.contains("outside the supported states"),
+            "{problem}"
+        );
+    }
+
+    #[test]
+    fn a_saved_area_replaces_the_one_of_the_project() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+
+        model.save_area(&boxed(13.30, 52.52, 13.32, 52.50)).unwrap();
+
+        let bounds = saved_box(&model);
+        assert!((bounds.west - 13.30).abs() < 1e-6 && (bounds.east - 13.32).abs() < 1e-6);
+        assert!((bounds.north - 52.52).abs() < 1e-6 && (bounds.south - 52.50).abs() < 1e-6);
+        // The rest of the project stays.
+        assert_eq!(model.project().unwrap().unwrap().title, "P");
+    }
+
+    #[test]
+    fn an_area_next_door_keeps_the_fetched_data() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+
+        let saved = model.save_area(&boxed(13.84, 52.54, 13.85, 52.53)).unwrap();
+
+        assert!(!saved.zone_changed && !saved.provider_changed, "{saved:?}");
+    }
+
+    #[test]
+    fn an_area_in_another_utm_zone_says_that_the_data_is_fetched_again() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+
+        // Mainz lies in zone 32, the project in zone 33.
+        let saved = model.save_area(&boxed(8.26, 50.00, 8.28, 49.98)).unwrap();
+
+        assert!(saved.zone_changed, "{saved:?}");
+    }
+
+    #[test]
+    fn saving_is_refused_while_a_run_goes_on() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let before = saved_box(&model);
+        model.start().unwrap();
+
+        let refusal = model
+            .save_area(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap_err();
+
+        assert!(refusal.contains("A run is going on"), "{refusal}");
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut model);
+        assert_eq!(saved_box(&model), before);
+    }
+
+    #[test]
+    fn saving_is_refused_while_another_process_holds_the_folder() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        let before = saved_box(&model);
+        let _held = crate::lock::acquire(&dir, crate::lock::Who::Cli).unwrap();
+
+        let refusal = model
+            .save_area(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap_err();
+
+        assert!(
+            refusal.contains("another freemapper run is using this folder"),
+            "{refusal}"
+        );
+        assert_eq!(saved_box(&model), before);
+    }
+
+    #[test]
+    fn an_area_outside_the_supported_states_is_not_saved() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        let before = saved_box(&model);
+
+        let refusal = model
+            .save_area(&boxed(2.30, 48.86, 2.32, 48.84))
+            .unwrap_err();
+
+        assert!(
+            refusal.contains("outside the supported states"),
+            "{refusal}"
+        );
+        assert_eq!(saved_box(&model), before);
+    }
+
+    #[test]
+    fn saving_without_a_project_is_refused() {
+        let root = tempfile::tempdir().unwrap();
+        let mut model = model_in(root.path(), &root.path().join("cache"));
+
+        let refusal = model
+            .save_area(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap_err();
+
+        assert!(refusal.contains("no saved project"), "{refusal}");
+    }
+
+    #[test]
+    fn the_folder_is_locked_while_the_run_goes_on() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+
+        model.start().unwrap();
+        let during = crate::lock::acquire(&dir, crate::lock::Who::Cli);
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut model);
+        let after = crate::lock::acquire(&dir, crate::lock::Who::Cli);
+
+        assert!(
+            during.is_err(),
+            "a terminal run must wait for the window's run"
+        );
+        assert!(after.is_ok(), "the lock goes with the run");
+    }
+
+    #[test]
+    fn a_running_run_can_be_cancelled() {
+        let (root, dir) = saved_project();
+        let mut model = model_with(
+            &dir,
+            &root.path().join("cache"),
+            Arc::new(GatedRunner::default()),
+        );
+
+        model.start().unwrap();
+        model.cancel();
+        finish(&mut model);
+
+        assert_eq!(model.job().unwrap().state, JobState::Cancelled);
+    }
+
+    #[test]
+    fn start_is_refused_while_another_process_holds_the_folder() {
+        let (root, dir) = saved_project();
+        let held = crate::lock::acquire(&dir, crate::lock::Who::Cli).unwrap();
+        let mut model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+
+        let refusal = model.start().unwrap_err();
+
+        assert!(
+            refusal.contains("another freemapper run is using this folder"),
+            "{refusal}"
+        );
+        assert!(refusal.contains("the terminal"), "{refusal}");
+        drop(held);
+        assert!(model.job().is_none());
+    }
+
+    #[test]
+    fn start_is_refused_when_the_disk_cannot_hold_the_download() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_on_a_tiny_disk(&dir, root.path(), runner.clone());
+
+        let refusal = model.start().unwrap_err();
+
+        assert!(refusal.contains("disk space"), "{refusal}");
+        assert!(model.job().is_none());
+        assert!(runner.0.lock().unwrap().is_empty());
+        assert!(
+            !dir.join(crate::lock::LOCK_NAME).exists(),
+            "no lock for a run that never starts"
+        );
+    }
+
+    #[test]
+    fn offline_the_disk_does_not_stop_the_run() {
+        let (root, dir) = saved_project();
+        let mut model = model_on_a_tiny_disk(&dir, root.path(), Arc::new(QuickRunner));
+
+        model.options_mut().offline = true;
+        model.start().unwrap();
+        finish(&mut model);
+
+        assert_eq!(model.job().unwrap().state, JobState::Finished);
+    }
+
+    #[test]
+    fn sizes_are_shown_in_the_unit_that_fits() {
+        assert_eq!(human_size(10), "10 B");
+        assert_eq!(human_size(1536), "1.5 KB");
+        assert_eq!(human_size(5 * 1024 * 1024), "5.0 MB");
+    }
+
+    #[test]
+    fn a_result_file_reads_like_on_the_page() {
+        let file = ResultFile {
+            kind: "map",
+            relative_path: "p.omap".to_string(),
+            bytes: 10,
+        };
+        assert_eq!(file_line(&Lang::english(), &file), "p.omap (map, 10 B)");
+    }
+
+    #[test]
+    fn a_step_reads_like_on_the_page() {
+        let line = step_line(&Lang::english(), Step::Derive, 2, 3);
+        assert_eq!(line, "Step 2 of 3: Computing templates");
+    }
+
+    #[test]
+    fn the_summary_names_title_kind_and_scale() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        let summary = model.project().unwrap().unwrap();
+
+        assert_eq!(summary.title, "P"); // `init_project` derives the title from the folder name
+        assert_eq!(summary.kind, "schoolyard");
+        assert_eq!(summary.scale, 1000);
+    }
+
+    #[test]
+    fn no_project_file_is_no_summary_and_a_broken_one_is_an_error() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("p");
+        std::fs::create_dir_all(&dir).unwrap();
+        let model = model_in(&dir, &root.path().join("cache"));
+        assert_eq!(model.project(), Ok(None));
+
+        std::fs::write(dir.join("freemapper.toml"), "this is = not [valid").unwrap();
+        assert!(model.project().is_err());
+    }
+
+    /// The number of different colours in a frame of the window: a blank frame has one.
+    fn colours_drawn(window: &mut Window) -> usize {
+        let mut target = cpui::Offscreen::new(560.0, 760.0, 1.0).unwrap();
+        let mut ctx = cpui::Context::new(cpui::Theme::light());
+        ctx.frame(&mut target, window);
+        let mut seen = std::collections::HashSet::new();
+        seen.extend(target.snapshot().pixels.iter().copied());
+        seen.len()
+    }
+
+    /// Tiles that never come: no test asks the network.
+    struct NoTiles;
+
+    impl TileSource for NoTiles {
+        fn fetch(&self, _key: crate::gui_tiles::Key) -> Option<Vec<u8>> {
+            None
+        }
+    }
+
+    fn window_for(model: Model) -> Window {
+        Window::new(model, Arc::new(FakeOpener), Arc::new(NoTiles))
+    }
+
+    #[test]
+    fn a_chosen_rectangle_is_checked_and_waits_for_the_save() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        let check = window.check().expect("a check");
+        assert_eq!(check.problem, None);
+        assert!(!check.tiles.is_empty());
+        // Nothing is written before the user saves.
+        assert!((saved_box(&window.model).west - 13.84).abs() < 0.1);
+    }
+
+    #[test]
+    fn a_chosen_rectangle_outside_the_supported_states_shows_why_it_cannot_be_saved() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+
+        window.choose(LonLatBox {
+            west: 2.30,
+            north: 48.86,
+            east: 2.32,
+            south: 48.84,
+        });
+
+        let problem = window.check().and_then(|c| c.problem.clone());
+        assert!(problem.unwrap().contains("outside the supported states"));
+        window.save_chosen();
+        assert!(matches!(window.area_notice(), Some(Err(_))));
+        assert!((saved_box(&window.model).west - 13.84).abs() < 0.1);
+    }
+
+    #[test]
+    fn saving_the_chosen_area_writes_the_project_and_says_so() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        let chosen = LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        };
+        window.choose(chosen);
+
+        window.save_chosen();
+
+        assert_eq!(
+            window.area_notice(),
+            Some(&Ok("Saved to freemapper.toml.".to_string()))
+        );
+        assert!((saved_box(&window.model).west - 13.30).abs() < 1e-6);
+        // The rectangle is the saved area now, and nothing waits for a save.
+        assert!(window.check().is_none());
+        assert_eq!(window.map.chosen(), None);
+        assert!((window.map.saved().unwrap().west - 13.30).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_save_that_moves_the_area_to_another_zone_says_the_data_is_fetched_again() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        window.choose(LonLatBox {
+            west: 8.26,
+            north: 50.00,
+            east: 8.28,
+            south: 49.98,
+        });
+
+        window.save_chosen();
+
+        let said = window.area_notice().cloned().unwrap().unwrap();
+        assert!(said.contains("another UTM zone"), "{said}");
+    }
+
+    #[test]
+    fn a_refused_save_says_why_and_keeps_the_rectangle() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+        let _held = crate::lock::acquire(&dir, crate::lock::Who::Cli).unwrap();
+
+        window.save_chosen();
+
+        let refusal = window.area_notice().cloned().unwrap().unwrap_err();
+        assert!(refusal.contains("another freemapper run"), "{refusal}");
+        assert!(window.check().is_some(), "the choice stays for another try");
+    }
+
+    #[test]
+    fn saving_without_a_chosen_rectangle_does_nothing() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        window.save_chosen();
+        assert!(window.area_notice().is_none());
+    }
+
+    #[test]
+    fn clearing_forgets_the_rectangle_and_its_check() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        window.clear_choice();
+
+        assert!(window.check().is_none());
+        assert_eq!(window.map.chosen(), None);
+    }
+
+    /// The pixel that fills most of a frame.
+    fn background_of(window: &mut Window) -> (u32, usize) {
+        let mut target = cpui::Offscreen::new(1100.0, 760.0, 1.0).unwrap();
+        let mut ctx = cpui::Context::new(cpui::Theme::light());
+        ctx.frame(&mut target, window);
+        let mut counts = std::collections::HashMap::new();
+        for pixel in target.snapshot().pixels.iter() {
+            *counts.entry(*pixel).or_insert(0_usize) += 1;
+        }
+        counts.into_iter().max_by_key(|(_, n)| *n).unwrap()
+    }
+
+    /// Serves a red tile for every address.
+    struct RedTiles;
+
+    impl TileSource for RedTiles {
+        fn fetch(&self, _key: crate::gui_tiles::Key) -> Option<Vec<u8>> {
+            let image = image::RgbaImage::from_pixel(8, 8, image::Rgba([250, 0, 0, 255]));
+            let mut bytes = Vec::new();
+            image
+                .write_to(
+                    &mut std::io::Cursor::new(&mut bytes),
+                    image::ImageFormat::Png,
+                )
+                .unwrap();
+            Some(bytes)
+        }
+    }
+
+    #[test]
+    fn the_map_shows_the_tiles_once_they_have_arrived() {
+        let (root, dir) = saved_project();
+        let mut window = Window::new(
+            model_in(&dir, &root.path().join("cache")),
+            Arc::new(FakeOpener),
+            Arc::new(RedTiles),
+        );
+        let (before, _) = background_of(&mut window);
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            let (after, n) = background_of(&mut window);
+            if after != before && n > 100_000 {
+                return;
+            }
+            assert!(Instant::now() < deadline, "the tiles never showed");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    struct FakeOpener;
+
+    impl FolderOpener for FakeOpener {
+        fn open(&self, _dir: &Path, _lang: &Lang) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn the_window_draws_for_a_folder_without_a_project() {
+        let root = tempfile::tempdir().unwrap();
+        let model = model_with(
+            &root.path().join("p"),
+            &root.path().join("cache"),
+            Arc::new(QuickRunner),
+        );
+        assert!(colours_drawn(&mut window_for(model)) > 8);
+    }
+
+    #[test]
+    fn the_window_draws_the_panel_of_a_saved_project() {
+        let (root, dir) = saved_project();
+        let model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+        assert!(colours_drawn(&mut window_for(model)) > 8);
+    }
+
+    #[test]
+    fn the_window_draws_the_result_of_a_finished_run() {
+        let (root, dir) = saved_project();
+        let mut model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+        model.start().unwrap();
+        finish(&mut model);
+        assert!(colours_drawn(&mut window_for(model)) > 8);
+    }
+}

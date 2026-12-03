@@ -183,6 +183,7 @@ cli-lock-stuck = nekaj drugega kot datoteka zaklepa je na poti in ga ni bilo mog
 ## Run routes of the selection page
 
 cli-run-bad-request = Možnosti zagona niso veljavne: { $error }
+cli-gui-not-built = Ta gradnja programa freemapper nima lastnega okna. Zgradite jo z `cargo build --release --features gui` ali uporabite `freemapper select` za stran v brskalniku.
 cli-run-no-project = V tej mapi še ni shranjenega projekta. Najprej shrani območje.
 cli-run-already-running = Za ta projekt že poteka zagon ({ $job }). Počakaj, da se konča, ali ga najprej prekliči.
 cli-run-disk-stops = Za prenos ni dovolj prostega prostora na disku: { $messages }
@@ -682,6 +683,8 @@ help-select-pdf-candidates = Stran se zažene z označenim kontrolnim tiskom (vs
 help-select-training = Stran se zažene z označeno vadbeno karto
 help-select-pdf-scale-bar = Stran se zažene z označenim grafičnim merilom na PDF-jih
 help-select-pdf-sources = Stran se zažene s to izbiro vrstic z viri na PDF-jih, kot pri `run`
+help-gui = Odpre ploščo za zagon shranjenega projekta v lastnem oknu namesto v brskalniku. Zahteva gradnjo s funkcijo `gui`; območje izberete z `select` ali `init`
+help-gui-dir = Mapa projekta s shranjeno datoteko freemapper.toml
 help-find = Navede kraje OpenStreetMap za ime, najprej območja, z id za init --osm
 help-find-query = Ime kraja, npr. "Clara-Zetkin-Schule Strausberg"
 help-find-json = Zadetke izpiše kot JSON, ista polja kot orodje MCP find_place

@@ -183,6 +183,7 @@ cli-lock-stuck = на заваді стоїть щось, крім файла б
 ## Run routes of the selection page
 
 cli-run-bad-request = Параметри запуску недійсні: { $error }
+cli-gui-not-built = У цій збірці freemapper немає власного вікна. Зберіть її командою `cargo build --release --features gui` або використайте `freemapper select` для сторінки в браузері.
 cli-run-no-project = У цій папці ще немає збереженого проєкту. Спершу збережіть територію.
 cli-run-already-running = Для цього проєкту вже триває запуск ({ $job }). Дочекайтеся його завершення або спершу скасуйте його.
 cli-run-disk-stops = Недостатньо вільного місця на диску для завантаження: { $messages }
@@ -684,6 +685,8 @@ help-select-pdf-candidates = Сторінка починається з позн
 help-select-training = Сторінка починається з позначеної тренувальної карти
 help-select-pdf-scale-bar = Сторінка починається з позначеної лінійки масштабу на PDF
 help-select-pdf-sources = Сторінка починається з цього вибору рядків джерел на PDF, як для `run`
+help-gui = Відкриває панель запуску збереженого проєкту у власному вікні замість браузера. Потрібна збірка з функцією `gui`; область обирається командою `select` або `init`
+help-gui-dir = Тека проєкту зі збереженим файлом freemapper.toml
 help-find = Перелічити місця OpenStreetMap за назвою, спершу площі, з id для init --osm
 help-find-query = Назва місця, напр. "Clara-Zetkin-Schule Strausberg"
 help-find-json = Вивести збіги як JSON, з тими самими полями, що й інструмент MCP find_place

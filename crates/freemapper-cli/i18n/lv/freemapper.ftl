@@ -177,6 +177,7 @@ cli-lock-stuck = ceļā ir kaut kas cits, nevis bloķēšanas fails, un to nevar
 ## Run routes of the selection page
 
 cli-run-bad-request = Palaišanas opcijas nav derīgas: { $error }
+cli-gui-not-built = Šim freemapper būvējumam nav sava loga. Uzbūvējiet to ar `cargo build --release --features gui` vai pārlūkprogrammas lapai izmantojiet `freemapper select`.
 cli-run-no-project = Šajā mapē vēl nav saglabāta projekta. Vispirms saglabājiet apgabalu.
 cli-run-already-running = Šim projektam jau notiek palaišana ({ $job }). Pagaidiet, līdz tā beidzas, vai vispirms to atceliet.
 cli-run-disk-stops = Lejupielādei nepietiek brīvas vietas diskā: { $messages }
@@ -675,6 +676,8 @@ help-select-pdf-candidates = Lapa sākas ar atzīmētu pārbaudes izdruku (visi 
 help-select-training = Lapa sākas ar atzīmētu treniņu karti
 help-select-pdf-scale-bar = Lapa sākas ar atzīmētu mēroga līniju PDF failos
 help-select-pdf-sources = Lapa sākas ar šādu avotu rindu izvēli PDF failos, kā `run`
+help-gui = Atver saglabāta projekta palaišanas paneli atsevišķā logā pārlūkprogrammas vietā. Nepieciešams būvējums ar funkciju `gui`; apgabalu izvēlas ar `select` vai `init`
+help-gui-dir = Projekta mape ar saglabātu freemapper.toml
 help-find = Uzskaitīt OpenStreetMap vietas pēc nosaukuma, vispirms apgabalus, ar id komandai init --osm
 help-find-query = Vietas nosaukums, piem., „Clara-Zetkin-Schule Strausberg“
 help-find-json = Izdrukāt atbilstības kā JSON, tie paši lauki kā MCP rīkam find_place

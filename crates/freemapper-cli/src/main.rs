@@ -8,6 +8,12 @@ mod corrections;
 mod errors;
 mod estimate;
 mod find;
+#[cfg(feature = "gui")]
+mod gui;
+#[cfg(feature = "gui")]
+mod gui_map;
+#[cfg(feature = "gui")]
+mod gui_tiles;
 mod help;
 mod hosts;
 mod jobs;
@@ -59,6 +65,18 @@ struct Cli {
     lang: Option<String>,
     #[command(subcommand)]
     command: Commands,
+}
+
+/// Opens the native window of `freemapper gui`.
+#[cfg(feature = "gui")]
+fn launch_gui(dir: PathBuf, cache: Cache) -> anyhow::Result<()> {
+    gui::run(dir, cache, text::lang())
+}
+
+/// This build has no window: say how to get one.
+#[cfg(not(feature = "gui"))]
+fn launch_gui(_dir: PathBuf, _cache: Cache) -> anyhow::Result<()> {
+    anyhow::bail!(text("cli-gui-not-built", &[]))
 }
 
 #[derive(Subcommand)]
@@ -275,6 +293,14 @@ enum Commands {
         /// The page starts with this choice of source lines on the PDFs, as for `run`.
         #[arg(long, value_enum, default_value_t = SourcesArg::Auto)]
         pdf_sources: SourcesArg,
+        #[command(flatten)]
+        cache: CacheArgs,
+    },
+    /// Open the run panel of a saved project in a native window instead of the browser. Needs
+    /// a build with the `gui` feature; the area is chosen with `select` or `init`.
+    Gui {
+        /// Project folder with a saved freemapper.toml.
+        dir: PathBuf,
         #[command(flatten)]
         cache: CacheArgs,
     },
@@ -606,6 +632,7 @@ impl Commands {
             | Commands::Run { offline, cache, .. }
             | Commands::Permits { offline, cache, .. }
             | Commands::Select { offline, cache, .. } => Some((cache.folder(), *offline)),
+            Commands::Gui { cache, .. } => Some((cache.folder(), false)),
             Commands::Export { .. }
             | Commands::Derive { .. }
             | Commands::Mcp { .. }
@@ -1115,6 +1142,7 @@ fn run(cli: Cli) -> anyhow::Result<std::process::ExitCode> {
     ) {
         // The MCP server and the area page read the person's settings and never write them.
         let may_write = !matches!(cli.command, Commands::Mcp { .. } | Commands::Select { .. });
+        let may_write = may_write && !matches!(cli.command, Commands::Gui { .. });
         adapter_lines.extend(adapters::install(cli.command.project_adapters(), may_write));
     }
     match cli.command {
@@ -1417,6 +1445,7 @@ fn run(cli: Cli) -> anyhow::Result<std::process::ExitCode> {
                 anyhow::Ok(())
             })?;
         }
+        Commands::Gui { dir, cache } => launch_gui(dir, cache.cache()?)?,
         Commands::Find { query, json } => find::run(&query, json)?,
         Commands::Adapters {
             command: AdaptersCommand::List { json, project },
@@ -1585,6 +1614,29 @@ mod tests {
         };
         assert!(!ocad);
         assert_eq!(PdfSources::from(pdf_sources), PdfSources::Auto);
+    }
+
+    /// A build without the window says so instead of failing in some other way.
+    #[cfg(not(feature = "gui"))]
+    #[test]
+    fn the_window_needs_a_build_with_the_gui_feature() {
+        let cache = Cache::new(std::env::temp_dir().join("freemapper-gui-test-cache"));
+        let error = launch_gui(PathBuf::from("/tmp/p"), cache)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("--features gui"), "{error}");
+    }
+
+    /// The window takes the project folder and the cache folder, like the commands that run.
+    #[test]
+    fn gui_takes_the_folder_and_the_cache() {
+        let cli =
+            Cli::try_parse_from(["freemapper", "gui", "/tmp/p", "--cache-dir", "/tmp/c"]).unwrap();
+        let Commands::Gui { dir, cache } = cli.command else {
+            panic!("not gui");
+        };
+        assert_eq!(dir, PathBuf::from("/tmp/p"));
+        assert_eq!(cache.folder(), Some(PathBuf::from("/tmp/c")));
     }
 
     /// `--adapters-from-project` belongs to the commands that work on a project folder from

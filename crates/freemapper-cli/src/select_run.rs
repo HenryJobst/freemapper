@@ -54,7 +54,7 @@ pub(crate) trait FolderOpener: Send + Sync {
     fn open(&self, dir: &Path, lang: &Lang) -> Result<(), String>;
 }
 
-struct RealRunner;
+pub(crate) struct RealRunner;
 
 impl PipelineRunner for RealRunner {
     fn run(
@@ -101,7 +101,7 @@ fn strip_verbatim(path: &str) -> String {
     }
 }
 
-struct RealOpener;
+pub(crate) struct RealOpener;
 
 impl FolderOpener for RealOpener {
     fn open(&self, dir: &Path, lang: &Lang) -> Result<(), String> {

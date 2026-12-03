@@ -171,6 +171,7 @@ cli-lock-stuck = tiellä on jokin muu kuin lukkotiedosto, eikä sitä voitu pois
 ## Run routes of the selection page
 
 cli-run-bad-request = Ajoasetukset eivät kelpaa: { $error }
+cli-gui-not-built = Tässä freemapper-versiossa ei ole omaa ikkunaa. Käännä se komennolla `cargo build --release --features gui` tai käytä selainsivua varten komentoa `freemapper select`.
 cli-run-no-project = Tässä kansiossa ei ole vielä tallennettua projektia. Tallenna ensin alue.
 cli-run-already-running = Tälle projektille on jo käynnissä ajo ({ $job }). Odota sen päättymistä tai peruuta se ensin.
 cli-run-disk-stops = Levytilaa ei ole tarpeeksi lataukselle: { $messages }
@@ -668,6 +669,8 @@ help-select-pdf-candidates = Sivu käynnistyy valinnalla tarkistustuloste (kaikk
 help-select-training = Sivu käynnistyy valinnalla harjoituskartta
 help-select-pdf-scale-bar = Sivu käynnistyy valinnalla mittakaavajana PDF-tiedostoihin
 help-select-pdf-sources = Sivu käynnistyy tällä lähderivien valinnalla PDF-tiedostoissa, kuten komennossa `run`
+help-gui = Avaa tallennetun projektin ajopaneelin omassa ikkunassa selaimen sijaan. Vaatii `gui`-ominaisuudella käännetyn version; alue valitaan komennolla `select` tai `init`
+help-gui-dir = Projektikansio, jossa on tallennettu freemapper.toml
 help-find = Luettele OpenStreetMapin paikat nimelle, alueet ensin, tunnuksella komentoa init --osm varten
 help-find-query = Paikan nimi, esim. "Clara-Zetkin-Schule Strausberg"
 help-find-json = Tulosta osumat JSON-muodossa, samat kentät kuin MCP-työkalussa find_place

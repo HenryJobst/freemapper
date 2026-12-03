@@ -16,6 +16,9 @@ path = "src/main.rs"
 # build and sends its update requests to that stub server (`cargo test -p freemapper-cli --features
 # test-stub`). Release builds never have it.
 test-stub = []
+# The native window of `freemapper gui` (CPUI, rendered on the CPU). Off by default: the release
+# builds do not link it.
+gui = ["dep:cpui", "dep:image"]
 
 [dependencies]
 freemapper.workspace = true
@@ -27,6 +30,8 @@ freemapper-text.workspace = true
 anyhow.workspace = true
 axum.workspace = true
 clap.workspace = true
+cpui = { workspace = true, optional = true }
+image = { workspace = true, optional = true }
 chrono.workspace = true
 base64.workspace = true
 dirs.workspace = true

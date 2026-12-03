@@ -171,6 +171,7 @@ cli-lock-stuck = teel on midagi muud kui lukufail ja seda ei saanud eemaldada
 ## Run routes of the selection page
 
 cli-run-bad-request = Käivitusvalikud ei kehti: { $error }
+cli-gui-not-built = See freemapperi ehitus ei sisalda omaette akent. Ehita see käsuga `cargo build --release --features gui` või kasuta brauseri lehe jaoks käsku `freemapper select`.
 cli-run-no-project = Selles kaustas pole veel salvestatud projekti. Esmalt tuleb ala salvestada.
 cli-run-already-running = Selle projekti käivitus ({ $job }) juba käib. Tuleb oodata selle lõppu või see esmalt tühistada.
 cli-run-disk-stops = Allalaadimiseks pole piisavalt vaba kettaruumi: { $messages }
@@ -668,6 +669,8 @@ help-select-pdf-candidates = Leht algab märgitud kontrollprindiga (iga kandidaa
 help-select-training = Leht algab märgitud treeningkaardiga
 help-select-pdf-scale-bar = Leht algab märgitud mõõtkavaribaga PDF-idel
 help-select-pdf-sources = Leht algab selle allikaridade valikuga PDF-idel, nagu käsul `run`
+help-gui = Avab salvestatud projekti käivituspaneeli eraldi aknas brauseri asemel. Vajab ehitust funktsiooniga `gui`; ala valitakse käsuga `select` või `init`
+help-gui-dir = Projekti kaust salvestatud failiga freemapper.toml
 help-find = Loetle nime järgi OpenStreetMapi kohad, alad eespool, koos id-ga käsule init --osm
 help-find-query = Koha nimi, nt "Clara-Zetkin-Schule Strausberg"
 help-find-json = Trüki vasted JSON-ina, samad väljad kui MCP-tööriistal find_place

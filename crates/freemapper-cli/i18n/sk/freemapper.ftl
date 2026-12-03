@@ -177,6 +177,7 @@ cli-lock-stuck = v ceste je niečo iné ako súbor zámku a nepodarilo sa to ods
 ## Run routes of the selection page
 
 cli-run-bad-request = Voľby behu nie sú platné: { $error }
+cli-gui-not-built = Táto verzia freemapperu nemá vlastné okno. Zostavte ju príkazom `cargo build --release --features gui`, alebo použite `freemapper select` pre stránku v prehliadači.
 cli-run-no-project = V tomto priečinku zatiaľ nie je uložený projekt. Najprv ulož oblasť.
 cli-run-already-running = Pre tento projekt už prebieha beh ({ $job }). Počkaj, kým skončí, alebo ho najprv zruš.
 cli-run-disk-stops = Na stiahnutie nie je dosť voľného miesta na disku: { $messages }
@@ -676,6 +677,8 @@ help-select-pdf-candidates = Stránka sa spustí so zaškrtnutou kontrolnou tla�
 help-select-training = Stránka sa spustí so zaškrtnutou tréningovou mapou
 help-select-pdf-scale-bar = Stránka sa spustí so zaškrtnutou grafickou mierkou na PDF
 help-select-pdf-sources = Stránka sa spustí s touto voľbou riadkov so zdrojmi na PDF, ako pri `run`
+help-gui = Otvorí panel spustenia uloženého projektu vo vlastnom okne namiesto v prehliadači. Vyžaduje zostavenie s funkciou `gui`; oblasť sa vyberá príkazom `select` alebo `init`
+help-gui-dir = Priečinok projektu s uloženým súborom freemapper.toml
 help-find = Vypísať miesta OpenStreetMap pre názov, plochy ako prvé, s id pre init --osm
 help-find-query = Názov miesta, napr. "Clara-Zetkin-Schule Strausberg"
 help-find-json = Vypísať zhody ako JSON, tie isté polia ako nástroj MCP find_place

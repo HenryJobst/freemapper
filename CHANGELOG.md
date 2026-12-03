@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- `freemapper gui <Ordner>` öffnet ein eigenes Fenster statt der Browser-Seite (ADR 0231): links die OSM-Karte mit Verschieben, Zoom und Rechteck für das Gebiet, rechts Größe, Kacheln und Download des gewählten Gebiets, Speichern ins Projekt und das Lauf-Panel mit Optionen, Fortschritt, Abbruch und Ergebnis. Das Fenster hängt am Cargo-Feature `gui` (aus in den Release-Builds); ohne das Feature sagt der Befehl, wie man es baut. Ein neues Projekt aus der Karte gibt es noch nicht, dafür bleiben `select` und `init`.
+
 ## [0.31.0] - 2026-12-01
 
 ### Hinzugefügt
