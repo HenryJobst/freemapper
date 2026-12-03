@@ -26,6 +26,7 @@ use crate::gui_map::{
     area_of_ring, box_of, frame_corners, lonlat_to_world, world_to_lonlat,
 };
 use crate::gui_places::{Nominatim, PlaceFinder, PlaceHit};
+use crate::gui_preview::{self, Preview};
 use crate::gui_tiles::{Basemap, ProxySource, TileSource, TileState};
 use crate::jobs::{JobHub, JobId, JobState, JobStatus};
 use crate::lock::{Who, acquire};
@@ -105,6 +106,104 @@ pub(crate) struct AreaCheck {
     pub(crate) megabytes: f64,
     /// Why the area cannot be used, in the user's language.
     pub(crate) problem: Option<String>,
+    /// The parts a run would download, one line each on the page.
+    pub(crate) items: Vec<DownloadItem>,
+    /// The free space of the volumes, and what a run needs there.
+    pub(crate) disk: Option<String>,
+    /// What does not fit on the disk, or why the disk cannot be read.
+    pub(crate) no_room: Option<String>,
+}
+
+/// One part of a download: what it is, its size, and whether it is cached or fits on the disk.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct DownloadItem {
+    pub(crate) what: String,
+    pub(crate) megabytes: f64,
+    pub(crate) cached: bool,
+    pub(crate) fits: bool,
+}
+
+/// `350 MB` or `1.5 GB`: megabytes rounded up, from a thousand on in gigabytes.
+fn megabytes_text(mb: f64) -> String {
+    if mb < 1024.0 {
+        format!("{} MB", mb.ceil())
+    } else {
+        format!("{:.1} GB", mb / 1024.0)
+    }
+}
+
+/// The disk line and the notice of the `disk` part of an estimate (`estimate_json`).
+fn disk_texts(disk: &serde_json::Value, lang: &Lang) -> (Option<String>, Option<String>) {
+    if let Some(error) = disk["error"].as_str() {
+        return (
+            None,
+            Some(TEXTS.text(lang, "page-disk-unknown", &[("error", v(error))])),
+        );
+    }
+    let volumes = disk["volumes"].as_array().cloned().unwrap_or_default();
+    let named = volumes.len() > 1;
+    let described: Vec<String> = volumes
+        .iter()
+        .map(|volume| {
+            let holds_cache = volume["holds"]
+                .as_array()
+                .is_some_and(|h| h.iter().any(|x| x == "cache"));
+            let text = TEXTS.text(
+                lang,
+                "page-disk-volume",
+                &[
+                    (
+                        "free",
+                        v(megabytes_text(
+                            volume["free_megabytes"].as_f64().unwrap_or(0.0),
+                        )),
+                    ),
+                    (
+                        "needed",
+                        v(megabytes_text(
+                            volume["needed_megabytes"].as_f64().unwrap_or(0.0),
+                        )),
+                    ),
+                ],
+            );
+            if named {
+                let place = TEXTS.text(
+                    lang,
+                    if holds_cache {
+                        "page-cache-volume"
+                    } else {
+                        "page-project-volume"
+                    },
+                    &[],
+                );
+                format!("{place}: {text}")
+            } else {
+                text
+            }
+        })
+        .collect();
+    let line = (!described.is_empty())
+        .then(|| TEXTS.text(lang, "page-disk", &[("volumes", v(described.join("; ")))]));
+    let messages: Vec<&str> = disk["messages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(serde_json::Value::as_str)
+        .collect();
+    let notice = (!messages.is_empty()).then(|| {
+        let reserve = megabytes_text(disk["reserve_megabytes"].as_f64().unwrap_or(0.0));
+        let head = TEXTS.text(
+            lang,
+            if disk["stops"] == true {
+                "page-no-room-stop"
+            } else {
+                "page-no-room-skip"
+            },
+            &[("reserve", v(reserve))],
+        );
+        format!("{head}\n{}", messages.join("\n"))
+    });
+    (line, notice)
 }
 
 /// What a new project gets, chosen in the window before the area is saved.
@@ -429,6 +528,9 @@ impl Model {
             outlines: Vec::new(),
             megabytes: 0.0,
             problem: Some(problem),
+            items: Vec::new(),
+            disk: None,
+            no_room: None,
         };
         // A folder without a project: the buffer of the kind a new one would get.
         let buffer_m = if self.dir.join("freemapper.toml").exists() {
@@ -451,7 +553,29 @@ impl Model {
         } else {
             None
         };
+        // An area that cannot be used lists no download, as on the page.
+        let estimate = problem
+            .is_none()
+            .then(|| estimate_json(&preview.estimate, &self.cache, &self.dir, &self.lang));
+        let items = estimate
+            .as_ref()
+            .and_then(|e| e["items"].as_array())
+            .into_iter()
+            .flatten()
+            .map(|item| DownloadItem {
+                what: item["what"].as_str().unwrap_or_default().to_string(),
+                megabytes: item["megabytes"].as_f64().unwrap_or(0.0),
+                cached: item["cached"] == true,
+                fits: item["fits"] != false,
+            })
+            .collect();
+        let (disk, no_room) = estimate
+            .as_ref()
+            .map_or((None, None), |e| disk_texts(&e["disk"], &self.lang));
         AreaCheck {
+            items,
+            disk,
+            no_room,
             width_m: preview.width_m,
             height_m: preview.height_m,
             tiles: preview.tiles.iter().map(|t| t.name.clone()).collect(),
@@ -666,6 +790,8 @@ pub(crate) struct Window {
     last_wheel: Duration,
     placing: Placing,
     update: Option<UpdateNotice>,
+    /// The picture of the map objects that the last export wrote.
+    preview: Preview,
 }
 
 impl Window {
@@ -683,6 +809,7 @@ impl Window {
             |bounds| View::fit(bounds, (380.0, 380.0)),
         );
         Self {
+            preview: gui_preview::load(&model.dir),
             model,
             opener,
             summary,
@@ -715,6 +842,35 @@ impl Window {
                 centre: None,
                 grab: None,
             },
+        }
+    }
+
+    /// Reads the stored preview again: after a run, or after the project changed.
+    fn reload_preview(&mut self) {
+        self.preview = gui_preview::load(&self.model.dir);
+        self.revision += 1;
+    }
+
+    /// What to say about the preview: whether it is there and whether it still fits.
+    fn preview_text(&self) -> String {
+        self.text(match &self.preview {
+            Preview::Stored { fresh: true, .. } => "page-preview-stored",
+            Preview::Stored { fresh: false, .. } => "page-preview-stale",
+            Preview::None if map_path(&self.model.dir).exists() => "page-preview-later",
+            Preview::None => "page-preview-none",
+        })
+    }
+
+    /// The preview section of the panel: what it is, and the picture.
+    fn preview_section(&mut self, ui: &mut Ui<'_>) {
+        ui.heading(self.text("page-preview-heading"));
+        ui.text(self.preview_text()).muted().text_sm();
+        if let Preview::Stored { picture, .. } = &self.preview {
+            let width = 420.0_f32;
+            let height = (width * picture.height as f32 / picture.width as f32).min(560.0);
+            ui.custom_area(1, Sizing::Fixed(width), Sizing::Fixed(height))
+                .revision(self.revision)
+                .aria_label(self.text("page-preview-alt"));
         }
     }
 
@@ -975,6 +1131,7 @@ impl Window {
                 self.chosen = None;
                 self.map.saved_now();
                 self.summary = self.model.project();
+                self.reload_preview();
                 Ok(self.text(if saved.zone_changed {
                     "page-zone-changed"
                 } else if saved.provider_changed {
@@ -1479,7 +1636,6 @@ impl Window {
 
     /// What goes onto the map: the profile, and for each group the place it goes to.
     fn content_fields(&mut self, ui: &mut Ui<'_>) {
-        ui.heading(self.text("page-content-heading"));
         ui.text(self.text("page-content-help")).muted().text_sm();
         ui.text(self.text("page-content-profile-legend")).muted();
         let profiles = [
@@ -1520,11 +1676,30 @@ impl Window {
     /// The terrain and content settings, and for a saved project their save button. A new
     /// project gets them with the project.
     fn settings_block(&mut self, ui: &mut Ui<'_>, saved: bool) {
-        self.frame_fields(ui);
-        ui.separator();
-        self.terrain_fields(ui);
-        ui.separator();
-        self.content_fields(ui);
+        // Sections that open on a click: the whole list would push the run far down the panel.
+        let (frames, terrain, content) = (
+            self.text("page-paper-format"),
+            self.text("page-settings"),
+            self.text("page-content-heading"),
+        );
+        ui.collapsible(frames).children(|ui| {
+            ui.column()
+                .gap(8)
+                .w_fill()
+                .children(|ui| self.frame_fields(ui))
+        });
+        ui.collapsible(terrain).children(|ui| {
+            ui.column()
+                .gap(8)
+                .w_fill()
+                .children(|ui| self.terrain_fields(ui))
+        });
+        ui.collapsible(content).children(|ui| {
+            ui.column()
+                .gap(8)
+                .w_fill()
+                .children(|ui| self.content_fields(ui))
+        });
         if saved {
             let save = ui
                 .button(self.text("page-save"))
@@ -1592,6 +1767,36 @@ impl Window {
                 self.text("page-download-none")
             })
             .muted();
+            if !check.items.is_empty() {
+                let title = self.text("page-download-details");
+                let (cached, no_room) = (self.text("page-cached"), self.text("page-no-room"));
+                ui.collapsible(title).children(|ui| {
+                    ui.column().gap(4).w_fill().children(|ui| {
+                        for item in &check.items {
+                            let note = if item.cached {
+                                format!(" ({cached})")
+                            } else if !item.fits {
+                                format!(" ({no_room})")
+                            } else {
+                                String::new()
+                            };
+                            let line =
+                                ui.text(format!("{}: {} MB{note}", item.what, item.megabytes));
+                            if !item.cached && !item.fits {
+                                line.text_color(Color::hex(0x00b9_1c1c)).text_sm();
+                            } else {
+                                line.muted().text_sm();
+                            }
+                        }
+                    });
+                });
+            }
+            if let Some(disk) = &check.disk {
+                ui.text(disk).muted().text_sm();
+            }
+            if let Some(no_room) = &check.no_room {
+                ui.alert(no_room).warning();
+            }
             if map_path(&self.model.dir).exists() {
                 ui.text(self.text("page-has-map")).muted().text_sm();
             }
@@ -1758,6 +1963,7 @@ impl App for Window {
         if self.was_running && !running {
             self.was_running = false;
             self.summary = self.model.project();
+            self.reload_preview();
             if let Some(stop) = self.ticker.take() {
                 stop.store(true, Ordering::Relaxed);
             }
@@ -1807,6 +2013,8 @@ impl App for Window {
                     ui.separator();
                     ui.heading(self.text("page-settings"));
                     self.settings_block(ui, true);
+                    ui.separator();
+                    self.preview_section(ui);
                     ui.separator();
                     ui.heading(self.text("page-run-heading"));
                     self.options(ui);
@@ -1878,8 +2086,15 @@ impl App for Window {
         }
     }
 
-    fn paint(&mut self, _tag: u32, frame: &mut Frame<'_>, rect: Rect) {
-        self.paint_map(frame, rect);
+    fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
+        match (tag, &self.preview) {
+            (1, Preview::Stored { picture, .. }) => {
+                // The picture fits the box, whole, with the box's aspect from its size.
+                frame.pixels_scaled(rect, picture.width, picture.height, &picture.rgba, rect);
+            }
+            (1, Preview::None) => {}
+            _ => self.paint_map(frame, rect),
+        }
     }
 }
 
@@ -1910,7 +2125,7 @@ pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> 
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
@@ -2040,7 +2255,7 @@ mod tests {
     }
 
     /// A folder with a saved project, and the root that holds it.
-    fn saved_project() -> (tempfile::TempDir, PathBuf) {
+    pub(crate) fn saved_project() -> (tempfile::TempDir, PathBuf) {
         let root = tempfile::tempdir().unwrap();
         let dir = root.path().join("p");
         let area = MapArea::from_geojson(
@@ -2860,6 +3075,210 @@ mod tests {
         window.set_update(update_notice_of(Some(("9.9.9".to_string(), String::new()))));
         assert!(window.update_text().unwrap().contains("9.9.9"));
         assert!(colours_drawn(&mut window) >= plain);
+    }
+
+    #[test]
+    fn megabytes_read_as_gigabytes_from_a_thousand_on() {
+        assert_eq!(megabytes_text(350.2), "351 MB");
+        assert_eq!(megabytes_text(1536.0), "1.5 GB");
+    }
+
+    #[test]
+    fn the_disk_line_names_free_and_needed_space() {
+        let disk = serde_json::json!({
+            "reserve_megabytes": 1024,
+            "volumes": [{ "holds": ["cache"], "free_megabytes": 5000, "needed_megabytes": 300 }],
+            "messages": [],
+            "stops": false,
+        });
+
+        let (line, notice) = disk_texts(&disk, &Lang::english());
+
+        assert_eq!(
+            line.as_deref(),
+            Some("Disk space: 4.9 GB free, about 300 MB needed")
+        );
+        assert_eq!(notice, None);
+    }
+
+    #[test]
+    fn two_volumes_are_named() {
+        let disk = serde_json::json!({
+            "reserve_megabytes": 1024,
+            "volumes": [
+                { "holds": ["cache"], "free_megabytes": 5000, "needed_megabytes": 300 },
+                { "holds": ["project"], "free_megabytes": 100, "needed_megabytes": 20 },
+            ],
+            "messages": [],
+            "stops": false,
+        });
+
+        let (line, _) = disk_texts(&disk, &Lang::english());
+
+        let line = line.unwrap();
+        assert!(line.contains("cache: 4.9 GB free"), "{line}");
+        assert!(line.contains("project folder: 100 MB free"), "{line}");
+    }
+
+    #[test]
+    fn a_stop_and_a_skip_say_different_things_and_list_the_parts() {
+        let mut disk = serde_json::json!({
+            "reserve_megabytes": 1024,
+            "volumes": [],
+            "messages": ["no room for the orthophoto", "no room for the nDSM"],
+            "stops": true,
+        });
+        let (_, stop) = disk_texts(&disk, &Lang::english());
+        disk["stops"] = serde_json::json!(false);
+        let (_, skip) = disk_texts(&disk, &Lang::english());
+
+        let (stop, skip) = (stop.unwrap(), skip.unwrap());
+        assert!(stop.contains("Not enough disk space") && skip.contains("Not everything fits"));
+        assert!(stop.contains("no room for the orthophoto"), "{stop}");
+        assert!(stop.contains("no room for the nDSM"), "{stop}");
+        assert!(stop.contains("1.0 GB"), "{stop}");
+    }
+
+    #[test]
+    fn an_unreadable_disk_says_so_and_shows_no_line() {
+        let disk = serde_json::json!({ "error": "no such volume" });
+
+        let (line, notice) = disk_texts(&disk, &Lang::english());
+
+        assert_eq!(line, None);
+        assert!(notice.unwrap().contains("no such volume"));
+    }
+
+    #[test]
+    fn the_check_lists_what_is_downloaded() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+        let area = model.saved_area().unwrap();
+
+        let check = model.check_area(&area);
+
+        assert!(!check.items.is_empty(), "{check:?}");
+        assert!(check.items.iter().all(|i| !i.what.is_empty()));
+        assert!(check.items.iter().any(|i| !i.cached && i.megabytes > 0.0));
+        assert!(check.disk.is_some(), "{check:?}");
+    }
+
+    #[test]
+    fn on_a_tiny_disk_the_parts_that_do_not_fit_are_marked() {
+        let (root, dir) = saved_project();
+        let model = model_on_a_tiny_disk(&dir, root.path(), Arc::new(QuickRunner));
+        let area = model.saved_area().unwrap();
+
+        let check = model.check_area(&area);
+
+        assert!(
+            check.items.iter().any(|i| !i.cached && !i.fits),
+            "{check:?}"
+        );
+        assert!(check.no_room.is_some(), "{check:?}");
+    }
+
+    /// How many pixels each colour of a frame of the window fills.
+    fn histogram_of(window: &mut Window) -> std::collections::HashMap<u32, usize> {
+        let mut target = cpui::Offscreen::new(1180.0, 2600.0, 1.0).unwrap();
+        let mut ctx = cpui::Context::new(cpui::Theme::light());
+        ctx.frame(&mut target, window);
+        let mut counts = std::collections::HashMap::new();
+        for pixel in target.snapshot().pixels.iter() {
+            *counts.entry(*pixel).or_insert(0_usize) += 1;
+        }
+        counts
+    }
+
+    fn green_preview(dir: &Path, fingerprint: &str) {
+        let image = image::RgbaImage::from_pixel(400, 300, image::Rgba([10, 200, 30, 255]));
+        let mut bytes = Vec::new();
+        image
+            .write_to(
+                &mut std::io::Cursor::new(&mut bytes),
+                image::ImageFormat::WebP,
+            )
+            .unwrap();
+        std::fs::create_dir_all(dir.join("data")).unwrap();
+        std::fs::write(freemapper::project::map_preview_path(dir), bytes).unwrap();
+        let record = freemapper::project::MapPreviewRecord {
+            fingerprint: fingerprint.to_string(),
+            content: ContentSettings::default(),
+        };
+        std::fs::write(
+            dir.join("data/map-preview.json"),
+            serde_json::to_vec(&record).unwrap(),
+        )
+        .unwrap();
+    }
+
+    fn fingerprint_of(dir: &Path) -> String {
+        freemapper::project::project_fingerprint(
+            &freemapper::project::ProjectFile::load(dir).unwrap(),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn the_window_shows_the_stored_preview() {
+        let (root, dir) = saved_project();
+        let mut plain = window_for(model_in(&dir, &root.path().join("cache")));
+        let before = histogram_of(&mut plain);
+        green_preview(&dir, &fingerprint_of(&dir));
+
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        let after = histogram_of(&mut window);
+
+        let new_colour = after
+            .iter()
+            .any(|(colour, n)| !before.contains_key(colour) && *n > 100_000);
+        assert!(new_colour, "the picture is not on the screen");
+        assert_eq!(window.preview_text(), "As generated last.");
+    }
+
+    #[test]
+    fn a_stale_preview_says_so() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, "another fingerprint");
+
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+
+        assert!(
+            window
+                .preview_text()
+                .contains("changed since the map was generated")
+        );
+    }
+
+    #[test]
+    fn without_a_map_the_preview_says_that_none_exists() {
+        let (root, dir) = saved_project();
+
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+
+        assert_eq!(window.preview_text(), "No map generated yet.");
+    }
+
+    #[test]
+    fn a_map_without_a_preview_says_it_comes_with_the_next_run() {
+        let (root, dir) = saved_project();
+        std::fs::write(freemapper::project::map_path(&dir), b"<map/>").unwrap();
+
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+
+        assert!(window.preview_text().contains("no preview yet"));
+    }
+
+    #[test]
+    fn the_preview_is_loaded_again_when_a_run_ends() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        assert_eq!(window.preview_text(), "No map generated yet.");
+
+        green_preview(&dir, &fingerprint_of(&dir));
+        window.reload_preview();
+
+        assert_eq!(window.preview_text(), "As generated last.");
     }
 
     #[test]
