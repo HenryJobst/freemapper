@@ -2,7 +2,7 @@
 
 //! The native window of `freemapper gui`: the run panel of the selection page without a browser.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
@@ -133,6 +133,16 @@ pub(crate) struct Model {
     job: Option<JobStatus>,
     since: usize,
     lines: Vec<String>,
+    /// The revision of `freemapper.toml` as the window last read or wrote it (core ADR 0030);
+    /// `None` while the folder has no project.
+    seen: Option<String>,
+}
+
+/// The revision of `freemapper.toml` in `dir`, or `None` while there is none.
+fn project_revision(dir: &Path) -> Option<String> {
+    std::fs::read(dir.join("freemapper.toml"))
+        .ok()
+        .map(|bytes| freemapper_web::revision(&bytes))
 }
 
 impl Model {
@@ -144,6 +154,7 @@ impl Model {
         runner: Arc<dyn PipelineRunner>,
     ) -> Self {
         Self {
+            seen: project_revision(&dir),
             dir,
             cache,
             lang,
@@ -223,7 +234,9 @@ impl Model {
             None,
         )
         .map(drop)
-        .map_err(|e| crate::errors::message(&e, lang))
+        .map_err(|e| crate::errors::message(&e, lang))?;
+        self.seen = project_revision(&self.dir);
+        Ok(())
     }
 
     /// What `area` would mean for the project, with its buffer.
@@ -282,8 +295,17 @@ impl Model {
         }
         let _lock =
             acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        // Another program wrote the file since the window read it: write nothing, and know the
+        // saved state from now on, so that the next save is a deliberate one. The check comes
+        // under the folder lock, so no run of this program writes in between.
+        let current = project_revision(&self.dir);
+        if current != self.seen {
+            self.seen = current;
+            return Err(TEXTS.text(&self.lang, "page-save-stale", &[]));
+        }
         let saved = set_map_area_with_content(&self.dir, area, None)
             .map_err(|e| crate::errors::message(&e, &self.lang))?;
+        self.seen = project_revision(&self.dir);
         Ok(AreaSaved {
             zone_changed: saved.zone_changed,
             provider_changed: saved.provider_changed,
@@ -1776,6 +1798,44 @@ mod tests {
             .unwrap_err();
 
         assert!(refusal.contains("no saved project"), "{refusal}");
+    }
+
+    #[test]
+    fn saving_is_refused_when_another_program_changed_the_project_since_it_was_read() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        // Another program writes freemapper.toml after the window read it.
+        set_map_area_with_content(&dir, &boxed(13.84, 52.54, 13.85, 52.53), None).unwrap();
+        let theirs = saved_box(&model);
+
+        let refusal = model
+            .save_area(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap_err();
+
+        assert!(refusal.contains("changed in another window"), "{refusal}");
+        assert_eq!(saved_box(&model), theirs, "their area must stay");
+    }
+
+    #[test]
+    fn after_a_stale_refusal_the_next_save_goes_through() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        set_map_area_with_content(&dir, &boxed(13.84, 52.54, 13.85, 52.53), None).unwrap();
+        let _ = model.save_area(&boxed(13.30, 52.52, 13.32, 52.50));
+
+        model.save_area(&boxed(13.30, 52.52, 13.32, 52.50)).unwrap();
+
+        let bounds = saved_box(&model);
+        assert!((bounds.west - 13.30).abs() < 1e-6, "{bounds:?}");
+    }
+
+    #[test]
+    fn two_saves_in_a_row_are_not_taken_for_a_foreign_change() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+
+        model.save_area(&boxed(13.30, 52.52, 13.32, 52.50)).unwrap();
+        model.save_area(&boxed(13.84, 52.54, 13.85, 52.53)).unwrap();
     }
 
     #[test]
