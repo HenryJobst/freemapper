@@ -173,6 +173,18 @@ lines and "cache only", shows the progress, can be cancelled and opens the folde
 needed for that. The page runs on this computer only (127.0.0.1). More in the
 [user manual, chapter 6](docs/manual/en.md#create-the-map-in-the-browser).
 
+## Choosing the area in a window
+
+```sh
+freemapper gui my-schoolyard
+```
+
+The same in a window of its own, without a browser: the map with search, rectangle and polygon, the size and
+download of the chosen area, saving into the project (a folder without a project gets one, with map kind, scale
+and title) and below it the options, progress, cancel and result of the run. Paper frames, the content profile and
+the terrain settings stay on the page. The window is part of the usual builds; `cargo build --no-default-features`
+leaves it out. More in the [user manual, chapter 6](docs/manual/en.md#the-window-instead-of-the-browser).
+
 ## Installation
 
 freemapper is a single program without an installer. You do not need to build it yourself:
@@ -198,7 +210,7 @@ freemapper is a single program without an installer. You do not need to build it
 
 `freemapper update` asks, then downloads the newest release and puts it in place of the program, at
 the same path. It checks the release's signature first, and the old program stays for
-`freemapper update --rollback`. After `find`, `init`, `select`, `fetch`, `run` and `permits` freemapper looks at most once a
+`freemapper update --rollback`. After `find`, `init`, `select`, `gui`, `fetch`, `run` and `permits` freemapper looks at most once a
 day for a newer release and reports it in one line; `freemapper update --mode off` switches that off. Versions 0.11.0 and
 older cannot update themselves yet; replace them once by hand as above. Details are in the
 [user manual](docs/manual/en.md#updating).

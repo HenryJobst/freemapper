@@ -132,7 +132,7 @@ then only says to update it with `git pull` and `cargo build --release --locked`
 
 #### The daily check
 
-After `find`, `init`, `select`, `fetch`, `run` and `permits`, which go online anyway, freemapper checks at most once a day
+After `find`, `init`, `select`, `gui`, `fetch`, `run` and `permits`, which go online anyway, freemapper checks at most once a day
 whether a newer release exists. `derive` and `export` work offline and do not check. The check runs while the command
 works. If it finds a newer version, one line follows the command's own output on the error output (stderr):
 
@@ -259,7 +259,8 @@ It does not work entirely without the command line, but two commands are enough.
    ./freemapper select kreuzgymnasium
    ```
 
-   On Windows: `.\freemapper.exe select kreuzgymnasium`.
+   On Windows: `.\freemapper.exe select kreuzgymnasium`. `gui` instead of `select` does the same in a
+   window of its own ([chapter 6](#the-window-instead-of-the-browser)).
 2. Download everything, compute it and write the map:
 
    ```sh
@@ -455,6 +456,56 @@ it. "Replace the existing map" has no default.
 The page speaks German or English: the language of the program (chapter 15), else that of the browser. It calls no address outside your computer,
 apart from the background map tiles (through the local server) and the orthophoto services when you switch
 them on.
+
+### The window instead of the browser
+
+`freemapper gui` does the same in a window of its own, without a browser and without a local web server:
+
+```sh
+./freemapper gui kreuzgymnasium
+```
+
+On the left is the map, on the right the panel. The window speaks the language of the program (chapter 15).
+
+- **Map:** drag it with the mouse, zoom with the wheel or the *−* and *+* buttons. With the map in focus (click on
+  it once), the arrow keys move it and `+` and `-` zoom.
+- **Search a place:** type a name in the panel and press Enter or *Search*. Click a result with an area; its outline
+  becomes the chosen area and the map goes there. A result that is only a point is shown but cannot be chosen.
+- **Draw it yourself:**
+  - *Rectangle:* click two corners, or drag one with the mouse. Dragging with Shift held draws a rectangle with any tool.
+  - *Polygon:* click the corners one by one. To close it, click the first or the last corner, or click
+    *Close polygon*. Esc cancels, Backspace removes the last corner. A polygon whose edges cross is refused with a message.
+  - *Clear* forgets the chosen area.
+- **Panel:** the chosen area shows the size with buffer, the data tiles (thin lines on the map) and the estimated
+  download, as on the page. An area that is too large or lies outside the supported states is refused with the
+  message of chapter 15, and *Save* stays off.
+- **Save:**
+  - In a folder with a `freemapper.toml`, *Save* replaces the area of the project. The area on the map that is saved
+    is outlined in green. If the new area lies in another UTM zone or has another data provider, the window says
+    that freemapper fetches the data again on the next run. An existing map stays as it is.
+  - In a folder without a project, the panel first asks for **map kind, scale and title**, as `init` does. *Save*
+    then creates the project.
+- **Create the map:** the options below are the ones of the page (OCAD, PDF, check print, training map, scale
+  bar, source lines, "cache only", "Permit notes", "Replace the existing map"). *Create map* shows the progress and
+  the log, can be cancelled and ends with the list of files and *Open folder*.
+
+The rules of the page hold here too: one folder, one run (see above). Saving the area is refused while a run goes
+on, or while another program holds the folder, with the same message as a second run. Before a run the window
+checks the disk space.
+
+**What stays on the page.** The window has no paper frames, no content profile ("What goes straight onto the
+map"), no contour interval or terrain settings, no map preview, no aerial photo as background, no list of what is
+downloaded with the disk check of each part (the disk is checked as a whole before a run) and no notice of a newer
+version. It also has no switches like `select --pdf` to preset the options. For those, run `select` on the same folder.
+
+**What it sends.** Like the page, the window calls only the OpenStreetMap map tiles, with the same identifying
+`User-Agent` and at most two connections at once, and, when you search, the search text to OpenStreetMap's
+Nominatim (at most one request a second). What a run downloads is the same as with `run`. It does not open a local
+port.
+
+**Builds.** The window is part of the usual builds. A build made with `cargo build --no-default-features` leaves
+it out, and `freemapper gui` then says how to build it. If the window does not open on your system, `select`
+does the same in the browser.
 
 ## 7. The result
 

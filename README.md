@@ -175,6 +175,19 @@ Fortschritt, lässt sich abbrechen und öffnet am Ende den Ordner. Ein Terminal 
 Seite läuft nur auf diesem Rechner (127.0.0.1). Mehr im
 [Handbuch, Kapitel 6](docs/manual/de.md#karte-im-browser-erzeugen).
 
+## Gebiet im Fenster wählen
+
+```sh
+freemapper gui mein-schulhof
+```
+
+Dasselbe in einem eigenen Fenster, ohne Browser: die Karte mit Suche, Rechteck und Polygon, Größe und Download des
+gewählten Gebiets, Speichern ins Projekt (ein Ordner ohne Projekt bekommt eines, mit Kartentyp, Maßstab und Titel)
+und darunter die Optionen, der Fortschritt, der Abbruch und das Ergebnis des Laufs. Papierrahmen, Inhaltsprofil und
+Geländeeinstellungen bleiben auf der Seite. Das Fenster gehört zu den üblichen Builds; `cargo build
+--no-default-features` lässt es weg. Mehr im
+[Handbuch, Kapitel 6](docs/manual/de.md#das-fenster-statt-des-browsers).
+
 ## Installation
 
 freemapper ist ein einzelnes Programm ohne Installer. Es muss nicht selbst gebaut werden:
@@ -201,7 +214,7 @@ freemapper ist ein einzelnes Programm ohne Installer. Es muss nicht selbst gebau
 
 `freemapper update` lädt nach einer Rückfrage die neueste Version und ersetzt das Programm an
 derselben Stelle. Vorher prüft es die Signatur der Version, und das alte Programm bleibt für
-`freemapper update --rollback` liegen. Nach `find`, `init`, `select`, `fetch`, `run` und `permits` sieht freemapper höchstens
+`freemapper update --rollback` liegen. Nach `find`, `init`, `select`, `gui`, `fetch`, `run` und `permits` sieht freemapper höchstens
 einmal am Tag nach, ob es eine neuere Version gibt, und meldet sie in einer Zeile; `freemapper update --mode off`
 schaltet das ab. Die Versionen bis 0.11.0 können sich noch nicht selbst aktualisieren und werden einmal von Hand ersetzt,
 wie oben beschrieben. Einzelheiten stehen im [Handbuch](docs/manual/de.md#aktualisieren).

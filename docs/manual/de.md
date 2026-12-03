@@ -140,7 +140,7 @@ und die tägliche Prüfung entfällt.
 
 #### Die tägliche Prüfung
 
-Nach `find`, `init`, `select`, `fetch`, `run` und `permits`, die ohnehin ins Netz gehen, prüft freemapper höchstens einmal am
+Nach `find`, `init`, `select`, `gui`, `fetch`, `run` und `permits`, die ohnehin ins Netz gehen, prüft freemapper höchstens einmal am
 Tag, ob es eine neuere Version gibt. `derive` und `export` arbeiten ohne Netz und prüfen nicht. Die Prüfung läuft,
 während der Befehl arbeitet. Findet sie eine neuere Version, folgt nach der Ausgabe des Befehls eine Zeile auf der
 Fehlerausgabe (stderr):
@@ -472,6 +472,61 @@ die beiden Optionen schon an. Es gibt `--ocad`, `--pdf`, `--pdf-candidates`, `--
 Die Seite spricht Deutsch oder Englisch: in der Sprache des Programms (Kapitel 15), sonst in der des Browsers. Sie ruft keine Adresse außerhalb Ihres
 Rechners auf, außer den Kartenkacheln im Hintergrund (über den lokalen Server) und den Luftbild-Diensten,
 wenn Sie sie einschalten.
+
+### Das Fenster statt des Browsers
+
+`freemapper gui` tut dasselbe in einem eigenen Fenster, ohne Browser und ohne lokalen Webserver:
+
+```sh
+./freemapper gui kreuzgymnasium
+```
+
+Links ist die Karte, rechts das Feld mit den Einstellungen. Das Fenster spricht die Sprache des Programms (Kapitel 15).
+
+- **Karte:** Mit der Maus verschieben, mit dem Mausrad oder den Knöpfen *−* und *+* zoomen. Hat die Karte den Fokus
+  (einmal anklicken), bewegen die Pfeiltasten sie, und `+` und `-` zoomen.
+- **Ort suchen:** Namen im rechten Feld eingeben und Enter oder *Suchen* drücken. Einen Treffer mit Fläche anklicken;
+  sein Umriss wird das gewählte Gebiet, und die Karte springt dorthin. Ein Treffer, der nur ein Punkt ist, steht in der
+  Liste, lässt sich aber nicht wählen.
+- **Selbst zeichnen:**
+  - *Rechteck:* zwei Ecken anklicken oder mit der Maus eines aufziehen. Mit gehaltener Umschalttaste zeichnet das Ziehen
+    mit jedem Werkzeug ein Rechteck.
+  - *Polygon:* Ecken nacheinander anklicken. Zum Schließen die erste oder die letzte Ecke anklicken oder auf
+    *Polygon schließen* klicken. Esc bricht ab, die Rücktaste nimmt die letzte Ecke zurück. Ein Polygon mit sich
+    kreuzenden Kanten wird mit einer Meldung abgelehnt.
+  - *Löschen* vergisst das gewählte Gebiet.
+- **Rechts:** Das gewählte Gebiet zeigt die Größe mit Puffer, die Datenkacheln (dünne Linien auf der Karte) und den
+  geschätzten Download, wie auf der Seite. Ein zu großes Gebiet oder eines außerhalb der unterstützten Länder wird mit
+  der Meldung aus Kapitel 15 abgelehnt, und *Speichern* bleibt aus.
+- **Speichern:**
+  - In einem Ordner mit `freemapper.toml` ersetzt *Speichern* das Gebiet des Projekts. Das gespeicherte Gebiet ist
+    auf der Karte grün umrandet. Liegt das neue Gebiet in einer anderen UTM-Zone oder hat es einen anderen
+    Datenanbieter, sagt das Fenster, dass freemapper die Daten beim nächsten Lauf neu lädt. Eine vorhandene Karte
+    bleibt, wie sie ist.
+  - In einem Ordner ohne Projekt fragt das Feld zuerst nach **Kartentyp, Maßstab und Titel**, wie `init`.
+    *Speichern* legt dann das Projekt an.
+- **Karte erzeugen:** Die Optionen darunter sind die der Seite (OCAD, PDF, Prüfdruck, Trainingskarte, Maßstabsleiste,
+  Quellenzeilen, „nur Zwischenspeicher“, „Hinweise zu Genehmigungen“, „Vorhandene Karte ersetzen“). *Karte erzeugen*
+  zeigt den Fortschritt und das Protokoll, lässt sich abbrechen und endet mit der Dateiliste und *Ordner öffnen*.
+
+Die Regeln der Seite gelten auch hier: ein Ordner, ein Lauf (siehe oben). Das Speichern des Gebiets wird abgelehnt,
+solange ein Lauf geht oder ein anderes Programm den Ordner hält, mit derselben Meldung wie bei einem zweiten Lauf.
+Vor einem Lauf prüft das Fenster den freien Platz.
+
+**Was auf der Seite bleibt.** Das Fenster hat keine Papierrahmen, kein Inhaltsprofil („Was gleich auf die Karte
+kommt“), kein Höhenlinien-Intervall und keine Geländeeinstellungen, keine Kartenvorschau, kein Luftbild als
+Hintergrund, keine Liste der Downloads mit der Platzprüfung je Teil (der Platz wird vor einem Lauf als Ganzes
+geprüft) und keinen Hinweis auf eine neuere Version. Schalter wie `select --pdf`, die Optionen vorbelegen, gibt es
+auch nicht. Dafür starten Sie `select` auf demselben Ordner.
+
+**Was es sendet.** Wie die Seite ruft das Fenster nur die Kartenkacheln von OpenStreetMap auf, mit demselben
+kennzeichnenden `User-Agent` und höchstens zwei Verbindungen gleichzeitig, und bei einer Suche den Suchtext an
+Nominatim von OpenStreetMap (höchstens eine Anfrage pro Sekunde). Was ein Lauf lädt, ist dasselbe wie bei `run`.
+Es öffnet keinen lokalen Port.
+
+**Builds.** Das Fenster gehört zu den üblichen Builds. Ein Build mit `cargo build --no-default-features` lässt es weg,
+und `freemapper gui` sagt dann, wie man es baut. Öffnet sich das Fenster auf Ihrem System nicht, tut `select` im
+Browser dasselbe.
 
 ## 7. Das Ergebnis
 
