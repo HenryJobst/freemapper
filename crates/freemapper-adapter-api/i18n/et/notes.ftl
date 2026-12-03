@@ -191,7 +191,6 @@ warning-trees-skipped = puukataster { $id } pole saadaval ({ $detail }); puud j�
 
 progress-writing = kirjutatakse { $path }
 progress-contours-steep = kõrgusjooned { $interval } m järel: maastik on nii järsk, et { $default } m järel kõrgusjooned sulaksid kokku; projektis seatud kõrgusjoonte vahe { $default } m säilitab need (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = selle piirkonna kohta pole veel maastikuandmeid: kaart tehakse ainult OpenStreetMapist, ilma kõrgusjoonte, mallide ja hoonete
 progress-no-ndsm-recorded = nDSM-i pole salvestatud; nDSM-i malli jaoks tuleb käivitada `freemapper fetch`
 warning-ndsm-tile-invalid = freemapper.toml sisaldab kehtetut nDSM-i ruutu { $tile }; jäeti vahele
 warning-ndsm-not-cached = nDSM { $tile } pole vahemälus; tuleb käivitada `freemapper fetch`
@@ -225,6 +224,7 @@ warning-point-clouds-unavailable = laserpunktipilved pole saadaval ({ $reason })
 progress-no-point-clouds = taimestiku jaoks pole siin veel laserpunktipilvi: liidumaa ei avalda ühtki, mida freemapper suudab lugeda, või need pole kaardi koordinaatsüsteemis
 warning-point-clouds-not-fetched = taimestik on valitud, kuid punktipilvi pole laaditud; nende laadimiseks tuleb käivitada `freemapper fetch`
 warning-point-cloud-unreadable = punktipilve { $tile } ei saa lugeda ({ $error }); tuleb kustutada { $path } ja käivitada `freemapper fetch`
+warning-osm-extract-nearest = piirkonnast 100 m raadiuses pole OSM-i väljavõtet. Loetakse lähim väljavõte, { $extract }
 warning-osm-nrw-nearest = 100 m raadiuses pole Nordrhein-Westfaleni ringkonna väljavõtet; loetakse lähimat: { $district }
 warning-osm-disk-full-cached = ketas on täis, seetõttu kasutab freemapper vahemälus olevat OSM-i väljavõtet kuupäevast { $date }. Uuema saamiseks tuleb ruumi vabastada ja käivitada `freemapper fetch` uuesti
 warning-osm-geofabrik-unavailable = Geofabrik pole saadaval ({ $error }); kasutatakse vahemälus olevat OSM-i väljavõtet kuupäevast { $date }

@@ -117,6 +117,9 @@ impl WmsRecord {
 /// A height model fetched from a WCS for one area.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WcsRecord {
+    /// Dataset name when a provider selects among several sources.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
     pub fetched: NaiveDate,
     /// Area in the map's CRS: min easting, min northing, max easting, max northing.
     pub bbox: [f64; 4],

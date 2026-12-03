@@ -123,11 +123,10 @@ pub(super) fn read_stored_contours(
 
 /// Whether the raster provider of the project's region has no terrain model.
 fn region_lacks_terrain(project: &ProjectFile) -> bool {
-    project
-        .region_bbox()
-        .ok()
-        .and_then(|bbox| super::raster_backend(&bbox).ok())
-        .is_some_and(|backend| !backend.has_terrain())
+    project.region_bbox().ok().is_some_and(|bbox| {
+        super::osm_only(&bbox)
+            || super::raster_backend(&bbox).is_ok_and(|backend| !backend.has_terrain())
+    })
 }
 
 /// The terrain model the derived candidates come from (that of the area's raster provider) and
@@ -145,7 +144,11 @@ fn terrain_provenance(project: &ProjectFile) -> Result<(String, Option<String>),
         .map(|t| t.currency)
         .max();
     Ok((
-        terrain_source(provider.as_ref()),
+        project
+            .terrain
+            .as_ref()
+            .and_then(|r| r.source.clone())
+            .unwrap_or_else(|| terrain_source(provider.as_ref())),
         currency.map(|c| c.to_string()),
     ))
 }

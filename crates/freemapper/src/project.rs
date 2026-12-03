@@ -388,8 +388,7 @@ pub struct ProjectFile {
     pub map_area_source_id: Option<String>,
     /// Map area as GeoJSON geometry in EPSG:4326.
     pub map_area: serde_json::Value,
-    /// EPSG code of the map's CRS: 25832 or 25833, from the raster region. Projects from before
-    /// it was recorded are 25833.
+    /// EPSG code of the map's CRS, selected by its region. Older projects default to 25833.
     #[serde(default = "default_crs")]
     pub crs: u32,
     /// Who serves the rasters, from the raster region (missing in older projects).
@@ -1144,8 +1143,7 @@ pub(crate) fn osm_only(region_bbox: &BoundingBox) -> bool {
 }
 
 /// Whether the region of a map of `region_bbox` has no cadastre (ALKIS): the buildings and the
-/// land use come from OSM alone. That holds for [`Coverage::OsmOnly`] and [`Coverage::Rasters`]
-/// (no built-in region is one of them at present).
+/// land use come from OSM alone. That holds for [`Coverage::OsmOnly`] and [`Coverage::Rasters`].
 pub(crate) fn no_cadastre(region_bbox: &BoundingBox) -> bool {
     raster_region_in(registry(), region_bbox)
         .is_some_and(|adapter| adapter.info().coverage != Coverage::Full)
@@ -1269,6 +1267,7 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         // No cadastre: the buildings come from the services of Tirol and Vienna, elsewhere from
         // the BEV (ADR 0223, 0228).
         Some(Country::At) => "BEV/Tirol/Wien",
+        Some(Country::Gb) => "OpenStreetMap",
         Some(Country::De) | None => "ALKIS",
     }
 }
@@ -1506,8 +1505,7 @@ fn fetch_project_parts(
     }
     // A forest map is made of the terrain: refuse it before anything is downloaded (ADR 0227).
     if project.map_kind == MapKind::Forest
-        && !osm_only(&region_bbox)
-        && !raster_backend(&region_bbox)?.has_terrain()
+        && (osm_only(&region_bbox) || !raster_backend(&region_bbox)?.has_terrain())
     {
         return Err(ProjectError::TerrainRequired);
     }
@@ -1552,7 +1550,8 @@ fn fetch_project_parts(
         }
     }
     if osm_only(&region_bbox) {
-        progress(note!("warning-osm-only-no-terrain"));
+        progress(note!("warning-no-terrain"));
+        progress(note!("warning-no-orthophoto"));
     }
     stop_if(cancelled)?;
     project.save(dir)?;
@@ -2637,6 +2636,9 @@ pub fn derive_project_cancellable(
     check_folders(dir, &WRITTEN_FOLDERS)?;
     // A region with OSM only has no raster to derive: the export draws the OSM objects.
     if osm_only(&project.region_bbox()?) {
+        if project.map_kind == MapKind::Forest {
+            return Err(ProjectError::TerrainRequired);
+        }
         return Ok(Vec::new());
     }
     if project.tiles.is_empty() && project.terrain.is_none() && project.orthophoto.is_none() {
@@ -2767,8 +2769,10 @@ pub fn derive_project_cancellable(
     let smoothed = gaussian_smooth(&dtm, project.map_kind.contour_sigma_m());
     let kind_interval = project.map_kind.contour_interval_m();
     let scale = SymbolScale::new(project.map_kind, project.scale_denominator);
+    let coarse_terrain = dtm.grid.pixel_size >= 50.0;
     let interval = match project.contour_interval_m {
         Some(interval) => interval,
+        None if coarse_terrain => 10.0,
         None if project.map_kind == MapKind::Forest => {
             let map_area = project.area()?.projected_polygon_in(project.crs());
             contour_interval_for(
@@ -2779,7 +2783,7 @@ pub fn derive_project_cancellable(
         }
         None => kind_interval,
     };
-    if project.contour_interval_m.is_none() && interval > kind_interval {
+    if !coarse_terrain && project.contour_interval_m.is_none() && interval > kind_interval {
         progress(note!(
             "progress-contours-steep",
             interval = &interval.to_string(),
@@ -2804,19 +2808,22 @@ pub fn derive_project_cancellable(
     }
     progress(note!("progress-writing", path = LANDFORMS_RELPATH));
     stop_if(cancelled)?;
-    let min_height_m = project.map_kind.landform_min_height_m();
-    let mut landforms = knolls_and_depressions(&dtm, scale, min_height_m);
-    landforms.extend(height_jumps(
-        &dtm,
-        scale,
-        min_height_m,
-        steep_gradient(project.steep_slope_deg),
-    ));
-    landforms.extend(rock_faces(
-        &dtm,
-        scale,
-        project.face_slope_deg.unwrap_or(DEFAULT_FACE_SLOPE_DEG),
-    ));
+    let mut landforms = Vec::new();
+    if !coarse_terrain {
+        let min_height_m = project.map_kind.landform_min_height_m();
+        landforms = knolls_and_depressions(&dtm, scale, min_height_m);
+        landforms.extend(height_jumps(
+            &dtm,
+            scale,
+            min_height_m,
+            steep_gradient(project.steep_slope_deg),
+        ));
+        landforms.extend(rock_faces(
+            &dtm,
+            scale,
+            project.face_slope_deg.unwrap_or(DEFAULT_FACE_SLOPE_DEG),
+        ));
+    }
     let landforms_path = dir.join(LANDFORMS_RELPATH);
     write_inside(
         dir,
@@ -3442,6 +3449,7 @@ pub mod golden {
                 bbox,
             });
             let wcs = WcsRecord {
+                source: None,
                 fetched: date,
                 bbox,
                 date: None,
@@ -6117,11 +6125,13 @@ mod tests {
                 bbox: [415_858.0, 5_655_635.0, 416_089.0, 5_655_854.0],
             }),
             terrain: Some(WcsRecord {
+                source: None,
                 fetched: NaiveDate::from_ymd_opt(2026, 11, 7).unwrap(),
                 bbox: [706_350.0, 5_706_800.0, 706_550.0, 5_707_000.0],
                 date: None,
             }),
             surface: Some(WcsRecord {
+                source: None,
                 fetched: NaiveDate::from_ymd_opt(2026, 11, 7).unwrap(),
                 bbox: [706_350.0, 5_706_800.0, 706_550.0, 5_707_000.0],
                 date: Some("13.05.2024".to_string()),

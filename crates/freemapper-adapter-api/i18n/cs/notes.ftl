@@ -193,7 +193,6 @@ warning-trees-skipped = katastr stromů { $id } není k dispozici ({ $detail });
 
 progress-writing = zapisuji { $path }
 progress-contours-steep = vrstevnice po { $interval } m: terén je tak strmý, že by se vrstevnice po { $default } m slévaly; interval vrstevnic { $default } m v projektu je zachová (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = pro tuto oblast zatím nejsou data o terénu: mapa vzniká jen z OpenStreetMap, bez vrstevnic, podkladů a budov
 progress-no-ndsm-recorded = není zaznamenáno žádné nDSM; pro podklad nDSM spusťte `freemapper fetch`
 warning-ndsm-tile-invalid = neplatná dlaždice nDSM { $tile } ve freemapper.toml; přeskočeno
 warning-ndsm-not-cached = nDSM { $tile } není v mezipaměti; spusťte `freemapper fetch`
@@ -227,6 +226,7 @@ warning-point-clouds-unavailable = laserová mračna bodů nejsou k dispozici ({
 progress-no-point-clouds = pro vegetaci zde zatím nejsou laserová mračna bodů: spolková země žádná nezveřejňuje, kterou by freemapper uměl číst, nebo ne v souřadnicovém systému mapy
 warning-point-clouds-not-fetched = vegetace je zvolena, ale nejsou načtena žádná mračna bodů; načtete je příkazem `freemapper fetch`
 warning-point-cloud-unreadable = mračno bodů { $tile } nelze přečíst ({ $error }); smažte { $path } a spusťte `freemapper fetch`
+warning-osm-extract-nearest = v okruhu 100 m od oblasti není žádný výřez OSM. Čte se nejbližší výřez, { $extract }
 warning-osm-nrw-nearest = do 100 m od oblasti není žádný výřez okresu Severního Porýní-Vestfálska; čtu nejbližší, { $district }
 warning-osm-disk-full-cached = disk je plný, proto freemapper používá výřez OSM z mezipaměti ze dne { $date }. Uvolněte místo a spusťte `freemapper fetch` znovu, abyste dostali novější
 warning-osm-geofabrik-unavailable = Geofabrik není dostupný ({ $error }); používám výřez OSM z mezipaměti ze dne { $date }

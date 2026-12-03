@@ -526,6 +526,7 @@ impl RasterBackend for PolskaRasters {
         write_float_raster(&raster, &dir, &dir.join(TERRAIN_RELPATH), "GUGiK NMT")
             .map_err(AdapterError::Fetch)?;
         *project.records().terrain = Some(WcsRecord {
+            source: None,
             fetched: env.today,
             bbox: stored_bbox(bbox),
             date: Some(years(&terrain)),
@@ -558,6 +559,7 @@ impl RasterBackend for PolskaRasters {
                 }) {
                 Ok(()) => {
                     *project.records().surface = Some(WcsRecord {
+                        source: None,
                         fetched: env.today,
                         bbox: stored_bbox(bbox),
                         date: Some(years(&surface)),

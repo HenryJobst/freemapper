@@ -141,7 +141,9 @@ pub fn targets(texts: &[&str]) -> (Vec<Target>, Vec<String>) {
 /// The services of the built-in adapters. The Polish adapter declares its addresses in code and
 /// joins when they move into manifests (issue #273).
 pub fn builtin_targets() -> (Vec<Target>, Vec<String>) {
-    targets(&freemapper_adapters_de::states::manifest_texts())
+    let mut manifests = freemapper_adapters_de::states::manifest_texts();
+    manifests.push(freemapper_adapters_gb::SOURCES_TOML);
+    targets(&manifests)
 }
 
 /// Every `https://` string in `value` with the place it stands at (`alkis.url`,
@@ -242,10 +244,11 @@ fn request_for(url: &str, places: &[String]) -> Request {
     let path = lower.split(['?', '#']).next().unwrap_or(&lower);
     // A file, an index or a script: a HEAD tells whether it is there.
     if [
-        ".pbf", ".csv", ".zip", ".json", ".geojson", ".meta4", ".php", ".xml",
+        ".pbf", ".csv", ".zip", ".json", ".geojson", ".meta4", ".php", ".xml", ".tif",
     ]
     .iter()
     .any(|ext| path.ends_with(ext))
+        || places.iter().any(|place| place == "terrain.terrain50")
         || lower.contains("/exports/")
     {
         return Request::Head(url.to_string());
@@ -650,6 +653,31 @@ url = "https://a.example.org/las"
             );
         }
         assert!(targets.iter().all(|t| hosts.contains(&host_of(&t.url))));
+    }
+
+    #[test]
+    fn great_britain_probes_capabilities_and_file_headers_only() {
+        let (targets, hosts) = builtin_targets();
+        for (place, capabilities) in [
+            ("terrain.england_wcs", true),
+            ("terrain.wales_cog", false),
+            ("probe.scotland_sample", false),
+            ("terrain.terrain50", false),
+            ("terrain.ostn15", false),
+        ] {
+            let target = targets
+                .iter()
+                .find(|t| t.places.iter().any(|p| p == place))
+                .unwrap_or_else(|| panic!("missing {place}"));
+            assert!(target.adapters.iter().any(|id| id == "greatbritain"));
+            assert!(hosts.contains(&host_of(&target.url)));
+            match (request_for(&target.url, &target.places), capabilities) {
+                (Request::Get(url), true) => assert!(url.contains("request=GetCapabilities")),
+                (Request::Head(_), false) => {}
+                (request, _) => panic!("unexpected probe for {place}: {request:?}"),
+            }
+        }
+        assert!(!targets.iter().any(|t| t.url.contains("{tile}")));
     }
 
     /// The start of the links of a monument is no service: it is not asked, and its host need

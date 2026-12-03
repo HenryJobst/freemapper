@@ -39,6 +39,8 @@ pub fn builtin_with_hosts(extra: &ExtraHosts) -> Registry {
         .expect("Switzerland has an id of its own");
     freemapper_adapters_at::register_with_hosts(&mut registry, extra)
         .expect("Austria has an id of its own");
+    freemapper_adapters_gb::register(&mut registry, extra)
+        .expect("Great Britain has an id of its own");
     // What an adapter from a folder may replace (ADR 0188).
     registry.mark_builtin();
     registry
@@ -359,8 +361,7 @@ mod tests {
         assert_eq!(shipped_manifest("no-such-adapter"), None);
     }
 
-    /// Every built-in region has official geodata at present, Czechia, Poland and Switzerland
-    /// among them; the list leaves out one that has OSM only.
+    /// The official geodata list includes the Great Britain terrain preview.
     #[test]
     fn region_names_with_geodata_name_the_regions_with_rasters() {
         for lang in ["de", "en", "pl", "cs", "fr", "it"] {
@@ -620,7 +621,7 @@ mod tests {
         // The manifests of the built-in states, whose services the reachability probe asks.
         (
             "probe.rs",
-            "targets(&freemapper_adapters_de::states::manifest_texts())",
+            "freemapper_adapters_de::states::manifest_texts()",
         ),
         // The endpoints of the cadastre of two states, for the helpers the engine's tests use.
         (
@@ -763,7 +764,7 @@ mod tests {
             "the map area lies outside the supported states (Brandenburg, Berlin, Saxony, \
              Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, \
              North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, \
-             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria); freemapper has data sources for those only so far"
+             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain); freemapper has data sources for those only so far"
         );
         assert_eq!(region_names("de")[2], "Sachsen");
     }
@@ -793,14 +794,15 @@ mod tests {
                 "sweden" => Country::Se,
                 "switzerland" => Country::Ch,
                 "austria" => Country::At,
+                "greatbritain" => Country::Gb,
                 _ => Country::De,
             };
             // Switzerland has the rasters and the land cover of swisstopo (ADR 0208, 0209);
             // Austria has the rasters of the BEV and no register (ADR 0215).
-            let coverage = if info.id.as_str() == "austria" {
-                Coverage::Rasters
-            } else {
-                Coverage::Full
+            let coverage = match info.id.as_str() {
+                "austria" => Coverage::Rasters,
+                "greatbritain" => Coverage::Rasters,
+                _ => Coverage::Full,
             };
             assert_eq!(info.country, country, "{}", info.id);
             assert_eq!(info.coverage, coverage, "{}", info.id);
@@ -814,7 +816,7 @@ mod tests {
     }
 
     #[test]
-    fn registry_lists_the_sixteen_states_poland_czechia_sweden_switzerland_and_austria() {
+    fn registry_lists_all_builtin_adapters_in_order() {
         let built_in = builtin();
         let ids: Vec<&str> = built_in.adapters().map(|a| a.info().id.as_str()).collect();
         let mut all: Vec<String> = regions::ALL.iter().map(ToString::to_string).collect();
@@ -824,6 +826,7 @@ mod tests {
         all.push("sweden".to_string());
         all.push("switzerland".to_string());
         all.push("austria".to_string());
+        all.push("greatbritain".to_string());
         assert_eq!(ids, all);
         // The eleven that were code first, in the order the region functions always went
         // through them; a state added since comes after them.
@@ -841,11 +844,12 @@ mod tests {
                 "cesko",
                 "sweden",
                 "switzerland",
-                "austria"
+                "austria",
+                "greatbritain"
             ]
         );
         // The registry of the process is the built-in one unless another was installed.
-        assert_eq!(registry().len(), 21);
+        assert_eq!(registry().len(), 22);
     }
 
     /// G1 records what the enums of v0.12.0 answered; the adapters must say the same.

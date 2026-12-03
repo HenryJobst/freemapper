@@ -699,14 +699,14 @@ land_use_type = "ave:NutzungFlurstueck"
         let adapters = project_dir(project.path());
         write(&adapters, "projectadapter", &manifest("projectadapter"));
         let without = assemble(Some(user.path()), None);
-        assert_eq!(without.registry.len(), 22);
+        assert_eq!(without.registry.len(), 23);
         assert_eq!(
             ids(&without).last().map(String::as_str),
             Some("useradapter")
         );
         assert!(report_lines(&without).is_empty());
         let with = assemble(Some(user.path()), Some(&adapters));
-        assert_eq!(ids(&with)[21..], ["useradapter", "projectadapter"]);
+        assert_eq!(ids(&with)[22..], ["useradapter", "projectadapter"]);
         assert_eq!(
             (
                 source_of(&with, "hamburg"),
@@ -726,8 +726,8 @@ land_use_type = "ave:NutzungFlurstueck"
                  Sample useradapter; its objects go onto maps there"
             ]
         );
-        // Neither folder: the fifteen states, Poland, Czechia, Sweden, Switzerland and Austria.
-        assert_eq!(assemble(None, None).registry.len(), 21);
+        // Neither folder: only built-in adapters.
+        assert_eq!(assemble(None, None).registry.len(), 22);
     }
 
     #[test]
@@ -741,7 +741,7 @@ land_use_type = "ave:NutzungFlurstueck"
         );
         let assembled = assemble(Some(user.path()), None);
         // The state keeps its place and its count: the folder took its place.
-        assert_eq!(assembled.registry.len(), 21);
+        assert_eq!(assembled.registry.len(), 22);
         assert_eq!(
             assembled.registry.get("hamburg").unwrap().info().names.en,
             "Sample hamburg"
@@ -780,7 +780,7 @@ land_use_type = "ave:NutzungFlurstueck"
         let adapters = project_dir(project.path());
         write(&adapters, "hamburg", &manifest("hamburg"));
         let assembled = assemble(Some(user.path()), Some(&adapters));
-        assert_eq!(assembled.registry.len(), 21);
+        assert_eq!(assembled.registry.len(), 22);
         let lines = report_lines(&assembled);
         assert!(
             lines.iter().any(|l| l.contains("[adapter.duplicate]")),
@@ -808,7 +808,7 @@ land_use_type = "ave:NutzungFlurstueck"
         }
         write(&adapters, "fine", &manifest("fine"));
         let assembled = assemble(None, Some(&adapters));
-        assert_eq!(ids(&assembled)[21..], ["fine"]);
+        assert_eq!(ids(&assembled)[22..], ["fine"]);
         let lines = warning_lines(&assembled);
         assert_eq!(lines.len(), 4, "{lines:?}");
         for line in &lines {
@@ -841,7 +841,7 @@ land_use_type = "ave:NutzungFlurstueck"
         write(user.path(), "zweiter", &manifest("zweiter"));
         let assembled = assemble(Some(user.path()), None);
         let lines = list_lines(&assembled, Some(user.path()), "en");
-        assert_eq!(lines.len(), 24);
+        assert_eq!(lines.len(), 25);
         assert!(
             lines[4]
                 .starts_with("hamburg  Hamburg  built in  revision 2  checked 2026-11-15  hosts: "),
@@ -849,51 +849,51 @@ land_use_type = "ave:NutzungFlurstueck"
             lines[4]
         );
         assert_eq!(
-            lines[21],
+            lines[22],
             "useradapter  Sample useradapter  from your folder  revision 3  checked 2026-10-01  hosts: geo.example.org  shares ground with: Brandenburg"
         );
         // An adapter on the ground of another names it.
         assert_eq!(
-            lines[22],
+            lines[23],
             "zweiter  Sample zweiter  from your folder  revision 3  checked 2026-10-01  hosts: geo.example.org  shares ground with: Brandenburg, Sample useradapter"
         );
         assert_eq!(
-            lines[23],
+            lines[24],
             format!("Your adapters are read from {}", user.path().display())
         );
         // The German list has the German names.
         let german = list_lines(&assembled, Some(user.path()), "de");
         assert!(german[2].starts_with("saxony  Sachsen  "), "{}", german[2]);
         assert!(
-            german[21].starts_with("useradapter  Beispiel useradapter  "),
-            "{}",
-            german[21]
-        );
-        assert!(
-            german[22].ends_with(": Brandenburg, Beispiel useradapter"),
+            german[22].starts_with("useradapter  Beispiel useradapter  "),
             "{}",
             german[22]
         );
+        assert!(
+            german[23].ends_with(": Brandenburg, Beispiel useradapter"),
+            "{}",
+            german[23]
+        );
         let json: serde_json::Value =
             serde_json::from_str(&list_json(&assembled, Some(user.path()))).unwrap();
-        assert_eq!(json["adapters"].as_array().unwrap().len(), 23);
+        assert_eq!(json["adapters"].as_array().unwrap().len(), 24);
         assert_eq!(
-            json["adapters"][21]["overlaps"],
+            json["adapters"][22]["overlaps"],
             serde_json::json!(["brandenburg"])
         );
         assert_eq!(
-            json["adapters"][22]["overlaps"],
+            json["adapters"][23]["overlaps"],
             serde_json::json!(["brandenburg", "useradapter"])
         );
         assert_eq!(json["adapters"][0]["overlaps"], serde_json::json!([]));
         assert_eq!(json["adapters"][0]["id"], "brandenburg");
         assert_eq!(json["adapters"][0]["source"], "built-in");
         assert_eq!(json["adapters"][0]["provider"], "lgb");
-        assert_eq!(json["adapters"][21]["source"], "user");
-        assert_eq!(json["adapters"][21]["revision"], 3);
-        assert_eq!(json["adapters"][21]["last_verified"], "2026-10-01");
-        assert_eq!(json["adapters"][21]["hosts"][0], "geo.example.org");
-        assert_eq!(json["adapters"][21]["names"]["de"], "Beispiel useradapter");
+        assert_eq!(json["adapters"][22]["source"], "user");
+        assert_eq!(json["adapters"][22]["revision"], 3);
+        assert_eq!(json["adapters"][22]["last_verified"], "2026-10-01");
+        assert_eq!(json["adapters"][22]["hosts"][0], "geo.example.org");
+        assert_eq!(json["adapters"][22]["names"]["de"], "Beispiel useradapter");
         assert_eq!(json["warnings"].as_array().unwrap().len(), 0);
         assert_eq!(json["user_dir"], user.path().display().to_string());
     }

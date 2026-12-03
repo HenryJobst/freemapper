@@ -858,6 +858,14 @@ impl RegionAdapter for StateAdapter {
         self.manifest.extract_boundary(index)
     }
 
+    fn osm_extract_fallback_note(&self, label: &str) -> freemapper_adapter_api::note::Note {
+        if self.state == State::NordrheinWestfalen {
+            freemapper_adapter_api::note!("warning-osm-nrw-nearest", district = label)
+        } else {
+            self.manifest.osm_extract_fallback_note(label)
+        }
+    }
+
     fn bounds(&self) -> BoundingBox {
         Outline::bounds(self.outline())
     }

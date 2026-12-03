@@ -296,6 +296,7 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let mut project = TestProject::new(scratch.path().join("project"));
         let old = WcsRecord {
+            source: None,
             fetched: "2026-11-01".parse().unwrap(),
             bbox: [0.0; 4],
             date: None,

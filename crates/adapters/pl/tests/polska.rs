@@ -236,6 +236,7 @@ fn the_credit_of_gugik_follows_the_rasters() {
     let registry = polska();
     let adapter = registry.get("polska").unwrap();
     let terrain = WcsRecord {
+        source: None,
         fetched: chrono::NaiveDate::from_ymd_opt(2026, 11, 21).unwrap(),
         bbox: [0.0; 4],
         date: Some("2020".into()),

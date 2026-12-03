@@ -191,7 +191,6 @@ warning-trees-skipped = boomkadaster { $id } niet beschikbaar ({ $detail }); bom
 
 progress-writing = { $path } wordt geschreven
 progress-contours-steep = hoogtelijnen om de { $interval } m: het terrein is zo steil dat hoogtelijnen om de { $default } m in elkaar zouden lopen; met een hoogtelijninterval van { $default } m in het project blijven ze gescheiden (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = nog geen terreingegevens voor deze regio: de kaart wordt alleen uit OpenStreetMap gemaakt, zonder hoogtelijnen, templates en gebouwen
 progress-no-ndsm-recorded = geen nDSM vastgelegd; voer `freemapper fetch` uit voor de nDSM-template
 warning-ndsm-tile-invalid = ongeldige nDSM-tegel { $tile } in freemapper.toml; overgeslagen
 warning-ndsm-not-cached = nDSM { $tile } niet in de cache; voer `freemapper fetch` uit
@@ -225,6 +224,7 @@ warning-point-clouds-unavailable = de laserpuntenwolken zijn niet beschikbaar ({
 progress-no-point-clouds = hier nog geen laserpuntenwolken voor de vegetatie: de deelstaat publiceert er geen die freemapper kan lezen, of niet in het coördinatenstelsel van de kaart
 warning-point-clouds-not-fetched = de vegetatie is gekozen, maar er zijn geen puntenwolken geladen; voer `freemapper fetch` uit om ze te laden
 warning-point-cloud-unreadable = puntenwolk { $tile } onleesbaar ({ $error }); verwijder { $path } en voer `freemapper fetch` uit
+warning-osm-extract-nearest = geen OSM-extract binnen 100 m van het gebied. Het dichtstbijzijnde extract wordt gelezen, { $extract }
 warning-osm-nrw-nearest = geen districtsextract van Noordrijn-Westfalen binnen 100 m van het gebied; het dichtstbijzijnde wordt gelezen, { $district }
 warning-osm-disk-full-cached = de schijf is vol, dus freemapper gebruikt het gecachete OSM-extract van { $date }. Maak ruimte vrij en voer `freemapper fetch` opnieuw uit voor een nieuwer extract
 warning-osm-geofabrik-unavailable = Geofabrik niet beschikbaar ({ $error }); het gecachete OSM-extract van { $date } wordt gebruikt

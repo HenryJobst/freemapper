@@ -247,7 +247,6 @@ warning-trees-skipped = { $id } medžių kadastras nepasiekiamas ({ $detail }); 
 
 progress-writing = rašoma { $path }
 progress-contours-steep = horizontalės kas { $interval } m: reljefas toks status, kad horizontalės kas { $default } m susiliptų; horizontalių intervalas { $default } m projekte jas išlaiko (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = šiam regionui reljefo duomenų dar nėra: žemėlapis kuriamas vien iš OpenStreetMap, be horizontalių, šablonų ir pastatų
 progress-no-ndsm-recorded = nDSM neužfiksuotas; nDSM šablonui paleiskite `freemapper fetch`
 warning-ndsm-tile-invalid = netinkama nDSM plytelė { $tile } faile freemapper.toml; praleista
 warning-ndsm-not-cached = nDSM { $tile } talpykloje nėra; paleiskite `freemapper fetch`
@@ -281,6 +280,7 @@ warning-point-clouds-unavailable = lazerinių taškų debesys nepasiekiami ({ $r
 progress-no-point-clouds = augmenijai čia lazerinių taškų debesų dar nėra: federalinė žemė neskelbia nė vieno, kurį freemapper gali perskaityti, arba jie ne žemėlapio koordinačių sistemoje
 warning-point-clouds-not-fetched = augmenija pasirinkta, bet taškų debesys neįkelti; paleiskite `freemapper fetch`, kad juos įkeltumėte
 warning-point-cloud-unreadable = taškų debesis { $tile } neperskaitomas ({ $error }); ištrinkite { $path } ir paleiskite `freemapper fetch`
+warning-osm-extract-nearest = 100 m atstumu nuo teritorijos nėra OSM ištraukos. Skaitoma artimiausia ištrauka, { $extract }
 warning-osm-nrw-nearest = per 100 m nuo ploto nėra Šiaurės Reino-Vestfalijos apskrities ištraukos; skaitoma artimiausia, { $district }
 warning-osm-disk-full-cached = diskas pilnas, todėl freemapper naudoja talpykloje esančią OSM ištrauką iš { $date }. Atlaisvinkite vietos ir vėl paleiskite `freemapper fetch`, kad gautumėte naujesnę
 warning-osm-geofabrik-unavailable = Geofabrik nepasiekiamas ({ $error }); naudojama talpykloje esanti OSM ištrauka iš { $date }

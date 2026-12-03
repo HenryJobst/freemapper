@@ -125,6 +125,7 @@ pub enum Country {
     Se,
     Ch,
     At,
+    Gb,
 }
 
 impl Country {
@@ -137,6 +138,7 @@ impl Country {
             Self::Se => "se",
             Self::Ch => "ch",
             Self::At => "at",
+            Self::Gb => "gb",
         }
     }
 }

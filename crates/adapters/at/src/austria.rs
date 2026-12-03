@@ -493,6 +493,7 @@ mod tests {
         let at = Austria::new(&[]);
         assert!(at.attribution(&UsedSources::default()).is_empty());
         let terrain = WcsRecord {
+            source: None,
             fetched: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
             bbox: [0.0; 4],
             date: None,
@@ -553,6 +554,7 @@ mod tests {
     fn area_at(lat: f64, lon: f64, zone: Crs) -> WcsRecord {
         let p = zone.forward(LatLon { lat, lon });
         WcsRecord {
+            source: None,
             fetched: NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
             bbox: [
                 p.easting - 500.0,

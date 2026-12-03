@@ -751,6 +751,7 @@ dependencies = [
  "freemapper-adapters-ch",
  "freemapper-adapters-cz",
  "freemapper-adapters-de",
+ "freemapper-adapters-gb",
  "freemapper-adapters-pl",
  "freemapper-adapters-se",
  "freemapper-contract",
@@ -876,6 +877,24 @@ dependencies = [
  "sha2",
  "tempfile",
  "tiff",
+ "zip",
+]
+
+[[package]]
+name = "freemapper-adapters-gb"
+version = "0.31.0"
+dependencies = [
+ "freemapper-adapter-api",
+ "freemapper-fs",
+ "freemapper-georef",
+ "freemapper-sources",
+ "geo",
+ "geo-types",
+ "geojson",
+ "serde",
+ "thiserror 2.0.21",
+ "tiff",
+ "toml",
  "zip",
 ]
 

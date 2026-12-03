@@ -17,6 +17,7 @@ freemapper-adapters-de = { path = "crates/adapters/de" }
 freemapper-adapters-at = { path = "crates/adapters/at" }
 freemapper-adapters-ch = { path = "crates/adapters/ch" }
 freemapper-adapters-cz = { path = "crates/adapters/cz" }
+freemapper-adapters-gb = { path = "crates/adapters/gb" }
 freemapper-adapters-pl = { path = "crates/adapters/pl" }
 freemapper-adapters-se = { path = "crates/adapters/se" }
 freemapper-manifest = { path = "crates/freemapper-manifest" }

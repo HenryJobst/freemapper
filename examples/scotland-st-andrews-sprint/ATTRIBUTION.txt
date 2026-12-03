@@ -1,0 +1,6 @@
+© OpenStreetMap contributors, ODbL
+Crown copyright Scottish Government © Crown copyright and database right (2025)
+Open Government Licence v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)
+OSTN15 transformation derived from Ordnance Survey (BSD-2-Clause)
+
+Created with freemapper – https://github.com/HenryJobst/freemapper
