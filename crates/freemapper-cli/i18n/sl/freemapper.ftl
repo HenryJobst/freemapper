@@ -1078,6 +1078,7 @@ permits-object-kind = { $kind ->
         [protected-landscape-part-at] Zavarovan del krajine (geschützter Landschaftsteil)
         [nature-park-at] Naravni park (Naturpark)
         [biosphere-reserve-at] Biosferni park (Biosphärenpark)
+        [site-of-special-scientific-interest] Site of Special Scientific Interest (SSSI)
         [other-protected-area-at] Drugo zavarovano območje (sonstiges Schutzgebiet)
         [national-park-ch] Švicarski narodni park (Schweizerischer Nationalpark)
         [nature-park-ch] Naravni park državnega pomena (Naturpark)

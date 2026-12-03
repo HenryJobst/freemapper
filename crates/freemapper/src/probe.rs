@@ -254,7 +254,8 @@ fn request_for(url: &str, places: &[String]) -> Request {
     }
     let path = lower.split(['?', '#']).next().unwrap_or(&lower);
     if path.rsplit_once('/').is_some_and(|(service, layer)| {
-        service.ends_with("/featureserver") && layer.parse::<u32>().is_ok()
+        (service.ends_with("/featureserver") || service.ends_with("/mapserver"))
+            && layer.parse::<u32>().is_ok()
     }) {
         let joint = if lower.contains('?') { '&' } else { '?' };
         return Request::ArcGisLayer(format!("{url}{joint}f=json"));
@@ -718,6 +719,43 @@ url = "https://a.example.org/las"
             );
         }
         assert_eq!(*fetcher.log.borrow(), [url.clone(), url]);
+    }
+
+    #[test]
+    fn great_britain_probes_the_six_designation_registers() {
+        let (targets, hosts) = builtin_targets();
+        let registers: Vec<_> = targets
+            .into_iter()
+            .filter(|target| {
+                target
+                    .adapters
+                    .iter()
+                    .any(|adapter| adapter == "greatbritain")
+                    && target
+                        .places
+                        .iter()
+                        .any(|key| key.ends_with("_sssi") || key.ends_with("_scheduled"))
+            })
+            .collect();
+        assert_eq!(registers.len(), 6);
+        for target in registers {
+            assert!(hosts.contains(&host_of(&target.url)));
+            let request = request_for(&target.url, &target.places);
+            if target.url.ends_with("/wfs") {
+                assert_eq!(
+                    request,
+                    Request::Get(format!(
+                        "{}?service=WFS&request=GetCapabilities",
+                        target.url
+                    ))
+                );
+            } else {
+                assert_eq!(
+                    request,
+                    Request::ArcGisLayer(format!("{}?f=json", target.url))
+                );
+            }
+        }
     }
 
     /// The start of the links of a monument is no service: it is not asked, and its host need

@@ -1074,6 +1074,7 @@ permits-object-kind = { $kind ->
         [protected-landscape-part-at] Parte del paisaje protegida (geschützter Landschaftsteil)
         [nature-park-at] Parque natural (Naturpark)
         [biosphere-reserve-at] Parque de la biosfera (Biosphärenpark)
+        [site-of-special-scientific-interest] Site of Special Scientific Interest (SSSI)
         [other-protected-area-at] Otra área protegida (sonstiges Schutzgebiet)
         [national-park-ch] Parque Nacional Suizo (Schweizerischer Nationalpark)
         [nature-park-ch] Parque natural de importancia nacional (Naturpark)

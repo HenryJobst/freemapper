@@ -1082,6 +1082,7 @@ permits-object-kind = { $kind ->
         [protected-landscape-part-at] Saugoma kraštovaizdžio dalis (geschützter Landschaftsteil)
         [nature-park-at] Gamtos parkas (Naturpark)
         [biosphere-reserve-at] Biosferos parkas (Biosphärenpark)
+        [site-of-special-scientific-interest] Site of Special Scientific Interest (SSSI)
         [other-protected-area-at] Kita saugoma teritorija (sonstiges Schutzgebiet)
         [national-park-ch] Šveicarijos nacionalinis parkas (Schweizerischer Nationalpark)
         [nature-park-ch] Nacionalinės svarbos gamtos parkas (Naturpark)

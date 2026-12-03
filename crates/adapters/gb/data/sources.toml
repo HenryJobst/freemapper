@@ -12,6 +12,10 @@ hosts = [
     "dmwproductionblob.blob.core.windows.net",
     "srsp-open-data.s3.amazonaws.com",
     "services1.arcgis.com",
+    "services.arcgis.com",
+    "services-eu1.arcgis.com",
+    "datamap.gov.wales",
+    "inspire.hes.scot",
 ]
 
 [terrain]
@@ -23,6 +27,12 @@ ostn15 = "https://cdn.proj.org/uk_os_OSTN15_NTv2_OSGBtoETRS.tif"
 
 [permits]
 ons_councils_arcgis = "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/Local_Authority_Districts_May_2026_Boundaries_UK_BFC/FeatureServer/0"
+england_sssi = "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/SSSI_England/FeatureServer/0"
+wales_sssi = "https://datamap.gov.wales/geoserver/inspire-nrw/wfs"
+scotland_sssi = "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Sites_of_Special_Scientific_Interest/FeatureServer/0"
+england_scheduled = "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/6"
+wales_scheduled = "https://datamap.gov.wales/geoserver/inspire-wg/wfs"
+scotland_scheduled = "https://inspire.hes.scot/arcgis/rest/services/HES/Scheduled_Monuments/MapServer/0"
 
 [probe]
 scotland_sample = "https://srsp-open-data.s3.amazonaws.com/lidar/national-lidar-programme/dtm/27700/gridded/NG2004_50cm_DTM_ScotlandNationalLiDAR.tif"

@@ -257,11 +257,18 @@ fn welsh_permit_notes_clip_councils_and_reuse_stored_boundaries_offline() {
     let query = format!("{endpoint}/query?");
     let fetcher = MapFetcher::default();
     fetcher.insert_prefix(&query, serde_json::to_vec(&answer).unwrap());
+    for key in ["wales_sssi", "wales_scheduled"] {
+        let endpoint = config["permits"][key].as_str().unwrap();
+        fetcher.insert_prefix(
+            endpoint,
+            br#"{"type":"FeatureCollection","features":[]}"#.to_vec(),
+        );
+    }
 
     let inputs = fetch_inputs(&project, &dir, &fetcher, &cache, false, &mut |_| {}).unwrap();
     assert!(!inputs.national);
     let requests = fetcher.log.borrow();
-    assert_eq!(requests.len(), 1, "{requests:?}");
+    assert_eq!(requests.len(), 3, "{requests:?}");
     assert!(requests[0].starts_with(&query));
     assert!(requests[0].contains("geometry=-3.180400,51.479600,-3.179600,51.480400"));
     assert!(requests[0].contains("outSR=4326"));
@@ -299,4 +306,136 @@ fn welsh_permit_notes_clip_councils_and_reuse_stored_boundaries_offline() {
         assemble(&area, project.crs(), MapKind::Forest, &offline, date),
         notes
     );
+}
+
+#[test]
+fn british_designations_are_clipped_and_available_offline() {
+    use freemapper::permits::{fetch::fetch_inputs, notes::assemble};
+
+    let root = tempfile::tempdir().unwrap();
+    let cache = Cache::new(root.path().join("cache"));
+    let date = "2026-12-03".parse().unwrap();
+    let config: toml::Table = freemapper_adapters_gb::SOURCES_TOML.parse().unwrap();
+    for (nation, lon, lat, site_field, monument_link_field) in [
+        ("england", -0.73, 52.67, "NAME", "hyperlink"),
+        ("wales", -3.18, 51.48, "sssi_name", "Report"),
+        ("scotland", -2.80, 56.34, "NAME", "LINK"),
+    ] {
+        let dir = root.path().join(nation);
+        let area = area_at(lon, lat);
+        let project = init_project(&dir, &area, MapKind::Sprint, None, date, None).unwrap();
+        let geometry = |west, east| {
+            serde_json::json!({"type": "Polygon", "coordinates": [[
+                [west, lat - 0.001], [east, lat - 0.001], [east, lat + 0.001],
+                [west, lat + 0.001], [west, lat - 0.001]
+            ]]})
+        };
+        let feature = |properties, shape| serde_json::json!({"type": "Feature", "properties": properties, "geometry": shape});
+        let collection =
+            |features| serde_json::json!({"type": "FeatureCollection", "features": features});
+        let fetcher = MapFetcher::default();
+        let link = "https://registry.example.org/designation/123";
+        let sites = collection(vec![
+            feature(
+                serde_json::json!({site_field: "Wet meadow"}),
+                geometry(lon, lon + 0.001),
+            ),
+            feature(
+                serde_json::json!({site_field: "Far away"}),
+                geometry(lon + 0.01, lon + 0.02),
+            ),
+        ]);
+        let monuments = collection(vec![feature(
+            serde_json::json!({monument_link_field: link}),
+            geometry(lon - 0.001, lon + 0.001),
+        )]);
+        let council = config["permits"]["ons_councils_arcgis"].as_str().unwrap();
+        fetcher.insert_prefix(
+            &format!("{council}/query?"),
+            serde_json::to_vec(&collection(vec![])).unwrap(),
+        );
+        for (kind, answer) in [("sssi", sites), ("scheduled", monuments)] {
+            let endpoint = config["permits"][format!("{nation}_{kind}")]
+                .as_str()
+                .unwrap();
+            let query = if nation == "wales" {
+                format!(
+                    "{endpoint}?service=WFS&version=2.0.0&request=GetFeature&typeNames={}",
+                    if kind == "sssi" {
+                        "inspire-nrw:NRW_SSSI"
+                    } else {
+                        "inspire-wg:Cadw_SAM"
+                    }
+                )
+            } else {
+                format!("{endpoint}/query?")
+            };
+            fetcher.insert_prefix(&query, serde_json::to_vec(&answer).unwrap());
+        }
+
+        let inputs = fetch_inputs(&project, &dir, &fetcher, &cache, false, &mut |_| {}).unwrap();
+        let notes = assemble(&area, project.crs(), MapKind::Sprint, &inputs, date);
+        let region = &notes.regional[0];
+        let sites = region.protected_objects.as_ref().expect(nation);
+        assert_eq!(sites.len(), 1, "{nation}");
+        assert_eq!(sites[0].name.as_deref(), Some("Wet meadow"));
+        assert!((sites[0].percent.unwrap() - 50.0).abs() <= 0.1);
+        let monuments = region.monuments.as_ref().expect(nation);
+        assert_eq!(monuments.total, 1, "{nation}");
+        assert_eq!(monuments.groups[0].links, [link]);
+        assert_eq!(
+            fetcher.calls.get(),
+            3,
+            "{nation}: {:?}",
+            fetcher.log.borrow()
+        );
+        let offline = MapFetcher::default();
+        let inputs = fetch_inputs(&project, &dir, &offline, &cache, true, &mut |_| {}).unwrap();
+        assert_eq!(offline.calls.get(), 0);
+        assert_eq!(
+            assemble(&area, project.crs(), MapKind::Sprint, &inputs, date),
+            notes
+        );
+    }
+}
+
+#[test]
+fn incomplete_british_designation_responses_are_rejected() {
+    use geo_types::Rect;
+
+    let dir = tempfile::tempdir().unwrap();
+    let part = dir.path().join("designation.part");
+    let registry = freemapper::adapters::builtin();
+    let adapter = registry
+        .adapters()
+        .find(|a| a.info().id.as_str() == "greatbritain")
+        .unwrap();
+    let config: toml::Table = freemapper_adapters_gb::SOURCES_TOML.parse().unwrap();
+    for (key, endpoint, body) in [
+        (
+            "natural-england-sssi",
+            "england_sssi",
+            r#"{"type":"FeatureCollection","features":[],"properties":{"exceededTransferLimit":true}}"#,
+        ),
+        (
+            "nrw-sssi",
+            "wales_sssi",
+            r#"{"type":"FeatureCollection","features":[],"numberMatched":1}"#,
+        ),
+    ] {
+        let source = adapter
+            .permit_sources()
+            .iter()
+            .find(|s| s.info().key == key)
+            .unwrap();
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            config["permits"][endpoint].as_str().unwrap(),
+            body.as_bytes().to_vec(),
+        );
+        let err = source
+            .fetch(&fetcher, &Rect::new((-3.2, 51.4), (-3.1, 51.5)), &part)
+            .unwrap_err();
+        assert!(err.to_string().contains("truncated"), "{err}");
+    }
 }

@@ -22,7 +22,9 @@ England, Scotland and Wales, with regional Geofabrik extracts. The terrain is th
 England, the Welsh Government 1 m LiDAR in Wales and the Scottish Land LiDAR Programme 0.5 m tiles where published.
 Where a map has no LiDAR coverage it uses the 50 m OS Terrain 50 archive (about 162 MB, downloaded once into the
 cache). There is no orthophoto. The area must lie wholly in Great Britain. Permit notes list local authorities
-from the Office for National Statistics (services1.arcgis.com).
+from the Office for National Statistics, Sites of Special Scientific Interest from Natural England, Natural Resources
+Wales and NatureScot, and Scheduled Monuments from Historic England, Cadw and Historic Environment Scotland. The
+[source reference](docs/regions/great-britain-reference.md) names their services.
 
 ## Install
 
