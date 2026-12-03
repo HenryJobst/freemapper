@@ -14,7 +14,7 @@ for a slippy map: OpenStreetMap tiles, drag to move, wheel to zoom, a rectangle 
 
 - **`freemapper gui <folder>`** opens one window for a saved project: the map on the left, on the right the area and
   the run panel. The command is always in the help; a build without the Cargo feature `gui` says how to build one with
-  it. **The feature is off by default**, so the release builds do not link CPUI.
+  it. **The feature is on by default**, so the release builds have the window; `--no-default-features` leaves CPUI out.
 - **No second engine.** The window runs `pipeline::run` through the same `JobHub` as the page and the MCP server, takes
   the folder lock (`Who::Page`) for as long as a run goes on, checks the disk before it starts, and saves the area
   with `set_map_area_with_content`, the call of the page. It refuses to save while a run goes on or another program
@@ -42,7 +42,8 @@ for a slippy map: OpenStreetMap tiles, drag to move, wheel to zoom, a rectangle 
 
 ## Not decided here
 
-- Release builds with the window. That needs a look at the size of the binary and at the release workflow.
+- Whether the window opens in the static musl builds of Linux (X11 and Wayland libraries are loaded at run time) and
+  in the Windows and Intel Mac builds. Not tried: the first release with the window shows it.
 - Paper frames, the content profile and the terrain settings of the page. They stay on the page.
 
 ## Consequences

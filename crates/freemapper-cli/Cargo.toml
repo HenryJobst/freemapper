@@ -16,8 +16,9 @@ path = "src/main.rs"
 # build and sends its update requests to that stub server (`cargo test -p freemapper-cli --features
 # test-stub`). Release builds never have it.
 test-stub = []
-# The native window of `freemapper gui` (CPUI, rendered on the CPU). Off by default: the release
-# builds do not link it.
+# The native window of `freemapper gui` (CPUI, rendered on the CPU). On by default, so the release builds
+# have it; `--no-default-features` builds without it.
+default = ["gui"]
 gui = ["dep:cpui", "dep:image"]
 
 [dependencies]

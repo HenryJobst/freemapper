@@ -8538,7 +8538,7 @@
       "version": "1.2.0"
     },
     {
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
       "description": "A lightweight version of pin-project written with declarative macros. ",
       "externalReferences": [
         {
@@ -8549,7 +8549,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+          "content": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
         }
       ],
       "licenses": [
@@ -8558,10 +8558,10 @@
         }
       ],
       "name": "pin-project-lite",
-      "purl": "pkg:cargo/pin-project-lite@0.2.17",
+      "purl": "pkg:cargo/pin-project-lite@0.2.19",
       "scope": "required",
       "type": "library",
-      "version": "0.2.17"
+      "version": "0.2.19"
     },
     {
       "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#pin-project@1.2.0",
@@ -16237,7 +16237,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#event-listener@5.4.2",
         "registry+https://github.com/rust-lang/crates.io-index#event-listener-strategy@0.5.4",
         "registry+https://github.com/rust-lang/crates.io-index#futures-core@0.3.34",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17"
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#async-broadcast@0.7.2"
     },
@@ -16246,7 +16246,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#concurrent-queue@2.5.0",
         "registry+https://github.com/rust-lang/crates.io-index#event-listener-strategy@0.5.4",
         "registry+https://github.com/rust-lang/crates.io-index#futures-core@0.3.34",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17"
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#async-channel@2.5.0"
     },
@@ -16256,7 +16256,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#concurrent-queue@2.5.0",
         "registry+https://github.com/rust-lang/crates.io-index#fastrand@2.5.0",
         "registry+https://github.com/rust-lang/crates.io-index#futures-lite@2.7.0",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#slab@0.4.12"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#async-executor@1.14.1"
@@ -16280,7 +16280,7 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#event-listener@5.4.2",
         "registry+https://github.com/rust-lang/crates.io-index#event-listener-strategy@0.5.4",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17"
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#async-lock@3.5.0"
     },
@@ -16381,7 +16381,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#http-body@1.1.0",
         "registry+https://github.com/rust-lang/crates.io-index#http-body-util@0.1.5",
         "registry+https://github.com/rust-lang/crates.io-index#mime@0.3.17",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#sync_wrapper@1.0.2",
         "registry+https://github.com/rust-lang/crates.io-index#tower-layer@0.3.3",
         "registry+https://github.com/rust-lang/crates.io-index#tower-service@0.3.3",
@@ -16405,7 +16405,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#memchr@2.8.3",
         "registry+https://github.com/rust-lang/crates.io-index#mime@0.3.17",
         "registry+https://github.com/rust-lang/crates.io-index#percent-encoding@2.3.2",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#serde_core@1.0.229",
         "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.154",
         "registry+https://github.com/rust-lang/crates.io-index#serde_path_to_error@0.1.20",
@@ -16868,14 +16868,14 @@
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#event-listener@5.4.2",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17"
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#event-listener-strategy@0.5.4"
     },
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#parking@2.2.1",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17"
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#event-listener@5.4.2"
     },
@@ -17004,7 +17004,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#futures-core@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#futures-io@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#parking@2.2.1",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17"
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#futures-lite@2.7.0"
     },
@@ -17031,7 +17031,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#futures-sink@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#futures-task@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#memchr@2.8.3",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#slab@0.4.12"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#futures-util@0.3.34"
@@ -17235,7 +17235,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#futures-core@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#http@1.5.0",
         "registry+https://github.com/rust-lang/crates.io-index#http-body@1.1.0",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17"
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#http-body-util@0.1.5"
     },
@@ -17271,7 +17271,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#http@1.5.0",
         "registry+https://github.com/rust-lang/crates.io-index#http-body@1.1.0",
         "registry+https://github.com/rust-lang/crates.io-index#hyper@1.12.0",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.54.1",
         "registry+https://github.com/rust-lang/crates.io-index#tower-service@0.3.3"
       ],
@@ -17287,7 +17287,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#httparse@1.10.1",
         "registry+https://github.com/rust-lang/crates.io-index#httpdate@1.0.3",
         "registry+https://github.com/rust-lang/crates.io-index#itoa@1.0.18",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#smallvec@1.16.5",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.54.1"
       ],
@@ -17864,7 +17864,7 @@
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#futures-core@0.3.34",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17"
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#ordered-stream@0.2.0"
     },
@@ -17946,7 +17946,7 @@
       "ref": "registry+https://github.com/rust-lang/crates.io-index#pin-project-internal@1.2.0"
     },
     {
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19"
     },
     {
       "dependsOn": [
@@ -17983,7 +17983,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#cfg-if@1.0.5",
         "registry+https://github.com/rust-lang/crates.io-index#concurrent-queue@2.5.0",
         "registry+https://github.com/rust-lang/crates.io-index#hermit-abi@0.5.3",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#rustix@1.1.6",
         "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.101.0"
       ],
@@ -18210,7 +18210,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#indexmap@2.14.2",
         "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
         "registry+https://github.com/rust-lang/crates.io-index#pastey@0.2.3",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#rmcp-macros@3.6.0",
         "registry+https://github.com/rust-lang/crates.io-index#schemars@1.2.3",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
@@ -18831,7 +18831,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#futures-core@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#futures-sink@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.54.1"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#tokio-util@0.7.20"
@@ -18841,7 +18841,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#bytes@1.12.1",
         "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
         "registry+https://github.com/rust-lang/crates.io-index#mio@1.2.4",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#signal-hook-registry@1.4.8",
         "registry+https://github.com/rust-lang/crates.io-index#socket2@0.6.5",
         "registry+https://github.com/rust-lang/crates.io-index#tokio-macros@2.7.2",
@@ -18895,7 +18895,7 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#futures-core@0.3.34",
         "registry+https://github.com/rust-lang/crates.io-index#futures-util@0.3.34",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#sync_wrapper@1.0.2",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.54.1",
         "registry+https://github.com/rust-lang/crates.io-index#tower-layer@0.3.3",
@@ -18921,7 +18921,7 @@
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#log@0.4.35",
-        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.17",
+        "registry+https://github.com/rust-lang/crates.io-index#pin-project-lite@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#tracing-attributes@0.1.31",
         "registry+https://github.com/rust-lang/crates.io-index#tracing-core@0.1.36"
       ],

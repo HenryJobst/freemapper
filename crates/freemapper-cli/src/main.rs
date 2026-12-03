@@ -298,10 +298,10 @@ enum Commands {
         #[command(flatten)]
         cache: CacheArgs,
     },
-    /// Open the run panel of a saved project in a native window instead of the browser. Needs
-    /// a build with the `gui` feature; the area is chosen with `select` or `init`.
+    /// Open a native window instead of the browser: choose the area on the map and run the map
+    /// build. Needs a build with the `gui` feature.
     Gui {
-        /// Project folder with a saved freemapper.toml.
+        /// Project folder; a folder without freemapper.toml gets a new project.
         dir: PathBuf,
         #[command(flatten)]
         cache: CacheArgs,
