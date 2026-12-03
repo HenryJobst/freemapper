@@ -12,16 +12,18 @@ use freemapper::area::MapArea;
 use freemapper::build::content::{ContentSettings, Group, Place, Profile};
 use freemapper::fetch::Cache;
 use freemapper::layers::preview_area;
+use freemapper::paper::{Orientation, PaperFormat, ground_size_m};
 use freemapper::project::{
-    MapKind, PdfSources, ProjectError, ProjectFile, check_contour_interval, check_face_slope,
-    check_steep_slope, init_project_with_content, map_path, set_content, set_contour_interval,
-    set_face_slope, set_map_area_with_content, set_steep_slope,
+    MapKind, PaperFrame, PdfSources, ProjectError, ProjectFile, check_contour_interval,
+    check_face_slope, check_paper_frames, check_steep_slope, init_project_with_content, map_path,
+    set_content, set_contour_interval, set_face_slope, set_map_area_with_content, set_paper_frames,
+    set_steep_slope,
 };
 
 use crate::estimate::estimate_json;
 use crate::gui_map::{
-    KeyMove, LonLatBox, MAX_ZOOM, MapState, PolygonClick, TILE, View, area_of, area_of_ring,
-    box_of, lonlat_to_world,
+    FrameGrab, KeyMove, LonLatBox, MAX_ZOOM, MapState, PolygonClick, TILE, View, area_of,
+    area_of_ring, box_of, frame_corners, lonlat_to_world, world_to_lonlat,
 };
 use crate::gui_places::{Nominatim, PlaceFinder, PlaceHit};
 use crate::gui_tiles::{Basemap, ProxySource, TileSource, TileState};
@@ -189,6 +191,9 @@ pub(crate) struct Model {
     /// What goes onto the map, as the window edits it, and as the file holds it.
     content: ContentSettings,
     stored_content: ContentSettings,
+    /// The kept paper frames, as the window edits them, and as the file holds them.
+    frames: Vec<PaperFrame>,
+    stored_frames: Vec<PaperFrame>,
 }
 
 /// The revision of `freemapper.toml` in `dir`, or `None` while there is none.
@@ -207,11 +212,15 @@ impl Model {
         runner: Arc<dyn PipelineRunner>,
     ) -> Self {
         let stored_terrain = Terrain::stored(&dir);
-        let stored_content = ProjectFile::load(&dir)
-            .ok()
-            .and_then(|project| project.content)
+        let project = ProjectFile::load(&dir).ok();
+        let stored_content = project
+            .as_ref()
+            .and_then(|project| project.content.clone())
             .unwrap_or_default();
+        let stored_frames = project.map(|p| p.paper_frames).unwrap_or_default();
         Self {
+            frames: stored_frames.clone(),
+            stored_frames,
             content: stored_content.clone(),
             stored_content,
             terrain: stored_terrain,
@@ -330,6 +339,10 @@ impl Model {
             set_face_slope(&self.dir, new.face)?;
         }
         self.stored_terrain = new;
+        if self.frames != self.stored_frames {
+            set_paper_frames(&self.dir, &self.frames)?;
+            self.stored_frames = self.frames.clone();
+        }
         if self.content != self.stored_content {
             // The default is the absence of the table, as `freemapper content` leaves it.
             let content = Some(self.content.clone()).filter(|c| *c != ContentSettings::default());
@@ -350,7 +363,30 @@ impl Model {
 
     /// Whether the terrain settings or the content settings differ from the ones in the file.
     pub(crate) fn settings_changed(&self) -> bool {
-        self.terrain_changed() || self.content != self.stored_content
+        self.terrain_changed()
+            || self.content != self.stored_content
+            || self.frames != self.stored_frames
+    }
+
+    /// The kept paper frames, in the order they were kept.
+    pub(crate) fn frames(&self) -> &[PaperFrame] {
+        &self.frames
+    }
+
+    pub(crate) fn keep_frame(&mut self, frame: PaperFrame) {
+        self.frames.push(frame);
+    }
+
+    /// Takes the kept frame at `index` away; a number past the end changes nothing.
+    pub(crate) fn remove_frame(&mut self, index: usize) {
+        if index < self.frames.len() {
+            self.frames.remove(index);
+        }
+    }
+
+    /// The scale a frame is drawn at: the one of the saved project, or of a new one.
+    pub(crate) fn scale(&self) -> u32 {
+        ProjectFile::load(&self.dir).map_or(self.draft.scale, |p| p.scale_denominator)
     }
 
     /// Writes the terrain and content settings into the project. Refused like `save_area`: while a run goes
@@ -375,7 +411,8 @@ impl Model {
             .contour
             .map_or(Ok(()), check_contour_interval)
             .and(t.steep.map_or(Ok(()), check_steep_slope))
-            .and(t.face.map_or(Ok(()), check_face_slope));
+            .and(t.face.map_or(Ok(()), check_face_slope))
+            .and(check_paper_frames(&self.frames));
         valid.map_err(|e| crate::errors::message(&e, &self.lang))?;
         self.write_terrain()
             .map_err(|e| crate::errors::message(&e, &self.lang))?;
@@ -562,6 +599,16 @@ pub(crate) enum Tool {
 }
 
 /// The window: the model and what only the drawing needs.
+/// The paper frame being placed on the map: chosen in the panel, moved with the pointer.
+struct Placing {
+    format: Option<PaperFormat>,
+    orientation: Orientation,
+    /// Where the frame is (lon, lat); none while no format is chosen.
+    centre: Option<(f64, f64)>,
+    /// The pointer holds the frame.
+    grab: Option<FrameGrab>,
+}
+
 pub(crate) struct Window {
     model: Model,
     opener: Arc<dyn FolderOpener>,
@@ -599,6 +646,7 @@ pub(crate) struct Window {
     /// The loading threads know whom to wake.
     attached: bool,
     last_wheel: Duration,
+    placing: Placing,
 }
 
 impl Window {
@@ -641,6 +689,80 @@ impl Window {
             seen: 0,
             attached: false,
             last_wheel: Duration::ZERO,
+            placing: Placing {
+                format: None,
+                orientation: Orientation::Landscape,
+                centre: None,
+                grab: None,
+            },
+        }
+    }
+
+    /// Chooses the format of the frame to place; `None` takes the frame from the map. A new frame
+    /// starts on the chosen area, or else in the middle of the map.
+    fn pick_format(&mut self, format: Option<PaperFormat>) {
+        self.placing.format = format;
+        self.placing.grab = None;
+        if format.is_none() {
+            self.placing.centre = None;
+        } else if self.placing.centre.is_none() {
+            self.placing.centre = Some(match self.map.chosen() {
+                Some(b) => ((b.west + b.east) / 2.0, (b.north + b.south) / 2.0),
+                None => world_to_lonlat(self.map.view.center, self.map.view.zoom),
+            });
+        }
+        self.revision += 1;
+    }
+
+    /// The frame being placed, as it would be kept.
+    fn placed_frame(&self) -> Option<PaperFrame> {
+        let (format, (lon, lat)) = (self.placing.format?, self.placing.centre?);
+        Some(PaperFrame {
+            format,
+            orientation: self.placing.orientation,
+            lon,
+            lat,
+        })
+    }
+
+    /// The corners of `frame` at the scale of the project.
+    fn corners_of(&self, frame: &PaperFrame) -> [(f64, f64); 4] {
+        let (w, h) = ground_size_m(frame.format, frame.orientation, self.model.scale());
+        frame_corners((frame.lon, frame.lat), w, h)
+    }
+
+    fn placed_corners(&self) -> Option<[(f64, f64); 4]> {
+        self.placed_frame().map(|frame| self.corners_of(&frame))
+    }
+
+    /// A press at `at` (pixels from the middle of the map): whether it took the frame.
+    fn frame_press(&mut self, at: (f64, f64)) -> bool {
+        let (Some(frame), Some(corners)) = (self.placed_frame(), self.placed_corners()) else {
+            return false;
+        };
+        let centre = (frame.lon, frame.lat);
+        self.placing.grab = FrameGrab::start(&self.map.view, &corners, centre, at);
+        self.placing.grab.is_some()
+    }
+
+    /// The pointer moved to `at` while it holds the frame.
+    fn frame_drag(&mut self, at: (f64, f64)) {
+        if let Some(grab) = self.placing.grab {
+            self.placing.centre = Some(grab.centre(&self.map.view, at));
+            self.revision += 1;
+        }
+    }
+
+    fn frame_release(&mut self) {
+        self.placing.grab = None;
+        self.revision += 1;
+    }
+
+    /// Keeps the frame on the map for the next save; the format stays chosen, for another one.
+    fn keep_placed(&mut self) {
+        if let Some(frame) = self.placed_frame() {
+            self.model.keep_frame(frame);
+            self.revision += 1;
         }
     }
 
@@ -1002,7 +1124,14 @@ impl Window {
                 f64::from(y - rect.y - rect.h / 2.0),
             );
             if pressed && inside && !self.map.dragging() {
-                self.map.press(at, shift || self.tool == Tool::Rectangle);
+                // With no drawing tool on, a press on the frame being placed moves the frame.
+                if !(self.tool == Tool::Move && self.frame_press(at)) {
+                    self.map.press(at, shift || self.tool == Tool::Rectangle);
+                }
+            }
+            if self.placing.grab.is_some() && down {
+                self.frame_drag(at);
+                ui.grab(area); // keep the pointer when it leaves the map
             }
             if inside && !down && self.tool == Tool::Rectangle {
                 self.map.hover(at);
@@ -1060,6 +1189,9 @@ impl Window {
                 self.map.step(step);
                 self.revision += 1;
             }
+        }
+        if self.placing.grab.is_some() && (released || !down) {
+            self.frame_release();
         }
         if (released || !down) && self.map.dragging() {
             if let Some(bounds) = self.map.release() {
@@ -1254,6 +1386,60 @@ impl Window {
         *self.model.terrain_mut() = terrain;
     }
 
+    /// The paper frames: the format and orientation of the one being placed, the kept ones.
+    fn frame_fields(&mut self, ui: &mut Ui<'_>) {
+        ui.text(self.text("page-paper-format")).muted();
+        let mut formats = vec![(None, self.text("page-paper-none"))];
+        formats.extend(
+            PaperFormat::ALL
+                .into_iter()
+                .map(|f| (Some(f), f.name().to_string())),
+        );
+        let mut format = self.placing.format;
+        ui.select(&mut format, &formats);
+        if format != self.placing.format {
+            self.pick_format(format);
+        }
+        if format.is_some() {
+            ui.text(self.text("page-paper-orientation")).muted();
+            let orientations = [
+                (Orientation::Landscape, self.text("page-paper-landscape")),
+                (Orientation::Portrait, self.text("page-paper-portrait")),
+            ];
+            let mut orientation = self.placing.orientation;
+            ui.select(&mut orientation, &orientations);
+            if orientation != self.placing.orientation {
+                self.placing.orientation = orientation;
+                self.revision += 1;
+            }
+            if ui.button(self.text("page-paper-keep")).clicked() {
+                self.keep_placed();
+            }
+        }
+        let mut delete = None;
+        for (index, kept) in self.model.frames().iter().enumerate() {
+            let name = TEXTS.text(
+                &self.model.lang,
+                match kept.orientation {
+                    Orientation::Landscape => "page-paper-name-landscape",
+                    Orientation::Portrait => "page-paper-name-portrait",
+                },
+                &[("format", v(kept.format.name()))],
+            );
+            ui.row().gap(8).children(|ui| {
+                ui.text(name);
+                if ui.button(self.text("page-paper-delete")).clicked() {
+                    delete = Some(index);
+                }
+            });
+        }
+        if let Some(index) = delete {
+            self.model.remove_frame(index);
+            self.revision += 1;
+        }
+        ui.text(self.text("page-paper-help")).muted().text_sm();
+    }
+
     /// What goes onto the map: the profile, and for each group the place it goes to.
     fn content_fields(&mut self, ui: &mut Ui<'_>) {
         ui.heading(self.text("page-content-heading"));
@@ -1297,6 +1483,8 @@ impl Window {
     /// The terrain and content settings, and for a saved project their save button. A new
     /// project gets them with the project.
     fn settings_block(&mut self, ui: &mut Ui<'_>, saved: bool) {
+        self.frame_fields(ui);
+        ui.separator();
         self.terrain_fields(ui);
         ui.separator();
         self.content_fields(ui);
@@ -1465,6 +1653,33 @@ impl Window {
                 frame.stroke(&edges, 1.0, Color::hex(0x0094_a3b8), rect);
             }
         }
+        let on_screen = |corners: &[(f64, f64); 4]| {
+            corners.map(|(lon, lat)| to_screen(lonlat_to_world(lon, lat, view.zoom)))
+        };
+        let around = |points: [(f32, f32); 4]| -> Vec<Stroke> {
+            (0..4)
+                .map(|i| {
+                    let (a, b) = (points[i], points[(i + 1) % 4]);
+                    Stroke::Line(a.0, a.1, b.0, b.1)
+                })
+                .collect()
+        };
+        // The kept paper frames, thin; the one being placed, strong and lightly filled.
+        for kept in self.model.frames() {
+            let edges = around(on_screen(&self.corners_of(kept)));
+            frame.stroke(&edges, 1.5, Color::hex(0x009a_8ab4), rect);
+        }
+        if let Some(corners) = self.placed_corners() {
+            let points = on_screen(&corners);
+            let (west, north) = (points[0].0.min(points[2].0), points[0].1.min(points[2].1));
+            let (east, south) = (points[0].0.max(points[2].0), points[0].1.max(points[2].1));
+            let purple = Color::hex(0x007a_3ec8);
+            frame.rect(
+                Rect::new(west, north, east - west, south - north).intersect(rect),
+                purple.alpha(0.08),
+            );
+            frame.stroke(&around(points), 3.0, purple, rect);
+        }
         let accent = Color::hex(0x0025_63eb);
         if let Some(ring) = self.map.outline() {
             let points: Vec<(f32, f32)> = ring
@@ -1542,11 +1757,11 @@ impl App for Window {
                         }
                     }
                     ui.separator();
-                    ui.heading(self.text("page-settings"));
-                    self.settings_block(ui, true);
-                    ui.separator();
                     ui.heading(self.text("page-summary"));
                     self.area_section(ui);
+                    ui.separator();
+                    ui.heading(self.text("page-settings"));
+                    self.settings_block(ui, true);
                     ui.separator();
                     ui.heading(self.text("page-run-heading"));
                     self.options(ui);
@@ -1654,7 +1869,8 @@ mod tests {
     use freemapper::area::MapArea;
     use freemapper::build::content::{ContentSettings, Group, Place, Profile};
     use freemapper::fetch::Cache;
-    use freemapper::project::{MapKind, init_project};
+    use freemapper::paper::{Orientation, PaperFormat};
+    use freemapper::project::{MapKind, PaperFrame, init_project};
 
     use super::*;
     use crate::jobs::{JobHub, JobState};
@@ -2340,6 +2556,222 @@ mod tests {
         let stored = stored_content(&dir).unwrap();
         assert_eq!(stored.profile, Profile::Full);
         assert_eq!(stored.choice(Group::Fences), Some(Place::Candidates));
+    }
+
+    fn frame(format: PaperFormat, lon: f64, lat: f64) -> PaperFrame {
+        PaperFrame {
+            format,
+            orientation: Orientation::Landscape,
+            lon,
+            lat,
+        }
+    }
+
+    fn stored_frames(dir: &Path) -> Vec<PaperFrame> {
+        freemapper::project::ProjectFile::load(dir)
+            .unwrap()
+            .paper_frames
+    }
+
+    #[test]
+    fn the_frames_are_the_ones_of_the_project() {
+        let (root, dir) = saved_project();
+        let kept = [frame(PaperFormat::A4, 13.84, 52.53)];
+        freemapper::project::set_paper_frames(&dir, &kept).unwrap();
+
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        assert_eq!(model.frames(), kept);
+    }
+
+    #[test]
+    fn a_kept_frame_is_saved_with_the_settings_and_a_deleted_one_goes() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.keep_frame(frame(PaperFormat::A4, 13.84, 52.53));
+        model.keep_frame(frame(PaperFormat::A5, 13.85, 52.52));
+        assert!(model.settings_changed());
+
+        model.save_terrain().unwrap();
+        assert_eq!(stored_frames(&dir).len(), 2);
+        assert!(!model.settings_changed());
+
+        model.remove_frame(0);
+        model.save_terrain().unwrap();
+        assert_eq!(stored_frames(&dir), [frame(PaperFormat::A5, 13.85, 52.52)]);
+    }
+
+    #[test]
+    fn removing_a_frame_that_is_not_there_does_nothing() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+
+        model.remove_frame(3);
+
+        assert!(model.frames().is_empty());
+    }
+
+    #[test]
+    fn a_frame_centre_outside_the_globe_is_refused_and_nothing_is_written() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.keep_frame(frame(PaperFormat::A4, 13.84, 95.0));
+        model.terrain_mut().contour = Some(5.0);
+
+        assert!(model.save_terrain().is_err());
+
+        assert!(stored_frames(&dir).is_empty());
+        assert_eq!(stored_terrain(&dir).0, None);
+    }
+
+    #[test]
+    fn a_new_project_gets_the_frames_kept_before() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("neu");
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.keep_frame(frame(PaperFormat::A3, 13.31, 52.51));
+
+        model
+            .create_project(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap();
+
+        assert_eq!(stored_frames(&dir), [frame(PaperFormat::A3, 13.31, 52.51)]);
+    }
+
+    #[test]
+    fn the_frame_scale_is_the_one_of_the_project_or_of_the_draft() {
+        let (root, dir) = saved_project();
+        let saved = model_in(&dir, &root.path().join("cache"));
+        assert_eq!(
+            saved.scale(),
+            freemapper::project::ProjectFile::load(&dir)
+                .unwrap()
+                .scale_denominator
+        );
+
+        let empty = tempfile::tempdir().unwrap();
+        let mut draft = model_in(empty.path(), &root.path().join("cache"));
+        draft.set_draft_kind(MapKind::Forest);
+        assert_eq!(draft.scale(), MapKind::Forest.default_scale());
+    }
+
+    fn empty_window() -> (tempfile::TempDir, Window) {
+        let root = tempfile::tempdir().unwrap();
+        let model = model_in(root.path(), &root.path().join("cache"));
+        let mut window = window_for(model);
+        window.map.view = View::at(13.4, 52.52, 15);
+        (root, window)
+    }
+
+    #[test]
+    fn without_a_format_there_is_no_frame_to_place() {
+        let (_root, mut window) = empty_window();
+        window.pick_format(None);
+        assert_eq!(window.placed_frame(), None);
+        assert_eq!(window.placed_corners(), None);
+    }
+
+    #[test]
+    fn a_chosen_format_puts_the_frame_in_the_middle_of_the_map() {
+        let (_root, mut window) = empty_window();
+
+        window.pick_format(Some(PaperFormat::A4));
+
+        let placed = window.placed_frame().unwrap();
+        assert_eq!(placed.format, PaperFormat::A4);
+        assert!((placed.lon - 13.4).abs() < 1e-6 && (placed.lat - 52.52).abs() < 1e-6);
+    }
+
+    #[test]
+    fn the_frame_goes_on_the_chosen_area_when_there_is_one() {
+        let (_root, mut window) = empty_window();
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        window.pick_format(Some(PaperFormat::A5));
+
+        let placed = window.placed_frame().unwrap();
+        assert!((placed.lon - 13.31).abs() < 1e-6, "{placed:?}");
+        assert!((placed.lat - 52.51).abs() < 0.01, "{placed:?}");
+    }
+
+    #[test]
+    fn the_frame_has_the_ground_size_of_the_sheet_at_the_scale_of_the_project() {
+        let (_root, mut window) = empty_window();
+        window.pick_format(Some(PaperFormat::A4));
+        let scale = f64::from(window.model.scale());
+
+        let c = window.placed_corners().unwrap();
+        let width = (c[1].0 - c[0].0).to_radians() * 6_371_008.8 * 52.52_f64.to_radians().cos();
+
+        // A4 landscape is 297 mm wide.
+        assert!(
+            (width - 0.297 * scale).abs() < 0.01 * 0.297 * scale,
+            "{width}"
+        );
+    }
+
+    #[test]
+    fn a_press_inside_the_frame_takes_it_and_dragging_moves_it() {
+        let (_root, mut window) = empty_window();
+        window.pick_format(Some(PaperFormat::A4));
+        let before = window.placed_frame().unwrap();
+
+        assert!(window.frame_press((5.0, 5.0)));
+        window.frame_drag((55.0, 5.0));
+        window.frame_release();
+
+        let after = window.placed_frame().unwrap();
+        assert!(after.lon > before.lon, "{before:?} {after:?}");
+        assert!((after.lat - before.lat).abs() < 1e-9);
+        // Let go: the frame stays where it is.
+        window.frame_drag((300.0, 300.0));
+        assert_eq!(window.placed_frame().unwrap(), after);
+    }
+
+    #[test]
+    fn a_press_beside_the_frame_does_not_take_it() {
+        let (_root, mut window) = empty_window();
+        window.pick_format(Some(PaperFormat::A6));
+
+        assert!(!window.frame_press((2000.0, 2000.0)));
+    }
+
+    #[test]
+    fn keeping_the_frame_hands_it_to_the_model_and_keeps_the_format() {
+        let (_root, mut window) = empty_window();
+        window.pick_format(Some(PaperFormat::A4));
+        let placed = window.placed_frame().unwrap();
+
+        window.keep_placed();
+
+        assert_eq!(window.model.frames(), [placed]);
+        assert!(window.placed_frame().is_some());
+    }
+
+    #[test]
+    fn keeping_without_a_format_does_nothing() {
+        let (_root, mut window) = empty_window();
+
+        window.keep_placed();
+
+        assert!(window.model.frames().is_empty());
+    }
+
+    #[test]
+    fn the_window_draws_the_frames_on_the_map() {
+        let (root, dir) = saved_project();
+        freemapper::project::set_paper_frames(&dir, &[frame(PaperFormat::A4, 13.84, 52.53)])
+            .unwrap();
+        let model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+        let mut window = window_for(model);
+        window.pick_format(Some(PaperFormat::A3));
+
+        assert!(colours_drawn(&mut window) > 8);
     }
 
     #[test]

@@ -469,9 +469,142 @@ impl MapState {
     }
 }
 
+/// Radius of the sphere of Web Mercator, in metres.
+const EARTH_RADIUS_M: f64 = 6_378_137.0;
+
+/// The corners (lon, lat) of a north-up rectangle of `width_m` × `height_m` on the ground around
+/// `centre`, south-west first and then counter-clockwise: south-east, north-east, north-west. The
+/// map stretches distances by 1/cos(lat), so the ground size is divided by it. Only for the
+/// screen: the export computes the exact frame in the map's own CRS.
+pub(crate) fn frame_corners(centre: (f64, f64), width_m: f64, height_m: f64) -> [(f64, f64); 4] {
+    let (lon, lat) = (centre.0.to_radians(), centre.1.to_radians());
+    let x = EARTH_RADIUS_M * lon;
+    let y = EARTH_RADIUS_M * (PI / 4.0 + lat / 2.0).tan().ln();
+    let (dx, dy) = (width_m / 2.0 / lat.cos(), height_m / 2.0 / lat.cos());
+    let corner = |px: f64, py: f64| {
+        (
+            (px / EARTH_RADIUS_M).to_degrees(),
+            (2.0 * (py / EARTH_RADIUS_M).exp().atan() - PI / 2.0).to_degrees(),
+        )
+    };
+    [
+        corner(x - dx, y - dy),
+        corner(x + dx, y - dy),
+        corner(x + dx, y + dy),
+        corner(x - dx, y + dy),
+    ]
+}
+
+/// A paper frame held by the pointer: where in the frame it was taken, so that the frame does
+/// not jump to the pointer.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct FrameGrab {
+    /// Pointer minus frame centre, in world pixels of the zoom level of the press.
+    offset: World,
+}
+
+impl FrameGrab {
+    /// Takes the frame with `corners` and `centre` when the press at `at` (pixels from the middle
+    /// of the viewport) lies inside it.
+    pub(crate) fn start(
+        view: &View,
+        corners: &[(f64, f64); 4],
+        centre: (f64, f64),
+        at: (f64, f64),
+    ) -> Option<Self> {
+        let point = view.world_at(at);
+        let ring: Vec<World> = corners
+            .iter()
+            .map(|&(lon, lat)| lonlat_to_world(lon, lat, view.zoom))
+            .collect();
+        let inside = {
+            let (min_x, max_x) = (ring[0].0.min(ring[2].0), ring[0].0.max(ring[2].0));
+            let (min_y, max_y) = (ring[0].1.min(ring[2].1), ring[0].1.max(ring[2].1));
+            (min_x..=max_x).contains(&point.0) && (min_y..=max_y).contains(&point.1)
+        };
+        inside.then(|| {
+            let middle = lonlat_to_world(centre.0, centre.1, view.zoom);
+            Self {
+                offset: (point.0 - middle.0, point.1 - middle.1),
+            }
+        })
+    }
+
+    /// The centre (lon, lat) of the frame while the pointer is at `at`.
+    pub(crate) fn centre(&self, view: &View, at: (f64, f64)) -> (f64, f64) {
+        let point = view.world_at(at);
+        world_to_lonlat(
+            (point.0 - self.offset.0, point.1 - self.offset.1),
+            view.zoom,
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Ground distance in metres between two lon/lat points (haversine).
+    fn ground_m(a: (f64, f64), b: (f64, f64)) -> f64 {
+        let (la, lb) = (a.1.to_radians(), b.1.to_radians());
+        let (dlat, dlon) = (lb - la, (b.0 - a.0).to_radians());
+        let h = (dlat / 2.0).sin().powi(2) + la.cos() * lb.cos() * (dlon / 2.0).sin().powi(2);
+        2.0 * 6_371_008.8 * h.sqrt().asin()
+    }
+
+    #[test]
+    fn a_frame_has_the_ground_size_of_its_sheet() {
+        // A4 landscape at 1:5000.
+        let c = frame_corners((13.4, 52.5), 1485.0, 1050.0);
+        let (width, height) = (ground_m(c[0], c[1]), ground_m(c[0], c[3]));
+        assert!((width - 1485.0).abs() < 7.0, "{width}");
+        assert!((height - 1050.0).abs() < 5.0, "{height}");
+    }
+
+    #[test]
+    fn the_corners_run_south_west_south_east_north_east_north_west() {
+        let c = frame_corners((13.4, 52.5), 1000.0, 800.0);
+        assert!(c[0].0 < c[1].0 && c[0].1 < c[3].1, "{c:?}");
+        assert!(c[0].1 == c[1].1 && c[1].0 == c[2].0 && c[2].1 == c[3].1 && c[3].0 == c[0].0);
+    }
+
+    #[test]
+    fn a_frame_lies_around_its_centre_on_the_screen() {
+        let c = frame_corners((13.4, 52.5), 1000.0, 800.0);
+        let at = |p: (f64, f64)| lonlat_to_world(p.0, p.1, 14);
+        let (sw, ne, mid) = (at(c[0]), at(c[2]), at((13.4, 52.5)));
+        assert!(((sw.0 + ne.0) / 2.0 - mid.0).abs() < 1e-6);
+        assert!(((sw.1 + ne.1) / 2.0 - mid.1).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_press_inside_the_frame_grabs_it_and_outside_does_not() {
+        let view = View::at(13.4, 52.5, 14);
+        let centre = (13.4, 52.5);
+        let corners = frame_corners(centre, 1000.0, 800.0);
+        assert!(FrameGrab::start(&view, &corners, centre, (5.0, 5.0)).is_some());
+        assert!(FrameGrab::start(&view, &corners, centre, (900.0, 0.0)).is_none());
+    }
+
+    #[test]
+    fn dragging_a_frame_keeps_the_grabbed_point_under_the_pointer() {
+        let view = View::at(13.4, 52.5, 14);
+        let centre = (13.4, 52.5);
+        let corners = frame_corners(centre, 1000.0, 800.0);
+        let grab = FrameGrab::start(&view, &corners, centre, (20.0, -10.0)).unwrap();
+
+        // Pointer still at the press: the centre has not moved.
+        let same = grab.centre(&view, (20.0, -10.0));
+        assert!((same.0 - centre.0).abs() < 1e-9 && (same.1 - centre.1).abs() < 1e-9);
+
+        // Pointer 50 px to the right and 30 px down: the centre moves by the same pixels.
+        let moved = grab.centre(&view, (70.0, 20.0));
+        let (a, b) = (
+            lonlat_to_world(centre.0, centre.1, 14),
+            lonlat_to_world(moved.0, moved.1, 14),
+        );
+        assert!((b.0 - a.0 - 50.0).abs() < 1e-6 && (b.1 - a.1 - 30.0).abs() < 1e-6);
+    }
 
     fn close(a: f64, b: f64) -> bool {
         (a - b).abs() < 1e-6
