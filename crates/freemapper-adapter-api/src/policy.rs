@@ -245,6 +245,25 @@ pub fn redirect_target(base: &str, location: &str) -> String {
     format!("{origin}{folder}{location}")
 }
 
+/// A redirect from an `https` address to `http` on the same host, asked with `https` instead
+/// (ADR 0234): some servers write the wrong scheme into `Location`. Nothing is ever sent
+/// unencrypted; another host or a port leaves the target as it is, to be judged and refused.
+pub fn same_host_over_https(from: &str, target: String) -> String {
+    let host = |url: &str, scheme: &str| {
+        let (start, rest) = url.split_at_checked(scheme.len())?;
+        let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+        start
+            .eq_ignore_ascii_case(scheme)
+            .then(|| rest[..end].to_ascii_lowercase())
+    };
+    match (host(from, "https://"), host(&target, "http://")) {
+        (Some(from), Some(to)) if from == to && !to.contains(':') => {
+            format!("https://{}", &target["http://".len()..])
+        }
+        _ => target,
+    }
+}
+
 /// The hosts the requests of one adapter (or of the program itself) may go to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UrlPolicy {
@@ -836,5 +855,42 @@ mod tests {
             .unwrap();
         assert_eq!(more.hosts().count(), 4);
         assert!(more.check_url("https://geodienste.hamburg.de/wms").is_ok());
+    }
+
+    #[test]
+    fn only_a_redirect_to_http_on_the_same_host_is_asked_over_https() {
+        let from = "https://download.example.org/a-latest.pbf";
+        let asked = |target: &str| same_host_over_https(from, target.to_string());
+        assert_eq!(
+            asked("http://download.example.org/a-1.pbf?x=1"),
+            "https://download.example.org/a-1.pbf?x=1"
+        );
+        assert_eq!(
+            asked("HTTP://Download.Example.org/a"),
+            "https://Download.Example.org/a"
+        );
+        for unchanged in [
+            "http://other.example.org/a",
+            "http://download.example.org.evil.net/a",
+            "http://download.example.org:8080/a",
+            "http://user@download.example.org/a",
+            "https://download.example.org/a",
+            "ftp://download.example.org/a",
+        ] {
+            assert_eq!(asked(unchanged), unchanged);
+        }
+        // A request that was not encrypted to begin with is not changed.
+        assert_eq!(
+            same_host_over_https("http://a.example.org/x", "http://a.example.org/y".into()),
+            "http://a.example.org/y"
+        );
+        // A port is no host: neither side of it is rewritten.
+        assert_eq!(
+            same_host_over_https(
+                "https://a.example.org:8443/x",
+                "http://a.example.org:8443/y".into()
+            ),
+            "http://a.example.org:8443/y"
+        );
     }
 }
