@@ -474,7 +474,7 @@ Rechners auf, außer den Kartenkacheln im Hintergrund (über den lokalen Server)
 wenn Sie sie einschalten.
 
 **Die Programmversion.** Unten auf der Seite steht die Version, so wie `freemapper --version` sie nennt, neben dem
-Link zum Quellcode. Jede Fehlermeldung der Seite nennt sie am Ende in Klammern, etwa „… (freemapper 0.32.0)“. Wer
+Link zum Quellcode. Jede Fehlermeldung der Seite nennt sie am Ende in Klammern, etwa `… (freemapper <Version>)`. Wer
 einen Fehler meldet, sagt so, mit welcher Version er entstand.
 
 ### Das Fenster statt des Browsers

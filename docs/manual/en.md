@@ -458,8 +458,7 @@ apart from the background map tiles (through the local server) and the orthophot
 them on.
 
 **The program version.** At the bottom of the page stands the version, as `freemapper --version` names it, next to
-the link to the source code. Every error message of the page ends with it in brackets, such as "… (freemapper
-0.32.0)". Whoever reports an error says with it which version it came from.
+the link to the source code. Every error message of the page ends with it in brackets, such as `… (freemapper <version>)`. Whoever reports an error says with it which version it came from.
 
 ### The window instead of the browser
 
