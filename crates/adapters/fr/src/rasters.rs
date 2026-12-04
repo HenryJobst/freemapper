@@ -115,7 +115,7 @@ pub fn decode_bil(bytes: &[u8], piece: &GridSpec) -> Result<Raster<f32>, String>
     Ok(raster)
 }
 
-/// Makes every height that is no data, and every pixel within [`NODATA_MARGIN`] of one, `NaN`.
+/// Makes every height that is no data, and every pixel within `NODATA_MARGIN` of one, `NaN`.
 pub fn mask_nodata(raster: &mut Raster<f32>) {
     let (width, height) = (raster.grid.width as usize, raster.grid.height as usize);
     let bad: Vec<usize> = raster
@@ -400,6 +400,7 @@ impl RasterBackend for IgnRasters {
 mod tests {
     use super::*;
     use chrono::NaiveDate;
+    use freemapper_adapter_api::adapter::RegionAdapter;
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::note::Note;
     use freemapper_adapter_api::project::RasterRecords;
@@ -495,6 +496,100 @@ mod tests {
         for (x, y) in [(2, 5), (8, 5), (15, 5), (0, 0), (19, 19)] {
             assert_eq!(raster.get(x, y), -19.0, "{x} {y}");
         }
+    }
+
+    #[test]
+    fn the_margin_ends_after_two_pixels_and_the_threshold_itself_is_a_height() {
+        let mut raster = Raster::filled(grid(), 100.0f32);
+        raster.set(10, 5, -9999.0);
+        raster.set(2, 15, -20.0);
+        mask_nodata(&mut raster);
+        assert_eq!(raster.get(10, 8), 100.0);
+        assert_eq!(raster.get(10, 2), 100.0);
+        assert_eq!(raster.get(2, 15), -20.0);
+        assert_eq!(raster.get(3, 15), 100.0);
+    }
+
+    #[test]
+    fn a_wide_grid_is_tiled_without_gap_or_overlap() {
+        let wide = GridSpec {
+            west: 1000.0,
+            north: 20_000.0,
+            pixel_size: 2.0,
+            width: 5000,
+            height: 4500,
+        };
+        let held: Vec<(f64, f64, u32, u32)> = height_pieces(&wide)
+            .iter()
+            .map(|p| (p.west, p.north, p.width, p.height))
+            .collect();
+        assert_eq!(
+            held,
+            [
+                (1000.0, 20_000.0, 4000, 4000),
+                (9000.0, 20_000.0, 1000, 4000),
+                (1000.0, 12_000.0, 4000, 500),
+                (9000.0, 12_000.0, 1000, 500),
+            ]
+        );
+    }
+
+    /// The estimate and the fetch of the adapter reach the backend.
+    #[test]
+    fn the_adapter_estimates_by_area_and_fetches_through_its_policy() {
+        let france = crate::france::France::new(&[]);
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        // 2 km by 3 km, away from the origin.
+        let bbox = BoundingBox {
+            min_e: 400_000.0,
+            min_n: 5_000_000.0,
+            max_e: 402_000.0,
+            max_n: 5_003_000.0,
+        };
+        let asked = EstimateArea {
+            bbox_25833: bbox,
+            map_bbox: bbox,
+            today: NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
+        };
+        let env = EstimateEnv { cache: &cache };
+        for items in [
+            france.estimate(&asked, &env),
+            france.rasters().unwrap().estimate(&asked, &env),
+        ] {
+            let sizes: Vec<(Part, f64)> = items.iter().map(|i| (i.part, i.megabytes)).collect();
+            assert_eq!(sizes.len(), 3, "{items:?}");
+            for ((part, mb), (wanted, wanted_mb)) in sizes.into_iter().zip([
+                (Part::Terrain, 24.0),
+                (Part::Orthophoto, 39.6),
+                (Part::Surface, 24.0),
+            ]) {
+                assert_eq!(part, wanted);
+                assert!((mb - wanted_mb).abs() < 1e-9, "{mb} {wanted_mb}");
+            }
+        }
+        assert_eq!(france.declared().unwrap().hosts, ["data.geopf.fr"]);
+
+        let fetcher = served(bil(|_, _| 100.0), bil(|_, _| 110.0), Vec::new());
+        with_orthophoto(&fetcher);
+        let mut project = fresh(scratch.path());
+        let regions = Registry::default();
+        let mut progress = |_: Note| {};
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        france
+            .rasters()
+            .unwrap()
+            .fetch(&mut env, &mut project, &area())
+            .unwrap();
+        assert!(scratch.path().join("data/dgm1.tif").is_file());
     }
 
     #[test]

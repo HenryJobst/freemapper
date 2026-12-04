@@ -437,6 +437,26 @@ mod tests {
         assert_eq!(fetch_layer(&fetcher, BUILDINGS, &area()).unwrap().len(), 3);
     }
 
+    /// Without `numberMatched` only a page shorter than asked ends the list.
+    #[test]
+    fn a_full_page_without_a_number_matched_is_followed_by_the_next() {
+        let fetcher = MapFetcher::default();
+        let degrees = wgs84_box(&area()).unwrap();
+        let page = |from: usize, count: usize| {
+            let features: Vec<Value> = (from..from + count)
+                .map(|i| feature(&format!("batiment.{i}"), json!({})))
+                .collect();
+            json!({"type": "FeatureCollection", "features": features})
+                .to_string()
+                .into_bytes()
+        };
+        let url = |start| query_url(BUILDINGS, degrees, Crs::Utm31, start);
+        fetcher.insert(&url(0), page(0, PAGE));
+        fetcher.insert(&url(PAGE), page(PAGE, 1));
+        let all = fetch_layer(&fetcher, BUILDINGS, &area()).unwrap();
+        assert_eq!(all.len(), PAGE + 1);
+    }
+
     /// Objects that come twice stand for others that never came.
     #[test]
     fn a_list_that_repeats_objects_instead_of_giving_all_is_an_error() {
