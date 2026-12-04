@@ -6,7 +6,7 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-4100%2B-blue)](docs/tests.json) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-4200%2B-blue)](docs/tests.json) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
 [![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-230%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
@@ -183,8 +183,9 @@ freemapper gui mein-schulhof
 
 Dasselbe in einem eigenen Fenster, ohne Browser: die Karte mit Suche, Rechteck und Polygon, Größe und Download des
 gewählten Gebiets, Speichern ins Projekt (ein Ordner ohne Projekt bekommt eines, mit Kartentyp, Maßstab und Titel)
-und darunter die Optionen, der Fortschritt, der Abbruch und das Ergebnis des Laufs. Papierrahmen, Inhaltsprofil und
-Geländeeinstellungen bleiben auf der Seite. Das Fenster gehört zu den üblichen Builds; `cargo build
+die Papierrahmen, das Höhenlinien-Intervall und die Geländeschwellen, das Inhaltsprofil, die Kartenvorschau
+und darunter die Optionen, der Fortschritt, der Abbruch und das Ergebnis des Laufs. Das Luftbild als Hintergrund
+bleibt auf der Seite. Das Fenster gehört zu den üblichen Builds; `cargo build
 --no-default-features` lässt es weg. Mehr im
 [Handbuch, Kapitel 6](docs/manual/de.md#das-fenster-statt-des-browsers).
 

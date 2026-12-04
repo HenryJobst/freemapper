@@ -513,11 +513,26 @@ Die Regeln der Seite gelten auch hier: ein Ordner, ein Lauf (siehe oben). Das Sp
 solange ein Lauf geht oder ein anderes Programm den Ordner hält, mit derselben Meldung wie bei einem zweiten Lauf.
 Vor einem Lauf prüft das Fenster den freien Platz.
 
-**Was auf der Seite bleibt.** Das Fenster hat keine Papierrahmen, kein Inhaltsprofil („Was gleich auf die Karte
-kommt“), kein Höhenlinien-Intervall und keine Geländeeinstellungen, keine Kartenvorschau, kein Luftbild als
-Hintergrund, keine Liste der Downloads mit der Platzprüfung je Teil (der Platz wird vor einem Lauf als Ganzes
-geprüft) und keinen Hinweis auf eine neuere Version. Schalter wie `select --pdf`, die Optionen vorbelegen, gibt es
-auch nicht. Dafür starten Sie `select` auf demselben Ordner.
+- **Einstellungen:** drei Abschnitte des Feldes klappen auf Klick auf.
+  - *Papierrahmen:* Wählen Sie Format und Ausrichtung, erscheint auf der Karte ein Rahmen im Maßstab des Projekts,
+    auf dem gewählten Gebiet oder in der Mitte der Karte. Ziehen Sie ihn mit der Maus (bei ausgeschaltetem
+    Zeichenwerkzeug) und klicken Sie dann auf *Rahmen übernehmen*. Übernommene Rahmen sind dünne violette Umrisse und
+    lassen sich in der Liste löschen. Sie brauchen *Speichern* der Einstellungen oder das Projekt, zu dem sie gehören.
+  - *Karte:* Höhenlinien-Intervall, Steilheits- und Wandschwelle, mit den Auswahlen und Hinweisen der Seite.
+  - *Was auf die Karte kommt:* das Profil und der Ort jeder Gruppe.
+
+  *Speichern* unter den Abschnitten schreibt alles in die `freemapper.toml`. Wie das Speichern des Gebiets wird es
+  abgelehnt, solange ein Lauf geht oder ein anderes Programm den Ordner hält. Es wird auch abgelehnt, mit dem Text der
+  Seite, wenn ein anderes Programm die `freemapper.toml` geändert hat, seit das Fenster sie gelesen hat. Dann wird
+  nichts geschrieben; das nächste *Speichern* ersetzt die Datei mit Absicht.
+- **Vorschau und Downloads:** das Bild der Kartenobjekte, das der letzte Lauf geschrieben hat, mit dem Hinweis, ob es
+  noch zum gespeicherten Projekt passt. Die Schätzung des gewählten Gebiets listet, was geladen wird, was schon im
+  Cache liegt und was nicht auf die Platte passt, mit dem freien Platz je Datenträger.
+- **Hinweis auf eine neuere Version:** oben im Feld, wenn eine frühere Prüfung eine gefunden hat.
+
+**Was auf der Seite bleibt.** Das Fenster hat keine Live-Vorschau mit Einstellungen, die noch nicht gespeichert sind,
+kein Luftbild als Hintergrund, keine Schalter wie `select --pdf`, die Optionen vorbelegen, und keine Übergabe an einen
+KI-Assistenten. Dafür starten Sie `select` auf demselben Ordner.
 
 **Was es sendet.** Wie die Seite ruft das Fenster nur die Kartenkacheln von OpenStreetMap auf, mit demselben
 kennzeichnenden `User-Agent` und höchstens zwei Verbindungen gleichzeitig, und bei einer Suche den Suchtext an

@@ -39,12 +39,24 @@ for a slippy map: OpenStreetMap tiles, drag to move, wheel to zoom, a rectangle 
   server. A place with an outline is the area; a point is not.
 - **The outlines of the data tiles** of the chosen area are drawn on the map. The arrow keys move the map and `+` and
   `-` zoom it while it has the focus.
+- **Paper frames, terrain thresholds and the content profile** of the page, in collapsible sections. The frame is
+  placed and dragged on the map (`gui_map::frame_corners`, `FrameGrab`); the settings of the three sections are
+  written together by `Model::save_terrain`.
+- **The revision check of `freemapper.toml`** (core ADR 0030). The model remembers the revision it last read or wrote
+  and compares it under the folder lock; another one means "changed elsewhere": nothing is written, the next save is
+  deliberate. This is the rule of the page, so the window cannot overwrite what a terminal or an assistant wrote.
+- **The stored map preview** (`gui_preview`), with the fingerprint check of the page; **the list of what is downloaded**
+  with the disk check of each part (`estimate_json`); **the notice of a newer version** from the record of the update
+  check.
 
 ## Not decided here
 
 - Whether the window opens in the static musl builds of Linux (X11 and Wayland libraries are loaded at run time) and
   in the Windows and Intel Mac builds. Not tried: the first release with the window shows it.
-- Paper frames, the content profile and the terrain settings of the page. They stay on the page.
+- The aerial photo of the states as background: it needs a WMS tile source and new connections to the agencies. It
+  stays on the page.
+- The live preview with settings that are not saved yet, the switches that preset the run options (`select --pdf`) and
+  the hand-over to an AI assistant. They stay on the page.
 
 ## Consequences
 

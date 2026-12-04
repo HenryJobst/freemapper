@@ -493,10 +493,26 @@ The rules of the page hold here too: one folder, one run (see above). Saving the
 on, or while another program holds the folder, with the same message as a second run. Before a run the window
 checks the disk space.
 
-**What stays on the page.** The window has no paper frames, no content profile ("What goes straight onto the
-map"), no contour interval or terrain settings, no map preview, no aerial photo as background, no list of what is
-downloaded with the disk check of each part (the disk is checked as a whole before a run) and no notice of a newer
-version. It also has no switches like `select --pdf` to preset the options. For those, run `select` on the same folder.
+- **Settings:** three sections of the panel open on a click.
+  - *Paper frame:* choose a format and an orientation, and a frame at the scale of the project appears on the map,
+    on the chosen area or in the middle of the map. Drag it with the mouse (with no drawing tool on), then click
+    *Keep frame*. Kept frames are thin purple outlines and can be deleted in the list. They need *Save* of the
+    settings, or the project they belong to.
+  - *Map:* contour interval, steepness and face threshold, with the choices and hints of the page.
+  - *What goes onto the map:* the profile and the place of each group.
+
+  *Save* under the sections writes all of them into `freemapper.toml`. Like saving the area, it is refused while a
+  run goes on or another program holds the folder. It is also refused, with the message of the page, when another
+  program changed `freemapper.toml` since the window read it. Nothing is written then; the next *Save* replaces the
+  file on purpose.
+- **Preview and downloads:** the picture of the map objects that the last run wrote, with the note whether it still
+  fits the saved project. The estimate of the chosen area lists what is downloaded, what is cached already and what
+  does not fit on the disk, with the free space of each volume.
+- **Update notice:** at the top of the panel, when an earlier check found a newer version.
+
+**What stays on the page.** The window has no live preview with settings that are not saved yet, no aerial photo as
+background, no switches like `select --pdf` to preset the options and no hand-over to an AI assistant. For those, run
+`select` on the same folder.
 
 **What it sends.** Like the page, the window calls only the OpenStreetMap map tiles, with the same identifying
 `User-Agent` and at most two connections at once, and, when you search, the search text to OpenStreetMap's
