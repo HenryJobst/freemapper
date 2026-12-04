@@ -266,7 +266,7 @@ gate_msrv() {
     return
   fi
 
-  # `rust-version` names the minor ("1.88"); the toolchain wants the patch.
+  # `rust-version` names the minor ("1.89"); the toolchain wants the patch.
   case "$msrv" in
   *.*.*) ;;
   *) msrv="$msrv.0" ;;

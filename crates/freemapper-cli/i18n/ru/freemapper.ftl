@@ -183,6 +183,7 @@ cli-lock-stuck = на пути стоит не файл блокировки, и
 ## Run routes of the selection page
 
 cli-run-bad-request = Параметры запуска недопустимы: { $error }
+cli-gui-not-built = В этой сборке freemapper нет собственного окна. Соберите её командой `cargo build --release --features gui` или используйте `freemapper select` для страницы в браузере.
 cli-run-no-project = В этой папке пока нет сохранённого проекта. Сначала сохрани область.
 cli-run-already-running = Для этого проекта уже идёт запуск ({ $job }). Дождись его окончания или сначала отмени.
 cli-run-disk-stops = Недостаточно свободного места на диске для загрузки: { $messages }
@@ -684,6 +685,8 @@ help-select-pdf-candidates = Страница открывается с отме
 help-select-training = Страница открывается с отмеченной тренировочной картой
 help-select-pdf-scale-bar = Страница открывается с отмеченным линейным масштабом на PDF
 help-select-pdf-sources = Страница открывается с этим выбором строк источников на PDF, как для `run`
+help-gui = Открывает собственное окно вместо браузера: выберите область на карте и создайте карту. Нужна сборка с функцией `gui`
+help-gui-dir = Папка проекта; в папке без файла freemapper.toml создаётся новый проект
 help-find = Перечислить места OpenStreetMap по названию, сначала области, с идентификатором для init --osm
 help-find-query = Название места, например "Clara-Zetkin-Schule Strausberg"
 help-find-json = Вывести совпадения как JSON, те же поля, что у инструмента MCP find_place

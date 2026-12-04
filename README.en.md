@@ -6,9 +6,9 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.en.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-4100%2B-blue)](docs/tests.json) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-4300%2B-blue)](docs/tests.json) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.88-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-230%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-230%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
@@ -174,6 +174,19 @@ lines and "cache only", shows the progress, can be cancelled and opens the folde
 needed for that. The page runs on this computer only (127.0.0.1). More in the
 [user manual, chapter 6](docs/manual/en.md#create-the-map-in-the-browser).
 
+## Choosing the area in a window
+
+```sh
+freemapper gui my-schoolyard
+```
+
+The same in a window of its own, without a browser: the map with search, rectangle and polygon, the size and
+download of the chosen area, saving into the project (a folder without a project gets one, with map kind, scale
+and title), the paper frames, the contour interval and terrain thresholds, the content profile, the map preview
+(also with settings that are not saved yet), the aerial photos of the states as background
+and below it the options, progress, cancel and result of the run. The window is part of the usual builds; `cargo build --no-default-features`
+leaves it out. More in the [user manual, chapter 6](docs/manual/en.md#the-window-instead-of-the-browser).
+
 ## Installation
 
 freemapper is a single program without an installer. You do not need to build it yourself:
@@ -199,7 +212,7 @@ freemapper is a single program without an installer. You do not need to build it
 
 `freemapper update` asks, then downloads the newest release and puts it in place of the program, at
 the same path. It checks the release's signature first, and the old program stays for
-`freemapper update --rollback`. After `find`, `init`, `select`, `fetch`, `run` and `permits` freemapper looks at most once a
+`freemapper update --rollback`. After `find`, `init`, `select`, `gui`, `fetch`, `run` and `permits` freemapper looks at most once a
 day for a newer release and reports it in one line; `freemapper update --mode off` switches that off. Versions 0.11.0 and
 older cannot update themselves yet; replace them once by hand as above. Details are in the
 [user manual](docs/manual/en.md#updating).

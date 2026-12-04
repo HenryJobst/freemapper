@@ -171,6 +171,7 @@ cli-lock-stuck = iets anders dan een vergrendelingsbestand zit in de weg en kon 
 ## Run routes of the selection page
 
 cli-run-bad-request = De run-opties zijn niet geldig: { $error }
+cli-gui-not-built = Deze build van freemapper heeft geen eigen venster. Bouw hem met `cargo build --release --features gui`, of gebruik `freemapper select` voor de browserpagina.
 cli-run-no-project = In deze map staat nog geen opgeslagen project. Sla eerst het gebied op.
 cli-run-already-running = Voor dit project loopt al een run ({ $job }). Wacht tot hij klaar is of annuleer hem eerst.
 cli-run-disk-stops = Niet genoeg vrije schijfruimte voor de download: { $messages }
@@ -668,6 +669,8 @@ help-select-pdf-candidates = De pagina start met de controleprint (elke kandidaa
 help-select-training = De pagina start met de trainingskaart aangevinkt
 help-select-pdf-scale-bar = De pagina start met de schaalbalk op de PDF's aangevinkt
 help-select-pdf-sources = De pagina start met deze keuze van bronregels op de PDF's, zoals bij `run`
+help-gui = Opent een eigen venster in plaats van de browser: kies het gebied op de kaart en maak de kaart. Vereist een build met de feature `gui`
+help-gui-dir = Projectmap; in een map zonder freemapper.toml wordt een nieuw project gemaakt
 help-find = De OpenStreetMap-plaatsen voor een naam tonen, gebieden eerst, met de id voor init --osm
 help-find-query = Naam van de plaats, bijv. "Clara-Zetkin-Schule Strausberg"
 help-find-json = De treffers als JSON tonen, met dezelfde velden als de MCP-tool find_place
