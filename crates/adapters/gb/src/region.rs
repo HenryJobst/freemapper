@@ -215,3 +215,223 @@ impl RegionAdapter for GreatBritain {
         self.terrain.estimate(area, env)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::NaiveDate;
+    use freemapper_adapter_api::cache::CacheDir;
+    use freemapper_adapter_api::records::WcsRecord;
+    use freemapper_georef::crs::BoundingBox;
+
+    fn registered(extra: &[(&str, &[&str])]) -> Registry {
+        let mut registry = Registry::new();
+        let extra = extra
+            .iter()
+            .map(|(id, hosts)| {
+                (
+                    (*id).to_owned(),
+                    hosts.iter().map(|h| (*h).to_owned()).collect(),
+                )
+            })
+            .collect();
+        register(&mut registry, &extra).unwrap();
+        registry
+    }
+
+    fn britain(registry: &Registry) -> &dyn RegionAdapter {
+        registry.get(ID).expect("Great Britain is registered")
+    }
+
+    #[test]
+    fn great_britain_is_registered_once() {
+        let mut registry = registered(&[]);
+        assert!(registry.get("greatbritain").is_some());
+        assert!(register(&mut registry, &BTreeMap::new()).is_err());
+    }
+
+    #[test]
+    fn the_manifest_names_the_hosts_and_the_revision() {
+        let registry = registered(&[]);
+        let declared = britain(&registry).declared().unwrap();
+        assert_eq!(declared.revision, 1);
+        assert_eq!(declared.last_verified, None);
+        assert!(declared.hosts.iter().any(|h| h == "api.os.uk"));
+        assert!(declared.hosts.iter().any(|h| h == "inspire.hes.scot"));
+    }
+
+    #[test]
+    fn requests_are_held_to_the_declared_hosts_and_the_ones_the_person_added() {
+        let registry = registered(&[]);
+        let policy = britain(&registry).policy().unwrap();
+        assert!(policy.check_url("https://api.os.uk/downloads").is_ok());
+        assert!(policy.check_url("https://elsewhere.example/x").is_err());
+        let registry = registered(&[
+            ("greatbritain", &["mirror.example"]),
+            ("other", &["unrelated.example"]),
+        ]);
+        let policy = britain(&registry).policy().unwrap();
+        assert!(policy.check_url("https://mirror.example/x").is_ok());
+        assert!(policy.check_url("https://unrelated.example/x").is_err());
+        assert!(policy.check_url("https://api.os.uk/downloads").is_ok());
+    }
+
+    #[test]
+    fn the_map_takes_the_utm_zone_of_its_position() {
+        let registry = registered(&[]);
+        let zone = |lat, lon| britain(&registry).crs_for(LatLon { lat, lon });
+        assert_eq!(zone(51.5, -3.0), Crs::Utm30);
+        assert_eq!(zone(52.0, 1.2), Crs::Utm31);
+        assert_eq!(zone(57.0, -7.0), Crs::Utm29);
+        assert_eq!(britain(&registry).info().crs, Crs::Utm30);
+    }
+
+    #[test]
+    fn buildings_come_from_osm_and_there_is_no_alkis() {
+        let registry = registered(&[]);
+        let adapter = britain(&registry);
+        assert!(adapter.buildings_from_osm());
+        assert!(adapter.alkis().is_none());
+    }
+
+    #[test]
+    fn the_osm_extracts_have_their_own_outlines() {
+        let registry = registered(&[]);
+        let adapter = britain(&registry);
+        let count = adapter.info().osm.len();
+        assert!(count > 1);
+        for index in 0..count {
+            assert!(adapter.extract_boundary(index).is_some(), "{index}");
+        }
+        assert!(adapter.extract_boundary(count).is_none());
+        for extract in &adapter.info().osm {
+            assert!(extract.prefix.starts_with("gb-") && extract.prefix.ends_with('_'));
+            assert!(extract.megabytes > 0.0);
+            assert!(!extract.label.is_empty() && !extract.geofabrik_path.is_empty());
+        }
+    }
+
+    #[test]
+    fn the_boundary_covers_the_three_countries() {
+        let registry = registered(&[]);
+        let boundary = britain(&registry).boundary();
+        let at = |lat, lon| {
+            let p = Crs::Utm33.forward(LatLon { lat, lon });
+            geo_types::Point::new(p.easting, p.northing)
+        };
+        for (lat, lon) in [(51.5, -0.1), (51.48, -3.18), (55.95, -3.19)] {
+            assert!(
+                geo::Contains::contains(boundary, &at(lat, lon)),
+                "{lat} {lon}"
+            );
+        }
+        assert!(!geo::Contains::contains(boundary, &at(48.85, 2.35)));
+    }
+
+    #[test]
+    fn there_are_ten_permit_sources_and_a_raster_backend_that_estimates() {
+        let registry = registered(&[]);
+        let adapter = britain(&registry);
+        assert_eq!(adapter.permit_sources().len(), 10);
+        let backend = adapter.rasters().expect("a raster backend");
+        assert_eq!(backend.provider().id.as_str(), ID);
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let env = EstimateEnv { cache: &cache };
+        let at = |lat, lon| {
+            let p = Crs::Utm33.forward(LatLon { lat, lon });
+            BoundingBox {
+                min_e: p.easting - 500.0,
+                min_n: p.northing - 500.0,
+                max_e: p.easting + 500.0,
+                max_n: p.northing + 500.0,
+            }
+        };
+        let area = |bbox: BoundingBox| EstimateArea {
+            bbox_25833: bbox,
+            map_bbox: bbox,
+            today: NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
+        };
+        // London lies in England, Cardiff in Wales and Edinburgh in Scotland.
+        for (lat, lon, what) in [
+            (51.5, -0.1, "Environment Agency LiDAR DTM 1 m"),
+            (51.48, -3.18, "Welsh Government LiDAR DTM 1 m"),
+            (55.95, -3.19, "Scottish Land LiDAR DTM 0.5 m"),
+        ] {
+            let items = adapter.estimate(&area(at(lat, lon)), &env);
+            assert_eq!(items.len(), 2);
+            assert_eq!(items[1].what, what);
+            assert_eq!(
+                items[1].what,
+                backend.estimate(&area(at(lat, lon)), &env)[1].what
+            );
+        }
+    }
+
+    fn used<'a>(provider: Option<&'static str>, terrain: Option<&'a WcsRecord>) -> UsedSources<'a> {
+        UsedSources {
+            raster_provider: provider.map(AdapterId::built_in),
+            overlapped: Vec::new(),
+            tiles: &[],
+            orthophoto: None,
+            terrain,
+            alkis: Vec::new(),
+            extra_layers: Vec::new(),
+            extra_templates: Vec::new(),
+            drawn_registers: &[],
+        }
+    }
+
+    fn record(source: Option<&str>) -> WcsRecord {
+        WcsRecord {
+            source: source.map(Into::into),
+            fetched: NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
+            bbox: [0.0; 4],
+            date: None,
+        }
+    }
+
+    #[test]
+    fn the_credit_names_the_terrain_model_and_the_shift_grid_when_the_rasters_are_british() {
+        let registry = registered(&[]);
+        let adapter = britain(&registry);
+        let english = record(Some("Environment Agency LiDAR DTM 1 m"));
+        let lines = adapter.attribution(&used(Some(ID), Some(&english)));
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].text.contains("Environment Agency"));
+        assert!(
+            lines[0]
+                .licence
+                .as_deref()
+                .is_some_and(|l| l.contains("Open Government Licence"))
+        );
+        assert!(lines[1].text.contains("OSTN15"));
+        assert!(lines[1].licence.is_none());
+    }
+
+    #[test]
+    fn there_is_no_credit_without_british_rasters_or_a_known_terrain_model() {
+        let registry = registered(&[]);
+        let adapter = britain(&registry);
+        let english = record(Some("Environment Agency LiDAR DTM 1 m"));
+        assert!(
+            adapter
+                .attribution(&used(Some("poland"), Some(&english)))
+                .is_empty()
+        );
+        assert!(adapter.attribution(&used(None, Some(&english))).is_empty());
+        assert!(adapter.attribution(&used(Some(ID), None)).is_empty());
+        let unnamed = record(None);
+        assert!(
+            adapter
+                .attribution(&used(Some(ID), Some(&unnamed)))
+                .is_empty()
+        );
+        let unknown = record(Some("Another model"));
+        assert!(
+            adapter
+                .attribution(&used(Some(ID), Some(&unknown)))
+                .is_empty()
+        );
+    }
+}

@@ -711,6 +711,10 @@ url = "https://a.example.org/las"
         for (body, expected) in [
             (r#"{"type":"Feature Layer"}"#, Status::Ok),
             (r#"{"error":{"code":404}}"#, Status::Error),
+            // Neither the type alone without an error, nor an error beside the type will do.
+            (r#"{"type":"Table"}"#, Status::Error),
+            (r#"{"type":"Feature Layer","error":{"code":500}}"#, Status::Error),
+            ("not json", Status::Error),
         ] {
             fetcher.insert(&url, body.as_bytes().to_vec());
             assert_eq!(
@@ -718,7 +722,27 @@ url = "https://a.example.org/las"
                 expected
             );
         }
-        assert_eq!(*fetcher.log.borrow(), [url.clone(), url]);
+        assert_eq!(fetcher.log.borrow().len(), 5);
+        assert!(fetcher.log.borrow().iter().all(|asked| *asked == url));
+    }
+
+    /// A fixed query that selects the service stays as it is; one without that, or the word
+    /// without a query, is no such query.
+    #[test]
+    fn a_query_that_selects_the_service_is_asked_as_it_is() {
+        let none: [String; 0] = [];
+        assert_eq!(
+            request_for("https://x.example/ows?SERVICE=WFS&map=glb", &none),
+            Request::Get("https://x.example/ows?SERVICE=WFS&map=glb".into())
+        );
+        assert_ne!(
+            request_for("https://x.example/ows?map=glb", &none),
+            Request::Get("https://x.example/ows?map=glb".into())
+        );
+        assert_ne!(
+            request_for("https://x.example/service=wms", &none),
+            Request::Get("https://x.example/service=wms".into())
+        );
     }
 
     #[test]
