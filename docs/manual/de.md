@@ -473,6 +473,10 @@ Die Seite spricht Deutsch oder Englisch: in der Sprache des Programms (Kapitel 1
 Rechners auf, außer den Kartenkacheln im Hintergrund (über den lokalen Server) und den Luftbild-Diensten,
 wenn Sie sie einschalten.
 
+**Die Programmversion.** Unten auf der Seite steht die Version, so wie `freemapper --version` sie nennt, neben dem
+Link zum Quellcode. Jede Fehlermeldung der Seite nennt sie am Ende in Klammern, etwa `… (freemapper <Version>)`. Wer
+einen Fehler meldet, sagt so, mit welcher Version er entstand.
+
 ### Das Fenster statt des Browsers
 
 `freemapper gui` tut dasselbe in einem eigenen Fenster, ohne Browser und ohne lokalen Webserver:
@@ -497,7 +501,8 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Das Fenster spricht 
   - *Löschen* vergisst das gewählte Gebiet.
 - **Rechts:** Das gewählte Gebiet zeigt die Größe mit Puffer, die Datenkacheln (dünne Linien auf der Karte) und den
   geschätzten Download, wie auf der Seite. Ein zu großes Gebiet oder eines außerhalb der unterstützten Länder wird mit
-  der Meldung aus Kapitel 15 abgelehnt, und *Speichern* bleibt aus.
+  der Meldung aus Kapitel 15 abgelehnt, und *Speichern* bleibt aus. Eine Zeile nennt, woher das Gebiet stammt:
+  „Aus OpenStreetMap: …“ mit dem Namen des Treffers oder „Selbst gezeichnet“.
 - **Speichern:**
   - In einem Ordner mit `freemapper.toml` ersetzt *Speichern* das Gebiet des Projekts. Das gespeicherte Gebiet ist
     auf der Karte grün umrandet. Liegt das neue Gebiet in einer anderen UTM-Zone oder hat es einen anderen
@@ -508,6 +513,7 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Das Fenster spricht 
 - **Karte erzeugen:** Die Optionen darunter sind die der Seite (OCAD, PDF, Prüfdruck, Trainingskarte, Maßstabsleiste,
   Quellenzeilen, „nur Zwischenspeicher“, „Hinweise zu Genehmigungen“, „Vorhandene Karte ersetzen“). *Karte erzeugen*
   zeigt den Fortschritt und das Protokoll, lässt sich abbrechen und endet mit der Dateiliste und *Ordner öffnen*.
+  Ist nichts entstanden, sagt die Liste „Es sind keine Dateien entstanden.“
   Unter den Optionen stehen die Hilfetexte der Seite. Ist die Trainingskarte angehakt, erscheinen ihre Ansichten
   (ohne Wege und nur Braun nur bei Waldkarten, ohne Nordlinien, eine eigene wie `no:505,506`). Maßstabsleiste und
   Quellenzeilen weisen auf das PDF hin, das sie brauchen, und „nur freemapper“ trägt die Warnung zu den Lizenzen.
@@ -535,10 +541,16 @@ Vor einem Lauf prüft das Fenster den freien Platz.
 - **Vorschau und Downloads:** das Bild der Kartenobjekte, das der letzte Lauf geschrieben hat, mit dem Hinweis, ob es
   noch zum gespeicherten Projekt passt. Ändern Sie die Inhaltseinstellungen, rechnet das Fenster das Bild mit ihnen neu
   (wie die Seite): es sagt „Wird berechnet …“ und danach, ob das Bild Einstellungen zeigt, die noch nicht gespeichert sind.
+  Ist das gewählte Gebiet noch nicht gespeichert, zeigt das Bild weiter die zuletzt erzeugte Karte, und die Zeile
+  darüber sagt das.
   Das tut es nur bei einer Karte mit passender Vorschau und nicht, solange ein Lauf geht. Die Schätzung des gewählten Gebiets listet, was geladen wird, was schon im
   Cache liegt und was nicht auf die Platte passt, mit dem freien Platz je Datenträger. *In voller Größe öffnen* zeigt
   das gespeicherte Bild in dem Programm, das Ihr System für Bilder nutzt.
-- **Hinweis auf eine neuere Version:** oben im Feld, wenn eine frühere Prüfung eine gefunden hat.
+- **Hinweis auf eine neuere Version:** oben im Feld, wenn eine frühere Prüfung eine gefunden hat, mit einem Link auf
+  die Versionshinweise.
+- **Fußzeile:** unten im Feld stehen die Programmversion, so wie `freemapper --version` sie nennt, und der Link
+  *Quellcode (AGPL-3.0-or-later)*. Wie auf der Seite nennt jede Fehlermeldung des Fensters die Version am Ende in
+  Klammern. Die Links sind anklickbar und öffnen die Adresse im Browser Ihres Systems.
 
 **Was auf der Seite bleibt.** Das Fenster hat keine Schalter wie `select --pdf`, die Optionen vorbelegen, und keine
 Übergabe an einen KI-Assistenten. Dafür starten Sie `select` auf demselben Ordner.
@@ -546,12 +558,19 @@ Vor einem Lauf prüft das Fenster den freien Platz.
 **Was es sendet.** Wie die Seite ruft das Fenster nur die Kartenkacheln von OpenStreetMap auf, mit demselben
 kennzeichnenden `User-Agent` und höchstens zwei Verbindungen gleichzeitig, und bei einer Suche den Suchtext an
 Nominatim von OpenStreetMap (höchstens eine Anfrage pro Sekunde). Wählen Sie ein Luftbild, fragt es den Dienst des
-Landes nach den Kacheln des sichtbaren Kartenteils; benutzt werden nur Dienste mit `https`-Adresse. Was ein Lauf lädt, ist dasselbe wie bei `run`.
+Landes nach den Kacheln des sichtbaren Kartenteils; benutzt werden nur Dienste mit `https`-Adresse. Was ein Lauf lädt, ist dasselbe wie bei `run`. Ein Klick auf einen
+Link übergibt die Adresse nur an den Browser Ihres Systems; das Fenster ruft sie nicht selbst auf, und es öffnet nur
+`https`-Adressen.
 Es öffnet keinen lokalen Port.
 
 **Builds.** Das Fenster gehört zu den üblichen Builds. Ein Build mit `cargo build --no-default-features` lässt es weg,
 und `freemapper gui` sagt dann, wie man es baut. Öffnet sich das Fenster auf Ihrem System nicht, tut `select` im
 Browser dasselbe.
+
+**Wo es geprüft ist.** Das Fenster ist bisher nur unter macOS auf Apple Silicon im echten Betrieb ausprobiert. Für
+Windows, Linux (auch die statischen musl-Builds) und Intel-Mac fehlen Rückmeldungen. Öffnet es sich dort nicht oder
+verhält es sich anders, melden Sie es im [Issue 453](https://github.com/HenryJobst/freemapper/issues/453); die
+Liste dort sagt, was zu prüfen ist.
 
 ## 7. Das Ergebnis
 
