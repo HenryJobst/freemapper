@@ -730,6 +730,7 @@ fn admin_unit_line(lang: &Lang, adapter: &str, s: &Share<AdminUnitEntry>) -> Str
             ("permits-admin-unit-code-ch", format!("BFS {}", u.code))
         }
         "switzerland" => ("permits-admin-unit-code-ch", u.code.clone()),
+        "greatbritain" => ("permits-admin-unit-code-ch", format!("ONS {}", u.code)),
         _ => ("permits-admin-unit-code", u.code.clone()),
     };
     // A district of Switzerland has a name and no number (ADR 0223).
@@ -1491,6 +1492,7 @@ fn used_ids() -> Vec<String> {
             hint_key::PROTECTED_AREAS_SE,
             hint_key::PROTECTED_AREAS_AT,
             hint_key::MONUMENTS_AT,
+            hint_key::COUNCILS_GB,
             hint_key::PROTECTED_AREAS_CH,
             hint_key::FOREST_CH,
             hint_key::MONUMENTS_SE,

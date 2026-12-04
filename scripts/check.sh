@@ -266,7 +266,7 @@ gate_msrv() {
     return
   fi
 
-  # `rust-version` names the minor ("1.88"); the toolchain wants the patch.
+  # `rust-version` names the minor ("1.89"); the toolchain wants the patch.
   case "$msrv" in
   *.*.*) ;;
   *) msrv="$msrv.0" ;;
@@ -418,6 +418,7 @@ ALLOWED = {
     "freemapper-sources": {"freemapper-adapter-api"},
     "freemapper-manifest": {"freemapper-adapter-api", "freemapper-sources"},
     "freemapper-adapters-de": {"freemapper-adapter-api", "freemapper-manifest", "freemapper-sources"},
+    "freemapper-adapters-gb": {"freemapper-adapter-api", "freemapper-sources"},
     "freemapper-adapters-at": {"freemapper-adapter-api", "freemapper-sources"},
     "freemapper-adapters-ch": {"freemapper-adapter-api", "freemapper-sources"},
     "freemapper-adapters-cz": {"freemapper-adapter-api", "freemapper-sources"},
@@ -425,7 +426,7 @@ ALLOWED = {
     "freemapper-adapters-se": {"freemapper-adapter-api", "freemapper-manifest", "freemapper-sources"},
     "freemapper": {
         "freemapper-adapter-api", "freemapper-adapters-at", "freemapper-adapters-ch", "freemapper-adapters-cz", "freemapper-adapters-de",
-        "freemapper-adapters-pl", "freemapper-adapters-se",
+        "freemapper-adapters-gb", "freemapper-adapters-pl", "freemapper-adapters-se",
         "freemapper-sources",
     },
     "freemapper-cli": {"freemapper", "freemapper-manifest"},

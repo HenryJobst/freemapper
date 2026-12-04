@@ -9,10 +9,28 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Hinzugefügt
 
 - Das Handbuch hat je ein Kapitel zu Polen und zu Tschechien in Abschnitt 13: Quellen, Lizenzen, Quellenangaben und Eigenheiten der Daten.
+- `freemapper gui <Ordner>` öffnet ein eigenes Fenster statt der Browser-Seite (ADR 0233): links die OSM-Karte mit Verschieben, Zoom und Rechteck für das Gebiet, rechts Größe, Kacheln und Download des gewählten Gebiets, Speichern ins Projekt und das Lauf-Panel mit Optionen, Fortschritt, Abbruch und Ergebnis. Das Fenster hängt am Cargo-Feature `gui`, das standardmäßig an ist; mit `--no-default-features` fehlt es, und der Befehl sagt dann, wie man es baut. Ohne Projekt im Ordner legt das Fenster eins an (Kartentyp, Maßstab, Titel und gewähltes Gebiet). Dazu kommen Rechteck (zwei Klicks oder Ziehen), Polygon, die Ortssuche, die Umrisse der Datenkacheln und die Pfeiltasten. Dazu kommen Papierrahmen (auf der Karte setzen und ziehen), Höhenlinien-Intervall, Steilheits- und Wandschwelle, das Inhaltsprofil mit den Gruppen, die gespeicherte Kartenvorschau, die Downloadliste mit der Platzprüfung je Teil und der Hinweis auf eine neuere Version. Das Fenster speichert nichts, wenn ein anderes Programm die `freemapper.toml` seit dem Lesen geändert hat. Dazu kommen die Luftbilder der Länder als Kartenhintergrund (erst abgefragt, wenn man sie wählt) und die Live-Vorschau der Karte mit Inhaltseinstellungen, die noch nicht gespeichert sind.
+- Die Gebietsseite und das Fenster zeigen unten die Programmversion, so wie `freemapper --version` sie nennt, damit eine Fehlermeldung sagen kann, mit welcher Version sie entstand. Die Fehlermeldungen beider nennen sie ebenfalls (#285).
+- Das Fenster hat die Ansichten der Trainingskarte (ohne Wege, nur Braun, ohne Nordlinien, eine eigene wie `no:505,506`), die Hilfetexte unter den Optionen, die Hinweise zu Maßstabsleiste und Quellen, den Grund, warum „Karte erzeugen“ nicht geht (noch kein Gebiet), nach dem Speichern von Papierrahmen den Hinweis auf die Vorlage `templates/paper-frame.omap` „In voller Größe öffnen“ für das Vorschaubild, die Quellzeile des gewählten Gebiets („Aus OpenStreetMap: …“ oder „Selbst gezeichnet“), den Vorschauhinweis bei einem noch nicht gespeicherten Gebiet und „Es sind keine Dateien entstanden.“ bei einem Lauf ohne Dateien. Der Link zu den Versionshinweisen und „Quellcode“ im Fuß sind anklickbar und öffnen den Browser; weitergegeben werden nur schlichte `https`-Adressen, und eine, die sich nicht öffnen lässt, steht im Feld zum Kopieren.
+
+### Geändert
+
+- Die kleinste unterstützte Rust-Version (MSRV) ist 1.89 statt 1.88, weil das Fenster von `freemapper gui` sie braucht (ADR 0233).
+
+## [0.32.0] - 2026-12-04
+
+### Hinzugefügt
+
+- Genehmigungshinweise für Großbritannien nennen die örtlichen Verwaltungen aus dem Register des Office for National Statistics (ADR 0232), SSSI-Schutzgebiete, Scheduled Monuments und Listed Buildings in England, Wales und Schottland.
+- Großbritannien als Vorschau (ADR 0231): Schulhof-, Sprint- und Waldkarten aus regionalen OpenStreetMap-Auszügen. Die Geländedaten kommen aus 1-m-LiDAR in England und Wales oder verfügbaren 0,5-m-Kacheln in Schottland. OS Terrain 50 dient als landesweite Rückfallquelle. Luftbilder sind nicht eingebunden.
 
 ### Geändert
 
 - README und Handbuch führen Österreich und die Schweiz als nutzbar statt als Vorschau.
+
+### Behoben
+
+- Höhenlinien enden an unpassierbaren Wasserflächen aus OpenStreetMap. Die Grundkarten-Vorschauen der britischen Beispiele zeigen wieder den Karteninhalt.
 
 ## [0.31.0] - 2026-12-01
 

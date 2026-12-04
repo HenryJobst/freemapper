@@ -132,7 +132,7 @@ then only says to update it with `git pull` and `cargo build --release --locked`
 
 #### The daily check
 
-After `find`, `init`, `select`, `fetch`, `run` and `permits`, which go online anyway, freemapper checks at most once a day
+After `find`, `init`, `select`, `gui`, `fetch`, `run` and `permits`, which go online anyway, freemapper checks at most once a day
 whether a newer release exists. `derive` and `export` work offline and do not check. The check runs while the command
 works. If it finds a newer version, one line follows the command's own output on the error output (stderr):
 
@@ -259,7 +259,8 @@ It does not work entirely without the command line, but two commands are enough.
    ./freemapper select kreuzgymnasium
    ```
 
-   On Windows: `.\freemapper.exe select kreuzgymnasium`.
+   On Windows: `.\freemapper.exe select kreuzgymnasium`. `gui` instead of `select` does the same in a
+   window of its own ([chapter 6](#the-window-instead-of-the-browser)).
 2. Download everything, compute it and write the map:
 
    ```sh
@@ -455,6 +456,82 @@ it. "Replace the existing map" has no default.
 The page speaks German or English: the language of the program (chapter 15), else that of the browser. It calls no address outside your computer,
 apart from the background map tiles (through the local server) and the orthophoto services when you switch
 them on.
+
+### The window instead of the browser
+
+`freemapper gui` does the same in a window of its own, without a browser and without a local web server:
+
+```sh
+./freemapper gui kreuzgymnasium
+```
+
+On the left is the map, on the right the panel. The window speaks the language of the program (chapter 15).
+
+- **Map:** drag it with the mouse, zoom with the wheel or the *−* and *+* buttons. With the map in focus (click on
+  it once), the arrow keys move it and `+` and `-` zoom.
+- **Search a place:** type a name in the panel and press Enter or *Search*. Click a result with an area; its outline
+  becomes the chosen area and the map goes there. A result that is only a point is shown but cannot be chosen.
+- **Draw it yourself:**
+  - *Rectangle:* click two corners, or drag one with the mouse. Dragging with Shift held draws a rectangle with any tool.
+  - *Polygon:* click the corners one by one. To close it, click the first or the last corner, or click
+    *Close polygon*. Esc cancels, Backspace removes the last corner. A polygon whose edges cross is refused with a message.
+  - *Clear* forgets the chosen area.
+- **Panel:** the chosen area shows the size with buffer, the data tiles (thin lines on the map) and the estimated
+  download, as on the page. An area that is too large or lies outside the supported states is refused with the
+  message of chapter 15, and *Save* stays off.
+- **Save:**
+  - In a folder with a `freemapper.toml`, *Save* replaces the area of the project. The area on the map that is saved
+    is outlined in green. If the new area lies in another UTM zone or has another data provider, the window says
+    that freemapper fetches the data again on the next run. An existing map stays as it is.
+  - In a folder without a project, the panel first asks for **map kind, scale and title**, as `init` does. *Save*
+    then creates the project.
+- **Create the map:** the options below are the ones of the page (OCAD, PDF, check print, training map, scale
+  bar, source lines, "cache only", "Permit notes", "Replace the existing map"). *Create map* shows the progress and
+  the log, can be cancelled and ends with the list of files and *Open folder*. The help texts of the page stand under
+  the options. With the training map ticked, its views appear (without paths and brown only on forest maps only,
+  without north lines, one of your own such as `no:505,506`). The scale bar and the source lines point to the PDF they
+  need, and "freemapper only" carries the warning about the licences. While the project has no area yet, *Create map*
+  is off and says why.
+
+The rules of the page hold here too: one folder, one run (see above). Saving the area is refused while a run goes
+on, or while another program holds the folder, with the same message as a second run. Before a run the window
+checks the disk space.
+
+- **Settings:** three sections of the panel open on a click.
+  - *Paper frame:* choose a format and an orientation, and a frame at the scale of the project appears on the map,
+    on the chosen area or in the middle of the map. Drag it with the mouse (with no drawing tool on), then click
+    *Keep frame*. Kept frames are thin purple outlines and can be deleted in the list. They need *Save* of the
+    settings, or the project they belong to.
+  - *Map:* contour interval, steepness and face threshold, with the choices and hints of the page.
+  - *What goes onto the map:* the profile and the place of each group.
+
+  *Save* under the sections writes all of them into `freemapper.toml`. Like saving the area, it is refused while a
+  run goes on or another program holds the folder. It is also refused, with the message of the page, when another
+  program changed `freemapper.toml` since the window read it. Nothing is written then; the next *Save* replaces the
+  file on purpose.
+- **Background:** next to the tools, a choice between OpenStreetMap and the aerial photos of the states (the services
+  that the page offers, named after the state and the agency). An aerial photo is asked for only once you choose it,
+  and its credit replaces that of OpenStreetMap.
+- **Preview and downloads:** the picture of the map objects that the last run wrote, with the note whether it still
+  fits the saved project. When you change the content settings, the window computes the picture again with them (the
+  page does the same): it says "Computing …", and then whether the picture shows settings that are not saved yet. It
+  does this only for a map with a fitting preview and not while a run goes on. The estimate of the chosen area lists what is downloaded, what is cached already and what
+  does not fit on the disk, with the free space of each volume. *Open full size* shows the stored picture in the
+  program your system uses for pictures.
+- **Update notice:** at the top of the panel, when an earlier check found a newer version.
+
+**What stays on the page.** The window has no switches like `select --pdf` to preset the options and no hand-over to
+an AI assistant. For those, run `select` on the same folder.
+
+**What it sends.** Like the page, the window calls only the OpenStreetMap map tiles, with the same identifying
+`User-Agent` and at most two connections at once, and, when you search, the search text to OpenStreetMap's
+Nominatim (at most one request a second). When you choose an aerial photo, it asks the service of that state for the
+tiles of the part of the map you see; only services with an `https` address are used. What a run downloads is the same as with `run`. It does not open a local
+port.
+
+**Builds.** The window is part of the usual builds. A build made with `cargo build --no-default-features` leaves
+it out, and `freemapper gui` then says how to build it. If the window does not open on your system, `select`
+does the same in the browser.
 
 ## 7. The result
 
@@ -1957,6 +2034,26 @@ Office, the district by name only, ADR 0225) from swissBOUNDARIES3D of swisstopo
 townscapes, UNESCO World Heritage) as monuments. Not included are the protected areas of the cantons and
 municipalities, the monument lists of the cantons and the owners of the forest; the notes name the
 cantonal offices in general terms and give no address. The hint is not legal advice.
+
+### Great Britain
+
+The preview makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses
+ETRS89 / UTM 29N, 30N or 31N according to its centre. Terrain comes from 1 m LiDAR in England and
+Wales and from 0.5 m Scottish Land LiDAR tiles where published. OSTN15 aligns the elevations with
+OpenStreetMap. Where the requested area has no usable LiDAR samples, the 50 m OS Terrain 50
+archive is used. It costs about 162 MB on the first download and is kept in the cache. The map
+has no aerial imagery. See the [British examples](../../examples/international.en.md#england)
+and [source reference](../regions/great-britain-reference.md).
+
+England uses Geofabrik county extracts. Scotland and Wales use their national extracts. Areas
+must lie within Great Britain (ADR 0231).
+
+`freemapper permits` lists the local authorities from the Office for National Statistics,
+with their codes, Welsh names where published, and their shares of the map area. It lists
+Sites of Special Scientific Interest (SSSI) with their shares. It also gives links to Scheduled
+Monuments and Listed Buildings where the authorities publish them. Listed Buildings are checked
+by their register points. After a successful permit run, the
+stored data work offline. See the [source reference](../regions/great-britain-reference.md).
 
 ### Austria
 

@@ -1,0 +1,27 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-12-03"
+buffer_m = 100.0
+crs = 25830
+provider = "greatbritain"
+title = "Dunino Den"
+tiles = []
+
+[map_area]
+coordinates = [[[-2.755, 56.2835], [-2.734, 56.2835], [-2.734, 56.2925], [-2.755, 56.2925], [-2.755, 56.2835]]]
+type = "Polygon"
+
+[buildings]
+bbox = [515064.0, 6237560.0, 516569.0, 6238767.0]
+fetched = "2026-12-03"
+count = 14
+
+[osm]
+extract = "2026-12-01"
+area = [56.28260169, -2.75661852, 56.29339831, -2.73238148]
+count = 52
+
+[terrain]
+source = "Scottish Land LiDAR DTM 0.5 m"
+fetched = "2026-12-03"
+bbox = [515064.49, 6237560.073, 516568.168, 6238766.614]

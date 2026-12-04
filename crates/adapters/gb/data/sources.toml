@@ -1,0 +1,50 @@
+licence_credit = "Open Government Licence v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)"
+
+[adapter]
+id = "greatbritain"
+
+[net]
+hosts = [
+    "api.os.uk",
+    "omseprd1stdstordownload.blob.core.windows.net",
+    "cdn.proj.org",
+    "environment.data.gov.uk",
+    "dmwproductionblob.blob.core.windows.net",
+    "srsp-open-data.s3.amazonaws.com",
+    "services1.arcgis.com",
+    "services.arcgis.com",
+    "services-eu1.arcgis.com",
+    "datamap.gov.wales",
+    "inspire.hes.scot",
+]
+
+[terrain]
+england_wcs = "https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs"
+wales_cog = "https://dmwproductionblob.blob.core.windows.net/cogs/lidar/wales_dtm_32bit_cog.tif"
+scotland_tile = "https://srsp-open-data.s3.amazonaws.com/lidar/national-lidar-programme/dtm/27700/gridded/{tile}_50cm_DTM_ScotlandNationalLiDAR.tif"
+terrain50 = "https://api.os.uk/downloads/v1/products/Terrain50/downloads?area=GB&format=ASCII+Grid+and+GML+%28Grid%29&redirect"
+ostn15 = "https://cdn.proj.org/uk_os_OSTN15_NTv2_OSGBtoETRS.tif"
+
+[permits]
+ons_councils_arcgis = "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/Local_Authority_Districts_May_2026_Boundaries_UK_BFC/FeatureServer/0"
+england_sssi = "https://services.arcgis.com/JJzESW51TqeY9uat/arcgis/rest/services/SSSI_England/FeatureServer/0"
+wales_sssi = "https://datamap.gov.wales/geoserver/inspire-nrw/wfs"
+scotland_sssi = "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/services/Sites_of_Special_Scientific_Interest/FeatureServer/0"
+england_scheduled = "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/6"
+wales_scheduled = "https://datamap.gov.wales/geoserver/inspire-wg/wfs"
+scotland_scheduled = "https://inspire.hes.scot/arcgis/rest/services/HES/Scheduled_Monuments/MapServer/0"
+england_listed = "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0"
+wales_listed = "https://datamap.gov.wales/geoserver/inspire-wg/wfs"
+scotland_listed = "https://inspire.hes.scot/arcgis/rest/services/HES/Listed_Buildings/MapServer/0"
+
+[probe]
+scotland_sample = "https://srsp-open-data.s3.amazonaws.com/lidar/national-lidar-programme/dtm/27700/gridded/NG2004_50cm_DTM_ScotlandNationalLiDAR.tif"
+
+[[osm.extract]]
+geofabrik = "europe/united-kingdom/england/rutland"
+
+[[osm.extract]]
+geofabrik = "europe/united-kingdom/wales"
+
+[[osm.extract]]
+geofabrik = "europe/united-kingdom/scotland"

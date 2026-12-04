@@ -228,6 +228,7 @@ mod tests {
             ("messages", v("m")),
             ("program", v("open")),
             ("files", v("a.omap")),
+            ("councils", v("Cardiff / Caerdydd")),
             ("message", v("m")),
             ("attempts", n(3)),
             ("scale", v(4000)),
@@ -481,25 +482,25 @@ mod tests {
     /// The lists of the supported states read as the fixed lists read before they came from
     /// the registry.
     #[test]
-    fn the_state_lists_read_as_before() {
+    fn the_state_lists_include_great_britain() {
         let (english, german) = (Lang::english(), de());
         assert_eq!(
             states(&english),
             "Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, \
-             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria"
+             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain"
         );
         assert_eq!(
             states_in_a_sentence(&english),
             "Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, \
-             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland and Austria"
+             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria and Great Britain"
         );
         assert_eq!(
             states_in_a_sentence(&german),
             "Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, \
-             Saarland, Baden-Württemberg, Bremen, Bayern, Thüringen, Polen, Tschechien, Schweden, Schweiz und Österreich"
+             Saarland, Baden-Württemberg, Bremen, Bayern, Thüringen, Polen, Tschechien, Schweden, Schweiz, Österreich und Großbritannien"
         );
         let instructions = TEXTS.text(
             &english,
@@ -508,8 +509,9 @@ mod tests {
         );
         assert!(
             instructions.contains("geodata of Brandenburg, Berlin, Saxony,")
-                && instructions
-                    .contains("Poland, Czechia, Sweden, Switzerland and Austria, and from OSM"),
+                && instructions.contains(
+                    "Poland, Czechia, Sweden, Switzerland, Austria and Great Britain, and from OSM"
+                ),
             "{instructions}"
         );
     }

@@ -191,7 +191,6 @@ warning-trees-skipped = { $id } tree cadastre unavailable ({ $detail }); trees s
 
 progress-writing = writing { $path }
 progress-contours-steep = contours every { $interval } m: the terrain is so steep that contours every { $default } m would run together; a contour interval of { $default } m in the project keeps them (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = no terrain data for this region yet: the map is made from OpenStreetMap alone, without contours, templates and buildings
 progress-no-ndsm-recorded = no nDSM recorded; run `freemapper fetch` for the nDSM template
 warning-ndsm-tile-invalid = invalid nDSM tile { $tile } in freemapper.toml; skipped
 warning-ndsm-not-cached = nDSM { $tile } not cached; run `freemapper fetch`
@@ -225,6 +224,7 @@ warning-point-clouds-unavailable = the laser point clouds are unavailable ({ $re
 progress-no-point-clouds = no laser point clouds for the vegetation here yet: the state publishes none freemapper can read, or not in the map's coordinate system
 warning-point-clouds-not-fetched = the vegetation is chosen, but no point clouds are loaded; run `freemapper fetch` to load them
 warning-point-cloud-unreadable = point cloud { $tile } unreadable ({ $error }); delete { $path } and run `freemapper fetch`
+warning-osm-extract-nearest = no OSM extract within 100 m of the area; reading the nearest, { $extract }
 warning-osm-nrw-nearest = no North Rhine-Westphalia district extract within 100 m of the area; reading the nearest, { $district }
 warning-osm-disk-full-cached = the disk is full, so freemapper uses the cached OSM extract from { $date }. Free some space and run `freemapper fetch` again for a newer one
 warning-osm-geofabrik-unavailable = Geofabrik unavailable ({ $error }); using the cached OSM extract from { $date }

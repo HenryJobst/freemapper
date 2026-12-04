@@ -11,6 +11,7 @@ use crate::credit::{CreditLine, UsedSources};
 use crate::estimate::{EstimateArea, EstimateEnv};
 use crate::extras::{ExtraSet, NasService, RasterTemplate, TreeDataset};
 use crate::info::{Declared, RegionInfo};
+use crate::note::Note;
 use crate::permits::PermitSource;
 use crate::pointcloud::PointCloudBackend;
 use crate::policy::UrlPolicy;
@@ -58,6 +59,11 @@ pub trait RegionAdapter: Send + Sync {
     /// has no boundary of its own and is always read.
     fn extract_boundary(&self, _index: usize) -> Option<&MultiPolygon<f64>> {
         None
+    }
+
+    /// Warning for selecting the nearest extract because none meets the usual margin.
+    fn osm_extract_fallback_note(&self, label: &str) -> Note {
+        crate::note!("warning-osm-extract-nearest", extract = label)
     }
 
     /// The ALKIS service of the region: buildings and land use as features in the LGB schema.

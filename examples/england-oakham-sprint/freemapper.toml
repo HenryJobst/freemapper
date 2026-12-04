@@ -1,0 +1,27 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-03"
+buffer_m = 50.0
+crs = 25830
+provider = "greatbritain"
+title = "Oakham"
+tiles = []
+
+[map_area]
+coordinates = [[[-0.733, 52.6671], [-0.725, 52.6671], [-0.725, 52.6719], [-0.733, 52.6719], [-0.733, 52.6671]]]
+type = "Polygon"
+
+[buildings]
+bbox = [653229.0, 5837601.0, 653888.0, 5838252.0]
+fetched = "2026-12-03"
+count = 220
+
+[osm]
+extract = "2026-12-01"
+area = [52.66665084, -0.73374068, 52.67234916, -0.72425932]
+count = 151
+
+[terrain]
+source = "Environment Agency LiDAR DTM 1 m"
+fetched = "2026-12-03"
+bbox = [653229.454, 5837601.122, 653887.148, 5838251.997]

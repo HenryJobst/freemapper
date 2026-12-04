@@ -1,0 +1,27 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-03"
+buffer_m = 50.0
+crs = 25830
+provider = "greatbritain"
+title = "St Andrews"
+tiles = []
+
+[map_area]
+coordinates = [[[-2.8038, 56.337700000000005], [-2.7962, 56.337700000000005], [-2.7962, 56.3423], [-2.8038, 56.3423], [-2.8038, 56.337700000000005]]]
+type = "Polygon"
+
+[buildings]
+bbox = [512078.0, 6243633.0, 512650.0, 6244247.0]
+fetched = "2026-12-03"
+count = 450
+
+[osm]
+extract = "2026-12-01"
+area = [56.33725084, -2.80461036, 56.34274916, -2.79538964]
+count = 410
+
+[terrain]
+source = "Scottish Land LiDAR DTM 0.5 m"
+fetched = "2026-12-03"
+bbox = [512078.182, 6243633.003, 512649.494, 6244246.362]

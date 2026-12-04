@@ -237,6 +237,9 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0189](0189-permit-sources-as-manifest-data.md) | Permit sources as manifest data | Accepted | 2026-11-23 |
 | [0190](0190-poland-archaeological-register-in-the-permit-notes.md) | The register of archaeological monuments of the NID in the Polish permit notes | Accepted, extends ADR 0184 | 2026-11-23 |
 | [0191](0191-poland-monuments-of-history-in-the-permit-notes.md) | The Pomniki historii in the Polish permit notes | Accepted, extends ADR 0190 | 2026-11-23 |
+| [0233](0233-native-window-with-cpui.md) | A native window for the area and the run, built with CPUI | Accepted | 2026-12-03 |
+| [0232](0232-great-britain-councils.md) | British local authorities in the permit notes | Accepted | 2026-12-04 |
+| [0231](0231-great-britain-terrain-source.md) | Great Britain terrain and OpenStreetMap integration | Accepted | 2026-12-03 |
 | [0230](0230-austria-monuments-hint-without-a-source.md) | Austria: the monuments hint, without a source of positions | Accepted, extends ADR 0224 | 2026-11-30 |
 | [0229](0229-austria-administrative-units-from-statistik-austria.md) | Austria: administrative units in the permit notes | Accepted, extends ADR 0224 and ADR 0181 | 2026-11-30 |
 | [0228](0228-austria-buildings-from-the-geoserver-of-the-bev.md) | Austria: buildings from the GeoServer of the BEV | Accepted, extends ADR 0223 | 2026-11-30 |

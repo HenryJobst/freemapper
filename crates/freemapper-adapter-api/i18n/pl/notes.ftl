@@ -197,7 +197,6 @@ warning-trees-skipped = kataster drzew { $id } niedostępny ({ $detail }); pomin
 
 progress-writing = zapisywanie { $path }
 progress-contours-steep = warstwice co { $interval } m: teren jest tak stromy, że warstwice co { $default } m zlałyby się ze sobą; cięcie warstwic { $default } m w projekcie je zachowuje (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = brak jeszcze danych terenu dla tego regionu: mapa powstaje tylko z OpenStreetMap, bez warstwic, szablonów i budynków
 progress-no-ndsm-recorded = brak zapisanego nDSM; uruchom `freemapper fetch`, aby dostać szablon nDSM
 warning-ndsm-tile-invalid = nieprawidłowy arkusz nDSM { $tile } w freemapper.toml; pominięto
 warning-ndsm-not-cached = nDSM { $tile } nie ma w pamięci podręcznej; uruchom `freemapper fetch`
@@ -231,6 +230,7 @@ warning-point-clouds-unavailable = chmury punktów lasera niedostępne ({ $reaso
 progress-no-point-clouds = brak jeszcze chmur punktów lasera dla roślinności w tym miejscu: kraj związkowy nie publikuje żadnych, które freemapper potrafi odczytać, albo nie w układzie współrzędnych mapy
 warning-point-clouds-not-fetched = wybrano roślinność, ale nie wczytano chmur punktów; uruchom `freemapper fetch`, aby je wczytać
 warning-point-cloud-unreadable = chmura punktów { $tile } nie daje się odczytać ({ $error }); usuń { $path } i uruchom `freemapper fetch`
+warning-osm-extract-nearest = brak wyciągu OSM w odległości do 100 m od obszaru. Odczytywany jest najbliższy wyciąg, { $extract }
 warning-osm-nrw-nearest = brak wyciągu powiatu Nadrenii Północnej-Westfalii w promieniu 100 m od obszaru; odczytuję najbliższy, { $district }
 warning-osm-disk-full-cached = dysk jest pełny, więc freemapper używa wyciągu OSM z pamięci podręcznej z { $date }. Zwolnij miejsce i uruchom `freemapper fetch` ponownie, aby dostać nowszy
 warning-osm-geofabrik-unavailable = Geofabrik niedostępny ({ $error }); używam wyciągu OSM z pamięci podręcznej z { $date }

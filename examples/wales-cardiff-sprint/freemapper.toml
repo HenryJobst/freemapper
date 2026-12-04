@@ -1,0 +1,27 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-03"
+buffer_m = 50.0
+crs = 25830
+provider = "greatbritain"
+title = "Cardiff"
+tiles = []
+
+[map_area]
+coordinates = [[[-3.1857, 51.478500000000004], [-3.1773000000000002, 51.478500000000004], [-3.1773000000000002, 51.4839], [-3.1857, 51.4839], [-3.1857, 51.478500000000004]]]
+type = "Polygon"
+
+[buildings]
+bbox = [487053.0, 5703002.0, 487739.0, 5703705.0]
+fetched = "2026-12-03"
+count = 419
+
+[osm]
+extract = "2026-12-01"
+area = [51.47805084, -3.18642122, 51.48434916, -3.17657878]
+count = 1401
+
+[terrain]
+source = "Welsh Government LiDAR DTM 1 m"
+fetched = "2026-12-03"
+bbox = [487053.995, 5703002.989, 487738.79, 5703704.984]

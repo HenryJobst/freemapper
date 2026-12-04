@@ -49,4 +49,31 @@ Terrain and surface model come from the BEV (laser scan, 1 m), the orthophoto fr
 | <a href="oesterreich-innsbruck-sprint/preview.webp"><img src="oesterreich-innsbruck-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="oesterreich-innsbruck-sprint/oesterreich-innsbruck-sprint-training.pdf">PDF</a> · <a href="oesterreich-innsbruck-sprint/oesterreich-innsbruck-sprint-candidates.pdf">Check print</a> · <a href="oesterreich-innsbruck-sprint/layers.en.md">Layers</a> | Sprint 1:4000 | [Old town of Innsbruck](oesterreich-innsbruck-sprint/): old town on the Inn with the Hofgarten, lanes and terraced slopes, 0.8 × 0.6 km | 1094 | 192 | 39 |
 | <a href="oesterreich-nordkette-forest/preview.webp"><img src="oesterreich-nordkette-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="oesterreich-nordkette-forest/oesterreich-nordkette-forest-training.pdf">PDF</a> · <a href="oesterreich-nordkette-forest/oesterreich-nordkette-forest-candidates.pdf">Check print</a> · <a href="oesterreich-nordkette-forest/layers.en.md">Layers</a> | Forest 1:10 000 | [Hungerburg and Nordkette](oesterreich-nordkette-forest/): steep mountain slope above Innsbruck with gullies and forest tracks, 1.2 × 0.9 km | 229 | 103 | 23 |
 
+## England
+
+Environment Agency LiDAR, 1 m.
+
+| Preview | Kind | Area | Map objects | Candidates | Symbols |
+|---|---|---|---:|---:|---:|
+| <a href="england-oakham-sprint/preview.webp"><img src="england-oakham-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="england-oakham-sprint/england-oakham-sprint-training.pdf">PDF</a> · <a href="england-oakham-sprint/england-oakham-sprint-candidates.pdf">Check print</a> · <a href="england-oakham-sprint/layers.en.md">Layers</a> | Sprint 1:4000 | [Oakham](england-oakham-sprint/): market town in Rutland with the castle and narrow streets | 378 | 67 | 26 |
+| <a href="england-burley-forest/preview.webp"><img src="england-burley-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="england-burley-forest/england-burley-forest-training.pdf">PDF</a> · <a href="england-burley-forest/england-burley-forest-candidates.pdf">Check print</a> · <a href="england-burley-forest/layers.en.md">Layers</a> | Forest 1:10 000 | [Burley Wood](england-burley-forest/): woodland and farmland north-east of Oakham | 197 | 48 | 21 |
+
+## Wales
+
+Welsh Government LiDAR, 1 m.
+
+| Preview | Kind | Area | Map objects | Candidates | Symbols |
+|---|---|---|---:|---:|---:|
+| <a href="wales-cardiff-sprint/preview.webp"><img src="wales-cardiff-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-cardiff-sprint/wales-cardiff-sprint-training.pdf">PDF</a> · <a href="wales-cardiff-sprint/wales-cardiff-sprint-candidates.pdf">Check print</a> · <a href="wales-cardiff-sprint/layers.en.md">Layers</a> | Sprint 1:4000 | [Cardiff](wales-cardiff-sprint/): city centre with Cardiff Castle, park and streets | 1003 | 274 | 36 |
+| <a href="wales-fforest-fawr-forest/preview.webp"><img src="wales-fforest-fawr-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-training.pdf">PDF</a> · <a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-candidates.pdf">Check print</a> · <a href="wales-fforest-fawr-forest/layers.en.md">Layers</a> | Forest 1:10 000 | [Fforest Fawr](wales-fforest-fawr-forest/): wooded slopes above Tongwynlais | 216 | 92 | 25 |
+
+## Scotland
+
+Scottish Land LiDAR Programme, 0.5 m.
+
+| Preview | Kind | Area | Map objects | Candidates | Symbols |
+|---|---|---|---:|---:|---:|
+| <a href="scotland-st-andrews-sprint/preview.webp"><img src="scotland-st-andrews-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="scotland-st-andrews-sprint/scotland-st-andrews-sprint-training.pdf">PDF</a> · <a href="scotland-st-andrews-sprint/scotland-st-andrews-sprint-candidates.pdf">Check print</a> · <a href="scotland-st-andrews-sprint/layers.en.md">Layers</a> | Sprint 1:4000 | [St Andrews](scotland-st-andrews-sprint/): historic town centre on the Fife coast | 797 | 178 | 28 |
+| <a href="scotland-dunino-forest/preview.webp"><img src="scotland-dunino-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="scotland-dunino-forest/scotland-dunino-forest-training.pdf">PDF</a> · <a href="scotland-dunino-forest/scotland-dunino-forest-candidates.pdf">Check print</a> · <a href="scotland-dunino-forest/layers.en.md">Layers</a> | Forest 1:10 000 | [Dunino Den](scotland-dunino-forest/): wooded ravine and fields south of St Andrews | 111 | 29 | 20 |
+
 Created with freemapper – https://github.com/HenryJobst/freemapper

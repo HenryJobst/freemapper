@@ -421,6 +421,7 @@ mod tests {
     #[test]
     fn the_credit_comes_with_the_rasters_or_the_cadastre_of_cuzk_alone() {
         let terrain = WcsRecord {
+            source: None,
             fetched: record_day(),
             bbox: [0.0; 4],
             date: None,

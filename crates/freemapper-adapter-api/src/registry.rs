@@ -368,6 +368,12 @@ mod tests {
         assert!(!plain("anywhere").buildings_from_osm_in(&anywhere));
     }
 
+    /// A missing service of buildings is an error unless the adapter says otherwise (ADR 0228).
+    #[test]
+    fn an_adapter_keeps_a_missing_service_of_buildings_an_error_unless_it_says_otherwise() {
+        assert!(!plain("anywhere").buildings_fall_back_to_osm());
+    }
+
     fn plain(id: &'static str) -> Arc<dyn RegionAdapter> {
         Arc::new(Plain(
             RegionInfo {

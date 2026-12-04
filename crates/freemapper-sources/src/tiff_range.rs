@@ -1013,4 +1013,449 @@ mod tests {
         );
         assert_eq!(bits(plain_blocks), bits(blocks));
     }
+
+    /// A server that answers a range from one file and refuses one beyond its end (no retries).
+    struct Ranged(Vec<u8>);
+
+    impl Fetcher for Ranged {
+        fn get(&self, _: &str) -> Result<Vec<u8>, FetchError> {
+            Ok(self.0.clone())
+        }
+
+        fn get_range(&self, url: &str, range: ByteRange) -> Result<Vec<u8>, FetchError> {
+            match range {
+                ByteRange::From { start, len } => start
+                    .checked_add(len)
+                    .filter(|end| *end <= self.0.len() as u64)
+                    .map(|end| self.0[start as usize..end as usize].to_vec())
+                    .ok_or_else(|| FetchError::NotFound(url.to_string())),
+                ByteRange::Last(n) => {
+                    let n = (n as usize).min(self.0.len());
+                    Ok(self.0[self.0.len() - n..].to_vec())
+                }
+            }
+        }
+    }
+
+    fn layout_of(bytes: Vec<u8>) -> Result<Result<TiledTiff, String>, FetchError> {
+        read_layout(&Ranged(bytes), URL)
+    }
+
+    fn classic() -> Vec<u8> {
+        let grid = grid();
+        crate::testing::tiled_float_tiff(&grid, &values(&grid), 16, 3, None)
+    }
+
+    /// A grid of one block of 16 × 16 pixels.
+    fn one_block() -> Vec<u8> {
+        let grid = GridSpec {
+            width: 16,
+            height: 16,
+            ..grid()
+        };
+        crate::testing::tiled_float_tiff(&grid, &values(&grid), 16, 3, None)
+    }
+
+    /// The error a file is refused with.
+    fn refusal(bytes: Vec<u8>) -> String {
+        layout_of(bytes).unwrap().unwrap_err()
+    }
+
+    fn set_u16(bytes: &mut [u8], at: usize, value: u16) {
+        bytes[at..at + 2].copy_from_slice(&value.to_le_bytes());
+    }
+
+    fn set_u32(bytes: &mut [u8], at: usize, value: u32) {
+        bytes[at..at + 4].copy_from_slice(&value.to_le_bytes());
+    }
+
+    fn set_u64(bytes: &mut [u8], at: usize, value: u64) {
+        bytes[at..at + 8].copy_from_slice(&value.to_le_bytes());
+    }
+
+    /// A value of an entry is one value of a known type: another type, or several values, are
+    /// refused with the tag, the type and the count.
+    #[test]
+    fn a_single_value_is_one_value_of_a_known_type() {
+        // A RATIONAL where a SHORT or LONG belongs.
+        for tag in [256, 322] {
+            let mut bytes = classic();
+            let at = entry_at(&bytes, tag);
+            set_u16(&mut bytes, at + 2, 5);
+            let error = refusal(bytes);
+            assert!(
+                error.contains(&format!("tag {tag} of type 5 with 1 values")),
+                "{error}"
+            );
+        }
+        // Two values: of a SHORT (322), of a LONG (256).
+        for (tag, kind) in [(322, 3), (256, 4)] {
+            let mut bytes = classic();
+            let at = entry_at(&bytes, tag);
+            set_u32(&mut bytes, at + 4, 2);
+            let error = refusal(bytes);
+            assert!(
+                error.contains(&format!("tag {tag} of type {kind} with 2 values")),
+                "{error}"
+            );
+        }
+        // A LONG8 is one value of a BigTIFF; with two values it is refused.
+        let big = crate::testing::to_bigtiff(&classic());
+        let long8 = |count: u64| {
+            let mut bytes = big.clone();
+            let at = big_entry_at(&bytes, 256);
+            set_u16(&mut bytes, at + 2, 16);
+            set_u64(&mut bytes, at + 4, count);
+            set_u64(&mut bytes, at + 12, 40);
+            layout_of(bytes).unwrap()
+        };
+        assert_eq!(long8(1).unwrap().width, 40);
+        let error = long8(2).unwrap_err();
+        assert!(
+            error.contains("tag 256 of type 16 with 2 values"),
+            "{error}"
+        );
+    }
+
+    /// An image or a block of no pixels, or of more than a `u32` holds, is refused; one of
+    /// exactly `u32::MAX` pixels is not (it fails on its block count instead).
+    #[test]
+    fn the_size_of_the_image_is_checked_without_off_by_one() {
+        let error = refusal(with_bytes(256, u32::MAX));
+        assert!(
+            error.contains("offsets and 6 byte counts for 536870912 blocks"),
+            "{error}"
+        );
+        for (tag, expected) in [
+            (322, "40 x 24 px in blocks of 0 x 16"),
+            (257, "40 x 0 px in blocks of 16 x 16"),
+        ] {
+            let error = refusal(with_bytes(tag, 0));
+            assert!(error.contains(expected), "{error}");
+        }
+        let mut big = crate::testing::to_bigtiff(&classic());
+        let at = big_entry_at(&big, 256);
+        set_u16(&mut big, at + 2, 16);
+        set_u64(&mut big, at + 4, 1);
+        set_u64(&mut big, at + 12, 1 << 33);
+        let error = refusal(big);
+        assert!(error.contains("8589934592 x 24 px"), "{error}");
+    }
+
+    /// The test file with the value of the inline entry `tag` set (as `with_value` does).
+    fn with_bytes(tag: u16, value: u32) -> Vec<u8> {
+        let mut bytes = classic();
+        let at = entry_at(&bytes, tag);
+        match u16::from_le_bytes(bytes[at + 2..at + 4].try_into().unwrap()) {
+            3 => set_u16(&mut bytes, at + 8, value as u16),
+            _ => set_u32(&mut bytes, at + 8, value),
+        }
+        bytes
+    }
+
+    /// An IFD may have 512 entries, not 513; and a directory at the largest accepted offset is
+    /// read from there (and fails on the request, not on the offset).
+    #[test]
+    fn the_limits_of_the_directory_are_inclusive() {
+        let ifd = |bytes: &[u8]| u32::from_le_bytes(bytes[4..8].try_into().unwrap()) as usize;
+        let mut bytes = classic();
+        let at = ifd(&bytes);
+        set_u16(&mut bytes, at, 512);
+        assert!(
+            layout_of(bytes.clone()).is_err(),
+            "the request fails, the count passes"
+        );
+        set_u16(&mut bytes, at, 513);
+        let error = refusal(bytes);
+        assert!(error.contains("an IFD of 513 entries"), "{error}");
+        let mut big = crate::testing::to_bigtiff(&classic());
+        set_u64(&mut big, 8, MAX_OFFSET);
+        assert!(layout_of(big).is_err());
+    }
+
+    /// An array of exactly the largest size is read (and fails on the request); one byte more is
+    /// refused. An array at the largest offset is read from there.
+    #[test]
+    fn the_limits_of_the_arrays_are_inclusive() {
+        let limit = (MAX_ARRAY_BYTES / 4) as u32;
+        let mut bytes = classic();
+        let at = entry_at(&bytes, 324);
+        set_u32(&mut bytes, at + 4, limit);
+        assert!(layout_of(bytes.clone()).is_err());
+        set_u32(&mut bytes, at + 4, limit + 1);
+        let error = refusal(bytes);
+        assert!(error.contains("tag 324 with 8388612 bytes"), "{error}");
+        let mut big = crate::testing::to_bigtiff(&classic());
+        let at = big_entry_at(&big, 33550);
+        set_u64(&mut big, at + 12, MAX_OFFSET);
+        assert!(layout_of(big).is_err());
+    }
+
+    /// The classic test file with the arrays of the layout moved behind `pad` zero bytes, and
+    /// the last of them behind another two megabytes when `apart`.
+    fn with_arrays_moved(pad: usize, apart: bool) -> Vec<u8> {
+        let mut bytes = classic();
+        let moved: Vec<(usize, Vec<u8>)> = [324u16, 325, 33550, 33922]
+            .iter()
+            .map(|&tag| {
+                let at = entry_at(&bytes, tag);
+                let kind = u16::from_le_bytes(bytes[at + 2..at + 4].try_into().unwrap());
+                let count = u32::from_le_bytes(bytes[at + 4..at + 8].try_into().unwrap());
+                let from = u32::from_le_bytes(bytes[at + 8..at + 12].try_into().unwrap()) as usize;
+                let len = (type_size(kind) * u64::from(count)) as usize;
+                (at, bytes[from..from + len].to_vec())
+            })
+            .collect();
+        bytes.resize(bytes.len() + pad, 0);
+        for (i, (at, array)) in moved.iter().enumerate() {
+            if apart && i == 3 {
+                bytes.resize(bytes.len() + 2_000_000, 0);
+            }
+            let here = bytes.len() as u32;
+            set_u32(&mut bytes, at + 8, here);
+            bytes.extend(array);
+        }
+        bytes
+    }
+
+    /// Arrays within a megabyte of each other are read in one range, however far into the file
+    /// they lie; arrays farther apart are read one by one.
+    #[test]
+    fn arrays_close_together_are_one_range_and_far_apart_are_not() {
+        let asked = |bytes: Vec<u8>| {
+            let server = MapFetcher::default();
+            server.insert(URL, bytes);
+            let fetcher = Counting {
+                inner: &server,
+                asked: RefCell::new(Vec::new()),
+            };
+            let layout = read_layout(&fetcher, URL).unwrap().unwrap();
+            assert_eq!(layout.block_count(), 6);
+            fetcher.asked.borrow().len()
+        };
+        assert_eq!(asked(with_arrays_moved(600_000, false)), 4);
+        assert_eq!(asked(with_arrays_moved(600_000, true)), 7);
+    }
+
+    /// An entry of up to four bytes holds its values itself: two SHORT offsets, three bytes of
+    /// text (the fourth byte is none of it), and a single block's offset and size.
+    #[test]
+    fn values_that_fit_in_their_entry_are_read_from_it() {
+        // Two blocks, with the offsets and the sizes as two SHORT values each.
+        let grid = GridSpec {
+            width: 32,
+            height: 16,
+            ..grid()
+        };
+        let two = crate::testing::tiled_float_tiff(&grid, &values(&grid), 16, 3, None);
+        let expected = layout_of(two.clone()).unwrap().unwrap();
+        let mut bytes = two;
+        for (tag, values) in [(324, &expected.offsets), (325, &expected.counts)] {
+            let at = entry_at(&bytes, tag);
+            set_u16(&mut bytes, at + 2, 3);
+            set_u32(&mut bytes, at + 4, 2);
+            set_u16(&mut bytes, at + 8, values[0] as u16);
+            set_u16(&mut bytes, at + 10, values[1] as u16);
+        }
+        let layout = layout_of(bytes).unwrap().unwrap();
+        assert_eq!(layout.offsets, expected.offsets);
+        assert_eq!(layout.counts, expected.counts);
+        // The metadata is the three bytes the entry counts, not the fourth.
+        let mut bytes = classic();
+        let at = entry_at(&bytes, 262);
+        set_u16(&mut bytes, at, 42112);
+        set_u16(&mut bytes, at + 2, 2);
+        set_u32(&mut bytes, at + 4, 3);
+        bytes[at + 8..at + 12].copy_from_slice(b"ab\0X");
+        assert_eq!(
+            layout_of(bytes).unwrap().unwrap().metadata.as_deref(),
+            Some("ab")
+        );
+    }
+
+    /// One block: its offset and size are single values of exactly the size of an entry, in a
+    /// classic TIFF (four bytes) and in a BigTIFF (eight).
+    #[test]
+    fn a_single_block_is_found_where_the_entry_says() {
+        for bytes in [one_block(), crate::testing::to_bigtiff(&one_block())] {
+            let layout = layout_of(bytes.clone()).unwrap().unwrap();
+            assert_eq!(layout.block_count(), 1);
+            let server = MapFetcher::default();
+            server.insert(URL, bytes);
+            let blocks = read_blocks(&server, URL, &layout, &[0]).unwrap();
+            let grid = GridSpec {
+                width: 16,
+                height: 16,
+                ..grid()
+            };
+            let values = values(&grid);
+            assert_eq!(blocks[0].1.len(), values.len());
+            assert_eq!(blocks[0].1, values);
+        }
+    }
+
+    /// An offset or a size of a block may be the largest accepted one, not larger.
+    #[test]
+    fn a_block_at_the_largest_offset_is_accepted() {
+        let big = crate::testing::to_bigtiff(&one_block());
+        for tag in [324, 325] {
+            let with = |value: u64| {
+                let mut bytes = big.clone();
+                let at = big_entry_at(&bytes, tag);
+                set_u16(&mut bytes, at + 2, 16);
+                set_u64(&mut bytes, at + 12, value);
+                layout_of(bytes).unwrap()
+            };
+            let layout = with(MAX_OFFSET).unwrap();
+            assert_eq!(layout.block_count(), 1);
+            let error = with(MAX_OFFSET + 1).unwrap_err();
+            assert!(error.contains("block 0 at byte"), "{error}");
+        }
+    }
+
+    /// Offsets and sizes are as many as the blocks, each of them.
+    #[test]
+    fn offsets_and_sizes_are_as_many_as_the_blocks() {
+        for (tag, expected) in [
+            (324, "5 offsets and 6 byte counts for 6 blocks"),
+            (325, "6 offsets and 5 byte counts for 6 blocks"),
+        ] {
+            let mut bytes = classic();
+            let at = entry_at(&bytes, tag);
+            set_u32(&mut bytes, at + 4, 5);
+            let error = refusal(bytes);
+            assert!(error.contains(expected), "{error}");
+        }
+    }
+
+    /// The test file, byte-swapped to big-endian: header, IFD, entries and arrays (the blocks
+    /// stay as they are, so it is good for the layout only). Reads a classic or a BigTIFF.
+    fn to_big_endian(little: &[u8]) -> Vec<u8> {
+        let big = little[2] == b'+';
+        let read = |at: usize, n: usize| -> u64 {
+            let mut word = [0u8; 8];
+            word[..n].copy_from_slice(&little[at..at + n]);
+            u64::from_le_bytes(word)
+        };
+        let mut out = little.to_vec();
+        let mut swap = |at: usize, n: usize| out[at..at + n].reverse();
+        let (offset_len, count_len, entry_len) = if big { (8, 8, 20) } else { (4, 2, 12) };
+        let ifd = if big { read(8, 8) } else { read(4, 4) } as usize;
+        if big {
+            swap(4, 2);
+            swap(8, 8);
+        } else {
+            swap(4, 4);
+        }
+        let n = read(ifd, count_len) as usize;
+        swap(ifd, count_len);
+        for i in 0..n {
+            let at = ifd + count_len + i * entry_len;
+            let kind = read(at + 2, 2) as u16;
+            let count = read(at + 4, if big { 8 } else { 4 }) as usize;
+            let size = type_size(kind).max(1) as usize;
+            swap(at, 2);
+            swap(at + 2, 2);
+            swap(at + 4, if big { 8 } else { 4 });
+            let value = at + 4 + if big { 8 } else { 4 };
+            if size * count <= offset_len {
+                for j in 0..count {
+                    swap(value + j * size, size);
+                }
+            } else {
+                let from = read(value, offset_len) as usize;
+                swap(value, offset_len);
+                for j in 0..count {
+                    swap(from + j * size, size);
+                }
+            }
+        }
+        let magic = if big { b'+' } else { b'*' };
+        out[..4].copy_from_slice(&[b'M', b'M', 0, magic]);
+        out
+    }
+
+    /// A big-endian TIFF and BigTIFF are read like the little-endian file they were made from.
+    #[test]
+    fn a_big_endian_file_is_read_like_the_little_endian_one() {
+        let grid = grid();
+        let little = crate::testing::tiled_float_tiff(
+            &grid,
+            &values(&grid),
+            16,
+            3,
+            Some("<GDALMetadata><Item name=\"BILDFLUG_DATUM\">2023-09-15</Item></GDALMetadata>"),
+        );
+        let expected = layout_of(little.clone()).unwrap().unwrap();
+        assert!(expected.little);
+        for bytes in [
+            to_big_endian(&little),
+            to_big_endian(&crate::testing::to_bigtiff(&little)),
+        ] {
+            let layout = layout_of(bytes).unwrap().unwrap();
+            assert!(!layout.little);
+            assert_eq!(
+                (layout.width, layout.height),
+                (expected.width, expected.height)
+            );
+            assert_eq!(layout.grid(), expected.grid());
+            assert_eq!(layout.offsets.len(), expected.offsets.len());
+            assert_eq!(layout.counts.len(), expected.counts.len());
+            assert_eq!(
+                layout.metadata_item("BILDFLUG_DATUM").as_deref(),
+                Some("2023-09-15")
+            );
+        }
+    }
+
+    /// A SHORT above 255 survives the BigTIFF made from a classic file.
+    #[test]
+    fn a_bigtiff_keeps_the_short_values_above_255() {
+        let grid = grid();
+        let classic = crate::testing::tiled_float_tiff(&grid, &values(&grid), 256, 3, None);
+        let layout = layout_of(crate::testing::to_bigtiff(&classic))
+            .unwrap()
+            .unwrap();
+        assert_eq!((layout.block_width, layout.block_height), (256, 256));
+    }
+
+    /// The blocks under an area that ends on the edge of a block, or reaches past the image, with
+    /// blocks of 8 m (all values exact in binary).
+    #[test]
+    fn the_blocks_under_an_area_are_clamped_and_end_on_block_edges() {
+        let grid = GridSpec {
+            west: 655_000.0,
+            north: 5_480_000.0,
+            pixel_size: 0.5,
+            width: 40,
+            height: 24,
+        };
+        let top = 5_480_000.0;
+        let server = MapFetcher::default();
+        server.insert(
+            URL,
+            crate::testing::tiled_float_tiff(&grid, &values(&grid), 16, 3, None),
+        );
+        let layout = read_layout(&server, URL).unwrap().unwrap();
+        let area = |min_e: f64, max_e: f64, min_n: f64, max_n: f64| crate::crs::BoundingBox {
+            min_e,
+            min_n,
+            max_e,
+            max_n,
+        };
+        // Up to the edge of the first block, not into the next.
+        assert_eq!(
+            layout.blocks_under(&area(655_000.5, 655_008.0, top - 4.0, top - 1.0)),
+            [0]
+        );
+        assert_eq!(
+            layout.blocks_under(&area(655_000.5, 655_001.0, top - 8.0, top - 1.0)),
+            [0]
+        );
+        // Past the image on every side: the blocks it has, no more.
+        assert_eq!(
+            layout.blocks_under(&area(654_000.0, 656_000.0, top - 100.0, top + 100.0)),
+            [0, 1, 2, 3, 4, 5]
+        );
+    }
 }

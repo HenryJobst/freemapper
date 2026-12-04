@@ -198,7 +198,6 @@ warning-trees-skipped = puurekisteri { $id } ei saatavilla ({ $detail }); puut o
 
 progress-writing = kirjoitetaan { $path }
 progress-contours-steep = korkeuskäyrät { $interval } m välein: maasto on niin jyrkkää, että { $default } m välein vedetyt käyrät sulautuisivat yhteen; projektin korkeuskäyrien väli { $default } m pitää ne erillään (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = tälle alueelle ei vielä ole maastotietoja: kartta tehdään pelkästä OpenStreetMapista, ilman korkeuskäyriä, pohjia ja rakennuksia
 progress-no-ndsm-recorded = nDSM:ää ei ole kirjattu; aja `freemapper fetch` nDSM-pohjaa varten
 warning-ndsm-tile-invalid = virheellinen nDSM-ruutu { $tile } tiedostossa freemapper.toml; ohitettu
 warning-ndsm-not-cached = nDSM { $tile } ei ole välimuistissa; aja `freemapper fetch`
@@ -232,6 +231,7 @@ warning-point-clouds-unavailable = laserpistepilvet eivät ole saatavilla ({ $re
 progress-no-point-clouds = kasvillisuudelle ei ole täällä vielä laserpistepilviä: osavaltio ei julkaise sellaisia, jotka freemapper osaa lukea, tai ne eivät ole kartan koordinaattijärjestelmässä
 warning-point-clouds-not-fetched = kasvillisuus on valittu, mutta pistepilviä ei ole ladattu; aja `freemapper fetch` ladataksesi ne
 warning-point-cloud-unreadable = pistepilvi { $tile } ei ole luettavissa ({ $error }); poista { $path } ja aja `freemapper fetch`
+warning-osm-extract-nearest = alueesta 100 m:n säteellä ei ole OSM-otetta. Luetaan lähin ote, { $extract }
 warning-osm-nrw-nearest = alueen 100 metrin sisällä ei ole Nordrhein-Westfalenin piiriotetta; luetaan lähin, { $district }
 warning-osm-disk-full-cached = levy on täynnä, joten freemapper käyttää välimuistissa olevaa OSM-otetta päivältä { $date }. Vapauta tilaa ja aja `freemapper fetch` uudelleen saadaksesi uudemman
 warning-osm-geofabrik-unavailable = Geofabrik ei saatavilla ({ $error }); käytetään välimuistissa olevaa OSM-otetta päivältä { $date }

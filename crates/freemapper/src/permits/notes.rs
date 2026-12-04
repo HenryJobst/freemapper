@@ -24,8 +24,8 @@ use crate::area::MapArea;
 use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
-    AUSTRIAN, CZECH, DistrictOffices, ForestFunctionKind, HintFacts, Municipality, RegionalInput,
-    RegionalNotes, SWEDISH, SWISS, assemble_regional,
+    AUSTRIAN, BRITISH, CZECH, DistrictOffices, ForestFunctionKind, HintFacts, Municipality,
+    RegionalInput, RegionalNotes, SWEDISH, SWISS, assemble_regional,
 };
 use crate::project::MapKind;
 use freemapper_adapter_api::permits::inner_zone;
@@ -147,6 +147,8 @@ pub mod hint_key {
     /// No args: the map is in Austria, where no source gives the position of the monuments; the
     /// hint names the list of the Bundesdenkmalamt and the regional office to ask (ADR 0230).
     pub const MONUMENTS_AT: &str = "permits-hint-monuments-at";
+    /// Arg `councils`: the local authority districts of the area, separated by commas.
+    pub const COUNCILS_GB: &str = "permits-hint-councils-gb";
     /// No args: protected areas or inventory objects of the BAFU lie on the map in Switzerland
     /// (ADR 0221).
     pub const PROTECTED_AREAS_CH: &str = "permits-hint-protected-areas-ch";
@@ -1111,6 +1113,12 @@ fn once(hints: Vec<Hint>) -> Vec<Hint> {
 /// area with forest, and the operators OSM names. Nothing here assumes a Kreis, a Gemeinde or
 /// the German law of forest and land registers.
 fn regional_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
+    if regional
+        .iter()
+        .any(|f| f.country.as_deref() == Some(BRITISH))
+    {
+        return british_hints(operated, regional);
+    }
     if regional.iter().any(|f| f.country.as_deref() == Some(CZECH)) {
         return czech_hints(forest, operated, regional);
     }
@@ -1351,6 +1359,35 @@ fn swiss_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -
     once(hints)
 }
 
+/// Council contacts and the operators OpenStreetMap names for Great Britain.
+fn british_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
+    let councils: BTreeSet<&str> = regional
+        .iter()
+        .flat_map(|facts| facts.authority_districts.iter().map(String::as_str))
+        .collect();
+    let mut hints = Vec::new();
+    if !councils.is_empty() {
+        let names = councils.into_iter().collect::<Vec<_>>().join(", ");
+        hints.push(Hint::new(hint_key::COUNCILS_GB, &[("councils", &names)]));
+    }
+    let parks = ["leisure=park", "leisure=garden"];
+    let schools = [
+        "amenity=school",
+        "amenity=kindergarten",
+        "amenity=college",
+        "amenity=university",
+    ];
+    for (tags, key) in [
+        (parks.as_slice(), hint_key::PARK_OPERATOR),
+        (schools.as_slice(), hint_key::SCHOOL_OPERATOR),
+    ] {
+        for operator in runners(operated, tags) {
+            hints.push(Hint::new(key, &[("operator", operator)]));
+        }
+    }
+    once(hints)
+}
+
 /// The hints of a map area in Austria (ADR 0224, 0230): the protected areas of the states, the
 /// monuments (always: no source gives their position, and the hint says so) and the operators OSM
 /// names for a park or a school. The notes of Austria have no hint on forest owners or roads yet.
@@ -1381,7 +1418,7 @@ fn austrian_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint>
     once(hints)
 }
 
-/// The status of one source; the credit, with the year of the fetch, only when it was read.
+/// The status of one source and the dated credit when the source was read.
 pub(crate) fn status<T>(id: &str, input: &SourceInput<T>, credit: &str) -> SourceStatus {
     let (state, fetched, reason) = match input {
         SourceInput::Read { fetched, .. } => ("read", Some(*fetched), None),
@@ -1393,7 +1430,11 @@ pub(crate) fn status<T>(id: &str, input: &SourceInput<T>, credit: &str) -> Sourc
         state: state.to_string(),
         fetched,
         reason,
-        credit: fetched.map(|f| credit.replace("{year}", &f.year().to_string())),
+        credit: fetched.map(|f| {
+            credit
+                .replace("{year}", &f.year().to_string())
+                .replace("{date}", &f.to_string())
+        }),
     }
 }
 

@@ -191,7 +191,6 @@ warning-trees-skipped = cadastre des arbres { $id } indisponible ({ $detail }) ;
 
 progress-writing = écriture de { $path }
 progress-contours-steep = courbes de niveau tous les { $interval } m : le terrain est si raide que des courbes tous les { $default } m se confondraient ; une équidistance de { $default } m dans le projet les conserve (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = pas encore de données de terrain pour cette région : la carte est faite à partir d'OpenStreetMap seul, sans courbes de niveau, modèles ni bâtiments
 progress-no-ndsm-recorded = aucun nDSM enregistré ; lancez `freemapper fetch` pour le modèle nDSM
 warning-ndsm-tile-invalid = tuile nDSM { $tile } non valide dans freemapper.toml ; ignorée
 warning-ndsm-not-cached = nDSM { $tile } pas en cache ; lancez `freemapper fetch`
@@ -225,6 +224,7 @@ warning-point-clouds-unavailable = les nuages de points laser sont indisponibles
 progress-no-point-clouds = pas encore de nuages de points laser pour la végétation ici : le Land n'en publie aucun que freemapper puisse lire, ou pas dans le système de coordonnées de la carte
 warning-point-clouds-not-fetched = la végétation est choisie, mais aucun nuage de points n'est chargé ; lancez `freemapper fetch` pour les charger
 warning-point-cloud-unreadable = nuage de points { $tile } illisible ({ $error }) ; supprimez { $path } et lancez `freemapper fetch`
+warning-osm-extract-nearest = aucun extrait OSM à moins de 100 m de la zone. Lecture de l’extrait le plus proche, { $extract }
 warning-osm-nrw-nearest = aucun extrait d'arrondissement de Rhénanie-du-Nord-Westphalie à moins de 100 m de la zone ; lecture du plus proche, { $district }
 warning-osm-disk-full-cached = le disque est plein, freemapper utilise donc l'extrait OSM en cache du { $date }. Libérez de l'espace et relancez `freemapper fetch` pour en obtenir un plus récent
 warning-osm-geofabrik-unavailable = Geofabrik indisponible ({ $error }) ; utilisation de l'extrait OSM en cache du { $date }
