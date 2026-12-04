@@ -1538,11 +1538,6 @@ impl Window {
         self.map.cancel_drawing();
     }
 
-    /// Whether the screen shows something that the file does not hold.
-    fn unsaved(&self) -> bool {
-        self.chosen.is_some() || self.model.settings_changed()
-    }
-
     fn can_save(&self) -> bool {
         if self.running() {
             return false;
@@ -1623,7 +1618,7 @@ impl Window {
 
     fn start(&mut self, waker: &cpui::Waker) {
         // The run reads the file: save first. After a change from outside only the user saves.
-        if self.model.conflict() || (self.unsaved() && !self.save()) {
+        if self.model.conflict() || !self.save() {
             self.notice = Some(self.text("page-save-failed"));
             return;
         }
@@ -4872,6 +4867,81 @@ pub(crate) mod tests {
         click_text(&mut driven, "page-run-start");
         finish(&mut driven.window.model);
         assert_eq!(runner.0.lock().unwrap().len(), 1);
+    }
+
+    /// Shift off: presses on the map, moves and lets go.
+    fn drag_map(driven: &mut Driven) {
+        driven.ctx.input.pointer = Some((200.0, 300.0));
+        driven.frame();
+        driven.ctx.input.pressed = true;
+        driven.ctx.input.down = true;
+        driven.frame();
+        driven.ctx.input.pointer = Some((320.0, 420.0));
+        driven.frame();
+        driven.ctx.input.released = true;
+        driven.ctx.input.down = false;
+        driven.frame();
+    }
+
+    #[test]
+    fn a_drag_with_the_rectangle_tool_chooses_an_area_and_a_drag_without_does_not() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+
+        drag_map(&mut driven);
+        assert!(driven.window.chosen.is_none());
+
+        driven.window.tool = Tool::Rectangle;
+        drag_map(&mut driven);
+        assert!(driven.window.chosen.is_some());
+    }
+
+    #[test]
+    fn there_is_nothing_to_save_on_an_unchanged_project() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let save = driven.window.text("page-save");
+        assert!(driven.named(&save).unwrap().is_disabled());
+
+        driven.window.model.terrain_mut().contour = Some(2.0);
+        driven.frame();
+
+        assert!(!driven.named(&save).unwrap().is_disabled());
+    }
+
+    #[test]
+    fn the_map_shows_the_area_that_another_program_saved() {
+        let (_root, dir, _runner, mut driven) = driven_project();
+        set_map_area_with_content(&dir, &boxed(13.84, 52.54, 13.85, 52.53), None).unwrap();
+        driven.window.model.terrain_mut().contour = Some(2.0);
+        driven.frame();
+
+        click_text(&mut driven, "page-save");
+
+        let saved = driven.window.map.saved().unwrap();
+        assert!((saved.east - 13.85).abs() < 1e-6, "{saved:?}");
+    }
+
+    #[test]
+    fn the_sections_open_with_their_fields() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let inside = ["page-paper-help", "page-content-profile-legend"];
+        for id in inside {
+            let label = driven.window.text(id);
+            assert!(driven.named(&label).is_none(), "{id} before");
+        }
+
+        // The sections open over a few frames and move what is below them.
+        for header in ["page-paper-format", "page-content-heading"] {
+            click_text(&mut driven, header);
+            for _ in 0..30 {
+                std::thread::sleep(Duration::from_millis(10));
+                driven.frame();
+            }
+        }
+
+        for id in inside {
+            let label = driven.window.text(id);
+            assert!(driven.named(&label).is_some(), "{id}");
+        }
     }
 
     #[test]
