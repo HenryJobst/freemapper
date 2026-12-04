@@ -763,7 +763,8 @@ impl HttpFetcher {
                 .get("location")
                 .and_then(|value| value.to_str().ok())
                 .ok_or_else(|| not_allowed(format!("a redirect (HTTP {status}) to nowhere")))?;
-            let next = policy::redirect_target(&current, location);
+            let next =
+                policy::same_host_over_https(&current, policy::redirect_target(&current, location));
             policy
                 .check_url(&next)
                 .map_err(|refused| policy.refusal(refused, Some(url)))?;
@@ -4212,6 +4213,22 @@ mod tests {
         assert_eq!(asked.lock().unwrap().len(), 6);
     }
 
+    /// Geofabrik redirects its `-latest` files to `http` on its own host: the file is asked for
+    /// over `https`, and a redirect to `http` on another host stays refused (ADR 0234).
+    #[test]
+    fn a_redirect_to_http_on_the_same_host_is_followed_over_https() {
+        let (base, asked) = stub_server(vec![
+            ("/a", Stubbed::Redirect("http://geo.example.org/b")),
+            ("/b", Stubbed::Body(b"done")),
+            ("/away", Stubbed::Redirect("http://other.example.org/b")),
+        ]);
+        let policy = UrlPolicy::new(["geo.example.org", "other.example.org"]).unwrap();
+        let fetcher = HttpFetcher::stubbed(policy, base.trim_end_matches('/'));
+        assert_eq!(fetcher.get("https://geo.example.org/a").unwrap(), b"done");
+        assert!(not_allowed(fetcher.get("https://geo.example.org/away")).contains("not https"));
+        assert_eq!(*asked.lock().unwrap(), ["/a", "/b", "/away"]);
+    }
+
     /// A redirect off the hosts of an adapter's policy is refused with what the person can
     /// do: the target first, the address that sent freemapper there, and the command.
     #[test]
@@ -4451,7 +4468,7 @@ mod tests {
                 Stubbed::Redirect("https://evil.example.net/x?token=abc#frag"),
             ),
             ("/x?token=abc", Stubbed::Body(b"stolen")),
-            ("/plain", Stubbed::Redirect("http://geo.example.org/x")),
+            ("/plain", Stubbed::Redirect("http://cdn.example.org/x")),
             ("/x", Stubbed::Body(b"plain")),
         ]);
         let fetcher = HttpFetcher::stubbed(declared(), &base);
@@ -4467,11 +4484,11 @@ mod tests {
         );
         // The target was not asked, and the first URL only once.
         assert_eq!(*asked.lock().unwrap(), ["/a"]);
-        // A redirect from https to http is refused as well.
+        // A redirect from https to http on another host is refused, a declared one too.
         let reason = not_allowed(fetcher.get("https://geo.example.org/plain"));
         assert_eq!(
             reason,
-            "http://geo.example.org/x: not https (https://geo.example.org/plain redirects there)"
+            "http://cdn.example.org/x: not https (https://geo.example.org/plain redirects there)"
         );
         assert_eq!(*asked.lock().unwrap(), ["/a", "/plain"]);
     }

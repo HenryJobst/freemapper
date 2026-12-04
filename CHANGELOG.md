@@ -19,6 +19,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Die kleinste unterstützte Rust-Version (MSRV) ist 1.89 statt 1.88, weil das Fenster von `freemapper gui` sie braucht (ADR 0233).
 - Großbritannien ist als nutzbar dokumentiert. Karten werden ohne Luftbild erstellt.
 
+### Behoben
+
+- Neue Projekte scheitern nicht mehr am Download des OpenStreetMap-Auszugs, wenn Geofabrik auf eine `http`-Adresse desselben Servers umleitet: freemapper fragt sie dann über `https` an. Unverschlüsselt wird weiterhin nichts gesendet (ADR 0234).
+
 ## [0.32.0] - 2026-12-04
 
 ### Hinzugefügt
