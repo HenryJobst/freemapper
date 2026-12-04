@@ -94,8 +94,8 @@ step by step, each pinned to a fixed version, instead of copying the code.
 
 ## Status
 
-The current version is [v0.31.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.31.0) of
-1 December 2026 (see the [changes](CHANGELOG.en.md) for what is new).
+The current version is [v0.32.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.32.0) of
+4 December 2026 (see the [changes](CHANGELOG.en.md) for what is new).
 
 freemapper makes schoolyard and
 sprint maps for fifteen states: Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse,
