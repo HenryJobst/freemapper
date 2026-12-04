@@ -1071,6 +1071,7 @@ permits-object-kind = { $kind ->
         [protected-landscape-part-at] Aizsargājama ainavas daļa (geschützter Landschaftsteil)
         [nature-park-at] Dabas parks (Naturpark)
         [biosphere-reserve-at] Biosfēras parks (Biosphärenpark)
+        [site-of-special-scientific-interest] Site of Special Scientific Interest (SSSI)
         [other-protected-area-at] Cita aizsargājamā teritorija (sonstiges Schutzgebiet)
         [national-park-ch] Šveices Nacionālais parks (Schweizerischer Nationalpark)
         [nature-park-ch] Nacionāli nozīmīgs dabas parks (Naturpark)

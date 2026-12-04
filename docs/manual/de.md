@@ -2026,8 +2026,11 @@ England nutzt die Geofabrik-Auszüge der Grafschaften, Schottland und Wales jewe
 Landesauszug. Das Kartengebiet muss vollständig in Großbritannien liegen (ADR 0231).
 
 `freemapper permits` nennt die örtlichen Verwaltungen aus dem Register des Office for National
-Statistics, ihre Codes, veröffentlichte walisische Namen und ihre Anteile am Kartengebiet. Nach
-einem erfolgreichen Abruf stehen die Daten auch offline zur Verfügung. Die Quelle steht in ADR 0232.
+Statistics, ihre Codes, veröffentlichte walisische Namen und ihre Anteile am Kartengebiet.
+Die Hinweise führen auch die Flächenanteile der SSSI-Schutzgebiete und veröffentlichte Links
+zu Scheduled Monuments und Listed Buildings auf. Bei Listed Buildings prüft freemapper
+die Registerpunkte. Nach einem erfolgreichen Abruf stehen die Daten offline zur Verfügung.
+Die [Quellenreferenz](../regions/great-britain-reference.md) nennt die Register.
 
 ### Österreich
 

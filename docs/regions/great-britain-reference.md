@@ -39,8 +39,26 @@ England, Wales and Scotland. It gives the local authorities, their ONS codes and
 of the map area. The notes show Welsh names where the ONS supplies them. The program requests
 only the districts that intersect the map box, then computes the shares against the exact
 map outline. A later offline run uses the stored boundaries. The [ONS digital boundary
-licence and attribution][ons-licence] apply. The nightly probe checks the ArcGIS layer
-metadata. Registers of protected areas and monuments remain open.
+licence and attribution][ons-licence] apply. The permit notes also use
+the following official registers for Sites of Special Scientific Interest (SSSI), Scheduled
+Monuments and Listed Buildings.
+
+| Country | SSSI | Scheduled Monuments and Listed Buildings |
+|---|---|---|
+| England | [Natural England][england-sssi] | [Historic England][england-scheduled] |
+| Wales | [Natural Resources Wales][wales-sssi] | [Cadw][wales-scheduled], [Listed Buildings][wales-listed] |
+| Scotland | [NatureScot][scotland-sssi] | [Historic Environment Scotland][scotland-scheduled] |
+
+The program requests the relevant national registers for the map box, including both countries
+near a border. It reports SSSI names and overlap with the actual map outline. For Scheduled
+Monuments it counts intersecting areas. For Listed Buildings it checks the location points
+from each register. These points are representative positions and do not show the extent of
+a listing. The notes give links to the published records, carry each publisher's credit and
+store responses for offline use. The nightly probe checks ArcGIS layer metadata and the Welsh
+WFS capabilities.
+
+Other protected-area designations include Special Areas of Conservation, Special Protection
+Areas and Ramsar sites. The [JNCC dataset catalogue][jncc] lists their boundary datasets.
 
 ## Examples
 
@@ -62,3 +80,12 @@ for the examples are dated 2026-12-01.
 [ea-photo]: https://dsp.environment.data.gov.uk/dataset/dae203a8-ba24-4c54-bab0-866b9faadb58
 [councils]: https://www.arcgis.com/home/item.html?id=3030fda24bc34e3080d326db2942feaf
 [ons-licence]: https://www.ons.gov.uk/methodology/geography/licences
+
+[england-sssi]: https://www.data.gov.uk/dataset/5b632bd7-9838-4ef2-9101-ea9384421b0d/sites-of-special-scientific-interest-england3
+[wales-sssi]: https://datamap.gov.wales/layers/inspire-nrw:NRW_SSSI
+[scotland-sssi]: https://ckan.publishing.service.gov.uk/dataset/site-of-special-scientific-interest-scotland
+[england-scheduled]: https://historicengland.org.uk/listing/the-list/data-downloads/
+[wales-scheduled]: https://datamap.gov.wales/layers/inspire-wg:Cadw_SAM
+[scotland-scheduled]: https://portal.historicenvironment.scot/apex/f?p=PORTAL:downloads::::
+[wales-listed]: https://datamap.gov.wales/layers/inspire-wg:Cadw_ListedBuildings
+[jncc]: https://jncc.defra.gov.uk/our-work/uk-protected-area-datasets-for-download/

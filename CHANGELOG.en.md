@@ -8,7 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
-- Great Britain permit notes list the local authorities from the Office for National Statistics (ADR 0232).
+- Great Britain permit notes list the local authorities from the Office for National Statistics (ADR 0232), Sites of Special Scientific Interest, Scheduled Monuments and Listed Buildings in England, Wales and Scotland.
 - Great Britain preview (ADR 0231): schoolyard, sprint and forest maps from regional OpenStreetMap extracts. Terrain comes from 1 m LiDAR in England and Wales or 0.5 m LiDAR in Scotland where published, with OS Terrain 50 as a national fallback. No aerial imagery.
 
 ### Changed

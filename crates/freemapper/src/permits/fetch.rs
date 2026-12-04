@@ -237,7 +237,11 @@ fn regional_answers(
         .adapters()
         .filter(|a| !a.permit_sources().is_empty() && on_ground(*a, area))
     {
-        for source in adapter.permit_sources() {
+        for source in adapter
+            .permit_sources()
+            .iter()
+            .filter(|s| s.applies_to(&rect))
+        {
             let info = source.info();
             // The keys become file names.
             if !plain_key(info.key) || !info.layers.iter().all(|l| plain_key(l)) {

@@ -1418,7 +1418,7 @@ fn austrian_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint>
     once(hints)
 }
 
-/// The status of one source; the credit, with the year of the fetch, only when it was read.
+/// The status of one source and the dated credit when the source was read.
 pub(crate) fn status<T>(id: &str, input: &SourceInput<T>, credit: &str) -> SourceStatus {
     let (state, fetched, reason) = match input {
         SourceInput::Read { fetched, .. } => ("read", Some(*fetched), None),
@@ -1430,7 +1430,11 @@ pub(crate) fn status<T>(id: &str, input: &SourceInput<T>, credit: &str) -> Sourc
         state: state.to_string(),
         fetched,
         reason,
-        credit: fetched.map(|f| credit.replace("{year}", &f.year().to_string())),
+        credit: fetched.map(|f| {
+            credit
+                .replace("{year}", &f.year().to_string())
+                .replace("{date}", &f.to_string())
+        }),
     }
 }
 

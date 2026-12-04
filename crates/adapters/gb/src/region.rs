@@ -20,7 +20,7 @@ use geo::{MapCoords, unary_union};
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection};
 
-use crate::permits::Councils;
+use crate::permits::PermitConfig;
 use crate::rasters::{self, BritishTerrain, TerrainSources};
 
 const ID: &str = "greatbritain";
@@ -47,11 +47,6 @@ struct SourceConfig {
 #[derive(serde::Deserialize)]
 struct NetConfig {
     hosts: Vec<String>,
-}
-
-#[derive(serde::Deserialize)]
-struct PermitConfig {
-    ons_councils_arcgis: String,
 }
 
 /// Registers Great Britain with the permitted additional hosts for its data sources.
@@ -125,9 +120,7 @@ pub fn register(
             last_verified: None,
         },
         terrain,
-        permits: vec![Box::new(Councils {
-            endpoint: sources.permits.ons_councils_arcgis,
-        })],
+        permits: sources.permits.sources(&boundaries),
         licence_credit: sources.licence_credit,
         boundary,
         extracts: extracts.features.iter().map(projected).collect(),
