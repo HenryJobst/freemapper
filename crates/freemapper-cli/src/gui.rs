@@ -1749,9 +1749,8 @@ impl Window {
         let (scroll, pointer) = (input.scroll, input.pointer);
         let (input_keys, input_text) = (input.keys.clone(), input.text.clone());
         let rect = area.rect();
-        let inside = pointer.is_some_and(|(x, y)| {
-            x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h
-        });
+        // Not just inside the rectangle: a dialog or an open list may lie over the map.
+        let inside = area.hovered();
         if let Some((x, y)) = pointer {
             let at = (
                 f64::from(x - rect.x - rect.w / 2.0),
@@ -4785,6 +4784,48 @@ pub(crate) mod tests {
         assert!(slider(Arc::new(LongLineRunner), false));
         assert!(!slider(Arc::new(LongLineRunner), true));
         assert!(!slider(Arc::new(QuickRunner), false));
+    }
+
+    /// The window with the question about replacing the map in front of it.
+    struct Asking(Window, bool);
+
+    impl cpui::App for Asking {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            if std::mem::take(&mut self.1) {
+                ui.open_dialog("force");
+            }
+            cpui::App::ui(&mut self.0, ui);
+        }
+    }
+
+    /// The zoom after the wheel turned over the map, with the dialog open or not.
+    fn zoom_after_wheel(dialog: bool) -> (i32, i32) {
+        let (_root, window) = window_without_project();
+        let mut app = Asking(window, dialog);
+        let mut target = cpui::Offscreen::new(1180.0, 780.0, 1.0).unwrap();
+        let mut ctx = cpui::Context::new(cpui::Theme::light());
+        ctx.frame(&mut target, &mut app);
+        ctx.input.pointer = Some((100.0, 650.0));
+        ctx.frame(&mut target, &mut app);
+        let before = app.0.map.view.zoom;
+        std::thread::sleep(Duration::from_millis(200));
+        ctx.input.scroll = 10.0;
+        ctx.frame(&mut target, &mut app);
+        (before, app.0.map.view.zoom)
+    }
+
+    #[test]
+    fn the_wheel_zooms_the_map() {
+        let (before, after) = zoom_after_wheel(false);
+
+        assert_ne!(after, before);
+    }
+
+    #[test]
+    fn the_wheel_leaves_the_map_behind_a_dialog_alone() {
+        let (before, after) = zoom_after_wheel(true);
+
+        assert_eq!(after, before);
     }
 
     /// A window as in a state with an aerial photo: the toolbar has the layer choice.
