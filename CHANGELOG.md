@@ -13,7 +13,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Geändert
 
 - Der Umriss der Schweiz und Liechtensteins kommt aus OpenStreetMap (ODbL, etwa 25 m) statt von Natural Earth, damit die Grenze zu Frankreich stimmt.
-- Desktop-Anwendung: Ein *Speichern*-Knopf schreibt Gebiet, Einstellungen und Papierrahmen zusammen. Während eines Laufs sind Zeichenwerkzeuge, Ortssuche und Einstellungen gesperrt, wie auf der Seite.
+- Desktop-Anwendung: Ein *Speichern*-Knopf schreibt Gebiet und Einstellungen zusammen; Papierrahmen eines vorhandenen Projekts werden beim Übernehmen und Löschen sofort gespeichert. Während eines Laufs sind Zeichenwerkzeuge, Ortssuche und Einstellungen gesperrt, wie auf der Seite.
 
 ### Behoben
 

@@ -536,11 +536,11 @@ Vor einem Lauf prüft die Desktop-Anwendung den freien Platz.
   - *Papierrahmen:* Wählen Sie Format und Ausrichtung, erscheint auf der Karte ein Rahmen im Maßstab des Projekts,
     auf dem gewählten Gebiet oder in der Mitte der Karte. Ziehen Sie ihn mit der Maus (bei ausgeschaltetem
     Zeichenwerkzeug) und klicken Sie dann auf *Rahmen übernehmen*. Übernommene Rahmen sind dünne violette Umrisse und
-    lassen sich in der Liste löschen. Sie werden mit *Speichern* geschrieben, wie alles andere.
+    lassen sich in der Liste löschen. In einem Ordner mit Projekt speichert die Desktop-Anwendung das Übernehmen und Löschen sofort, wie die Seite; ein neues Projekt bekommt die Rahmen mit *Speichern*.
   - *Karte:* Höhenlinien-Intervall, Steilheits- und Wandschwelle, mit den Auswahlen und Hinweisen der Seite.
   - *Was auf die Karte kommt:* das Profil und der Ort jeder Gruppe.
 
-  *Speichern* unter den Abschnitten schreibt das gewählte Gebiet, die Einstellungen und die Papierrahmen zusammen
+  *Speichern* unter den Abschnitten schreibt das gewählte Gebiet und die Einstellungen zusammen
   in die `freemapper.toml`. *Karte erzeugen* speichert vorher selbst, wenn etwas ungespeichert ist.
 
   Gespeichert wird nicht, solange ein Lauf geht oder ein anderes Programm den Ordner hält. Während eines Laufs sind

@@ -566,17 +566,15 @@ impl Model {
         ProjectFile::load(&self.dir).map_or(self.draft.scale, |p| p.scale_denominator)
     }
 
-    /// Writes `area`, when there is one, and the edited settings and frames into the project.
-    /// Refused while a run goes on, while another program holds the folder, and when the file
-    /// changed since it was read; the refusal is a text for the user.
-    pub(crate) fn save(&mut self, area: Option<&MapArea>) -> Result<Saved, String> {
+    /// The folder lock for a write into the project, or why nothing may be written.
+    fn lock_for_writing(&mut self) -> Result<impl Drop + use<>, String> {
         if !self.dir.join("freemapper.toml").exists() {
             return Err(TEXTS.text(&self.lang, "cli-run-no-project", &[]));
         }
         if self.hub.running_for(&self.dir) {
             return Err(TEXTS.text(&self.lang, "cli-save-running", &[]));
         }
-        let _lock =
+        let lock =
             acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, &self.lang))?;
         // Another program wrote the file since the window read it: write nothing, take over what
         // the user has not touched, and wait for a deliberate save. The check comes under the
@@ -588,6 +586,25 @@ impl Model {
             self.reload();
             return Err(TEXTS.text(&self.lang, "page-save-stale", &[]));
         }
+        Ok(lock)
+    }
+
+    /// Writes the kept frames alone, at once, as the page does for a saved project. Area and
+    /// settings stay as the file has them, and a pending change from outside stays pending.
+    pub(crate) fn save_frames(&mut self) -> Result<(), String> {
+        let _lock = self.lock_for_writing()?;
+        set_paper_frames(&self.dir, &self.frames)
+            .map_err(|e| crate::errors::message(&e, &self.lang))?;
+        self.stored_frames = self.frames.clone();
+        self.seen = project_revision(&self.dir);
+        Ok(())
+    }
+
+    /// Writes `area`, when there is one, and the edited settings and frames into the project.
+    /// Refused while a run goes on, while another program holds the folder, and when the file
+    /// changed since it was read; the refusal is a text for the user.
+    pub(crate) fn save(&mut self, area: Option<&MapArea>) -> Result<Saved, String> {
+        let _lock = self.lock_for_writing()?;
         // Check everything before writing any, so that a refusal leaves the file as it was.
         let t = self.terrain;
         let valid = t
@@ -1268,6 +1285,35 @@ impl Window {
         Some(format!("{said} freemapper update."))
     }
 
+    /// Takes the kept frame at `index` away.
+    fn delete_frame(&mut self, index: usize) {
+        self.model.remove_frame(index);
+        self.frames_changed();
+    }
+
+    /// A saved project takes its frames at once; a new one gets them with its area.
+    fn frames_changed(&mut self) {
+        self.revision += 1;
+        if !self.model.dir.join("freemapper.toml").exists() {
+            return;
+        }
+        let result = self.model.save_frames();
+        if result.is_err() {
+            self.show_the_file();
+        }
+        self.area_notice = Some(result.map(|()| self.text("page-paper-saved")));
+    }
+
+    /// After a refusal: another program may have changed what the window shows.
+    fn show_the_file(&mut self) {
+        self.summary = self.model.project();
+        self.reload_preview();
+        if self.model.conflict() {
+            let saved = self.model.saved_area().map(|area| box_of(&area));
+            self.map.set_saved(saved);
+        }
+    }
+
     /// Chooses the format of the frame to place; `None` takes the frame from the map. A new frame
     /// starts on the chosen area, or else in the middle of the map.
     fn pick_format(&mut self, format: Option<PaperFormat>) {
@@ -1332,7 +1378,7 @@ impl Window {
     fn keep_placed(&mut self) {
         if let Some(frame) = self.placed_frame() {
             self.model.keep_frame(frame);
-            self.revision += 1;
+            self.frames_changed();
         }
     }
 
@@ -1522,16 +1568,14 @@ impl Window {
             Some(area) if !exists => self.model.create_project(area).map(|()| Saved::default()),
             _ => self.model.save(area.as_ref()),
         };
-        // Also after a refusal: another program may have changed what the window shows.
-        self.summary = self.model.project();
-        self.reload_preview();
         let worked = result.is_ok();
         if worked {
             self.chosen = None;
             self.map.saved_now();
-        } else if self.model.conflict() {
-            let saved = self.model.saved_area().map(|area| box_of(&area));
-            self.map.set_saved(saved);
+            self.summary = self.model.project();
+            self.reload_preview();
+        } else {
+            self.show_the_file();
         }
         self.area_notice = Some(result.map(|saved| {
             self.text(if saved.zone_changed {
@@ -2191,8 +2235,7 @@ impl Window {
             });
         }
         if let Some(index) = delete {
-            self.model.remove_frame(index);
-            self.revision += 1;
+            self.delete_frame(index);
         }
         ui.text(self.text("page-paper-help")).muted().text_sm();
     }
@@ -4922,6 +4965,38 @@ pub(crate) mod tests {
         assert_eq!(model.terrain().contour, Some(5.0));
         assert_eq!(model.frames().len(), 1, "a change made here stays");
         assert!(stored_frames(&dir).is_empty(), "and is not written yet");
+    }
+
+    #[test]
+    fn a_saved_project_keeps_and_deletes_frames_at_once_and_alone() {
+        let (_root, dir, _runner, mut driven) = driven_project();
+        driven.window.model.terrain_mut().contour = Some(2.0);
+        driven.window.pick_format(Some(PaperFormat::ALL[0]));
+
+        driven.window.keep_placed();
+
+        assert_eq!(stored_frames(&dir).len(), 1);
+        assert_eq!(stored_terrain(&dir).0, None, "the settings wait for Save");
+        let said = driven.window.text("page-paper-saved");
+        assert_eq!(driven.window.area_notice(), Some(&Ok(said)));
+
+        driven.window.delete_frame(0);
+
+        assert!(stored_frames(&dir).is_empty());
+    }
+
+    #[test]
+    fn a_frame_is_not_written_over_a_change_from_outside() {
+        let (_root, dir, _runner, mut driven) = driven_project();
+        change_from_outside(&dir);
+        driven.window.pick_format(Some(PaperFormat::ALL[0]));
+
+        driven.window.keep_placed();
+
+        assert!(stored_frames(&dir).is_empty());
+        assert_eq!(driven.window.model.frames().len(), 1, "it stays on the map");
+        assert!(driven.window.model.conflict());
+        assert!(matches!(driven.window.area_notice(), Some(Err(_))));
     }
 
     #[test]

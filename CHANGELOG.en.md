@@ -13,7 +13,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Changed
 
 - The outline of Switzerland and Liechtenstein comes from OpenStreetMap (ODbL, about 25 m) instead of Natural Earth, so that the border with France is right.
-- Desktop app: one *Save* button writes the area, the settings and the paper frames together. During a run the drawing tools, the place search and the settings are locked, as on the page.
+- Desktop app: one *Save* button writes the area and the settings together; the paper frames of an existing project are saved as soon as they are kept or deleted. During a run the drawing tools, the place search and the settings are locked, as on the page.
 
 ### Fixed
 

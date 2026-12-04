@@ -514,12 +514,12 @@ checks the disk space.
 - **Settings:** three sections of the panel open on a click.
   - *Paper frame:* choose a format and an orientation, and a frame at the scale of the project appears on the map,
     on the chosen area or in the middle of the map. Drag it with the mouse (with no drawing tool on), then click
-    *Keep frame*. Kept frames are thin purple outlines and can be deleted in the list. *Save* writes them,
-    like everything else.
+    *Keep frame*. Kept frames are thin purple outlines and can be deleted in the list. In a folder with a project the desktop app saves keeping and
+    deleting at once, as the page does; a new project gets the frames with *Save*.
   - *Map:* contour interval, steepness and face threshold, with the choices and hints of the page.
   - *What goes onto the map:* the profile and the place of each group.
 
-  *Save* under the sections writes the chosen area, the settings and the paper frames together into
+  *Save* under the sections writes the chosen area and the settings together into
   `freemapper.toml`. *Create map* saves by itself first when something is unsaved.
 
   Nothing is saved while a run goes on or another program holds the folder. During a run the drawing tools, the
