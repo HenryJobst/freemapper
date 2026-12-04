@@ -29,6 +29,7 @@ use geo::MapCoords;
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection, GeoJson};
 
+use crate::cadastre::FrCadastre;
 use crate::rasters::{IgnRasters, ORTHOPHOTO_LAYER, PROVIDER, WMS_URL};
 
 /// The id of the adapter.
@@ -73,6 +74,7 @@ pub struct France {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
+    cadastre: FrCadastre,
     boundary: MultiPolygon<f64>,
     extracts: Vec<MultiPolygon<f64>>,
 }
@@ -111,7 +113,7 @@ impl France {
                 // The zone most of the country lies in; `crs_for` picks the one of an area.
                 crs: Crs::Utm31,
                 country: Country::Fr,
-                coverage: Coverage::OsmOnly,
+                coverage: Coverage::Full,
                 object_id_prefix: None,
                 osm: extracts.features.iter().map(extract_info).collect(),
                 credit_short: None,
@@ -131,6 +133,9 @@ impl France {
             },
             rasters: GuardedRasters {
                 inner: IgnRasters::new(),
+                policy: policy.clone(),
+            },
+            cadastre: FrCadastre {
                 policy: policy.clone(),
             },
             policy,
@@ -168,15 +173,16 @@ impl RegionAdapter for France {
     /// The Licence Ouverte asks for the source and the date of the data; the services name no
     /// date of their last update, so the line gives the day the data were read.
     fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
-        if !used.rasters_from(PROVIDER) {
-            return Vec::new();
-        }
-        let read = [
+        let ours = used.rasters_from(PROVIDER);
+        let rasters = [
             used.terrain.map(|r| r.fetched),
             used.orthophoto.map(|r| r.fetched),
         ];
-        read.into_iter()
+        rasters
+            .into_iter()
             .flatten()
+            .filter(|_| ours)
+            .chain(used.alkis_fetches(FRANCE))
             .max()
             .map(|day| CreditLine::new(format!("© IGN (Licence Ouverte 2.0), {day}")))
             .into_iter()
@@ -184,7 +190,7 @@ impl RegionAdapter for France {
     }
 
     fn alkis(&self) -> Option<&dyn AlkisSource> {
-        None
+        Some(&self.cadastre)
     }
 
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
@@ -262,6 +268,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::credit::AlkisUse;
     use freemapper_adapter_api::records::WcsRecord;
     use freemapper_adapter_api::registry::Registry;
     use geo::Contains;
@@ -355,6 +362,19 @@ mod tests {
         let lines = france.attribution(&used);
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].text, "© IGN (Licence Ouverte 2.0), 2026-12-04");
+        assert!(france.alkis().is_some());
+        assert_eq!(france.info().coverage, Coverage::Full);
+        let vectors = UsedSources {
+            alkis: vec![AlkisUse {
+                regions: vec![AdapterId::built_in(FRANCE)],
+                fetched: chrono::NaiveDate::from_ymd_opt(2026, 12, 5).unwrap(),
+            }],
+            ..UsedSources::default()
+        };
+        assert_eq!(
+            france.attribution(&vectors)[0].text,
+            "© IGN (Licence Ouverte 2.0), 2026-12-05"
+        );
     }
 
     #[test]
