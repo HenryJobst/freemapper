@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The adapter `france`: metropolitan France and Corsica as one region. The outline is that of the
-//! regions of BD TOPO (IGN, Licence Ouverte 2.0), the OSM extracts are the 22 regional ones of
+//! The adapter `france`: metropolitan France and Corsica as one region. The outline is OSM
+//! relation 1403916 with the territorial waters (ODbL), the OSM extracts are the 22 regional ones of
 //! Geofabrik. Both are embedded as GeoJSON in WGS 84 and projected to EPSG:25833.
 
 use std::collections::BTreeMap;
@@ -292,6 +292,20 @@ mod tests {
         }
         for (lat, lon) in [(46.20, 6.14), (50.85, 4.35), (4.92, -52.31), (51.5, -0.12)] {
             assert!(!france.boundary().contains(&at(lat, lon)), "{lat} {lon}");
+        }
+    }
+
+    /// A map of a harbour or a beach reaches onto the sea: the outline holds the coastal waters.
+    #[test]
+    fn the_outline_holds_the_waters_along_the_coast() {
+        let france = France::new(&[]);
+        for (name, lat, lon) in [
+            ("Rade de Brest", 48.370, -4.480),
+            ("off Marseille", 43.280, 5.320),
+            ("off Ajaccio", 41.910, 8.760),
+            ("off Biarritz", 43.490, -1.580),
+        ] {
+            assert!(france.boundary().contains(&at(lat, lon)), "{name}");
         }
     }
 

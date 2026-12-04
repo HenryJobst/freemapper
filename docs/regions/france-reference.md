@@ -44,5 +44,6 @@ polygons, simplified, are `crates/adapters/fr/data/extracts.geojson`.
 
 ## Outline
 
-`crates/adapters/fr/data/france.geojson`: the outer lines of the 13 metropolitan regions of `BDTOPO_V3:region`
-(IGN, Licence Ouverte 2.0), simplified to about 150 m.
+`crates/adapters/fr/data/france.geojson`: OpenStreetMap relation 1403916, metropolitan France (ODbL), simplified to
+about 150 m. It includes the territorial waters, so that a map of a harbour or a beach lies wholly in France. The
+outline of the BD TOPO regions was tried first and refused such areas, because it ends at the shore.
