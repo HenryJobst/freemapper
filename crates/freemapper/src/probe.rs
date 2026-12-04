@@ -713,7 +713,10 @@ url = "https://a.example.org/las"
             (r#"{"error":{"code":404}}"#, Status::Error),
             // Neither the type alone without an error, nor an error beside the type will do.
             (r#"{"type":"Table"}"#, Status::Error),
-            (r#"{"type":"Feature Layer","error":{"code":500}}"#, Status::Error),
+            (
+                r#"{"type":"Feature Layer","error":{"code":500}}"#,
+                Status::Error,
+            ),
             ("not json", Status::Error),
         ] {
             fetcher.insert(&url, body.as_bytes().to_vec());

@@ -566,7 +566,8 @@ mod tests {
 
     #[test]
     fn the_last_node_of_a_larger_grid_is_the_node_itself() {
-        let f = |col: usize, row: usize| (col * 7 + row * 2) as f32;
+        // Not linear: a cell further in must not be extrapolated to the edge.
+        let f = |col: usize, row: usize| (col * col + row * row) as f32;
         let mut grid = grid(f, f);
         grid.width = 5;
         grid.height = 6;

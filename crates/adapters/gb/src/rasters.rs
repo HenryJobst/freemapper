@@ -921,6 +921,37 @@ mod tests {
     }
 
     #[test]
+    fn the_padding_of_the_last_blocks_of_a_sheet_does_not_cover_another_tile() {
+        let sheet = |width, height| GridSpec {
+            west: 1000.0,
+            north: 2040.0,
+            pixel_size: 1.0,
+            width,
+            height,
+        };
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&format!("{HOST}/wide.tif"), cog(&sheet(48, 48), |_, _| 7.0));
+        fetcher.insert(
+            &format!("{HOST}/narrow.tif"),
+            cog(&sheet(40, 40), |_, _| 8.0),
+        );
+        let bounds = BoundingBox {
+            min_e: 1000.0,
+            min_n: 1992.0,
+            max_e: 1048.0,
+            max_n: 2040.0,
+        };
+        let urls = [format!("{HOST}/wide.tif"), format!("{HOST}/narrow.tif")];
+        let window = cog_window(&fetcher, urls, &bounds, 1.0).unwrap();
+        for y in 0..48 {
+            for x in 0..48 {
+                let narrow = x < 40 && y < 40;
+                assert_eq!(window.get(x, y), if narrow { 8.0 } else { 7.0 }, "{x} {y}");
+            }
+        }
+    }
+
+    #[test]
     fn a_tile_that_does_not_exist_is_skipped_and_one_of_other_cells_is_refused() {
         let grid = GridSpec {
             west: 1000.0,

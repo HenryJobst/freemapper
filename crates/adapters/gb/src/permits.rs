@@ -938,4 +938,16 @@ mod tests {
             assert_eq!(applies(key), [false, false, true, false], "{key}");
         }
     }
+
+    #[test]
+    fn each_kind_of_register_says_what_it_holds() {
+        for (info, what) in [
+            (&ENGLAND_SSSI, "Sites of Special Scientific Interest"),
+            (&ENGLAND_SCHEDULED, "Scheduled Monuments"),
+            (&ENGLAND_LISTED, "Listed Buildings (register locations)"),
+        ] {
+            assert_eq!(info.what.en, what);
+        }
+        assert_eq!(WALES_LISTED.what.de, "Listed Buildings (Registerpunkte)");
+    }
 }

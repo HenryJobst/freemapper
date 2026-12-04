@@ -40,6 +40,13 @@ pub enum TerrainError {
     WindowTooLarge,
 }
 
+/// The tiles a side of a window reaches into, cut off at the edge of the grid.
+fn tile_span(min: f64, max: f64, tiles: u32) -> std::ops::Range<u32> {
+    let tile_size = f64::from(TILE_METRES);
+    let end = (max / tile_size).ceil().min(f64::from(tiles));
+    (min / tile_size).floor() as u32..end as u32
+}
+
 /// The national ASCII Grid and GML download, read without unpacking it to disk.
 pub struct Terrain50<R> {
     archive: ZipArchive<R>,
@@ -72,15 +79,8 @@ impl<R: Read + Seek> Terrain50<R> {
             return Err(TerrainError::WindowTooLarge);
         }
         let snapped = grid.bounds();
-        let tile_size = f64::from(TILE_METRES);
-        let east = (snapped.min_e / tile_size).floor() as u32
-            ..(snapped.max_e / tile_size)
-                .ceil()
-                .min(f64::from(GRID_WIDTH_TILES)) as u32;
-        let north = (snapped.min_n / tile_size).floor() as u32
-            ..(snapped.max_n / tile_size)
-                .ceil()
-                .min(f64::from(GRID_HEIGHT_TILES)) as u32;
+        let east = tile_span(snapped.min_e, snapped.max_e, GRID_WIDTH_TILES);
+        let north = tile_span(snapped.min_n, snapped.max_n, GRID_HEIGHT_TILES);
         let mut raster = None;
         for n in north {
             for e in east.clone() {
@@ -399,6 +399,13 @@ mod tests {
         assert_eq!(kilometre_name(700_000, 100_000), None);
         assert_eq!(kilometre_name(100_000, 1_300_000), None);
         assert_eq!(kilometre_name(u32::MAX, 0), None);
+    }
+
+    #[test]
+    fn a_window_asks_only_the_tiles_it_reaches_into() {
+        assert_eq!(tile_span(530_000.0, 540_000.0, 70), 53..54);
+        assert_eq!(tile_span(539_950.0, 540_050.0, 70), 53..55);
+        assert_eq!(tile_span(690_000.0, 800_000.0, 70), 69..70);
     }
 
     #[test]

@@ -1569,6 +1569,7 @@ dependencies = [
 name = "freemapper-adapters-gb"
 version = "0.32.0"
 dependencies = [
+ "chrono",
  "freemapper-adapter-api",
  "freemapper-fs",
  "freemapper-georef",
@@ -1578,6 +1579,7 @@ dependencies = [
  "geojson",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
  "tiff",
  "toml",
