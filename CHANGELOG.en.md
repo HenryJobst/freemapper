@@ -15,6 +15,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Internal: tests catch the surviving mutants of the GB adapter, the probe, the permit notes of the command line and the derive step (#447, ADR 0161, 0174).
 - The minimum supported Rust version (MSRV) is 1.89 instead of 1.88, because the window of `freemapper gui` needs it (ADR 0233).
 - Great Britain is documented as usable. Maps are made without aerial imagery.
 

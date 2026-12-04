@@ -40,6 +40,13 @@ pub enum TerrainError {
     WindowTooLarge,
 }
 
+/// The tiles a side of a window reaches into, cut off at the edge of the grid.
+fn tile_span(min: f64, max: f64, tiles: u32) -> std::ops::Range<u32> {
+    let tile_size = f64::from(TILE_METRES);
+    let end = (max / tile_size).ceil().min(f64::from(tiles));
+    (min / tile_size).floor() as u32..end as u32
+}
+
 /// The national ASCII Grid and GML download, read without unpacking it to disk.
 pub struct Terrain50<R> {
     archive: ZipArchive<R>,
@@ -72,15 +79,8 @@ impl<R: Read + Seek> Terrain50<R> {
             return Err(TerrainError::WindowTooLarge);
         }
         let snapped = grid.bounds();
-        let tile_size = f64::from(TILE_METRES);
-        let east = (snapped.min_e / tile_size).floor() as u32
-            ..(snapped.max_e / tile_size)
-                .ceil()
-                .min(f64::from(GRID_WIDTH_TILES)) as u32;
-        let north = (snapped.min_n / tile_size).floor() as u32
-            ..(snapped.max_n / tile_size)
-                .ceil()
-                .min(f64::from(GRID_HEIGHT_TILES)) as u32;
+        let east = tile_span(snapped.min_e, snapped.max_e, GRID_WIDTH_TILES);
+        let north = tile_span(snapped.min_n, snapped.max_n, GRID_HEIGHT_TILES);
         let mut raster = None;
         for n in north {
             for e in east.clone() {
@@ -145,10 +145,7 @@ fn read_member<R: Read + Seek>(
     name: &str,
 ) -> Result<Vec<u8>, TerrainError> {
     let member = archive.by_name(name)?;
-    if member.size() > MAX_MEMBER_BYTES {
-        return Err(TerrainError::MemberTooLarge(name.into()));
-    }
-    let mut bytes = Vec::with_capacity(member.size() as usize);
+    let mut bytes = Vec::new();
     member.take(MAX_MEMBER_BYTES + 1).read_to_end(&mut bytes)?;
     if bytes.len() as u64 > MAX_MEMBER_BYTES {
         return Err(TerrainError::MemberTooLarge(name.into()));
@@ -297,5 +294,126 @@ mod tests {
             terrain.read_tile(532_000, 186_000),
             Err(TerrainError::UnexpectedGrid(tile)) if tile == "tq38"
         ));
+    }
+
+    /// A tile of exactly `len` bytes: the header, blanks, and the last value at the very end.
+    fn tile_of_bytes(len: usize) -> Vec<u8> {
+        let header = "ncols 200\nnrows 200\nxllcorner 530000\nyllcorner 180000\ncellsize 50\n";
+        let values = "1 ".repeat(39_999);
+        let body = header.len() + values.len() + 3;
+        assert!(len >= body);
+        let mut bytes = header.as_bytes().to_vec();
+        bytes.extend(vec![b' '; len - body]);
+        bytes.extend(values.as_bytes());
+        bytes.extend(b"977");
+        assert_eq!(bytes.len(), len);
+        bytes
+    }
+
+    fn read_big_tile(len: usize) -> Result<Option<Raster<f32>>, TerrainError> {
+        let inner = zip(&[("TQ38.asc", &tile_of_bytes(len))]);
+        let outer = zip(&[("data/tq/tq38_OST50GRID_20260529.zip", &inner)]);
+        Terrain50::open(Cursor::new(outer))
+            .unwrap()
+            .read_tile(532_000, 186_000)
+    }
+
+    #[test]
+    fn a_member_of_two_mebibytes_is_read_whole_and_a_byte_more_is_too_large() {
+        let tile = read_big_tile(2_097_152).unwrap().expect("the tile");
+        // The last value is not cut off.
+        assert_eq!(tile.get(199, 199), 977.0);
+        assert_eq!(tile.get(0, 0), 1.0);
+        assert!(matches!(
+            read_big_tile(2_097_153),
+            Err(TerrainError::MemberTooLarge(name)) if name == "TQ38.asc"
+        ));
+        assert!(matches!(
+            read_big_tile(3_000_000),
+            Err(TerrainError::MemberTooLarge(_))
+        ));
+    }
+
+    #[test]
+    fn a_window_of_four_million_cells_is_allowed_and_one_more_is_not() {
+        let outer = zip(&[("licence.txt", b"fixture")]);
+        let mut terrain = Terrain50::open(Cursor::new(outer)).unwrap();
+        let window = |width: f64| BoundingBox {
+            min_e: 0.0,
+            min_n: 0.0,
+            max_e: width,
+            max_n: 100_000.0,
+        };
+        assert!(terrain.read_window(&window(100_000.0)).unwrap().is_none());
+        assert!(matches!(
+            terrain.read_window(&window(100_050.0)),
+            Err(TerrainError::WindowTooLarge)
+        ));
+    }
+
+    #[test]
+    fn a_window_over_several_tiles_in_both_directions_is_put_together() {
+        let tile = |name: &str, west: u32, south: u32, height: &str| {
+            let inner = zip(&[(
+                &format!("{}.asc", name.to_ascii_uppercase()),
+                &ascii_tile(west, south, height),
+            )]);
+            (format!("data/tq/{name}_OST50GRID_20260529.zip"), inner)
+        };
+        let tiles = [
+            tile("tq28", 520_000, 180_000, "1.0"),
+            tile("tq38", 530_000, 180_000, "2.0"),
+            tile("tq27", 520_000, 170_000, "3.0"),
+            tile("tq37", 530_000, 170_000, "4.0"),
+        ];
+        let members: Vec<(&str, &[u8])> = tiles
+            .iter()
+            .map(|(n, d)| (n.as_str(), d.as_slice()))
+            .collect();
+        let mut terrain = Terrain50::open(Cursor::new(zip(&members))).unwrap();
+        let bounds = BoundingBox {
+            min_e: 529_900.0,
+            min_n: 179_900.0,
+            max_e: 530_100.0,
+            max_n: 180_100.0,
+        };
+        let raster = terrain.read_window(&bounds).unwrap().unwrap();
+        assert_eq!((raster.grid.width, raster.grid.height), (4, 4));
+        // North-west, north-east, south-west, south-east, as the rows run from the north.
+        assert_eq!(raster.get(0, 0), 1.0);
+        assert_eq!(raster.get(3, 0), 2.0);
+        assert_eq!(raster.get(0, 3), 3.0);
+        assert_eq!(raster.get(3, 3), 4.0);
+    }
+
+    #[test]
+    fn a_kilometre_square_is_named_by_its_hundred_kilometre_letters_and_two_digits() {
+        assert_eq!(kilometre_name(532_000, 186_000).as_deref(), Some("tq3286"));
+        assert_eq!(kilometre_name(532_999, 186_999).as_deref(), Some("tq3286"));
+        assert_eq!(kilometre_name(325_000, 673_000).as_deref(), Some("nt2573"));
+        assert_eq!(kilometre_name(0, 0).as_deref(), Some("sv0000"));
+        assert_eq!(
+            kilometre_name(699_000, 1_299_000).as_deref(),
+            Some("jm9999")
+        );
+        assert_eq!(kilometre_name(700_000, 100_000), None);
+        assert_eq!(kilometre_name(100_000, 1_300_000), None);
+        assert_eq!(kilometre_name(u32::MAX, 0), None);
+    }
+
+    #[test]
+    fn a_window_asks_only_the_tiles_it_reaches_into() {
+        assert_eq!(tile_span(530_000.0, 540_000.0, 70), 53..54);
+        assert_eq!(tile_span(539_950.0, 540_050.0, 70), 53..55);
+        assert_eq!(tile_span(690_000.0, 800_000.0, 70), 69..70);
+    }
+
+    #[test]
+    fn a_ten_kilometre_tile_is_named_by_one_digit_each() {
+        assert_eq!(tile_name(53, 18).as_deref(), Some("tq38"));
+        assert_eq!(tile_name(0, 0).as_deref(), Some("sv00"));
+        assert_eq!(tile_name(69, 129).as_deref(), Some("jm99"));
+        assert_eq!(tile_name(70, 0), None);
+        assert_eq!(tile_name(0, 130), None);
     }
 }

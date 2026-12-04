@@ -15,6 +15,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Intern: Tests fangen die überlebenden Mutanten im GB-Adapter, in der Sondierung, in den Genehmigungshinweisen der Befehlszeile und beim Ableiten (#447, ADR 0161, 0174).
 - Die kleinste unterstützte Rust-Version (MSRV) ist 1.89 statt 1.88, weil das Fenster von `freemapper gui` sie braucht (ADR 0233).
 - Großbritannien ist als nutzbar dokumentiert. Karten werden ohne Luftbild erstellt.
 
