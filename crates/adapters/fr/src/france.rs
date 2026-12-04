@@ -5,10 +5,12 @@
 //! Geofabrik. Both are embedded as GeoJSON in WGS 84 and projected to EPSG:25833.
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
+use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, Remedy};
@@ -17,6 +19,9 @@ use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
+use freemapper_adapter_api::pointcloud::{
+    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
+};
 use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
@@ -30,6 +35,7 @@ use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection, GeoJson};
 
 use crate::cadastre::FrCadastre;
+use crate::cloud::IgnClouds;
 use crate::rasters::{IgnRasters, ORTHOPHOTO_LAYER, PROVIDER, WMS_URL};
 
 /// The id of the adapter.
@@ -75,6 +81,7 @@ pub struct France {
     policy: UrlPolicy,
     rasters: GuardedRasters,
     cadastre: FrCadastre,
+    clouds: [GuardedClouds; 3],
     boundary: MultiPolygon<f64>,
     extracts: Vec<MultiPolygon<f64>>,
 }
@@ -138,6 +145,12 @@ impl France {
             cadastre: FrCadastre {
                 policy: policy.clone(),
             },
+            // The zone of most of the country first.
+            clouds: [Crs::Utm31, Crs::Utm30, Crs::Utm32].map(|crs| GuardedClouds {
+                inner: IgnClouds::new(crs),
+                crs,
+                policy: policy.clone(),
+            }),
             policy,
             boundary: projected(&outline),
             extracts: extracts.features.iter().map(projected).collect(),
@@ -170,10 +183,28 @@ impl RegionAdapter for France {
         Crs::for_position(centre)
     }
 
+    fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
+        Some(&self.clouds[0])
+    }
+
+    /// One backend per zone: the clouds are converted into the CRS of the map (ADR 0236).
+    fn point_cloud_in(&self, crs: Crs) -> Option<&dyn PointCloudBackend> {
+        self.clouds
+            .iter()
+            .find(|clouds| clouds.crs == crs)
+            .map(|clouds| clouds as &dyn PointCloudBackend)
+    }
+
     /// The Licence Ouverte asks for the source and the date of the data; the services name no
     /// date of their last update, so the line gives the day the data were read.
     fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
         let ours = used.rasters_from(PROVIDER);
+        // The parcels of the RPG, among the stored objects, are ASP's data that IGN distributes.
+        let who = if used.has_alkis_of(FRANCE) {
+            "IGN, ASP"
+        } else {
+            "IGN"
+        };
         let rasters = [
             used.terrain.map(|r| r.fetched),
             used.orthophoto.map(|r| r.fetched),
@@ -184,7 +215,7 @@ impl RegionAdapter for France {
             .filter(|_| ours)
             .chain(used.alkis_fetches(FRANCE))
             .max()
-            .map(|day| CreditLine::new(format!("© IGN (Licence Ouverte 2.0), {day}")))
+            .map(|day| CreditLine::new(format!("© {who} (Licence Ouverte 2.0), {day}")))
             .into_iter()
             .collect()
     }
@@ -248,6 +279,45 @@ impl RasterBackend for GuardedRasters {
         area: &RasterArea,
     ) -> DeriveInputs {
         self.inner.derive_inputs(env, stored, area)
+    }
+}
+
+/// The point clouds of one zone with every request held to the hosts of the adapter's policy.
+struct GuardedClouds {
+    inner: IgnClouds,
+    crs: Crs,
+    policy: UrlPolicy,
+}
+
+impl PointCloudBackend for GuardedClouds {
+    fn info(&self) -> &PointCloudInfo {
+        self.inner.info()
+    }
+
+    fn fetch(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        bbox: &BoundingBox,
+    ) -> Result<Vec<PointCloudTile>, AdapterError> {
+        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let mut guarded = AdapterEnv {
+            fetcher: &fetcher,
+            regions: env.regions,
+            cache: env.cache,
+            mode: env.mode,
+            today: env.today,
+            skip_surface: env.skip_surface,
+            progress: &mut *env.progress,
+        };
+        self.inner.fetch(&mut guarded, bbox)
+    }
+
+    fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
+        self.inner.cached(cache, record)
+    }
+
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        self.inner.estimate(area, env)
     }
 }
 
@@ -387,7 +457,7 @@ mod tests {
         };
         assert_eq!(
             france.attribution(&vectors)[0].text,
-            "© IGN (Licence Ouverte 2.0), 2026-12-05"
+            "© IGN, ASP (Licence Ouverte 2.0), 2026-12-05"
         );
     }
 
@@ -414,5 +484,68 @@ mod tests {
         assert_eq!(france.info().country, Country::Fr);
         assert_eq!(Country::Fr.code(), "fr");
         assert_eq!(france.info().names.de, "Frankreich");
+    }
+
+    #[test]
+    fn point_clouds_come_in_the_zone_of_the_map_and_only_from_its_hosts() {
+        use freemapper_adapter_api::fetch::FetchMode;
+        use freemapper_adapter_api::testing::MapFetcher;
+
+        let france = France::new(&[]);
+        for crs in [Crs::Utm30, Crs::Utm31, Crs::Utm32] {
+            let clouds = france.point_cloud_in(crs).expect("point clouds");
+            assert_eq!(clouds.info().epsg, crs.epsg());
+            assert_eq!(clouds.info().source, "ign-lidar-hd");
+        }
+        assert!(france.point_cloud_in(Crs::Utm33).is_none());
+        assert_eq!(france.point_cloud().unwrap().info().epsg, Crs::Utm31.epsg());
+
+        // The index names a tile on a host the adapter does not know: it is not asked.
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            "https://data.geopf.fr/wfs/ows?",
+            br#"{"features":[{"properties":{"coordonnees_nw":"0652-6862",
+            "date_edition":"2025-01-21Z","url_npl":"https://example.org/x.copc.laz"}}]}"#
+                .to_vec(),
+        );
+        fetcher.insert("https://example.org/x.copc.laz", b"x".to_vec());
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let regions = Registry::default();
+        let mut notes = Vec::new();
+        let mut progress = |n: freemapper_adapter_api::note::Note| notes.push(n.id().to_string());
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        // 200 m around 48.857 N, 2.352 E (Paris), in the tile 0652-6862.
+        let c = Crs::Utm31.forward(LatLon {
+            lat: 48.857,
+            lon: 2.352,
+        });
+        let bbox = BoundingBox {
+            min_e: c.easting - 100.0,
+            min_n: c.northing - 100.0,
+            max_e: c.easting + 100.0,
+            max_n: c.northing + 100.0,
+        };
+        let clouds = france.point_cloud_in(Crs::Utm31).unwrap();
+        assert!(clouds.fetch(&mut env, &bbox).unwrap().is_empty());
+        assert!(
+            notes.contains(&"warning-point-cloud-unavailable-skipped".to_string()),
+            "{notes:?}"
+        );
+        assert!(
+            !fetcher
+                .log
+                .borrow()
+                .iter()
+                .any(|u| u.contains("example.org"))
+        );
     }
 }

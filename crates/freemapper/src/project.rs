@@ -1843,9 +1843,9 @@ fn point_cloud_source(
     region_bbox: &BoundingBox,
 ) -> Option<(&'static dyn RegionAdapter, &'static dyn PointCloudBackend)> {
     let region = raster_region_in(registry(), region_bbox)?;
-    let backend = region.point_cloud().filter(|backend| {
-        project.wants_vegetation() && backend.info().epsg == project.crs().epsg()
-    })?;
+    let backend = region
+        .point_cloud_in(project.crs())
+        .filter(|_| project.wants_vegetation())?;
     Some((region, backend))
 }
 

@@ -149,6 +149,13 @@ pub trait RegionAdapter: Send + Sync {
         None
     }
 
+    /// The point clouds for a map in `crs`; the engine reads only clouds in the CRS of the map.
+    /// A region whose maps lie in more than one zone overrides it (France).
+    fn point_cloud_in(&self, crs: Crs) -> Option<&dyn PointCloudBackend> {
+        self.point_cloud()
+            .filter(|backend| backend.info().epsg == crs.epsg())
+    }
+
     /// The box around the boundary (EPSG:25833). The region functions ask it before the
     /// boundary itself: what lies outside the box cannot touch the region. An adapter that
     /// keeps the box answers faster than this default, which goes through the boundary.

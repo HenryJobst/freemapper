@@ -8,7 +8,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
-- Frankreich als Vorschau (ADR 0235): Schulhof-, Sprint- und Waldkarten für das französische Mutterland und Korsika. Gelände- und Oberflächenmodell aus LiDAR HD, Luftbild, Gebäude und Landnutzung aus BD TOPO und dem Parzellenregister RPG, alles vom IGN ohne Schlüssel; Wege aus OpenStreetMap. Wo LiDAR HD fehlt, kommt das Gelände aus dem allgemeinen Höhenmodell, und der Lauf warnt. Noch ohne Genehmigungshinweise, Punktwolken und Beispiele.
+- Frankreich: Die Gruppe `vegetation` leitet Vegetationskandidaten aus den LiDAR-HD-Punktwolken des IGN ab (ADR 0236). Je km² lädt freemapper etwa 170 bis 300 MB und rechnet die Kachel in die UTM-Zone der Karte um. Die Quellenangabe nennt bei Gebäuden und Landnutzung neben dem IGN die Agrarzahlstelle ASP, von der das Parzellenregister stammt.
+- Frankreich als Vorschau (ADR 0235): Schulhof-, Sprint- und Waldkarten für das französische Mutterland und Korsika. Gelände- und Oberflächenmodell aus LiDAR HD, Luftbild, Gebäude und Landnutzung aus BD TOPO und dem Parzellenregister RPG, alles vom IGN ohne Schlüssel; Wege aus OpenStreetMap. Wo LiDAR HD fehlt, kommt das Gelände aus dem allgemeinen Höhenmodell, und der Lauf warnt. Noch ohne Genehmigungshinweise und Beispiele.
 
 ### Geändert
 

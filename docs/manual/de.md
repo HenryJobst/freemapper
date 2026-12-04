@@ -934,9 +934,9 @@ sie bei jeder Schwelle.
 
 ### Vegetation aus Laserpunktwolken
 
-In Brandenburg, Berlin, Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland und in Bayern kann freemapper die
+In Brandenburg, Berlin, Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland, in Bayern und in Frankreich ([Frankreich](#frankreich)) kann freemapper die
 Vegetation aus den klassifizierten Laserpunktwolken der LGB, des Geoportals Berlin, von Geobasis NRW, vom LVermGeo
-RP, vom LVGL bzw. der Bayerischen Vermessungsverwaltung ableiten:
+RP, vom LVGL, der Bayerischen Vermessungsverwaltung bzw. vom IGN ableiten:
 offenes Gelände (401), gut belaufbaren Wald (405), die Grünabstufungen 406, 408 und 410 sowie Unterwuchs (407,
 409). Gemessen wird, wie viele Laserpunkte in jeder 3-m-Zelle in Bodennähe ankommen und wie viele in den
 Höhen hängen bleiben, die einen Läufer bremsen. Das zeigt mehr als das nDOM, das nur die Kronen sieht. Die
@@ -2168,10 +2168,14 @@ Besonderheiten der Daten:
   Marinestützpunkt in Brest.
 - Leichtbauten werden wie andere Gebäude gezeichnet. Parks und Rasenflächen stehen nur in den Kandidaten aus
   OpenStreetMap.
-- Genehmigungshinweise, Punktwolken und Beispielkarten gibt es für Frankreich noch nicht.
+- Für die Vegetation (aus, bis die Gruppe `vegetation` eingeschaltet wird) lädt freemapper die Punktwolken von LiDAR HD, je km² etwa 170 bis 300 MB,
+  und rechnet jede Kachel einmal in die UTM-Zone der Karte um. Eine Waldkarte von 4 km² braucht rund 1 GB, bei Lage
+  über Kachelgrenzen mehr. Das IGN gibt keine Jahreszeit vor; bei Befliegungen im Frühjahr und Sommer dringt der
+  Laser schlechter durch das Laub.
+- Genehmigungshinweise und Beispielkarten gibt es für Frankreich noch nicht.
 
 Das Kartengebiet muss vollständig in Frankreich liegen; Küstengewässer zählen dazu. Quellenangabe: „© IGN (Licence
-Ouverte 2.0)“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
+Ouverte 2.0)“, mit Gebäuden und Landnutzung „© IGN, ASP (Licence Ouverte 2.0)“, jeweils mit dem Tag des Abrufs, und „© OpenStreetMap contributors, ODbL“. Die
 [Quellenreferenz](../regions/france-reference.md) nennt Dienste und Ebenen (ADR 0235).
 
 ### Großbritannien

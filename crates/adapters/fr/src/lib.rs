@@ -7,7 +7,9 @@
 //! Terms follow `docs/glossary.md`.
 
 pub mod cadastre;
+pub mod cloud;
 pub mod france;
+pub mod lambert93;
 pub mod rasters;
 
 pub use france::{register, register_with_hosts};

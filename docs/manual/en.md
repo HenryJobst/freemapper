@@ -894,9 +894,9 @@ of a steep patch and no wall; freemapper drops it at every threshold.
 
 ### Vegetation from laser point clouds
 
-In Brandenburg, Berlin, North Rhine-Westphalia, Rhineland-Palatinate, Saarland and Bavaria freemapper can derive
+In Brandenburg, Berlin, North Rhine-Westphalia, Rhineland-Palatinate, Saarland, Bavaria and France ([France](#france)) freemapper can derive
 the vegetation from the classified laser point clouds of LGB, the Geoportal Berlin, Geobasis NRW, LVermGeo RP,
-LVGL and the Bayerische Vermessungsverwaltung: open land
+LVGL, the Bayerische Vermessungsverwaltung and IGN: open land
 (401), runnable forest (405), the green shades 406, 408 and 410, and undergrowth (407, 409). It counts in every
 3 m cell how many laser returns reach the ground and how many stay at the heights that slow a runner. That
 shows more than the nDSM, which only sees the crowns. The green shades follow the layer a runner moves through:
@@ -2079,9 +2079,12 @@ Quirks of the data:
   in Brest.
 - Light constructions are drawn like other buildings. Parks and lawns appear only in the candidates from
   OpenStreetMap.
-- There are no permit notes, point clouds or example maps for France yet.
+- For the vegetation (off until you switch the group `vegetation` on) freemapper downloads the LiDAR HD point clouds, about 170 to 300 MB per km²,
+  and converts each tile once into the UTM zone of the map. A forest map of 4 km² takes about 1 GB, more when it
+  lies across tile edges. IGN sets no season; flights in spring and summer reach less far through the foliage.
+- There are no permit notes or example maps for France yet.
 
-The map area must lie wholly in France; coastal waters count. Credits: “© IGN (Licence Ouverte 2.0)” with the day the
+The map area must lie wholly in France; coastal waters count. Credits: “© IGN (Licence Ouverte 2.0)”, with buildings and land use “© IGN, ASP (Licence Ouverte 2.0)”, each with the day the
 data were read, and “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/france-reference.md)
 names the services and layers (ADR 0235).
 
