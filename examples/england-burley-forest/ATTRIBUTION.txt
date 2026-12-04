@@ -1,0 +1,6 @@
+© OpenStreetMap contributors, ODbL
+© Environment Agency copyright and/or database right 2022
+Open Government Licence v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)
+OSTN15 transformation derived from Ordnance Survey (BSD-2-Clause)
+
+Created with freemapper – https://github.com/HenryJobst/freemapper

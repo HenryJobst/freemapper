@@ -231,6 +231,7 @@ impl RasterBackend for DeclaredRasters {
             (&self.orthophoto, &self.agency, &flight, None),
         )?;
         let record = |date: Option<String>| WcsRecord {
+            source: None,
             fetched: env.today,
             bbox: stored_bbox(bbox),
             date,

@@ -50,6 +50,12 @@ pub trait PermitSource: Send + Sync {
         self.fetch(fetcher, bbox, part)
     }
 
+    /// Whether this source covers any of the requested WGS 84 bounding box.
+    /// The default is the coverage of the enclosing adapter.
+    fn applies_to(&self, _bbox: &Rect<f64>) -> bool {
+        true
+    }
+
     /// The country whose law the hints of this source's notes quote (ADR 0201), or `None` for the
     /// general hints of a region without the German national sources. Only a source that fills
     /// sections the hints of a country read (protected objects, administrative units,
@@ -76,6 +82,7 @@ pub struct PermitSourceInfo {
     /// What the source holds, short ("district borders").
     pub what: Wording,
     /// The credit line or licence text, verbatim as the publisher gives it.
+    /// The report substitutes {date} or {year} from the date the source was read.
     pub credit: &'static str,
     /// A note of the publisher on what the data are worth, verbatim; `None` when it has none.
     pub note: Option<&'static str>,
@@ -274,9 +281,7 @@ pub enum AdminUnitLevel {
     Region,
     /// The second level (Polish powiat, Czech okres).
     County,
-    /// The district of a municipality with extended powers (Czech obec s rozšířenou působností,
-    /// ORP), between the county and the municipality (ADR 0201). Its office is the heritage
-    /// and forest authority of the municipalities in its district.
+    /// A local authority district, such as a Czech ORP (ADR 0201) or a British council area.
     AuthorityDistrict,
     /// The municipality (Polish gmina).
     Municipality,
@@ -397,6 +402,8 @@ pub enum ProtectedObjectKind {
     /// Another Austrian protected area of a state: a quiet area (Ruhegebiet), a plant protection
     /// area, a special protection area and the like.
     OtherProtectedAreaAt,
+    /// A Site of Special Scientific Interest in Great Britain.
+    SiteOfSpecialScientificInterest,
 }
 
 /// The functions and protections of forest the notes know.

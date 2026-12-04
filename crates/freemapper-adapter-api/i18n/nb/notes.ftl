@@ -198,7 +198,6 @@ warning-trees-skipped = trematrikkelen { $id } ikke tilgjengelig ({ $detail }); 
 
 progress-writing = skriver { $path }
 progress-contours-steep = høydekurver hver { $interval } m: terrenget er så bratt at høydekurver hver { $default } m ville flyte sammen; en ekvidistanse på { $default } m i prosjektet beholder dem (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = ingen terrengdata for denne regionen ennå: kartet lages av OpenStreetMap alene, uten høydekurver, maler og bygninger
 progress-no-ndsm-recorded = ingen nDSM registrert; kjør `freemapper fetch` for nDSM-malen
 warning-ndsm-tile-invalid = ugyldig nDSM-flis { $tile } i freemapper.toml; hoppet over
 warning-ndsm-not-cached = nDSM { $tile } ikke i hurtigbufferet; kjør `freemapper fetch`
@@ -232,6 +231,7 @@ warning-point-clouds-unavailable = laserpunktskyene er ikke tilgjengelige ({ $re
 progress-no-point-clouds = ingen laserpunktskyer for vegetasjonen her ennå: delstaten publiserer ingen freemapper kan lese, eller ikke i kartets koordinatsystem
 warning-point-clouds-not-fetched = vegetasjonen er valgt, men ingen punktskyer er lastet; kjør `freemapper fetch` for å laste dem
 warning-point-cloud-unreadable = punktsky { $tile } kan ikke leses ({ $error }); slett { $path } og kjør `freemapper fetch`
+warning-osm-extract-nearest = ingen OSM-uttrekk innenfor 100 m fra området. Det nærmeste uttrekket leses, { $extract }
 warning-osm-nrw-nearest = ikke noe distriktsutdrag for Nordrhein-Westfalen innen 100 m fra området; leser det nærmeste, { $district }
 warning-osm-disk-full-cached = disken er full, så freemapper bruker det bufrede OSM-utdraget fra { $date }. Frigjør plass og kjør `freemapper fetch` på nytt for et nyere
 warning-osm-geofabrik-unavailable = Geofabrik ikke tilgjengelig ({ $error }); bruker det bufrede OSM-utdraget fra { $date }

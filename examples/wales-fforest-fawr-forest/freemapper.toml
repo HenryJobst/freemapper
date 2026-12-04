@@ -1,0 +1,27 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-12-03"
+buffer_m = 100.0
+crs = 25830
+provider = "greatbritain"
+title = "Fforest Fawr"
+tiles = []
+
+[map_area]
+coordinates = [[[-3.2520000000000002, 51.54], [-3.236, 51.54], [-3.236, 51.550000000000004], [-3.2520000000000002, 51.550000000000004], [-3.2520000000000002, 51.54]]]
+type = "Polygon"
+
+[buildings]
+bbox = [482423.0, 5709804.0, 483737.0, 5711120.0]
+fetched = "2026-12-03"
+count = 14
+
+[osm]
+extract = "2026-12-01"
+area = [51.53910169, -3.25344446, 51.55089831, -3.23455554]
+count = 253
+
+[terrain]
+source = "Welsh Government LiDAR DTM 1 m"
+fetched = "2026-12-03"
+bbox = [482423.319, 5709804.11, 483736.535, 5711119.95]

@@ -58,7 +58,7 @@ On request freemapper also writes the **print-ready map as a PDF**, a **check pr
     OSM extract is cached, the update of that extract. It warns for each part it leaves out. Every map
     needs the map data, the terrain model and the orthophoto. If those do not fit, freemapper stops
     before it downloads anything.
-- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is a preview: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is a preview: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
+- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
 - Optionally an AI assistant such as Claude, so you do not have to type commands.
 
 ## 3. Installation
@@ -1963,7 +1963,7 @@ units; there is no hint on forest or roads yet. The hints are not legal advice.
 
 ### Switzerland
 
-Switzerland is a preview. The terrain model swissALTI3D (contours, hillshade, slope, relief), the surface model
+Switzerland is usable. The terrain model swissALTI3D (contours, hillshade, slope, relief), the surface model
 swissSURFACE3D (the nDSM, so the trees and the vegetation) and the orthophoto SWISSIMAGE come from swisstopo, which
 publishes them as open government data without a key or an account (credit "© swisstopo"). The land cover comes from
 swissTLM3D, the vector data of swisstopo (ADR 0209, ADR 0210): woods, scrub, marsh and water become land use. Bare
@@ -2005,9 +2005,29 @@ townscapes, UNESCO World Heritage) as monuments. Not included are the protected 
 municipalities, the monument lists of the cantons and the owners of the forest; the notes name the
 cantonal offices in general terms and give no address. The hint is not legal advice.
 
+### Great Britain
+
+The preview makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses
+ETRS89 / UTM 29N, 30N or 31N according to its centre. Terrain comes from 1 m LiDAR in England and
+Wales and from 0.5 m Scottish Land LiDAR tiles where published. OSTN15 aligns the elevations with
+OpenStreetMap. Where the requested area has no usable LiDAR samples, the 50 m OS Terrain 50
+archive is used. It costs about 162 MB on the first download and is kept in the cache. The map
+has no aerial imagery. See the [British examples](../../examples/international.en.md#england)
+and [source reference](../regions/great-britain-reference.md).
+
+England uses Geofabrik county extracts. Scotland and Wales use their national extracts. Areas
+must lie within Great Britain (ADR 0231).
+
+`freemapper permits` lists the local authorities from the Office for National Statistics,
+with their codes, Welsh names where published, and their shares of the map area. It lists
+Sites of Special Scientific Interest (SSSI) with their shares. It also gives links to Scheduled
+Monuments and Listed Buildings where the authorities publish them. Listed Buildings are checked
+by their register points. After a successful permit run, the
+stored data work offline. See the [source reference](../regions/great-britain-reference.md).
+
 ### Austria
 
-Austria is a preview. The terrain model (contours, hillshade, slope, relief) and the surface model (the nDSM, so
+Austria is usable. The terrain model (contours, hillshade, slope, relief) and the surface model (the nDSM, so
 the trees and the vegetation) come from the airborne laser scanning of the BEV, the federal office of metrology and
 surveying, which publishes them as open data under CC BY 4.0 without a key or an account (credit "© BEV (CC BY
 4.0)"). The orthophoto comes as tiles from basemap.at (credit "Datenquelle: basemap.at (CC BY 4.0)") at about

@@ -71,8 +71,9 @@ in OOM oder OCAD.
 | Polen | nutzbar | Sprint- und Waldkarten für ganz Polen: Höhenmodell, Luftbild, Gebäude und Landnutzung von GUGiK (Kataster EGiB), Genehmigungshinweise; [Beispiele](examples/international.md) |
 | Schweden | Vorschau | Waldkarten und Karten ohne Luftbild für ganz Schweden: Höhenmodell und Laserpunktwolken der Lantmäteriet (kostenloses Geotorget-Konto, noch kein Luftbild); Wege und Gebäude aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Naturvårdsverket) und Denkmälern (Riksantikvarieämbetet); [Beispiele](examples/international.md) |
 | Tschechien | nutzbar | Karten für ganz Tschechien: Höhenmodell, Oberflächenmodell, Luftbild, Gebäude (RÚIAN) und Landnutzung (ZABAGED) vom ČÚZK; Genehmigungshinweise (Schutzgebiete, Verwaltungseinheiten, Denkmäler); [Beispiele](examples/international.md) |
-| Schweiz | Vorschau | Karten für die ganze Schweiz und Liechtenstein: Geländemodell, Oberflächenmodell und Luftbild der swisstopo (offen, ohne Schlüssel); Bodenbedeckung aus swissTLM3D (Fels, Geröll und Blockfelder als Kartenobjekte); Laser-Punktwolken für die Vegetation von Waldkarten; Gebäude aus swissTLM3D, Wege aus OpenStreetMap, Genehmigungshinweise zu Schutzgebieten (BAFU), Kanton und Gemeinde sowie Kulturgütern; Programmtexte auch auf Französisch und Italienisch |
-| Österreich | Vorschau | Karten für ganz Österreich: Geländemodell und Oberflächenmodell des BEV (offen, ohne Schlüssel), Luftbild von basemap.at; Gebäude in Tirol und Wien von den Landesdiensten, sonst vom BEV; Wege und Landnutzung aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Umweltbundesamt), Bundesland, Bezirk und Gemeinde (Statistik Austria) und ein Hinweis zu Denkmälern |
+| Schweiz | nutzbar | Karten für die ganze Schweiz und Liechtenstein: Geländemodell, Oberflächenmodell und Luftbild der swisstopo (offen, ohne Schlüssel); Bodenbedeckung aus swissTLM3D (Fels, Geröll und Blockfelder als Kartenobjekte); Laser-Punktwolken für die Vegetation von Waldkarten; Gebäude aus swissTLM3D, Wege aus OpenStreetMap, Genehmigungshinweise zu Schutzgebieten (BAFU), Kanton und Gemeinde sowie Kulturgütern; Programmtexte auch auf Französisch und Italienisch |
+| Österreich | nutzbar | Karten für ganz Österreich: Geländemodell und Oberflächenmodell des BEV (offen, ohne Schlüssel), Luftbild von basemap.at; Gebäude in Tirol und Wien von den Landesdiensten, sonst vom BEV; Wege und Landnutzung aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Umweltbundesamt), Bundesland, Bezirk und Gemeinde (Statistik Austria) und ein Hinweis zu Denkmälern |
+| Großbritannien | Vorschau | Schulhof-, Sprint- und Waldkarten aus regionalen OpenStreetMap-Auszügen. Gelände aus 1-m-LiDAR in England und Wales sowie verfügbaren 0,5-m-Kacheln in Schottland. Wo LiDAR fehlt, greift freemapper auf OS Terrain 50 zurück. Genehmigungshinweise nennen örtliche Verwaltungen, SSSI-Schutzgebiete, Scheduled Monuments und Listed Buildings. Kein Luftbild. [Beispiele](examples/international.md#england) |
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 
@@ -95,8 +96,8 @@ nach in einer festen Version ein, statt den Code zu kopieren.
 
 ## Status
 
-Aktuelle Version ist [v0.31.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.31.0) vom
-1. Dezember 2026 (was sich geändert hat, steht in den [Änderungen](CHANGELOG.md)).
+Aktuelle Version ist [v0.32.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.32.0) vom
+4. Dezember 2026 (was sich geändert hat, steht in den [Änderungen](CHANGELOG.md)).
 
 freemapper erzeugt
 Schulhof- und Sprintkarten für fünfzehn Bundesländer: Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg,

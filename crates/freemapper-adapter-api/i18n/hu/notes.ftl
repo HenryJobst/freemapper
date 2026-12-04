@@ -194,7 +194,6 @@ warning-trees-skipped = a(z) { $id } fakataszter nem érhető el ({ $detail }); 
 
 progress-writing = { $path } írása
 progress-contours-steep = szintvonalak { $interval } m-enként: a terep olyan meredek, hogy a { $default } m-enkénti szintvonalak összefolynának; a projektben megadott { $default } m-es szintvonalköz megtartja őket (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = ehhez a régióhoz még nincs terepadat: a térkép csak az OpenStreetMapből készül, szintvonalak, sablonok és épületek nélkül
 progress-no-ndsm-recorded = nincs rögzített nDSM; az nDSM-sablonhoz futtassa a `freemapper fetch` parancsot
 warning-ndsm-tile-invalid = érvénytelen nDSM-csempe a freemapper.toml fájlban: { $tile }; kihagytuk
 warning-ndsm-not-cached = a(z) { $tile } nDSM nincs a gyorsítótárban; futtassa a `freemapper fetch` parancsot
@@ -228,6 +227,7 @@ warning-point-clouds-unavailable = a lézerpontfelhők nem érhetők el ({ $reas
 progress-no-point-clouds = itt a növényzethez még nincs lézerpontfelhő: a tartomány nem tesz közzé olyat, amelyet a freemapper el tud olvasni, vagy nem a térkép koordináta-rendszerében
 warning-point-clouds-not-fetched = a növényzet ki van választva, de nincs pontfelhő betöltve; a betöltéshez futtassa a `freemapper fetch` parancsot
 warning-point-cloud-unreadable = a(z) { $tile } pontfelhő nem olvasható ({ $error }); törölje ezt: { $path }, és futtassa a `freemapper fetch` parancsot
+warning-osm-extract-nearest = a terület 100 m-es körzetében nincs OSM-kivonat. A legközelebbi kivonatot olvassa be a program, { $extract }
 warning-osm-nrw-nearest = a területtől 100 m-en belül nincs észak-rajna-vesztfáliai járási kivonat; a legközelebbit olvassuk: { $district }
 warning-osm-disk-full-cached = megtelt a lemez, ezért a freemapper a(z) { $date } napi gyorsítótárazott OSM-kivonatot használja. Szabadítson fel helyet, és futtassa újra a `freemapper fetch` parancsot egy újabbért
 warning-osm-geofabrik-unavailable = a Geofabrik nem érhető el ({ $error }); a(z) { $date } napi gyorsítótárazott OSM-kivonatot használjuk

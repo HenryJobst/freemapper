@@ -69,8 +69,9 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Poland | usable | sprint and forest maps for all of Poland: terrain model, orthophoto, buildings and land use from GUGiK (cadastre EGiB), permit notes; [examples](examples/international.en.md) |
 | Sweden | preview | forest maps and maps without an orthophoto for all of Sweden: terrain model and laser point clouds from Lantmäteriet (free Geotorget account, no orthophoto yet); paths and buildings from OpenStreetMap; permit notes on protected areas (Naturvårdsverket) and monuments (Riksantikvarieämbetet); [examples](examples/international.en.md) |
 | Czechia | usable | maps for all of Czechia: terrain model, surface model, orthophoto, buildings (RÚIAN) and land use (ZABAGED) from ČÚZK; permit notes (protected areas, administrative units, monuments); [examples](examples/international.en.md) |
-| Switzerland | preview | maps for all of Switzerland and Liechtenstein: terrain model, surface model and orthophoto from swisstopo (open, no key); land cover from swissTLM3D (rock, scree and boulder fields as map objects); laser point clouds for the vegetation of forest maps; buildings from swissTLM3D, paths from OpenStreetMap, permit notes on protected areas (BAFU), canton, municipality and cultural property; program texts also in French and Italian |
-| Austria | preview | maps for all of Austria: terrain model and surface model from the BEV (open, no key), orthophoto from basemap.at; buildings in Tirol and Vienna from the services of the two, elsewhere from the BEV; paths and land use from OpenStreetMap; permit notes: protected areas (Umweltbundesamt), state, district and municipality (Statistik Austria) and a hint on monuments |
+| Switzerland | usable | maps for all of Switzerland and Liechtenstein: terrain model, surface model and orthophoto from swisstopo (open, no key); land cover from swissTLM3D (rock, scree and boulder fields as map objects); laser point clouds for the vegetation of forest maps; buildings from swissTLM3D, paths from OpenStreetMap, permit notes on protected areas (BAFU), canton, municipality and cultural property; program texts also in French and Italian |
+| Austria | usable | maps for all of Austria: terrain model and surface model from the BEV (open, no key), orthophoto from basemap.at; buildings in Tirol and Vienna from the services of the two, elsewhere from the BEV; paths and land use from OpenStreetMap; permit notes: protected areas (Umweltbundesamt), state, district and municipality (Statistik Austria) and a hint on monuments |
+| Great Britain | preview | schoolyard, sprint and forest maps from regional OpenStreetMap extracts. Terrain from 1 m LiDAR in England and Wales and 0.5 m LiDAR where published in Scotland. OS Terrain 50 is used when the map area has no usable LiDAR samples. Permit notes list local authorities, Sites of Special Scientific Interest, Scheduled Monuments and Listed Buildings. No aerial imagery. [Examples](examples/international.en.md#england) |
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 
@@ -93,8 +94,8 @@ step by step, each pinned to a fixed version, instead of copying the code.
 
 ## Status
 
-The current version is [v0.31.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.31.0) of
-1 December 2026 (see the [changes](CHANGELOG.en.md) for what is new).
+The current version is [v0.32.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.32.0) of
+4 December 2026 (see the [changes](CHANGELOG.en.md) for what is new).
 
 freemapper makes schoolyard and
 sprint maps for fifteen states: Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse,

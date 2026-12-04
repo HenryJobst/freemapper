@@ -192,7 +192,6 @@ warning-trees-skipped = kataster dreves { $id } ni na voljo ({ $detail }); dreve
 
 progress-writing = zapisujem { $path }
 progress-contours-steep = plastnice na vsakih { $interval } m: svet je tako strm, da bi se plastnice na vsakih { $default } m zlile; ekvidistanca { $default } m v projektu jih ohrani (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = za to regijo še ni podatkov o terenu: karta nastane samo iz OpenStreetMap, brez plastnic, predlog in stavb
 progress-no-ndsm-recorded = nDSM ni zabeležen; za predlogo nDSM zaženi `freemapper fetch`
 warning-ndsm-tile-invalid = neveljavna ploščica nDSM { $tile } v freemapper.toml; preskočena
 warning-ndsm-not-cached = nDSM { $tile } ni v predpomnilniku; zaženi `freemapper fetch`
@@ -226,6 +225,7 @@ warning-point-clouds-unavailable = laserski oblaki točk niso na voljo ({ $reaso
 progress-no-point-clouds = za vegetacijo tu še ni laserskih oblakov točk: zvezna dežela ne objavlja nobenih, ki bi jih freemapper lahko prebral, ali ne v koordinatnem sistemu karte
 warning-point-clouds-not-fetched = vegetacija je izbrana, vendar noben oblak točk ni naložen; za nalaganje zaženi `freemapper fetch`
 warning-point-cloud-unreadable = oblak točk { $tile } ni berljiv ({ $error }); izbriši { $path } in zaženi `freemapper fetch`
+warning-osm-extract-nearest = v razdalji 100 m od območja ni izvlečka OSM. Prebere se najbližji izvleček, { $extract }
 warning-osm-nrw-nearest = v 100 m od območja ni izvlečka okraja Severnega Porenja-Vestfalije; berem najbližjega, { $district }
 warning-osm-disk-full-cached = disk je poln, zato freemapper uporablja predpomnjeni izvleček OSM z dne { $date }. Sprosti nekaj prostora in znova zaženi `freemapper fetch` za novejšega
 warning-osm-geofabrik-unavailable = Geofabrik ni na voljo ({ $error }); uporabljam predpomnjeni izvleček OSM z dne { $date }

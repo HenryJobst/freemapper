@@ -191,7 +191,6 @@ warning-trees-skipped = { $id } koku kadastrs nav pieejams ({ $detail }); koki i
 
 progress-writing = raksta { $path }
 progress-contours-steep = horizontāles ik pēc { $interval } m: apvidus ir tik stāvs, ka horizontāles ik pēc { $default } m saplūstu; horizontāļu intervāls { $default } m projektā tās saglabā (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = šim reģionam vēl nav reljefa datu: karte tiek veidota tikai no OpenStreetMap, bez horizontālēm, veidnēm un ēkām
 progress-no-ndsm-recorded = nDSM nav reģistrēts; nDSM veidnei palaidiet `freemapper fetch`
 warning-ndsm-tile-invalid = nederīga nDSM flīze { $tile } failā freemapper.toml; izlaista
 warning-ndsm-not-cached = nDSM { $tile } nav kešatmiņā; palaidiet `freemapper fetch`
@@ -225,6 +224,7 @@ warning-point-clouds-unavailable = lāzera punktu mākoņi nav pieejami ({ $reas
 progress-no-point-clouds = šeit vēl nav lāzera punktu mākoņu veģetācijai: federālā zeme nepublicē tādus, ko freemapper var nolasīt, vai ne kartes koordinātu sistēmā
 warning-point-clouds-not-fetched = veģetācija ir izvēlēta, bet punktu mākoņi nav ielādēti; palaidiet `freemapper fetch`, lai tos ielādētu
 warning-point-cloud-unreadable = punktu mākonis { $tile } nav nolasāms ({ $error }); dzēsiet { $path } un palaidiet `freemapper fetch`
+warning-osm-extract-nearest = 100 m attālumā no teritorijas nav OSM izvilkuma. Tiek lasīts tuvākais izvilkums, { $extract }
 warning-osm-nrw-nearest = 100 m attālumā no apgabala nav Ziemeļreinas-Vestfālenes apriņķa izvilkuma; tiek nolasīts tuvākais, { $district }
 warning-osm-disk-full-cached = disks ir pilns, tāpēc freemapper izmanto kešoto OSM izvilkumu no { $date }. Atbrīvojiet vietu un vēlreiz palaidiet `freemapper fetch`, lai iegūtu jaunāku
 warning-osm-geofabrik-unavailable = Geofabrik nav pieejams ({ $error }); tiek izmantots kešotais OSM izvilkums no { $date }

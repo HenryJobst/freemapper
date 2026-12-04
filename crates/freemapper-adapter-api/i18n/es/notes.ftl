@@ -194,7 +194,6 @@ warning-trees-skipped = catastro de árboles de { $id } no disponible ({ $detail
 
 progress-writing = escribiendo { $path }
 progress-contours-steep = curvas de nivel cada { $interval } m: el terreno es tan empinado que las curvas de nivel cada { $default } m se juntarían; una equidistancia de { $default } m fijada en el proyecto las conserva (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = aún no hay datos de terreno para esta región: el mapa se hace solo con OpenStreetMap, sin curvas de nivel, plantillas ni edificios
 progress-no-ndsm-recorded = no hay nDSM registrado; ejecuta `freemapper fetch` para la plantilla nDSM
 warning-ndsm-tile-invalid = tesela nDSM no válida { $tile } en freemapper.toml; omitida
 warning-ndsm-not-cached = nDSM { $tile } no está en caché; ejecuta `freemapper fetch`
@@ -228,6 +227,7 @@ warning-point-clouds-unavailable = las nubes de puntos láser no están disponib
 progress-no-point-clouds = aún no hay nubes de puntos láser para la vegetación aquí: el estado federado no publica ninguna que freemapper pueda leer, o no en el sistema de coordenadas del mapa
 warning-point-clouds-not-fetched = se eligió la vegetación, pero no hay nubes de puntos descargadas; ejecuta `freemapper fetch` para descargarlas
 warning-point-cloud-unreadable = nube de puntos { $tile } ilegible ({ $error }); borra { $path } y ejecuta `freemapper fetch`
+warning-osm-extract-nearest = no hay un extracto de OSM a menos de 100 m de la zona. Se lee el más cercano, { $extract }
 warning-osm-nrw-nearest = no hay ningún extracto de distrito de Renania del Norte-Westfalia a menos de 100 m del área; se lee el más cercano, { $district }
 warning-osm-disk-full-cached = el disco está lleno, así que freemapper usa el extracto de OSM en caché del { $date }. Libera espacio y ejecuta `freemapper fetch` otra vez para obtener uno más reciente
 warning-osm-geofabrik-unavailable = Geofabrik no disponible ({ $error }); se usa el extracto de OSM en caché del { $date }

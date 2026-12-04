@@ -204,7 +204,6 @@ warning-trees-skipped = кадастр дерев { $id } недоступний
 
 progress-writing = запис { $path }
 progress-contours-steep = горизонталі через { $interval } м: рельєф такий крутий, що горизонталі через { $default } м зливалися б; висота перерізу { $default } м у проєкті їх зберігає (`--contour-interval { $default }`)
-warning-osm-only-no-terrain = для цього регіону ще немає даних про рельєф: карта створюється лише з OpenStreetMap, без горизонталей, шаблонів і будівель
 progress-no-ndsm-recorded = nDSM не записано; запустіть `freemapper fetch`, щоб отримати шаблон nDSM
 warning-ndsm-tile-invalid = недійсна плитка nDSM { $tile } у freemapper.toml; пропущено
 warning-ndsm-not-cached = nDSM { $tile } немає в кеші; запустіть `freemapper fetch`
@@ -238,6 +237,7 @@ warning-point-clouds-unavailable = лазерні хмари точок недо
 progress-no-point-clouds = для рослинності тут поки немає лазерних хмар точок: федеральна земля не публікує таких, які freemapper може прочитати, або вони не в системі координат карти
 warning-point-clouds-not-fetched = рослинність вибрано, але хмари точок не завантажено; запустіть `freemapper fetch`, щоб їх завантажити
 warning-point-cloud-unreadable = хмара точок { $tile } не читається ({ $error }); видаліть { $path } і запустіть `freemapper fetch`
+warning-osm-extract-nearest = у межах 100 м від ділянки немає витягу OSM. Зчитується найближчий витяг, { $extract }
 warning-osm-nrw-nearest = у межах 100 м від території немає витягу округу Північного Рейну-Вестфалії; читається найближчий, { $district }
 warning-osm-disk-full-cached = диск заповнений, тому freemapper використовує кешований витяг OSM від { $date }. Звільніть місце та знову запустіть `freemapper fetch`, щоб отримати новіший
 warning-osm-geofabrik-unavailable = Geofabrik недоступний ({ $error }); використано кешований витяг OSM від { $date }
