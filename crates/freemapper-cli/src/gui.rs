@@ -32,7 +32,9 @@ use crate::gui_tiles::{Basemap, ProxySource, TileSource, TileState};
 use crate::jobs::{JobHub, JobId, JobState, JobStatus};
 use crate::lock::{Who, acquire};
 use crate::pipeline::{ResultFile, RunOptions, Step, describe};
-use crate::select_run::{FolderOpener, PipelineRunner, RealOpener, RealRunner};
+use crate::select_run::{
+    FolderOpener, LinkOpener, PipelineRunner, RealLinkOpener, RealOpener, RealRunner, safe_link,
+};
 use crate::text::{Lang, TEXTS, v};
 
 /// `bytes` in the unit that fits, with one decimal from kilobytes on.
@@ -51,6 +53,9 @@ pub(crate) fn human_size(bytes: u64) -> String {
 }
 
 /// A file of the result as the page lists it: path, kind and size.
+/// Where the source code lives; the footer of the panel links to it, as the page does.
+const SOURCE_URL: &str = "https://github.com/HenryJobst/freemapper";
+
 /// The files a run wrote, one line each; a run that wrote none says so.
 pub(crate) fn result_lines(lang: &Lang, files: &[ResultFile]) -> Vec<String> {
     if files.is_empty() {
@@ -849,6 +854,7 @@ struct Placing {
 pub(crate) struct Window {
     model: Model,
     opener: Arc<dyn FolderOpener>,
+    links: Arc<dyn LinkOpener>,
     summary: Result<Option<Summary>, String>,
     /// Said by the last start or by the file manager; shown under the buttons.
     notice: Option<String>,
@@ -929,6 +935,7 @@ impl Window {
             preview: gui_preview::load(&model.dir),
             model,
             opener,
+            links: Arc::new(RealLinkOpener),
             summary,
             notice: None,
             cancelling: false,
@@ -967,6 +974,21 @@ impl Window {
     }
 
     /// Offers the aerial photos `layers` besides OpenStreetMap; `source` makes the tiles of one.
+    /// Replaces how links are opened; tests pass a stand-in.
+    #[cfg(test)]
+    pub(crate) fn with_links(mut self, links: Arc<dyn LinkOpener>) -> Self {
+        self.links = links;
+        self
+    }
+
+    /// Opens a link in the browser. A link that is not a plain `https` address is not passed on,
+    /// and one the system cannot open is shown, so that it can be copied.
+    fn open_link(&mut self, url: &str) {
+        if !safe_link(url) || self.links.open(url).is_err() {
+            self.notice = Some(url.to_string());
+        }
+    }
+
     pub(crate) fn with_aerial(mut self, layers: Vec<AerialLayer>, source: SourceMaker) -> Self {
         self.bases.resize_with(layers.len() + 1, || None);
         self.layers = layers;
@@ -2384,9 +2406,15 @@ impl App for Window {
                     if let Some(text) = self.update_text() {
                         ui.alert(text);
                         if let Some(link) = self.update.as_ref().and_then(|u| u.notes.clone()) {
-                            ui.text(format!("{} {link}", self.text("page-update-notes")))
-                                .muted()
-                                .text_sm();
+                            let label = self.text("page-update-notes");
+                            let clicked = ui
+                                .rich_text(|t| {
+                                    t.link(&label, 1_u8);
+                                })
+                                .clicked_key();
+                            if clicked.is_some() {
+                                self.open_link(&link);
+                            }
                         }
                     }
                     match self.summary.clone() {
@@ -2484,7 +2512,18 @@ impl App for Window {
                     }
                     self.run_view(ui);
                 });
-                ui.text(crate::select::program_version()).muted().text_sm();
+                ui.row().gap(8).p(8).children(|ui| {
+                    ui.text(crate::select::program_version()).muted().text_sm();
+                    let label = self.text("page-source");
+                    let clicked = ui
+                        .rich_text(|t| {
+                            t.link(&label, 1_u8);
+                        })
+                        .clicked_key();
+                    if clicked.is_some() {
+                        self.open_link(SOURCE_URL);
+                    }
+                });
             });
         });
         // A choice made in this frame is asked for now, not at the next event.
@@ -2718,6 +2757,56 @@ pub(crate) mod tests {
 
     fn window_with_opener(model: Model, opener: Arc<RecordingOpener>) -> Window {
         Window::new(model, opener, Arc::new(NoTiles), Arc::new(school_places()))
+    }
+
+    /// A link opener that remembers the links it was asked to open.
+    struct RecordingLinks(Mutex<Vec<String>>, bool);
+
+    impl crate::select_run::LinkOpener for RecordingLinks {
+        fn open(&self, url: &str) -> Result<(), ()> {
+            self.0.lock().unwrap().push(url.to_string());
+            if self.1 { Ok(()) } else { Err(()) }
+        }
+    }
+
+    #[test]
+    fn a_clicked_link_goes_to_the_system() {
+        let (_root, window) = empty_window();
+        let links = Arc::new(RecordingLinks(Mutex::new(Vec::new()), true));
+        let mut window = window.with_links(links.clone());
+
+        window.open_link("https://github.com/HenryJobst/freemapper");
+
+        assert_eq!(
+            *links.0.lock().unwrap(),
+            ["https://github.com/HenryJobst/freemapper"]
+        );
+        assert!(window.notice.is_none());
+    }
+
+    #[test]
+    fn a_link_that_cannot_be_opened_is_shown_so_it_can_be_copied() {
+        let (_root, window) = empty_window();
+        let links = Arc::new(RecordingLinks(Mutex::new(Vec::new()), false));
+        let mut window = window.with_links(links);
+
+        window.open_link("https://github.com/HenryJobst/freemapper");
+
+        assert_eq!(
+            window.notice.as_deref(),
+            Some("https://github.com/HenryJobst/freemapper")
+        );
+    }
+
+    #[test]
+    fn a_link_that_is_not_safe_never_reaches_the_system() {
+        let (_root, window) = empty_window();
+        let links = Arc::new(RecordingLinks(Mutex::new(Vec::new()), true));
+        let mut window = window.with_links(links.clone());
+
+        window.open_link("file:///etc/passwd");
+
+        assert!(links.0.lock().unwrap().is_empty());
     }
 
     #[test]

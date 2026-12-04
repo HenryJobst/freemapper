@@ -139,6 +139,53 @@ impl FolderOpener for RealOpener {
     }
 }
 
+/// Whether `url` may be handed to the system's opener: a plain `https` address with a host, no
+/// blank or control character (so no second argument can ride along), and not an option.
+#[cfg(any(feature = "gui", test))]
+pub(crate) fn safe_link(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else {
+        return false;
+    };
+    rest.chars().next().is_some_and(|c| c != '/')
+        && url.len() <= 2000
+        && !url.chars().any(|c| c.is_control() || c.is_whitespace())
+}
+
+/// Opens a link in the browser of the system. Tests pass a stand-in.
+#[cfg(feature = "gui")]
+pub(crate) trait LinkOpener: Send + Sync {
+    /// `url` has passed [`safe_link`]. The error carries no text: the caller shows the link
+    /// itself, so that it can be copied.
+    fn open(&self, url: &str) -> Result<(), ()>;
+}
+
+#[cfg(feature = "gui")]
+pub(crate) struct RealLinkOpener;
+
+#[cfg(feature = "gui")]
+impl LinkOpener for RealLinkOpener {
+    fn open(&self, url: &str) -> Result<(), ()> {
+        if !safe_link(url) {
+            return Err(());
+        }
+        let (program, args) = opener_command(Path::new(url));
+        let mut child = Command::new(program)
+            .args(&args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| ())?;
+        // Collect its exit so it does not stay a zombie.
+        let _ = std::thread::Builder::new()
+            .name("open-link".to_string())
+            .spawn(move || {
+                let _ = child.wait();
+            });
+        Ok(())
+    }
+}
+
 /// The parts of the page that reach outside: the tile server, the pipeline, the file manager.
 pub(crate) struct Services {
     pub(crate) tiles: TileProxy,
