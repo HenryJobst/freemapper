@@ -2488,7 +2488,8 @@ impl App for Window {
                             ui.heading(&summary.title);
                             ui.text(format_args!("{} · 1:{}", summary.kind, summary.scale))
                                 .muted();
-                            ui.text(self.model.dir.display()).muted().text_sm();
+                            // Takes the panel's width, so that a path without spaces breaks too.
+                            ui.text(self.model.dir.display()).muted().text_sm().w_fill();
                         }
                     }
                     ui.separator();
@@ -4800,6 +4801,26 @@ pub(crate) mod tests {
         assert!(frame(&mut window, "mmmm", 0) == frame(&mut window, "iiii", 0));
         assert!(frame(&mut window, "mmmm", 9999) != frame(&mut window, "iiii", 9999));
         assert!(window.log_column < 144, "{}", window.log_column);
+    }
+
+    #[test]
+    fn a_long_project_path_shows_its_end() {
+        let (_root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &dir.join("cache")));
+        // The same window with two folders that differ only far beyond the panel.
+        let mut frame = |tail: &str| {
+            window.model.dir = PathBuf::from(format!("/{}{tail}", "a".repeat(120)));
+            let mut target = cpui::Offscreen::new(1100.0, 900.0, 1.0).unwrap();
+            let mut ctx = cpui::Context::new(cpui::Theme::light());
+            ctx.frame(&mut target, &mut window);
+            ctx.frame(&mut target, &mut window);
+            target.snapshot().pixels.to_vec()
+        };
+
+        assert!(
+            frame("mmmm") != frame("iiii"),
+            "the end of the path is cut off"
+        );
     }
 
     #[test]
