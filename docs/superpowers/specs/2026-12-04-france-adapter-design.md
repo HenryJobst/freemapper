@@ -37,8 +37,10 @@ the next country of issue #227.
 
 ## Area and coordinates
 
-- The map CRS is WGS 84 UTM by the longitude of the area centre (`Crs::for_position`): zones 30, 31 and 32. The
-  pinned freemapper-core already has them and the raster service delivers them, so nothing is warped.
+- The map CRS is the program's UTM CRS (`Crs::for_position` of the area centre, ETRS89, EPSG:25830 to 25832). The
+  pinned freemapper-core already has these zones.
+- The services refuse EPSG:258xx, so requests name WGS 84 / UTM (EPSG:32630 to 32632) with the same coordinates.
+  The two differ by less than a metre; the reference document states it.
 - Boundary: the outline of metropolitan France and Corsica, simplified, embedded as GeoJSON, taken from BD TOPO
   administrative units. Overseas places are "outside the supported states".
 - OSM: the 22 regional Geofabrik extracts of metropolitan France (35 MB Corsica to 535 MB Rhône-Alpes; the
@@ -54,6 +56,7 @@ the next country of issue #227.
 | Fallbacks | `ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES` and `...HIGHRES.MNS` |
 | Orthophoto | `ORTHOIMAGERY.ORTHOPHOTOS`, JPEG |
 | Buildings, land use | WFS `wfs/ows`, `BDTOPO_V3:*` |
+| Farmland, meadows | WFS `wfs/ows`, `RPG.LATEST:parcelles_graphiques` |
 
 The host list of the adapter is `data.geopf.fr` and the OSM hosts.
 
@@ -61,19 +64,22 @@ The host list of the adapter is `data.geopf.fr` and the OSM hosts.
 
 - Terrain and surface model at 0.5 m, requested in tiles in the map CRS, at most 5000 px per side. The orthophoto
   follows the resolution the other adapters with a WMS use.
-- A BIL answer is raw little-endian float32 without a header; a wrong length is an error. Values below -500 are no
-  data (at coasts the service blends its no data value of -9999 with real heights).
-- Where LiDAR HD has no data, those pixels come from the general model (for the surface model from its `MNS`
-  layer). The run warns once with the share of the area filled that way. Pixels with no data in both stay no data;
-  the nDSM has none there.
+- A BIL answer is raw little-endian float32 without a header; a wrong length is an error. At coasts the service
+  blends its no data value of -9999 with real heights, so values below -20 are no data, and so is every pixel within
+  two pixels of one. No land in metropolitan France lies that low.
+- Where the LiDAR HD terrain model has no data, those pixels come from the general model, and the run warns once
+  with the share of the area filled that way. The surface model is never filled: it is no data wherever either LiDAR
+  HD model is, so the nDSM and the tree cover never mix two surveys.
 - The provider info and `declared.revision` follow the pattern of the Czech adapter.
 
 ## Buildings and land use
 
 - Buildings: `BDTOPO_V3:batiment`. Demolished or planned objects (`etat_de_l_objet`) are left out; light
-  structures (`construction_legere`) map as the canopy or light building the other adapters use for them.
+  structures (`construction_legere`) are drawn as ordinary buildings, because the flag does not tell an open roof
+  from a closed shed and a closed shed must not look passable.
 - Land use and other areas: `zone_de_vegetation`, `surface_hydrographique`, `plan_d_eau`, `terrain_de_sport`,
-  `cimetiere`. Roads and paths stay with OSM. The mapping of the `nature` values onto the existing feature classes
+  `cimetiere`. BD TOPO has no farmland or meadows; they come from the farm parcel register RPG (`cat_cult_p`: arable
+  land, permanent grassland, permanent crops). Parks and lawns stay OSM candidates. Roads and paths stay with OSM. The mapping of the `nature` values onto the existing feature classes
   is written as a table in the reference document and tested row by row. Values without a row are left out.
 - The service returns at most 5000 features per answer; the adapter pages with `STARTINDEX` until `numberMatched`
   is reached. Geometries arrive in the map CRS with a Z value, which is dropped.
