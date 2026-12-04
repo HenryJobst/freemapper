@@ -9,6 +9,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Added
 
 - `freemapper gui <folder>` opens a window of its own instead of the browser page (ADR 0231): the OSM map on the left with moving, zoom and a rectangle for the area, on the right the size, tiles and download of the chosen area, saving into the project and the run panel with options, progress, cancel and result. The window hangs on the Cargo feature `gui`, which is on by default; with `--no-default-features` it is missing and the command says how to build it. In a folder without a project the window creates one (map kind, scale, title and the chosen area). It also has the rectangle (two clicks or a drag), the polygon, the place search, the outlines of the data tiles and the arrow keys. It also has paper frames (placed and dragged on the map), the contour interval, steepness and face thresholds, the content profile with its groups, the stored map preview, the list of what is downloaded with the disk check of each part and the notice of a newer version. The window saves nothing when another program changed `freemapper.toml` since it was read. It also has the aerial photos of the states as map background (asked for only once chosen) and the live preview of the map with content settings that are not saved yet.
+- The area page and the window show the program version at the bottom, as `freemapper --version` prints it, so that a bug report can say which version it ran with (#285).
 
 ### Changed
 

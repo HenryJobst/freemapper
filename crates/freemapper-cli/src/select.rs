@@ -478,6 +478,12 @@ fn project_revision(dir: &Path) -> Option<String> {
         .map(|bytes| freemapper_web::revision(&bytes))
 }
 
+/// The version of this program, as `freemapper --version` prints it (issue 285): the page and the
+/// window show it, so that a report can say which version it ran with.
+pub(crate) fn program_version() -> String {
+    format!("freemapper {}", env!("CARGO_PKG_VERSION"))
+}
+
 async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     // Read before the project: should the file change in between, the page holds the older
     // revision, and its next save is refused instead of overwriting.
@@ -524,6 +530,7 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
             "paper_frames": [],
         }),
     };
+    answer["version"] = json!(program_version());
     answer["paper_formats"] = paper_formats_json();
     answer["content_options"] = content_options_json();
     answer["run_defaults"] = run_defaults_json(&state.defaults.run);
@@ -1579,6 +1586,16 @@ pub(crate) mod tests {
             request(&selector.url, "GET", "api/project", vec![], String::new()).await;
         assert_eq!(status, 200, "{body}");
         serde_json::from_str(&body).unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn project_answer_names_the_program_version() {
+        let (selector, _dir) = page_with(plain_defaults(), None).await;
+        let answer = project_json(&selector).await;
+        assert_eq!(
+            answer["version"],
+            format!("freemapper {}", env!("CARGO_PKG_VERSION"))
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]

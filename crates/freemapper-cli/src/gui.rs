@@ -2287,6 +2287,7 @@ impl App for Window {
                     }
                     self.run_view(ui);
                 });
+                ui.text(crate::select::program_version()).muted().text_sm();
             });
         });
         // A choice made in this frame is asked for now, not at the next event.

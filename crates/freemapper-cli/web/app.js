@@ -1203,6 +1203,7 @@ async function start() {
     showLayerNames();
     project = await api("api/project");
     $("folder").textContent = project.dir;
+    if (project.version) $("version").textContent = project.version;
     showUpdateNotice();
     showSettings();
     fillPaperFormats();
