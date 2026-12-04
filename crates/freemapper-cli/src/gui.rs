@@ -745,6 +745,14 @@ pub(crate) fn update_notice_of<V: std::fmt::Display>(
     })
 }
 
+/// What the live preview of the window knows: what it asked for, and what came back.
+#[derive(Default)]
+struct LiveState {
+    asked: Option<ContentSettings>,
+    shown: Option<(ContentSettings, Arc<crate::gui_tiles::Picture>)>,
+    refusal: Option<String>,
+}
+
 /// The paper frame being placed on the map: chosen in the panel, moved with the pointer.
 struct Placing {
     format: Option<PaperFormat>,
@@ -805,6 +813,9 @@ pub(crate) struct Window {
     update: Option<UpdateNotice>,
     /// The picture of the map objects that the last export wrote.
     preview: Preview,
+    /// The preview with content settings that are not saved yet, and its state.
+    live: crate::gui_live::LiveWorker,
+    live_state: LiveState,
 }
 
 impl Window {
@@ -821,7 +832,17 @@ impl Window {
             || View::at(13.4, 52.52, 9),
             |bounds| View::fit(bounds, (380.0, 380.0)),
         );
+        let live = {
+            let (hub, dir) = (Arc::clone(&model.hub), model.dir.clone());
+            crate::gui_live::LiveWorker::real(
+                model.dir.clone(),
+                model.lang.clone(),
+                Arc::new(move || hub.running_for(&dir)),
+            )
+        };
         Self {
+            live,
+            live_state: LiveState::default(),
             preview: gui_preview::load(&model.dir),
             model,
             opener,
@@ -916,11 +937,109 @@ impl Window {
     /// Reads the stored preview again: after a run, or after the project changed.
     fn reload_preview(&mut self) {
         self.preview = gui_preview::load(&self.model.dir);
+        self.live_state = LiveState::default();
         self.revision += 1;
     }
 
-    /// What to say about the preview: whether it is there and whether it still fits.
+    /// Uses another worker for the live preview.
+    #[cfg(test)]
+    pub(crate) fn with_live(mut self, live: crate::gui_live::LiveWorker) -> Self {
+        self.live = live;
+        self
+    }
+
+    /// The content settings the live preview is wanted for: when the stored preview fits the
+    /// project, no run goes on, and the settings on the screen are not the ones it shows.
+    fn wants_live(&self) -> Option<ContentSettings> {
+        match &self.preview {
+            Preview::Stored {
+                fresh: true,
+                content,
+                ..
+            } if !self.running() && self.model.content() != content => {
+                Some(self.model.content().clone())
+            }
+            _ => None,
+        }
+    }
+
+    /// Takes in what the live worker answered, and asks for the settings on the screen when
+    /// they are new.
+    fn update_live(&mut self) {
+        match self.live.newest() {
+            Some(crate::gui_live::Answer::Image { content, picture }) => {
+                if self.live_state.asked.as_ref() == Some(&content) {
+                    self.live_state.refusal = None;
+                }
+                self.live_state.shown = Some((content, picture));
+                self.revision += 1;
+            }
+            Some(crate::gui_live::Answer::Refused(why)) => {
+                self.live_state.refusal = Some(why);
+                self.revision += 1;
+            }
+            None => {}
+        }
+        match self.wants_live() {
+            Some(content) => {
+                if self.live_state.asked.as_ref() != Some(&content) {
+                    self.live.ask(content.clone());
+                    self.live_state.asked = Some(content);
+                    self.live_state.refusal = None;
+                    self.revision += 1;
+                    (self.redraw)();
+                }
+            }
+            None => self.live_state = LiveState::default(),
+        }
+    }
+
+    /// Whether the live preview is asked for and not here yet.
+    #[cfg(test)]
+    fn live_computing(&self) -> bool {
+        let state = &self.live_state;
+        state.asked.is_some()
+            && state.refusal.is_none()
+            && state.shown.as_ref().map(|(content, _)| content) != state.asked.as_ref()
+    }
+
+    /// The picture to show: the live preview when it is wanted and one has come, else the stored
+    /// one.
+    fn preview_picture(&self) -> Option<Arc<crate::gui_tiles::Picture>> {
+        if self.wants_live().is_some()
+            && let Some((_, picture)) = &self.live_state.shown
+        {
+            return Some(Arc::clone(picture));
+        }
+        match &self.preview {
+            Preview::Stored { picture, .. } => Some(Arc::clone(picture)),
+            Preview::None => None,
+        }
+    }
+
+    /// What to say about the preview: whether it is there, whether it still fits, and whether it
+    /// shows settings that are not saved.
     fn preview_text(&self) -> String {
+        if let Preview::Stored { fresh: true, .. } = &self.preview {
+            if self.running() {
+                return self.text("page-preview-run");
+            }
+            if let Some(wanted) = self.wants_live() {
+                if let Some(why) = &self.live_state.refusal {
+                    return why.clone();
+                }
+                return match &self.live_state.shown {
+                    Some((content, _)) if *content == wanted => {
+                        self.text(if wanted == self.model.stored_content {
+                            "page-preview-live-saved"
+                        } else {
+                            "page-preview-live"
+                        })
+                    }
+                    _ => self.text("page-preview-computing"),
+                };
+            }
+        }
         self.text(match &self.preview {
             Preview::Stored { fresh: true, .. } => "page-preview-stored",
             Preview::Stored { fresh: false, .. } => "page-preview-stale",
@@ -933,7 +1052,7 @@ impl Window {
     fn preview_section(&mut self, ui: &mut Ui<'_>) {
         ui.heading(self.text("page-preview-heading"));
         ui.text(self.preview_text()).muted().text_sm();
-        if let Preview::Stored { picture, .. } = &self.preview {
+        if let Some(picture) = self.preview_picture() {
             let width = 420.0_f32;
             let height = (width * picture.height as f32 / picture.width as f32).min(560.0);
             ui.custom_area(1, Sizing::Fixed(width), Sizing::Fixed(height))
@@ -1370,6 +1489,7 @@ impl Window {
         self.on_arrival = Some(on_arrival);
         let wake = waker.clone();
         self.redraw = Arc::new(move || wake.wake());
+        self.live.set_wake(Arc::clone(&self.redraw));
     }
 
     /// The pointer on the map: drag to move it, drag with the rectangle tool (or Shift) to
@@ -2052,6 +2172,7 @@ impl App for Window {
         let waker = ui.waker();
         self.attach(&waker);
         self.poll_places();
+        self.update_live();
         ui.row().w_fill().h_fill().children(|ui| {
             ui.column()
                 .w_fill()
@@ -2155,6 +2276,8 @@ impl App for Window {
                 });
             });
         });
+        // A choice made in this frame is asked for now, not at the next event.
+        self.update_live();
         if ui
             .alert_dialog("force", self.text("page-force-title"))
             .description(self.text("page-force-text"))
@@ -2168,13 +2291,13 @@ impl App for Window {
     }
 
     fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
-        match (tag, &self.preview) {
-            (1, Preview::Stored { picture, .. }) => {
+        if tag == 1 {
+            if let Some(picture) = self.preview_picture() {
                 // The picture fits the box, whole, with the box's aspect from its size.
                 frame.pixels_scaled(rect, picture.width, picture.height, &picture.rgba, rect);
             }
-            (1, Preview::None) => {}
-            _ => self.paint_map(frame, rect),
+        } else {
+            self.paint_map(frame, rect);
         }
     }
 }
@@ -3479,6 +3602,218 @@ pub(crate) mod tests {
         window.select_layer(1);
         window.select_layer(0);
         assert_eq!(window.attribution(), "© OpenStreetMap contributors");
+    }
+
+    /// A live worker that answers with a picture whose first pixel byte is the number of the
+    /// profile, and logs what it was asked.
+    fn fake_live(
+        log: Arc<Mutex<Vec<Profile>>>,
+        gate: Option<Arc<AtomicBool>>,
+    ) -> crate::gui_live::LiveWorker {
+        crate::gui_live::LiveWorker::start(Box::new(move |c| {
+            log.lock().unwrap().push(c.profile);
+            while gate.as_ref().is_some_and(|g| !g.load(Ordering::SeqCst)) {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            let mark = match c.profile {
+                Profile::Safe => 1,
+                Profile::Balanced => 2,
+                Profile::Full => 3,
+            };
+            Ok(crate::gui_tiles::Picture {
+                width: 1,
+                height: 1,
+                rgba: vec![mark, 0, 0, 255],
+            })
+        }))
+    }
+
+    /// A window over a project with a fresh stored preview (placed with the default content).
+    fn window_with_preview(log: Arc<Mutex<Vec<Profile>>>) -> (tempfile::TempDir, PathBuf, Window) {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let window =
+            window_for(model_in(&dir, &root.path().join("cache"))).with_live(fake_live(log, None));
+        (root, dir, window)
+    }
+
+    /// Runs the live update until the answer to the last request is in.
+    fn settle_live(window: &mut Window) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            window.update_live();
+            if !window.live_computing() {
+                return;
+            }
+            assert!(Instant::now() < deadline, "the live preview never came");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn nothing_is_computed_while_the_settings_are_the_ones_of_the_stored_preview() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let (_root, _dir, mut window) = window_with_preview(Arc::clone(&log));
+
+        window.update_live();
+        std::thread::sleep(Duration::from_millis(50));
+
+        assert!(log.lock().unwrap().is_empty());
+        assert_eq!(window.preview_text(), "As generated last.");
+    }
+
+    #[test]
+    fn changed_content_settings_ask_for_a_live_preview_and_show_it() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let (_root, _dir, mut window) = window_with_preview(Arc::clone(&log));
+        window.model.content_mut().profile = Profile::Full;
+
+        settle_live(&mut window);
+
+        assert_eq!(*log.lock().unwrap(), [Profile::Full]);
+        assert_eq!(
+            window.preview_text(),
+            "With the settings on this page, not saved yet."
+        );
+        assert_eq!(window.preview_picture().unwrap().rgba[0], 3);
+    }
+
+    #[test]
+    fn the_same_settings_are_asked_for_once() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let (_root, _dir, mut window) = window_with_preview(Arc::clone(&log));
+        window.model.content_mut().profile = Profile::Full;
+
+        settle_live(&mut window);
+        window.update_live();
+        window.update_live();
+        std::thread::sleep(Duration::from_millis(50));
+
+        assert_eq!(log.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn while_it_computes_the_page_says_so_and_keeps_the_picture() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let gate = Arc::new(AtomicBool::new(false));
+        let (_root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let mut window = window_for(model_in(&dir, &_root.path().join("cache")))
+            .with_live(fake_live(log, Some(Arc::clone(&gate))));
+        let stored = window.preview_picture().unwrap();
+        window.model.content_mut().profile = Profile::Full;
+
+        window.update_live();
+
+        assert_eq!(window.preview_text(), "Computing …");
+        assert_eq!(window.preview_picture().unwrap(), stored);
+        gate.store(true, Ordering::SeqCst);
+    }
+
+    #[test]
+    fn going_back_to_the_stored_settings_shows_the_stored_picture_again() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let (_root, _dir, mut window) = window_with_preview(log);
+        let stored = window.preview_picture().unwrap();
+        window.model.content_mut().profile = Profile::Full;
+        settle_live(&mut window);
+
+        window.model.content_mut().profile = Profile::Balanced;
+        window.update_live();
+
+        assert_eq!(window.preview_text(), "As generated last.");
+        assert_eq!(window.preview_picture().unwrap(), stored);
+    }
+
+    #[test]
+    fn settings_that_are_saved_but_not_generated_say_so() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        freemapper::project::set_content(&dir, Some(ContentSettings::with_profile(Profile::Full)))
+            .unwrap();
+        // Saving content does not change what the fingerprint counts.
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let mut window =
+            window_for(model_in(&dir, &root.path().join("cache"))).with_live(fake_live(log, None));
+
+        settle_live(&mut window);
+
+        assert_eq!(
+            window.preview_text(),
+            "With the saved settings, not generated in a run yet."
+        );
+    }
+
+    #[test]
+    fn a_preview_that_does_not_fit_the_project_is_not_computed_again() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, "another fingerprint");
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")))
+            .with_live(fake_live(Arc::clone(&log), None));
+        window.model.content_mut().profile = Profile::Full;
+
+        window.update_live();
+        std::thread::sleep(Duration::from_millis(50));
+
+        assert!(log.lock().unwrap().is_empty());
+        assert!(
+            window
+                .preview_text()
+                .contains("changed since the map was generated")
+        );
+    }
+
+    #[test]
+    fn nothing_is_computed_while_a_run_goes_on() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let runner = Arc::new(GatedRunner::default());
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        model.start().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let mut window = window_for(model).with_live(fake_live(Arc::clone(&log), None));
+        window.model.content_mut().profile = Profile::Full;
+
+        window.update_live();
+        std::thread::sleep(Duration::from_millis(50));
+
+        assert!(log.lock().unwrap().is_empty());
+        assert!(
+            window
+                .preview_text()
+                .contains("updates the image when the run ends")
+        );
+        runner.release.store(true, Ordering::SeqCst);
+    }
+
+    #[test]
+    fn a_refusal_is_shown_in_place_of_the_picture_text() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let worker = crate::gui_live::LiveWorker::start(Box::new(|_| {
+            Err("another program uses this folder".to_string())
+        }));
+        let mut window = window_for(model_in(&dir, &root.path().join("cache"))).with_live(worker);
+        window.model.content_mut().profile = Profile::Full;
+
+        settle_live(&mut window);
+
+        assert_eq!(window.preview_text(), "another program uses this folder");
+    }
+
+    #[test]
+    fn after_a_run_the_live_state_starts_over() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let (_root, _dir, mut window) = window_with_preview(log);
+        window.model.content_mut().profile = Profile::Full;
+        settle_live(&mut window);
+
+        window.reload_preview();
+        window.model.content_mut().profile = Profile::Balanced;
+        window.update_live();
+
+        assert_eq!(window.preview_text(), "As generated last.");
     }
 
     #[test]

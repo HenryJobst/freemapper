@@ -505,18 +505,23 @@ checks the disk space.
   run goes on or another program holds the folder. It is also refused, with the message of the page, when another
   program changed `freemapper.toml` since the window read it. Nothing is written then; the next *Save* replaces the
   file on purpose.
+- **Background:** next to the tools, a choice between OpenStreetMap and the aerial photos of the states (the services
+  that the page offers, named after the state and the agency). An aerial photo is asked for only once you choose it,
+  and its credit replaces that of OpenStreetMap.
 - **Preview and downloads:** the picture of the map objects that the last run wrote, with the note whether it still
-  fits the saved project. The estimate of the chosen area lists what is downloaded, what is cached already and what
+  fits the saved project. When you change the content settings, the window computes the picture again with them (the
+  page does the same): it says "Computing …", and then whether the picture shows settings that are not saved yet. It
+  does this only for a map with a fitting preview and not while a run goes on. The estimate of the chosen area lists what is downloaded, what is cached already and what
   does not fit on the disk, with the free space of each volume.
 - **Update notice:** at the top of the panel, when an earlier check found a newer version.
 
-**What stays on the page.** The window has no live preview with settings that are not saved yet, no aerial photo as
-background, no switches like `select --pdf` to preset the options and no hand-over to an AI assistant. For those, run
-`select` on the same folder.
+**What stays on the page.** The window has no switches like `select --pdf` to preset the options and no hand-over to
+an AI assistant. For those, run `select` on the same folder.
 
 **What it sends.** Like the page, the window calls only the OpenStreetMap map tiles, with the same identifying
 `User-Agent` and at most two connections at once, and, when you search, the search text to OpenStreetMap's
-Nominatim (at most one request a second). What a run downloads is the same as with `run`. It does not open a local
+Nominatim (at most one request a second). When you choose an aerial photo, it asks the service of that state for the
+tiles of the part of the map you see; only services with an `https` address are used. What a run downloads is the same as with `run`. It does not open a local
 port.
 
 **Builds.** The window is part of the usual builds. A build made with `cargo build --no-default-features` leaves

@@ -182,7 +182,8 @@ freemapper gui my-schoolyard
 The same in a window of its own, without a browser: the map with search, rectangle and polygon, the size and
 download of the chosen area, saving into the project (a folder without a project gets one, with map kind, scale
 and title), the paper frames, the contour interval and terrain thresholds, the content profile, the map preview
-and below it the options, progress, cancel and result of the run. The aerial photo as background stays on the page. The window is part of the usual builds; `cargo build --no-default-features`
+(also with settings that are not saved yet), the aerial photos of the states as background
+and below it the options, progress, cancel and result of the run. The window is part of the usual builds; `cargo build --no-default-features`
 leaves it out. More in the [user manual, chapter 6](docs/manual/en.md#the-window-instead-of-the-browser).
 
 ## Installation

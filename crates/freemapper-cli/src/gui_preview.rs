@@ -9,6 +9,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use freemapper::build::content::ContentSettings;
 use freemapper::project::{
     ProjectFile, project_fingerprint, read_map_preview, stored_map_preview_record,
 };
@@ -24,7 +25,12 @@ pub(crate) enum Preview {
     /// No map has been exported with a preview yet.
     None,
     /// The picture; `fresh` when it was exported for the saved project as it is now.
-    Stored { picture: Arc<Picture>, fresh: bool },
+    Stored {
+        picture: Arc<Picture>,
+        fresh: bool,
+        /// The content settings the picture was placed with.
+        content: ContentSettings,
+    },
 }
 
 /// The stored preview of the project in `dir`.
@@ -41,11 +47,12 @@ pub(crate) fn load(dir: &Path) -> Preview {
     Preview::Stored {
         picture: Arc::new(picture),
         fresh,
+        content: record.content,
     }
 }
 
 /// A WebP picture as RGBA, scaled down to [`MAX_SIDE`]; none when it does not decode.
-fn decode(bytes: &[u8]) -> Option<Picture> {
+pub(crate) fn decode(bytes: &[u8]) -> Option<Picture> {
     let image = image::load_from_memory_with_format(bytes, image::ImageFormat::WebP).ok()?;
     let image = if image.width() > MAX_SIDE || image.height() > MAX_SIDE {
         image.thumbnail(MAX_SIDE, MAX_SIDE)
@@ -64,7 +71,6 @@ fn decode(bytes: &[u8]) -> Option<Picture> {
 mod tests {
     use super::*;
     use crate::gui::tests::saved_project;
-    use freemapper::build::content::ContentSettings;
     use freemapper::project::{MapPreviewRecord, map_preview_path};
 
     /// A WebP picture of `width` × `height` pixels.
@@ -109,13 +115,34 @@ mod tests {
         let (_root, dir) = saved_project();
         write_preview(&dir, &webp(40, 20), &fingerprint(&dir));
 
-        let Preview::Stored { picture, fresh } = load(&dir) else {
+        let Preview::Stored { picture, fresh, .. } = load(&dir) else {
             panic!("no preview");
         };
 
         assert!(fresh);
         assert_eq!((picture.width, picture.height), (40, 20));
         assert_eq!(picture.rgba.len(), 40 * 20 * 4);
+    }
+
+    #[test]
+    fn the_preview_knows_the_content_settings_it_shows() {
+        let (_root, dir) = saved_project();
+        let record = freemapper::project::MapPreviewRecord {
+            fingerprint: fingerprint(&dir),
+            content: ContentSettings::with_profile(freemapper::build::content::Profile::Full),
+        };
+        write_preview(&dir, &webp(8, 8), &fingerprint(&dir));
+        std::fs::write(
+            dir.join("data/map-preview.json"),
+            serde_json::to_vec(&record).unwrap(),
+        )
+        .unwrap();
+
+        let Preview::Stored { content, .. } = load(&dir) else {
+            panic!("no preview");
+        };
+
+        assert_eq!(content, record.content);
     }
 
     #[test]

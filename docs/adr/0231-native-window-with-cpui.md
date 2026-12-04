@@ -49,14 +49,21 @@ for a slippy map: OpenStreetMap tiles, drag to move, wheel to zoom, a rectangle 
   with the disk check of each part (`estimate_json`); **the notice of a newer version** from the record of the update
   check.
 
+- **Aerial photos as background** (`gui_aerial`): the WMS services of the adapters, asked for one 256-pixel tile at a
+  time in Web Mercator like the page's layer. Only `https` services with a plain host name count (`preview_origin`, the
+  rule of the page's content security policy). The window asks through `HttpFetcher`, which reaches public addresses
+  only and names freemapper in the `User-Agent`. A service is asked for only once it is chosen; each layer has its own
+  tiles and two loading threads, as the OpenStreetMap one.
+- **The live preview** (`gui_live`): `select_preview::compute`, the computation of the page, on a thread of its own;
+  of several requests only the newest is computed. It runs only for a stored preview that fits the project and not
+  while a run goes on.
+
 ## Not decided here
 
 - Whether the window opens in the static musl builds of Linux (X11 and Wayland libraries are loaded at run time) and
   in the Windows and Intel Mac builds. Not tried: the first release with the window shows it.
-- The aerial photo of the states as background: it needs a WMS tile source and new connections to the agencies. It
-  stays on the page.
-- The live preview with settings that are not saved yet, the switches that preset the run options (`select --pdf`) and
-  the hand-over to an AI assistant. They stay on the page.
+- The switches that preset the run options (`select --pdf`) and the hand-over to an AI assistant. They stay on the
+  page.
 
 ## Consequences
 

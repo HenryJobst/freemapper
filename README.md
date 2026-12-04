@@ -184,8 +184,8 @@ freemapper gui mein-schulhof
 Dasselbe in einem eigenen Fenster, ohne Browser: die Karte mit Suche, Rechteck und Polygon, Größe und Download des
 gewählten Gebiets, Speichern ins Projekt (ein Ordner ohne Projekt bekommt eines, mit Kartentyp, Maßstab und Titel)
 die Papierrahmen, das Höhenlinien-Intervall und die Geländeschwellen, das Inhaltsprofil, die Kartenvorschau
-und darunter die Optionen, der Fortschritt, der Abbruch und das Ergebnis des Laufs. Das Luftbild als Hintergrund
-bleibt auf der Seite. Das Fenster gehört zu den üblichen Builds; `cargo build
+(auch mit noch nicht gespeicherten Einstellungen), die Luftbilder der Länder als Hintergrund
+und darunter die Optionen, der Fortschritt, der Abbruch und das Ergebnis des Laufs. Das Fenster gehört zu den üblichen Builds; `cargo build
 --no-default-features` lässt es weg. Mehr im
 [Handbuch, Kapitel 6](docs/manual/de.md#das-fenster-statt-des-browsers).
 

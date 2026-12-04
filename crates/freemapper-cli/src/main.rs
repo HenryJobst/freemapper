@@ -13,6 +13,8 @@ mod gui;
 #[cfg(feature = "gui")]
 mod gui_aerial;
 #[cfg(feature = "gui")]
+mod gui_live;
+#[cfg(feature = "gui")]
 mod gui_map;
 #[cfg(feature = "gui")]
 mod gui_places;

@@ -525,18 +525,23 @@ Vor einem Lauf prüft das Fenster den freien Platz.
   abgelehnt, solange ein Lauf geht oder ein anderes Programm den Ordner hält. Es wird auch abgelehnt, mit dem Text der
   Seite, wenn ein anderes Programm die `freemapper.toml` geändert hat, seit das Fenster sie gelesen hat. Dann wird
   nichts geschrieben; das nächste *Speichern* ersetzt die Datei mit Absicht.
+- **Hintergrund:** neben den Werkzeugen die Wahl zwischen OpenStreetMap und den Luftbildern der Länder (die Dienste,
+  die auch die Seite anbietet, mit Land und Behörde im Namen). Ein Luftbild wird erst abgefragt, wenn Sie es wählen,
+  und sein Quellenhinweis ersetzt den von OpenStreetMap.
 - **Vorschau und Downloads:** das Bild der Kartenobjekte, das der letzte Lauf geschrieben hat, mit dem Hinweis, ob es
-  noch zum gespeicherten Projekt passt. Die Schätzung des gewählten Gebiets listet, was geladen wird, was schon im
+  noch zum gespeicherten Projekt passt. Ändern Sie die Inhaltseinstellungen, rechnet das Fenster das Bild mit ihnen neu
+  (wie die Seite): es sagt „Wird berechnet …“ und danach, ob das Bild Einstellungen zeigt, die noch nicht gespeichert sind.
+  Das tut es nur bei einer Karte mit passender Vorschau und nicht, solange ein Lauf geht. Die Schätzung des gewählten Gebiets listet, was geladen wird, was schon im
   Cache liegt und was nicht auf die Platte passt, mit dem freien Platz je Datenträger.
 - **Hinweis auf eine neuere Version:** oben im Feld, wenn eine frühere Prüfung eine gefunden hat.
 
-**Was auf der Seite bleibt.** Das Fenster hat keine Live-Vorschau mit Einstellungen, die noch nicht gespeichert sind,
-kein Luftbild als Hintergrund, keine Schalter wie `select --pdf`, die Optionen vorbelegen, und keine Übergabe an einen
-KI-Assistenten. Dafür starten Sie `select` auf demselben Ordner.
+**Was auf der Seite bleibt.** Das Fenster hat keine Schalter wie `select --pdf`, die Optionen vorbelegen, und keine
+Übergabe an einen KI-Assistenten. Dafür starten Sie `select` auf demselben Ordner.
 
 **Was es sendet.** Wie die Seite ruft das Fenster nur die Kartenkacheln von OpenStreetMap auf, mit demselben
 kennzeichnenden `User-Agent` und höchstens zwei Verbindungen gleichzeitig, und bei einer Suche den Suchtext an
-Nominatim von OpenStreetMap (höchstens eine Anfrage pro Sekunde). Was ein Lauf lädt, ist dasselbe wie bei `run`.
+Nominatim von OpenStreetMap (höchstens eine Anfrage pro Sekunde). Wählen Sie ein Luftbild, fragt es den Dienst des
+Landes nach den Kacheln des sichtbaren Kartenteils; benutzt werden nur Dienste mit `https`-Adresse. Was ein Lauf lädt, ist dasselbe wie bei `run`.
 Es öffnet keinen lokalen Port.
 
 **Builds.** Das Fenster gehört zu den üblichen Builds. Ein Build mit `cargo build --no-default-features` lässt es weg,
