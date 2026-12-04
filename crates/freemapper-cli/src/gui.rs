@@ -1901,7 +1901,15 @@ impl Window {
         for index in 0..self.hits.len() {
             let hit = self.hits[index].clone();
             if hit.has_area {
-                if ui.button(&hit.display_name).clicked() {
+                // A link, not a button: a button never gets narrower than its label, so a
+                // long place name ran out of the panel; a link wraps.
+                let clicked = ui
+                    .rich_text(|t| {
+                        t.link(&hit.display_name, 1_u8);
+                    })
+                    .w_fill()
+                    .clicked_key();
+                if clicked.is_some() {
                     self.pick_place(index);
                 }
             } else {
@@ -4558,6 +4566,44 @@ pub(crate) mod tests {
         let dir = root.path().join("new");
         let window = window_for(model_in(&dir, &root.path().join("cache")));
         (root, window)
+    }
+
+    /// The colours of the pixels in one column of a frame of the window.
+    fn column_colours(window: &mut Window, x: u32) -> std::collections::HashSet<u32> {
+        let mut target = cpui::Offscreen::new(1100.0, 2600.0, 1.0).unwrap();
+        let mut ctx = cpui::Context::new(cpui::Theme::light());
+        ctx.frame(&mut target, window);
+        let snapshot = target.snapshot();
+        (0..snapshot.height)
+            .map(|y| snapshot.pixels[(y * snapshot.width + x) as usize])
+            .collect()
+    }
+
+    #[test]
+    fn a_long_place_name_does_not_run_out_of_the_panel() {
+        let hit = |name: &str| PlaceHit {
+            osm_id: "way/1".to_string(),
+            name: "Dresden".to_string(),
+            display_name: name.to_string(),
+            has_area: true,
+        };
+        let (_root, mut short) = window_without_project();
+        short.hits = vec![hit("Dresden")];
+        short.searched = true;
+        let (_root2, mut long) = window_without_project();
+        long.hits = vec![hit(
+            "Dresden, Weakley County, West Tennessee, Tennessee, Vereinigte Staaten von Amerika, Nordamerika",
+        )];
+        long.searched = true;
+
+        // Right of the panel's padding, where only the background may be.
+        let beside = column_colours(&mut short, 1088);
+        let colours = column_colours(&mut long, 1088);
+
+        assert!(
+            colours.is_subset(&beside),
+            "the long name's button reaches the panel's edge: {colours:?} vs {beside:?}"
+        );
     }
 
     #[test]
