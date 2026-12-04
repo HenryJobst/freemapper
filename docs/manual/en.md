@@ -259,8 +259,8 @@ It does not work entirely without the command line, but two commands are enough.
    ./freemapper select kreuzgymnasium
    ```
 
-   On Windows: `.\freemapper.exe select kreuzgymnasium`. `gui` instead of `select` does the same in a
-   window of its own ([chapter 6](#the-window-instead-of-the-browser)).
+   On Windows: `.\freemapper.exe select kreuzgymnasium`. `gui` instead of `select` does the same in the
+   desktop app ([chapter 6](#the-desktop-app-instead-of-the-browser)).
 2. Download everything, compute it and write the map:
 
    ```sh
@@ -460,15 +460,15 @@ them on.
 **The program version.** At the bottom of the page stands the version, as `freemapper --version` names it, next to
 the link to the source code. Every error message of the page ends with it in brackets, such as `… (freemapper <version>)`. Whoever reports an error says with it which version it came from.
 
-### The window instead of the browser
+### The desktop app instead of the browser
 
-`freemapper gui` does the same in a window of its own, without a browser and without a local web server:
+`freemapper gui` does the same in the desktop app, without a browser and without a local web server:
 
 ```sh
 ./freemapper gui kreuzgymnasium
 ```
 
-On the left is the map, on the right the panel. The window speaks the language of the program (chapter 15).
+On the left is the map, on the right the panel. The desktop app speaks the language of the program (chapter 15).
 
 - **Map:** drag it with the mouse, zoom with the wheel or the *−* and *+* buttons. With the map in focus (click on
   it once), the arrow keys move it and `+` and `-` zoom.
@@ -485,7 +485,7 @@ On the left is the map, on the right the panel. The window speaks the language o
   the name of the hit, or "Drawn by hand".
 - **Save:**
   - In a folder with a `freemapper.toml`, *Save* replaces the area of the project. The area on the map that is saved
-    is outlined in green. If the new area lies in another UTM zone or has another data provider, the window says
+    is outlined in green. If the new area lies in another UTM zone or has another data provider, the desktop app says
     that freemapper fetches the data again on the next run. An existing map stays as it is.
   - In a folder without a project, the panel first asks for **map kind, scale and title**, as `init` does. *Save*
     then creates the project.
@@ -501,7 +501,7 @@ On the left is the map, on the right the panel. The window speaks the language o
   is off and says why.
 
 The rules of the page hold here too: one folder, one run (see above). Saving the area is refused while a run goes
-on, or while another program holds the folder, with the same message as a second run. Before a run the window
+on, or while another program holds the folder, with the same message as a second run. Before a run the desktop app
 checks the disk space.
 
 - **Settings:** three sections of the panel open on a click.
@@ -514,13 +514,13 @@ checks the disk space.
 
   *Save* under the sections writes all of them into `freemapper.toml`. Like saving the area, it is refused while a
   run goes on or another program holds the folder. It is also refused, with the message of the page, when another
-  program changed `freemapper.toml` since the window read it. Nothing is written then; the next *Save* replaces the
+  program changed `freemapper.toml` since the desktop app read it. Nothing is written then; the next *Save* replaces the
   file on purpose.
 - **Background:** next to the tools, a choice between OpenStreetMap and the aerial photos of the states (the services
   that the page offers, named after the state and the agency). An aerial photo is asked for only once you choose it,
   and its credit replaces that of OpenStreetMap.
 - **Preview and downloads:** the picture of the map objects that the last run wrote, with the note whether it still
-  fits the saved project. When you change the content settings, the window computes the picture again with them (the
+  fits the saved project. When you change the content settings, the desktop app computes the picture again with them (the
   page does the same): it says "Computing …", and then whether the picture shows settings that are not saved yet. It
   does this only for a map with a fitting preview and not while a run goes on. When the chosen area is not saved
   yet, the picture still shows the map as generated last, and the line above it says so. The estimate of the chosen area lists what is downloaded, what is cached already and what
@@ -529,26 +529,26 @@ checks the disk space.
 - **Update notice:** at the top of the panel, when an earlier check found a newer version, with a link to the
   release notes.
 - **Footer:** at the bottom of the panel stand the program version, as `freemapper --version` names it, and the link
-  *Source code (AGPL-3.0-or-later)*. As on the page, every error message of the window ends with the version in
+  *Source code (AGPL-3.0-or-later)*. As on the page, every error message of the desktop app ends with the version in
   brackets. The links are clickable and open the address in the browser of your system.
 
-**What stays on the page.** The window has no switches like `select --pdf` to preset the options and no hand-over to
+**What stays on the page.** The desktop app has no switches like `select --pdf` to preset the options and no hand-over to
 an AI assistant. For those, run `select` on the same folder.
 
-**What it sends.** Like the page, the window calls only the OpenStreetMap map tiles, with the same identifying
+**What it sends.** Like the page, the desktop app calls only the OpenStreetMap map tiles, with the same identifying
 `User-Agent` and at most two connections at once, and, when you search, the search text to OpenStreetMap's
 Nominatim (at most one request a second). When you choose an aerial photo, it asks the service of that state for the
 tiles of the part of the map you see; only services with an `https` address are used. What a run downloads is the same as with `run`. A click on a
-link only hands the address to the browser of your system; the window does not call it itself, and it opens only
+link only hands the address to the browser of your system; the desktop app does not call it itself, and it opens only
 `https` addresses. It does not open a local
 port.
 
-**Builds.** The window is part of the usual builds. A build made with `cargo build --no-default-features` leaves
-it out, and `freemapper gui` then says how to build it. If the window does not open on your system, `select`
+**Builds.** The desktop app is part of the usual builds. A build made with `cargo build --no-default-features` leaves
+it out, and `freemapper gui` then says how to build it. If the desktop app does not start on your system, `select`
 does the same in the browser.
 
-**Where it is tested.** So far the window has been tried in real use only on macOS with Apple Silicon. For Windows,
-Linux (the static musl builds too) and Intel Macs, reports are missing. If it does not open there or behaves
+**Where it is tested.** So far the desktop app has been tried in real use only on macOS with Apple Silicon. For Windows,
+Linux (the static musl builds too) and Intel Macs, reports are missing. If it does not start there or behaves
 differently, report it in [issue 453](https://github.com/HenryJobst/freemapper/issues/453); the list there says what to
 check.
 

@@ -304,7 +304,7 @@ enum Commands {
         #[command(flatten)]
         cache: CacheArgs,
     },
-    /// Open a native window instead of the browser: choose the area on the map and run the map
+    /// Open the desktop app instead of the browser: choose the area on the map and run the map
     /// build. Needs a build with the `gui` feature.
     Gui {
         /// Project folder; a folder without freemapper.toml gets a new project.

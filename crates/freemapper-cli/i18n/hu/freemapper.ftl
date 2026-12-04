@@ -171,7 +171,7 @@ cli-lock-stuck = valami más van az útban, nem zárolófájl, és nem lehetett 
 ## Run routes of the selection page
 
 cli-run-bad-request = A futtatási beállítások érvénytelenek: { $error }
-cli-gui-not-built = A freemapper ezen buildjének nincs saját ablaka. Építsd meg a `cargo build --release --features gui` paranccsal, vagy használd a `freemapper select` parancsot a böngészős oldalhoz.
+cli-gui-not-built = A freemapper ezen buildjének nincs asztali alkalmazása. Építsd meg a `cargo build --release --features gui` paranccsal, vagy használd a `freemapper select` parancsot a böngészős oldalhoz.
 cli-run-no-project = Ebben a mappában még nincs mentett projekt. Előbb mentse el a területet.
 cli-run-already-running = Ehhez a projekthez már fut egy futás ({ $job }). Várja meg a végét, vagy előbb szakítsa meg.
 cli-run-disk-stops = Nincs elég szabad lemezterület a letöltéshez: { $messages }
@@ -670,7 +670,7 @@ help-select-pdf-candidates = Az oldal az ellenőrző nyomat (minden jelölt) bej
 help-select-training = Az oldal az edzéstérkép bejelölésével indul
 help-select-pdf-scale-bar = Az oldal a PDF-ek méretarány-vonalzójának bejelölésével indul
 help-select-pdf-sources = Az oldal a PDF-ek forrássorainak ezzel a választásával indul, mint a `run` esetén
-help-gui = Saját ablakot nyit a böngésző helyett: válaszd ki a területet a térképen, és készítsd el a térképet. A `gui` funkcióval készült build kell hozzá
+help-gui = Az asztali alkalmazást nyitja meg a böngésző helyett: válaszd ki a területet a térképen, és készítsd el a térképet. A `gui` funkcióval készült build kell hozzá
 help-gui-dir = Projektmappa; a freemapper.toml nélküli mappában új projekt jön létre
 help-find = Egy névhez tartozó OpenStreetMap-helyek listázása, területek elöl, az init --osm azonosítójával
 help-find-query = A hely neve, pl. "Clara-Zetkin-Schule Strausberg"

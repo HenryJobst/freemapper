@@ -477,15 +477,15 @@ wenn Sie sie einschalten.
 Link zum Quellcode. Jede Fehlermeldung der Seite nennt sie am Ende in Klammern, etwa `… (freemapper <Version>)`. Wer
 einen Fehler meldet, sagt so, mit welcher Version er entstand.
 
-### Das Fenster statt des Browsers
+### Die Desktop-Anwendung statt des Browsers
 
-`freemapper gui` tut dasselbe in einem eigenen Fenster, ohne Browser und ohne lokalen Webserver:
+`freemapper gui` tut dasselbe in der Desktop-Anwendung, ohne Browser und ohne lokalen Webserver:
 
 ```sh
 ./freemapper gui kreuzgymnasium
 ```
 
-Links ist die Karte, rechts das Feld mit den Einstellungen. Das Fenster spricht die Sprache des Programms (Kapitel 15).
+Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendung spricht die Sprache des Programms (Kapitel 15).
 
 - **Karte:** Mit der Maus verschieben, mit dem Mausrad oder den Knöpfen *−* und *+* zoomen. Hat die Karte den Fokus
   (einmal anklicken), bewegen die Pfeiltasten sie, und `+` und `-` zoomen.
@@ -506,7 +506,7 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Das Fenster spricht 
 - **Speichern:**
   - In einem Ordner mit `freemapper.toml` ersetzt *Speichern* das Gebiet des Projekts. Das gespeicherte Gebiet ist
     auf der Karte grün umrandet. Liegt das neue Gebiet in einer anderen UTM-Zone oder hat es einen anderen
-    Datenanbieter, sagt das Fenster, dass freemapper die Daten beim nächsten Lauf neu lädt. Eine vorhandene Karte
+    Datenanbieter, sagt die Desktop-Anwendung, dass freemapper die Daten beim nächsten Lauf neu lädt. Eine vorhandene Karte
     bleibt, wie sie ist.
   - In einem Ordner ohne Projekt fragt das Feld zuerst nach **Kartentyp, Maßstab und Titel**, wie `init`.
     *Speichern* legt dann das Projekt an.
@@ -523,7 +523,7 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Das Fenster spricht 
 
 Die Regeln der Seite gelten auch hier: ein Ordner, ein Lauf (siehe oben). Das Speichern des Gebiets wird abgelehnt,
 solange ein Lauf geht oder ein anderes Programm den Ordner hält, mit derselben Meldung wie bei einem zweiten Lauf.
-Vor einem Lauf prüft das Fenster den freien Platz.
+Vor einem Lauf prüft die Desktop-Anwendung den freien Platz.
 
 - **Einstellungen:** drei Abschnitte des Feldes klappen auf Klick auf.
   - *Papierrahmen:* Wählen Sie Format und Ausrichtung, erscheint auf der Karte ein Rahmen im Maßstab des Projekts,
@@ -535,43 +535,43 @@ Vor einem Lauf prüft das Fenster den freien Platz.
 
   *Speichern* unter den Abschnitten schreibt alles in die `freemapper.toml`. Wie das Speichern des Gebiets wird es
   abgelehnt, solange ein Lauf geht oder ein anderes Programm den Ordner hält. Es wird auch abgelehnt, mit dem Text der
-  Seite, wenn ein anderes Programm die `freemapper.toml` geändert hat, seit das Fenster sie gelesen hat. Dann wird
+  Seite, wenn ein anderes Programm die `freemapper.toml` geändert hat, seit die Desktop-Anwendung sie gelesen hat. Dann wird
   nichts geschrieben; das nächste *Speichern* ersetzt die Datei mit Absicht.
 - **Hintergrund:** neben den Werkzeugen die Wahl zwischen OpenStreetMap und den Luftbildern der Länder (die Dienste,
   die auch die Seite anbietet, mit Land und Behörde im Namen). Ein Luftbild wird erst abgefragt, wenn Sie es wählen,
   und sein Quellenhinweis ersetzt den von OpenStreetMap.
 - **Vorschau und Downloads:** das Bild der Kartenobjekte, das der letzte Lauf geschrieben hat, mit dem Hinweis, ob es
-  noch zum gespeicherten Projekt passt. Ändern Sie die Inhaltseinstellungen, rechnet das Fenster das Bild mit ihnen neu
-  (wie die Seite): es sagt „Wird berechnet …“ und danach, ob das Bild Einstellungen zeigt, die noch nicht gespeichert sind.
+  noch zum gespeicherten Projekt passt. Ändern Sie die Inhaltseinstellungen, rechnet die Desktop-Anwendung das Bild mit ihnen neu
+  (wie die Seite): sie sagt „Wird berechnet …“ und danach, ob das Bild Einstellungen zeigt, die noch nicht gespeichert sind.
   Ist das gewählte Gebiet noch nicht gespeichert, zeigt das Bild weiter die zuletzt erzeugte Karte, und die Zeile
   darüber sagt das.
-  Das tut es nur bei einer Karte mit passender Vorschau und nicht, solange ein Lauf geht. Die Schätzung des gewählten Gebiets listet, was geladen wird, was schon im
+  Das tut sie nur bei einer Karte mit passender Vorschau und nicht, solange ein Lauf geht. Die Schätzung des gewählten Gebiets listet, was geladen wird, was schon im
   Cache liegt und was nicht auf die Platte passt, mit dem freien Platz je Datenträger. *In voller Größe öffnen* zeigt
   das gespeicherte Bild in dem Programm, das Ihr System für Bilder nutzt.
 - **Hinweis auf eine neuere Version:** oben im Feld, wenn eine frühere Prüfung eine gefunden hat, mit einem Link auf
   die Versionshinweise.
 - **Fußzeile:** unten im Feld stehen die Programmversion, so wie `freemapper --version` sie nennt, und der Link
-  *Quellcode (AGPL-3.0-or-later)*. Wie auf der Seite nennt jede Fehlermeldung des Fensters die Version am Ende in
+  *Quellcode (AGPL-3.0-or-later)*. Wie auf der Seite nennt jede Fehlermeldung der Desktop-Anwendung die Version am Ende in
   Klammern. Die Links sind anklickbar und öffnen die Adresse im Browser Ihres Systems.
 
-**Was auf der Seite bleibt.** Das Fenster hat keine Schalter wie `select --pdf`, die Optionen vorbelegen, und keine
+**Was auf der Seite bleibt.** Die Desktop-Anwendung hat keine Schalter wie `select --pdf`, die Optionen vorbelegen, und keine
 Übergabe an einen KI-Assistenten. Dafür starten Sie `select` auf demselben Ordner.
 
-**Was es sendet.** Wie die Seite ruft das Fenster nur die Kartenkacheln von OpenStreetMap auf, mit demselben
+**Was es sendet.** Wie die Seite ruft die Desktop-Anwendung nur die Kartenkacheln von OpenStreetMap auf, mit demselben
 kennzeichnenden `User-Agent` und höchstens zwei Verbindungen gleichzeitig, und bei einer Suche den Suchtext an
-Nominatim von OpenStreetMap (höchstens eine Anfrage pro Sekunde). Wählen Sie ein Luftbild, fragt es den Dienst des
+Nominatim von OpenStreetMap (höchstens eine Anfrage pro Sekunde). Wählen Sie ein Luftbild, fragt sie den Dienst des
 Landes nach den Kacheln des sichtbaren Kartenteils; benutzt werden nur Dienste mit `https`-Adresse. Was ein Lauf lädt, ist dasselbe wie bei `run`. Ein Klick auf einen
-Link übergibt die Adresse nur an den Browser Ihres Systems; das Fenster ruft sie nicht selbst auf, und es öffnet nur
+Link übergibt die Adresse nur an den Browser Ihres Systems; die Desktop-Anwendung ruft sie nicht selbst auf, und sie öffnet nur
 `https`-Adressen.
-Es öffnet keinen lokalen Port.
+Sie öffnet keinen lokalen Port.
 
-**Builds.** Das Fenster gehört zu den üblichen Builds. Ein Build mit `cargo build --no-default-features` lässt es weg,
-und `freemapper gui` sagt dann, wie man es baut. Öffnet sich das Fenster auf Ihrem System nicht, tut `select` im
+**Builds.** Die Desktop-Anwendung gehört zu den üblichen Builds. Ein Build mit `cargo build --no-default-features` lässt sie weg,
+und `freemapper gui` sagt dann, wie man sie baut. Startet die Desktop-Anwendung auf Ihrem System nicht, tut `select` im
 Browser dasselbe.
 
-**Wo es geprüft ist.** Das Fenster ist bisher nur unter macOS auf Apple Silicon im echten Betrieb ausprobiert. Für
-Windows, Linux (auch die statischen musl-Builds) und Intel-Mac fehlen Rückmeldungen. Öffnet es sich dort nicht oder
-verhält es sich anders, melden Sie es im [Issue 453](https://github.com/HenryJobst/freemapper/issues/453); die
+**Wo es geprüft ist.** Die Desktop-Anwendung ist bisher nur unter macOS auf Apple Silicon im echten Betrieb ausprobiert. Für
+Windows, Linux (auch die statischen musl-Builds) und Intel-Mac fehlen Rückmeldungen. Startet sie dort nicht oder
+verhält sie sich anders, melden Sie es im [Issue 453](https://github.com/HenryJobst/freemapper/issues/453); die
 Liste dort sagt, was zu prüfen ist.
 
 ## 7. Das Ergebnis

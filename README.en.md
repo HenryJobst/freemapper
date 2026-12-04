@@ -97,36 +97,18 @@ step by step, each pinned to a fixed version, instead of copying the code.
 The current version is [v0.33.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.33.0) of
 4 December 2026 (see the [changes](CHANGELOG.en.md) for what is new).
 
-freemapper makes schoolyard and
-sprint maps for fifteen states: Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse,
-Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony,
-Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen and Bavaria. All maps show water, and the colours follow the IOF printing definitions of
-2024. On request freemapper also makes an OCAD starting point (`--ocad`) and a PDF map
-(`--pdf`, with candidates `--pdf-candidates`) and a training map (`--training`). Before downloading, freemapper
-checks the free disk space. Berlin maps get canopies, stairs, walls, fences, hedges, trees and the
-1:5000 map as a template from further Geoportal Berlin data. They also use the street survey of 2014
-to 2016: the surveyed green strips are cut out of the street areas,
-curbs, railings, furniture, lamps and fountains come as candidates, and buildings carry their
-footprint date.
+freemapper is still under development.
 
-In all states: canopies and carports from ALKIS are map objects in every state except
-Saxony and Saxony-Anhalt, and building passages are candidates there. Brandenburg maps get walls, fences,
-hedges, monuments, embankment tops and bridges from the full ALKIS as candidates, and around Potsdam the trees
-of the city map; the two edges of a wall become one line in the middle. Point symbols keep the gap the norm
-asks for, and dense tree groups become areas that show. Parks are yellow, and the walkable area in brown lies under the sprint map. Where walls, fences and hedges overlap on
-paper, the stronger line stays.
-
-freemapper is still under development. A further state whose services are
-standard ones can be added as a folder with a manifest, without Rust; the
-[guide for contributors](docs/adapters/en.md) describes the way. Next come more detailed sprint maps for
-further states,
-first Saxony (water axes, hedges and tree rows from the Basis-DLM, the trees of Leipzig and Dresden), then
-Saxony-Anhalt and Hamburg. Later come gym maps for indoor orienteering, and the last English remains in the German program texts (`--lang de`).
-Thuringia, the last state, is a preview without terrain (cadastre, orthophoto and boundary, ADR 0226, 0227): the height-data server of the state shows only a maintenance page, so schoolyard and sprint maps there have no terrain (no contours, no hillshade, no banks) and a forest map is not possible. The terrain follows once the server is
-back. Poland is usable: terrain model, aerial photo, buildings and land use from GUGiK, the cadastre EGiB, permit notes and examples (ADR 0164, 0170, 0171, 0175); Czechia is usable with the terrain, orthophoto, building and land use data of ČÚZK and with permit notes (ADR 0197, 0201); the other neighbouring countries come later. The program texts exist in German, English and Polish and in 18 more languages, drafted by machine and not read by native speakers; corrections are welcome as an issue or a pull request (manual, chapter 15). Design:
-[`docs/superpowers/specs/2026-11-07-freemapper-design.md`](https://github.com/HenryJobst/freemapper/blob/main/docs/superpowers/specs/2026-11-07-freemapper-design.md).
-
-On request freemapper writes permit notes next to the map, into the file `permits.md` (`freemapper permits`, `run --permits`, on the area page or through the AI assistant). For the map area it names the state, Kreis, Amt and Gemeinde from the BKG's VG250, the protected areas of the BfN and operators from OpenStreetMap, each with its share, source and data date, and says whom one usually asks. It is a hint, not legal advice. The details are in the [user manual, chapter 12](docs/manual/en.md#12-permit-notes). In Berlin the Bezirk, green spaces, land of the state and the Bund, monuments and natural monuments come from the Geoportal Berlin as well. In Hamburg the Bezirk, green spaces, monuments, the Stadtwald and water protection areas come from the Geoportal Hamburg. In Brandenburg, Berlin, Hamburg, North Rhine-Westphalia, Saarland, Saxony and Schleswig-Holstein the notes also name the forest office. They name water protection areas in every state, monuments in eleven, natural monuments and protected biotopes in thirteen, forest functions in several.
+- **Maps:** schoolyard, sprint and forest maps. [Supported countries](#supported-countries) says which are usable
+  and which are a preview, [Regions](#regions) which data each German state has. Thuringia is a preview without
+  terrain.
+- **Output:** a map for OpenOrienteering Mapper, on request a PDF, a training map, an OCAD starting point and
+  [permit notes](docs/manual/en.md#12-permit-notes) (not legal advice).
+- **Languages:** German, English, Polish and 18 more that are drafted by machine; corrections are welcome
+  ([manual](docs/manual/en.md), chapter 15).
+- **Next:** more detailed sprint maps for Saxony, Saxony-Anhalt and Hamburg, later gym maps.
+- **Contributing:** a German state with standard services can be added without Rust
+  ([guide](docs/adapters/en.md)).
 
 ## User manual
 
@@ -174,18 +156,18 @@ lines and "cache only", shows the progress, can be cancelled and opens the folde
 needed for that. The page runs on this computer only (127.0.0.1). More in the
 [user manual, chapter 6](docs/manual/en.md#create-the-map-in-the-browser).
 
-## Choosing the area in a window
+## Choosing the area in the desktop app
 
 ```sh
 freemapper gui my-schoolyard
 ```
 
-The same in a window of its own, without a browser: the map with search, rectangle and polygon, the size and
+The same in the desktop app, without a browser: the map with search, rectangle and polygon, the size and
 download of the chosen area, saving into the project (a folder without a project gets one, with map kind, scale
 and title), the paper frames, the contour interval and terrain thresholds, the content profile, the map preview
 (also with settings that are not saved yet), the aerial photos of the states as background
-and below it the options, progress, cancel and result of the run. The window is part of the usual builds; `cargo build --no-default-features`
-leaves it out. More in the [user manual, chapter 6](docs/manual/en.md#the-window-instead-of-the-browser).
+and below it the options, progress, cancel and result of the run. The desktop app is part of the usual builds; `cargo build --no-default-features`
+leaves it out. More in the [user manual, chapter 6](docs/manual/en.md#the-desktop-app-instead-of-the-browser).
 
 ## Installation
 
