@@ -79,16 +79,20 @@ pub(crate) enum TileState {
     Ready(Arc<Picture>),
 }
 
-/// The pixels of a PNG tile; `None` when it is no picture or too large for a tile.
+/// The pixels of a PNG or JPEG tile; `None` when it is no picture of either kind or too large for
+/// a tile.
 pub(crate) fn decode(bytes: &[u8]) -> Option<Picture> {
-    let png = image::ImageFormat::Png;
-    let (width, height) = image::ImageReader::with_format(Cursor::new(bytes), png)
+    let format = image::guess_format(bytes).ok()?;
+    if !matches!(format, image::ImageFormat::Png | image::ImageFormat::Jpeg) {
+        return None;
+    }
+    let (width, height) = image::ImageReader::with_format(Cursor::new(bytes), format)
         .into_dimensions()
         .ok()?;
     if width > MAX_SIDE || height > MAX_SIDE {
         return None;
     }
-    let rgba = image::load_from_memory_with_format(bytes, png)
+    let rgba = image::load_from_memory_with_format(bytes, format)
         .ok()?
         .into_rgba8();
     Some(Picture {
@@ -309,6 +313,37 @@ mod tests {
         assert_eq!((picture.width, picture.height), (2, 3));
         assert_eq!(picture.rgba.len(), 2 * 3 * 4);
         assert_eq!(&picture.rgba[..4], &[10, 20, 30, 255]);
+    }
+
+    #[test]
+    fn a_jpeg_becomes_rgba_pixels_too() {
+        // The aerial photo services answer in JPEG.
+        let image = image::RgbImage::from_pixel(4, 4, image::Rgb([200, 100, 50]));
+        let mut bytes = Vec::new();
+        image
+            .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::Jpeg)
+            .unwrap();
+
+        let picture = decode(&bytes).expect("a picture");
+
+        assert_eq!((picture.width, picture.height), (4, 4));
+        // JPEG is lossy: the colour is close, and opaque.
+        assert!(
+            (i32::from(picture.rgba[0]) - 200).abs() < 12,
+            "{:?}",
+            &picture.rgba[..4]
+        );
+        assert_eq!(picture.rgba[3], 255);
+    }
+
+    #[test]
+    fn a_picture_of_another_format_is_no_tile() {
+        let image = image::RgbaImage::from_pixel(2, 2, image::Rgba([1, 2, 3, 255]));
+        let mut bytes = Vec::new();
+        image
+            .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::WebP)
+            .unwrap();
+        assert!(decode(&bytes).is_none());
     }
 
     #[test]

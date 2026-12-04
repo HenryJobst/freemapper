@@ -21,6 +21,7 @@ use freemapper::project::{
 };
 
 use crate::estimate::estimate_json;
+use crate::gui_aerial::{AerialLayer, PreviewInfo, WmsSource, all_layers};
 use crate::gui_map::{
     FrameGrab, KeyMove, LonLatBox, MAX_ZOOM, MapState, PolygonClick, TILE, View, area_of,
     area_of_ring, box_of, frame_corners, lonlat_to_world, world_to_lonlat,
@@ -267,6 +268,9 @@ impl Terrain {
         )
     }
 }
+
+/// Makes the tile source of an aerial photo service.
+type SourceMaker = Arc<dyn Fn(&PreviewInfo) -> Arc<dyn TileSource> + Send + Sync>;
 
 /// What the window knows and does, apart from drawing it.
 pub(crate) struct Model {
@@ -762,7 +766,16 @@ pub(crate) struct Window {
     /// Lets the redraw timer of a run stop.
     ticker: Option<Arc<AtomicBool>>,
     map: MapState,
-    basemap: Basemap,
+    /// The tiles of each layer: OpenStreetMap first, then the aerial photos, each started when
+    /// first chosen.
+    bases: Vec<Option<Basemap>>,
+    /// The aerial photos the map can show, and how a source for one is made.
+    layers: Vec<AerialLayer>,
+    aerial_source: SourceMaker,
+    /// The layer shown: 0 is OpenStreetMap, n the aerial photo `layers[n - 1]`.
+    layer: usize,
+    /// What a tile that arrives does, for the layers started later.
+    on_arrival: Option<Arc<dyn Fn() + Send + Sync>>,
     /// What a click or a drag on the map does.
     tool: Tool,
     finder: Arc<dyn PlaceFinder>,
@@ -818,7 +831,11 @@ impl Window {
             was_running: false,
             ticker: None,
             map: MapState::new(view, saved),
-            basemap: Basemap::new(tiles),
+            bases: vec![Some(Basemap::new(tiles))],
+            layers: Vec::new(),
+            aerial_source: Arc::new(|_| unreachable!("no aerial layer is offered")),
+            layer: 0,
+            on_arrival: None,
             tool: Tool::Move,
             finder,
             query: String::new(),
@@ -843,6 +860,57 @@ impl Window {
                 grab: None,
             },
         }
+    }
+
+    /// Offers the aerial photos `layers` besides OpenStreetMap; `source` makes the tiles of one.
+    pub(crate) fn with_aerial(mut self, layers: Vec<AerialLayer>, source: SourceMaker) -> Self {
+        self.bases.resize_with(layers.len() + 1, || None);
+        self.layers = layers;
+        self.aerial_source = source;
+        self
+    }
+
+    /// The names of the layers to choose from, OpenStreetMap first.
+    fn layer_names(&self) -> Vec<String> {
+        let mut names = vec![self.text("page-layer-osm")];
+        names.extend(self.layers.iter().map(|l| l.name.clone()));
+        names
+    }
+
+    /// The credit of the layer shown.
+    fn attribution(&self) -> String {
+        match self.layer.checked_sub(1).and_then(|i| self.layers.get(i)) {
+            Some(layer) => {
+                use chrono::Datelike as _;
+                crate::gui_aerial::attribution(&layer.preview, chrono::Local::now().year())
+            }
+            None => "© OpenStreetMap contributors".to_string(),
+        }
+    }
+
+    /// Shows layer `index` (0 is OpenStreetMap). Its tiles are asked for from now on, and not
+    /// before; a number that is no layer changes nothing.
+    fn select_layer(&mut self, index: usize) {
+        if index > self.layers.len() {
+            return;
+        }
+        if self.bases[index].is_none() {
+            let preview = &self.layers[index - 1].preview;
+            let base = Basemap::new((self.aerial_source)(preview));
+            if let Some(on_arrival) = &self.on_arrival {
+                base.on_arrival(Arc::clone(on_arrival));
+            }
+            self.bases[index] = Some(base);
+        }
+        self.layer = index;
+        self.revision += 1;
+    }
+
+    /// The tiles of the layer shown.
+    fn basemap(&self) -> &Basemap {
+        self.bases[self.layer]
+            .as_ref()
+            .expect("the layer shown has its tiles")
     }
 
     /// Reads the stored preview again: after a run, or after the project changed.
@@ -1292,10 +1360,14 @@ impl Window {
         }
         self.attached = true;
         let (arrived, wake) = (Arc::clone(&self.arrived), waker.clone());
-        self.basemap.on_arrival(Arc::new(move || {
+        let on_arrival: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
             arrived.fetch_add(1, Ordering::Relaxed);
             wake.wake();
-        }));
+        });
+        for base in self.bases.iter().flatten() {
+            base.on_arrival(Arc::clone(&on_arrival));
+        }
+        self.on_arrival = Some(on_arrival);
         let wake = waker.clone();
         self.redraw = Arc::new(move || wake.wake());
     }
@@ -1435,8 +1507,17 @@ impl Window {
                 self.clear_choice();
                 self.revision += 1;
             }
+            if !self.layers.is_empty() {
+                let names: Vec<(usize, String)> =
+                    self.layer_names().into_iter().enumerate().collect();
+                let mut shown = self.layer;
+                ui.select(&mut shown, &names);
+                if shown != self.layer {
+                    self.select_layer(shown);
+                }
+            }
             ui.spacer();
-            ui.text("© OpenStreetMap contributors").muted().text_sm();
+            ui.text(self.attribution()).muted().text_sm();
         });
         let hint = match self.tool {
             Tool::Move => "page-hint-idle",
@@ -1819,7 +1900,7 @@ impl Window {
         let factor = f64::from(1_u32 << detail);
         let tile_px = (TILE / factor) as f32;
         frame.rect(rect, Color::hex(0x00e5_e3df));
-        self.basemap.prune(view.zoom + detail);
+        self.basemap().prune(view.zoom + detail);
         let middle = (rect.x + rect.w / 2.0, rect.y + rect.h / 2.0);
         let to_screen = |world: (f64, f64)| {
             (
@@ -1835,14 +1916,14 @@ impl Window {
                     tile.y as f64 * TILE / factor,
                 ));
                 let at = Rect::new(x, y, tile_px, tile_px);
-                match self.basemap.tile((tile.z, tile.x, tile.y)) {
+                match self.basemap().tile((tile.z, tile.x, tile.y)) {
                     TileState::Ready(p) => {
                         frame.pixels_scaled(at, p.width, p.height, &p.rgba, rect)
                     }
                     _ if tile.z > 0 => {
                         // Until it is here: the tile one level up, enlarged to this one's place.
                         let parent = (tile.z - 1, tile.x / 2, tile.y / 2);
-                        if let TileState::Ready(p) = self.basemap.tile(parent) {
+                        if let TileState::Ready(p) = self.basemap().tile(parent) {
                             let origin = Rect::new(
                                 at.x - (tile.x % 2) as f32 * tile_px,
                                 at.y - (tile.y % 2) as f32 * tile_px,
@@ -2101,6 +2182,7 @@ impl App for Window {
 /// Opens the window for `dir` and returns when it is closed.
 pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> {
     let window_cache_root = cache.root().to_path_buf();
+    let lang_for_layers = lang.clone();
     let model = Model::new(
         dir,
         cache,
@@ -2116,6 +2198,12 @@ pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> 
         Arc::new(RealOpener),
         Arc::new(tiles),
         Arc::new(finder),
+    )
+    .with_aerial(
+        all_layers(&lang_for_layers),
+        Arc::new(|preview: &PreviewInfo| {
+            Arc::new(WmsSource::real(preview.clone())) as Arc<dyn TileSource>
+        }),
     );
     window.set_update(update_notice_of(
         crate::update::background::recorded_update(&ctx),
@@ -3279,6 +3367,118 @@ pub(crate) mod tests {
         window.reload_preview();
 
         assert_eq!(window.preview_text(), "As generated last.");
+    }
+
+    /// Serves a blue tile for every address, and counts the requests.
+    struct BlueTiles(Arc<Mutex<usize>>);
+
+    impl TileSource for BlueTiles {
+        fn fetch(&self, _key: crate::gui_tiles::Key) -> Option<Vec<u8>> {
+            *self.0.lock().unwrap() += 1;
+            let image = image::RgbaImage::from_pixel(8, 8, image::Rgba([0, 0, 250, 255]));
+            let mut bytes = Vec::new();
+            image
+                .write_to(
+                    &mut std::io::Cursor::new(&mut bytes),
+                    image::ImageFormat::Png,
+                )
+                .unwrap();
+            Some(bytes)
+        }
+    }
+
+    fn aerial_layer(name: &str) -> crate::gui_aerial::AerialLayer {
+        crate::gui_aerial::AerialLayer {
+            name: name.to_string(),
+            preview: crate::gui_aerial::PreviewInfo {
+                wms: "https://example.org/wms".to_string(),
+                layer: "dop".to_string(),
+                format: "image/png".to_string(),
+                params: Vec::new(),
+                attribution: "© Agency {year}".to_string(),
+                agency: "AG".to_string(),
+            },
+        }
+    }
+
+    fn window_with_aerial(requests: Arc<Mutex<usize>>) -> (tempfile::TempDir, Window) {
+        let root = tempfile::tempdir().unwrap();
+        let model = model_in(root.path(), &root.path().join("cache"));
+        let window = window_for(model).with_aerial(
+            vec![aerial_layer("Aerial photo Test (AG)")],
+            Arc::new(move |_| Arc::new(BlueTiles(Arc::clone(&requests)))),
+        );
+        (root, window)
+    }
+
+    #[test]
+    fn without_aerial_layers_the_map_has_only_openstreetmap() {
+        let (_root, window) = empty_window();
+        assert_eq!(window.layer_names(), ["OpenStreetMap"]);
+        assert_eq!(window.attribution(), "© OpenStreetMap contributors");
+    }
+
+    #[test]
+    fn the_aerial_layers_are_offered_after_openstreetmap() {
+        let (_root, window) = window_with_aerial(Arc::default());
+        assert_eq!(
+            window.layer_names(),
+            ["OpenStreetMap", "Aerial photo Test (AG)"]
+        );
+    }
+
+    #[test]
+    fn nothing_is_asked_of_an_aerial_service_until_it_is_chosen() {
+        let requests = Arc::new(Mutex::new(0));
+        let (_root, mut window) = window_with_aerial(Arc::clone(&requests));
+
+        let _ = histogram_of(&mut window);
+        std::thread::sleep(Duration::from_millis(100));
+
+        assert_eq!(*requests.lock().unwrap(), 0);
+    }
+
+    #[test]
+    fn choosing_an_aerial_layer_shows_its_tiles_and_its_credit() {
+        let requests = Arc::new(Mutex::new(0));
+        let (_root, mut window) = window_with_aerial(Arc::clone(&requests));
+        let before = histogram_of(&mut window);
+
+        window.select_layer(1);
+        assert!(
+            window.attribution().starts_with("© Agency 20"),
+            "{}",
+            window.attribution()
+        );
+
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            let after = histogram_of(&mut window);
+            let blue = after
+                .iter()
+                .any(|(colour, n)| !before.contains_key(colour) && *n > 100_000);
+            if blue {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the aerial tiles never showed");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(*requests.lock().unwrap() > 0);
+    }
+
+    #[test]
+    fn a_layer_number_that_does_not_exist_changes_nothing() {
+        let (_root, mut window) = window_with_aerial(Arc::default());
+        window.select_layer(7);
+        assert_eq!(window.attribution(), "© OpenStreetMap contributors");
+    }
+
+    #[test]
+    fn going_back_to_openstreetmap_restores_its_credit() {
+        let (_root, mut window) = window_with_aerial(Arc::default());
+        window.select_layer(1);
+        window.select_layer(0);
+        assert_eq!(window.attribution(), "© OpenStreetMap contributors");
     }
 
     #[test]

@@ -11,6 +11,8 @@ mod find;
 #[cfg(feature = "gui")]
 mod gui;
 #[cfg(feature = "gui")]
+mod gui_aerial;
+#[cfg(feature = "gui")]
 mod gui_map;
 #[cfg(feature = "gui")]
 mod gui_places;

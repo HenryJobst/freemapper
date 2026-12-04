@@ -66,7 +66,7 @@ fn content_security_policy() -> &'static str {
 /// an `https` address with a plain host name has one: no port, no user, no other scheme, letters
 /// of ASCII only. The origin goes into the content security policy as it is, so nothing that
 /// could carry a second directive gets through.
-fn preview_origin(wms: &str) -> Option<String> {
+pub(crate) fn preview_origin(wms: &str) -> Option<String> {
     let rest = wms.strip_prefix("https://")?;
     let host = rest.split(['/', '?', '#']).next()?;
     let plain = !host.is_empty()
