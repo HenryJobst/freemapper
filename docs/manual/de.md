@@ -528,7 +528,7 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendun
   Quellenzeilen weisen auf das PDF hin, das sie brauchen, und „nur freemapper“ trägt die Warnung zu den Lizenzen.
   Solange das Projekt noch kein Gebiet hat, ist *Karte erzeugen* aus und sagt, warum.
 
-Die Regeln der Seite gelten auch hier: ein Ordner, ein Lauf (siehe oben). Das Speichern des Gebiets wird abgelehnt,
+Die Regeln der Seite gelten auch hier: ein Ordner, ein Lauf (siehe oben). Das Speichern wird abgelehnt,
 solange ein Lauf geht oder ein anderes Programm den Ordner hält, mit derselben Meldung wie bei einem zweiten Lauf.
 Vor einem Lauf prüft die Desktop-Anwendung den freien Platz.
 
@@ -536,14 +536,19 @@ Vor einem Lauf prüft die Desktop-Anwendung den freien Platz.
   - *Papierrahmen:* Wählen Sie Format und Ausrichtung, erscheint auf der Karte ein Rahmen im Maßstab des Projekts,
     auf dem gewählten Gebiet oder in der Mitte der Karte. Ziehen Sie ihn mit der Maus (bei ausgeschaltetem
     Zeichenwerkzeug) und klicken Sie dann auf *Rahmen übernehmen*. Übernommene Rahmen sind dünne violette Umrisse und
-    lassen sich in der Liste löschen. Sie brauchen *Speichern* der Einstellungen oder das Projekt, zu dem sie gehören.
+    lassen sich in der Liste löschen. Sie werden mit *Speichern* geschrieben, wie alles andere.
   - *Karte:* Höhenlinien-Intervall, Steilheits- und Wandschwelle, mit den Auswahlen und Hinweisen der Seite.
   - *Was auf die Karte kommt:* das Profil und der Ort jeder Gruppe.
 
-  *Speichern* unter den Abschnitten schreibt alles in die `freemapper.toml`. Wie das Speichern des Gebiets wird es
-  abgelehnt, solange ein Lauf geht oder ein anderes Programm den Ordner hält. Es wird auch abgelehnt, mit dem Text der
-  Seite, wenn ein anderes Programm die `freemapper.toml` geändert hat, seit die Desktop-Anwendung sie gelesen hat. Dann wird
-  nichts geschrieben; das nächste *Speichern* ersetzt die Datei mit Absicht.
+  *Speichern* unter den Abschnitten schreibt das gewählte Gebiet, die Einstellungen und die Papierrahmen zusammen
+  in die `freemapper.toml`. *Karte erzeugen* speichert vorher selbst, wenn etwas ungespeichert ist.
+
+  Gespeichert wird nicht, solange ein Lauf geht oder ein anderes Programm den Ordner hält. Während eines Laufs sind
+  außerdem Zeichenwerkzeuge, Ortssuche und Einstellungen gesperrt; die Karte lässt sich weiter verschieben. Hat ein
+  anderes Programm die `freemapper.toml` geändert, seit die Desktop-Anwendung sie gelesen hat, wird nichts
+  geschrieben und mit dem Text der Seite abgelehnt. Felder, die Sie nicht angefasst haben, zeigen dann den Stand der
+  Datei, Ihre Änderungen bleiben. Ein Lauf startet erst wieder, wenn Sie selbst auf *Speichern* geklickt haben; das
+  ersetzt die Datei mit Absicht.
 - **Hintergrund:** neben den Werkzeugen die Wahl zwischen OpenStreetMap und den Luftbildern der Länder (die Dienste,
   die auch die Seite anbietet, mit Land und Behörde im Namen). Ein Luftbild wird erst abgefragt, wenn Sie es wählen,
   und sein Quellenhinweis ersetzt den von OpenStreetMap.

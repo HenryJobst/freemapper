@@ -13,6 +13,12 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Changed
 
 - The outline of Switzerland and Liechtenstein comes from OpenStreetMap (ODbL, about 25 m) instead of Natural Earth, so that the border with France is right.
+- Desktop app: one *Save* button writes the area, the settings and the paper frames together. During a run the drawing tools, the place search and the settings are locked, as on the page.
+
+### Fixed
+
+- Desktop app: *Create map* saves unsaved changes first; before, the run silently used the old state.
+- Desktop app: when another program changed `freemapper.toml`, the fields you have not touched show what the file says after the refusal.
 
 ## [0.33.0] - 2026-12-04
 

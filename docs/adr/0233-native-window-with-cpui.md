@@ -41,7 +41,7 @@ for a slippy map: OpenStreetMap tiles, drag to move, wheel to zoom, a rectangle 
   `-` zoom it while it has the focus.
 - **Paper frames, terrain thresholds and the content profile** of the page, in collapsible sections. The frame is
   placed and dragged on the map (`gui_map::frame_corners`, `FrameGrab`); the settings of the three sections are
-  written together by `Model::save_terrain`.
+  written, together with the area, by `Model::save`.
 - **The revision check of `freemapper.toml`** (core ADR 0030). The model remembers the revision it last read or wrote
   and compares it under the folder lock; another one means "changed elsewhere": nothing is written, the next save is
   deliberate. This is the rule of the page, so the window cannot overwrite what a terminal or an assistant wrote.

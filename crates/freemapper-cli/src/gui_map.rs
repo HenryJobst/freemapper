@@ -369,6 +369,11 @@ impl MapState {
     }
 
     /// The area was saved: the chosen rectangle is the saved one now.
+    /// Takes the area that the file holds now.
+    pub(crate) fn set_saved(&mut self, saved: Option<LonLatBox>) {
+        self.saved = saved;
+    }
+
     pub(crate) fn saved_now(&mut self) {
         if let Some(chosen) = self.selection.take() {
             self.saved = Some(chosen);

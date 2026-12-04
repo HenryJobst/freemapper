@@ -507,22 +507,26 @@ On the left is the map, on the right the panel. The desktop app speaks the langu
   need, and "freemapper only" carries the warning about the licences. While the project has no area yet, *Create map*
   is off and says why.
 
-The rules of the page hold here too: one folder, one run (see above). Saving the area is refused while a run goes
+The rules of the page hold here too: one folder, one run (see above). Saving is refused while a run goes
 on, or while another program holds the folder, with the same message as a second run. Before a run the desktop app
 checks the disk space.
 
 - **Settings:** three sections of the panel open on a click.
   - *Paper frame:* choose a format and an orientation, and a frame at the scale of the project appears on the map,
     on the chosen area or in the middle of the map. Drag it with the mouse (with no drawing tool on), then click
-    *Keep frame*. Kept frames are thin purple outlines and can be deleted in the list. They need *Save* of the
-    settings, or the project they belong to.
+    *Keep frame*. Kept frames are thin purple outlines and can be deleted in the list. *Save* writes them,
+    like everything else.
   - *Map:* contour interval, steepness and face threshold, with the choices and hints of the page.
   - *What goes onto the map:* the profile and the place of each group.
 
-  *Save* under the sections writes all of them into `freemapper.toml`. Like saving the area, it is refused while a
-  run goes on or another program holds the folder. It is also refused, with the message of the page, when another
-  program changed `freemapper.toml` since the desktop app read it. Nothing is written then; the next *Save* replaces the
-  file on purpose.
+  *Save* under the sections writes the chosen area, the settings and the paper frames together into
+  `freemapper.toml`. *Create map* saves by itself first when something is unsaved.
+
+  Nothing is saved while a run goes on or another program holds the folder. During a run the drawing tools, the
+  place search and the settings are locked as well; the map can still be moved. If another program changed
+  `freemapper.toml` since the desktop app read it, nothing is written and the save is refused with the message of the
+  page. Fields you have not touched then show what the file says, your changes stay. A run starts again only after
+  you clicked *Save* yourself, which replaces the file on purpose.
 - **Background:** next to the tools, a choice between OpenStreetMap and the aerial photos of the states (the services
   that the page offers, named after the state and the agency). An aerial photo is asked for only once you choose it,
   and its credit replaces that of OpenStreetMap.

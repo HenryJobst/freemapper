@@ -282,13 +282,15 @@ pub(crate) struct Draft {
     pub(crate) title: String,
 }
 
-/// What saving an area did besides writing it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct AreaSaved {
+/// What a save did besides writing.
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Saved {
     /// The area lies in another UTM zone: the data is fetched again by the next run.
     pub(crate) zone_changed: bool,
     /// Another provider serves the new area: the data is fetched again by the next run.
     pub(crate) provider_changed: bool,
+    /// The kept paper frames are others than before.
+    pub(crate) frames_changed: bool,
 }
 
 /// The values a terrain list offers: `base`, and `stored` when the list lacks it, in order. A value
@@ -349,6 +351,8 @@ pub(crate) struct Model {
     options: RunOptions,
     views: ViewChoice,
     draft: Draft,
+    /// Another program wrote the file; only a save of the user's own settles that.
+    conflict: bool,
     job_id: Option<JobId>,
     job: Option<JobStatus>,
     since: usize,
@@ -409,6 +413,7 @@ impl Model {
                 scale: MapKind::Schoolyard.default_scale(),
                 title: String::new(),
             },
+            conflict: false,
             job_id: None,
             job: None,
             since: 0,
@@ -561,9 +566,10 @@ impl Model {
         ProjectFile::load(&self.dir).map_or(self.draft.scale, |p| p.scale_denominator)
     }
 
-    /// Writes the terrain and content settings into the project. Refused like `save_area`: while a run goes
-    /// on, while another program holds the folder, and when the file changed since it was read.
-    pub(crate) fn save_terrain(&mut self) -> Result<bool, String> {
+    /// Writes `area`, when there is one, and the edited settings and frames into the project.
+    /// Refused while a run goes on, while another program holds the folder, and when the file
+    /// changed since it was read; the refusal is a text for the user.
+    pub(crate) fn save(&mut self, area: Option<&MapArea>) -> Result<Saved, String> {
         if !self.dir.join("freemapper.toml").exists() {
             return Err(TEXTS.text(&self.lang, "cli-run-no-project", &[]));
         }
@@ -572,12 +578,17 @@ impl Model {
         }
         let _lock =
             acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        // Another program wrote the file since the window read it: write nothing, take over what
+        // the user has not touched, and wait for a deliberate save. The check comes under the
+        // folder lock, so no run of this program writes in between.
         let current = project_revision(&self.dir);
         if current != self.seen {
             self.seen = current;
+            self.conflict = true;
+            self.reload();
             return Err(TEXTS.text(&self.lang, "page-save-stale", &[]));
         }
-        // Check all three before writing any, so that a refusal leaves the file as it was.
+        // Check everything before writing any, so that a refusal leaves the file as it was.
         let t = self.terrain;
         let valid = t
             .contour
@@ -586,11 +597,53 @@ impl Model {
             .and(t.face.map_or(Ok(()), check_face_slope))
             .and(check_paper_frames(&self.frames));
         valid.map_err(|e| crate::errors::message(&e, &self.lang))?;
-        let frames_changed = self.frames != self.stored_frames;
+        let mut saved = Saved {
+            frames_changed: self.frames != self.stored_frames,
+            ..Saved::default()
+        };
+        if let Some(area) = area {
+            let written = set_map_area_with_content(&self.dir, area, None)
+                .map_err(|e| crate::errors::message(&e, &self.lang))?;
+            saved.zone_changed = written.zone_changed;
+            saved.provider_changed = written.provider_changed;
+        }
         self.write_terrain()
             .map_err(|e| crate::errors::message(&e, &self.lang))?;
         self.seen = project_revision(&self.dir);
-        Ok(frames_changed)
+        self.conflict = false;
+        Ok(saved)
+    }
+
+    /// Takes the file's settings and frames wherever the user has not changed them here.
+    fn reload(&mut self) {
+        let Ok(project) = ProjectFile::load(&self.dir) else {
+            return;
+        };
+        let terrain = Terrain::stored(&self.dir);
+        if self.terrain == self.stored_terrain {
+            self.terrain = terrain;
+        }
+        self.stored_terrain = terrain;
+        let content = project.content.unwrap_or_default();
+        if self.content == self.stored_content {
+            self.content = content.clone();
+        }
+        self.stored_content = content;
+        if self.frames == self.stored_frames {
+            self.frames = project.paper_frames.clone();
+        }
+        self.stored_frames = project.paper_frames;
+    }
+
+    /// Whether a change from outside still waits for the user's own save.
+    pub(crate) fn conflict(&self) -> bool {
+        self.conflict
+    }
+
+    /// `save` of the settings alone; says whether the frames changed.
+    #[cfg(test)]
+    pub(crate) fn save_terrain(&mut self) -> Result<bool, String> {
+        self.save(None).map(|saved| saved.frames_changed)
     }
 
     /// What `area` would mean for the project, with its buffer.
@@ -663,32 +716,10 @@ impl Model {
         }
     }
 
-    /// Writes `area` into the project. Refused while a run goes on or another program holds the
-    /// folder; the refusal is a text for the user.
-    pub(crate) fn save_area(&mut self, area: &MapArea) -> Result<AreaSaved, String> {
-        if !self.dir.join("freemapper.toml").exists() {
-            return Err(TEXTS.text(&self.lang, "cli-run-no-project", &[]));
-        }
-        if self.hub.running_for(&self.dir) {
-            return Err(TEXTS.text(&self.lang, "cli-save-running", &[]));
-        }
-        let _lock =
-            acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, &self.lang))?;
-        // Another program wrote the file since the window read it: write nothing, and know the
-        // saved state from now on, so that the next save is a deliberate one. The check comes
-        // under the folder lock, so no run of this program writes in between.
-        let current = project_revision(&self.dir);
-        if current != self.seen {
-            self.seen = current;
-            return Err(TEXTS.text(&self.lang, "page-save-stale", &[]));
-        }
-        let saved = set_map_area_with_content(&self.dir, area, None)
-            .map_err(|e| crate::errors::message(&e, &self.lang))?;
-        self.seen = project_revision(&self.dir);
-        Ok(AreaSaved {
-            zone_changed: saved.zone_changed,
-            provider_changed: saved.provider_changed,
-        })
+    /// `save` with an area.
+    #[cfg(test)]
+    pub(crate) fn save_area(&mut self, area: &MapArea) -> Result<Saved, String> {
+        self.save(Some(area))
     }
 
     /// The views of the training map, as the window edits them.
@@ -1433,6 +1464,9 @@ impl Window {
 
     /// Takes the place `index` of the hits as the area, in the background.
     fn pick_place(&mut self, index: usize) {
+        if self.running() {
+            return;
+        }
         let Some(hit) = self.hits.get(index).filter(|hit| hit.has_area) else {
             return;
         };
@@ -1458,36 +1492,79 @@ impl Window {
         self.map.cancel_drawing();
     }
 
-    /// Saves the chosen area into the project.
-    fn save_chosen(&mut self) {
-        let Some((area, _)) = self.chosen.clone() else {
-            return;
-        };
-        let exists = self.model.dir.join("freemapper.toml").exists();
-        let result = if exists {
-            self.model.save_area(&area)
-        } else {
-            self.model.create_project(&area).map(|()| AreaSaved {
-                zone_changed: false,
-                provider_changed: false,
-            })
-        };
-        self.area_notice = Some(match result {
-            Ok(saved) => {
-                self.chosen = None;
-                self.map.saved_now();
-                self.summary = self.model.project();
-                self.reload_preview();
-                Ok(self.text(if saved.zone_changed {
-                    "page-zone-changed"
-                } else if saved.provider_changed {
-                    "page-provider-changed"
-                } else {
-                    "page-saved"
-                }))
+    /// Whether the screen shows something that the file does not hold.
+    fn unsaved(&self) -> bool {
+        self.chosen.is_some() || self.model.settings_changed()
+    }
+
+    fn can_save(&self) -> bool {
+        if self.running() {
+            return false;
+        }
+        match &self.chosen {
+            Some((_, check)) => check.problem.is_none(),
+            None => {
+                self.model.dir.join("freemapper.toml").exists()
+                    && (self.model.settings_changed() || self.model.conflict())
             }
-            Err(refusal) => Err(refusal),
-        });
+        }
+    }
+
+    /// Saves what the screen shows: the chosen area, the settings and the frames. Says whether
+    /// that worked.
+    fn save(&mut self) -> bool {
+        let area = self.chosen.as_ref().map(|(area, _)| area.clone());
+        let exists = self.model.dir.join("freemapper.toml").exists();
+        if area.is_none() && !self.model.settings_changed() && !self.model.conflict() {
+            return true;
+        }
+        let result = match &area {
+            Some(area) if !exists => self.model.create_project(area).map(|()| Saved::default()),
+            _ => self.model.save(area.as_ref()),
+        };
+        // Also after a refusal: another program may have changed what the window shows.
+        self.summary = self.model.project();
+        self.reload_preview();
+        let worked = result.is_ok();
+        if worked {
+            self.chosen = None;
+            self.map.saved_now();
+        } else if self.model.conflict() {
+            let saved = self.model.saved_area().map(|area| box_of(&area));
+            self.map.set_saved(saved);
+        }
+        self.area_notice = Some(result.map(|saved| {
+            self.text(if saved.zone_changed {
+                "page-zone-changed"
+            } else if saved.provider_changed {
+                "page-provider-changed"
+            } else if area.is_none() && saved.frames_changed {
+                "page-paper-saved"
+            } else {
+                "page-saved"
+            })
+        }));
+        worked
+    }
+
+    /// The one save button, and what the last save said.
+    fn save_button(&mut self, ui: &mut Ui<'_>) {
+        let save = ui
+            .button(self.text("page-save"))
+            .primary()
+            .disabled(!self.can_save());
+        if save.clicked() {
+            self.save();
+        }
+        match self.area_notice.clone() {
+            Some(Ok(said)) => {
+                ui.alert(said);
+            }
+            Some(Err(refusal)) => {
+                ui.alert(crate::select::with_version(&refusal)).danger();
+            }
+            None => {}
+        }
     }
 
     fn running(&self) -> bool {
@@ -1501,6 +1578,11 @@ impl Window {
     }
 
     fn start(&mut self, waker: &cpui::Waker) {
+        // The run reads the file: save first. After a change from outside only the user saves.
+        if self.model.conflict() || (self.unsaved() && !self.save()) {
+            self.notice = Some(self.text("page-save-failed"));
+            return;
+        }
         match self.model.start() {
             Ok(started) => {
                 let _ = started; // `force_ignored` needs no word: the run simply makes the map
@@ -1524,13 +1606,18 @@ impl Window {
         }
     }
 
-    /// Why a run cannot start now, or none when it can: the project has no area yet. Other
+    /// Why a run cannot start now, or none when it can: the chosen area cannot be used, or there
+    /// is none at all. Other
     /// refusals (disk, a bad view, a running job) come with the start itself.
     fn start_reason(&self) -> Option<String> {
-        self.model
-            .saved_area()
-            .is_none()
-            .then(|| self.text("page-why-no-area"))
+        match &self.chosen {
+            Some((_, check)) => check.problem.clone(),
+            None => self
+                .model
+                .saved_area()
+                .is_none()
+                .then(|| self.text("page-why-no-area")),
+        }
     }
 
     /// The panel's options. Disabled while a run goes on.
@@ -1758,8 +1845,11 @@ impl Window {
             );
             if pressed && inside && !self.map.dragging() {
                 // With no drawing tool on, a press on the frame being placed moves the frame.
-                if !(self.tool == Tool::Move && self.frame_press(at)) {
-                    self.map.press(at, shift || self.tool == Tool::Rectangle);
+                // A run locks area and frames; the map still moves.
+                let free = !self.running();
+                if !(free && self.tool == Tool::Move && self.frame_press(at)) {
+                    self.map
+                        .press(at, free && (shift || self.tool == Tool::Rectangle));
                 }
             }
             if self.placing.grab.is_some() && down {
@@ -1865,7 +1955,7 @@ impl Window {
                     (Tool::Polygon, "page-polygon"),
                 ] {
                     let on = self.tool == tool;
-                    let button = ui.button(self.text(id));
+                    let button = ui.button(self.text(id)).disabled(self.running());
                     if (if on { button.primary() } else { button }).clicked() {
                         self.cancel_drawing();
                         self.tool = if on { Tool::Move } else { tool };
@@ -1882,7 +1972,12 @@ impl Window {
                     self.finish_polygon();
                     self.revision += 1;
                 }
-                if self.chosen.is_some() && ui.button(self.text("page-clear")).clicked() {
+                if self.chosen.is_some()
+                    && ui
+                        .button(self.text("page-clear"))
+                        .disabled(self.running())
+                        .clicked()
+                {
                     self.clear_choice();
                     self.revision += 1;
                 }
@@ -2143,47 +2238,36 @@ impl Window {
         }
     }
 
-    /// The terrain and content settings, and for a saved project their save button. A new
-    /// project gets them with the project.
-    fn settings_block(&mut self, ui: &mut Ui<'_>, saved: bool) {
+    /// The paper frames, the terrain and the content settings. A run locks them.
+    fn settings_block(&mut self, ui: &mut Ui<'_>) {
         // Sections that open on a click: the whole list would push the run far down the panel.
         let (frames, terrain, content) = (
             self.text("page-paper-format"),
             self.text("page-settings"),
             self.text("page-content-heading"),
         );
+        let running = self.running();
         ui.collapsible(frames).children(|ui| {
             ui.column()
                 .gap(8)
                 .w_fill()
+                .disabled(running)
                 .children(|ui| self.frame_fields(ui))
         });
         ui.collapsible(terrain).children(|ui| {
             ui.column()
                 .gap(8)
                 .w_fill()
+                .disabled(running)
                 .children(|ui| self.terrain_fields(ui))
         });
         ui.collapsible(content).children(|ui| {
             ui.column()
                 .gap(8)
                 .w_fill()
+                .disabled(running)
                 .children(|ui| self.content_fields(ui))
         });
-        if saved {
-            let save = ui
-                .button(self.text("page-save"))
-                .disabled(!self.model.settings_changed() || self.running());
-            if save.clicked() {
-                self.area_notice = Some(self.model.save_terrain().map(|frames| {
-                    self.text(if frames {
-                        "page-paper-saved"
-                    } else {
-                        "page-saved"
-                    })
-                }));
-            }
-        }
     }
 
     /// The kind of a new project sets the buffer: check the chosen area again.
@@ -2195,16 +2279,12 @@ impl Window {
 
     /// The area part of the panel: what the chosen rectangle would mean, and the save.
     fn area_section(&mut self, ui: &mut Ui<'_>) {
-        self.place_search(ui);
-        match self.area_notice.clone() {
-            Some(Ok(said)) => {
-                ui.alert(said);
-            }
-            Some(Err(refusal)) => {
-                ui.alert(crate::select::with_version(&refusal)).danger();
-            }
-            None => {}
-        }
+        let running = self.running();
+        ui.column()
+            .gap(8)
+            .w_fill()
+            .disabled(running)
+            .children(|ui| self.place_search(ui));
         let Some((area, check)) = self.chosen.clone() else {
             return;
         };
@@ -2276,14 +2356,6 @@ impl Window {
             if map_path(&self.model.dir).exists() {
                 ui.text(self.text("page-has-map")).muted().text_sm();
             }
-        }
-        let save = ui
-            .button(self.text("page-save"))
-            .primary()
-            .disabled(check.problem.is_some() || self.running());
-        if save.clicked() {
-            self.save_chosen();
-            self.revision += 1;
         }
     }
 
@@ -2444,6 +2516,10 @@ impl App for Window {
                 stop.store(true, Ordering::Relaxed);
             }
         }
+        if running {
+            self.tool = Tool::Move;
+            self.cancel_drawing();
+        }
         let waker = ui.waker();
         self.attach(&waker);
         self.poll_places();
@@ -2477,10 +2553,11 @@ impl App for Window {
                         Ok(None) => {
                             ui.heading(self.text("page-settings"));
                             self.draft_fields(ui);
-                            self.settings_block(ui, false);
+                            self.settings_block(ui);
                             ui.separator();
                             ui.heading(self.text("page-summary"));
                             self.area_section(ui);
+                            self.save_button(ui);
                             return;
                         }
                         Ok(Some(summary)) => {
@@ -2496,7 +2573,8 @@ impl App for Window {
                     self.area_section(ui);
                     ui.separator();
                     ui.heading(self.text("page-settings"));
-                    self.settings_block(ui, true);
+                    self.settings_block(ui);
+                    self.save_button(ui);
                     ui.separator();
                     self.preview_section(ui);
                     ui.separator();
@@ -4696,6 +4774,156 @@ pub(crate) mod tests {
         }
     }
 
+    const THERE: (f64, f64, f64, f64) = (13.30, 52.52, 13.32, 52.50);
+
+    fn there() -> crate::gui_map::LonLatBox {
+        crate::gui_map::box_of(&boxed(THERE.0, THERE.1, THERE.2, THERE.3))
+    }
+
+    /// A saved project in a driven window, and the options of every run it starts.
+    fn driven_project() -> (tempfile::TempDir, PathBuf, Arc<RecordingRunner>, Driven) {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let driven = Driven::new(window_for(model));
+        (root, dir, runner, driven)
+    }
+
+    fn click_text(driven: &mut Driven, id: &str) {
+        let label = driven.window.text(id);
+        driven.click(&label);
+    }
+
+    #[test]
+    fn a_run_saves_the_chosen_area_and_settings_first() {
+        let (_root, dir, runner, mut driven) = driven_project();
+        driven.window.choose(there());
+        driven.window.model.terrain_mut().contour = Some(2.0);
+        driven.frame();
+
+        click_text(&mut driven, "page-run-start");
+        finish(&mut driven.window.model);
+
+        let saved = saved_box(&driven.window.model);
+        assert!((saved.west - THERE.0).abs() < 1e-6, "{saved:?}");
+        assert_eq!(stored_terrain(&dir).0, Some(2.0));
+        assert_eq!(runner.0.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_run_does_not_start_over_a_change_from_outside() {
+        let (_root, dir, runner, mut driven) = driven_project();
+        driven.window.model.terrain_mut().contour = Some(2.0);
+        set_map_area_with_content(&dir, &boxed(13.84, 52.54, 13.85, 52.53), None).unwrap();
+        driven.frame();
+
+        // Twice: only a click on "Save" settles the conflict.
+        click_text(&mut driven, "page-run-start");
+        click_text(&mut driven, "page-run-start");
+
+        assert!(driven.window.model.job().is_none());
+        assert!(runner.0.lock().unwrap().is_empty());
+        assert_eq!(stored_terrain(&dir).0, None);
+
+        click_text(&mut driven, "page-save");
+        click_text(&mut driven, "page-run-start");
+        finish(&mut driven.window.model);
+        assert_eq!(runner.0.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn one_button_saves_the_area_the_settings_and_the_frames() {
+        let (_root, dir, _runner, mut driven) = driven_project();
+        driven.window.choose(there());
+        driven.window.model.terrain_mut().contour = Some(2.0);
+        driven
+            .window
+            .model
+            .keep_frame(frame(PaperFormat::ALL[0], 13.31, 52.51));
+        driven.frame();
+        let save = driven.window.text("page-save");
+        let tree = driven.ctx.accessibility();
+        let buttons = tree
+            .nodes
+            .iter()
+            .filter(|(_, n)| n.label() == Some(save.as_str()))
+            .count();
+        assert_eq!(buttons, 1);
+
+        driven.click(&save);
+
+        let saved = saved_box(&driven.window.model);
+        assert!((saved.west - THERE.0).abs() < 1e-6, "{saved:?}");
+        assert_eq!(stored_terrain(&dir).0, Some(2.0));
+        assert_eq!(stored_frames(&dir).len(), 1);
+    }
+
+    #[test]
+    fn a_run_locks_the_tools_the_search_and_the_map() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut driven = Driven::new(window_for(model));
+        driven.window.tool = Tool::Rectangle;
+        driven.window.model.start().unwrap();
+        driven.frame();
+
+        for id in ["page-rectangle", "page-polygon", "page-search-button"] {
+            let label = driven.window.text(id);
+            assert!(driven.named(&label).unwrap().is_disabled(), "{id}");
+        }
+        assert_eq!(driven.window.tool, Tool::Move);
+
+        // Shift and drag chooses an area at other times.
+        driven.ctx.input.shift = true;
+        driven.ctx.input.pointer = Some((200.0, 300.0));
+        driven.frame();
+        driven.ctx.input.pressed = true;
+        driven.ctx.input.down = true;
+        driven.frame();
+        driven.ctx.input.pointer = Some((320.0, 420.0));
+        driven.frame();
+        driven.ctx.input.released = true;
+        driven.ctx.input.down = false;
+        driven.frame();
+        assert!(driven.window.chosen.is_none());
+
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut driven.window.model);
+    }
+
+    /// Another program sets the content profile and the contour interval.
+    fn change_from_outside(dir: &Path) {
+        freemapper::project::set_content(
+            dir,
+            Some(ContentSettings {
+                profile: Profile::Full,
+                ..ContentSettings::default()
+            }),
+        )
+        .unwrap();
+        freemapper::project::set_contour_interval(dir, Some(5.0)).unwrap();
+    }
+
+    #[test]
+    fn after_a_change_from_outside_the_untouched_fields_show_the_file() {
+        let (_root, dir, _runner, mut driven) = driven_project();
+        driven
+            .window
+            .model
+            .keep_frame(frame(PaperFormat::ALL[0], 13.31, 52.51));
+        change_from_outside(&dir);
+        driven.frame();
+
+        click_text(&mut driven, "page-save");
+
+        let model = &driven.window.model;
+        assert_eq!(model.content().profile, Profile::Full);
+        assert_eq!(model.terrain().contour, Some(5.0));
+        assert_eq!(model.frames().len(), 1, "a change made here stays");
+        assert!(stored_frames(&dir).is_empty(), "and is not written yet");
+    }
+
     #[test]
     fn the_zoom_buttons_zoom_and_redraw_the_map() {
         let (_root, window) = window_without_project();
@@ -5164,7 +5392,7 @@ pub(crate) mod tests {
             south: 52.50,
         });
 
-        window.save_chosen();
+        window.save();
 
         assert_eq!(
             window.area_notice(),
@@ -5196,7 +5424,7 @@ pub(crate) mod tests {
             south: 52.50,
         });
 
-        window.save_chosen();
+        window.save();
 
         assert!(matches!(window.area_notice(), Some(Err(_))));
         assert!(!root.path().join("new/freemapper.toml").exists());
@@ -5211,7 +5439,7 @@ pub(crate) mod tests {
             east: 4.36,
             south: 50.84,
         });
-        window.save_chosen();
+        window.save();
         assert!(matches!(window.area_notice(), Some(Err(_))));
         assert!(!root.path().join("new/freemapper.toml").exists());
     }
@@ -5266,7 +5494,7 @@ pub(crate) mod tests {
 
         let problem = window.check().and_then(|c| c.problem.clone());
         assert!(problem.unwrap().contains("outside the supported states"));
-        window.save_chosen();
+        window.save();
         assert!(matches!(window.area_notice(), Some(Err(_))));
         assert!((saved_box(&window.model).west - 13.84).abs() < 0.1);
     }
@@ -5283,7 +5511,7 @@ pub(crate) mod tests {
         };
         window.choose(chosen);
 
-        window.save_chosen();
+        window.save();
 
         assert_eq!(
             window.area_notice(),
@@ -5307,7 +5535,7 @@ pub(crate) mod tests {
             south: 49.98,
         });
 
-        window.save_chosen();
+        window.save();
 
         let said = window.area_notice().cloned().unwrap().unwrap();
         assert!(said.contains("another UTM zone"), "{said}");
@@ -5325,7 +5553,7 @@ pub(crate) mod tests {
         });
         let _held = crate::lock::acquire(&dir, crate::lock::Who::Cli).unwrap();
 
-        window.save_chosen();
+        window.save();
 
         let refusal = window.area_notice().cloned().unwrap().unwrap_err();
         assert!(refusal.contains("another freemapper run"), "{refusal}");
@@ -5336,7 +5564,7 @@ pub(crate) mod tests {
     fn saving_without_a_chosen_rectangle_does_nothing() {
         let (root, dir) = saved_project();
         let mut window = window_for(model_in(&dir, &root.path().join("cache")));
-        window.save_chosen();
+        window.save();
         assert!(window.area_notice().is_none());
     }
 
