@@ -312,7 +312,7 @@ pub fn fetch_model(
     // one too; only a tile that none of the others holds makes its reason the error.
     let mut unread: Vec<(&str, FetchError, bool)> = Vec::new();
     let mut passed_over: Option<usize> = None;
-    let mut found = 0;
+    let mut found = false;
     let mut missing = Vec::new();
     for tile in tiles_covering(bbox) {
         let prefix = format!(
@@ -359,7 +359,7 @@ pub fn fetch_model(
             }
             continue;
         };
-        found += 1;
+        found = true;
         // Named after the tile, never after the archive's member name (which comes from the
         // server and could hold `..` or `\`).
         let file = model.tile_cache_file(cache, tile);
@@ -372,7 +372,7 @@ pub fn fetch_model(
             .paste_with(&part.grid, |x, y| part.get(x, y))
             .map_err(|e| refused(&url, e.to_string()))?;
     }
-    if found == 0 {
+    if !found {
         if let Some(at) = passed_over {
             return Err(unread.swap_remove(at).1);
         }
@@ -795,6 +795,41 @@ mod tests {
             FetchMode::Online,
             Model::Dgm1,
             &saarbruecken(),
+            dir.path(),
+            &out,
+            &mut |_| {},
+        );
+        assert!(matches!(result, Err(FetchError::Cancelled)), "{result:?}");
+        assert!(!out.exists());
+    }
+
+    /// The same with every tile of the area in another archive: the cancel at the first archive
+    /// must still end the fetch, not be passed over like an archive that is down.
+    #[test]
+    fn a_cancel_is_no_archive_that_is_down_even_when_another_holds_every_tile() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(dir.path().join("cache"));
+        let inner = MapFetcher::default();
+        serve(&inner, &[("NK", 353, 5455, 6.0)]);
+        let fetcher = CancelAt {
+            inner: &inner,
+            url: Model::Dgm1.archive_url(SHARE, DISTRICTS[0]),
+        };
+        let out = dir.path().join("dgm1.tif");
+        // Inside the one tile E 353 000, N 5 455 000 that NK holds.
+        let area = BoundingBox {
+            min_e: 353_100.0,
+            min_n: 5_455_500.0,
+            max_e: 353_300.0,
+            max_n: 5_455_600.0,
+        };
+        let result = fetch_model(
+            &fetcher,
+            SHARE,
+            &cache,
+            FetchMode::Online,
+            Model::Dgm1,
+            &area,
             dir.path(),
             &out,
             &mut |_| {},

@@ -1335,6 +1335,20 @@ mod tests {
         }
     }
 
+    /// North Rhine-Westphalia names its district in the warning for the nearest OSM extract; the
+    /// other states say what the manifest says.
+    #[test]
+    fn only_north_rhine_westphalia_has_its_own_warning_for_the_nearest_osm_extract() {
+        let mut backends = Registry::new();
+        register_backends(&mut backends).unwrap();
+        let note = |state| StateAdapter::new(state, &backends).osm_extract_fallback_note("Köln");
+        assert_eq!(
+            note(State::NordrheinWestfalen).id(),
+            "warning-osm-nrw-nearest"
+        );
+        assert_eq!(note(State::Brandenburg).id(), "warning-osm-extract-nearest");
+    }
+
     /// Each state with point clouds reads its own backend, made of the table of its manifest;
     /// the others have none and no table.
     #[test]
