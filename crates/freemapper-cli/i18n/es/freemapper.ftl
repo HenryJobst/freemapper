@@ -177,7 +177,7 @@ cli-lock-stuck = algo que no es un archivo de bloqueo estorba y no se pudo elimi
 ## Run routes of the selection page
 
 cli-run-bad-request = Las opciones de la ejecución no son válidas: { $error }
-cli-gui-not-built = Esta compilación de freemapper no tiene ventana nativa. Compílala con `cargo build --release --features gui` o usa `freemapper select` para la página del navegador.
+cli-gui-not-built = Esta compilación de freemapper no tiene aplicación de escritorio. Compílala con `cargo build --release --features gui` o usa `freemapper select` para la página del navegador.
 cli-run-no-project = Aún no hay ningún proyecto guardado en esta carpeta. Guarda primero el área.
 cli-run-already-running = Ya hay una ejecución ({ $job }) en marcha para este proyecto. Espera a que termine o cancélala primero.
 cli-run-disk-stops = No hay suficiente espacio libre en disco para la descarga: { $messages }
@@ -679,7 +679,7 @@ help-select-pdf-candidates = La página empieza con la impresión de control (to
 help-select-training = La página empieza con el mapa de entrenamiento marcado
 help-select-pdf-scale-bar = La página empieza con la barra de escala en los PDF marcada
 help-select-pdf-sources = La página empieza con esta elección de líneas de fuentes en los PDF, como en `run`
-help-gui = Abre una ventana nativa en lugar del navegador: elija el área en el mapa y genere el mapa. Requiere una compilación con la característica `gui`
+help-gui = Abre la aplicación de escritorio en lugar del navegador: elija el área en el mapa y genere el mapa. Requiere una compilación con la característica `gui`
 help-gui-dir = Carpeta del proyecto; una carpeta sin freemapper.toml recibe un proyecto nuevo
 help-find = Lista los lugares de OpenStreetMap para un nombre, primero las áreas, con el id para init --osm
 help-find-query = Nombre del lugar, p. ej. "Clara-Zetkin-Schule Strausberg"

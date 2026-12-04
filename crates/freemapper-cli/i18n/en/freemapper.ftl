@@ -171,7 +171,7 @@ cli-lock-stuck = something other than a lock file is in the way and could not be
 ## Run routes of the selection page
 
 cli-run-bad-request = The run options are not valid: { $error }
-cli-gui-not-built = This build of freemapper has no native window. Build it with `cargo build --release --features gui`, or use `freemapper select` for the browser page.
+cli-gui-not-built = This build of freemapper has no desktop app. Build it with `cargo build --release --features gui`, or use `freemapper select` for the browser page.
 cli-run-no-project = There is no saved project in this folder yet. Save the area first.
 cli-run-already-running = A run ({ $job }) is already going on for this project. Wait for it to end or cancel it first.
 cli-run-disk-stops = Not enough free disk space for the download: { $messages }
@@ -670,7 +670,7 @@ help-select-pdf-candidates = The page starts with the check print (every candida
 help-select-training = The page starts with the training map ticked
 help-select-pdf-scale-bar = The page starts with the scale bar on the PDFs ticked
 help-select-pdf-sources = The page starts with this choice of source lines on the PDFs, as for `run`
-help-gui = Open a native window instead of the browser: choose the area on the map and run the map build. Needs a build with the `gui` feature
+help-gui = Open the desktop app instead of the browser: choose the area on the map and run the map build. Needs a build with the `gui` feature
 help-gui-dir = Project folder; a folder without freemapper.toml gets a new project
 help-find = List the OpenStreetMap places for a name, areas first, with the id for init --osm
 help-find-query = Name of the place, e.g. "Clara-Zetkin-Schule Strausberg"

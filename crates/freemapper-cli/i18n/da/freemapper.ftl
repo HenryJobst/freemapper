@@ -171,7 +171,7 @@ cli-lock-stuck = noget andet end en låsefil er i vejen og kunne ikke fjernes
 ## Run routes of the selection page
 
 cli-run-bad-request = Kørselsvalgene er ikke gyldige: { $error }
-cli-gui-not-built = Denne build af freemapper har intet eget vindue. Byg den med `cargo build --release --features gui`, eller brug `freemapper select` til browsersiden.
+cli-gui-not-built = Denne build af freemapper har ingen skrivebordsapp. Byg den med `cargo build --release --features gui`, eller brug `freemapper select` til browsersiden.
 cli-run-no-project = Der er endnu intet gemt projekt i denne mappe. Gem området først.
 cli-run-already-running = En kørsel ({ $job }) er allerede i gang for dette projekt. Vent, til den er færdig, eller annullér den først.
 cli-run-disk-stops = Ikke nok ledig diskplads til hentningen: { $messages }
@@ -670,7 +670,7 @@ help-select-pdf-candidates = Siden starter med kontroludskriften (alle kandidate
 help-select-training = Siden starter med træningskortet afkrydset
 help-select-pdf-scale-bar = Siden starter med skalalinjen på PDF'erne afkrydset
 help-select-pdf-sources = Siden starter med dette valg af kildelinjer på PDF'erne, som for `run`
-help-gui = Åbner et eget vindue i stedet for browseren: vælg området på kortet og lav kortet. Kræver en build med featuren `gui`
+help-gui = Åbner skrivebordsappen i stedet for browseren: vælg området på kortet og lav kortet. Kræver en build med featuren `gui`
 help-gui-dir = Projektmappe; en mappe uden freemapper.toml får et nyt projekt
 help-find = List OpenStreetMap-steder for et navn, områder først, med id'et til init --osm
 help-find-query = Stedets navn, fx "Clara-Zetkin-Schule Strausberg"
