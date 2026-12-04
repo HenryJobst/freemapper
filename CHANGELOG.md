@@ -6,6 +6,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+## [0.33.0] - 2026-12-04
+
 ### Hinzugefügt
 
 - Das Handbuch hat je ein Kapitel zu Polen und zu Tschechien in Abschnitt 13: Quellen, Lizenzen, Quellenangaben und Eigenheiten der Daten.
