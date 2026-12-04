@@ -62,7 +62,8 @@ The host list of the adapter is `data.geopf.fr` and the OSM hosts.
 
 ## Rasters
 
-- Terrain and surface model at 0.5 m, requested in tiles in the map CRS, at most 5000 px per side. The orthophoto
+- Terrain and surface model on the 1 m grid the engine works on, requested in pieces in the map CRS of at most
+  4000 px per side. The orthophoto
   follows the resolution the other adapters with a WMS use.
 - A BIL answer is raw little-endian float32 without a header; a wrong length is an error. At coasts the service
   blends its no data value of -9999 with real heights, so values below -20 are no data, and so is every pixel within
