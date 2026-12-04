@@ -484,6 +484,11 @@ pub(crate) fn program_version() -> String {
     format!("freemapper {}", env!("CARGO_PKG_VERSION"))
 }
 
+/// An error text with the program version after it, for the places that show an error.
+pub(crate) fn with_version(error: &str) -> String {
+    format!("{error} ({})", program_version())
+}
+
 async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     // Read before the project: should the file change in between, the page holds the older
     // revision, and its next save is refused instead of overwriting.
@@ -1586,6 +1591,14 @@ pub(crate) mod tests {
             request(&selector.url, "GET", "api/project", vec![], String::new()).await;
         assert_eq!(status, 200, "{body}");
         serde_json::from_str(&body).unwrap()
+    }
+
+    #[test]
+    fn an_error_text_ends_with_the_program_version() {
+        assert_eq!(
+            with_version("Kaputt."),
+            format!("Kaputt. (freemapper {})", env!("CARGO_PKG_VERSION"))
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]

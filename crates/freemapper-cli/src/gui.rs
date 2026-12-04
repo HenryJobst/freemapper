@@ -1464,8 +1464,12 @@ impl Window {
             JobState::Failed => {
                 ui.heading(self.text("page-result-title-failed"));
                 let error = job.error.clone().unwrap_or_default();
-                ui.alert(TEXTS.text(&lang, "page-result-failed", &[("error", v(error))]))
-                    .danger();
+                ui.alert(crate::select::with_version(&TEXTS.text(
+                    &lang,
+                    "page-result-failed",
+                    &[("error", v(error))],
+                )))
+                .danger();
                 ui.text(self.text("page-result-failed-kept")).muted();
             }
             JobState::Cancelled => {
@@ -1940,7 +1944,7 @@ impl Window {
                 ui.alert(said);
             }
             Some(Err(refusal)) => {
-                ui.alert(refusal).danger();
+                ui.alert(crate::select::with_version(&refusal)).danger();
             }
             None => {}
         }
@@ -1948,7 +1952,7 @@ impl Window {
             return;
         };
         if let Some(problem) = &check.problem {
-            ui.alert(problem).danger();
+            ui.alert(crate::select::with_version(problem)).danger();
         } else {
             let lang = &self.model.lang;
             ui.text(TEXTS.text(
@@ -2203,7 +2207,7 @@ impl App for Window {
                     }
                     match self.summary.clone() {
                         Err(error) => {
-                            ui.alert(error).danger();
+                            ui.alert(crate::select::with_version(&error)).danger();
                             return;
                         }
                         Ok(None) => {

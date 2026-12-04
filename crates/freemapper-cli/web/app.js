@@ -238,7 +238,8 @@ function outsideText() {
 
 function setMessage(text, kind) {
   const el = $("message");
-  el.textContent = text;
+  // An error names the program version, so that a report says which one it ran with.
+  el.textContent = kind === "error" && project && project.version ? `${text} (${project.version})` : text;
   el.className = kind || "";
 }
 
