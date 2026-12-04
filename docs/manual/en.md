@@ -457,6 +457,10 @@ The page speaks German or English: the language of the program (chapter 15), els
 apart from the background map tiles (through the local server) and the orthophoto services when you switch
 them on.
 
+**The program version.** At the bottom of the page stands the version, as `freemapper --version` names it, next to
+the link to the source code. Every error message of the page ends with it in brackets, such as "… (freemapper
+0.32.0)". Whoever reports an error says with it which version it came from.
+
 ### The window instead of the browser
 
 `freemapper gui` does the same in a window of its own, without a browser and without a local web server:
@@ -478,7 +482,8 @@ On the left is the map, on the right the panel. The window speaks the language o
   - *Clear* forgets the chosen area.
 - **Panel:** the chosen area shows the size with buffer, the data tiles (thin lines on the map) and the estimated
   download, as on the page. An area that is too large or lies outside the supported states is refused with the
-  message of chapter 15, and *Save* stays off.
+  message of chapter 15, and *Save* stays off. A line says where the area comes from: "From OpenStreetMap: …" with
+  the name of the hit, or "Drawn by hand".
 - **Save:**
   - In a folder with a `freemapper.toml`, *Save* replaces the area of the project. The area on the map that is saved
     is outlined in green. If the new area lies in another UTM zone or has another data provider, the window says
@@ -487,7 +492,8 @@ On the left is the map, on the right the panel. The window speaks the language o
     then creates the project.
 - **Create the map:** the options below are the ones of the page (OCAD, PDF, check print, training map, scale
   bar, source lines, "cache only", "Permit notes", "Replace the existing map"). *Create map* shows the progress and
-  the log, can be cancelled and ends with the list of files and *Open folder*. The help texts of the page stand under
+  the log, can be cancelled and ends with the list of files and *Open folder*. If nothing was made, the list says
+  "No files were made." The help texts of the page stand under
   the options. With the training map ticked, its views appear (without paths and brown only on forest maps only,
   without north lines, one of your own such as `no:505,506`). The scale bar and the source lines point to the PDF they
   need, and "freemapper only" carries the warning about the licences. While the project has no area yet, *Create map*
@@ -515,10 +521,15 @@ checks the disk space.
 - **Preview and downloads:** the picture of the map objects that the last run wrote, with the note whether it still
   fits the saved project. When you change the content settings, the window computes the picture again with them (the
   page does the same): it says "Computing …", and then whether the picture shows settings that are not saved yet. It
-  does this only for a map with a fitting preview and not while a run goes on. The estimate of the chosen area lists what is downloaded, what is cached already and what
+  does this only for a map with a fitting preview and not while a run goes on. When the chosen area is not saved
+  yet, the picture still shows the map as generated last, and the line above it says so. The estimate of the chosen area lists what is downloaded, what is cached already and what
   does not fit on the disk, with the free space of each volume. *Open full size* shows the stored picture in the
   program your system uses for pictures.
-- **Update notice:** at the top of the panel, when an earlier check found a newer version.
+- **Update notice:** at the top of the panel, when an earlier check found a newer version, with a link to the
+  release notes.
+- **Footer:** at the bottom of the panel stand the program version, as `freemapper --version` names it, and the link
+  *Source code (AGPL-3.0-or-later)*. As on the page, every error message of the window ends with the version in
+  brackets. The links are clickable and open the address in the browser of your system.
 
 **What stays on the page.** The window has no switches like `select --pdf` to preset the options and no hand-over to
 an AI assistant. For those, run `select` on the same folder.
@@ -526,7 +537,9 @@ an AI assistant. For those, run `select` on the same folder.
 **What it sends.** Like the page, the window calls only the OpenStreetMap map tiles, with the same identifying
 `User-Agent` and at most two connections at once, and, when you search, the search text to OpenStreetMap's
 Nominatim (at most one request a second). When you choose an aerial photo, it asks the service of that state for the
-tiles of the part of the map you see; only services with an `https` address are used. What a run downloads is the same as with `run`. It does not open a local
+tiles of the part of the map you see; only services with an `https` address are used. What a run downloads is the same as with `run`. A click on a
+link only hands the address to the browser of your system; the window does not call it itself, and it opens only
+`https` addresses. It does not open a local
 port.
 
 **Builds.** The window is part of the usual builds. A build made with `cargo build --no-default-features` leaves
