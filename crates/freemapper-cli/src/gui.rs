@@ -4661,6 +4661,13 @@ pub(crate) mod tests {
             self.ctx.frame(&mut self.target, &mut self.window);
         }
 
+        /// Tiles arrive from their threads at any time and redraw the map as well: stops counting
+        /// them, so that only what the test does raises the revision.
+        fn ignore_tiles(&mut self) {
+            self.window.arrived = Arc::default();
+            self.window.seen = 0;
+        }
+
         fn find(
             &self,
             wanted: impl Fn(&cpui::accesskit::Node) -> bool,
@@ -4694,14 +4701,14 @@ pub(crate) mod tests {
     fn the_zoom_buttons_zoom_and_redraw_the_map() {
         let (_root, window) = window_without_project();
         let mut driven = Driven::new(window);
+        driven.ignore_tiles();
         for (name, step) in [("−", -1), ("+", 1)] {
             let (zoom, revision) = (driven.window.map.view.zoom, driven.window.revision);
 
             driven.click(name);
 
             assert_eq!(driven.window.map.view.zoom, zoom + step, "{name}");
-            // Two: one for the click, one more that follows the new zoom.
-            assert_eq!(driven.window.revision, revision + 2, "{name}");
+            assert_eq!(driven.window.revision, revision + 1, "{name}");
         }
     }
 
@@ -4726,6 +4733,7 @@ pub(crate) mod tests {
         let finish = window.text("page-finish-polygon");
         let clear = window.text("page-clear");
         let mut driven = Driven::new(window);
+        driven.ignore_tiles();
         driven.click(&polygon);
         driven.window.map_click((-40.0, 40.0));
         driven.window.map_click((40.0, 40.0));
