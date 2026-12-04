@@ -2013,7 +2013,7 @@ keine Adresse an. Der Hinweis ersetzt keine Rechtsberatung.
 
 ### Großbritannien
 
-Die Vorschau erstellt Schulhof-, Sprint- und Waldkarten in England, Schottland und Wales.
+freemapper erstellt Schulhof-, Sprint- und Waldkarten in England, Schottland und Wales.
 Je nach Kartenmitte liegt die Karte in ETRS89 / UTM 29N, 30N oder 31N. Die Geländedaten
 stammen aus 1-m-LiDAR in England und Wales und aus den verfügbaren 0,5-m-Kacheln des
 Scottish Land LiDAR Programme. OSTN15 richtet das Gelände an OpenStreetMap aus. Liefert LiDAR

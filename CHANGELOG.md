@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Großbritannien ist als nutzbar dokumentiert. Karten werden ohne Luftbild erstellt.
+
 ## [0.32.0] - 2026-12-04
 
 ### Hinzugefügt
