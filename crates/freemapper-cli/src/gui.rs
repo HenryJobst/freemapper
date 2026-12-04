@@ -124,6 +124,17 @@ pub(crate) struct DownloadItem {
     pub(crate) fits: bool,
 }
 
+/// The page says its content choice "is saved with the area". The window saves it with its own
+/// Save button, so the window drops that last sentence.
+fn without_last_sentence(text: &str) -> String {
+    let text = text.trim_end();
+    let body = text.strip_suffix('.').unwrap_or(text);
+    match body.rfind(". ") {
+        Some(at) => text[..=at].to_string(),
+        None => text.to_string(),
+    }
+}
+
 /// `350 MB` or `1.5 GB`: megabytes rounded up, from a thousand on in gigabytes.
 fn megabytes_text(mb: f64) -> String {
     if mb < 1024.0 {
@@ -1837,7 +1848,9 @@ impl Window {
 
     /// What goes onto the map: the profile, and for each group the place it goes to.
     fn content_fields(&mut self, ui: &mut Ui<'_>) {
-        ui.text(self.text("page-content-help")).muted().text_sm();
+        ui.text(without_last_sentence(&self.text("page-content-help")))
+            .muted()
+            .text_sm();
         ui.text(self.text("page-content-profile-legend")).muted();
         let profiles = [
             (Profile::Safe, self.text("page-content-profile-safe")),
@@ -2493,6 +2506,19 @@ pub(crate) mod tests {
             assert!(Instant::now() < deadline, "the run did not end");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn the_content_help_in_the_window_does_not_claim_to_be_saved_with_the_area() {
+        let de = TEXTS.text(
+            &TEXTS.parse_lang_arg("de").unwrap(),
+            "page-content-help",
+            &[],
+        );
+        let cut = without_last_sentence(&de);
+        assert!(!cut.contains("Gebiet gespeichert"), "{cut}");
+        assert!(cut.ends_with("geht dem Profil vor."), "{cut}");
+        assert_eq!(without_last_sentence("Nur ein Satz."), "Nur ein Satz.");
     }
 
     #[test]
