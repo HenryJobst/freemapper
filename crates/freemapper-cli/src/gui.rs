@@ -4639,6 +4639,146 @@ pub(crate) mod tests {
         frame.chunks(1180).map(|row| &row[720..]).collect()
     }
 
+    /// A window drawn off screen, operated through what it tells assistive technology.
+    struct Driven {
+        target: cpui::Offscreen,
+        ctx: cpui::Context,
+        window: Window,
+    }
+
+    impl Driven {
+        fn new(window: Window) -> Driven {
+            let mut driven = Driven {
+                target: cpui::Offscreen::new(1180.0, 2600.0, 1.0).unwrap(),
+                ctx: cpui::Context::new(cpui::Theme::light()),
+                window,
+            };
+            driven.frame();
+            driven
+        }
+
+        fn frame(&mut self) {
+            self.ctx.frame(&mut self.target, &mut self.window);
+        }
+
+        fn find(
+            &self,
+            wanted: impl Fn(&cpui::accesskit::Node) -> bool,
+        ) -> Option<cpui::accesskit::Node> {
+            let tree = self.ctx.accessibility();
+            tree.nodes.into_iter().map(|(_, n)| n).find(|n| wanted(n))
+        }
+
+        fn named(&self, name: &str) -> Option<cpui::accesskit::Node> {
+            self.find(|n| n.label() == Some(name) || n.value() == Some(name))
+        }
+
+        fn click(&mut self, name: &str) {
+            let node = self.named(name).unwrap_or_else(|| panic!("no {name}"));
+            let at = node.bounds().unwrap();
+            self.ctx.input.pointer = Some((
+                ((at.x0 + at.x1) / 2.0) as f32,
+                ((at.y0 + at.y1) / 2.0) as f32,
+            ));
+            self.frame();
+            self.ctx.input.pressed = true;
+            self.ctx.input.down = true;
+            self.frame();
+            self.ctx.input.released = true;
+            self.ctx.input.down = false;
+            self.frame();
+        }
+    }
+
+    #[test]
+    fn the_zoom_buttons_zoom_and_redraw_the_map() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        for (name, step) in [("−", -1), ("+", 1)] {
+            let (zoom, revision) = (driven.window.map.view.zoom, driven.window.revision);
+
+            driven.click(name);
+
+            assert_eq!(driven.window.map.view.zoom, zoom + step, "{name}");
+            // Two: one for the click, one more that follows the new zoom.
+            assert_eq!(driven.window.revision, revision + 2, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_tool_button_turns_its_tool_on_and_off() {
+        let (_root, window) = window_without_project();
+        let rectangle = window.text("page-rectangle");
+        let finish = window.text("page-finish-polygon");
+        let mut driven = Driven::new(window);
+
+        driven.click(&rectangle);
+        assert!(driven.window.tool == Tool::Rectangle);
+        assert!(driven.named(&finish).is_none());
+        driven.click(&rectangle);
+        assert!(driven.window.tool == Tool::Move);
+    }
+
+    #[test]
+    fn finish_polygon_closes_from_three_corners_and_clear_drops_it() {
+        let (_root, window) = window_without_project();
+        let polygon = window.text("page-polygon");
+        let finish = window.text("page-finish-polygon");
+        let clear = window.text("page-clear");
+        let mut driven = Driven::new(window);
+        driven.click(&polygon);
+        driven.window.map_click((-40.0, 40.0));
+        driven.window.map_click((40.0, 40.0));
+        driven.frame();
+        assert!(driven.named(&finish).unwrap().is_disabled());
+        driven.window.map_click((0.0, -40.0));
+        driven.frame();
+        assert!(!driven.named(&finish).unwrap().is_disabled());
+        assert!(driven.named(&clear).is_none());
+
+        let revision = driven.window.revision;
+        driven.click(&finish);
+        assert!(driven.window.chosen.is_some());
+        assert!(driven.window.revision > revision);
+        driven.frame();
+        assert!(driven.window.chosen.is_some(), "dropped without a click");
+
+        let revision = driven.window.revision;
+        driven.click(&clear);
+        assert!(driven.window.chosen.is_none());
+        assert!(driven.window.revision > revision);
+    }
+
+    #[test]
+    fn the_layer_choice_changes_the_map_shown() {
+        let (_root, window) = window_with_aerial(Arc::default());
+        let mut driven = Driven::new(window);
+
+        driven.click("OpenStreetMap");
+        driven.click("Aerial photo Test (AG)");
+
+        assert_eq!(driven.window.layer, 1);
+    }
+
+    #[test]
+    fn the_log_has_a_slider_only_for_long_lines_without_wrapping() {
+        let slider = |runner: Arc<dyn PipelineRunner>, wrap: bool| {
+            let (root, dir) = saved_project();
+            let cache = root.path().join("cache");
+            let mut window = window_for(model_with(&dir, &cache, runner));
+            window.log_wrap = wrap;
+            window.model.start().unwrap();
+            finish(&mut window.model);
+            Driven::new(window)
+                .find(|n| n.role() == cpui::accesskit::Role::Slider)
+                .is_some()
+        };
+
+        assert!(slider(Arc::new(LongLineRunner), false));
+        assert!(!slider(Arc::new(LongLineRunner), true));
+        assert!(!slider(Arc::new(QuickRunner), false));
+    }
+
     /// A window as in a state with an aerial photo: the toolbar has the layer choice.
     /// German, with its longer labels, as in the window where the panel was cut off.
     fn window_with_layers() -> (tempfile::TempDir, Window) {
