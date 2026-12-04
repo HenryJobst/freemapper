@@ -567,6 +567,11 @@ Es öffnet keinen lokalen Port.
 und `freemapper gui` sagt dann, wie man es baut. Öffnet sich das Fenster auf Ihrem System nicht, tut `select` im
 Browser dasselbe.
 
+**Wo es geprüft ist.** Das Fenster ist bisher nur unter macOS auf Apple Silicon im echten Betrieb ausprobiert. Für
+Windows, Linux (auch die statischen musl-Builds) und Intel-Mac fehlen Rückmeldungen. Öffnet es sich dort nicht oder
+verhält es sich anders, melden Sie es im [Issue 453](https://github.com/HenryJobst/freemapper/issues/453); die
+Liste dort sagt, was zu prüfen ist.
+
 ## 7. Das Ergebnis
 
 Im Projektordner liegen danach unter anderem:

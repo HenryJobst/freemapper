@@ -545,6 +545,11 @@ port.
 it out, and `freemapper gui` then says how to build it. If the window does not open on your system, `select`
 does the same in the browser.
 
+**Where it is tested.** So far the window has been tried in real use only on macOS with Apple Silicon. For Windows,
+Linux (the static musl builds too) and Intel Macs, reports are missing. If it does not open there or behaves
+differently, report it in [issue 453](https://github.com/HenryJobst/freemapper/issues/453); the list there says what to
+check.
+
 ## 7. The result
 
 Among other files, the project folder then holds:
