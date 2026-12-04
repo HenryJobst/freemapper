@@ -508,6 +508,10 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Das Fenster spricht 
 - **Karte erzeugen:** Die Optionen darunter sind die der Seite (OCAD, PDF, Prüfdruck, Trainingskarte, Maßstabsleiste,
   Quellenzeilen, „nur Zwischenspeicher“, „Hinweise zu Genehmigungen“, „Vorhandene Karte ersetzen“). *Karte erzeugen*
   zeigt den Fortschritt und das Protokoll, lässt sich abbrechen und endet mit der Dateiliste und *Ordner öffnen*.
+  Unter den Optionen stehen die Hilfetexte der Seite. Ist die Trainingskarte angehakt, erscheinen ihre Ansichten
+  (ohne Wege und nur Braun nur bei Waldkarten, ohne Nordlinien, eine eigene wie `no:505,506`). Maßstabsleiste und
+  Quellenzeilen weisen auf das PDF hin, das sie brauchen, und „nur freemapper“ trägt die Warnung zu den Lizenzen.
+  Solange das Projekt noch kein Gebiet hat, ist *Karte erzeugen* aus und sagt, warum.
 
 Die Regeln der Seite gelten auch hier: ein Ordner, ein Lauf (siehe oben). Das Speichern des Gebiets wird abgelehnt,
 solange ein Lauf geht oder ein anderes Programm den Ordner hält, mit derselben Meldung wie bei einem zweiten Lauf.
@@ -532,7 +536,8 @@ Vor einem Lauf prüft das Fenster den freien Platz.
   noch zum gespeicherten Projekt passt. Ändern Sie die Inhaltseinstellungen, rechnet das Fenster das Bild mit ihnen neu
   (wie die Seite): es sagt „Wird berechnet …“ und danach, ob das Bild Einstellungen zeigt, die noch nicht gespeichert sind.
   Das tut es nur bei einer Karte mit passender Vorschau und nicht, solange ein Lauf geht. Die Schätzung des gewählten Gebiets listet, was geladen wird, was schon im
-  Cache liegt und was nicht auf die Platte passt, mit dem freien Platz je Datenträger.
+  Cache liegt und was nicht auf die Platte passt, mit dem freien Platz je Datenträger. *In voller Größe öffnen* zeigt
+  das gespeicherte Bild in dem Programm, das Ihr System für Bilder nutzt.
 - **Hinweis auf eine neuere Version:** oben im Feld, wenn eine frühere Prüfung eine gefunden hat.
 
 **Was auf der Seite bleibt.** Das Fenster hat keine Schalter wie `select --pdf`, die Optionen vorbelegen, und keine

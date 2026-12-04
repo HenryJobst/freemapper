@@ -487,7 +487,11 @@ On the left is the map, on the right the panel. The window speaks the language o
     then creates the project.
 - **Create the map:** the options below are the ones of the page (OCAD, PDF, check print, training map, scale
   bar, source lines, "cache only", "Permit notes", "Replace the existing map"). *Create map* shows the progress and
-  the log, can be cancelled and ends with the list of files and *Open folder*.
+  the log, can be cancelled and ends with the list of files and *Open folder*. The help texts of the page stand under
+  the options. With the training map ticked, its views appear (without paths and brown only on forest maps only,
+  without north lines, one of your own such as `no:505,506`). The scale bar and the source lines point to the PDF they
+  need, and "freemapper only" carries the warning about the licences. While the project has no area yet, *Create map*
+  is off and says why.
 
 The rules of the page hold here too: one folder, one run (see above). Saving the area is refused while a run goes
 on, or while another program holds the folder, with the same message as a second run. Before a run the window
@@ -512,7 +516,8 @@ checks the disk space.
   fits the saved project. When you change the content settings, the window computes the picture again with them (the
   page does the same): it says "Computing …", and then whether the picture shows settings that are not saved yet. It
   does this only for a map with a fitting preview and not while a run goes on. The estimate of the chosen area lists what is downloaded, what is cached already and what
-  does not fit on the disk, with the free space of each volume.
+  does not fit on the disk, with the free space of each volume. *Open full size* shows the stored picture in the
+  program your system uses for pictures.
 - **Update notice:** at the top of the panel, when an earlier check found a newer version.
 
 **What stays on the page.** The window has no switches like `select --pdf` to preset the options and no hand-over to
