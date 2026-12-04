@@ -13,6 +13,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- README: „Als Nächstes“ und „Mitmachen“ nennen den heutigen Stand: Die Bundesländer sind fertig (Thüringen ohne Gelände), als Nächstes kommen weitere Länder, auch als Beitrag.
 - Der Umriss der Schweiz und Liechtensteins kommt aus OpenStreetMap (ODbL, etwa 25 m) statt von Natural Earth, damit die Grenze zu Frankreich stimmt.
 
 ## [0.33.0] - 2026-12-04
