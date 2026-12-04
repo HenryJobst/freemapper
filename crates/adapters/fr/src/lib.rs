@@ -7,5 +7,6 @@
 //! Terms follow `docs/glossary.md`.
 
 pub mod france;
+pub mod rasters;
 
 pub use france::{register, register_with_hosts};

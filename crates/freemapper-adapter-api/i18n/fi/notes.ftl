@@ -12,6 +12,7 @@ warning-tlbg-heights-down = Thüringenin latauspalvelin (geoportal.geoportal-th.
 warning-tlbg-heights-unread = Thüringenin latauspalvelin tarjoaa korkeustietonsa taas, mutta freemapper ei vielä osaa lukea ruutuja; ilmoita asiasta osoitteessa https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = Thüringenin latauspalvelin ei vastaa ({ $error }); sikäläisellä kartalla ei ole joka tapauksessa korkeustietoja
 warning-terrain-area-uncovered = { $model } ei sisällä ruutua { $percent } %:lle karttaalueesta; siellä maasto puuttuu, joten korkeuskäyriä, rinnevarjostusta tai kaltevuutta ei ole
+warning-terrain-general-model = { $percent } %:lla karttaalueesta ei ole LiDAR HD -maastomallia; korkeudet tulevat siellä IGN:n yleisestä korkeusmallista, joka voi olla karkeampi
 warning-beyond-coverage = osa kartta-alueesta on tuettujen osavaltioiden ulkopuolella. Se on ulkomailla, merellä tai osavaltiossa, jota freemapper ei vielä tue, kuten Thüringenissä. Osavaltioilla ei ole siellä tietoja, joten ortokuva voi olla valkoinen eikä ALKIS anna rakennuksia tai maankäyttöä
 # A warning whose text is an error.
 warning-error = { $error }

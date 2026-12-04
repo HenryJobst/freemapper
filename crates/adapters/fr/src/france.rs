@@ -10,20 +10,26 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::error::Remedy;
+use freemapper_adapter_api::env::AdapterEnv;
+use freemapper_adapter_api::error::{AdapterError, Remedy};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
-    Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
+    Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::policy::{Owner, UrlPolicy};
-use freemapper_adapter_api::rasters::RasterBackend;
+use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
+use freemapper_adapter_api::project::RasterProject;
+use freemapper_adapter_api::rasters::{
+    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
+};
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{Crs, LatLon};
+use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo::MapCoords;
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection, GeoJson};
+
+use crate::rasters::{IgnRasters, ORTHOPHOTO_LAYER, PROVIDER, WMS_URL};
 
 /// The id of the adapter.
 pub const FRANCE: &str = "france";
@@ -66,6 +72,7 @@ pub struct France {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
+    rasters: GuardedRasters,
     boundary: MultiPolygon<f64>,
     extracts: Vec<MultiPolygon<f64>>,
 }
@@ -92,7 +99,7 @@ impl France {
         Self {
             info: RegionInfo {
                 id: id.clone(),
-                provider: id,
+                provider: AdapterId::built_in(PROVIDER),
                 names: Names {
                     en: "France".into(),
                     de: "Frankreich".into(),
@@ -108,12 +115,23 @@ impl France {
                 object_id_prefix: None,
                 osm: extracts.features.iter().map(extract_info).collect(),
                 credit_short: None,
-                preview: None,
+                preview: Some(PreviewInfo {
+                    wms: WMS_URL.to_string(),
+                    layer: ORTHOPHOTO_LAYER.to_string(),
+                    format: "image/jpeg".into(),
+                    params: Vec::new(),
+                    attribution: "© IGN (Licence Ouverte 2.0)".into(),
+                    agency: "IGN".into(),
+                }),
             },
             declared: Declared {
                 revision: 1,
                 hosts: vec![HOST.to_string()],
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 4),
+            },
+            rasters: GuardedRasters {
+                inner: IgnRasters::new(),
+                policy: policy.clone(),
             },
             policy,
             boundary: projected(&outline),
@@ -147,8 +165,22 @@ impl RegionAdapter for France {
         Crs::for_position(centre)
     }
 
-    fn attribution(&self, _used: &UsedSources<'_>) -> Vec<CreditLine> {
-        Vec::new()
+    /// The Licence Ouverte asks for the source and the date of the data; the services name no
+    /// date of their last update, so the line gives the day the data were read.
+    fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
+        if !used.rasters_from(PROVIDER) {
+            return Vec::new();
+        }
+        let read = [
+            used.terrain.map(|r| r.fetched),
+            used.orthophoto.map(|r| r.fetched),
+        ];
+        read.into_iter()
+            .flatten()
+            .max()
+            .map(|day| CreditLine::new(format!("© IGN (Licence Ouverte 2.0), {day}")))
+            .into_iter()
+            .collect()
     }
 
     fn alkis(&self) -> Option<&dyn AlkisSource> {
@@ -160,11 +192,56 @@ impl RegionAdapter for France {
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {
-        None
+        Some(&self.rasters)
     }
 
-    fn estimate(&self, _area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        Vec::new()
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        self.rasters.estimate(area, env)
+    }
+}
+
+/// The rasters of IGN with every request held to the hosts of the adapter's policy: the engine
+/// hands the backend a fetcher that knows no adapter.
+struct GuardedRasters {
+    inner: IgnRasters,
+    policy: UrlPolicy,
+}
+
+impl RasterBackend for GuardedRasters {
+    fn provider(&self) -> &ProviderInfo {
+        self.inner.provider()
+    }
+
+    fn fetch(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        project: &mut dyn RasterProject,
+        bbox: &BoundingBox,
+    ) -> Result<(), AdapterError> {
+        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let mut guarded = AdapterEnv {
+            fetcher: &fetcher,
+            regions: env.regions,
+            cache: env.cache,
+            mode: env.mode,
+            today: env.today,
+            skip_surface: env.skip_surface,
+            progress: &mut *env.progress,
+        };
+        self.inner.fetch(&mut guarded, project, bbox)
+    }
+
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        self.inner.estimate(area, env)
+    }
+
+    fn derive_inputs(
+        &self,
+        env: &DeriveEnv<'_>,
+        stored: &StoredRasters<'_>,
+        area: &RasterArea,
+    ) -> DeriveInputs {
+        self.inner.derive_inputs(env, stored, area)
     }
 }
 
@@ -185,6 +262,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::records::WcsRecord;
     use freemapper_adapter_api::registry::Registry;
     use geo::Contains;
     use geo_types::Point;
@@ -257,6 +335,39 @@ mod tests {
                 .check_url("https://example.org/x")
                 .is_ok()
         );
+    }
+
+    #[test]
+    fn the_credit_names_ign_the_licence_and_the_day_the_data_were_read() {
+        let france = France::new(&[]);
+        assert!(france.attribution(&UsedSources::default()).is_empty());
+        let record = WcsRecord {
+            source: None,
+            fetched: chrono::NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
+            bbox: [0.0; 4],
+            date: None,
+        };
+        let used = UsedSources {
+            raster_provider: Some(AdapterId::built_in(PROVIDER)),
+            terrain: Some(&record),
+            ..UsedSources::default()
+        };
+        let lines = france.attribution(&used);
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].text, "© IGN (Licence Ouverte 2.0), 2026-12-04");
+    }
+
+    #[test]
+    fn it_has_rasters_an_estimate_and_a_preview_of_the_orthophoto() {
+        let france = France::new(&[]);
+        assert_eq!(france.info().provider.as_str(), PROVIDER);
+        assert_eq!(
+            france.rasters().unwrap().provider().terrain_source,
+            "ign-lidar-hd"
+        );
+        let preview = france.info().preview.as_ref().unwrap();
+        assert_eq!(preview.layer, "ORTHOIMAGERY.ORTHOPHOTOS");
+        assert_eq!(preview.agency, "IGN");
     }
 
     #[test]

@@ -12,6 +12,7 @@ warning-tlbg-heights-down = sťahovací server Durínska (geoportal.geoportal-th
 warning-tlbg-heights-unread = sťahovací server Durínska opäť poskytuje výškové údaje, ale freemapper dlaždice zatiaľ nevie čítať; nahláste to na https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = sťahovací server Durínska neodpovedá ({ $error }); mapa tam v každom prípade nemá výškové údaje
 warning-terrain-area-uncovered = { $model } nemá dlaždicu pre { $percent } % územia mapy; chýba tam terén, takže tam nie sú vrstevnice, tieňovanie ani sklon
+warning-terrain-general-model = { $percent } % územia mapy nemá model terénu LiDAR HD; výšky tam pochádzajú zo všeobecného výškového modelu IGN, ktorý môže byť hrubší
 warning-beyond-coverage = časť oblasti mapy leží mimo podporovaných spolkových krajín. Leží v zahraničí, na mori alebo v spolkovej krajine, ktorú freemapper zatiaľ nepodporuje, napríklad v Durínsku. Spolkové krajiny tam nemajú dáta, takže ortofoto môže byť biele a ALKIS nedá žiadne budovy ani využitie pôdy
 # A warning whose text is an error.
 warning-error = { $error }

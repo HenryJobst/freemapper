@@ -289,7 +289,8 @@ mod tests {
     }
 
     /// The `src/` folders of the workspace crates that emit notes, from this crate's folder.
-    const EMITTING_CRATES: [&str; 7] = [
+    const EMITTING_CRATES: [&str; 8] = [
+        "../adapters/fr/src",
         "src",
         "../freemapper/src",
         "../freemapper-sources/src",

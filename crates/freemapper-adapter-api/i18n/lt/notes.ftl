@@ -12,6 +12,7 @@ warning-tlbg-heights-down = Tiuringijos atsisiuntimo serveris (geoportal.geoport
 warning-tlbg-heights-unread = Tiuringijos atsisiuntimo serveris vėl teikia aukščio duomenis, bet freemapper dar nemoka nuskaityti plytelių; praneškite apie tai adresu https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = Tiuringijos atsisiuntimo serveris neatsako ({ $error }); ten esantis žemėlapis bet kuriuo atveju neturi aukščio duomenų
 warning-terrain-area-uncovered = { $model } neturi plytelės { $percent } % žemėlapio ploto; ten trūksta reljefo, todėl nėra horizontalių, šešėliavimo ar nuolydžio
+warning-terrain-general-model = { $percent } % žemėlapio ploto neturi LiDAR HD reljefo modelio; ten aukščiai imami iš bendrojo IGN aukščių modelio, kuris gali būti grubesnis
 warning-beyond-coverage = dalis žemėlapio ploto yra už palaikomų federalinių žemių ribų: užsienyje, jūroje arba federalinėje žemėje, kurios freemapper dar nepalaiko, pavyzdžiui, Tiuringijoje. Ten federalinės žemės duomenų neturi, todėl ortofoto gali būti baltas, o ALKIS nepateikia nei pastatų, nei žemės naudojimo
 # A warning whose text is an error.
 warning-error = { $error }

@@ -12,6 +12,7 @@ warning-tlbg-heights-down = nedlastingsverten for Thüringen (geoportal.geoporta
 warning-tlbg-heights-unread = nedlastingsverten for Thüringen leverer høydedataene igjen, men freemapper kan ennå ikke lese flisene; meld fra på https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = nedlastingsverten for Thüringen svarer ikke ({ $error }); et kart der har uansett ingen høydedata
 warning-terrain-area-uncovered = { $model } har ingen rute for { $percent } % av kartområdet; terrenget mangler der, så det finnes ingen høydekurver, skyggerelieff eller helning
+warning-terrain-general-model = { $percent } % av kartområdet har ingen terrengmodell fra LiDAR HD; høydene der kommer fra IGNs generelle høydemodell, som kan være grovere
 warning-beyond-coverage = en del av kartområdet ligger utenfor de støttede delstatene. Den ligger i utlandet, på havet eller i en delstat freemapper ennå ikke støtter, for eksempel Thüringen. Delstatene har ingen data der, så ortofotoet kan være hvitt og ALKIS gir ingen bygninger eller arealbruk
 # A warning whose text is an error.
 warning-error = { $error }
