@@ -2449,6 +2449,20 @@ mod tests {
                 !swiss.contains("BFS") && !swiss.contains("TERYT"),
                 "{code}: {swiss}"
             );
+            // Great Britain: the code of the Office for National Statistics, for every level.
+            let british = share(
+                AdminUnitEntry {
+                    level: AdminUnitLevel::AuthorityDistrict,
+                    name: "Cardiff / Caerdydd".into(),
+                    code: "W06000015".into(),
+                },
+                100.0,
+            );
+            let line = admin_unit_line(&lang, "greatbritain", &british);
+            assert!(
+                line.contains("Cardiff / Caerdydd (ONS W06000015)"),
+                "{code}: {line}"
+            );
             // A district has no number, so the line holds the name only.
             let district = share(
                 AdminUnitEntry {

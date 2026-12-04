@@ -177,7 +177,7 @@ cli-lock-stuck = autre chose qu'un fichier de verrou bloque le passage et n'a pa
 ## Run routes of the selection page
 
 cli-run-bad-request = Les options d'exécution ne sont pas valides : { $error }
-cli-gui-not-built = Cette version de freemapper n'a pas de fenêtre native. Compilez-la avec `cargo build --release --features gui`, ou utilisez `freemapper select` pour la page du navigateur.
+cli-gui-not-built = Cette version de freemapper n'a pas d'application de bureau. Compilez-la avec `cargo build --release --features gui`, ou utilisez `freemapper select` pour la page du navigateur.
 cli-run-no-project = Aucun projet enregistré dans ce dossier pour l'instant. Enregistrez d'abord la zone.
 cli-run-already-running = Une exécution ({ $job }) est déjà en cours pour ce projet. Attendez qu'elle se termine ou annulez-la d'abord.
 cli-run-disk-stops = Pas assez d'espace disque libre pour le téléchargement : { $messages }
@@ -375,6 +375,7 @@ page-warnings-heading = Avertissements
 page-where-files = Les fichiers se trouvent dans le dossier du projet :
 page-open-folder = Ouvrir le dossier
 page-log-label = Journal de l'exécution
+cli-gui-log-wrap = Renvoyer les longues lignes à la ligne
 page-force-title = Remplacer les cartes existantes ?
 page-force-text = La carte existante est remplacée, et la carte d'entraînement aussi si « Carte d'entraînement » est cochée. Tes modifications ne sont pas perdues : les anciens fichiers restent dans le dossier du projet sous le nom .omap.bak. Continuer ?
 page-force-cancel = Annuler
@@ -675,7 +676,7 @@ help-select-pdf-candidates = La page démarre avec l'impression de contrôle (to
 help-select-training = La page démarre avec la carte d'entraînement cochée
 help-select-pdf-scale-bar = La page démarre avec la barre d'échelle sur les PDF cochée
 help-select-pdf-sources = La page démarre avec ce choix de lignes de sources sur les PDF, comme pour `run`
-help-gui = Ouvre une fenêtre native au lieu du navigateur : choisissez la zone sur la carte et créez la carte. Nécessite une version compilée avec la fonctionnalité `gui`
+help-gui = Ouvre l'application de bureau au lieu du navigateur : choisissez la zone sur la carte et créez la carte. Nécessite une version compilée avec la fonctionnalité `gui`
 help-gui-dir = Dossier du projet ; un dossier sans freemapper.toml reçoit un nouveau projet
 help-find = Lister les lieux OpenStreetMap pour un nom, les zones d'abord, avec l'identifiant pour init --osm
 help-find-query = Nom du lieu, p. ex. "Clara-Zetkin-Schule Strausberg"

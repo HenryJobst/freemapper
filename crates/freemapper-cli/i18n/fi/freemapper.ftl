@@ -171,7 +171,7 @@ cli-lock-stuck = tiellä on jokin muu kuin lukkotiedosto, eikä sitä voitu pois
 ## Run routes of the selection page
 
 cli-run-bad-request = Ajoasetukset eivät kelpaa: { $error }
-cli-gui-not-built = Tässä freemapper-versiossa ei ole omaa ikkunaa. Käännä se komennolla `cargo build --release --features gui` tai käytä selainsivua varten komentoa `freemapper select`.
+cli-gui-not-built = Tässä freemapper-versiossa ei ole työpöytäsovellusta. Käännä se komennolla `cargo build --release --features gui` tai käytä selainsivua varten komentoa `freemapper select`.
 cli-run-no-project = Tässä kansiossa ei ole vielä tallennettua projektia. Tallenna ensin alue.
 cli-run-already-running = Tälle projektille on jo käynnissä ajo ({ $job }). Odota sen päättymistä tai peruuta se ensin.
 cli-run-disk-stops = Levytilaa ei ole tarpeeksi lataukselle: { $messages }
@@ -369,6 +369,7 @@ page-warnings-heading = Varoitukset
 page-where-files = Tiedostot ovat projektikansiossa:
 page-open-folder = Avaa kansio
 page-log-label = Ajon loki
+cli-gui-log-wrap = Rivitä pitkät rivit
 page-force-title = Korvataanko nykyiset kartat?
 page-force-text = Nykyinen kartta korvataan, ja jos "Harjoituskartta" on valittu, myös harjoituskartta. Muokkauksesi eivät katoa: vanhat tiedostot jäävät projektikansioon tiedostoina .omap.bak. Jatketaanko?
 page-force-cancel = Peruuta
@@ -669,7 +670,7 @@ help-select-pdf-candidates = Sivu käynnistyy valinnalla tarkistustuloste (kaikk
 help-select-training = Sivu käynnistyy valinnalla harjoituskartta
 help-select-pdf-scale-bar = Sivu käynnistyy valinnalla mittakaavajana PDF-tiedostoihin
 help-select-pdf-sources = Sivu käynnistyy tällä lähderivien valinnalla PDF-tiedostoissa, kuten komennossa `run`
-help-gui = Avaa oman ikkunan selaimen sijaan: valitse alue kartalta ja tee kartta. Vaatii `gui`-ominaisuudella käännetyn version
+help-gui = Avaa työpöytäsovelluksen selaimen sijaan: valitse alue kartalta ja tee kartta. Vaatii `gui`-ominaisuudella käännetyn version
 help-gui-dir = Projektikansio; kansioon, jossa ei ole freemapper.toml-tiedostoa, luodaan uusi projekti
 help-find = Luettele OpenStreetMapin paikat nimelle, alueet ensin, tunnuksella komentoa init --osm varten
 help-find-query = Paikan nimi, esim. "Clara-Zetkin-Schule Strausberg"

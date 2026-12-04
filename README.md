@@ -6,7 +6,7 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-4300%2B-blue)](docs/tests.json) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-4400%2B-blue)](docs/tests.json) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
 [![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-230%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
@@ -53,9 +53,11 @@ in OOM oder OCAD.
     `--training` die Trainingskarte, die man druckt und läuft, wie sie ist (OOM-Karte und PDF), siehe
     [Karte als PDF](#karte-als-pdf).
 - Läuft als ein einzelnes Programm unter Linux, macOS und Windows, ohne GIS-Installation.
-- Bedienung per Kommandozeile, über eine Seite im Browser, auf der man das Kartengebiet wählt und die Karte
-  mit allen Optionen gleich erzeugt (siehe [Gebiet im Browser wählen](#gebiet-im-browser-wählen)), oder über
-  KI-Agenten (MCP-Server).
+- Bedienung per Kommandozeile, über eine Seite im Browser oder die Desktop-Anwendung, in denen man das
+  Kartengebiet wählt und die Karte mit allen Optionen gleich erzeugt (siehe
+  [Gebiet im Browser wählen](#gebiet-im-browser-wählen) und
+  [Gebiet in der Desktop-Anwendung wählen](#gebiet-in-der-desktop-anwendung-wählen)), oder über KI-Agenten
+  (MCP-Server).
 - Regionen: Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, Saarland, Baden-Württemberg, Bremen und Bayern (Open Data von LGB,
   Geoportal Berlin, GeoSN, LVermGeo, LGV, HVBG, LVermGeo SH, LAiV M-V, Geobasis NRW, LGLN, LVermGeo RP, LVGL, LGL,
   dem Landesamt GeoInformation Bremen und der Bayerischen Vermessungsverwaltung);
@@ -74,6 +76,7 @@ in OOM oder OCAD.
 | Schweiz | nutzbar | Karten für die ganze Schweiz und Liechtenstein: Geländemodell, Oberflächenmodell und Luftbild der swisstopo (offen, ohne Schlüssel); Bodenbedeckung aus swissTLM3D (Fels, Geröll und Blockfelder als Kartenobjekte); Laser-Punktwolken für die Vegetation von Waldkarten; Gebäude aus swissTLM3D, Wege aus OpenStreetMap, Genehmigungshinweise zu Schutzgebieten (BAFU), Kanton und Gemeinde sowie Kulturgütern; Programmtexte auch auf Französisch und Italienisch |
 | Österreich | nutzbar | Karten für ganz Österreich: Geländemodell und Oberflächenmodell des BEV (offen, ohne Schlüssel), Luftbild von basemap.at; Gebäude in Tirol und Wien von den Landesdiensten, sonst vom BEV; Wege und Landnutzung aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Umweltbundesamt), Bundesland, Bezirk und Gemeinde (Statistik Austria) und ein Hinweis zu Denkmälern |
 | Großbritannien | nutzbar | Schulhof-, Sprint- und Waldkarten aus regionalen OpenStreetMap-Auszügen. Gelände aus 1-m-LiDAR in England und Wales sowie verfügbaren 0,5-m-Kacheln in Schottland. Wo LiDAR fehlt, greift freemapper auf OS Terrain 50 zurück. Genehmigungshinweise nennen örtliche Verwaltungen, SSSI-Schutzgebiete, Scheduled Monuments und Listed Buildings. Kein Luftbild. [Beispiele](examples/international.md#england) |
+| Frankreich | Vorschau | Schulhof-, Sprint- und Waldkarten für das Mutterland und Korsika: Gelände- und Oberflächenmodell (LiDAR HD), Luftbild, Gebäude und Landnutzung vom IGN (offen, ohne Schlüssel); Wege aus OpenStreetMap; noch keine Genehmigungshinweise und Beispiele |
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 
@@ -96,38 +99,21 @@ nach in einer festen Version ein, statt den Code zu kopieren.
 
 ## Status
 
-Aktuelle Version ist [v0.32.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.32.0) vom
+Aktuelle Version ist [v0.33.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.33.0) vom
 4. Dezember 2026 (was sich geändert hat, steht in den [Änderungen](CHANGELOG.md)).
 
-freemapper erzeugt
-Schulhof- und Sprintkarten für fünfzehn Bundesländer: Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg,
-Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen,
-Rheinland-Pfalz, Saarland, Baden-Württemberg, Bremen und Bayern. Gewässer stehen auf allen Karten, die Farben folgen den IOF-Druckvorgaben von 2024.
-Auf Wunsch erzeugt freemapper dazu einen Ausgangsstand für OCAD (`--ocad`) und eine
-PDF-Karte (`--pdf`, mit Kandidaten `--pdf-candidates`) und eine Trainingskarte (`--training`). Vor dem Laden prüft
-freemapper den freien Speicherplatz. Berliner Karten bekommen aus weiteren Daten des Geoportals Berlin
-Überdachungen, Treppen, Mauern, Zäune, Hecken, Bäume und die Karte 1:5000 als Vorlage. Außerdem
-nutzen sie die Straßenbefahrung 2014 bis 2016: Die vermessenen
-Grünstreifen sind aus den Straßenflächen ausgeschnitten, Bordsteine, Geländer, Möblierung, Laternen und
-Brunnen kommen als Kandidaten, und die Gebäude tragen ihre Grundrissaktualität.
+freemapper ist noch in Entwicklung.
 
-In allen Bundesländern: Überdachungen und Carports aus ALKIS sind in jedem Bundesland außer Sachsen und
-Sachsen-Anhalt Kartenobjekte, Durchfahrten dort Kandidaten. Brandenburger Karten bekommen Mauern, Zäune,
-Hecken, Denkmäler, Böschungsoberkanten und Brücken aus dem vollständigen ALKIS als Kandidaten, rund um Potsdam
-auch die Bäume der Stadtkarte; die zwei Kanten einer Mauer werden dabei eine Linie in der Mitte. Punktsymbole
-halten den Abstand der Norm ein, und dichte Baumgruppen werden zu Flächen, die man sieht. Parks sind gelb, und unter der Sprintkarte liegt die belaufbare Fläche in Braun. Überlappen
-Mauern, Zäune und Hecken auf dem Papier, bleibt die stärkere Linie.
-
-Das Programm ist noch in Entwicklung. Ein weiteres Bundesland, dessen
-Dienste Standarddienste sind, lässt sich als Ordner mit einem Manifest ergänzen, ohne Rust; die
-[Anleitung für Beitragende](docs/adapters/de.md) beschreibt den Weg. Als Nächstes folgen genauere Sprintkarten
-für weitere Bundesländer, zuerst Sachsen (Gewässerachsen, Hecken und Baumreihen aus dem Basis-DLM, die Bäume von Leipzig
-und Dresden), dann Sachsen-Anhalt und Hamburg. Später kommen Hallenkarten für Hallen-OL, die letzten englischen
-Reste in den deutschen Programmtexten (`--lang de`). Thüringen, das letzte Bundesland, ist eine Vorschau ohne Gelände (Kataster, Luftbild und Grenze, ADR 0226, 0227): Der Server des Landes für die Höhendaten zeigt nur eine Wartungsseite, deshalb haben Schulhof- und Sprintkarten dort kein Gelände (keine Höhenlinien, keine Schummerung, keine Böschungen), und eine Waldkarte ist nicht möglich. Das Gelände folgt, sobald der Server wieder
-erreichbar ist. Polen ist nutzbar: Höhenmodell, Luftbild, Gebäude und Landnutzung von GUGiK, dem Kataster EGiB, dazu Genehmigungshinweise und Beispiele (ADR 0164, 0170, 0171, 0175); Tschechien ist nutzbar mit Höhen-, Luftbild-, Gebäude- und Landnutzungsdaten des ČÚZK und mit Genehmigungshinweisen (ADR 0197, 0201); die übrigen Nachbarländer kommen später. Die Programmtexte gibt es auf Deutsch, Englisch und Polnisch und in 18 weiteren Sprachen, die maschinell entworfen und nicht von Muttersprachlern gelesen sind; Korrekturen sind als Issue oder Pull Request willkommen (Handbuch, Kapitel 15). Design:
-[`docs/superpowers/specs/2026-11-07-freemapper-design.md`](https://github.com/HenryJobst/freemapper/blob/main/docs/superpowers/specs/2026-11-07-freemapper-design.md).
-
-Auf Wunsch schreibt freemapper Hinweise zu Genehmigungen neben die Karte, in die Datei `permits.md` (`freemapper permits`, `run --permits`, auf der Gebietsseite oder über den KI-Assistenten). Sie nennt für das Kartengebiet Bundesland, Kreis, Amt und Gemeinde aus VG250 des BKG, die Schutzgebiete des BfN und Betreiber aus OpenStreetMap, jeweils mit Anteil, Quelle und Datenstand, und sagt, wen man meist fragt. Sie ist ein Hinweis und keine Rechtsauskunft. Einzelheiten stehen im [Handbuch, Kapitel 12](docs/manual/de.md#12-hinweise-zu-genehmigungen). In Berlin kommen Bezirk, Grünanlagen, Eigentum von Bundesland und Bund, Denkmale und Naturdenkmale aus dem Geoportal Berlin dazu. In Hamburg kommen Bezirk, Grünanlagen, Denkmale, Stadtwald und Wasserschutzgebiete aus dem Geoportal Hamburg. In Brandenburg, Berlin, Hamburg, Nordrhein-Westfalen, im Saarland, in Sachsen und in Schleswig-Holstein nennen die Hinweise auch die Forstdienststelle. Wasserschutzgebiete nennen sie in allen Bundesländern, Denkmale in elf, Naturdenkmale und geschützte Biotope in dreizehn, Waldfunktionen in mehreren.
+- **Karten:** Schulhof-, Sprint- und Waldkarten. Welche Länder nutzbar oder erst eine Vorschau sind, steht unter
+  [Unterstützte Länder](#unterstützte-länder), die Daten je Bundesland unter [Regionen](#regionen). Thüringen ist eine
+  Vorschau ohne Gelände.
+- **Ausgaben:** Karte für OpenOrienteering Mapper, auf Wunsch PDF, Trainingskarte, OCAD-Ausgangsstand und
+  [Hinweise zu Genehmigungen](docs/manual/de.md#12-hinweise-zu-genehmigungen) (keine Rechtsauskunft).
+- **Sprachen:** Deutsch, Englisch, Polnisch und 18 weitere, die maschinell entworfen sind; Korrekturen sind
+  willkommen ([Handbuch](docs/manual/de.md), Kapitel 15).
+- **Als Nächstes:** genauere Sprintkarten für Sachsen, Sachsen-Anhalt und Hamburg, später Hallenkarten.
+- **Mitmachen:** Ein Bundesland mit Standarddiensten lässt sich ohne Rust ergänzen
+  ([Anleitung](docs/adapters/de.md)).
 
 ## Handbuch
 
@@ -137,7 +123,7 @@ mit der Kommandozeile. Die meistgebrauchten Kapitel:
 - [Installation](docs/manual/de.md#3-installation)
 - [Mit einem KI-Assistenten](docs/manual/de.md#4-weg-a-mit-einem-ki-assistenten) oder
   [ohne Assistent](docs/manual/de.md#5-weg-b-ohne-assistent)
-- [Das Kartengebiet im Browser wählen](docs/manual/de.md#6-das-kartengebiet-im-browser-wählen)
+- [Das Kartengebiet wählen](docs/manual/de.md#6-das-kartengebiet-wählen): im Browser oder in der Desktop-Anwendung
 - [Was im Gelände zu prüfen ist](docs/manual/de.md#9-was-im-gelände-zu-prüfen-ist)
 - [Meldungen und was zu tun ist](docs/manual/de.md#15-meldungen-und-was-zu-tun-ist)
 
@@ -176,19 +162,30 @@ Fortschritt, lässt sich abbrechen und öffnet am Ende den Ordner. Ein Terminal 
 Seite läuft nur auf diesem Rechner (127.0.0.1). Mehr im
 [Handbuch, Kapitel 6](docs/manual/de.md#karte-im-browser-erzeugen).
 
-## Gebiet im Fenster wählen
+## Gebiet in der Desktop-Anwendung wählen
 
 ```sh
 freemapper gui mein-schulhof
 ```
 
-Dasselbe in einem eigenen Fenster, ohne Browser: die Karte mit Suche, Rechteck und Polygon, Größe und Download des
-gewählten Gebiets, Speichern ins Projekt (ein Ordner ohne Projekt bekommt eines, mit Kartentyp, Maßstab und Titel)
-die Papierrahmen, das Höhenlinien-Intervall und die Geländeschwellen, das Inhaltsprofil, die Kartenvorschau
-(auch mit noch nicht gespeicherten Einstellungen), die Luftbilder der Länder als Hintergrund
-und darunter die Optionen, der Fortschritt, der Abbruch und das Ergebnis des Laufs. Das Fenster gehört zu den üblichen Builds; `cargo build
---no-default-features` lässt es weg. Mehr im
-[Handbuch, Kapitel 6](docs/manual/de.md#das-fenster-statt-des-browsers).
+[![Gebietsauswahl in der Desktop-Anwendung](docs/manual/images/desktop-app-de-thumb.webp)](docs/manual/images/desktop-app-de.jpg)
+
+Die Desktop-Anwendung tut dasselbe wie die Seite, ohne Browser und ohne lokalen Webserver. Links ist die Karte,
+rechts das Feld mit den Einstellungen.
+
+1. **Gebiet wählen:** einen Ort suchen oder ein Rechteck oder Polygon zeichnen. Der Hintergrund ist
+   OpenStreetMap oder ein Luftbild. Rechts stehen die Größe mit Puffer, die Datenkacheln und der geschätzte
+   Download.
+2. **Speichern:** In einem Ordner ohne Projekt fragt die Anwendung nach Kartentyp, Maßstab und Titel und legt es an.
+3. **Einstellen:** Papierrahmen, Höhenlinien-Intervall, Geländeschwellen und was auf die Karte kommt. Die
+   Kartenvorschau zeigt auch Einstellungen, die noch nicht gespeichert sind.
+4. **Karte erzeugen:** mit denselben Optionen wie auf der Seite, mit Fortschritt, Protokoll und Abbruch. Am Ende
+   stehen die Dateiliste und *Ordner öffnen*.
+
+Die Desktop-Anwendung gehört zu den üblichen Builds; `cargo build --no-default-features` lässt sie weg. Bisher ist
+sie nur unter macOS auf Apple Silicon im echten Betrieb ausprobiert
+([Issue 453](https://github.com/HenryJobst/freemapper/issues/453)). Mehr im
+[Handbuch, Kapitel 6](docs/manual/de.md#die-desktop-anwendung-statt-des-browsers).
 
 ## Installation
 
@@ -262,7 +259,8 @@ mit `--part <n>`) oder der Name
 (`--place "Clara-Zetkin-Schule Strausberg"`; genommen wird der beste Treffer mit Fläche, gesucht über
 Nominatim von OpenStreetMap).
 
-Oder das Gebiet im Browser wählen, siehe [Gebiet im Browser wählen](#gebiet-im-browser-wählen).
+Oder das Gebiet auf der Karte wählen, [im Browser](#gebiet-im-browser-wählen) oder
+[in der Desktop-Anwendung](#gebiet-in-der-desktop-anwendung-wählen).
 
 `run` führt drei Schritte nacheinander aus, die es auch einzeln gibt:
 

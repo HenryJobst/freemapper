@@ -183,7 +183,7 @@ cli-lock-stuck = на заваді стоїть щось, крім файла б
 ## Run routes of the selection page
 
 cli-run-bad-request = Параметри запуску недійсні: { $error }
-cli-gui-not-built = У цій збірці freemapper немає власного вікна. Зберіть її командою `cargo build --release --features gui` або використайте `freemapper select` для сторінки в браузері.
+cli-gui-not-built = У цій збірці freemapper немає настільного застосунку. Зберіть її командою `cargo build --release --features gui` або використайте `freemapper select` для сторінки в браузері.
 cli-run-no-project = У цій папці ще немає збереженого проєкту. Спершу збережіть територію.
 cli-run-already-running = Для цього проєкту вже триває запуск ({ $job }). Дочекайтеся його завершення або спершу скасуйте його.
 cli-run-disk-stops = Недостатньо вільного місця на диску для завантаження: { $messages }
@@ -381,6 +381,7 @@ page-warnings-heading = Попередження
 page-where-files = Файли лежать у папці проєкту:
 page-open-folder = Відкрити папку
 page-log-label = Журнал запуску
+cli-gui-log-wrap = Переносити довгі рядки
 page-force-title = Замінити наявні карти?
 page-force-text = Наявну карту буде замінено, а з позначеною «Тренувальною картою» і тренувальну. Твої правки не пропадуть: старі файли залишаються в папці проєкту як .omap.bak. Продовжити?
 page-force-cancel = Скасувати
@@ -685,7 +686,7 @@ help-select-pdf-candidates = Сторінка починається з позн
 help-select-training = Сторінка починається з позначеної тренувальної карти
 help-select-pdf-scale-bar = Сторінка починається з позначеної лінійки масштабу на PDF
 help-select-pdf-sources = Сторінка починається з цього вибору рядків джерел на PDF, як для `run`
-help-gui = Відкриває власне вікно замість браузера: оберіть область на карті й створіть карту. Потрібна збірка з функцією `gui`
+help-gui = Відкриває настільний застосунок замість браузера: оберіть область на карті й створіть карту. Потрібна збірка з функцією `gui`
 help-gui-dir = Тека проєкту; у теці без файлу freemapper.toml створюється новий проєкт
 help-find = Перелічити місця OpenStreetMap за назвою, спершу площі, з id для init --osm
 help-find-query = Назва місця, напр. "Clara-Zetkin-Schule Strausberg"

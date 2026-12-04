@@ -171,7 +171,7 @@ cli-lock-stuck = noe annet enn en låsefil ligger i veien og kunne ikke fjernes
 ## Run routes of the selection page
 
 cli-run-bad-request = Kjørealternativene er ugyldige: { $error }
-cli-gui-not-built = Denne builden av freemapper har ikke noe eget vindu. Bygg den med `cargo build --release --features gui`, eller bruk `freemapper select` for nettlesersiden.
+cli-gui-not-built = Denne builden av freemapper har ingen skrivebordsapp. Bygg den med `cargo build --release --features gui`, eller bruk `freemapper select` for nettlesersiden.
 cli-run-no-project = Det finnes ikke noe lagret prosjekt i denne mappen ennå. Lagre området først.
 cli-run-already-running = En kjøring ({ $job }) pågår allerede for dette prosjektet. Vent til den er ferdig eller avbryt den først.
 cli-run-disk-stops = Ikke nok ledig diskplass til nedlastingen: { $messages }
@@ -369,6 +369,7 @@ page-warnings-heading = Advarsler
 page-where-files = Filene ligger i prosjektmappen:
 page-open-folder = Åpne mappen
 page-log-label = Logg fra kjøringen
+cli-gui-log-wrap = Bryt lange linjer
 page-force-title = Erstatte de eksisterende kartene?
 page-force-text = Det eksisterende kartet erstattes, og med "Treningskart" avmerket også treningskartet. Redigeringene dine går ikke tapt: de gamle filene blir liggende i prosjektmappen som .omap.bak. Fortsette?
 page-force-cancel = Avbryt
@@ -669,7 +670,7 @@ help-select-pdf-candidates = Siden starter med kontrollutskriften (alle kandidat
 help-select-training = Siden starter med treningskartet avmerket
 help-select-pdf-scale-bar = Siden starter med målestokklinjalen på PDF-ene avmerket
 help-select-pdf-sources = Siden starter med dette valget av kildelinjer på PDF-ene, som for `run`
-help-gui = Åpner et eget vindu i stedet for nettleseren: velg området på kartet og lag kartet. Krever en build med funksjonen `gui`
+help-gui = Åpner skrivebordsappen i stedet for nettleseren: velg området på kartet og lag kartet. Krever en build med funksjonen `gui`
 help-gui-dir = Prosjektmappe; i en mappe uten freemapper.toml opprettes et nytt prosjekt
 help-find = List OpenStreetMap-steder for et navn, områder først, med ID-en for init --osm
 help-find-query = Navnet på stedet, f.eks. "Clara-Zetkin-Schule Strausberg"

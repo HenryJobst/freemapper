@@ -2613,6 +2613,55 @@ fn derive_orthophoto(
     Ok(true)
 }
 
+/// The derive of a map whose region has OSM only: no template, and no forest map.
+fn derive_without_rasters(kind: MapKind) -> Result<Vec<PathBuf>, ProjectError> {
+    if kind == MapKind::Forest {
+        return Err(ProjectError::TerrainRequired);
+    }
+    Ok(Vec::new())
+}
+
+/// Whether the run says that it chose a wider contour interval than the map kind's: only where it
+/// chose from the terrain, not for coarse terrain or an interval of the project.
+fn says_contours_are_steep(
+    coarse_terrain: bool,
+    set: Option<f64>,
+    interval: f64,
+    kind_interval: f64,
+) -> bool {
+    !coarse_terrain && set.is_none() && interval > kind_interval
+}
+
+/// Whether terrain of this cell size is fine enough to look for landforms in it.
+fn shows_landforms(cell_size_m: f64) -> bool {
+    cell_size_m < 50.0
+}
+
+/// Knolls, depressions, height jumps and rock faces of `dtm`; none from coarse terrain.
+fn landform_candidates(
+    project: &ProjectFile,
+    dtm: &Raster<f32>,
+    scale: SymbolScale,
+) -> Vec<crate::derive::landforms::Landform> {
+    let mut landforms = Vec::new();
+    if shows_landforms(dtm.grid.pixel_size) {
+        let min_height_m = project.map_kind.landform_min_height_m();
+        landforms = knolls_and_depressions(dtm, scale, min_height_m);
+        landforms.extend(height_jumps(
+            dtm,
+            scale,
+            min_height_m,
+            steep_gradient(project.steep_slope_deg),
+        ));
+        landforms.extend(rock_faces(
+            dtm,
+            scale,
+            project.face_slope_deg.unwrap_or(DEFAULT_FACE_SLOPE_DEG),
+        ));
+    }
+    landforms
+}
+
 /// Writes orthophoto, hillshade and slope templates from the fetched tiles and returns the
 /// image paths.
 pub fn derive_project(
@@ -2637,10 +2686,7 @@ pub fn derive_project_cancellable(
     check_folders(dir, &WRITTEN_FOLDERS)?;
     // A region with OSM only has no raster to derive: the export draws the OSM objects.
     if osm_only(&project.region_bbox()?) {
-        if project.map_kind == MapKind::Forest {
-            return Err(ProjectError::TerrainRequired);
-        }
-        return Ok(Vec::new());
+        return derive_without_rasters(project.map_kind);
     }
     if project.tiles.is_empty() && project.terrain.is_none() && project.orthophoto.is_none() {
         return Err(ProjectError::NotFetched);
@@ -2784,7 +2830,12 @@ pub fn derive_project_cancellable(
         }
         None => kind_interval,
     };
-    if !coarse_terrain && project.contour_interval_m.is_none() && interval > kind_interval {
+    if says_contours_are_steep(
+        coarse_terrain,
+        project.contour_interval_m,
+        interval,
+        kind_interval,
+    ) {
         progress(note!(
             "progress-contours-steep",
             interval = &interval.to_string(),
@@ -2809,22 +2860,7 @@ pub fn derive_project_cancellable(
     }
     progress(note!("progress-writing", path = LANDFORMS_RELPATH));
     stop_if(cancelled)?;
-    let mut landforms = Vec::new();
-    if !coarse_terrain {
-        let min_height_m = project.map_kind.landform_min_height_m();
-        landforms = knolls_and_depressions(&dtm, scale, min_height_m);
-        landforms.extend(height_jumps(
-            &dtm,
-            scale,
-            min_height_m,
-            steep_gradient(project.steep_slope_deg),
-        ));
-        landforms.extend(rock_faces(
-            &dtm,
-            scale,
-            project.face_slope_deg.unwrap_or(DEFAULT_FACE_SLOPE_DEG),
-        ));
-    }
+    let landforms = landform_candidates(&project, &dtm, scale);
     let landforms_path = dir.join(LANDFORMS_RELPATH);
     write_inside(
         dir,
@@ -6462,6 +6498,55 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         project.save(sprint.path()).unwrap();
         let error = derive_project(sprint.path(), &cache, &mut |_| {}).unwrap_err();
         assert!(matches!(error, ProjectError::TerrainRequired), "{error}");
+    }
+
+    #[test]
+    fn a_region_with_osm_only_derives_nothing_and_no_forest_map() {
+        let error = derive_without_rasters(MapKind::Forest).unwrap_err();
+        assert!(matches!(error, ProjectError::TerrainRequired), "{error}");
+        for kind in [MapKind::Sprint, MapKind::Schoolyard] {
+            assert!(derive_without_rasters(kind).unwrap().is_empty());
+        }
+    }
+
+    #[test]
+    fn a_wider_contour_interval_is_said_only_where_the_terrain_chose_it() {
+        assert!(says_contours_are_steep(false, None, 10.0, 5.0));
+        assert!(!says_contours_are_steep(false, None, 5.0, 5.0));
+        assert!(!says_contours_are_steep(false, None, 2.5, 5.0));
+        assert!(!says_contours_are_steep(true, None, 10.0, 5.0));
+        assert!(!says_contours_are_steep(false, Some(10.0), 10.0, 5.0));
+        assert!(!says_contours_are_steep(true, Some(10.0), 10.0, 5.0));
+    }
+
+    #[test]
+    fn landforms_are_sought_in_fine_terrain_and_not_in_coarse_terrain() {
+        let dir = tempfile::tempdir().unwrap();
+        jena_project(dir.path(), MapKind::Forest);
+        let project = ProjectFile::load(dir.path()).unwrap();
+        let scale = SymbolScale::new(project.map_kind, project.scale_denominator);
+        // A knoll of 5 m in the middle of a flat square of 101 cells.
+        let knoll = |pixel_size: f64| {
+            let grid = GridSpec {
+                west: 0.0,
+                north: 101.0 * pixel_size,
+                pixel_size,
+                width: 101,
+                height: 101,
+            };
+            let mut dtm = Raster::filled(grid, 0.0_f32);
+            for y in 0..101 {
+                for x in 0..101 {
+                    let from_middle = (f64::from(x) - 50.0).hypot(f64::from(y) - 50.0);
+                    dtm.set(x, y, (5.0 - from_middle * 0.5).max(0.0) as f32);
+                }
+            }
+            dtm
+        };
+        assert!(!landform_candidates(&project, &knoll(1.0), scale).is_empty());
+        assert!(landform_candidates(&project, &knoll(50.0), scale).is_empty());
+        assert!(shows_landforms(49.9));
+        assert!(!shows_landforms(50.0));
     }
 
     /// A project that has the orthophoto and no terrain model is fetched: derive does not say

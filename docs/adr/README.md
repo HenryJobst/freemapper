@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0235](0235-france-one-adapter-with-ign-data.md) | France: one adapter with the data of IGN | Accepted | 2026-12-04 |
 | [0001](0001-rust-with-a-pure-rust-core.md) | Rust with a pure-Rust core | Accepted | 2026-11-06 |
 | [0002](0002-oom-as-primary-output-ocad-and-pdf-as-extras.md) | OOM as the primary output, OCAD and PDF as extra outputs | Accepted, amended by ADR 0080 | 2026-11-06 |
 | [0003](0003-sure-objects-as-map-objects-rest-as-templates.md) | Sure objects as map objects, the rest as templates | Accepted, amended by ADR 0156 | 2026-11-06 |
@@ -237,6 +238,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0189](0189-permit-sources-as-manifest-data.md) | Permit sources as manifest data | Accepted | 2026-11-23 |
 | [0190](0190-poland-archaeological-register-in-the-permit-notes.md) | The register of archaeological monuments of the NID in the Polish permit notes | Accepted, extends ADR 0184 | 2026-11-23 |
 | [0191](0191-poland-monuments-of-history-in-the-permit-notes.md) | The Pomniki historii in the Polish permit notes | Accepted, extends ADR 0190 | 2026-11-23 |
+| [0234](0234-redirect-to-http-on-the-same-host-over-https.md) | A redirect to `http` on the same host is asked over `https` | Accepted | 2026-12-04 |
 | [0233](0233-native-window-with-cpui.md) | A native window for the area and the run, built with CPUI | Accepted | 2026-12-03 |
 | [0232](0232-great-britain-councils.md) | British local authorities in the permit notes | Accepted | 2026-12-04 |
 | [0231](0231-great-britain-terrain-source.md) | Great Britain terrain and OpenStreetMap integration | Accepted | 2026-12-03 |

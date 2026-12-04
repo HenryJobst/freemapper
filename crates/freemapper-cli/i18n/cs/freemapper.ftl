@@ -181,7 +181,7 @@ cli-lock-stuck = v cestě je něco jiného než soubor zámku a nepodařilo se t
 ## Run routes of the selection page
 
 cli-run-bad-request = Volby běhu nejsou platné: { $error }
-cli-gui-not-built = Tato verze freemapperu nemá nativní okno. Sestavte ji příkazem `cargo build --release --features gui`, nebo použijte `freemapper select` pro stránku v prohlížeči.
+cli-gui-not-built = Tato verze freemapperu nemá desktopovou aplikaci. Sestavte ji příkazem `cargo build --release --features gui`, nebo použijte `freemapper select` pro stránku v prohlížeči.
 cli-run-no-project = V této složce zatím není uložen žádný projekt. Nejdřív uložte území.
 cli-run-already-running = Pro tento projekt už probíhá běh ({ $job }). Počkejte, až skončí, nebo ho nejdřív zrušte.
 cli-run-disk-stops = Pro stažení není dost volného místa na disku: { $messages }
@@ -379,6 +379,7 @@ page-warnings-heading = Upozornění
 page-where-files = Soubory jsou ve složce projektu:
 page-open-folder = Otevřít složku
 page-log-label = Záznam běhu
+cli-gui-log-wrap = Zalamovat dlouhé řádky
 page-force-title = Nahradit existující mapy?
 page-force-text = Existující mapa se nahradí, a je-li zaškrtnuta „Tréninková mapa“, i tréninková mapa. Vaše úpravy nezmizí: staré soubory zůstanou ve složce projektu jako .omap.bak. Pokračovat?
 page-force-cancel = Zrušit
@@ -680,7 +681,7 @@ help-select-pdf-candidates = Stránka se spustí se zaškrtnutým kontrolním ti
 help-select-training = Stránka se spustí se zaškrtnutou tréninkovou mapou
 help-select-pdf-scale-bar = Stránka se spustí se zaškrtnutým grafickým měřítkem v PDF
 help-select-pdf-sources = Stránka se spustí s touto volbou řádků zdrojů v PDF, jako u `run`
-help-gui = Otevře vlastní okno místo prohlížeče: vyberte oblast na mapě a vytvořte mapu. Vyžaduje sestavení s funkcí `gui`
+help-gui = Otevře desktopovou aplikaci místo prohlížeče: vyberte oblast na mapě a vytvořte mapu. Vyžaduje sestavení s funkcí `gui`
 help-gui-dir = Složka projektu; složka bez souboru freemapper.toml dostane nový projekt
 help-find = Vypíše místa OpenStreetMap pro název, oblasti první, s ID pro init --osm
 help-find-query = Název místa, např. "Clara-Zetkin-Schule Strausberg"

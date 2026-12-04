@@ -183,7 +183,7 @@ cli-lock-stuck = na przeszkodzie stoi coś innego niż plik blokady i nie dało 
 ## Trasy uruchomień strony wyboru
 
 cli-run-bad-request = Opcje uruchomienia są nieprawidłowe: { $error }
-cli-gui-not-built = Ta wersja freemappera nie ma natywnego okna. Zbuduj ją poleceniem `cargo build --release --features gui` albo użyj `freemapper select` dla strony w przeglądarce.
+cli-gui-not-built = Ta wersja freemappera nie ma aplikacji desktopowej. Zbuduj ją poleceniem `cargo build --release --features gui` albo użyj `freemapper select` dla strony w przeglądarce.
 cli-run-no-project = W tym folderze nie ma jeszcze zapisanego projektu. Najpierw zapisz obszar.
 cli-run-already-running = Dla tego projektu trwa już uruchomienie ({ $job }). Poczekaj na jego koniec albo najpierw je anuluj.
 cli-run-disk-stops = Za mało wolnego miejsca na dysku na pobieranie: { $messages }
@@ -381,6 +381,7 @@ page-warnings-heading = Ostrzeżenia
 page-where-files = Pliki są w folderze projektu:
 page-open-folder = Otwórz folder
 page-log-label = Dziennik uruchomienia
+cli-gui-log-wrap = Zawijaj długie wiersze
 page-force-title = Zastąpić istniejące mapy?
 page-force-text = Istniejąca mapa zostanie zastąpiona, a przy zaznaczonej "Mapie treningowej" także mapa treningowa. Twoje zmiany nie przepadną: stare pliki zostają w folderze projektu jako .omap.bak. Kontynuować?
 page-force-cancel = Anuluj
@@ -686,7 +687,7 @@ help-select-pdf-candidates = Strona startuje z zaznaczonym wydrukiem kontrolnym 
 help-select-training = Strona startuje z zaznaczoną mapą treningową
 help-select-pdf-scale-bar = Strona startuje z zaznaczoną podziałką liniową w plikach PDF
 help-select-pdf-sources = Strona startuje z tym wyborem wierszy źródeł w plikach PDF, jak dla `run`
-help-gui = Otwiera natywne okno zamiast przeglądarki: wybierz obszar na mapie i utwórz mapę. Wymaga wersji zbudowanej z funkcją `gui`
+help-gui = Otwiera aplikację desktopową zamiast przeglądarki: wybierz obszar na mapie i utwórz mapę. Wymaga wersji zbudowanej z funkcją `gui`
 help-gui-dir = Folder projektu; w folderze bez pliku freemapper.toml powstaje nowy projekt
 help-find = Wypisz miejsca OpenStreetMap dla nazwy, najpierw obszary, z identyfikatorem dla init --osm
 help-find-query = Nazwa miejsca, np. "Clara-Zetkin-Schule Strausberg"

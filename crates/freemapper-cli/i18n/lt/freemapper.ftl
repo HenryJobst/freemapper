@@ -177,7 +177,7 @@ cli-lock-stuck = kelią užstoja kažkas kita nei užrakto failas, ir jo pašali
 ## Run routes of the selection page
 
 cli-run-bad-request = Paleidimo parinktys netinkamos: { $error }
-cli-gui-not-built = Šiame freemapper build nėra savo lango. Sukompiliuokite jį komanda `cargo build --release --features gui` arba naršyklės puslapiui naudokite `freemapper select`.
+cli-gui-not-built = Šiame freemapper build nėra darbalaukio programos. Sukompiliuokite jį komanda `cargo build --release --features gui` arba naršyklės puslapiui naudokite `freemapper select`.
 cli-run-no-project = Šiame aplanke dar nėra išsaugoto projekto. Pirmiausia išsaugokite plotą.
 cli-run-already-running = Šiam projektui jau vyksta paleidimas ({ $job }). Palaukite, kol jis baigsis, arba pirmiausia jį atšaukite.
 cli-run-disk-stops = Atsisiuntimui nepakanka laisvos disko vietos: { $messages }
@@ -375,6 +375,7 @@ page-warnings-heading = Įspėjimai
 page-where-files = Failai yra projekto aplanke:
 page-open-folder = Atidaryti aplanką
 page-log-label = Paleidimo žurnalas
+cli-gui-log-wrap = Laužyti ilgas eilutes
 page-force-title = Pakeisti esamus žemėlapius?
 page-force-text = Esamas žemėlapis bus pakeistas, o jei pažymėtas „Treniruočių žemėlapis“, ir treniruočių žemėlapis. Jūsų pakeitimai nežus: seni failai lieka projekto aplanke kaip .omap.bak. Tęsti?
 page-force-cancel = Atšaukti
@@ -679,7 +680,7 @@ help-select-pdf-candidates = Puslapis prasideda su pažymėtu tikrinimo spaudini
 help-select-training = Puslapis prasideda su pažymėtu treniruočių žemėlapiu
 help-select-pdf-scale-bar = Puslapis prasideda su pažymėta mastelio liniuote PDF failuose
 help-select-pdf-sources = Puslapis prasideda su šiuo šaltinių eilučių PDF failuose pasirinkimu, kaip `run`
-help-gui = Atidaro atskirą langą vietoje naršyklės: pasirinkite sritį žemėlapyje ir sukurkite žemėlapį. Reikalingas build su funkcija `gui`
+help-gui = Atidaro darbalaukio programą vietoje naršyklės: pasirinkite sritį žemėlapyje ir sukurkite žemėlapį. Reikalingas build su funkcija `gui`
 help-gui-dir = Projekto aplankas; aplanke be freemapper.toml sukuriamas naujas projektas
 help-find = Išvardyti OpenStreetMap vietas pagal pavadinimą, pirmiausia plotus, su id komandai init --osm
 help-find-query = Vietos pavadinimas, pvz. "Clara-Zetkin-Schule Strausberg"

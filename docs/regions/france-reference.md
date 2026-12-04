@@ -37,6 +37,14 @@ One host: `data.geopf.fr`.
 - WFS answers at most 5000 features; `STARTINDEX` pages, `numberMatched` gives the total. `BBOX` takes
   `lon1,lat1,lon2,lat2,CRS:84`; `SRSNAME=EPSG:326xx` gives coordinates in UTM, with a height as third value.
 
+## Findings of the live run (2026-12-04)
+
+Fontainebleau forest, the harbour of Brest and the old town of Strasbourg.
+
+- The orthophoto of Strasbourg has 4.2 MB for 0.66 km² at 0.2 m (about 6.4 MB per km²).
+- IGN pixelates sensitive military sites in the orthophoto (the naval base of Brest).
+- At Brest 3.2 % of the area had no LiDAR HD terrain and came from the general model.
+
 ## OpenStreetMap
 
 The 22 regional extracts of Geofabrik under `europe/france/` (35 MB Corsica to 535 MB Rhône-Alpes). Their clipping

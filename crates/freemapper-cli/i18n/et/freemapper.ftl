@@ -171,7 +171,7 @@ cli-lock-stuck = teel on midagi muud kui lukufail ja seda ei saanud eemaldada
 ## Run routes of the selection page
 
 cli-run-bad-request = Käivitusvalikud ei kehti: { $error }
-cli-gui-not-built = See freemapperi ehitus ei sisalda omaette akent. Ehita see käsuga `cargo build --release --features gui` või kasuta brauseri lehe jaoks käsku `freemapper select`.
+cli-gui-not-built = See freemapperi ehitus ei sisalda töölauarakendust. Ehita see käsuga `cargo build --release --features gui` või kasuta brauseri lehe jaoks käsku `freemapper select`.
 cli-run-no-project = Selles kaustas pole veel salvestatud projekti. Esmalt tuleb ala salvestada.
 cli-run-already-running = Selle projekti käivitus ({ $job }) juba käib. Tuleb oodata selle lõppu või see esmalt tühistada.
 cli-run-disk-stops = Allalaadimiseks pole piisavalt vaba kettaruumi: { $messages }
@@ -369,6 +369,7 @@ page-warnings-heading = Hoiatused
 page-where-files = Failid asuvad projektikaustas:
 page-open-folder = Ava kaust
 page-log-label = Käivituse logi
+cli-gui-log-wrap = Murra pikad read
 page-force-title = Asendada olemasolevad kaardid?
 page-force-text = Olemasolev kaart asendatakse ja kui „Treeningkaart“ on märgitud, ka treeningkaart. Sinu muudatused ei lähe kaduma: vanad failid jäävad projektikaustas failidena .omap.bak. Jätkata?
 page-force-cancel = Tühista
@@ -669,7 +670,7 @@ help-select-pdf-candidates = Leht algab märgitud kontrollprindiga (iga kandidaa
 help-select-training = Leht algab märgitud treeningkaardiga
 help-select-pdf-scale-bar = Leht algab märgitud mõõtkavaribaga PDF-idel
 help-select-pdf-sources = Leht algab selle allikaridade valikuga PDF-idel, nagu käsul `run`
-help-gui = Avab eraldi akna brauseri asemel: vali ala kaardilt ja koosta kaart. Vajab ehitust funktsiooniga `gui`
+help-gui = Avab töölauarakenduse brauseri asemel: vali ala kaardilt ja koosta kaart. Vajab ehitust funktsiooniga `gui`
 help-gui-dir = Projekti kaust; kausta ilma failita freemapper.toml luuakse uus projekt
 help-find = Loetle nime järgi OpenStreetMapi kohad, alad eespool, koos id-ga käsule init --osm
 help-find-query = Koha nimi, nt "Clara-Zetkin-Schule Strausberg"

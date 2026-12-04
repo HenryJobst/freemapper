@@ -31,6 +31,9 @@ LOD = "LOD"
 # The Polish word for yes, accepted by the question of `freemapper update`.
 tak = "tak"
 TAK = "TAK"
+# French field names and values of BD TOPO (`etat_de_l_objet`, `Industriel`).
+objet = "objet"
+Industriel = "Industriel"
 # German field names and values of the state files and the rulings they quote.
 # `StavebniObjekt`, the building layer of RÚIAN.
 Objekt = "Objekt"

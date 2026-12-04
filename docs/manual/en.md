@@ -14,7 +14,7 @@ geodata or the command line. It covers all fifteen German states freemapper know
 3. [Installation](#3-installation)
 4. [Route A: with an AI assistant](#4-route-a-with-an-ai-assistant)
 5. [Route B: without an assistant](#5-route-b-without-an-assistant)
-6. [Choosing the map area in the browser](#6-choosing-the-map-area-in-the-browser)
+6. [Choosing the map area](#6-choosing-the-map-area)
 7. [The result](#7-the-result)
 8. [What the templates show](#8-what-the-templates-show)
 9. [What to check in the terrain](#9-what-to-check-in-the-terrain)
@@ -58,7 +58,7 @@ On request freemapper also writes the **print-ready map as a PDF**, a **check pr
     OSM extract is cached, the update of that extract. It warns for each part it leaves out. Every map
     needs the map data, the terrain model and the orthophoto. If those do not fit, freemapper stops
     before it downloads anything.
-- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
+- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is a preview: terrain, orthophoto, buildings and land use from IGN, without a key ([France](#france)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
 - Optionally an AI assistant such as Claude, so you do not have to type commands.
 
 ## 3. Installation
@@ -259,8 +259,8 @@ It does not work entirely without the command line, but two commands are enough.
    ./freemapper select kreuzgymnasium
    ```
 
-   On Windows: `.\freemapper.exe select kreuzgymnasium`. `gui` instead of `select` does the same in a
-   window of its own ([chapter 6](#the-window-instead-of-the-browser)).
+   On Windows: `.\freemapper.exe select kreuzgymnasium`. `gui` instead of `select` does the same in the
+   desktop app ([chapter 6](#the-desktop-app-instead-of-the-browser)).
 2. Download everything, compute it and write the map:
 
    ```sh
@@ -307,7 +307,10 @@ whose `freemapper.toml` names another scale still loads; freemapper warns, and f
 capitalised words (`clara-zetkin-schule` becomes "Clara-Zetkin-Schule"). The PDF, freemapper-print and
 freemapper-courseplan then show the same title. Change it in the file if you want another.
 
-## 6. Choosing the map area in the browser
+## 6. Choosing the map area
+
+You choose the area on a page in the browser (`freemapper select`), described here first, or in the
+[desktop app](#the-desktop-app-instead-of-the-browser) (`freemapper gui`).
 
 [![Area selection in the browser](images/area-selector-thumb.webp)](images/area-selector.jpg)
 
@@ -460,15 +463,19 @@ them on.
 **The program version.** At the bottom of the page stands the version, as `freemapper --version` names it, next to
 the link to the source code. Every error message of the page ends with it in brackets, such as `… (freemapper <version>)`. Whoever reports an error says with it which version it came from.
 
-### The window instead of the browser
+### The desktop app instead of the browser
 
-`freemapper gui` does the same in a window of its own, without a browser and without a local web server:
+`freemapper gui` does the same in the desktop app, without a browser and without a local web server:
 
 ```sh
 ./freemapper gui kreuzgymnasium
 ```
 
-On the left is the map, on the right the panel. The window speaks the language of the program (chapter 15).
+[![The desktop app](images/desktop-app-en-thumb.webp)](images/desktop-app-en.jpg)
+
+*The desktop app with the Clara-Zetkin-Schule Strausberg. Map data © OpenStreetMap contributors.*
+
+On the left is the map, on the right the panel. The desktop app speaks the language of the program (chapter 15).
 
 - **Map:** drag it with the mouse, zoom with the wheel or the *−* and *+* buttons. With the map in focus (click on
   it once), the arrow keys move it and `+` and `-` zoom.
@@ -485,21 +492,23 @@ On the left is the map, on the right the panel. The window speaks the language o
   the name of the hit, or "Drawn by hand".
 - **Save:**
   - In a folder with a `freemapper.toml`, *Save* replaces the area of the project. The area on the map that is saved
-    is outlined in green. If the new area lies in another UTM zone or has another data provider, the window says
+    is outlined in green. If the new area lies in another UTM zone or has another data provider, the desktop app says
     that freemapper fetches the data again on the next run. An existing map stays as it is.
   - In a folder without a project, the panel first asks for **map kind, scale and title**, as `init` does. *Save*
     then creates the project.
 - **Create the map:** the options below are the ones of the page (OCAD, PDF, check print, training map, scale
   bar, source lines, "cache only", "Permit notes", "Replace the existing map"). *Create map* shows the progress and
   the log, can be cancelled and ends with the list of files and *Open folder*. If nothing was made, the list says
-  "No files were made." The help texts of the page stand under
+  "No files were made." Above the log is *Wrap long lines*, ticked at first. Without the tick the lines stay
+  whole; a slider below the log then moves them sideways.
+  The help texts of the page stand under
   the options. With the training map ticked, its views appear (without paths and brown only on forest maps only,
   without north lines, one of your own such as `no:505,506`). The scale bar and the source lines point to the PDF they
   need, and "freemapper only" carries the warning about the licences. While the project has no area yet, *Create map*
   is off and says why.
 
 The rules of the page hold here too: one folder, one run (see above). Saving the area is refused while a run goes
-on, or while another program holds the folder, with the same message as a second run. Before a run the window
+on, or while another program holds the folder, with the same message as a second run. Before a run the desktop app
 checks the disk space.
 
 - **Settings:** three sections of the panel open on a click.
@@ -512,13 +521,13 @@ checks the disk space.
 
   *Save* under the sections writes all of them into `freemapper.toml`. Like saving the area, it is refused while a
   run goes on or another program holds the folder. It is also refused, with the message of the page, when another
-  program changed `freemapper.toml` since the window read it. Nothing is written then; the next *Save* replaces the
+  program changed `freemapper.toml` since the desktop app read it. Nothing is written then; the next *Save* replaces the
   file on purpose.
 - **Background:** next to the tools, a choice between OpenStreetMap and the aerial photos of the states (the services
   that the page offers, named after the state and the agency). An aerial photo is asked for only once you choose it,
   and its credit replaces that of OpenStreetMap.
 - **Preview and downloads:** the picture of the map objects that the last run wrote, with the note whether it still
-  fits the saved project. When you change the content settings, the window computes the picture again with them (the
+  fits the saved project. When you change the content settings, the desktop app computes the picture again with them (the
   page does the same): it says "Computing …", and then whether the picture shows settings that are not saved yet. It
   does this only for a map with a fitting preview and not while a run goes on. When the chosen area is not saved
   yet, the picture still shows the map as generated last, and the line above it says so. The estimate of the chosen area lists what is downloaded, what is cached already and what
@@ -527,26 +536,26 @@ checks the disk space.
 - **Update notice:** at the top of the panel, when an earlier check found a newer version, with a link to the
   release notes.
 - **Footer:** at the bottom of the panel stand the program version, as `freemapper --version` names it, and the link
-  *Source code (AGPL-3.0-or-later)*. As on the page, every error message of the window ends with the version in
+  *Source code (AGPL-3.0-or-later)*. As on the page, every error message of the desktop app ends with the version in
   brackets. The links are clickable and open the address in the browser of your system.
 
-**What stays on the page.** The window has no switches like `select --pdf` to preset the options and no hand-over to
+**What stays on the page.** The desktop app has no switches like `select --pdf` to preset the options and no hand-over to
 an AI assistant. For those, run `select` on the same folder.
 
-**What it sends.** Like the page, the window calls only the OpenStreetMap map tiles, with the same identifying
+**What it sends.** Like the page, the desktop app calls only the OpenStreetMap map tiles, with the same identifying
 `User-Agent` and at most two connections at once, and, when you search, the search text to OpenStreetMap's
 Nominatim (at most one request a second). When you choose an aerial photo, it asks the service of that state for the
 tiles of the part of the map you see; only services with an `https` address are used. What a run downloads is the same as with `run`. A click on a
-link only hands the address to the browser of your system; the window does not call it itself, and it opens only
+link only hands the address to the browser of your system; the desktop app does not call it itself, and it opens only
 `https` addresses. It does not open a local
 port.
 
-**Builds.** The window is part of the usual builds. A build made with `cargo build --no-default-features` leaves
-it out, and `freemapper gui` then says how to build it. If the window does not open on your system, `select`
+**Builds.** The desktop app is part of the usual builds. A build made with `cargo build --no-default-features` leaves
+it out, and `freemapper gui` then says how to build it. If the desktop app does not start on your system, `select`
 does the same in the browser.
 
-**Where it is tested.** So far the window has been tried in real use only on macOS with Apple Silicon. For Windows,
-Linux (the static musl builds too) and Intel Macs, reports are missing. If it does not open there or behaves
+**Where it is tested.** So far the desktop app has been tried in real use only on macOS with Apple Silicon. For Windows,
+Linux (the static musl builds too) and Intel Macs, reports are missing. If it does not start there or behaves
 differently, report it in [issue 453](https://github.com/HenryJobst/freemapper/issues/453); the list there says what to
 check.
 
@@ -2051,6 +2060,30 @@ Office, the district by name only, ADR 0225) from swissBOUNDARIES3D of swisstopo
 townscapes, UNESCO World Heritage) as monuments. Not included are the protected areas of the cantons and
 municipalities, the monument lists of the cantons and the owners of the forest; the notes name the
 cantonal offices in general terms and give no address. The hint is not legal advice.
+
+### France
+
+France is a preview: metropolitan France and Corsica, without the overseas territories. All official data come from
+IGN through `data.geopf.fr`, open under the Licence Ouverte 2.0 and without a key: terrain and surface model from
+LiDAR HD, the orthophoto, buildings, vegetation, water, sports grounds and cemeteries from BD TOPO, and arable land,
+meadows and permanent crops from the register of farm parcels (RPG). Paths come from OpenStreetMap; freemapper
+downloads the extract of the region (35 to 535 MB), not the one of the whole country. A map lies in ETRS89 / UTM 30N,
+31N or 32N according to its centre.
+
+Quirks of the data:
+
+- Where LiDAR HD has not been flown yet, the heights come from the general elevation model of IGN, which may be
+  coarser. The run then names the share of the map area in a warning. The surface model, and with it the nDSM, is
+  missing there.
+- IGN blurs sensitive military sites in the orthophoto; it is coarsely pixelated there, for example at the naval base
+  in Brest.
+- Light constructions are drawn like other buildings. Parks and lawns appear only in the candidates from
+  OpenStreetMap.
+- There are no permit notes, point clouds or example maps for France yet.
+
+The map area must lie wholly in France; coastal waters count. Credits: “© IGN (Licence Ouverte 2.0)” with the day the
+data were read, and “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/france-reference.md)
+names the services and layers (ADR 0235).
 
 ### Great Britain
 

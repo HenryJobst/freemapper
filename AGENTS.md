@@ -17,6 +17,12 @@ Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatina
 Saarland, Baden-Württemberg, Bremen and Bavaria. Thuringia is a preview without terrain (cadastre, orthophoto, boundary): the download host of the state serves only a maintenance page, so a schoolyard or sprint map there has no hillshade, slope, relief, nDSM, contours or terrain candidates, and the run says so once in a `warning:` line (`this region has no terrain model yet …`); pass it on. A forest map stops at the fetch with `a forest map needs a terrain model, and this region has none yet`; offer a sprint or schoolyard map. Do not retry until `freemapper update` brings a version that says the state has terrain. Poland is usable: terrain model, contours,
 orthophoto, buildings and land use from GUGiK (the cadastre EGiB, BDOT10k where it gives nothing), permit notes from GDOŚ, the State Forests, the boundary register (voivodeship, powiat and gmina) and the monument registers of the NID (immovable, archaeological and the Pomniki historii), and the area must lie wholly in Poland. Sweden is a preview: terrain model, contours and laser point clouds from Lantmäteriet, land cover (Marktäcke), paths and buildings from OpenStreetMap, no orthophoto; permit notes name the protected areas of the Naturvårdsverket and the monuments of the Riksantikvarieämbetet (no administrative units yet); it needs a free Geotorget account whose e-mail address and password are in the environment variables `FREEMAPPER_LM_USER` and `FREEMAPPER_LM_PASSWORD` (set them only when the person gives them; never write them into a file, a message or a request), and the area must lie wholly in Sweden. Czechia is a preview: terrain model, contours, surface model and orthophoto from ČÚZK, buildings from RÚIAN and land use from ZABAGED, permit notes from the AOPK (protected areas and objects), RÚIAN (kraj, okres, ORP, obec) and the NPÚ (monuments), and the area must lie wholly in Czechia. Switzerland is a preview: terrain model, surface model and orthophoto from swisstopo (open, no key), the land cover from swissTLM3D (rock, scree and boulder fields as map objects, rock faces of the terrain cut out; the first map in a half of the country downloads 0.4 to 0.6 GB and unpacks 1 to 1.5 GB into the cache), the buildings from swissTLM3D, laser point clouds of swissSURFACE3D for the vegetation of forest maps (about 140 MB per km² downloaded, converted to UTM 32 in the cache), paths from OpenStreetMap, permit notes from the federal geoportal (the BAFU's federal inventories, parks, forest and game reserves and wildlife quiet zones, the canton and municipality from swisstopo, and the cultural property of national importance), and the area must lie wholly in Switzerland or Liechtenstein (its paths come from its own 3.5 MB OSM extract). Austria is a preview: terrain model and surface model from the BEV (open, no key), the orthophoto from the tiles of basemap.at, the buildings of Tirol and Vienna from the services of the two states (elsewhere from the map service of the BEV), paths and land use from OpenStreetMap, permit notes from the Umweltbundesamt (protected areas of the states) and Statistik Austria (state, district and municipality), and a hint on monuments that says no source gives their position, and the area must lie wholly in Austria. Tell the user before you start if the place lies outside these states.
 
+France is a preview for metropolitan France and Corsica (no overseas territories): terrain and surface model (LiDAR
+HD), orthophoto, buildings and land use from IGN (open, no key), paths from the regional OpenStreetMap extract (35 to
+535 MB). Where LiDAR HD is missing, a `warning:` line names the share of the area whose heights come from the general
+elevation model; pass it on. There are no permit notes yet (`permits` refuses a map there) and the area must lie
+wholly in France. IGN pixelates sensitive military sites in the orthophoto; that is the data, not a fault.
+
 Great Britain is usable for schoolyard, sprint and forest maps in England, Scotland and Wales. Buildings, paths
 and land use come from regional OpenStreetMap extracts from Geofabrik. The terrain is the Environment Agency 1 m LiDAR in
 England, the Welsh Government 1 m LiDAR in Wales and the Scottish Land LiDAR Programme 0.5 m tiles where published.
@@ -32,7 +38,7 @@ freemapper is one executable without an installer and without dependencies. Do n
 the user asks; the release archives are ready to run.
 
 1. Find the newest version: `https://api.github.com/repos/HenryJobst/freemapper/releases/latest` returns JSON with
-   `tag_name`, for example `v0.32.0`. The release page is
+   `tag_name`, for example `v0.33.0`. The release page is
    <https://github.com/HenryJobst/freemapper/releases/latest>.
 2. Pick the archive for the system. The name is `freemapper-<tag>-<platform>` plus the extension:
 
@@ -50,7 +56,7 @@ the user asks; the release archives are ready to run.
 3. Download, check and unpack. macOS and Linux, for example in `~/Applications` or `~/opt`:
 
    ```sh
-   tag=v0.32.0; platform=macos-arm64
+   tag=v0.33.0; platform=macos-arm64
    base="https://github.com/HenryJobst/freemapper/releases/download/$tag"
    curl -fLO "$base/freemapper-$tag-$platform.tar.gz"
    curl -fLO "$base/freemapper-$tag-$platform.tar.gz.sha256"
@@ -61,7 +67,7 @@ the user asks; the release archives are ready to run.
    Windows (PowerShell):
 
    ```powershell
-   $tag = "v0.32.0"; $name = "freemapper-$tag-windows-x86_64.zip"
+   $tag = "v0.33.0"; $name = "freemapper-$tag-windows-x86_64.zip"
    $base = "https://github.com/HenryJobst/freemapper/releases/download/$tag"
    Invoke-WebRequest "$base/$name" -OutFile $name
    Invoke-WebRequest "$base/$name.sha256" -OutFile "$name.sha256"
@@ -202,7 +208,7 @@ exists, also one that must be installed by hand, and with 0 when this one is cur
 
 At most once a day, `find`, `init`, `select`, `fetch`, `run` and `permits` also check for a newer release. When they find one, a
 last line follows the command's output on stderr, also after an `error:` line:
-`freemapper 0.32.0 is available (you have 0.31.0). Update with: freemapper update`. It does not change the exit
+`freemapper 0.33.0 is available (you have 0.32.0). Update with: freemapper update`. It does not change the exit
 code. Pass it on and ask the person before you run `freemapper update --yes`. With `--offline`, with `CI` set or
 after `freemapper update --mode off` there is no check. If the person chose mode `install`, freemapper installs
 the update itself after a successful command and says so on stdout.
@@ -306,7 +312,7 @@ Rules:
   the person deletes `<name>-training.omap` (with `ocad` also `ocad/<name>-training.ocd`) and you start the pipeline
   again without `force`.
 - The server checks for a newer release once a day. When it knows one, the next tool result carries one extra
-  text block at its end, the note `Note for the person: freemapper 0.32.0 is available (this is 0.31.0). Ask them
+  text block at its end, the note `Note for the person: freemapper 0.33.0 is available (this is 0.32.0). Ask them
   before calling install_update.` It comes once per server process. Calling `check_update` or `install_update`
   takes its place: after a successful call of either the note does not come; after a failed one it still can.
   Pass the note on to the person.

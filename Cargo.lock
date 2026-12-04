@@ -1424,7 +1424,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "base64",
  "chrono",
@@ -1473,7 +1473,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapter-api"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "chrono",
  "freemapper-contract",
@@ -1490,7 +1490,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-at"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1507,7 +1507,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-ch"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1526,7 +1526,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-cz"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1542,7 +1542,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-de"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "chrono",
  "freemapper",
@@ -1568,7 +1568,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-fr"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1584,8 +1584,9 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-gb"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
+ "chrono",
  "freemapper-adapter-api",
  "freemapper-fs",
  "freemapper-georef",
@@ -1595,6 +1596,7 @@ dependencies = [
  "geojson",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
  "tiff",
  "toml",
@@ -1603,7 +1605,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-pl"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "chrono",
  "freemapper",
@@ -1623,7 +1625,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-se"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1643,7 +1645,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-cli"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -1710,7 +1712,7 @@ source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.35.0#bfad21c0
 
 [[package]]
 name = "freemapper-manifest"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1754,7 +1756,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-sources"
-version = "0.32.0"
+version = "0.33.0"
 dependencies = [
  "chrono",
  "crc32fast",

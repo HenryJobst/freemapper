@@ -177,7 +177,7 @@ cli-lock-stuck = há algo que não é um ficheiro de bloqueio no caminho e não 
 ## Run routes of the selection page
 
 cli-run-bad-request = As opções da execução não são válidas: { $error }
-cli-gui-not-built = Esta compilação do freemapper não tem janela nativa. Compile-a com `cargo build --release --features gui` ou use `freemapper select` para a página do navegador.
+cli-gui-not-built = Esta compilação do freemapper não tem a aplicação de ambiente de trabalho. Compile-a com `cargo build --release --features gui` ou use `freemapper select` para a página do navegador.
 cli-run-no-project = Ainda não há nenhum projeto guardado nesta pasta. Guarda primeiro a área.
 cli-run-already-running = Já está em curso uma execução ({ $job }) para este projeto. Espera que termine ou cancela-a primeiro.
 cli-run-disk-stops = Não há espaço livre suficiente em disco para a descarga: { $messages }
@@ -375,6 +375,7 @@ page-warnings-heading = Avisos
 page-where-files = Os ficheiros estão na pasta do projeto:
 page-open-folder = Abrir pasta
 page-log-label = Registo da execução
+cli-gui-log-wrap = Quebrar linhas longas
 page-force-title = Substituir os mapas existentes?
 page-force-text = O mapa existente é substituído e, com "Mapa de treino" marcado, o mapa de treino também. As tuas edições não se perdem: os ficheiros antigos ficam na pasta do projeto como .omap.bak. Continuar?
 page-force-cancel = Cancelar
@@ -677,7 +678,7 @@ help-select-pdf-candidates = A página começa com a impressão de verificação
 help-select-training = A página começa com o mapa de treino marcado
 help-select-pdf-scale-bar = A página começa com a barra de escala nos PDF marcada
 help-select-pdf-sources = A página começa com esta escolha de linhas de fontes nos PDF, como em `run`
-help-gui = Abre uma janela nativa em vez do navegador: escolha a área no mapa e crie o mapa. Requer uma compilação com a funcionalidade `gui`
+help-gui = Abre a aplicação de ambiente de trabalho em vez do navegador: escolha a área no mapa e crie o mapa. Requer uma compilação com a funcionalidade `gui`
 help-gui-dir = Pasta do projeto; numa pasta sem freemapper.toml é criado um projeto novo
 help-find = Listar os locais do OpenStreetMap para um nome, áreas primeiro, com o id para init --osm
 help-find-query = Nome do local, p. ex. "Clara-Zetkin-Schule Strausberg"

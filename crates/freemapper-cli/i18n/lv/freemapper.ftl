@@ -177,7 +177,7 @@ cli-lock-stuck = ceļā ir kaut kas cits, nevis bloķēšanas fails, un to nevar
 ## Run routes of the selection page
 
 cli-run-bad-request = Palaišanas opcijas nav derīgas: { $error }
-cli-gui-not-built = Šim freemapper būvējumam nav sava loga. Uzbūvējiet to ar `cargo build --release --features gui` vai pārlūkprogrammas lapai izmantojiet `freemapper select`.
+cli-gui-not-built = Šim freemapper būvējumam nav darbvirsmas lietotnes. Uzbūvējiet to ar `cargo build --release --features gui` vai pārlūkprogrammas lapai izmantojiet `freemapper select`.
 cli-run-no-project = Šajā mapē vēl nav saglabāta projekta. Vispirms saglabājiet apgabalu.
 cli-run-already-running = Šim projektam jau notiek palaišana ({ $job }). Pagaidiet, līdz tā beidzas, vai vispirms to atceliet.
 cli-run-disk-stops = Lejupielādei nepietiek brīvas vietas diskā: { $messages }
@@ -375,6 +375,7 @@ page-warnings-heading = Brīdinājumi
 page-where-files = Faili atrodas projekta mapē:
 page-open-folder = Atvērt mapi
 page-log-label = Palaišanas žurnāls
+cli-gui-log-wrap = Aplauzt garās rindas
 page-force-title = Aizstāt esošās kartes?
 page-force-text = Esošā karte tiek aizstāta, un, ja atzīmēts „Treniņu karte“, arī treniņu karte. Jūsu labojumi neaiziet zudumā: vecie faili paliek projekta mapē kā .omap.bak. Turpināt?
 page-force-cancel = Atcelt
@@ -676,7 +677,7 @@ help-select-pdf-candidates = Lapa sākas ar atzīmētu pārbaudes izdruku (visi 
 help-select-training = Lapa sākas ar atzīmētu treniņu karti
 help-select-pdf-scale-bar = Lapa sākas ar atzīmētu mēroga līniju PDF failos
 help-select-pdf-sources = Lapa sākas ar šādu avotu rindu izvēli PDF failos, kā `run`
-help-gui = Atver atsevišķu logu pārlūkprogrammas vietā: izvēlieties apgabalu kartē un izveidojiet karti. Nepieciešams būvējums ar funkciju `gui`
+help-gui = Atver darbvirsmas lietotni pārlūkprogrammas vietā: izvēlieties apgabalu kartē un izveidojiet karti. Nepieciešams būvējums ar funkciju `gui`
 help-gui-dir = Projekta mape; mapē bez freemapper.toml tiek izveidots jauns projekts
 help-find = Uzskaitīt OpenStreetMap vietas pēc nosaukuma, vispirms apgabalus, ar id komandai init --osm
 help-find-query = Vietas nosaukums, piem., „Clara-Zetkin-Schule Strausberg“

@@ -8,15 +8,26 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- France as a preview (ADR 0235): schoolyard, sprint and forest maps for metropolitan France and Corsica. Terrain and surface model from LiDAR HD, orthophoto, buildings and land use from BD TOPO and the register of farm parcels (RPG), all from IGN without a key; paths from OpenStreetMap. Where LiDAR HD is missing, the terrain comes from the general elevation model and the run warns. No permit notes, point clouds or examples yet.
+
+## [0.33.0] - 2026-12-04
+
+### Added
+
 - The manual has a chapter each on Poland and Czechia in section 13: sources, licences, credits and quirks of the data.
-- `freemapper gui <folder>` opens a window of its own instead of the browser page (ADR 0233): the OSM map on the left with moving, zoom and a rectangle for the area, on the right the size, tiles and download of the chosen area, saving into the project and the run panel with options, progress, cancel and result. The window hangs on the Cargo feature `gui`, which is on by default; with `--no-default-features` it is missing and the command says how to build it. In a folder without a project the window creates one (map kind, scale, title and the chosen area). It also has the rectangle (two clicks or a drag), the polygon, the place search, the outlines of the data tiles and the arrow keys. It also has paper frames (placed and dragged on the map), the contour interval, steepness and face thresholds, the content profile with its groups, the stored map preview, the list of what is downloaded with the disk check of each part and the notice of a newer version. The window saves nothing when another program changed `freemapper.toml` since it was read. It also has the aerial photos of the states as map background (asked for only once chosen) and the live preview of the map with content settings that are not saved yet.
-- The area page and the window show the program version at the bottom, as `freemapper --version` prints it, so that a bug report can say which version it ran with. Their error messages name it too (#285).
-- The window has the views of the training map (without paths, brown only, without north lines, one of your own such as `no:505,506`), the help texts under the options, the hints on the scale bar and the sources, the reason why “Create map” is off (no area yet), after saving paper frames the note on the template `templates/paper-frame.omap`, “Open full size” for the preview picture, the source line of the chosen area (“From OpenStreetMap: …” or “Drawn by hand”), the preview note for an area that is not saved yet and “No files were made.” for a run without files. The link to the release notes and “Source code” in the footer can be clicked and open the browser; only plain `https` addresses are passed on, and one that cannot be opened is shown in the panel to be copied.
+- `freemapper gui <folder>` opens the desktop app instead of the browser page (ADR 0233): the OSM map on the left with moving, zoom and a rectangle for the area, on the right the size, tiles and download of the chosen area, saving into the project and the run panel with options, progress, cancel and result. The desktop app hangs on the Cargo feature `gui`, which is on by default; with `--no-default-features` it is missing and the command says how to build it. In a folder without a project the desktop app creates one (map kind, scale, title and the chosen area). It also has the rectangle (two clicks or a drag), the polygon, the place search, the outlines of the data tiles and the arrow keys. It also has paper frames (placed and dragged on the map), the contour interval, steepness and face thresholds, the content profile with its groups, the stored map preview, the list of what is downloaded with the disk check of each part and the notice of a newer version. The desktop app saves nothing when another program changed `freemapper.toml` since it was read. It also has the aerial photos of the states as map background (asked for only once chosen) and the live preview of the map with content settings that are not saved yet. Long lines of the log wrap; *Wrap long lines* turns that off.
+- The area page and the desktop app show the program version at the bottom, as `freemapper --version` prints it, so that a bug report can say which version it ran with. Their error messages name it too (#285).
+- The desktop app has the views of the training map (without paths, brown only, without north lines, one of your own such as `no:505,506`), the help texts under the options, the hints on the scale bar and the sources, the reason why “Create map” is off (no area yet), after saving paper frames the note on the template `templates/paper-frame.omap`, “Open full size” for the preview picture, the source line of the chosen area (“From OpenStreetMap: …” or “Drawn by hand”), the preview note for an area that is not saved yet and “No files were made.” for a run without files. The link to the release notes and “Source code” in the footer can be clicked and open the browser; only plain `https` addresses are passed on, and one that cannot be opened is shown in the panel to be copied.
 
 ### Changed
 
-- The minimum supported Rust version (MSRV) is 1.89 instead of 1.88, because the window of `freemapper gui` needs it (ADR 0233).
+- Internal: tests catch the surviving mutants of the GB adapter, the probe, the permit notes of the command line and the derive step (#447, ADR 0161, 0174).
+- The minimum supported Rust version (MSRV) is 1.89 instead of 1.88, because the desktop app (`freemapper gui`) needs it (ADR 0233).
 - Great Britain is documented as usable. Maps are made without aerial imagery.
+
+### Fixed
+
+- New projects no longer fail to download the OpenStreetMap extract when Geofabrik redirects to an `http` address on its own server: freemapper asks for it over `https`. Nothing is sent unencrypted, as before (ADR 0234).
 
 ## [0.32.0] - 2026-12-04
 
