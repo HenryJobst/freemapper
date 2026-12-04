@@ -492,7 +492,9 @@ On the left is the map, on the right the panel. The window speaks the language o
 - **Create the map:** the options below are the ones of the page (OCAD, PDF, check print, training map, scale
   bar, source lines, "cache only", "Permit notes", "Replace the existing map"). *Create map* shows the progress and
   the log, can be cancelled and ends with the list of files and *Open folder*. If nothing was made, the list says
-  "No files were made." The help texts of the page stand under
+  "No files were made." Above the log is *Wrap long lines*, ticked at first. Without the tick the lines stay
+  whole; a slider below the log then moves them sideways.
+  The help texts of the page stand under
   the options. With the training map ticked, its views appear (without paths and brown only on forest maps only,
   without north lines, one of your own such as `no:505,506`). The scale bar and the source lines point to the PDF they
   need, and "freemapper only" carries the warning about the licences. While the project has no area yet, *Create map*

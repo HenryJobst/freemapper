@@ -369,6 +369,7 @@ page-warnings-heading = Advarsler
 page-where-files = Filerne ligger i projektmappen:
 page-open-folder = Åbn mappe
 page-log-label = Kørselslog
+cli-gui-log-wrap = Ombryd lange linjer
 page-force-title = Erstat de eksisterende kort?
 page-force-text = Det eksisterende kort bliver erstattet, og hvis "Træningskort" er afkrydset, også træningskortet. Dine rettelser går ikke tabt: de gamle filer bliver i projektmappen som .omap.bak. Fortsæt?
 page-force-cancel = Annullér

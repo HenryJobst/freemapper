@@ -514,6 +514,8 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Das Fenster spricht 
   Quellenzeilen, „nur Zwischenspeicher“, „Hinweise zu Genehmigungen“, „Vorhandene Karte ersetzen“). *Karte erzeugen*
   zeigt den Fortschritt und das Protokoll, lässt sich abbrechen und endet mit der Dateiliste und *Ordner öffnen*.
   Ist nichts entstanden, sagt die Liste „Es sind keine Dateien entstanden.“
+  Über dem Protokoll steht *Lange Zeilen umbrechen*, anfangs angehakt. Ohne den Haken bleiben die Zeilen ganz;
+  ein Schieberegler unter dem Protokoll verschiebt sie dann zur Seite.
   Unter den Optionen stehen die Hilfetexte der Seite. Ist die Trainingskarte angehakt, erscheinen ihre Ansichten
   (ohne Wege und nur Braun nur bei Waldkarten, ohne Nordlinien, eine eigene wie `no:505,506`). Maßstabsleiste und
   Quellenzeilen weisen auf das PDF hin, das sie brauchen, und „nur freemapper“ trägt die Warnung zu den Lizenzen.

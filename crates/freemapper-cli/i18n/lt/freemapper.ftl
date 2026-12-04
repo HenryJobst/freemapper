@@ -375,6 +375,7 @@ page-warnings-heading = Įspėjimai
 page-where-files = Failai yra projekto aplanke:
 page-open-folder = Atidaryti aplanką
 page-log-label = Paleidimo žurnalas
+cli-gui-log-wrap = Laužyti ilgas eilutes
 page-force-title = Pakeisti esamus žemėlapius?
 page-force-text = Esamas žemėlapis bus pakeistas, o jei pažymėtas „Treniruočių žemėlapis“, ir treniruočių žemėlapis. Jūsų pakeitimai nežus: seni failai lieka projekto aplanke kaip .omap.bak. Tęsti?
 page-force-cancel = Atšaukti

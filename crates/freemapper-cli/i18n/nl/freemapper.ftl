@@ -369,6 +369,7 @@ page-warnings-heading = Waarschuwingen
 page-where-files = De bestanden staan in de projectmap:
 page-open-folder = Map openen
 page-log-label = Logboek van de run
+cli-gui-log-wrap = Lange regels afbreken
 page-force-title = Bestaande kaarten vervangen?
 page-force-text = De bestaande kaart wordt vervangen, en als "Trainingskaart" is aangevinkt ook de trainingskaart. Je wijzigingen gaan niet verloren: de oude bestanden blijven als .omap.bak in de projectmap staan. Doorgaan?
 page-force-cancel = Annuleren

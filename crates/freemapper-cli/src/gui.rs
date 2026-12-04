@@ -851,6 +851,9 @@ struct Placing {
     grab: Option<FrameGrab>,
 }
 
+/// Characters of a log line that surely fit the box, for the slider's range.
+const LOG_COLUMNS: usize = 45;
+
 pub(crate) struct Window {
     model: Model,
     opener: Arc<dyn FolderOpener>,
@@ -899,6 +902,10 @@ pub(crate) struct Window {
     attached: bool,
     last_wheel: Duration,
     placing: Placing,
+    /// Whether long lines of the run's log wrap; else the log scrolls sideways.
+    log_wrap: bool,
+    /// The first character shown of each line while the log does not wrap.
+    log_column: usize,
     update: Option<UpdateNotice>,
     /// The picture of the map objects that the last export wrote.
     preview: Preview,
@@ -963,6 +970,8 @@ impl Window {
             seen: 0,
             attached: false,
             last_wheel: Duration::ZERO,
+            log_wrap: true,
+            log_column: 0,
             update: None,
             placing: Placing {
                 format: None,
@@ -1636,16 +1645,40 @@ impl Window {
         }
         let label = self.text("page-log-label");
         ui.text(label).muted();
+        let wrap_label = self.text("cli-gui-log-wrap");
+        ui.checkbox(&mut self.log_wrap, wrap_label);
+        let (wrap, column) = (self.log_wrap, self.log_column);
+        let longest = self.model.lines().iter().map(|l| l.chars().count()).max();
+        // How far the lines can be moved aside: until the end of the longest one shows.
+        let reach = longest.unwrap_or(0).saturating_sub(LOG_COLUMNS);
+        let column = column.min(reach);
+        let lines = self.model.lines();
+        // The width is given: without it the box grows with its longest line.
         ui.scroll()
+            .w_fill()
             .h(160)
             .stick_to_end()
             .bordered()
             .p(8)
             .children(|ui| {
-                for line in self.model.lines() {
-                    ui.text(line).mono().text_sm();
+                for line in lines {
+                    if wrap {
+                        // Takes the box's width, so that a word longer than that breaks too.
+                        ui.text(line).mono().text_sm().w_fill();
+                    } else {
+                        let from = line
+                            .char_indices()
+                            .nth(column)
+                            .map_or(line.len(), |(i, _)| i);
+                        ui.text(&line[from..]).mono().text_sm().truncate().w_fill();
+                    }
                 }
             });
+        self.log_column = column;
+        // The area rolls one way only, and a second one around it would hide a bar.
+        if !wrap && reach > 0 {
+            ui.slider(&mut self.log_column, 0..=reach);
+        }
         let Some(job) = self.model.job() else { return };
         match job.state {
             JobState::Running => {}
@@ -1812,48 +1845,60 @@ impl Window {
             self.seen = arrived;
             self.revision += 1;
         }
-        ui.row().w_fill().px(12).py(8).gap(8).children(|ui| {
-            if ui.button("−").clicked() {
-                self.map.zoom(-1, (0.0, 0.0));
-                self.revision += 1;
-            }
-            if ui.button("+").clicked() {
-                self.map.zoom(1, (0.0, 0.0));
-                self.revision += 1;
-            }
-            for (tool, id) in [
-                (Tool::Rectangle, "page-rectangle"),
-                (Tool::Polygon, "page-polygon"),
-            ] {
-                let on = self.tool == tool;
-                let button = ui.button(self.text(id));
-                if (if on { button.primary() } else { button }).clicked() {
-                    self.cancel_drawing();
-                    self.tool = if on { Tool::Move } else { tool };
+        // Wraps: a toolbar that cannot get narrower pushes the panel out of the window.
+        ui.row()
+            .flex_wrap()
+            .w_fill()
+            .px(12)
+            .py(8)
+            .gap(8)
+            .children(|ui| {
+                if ui.button("−").clicked() {
+                    self.map.zoom(-1, (0.0, 0.0));
+                    self.revision += 1;
                 }
-            }
-            if self.map.corners().len() >= 3
-                && ui.button(self.text("page-finish-polygon")).clicked()
-            {
-                self.finish_polygon();
-                self.revision += 1;
-            }
-            if self.chosen.is_some() && ui.button(self.text("page-clear")).clicked() {
-                self.clear_choice();
-                self.revision += 1;
-            }
-            if !self.layers.is_empty() {
-                let names: Vec<(usize, String)> =
-                    self.layer_names().into_iter().enumerate().collect();
-                let mut shown = self.layer;
-                ui.select(&mut shown, &names);
-                if shown != self.layer {
-                    self.select_layer(shown);
+                if ui.button("+").clicked() {
+                    self.map.zoom(1, (0.0, 0.0));
+                    self.revision += 1;
                 }
-            }
-            ui.spacer();
-            ui.text(self.attribution()).muted().text_sm();
-        });
+                for (tool, id) in [
+                    (Tool::Rectangle, "page-rectangle"),
+                    (Tool::Polygon, "page-polygon"),
+                ] {
+                    let on = self.tool == tool;
+                    let button = ui.button(self.text(id));
+                    if (if on { button.primary() } else { button }).clicked() {
+                        self.cancel_drawing();
+                        self.tool = if on { Tool::Move } else { tool };
+                    }
+                }
+                // There from the start of the polygon tool: a button that appears between two
+                // corners could wrap the toolbar and move the map under the pointer.
+                if self.tool == Tool::Polygon
+                    && ui
+                        .button(self.text("page-finish-polygon"))
+                        .disabled(self.map.corners().len() < 3)
+                        .clicked()
+                {
+                    self.finish_polygon();
+                    self.revision += 1;
+                }
+                if self.chosen.is_some() && ui.button(self.text("page-clear")).clicked() {
+                    self.clear_choice();
+                    self.revision += 1;
+                }
+                if !self.layers.is_empty() {
+                    let names: Vec<(usize, String)> =
+                        self.layer_names().into_iter().enumerate().collect();
+                    let mut shown = self.layer;
+                    ui.select(&mut shown, &names);
+                    if shown != self.layer {
+                        self.select_layer(shown);
+                    }
+                }
+                ui.spacer();
+                ui.text(self.attribution()).muted().text_sm();
+            });
         let hint = match self.tool {
             Tool::Move => "page-hint-idle",
             Tool::Rectangle => "page-hint-rectangle",
@@ -4577,6 +4622,184 @@ pub(crate) mod tests {
         (0..snapshot.height)
             .map(|y| snapshot.pixels[(y * snapshot.width + x) as usize])
             .collect()
+    }
+
+    /// The frame of the window at its starting size.
+    fn frame_of(window: &mut Window) -> Vec<u32> {
+        let mut target = cpui::Offscreen::new(1180.0, 780.0, 1.0).unwrap();
+        let mut ctx = cpui::Context::new(cpui::Theme::light());
+        ctx.frame(&mut target, window);
+        ctx.frame(&mut target, window);
+        target.snapshot().pixels.to_vec()
+    }
+
+    /// The panel's part of such a frame: its 460 pixels at the right.
+    fn panel_of(frame: &[u32]) -> Vec<&[u32]> {
+        frame.chunks(1180).map(|row| &row[720..]).collect()
+    }
+
+    /// A window as in a state with an aerial photo: the toolbar has the layer choice.
+    /// German, with its longer labels, as in the window where the panel was cut off.
+    fn window_with_layers() -> (tempfile::TempDir, Window) {
+        let (root, mut window) = window_with_aerial(Arc::default());
+        window.model.lang = Lang("de".parse().unwrap());
+        (root, window)
+    }
+
+    #[test]
+    fn drawing_a_polygon_leaves_the_panel_where_it_is() {
+        let (_root, mut idle) = window_with_layers();
+        let (_root2, mut drawing) = window_with_layers();
+        drawing.tool = Tool::Polygon;
+        for at in [(-40.0, 40.0), (40.0, 40.0), (0.0, -40.0)] {
+            drawing.map_click(at);
+        }
+
+        let same = panel_of(&frame_of(&mut idle)) == panel_of(&frame_of(&mut drawing));
+
+        assert!(same, "the toolbar pushed the panel aside");
+    }
+
+    #[test]
+    fn the_third_corner_does_not_move_the_map() {
+        let (_root, mut window) = window_with_layers();
+        window.tool = Tool::Polygon;
+        window.map_click((-40.0, 40.0));
+        window.map_click((40.0, 40.0));
+        frame_of(&mut window);
+        let before = window.viewport;
+        window.map_click((0.0, -40.0));
+        frame_of(&mut window);
+
+        assert_eq!(window.viewport, before);
+    }
+
+    /// A run that reports one long line without a space in it.
+    struct LongLineRunner;
+
+    impl PipelineRunner for LongLineRunner {
+        fn run(
+            &self,
+            dir: &Path,
+            options: &RunOptions,
+            cache: &Cache,
+            control: &RunControl,
+            progress: &mut dyn FnMut(Event),
+        ) -> Result<RunReport, anyhow::Error> {
+            progress(Event::Line(
+                &"https://example.org/a-very-long-address/".repeat(6),
+            ));
+            QuickRunner.run(dir, options, cache, control, progress)
+        }
+    }
+
+    #[test]
+    fn a_long_log_line_stays_inside_the_panel_wrapped_or_not() {
+        let (_root, mut empty) = window_without_project();
+        let beside = column_colours(&mut empty, 1088);
+        for wrap in [true, false] {
+            let (root, dir) = saved_project();
+            let cache = root.path().join("cache");
+            let mut window = window_for(model_with(&dir, &cache, Arc::new(LongLineRunner)));
+            window.log_wrap = wrap;
+            window.model.start().unwrap();
+            finish(&mut window.model);
+            assert!(window.model.lines().iter().any(|l| l.len() > 200));
+
+            let colours = column_colours(&mut window, 1088);
+
+            assert!(
+                colours.is_subset(&beside),
+                "wrap {wrap}: the log reaches the panel's edge: {colours:?} vs {beside:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_log_looks_different_without_wrapping() {
+        let (root, dir) = saved_project();
+        let cache = root.path().join("cache");
+        let mut window = window_for(model_with(&dir, &cache, Arc::new(LongLineRunner)));
+        window.model.start().unwrap();
+        finish(&mut window.model);
+        // The same window twice: two projects would differ in their paths alone.
+        let mut frame = |wrap| {
+            window.log_wrap = wrap;
+            let mut target = cpui::Offscreen::new(1100.0, 2600.0, 1.0).unwrap();
+            let mut ctx = cpui::Context::new(cpui::Theme::light());
+            ctx.frame(&mut target, &mut window);
+            ctx.frame(&mut target, &mut window);
+            target.snapshot().pixels.to_vec()
+        };
+
+        assert!(frame(true) == frame(true), "the frame itself is not stable");
+        assert!(frame(true) != frame(false), "the switch changes nothing");
+    }
+
+    /// A run that reports the line it was given.
+    struct OneLineRunner(String);
+
+    impl PipelineRunner for OneLineRunner {
+        fn run(
+            &self,
+            dir: &Path,
+            options: &RunOptions,
+            cache: &Cache,
+            control: &RunControl,
+            progress: &mut dyn FnMut(Event),
+        ) -> Result<RunReport, anyhow::Error> {
+            progress(Event::Line(&self.0));
+            QuickRunner.run(dir, options, cache, control, progress)
+        }
+    }
+
+    #[test]
+    fn a_wrapped_log_line_shows_its_end() {
+        let (root, dir) = saved_project();
+        let cache = root.path().join("cache");
+        // Two lines that differ only far beyond the box, shown by the same window.
+        let frame = |window: &mut Window, tail: &str| {
+            let line = format!("https://example.org/{}{tail}", "a".repeat(120));
+            window.model = model_with(&dir, &cache, Arc::new(OneLineRunner(line)));
+            window.model.start().unwrap();
+            finish(&mut window.model);
+            let mut target = cpui::Offscreen::new(1100.0, 2600.0, 1.0).unwrap();
+            let mut ctx = cpui::Context::new(cpui::Theme::light());
+            ctx.frame(&mut target, window);
+            ctx.frame(&mut target, window);
+            target.snapshot().pixels.to_vec()
+        };
+        let mut window = window_for(model_in(&dir, &cache));
+
+        let same = frame(&mut window, "mmmm") == frame(&mut window, "iiii");
+
+        assert!(!same, "the end of the line is cut off");
+    }
+
+    #[test]
+    fn the_slider_brings_the_end_of_a_line_into_view() {
+        let (root, dir) = saved_project();
+        let cache = root.path().join("cache");
+        let frame = |window: &mut Window, tail: &str, column: usize| {
+            let line = format!("https://example.org/{}{tail}", "a".repeat(120));
+            window.model = model_with(&dir, &cache, Arc::new(OneLineRunner(line)));
+            window.model.start().unwrap();
+            finish(&mut window.model);
+            window.log_column = column;
+            let mut target = cpui::Offscreen::new(1100.0, 2600.0, 1.0).unwrap();
+            let mut ctx = cpui::Context::new(cpui::Theme::light());
+            ctx.frame(&mut target, window);
+            ctx.frame(&mut target, window);
+            target.snapshot().pixels.to_vec()
+        };
+        let mut window = window_for(model_in(&dir, &cache));
+        window.log_wrap = false;
+
+        // Unmoved, the tails are out of sight; moved to the end, they show. A column beyond
+        // the end is brought back to it.
+        assert!(frame(&mut window, "mmmm", 0) == frame(&mut window, "iiii", 0));
+        assert!(frame(&mut window, "mmmm", 9999) != frame(&mut window, "iiii", 9999));
+        assert!(window.log_column < 144, "{}", window.log_column);
     }
 
     #[test]

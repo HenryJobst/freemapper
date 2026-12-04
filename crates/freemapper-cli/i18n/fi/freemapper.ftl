@@ -369,6 +369,7 @@ page-warnings-heading = Varoitukset
 page-where-files = Tiedostot ovat projektikansiossa:
 page-open-folder = Avaa kansio
 page-log-label = Ajon loki
+cli-gui-log-wrap = Rivitä pitkät rivit
 page-force-title = Korvataanko nykyiset kartat?
 page-force-text = Nykyinen kartta korvataan, ja jos "Harjoituskartta" on valittu, myös harjoituskartta. Muokkauksesi eivät katoa: vanhat tiedostot jäävät projektikansioon tiedostoina .omap.bak. Jatketaanko?
 page-force-cancel = Peruuta

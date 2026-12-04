@@ -381,6 +381,7 @@ page-warnings-heading = Opozorila
 page-where-files = Datoteke so v mapi projekta:
 page-open-folder = Odpri mapo
 page-log-label = Dnevnik zagona
+cli-gui-log-wrap = Prelamljaj dolge vrstice
 page-force-title = Zamenjam obstoječe karte?
 page-force-text = Obstoječa karta bo zamenjana, z označeno „Vadbena karta“ tudi vadbena karta. Tvoji popravki ne bodo izgubljeni: stare datoteke ostanejo v mapi projekta kot .omap.bak. Nadaljujem?
 page-force-cancel = Prekliči

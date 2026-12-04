@@ -375,6 +375,7 @@ page-warnings-heading = Upozornenia
 page-where-files = Súbory sú v priečinku projektu:
 page-open-folder = Otvoriť priečinok
 page-log-label = Záznam behu
+cli-gui-log-wrap = Zalamovať dlhé riadky
 page-force-title = Nahradiť existujúce mapy?
 page-force-text = Existujúca mapa sa nahradí a ak je zaškrtnutá "Tréningová mapa", aj tréningová mapa. Tvoje úpravy sa nestratia: staré súbory zostanú v priečinku projektu ako .omap.bak. Pokračovať?
 page-force-cancel = Zrušiť
