@@ -15,6 +15,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Geändert
 
 - Die kleinste unterstützte Rust-Version (MSRV) ist 1.89 statt 1.88, weil das Fenster von `freemapper gui` sie braucht (ADR 0233).
+- Großbritannien ist als nutzbar dokumentiert. Karten werden ohne Luftbild erstellt.
 
 ## [0.32.0] - 2026-12-04
 

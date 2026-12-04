@@ -1,6 +1,6 @@
 # Great Britain source reference
 
-The preview covers England, Wales and Scotland, including their islands. It uses regional
+The adapter covers England, Wales and Scotland, including their islands. It uses regional
 Geofabrik OpenStreetMap extracts for buildings, paths and land use. The boundary comes from
 the Natural Earth 1:10m map subunits. Northern Ireland is outside the adapter.
 
@@ -29,8 +29,9 @@ the OSTN15 grid. The probe checks representative Geofabrik downloads as well.
 
 The [APGB agreement][apgb] supplies national photography to eligible public-sector users.
 The open Environment Agency [vertical photography][ea-photo] is available for individual
-projects at 10–50 cm in ECW format. No open, national orthophoto has been established for the
-adapter. The example maps use the terrain and OpenStreetMap.
+projects at 10–50 cm in ECW format. There is no confirmed nationwide orthophoto suitable
+for open redistribution through freemapper. The integration is complete with terrain and
+OpenStreetMap. Maps and the six examples come without an orthophoto.
 
 ## Permit notes
 

@@ -2024,7 +2024,7 @@ cantonal offices in general terms and give no address. The hint is not legal adv
 
 ### Great Britain
 
-The preview makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses
+freemapper makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses
 ETRS89 / UTM 29N, 30N or 31N according to its centre. Terrain comes from 1 m LiDAR in England and
 Wales and from 0.5 m Scottish Land LiDAR tiles where published. OSTN15 aligns the elevations with
 OpenStreetMap. Where the requested area has no usable LiDAR samples, the 50 m OS Terrain 50
