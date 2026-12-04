@@ -1005,11 +1005,12 @@ fn opened_by_double_click(
 
 /// Whether the call looks like the one of a double click in the macOS Finder.
 fn called_as_by_finder(
+    macos: bool,
     program: &std::path::Path,
     cwd: Option<&std::path::Path>,
     home: Option<&std::path::Path>,
 ) -> bool {
-    program.is_absolute() && cwd.is_some() && cwd == home
+    macos && program.is_absolute() && cwd.is_some() && cwd == home
 }
 
 /// The project folder of a double click: the first `karte-<date>` (then `karte-<date>-2`, …) in
@@ -1072,14 +1073,14 @@ fn main() -> std::process::ExitCode {
     let mut command = help::localized(Cli::command(), &lang);
     let args = if opened_by_double_click(
         cfg!(windows),
-        cfg!(target_os = "macos")
-            && args.first().is_some_and(|program| {
-                called_as_by_finder(
-                    std::path::Path::new(program),
-                    std::env::current_dir().ok().as_deref(),
-                    dirs::home_dir().as_deref(),
-                )
-            }),
+        args.first().is_some_and(|program| {
+            called_as_by_finder(
+                cfg!(target_os = "macos"),
+                std::path::Path::new(program),
+                std::env::current_dir().ok().as_deref(),
+                dirs::home_dir().as_deref(),
+            )
+        }),
         args.len(),
         std::io::stdin().is_terminal(),
         std::io::stdout().is_terminal(),
@@ -1592,12 +1593,18 @@ mod tests {
     fn the_finder_calls_the_full_path_from_the_home_folder() {
         let home = std::path::Path::new("/Users/anna");
         let full = std::path::Path::new("/Users/anna/freemapper/freemapper");
-        assert!(called_as_by_finder(full, Some(home), Some(home)));
+        assert!(called_as_by_finder(true, full, Some(home), Some(home)));
+        assert!(!called_as_by_finder(false, full, Some(home), Some(home)));
         let typed = std::path::Path::new("freemapper");
-        assert!(!called_as_by_finder(typed, Some(home), Some(home)));
+        assert!(!called_as_by_finder(true, typed, Some(home), Some(home)));
         let elsewhere = std::path::Path::new("/tmp");
-        assert!(!called_as_by_finder(full, Some(elsewhere), Some(home)));
-        assert!(!called_as_by_finder(full, None, None));
+        assert!(!called_as_by_finder(
+            true,
+            full,
+            Some(elsewhere),
+            Some(home)
+        ));
+        assert!(!called_as_by_finder(true, full, None, None));
     }
 
     #[test]
