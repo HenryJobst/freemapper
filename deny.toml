@@ -44,6 +44,14 @@ ignore = [
     # missing maintenance, not a vulnerability, and no release replaces it; moving to `jiff` or `time` is a
     # decision of its own (ADR 0154, amendment 2026-11-19).
     { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, and freemapper uses it directly; migrating is a separate decision" },
+    # The native window (ADR 0233): CPUI 0.1.3, the newest, pulls these in on Linux only. `ttf-parser` draws the window
+    # frame under Wayland (winit, sctk-adwaita); the three `zbus` crates carry the accessibility bridge over D-Bus
+    # (accesskit_unix). The advisories name missing maintenance, not a vulnerability, and have no safe upgrade. Look
+    # again with each CPUI release.
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser is unmaintained, a Linux window frame dependency of CPUI" },
+    { id = "RUSTSEC-2026-0370", reason = "zvariant is unmaintained, the accessibility bridge of CPUI on Linux" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names is unmaintained, the accessibility bridge of CPUI on Linux" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive is unmaintained, the accessibility bridge of CPUI on Linux" },
 ]
 
 [bans]

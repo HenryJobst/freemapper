@@ -6,6 +6,16 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- `freemapper gui <folder>` opens a window of its own instead of the browser page (ADR 0233): the OSM map on the left with moving, zoom and a rectangle for the area, on the right the size, tiles and download of the chosen area, saving into the project and the run panel with options, progress, cancel and result. The window hangs on the Cargo feature `gui`, which is on by default; with `--no-default-features` it is missing and the command says how to build it. In a folder without a project the window creates one (map kind, scale, title and the chosen area). It also has the rectangle (two clicks or a drag), the polygon, the place search, the outlines of the data tiles and the arrow keys. It also has paper frames (placed and dragged on the map), the contour interval, steepness and face thresholds, the content profile with its groups, the stored map preview, the list of what is downloaded with the disk check of each part and the notice of a newer version. The window saves nothing when another program changed `freemapper.toml` since it was read. It also has the aerial photos of the states as map background (asked for only once chosen) and the live preview of the map with content settings that are not saved yet.
+- The area page and the window show the program version at the bottom, as `freemapper --version` prints it, so that a bug report can say which version it ran with. Their error messages name it too (#285).
+- The window has the views of the training map (without paths, brown only, without north lines, one of your own such as `no:505,506`), the help texts under the options, the hints on the scale bar and the sources, the reason why “Create map” is off (no area yet), after saving paper frames the note on the template `templates/paper-frame.omap`, “Open full size” for the preview picture, the source line of the chosen area (“From OpenStreetMap: …” or “Drawn by hand”), the preview note for an area that is not saved yet and “No files were made.” for a run without files. The link to the release notes and “Source code” in the footer can be clicked and open the browser; only plain `https` addresses are passed on, and one that cannot be opened is shown in the panel to be copied.
+
+### Changed
+
+- The minimum supported Rust version (MSRV) is 1.89 instead of 1.88, because the window of `freemapper gui` needs it (ADR 0233).
+
 ## [0.32.0] - 2026-12-04
 
 ### Added
