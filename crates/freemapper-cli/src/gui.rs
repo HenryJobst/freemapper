@@ -1133,6 +1133,28 @@ impl Window {
             ui.custom_area(1, Sizing::Fixed(width), Sizing::Fixed(height))
                 .revision(self.revision)
                 .aria_label(self.text("page-preview-alt"));
+            if ui.button(self.text("page-preview-open")).clicked() {
+                self.open_preview();
+            }
+        }
+    }
+
+    /// Opens the stored map preview full size in the program the system uses for pictures. Does
+    /// nothing while there is no stored picture.
+    fn open_preview(&mut self) {
+        let path = freemapper::project::map_preview_path(&self.model.dir);
+        if !path.exists() {
+            return;
+        }
+        if let Err(message) = self.opener.open(&path, &self.model.lang) {
+            self.notice = Some(TEXTS.text(
+                &self.model.lang,
+                "page-open-failed",
+                &[
+                    ("message", v(message)),
+                    ("dir", v(self.model.dir.display())),
+                ],
+            ));
         }
     }
 
@@ -2650,6 +2672,64 @@ pub(crate) mod tests {
             assert!(Instant::now() < deadline, "the run did not end");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    /// An opener that remembers what it was asked to open.
+    struct RecordingOpener(Mutex<Vec<PathBuf>>, Option<String>);
+
+    impl FolderOpener for RecordingOpener {
+        fn open(&self, path: &Path, _lang: &Lang) -> Result<(), String> {
+            self.0.lock().unwrap().push(path.to_path_buf());
+            self.1.clone().map_or(Ok(()), Err)
+        }
+    }
+
+    fn window_with_opener(model: Model, opener: Arc<RecordingOpener>) -> Window {
+        Window::new(model, opener, Arc::new(NoTiles), Arc::new(school_places()))
+    }
+
+    #[test]
+    fn open_preview_hands_the_stored_picture_to_the_opener() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, "anything");
+        let opener = Arc::new(RecordingOpener(Mutex::new(Vec::new()), None));
+        let mut window =
+            window_with_opener(model_in(&dir, &root.path().join("cache")), opener.clone());
+
+        window.open_preview();
+
+        assert_eq!(
+            *opener.0.lock().unwrap(),
+            [freemapper::project::map_preview_path(&dir)]
+        );
+        assert!(window.notice.is_none());
+    }
+
+    #[test]
+    fn open_preview_without_a_stored_picture_opens_nothing() {
+        let (root, dir) = saved_project();
+        let opener = Arc::new(RecordingOpener(Mutex::new(Vec::new()), None));
+        let mut window =
+            window_with_opener(model_in(&dir, &root.path().join("cache")), opener.clone());
+
+        window.open_preview();
+
+        assert!(opener.0.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn open_preview_tells_when_the_opener_fails() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, "anything");
+        let opener = Arc::new(RecordingOpener(
+            Mutex::new(Vec::new()),
+            Some("kein Programm".to_string()),
+        ));
+        let mut window = window_with_opener(model_in(&dir, &root.path().join("cache")), opener);
+
+        window.open_preview();
+
+        assert!(window.notice.as_deref().unwrap().contains("kein Programm"));
     }
 
     #[test]
