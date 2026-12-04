@@ -33,6 +33,9 @@ scotland_sssi = "https://services1.arcgis.com/LM9GyVFsughzHdbO/arcgis/rest/servi
 england_scheduled = "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/6"
 wales_scheduled = "https://datamap.gov.wales/geoserver/inspire-wg/wfs"
 scotland_scheduled = "https://inspire.hes.scot/arcgis/rest/services/HES/Scheduled_Monuments/MapServer/0"
+england_listed = "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0"
+wales_listed = "https://datamap.gov.wales/geoserver/inspire-wg/wfs"
+scotland_listed = "https://inspire.hes.scot/arcgis/rest/services/HES/Listed_Buildings/MapServer/0"
 
 [probe]
 scotland_sample = "https://srsp-open-data.s3.amazonaws.com/lidar/national-lidar-programme/dtm/27700/gridded/NG2004_50cm_DTM_ScotlandNationalLiDAR.tif"

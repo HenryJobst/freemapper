@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Local authorities, protected sites and scheduled monuments in Great Britain.
+//! Local authorities, protected sites and historic designations in Great Britain.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -104,6 +104,9 @@ pub(crate) struct PermitConfig {
     england_scheduled: String,
     wales_scheduled: String,
     scotland_scheduled: String,
+    england_listed: String,
+    wales_listed: String,
+    scotland_listed: String,
 }
 
 impl PermitConfig {
@@ -162,6 +165,24 @@ impl PermitConfig {
                 Service::ArcGis(self.scotland_scheduled),
                 Designation::Scheduled("LINK"),
             )),
+            Box::new(Designations::new(
+                &ENGLAND_LISTED,
+                &england,
+                Service::ArcGis(self.england_listed),
+                Designation::Listed("hyperlink"),
+            )),
+            Box::new(Designations::new(
+                &WALES_LISTED,
+                &wales,
+                Service::Wfs(self.wales_listed, "inspire-wg:Cadw_ListedBuildings"),
+                Designation::Listed("Report"),
+            )),
+            Box::new(Designations::new(
+                &SCOTLAND_LISTED,
+                &scotland,
+                Service::ArcGis(self.scotland_listed),
+                Designation::Listed("LINK"),
+            )),
         ]
     }
 }
@@ -174,6 +195,7 @@ enum Service {
 enum Designation {
     Sssi(&'static str),
     Scheduled(&'static str),
+    Listed(&'static str),
 }
 
 struct Designations {
@@ -199,21 +221,37 @@ impl Designations {
     }
 
     fn finding(&self, feature: &Value) -> Option<PermitFinding> {
-        let kind = match self.designation {
-            Designation::Sssi(field) => FindingKind::ProtectedObject {
-                kind: ProtectedObjectKind::SiteOfSpecialScientificInterest,
-                name: property(feature, field),
-                citation: None,
-            },
-            Designation::Scheduled(field) => FindingKind::Monument {
-                kind: "Scheduled monument".into(),
-                link: property(feature, field),
-            },
+        let (kind, geometry) = match self.designation {
+            Designation::Sssi(field) => (
+                FindingKind::ProtectedObject {
+                    kind: ProtectedObjectKind::SiteOfSpecialScientificInterest,
+                    name: property(feature, field),
+                    citation: None,
+                },
+                polygon_geometry(feature)?,
+            ),
+            Designation::Scheduled(field) => (
+                FindingKind::Monument {
+                    kind: "Scheduled monument".into(),
+                    link: property(feature, field),
+                },
+                polygon_geometry(feature)?,
+            ),
+            Designation::Listed(field) => {
+                let position = geometry(feature)?;
+                if !matches!(position, Geometry::Point(_) | Geometry::MultiPoint(_)) {
+                    return None;
+                }
+                (
+                    FindingKind::Monument {
+                        kind: "Listed building".into(),
+                        link: property(feature, field),
+                    },
+                    position,
+                )
+            }
         };
-        Some(PermitFinding {
-            kind,
-            geometry: polygon_geometry(feature)?,
-        })
+        Some(PermitFinding { kind, geometry })
     }
 }
 
@@ -241,7 +279,9 @@ impl PermitSource for Designations {
     ) -> Result<Vec<Vec<Value>>, FetchError> {
         let url = match &self.service {
             Service::ArcGis(endpoint) => {
-                let (Designation::Sssi(field) | Designation::Scheduled(field)) = self.designation;
+                let (Designation::Sssi(field)
+                | Designation::Scheduled(field)
+                | Designation::Listed(field)) = self.designation;
                 arcgis_query(endpoint, bbox, field)
             }
             Service::Wfs(endpoint, layer) => format!(
@@ -270,9 +310,13 @@ fn property(feature: &Value, field: &str) -> Option<String> {
     (!value.is_empty()).then(|| value.to_owned())
 }
 
-fn polygon_geometry(feature: &Value) -> Option<Geometry<f64>> {
+fn geometry(feature: &Value) -> Option<Geometry<f64>> {
     let shape: geojson::Geometry = serde_json::from_value(feature.get("geometry")?.clone()).ok()?;
-    let geometry = Geometry::<f64>::try_from(shape).ok()?;
+    Geometry::<f64>::try_from(shape).ok()
+}
+
+fn polygon_geometry(feature: &Value) -> Option<Geometry<f64>> {
+    let geometry = geometry(feature)?;
     matches!(geometry, Geometry::Polygon(_) | Geometry::MultiPolygon(_)).then_some(geometry)
 }
 
@@ -347,21 +391,27 @@ const SCOTLAND_SSSI: PermitSourceInfo = sssi_info(
     "NatureScot",
     "© SNH, Contains Ordnance Survey data © Crown copyright and database right (2023). Open Government Licence v3.0.",
 );
+const HISTORIC_ENGLAND_CREDIT: &str = "© Crown Copyright 2026. Contains Ordnance Survey data © Crown copyright and database right 2026. Released under OGL.";
+const CADW_CREDIT: &str = include_str!("../data/cadw-credit.txt");
+const HES_CREDIT: &str = "Contains Historic Environment Scotland and Ordnance Survey data © Historic Environment Scotland - Scottish Charity No. SC045925 © Crown copyright and database right 2026.";
+
 const ENGLAND_SCHEDULED: PermitSourceInfo = scheduled_info(
     "historic-england-scheduled",
     "Historic England",
-    "© Crown Copyright 2026. Contains Ordnance Survey data © Crown copyright and database right 2026. Released under OGL.",
+    HISTORIC_ENGLAND_CREDIT,
 );
-const WALES_SCHEDULED: PermitSourceInfo = scheduled_info(
-    "cadw-scheduled",
-    "Cadw",
-    "Source: Cadw, Welsh Government. Open Government Licence.",
+const WALES_SCHEDULED: PermitSourceInfo = scheduled_info("cadw-scheduled", "Cadw", CADW_CREDIT);
+const SCOTLAND_SCHEDULED: PermitSourceInfo =
+    scheduled_info("hes-scheduled", "Historic Environment Scotland", HES_CREDIT);
+
+const ENGLAND_LISTED: PermitSourceInfo = listed_info(
+    "historic-england-listed",
+    "Historic England",
+    HISTORIC_ENGLAND_CREDIT,
 );
-const SCOTLAND_SCHEDULED: PermitSourceInfo = scheduled_info(
-    "hes-scheduled",
-    "Historic Environment Scotland",
-    "Contains Historic Environment Scotland and Ordnance Survey data © Historic Environment Scotland - Scottish Charity No. SC045925 © Crown copyright and database right 2026.",
-);
+const WALES_LISTED: PermitSourceInfo = listed_info("cadw-listed", "Cadw", CADW_CREDIT);
+const SCOTLAND_LISTED: PermitSourceInfo =
+    listed_info("hes-listed", "Historic Environment Scotland", HES_CREDIT);
 
 const fn sssi_info(
     key: &'static str,
@@ -410,5 +460,20 @@ const fn scheduled_info(
         layers: &["scheduled"],
         sections: &[PermitSection::Monuments],
         offices: None,
+    }
+}
+
+const fn listed_info(
+    key: &'static str,
+    publisher: &'static str,
+    credit: &'static str,
+) -> PermitSourceInfo {
+    PermitSourceInfo {
+        what: Wording {
+            en: "Listed Buildings (register locations)",
+            de: "Listed Buildings (Registerpunkte)",
+        },
+        layers: &["listed"],
+        ..scheduled_info(key, publisher, credit)
     }
 }

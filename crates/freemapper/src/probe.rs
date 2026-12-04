@@ -722,7 +722,7 @@ url = "https://a.example.org/las"
     }
 
     #[test]
-    fn great_britain_probes_the_six_designation_registers() {
+    fn great_britain_probes_the_designation_registers() {
         let (targets, hosts) = builtin_targets();
         let registers: Vec<_> = targets
             .into_iter()
@@ -731,13 +731,15 @@ url = "https://a.example.org/las"
                     .adapters
                     .iter()
                     .any(|adapter| adapter == "greatbritain")
-                    && target
-                        .places
-                        .iter()
-                        .any(|key| key.ends_with("_sssi") || key.ends_with("_scheduled"))
+                    && target.places.iter().any(|key| {
+                        key.ends_with("_sssi")
+                            || key.ends_with("_scheduled")
+                            || key.ends_with("_listed")
+                    })
             })
             .collect();
-        assert_eq!(registers.len(), 6);
+        // Both Welsh monument registers share the same WFS capabilities.
+        assert_eq!(registers.len(), 8);
         for target in registers {
             assert!(hosts.contains(&host_of(&target.url)));
             let request = request_for(&target.url, &target.places);

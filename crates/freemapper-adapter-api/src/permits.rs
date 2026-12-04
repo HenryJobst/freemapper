@@ -82,6 +82,7 @@ pub struct PermitSourceInfo {
     /// What the source holds, short ("district borders").
     pub what: Wording,
     /// The credit line or licence text, verbatim as the publisher gives it.
+    /// The report substitutes {date} or {year} from the date the source was read.
     pub credit: &'static str,
     /// A note of the publisher on what the data are worth, verbatim; `None` when it has none.
     pub note: Option<&'static str>,

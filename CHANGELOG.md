@@ -8,7 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
-- Genehmigungshinweise für Großbritannien nennen die örtlichen Verwaltungen aus dem Register des Office for National Statistics (ADR 0232), SSSI-Schutzgebiete und Scheduled Monuments in England, Wales und Schottland.
+- Genehmigungshinweise für Großbritannien nennen die örtlichen Verwaltungen aus dem Register des Office for National Statistics (ADR 0232), SSSI-Schutzgebiete, Scheduled Monuments und Listed Buildings in England, Wales und Schottland.
 - Großbritannien als Vorschau (ADR 0231): Schulhof-, Sprint- und Waldkarten aus regionalen OpenStreetMap-Auszügen. Die Geländedaten kommen aus 1-m-LiDAR in England und Wales oder verfügbaren 0,5-m-Kacheln in Schottland. OS Terrain 50 dient als landesweite Rückfallquelle. Luftbilder sind nicht eingebunden.
 
 ### Geändert

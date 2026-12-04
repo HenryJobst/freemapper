@@ -1943,8 +1943,9 @@ must lie within Great Britain (ADR 0231).
 
 `freemapper permits` lists the local authorities from the Office for National Statistics,
 with their codes, Welsh names where published, and their shares of the map area. It lists
-Sites of Special Scientific Interest (SSSI) with their shares and gives links to Scheduled
-Monument entries where the authorities publish them. After a successful permit run, the
+Sites of Special Scientific Interest (SSSI) with their shares. It also gives links to Scheduled
+Monuments and Listed Buildings where the authorities publish them. Listed Buildings are checked
+by their register points. After a successful permit run, the
 stored data work offline. See the [source reference](../regions/great-britain-reference.md).
 
 ### Austria

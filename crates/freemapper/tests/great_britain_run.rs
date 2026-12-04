@@ -257,7 +257,7 @@ fn welsh_permit_notes_clip_councils_and_reuse_stored_boundaries_offline() {
     let query = format!("{endpoint}/query?");
     let fetcher = MapFetcher::default();
     fetcher.insert_prefix(&query, serde_json::to_vec(&answer).unwrap());
-    for key in ["wales_sssi", "wales_scheduled"] {
+    for key in ["wales_sssi", "wales_scheduled", "wales_listed"] {
         let endpoint = config["permits"][key].as_str().unwrap();
         fetcher.insert_prefix(
             endpoint,
@@ -268,7 +268,7 @@ fn welsh_permit_notes_clip_councils_and_reuse_stored_boundaries_offline() {
     let inputs = fetch_inputs(&project, &dir, &fetcher, &cache, false, &mut |_| {}).unwrap();
     assert!(!inputs.national);
     let requests = fetcher.log.borrow();
-    assert_eq!(requests.len(), 3, "{requests:?}");
+    assert_eq!(requests.len(), 4, "{requests:?}");
     assert!(requests[0].starts_with(&query));
     assert!(requests[0].contains("geometry=-3.180400,51.479600,-3.179600,51.480400"));
     assert!(requests[0].contains("outSR=4326"));
@@ -349,22 +349,31 @@ fn british_designations_are_clipped_and_available_offline() {
             serde_json::json!({monument_link_field: link}),
             geometry(lon - 0.001, lon + 0.001),
         )]);
+        let listed_link = "https://registry.example.org/listed/456";
+        let listed = collection(vec![feature(
+            serde_json::json!({monument_link_field: listed_link}),
+            serde_json::json!({"type": "MultiPoint", "coordinates": [[lon + 0.01, lat], [lon, lat]]}),
+        )]);
         let council = config["permits"]["ons_councils_arcgis"].as_str().unwrap();
         fetcher.insert_prefix(
             &format!("{council}/query?"),
             serde_json::to_vec(&collection(vec![])).unwrap(),
         );
-        for (kind, answer) in [("sssi", sites), ("scheduled", monuments)] {
+        for (kind, answer) in [
+            ("sssi", sites),
+            ("scheduled", monuments),
+            ("listed", listed),
+        ] {
             let endpoint = config["permits"][format!("{nation}_{kind}")]
                 .as_str()
                 .unwrap();
             let query = if nation == "wales" {
                 format!(
                     "{endpoint}?service=WFS&version=2.0.0&request=GetFeature&typeNames={}",
-                    if kind == "sssi" {
-                        "inspire-nrw:NRW_SSSI"
-                    } else {
-                        "inspire-wg:Cadw_SAM"
+                    match kind {
+                        "sssi" => "inspire-nrw:NRW_SSSI",
+                        "scheduled" => "inspire-wg:Cadw_SAM",
+                        _ => "inspire-wg:Cadw_ListedBuildings",
                     }
                 )
             } else {
@@ -381,11 +390,37 @@ fn british_designations_are_clipped_and_available_offline() {
         assert_eq!(sites[0].name.as_deref(), Some("Wet meadow"));
         assert!((sites[0].percent.unwrap() - 50.0).abs() <= 0.1);
         let monuments = region.monuments.as_ref().expect(nation);
-        assert_eq!(monuments.total, 1, "{nation}");
-        assert_eq!(monuments.groups[0].links, [link]);
+        assert_eq!(monuments.total, 2, "{nation}");
+        assert!(
+            monuments
+                .groups
+                .iter()
+                .any(|g| g.kind == "Scheduled monument" && g.links == [link])
+        );
+        assert!(
+            monuments
+                .groups
+                .iter()
+                .any(|g| g.kind == "Listed building" && g.links == [listed_link])
+        );
+        if nation == "wales" {
+            let cadw = region
+                .sources
+                .iter()
+                .find(|r| r.source.key == "cadw-scheduled")
+                .unwrap();
+            let credit = cadw.status.credit.as_deref().unwrap();
+            assert!(credit.contains(
+                "Designated Historic Asset GIS Data, The Welsh Historic Environment Service (Cadw)"
+            ));
+            assert!(
+                credit.contains(&cadw.status.fetched.unwrap().to_string()),
+                "{credit}"
+            );
+        }
         assert_eq!(
             fetcher.calls.get(),
-            3,
+            4,
             "{nation}: {:?}",
             fetcher.log.borrow()
         );

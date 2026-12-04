@@ -2028,7 +2028,8 @@ Landesauszug. Das Kartengebiet muss vollständig in Großbritannien liegen (ADR 
 `freemapper permits` nennt die örtlichen Verwaltungen aus dem Register des Office for National
 Statistics, ihre Codes, veröffentlichte walisische Namen und ihre Anteile am Kartengebiet.
 Die Hinweise führen auch die Flächenanteile der SSSI-Schutzgebiete und veröffentlichte Links
-zu Scheduled Monuments auf. Nach einem erfolgreichen Abruf stehen die Daten offline zur Verfügung.
+zu Scheduled Monuments und Listed Buildings auf. Bei Listed Buildings prüft freemapper
+die Registerpunkte. Nach einem erfolgreichen Abruf stehen die Daten offline zur Verfügung.
 Die [Quellenreferenz](../regions/great-britain-reference.md) nennt die Register.
 
 ### Österreich

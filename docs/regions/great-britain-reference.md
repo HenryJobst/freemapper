@@ -40,23 +40,25 @@ of the map area. The notes show Welsh names where the ONS supplies them. The pro
 only the districts that intersect the map box, then computes the shares against the exact
 map outline. A later offline run uses the stored boundaries. The [ONS digital boundary
 licence and attribution][ons-licence] apply. The permit notes also use
-the following official registers for Sites of Special Scientific Interest (SSSI) and Scheduled
-Monuments.
+the following official registers for Sites of Special Scientific Interest (SSSI), Scheduled
+Monuments and Listed Buildings.
 
-| Country | SSSI | Scheduled Monuments |
+| Country | SSSI | Scheduled Monuments and Listed Buildings |
 |---|---|---|
 | England | [Natural England][england-sssi] | [Historic England][england-scheduled] |
-| Wales | [Natural Resources Wales][wales-sssi] | [Cadw][wales-scheduled] |
+| Wales | [Natural Resources Wales][wales-sssi] | [Cadw][wales-scheduled], [Listed Buildings][wales-listed] |
 | Scotland | [NatureScot][scotland-sssi] | [Historic Environment Scotland][scotland-scheduled] |
 
 The program requests the relevant national registers for the map box, including both countries
 near a border. It reports SSSI names and overlap with the actual map outline. For Scheduled
-Monuments it counts intersecting areas and gives links to the register where supplied. The
-notes carry each publisher's credit and store responses for offline use. The nightly probe
-checks ArcGIS layer metadata and the Welsh WFS capabilities.
+Monuments it counts intersecting areas. For Listed Buildings it checks the location points
+from each register. These points are representative positions and do not show the extent of
+a listing. The notes give links to the published records, carry each publisher's credit and
+store responses for offline use. The nightly probe checks ArcGIS layer metadata and the Welsh
+WFS capabilities.
 
-The British notes currently cover SSSI and Scheduled Monuments. Other designations include
-Special Areas of Conservation, Special Protection Areas, Ramsar sites and Listed Buildings.
+Other protected-area designations include Special Areas of Conservation, Special Protection
+Areas and Ramsar sites. The [JNCC dataset catalogue][jncc] lists their boundary datasets.
 
 ## Examples
 
@@ -85,3 +87,5 @@ for the examples are dated 2026-12-01.
 [england-scheduled]: https://historicengland.org.uk/listing/the-list/data-downloads/
 [wales-scheduled]: https://datamap.gov.wales/layers/inspire-wg:Cadw_SAM
 [scotland-scheduled]: https://portal.historicenvironment.scot/apex/f?p=PORTAL:downloads::::
+[wales-listed]: https://datamap.gov.wales/layers/inspire-wg:Cadw_ListedBuildings
+[jncc]: https://jncc.defra.gov.uk/our-work/uk-protected-area-datasets-for-download/
