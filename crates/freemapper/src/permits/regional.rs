@@ -292,12 +292,14 @@ pub(crate) const SWISS: &str = "ch";
 /// The country code of the sources whose notes get the Austrian hints (ADR 0224).
 pub(crate) const AUSTRIAN: &str = "at";
 
+pub(crate) const BRITISH: &str = "gb";
+
 /// What the hints need of the regional part of one adapter.
 #[derive(Debug, Default)]
 pub(crate) struct HintFacts {
     /// The country the sources of the adapter ask the hints of, by its code.
     pub country: Option<String>,
-    /// The districts of the municipalities with extended powers (Czech ORP) on the map that are
+    /// Authority districts (Czech ORP or British local authority districts) on the map that are
     /// more than an edge, by share, descending, as the register writes them; all of them when
     /// each lies only at the edge (ADR 0201).
     pub authority_districts: Vec<String>,

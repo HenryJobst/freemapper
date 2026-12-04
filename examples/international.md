@@ -64,8 +64,8 @@ LiDAR der walisischen Regierung, 1 m.
 
 | Vorschau | Art | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|
-| <a href="wales-cardiff-sprint/preview.webp"><img src="wales-cardiff-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-cardiff-sprint/wales-cardiff-sprint-training.pdf">PDF</a> · <a href="wales-cardiff-sprint/wales-cardiff-sprint-candidates.pdf">Kontrolldruck</a> · <a href="wales-cardiff-sprint/layers.md">Ebenen</a> | Sprint 1:4000 | [Cardiff](wales-cardiff-sprint/): Stadtzentrum mit Cardiff Castle, Park und Straßen | 980 | 274 | 36 |
-| <a href="wales-fforest-fawr-forest/preview.webp"><img src="wales-fforest-fawr-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-training.pdf">PDF</a> · <a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-candidates.pdf">Kontrolldruck</a> · <a href="wales-fforest-fawr-forest/layers.md">Ebenen</a> | Wald 1:10 000 | [Fforest Fawr](wales-fforest-fawr-forest/): bewaldete Hänge oberhalb von Tongwynlais | 215 | 92 | 25 |
+| <a href="wales-cardiff-sprint/preview.webp"><img src="wales-cardiff-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-cardiff-sprint/wales-cardiff-sprint-training.pdf">PDF</a> · <a href="wales-cardiff-sprint/wales-cardiff-sprint-candidates.pdf">Kontrolldruck</a> · <a href="wales-cardiff-sprint/layers.md">Ebenen</a> | Sprint 1:4000 | [Cardiff](wales-cardiff-sprint/): Stadtzentrum mit Cardiff Castle, Park und Straßen | 1003 | 274 | 36 |
+| <a href="wales-fforest-fawr-forest/preview.webp"><img src="wales-fforest-fawr-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-training.pdf">PDF</a> · <a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-candidates.pdf">Kontrolldruck</a> · <a href="wales-fforest-fawr-forest/layers.md">Ebenen</a> | Wald 1:10 000 | [Fforest Fawr](wales-fforest-fawr-forest/): bewaldete Hänge oberhalb von Tongwynlais | 216 | 92 | 25 |
 
 ## Schottland
 

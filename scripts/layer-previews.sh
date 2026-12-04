@@ -82,8 +82,9 @@ for project in "$@"; do
     # outside), flooded from its centre of mass; then the page is flooded from its corner, which leaves the objects
     # inside the frame black as well. Black where inside, white where outside, cut to the frame and a border.
     magick "$work/$framelayer.png" -colorspace gray -threshold 99.5% -morphology Erode Disk:2 "$work/lines.png"
+    # ImageMagick may print the largest component area in scientific notation.
     seed="$(magick "$work/lines.png" -define connected-components:verbose=true -connected-components 4 null: |
-      awk '/gray\(255\)/ { split($3, c, ","); print $4, c[1], c[2] }' | sort -rn | awk 'NR == 2 { printf "%d,%d", $2, $3 }')"
+      awk '/gray\(255\)/ { split($3, c, ","); print $4, c[1], c[2] }' | sort -gr | awk 'NR == 2 { printf "%d,%d", $2, $3 }')"
     magick "$work/lines.png" -fill red -draw "color $seed floodfill" -fill white +opaque red -fill black -opaque red \
       -fill red -draw 'color 0,0 floodfill' -fill black +opaque red -fill white -opaque red "$work/outside-page.png"
     centre_crop outside-page

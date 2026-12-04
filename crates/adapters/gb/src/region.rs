@@ -10,6 +10,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::policy::{Owner, UrlPolicy};
 use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
@@ -19,6 +20,7 @@ use geo::{MapCoords, unary_union};
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection};
 
+use crate::permits::Councils;
 use crate::rasters::{self, BritishTerrain, TerrainSources};
 
 const ID: &str = "greatbritain";
@@ -28,6 +30,7 @@ struct GreatBritain {
     policy: UrlPolicy,
     declared: Declared,
     terrain: BritishTerrain,
+    permits: Vec<Box<dyn PermitSource>>,
     licence_credit: String,
     boundary: MultiPolygon<f64>,
     extracts: Vec<MultiPolygon<f64>>,
@@ -37,12 +40,18 @@ struct GreatBritain {
 struct SourceConfig {
     net: NetConfig,
     terrain: TerrainSources,
+    permits: PermitConfig,
     licence_credit: String,
 }
 
 #[derive(serde::Deserialize)]
 struct NetConfig {
     hosts: Vec<String>,
+}
+
+#[derive(serde::Deserialize)]
+struct PermitConfig {
+    ons_councils_arcgis: String,
 }
 
 /// Registers Great Britain with the permitted additional hosts for its data sources.
@@ -116,6 +125,9 @@ pub fn register(
             last_verified: None,
         },
         terrain,
+        permits: vec![Box::new(Councils {
+            endpoint: sources.permits.ons_councils_arcgis,
+        })],
         licence_credit: sources.licence_credit,
         boundary,
         extracts: extracts.features.iter().map(projected).collect(),
@@ -196,6 +208,10 @@ impl RegionAdapter for GreatBritain {
             CreditLine::with_licence(text, self.licence_credit.as_str()),
             CreditLine::new("OSTN15 transformation derived from Ordnance Survey (BSD-2-Clause)"),
         ]
+    }
+
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {

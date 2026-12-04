@@ -189,6 +189,16 @@ pub fn probe(fetcher: &dyn Fetcher, targets: &[Target], hosts: &[String]) -> Vec
                     fetcher.last_modified(&url).map(|_| ())
                 }
                 Request::Get(url) => fetcher.get(&url).map(|_| ()),
+                Request::ArcGisLayer(url) => fetcher.get(&url).and_then(|bytes| {
+                    let is_layer =
+                        serde_json::from_slice::<serde_json::Value>(&bytes).is_ok_and(|value| {
+                            value["type"] == "Feature Layer" && value.get("error").is_none()
+                        });
+                    is_layer.then_some(()).ok_or(FetchError::Http {
+                        url,
+                        message: "the service did not return ArcGIS feature layer metadata".into(),
+                    })
+                }),
             };
             let took = clock::now().duration_since(started).unwrap_or_default();
             if folder && matches!(answer, Err(FetchError::NotFound(_))) {
@@ -207,6 +217,7 @@ pub fn probe(fetcher: &dyn Fetcher, targets: &[Target], hosts: &[String]) -> Vec
 enum Request {
     Head(String),
     Get(String),
+    ArcGisLayer(String),
     /// A folder the tiles or files of a source lie in: most servers list nothing there, so a
     /// 404 still means the server answers.
     Folder(String),
@@ -242,6 +253,12 @@ fn request_for(url: &str, places: &[String]) -> Request {
         return Request::Get(format!("{url}?limit=1"));
     }
     let path = lower.split(['?', '#']).next().unwrap_or(&lower);
+    if path.rsplit_once('/').is_some_and(|(service, layer)| {
+        service.ends_with("/featureserver") && layer.parse::<u32>().is_ok()
+    }) {
+        let joint = if lower.contains('?') { '&' } else { '?' };
+        return Request::ArcGisLayer(format!("{url}{joint}f=json"));
+    }
     // A file, an index or a script: a HEAD tells whether it is there.
     if [
         ".pbf", ".csv", ".zip", ".json", ".geojson", ".meta4", ".php", ".xml", ".tif",
@@ -678,6 +695,29 @@ url = "https://a.example.org/las"
             }
         }
         assert!(!targets.iter().any(|t| t.url.contains("{tile}")));
+    }
+
+    #[test]
+    fn great_britain_probes_the_ons_layer_and_detects_arcgis_errors() {
+        let (targets, hosts) = builtin_targets();
+        let target = targets
+            .into_iter()
+            .find(|t| t.places.iter().any(|p| p == "permits.ons_councils_arcgis"))
+            .unwrap();
+        assert_eq!(target.adapters, ["greatbritain"]);
+        let url = format!("{}?f=json", target.url);
+        let fetcher = freemapper_adapter_api::testing::MapFetcher::default();
+        for (body, expected) in [
+            (r#"{"type":"Feature Layer"}"#, Status::Ok),
+            (r#"{"error":{"code":404}}"#, Status::Error),
+        ] {
+            fetcher.insert(&url, body.as_bytes().to_vec());
+            assert_eq!(
+                probe(&fetcher, std::slice::from_ref(&target), &hosts)[0].status,
+                expected
+            );
+        }
+        assert_eq!(*fetcher.log.borrow(), [url.clone(), url]);
     }
 
     /// The start of the links of a monument is no service: it is not asked, and its host need

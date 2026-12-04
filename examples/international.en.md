@@ -64,8 +64,8 @@ Welsh Government LiDAR, 1 m.
 
 | Preview | Kind | Area | Map objects | Candidates | Symbols |
 |---|---|---|---:|---:|---:|
-| <a href="wales-cardiff-sprint/preview.webp"><img src="wales-cardiff-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-cardiff-sprint/wales-cardiff-sprint-training.pdf">PDF</a> · <a href="wales-cardiff-sprint/wales-cardiff-sprint-candidates.pdf">Check print</a> · <a href="wales-cardiff-sprint/layers.en.md">Layers</a> | Sprint 1:4000 | [Cardiff](wales-cardiff-sprint/): city centre with Cardiff Castle, park and streets | 980 | 274 | 36 |
-| <a href="wales-fforest-fawr-forest/preview.webp"><img src="wales-fforest-fawr-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-training.pdf">PDF</a> · <a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-candidates.pdf">Check print</a> · <a href="wales-fforest-fawr-forest/layers.en.md">Layers</a> | Forest 1:10 000 | [Fforest Fawr](wales-fforest-fawr-forest/): wooded slopes above Tongwynlais | 215 | 92 | 25 |
+| <a href="wales-cardiff-sprint/preview.webp"><img src="wales-cardiff-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-cardiff-sprint/wales-cardiff-sprint-training.pdf">PDF</a> · <a href="wales-cardiff-sprint/wales-cardiff-sprint-candidates.pdf">Check print</a> · <a href="wales-cardiff-sprint/layers.en.md">Layers</a> | Sprint 1:4000 | [Cardiff](wales-cardiff-sprint/): city centre with Cardiff Castle, park and streets | 1003 | 274 | 36 |
+| <a href="wales-fforest-fawr-forest/preview.webp"><img src="wales-fforest-fawr-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-training.pdf">PDF</a> · <a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-candidates.pdf">Check print</a> · <a href="wales-fforest-fawr-forest/layers.en.md">Layers</a> | Forest 1:10 000 | [Fforest Fawr](wales-fforest-fawr-forest/): wooded slopes above Tongwynlais | 216 | 92 | 25 |
 
 ## Scotland
 

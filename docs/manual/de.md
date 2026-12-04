@@ -2025,6 +2025,10 @@ Siehe die [britischen Beispielkarten](../../examples/international.md#england) u
 England nutzt die Geofabrik-Auszüge der Grafschaften, Schottland und Wales jeweils den
 Landesauszug. Das Kartengebiet muss vollständig in Großbritannien liegen (ADR 0231).
 
+`freemapper permits` nennt die örtlichen Verwaltungen aus dem Register des Office for National
+Statistics, ihre Codes, veröffentlichte walisische Namen und ihre Anteile am Kartengebiet. Nach
+einem erfolgreichen Abruf stehen die Daten auch offline zur Verfügung. Die Quelle steht in ADR 0232.
+
 ### Österreich
 
 Österreich ist nutzbar. Das Geländemodell (Höhenlinien, Schummerung, Hangneigung, Relief) und das

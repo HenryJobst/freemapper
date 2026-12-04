@@ -222,3 +222,81 @@ fn missing_lidar_uses_terrain50_and_ten_metre_default_contours() {
         Some(10.0)
     );
 }
+
+#[test]
+fn welsh_permit_notes_clip_councils_and_reuse_stored_boundaries_offline() {
+    use freemapper::permits::{fetch::fetch_inputs, notes::assemble};
+
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path().join("cardiff");
+    let area = area_at(-3.18, 51.48);
+    let date = "2026-12-03".parse().unwrap();
+    let project = init_project(&dir, &area, MapKind::Forest, None, date, None).unwrap();
+    let cache = Cache::new(root.path().join("cache"));
+
+    // A clipped map covering half of each council and one feature outside the map.
+    let feature = |west, east, code, name, welsh| {
+        serde_json::json!({
+            "type": "Feature",
+            "properties": {"LAD26CD": code, "LAD26NM": name, "LAD26NMW": welsh},
+            "geometry": {"type": "Polygon", "coordinates": [[
+                [west, 51.47], [east, 51.47], [east, 51.49], [west, 51.49], [west, 51.47]
+            ]]}
+        })
+    };
+    let answer = serde_json::json!({
+        "type": "FeatureCollection",
+        "features": [
+            feature(-3.18, -3.17, "W06000015", "Cardiff", "Caerdydd"),
+            feature(-3.19, -3.18, "W06000014", "Vale of Glamorgan", "Bro Morgannwg"),
+            feature(-3.16, -3.15, "W06000016", "Rhondda Cynon Taf", "Rhondda Cynon Taf")
+        ]
+    });
+    let config: toml::Table = freemapper_adapters_gb::SOURCES_TOML.parse().unwrap();
+    let endpoint = config["permits"]["ons_councils_arcgis"].as_str().unwrap();
+    let query = format!("{endpoint}/query?");
+    let fetcher = MapFetcher::default();
+    fetcher.insert_prefix(&query, serde_json::to_vec(&answer).unwrap());
+
+    let inputs = fetch_inputs(&project, &dir, &fetcher, &cache, false, &mut |_| {}).unwrap();
+    assert!(!inputs.national);
+    let requests = fetcher.log.borrow();
+    assert_eq!(requests.len(), 1, "{requests:?}");
+    assert!(requests[0].starts_with(&query));
+    assert!(requests[0].contains("geometry=-3.180400,51.479600,-3.179600,51.480400"));
+    assert!(requests[0].contains("outSR=4326"));
+
+    let notes = assemble(&area, project.crs(), MapKind::Forest, &inputs, date);
+    assert_eq!(notes.regional.len(), 1);
+    let units = notes.regional[0].admin_units.as_ref().unwrap();
+    assert_eq!(units.len(), 2);
+    assert!(units.iter().all(|u| (u.percent - 50.0).abs() <= 0.1));
+    assert!(
+        units
+            .iter()
+            .any(|u| u.item.code == "W06000015" && u.item.name == "Cardiff / Caerdydd")
+    );
+    assert!(
+        units
+            .iter()
+            .any(|u| u.item.code == "W06000014"
+                && u.item.name == "Vale of Glamorgan / Bro Morgannwg")
+    );
+    assert_eq!(
+        notes
+            .hints
+            .iter()
+            .map(|h| h.key.as_str())
+            .collect::<Vec<_>>(),
+        ["permits-hint-councils-gb"]
+    );
+
+    let offline_fetcher = MapFetcher::default();
+    let offline =
+        fetch_inputs(&project, &dir, &offline_fetcher, &cache, true, &mut |_| {}).unwrap();
+    assert_eq!(offline_fetcher.calls.get(), 0);
+    assert_eq!(
+        assemble(&area, project.crs(), MapKind::Forest, &offline, date),
+        notes
+    );
+}

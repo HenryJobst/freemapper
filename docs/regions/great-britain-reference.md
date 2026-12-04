@@ -32,6 +32,16 @@ The open Environment Agency [vertical photography][ea-photo] is available for in
 projects at 10–50 cm in ECW format. No open, national orthophoto has been established for the
 adapter. The example maps use the terrain and OpenStreetMap.
 
+## Permit notes
+
+`freemapper permits` uses the full-resolution [ONS local authority boundaries][councils] for
+England, Wales and Scotland. It gives the local authorities, their ONS codes and their shares
+of the map area. The notes show Welsh names where the ONS supplies them. The program requests
+only the districts that intersect the map box, then computes the shares against the exact
+map outline. A later offline run uses the stored boundaries. The [ONS digital boundary
+licence and attribution][ons-licence] apply. The nightly probe checks the ArcGIS layer
+metadata. Registers of protected areas and monuments remain open.
+
 ## Examples
 
 | Country | Sprint | Forest |
@@ -50,3 +60,5 @@ for the examples are dated 2026-12-01.
 [ostn15]: https://github.com/OSGeo/PROJ-data/tree/master/uk_os
 [apgb]: https://www.gov.uk/guidance/public-sector-contracts
 [ea-photo]: https://dsp.environment.data.gov.uk/dataset/dae203a8-ba24-4c54-bab0-866b9faadb58
+[councils]: https://www.arcgis.com/home/item.html?id=3030fda24bc34e3080d326db2942feaf
+[ons-licence]: https://www.ons.gov.uk/methodology/geography/licences
