@@ -12,6 +12,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- README: "Next" and "Contributing" name today's state: the German states are done (Thuringia without terrain), more countries come next, also as contributions.
 - The outline of Switzerland and Liechtenstein comes from OpenStreetMap (ODbL, about 25 m) instead of Natural Earth, so that the border with France is right.
 
 ## [0.33.0] - 2026-12-04

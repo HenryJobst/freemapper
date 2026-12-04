@@ -108,8 +108,9 @@ freemapper is still under development.
   [permit notes](docs/manual/en.md#12-permit-notes) (not legal advice).
 - **Languages:** German, English, Polish and 18 more that are drafted by machine; corrections are welcome
   ([manual](docs/manual/en.md), chapter 15).
-- **Next:** more detailed sprint maps for Saxony, Saxony-Anhalt and Hamburg, later gym maps.
-- **Contributing:** a German state with standard services can be added without Rust
+- **Next:** more countries. The German states are done, except for the terrain in Thuringia: the state's server
+  for the height data is out of service.
+- **Contributing:** a country the author does not add can come in as a contribution
   ([guide](docs/adapters/en.md)).
 
 ## User manual
