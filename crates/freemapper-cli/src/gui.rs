@@ -51,6 +51,14 @@ pub(crate) fn human_size(bytes: u64) -> String {
 }
 
 /// A file of the result as the page lists it: path, kind and size.
+/// The files a run wrote, one line each; a run that wrote none says so.
+pub(crate) fn result_lines(lang: &Lang, files: &[ResultFile]) -> Vec<String> {
+    if files.is_empty() {
+        return vec![TEXTS.text(lang, "page-no-files", &[])];
+    }
+    files.iter().map(|file| file_line(lang, file)).collect()
+}
+
 pub(crate) fn file_line(lang: &Lang, file: &ResultFile) -> String {
     let kind = TEXTS.text(lang, &format!("page-file-kind-{}", file.kind), &[]);
     TEXTS.text(
@@ -1095,6 +1103,15 @@ impl Window {
     /// What to say about the preview: whether it is there, whether it still fits, and whether it
     /// shows settings that are not saved.
     fn preview_text(&self) -> String {
+        // The picture is of the saved area: a chosen one that is not saved yet has none.
+        if matches!(self.preview, Preview::Stored { .. })
+            && self
+                .chosen
+                .as_ref()
+                .is_some_and(|(area, _)| self.model.saved_area().as_ref() != Some(area))
+        {
+            return self.text("page-preview-area-unsaved");
+        }
         if let Preview::Stored { fresh: true, .. } = &self.preview {
             if self.running() {
                 return self.text("page-preview-run");
@@ -1121,6 +1138,20 @@ impl Window {
             Preview::None if map_path(&self.model.dir).exists() => "page-preview-later",
             Preview::None => "page-preview-none",
         })
+    }
+
+    /// Where the chosen area comes from: a place of OpenStreetMap, by name when the search still
+    /// lists it, or drawn by hand.
+    fn source_text(&self, area: &MapArea) -> String {
+        let Some(id) = &area.source_id else {
+            return self.text("page-source-drawn");
+        };
+        let name = self
+            .hits
+            .iter()
+            .find(|hit| &hit.osm_id == id)
+            .map_or(id.as_str(), |hit| hit.name.as_str());
+        TEXTS.text(&self.model.lang, "page-source-osm", &[("name", v(name))])
     }
 
     /// The preview section of the panel: what it is, and the picture.
@@ -1600,8 +1631,8 @@ impl Window {
                 ui.heading(self.text("page-result-title-done"));
                 if let Some(report) = &job.report {
                     ui.text(self.text("page-where-files"));
-                    for file in &report.files {
-                        ui.text(file_line(&lang, file)).mono().text_sm();
+                    for line in result_lines(&lang, &report.files) {
+                        ui.text(line).mono().text_sm();
                     }
                     if report.kept_map {
                         ui.alert(self.text("page-kept-map"));
@@ -2100,9 +2131,10 @@ impl Window {
             }
             None => {}
         }
-        let Some((_, check)) = self.chosen.clone() else {
+        let Some((area, check)) = self.chosen.clone() else {
             return;
         };
+        ui.text(self.source_text(&area)).muted().text_sm();
         if let Some(problem) = &check.problem {
             ui.alert(crate::select::with_version(problem)).danger();
         } else {
@@ -2686,6 +2718,60 @@ pub(crate) mod tests {
 
     fn window_with_opener(model: Model, opener: Arc<RecordingOpener>) -> Window {
         Window::new(model, opener, Arc::new(NoTiles), Arc::new(school_places()))
+    }
+
+    #[test]
+    fn the_source_line_names_the_place_or_says_the_area_is_drawn() {
+        let (_root, mut window) = empty_window();
+        let mut area = boxed(13.30, 52.52, 13.32, 52.50);
+        assert_eq!(window.source_text(&area), window.text("page-source-drawn"));
+
+        area.source_id = Some("way/42".to_string());
+        assert!(window.source_text(&area).contains("way/42"));
+
+        window.hits = vec![PlaceHit {
+            osm_id: "way/42".to_string(),
+            name: "Schulhof".to_string(),
+            display_name: "Schulhof, Berlin".to_string(),
+            has_area: true,
+        }];
+        let said = window.source_text(&area);
+        assert!(
+            said.contains("Schulhof") && !said.contains("way/42"),
+            "{said}"
+        );
+    }
+
+    #[test]
+    fn a_chosen_area_that_is_not_saved_says_the_preview_shows_the_old_one() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        assert_ne!(
+            window.preview_text(),
+            window.text("page-preview-area-unsaved")
+        );
+
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        assert_eq!(
+            window.preview_text(),
+            window.text("page-preview-area-unsaved")
+        );
+    }
+
+    #[test]
+    fn a_run_without_files_says_so() {
+        let lang = TEXTS.parse_lang_arg("de").unwrap();
+        assert_eq!(
+            result_lines(&lang, &[]),
+            [TEXTS.text(&lang, "page-no-files", &[])]
+        );
     }
 
     #[test]
