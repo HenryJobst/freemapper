@@ -111,8 +111,9 @@ freemapper ist noch in Entwicklung.
   [Hinweise zu Genehmigungen](docs/manual/de.md#12-hinweise-zu-genehmigungen) (keine Rechtsauskunft).
 - **Sprachen:** Deutsch, Englisch, Polnisch und 18 weitere, die maschinell entworfen sind; Korrekturen sind
   willkommen ([Handbuch](docs/manual/de.md), Kapitel 15).
-- **Als Nächstes:** genauere Sprintkarten für Sachsen, Sachsen-Anhalt und Hamburg, später Hallenkarten.
-- **Mitmachen:** Ein Bundesland mit Standarddiensten lässt sich ohne Rust ergänzen
+- **Als Nächstes:** weitere Länder. Die deutschen Bundesländer sind fertig, bis auf das Gelände in Thüringen: Der
+  Server des Landes für die Höhendaten ist außer Betrieb.
+- **Mitmachen:** Ein Land, das der Autor nicht selbst einbaut, kann als Beitrag dazukommen
   ([Anleitung](docs/adapters/de.md)).
 
 ## Handbuch
