@@ -14,7 +14,7 @@ geodata or the command line. It covers all fifteen German states freemapper know
 3. [Installation](#3-installation)
 4. [Route A: with an AI assistant](#4-route-a-with-an-ai-assistant)
 5. [Route B: without an assistant](#5-route-b-without-an-assistant)
-6. [Choosing the map area in the browser](#6-choosing-the-map-area-in-the-browser)
+6. [Choosing the map area](#6-choosing-the-map-area)
 7. [The result](#7-the-result)
 8. [What the templates show](#8-what-the-templates-show)
 9. [What to check in the terrain](#9-what-to-check-in-the-terrain)
@@ -307,7 +307,10 @@ whose `freemapper.toml` names another scale still loads; freemapper warns, and f
 capitalised words (`clara-zetkin-schule` becomes "Clara-Zetkin-Schule"). The PDF, freemapper-print and
 freemapper-courseplan then show the same title. Change it in the file if you want another.
 
-## 6. Choosing the map area in the browser
+## 6. Choosing the map area
+
+You choose the area on a page in the browser (`freemapper select`), described here first, or in the
+[desktop app](#the-desktop-app-instead-of-the-browser) (`freemapper gui`).
 
 [![Area selection in the browser](images/area-selector-thumb.webp)](images/area-selector.jpg)
 
@@ -467,6 +470,10 @@ the link to the source code. Every error message of the page ends with it in bra
 ```sh
 ./freemapper gui kreuzgymnasium
 ```
+
+[![The desktop app](images/desktop-app-en-thumb.webp)](images/desktop-app-en.jpg)
+
+*The desktop app with the Clara-Zetkin-Schule Strausberg. Map data © OpenStreetMap contributors.*
 
 On the left is the map, on the right the panel. The desktop app speaks the language of the program (chapter 15).
 

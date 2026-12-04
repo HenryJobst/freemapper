@@ -51,9 +51,10 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
   - with `--pdf`, the print-ready map as a PDF, with `--pdf-candidates` the check print with every candidate, and with
     `--training` the training map, printed and run on as it is (OOM map and PDF), see [Map as PDF](#map-as-pdf).
 - A single program for Linux, macOS and Windows, no GIS installation needed.
-- Use it from the command line, through a page in the browser where you choose the map area and create the
-  map with all options (see [Choosing the area in the browser](#choosing-the-area-in-the-browser)), or
-  through AI agents (MCP server).
+- Use it from the command line, through a page in the browser or the desktop app, where you choose the map
+  area and create the map with all options (see [Choosing the area in the browser](#choosing-the-area-in-the-browser)
+  and [Choosing the area in the desktop app](#choosing-the-area-in-the-desktop-app)), or through AI agents
+  (MCP server).
 - Regions: Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen and Bavaria (open data from LGB,
   Geoportal Berlin, GeoSN, LVermGeo, LGV, HVBG, LVermGeo SH, LAiV M-V, Geobasis NRW, LGLN, LVermGeo RP, LVGL, LGL,
   the Landesamt GeoInformation Bremen and the Bayerische Vermessungsverwaltung);
@@ -118,7 +119,7 @@ experience needed. The chapters people use most:
 - [Installation](docs/manual/en.md#3-installation)
 - [With an AI assistant](docs/manual/en.md#4-route-a-with-an-ai-assistant) or
   [without one](docs/manual/en.md#5-route-b-without-an-assistant)
-- [Choosing the map area in the browser](docs/manual/en.md#6-choosing-the-map-area-in-the-browser)
+- [Choosing the map area](docs/manual/en.md#6-choosing-the-map-area): in the browser or in the desktop app
 - [What to check in the terrain](docs/manual/en.md#9-what-to-check-in-the-terrain)
 - [Messages and what to do](docs/manual/en.md#15-messages-and-what-to-do)
 
@@ -162,12 +163,23 @@ needed for that. The page runs on this computer only (127.0.0.1). More in the
 freemapper gui my-schoolyard
 ```
 
-The same in the desktop app, without a browser: the map with search, rectangle and polygon, the size and
-download of the chosen area, saving into the project (a folder without a project gets one, with map kind, scale
-and title), the paper frames, the contour interval and terrain thresholds, the content profile, the map preview
-(also with settings that are not saved yet), the aerial photos of the states as background
-and below it the options, progress, cancel and result of the run. The desktop app is part of the usual builds; `cargo build --no-default-features`
-leaves it out. More in the [user manual, chapter 6](docs/manual/en.md#the-desktop-app-instead-of-the-browser).
+[![Area selection in the desktop app](docs/manual/images/desktop-app-en-thumb.webp)](docs/manual/images/desktop-app-en.jpg)
+
+The desktop app does what the page does, without a browser and without a local web server. The map is on the
+left, the panel with the settings on the right.
+
+1. **Choose the area:** search a place or draw a rectangle or polygon. The background is OpenStreetMap or an
+   aerial photo. The panel shows the size with buffer, the data tiles and the estimated download.
+2. **Save:** in a folder without a project the app asks for map kind, scale and title and creates it.
+3. **Adjust:** paper frames, contour interval, terrain thresholds and what goes onto the map. The map preview also
+   shows settings that are not saved yet.
+4. **Create the map:** with the same options as on the page, with progress, log and cancel. It ends with the list
+   of files and *Open folder*.
+
+The desktop app is part of the usual builds; `cargo build --no-default-features` leaves it out. So far it has been
+tried in real use only on macOS with Apple Silicon
+([issue 453](https://github.com/HenryJobst/freemapper/issues/453)). More in the
+[user manual, chapter 6](docs/manual/en.md#the-desktop-app-instead-of-the-browser).
 
 ## Installation
 
@@ -238,7 +250,8 @@ several separate parts) or the name
 (`--place "Clara-Zetkin-Schule Strausberg"`; the best match with an area is used, searched with
 OpenStreetMap's Nominatim).
 
-Or choose the area in the browser, see [Choosing the area in the browser](#choosing-the-area-in-the-browser).
+Or choose the area on the map, [in the browser](#choosing-the-area-in-the-browser) or
+[in the desktop app](#choosing-the-area-in-the-desktop-app).
 
 `run` performs three steps that are also available on their own:
 

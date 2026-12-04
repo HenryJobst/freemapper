@@ -14,7 +14,7 @@ der Website: <https://freemapper.de/handbuch/freemapper/>.
 3. [Installation](#3-installation)
 4. [Weg A: mit einem KI-Assistenten](#4-weg-a-mit-einem-ki-assistenten)
 5. [Weg B: ohne Assistent](#5-weg-b-ohne-assistent)
-6. [Das Kartengebiet im Browser wählen](#6-das-kartengebiet-im-browser-wählen)
+6. [Das Kartengebiet wählen](#6-das-kartengebiet-wählen)
 7. [Das Ergebnis](#7-das-ergebnis)
 8. [Was die Vorlagen zeigen](#8-was-die-vorlagen-zeigen)
 9. [Was im Gelände zu prüfen ist](#9-was-im-gelände-zu-prüfen-ist)
@@ -318,7 +318,10 @@ weiter laden; freemapper warnt, und freemapper-print druckt die Karte nicht.
 großen Anfangsbuchstaben (`clara-zetkin-schule` wird zu „Clara-Zetkin-Schule“). PDF, freemapper-print und
 freemapper-courseplan zeigen so denselben Titel. Ändern Sie ihn bei Bedarf in der Datei.
 
-## 6. Das Kartengebiet im Browser wählen
+## 6. Das Kartengebiet wählen
+
+Das Gebiet wählen Sie auf einer Seite im Browser (`freemapper select`), wie hier zuerst beschrieben, oder in der
+[Desktop-Anwendung](#die-desktop-anwendung-statt-des-browsers) (`freemapper gui`).
 
 [![Gebietsauswahl im Browser](images/area-selector-thumb.webp)](images/area-selector.jpg)
 
@@ -484,6 +487,10 @@ einen Fehler meldet, sagt so, mit welcher Version er entstand.
 ```sh
 ./freemapper gui kreuzgymnasium
 ```
+
+[![Die Desktop-Anwendung](images/desktop-app-de-thumb.webp)](images/desktop-app-de.jpg)
+
+*Die Desktop-Anwendung mit der Clara-Zetkin-Schule Strausberg. Kartendaten © OpenStreetMap-Mitwirkende.*
 
 Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendung spricht die Sprache des Programms (Kapitel 15).
 

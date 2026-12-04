@@ -53,9 +53,11 @@ in OOM oder OCAD.
     `--training` die Trainingskarte, die man druckt und läuft, wie sie ist (OOM-Karte und PDF), siehe
     [Karte als PDF](#karte-als-pdf).
 - Läuft als ein einzelnes Programm unter Linux, macOS und Windows, ohne GIS-Installation.
-- Bedienung per Kommandozeile, über eine Seite im Browser, auf der man das Kartengebiet wählt und die Karte
-  mit allen Optionen gleich erzeugt (siehe [Gebiet im Browser wählen](#gebiet-im-browser-wählen)), oder über
-  KI-Agenten (MCP-Server).
+- Bedienung per Kommandozeile, über eine Seite im Browser oder die Desktop-Anwendung, in denen man das
+  Kartengebiet wählt und die Karte mit allen Optionen gleich erzeugt (siehe
+  [Gebiet im Browser wählen](#gebiet-im-browser-wählen) und
+  [Gebiet in der Desktop-Anwendung wählen](#gebiet-in-der-desktop-anwendung-wählen)), oder über KI-Agenten
+  (MCP-Server).
 - Regionen: Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, Saarland, Baden-Württemberg, Bremen und Bayern (Open Data von LGB,
   Geoportal Berlin, GeoSN, LVermGeo, LGV, HVBG, LVermGeo SH, LAiV M-V, Geobasis NRW, LGLN, LVermGeo RP, LVGL, LGL,
   dem Landesamt GeoInformation Bremen und der Bayerischen Vermessungsverwaltung);
@@ -120,7 +122,7 @@ mit der Kommandozeile. Die meistgebrauchten Kapitel:
 - [Installation](docs/manual/de.md#3-installation)
 - [Mit einem KI-Assistenten](docs/manual/de.md#4-weg-a-mit-einem-ki-assistenten) oder
   [ohne Assistent](docs/manual/de.md#5-weg-b-ohne-assistent)
-- [Das Kartengebiet im Browser wählen](docs/manual/de.md#6-das-kartengebiet-im-browser-wählen)
+- [Das Kartengebiet wählen](docs/manual/de.md#6-das-kartengebiet-wählen): im Browser oder in der Desktop-Anwendung
 - [Was im Gelände zu prüfen ist](docs/manual/de.md#9-was-im-gelände-zu-prüfen-ist)
 - [Meldungen und was zu tun ist](docs/manual/de.md#15-meldungen-und-was-zu-tun-ist)
 
@@ -165,12 +167,23 @@ Seite läuft nur auf diesem Rechner (127.0.0.1). Mehr im
 freemapper gui mein-schulhof
 ```
 
-Dasselbe in der Desktop-Anwendung, ohne Browser: die Karte mit Suche, Rechteck und Polygon, Größe und Download des
-gewählten Gebiets, Speichern ins Projekt (ein Ordner ohne Projekt bekommt eines, mit Kartentyp, Maßstab und Titel)
-die Papierrahmen, das Höhenlinien-Intervall und die Geländeschwellen, das Inhaltsprofil, die Kartenvorschau
-(auch mit noch nicht gespeicherten Einstellungen), die Luftbilder der Länder als Hintergrund
-und darunter die Optionen, der Fortschritt, der Abbruch und das Ergebnis des Laufs. Die Desktop-Anwendung gehört zu den üblichen
-Builds; `cargo build --no-default-features` lässt sie weg. Mehr im
+[![Gebietsauswahl in der Desktop-Anwendung](docs/manual/images/desktop-app-de-thumb.webp)](docs/manual/images/desktop-app-de.jpg)
+
+Die Desktop-Anwendung tut dasselbe wie die Seite, ohne Browser und ohne lokalen Webserver. Links ist die Karte,
+rechts das Feld mit den Einstellungen.
+
+1. **Gebiet wählen:** einen Ort suchen oder ein Rechteck oder Polygon zeichnen. Der Hintergrund ist
+   OpenStreetMap oder ein Luftbild. Rechts stehen die Größe mit Puffer, die Datenkacheln und der geschätzte
+   Download.
+2. **Speichern:** In einem Ordner ohne Projekt fragt die Anwendung nach Kartentyp, Maßstab und Titel und legt es an.
+3. **Einstellen:** Papierrahmen, Höhenlinien-Intervall, Geländeschwellen und was auf die Karte kommt. Die
+   Kartenvorschau zeigt auch Einstellungen, die noch nicht gespeichert sind.
+4. **Karte erzeugen:** mit denselben Optionen wie auf der Seite, mit Fortschritt, Protokoll und Abbruch. Am Ende
+   stehen die Dateiliste und *Ordner öffnen*.
+
+Die Desktop-Anwendung gehört zu den üblichen Builds; `cargo build --no-default-features` lässt sie weg. Bisher ist
+sie nur unter macOS auf Apple Silicon im echten Betrieb ausprobiert
+([Issue 453](https://github.com/HenryJobst/freemapper/issues/453)). Mehr im
 [Handbuch, Kapitel 6](docs/manual/de.md#die-desktop-anwendung-statt-des-browsers).
 
 ## Installation
@@ -245,7 +258,8 @@ mit `--part <n>`) oder der Name
 (`--place "Clara-Zetkin-Schule Strausberg"`; genommen wird der beste Treffer mit Fläche, gesucht über
 Nominatim von OpenStreetMap).
 
-Oder das Gebiet im Browser wählen, siehe [Gebiet im Browser wählen](#gebiet-im-browser-wählen).
+Oder das Gebiet auf der Karte wählen, [im Browser](#gebiet-im-browser-wählen) oder
+[in der Desktop-Anwendung](#gebiet-in-der-desktop-anwendung-wählen).
 
 `run` führt drei Schritte nacheinander aus, die es auch einzeln gibt:
 
