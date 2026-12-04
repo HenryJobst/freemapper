@@ -1,0 +1,5011 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The native window of `freemapper gui`: the run panel of the selection page without a browser.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, mpsc};
+use std::time::Duration;
+
+use cpui::{App, Color, Frame, Rect, Sizing, Stroke, Ui};
+use freemapper::area::MapArea;
+use freemapper::build::content::{ContentSettings, Group, Place, Profile};
+use freemapper::fetch::Cache;
+use freemapper::layers::preview_area;
+use freemapper::paper::{Orientation, PaperFormat, ground_size_m};
+use freemapper::project::{
+    MapKind, PaperFrame, PdfSources, ProjectError, ProjectFile, check_contour_interval,
+    check_face_slope, check_paper_frames, check_steep_slope, init_project_with_content, map_path,
+    set_content, set_contour_interval, set_face_slope, set_map_area_with_content, set_paper_frames,
+    set_steep_slope,
+};
+
+use crate::estimate::estimate_json;
+use crate::gui_aerial::{AerialLayer, PreviewInfo, WmsSource, all_layers};
+use crate::gui_map::{
+    FrameGrab, KeyMove, LonLatBox, MAX_ZOOM, MapState, PolygonClick, TILE, View, area_of,
+    area_of_ring, box_of, frame_corners, lonlat_to_world, world_to_lonlat,
+};
+use crate::gui_places::{Nominatim, PlaceFinder, PlaceHit};
+use crate::gui_preview::{self, Preview};
+use crate::gui_tiles::{Basemap, ProxySource, TileSource, TileState};
+use crate::jobs::{JobHub, JobId, JobState, JobStatus};
+use crate::lock::{Who, acquire};
+use crate::pipeline::{ResultFile, RunOptions, Step, describe};
+use crate::select_run::{
+    FolderOpener, LinkOpener, PipelineRunner, RealLinkOpener, RealOpener, RealRunner, safe_link,
+};
+use crate::text::{Lang, TEXTS, v};
+
+/// `bytes` in the unit that fits, with one decimal from kilobytes on.
+pub(crate) fn human_size(bytes: u64) -> String {
+    const UNITS: [&str; 3] = ["KB", "MB", "GB"];
+    if bytes < 1024 {
+        return format!("{bytes} B");
+    }
+    let mut value = bytes as f64 / 1024.0;
+    let mut unit = 0;
+    while value >= 1024.0 && unit + 1 < UNITS.len() {
+        value /= 1024.0;
+        unit += 1;
+    }
+    format!("{value:.1} {}", UNITS[unit])
+}
+
+/// A file of the result as the page lists it: path, kind and size.
+/// Where the source code lives; the footer of the panel links to it, as the page does.
+const SOURCE_URL: &str = "https://github.com/HenryJobst/freemapper";
+
+/// The files a run wrote, one line each; a run that wrote none says so.
+pub(crate) fn result_lines(lang: &Lang, files: &[ResultFile]) -> Vec<String> {
+    if files.is_empty() {
+        return vec![TEXTS.text(lang, "page-no-files", &[])];
+    }
+    files.iter().map(|file| file_line(lang, file)).collect()
+}
+
+pub(crate) fn file_line(lang: &Lang, file: &ResultFile) -> String {
+    let kind = TEXTS.text(lang, &format!("page-file-kind-{}", file.kind), &[]);
+    TEXTS.text(
+        lang,
+        "page-file-line",
+        &[
+            ("path", v(&file.relative_path)),
+            ("kind", v(kind)),
+            ("size", v(human_size(file.bytes))),
+        ],
+    )
+}
+
+/// "Step 2 of 3: Computing templates".
+pub(crate) fn step_line(lang: &Lang, step: Step, index: u8, total: u8) -> String {
+    let label = TEXTS.text(lang, &format!("page-{}", step.label_key()), &[]);
+    TEXTS.text(
+        lang,
+        "page-step-line",
+        &[
+            ("index", v(index)),
+            ("total", v(total)),
+            ("label", v(label)),
+        ],
+    )
+}
+
+/// The saved project as the window's head shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Summary {
+    pub(crate) title: String,
+    pub(crate) kind: &'static str,
+    pub(crate) scale: u32,
+}
+
+/// What a start tells the window besides "it runs".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Started {
+    /// "Replace the existing map" was ticked, but there is no map: nothing to replace.
+    pub(crate) force_ignored: bool,
+}
+
+/// The views of the training map the panel asks for: the ticked presets and one typed view.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct ViewChoice {
+    pub(crate) no_paths: bool,
+    pub(crate) brown_only: bool,
+    pub(crate) no_north_lines: bool,
+    pub(crate) custom: String,
+}
+
+impl ViewChoice {
+    /// The views as a run takes them: the ticked presets, then the typed one. Without paths and
+    /// brown only are for forest maps; on the other kinds they are left out, as on the page.
+    pub(crate) fn texts(&self, forest: bool) -> Vec<String> {
+        let mut texts = Vec::new();
+        if forest && self.no_paths {
+            texts.push("no-paths".to_string());
+        }
+        if forest && self.brown_only {
+            texts.push("brown-only".to_string());
+        }
+        if self.no_north_lines {
+            texts.push("no-north-lines".to_string());
+        }
+        let typed = self.custom.trim();
+        if !typed.is_empty() {
+            texts.push(typed.to_string());
+        }
+        texts
+    }
+}
+
+/// The hints under the options of the run panel: which of them need a PDF, and what the credit
+/// only choice means. Each is the id of a text.
+pub(crate) fn option_hints(options: &RunOptions) -> Vec<&'static str> {
+    if !(options.pdf || options.pdf_candidates) {
+        return vec!["page-need-pdf"];
+    }
+    if options.pdf_sources == PdfSources::CreditOnly {
+        return vec!["page-warn-credit-only"];
+    }
+    Vec::new()
+}
+
+/// What a chosen area would mean for the project.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct AreaCheck {
+    /// Size with the project's buffer, in metres.
+    pub(crate) width_m: f64,
+    pub(crate) height_m: f64,
+    /// The data tiles it needs, as named on the page.
+    pub(crate) tiles: Vec<String>,
+    /// The outlines of those tiles as (longitude, latitude) corners, for drawing.
+    pub(crate) outlines: Vec<[(f64, f64); 4]>,
+    /// What a run would still download.
+    pub(crate) megabytes: f64,
+    /// Why the area cannot be used, in the user's language.
+    pub(crate) problem: Option<String>,
+    /// The parts a run would download, one line each on the page.
+    pub(crate) items: Vec<DownloadItem>,
+    /// The free space of the volumes, and what a run needs there.
+    pub(crate) disk: Option<String>,
+    /// What does not fit on the disk, or why the disk cannot be read.
+    pub(crate) no_room: Option<String>,
+}
+
+/// One part of a download: what it is, its size, and whether it is cached or fits on the disk.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct DownloadItem {
+    pub(crate) what: String,
+    pub(crate) megabytes: f64,
+    pub(crate) cached: bool,
+    pub(crate) fits: bool,
+}
+
+/// The page says its content choice "is saved with the area". The window saves it with its own
+/// Save button, so the window drops that last sentence.
+fn without_last_sentence(text: &str) -> String {
+    let text = text.trim_end();
+    let body = text.strip_suffix('.').unwrap_or(text);
+    match body.rfind(". ") {
+        Some(at) => text[..=at].to_string(),
+        None => text.to_string(),
+    }
+}
+
+/// `350 MB` or `1.5 GB`: megabytes rounded up, from a thousand on in gigabytes.
+fn megabytes_text(mb: f64) -> String {
+    if mb < 1024.0 {
+        format!("{} MB", mb.ceil())
+    } else {
+        format!("{:.1} GB", mb / 1024.0)
+    }
+}
+
+/// The disk line and the notice of the `disk` part of an estimate (`estimate_json`).
+fn disk_texts(disk: &serde_json::Value, lang: &Lang) -> (Option<String>, Option<String>) {
+    if let Some(error) = disk["error"].as_str() {
+        return (
+            None,
+            Some(TEXTS.text(lang, "page-disk-unknown", &[("error", v(error))])),
+        );
+    }
+    let volumes = disk["volumes"].as_array().cloned().unwrap_or_default();
+    let named = volumes.len() > 1;
+    let described: Vec<String> = volumes
+        .iter()
+        .map(|volume| {
+            let holds_cache = volume["holds"]
+                .as_array()
+                .is_some_and(|h| h.iter().any(|x| x == "cache"));
+            let text = TEXTS.text(
+                lang,
+                "page-disk-volume",
+                &[
+                    (
+                        "free",
+                        v(megabytes_text(
+                            volume["free_megabytes"].as_f64().unwrap_or(0.0),
+                        )),
+                    ),
+                    (
+                        "needed",
+                        v(megabytes_text(
+                            volume["needed_megabytes"].as_f64().unwrap_or(0.0),
+                        )),
+                    ),
+                ],
+            );
+            if named {
+                let place = TEXTS.text(
+                    lang,
+                    if holds_cache {
+                        "page-cache-volume"
+                    } else {
+                        "page-project-volume"
+                    },
+                    &[],
+                );
+                format!("{place}: {text}")
+            } else {
+                text
+            }
+        })
+        .collect();
+    let line = (!described.is_empty())
+        .then(|| TEXTS.text(lang, "page-disk", &[("volumes", v(described.join("; ")))]));
+    let messages: Vec<&str> = disk["messages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(serde_json::Value::as_str)
+        .collect();
+    let notice = (!messages.is_empty()).then(|| {
+        let reserve = megabytes_text(disk["reserve_megabytes"].as_f64().unwrap_or(0.0));
+        let head = TEXTS.text(
+            lang,
+            if disk["stops"] == true {
+                "page-no-room-stop"
+            } else {
+                "page-no-room-skip"
+            },
+            &[("reserve", v(reserve))],
+        );
+        format!("{head}\n{}", messages.join("\n"))
+    });
+    (line, notice)
+}
+
+/// What a new project gets, chosen in the window before the area is saved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Draft {
+    pub(crate) kind: MapKind,
+    pub(crate) scale: u32,
+    pub(crate) title: String,
+}
+
+/// What saving an area did besides writing it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct AreaSaved {
+    /// The area lies in another UTM zone: the data is fetched again by the next run.
+    pub(crate) zone_changed: bool,
+    /// Another provider serves the new area: the data is fetched again by the next run.
+    pub(crate) provider_changed: bool,
+}
+
+/// The values a terrain list offers: `base`, and `stored` when the list lacks it, in order. A value
+/// that another program wrote stays selectable, as on the page.
+fn choices(base: &[f64], stored: Option<f64>) -> Vec<f64> {
+    let mut list = base.to_vec();
+    if let Some(value) = stored
+        && !list.contains(&value)
+    {
+        list.push(value);
+    }
+    list.sort_by(f64::total_cmp);
+    list
+}
+
+/// The key of a terrain choice in a list: 0 is the automatic one, a value is stored in tenths.
+fn key_of(value: Option<f64>) -> i64 {
+    value.map_or(0, |v| (v * 10.0).round() as i64)
+}
+
+fn value_of(key: i64) -> Option<f64> {
+    (key != 0).then(|| key as f64 / 10.0)
+}
+
+/// The terrain settings of a project: what `derive` traces and looks for. `None` is the automatic
+/// choice of each.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub(crate) struct Terrain {
+    pub(crate) contour: Option<f64>,
+    pub(crate) steep: Option<f64>,
+    pub(crate) face: Option<f64>,
+}
+
+impl Terrain {
+    /// The settings stored in the project of `dir`; the automatic ones without a project.
+    fn stored(dir: &Path) -> Self {
+        ProjectFile::load(dir).map_or_else(
+            |_| Self::default(),
+            |project| Self {
+                contour: project.contour_interval_m,
+                steep: project.steep_slope_deg,
+                face: project.face_slope_deg,
+            },
+        )
+    }
+}
+
+/// Makes the tile source of an aerial photo service.
+type SourceMaker = Arc<dyn Fn(&PreviewInfo) -> Arc<dyn TileSource> + Send + Sync>;
+
+/// What the window knows and does, apart from drawing it.
+pub(crate) struct Model {
+    dir: PathBuf,
+    cache: Cache,
+    lang: Lang,
+    hub: Arc<JobHub>,
+    runner: Arc<dyn PipelineRunner>,
+    options: RunOptions,
+    views: ViewChoice,
+    draft: Draft,
+    job_id: Option<JobId>,
+    job: Option<JobStatus>,
+    since: usize,
+    lines: Vec<String>,
+    /// The revision of `freemapper.toml` as the window last read or wrote it (core ADR 0030);
+    /// `None` while the folder has no project.
+    seen: Option<String>,
+    /// The terrain settings as the window edits them, and as the file holds them.
+    terrain: Terrain,
+    stored_terrain: Terrain,
+    /// What goes onto the map, as the window edits it, and as the file holds it.
+    content: ContentSettings,
+    stored_content: ContentSettings,
+    /// The kept paper frames, as the window edits them, and as the file holds them.
+    frames: Vec<PaperFrame>,
+    stored_frames: Vec<PaperFrame>,
+}
+
+/// The revision of `freemapper.toml` in `dir`, or `None` while there is none.
+fn project_revision(dir: &Path) -> Option<String> {
+    std::fs::read(dir.join("freemapper.toml"))
+        .ok()
+        .map(|bytes| freemapper_web::revision(&bytes))
+}
+
+impl Model {
+    pub(crate) fn new(
+        dir: PathBuf,
+        cache: Cache,
+        lang: Lang,
+        hub: Arc<JobHub>,
+        runner: Arc<dyn PipelineRunner>,
+    ) -> Self {
+        let stored_terrain = Terrain::stored(&dir);
+        let project = ProjectFile::load(&dir).ok();
+        let stored_content = project
+            .as_ref()
+            .and_then(|project| project.content.clone())
+            .unwrap_or_default();
+        let stored_frames = project.map(|p| p.paper_frames).unwrap_or_default();
+        Self {
+            frames: stored_frames.clone(),
+            stored_frames,
+            content: stored_content.clone(),
+            stored_content,
+            terrain: stored_terrain,
+            stored_terrain,
+            seen: project_revision(&dir),
+            dir,
+            cache,
+            lang,
+            hub,
+            runner,
+            options: RunOptions::default(),
+            views: ViewChoice::default(),
+            draft: Draft {
+                kind: MapKind::Schoolyard,
+                scale: MapKind::Schoolyard.default_scale(),
+                title: String::new(),
+            },
+            job_id: None,
+            job: None,
+            since: 0,
+            lines: Vec::new(),
+        }
+    }
+
+    /// The saved project of the folder; `None` while there is none, the error in the user's
+    /// language when the file cannot be read.
+    pub(crate) fn project(&self) -> Result<Option<Summary>, String> {
+        if !self.dir.join("freemapper.toml").exists() {
+            return Ok(None);
+        }
+        let project =
+            ProjectFile::load(&self.dir).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        let folder = self
+            .dir
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned());
+        Ok(Some(Summary {
+            title: project.title.or(folder).unwrap_or_default(),
+            kind: project.map_kind.name(),
+            scale: project.scale_denominator,
+        }))
+    }
+
+    /// The map area of the saved project.
+    pub(crate) fn saved_area(&self) -> Option<MapArea> {
+        ProjectFile::load(&self.dir).ok()?.area().ok()
+    }
+
+    /// What a new project would get; only used while the folder has no project.
+    pub(crate) fn draft(&self) -> &Draft {
+        &self.draft
+    }
+
+    /// Chooses the map kind of a new project; its default scale comes with it.
+    pub(crate) fn set_draft_kind(&mut self, kind: MapKind) {
+        self.draft.kind = kind;
+        self.draft.scale = kind.default_scale();
+    }
+
+    pub(crate) fn draft_mut(&mut self) -> &mut Draft {
+        &mut self.draft
+    }
+
+    /// Writes a new project with the draft's kind, scale and title around `area`.
+    pub(crate) fn create_project(&mut self, area: &MapArea) -> Result<(), String> {
+        let lang = &self.lang;
+        // A folder that exists may be in use by a terminal; a new one cannot be.
+        let _lock = if self.dir.is_dir() {
+            Some(acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, lang))?)
+        } else {
+            None
+        };
+        let draft = &self.draft;
+        let title = Some(draft.title.trim().to_string()).filter(|t| !t.is_empty());
+        let today = chrono::Local::now().date_naive();
+        init_project_with_content(
+            &self.dir,
+            area,
+            draft.kind,
+            Some(draft.scale),
+            today,
+            title,
+            Some(self.content.clone()).filter(|c| *c != ContentSettings::default()),
+        )
+        .map_err(|e| crate::errors::message(&e, lang))?;
+        let lang = self.lang.clone();
+        self.write_terrain()
+            .map_err(|e| crate::errors::message(&e, &lang))?;
+        self.seen = project_revision(&self.dir);
+        Ok(())
+    }
+
+    /// The terrain settings as the window edits them.
+    pub(crate) fn terrain(&self) -> Terrain {
+        self.terrain
+    }
+
+    pub(crate) fn terrain_mut(&mut self) -> &mut Terrain {
+        &mut self.terrain
+    }
+
+    /// Whether the edited terrain settings differ from the ones in the file.
+    pub(crate) fn terrain_changed(&self) -> bool {
+        self.terrain != self.stored_terrain
+    }
+
+    /// Writes the edited terrain settings that differ from the stored ones.
+    fn write_terrain(&mut self) -> Result<(), ProjectError> {
+        let (new, old) = (self.terrain, self.stored_terrain);
+        if new.contour != old.contour {
+            set_contour_interval(&self.dir, new.contour)?;
+        }
+        if new.steep != old.steep {
+            set_steep_slope(&self.dir, new.steep)?;
+        }
+        if new.face != old.face {
+            set_face_slope(&self.dir, new.face)?;
+        }
+        self.stored_terrain = new;
+        if self.frames != self.stored_frames {
+            set_paper_frames(&self.dir, &self.frames)?;
+            self.stored_frames = self.frames.clone();
+        }
+        if self.content != self.stored_content {
+            // The default is the absence of the table, as `freemapper content` leaves it.
+            let content = Some(self.content.clone()).filter(|c| *c != ContentSettings::default());
+            set_content(&self.dir, content)?;
+            self.stored_content = self.content.clone();
+        }
+        Ok(())
+    }
+
+    /// What goes onto the map, as the window edits it.
+    pub(crate) fn content(&self) -> &ContentSettings {
+        &self.content
+    }
+
+    pub(crate) fn content_mut(&mut self) -> &mut ContentSettings {
+        &mut self.content
+    }
+
+    /// Whether the terrain settings or the content settings differ from the ones in the file.
+    pub(crate) fn settings_changed(&self) -> bool {
+        self.terrain_changed()
+            || self.content != self.stored_content
+            || self.frames != self.stored_frames
+    }
+
+    /// The kept paper frames, in the order they were kept.
+    pub(crate) fn frames(&self) -> &[PaperFrame] {
+        &self.frames
+    }
+
+    pub(crate) fn keep_frame(&mut self, frame: PaperFrame) {
+        self.frames.push(frame);
+    }
+
+    /// Takes the kept frame at `index` away; a number past the end changes nothing.
+    pub(crate) fn remove_frame(&mut self, index: usize) {
+        if index < self.frames.len() {
+            self.frames.remove(index);
+        }
+    }
+
+    /// The scale a frame is drawn at: the one of the saved project, or of a new one.
+    pub(crate) fn scale(&self) -> u32 {
+        ProjectFile::load(&self.dir).map_or(self.draft.scale, |p| p.scale_denominator)
+    }
+
+    /// Writes the terrain and content settings into the project. Refused like `save_area`: while a run goes
+    /// on, while another program holds the folder, and when the file changed since it was read.
+    pub(crate) fn save_terrain(&mut self) -> Result<bool, String> {
+        if !self.dir.join("freemapper.toml").exists() {
+            return Err(TEXTS.text(&self.lang, "cli-run-no-project", &[]));
+        }
+        if self.hub.running_for(&self.dir) {
+            return Err(TEXTS.text(&self.lang, "cli-save-running", &[]));
+        }
+        let _lock =
+            acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        let current = project_revision(&self.dir);
+        if current != self.seen {
+            self.seen = current;
+            return Err(TEXTS.text(&self.lang, "page-save-stale", &[]));
+        }
+        // Check all three before writing any, so that a refusal leaves the file as it was.
+        let t = self.terrain;
+        let valid = t
+            .contour
+            .map_or(Ok(()), check_contour_interval)
+            .and(t.steep.map_or(Ok(()), check_steep_slope))
+            .and(t.face.map_or(Ok(()), check_face_slope))
+            .and(check_paper_frames(&self.frames));
+        valid.map_err(|e| crate::errors::message(&e, &self.lang))?;
+        let frames_changed = self.frames != self.stored_frames;
+        self.write_terrain()
+            .map_err(|e| crate::errors::message(&e, &self.lang))?;
+        self.seen = project_revision(&self.dir);
+        Ok(frames_changed)
+    }
+
+    /// What `area` would mean for the project, with its buffer.
+    pub(crate) fn check_area(&self, area: &MapArea) -> AreaCheck {
+        let none = |problem: String| AreaCheck {
+            width_m: 0.0,
+            height_m: 0.0,
+            tiles: Vec::new(),
+            outlines: Vec::new(),
+            megabytes: 0.0,
+            problem: Some(problem),
+            items: Vec::new(),
+            disk: None,
+            no_room: None,
+        };
+        // A folder without a project: the buffer of the kind a new one would get.
+        let buffer_m = if self.dir.join("freemapper.toml").exists() {
+            match ProjectFile::load(&self.dir) {
+                Ok(project) => project.buffer_m,
+                Err(e) => return none(crate::errors::message(&e, &self.lang)),
+            }
+        } else {
+            self.draft.kind.default_buffer_m()
+        };
+        let today = chrono::Local::now().date_naive();
+        let preview = preview_area(area, buffer_m, &self.cache, today);
+        let problem = if preview.outside_coverage {
+            Some(ProjectError::OutsideCoverage)
+        } else if preview.too_large {
+            Some(ProjectError::AreaTooLarge {
+                width_m: preview.width_m,
+                height_m: preview.height_m,
+            })
+        } else {
+            None
+        };
+        // An area that cannot be used lists no download, as on the page.
+        let estimate = problem
+            .is_none()
+            .then(|| estimate_json(&preview.estimate, &self.cache, &self.dir, &self.lang));
+        let items = estimate
+            .as_ref()
+            .and_then(|e| e["items"].as_array())
+            .into_iter()
+            .flatten()
+            .map(|item| DownloadItem {
+                what: item["what"].as_str().unwrap_or_default().to_string(),
+                megabytes: item["megabytes"].as_f64().unwrap_or(0.0),
+                cached: item["cached"] == true,
+                fits: item["fits"] != false,
+            })
+            .collect();
+        let (disk, no_room) = estimate
+            .as_ref()
+            .map_or((None, None), |e| disk_texts(&e["disk"], &self.lang));
+        AreaCheck {
+            items,
+            disk,
+            no_room,
+            width_m: preview.width_m,
+            height_m: preview.height_m,
+            tiles: preview.tiles.iter().map(|t| t.name.clone()).collect(),
+            outlines: preview
+                .tiles
+                .iter()
+                .map(|t| t.corners.map(|c| (c.lon, c.lat)))
+                .collect(),
+            megabytes: preview.estimate.total_megabytes,
+            problem: problem.map(|e| crate::errors::message(&e, &self.lang)),
+        }
+    }
+
+    /// Writes `area` into the project. Refused while a run goes on or another program holds the
+    /// folder; the refusal is a text for the user.
+    pub(crate) fn save_area(&mut self, area: &MapArea) -> Result<AreaSaved, String> {
+        if !self.dir.join("freemapper.toml").exists() {
+            return Err(TEXTS.text(&self.lang, "cli-run-no-project", &[]));
+        }
+        if self.hub.running_for(&self.dir) {
+            return Err(TEXTS.text(&self.lang, "cli-save-running", &[]));
+        }
+        let _lock =
+            acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        // Another program wrote the file since the window read it: write nothing, and know the
+        // saved state from now on, so that the next save is a deliberate one. The check comes
+        // under the folder lock, so no run of this program writes in between.
+        let current = project_revision(&self.dir);
+        if current != self.seen {
+            self.seen = current;
+            return Err(TEXTS.text(&self.lang, "page-save-stale", &[]));
+        }
+        let saved = set_map_area_with_content(&self.dir, area, None)
+            .map_err(|e| crate::errors::message(&e, &self.lang))?;
+        self.seen = project_revision(&self.dir);
+        Ok(AreaSaved {
+            zone_changed: saved.zone_changed,
+            provider_changed: saved.provider_changed,
+        })
+    }
+
+    /// The views of the training map, as the window edits them.
+    pub(crate) fn views_mut(&mut self) -> &mut ViewChoice {
+        &mut self.views
+    }
+
+    /// Whether the map is a forest map (a new project: the kind it would get).
+    pub(crate) fn is_forest(&self) -> bool {
+        match ProjectFile::load(&self.dir) {
+            Ok(project) => project.map_kind == MapKind::Forest,
+            Err(_) => self.draft.kind == MapKind::Forest,
+        }
+    }
+
+    /// The options of the run panel, as the window edits them.
+    pub(crate) fn options_mut(&mut self) -> &mut RunOptions {
+        &mut self.options
+    }
+
+    /// The run of this folder, as last polled.
+    pub(crate) fn job(&self) -> Option<&JobStatus> {
+        self.job.as_ref()
+    }
+
+    /// The progress lines of the run so far.
+    pub(crate) fn lines(&self) -> &[String] {
+        &self.lines
+    }
+
+    /// Starts a run with the chosen options; the refusal is a text for the user.
+    pub(crate) fn start(&mut self) -> Result<Started, String> {
+        if !self.dir.join("freemapper.toml").exists() {
+            return Err(TEXTS.text(&self.lang, "cli-run-no-project", &[]));
+        }
+        let mut options = self.options.clone();
+        // `force` replaces an existing map; without one there is nothing to replace.
+        let force_ignored = options.force && !map_path(&self.dir).exists();
+        if force_ignored {
+            options.force = false;
+        }
+        options.training_views = if options.training {
+            crate::pipeline::parse_views(&self.views.texts(self.is_forest()), &self.lang)?
+        } else {
+            Vec::new()
+        };
+        if !options.offline {
+            self.check_disk()?;
+        }
+        // Held for as long as the run goes on, also against a terminal or an agent.
+        let lock =
+            acquire(&self.dir, Who::Page).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        let id = self.hub.register(&self.dir)?;
+        let (hub, dir, cache) = (Arc::clone(&self.hub), self.dir.clone(), self.cache.clone());
+        let (runner, job_id) = (Arc::clone(&self.runner), id.clone());
+        std::thread::spawn(move || {
+            hub.run_registered(
+                &job_id,
+                Box::new(move |control, progress| {
+                    let _lock = lock;
+                    runner
+                        .run(&dir, &options, &cache, control, progress)
+                        .map_err(|e| describe(e.as_ref()))
+                }),
+            );
+        });
+        self.job_id = Some(id);
+        self.since = 0;
+        self.lines.clear();
+        self.poll();
+        Ok(Started { force_ignored })
+    }
+
+    /// The engine checks the disk again before it downloads; this answers before the job exists.
+    fn check_disk(&self) -> Result<(), String> {
+        let project =
+            ProjectFile::load(&self.dir).map_err(|e| crate::errors::message(&e, &self.lang))?;
+        let Ok(area) = project.area() else {
+            return Ok(()); // the run itself reports a broken area
+        };
+        let today = chrono::Local::now().date_naive();
+        let preview = preview_area(&area, project.buffer_m, &self.cache, today);
+        let estimate = estimate_json(&preview.estimate, &self.cache, &self.dir, &self.lang);
+        if estimate["disk"]["stops"] != true {
+            return Ok(());
+        }
+        let messages: Vec<&str> = estimate["disk"]["messages"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(serde_json::Value::as_str)
+            .collect();
+        Err(TEXTS.text(
+            &self.lang,
+            "cli-run-disk-stops",
+            &[("messages", v(messages.join("; ")))],
+        ))
+    }
+
+    /// Asks the running run to stop; it ends at the next point it looks at the flag.
+    pub(crate) fn cancel(&mut self) {
+        if let Some(id) = &self.job_id {
+            self.hub.cancel(id);
+        }
+    }
+
+    /// Takes over what the run reported since the last call.
+    pub(crate) fn poll(&mut self) {
+        let Some(id) = &self.job_id else { return };
+        if let Some(status) = self.hub.status(id, self.since) {
+            self.since = status.next;
+            self.lines.extend(status.lines.iter().cloned());
+            self.job = Some(status);
+        }
+    }
+}
+
+/// What a click or a drag on the map does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Tool {
+    Move,
+    Rectangle,
+    Polygon,
+}
+
+/// The window: the model and what only the drawing needs.
+/// A newer version that an earlier check found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct UpdateNotice {
+    pub(crate) version: String,
+    /// The link to its release notes, only when it is one of GitHub's.
+    pub(crate) notes: Option<String>,
+}
+
+/// The notice for what the record of the update check holds.
+pub(crate) fn update_notice_of<V: std::fmt::Display>(
+    found: Option<(V, String)>,
+) -> Option<UpdateNotice> {
+    found.map(|(version, notes)| UpdateNotice {
+        version: version.to_string(),
+        notes: Some(notes).filter(|n| n.starts_with("https://github.com/")),
+    })
+}
+
+/// What the live preview of the window knows: what it asked for, and what came back.
+#[derive(Default)]
+struct LiveState {
+    asked: Option<ContentSettings>,
+    shown: Option<(ContentSettings, Arc<crate::gui_tiles::Picture>)>,
+    refusal: Option<String>,
+}
+
+/// The paper frame being placed on the map: chosen in the panel, moved with the pointer.
+struct Placing {
+    format: Option<PaperFormat>,
+    orientation: Orientation,
+    /// Where the frame is (lon, lat); none while no format is chosen.
+    centre: Option<(f64, f64)>,
+    /// The pointer holds the frame.
+    grab: Option<FrameGrab>,
+}
+
+pub(crate) struct Window {
+    model: Model,
+    opener: Arc<dyn FolderOpener>,
+    links: Arc<dyn LinkOpener>,
+    summary: Result<Option<Summary>, String>,
+    /// Said by the last start or by the file manager; shown under the buttons.
+    notice: Option<String>,
+    cancelling: bool,
+    was_running: bool,
+    /// Lets the redraw timer of a run stop.
+    ticker: Option<Arc<AtomicBool>>,
+    map: MapState,
+    /// The tiles of each layer: OpenStreetMap first, then the aerial photos, each started when
+    /// first chosen.
+    bases: Vec<Option<Basemap>>,
+    /// The aerial photos the map can show, and how a source for one is made.
+    layers: Vec<AerialLayer>,
+    aerial_source: SourceMaker,
+    /// The layer shown: 0 is OpenStreetMap, n the aerial photo `layers[n - 1]`.
+    layer: usize,
+    /// What a tile that arrives does, for the layers started later.
+    on_arrival: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// What a click or a drag on the map does.
+    tool: Tool,
+    finder: Arc<dyn PlaceFinder>,
+    /// The text of the place search, its hits, and whether a search has answered yet.
+    query: String,
+    hits: Vec<PlaceHit>,
+    searched: bool,
+    search_rx: Option<mpsc::Receiver<Result<Vec<PlaceHit>, String>>>,
+    lookup_rx: Option<mpsc::Receiver<Result<MapArea, String>>>,
+    /// The size of the map as last drawn.
+    viewport: (f64, f64),
+    /// Wakes the window when a search or a tile has answered.
+    redraw: Arc<dyn Fn() + Send + Sync>,
+    /// The chosen rectangle as an area, with what it would mean for the project.
+    chosen: Option<(MapArea, AreaCheck)>,
+    /// What saving the area said: the text, or the refusal.
+    area_notice: Option<Result<String, String>>,
+    /// Makes the map's drawing area draw again: counts what changed on the map.
+    revision: u64,
+    /// Tiles that arrived, counted by the loading threads, and how many of them the window saw.
+    arrived: Arc<AtomicU64>,
+    seen: u64,
+    /// The loading threads know whom to wake.
+    attached: bool,
+    last_wheel: Duration,
+    placing: Placing,
+    update: Option<UpdateNotice>,
+    /// The picture of the map objects that the last export wrote.
+    preview: Preview,
+    /// The preview with content settings that are not saved yet, and its state.
+    live: crate::gui_live::LiveWorker,
+    live_state: LiveState,
+}
+
+impl Window {
+    pub(crate) fn new(
+        model: Model,
+        opener: Arc<dyn FolderOpener>,
+        tiles: Arc<dyn TileSource>,
+        finder: Arc<dyn PlaceFinder>,
+    ) -> Self {
+        let summary = model.project();
+        let saved = model.saved_area().map(|area| box_of(&area));
+        // The saved area fills about two thirds of a first guess of the map's size.
+        let view = saved.map_or_else(
+            || View::at(13.4, 52.52, 9),
+            |bounds| View::fit(bounds, (380.0, 380.0)),
+        );
+        let live = {
+            let (hub, dir) = (Arc::clone(&model.hub), model.dir.clone());
+            crate::gui_live::LiveWorker::real(
+                model.dir.clone(),
+                model.lang.clone(),
+                Arc::new(move || hub.running_for(&dir)),
+            )
+        };
+        Self {
+            live,
+            live_state: LiveState::default(),
+            preview: gui_preview::load(&model.dir),
+            model,
+            opener,
+            links: Arc::new(RealLinkOpener),
+            summary,
+            notice: None,
+            cancelling: false,
+            was_running: false,
+            ticker: None,
+            map: MapState::new(view, saved),
+            bases: vec![Some(Basemap::new(tiles))],
+            layers: Vec::new(),
+            aerial_source: Arc::new(|_| unreachable!("no aerial layer is offered")),
+            layer: 0,
+            on_arrival: None,
+            tool: Tool::Move,
+            finder,
+            query: String::new(),
+            hits: Vec::new(),
+            searched: false,
+            search_rx: None,
+            lookup_rx: None,
+            viewport: (700.0, 600.0),
+            redraw: Arc::new(|| {}),
+            chosen: None,
+            area_notice: None,
+            revision: 1,
+            arrived: Arc::new(AtomicU64::new(0)),
+            seen: 0,
+            attached: false,
+            last_wheel: Duration::ZERO,
+            update: None,
+            placing: Placing {
+                format: None,
+                orientation: Orientation::Landscape,
+                centre: None,
+                grab: None,
+            },
+        }
+    }
+
+    /// Offers the aerial photos `layers` besides OpenStreetMap; `source` makes the tiles of one.
+    /// Replaces how links are opened; tests pass a stand-in.
+    #[cfg(test)]
+    pub(crate) fn with_links(mut self, links: Arc<dyn LinkOpener>) -> Self {
+        self.links = links;
+        self
+    }
+
+    /// Opens a link in the browser. A link that is not a plain `https` address is not passed on,
+    /// and one the system cannot open is shown, so that it can be copied.
+    fn open_link(&mut self, url: &str) {
+        if !safe_link(url) || self.links.open(url).is_err() {
+            self.notice = Some(url.to_string());
+        }
+    }
+
+    pub(crate) fn with_aerial(mut self, layers: Vec<AerialLayer>, source: SourceMaker) -> Self {
+        self.bases.resize_with(layers.len() + 1, || None);
+        self.layers = layers;
+        self.aerial_source = source;
+        self
+    }
+
+    /// The names of the layers to choose from, OpenStreetMap first.
+    fn layer_names(&self) -> Vec<String> {
+        let mut names = vec![self.text("page-layer-osm")];
+        names.extend(self.layers.iter().map(|l| l.name.clone()));
+        names
+    }
+
+    /// The credit of the layer shown.
+    fn attribution(&self) -> String {
+        match self.layer.checked_sub(1).and_then(|i| self.layers.get(i)) {
+            Some(layer) => {
+                use chrono::Datelike as _;
+                crate::gui_aerial::attribution(&layer.preview, chrono::Local::now().year())
+            }
+            None => "© OpenStreetMap contributors".to_string(),
+        }
+    }
+
+    /// Shows layer `index` (0 is OpenStreetMap). Its tiles are asked for from now on, and not
+    /// before; a number that is no layer changes nothing.
+    fn select_layer(&mut self, index: usize) {
+        if index > self.layers.len() {
+            return;
+        }
+        if self.bases[index].is_none() {
+            let preview = &self.layers[index - 1].preview;
+            let base = Basemap::new((self.aerial_source)(preview));
+            if let Some(on_arrival) = &self.on_arrival {
+                base.on_arrival(Arc::clone(on_arrival));
+            }
+            self.bases[index] = Some(base);
+        }
+        self.layer = index;
+        self.revision += 1;
+    }
+
+    /// The tiles of the layer shown.
+    fn basemap(&self) -> &Basemap {
+        self.bases[self.layer]
+            .as_ref()
+            .expect("the layer shown has its tiles")
+    }
+
+    /// Reads the stored preview again: after a run, or after the project changed.
+    fn reload_preview(&mut self) {
+        self.preview = gui_preview::load(&self.model.dir);
+        self.live_state = LiveState::default();
+        self.revision += 1;
+    }
+
+    /// Uses another worker for the live preview.
+    #[cfg(test)]
+    pub(crate) fn with_live(mut self, live: crate::gui_live::LiveWorker) -> Self {
+        self.live = live;
+        self
+    }
+
+    /// The content settings the live preview is wanted for: when the stored preview fits the
+    /// project, no run goes on, and the settings on the screen are not the ones it shows.
+    fn wants_live(&self) -> Option<ContentSettings> {
+        match &self.preview {
+            Preview::Stored {
+                fresh: true,
+                content,
+                ..
+            } if !self.running() && self.model.content() != content => {
+                Some(self.model.content().clone())
+            }
+            _ => None,
+        }
+    }
+
+    /// Takes in what the live worker answered, and asks for the settings on the screen when
+    /// they are new.
+    fn update_live(&mut self) {
+        match self.live.newest() {
+            Some(crate::gui_live::Answer::Image { content, picture }) => {
+                if self.live_state.asked.as_ref() == Some(&content) {
+                    self.live_state.refusal = None;
+                }
+                self.live_state.shown = Some((content, picture));
+                self.revision += 1;
+            }
+            Some(crate::gui_live::Answer::Refused(why)) => {
+                self.live_state.refusal = Some(why);
+                self.revision += 1;
+            }
+            None => {}
+        }
+        match self.wants_live() {
+            Some(content) => {
+                if self.live_state.asked.as_ref() != Some(&content) {
+                    self.live.ask(content.clone());
+                    self.live_state.asked = Some(content);
+                    self.live_state.refusal = None;
+                    self.revision += 1;
+                    (self.redraw)();
+                }
+            }
+            None => self.live_state = LiveState::default(),
+        }
+    }
+
+    /// Whether the live preview is asked for and not here yet.
+    #[cfg(test)]
+    fn live_computing(&self) -> bool {
+        let state = &self.live_state;
+        state.asked.is_some()
+            && state.refusal.is_none()
+            && state.shown.as_ref().map(|(content, _)| content) != state.asked.as_ref()
+    }
+
+    /// The picture to show: the live preview when it is wanted and one has come, else the stored
+    /// one.
+    fn preview_picture(&self) -> Option<Arc<crate::gui_tiles::Picture>> {
+        if self.wants_live().is_some()
+            && let Some((_, picture)) = &self.live_state.shown
+        {
+            return Some(Arc::clone(picture));
+        }
+        match &self.preview {
+            Preview::Stored { picture, .. } => Some(Arc::clone(picture)),
+            Preview::None => None,
+        }
+    }
+
+    /// What to say about the preview: whether it is there, whether it still fits, and whether it
+    /// shows settings that are not saved.
+    fn preview_text(&self) -> String {
+        // The picture is of the saved area: a chosen one that is not saved yet has none.
+        if matches!(self.preview, Preview::Stored { .. })
+            && self
+                .chosen
+                .as_ref()
+                .is_some_and(|(area, _)| self.model.saved_area().as_ref() != Some(area))
+        {
+            return self.text("page-preview-area-unsaved");
+        }
+        if let Preview::Stored { fresh: true, .. } = &self.preview {
+            if self.running() {
+                return self.text("page-preview-run");
+            }
+            if let Some(wanted) = self.wants_live() {
+                if let Some(why) = &self.live_state.refusal {
+                    return why.clone();
+                }
+                return match &self.live_state.shown {
+                    Some((content, _)) if *content == wanted => {
+                        self.text(if wanted == self.model.stored_content {
+                            "page-preview-live-saved"
+                        } else {
+                            "page-preview-live"
+                        })
+                    }
+                    _ => self.text("page-preview-computing"),
+                };
+            }
+        }
+        self.text(match &self.preview {
+            Preview::Stored { fresh: true, .. } => "page-preview-stored",
+            Preview::Stored { fresh: false, .. } => "page-preview-stale",
+            Preview::None if map_path(&self.model.dir).exists() => "page-preview-later",
+            Preview::None => "page-preview-none",
+        })
+    }
+
+    /// Where the chosen area comes from: a place of OpenStreetMap, by name when the search still
+    /// lists it, or drawn by hand.
+    fn source_text(&self, area: &MapArea) -> String {
+        let Some(id) = &area.source_id else {
+            return self.text("page-source-drawn");
+        };
+        let name = self
+            .hits
+            .iter()
+            .find(|hit| &hit.osm_id == id)
+            .map_or(id.as_str(), |hit| hit.name.as_str());
+        TEXTS.text(&self.model.lang, "page-source-osm", &[("name", v(name))])
+    }
+
+    /// The preview section of the panel: what it is, and the picture.
+    fn preview_section(&mut self, ui: &mut Ui<'_>) {
+        ui.heading(self.text("page-preview-heading"));
+        ui.text(self.preview_text()).muted().text_sm();
+        if let Some(picture) = self.preview_picture() {
+            let width = 420.0_f32;
+            let height = (width * picture.height as f32 / picture.width as f32).min(560.0);
+            ui.custom_area(1, Sizing::Fixed(width), Sizing::Fixed(height))
+                .revision(self.revision)
+                .aria_label(self.text("page-preview-alt"));
+            if ui.button(self.text("page-preview-open")).clicked() {
+                self.open_preview();
+            }
+        }
+    }
+
+    /// Opens the stored map preview full size in the program the system uses for pictures. Does
+    /// nothing while there is no stored picture.
+    fn open_preview(&mut self) {
+        let path = freemapper::project::map_preview_path(&self.model.dir);
+        if !path.exists() {
+            return;
+        }
+        if let Err(message) = self.opener.open(&path, &self.model.lang) {
+            self.notice = Some(TEXTS.text(
+                &self.model.lang,
+                "page-open-failed",
+                &[
+                    ("message", v(message)),
+                    ("dir", v(self.model.dir.display())),
+                ],
+            ));
+        }
+    }
+
+    /// Tells the window of a newer version; it shows the notice at the top of the panel.
+    pub(crate) fn set_update(&mut self, notice: Option<UpdateNotice>) {
+        self.update = notice;
+        self.revision += 1;
+    }
+
+    /// The sentence of the update notice, with the command that updates.
+    fn update_text(&self) -> Option<String> {
+        let notice = self.update.as_ref()?;
+        let said = TEXTS.text(
+            &self.model.lang,
+            "page-update-available",
+            &[("version", v(&notice.version))],
+        );
+        Some(format!("{said} freemapper update."))
+    }
+
+    /// Chooses the format of the frame to place; `None` takes the frame from the map. A new frame
+    /// starts on the chosen area, or else in the middle of the map.
+    fn pick_format(&mut self, format: Option<PaperFormat>) {
+        self.placing.format = format;
+        self.placing.grab = None;
+        if format.is_none() {
+            self.placing.centre = None;
+        } else if self.placing.centre.is_none() {
+            self.placing.centre = Some(match self.map.chosen() {
+                Some(b) => ((b.west + b.east) / 2.0, (b.north + b.south) / 2.0),
+                None => world_to_lonlat(self.map.view.center, self.map.view.zoom),
+            });
+        }
+        self.revision += 1;
+    }
+
+    /// The frame being placed, as it would be kept.
+    fn placed_frame(&self) -> Option<PaperFrame> {
+        let (format, (lon, lat)) = (self.placing.format?, self.placing.centre?);
+        Some(PaperFrame {
+            format,
+            orientation: self.placing.orientation,
+            lon,
+            lat,
+        })
+    }
+
+    /// The corners of `frame` at the scale of the project.
+    fn corners_of(&self, frame: &PaperFrame) -> [(f64, f64); 4] {
+        let (w, h) = ground_size_m(frame.format, frame.orientation, self.model.scale());
+        frame_corners((frame.lon, frame.lat), w, h)
+    }
+
+    fn placed_corners(&self) -> Option<[(f64, f64); 4]> {
+        self.placed_frame().map(|frame| self.corners_of(&frame))
+    }
+
+    /// A press at `at` (pixels from the middle of the map): whether it took the frame.
+    fn frame_press(&mut self, at: (f64, f64)) -> bool {
+        let (Some(frame), Some(corners)) = (self.placed_frame(), self.placed_corners()) else {
+            return false;
+        };
+        let centre = (frame.lon, frame.lat);
+        self.placing.grab = FrameGrab::start(&self.map.view, &corners, centre, at);
+        self.placing.grab.is_some()
+    }
+
+    /// The pointer moved to `at` while it holds the frame.
+    fn frame_drag(&mut self, at: (f64, f64)) {
+        if let Some(grab) = self.placing.grab {
+            self.placing.centre = Some(grab.centre(&self.map.view, at));
+            self.revision += 1;
+        }
+    }
+
+    fn frame_release(&mut self) {
+        self.placing.grab = None;
+        self.revision += 1;
+    }
+
+    /// Keeps the frame on the map for the next save; the format stays chosen, for another one.
+    fn keep_placed(&mut self) {
+        if let Some(frame) = self.placed_frame() {
+            self.model.keep_frame(frame);
+            self.revision += 1;
+        }
+    }
+
+    /// The area the user has chosen on the map and what it would mean.
+    #[cfg(test)]
+    pub(crate) fn check(&self) -> Option<&AreaCheck> {
+        self.chosen.as_ref().map(|(_, check)| check)
+    }
+
+    /// What saving the area said last.
+    #[cfg(test)]
+    pub(crate) fn area_notice(&self) -> Option<&Result<String, String>> {
+        self.area_notice.as_ref()
+    }
+
+    /// The user ended a rectangle on the map.
+    fn choose(&mut self, bounds: LonLatBox) {
+        let Ok(area) = area_of(bounds) else { return };
+        self.map.select(bounds);
+        self.set_choice(area);
+    }
+
+    /// The user closed a polygon on the map.
+    fn choose_ring(&mut self, ring: Vec<(f64, f64)>) {
+        match area_of_ring(&ring) {
+            Ok(area) => {
+                self.map.select_ring(ring, box_of(&area));
+                self.set_choice(area);
+            }
+            Err(e) => {
+                self.area_notice = Some(Err(crate::errors::message(&e, &self.model.lang)));
+            }
+        }
+    }
+
+    /// A place from the search: its outline is the chosen area and the map goes there.
+    fn choose_place(&mut self, area: MapArea) {
+        let mut ring: Vec<(f64, f64)> = area
+            .polygon
+            .exterior()
+            .coords()
+            .map(|c| (c.x, c.y))
+            .collect();
+        ring.pop(); // the ring comes closed
+        let bounds = box_of(&area);
+        self.map.select_ring(ring, bounds);
+        self.map.view = View::fit(bounds, (self.viewport.0 * 0.7, self.viewport.1 * 0.7));
+        self.set_choice(area);
+    }
+
+    fn set_choice(&mut self, area: MapArea) {
+        let check = self.model.check_area(&area);
+        self.chosen = Some((area, check));
+        self.area_notice = None;
+    }
+
+    /// Forgets the chosen rectangle.
+    fn clear_choice(&mut self) {
+        self.map.clear();
+        self.chosen = None;
+    }
+
+    /// A click on the map, in pixels from its middle, with the tool that is on.
+    fn map_click(&mut self, at: (f64, f64)) {
+        match self.tool {
+            Tool::Move => {}
+            Tool::Rectangle => {
+                if let Some(bounds) = self.map.rectangle_click(at) {
+                    self.choose(bounds);
+                }
+            }
+            Tool::Polygon => {
+                if let PolygonClick::Closed(ring) = self.map.polygon_click(at) {
+                    self.choose_ring(ring);
+                }
+            }
+        }
+    }
+
+    /// Searches the places for the text in the search box, in the background.
+    fn search(&mut self) {
+        let query = self.query.trim().to_string();
+        if query.is_empty() {
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        let (finder, redraw) = (Arc::clone(&self.finder), Arc::clone(&self.redraw));
+        std::thread::spawn(move || {
+            let _ = tx.send(finder.find(&query));
+            redraw();
+        });
+        self.search_rx = Some(rx);
+        self.searched = false;
+    }
+
+    /// Takes what the background search and lookup have answered.
+    fn poll_places(&mut self) {
+        if let Some(rx) = &self.search_rx {
+            match rx.try_recv() {
+                Ok(answer) => {
+                    self.search_rx = None;
+                    self.searched = true;
+                    match answer {
+                        Ok(hits) => self.hits = hits,
+                        Err(e) => {
+                            self.hits.clear();
+                            self.area_notice = Some(Err(e));
+                        }
+                    }
+                }
+                Err(mpsc::TryRecvError::Empty) => {}
+                Err(mpsc::TryRecvError::Disconnected) => self.search_rx = None,
+            }
+        }
+        if let Some(rx) = &self.lookup_rx {
+            match rx.try_recv() {
+                Ok(answer) => {
+                    self.lookup_rx = None;
+                    match answer {
+                        Ok(area) => self.choose_place(area),
+                        Err(e) => self.area_notice = Some(Err(e)),
+                    }
+                }
+                Err(mpsc::TryRecvError::Empty) => {}
+                Err(mpsc::TryRecvError::Disconnected) => self.lookup_rx = None,
+            }
+        }
+    }
+
+    /// Takes the place `index` of the hits as the area, in the background.
+    fn pick_place(&mut self, index: usize) {
+        let Some(hit) = self.hits.get(index).filter(|hit| hit.has_area) else {
+            return;
+        };
+        let (tx, rx) = mpsc::channel();
+        let (finder, redraw) = (Arc::clone(&self.finder), Arc::clone(&self.redraw));
+        let osm_id = hit.osm_id.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(finder.area(&osm_id));
+            redraw();
+        });
+        self.lookup_rx = Some(rx);
+    }
+
+    /// Closes the polygon being drawn.
+    fn finish_polygon(&mut self) {
+        if let Some(ring) = self.map.finish_polygon() {
+            self.choose_ring(ring);
+        }
+    }
+
+    /// Esc: drops what is being drawn.
+    fn cancel_drawing(&mut self) {
+        self.map.cancel_drawing();
+    }
+
+    /// Saves the chosen area into the project.
+    fn save_chosen(&mut self) {
+        let Some((area, _)) = self.chosen.clone() else {
+            return;
+        };
+        let exists = self.model.dir.join("freemapper.toml").exists();
+        let result = if exists {
+            self.model.save_area(&area)
+        } else {
+            self.model.create_project(&area).map(|()| AreaSaved {
+                zone_changed: false,
+                provider_changed: false,
+            })
+        };
+        self.area_notice = Some(match result {
+            Ok(saved) => {
+                self.chosen = None;
+                self.map.saved_now();
+                self.summary = self.model.project();
+                self.reload_preview();
+                Ok(self.text(if saved.zone_changed {
+                    "page-zone-changed"
+                } else if saved.provider_changed {
+                    "page-provider-changed"
+                } else {
+                    "page-saved"
+                }))
+            }
+            Err(refusal) => Err(refusal),
+        });
+    }
+
+    fn running(&self) -> bool {
+        self.model
+            .job()
+            .is_some_and(|job| job.state == JobState::Running)
+    }
+
+    fn text(&self, id: &str) -> String {
+        TEXTS.text(&self.model.lang, id, &[])
+    }
+
+    fn start(&mut self, waker: &cpui::Waker) {
+        match self.model.start() {
+            Ok(started) => {
+                let _ = started; // `force_ignored` needs no word: the run simply makes the map
+                self.notice = None;
+                self.cancelling = false;
+                self.was_running = true;
+                // The window redraws on events only; while a run goes on it asks for a frame
+                // a few times a second to show the new lines.
+                let stop = Arc::new(AtomicBool::new(false));
+                let (flag, waker) = (Arc::clone(&stop), waker.clone());
+                std::thread::spawn(move || {
+                    while !flag.load(Ordering::Relaxed) {
+                        std::thread::sleep(Duration::from_millis(150));
+                        waker.wake();
+                    }
+                    waker.wake();
+                });
+                self.ticker = Some(stop);
+            }
+            Err(refusal) => self.notice = Some(refusal),
+        }
+    }
+
+    /// Why a run cannot start now, or none when it can: the project has no area yet. Other
+    /// refusals (disk, a bad view, a running job) come with the start itself.
+    fn start_reason(&self) -> Option<String> {
+        self.model
+            .saved_area()
+            .is_none()
+            .then(|| self.text("page-why-no-area"))
+    }
+
+    /// The panel's options. Disabled while a run goes on.
+    fn options(&mut self, ui: &mut Ui<'_>) {
+        let running = self.running();
+        let labels: Vec<String> = [
+            "page-opt-ocad",
+            "page-opt-pdf",
+            "page-opt-pdf-candidates",
+            "page-opt-training",
+            "page-opt-scale-bar",
+            "page-opt-sources",
+            "page-sources-auto",
+            "page-sources-full",
+            "page-sources-credit-only",
+            "page-opt-offline",
+            "page-opt-permits",
+            "page-opt-force",
+        ]
+        .iter()
+        .map(|id| self.text(id))
+        .collect();
+        let helps: Vec<String> = [
+            "page-help-ocad",
+            "page-help-pdf",
+            "page-help-training",
+            "page-help-scale-bar",
+            "page-help-force",
+            "page-help-permits",
+            "page-views-heading",
+            "page-view-no-paths",
+            "page-view-brown-only",
+            "page-view-no-north-lines",
+            "page-view-custom",
+            "page-help-views",
+            "page-help-views-forest",
+        ]
+        .iter()
+        .map(|id| self.text(id))
+        .collect();
+        let forest = self.model.is_forest();
+        let hints: Vec<String> = option_hints(self.model.options_mut())
+            .into_iter()
+            .map(|id| self.text(id))
+            .collect();
+        let o = self.model.options_mut();
+        ui.checkbox(&mut o.ocad, &labels[0]).disabled(running);
+        ui.text(&helps[0]).muted().text_sm();
+        ui.checkbox(&mut o.pdf, &labels[1]).disabled(running);
+        ui.text(&helps[1]).muted().text_sm();
+        ui.checkbox(&mut o.pdf_candidates, &labels[2])
+            .disabled(running);
+        ui.checkbox(&mut o.training, &labels[3]).disabled(running);
+        ui.text(&helps[2]).muted().text_sm();
+        if o.training {
+            let views = self.model.views_mut();
+            ui.text(&helps[6]).muted();
+            if forest {
+                ui.checkbox(&mut views.no_paths, &helps[7])
+                    .disabled(running);
+                ui.checkbox(&mut views.brown_only, &helps[8])
+                    .disabled(running);
+            }
+            ui.checkbox(&mut views.no_north_lines, &helps[9])
+                .disabled(running);
+            ui.row().gap(8).children(|ui| {
+                ui.text(&helps[10]);
+                ui.text_input(&mut views.custom).disabled(running);
+            });
+            ui.text(&helps[11]).muted().text_sm();
+            if !forest {
+                ui.text(&helps[12]).muted().text_sm();
+            }
+        }
+        let o = self.model.options_mut();
+        if o.pdf || o.pdf_candidates {
+            ui.checkbox(&mut o.pdf_scale_bar, &labels[4])
+                .disabled(running);
+            ui.row().gap(8).children(|ui| {
+                ui.text(&labels[5]);
+                let choices = [
+                    (PdfSources::Auto, labels[6].as_str()),
+                    (PdfSources::Full, labels[7].as_str()),
+                    (PdfSources::CreditOnly, labels[8].as_str()),
+                ];
+                ui.select(&mut o.pdf_sources, &choices).disabled(running);
+            });
+        }
+        for hint in &hints {
+            ui.text(hint).muted().text_sm();
+        }
+        ui.checkbox(&mut o.offline, &labels[9]).disabled(running);
+        ui.checkbox(&mut o.permits, &labels[10]).disabled(running);
+        ui.text(&helps[5]).muted().text_sm();
+        ui.checkbox(&mut o.force, &labels[11]).disabled(running);
+        ui.text(&helps[4]).muted().text_sm();
+    }
+
+    /// The progress of the run and what it wrote.
+    fn run_view(&mut self, ui: &mut Ui<'_>) {
+        let lang = self.model.lang.clone();
+        let Some(job) = self.model.job() else { return };
+        let (state, phase) = (job.state, job.phase);
+        if let Some((step, index, total)) = phase {
+            ui.text(step_line(&lang, step, index, total));
+            let done = if state == JobState::Finished {
+                1.0
+            } else {
+                f64::from(index.saturating_sub(1)) / f64::from(total.max(1))
+            };
+            ui.progress(done);
+        }
+        let label = self.text("page-log-label");
+        ui.text(label).muted();
+        ui.scroll()
+            .h(160)
+            .stick_to_end()
+            .bordered()
+            .p(8)
+            .children(|ui| {
+                for line in self.model.lines() {
+                    ui.text(line).mono().text_sm();
+                }
+            });
+        let Some(job) = self.model.job() else { return };
+        match job.state {
+            JobState::Running => {}
+            JobState::Finished => {
+                ui.heading(self.text("page-result-title-done"));
+                if let Some(report) = &job.report {
+                    ui.text(self.text("page-where-files"));
+                    for line in result_lines(&lang, &report.files) {
+                        ui.text(line).mono().text_sm();
+                    }
+                    if report.kept_map {
+                        ui.alert(self.text("page-kept-map"));
+                    }
+                }
+            }
+            JobState::Failed => {
+                ui.heading(self.text("page-result-title-failed"));
+                let error = job.error.clone().unwrap_or_default();
+                ui.alert(crate::select::with_version(&TEXTS.text(
+                    &lang,
+                    "page-result-failed",
+                    &[("error", v(error))],
+                )))
+                .danger();
+                ui.text(self.text("page-result-failed-kept")).muted();
+            }
+            JobState::Cancelled => {
+                ui.heading(self.text("page-result-title-cancelled"));
+                ui.text(self.text("page-result-cancelled")).muted();
+            }
+        }
+        if !job.warnings.is_empty() {
+            ui.heading(self.text("page-warnings-heading"));
+            for warning in &job.warnings {
+                ui.alert(warning).warning();
+            }
+        }
+    }
+}
+
+impl Window {
+    /// Lets the loading threads wake the window when a tile has arrived.
+    fn attach(&mut self, waker: &cpui::Waker) {
+        if self.attached {
+            return;
+        }
+        self.attached = true;
+        let (arrived, wake) = (Arc::clone(&self.arrived), waker.clone());
+        let on_arrival: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
+            arrived.fetch_add(1, Ordering::Relaxed);
+            wake.wake();
+        });
+        for base in self.bases.iter().flatten() {
+            base.on_arrival(Arc::clone(&on_arrival));
+        }
+        self.on_arrival = Some(on_arrival);
+        let wake = waker.clone();
+        self.redraw = Arc::new(move || wake.wake());
+        self.live.set_wake(Arc::clone(&self.redraw));
+    }
+
+    /// The pointer on the map: drag to move it, drag with the rectangle tool (or Shift) to
+    /// choose an area, wheel to zoom.
+    fn map_input(&mut self, ui: &mut Ui<'_>, area: &cpui::Response) {
+        let input = ui.input();
+        let (pressed, released, down, shift) =
+            (input.pressed, input.released, input.down, input.shift);
+        let (scroll, pointer) = (input.scroll, input.pointer);
+        let (input_keys, input_text) = (input.keys.clone(), input.text.clone());
+        let rect = area.rect();
+        let inside = pointer.is_some_and(|(x, y)| {
+            x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h
+        });
+        if let Some((x, y)) = pointer {
+            let at = (
+                f64::from(x - rect.x - rect.w / 2.0),
+                f64::from(y - rect.y - rect.h / 2.0),
+            );
+            if pressed && inside && !self.map.dragging() {
+                // With no drawing tool on, a press on the frame being placed moves the frame.
+                if !(self.tool == Tool::Move && self.frame_press(at)) {
+                    self.map.press(at, shift || self.tool == Tool::Rectangle);
+                }
+            }
+            if self.placing.grab.is_some() && down {
+                self.frame_drag(at);
+                ui.grab(area); // keep the pointer when it leaves the map
+            }
+            if inside && !down && self.tool == Tool::Rectangle {
+                self.map.hover(at);
+                self.revision += 1;
+            }
+            if down && self.map.dragging() {
+                self.map.moved(at);
+                self.revision += 1;
+            }
+            if self.map.dragging() {
+                ui.grab(area); // keep the pointer when it leaves the map
+            }
+            if inside && scroll != 0.0 {
+                // One zoom level per wheel burst; a trackpad sends many small events.
+                let now = ui.elapsed();
+                if now.saturating_sub(self.last_wheel) > Duration::from_millis(120) {
+                    self.last_wheel = now;
+                    self.map.zoom(if scroll > 0.0 { 1 } else { -1 }, at);
+                    self.revision += 1;
+                }
+            }
+        }
+        if area.focused() {
+            use cpui::Key;
+            for key in &input_keys {
+                match key {
+                    Key::Escape => {
+                        self.cancel_drawing();
+                        self.revision += 1;
+                        continue;
+                    }
+                    Key::Backspace if self.tool == Tool::Polygon => {
+                        self.map.undo_corner();
+                        self.revision += 1;
+                        continue;
+                    }
+                    _ => {}
+                }
+                let step = match key {
+                    Key::Left => KeyMove::Left,
+                    Key::Right => KeyMove::Right,
+                    Key::Up => KeyMove::Up,
+                    Key::Down => KeyMove::Down,
+                    _ => continue,
+                };
+                self.map.step(step);
+                self.revision += 1;
+            }
+            for typed in input_text.chars() {
+                let step = match typed {
+                    '+' | '=' => KeyMove::ZoomIn,
+                    '-' | '−' => KeyMove::ZoomOut,
+                    _ => continue,
+                };
+                self.map.step(step);
+                self.revision += 1;
+            }
+        }
+        if self.placing.grab.is_some() && (released || !down) {
+            self.frame_release();
+        }
+        if (released || !down) && self.map.dragging() {
+            if let Some(bounds) = self.map.release() {
+                self.choose(bounds);
+            }
+            if let Some(at) = self.map.take_click() {
+                self.map_click(at);
+            }
+            self.revision += 1;
+        }
+    }
+
+    /// The map with its tool bar.
+    fn map_view(&mut self, ui: &mut Ui<'_>) {
+        let arrived = self.arrived.load(Ordering::Relaxed);
+        if arrived != self.seen {
+            self.seen = arrived;
+            self.revision += 1;
+        }
+        ui.row().w_fill().px(12).py(8).gap(8).children(|ui| {
+            if ui.button("−").clicked() {
+                self.map.zoom(-1, (0.0, 0.0));
+                self.revision += 1;
+            }
+            if ui.button("+").clicked() {
+                self.map.zoom(1, (0.0, 0.0));
+                self.revision += 1;
+            }
+            for (tool, id) in [
+                (Tool::Rectangle, "page-rectangle"),
+                (Tool::Polygon, "page-polygon"),
+            ] {
+                let on = self.tool == tool;
+                let button = ui.button(self.text(id));
+                if (if on { button.primary() } else { button }).clicked() {
+                    self.cancel_drawing();
+                    self.tool = if on { Tool::Move } else { tool };
+                }
+            }
+            if self.map.corners().len() >= 3
+                && ui.button(self.text("page-finish-polygon")).clicked()
+            {
+                self.finish_polygon();
+                self.revision += 1;
+            }
+            if self.chosen.is_some() && ui.button(self.text("page-clear")).clicked() {
+                self.clear_choice();
+                self.revision += 1;
+            }
+            if !self.layers.is_empty() {
+                let names: Vec<(usize, String)> =
+                    self.layer_names().into_iter().enumerate().collect();
+                let mut shown = self.layer;
+                ui.select(&mut shown, &names);
+                if shown != self.layer {
+                    self.select_layer(shown);
+                }
+            }
+            ui.spacer();
+            ui.text(self.attribution()).muted().text_sm();
+        });
+        let hint = match self.tool {
+            Tool::Move => "page-hint-idle",
+            Tool::Rectangle => "page-hint-rectangle",
+            Tool::Polygon => "page-hint-polygon",
+        };
+        ui.row().w_fill().px(12).children(|ui| {
+            ui.text(self.text(hint)).muted().text_sm();
+        });
+        let area = ui
+            .custom_area(0, Sizing::FILL, Sizing::FILL)
+            .opaque()
+            .focusable()
+            .revision(self.revision)
+            .aria_label(self.text("page-layer-osm"))
+            .response();
+        self.map_input(ui, &area);
+        if self.map.dragging() {
+            ui.set_cursor(cpui::CursorIcon::Grabbing);
+        }
+    }
+
+    /// The place search: a box, the hits, and what is going on.
+    fn place_search(&mut self, ui: &mut Ui<'_>) {
+        ui.text(self.text("page-pick")).muted();
+        let placeholder = self.text("page-query-placeholder");
+        let submitted = ui
+            .text_input(&mut self.query)
+            .placeholder(placeholder)
+            .submitted();
+        let busy = self.search_rx.is_some();
+        if (ui
+            .button(self.text("page-search-button"))
+            .disabled(busy)
+            .clicked()
+            || submitted)
+            && !busy
+        {
+            self.search();
+        }
+        if busy {
+            ui.text(self.text("page-searching")).muted();
+        } else if self.searched && self.hits.is_empty() {
+            ui.text(self.text("page-no-results")).muted();
+        }
+        for index in 0..self.hits.len() {
+            let hit = self.hits[index].clone();
+            if hit.has_area {
+                // A link, not a button: a button never gets narrower than its label, so a
+                // long place name ran out of the panel; a link wraps.
+                let clicked = ui
+                    .rich_text(|t| {
+                        t.link(&hit.display_name, 1_u8);
+                    })
+                    .w_fill()
+                    .clicked_key();
+                if clicked.is_some() {
+                    self.pick_place(index);
+                }
+            } else {
+                ui.text(format_args!(
+                    "{} ({})",
+                    hit.display_name,
+                    self.text("page-point-only")
+                ))
+                .muted()
+                .text_sm();
+            }
+        }
+    }
+
+    /// Kind, scale and title of a project that does not exist yet.
+    fn draft_fields(&mut self, ui: &mut Ui<'_>) {
+        let kinds = [
+            (MapKind::Schoolyard, self.text("page-schoolyard")),
+            (MapKind::Sprint, self.text("page-sprint")),
+            (MapKind::Forest, self.text("page-forest")),
+        ];
+        ui.text(self.text("page-kind")).muted();
+        let mut kind = self.model.draft().kind;
+        ui.select(&mut kind, &kinds);
+        if kind != self.model.draft().kind {
+            self.model.set_draft_kind(kind);
+            self.recheck();
+        }
+        ui.text(self.text("page-scale")).muted();
+        let scales: Vec<(u32, String)> = kind
+            .allowed_scales()
+            .iter()
+            .map(|&s| (s, format!("1:{s}")))
+            .collect();
+        let mut scale = self.model.draft().scale;
+        ui.select(&mut scale, &scales);
+        self.model.draft_mut().scale = scale;
+        ui.text(self.text("page-map-title")).muted();
+        ui.text_input(&mut self.model.draft_mut().title);
+    }
+
+    /// The contour interval and the two slope thresholds.
+    fn terrain_fields(&mut self, ui: &mut Ui<'_>) {
+        let degrees = |d: f64| format!("{}°", d);
+        let metres = |m: f64| format!("{} m", m);
+        let mut terrain = self.model.terrain();
+        let pick = |ui: &mut Ui<'_>,
+                    label: String,
+                    auto: String,
+                    value: &mut Option<f64>,
+                    base: &[f64],
+                    show: &dyn Fn(f64) -> String| {
+            ui.text(label).muted();
+            let mut options = vec![(0_i64, auto)];
+            options.extend(
+                choices(base, *value)
+                    .into_iter()
+                    .map(|v| (key_of(Some(v)), show(v))),
+            );
+            let mut key = key_of(*value);
+            ui.select(&mut key, &options);
+            *value = value_of(key);
+        };
+        pick(
+            ui,
+            self.text("page-contour-interval"),
+            self.text("page-contour-auto"),
+            &mut terrain.contour,
+            &[1.0, 2.0, 2.5, 5.0],
+            &metres,
+        );
+        pick(
+            ui,
+            self.text("page-steep-slope"),
+            self.text("page-steep-slope-auto"),
+            &mut terrain.steep,
+            &[45.0, 55.0, 65.0],
+            &degrees,
+        );
+        ui.text(self.text("page-steep-slope-hint"))
+            .muted()
+            .text_sm();
+        pick(
+            ui,
+            self.text("page-face-slope"),
+            self.text("page-face-slope-auto"),
+            &mut terrain.face,
+            &[65.0, 75.0],
+            &degrees,
+        );
+        ui.text(self.text("page-face-slope-hint")).muted().text_sm();
+        *self.model.terrain_mut() = terrain;
+    }
+
+    /// The paper frames: the format and orientation of the one being placed, the kept ones.
+    fn frame_fields(&mut self, ui: &mut Ui<'_>) {
+        ui.text(self.text("page-paper-format")).muted();
+        let mut formats = vec![(None, self.text("page-paper-none"))];
+        formats.extend(
+            PaperFormat::ALL
+                .into_iter()
+                .map(|f| (Some(f), f.name().to_string())),
+        );
+        let mut format = self.placing.format;
+        ui.select(&mut format, &formats);
+        if format != self.placing.format {
+            self.pick_format(format);
+        }
+        if format.is_some() {
+            ui.text(self.text("page-paper-orientation")).muted();
+            let orientations = [
+                (Orientation::Landscape, self.text("page-paper-landscape")),
+                (Orientation::Portrait, self.text("page-paper-portrait")),
+            ];
+            let mut orientation = self.placing.orientation;
+            ui.select(&mut orientation, &orientations);
+            if orientation != self.placing.orientation {
+                self.placing.orientation = orientation;
+                self.revision += 1;
+            }
+            if ui.button(self.text("page-paper-keep")).clicked() {
+                self.keep_placed();
+            }
+        }
+        let mut delete = None;
+        for (index, kept) in self.model.frames().iter().enumerate() {
+            let name = TEXTS.text(
+                &self.model.lang,
+                match kept.orientation {
+                    Orientation::Landscape => "page-paper-name-landscape",
+                    Orientation::Portrait => "page-paper-name-portrait",
+                },
+                &[("format", v(kept.format.name()))],
+            );
+            ui.row().gap(8).children(|ui| {
+                ui.text(name);
+                if ui.button(self.text("page-paper-delete")).clicked() {
+                    delete = Some(index);
+                }
+            });
+        }
+        if let Some(index) = delete {
+            self.model.remove_frame(index);
+            self.revision += 1;
+        }
+        ui.text(self.text("page-paper-help")).muted().text_sm();
+    }
+
+    /// What goes onto the map: the profile, and for each group the place it goes to.
+    fn content_fields(&mut self, ui: &mut Ui<'_>) {
+        ui.text(without_last_sentence(&self.text("page-content-help")))
+            .muted()
+            .text_sm();
+        ui.text(self.text("page-content-profile-legend")).muted();
+        let profiles = [
+            (Profile::Safe, self.text("page-content-profile-safe")),
+            (
+                Profile::Balanced,
+                self.text("page-content-profile-balanced"),
+            ),
+            (Profile::Full, self.text("page-content-profile-full")),
+        ];
+        let mut profile = self.model.content().profile;
+        ui.select(&mut profile, &profiles);
+        self.model.content_mut().profile = profile;
+        ui.text(self.text(&format!("page-content-profile-{}-hint", profile.name())))
+            .muted()
+            .text_sm();
+        ui.text(self.text("page-content-groups-legend")).muted();
+        ui.text(self.text("page-content-groups-help"))
+            .muted()
+            .text_sm();
+        let places = [
+            (None, self.text("page-content-place-profile")),
+            (Some(Place::Map), self.text("page-content-place-map")),
+            (
+                Some(Place::Candidates),
+                self.text("page-content-place-candidates"),
+            ),
+            (Some(Place::Off), self.text("page-content-place-off")),
+        ];
+        for group in Group::ALL {
+            ui.text(self.text(&format!("page-content-group-{}", group.name())));
+            let mut place = self.model.content().choice(group);
+            ui.select(&mut place, &places);
+            self.model.content_mut().set(group, place);
+        }
+    }
+
+    /// The terrain and content settings, and for a saved project their save button. A new
+    /// project gets them with the project.
+    fn settings_block(&mut self, ui: &mut Ui<'_>, saved: bool) {
+        // Sections that open on a click: the whole list would push the run far down the panel.
+        let (frames, terrain, content) = (
+            self.text("page-paper-format"),
+            self.text("page-settings"),
+            self.text("page-content-heading"),
+        );
+        ui.collapsible(frames).children(|ui| {
+            ui.column()
+                .gap(8)
+                .w_fill()
+                .children(|ui| self.frame_fields(ui))
+        });
+        ui.collapsible(terrain).children(|ui| {
+            ui.column()
+                .gap(8)
+                .w_fill()
+                .children(|ui| self.terrain_fields(ui))
+        });
+        ui.collapsible(content).children(|ui| {
+            ui.column()
+                .gap(8)
+                .w_fill()
+                .children(|ui| self.content_fields(ui))
+        });
+        if saved {
+            let save = ui
+                .button(self.text("page-save"))
+                .disabled(!self.model.settings_changed() || self.running());
+            if save.clicked() {
+                self.area_notice = Some(self.model.save_terrain().map(|frames| {
+                    self.text(if frames {
+                        "page-paper-saved"
+                    } else {
+                        "page-saved"
+                    })
+                }));
+            }
+        }
+    }
+
+    /// The kind of a new project sets the buffer: check the chosen area again.
+    fn recheck(&mut self) {
+        if let Some((area, _)) = self.chosen.clone() {
+            self.set_choice(area);
+        }
+    }
+
+    /// The area part of the panel: what the chosen rectangle would mean, and the save.
+    fn area_section(&mut self, ui: &mut Ui<'_>) {
+        self.place_search(ui);
+        match self.area_notice.clone() {
+            Some(Ok(said)) => {
+                ui.alert(said);
+            }
+            Some(Err(refusal)) => {
+                ui.alert(crate::select::with_version(&refusal)).danger();
+            }
+            None => {}
+        }
+        let Some((area, check)) = self.chosen.clone() else {
+            return;
+        };
+        ui.text(self.source_text(&area)).muted().text_sm();
+        if let Some(problem) = &check.problem {
+            ui.alert(crate::select::with_version(problem)).danger();
+        } else {
+            let lang = &self.model.lang;
+            ui.text(TEXTS.text(
+                lang,
+                "page-size",
+                &[
+                    ("width", v(format!("{:.0}", check.width_m))),
+                    ("height", v(format!("{:.0}", check.height_m))),
+                ],
+            ));
+            ui.text(TEXTS.text(
+                lang,
+                if check.tiles.len() == 1 {
+                    "page-tiles-one"
+                } else {
+                    "page-tiles-other"
+                },
+                &[
+                    ("n", v(check.tiles.len())),
+                    ("names", v(check.tiles.join(", "))),
+                ],
+            ));
+            ui.text(if check.megabytes > 0.0 {
+                TEXTS.text(
+                    lang,
+                    "page-download",
+                    &[("mb", v(format!("{:.0}", check.megabytes.ceil())))],
+                )
+            } else {
+                self.text("page-download-none")
+            })
+            .muted();
+            if !check.items.is_empty() {
+                let title = self.text("page-download-details");
+                let (cached, no_room) = (self.text("page-cached"), self.text("page-no-room"));
+                ui.collapsible(title).children(|ui| {
+                    ui.column().gap(4).w_fill().children(|ui| {
+                        for item in &check.items {
+                            let note = if item.cached {
+                                format!(" ({cached})")
+                            } else if !item.fits {
+                                format!(" ({no_room})")
+                            } else {
+                                String::new()
+                            };
+                            let line =
+                                ui.text(format!("{}: {} MB{note}", item.what, item.megabytes));
+                            if !item.cached && !item.fits {
+                                line.text_color(Color::hex(0x00b9_1c1c)).text_sm();
+                            } else {
+                                line.muted().text_sm();
+                            }
+                        }
+                    });
+                });
+            }
+            if let Some(disk) = &check.disk {
+                ui.text(disk).muted().text_sm();
+            }
+            if let Some(no_room) = &check.no_room {
+                ui.alert(no_room).warning();
+            }
+            if map_path(&self.model.dir).exists() {
+                ui.text(self.text("page-has-map")).muted().text_sm();
+            }
+        }
+        let save = ui
+            .button(self.text("page-save"))
+            .primary()
+            .disabled(check.problem.is_some() || self.running());
+        if save.clicked() {
+            self.save_chosen();
+            self.revision += 1;
+        }
+    }
+
+    fn paint_map(&mut self, frame: &mut Frame<'_>, rect: Rect) {
+        self.viewport = (f64::from(rect.w), f64::from(rect.h));
+        let view = self.map.view;
+        // A sharp screen loads the next zoom level so the tiles stay crisp.
+        let detail = i32::from(frame.scale() >= 1.5 && view.zoom < MAX_ZOOM);
+        let factor = f64::from(1_u32 << detail);
+        let tile_px = (TILE / factor) as f32;
+        frame.rect(rect, Color::hex(0x00e5_e3df));
+        self.basemap().prune(view.zoom + detail);
+        let middle = (rect.x + rect.w / 2.0, rect.y + rect.h / 2.0);
+        let to_screen = |world: (f64, f64)| {
+            (
+                middle.0 + (world.0 - view.center.0) as f32,
+                middle.1 + (world.1 - view.center.1) as f32,
+            )
+        };
+        let size = (f64::from(rect.w), f64::from(rect.h));
+        frame.within(rect, |frame| {
+            for tile in view.tiles(size, detail) {
+                let (x, y) = to_screen((
+                    tile.left as f64 * TILE / factor,
+                    tile.y as f64 * TILE / factor,
+                ));
+                let at = Rect::new(x, y, tile_px, tile_px);
+                match self.basemap().tile((tile.z, tile.x, tile.y)) {
+                    TileState::Ready(p) => {
+                        frame.pixels_scaled(at, p.width, p.height, &p.rgba, rect)
+                    }
+                    _ if tile.z > 0 => {
+                        // Until it is here: the tile one level up, enlarged to this one's place.
+                        let parent = (tile.z - 1, tile.x / 2, tile.y / 2);
+                        if let TileState::Ready(p) = self.basemap().tile(parent) {
+                            let origin = Rect::new(
+                                at.x - (tile.x % 2) as f32 * tile_px,
+                                at.y - (tile.y % 2) as f32 * tile_px,
+                                tile_px * 2.0,
+                                tile_px * 2.0,
+                            );
+                            frame.pixels_scaled(
+                                origin,
+                                p.width,
+                                p.height,
+                                &p.rgba,
+                                at.intersect(rect),
+                            );
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        });
+        let outline = |frame: &mut Frame<'_>, bounds: LonLatBox, colour: Color, fill: f32| {
+            let (west, north) = to_screen(lonlat_to_world(bounds.west, bounds.north, view.zoom));
+            let (east, south) = to_screen(lonlat_to_world(bounds.east, bounds.south, view.zoom));
+            if fill > 0.0 {
+                frame.rect(
+                    Rect::new(west, north, east - west, south - north).intersect(rect),
+                    colour.alpha(fill),
+                );
+            }
+            let edges = [
+                Stroke::Line(west, north, east, north),
+                Stroke::Line(east, north, east, south),
+                Stroke::Line(east, south, west, south),
+                Stroke::Line(west, south, west, north),
+            ];
+            frame.stroke(&edges, 2.0, colour, rect);
+        };
+        if let Some(saved) = self.map.saved() {
+            outline(frame, saved, Color::hex(0x0016_a34a), 0.0);
+        }
+        if let Some((_, check)) = &self.chosen {
+            for corners in &check.outlines {
+                let edge = |a: (f64, f64), b: (f64, f64)| {
+                    let (x1, y1) = to_screen(lonlat_to_world(a.0, a.1, view.zoom));
+                    let (x2, y2) = to_screen(lonlat_to_world(b.0, b.1, view.zoom));
+                    Stroke::Line(x1, y1, x2, y2)
+                };
+                let edges: Vec<Stroke> = (0..4)
+                    .map(|i| edge(corners[i], corners[(i + 1) % 4]))
+                    .collect();
+                frame.stroke(&edges, 1.0, Color::hex(0x0094_a3b8), rect);
+            }
+        }
+        let on_screen = |corners: &[(f64, f64); 4]| {
+            corners.map(|(lon, lat)| to_screen(lonlat_to_world(lon, lat, view.zoom)))
+        };
+        let around = |points: [(f32, f32); 4]| -> Vec<Stroke> {
+            (0..4)
+                .map(|i| {
+                    let (a, b) = (points[i], points[(i + 1) % 4]);
+                    Stroke::Line(a.0, a.1, b.0, b.1)
+                })
+                .collect()
+        };
+        // The kept paper frames, thin; the one being placed, strong and lightly filled.
+        for kept in self.model.frames() {
+            let edges = around(on_screen(&self.corners_of(kept)));
+            frame.stroke(&edges, 1.5, Color::hex(0x009a_8ab4), rect);
+        }
+        if let Some(corners) = self.placed_corners() {
+            let points = on_screen(&corners);
+            let (west, north) = (points[0].0.min(points[2].0), points[0].1.min(points[2].1));
+            let (east, south) = (points[0].0.max(points[2].0), points[0].1.max(points[2].1));
+            let purple = Color::hex(0x007a_3ec8);
+            frame.rect(
+                Rect::new(west, north, east - west, south - north).intersect(rect),
+                purple.alpha(0.08),
+            );
+            frame.stroke(&around(points), 3.0, purple, rect);
+        }
+        let accent = Color::hex(0x0025_63eb);
+        if let Some(ring) = self.map.outline() {
+            let points: Vec<(f32, f32)> = ring
+                .iter()
+                .map(|&(lon, lat)| to_screen(lonlat_to_world(lon, lat, view.zoom)))
+                .collect();
+            let edges: Vec<Stroke> = (0..points.len())
+                .map(|i| {
+                    let (a, b) = (points[i], points[(i + 1) % points.len()]);
+                    Stroke::Line(a.0, a.1, b.0, b.1)
+                })
+                .collect();
+            frame.stroke(&edges, 2.0, accent, rect);
+        } else if let Some(chosen) = self.map.chosen() {
+            outline(frame, chosen, accent, 0.18);
+        }
+        // The polygon being drawn: its corners and the edges between them.
+        let drawn: Vec<(f32, f32)> = self
+            .map
+            .corners()
+            .iter()
+            .map(|&(lon, lat)| to_screen(lonlat_to_world(lon, lat, view.zoom)))
+            .collect();
+        let edges: Vec<Stroke> = drawn
+            .windows(2)
+            .map(|w| Stroke::Line(w[0].0, w[0].1, w[1].0, w[1].1))
+            .collect();
+        frame.stroke(&edges, 2.0, accent, rect);
+        for (x, y) in drawn {
+            frame.rect(Rect::new(x - 3.0, y - 3.0, 6.0, 6.0), accent);
+        }
+    }
+}
+
+impl App for Window {
+    fn ui(&mut self, ui: &mut Ui<'_>) {
+        self.model.poll();
+        let running = self.running();
+        if self.was_running && !running {
+            self.was_running = false;
+            self.summary = self.model.project();
+            self.reload_preview();
+            if let Some(stop) = self.ticker.take() {
+                stop.store(true, Ordering::Relaxed);
+            }
+        }
+        let waker = ui.waker();
+        self.attach(&waker);
+        self.poll_places();
+        self.update_live();
+        ui.row().w_fill().h_fill().children(|ui| {
+            ui.column()
+                .w_fill()
+                .h_fill()
+                .children(|ui| self.map_view(ui));
+            ui.scroll().w(460).h_fill().p(20).children(|ui| {
+                ui.column().gap(12).w_fill().children(|ui| {
+                    if let Some(text) = self.update_text() {
+                        ui.alert(text);
+                        if let Some(link) = self.update.as_ref().and_then(|u| u.notes.clone()) {
+                            let label = self.text("page-update-notes");
+                            let clicked = ui
+                                .rich_text(|t| {
+                                    t.link(&label, 1_u8);
+                                })
+                                .clicked_key();
+                            if clicked.is_some() {
+                                self.open_link(&link);
+                            }
+                        }
+                    }
+                    match self.summary.clone() {
+                        Err(error) => {
+                            ui.alert(crate::select::with_version(&error)).danger();
+                            return;
+                        }
+                        Ok(None) => {
+                            ui.heading(self.text("page-settings"));
+                            self.draft_fields(ui);
+                            self.settings_block(ui, false);
+                            ui.separator();
+                            ui.heading(self.text("page-summary"));
+                            self.area_section(ui);
+                            return;
+                        }
+                        Ok(Some(summary)) => {
+                            ui.heading(&summary.title);
+                            ui.text(format_args!("{} · 1:{}", summary.kind, summary.scale))
+                                .muted();
+                            ui.text(self.model.dir.display()).muted().text_sm();
+                        }
+                    }
+                    ui.separator();
+                    ui.heading(self.text("page-summary"));
+                    self.area_section(ui);
+                    ui.separator();
+                    ui.heading(self.text("page-settings"));
+                    self.settings_block(ui, true);
+                    ui.separator();
+                    self.preview_section(ui);
+                    ui.separator();
+                    ui.heading(self.text("page-run-heading"));
+                    self.options(ui);
+
+                    ui.row().gap(8).children(|ui| {
+                        if running {
+                            let label = self.text(if self.cancelling {
+                                "page-run-cancelling"
+                            } else {
+                                "page-run-cancel"
+                            });
+                            if ui.button(label).disabled(self.cancelling).clicked() {
+                                self.cancelling = true;
+                                self.model.cancel();
+                            }
+                        } else {
+                            let again = self.model.job().is_some();
+                            let label = self.text(if again {
+                                "page-run-again"
+                            } else {
+                                "page-run-start"
+                            });
+                            let blocked = self.start_reason();
+                            if ui
+                                .button(label)
+                                .primary()
+                                .disabled(blocked.is_some())
+                                .clicked()
+                            {
+                                if self.model.options_mut().force
+                                    && map_path(&self.model.dir).exists()
+                                {
+                                    ui.open_dialog("force");
+                                } else {
+                                    self.start(&waker);
+                                }
+                            }
+                        }
+                        if self
+                            .model
+                            .job()
+                            .is_some_and(|job| job.state != JobState::Running)
+                            && ui.button(self.text("page-open-folder")).clicked()
+                        {
+                            self.notice =
+                                Some(match self.opener.open(&self.model.dir, &self.model.lang) {
+                                    Ok(()) => self.text("page-opened-folder"),
+                                    Err(message) => TEXTS.text(
+                                        &self.model.lang,
+                                        "page-open-failed",
+                                        &[
+                                            ("message", v(message)),
+                                            ("dir", v(self.model.dir.display())),
+                                        ],
+                                    ),
+                                });
+                        }
+                    });
+                    if let Some(reason) = self.start_reason().filter(|_| !running) {
+                        ui.text(reason).muted().text_sm();
+                    }
+                    if let Some(notice) = &self.notice {
+                        ui.alert(notice).warning();
+                    }
+                    self.run_view(ui);
+                });
+                ui.row().gap(8).p(8).children(|ui| {
+                    ui.text(crate::select::program_version()).muted().text_sm();
+                    let label = self.text("page-source");
+                    let clicked = ui
+                        .rich_text(|t| {
+                            t.link(&label, 1_u8);
+                        })
+                        .clicked_key();
+                    if clicked.is_some() {
+                        self.open_link(SOURCE_URL);
+                    }
+                });
+            });
+        });
+        // A choice made in this frame is asked for now, not at the next event.
+        self.update_live();
+        if ui
+            .alert_dialog("force", self.text("page-force-title"))
+            .description(self.text("page-force-text"))
+            .cancel(self.text("page-force-cancel"))
+            .confirm(self.text("page-force-confirm"))
+            .danger()
+            .confirmed()
+        {
+            self.start(&waker);
+        }
+    }
+
+    fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
+        if tag == 1 {
+            if let Some(picture) = self.preview_picture() {
+                // The picture fits the box, whole, with the box's aspect from its size.
+                frame.pixels_scaled(rect, picture.width, picture.height, &picture.rgba, rect);
+            }
+        } else {
+            self.paint_map(frame, rect);
+        }
+    }
+}
+
+/// Opens the window for `dir` and returns when it is closed.
+pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> {
+    let window_cache_root = cache.root().to_path_buf();
+    let lang_for_layers = lang.clone();
+    let model = Model::new(
+        dir,
+        cache,
+        lang.clone(),
+        Arc::new(JobHub::default()),
+        Arc::new(RealRunner),
+    );
+    let tiles = ProxySource::new()?;
+    let finder = Nominatim::new(lang);
+    let ctx = crate::update::background::CheckContext::of_command(Some(window_cache_root), false);
+    let mut window = Window::new(
+        model,
+        Arc::new(RealOpener),
+        Arc::new(tiles),
+        Arc::new(finder),
+    )
+    .with_aerial(
+        all_layers(&lang_for_layers),
+        Arc::new(|preview: &PreviewInfo| {
+            Arc::new(WmsSource::real(preview.clone())) as Arc<dyn TileSource>
+        }),
+    );
+    window.set_update(update_notice_of(
+        crate::update::background::recorded_update(&ctx),
+    ));
+    cpui::run(cpui::Options::new("freemapper").size(1180, 780), window)
+        .map_err(|e| anyhow::anyhow!("{e}"))
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    use freemapper::area::MapArea;
+    use freemapper::build::content::{ContentSettings, Group, Place, Profile};
+    use freemapper::fetch::Cache;
+    use freemapper::paper::{Orientation, PaperFormat};
+    use freemapper::project::{MapKind, PaperFrame, init_project};
+
+    use super::*;
+    use crate::jobs::{JobHub, JobState};
+    use crate::pipeline::{Event, ResultFile, RunControl, RunOptions, RunReport, Step};
+    use crate::select_run::FolderOpener;
+    use crate::text::{Lang, TEXTS};
+
+    /// A run that reports one step, one line and a result at once.
+    struct QuickRunner;
+
+    impl PipelineRunner for QuickRunner {
+        fn run(
+            &self,
+            _dir: &Path,
+            _options: &RunOptions,
+            _cache: &Cache,
+            _control: &RunControl,
+            progress: &mut dyn FnMut(Event),
+        ) -> Result<RunReport, anyhow::Error> {
+            progress(Event::Phase {
+                step: Step::Fetch,
+                index: 1,
+                total: 3,
+            });
+            progress(Event::Line("fetching tiles"));
+            Ok(RunReport {
+                summary: "quick done".to_string(),
+                warnings: Vec::new(),
+                files: vec![ResultFile {
+                    kind: "map",
+                    relative_path: "p.omap".to_string(),
+                    bytes: 10,
+                }],
+                kept_map: false,
+                permits_md: None,
+            })
+        }
+    }
+
+    /// A quick run that remembers the options it got.
+    struct RecordingRunner(Mutex<Vec<RunOptions>>);
+
+    impl PipelineRunner for RecordingRunner {
+        fn run(
+            &self,
+            dir: &Path,
+            options: &RunOptions,
+            cache: &Cache,
+            control: &RunControl,
+            progress: &mut dyn FnMut(Event),
+        ) -> Result<RunReport, anyhow::Error> {
+            self.0.lock().unwrap().push(options.clone());
+            QuickRunner.run(dir, options, cache, control, progress)
+        }
+    }
+
+    /// A run that goes on until the test lets it end or the run is cancelled.
+    #[derive(Default)]
+    struct GatedRunner {
+        release: AtomicBool,
+    }
+
+    impl PipelineRunner for GatedRunner {
+        fn run(
+            &self,
+            dir: &Path,
+            options: &RunOptions,
+            cache: &Cache,
+            control: &RunControl,
+            progress: &mut dyn FnMut(Event),
+        ) -> Result<RunReport, anyhow::Error> {
+            while !self.release.load(Ordering::SeqCst) {
+                if control.is_cancelled() {
+                    return Err(anyhow::anyhow!("cancelled"));
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            QuickRunner.run(dir, options, cache, control, progress)
+        }
+    }
+
+    #[derive(Debug)]
+    struct Tiny;
+
+    impl freemapper::space::DiskSpace for Tiny {
+        fn volume(&self, _path: &Path) -> std::io::Result<freemapper::space::Volume> {
+            Ok(freemapper::space::Volume {
+                id: "tiny".to_string(),
+                available: 1 << 20,
+            })
+        }
+    }
+
+    fn model_on_a_tiny_disk(dir: &Path, root: &Path, runner: Arc<dyn PipelineRunner>) -> Model {
+        let cache = Cache::new(root.join("cache")).with_disk_space(Arc::new(Tiny));
+        Model::new(
+            dir.to_path_buf(),
+            cache,
+            Lang::english(),
+            Arc::new(JobHub::default()),
+            runner,
+        )
+    }
+
+    fn model_in(dir: &Path, cache: &Path) -> Model {
+        model_with(dir, cache, Arc::new(crate::select_run::RealRunner))
+    }
+
+    fn model_with(dir: &Path, cache: &Path, runner: Arc<dyn PipelineRunner>) -> Model {
+        Model::new(
+            dir.to_path_buf(),
+            Cache::new(cache.to_path_buf()),
+            Lang::english(),
+            Arc::new(JobHub::default()),
+            runner,
+        )
+    }
+
+    /// A folder with a saved project, and the root that holds it.
+    pub(crate) fn saved_project() -> (tempfile::TempDir, PathBuf) {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("p");
+        let area = MapArea::from_geojson(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../tests/fixtures/clara-zetkin-schule.geojson"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        let date = chrono::NaiveDate::from_ymd_opt(2026, 11, 11).unwrap();
+        init_project(&dir, &area, MapKind::Schoolyard, None, date, None).unwrap();
+        (root, dir)
+    }
+
+    /// Polls until the run is over; fails after ten seconds.
+    fn finish(model: &mut Model) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            model.poll();
+            if model.job().is_some_and(|j| j.state != JobState::Running) {
+                return;
+            }
+            assert!(Instant::now() < deadline, "the run did not end");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// An opener that remembers what it was asked to open.
+    struct RecordingOpener(Mutex<Vec<PathBuf>>, Option<String>);
+
+    impl FolderOpener for RecordingOpener {
+        fn open(&self, path: &Path, _lang: &Lang) -> Result<(), String> {
+            self.0.lock().unwrap().push(path.to_path_buf());
+            self.1.clone().map_or(Ok(()), Err)
+        }
+    }
+
+    fn window_with_opener(model: Model, opener: Arc<RecordingOpener>) -> Window {
+        Window::new(model, opener, Arc::new(NoTiles), Arc::new(school_places()))
+    }
+
+    /// A link opener that remembers the links it was asked to open.
+    struct RecordingLinks(Mutex<Vec<String>>, bool);
+
+    impl crate::select_run::LinkOpener for RecordingLinks {
+        fn open(&self, url: &str) -> Result<(), ()> {
+            self.0.lock().unwrap().push(url.to_string());
+            if self.1 { Ok(()) } else { Err(()) }
+        }
+    }
+
+    #[test]
+    fn a_clicked_link_goes_to_the_system() {
+        let (_root, window) = empty_window();
+        let links = Arc::new(RecordingLinks(Mutex::new(Vec::new()), true));
+        let mut window = window.with_links(links.clone());
+
+        window.open_link("https://github.com/HenryJobst/freemapper");
+
+        assert_eq!(
+            *links.0.lock().unwrap(),
+            ["https://github.com/HenryJobst/freemapper"]
+        );
+        assert!(window.notice.is_none());
+    }
+
+    #[test]
+    fn a_link_that_cannot_be_opened_is_shown_so_it_can_be_copied() {
+        let (_root, window) = empty_window();
+        let links = Arc::new(RecordingLinks(Mutex::new(Vec::new()), false));
+        let mut window = window.with_links(links);
+
+        window.open_link("https://github.com/HenryJobst/freemapper");
+
+        assert_eq!(
+            window.notice.as_deref(),
+            Some("https://github.com/HenryJobst/freemapper")
+        );
+    }
+
+    #[test]
+    fn a_link_that_is_not_safe_never_reaches_the_system() {
+        let (_root, window) = empty_window();
+        let links = Arc::new(RecordingLinks(Mutex::new(Vec::new()), true));
+        let mut window = window.with_links(links.clone());
+
+        window.open_link("file:///etc/passwd");
+
+        assert!(links.0.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_source_line_names_the_place_or_says_the_area_is_drawn() {
+        let (_root, mut window) = empty_window();
+        let mut area = boxed(13.30, 52.52, 13.32, 52.50);
+        assert_eq!(window.source_text(&area), window.text("page-source-drawn"));
+
+        area.source_id = Some("way/42".to_string());
+        assert!(window.source_text(&area).contains("way/42"));
+
+        window.hits = vec![PlaceHit {
+            osm_id: "way/42".to_string(),
+            name: "Schulhof".to_string(),
+            display_name: "Schulhof, Berlin".to_string(),
+            has_area: true,
+        }];
+        let said = window.source_text(&area);
+        assert!(
+            said.contains("Schulhof") && !said.contains("way/42"),
+            "{said}"
+        );
+    }
+
+    #[test]
+    fn a_chosen_area_that_is_not_saved_says_the_preview_shows_the_old_one() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        assert_ne!(
+            window.preview_text(),
+            window.text("page-preview-area-unsaved")
+        );
+
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        assert_eq!(
+            window.preview_text(),
+            window.text("page-preview-area-unsaved")
+        );
+    }
+
+    #[test]
+    fn a_run_without_files_says_so() {
+        let lang = TEXTS.parse_lang_arg("de").unwrap();
+        assert_eq!(
+            result_lines(&lang, &[]),
+            [TEXTS.text(&lang, "page-no-files", &[])]
+        );
+    }
+
+    #[test]
+    fn open_preview_hands_the_stored_picture_to_the_opener() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, "anything");
+        let opener = Arc::new(RecordingOpener(Mutex::new(Vec::new()), None));
+        let mut window =
+            window_with_opener(model_in(&dir, &root.path().join("cache")), opener.clone());
+
+        window.open_preview();
+
+        assert_eq!(
+            *opener.0.lock().unwrap(),
+            [freemapper::project::map_preview_path(&dir)]
+        );
+        assert!(window.notice.is_none());
+    }
+
+    #[test]
+    fn open_preview_without_a_stored_picture_opens_nothing() {
+        let (root, dir) = saved_project();
+        let opener = Arc::new(RecordingOpener(Mutex::new(Vec::new()), None));
+        let mut window =
+            window_with_opener(model_in(&dir, &root.path().join("cache")), opener.clone());
+
+        window.open_preview();
+
+        assert!(opener.0.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn open_preview_tells_when_the_opener_fails() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, "anything");
+        let opener = Arc::new(RecordingOpener(
+            Mutex::new(Vec::new()),
+            Some("kein Programm".to_string()),
+        ));
+        let mut window = window_with_opener(model_in(&dir, &root.path().join("cache")), opener);
+
+        window.open_preview();
+
+        assert!(window.notice.as_deref().unwrap().contains("kein Programm"));
+    }
+
+    #[test]
+    fn the_panel_with_the_training_map_and_its_views_draws() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        let before = histogram_of(&mut window);
+
+        window.model.options_mut().training = true;
+        let after = histogram_of(&mut window);
+
+        assert_ne!(before, after, "the views did not change the picture");
+    }
+
+    #[test]
+    fn the_ticked_views_and_the_typed_one_become_the_texts_of_the_run() {
+        let choice = ViewChoice {
+            no_paths: true,
+            brown_only: true,
+            no_north_lines: true,
+            custom: " no:505,506 ".to_string(),
+        };
+        assert_eq!(
+            choice.texts(true),
+            ["no-paths", "brown-only", "no-north-lines", "no:505,506"]
+        );
+        assert_eq!(ViewChoice::default().texts(true), Vec::<String>::new());
+    }
+
+    #[test]
+    fn without_paths_and_brown_only_are_left_out_on_other_maps_than_forest() {
+        let choice = ViewChoice {
+            no_paths: true,
+            brown_only: true,
+            no_north_lines: true,
+            custom: String::new(),
+        };
+        assert_eq!(choice.texts(false), ["no-north-lines"]);
+    }
+
+    #[test]
+    fn the_views_reach_the_runner_only_with_the_training_map() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        model.views_mut().no_north_lines = true;
+
+        model.options_mut().training = false;
+        model.start().unwrap();
+        finish(&mut model);
+        model.options_mut().training = true;
+        model.start().unwrap();
+        finish(&mut model);
+
+        let seen = runner.0.lock().unwrap();
+        assert!(seen[0].training_views.is_empty());
+        assert_eq!(seen[1].training_views.len(), 1);
+    }
+
+    #[test]
+    fn a_view_that_does_not_parse_refuses_the_start_with_its_message() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        model.options_mut().training = true;
+        model.views_mut().custom = "no:abc".to_string();
+
+        let refusal = model.start().unwrap_err();
+
+        assert!(refusal.contains("abc"), "{refusal}");
+        assert!(runner.0.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_scale_bar_and_sources_hint_at_the_pdf_they_need() {
+        let mut options = RunOptions::default();
+        assert_eq!(option_hints(&options), ["page-need-pdf"]);
+        options.pdf = true;
+        assert!(option_hints(&options).is_empty());
+        options.pdf_sources = PdfSources::CreditOnly;
+        assert_eq!(option_hints(&options), ["page-warn-credit-only"]);
+        options.pdf = false;
+        options.pdf_candidates = true;
+        assert_eq!(option_hints(&options), ["page-warn-credit-only"]);
+    }
+
+    #[test]
+    fn a_window_without_an_area_says_why_it_cannot_start() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("new");
+        std::fs::create_dir_all(&dir).unwrap();
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+        assert_eq!(window.start_reason(), Some(window.text("page-why-no-area")));
+
+        let (root, dir) = saved_project();
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+        assert_eq!(window.start_reason(), None);
+    }
+
+    #[test]
+    fn saving_paper_frames_is_reported_so_the_window_can_tell_about_the_template() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        assert!(!model.save_terrain().unwrap());
+
+        model.keep_frame(frame(PaperFormat::A4, 13.84, 52.53));
+        assert!(model.save_terrain().unwrap());
+        assert!(!model.save_terrain().unwrap());
+    }
+
+    #[test]
+    fn the_content_help_in_the_window_does_not_claim_to_be_saved_with_the_area() {
+        let de = TEXTS.text(
+            &TEXTS.parse_lang_arg("de").unwrap(),
+            "page-content-help",
+            &[],
+        );
+        let cut = without_last_sentence(&de);
+        assert!(!cut.contains("Gebiet gespeichert"), "{cut}");
+        assert!(cut.ends_with("geht dem Profil vor."), "{cut}");
+        assert_eq!(without_last_sentence("Nur ein Satz."), "Nur ein Satz.");
+    }
+
+    #[test]
+    fn start_without_a_saved_project_is_refused() {
+        let root = tempfile::tempdir().unwrap();
+        let mut model = model_in(&root.path().join("p"), &root.path().join("cache"));
+
+        let refusal = model.start().unwrap_err();
+
+        assert_eq!(
+            refusal,
+            TEXTS.text(&Lang::english(), "cli-run-no-project", &[])
+        );
+        assert!(model.job().is_none());
+    }
+
+    #[test]
+    fn a_started_run_reports_its_lines_and_its_result() {
+        let (root, dir) = saved_project();
+        let mut model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+
+        model.start().unwrap();
+        finish(&mut model);
+
+        let job = model.job().unwrap();
+        assert_eq!(job.state, JobState::Finished);
+        assert_eq!(job.report.as_ref().unwrap().summary, "quick done");
+        assert_eq!(model.lines(), ["fetching tiles"]);
+    }
+
+    #[test]
+    fn the_chosen_options_reach_the_run() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+
+        model.options_mut().ocad = true;
+        model.options_mut().pdf = true;
+        model.start().unwrap();
+        finish(&mut model);
+
+        let seen = runner.0.lock().unwrap();
+        assert!(seen[0].ocad && seen[0].pdf && !seen[0].offline);
+    }
+
+    #[test]
+    fn force_is_dropped_while_no_map_exists() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+
+        model.options_mut().force = true;
+        let started = model.start().unwrap();
+        finish(&mut model);
+
+        assert!(started.force_ignored);
+        assert!(!runner.0.lock().unwrap()[0].force);
+    }
+
+    #[test]
+    fn force_stays_when_a_map_exists() {
+        let (root, dir) = saved_project();
+        std::fs::write(freemapper::project::map_path(&dir), "<map/>").unwrap();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+
+        model.options_mut().force = true;
+        let started = model.start().unwrap();
+        finish(&mut model);
+
+        assert!(!started.force_ignored);
+        assert!(runner.0.lock().unwrap()[0].force);
+    }
+
+    /// A box of the given corners as an area.
+    fn boxed(west: f64, north: f64, east: f64, south: f64) -> MapArea {
+        crate::gui_map::area_of(crate::gui_map::LonLatBox {
+            west,
+            north,
+            east,
+            south,
+        })
+        .unwrap()
+    }
+
+    /// The area of the project, as the model reads it back.
+    fn saved_box(model: &Model) -> crate::gui_map::LonLatBox {
+        crate::gui_map::box_of(&model.saved_area().expect("a saved area"))
+    }
+
+    #[test]
+    fn the_saved_area_is_the_one_of_the_project() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+        let bounds = saved_box(&model);
+        // The Clara-Zetkin school lies east of Berlin, in Brandenburg.
+        assert!((13.8..13.9).contains(&bounds.west), "{bounds:?}");
+        assert!((52.5..52.6).contains(&bounds.north), "{bounds:?}");
+        assert!(bounds.west < bounds.east && bounds.south < bounds.north);
+    }
+
+    #[test]
+    fn a_folder_without_a_project_has_no_area() {
+        let root = tempfile::tempdir().unwrap();
+        let model = model_in(root.path(), &root.path().join("cache"));
+        assert!(model.saved_area().is_none());
+    }
+
+    #[test]
+    fn an_area_in_berlin_is_checked_with_its_size_and_tiles() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        let check = model.check_area(&boxed(13.30, 52.52, 13.32, 52.50));
+
+        assert_eq!(check.problem, None);
+        // About 1.3 km by 2.2 km, plus the buffer on every side.
+        assert!((1_300.0..4_500.0).contains(&check.width_m), "{check:?}");
+        assert!((2_200.0..5_500.0).contains(&check.height_m), "{check:?}");
+        assert!(!check.tiles.is_empty(), "{check:?}");
+        assert!(check.megabytes > 0.0, "{check:?}");
+        // Every tile has its four corners, near the area (a tile is 1 or 2 km wide).
+        assert_eq!(check.outlines.len(), check.tiles.len());
+        for corners in &check.outlines {
+            assert!(
+                corners
+                    .iter()
+                    .all(|(lon, lat)| (lon - 13.31).abs() < 0.1 && (lat - 52.51).abs() < 0.1)
+            );
+        }
+    }
+
+    #[test]
+    fn an_area_that_is_too_large_says_so() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        let check = model.check_area(&boxed(12.0, 53.0, 14.0, 52.0));
+
+        let problem = check.problem.expect("a problem");
+        assert!(problem.contains("more than"), "{problem}");
+        assert!(check.tiles.is_empty());
+    }
+
+    #[test]
+    fn an_area_outside_the_supported_states_says_so() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        let check = model.check_area(&boxed(2.30, 48.86, 2.32, 48.84));
+
+        let problem = check.problem.expect("a problem");
+        assert!(
+            problem.contains("outside the supported states"),
+            "{problem}"
+        );
+    }
+
+    #[test]
+    fn a_saved_area_replaces_the_one_of_the_project() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+
+        model.save_area(&boxed(13.30, 52.52, 13.32, 52.50)).unwrap();
+
+        let bounds = saved_box(&model);
+        assert!((bounds.west - 13.30).abs() < 1e-6 && (bounds.east - 13.32).abs() < 1e-6);
+        assert!((bounds.north - 52.52).abs() < 1e-6 && (bounds.south - 52.50).abs() < 1e-6);
+        // The rest of the project stays.
+        assert_eq!(model.project().unwrap().unwrap().title, "P");
+    }
+
+    #[test]
+    fn an_area_next_door_keeps_the_fetched_data() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+
+        let saved = model.save_area(&boxed(13.84, 52.54, 13.85, 52.53)).unwrap();
+
+        assert!(!saved.zone_changed && !saved.provider_changed, "{saved:?}");
+    }
+
+    #[test]
+    fn an_area_in_another_utm_zone_says_that_the_data_is_fetched_again() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+
+        // Mainz lies in zone 32, the project in zone 33.
+        let saved = model.save_area(&boxed(8.26, 50.00, 8.28, 49.98)).unwrap();
+
+        assert!(saved.zone_changed, "{saved:?}");
+    }
+
+    #[test]
+    fn saving_is_refused_while_a_run_goes_on() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let before = saved_box(&model);
+        model.start().unwrap();
+
+        let refusal = model
+            .save_area(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap_err();
+
+        assert!(refusal.contains("A run is going on"), "{refusal}");
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut model);
+        assert_eq!(saved_box(&model), before);
+    }
+
+    #[test]
+    fn saving_is_refused_while_another_process_holds_the_folder() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        let before = saved_box(&model);
+        let _held = crate::lock::acquire(&dir, crate::lock::Who::Cli).unwrap();
+
+        let refusal = model
+            .save_area(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap_err();
+
+        assert!(
+            refusal.contains("another freemapper run is using this folder"),
+            "{refusal}"
+        );
+        assert_eq!(saved_box(&model), before);
+    }
+
+    #[test]
+    fn an_area_outside_the_supported_states_is_not_saved() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        let before = saved_box(&model);
+
+        let refusal = model
+            .save_area(&boxed(2.30, 48.86, 2.32, 48.84))
+            .unwrap_err();
+
+        assert!(
+            refusal.contains("outside the supported states"),
+            "{refusal}"
+        );
+        assert_eq!(saved_box(&model), before);
+    }
+
+    #[test]
+    fn saving_without_a_project_is_refused() {
+        let root = tempfile::tempdir().unwrap();
+        let mut model = model_in(root.path(), &root.path().join("cache"));
+
+        let refusal = model
+            .save_area(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap_err();
+
+        assert!(refusal.contains("no saved project"), "{refusal}");
+    }
+
+    #[test]
+    fn saving_is_refused_when_another_program_changed_the_project_since_it_was_read() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        // Another program writes freemapper.toml after the window read it.
+        set_map_area_with_content(&dir, &boxed(13.84, 52.54, 13.85, 52.53), None).unwrap();
+        let theirs = saved_box(&model);
+
+        let refusal = model
+            .save_area(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap_err();
+
+        assert!(refusal.contains("changed in another window"), "{refusal}");
+        assert_eq!(saved_box(&model), theirs, "their area must stay");
+    }
+
+    #[test]
+    fn after_a_stale_refusal_the_next_save_goes_through() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        set_map_area_with_content(&dir, &boxed(13.84, 52.54, 13.85, 52.53), None).unwrap();
+        let _ = model.save_area(&boxed(13.30, 52.52, 13.32, 52.50));
+
+        model.save_area(&boxed(13.30, 52.52, 13.32, 52.50)).unwrap();
+
+        let bounds = saved_box(&model);
+        assert!((bounds.west - 13.30).abs() < 1e-6, "{bounds:?}");
+    }
+
+    #[test]
+    fn two_saves_in_a_row_are_not_taken_for_a_foreign_change() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+
+        model.save_area(&boxed(13.30, 52.52, 13.32, 52.50)).unwrap();
+        model.save_area(&boxed(13.84, 52.54, 13.85, 52.53)).unwrap();
+    }
+
+    fn stored_terrain(dir: &Path) -> (Option<f64>, Option<f64>, Option<f64>) {
+        let project = freemapper::project::ProjectFile::load(dir).unwrap();
+        (
+            project.contour_interval_m,
+            project.steep_slope_deg,
+            project.face_slope_deg,
+        )
+    }
+
+    #[test]
+    fn the_terrain_settings_are_the_ones_of_the_project() {
+        let (root, dir) = saved_project();
+        freemapper::project::set_contour_interval(&dir, Some(5.0)).unwrap();
+        freemapper::project::set_steep_slope(&dir, Some(55.0)).unwrap();
+
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        let terrain = model.terrain();
+        assert_eq!(terrain.contour, Some(5.0));
+        assert_eq!(terrain.steep, Some(55.0));
+        assert_eq!(terrain.face, None);
+    }
+
+    #[test]
+    fn saving_the_terrain_writes_all_three_settings() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        *model.terrain_mut() = Terrain {
+            contour: Some(2.5),
+            steep: Some(65.0),
+            face: Some(75.0),
+        };
+
+        model.save_terrain().unwrap();
+
+        assert_eq!(stored_terrain(&dir), (Some(2.5), Some(65.0), Some(75.0)));
+    }
+
+    #[test]
+    fn automatic_takes_a_stored_setting_back() {
+        let (root, dir) = saved_project();
+        freemapper::project::set_contour_interval(&dir, Some(5.0)).unwrap();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.terrain_mut().contour = None;
+
+        model.save_terrain().unwrap();
+
+        assert_eq!(stored_terrain(&dir).0, None);
+    }
+
+    #[test]
+    fn a_threshold_out_of_range_is_refused_and_nothing_is_written() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.terrain_mut().contour = Some(5.0);
+        model.terrain_mut().steep = Some(10.0);
+
+        let refusal = model.save_terrain().unwrap_err();
+
+        assert!(!refusal.is_empty());
+        assert_eq!(stored_terrain(&dir), (None, None, None));
+    }
+
+    #[test]
+    fn saving_the_terrain_is_refused_when_another_program_changed_the_project() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        freemapper::project::set_contour_interval(&dir, Some(1.0)).unwrap();
+        model.terrain_mut().contour = Some(5.0);
+
+        let refusal = model.save_terrain().unwrap_err();
+
+        assert!(refusal.contains("changed in another window"), "{refusal}");
+        assert_eq!(stored_terrain(&dir).0, Some(1.0), "their setting must stay");
+    }
+
+    #[test]
+    fn saving_the_terrain_is_refused_while_a_run_goes_on() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        model.start().unwrap();
+        model.terrain_mut().contour = Some(5.0);
+
+        let refusal = model.save_terrain().unwrap_err();
+
+        assert!(refusal.contains("A run is going on"), "{refusal}");
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut model);
+        assert_eq!(stored_terrain(&dir).0, None);
+    }
+
+    #[test]
+    fn saving_the_terrain_without_a_project_is_refused() {
+        let root = tempfile::tempdir().unwrap();
+        let mut model = model_in(root.path(), &root.path().join("cache"));
+
+        let refusal = model.save_terrain().unwrap_err();
+
+        assert!(refusal.contains("no saved project"), "{refusal}");
+    }
+
+    #[test]
+    fn a_new_project_gets_the_terrain_chosen_before() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("neu");
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.terrain_mut().contour = Some(2.0);
+        model.terrain_mut().face = Some(65.0);
+
+        model
+            .create_project(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap();
+
+        assert_eq!(stored_terrain(&dir), (Some(2.0), None, Some(65.0)));
+    }
+
+    #[test]
+    fn the_terrain_counts_as_changed_only_when_it_differs_from_the_file() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        assert!(!model.terrain_changed());
+
+        model.terrain_mut().steep = Some(55.0);
+        assert!(model.terrain_changed());
+
+        model.save_terrain().unwrap();
+        assert!(!model.terrain_changed());
+    }
+
+    #[test]
+    fn the_choices_keep_a_stored_value_that_the_list_does_not_offer() {
+        assert_eq!(choices(&[1.0, 2.0, 2.5, 5.0], None), [1.0, 2.0, 2.5, 5.0]);
+        assert_eq!(
+            choices(&[45.0, 55.0, 65.0], Some(60.0)),
+            [45.0, 55.0, 60.0, 65.0]
+        );
+        assert_eq!(choices(&[65.0, 75.0], Some(75.0)), [65.0, 75.0]);
+    }
+
+    #[test]
+    fn a_choice_converts_to_a_key_and_back() {
+        assert_eq!(key_of(None), 0);
+        assert_eq!(value_of(key_of(Some(2.5))), Some(2.5));
+        assert_eq!(value_of(key_of(Some(27.0))), Some(27.0));
+        assert_eq!(value_of(0), None);
+    }
+
+    #[test]
+    fn the_window_draws_the_terrain_choices_of_a_saved_project() {
+        let (root, dir) = saved_project();
+        freemapper::project::set_steep_slope(&dir, Some(60.0)).unwrap();
+        let model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+
+        assert!(colours_drawn(&mut window_for(model)) > 8);
+    }
+
+    fn stored_content(dir: &Path) -> Option<ContentSettings> {
+        freemapper::project::ProjectFile::load(dir).unwrap().content
+    }
+
+    #[test]
+    fn the_content_settings_are_the_ones_of_the_project() {
+        let (root, dir) = saved_project();
+        let mut stored = ContentSettings::with_profile(Profile::Full);
+        stored.set(Group::Walls, Some(Place::Off));
+        freemapper::project::set_content(&dir, Some(stored.clone())).unwrap();
+
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        assert_eq!(model.content(), &stored);
+    }
+
+    #[test]
+    fn a_project_without_content_settings_shows_the_balanced_profile() {
+        let (root, dir) = saved_project();
+
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        assert_eq!(model.content().profile, Profile::Balanced);
+        assert!(!model.settings_changed());
+    }
+
+    #[test]
+    fn saving_writes_the_profile_and_the_group_choices() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.content_mut().profile = Profile::Safe;
+        model.content_mut().set(Group::Trees, Some(Place::Map));
+        assert!(model.settings_changed());
+
+        model.save_terrain().unwrap();
+
+        let stored = stored_content(&dir).unwrap();
+        assert_eq!(stored.profile, Profile::Safe);
+        assert_eq!(stored.choice(Group::Trees), Some(Place::Map));
+        assert!(!model.settings_changed());
+    }
+
+    #[test]
+    fn going_back_to_the_default_removes_the_content_table() {
+        let (root, dir) = saved_project();
+        freemapper::project::set_content(&dir, Some(ContentSettings::with_profile(Profile::Full)))
+            .unwrap();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        *model.content_mut() = ContentSettings::default();
+
+        model.save_terrain().unwrap();
+
+        assert_eq!(stored_content(&dir), None);
+    }
+
+    #[test]
+    fn saving_the_content_is_refused_when_another_program_changed_the_project() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        freemapper::project::set_content(&dir, Some(ContentSettings::with_profile(Profile::Full)))
+            .unwrap();
+        model.content_mut().profile = Profile::Safe;
+
+        let refusal = model.save_terrain().unwrap_err();
+
+        assert!(refusal.contains("changed in another window"), "{refusal}");
+        assert_eq!(stored_content(&dir).unwrap().profile, Profile::Full);
+    }
+
+    #[test]
+    fn a_new_project_gets_the_content_chosen_before() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("neu");
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.content_mut().profile = Profile::Full;
+        model
+            .content_mut()
+            .set(Group::Fences, Some(Place::Candidates));
+
+        model
+            .create_project(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap();
+
+        let stored = stored_content(&dir).unwrap();
+        assert_eq!(stored.profile, Profile::Full);
+        assert_eq!(stored.choice(Group::Fences), Some(Place::Candidates));
+    }
+
+    fn frame(format: PaperFormat, lon: f64, lat: f64) -> PaperFrame {
+        PaperFrame {
+            format,
+            orientation: Orientation::Landscape,
+            lon,
+            lat,
+        }
+    }
+
+    fn stored_frames(dir: &Path) -> Vec<PaperFrame> {
+        freemapper::project::ProjectFile::load(dir)
+            .unwrap()
+            .paper_frames
+    }
+
+    #[test]
+    fn the_frames_are_the_ones_of_the_project() {
+        let (root, dir) = saved_project();
+        let kept = [frame(PaperFormat::A4, 13.84, 52.53)];
+        freemapper::project::set_paper_frames(&dir, &kept).unwrap();
+
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        assert_eq!(model.frames(), kept);
+    }
+
+    #[test]
+    fn a_kept_frame_is_saved_with_the_settings_and_a_deleted_one_goes() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.keep_frame(frame(PaperFormat::A4, 13.84, 52.53));
+        model.keep_frame(frame(PaperFormat::A5, 13.85, 52.52));
+        assert!(model.settings_changed());
+
+        model.save_terrain().unwrap();
+        assert_eq!(stored_frames(&dir).len(), 2);
+        assert!(!model.settings_changed());
+
+        model.remove_frame(0);
+        model.save_terrain().unwrap();
+        assert_eq!(stored_frames(&dir), [frame(PaperFormat::A5, 13.85, 52.52)]);
+    }
+
+    #[test]
+    fn removing_a_frame_that_is_not_there_does_nothing() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+
+        model.remove_frame(3);
+
+        assert!(model.frames().is_empty());
+    }
+
+    #[test]
+    fn a_frame_centre_outside_the_globe_is_refused_and_nothing_is_written() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.keep_frame(frame(PaperFormat::A4, 13.84, 95.0));
+        model.terrain_mut().contour = Some(5.0);
+
+        assert!(model.save_terrain().is_err());
+
+        assert!(stored_frames(&dir).is_empty());
+        assert_eq!(stored_terrain(&dir).0, None);
+    }
+
+    #[test]
+    fn a_new_project_gets_the_frames_kept_before() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("neu");
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.keep_frame(frame(PaperFormat::A3, 13.31, 52.51));
+
+        model
+            .create_project(&boxed(13.30, 52.52, 13.32, 52.50))
+            .unwrap();
+
+        assert_eq!(stored_frames(&dir), [frame(PaperFormat::A3, 13.31, 52.51)]);
+    }
+
+    #[test]
+    fn the_frame_scale_is_the_one_of_the_project_or_of_the_draft() {
+        let (root, dir) = saved_project();
+        let saved = model_in(&dir, &root.path().join("cache"));
+        assert_eq!(
+            saved.scale(),
+            freemapper::project::ProjectFile::load(&dir)
+                .unwrap()
+                .scale_denominator
+        );
+
+        let empty = tempfile::tempdir().unwrap();
+        let mut draft = model_in(empty.path(), &root.path().join("cache"));
+        draft.set_draft_kind(MapKind::Forest);
+        assert_eq!(draft.scale(), MapKind::Forest.default_scale());
+    }
+
+    fn empty_window() -> (tempfile::TempDir, Window) {
+        let root = tempfile::tempdir().unwrap();
+        let model = model_in(root.path(), &root.path().join("cache"));
+        let mut window = window_for(model);
+        window.map.view = View::at(13.4, 52.52, 15);
+        (root, window)
+    }
+
+    #[test]
+    fn without_a_format_there_is_no_frame_to_place() {
+        let (_root, mut window) = empty_window();
+        window.pick_format(None);
+        assert_eq!(window.placed_frame(), None);
+        assert_eq!(window.placed_corners(), None);
+    }
+
+    #[test]
+    fn a_chosen_format_puts_the_frame_in_the_middle_of_the_map() {
+        let (_root, mut window) = empty_window();
+
+        window.pick_format(Some(PaperFormat::A4));
+
+        let placed = window.placed_frame().unwrap();
+        assert_eq!(placed.format, PaperFormat::A4);
+        assert!((placed.lon - 13.4).abs() < 1e-6 && (placed.lat - 52.52).abs() < 1e-6);
+    }
+
+    #[test]
+    fn the_frame_goes_on_the_chosen_area_when_there_is_one() {
+        let (_root, mut window) = empty_window();
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        window.pick_format(Some(PaperFormat::A5));
+
+        let placed = window.placed_frame().unwrap();
+        assert!((placed.lon - 13.31).abs() < 1e-6, "{placed:?}");
+        assert!((placed.lat - 52.51).abs() < 0.01, "{placed:?}");
+    }
+
+    #[test]
+    fn the_frame_has_the_ground_size_of_the_sheet_at_the_scale_of_the_project() {
+        let (_root, mut window) = empty_window();
+        window.pick_format(Some(PaperFormat::A4));
+        let scale = f64::from(window.model.scale());
+
+        let c = window.placed_corners().unwrap();
+        let width = (c[1].0 - c[0].0).to_radians() * 6_371_008.8 * 52.52_f64.to_radians().cos();
+
+        // A4 landscape is 297 mm wide.
+        assert!(
+            (width - 0.297 * scale).abs() < 0.01 * 0.297 * scale,
+            "{width}"
+        );
+    }
+
+    #[test]
+    fn a_press_inside_the_frame_takes_it_and_dragging_moves_it() {
+        let (_root, mut window) = empty_window();
+        window.pick_format(Some(PaperFormat::A4));
+        let before = window.placed_frame().unwrap();
+
+        assert!(window.frame_press((5.0, 5.0)));
+        window.frame_drag((55.0, 5.0));
+        window.frame_release();
+
+        let after = window.placed_frame().unwrap();
+        assert!(after.lon > before.lon, "{before:?} {after:?}");
+        assert!((after.lat - before.lat).abs() < 1e-9);
+        // Let go: the frame stays where it is.
+        window.frame_drag((300.0, 300.0));
+        assert_eq!(window.placed_frame().unwrap(), after);
+    }
+
+    #[test]
+    fn a_press_beside_the_frame_does_not_take_it() {
+        let (_root, mut window) = empty_window();
+        window.pick_format(Some(PaperFormat::A6));
+
+        assert!(!window.frame_press((2000.0, 2000.0)));
+    }
+
+    #[test]
+    fn keeping_the_frame_hands_it_to_the_model_and_keeps_the_format() {
+        let (_root, mut window) = empty_window();
+        window.pick_format(Some(PaperFormat::A4));
+        let placed = window.placed_frame().unwrap();
+
+        window.keep_placed();
+
+        assert_eq!(window.model.frames(), [placed]);
+        assert!(window.placed_frame().is_some());
+    }
+
+    #[test]
+    fn keeping_without_a_format_does_nothing() {
+        let (_root, mut window) = empty_window();
+
+        window.keep_placed();
+
+        assert!(window.model.frames().is_empty());
+    }
+
+    #[test]
+    fn the_window_draws_the_frames_on_the_map() {
+        let (root, dir) = saved_project();
+        freemapper::project::set_paper_frames(&dir, &[frame(PaperFormat::A4, 13.84, 52.53)])
+            .unwrap();
+        let model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+        let mut window = window_for(model);
+        window.pick_format(Some(PaperFormat::A3));
+
+        assert!(colours_drawn(&mut window) > 8);
+    }
+
+    #[test]
+    fn no_recorded_update_means_no_notice() {
+        assert_eq!(update_notice_of(None::<(String, String)>), None);
+    }
+
+    #[test]
+    fn a_recorded_update_carries_its_version_and_a_github_link() {
+        let notice = update_notice_of(Some((
+            "0.32.0".to_string(),
+            "https://github.com/o/r/releases/tag/v0.32.0".to_string(),
+        )))
+        .unwrap();
+        assert_eq!(notice.version, "0.32.0");
+        assert_eq!(
+            notice.notes.as_deref(),
+            Some("https://github.com/o/r/releases/tag/v0.32.0")
+        );
+    }
+
+    #[test]
+    fn a_link_that_is_not_github_is_left_out() {
+        let notice = update_notice_of(Some((
+            "0.32.0".to_string(),
+            "https://evil.example/x".to_string(),
+        )))
+        .unwrap();
+        assert_eq!(notice.notes, None);
+    }
+
+    #[test]
+    fn the_window_says_that_an_update_is_there() {
+        let (_root, mut window) = empty_window();
+        let plain = colours_drawn(&mut window);
+        window.set_update(update_notice_of(Some(("9.9.9".to_string(), String::new()))));
+        assert!(window.update_text().unwrap().contains("9.9.9"));
+        assert!(colours_drawn(&mut window) >= plain);
+    }
+
+    #[test]
+    fn megabytes_read_as_gigabytes_from_a_thousand_on() {
+        assert_eq!(megabytes_text(350.2), "351 MB");
+        assert_eq!(megabytes_text(1536.0), "1.5 GB");
+    }
+
+    #[test]
+    fn the_disk_line_names_free_and_needed_space() {
+        let disk = serde_json::json!({
+            "reserve_megabytes": 1024,
+            "volumes": [{ "holds": ["cache"], "free_megabytes": 5000, "needed_megabytes": 300 }],
+            "messages": [],
+            "stops": false,
+        });
+
+        let (line, notice) = disk_texts(&disk, &Lang::english());
+
+        assert_eq!(
+            line.as_deref(),
+            Some("Disk space: 4.9 GB free, about 300 MB needed")
+        );
+        assert_eq!(notice, None);
+    }
+
+    #[test]
+    fn two_volumes_are_named() {
+        let disk = serde_json::json!({
+            "reserve_megabytes": 1024,
+            "volumes": [
+                { "holds": ["cache"], "free_megabytes": 5000, "needed_megabytes": 300 },
+                { "holds": ["project"], "free_megabytes": 100, "needed_megabytes": 20 },
+            ],
+            "messages": [],
+            "stops": false,
+        });
+
+        let (line, _) = disk_texts(&disk, &Lang::english());
+
+        let line = line.unwrap();
+        assert!(line.contains("cache: 4.9 GB free"), "{line}");
+        assert!(line.contains("project folder: 100 MB free"), "{line}");
+    }
+
+    #[test]
+    fn a_stop_and_a_skip_say_different_things_and_list_the_parts() {
+        let mut disk = serde_json::json!({
+            "reserve_megabytes": 1024,
+            "volumes": [],
+            "messages": ["no room for the orthophoto", "no room for the nDSM"],
+            "stops": true,
+        });
+        let (_, stop) = disk_texts(&disk, &Lang::english());
+        disk["stops"] = serde_json::json!(false);
+        let (_, skip) = disk_texts(&disk, &Lang::english());
+
+        let (stop, skip) = (stop.unwrap(), skip.unwrap());
+        assert!(stop.contains("Not enough disk space") && skip.contains("Not everything fits"));
+        assert!(stop.contains("no room for the orthophoto"), "{stop}");
+        assert!(stop.contains("no room for the nDSM"), "{stop}");
+        assert!(stop.contains("1.0 GB"), "{stop}");
+    }
+
+    #[test]
+    fn an_unreadable_disk_says_so_and_shows_no_line() {
+        let disk = serde_json::json!({ "error": "no such volume" });
+
+        let (line, notice) = disk_texts(&disk, &Lang::english());
+
+        assert_eq!(line, None);
+        assert!(notice.unwrap().contains("no such volume"));
+    }
+
+    #[test]
+    fn the_check_lists_what_is_downloaded() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+        let area = model.saved_area().unwrap();
+
+        let check = model.check_area(&area);
+
+        assert!(!check.items.is_empty(), "{check:?}");
+        assert!(check.items.iter().all(|i| !i.what.is_empty()));
+        assert!(check.items.iter().any(|i| !i.cached && i.megabytes > 0.0));
+        assert!(check.disk.is_some(), "{check:?}");
+    }
+
+    #[test]
+    fn on_a_tiny_disk_the_parts_that_do_not_fit_are_marked() {
+        let (root, dir) = saved_project();
+        let model = model_on_a_tiny_disk(&dir, root.path(), Arc::new(QuickRunner));
+        let area = model.saved_area().unwrap();
+
+        let check = model.check_area(&area);
+
+        assert!(
+            check.items.iter().any(|i| !i.cached && !i.fits),
+            "{check:?}"
+        );
+        assert!(check.no_room.is_some(), "{check:?}");
+    }
+
+    /// How many pixels each colour of a frame of the window fills.
+    fn histogram_of(window: &mut Window) -> std::collections::HashMap<u32, usize> {
+        let mut target = cpui::Offscreen::new(1180.0, 2600.0, 1.0).unwrap();
+        let mut ctx = cpui::Context::new(cpui::Theme::light());
+        ctx.frame(&mut target, window);
+        let mut counts = std::collections::HashMap::new();
+        for pixel in target.snapshot().pixels.iter() {
+            *counts.entry(*pixel).or_insert(0_usize) += 1;
+        }
+        counts
+    }
+
+    fn green_preview(dir: &Path, fingerprint: &str) {
+        let image = image::RgbaImage::from_pixel(400, 300, image::Rgba([10, 200, 30, 255]));
+        let mut bytes = Vec::new();
+        image
+            .write_to(
+                &mut std::io::Cursor::new(&mut bytes),
+                image::ImageFormat::WebP,
+            )
+            .unwrap();
+        std::fs::create_dir_all(dir.join("data")).unwrap();
+        std::fs::write(freemapper::project::map_preview_path(dir), bytes).unwrap();
+        let record = freemapper::project::MapPreviewRecord {
+            fingerprint: fingerprint.to_string(),
+            content: ContentSettings::default(),
+        };
+        std::fs::write(
+            dir.join("data/map-preview.json"),
+            serde_json::to_vec(&record).unwrap(),
+        )
+        .unwrap();
+    }
+
+    fn fingerprint_of(dir: &Path) -> String {
+        freemapper::project::project_fingerprint(
+            &freemapper::project::ProjectFile::load(dir).unwrap(),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn the_window_shows_the_stored_preview() {
+        let (root, dir) = saved_project();
+        let mut plain = window_for(model_in(&dir, &root.path().join("cache")));
+        let before = histogram_of(&mut plain);
+        green_preview(&dir, &fingerprint_of(&dir));
+
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        let after = histogram_of(&mut window);
+
+        let new_colour = after
+            .iter()
+            .any(|(colour, n)| !before.contains_key(colour) && *n > 100_000);
+        assert!(new_colour, "the picture is not on the screen");
+        assert_eq!(window.preview_text(), "As generated last.");
+    }
+
+    #[test]
+    fn a_stale_preview_says_so() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, "another fingerprint");
+
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+
+        assert!(
+            window
+                .preview_text()
+                .contains("changed since the map was generated")
+        );
+    }
+
+    #[test]
+    fn without_a_map_the_preview_says_that_none_exists() {
+        let (root, dir) = saved_project();
+
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+
+        assert_eq!(window.preview_text(), "No map generated yet.");
+    }
+
+    #[test]
+    fn a_map_without_a_preview_says_it_comes_with_the_next_run() {
+        let (root, dir) = saved_project();
+        std::fs::write(freemapper::project::map_path(&dir), b"<map/>").unwrap();
+
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+
+        assert!(window.preview_text().contains("no preview yet"));
+    }
+
+    #[test]
+    fn the_preview_is_loaded_again_when_a_run_ends() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        assert_eq!(window.preview_text(), "No map generated yet.");
+
+        green_preview(&dir, &fingerprint_of(&dir));
+        window.reload_preview();
+
+        assert_eq!(window.preview_text(), "As generated last.");
+    }
+
+    /// Serves a blue tile for every address, and counts the requests.
+    struct BlueTiles(Arc<Mutex<usize>>);
+
+    impl TileSource for BlueTiles {
+        fn fetch(&self, _key: crate::gui_tiles::Key) -> Option<Vec<u8>> {
+            *self.0.lock().unwrap() += 1;
+            let image = image::RgbaImage::from_pixel(8, 8, image::Rgba([0, 0, 250, 255]));
+            let mut bytes = Vec::new();
+            image
+                .write_to(
+                    &mut std::io::Cursor::new(&mut bytes),
+                    image::ImageFormat::Png,
+                )
+                .unwrap();
+            Some(bytes)
+        }
+    }
+
+    fn aerial_layer(name: &str) -> crate::gui_aerial::AerialLayer {
+        crate::gui_aerial::AerialLayer {
+            name: name.to_string(),
+            preview: crate::gui_aerial::PreviewInfo {
+                wms: "https://example.org/wms".to_string(),
+                layer: "dop".to_string(),
+                format: "image/png".to_string(),
+                params: Vec::new(),
+                attribution: "© Agency {year}".to_string(),
+                agency: "AG".to_string(),
+            },
+        }
+    }
+
+    fn window_with_aerial(requests: Arc<Mutex<usize>>) -> (tempfile::TempDir, Window) {
+        let root = tempfile::tempdir().unwrap();
+        let model = model_in(root.path(), &root.path().join("cache"));
+        let window = window_for(model).with_aerial(
+            vec![aerial_layer("Aerial photo Test (AG)")],
+            Arc::new(move |_| Arc::new(BlueTiles(Arc::clone(&requests)))),
+        );
+        (root, window)
+    }
+
+    #[test]
+    fn without_aerial_layers_the_map_has_only_openstreetmap() {
+        let (_root, window) = empty_window();
+        assert_eq!(window.layer_names(), ["OpenStreetMap"]);
+        assert_eq!(window.attribution(), "© OpenStreetMap contributors");
+    }
+
+    #[test]
+    fn the_aerial_layers_are_offered_after_openstreetmap() {
+        let (_root, window) = window_with_aerial(Arc::default());
+        assert_eq!(
+            window.layer_names(),
+            ["OpenStreetMap", "Aerial photo Test (AG)"]
+        );
+    }
+
+    #[test]
+    fn nothing_is_asked_of_an_aerial_service_until_it_is_chosen() {
+        let requests = Arc::new(Mutex::new(0));
+        let (_root, mut window) = window_with_aerial(Arc::clone(&requests));
+
+        let _ = histogram_of(&mut window);
+        std::thread::sleep(Duration::from_millis(100));
+
+        assert_eq!(*requests.lock().unwrap(), 0);
+    }
+
+    #[test]
+    fn choosing_an_aerial_layer_shows_its_tiles_and_its_credit() {
+        let requests = Arc::new(Mutex::new(0));
+        let (_root, mut window) = window_with_aerial(Arc::clone(&requests));
+        let before = histogram_of(&mut window);
+
+        window.select_layer(1);
+        assert!(
+            window.attribution().starts_with("© Agency 20"),
+            "{}",
+            window.attribution()
+        );
+
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            let after = histogram_of(&mut window);
+            let blue = after
+                .iter()
+                .any(|(colour, n)| !before.contains_key(colour) && *n > 100_000);
+            if blue {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the aerial tiles never showed");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(*requests.lock().unwrap() > 0);
+    }
+
+    #[test]
+    fn a_layer_number_that_does_not_exist_changes_nothing() {
+        let (_root, mut window) = window_with_aerial(Arc::default());
+        window.select_layer(7);
+        assert_eq!(window.attribution(), "© OpenStreetMap contributors");
+    }
+
+    #[test]
+    fn going_back_to_openstreetmap_restores_its_credit() {
+        let (_root, mut window) = window_with_aerial(Arc::default());
+        window.select_layer(1);
+        window.select_layer(0);
+        assert_eq!(window.attribution(), "© OpenStreetMap contributors");
+    }
+
+    /// A live worker that answers with a picture whose first pixel byte is the number of the
+    /// profile, and logs what it was asked.
+    fn fake_live(
+        log: Arc<Mutex<Vec<Profile>>>,
+        gate: Option<Arc<AtomicBool>>,
+    ) -> crate::gui_live::LiveWorker {
+        crate::gui_live::LiveWorker::start(Box::new(move |c| {
+            log.lock().unwrap().push(c.profile);
+            while gate.as_ref().is_some_and(|g| !g.load(Ordering::SeqCst)) {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            let mark = match c.profile {
+                Profile::Safe => 1,
+                Profile::Balanced => 2,
+                Profile::Full => 3,
+            };
+            Ok(crate::gui_tiles::Picture {
+                width: 1,
+                height: 1,
+                rgba: vec![mark, 0, 0, 255],
+            })
+        }))
+    }
+
+    /// A window over a project with a fresh stored preview (placed with the default content).
+    fn window_with_preview(log: Arc<Mutex<Vec<Profile>>>) -> (tempfile::TempDir, PathBuf, Window) {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let window =
+            window_for(model_in(&dir, &root.path().join("cache"))).with_live(fake_live(log, None));
+        (root, dir, window)
+    }
+
+    /// Runs the live update until the answer to the last request is in.
+    fn settle_live(window: &mut Window) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            window.update_live();
+            if !window.live_computing() {
+                return;
+            }
+            assert!(Instant::now() < deadline, "the live preview never came");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn nothing_is_computed_while_the_settings_are_the_ones_of_the_stored_preview() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let (_root, _dir, mut window) = window_with_preview(Arc::clone(&log));
+
+        window.update_live();
+        std::thread::sleep(Duration::from_millis(50));
+
+        assert!(log.lock().unwrap().is_empty());
+        assert_eq!(window.preview_text(), "As generated last.");
+    }
+
+    #[test]
+    fn changed_content_settings_ask_for_a_live_preview_and_show_it() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let (_root, _dir, mut window) = window_with_preview(Arc::clone(&log));
+        window.model.content_mut().profile = Profile::Full;
+
+        settle_live(&mut window);
+
+        assert_eq!(*log.lock().unwrap(), [Profile::Full]);
+        assert_eq!(
+            window.preview_text(),
+            "With the settings on this page, not saved yet."
+        );
+        assert_eq!(window.preview_picture().unwrap().rgba[0], 3);
+    }
+
+    #[test]
+    fn the_same_settings_are_asked_for_once() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let (_root, _dir, mut window) = window_with_preview(Arc::clone(&log));
+        window.model.content_mut().profile = Profile::Full;
+
+        settle_live(&mut window);
+        window.update_live();
+        window.update_live();
+        std::thread::sleep(Duration::from_millis(50));
+
+        assert_eq!(log.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn while_it_computes_the_page_says_so_and_keeps_the_picture() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let gate = Arc::new(AtomicBool::new(false));
+        let (_root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let mut window = window_for(model_in(&dir, &_root.path().join("cache")))
+            .with_live(fake_live(log, Some(Arc::clone(&gate))));
+        let stored = window.preview_picture().unwrap();
+        window.model.content_mut().profile = Profile::Full;
+
+        window.update_live();
+
+        assert_eq!(window.preview_text(), "Computing …");
+        assert_eq!(window.preview_picture().unwrap(), stored);
+        gate.store(true, Ordering::SeqCst);
+    }
+
+    #[test]
+    fn going_back_to_the_stored_settings_shows_the_stored_picture_again() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let (_root, _dir, mut window) = window_with_preview(log);
+        let stored = window.preview_picture().unwrap();
+        window.model.content_mut().profile = Profile::Full;
+        settle_live(&mut window);
+
+        window.model.content_mut().profile = Profile::Balanced;
+        window.update_live();
+
+        assert_eq!(window.preview_text(), "As generated last.");
+        assert_eq!(window.preview_picture().unwrap(), stored);
+    }
+
+    #[test]
+    fn settings_that_are_saved_but_not_generated_say_so() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        freemapper::project::set_content(&dir, Some(ContentSettings::with_profile(Profile::Full)))
+            .unwrap();
+        // Saving content does not change what the fingerprint counts.
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let mut window =
+            window_for(model_in(&dir, &root.path().join("cache"))).with_live(fake_live(log, None));
+
+        settle_live(&mut window);
+
+        assert_eq!(
+            window.preview_text(),
+            "With the saved settings, not generated in a run yet."
+        );
+    }
+
+    #[test]
+    fn a_preview_that_does_not_fit_the_project_is_not_computed_again() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, "another fingerprint");
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")))
+            .with_live(fake_live(Arc::clone(&log), None));
+        window.model.content_mut().profile = Profile::Full;
+
+        window.update_live();
+        std::thread::sleep(Duration::from_millis(50));
+
+        assert!(log.lock().unwrap().is_empty());
+        assert!(
+            window
+                .preview_text()
+                .contains("changed since the map was generated")
+        );
+    }
+
+    #[test]
+    fn nothing_is_computed_while_a_run_goes_on() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let runner = Arc::new(GatedRunner::default());
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        model.start().unwrap();
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let mut window = window_for(model).with_live(fake_live(Arc::clone(&log), None));
+        window.model.content_mut().profile = Profile::Full;
+
+        window.update_live();
+        std::thread::sleep(Duration::from_millis(50));
+
+        assert!(log.lock().unwrap().is_empty());
+        assert!(
+            window
+                .preview_text()
+                .contains("updates the image when the run ends")
+        );
+        runner.release.store(true, Ordering::SeqCst);
+    }
+
+    #[test]
+    fn a_refusal_is_shown_in_place_of_the_picture_text() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let worker = crate::gui_live::LiveWorker::start(Box::new(|_| {
+            Err("another program uses this folder".to_string())
+        }));
+        let mut window = window_for(model_in(&dir, &root.path().join("cache"))).with_live(worker);
+        window.model.content_mut().profile = Profile::Full;
+
+        settle_live(&mut window);
+
+        assert_eq!(window.preview_text(), "another program uses this folder");
+    }
+
+    #[test]
+    fn after_a_run_the_live_state_starts_over() {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let (_root, _dir, mut window) = window_with_preview(log);
+        window.model.content_mut().profile = Profile::Full;
+        settle_live(&mut window);
+
+        window.reload_preview();
+        window.model.content_mut().profile = Profile::Balanced;
+        window.update_live();
+
+        assert_eq!(window.preview_text(), "As generated last.");
+    }
+
+    #[test]
+    fn the_folder_is_locked_while_the_run_goes_on() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+
+        model.start().unwrap();
+        let during = crate::lock::acquire(&dir, crate::lock::Who::Cli);
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut model);
+        let after = crate::lock::acquire(&dir, crate::lock::Who::Cli);
+
+        assert!(
+            during.is_err(),
+            "a terminal run must wait for the window's run"
+        );
+        assert!(after.is_ok(), "the lock goes with the run");
+    }
+
+    #[test]
+    fn a_running_run_can_be_cancelled() {
+        let (root, dir) = saved_project();
+        let mut model = model_with(
+            &dir,
+            &root.path().join("cache"),
+            Arc::new(GatedRunner::default()),
+        );
+
+        model.start().unwrap();
+        model.cancel();
+        finish(&mut model);
+
+        assert_eq!(model.job().unwrap().state, JobState::Cancelled);
+    }
+
+    #[test]
+    fn start_is_refused_while_another_process_holds_the_folder() {
+        let (root, dir) = saved_project();
+        let held = crate::lock::acquire(&dir, crate::lock::Who::Cli).unwrap();
+        let mut model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+
+        let refusal = model.start().unwrap_err();
+
+        assert!(
+            refusal.contains("another freemapper run is using this folder"),
+            "{refusal}"
+        );
+        assert!(refusal.contains("the terminal"), "{refusal}");
+        drop(held);
+        assert!(model.job().is_none());
+    }
+
+    #[test]
+    fn start_is_refused_when_the_disk_cannot_hold_the_download() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_on_a_tiny_disk(&dir, root.path(), runner.clone());
+
+        let refusal = model.start().unwrap_err();
+
+        assert!(refusal.contains("disk space"), "{refusal}");
+        assert!(model.job().is_none());
+        assert!(runner.0.lock().unwrap().is_empty());
+        assert!(
+            !dir.join(crate::lock::LOCK_NAME).exists(),
+            "no lock for a run that never starts"
+        );
+    }
+
+    #[test]
+    fn offline_the_disk_does_not_stop_the_run() {
+        let (root, dir) = saved_project();
+        let mut model = model_on_a_tiny_disk(&dir, root.path(), Arc::new(QuickRunner));
+
+        model.options_mut().offline = true;
+        model.start().unwrap();
+        finish(&mut model);
+
+        assert_eq!(model.job().unwrap().state, JobState::Finished);
+    }
+
+    #[test]
+    fn sizes_are_shown_in_the_unit_that_fits() {
+        assert_eq!(human_size(10), "10 B");
+        assert_eq!(human_size(1536), "1.5 KB");
+        assert_eq!(human_size(5 * 1024 * 1024), "5.0 MB");
+    }
+
+    #[test]
+    fn a_result_file_reads_like_on_the_page() {
+        let file = ResultFile {
+            kind: "map",
+            relative_path: "p.omap".to_string(),
+            bytes: 10,
+        };
+        assert_eq!(file_line(&Lang::english(), &file), "p.omap (map, 10 B)");
+    }
+
+    #[test]
+    fn a_step_reads_like_on_the_page() {
+        let line = step_line(&Lang::english(), Step::Derive, 2, 3);
+        assert_eq!(line, "Step 2 of 3: Computing templates");
+    }
+
+    #[test]
+    fn the_summary_names_title_kind_and_scale() {
+        let (root, dir) = saved_project();
+        let model = model_in(&dir, &root.path().join("cache"));
+
+        let summary = model.project().unwrap().unwrap();
+
+        assert_eq!(summary.title, "P"); // `init_project` derives the title from the folder name
+        assert_eq!(summary.kind, "schoolyard");
+        assert_eq!(summary.scale, 1000);
+    }
+
+    #[test]
+    fn no_project_file_is_no_summary_and_a_broken_one_is_an_error() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("p");
+        std::fs::create_dir_all(&dir).unwrap();
+        let model = model_in(&dir, &root.path().join("cache"));
+        assert_eq!(model.project(), Ok(None));
+
+        std::fs::write(dir.join("freemapper.toml"), "this is = not [valid").unwrap();
+        assert!(model.project().is_err());
+    }
+
+    /// The number of different colours in a frame of the window: a blank frame has one.
+    fn colours_drawn(window: &mut Window) -> usize {
+        let mut target = cpui::Offscreen::new(560.0, 760.0, 1.0).unwrap();
+        let mut ctx = cpui::Context::new(cpui::Theme::light());
+        ctx.frame(&mut target, window);
+        let mut seen = std::collections::HashSet::new();
+        seen.extend(target.snapshot().pixels.iter().copied());
+        seen.len()
+    }
+
+    /// Tiles that never come: no test asks the network.
+    struct NoTiles;
+
+    impl TileSource for NoTiles {
+        fn fetch(&self, _key: crate::gui_tiles::Key) -> Option<Vec<u8>> {
+            None
+        }
+    }
+
+    /// Places from a list; a search for "fail" fails.
+    struct FakePlaces {
+        hits: Vec<PlaceHit>,
+        area: MapArea,
+    }
+
+    impl PlaceFinder for FakePlaces {
+        fn find(&self, query: &str) -> Result<Vec<PlaceHit>, String> {
+            match query {
+                "fail" => Err("Nominatim does not answer".to_string()),
+                "nothing" => Ok(Vec::new()),
+                _ => Ok(self.hits.clone()),
+            }
+        }
+
+        fn area(&self, _osm_id: &str) -> Result<MapArea, String> {
+            Ok(self.area.clone())
+        }
+    }
+
+    fn school_places() -> FakePlaces {
+        let hit = |id: &str, area: bool| PlaceHit {
+            osm_id: id.to_string(),
+            name: "School".to_string(),
+            display_name: format!("School, {id}"),
+            has_area: area,
+        };
+        FakePlaces {
+            hits: vec![hit("way/1", true), hit("node/2", false)],
+            area: crate::gui_map::area_of_ring(&[(13.30, 52.50), (13.34, 52.50), (13.32, 52.53)])
+                .unwrap(),
+        }
+    }
+
+    fn window_for(model: Model) -> Window {
+        Window::new(
+            model,
+            Arc::new(FakeOpener),
+            Arc::new(NoTiles),
+            Arc::new(school_places()),
+        )
+    }
+
+    /// Waits for the background search or lookup to answer.
+    fn settle(window: &mut Window) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            window.poll_places();
+            if window.search_rx.is_none() && window.lookup_rx.is_none() {
+                return;
+            }
+            assert!(Instant::now() < deadline, "the places did not answer");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// A window over a folder that has no project yet.
+    fn window_without_project() -> (tempfile::TempDir, Window) {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("new");
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+        (root, window)
+    }
+
+    /// The colours of the pixels in one column of a frame of the window.
+    fn column_colours(window: &mut Window, x: u32) -> std::collections::HashSet<u32> {
+        let mut target = cpui::Offscreen::new(1100.0, 2600.0, 1.0).unwrap();
+        let mut ctx = cpui::Context::new(cpui::Theme::light());
+        ctx.frame(&mut target, window);
+        let snapshot = target.snapshot();
+        (0..snapshot.height)
+            .map(|y| snapshot.pixels[(y * snapshot.width + x) as usize])
+            .collect()
+    }
+
+    #[test]
+    fn a_long_place_name_does_not_run_out_of_the_panel() {
+        let hit = |name: &str| PlaceHit {
+            osm_id: "way/1".to_string(),
+            name: "Dresden".to_string(),
+            display_name: name.to_string(),
+            has_area: true,
+        };
+        let (_root, mut short) = window_without_project();
+        short.hits = vec![hit("Dresden")];
+        short.searched = true;
+        let (_root2, mut long) = window_without_project();
+        long.hits = vec![hit(
+            "Dresden, Weakley County, West Tennessee, Tennessee, Vereinigte Staaten von Amerika, Nordamerika",
+        )];
+        long.searched = true;
+
+        // Right of the panel's padding, where only the background may be.
+        let beside = column_colours(&mut short, 1088);
+        let colours = column_colours(&mut long, 1088);
+
+        assert!(
+            colours.is_subset(&beside),
+            "the long name's button reaches the panel's edge: {colours:?} vs {beside:?}"
+        );
+    }
+
+    #[test]
+    fn a_search_lists_the_places_it_found() {
+        let (_root, mut window) = window_without_project();
+        window.query = "school".to_string();
+        window.search();
+        settle(&mut window);
+        assert_eq!(window.hits.len(), 2);
+        assert!(window.searched);
+    }
+
+    #[test]
+    fn a_search_that_finds_nothing_says_it_was_made() {
+        let (_root, mut window) = window_without_project();
+        window.query = "nothing".to_string();
+        window.search();
+        settle(&mut window);
+        assert!(window.hits.is_empty() && window.searched);
+    }
+
+    #[test]
+    fn a_search_that_fails_says_why() {
+        let (_root, mut window) = window_without_project();
+        window.query = "fail".to_string();
+        window.search();
+        settle(&mut window);
+        assert_eq!(
+            window.area_notice(),
+            Some(&Err("Nominatim does not answer".to_string()))
+        );
+    }
+
+    #[test]
+    fn an_empty_search_asks_nobody() {
+        let (_root, mut window) = window_without_project();
+        window.query = "   ".to_string();
+        window.search();
+        assert!(window.search_rx.is_none() && !window.searched);
+    }
+
+    #[test]
+    fn a_picked_place_becomes_the_chosen_area_with_its_outline() {
+        let (_root, mut window) = window_without_project();
+        window.query = "school".to_string();
+        window.search();
+        settle(&mut window);
+
+        window.pick_place(0);
+        settle(&mut window);
+
+        assert!(window.check().is_some());
+        assert_eq!(window.map.outline().map(<[_]>::len), Some(3));
+        // The map moved to the place.
+        let (lon, _) =
+            crate::gui_map::world_to_lonlat(window.map.view.center, window.map.view.zoom);
+        assert!((lon - 13.32).abs() < 0.05, "{lon}");
+    }
+
+    #[test]
+    fn a_place_that_is_a_point_cannot_be_picked() {
+        let (_root, mut window) = window_without_project();
+        window.query = "school".to_string();
+        window.search();
+        settle(&mut window);
+
+        window.pick_place(1);
+
+        assert!(window.lookup_rx.is_none() && window.check().is_none());
+    }
+
+    #[test]
+    fn two_clicks_with_the_rectangle_tool_choose_an_area() {
+        let (_root, mut window) = window_without_project();
+        window.tool = Tool::Rectangle;
+        window.map_click((-30.0, -20.0));
+        assert!(window.check().is_none());
+        window.map_click((30.0, 20.0));
+        assert!(window.check().is_some());
+    }
+
+    #[test]
+    fn clicks_with_the_polygon_tool_draw_and_close_an_area() {
+        let (_root, mut window) = window_without_project();
+        window.tool = Tool::Polygon;
+        window.map_click((-40.0, 40.0));
+        window.map_click((40.0, 40.0));
+        window.map_click((0.0, -40.0));
+        window.finish_polygon();
+        assert!(window.check().is_some());
+        assert_eq!(window.map.outline().map(<[_]>::len), Some(3));
+    }
+
+    #[test]
+    fn a_polygon_whose_edges_cross_says_so_and_is_not_chosen() {
+        let (_root, mut window) = window_without_project();
+        window.tool = Tool::Polygon;
+        for at in [(-40.0, 40.0), (40.0, -40.0), (40.0, 40.0), (-40.0, -40.0)] {
+            window.map_click(at);
+        }
+        window.finish_polygon();
+        assert!(window.check().is_none());
+        assert!(matches!(window.area_notice(), Some(Err(_))));
+    }
+
+    #[test]
+    fn escape_drops_the_corners_drawn_so_far() {
+        let (_root, mut window) = window_without_project();
+        window.tool = Tool::Polygon;
+        window.map_click((-40.0, 40.0));
+        window.map_click((40.0, 40.0));
+        window.cancel_drawing();
+        assert!(window.map.corners().is_empty());
+    }
+
+    #[test]
+    fn a_new_project_is_written_with_the_chosen_kind_scale_and_title() {
+        let (_root, mut window) = window_without_project();
+        window.model.set_draft_kind(MapKind::Sprint);
+        window.model.draft_mut().title = "Altstadt".to_string();
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        window.save_chosen();
+
+        assert_eq!(
+            window.area_notice(),
+            Some(&Ok("Saved to freemapper.toml.".to_string()))
+        );
+        let summary = window.model.project().unwrap().expect("a project now");
+        assert_eq!(
+            (summary.title.as_str(), summary.kind, summary.scale),
+            ("Altstadt", "sprint", 4000)
+        );
+        assert!(matches!(window.summary, Ok(Some(_))), "the panel shows it");
+    }
+
+    #[test]
+    fn the_draft_takes_the_default_scale_of_its_kind() {
+        let (_root, mut window) = window_without_project();
+        window.model.set_draft_kind(MapKind::Forest);
+        assert_eq!(window.model.draft().scale, 15_000);
+    }
+
+    #[test]
+    fn a_scale_the_kind_does_not_allow_is_refused_and_nothing_is_written() {
+        let (root, mut window) = window_without_project();
+        window.model.draft_mut().scale = 123;
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        window.save_chosen();
+
+        assert!(matches!(window.area_notice(), Some(Err(_))));
+        assert!(!root.path().join("new/freemapper.toml").exists());
+    }
+
+    #[test]
+    fn a_new_project_outside_the_supported_states_is_refused() {
+        let (root, mut window) = window_without_project();
+        window.choose(LonLatBox {
+            west: 2.30,
+            north: 48.86,
+            east: 2.32,
+            south: 48.84,
+        });
+        window.save_chosen();
+        assert!(matches!(window.area_notice(), Some(Err(_))));
+        assert!(!root.path().join("new/freemapper.toml").exists());
+    }
+
+    #[test]
+    fn the_buffer_of_a_new_project_comes_from_its_kind() {
+        let (_root, mut window) = window_without_project();
+        let area = LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        };
+        window.choose(area);
+        let schoolyard = window.check().unwrap().width_m;
+        window.model.set_draft_kind(MapKind::Forest);
+        window.choose(area);
+        let forest = window.check().unwrap().width_m;
+        assert!(forest > schoolyard, "{forest} {schoolyard}");
+    }
+
+    #[test]
+    fn a_chosen_rectangle_is_checked_and_waits_for_the_save() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        let check = window.check().expect("a check");
+        assert_eq!(check.problem, None);
+        assert!(!check.tiles.is_empty());
+        // Nothing is written before the user saves.
+        assert!((saved_box(&window.model).west - 13.84).abs() < 0.1);
+    }
+
+    #[test]
+    fn a_chosen_rectangle_outside_the_supported_states_shows_why_it_cannot_be_saved() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+
+        window.choose(LonLatBox {
+            west: 2.30,
+            north: 48.86,
+            east: 2.32,
+            south: 48.84,
+        });
+
+        let problem = window.check().and_then(|c| c.problem.clone());
+        assert!(problem.unwrap().contains("outside the supported states"));
+        window.save_chosen();
+        assert!(matches!(window.area_notice(), Some(Err(_))));
+        assert!((saved_box(&window.model).west - 13.84).abs() < 0.1);
+    }
+
+    #[test]
+    fn saving_the_chosen_area_writes_the_project_and_says_so() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        let chosen = LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        };
+        window.choose(chosen);
+
+        window.save_chosen();
+
+        assert_eq!(
+            window.area_notice(),
+            Some(&Ok("Saved to freemapper.toml.".to_string()))
+        );
+        assert!((saved_box(&window.model).west - 13.30).abs() < 1e-6);
+        // The rectangle is the saved area now, and nothing waits for a save.
+        assert!(window.check().is_none());
+        assert_eq!(window.map.chosen(), None);
+        assert!((window.map.saved().unwrap().west - 13.30).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_save_that_moves_the_area_to_another_zone_says_the_data_is_fetched_again() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        window.choose(LonLatBox {
+            west: 8.26,
+            north: 50.00,
+            east: 8.28,
+            south: 49.98,
+        });
+
+        window.save_chosen();
+
+        let said = window.area_notice().cloned().unwrap().unwrap();
+        assert!(said.contains("another UTM zone"), "{said}");
+    }
+
+    #[test]
+    fn a_refused_save_says_why_and_keeps_the_rectangle() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+        let _held = crate::lock::acquire(&dir, crate::lock::Who::Cli).unwrap();
+
+        window.save_chosen();
+
+        let refusal = window.area_notice().cloned().unwrap().unwrap_err();
+        assert!(refusal.contains("another freemapper run"), "{refusal}");
+        assert!(window.check().is_some(), "the choice stays for another try");
+    }
+
+    #[test]
+    fn saving_without_a_chosen_rectangle_does_nothing() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        window.save_chosen();
+        assert!(window.area_notice().is_none());
+    }
+
+    #[test]
+    fn clearing_forgets_the_rectangle_and_its_check() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        window.choose(LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        });
+
+        window.clear_choice();
+
+        assert!(window.check().is_none());
+        assert_eq!(window.map.chosen(), None);
+    }
+
+    /// The pixel that fills most of a frame.
+    fn background_of(window: &mut Window) -> (u32, usize) {
+        let mut target = cpui::Offscreen::new(1100.0, 760.0, 1.0).unwrap();
+        let mut ctx = cpui::Context::new(cpui::Theme::light());
+        ctx.frame(&mut target, window);
+        let mut counts = std::collections::HashMap::new();
+        for pixel in target.snapshot().pixels.iter() {
+            *counts.entry(*pixel).or_insert(0_usize) += 1;
+        }
+        counts.into_iter().max_by_key(|(_, n)| *n).unwrap()
+    }
+
+    /// Serves a red tile for every address.
+    struct RedTiles;
+
+    impl TileSource for RedTiles {
+        fn fetch(&self, _key: crate::gui_tiles::Key) -> Option<Vec<u8>> {
+            let image = image::RgbaImage::from_pixel(8, 8, image::Rgba([250, 0, 0, 255]));
+            let mut bytes = Vec::new();
+            image
+                .write_to(
+                    &mut std::io::Cursor::new(&mut bytes),
+                    image::ImageFormat::Png,
+                )
+                .unwrap();
+            Some(bytes)
+        }
+    }
+
+    #[test]
+    fn the_map_shows_the_tiles_once_they_have_arrived() {
+        let (root, dir) = saved_project();
+        let mut window = Window::new(
+            model_in(&dir, &root.path().join("cache")),
+            Arc::new(FakeOpener),
+            Arc::new(RedTiles),
+            Arc::new(school_places()),
+        );
+        let (before, _) = background_of(&mut window);
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            let (after, n) = background_of(&mut window);
+            if after != before && n > 100_000 {
+                return;
+            }
+            assert!(Instant::now() < deadline, "the tiles never showed");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    struct FakeOpener;
+
+    impl FolderOpener for FakeOpener {
+        fn open(&self, _dir: &Path, _lang: &Lang) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn the_window_draws_for_a_folder_without_a_project() {
+        let root = tempfile::tempdir().unwrap();
+        let model = model_with(
+            &root.path().join("p"),
+            &root.path().join("cache"),
+            Arc::new(QuickRunner),
+        );
+        assert!(colours_drawn(&mut window_for(model)) > 8);
+    }
+
+    #[test]
+    fn the_window_draws_the_panel_of_a_saved_project() {
+        let (root, dir) = saved_project();
+        let model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+        assert!(colours_drawn(&mut window_for(model)) > 8);
+    }
+
+    #[test]
+    fn the_window_draws_the_result_of_a_finished_run() {
+        let (root, dir) = saved_project();
+        let mut model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+        model.start().unwrap();
+        finish(&mut model);
+        assert!(colours_drawn(&mut window_for(model)) > 8);
+    }
+}

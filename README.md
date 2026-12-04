@@ -6,9 +6,9 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-4000%2B-blue)](docs/tests.json) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-4200%2B-blue)](docs/tests.json) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.88-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-230%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-230%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
@@ -176,6 +176,20 @@ Fortschritt, lässt sich abbrechen und öffnet am Ende den Ordner. Ein Terminal 
 Seite läuft nur auf diesem Rechner (127.0.0.1). Mehr im
 [Handbuch, Kapitel 6](docs/manual/de.md#karte-im-browser-erzeugen).
 
+## Gebiet im Fenster wählen
+
+```sh
+freemapper gui mein-schulhof
+```
+
+Dasselbe in einem eigenen Fenster, ohne Browser: die Karte mit Suche, Rechteck und Polygon, Größe und Download des
+gewählten Gebiets, Speichern ins Projekt (ein Ordner ohne Projekt bekommt eines, mit Kartentyp, Maßstab und Titel)
+die Papierrahmen, das Höhenlinien-Intervall und die Geländeschwellen, das Inhaltsprofil, die Kartenvorschau
+(auch mit noch nicht gespeicherten Einstellungen), die Luftbilder der Länder als Hintergrund
+und darunter die Optionen, der Fortschritt, der Abbruch und das Ergebnis des Laufs. Das Fenster gehört zu den üblichen Builds; `cargo build
+--no-default-features` lässt es weg. Mehr im
+[Handbuch, Kapitel 6](docs/manual/de.md#das-fenster-statt-des-browsers).
+
 ## Installation
 
 freemapper ist ein einzelnes Programm ohne Installer. Es muss nicht selbst gebaut werden:
@@ -202,7 +216,7 @@ freemapper ist ein einzelnes Programm ohne Installer. Es muss nicht selbst gebau
 
 `freemapper update` lädt nach einer Rückfrage die neueste Version und ersetzt das Programm an
 derselben Stelle. Vorher prüft es die Signatur der Version, und das alte Programm bleibt für
-`freemapper update --rollback` liegen. Nach `find`, `init`, `select`, `fetch`, `run` und `permits` sieht freemapper höchstens
+`freemapper update --rollback` liegen. Nach `find`, `init`, `select`, `gui`, `fetch`, `run` und `permits` sieht freemapper höchstens
 einmal am Tag nach, ob es eine neuere Version gibt, und meldet sie in einer Zeile; `freemapper update --mode off`
 schaltet das ab. Die Versionen bis 0.11.0 können sich noch nicht selbst aktualisieren und werden einmal von Hand ersetzt,
 wie oben beschrieben. Einzelheiten stehen im [Handbuch](docs/manual/de.md#aktualisieren).

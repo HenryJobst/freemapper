@@ -743,3 +743,25 @@ fn a_folder_that_looks_like_an_option_is_never_passed_on() {
             .is_err()
     );
 }
+
+#[test]
+fn only_plain_https_links_are_passed_to_the_system() {
+    assert!(safe_link("https://github.com/HenryJobst/freemapper"));
+    assert!(safe_link(
+        "https://github.com/HenryJobst/freemapper/releases/tag/v0.31.0"
+    ));
+    for bad in [
+        "http://example.org/",
+        "ftp://example.org/",
+        "file:///etc/passwd",
+        "javascript:alert(1)",
+        "-https://example.org/",
+        "https://",
+        "https:// example.org/",
+        "https://example.org/\nx",
+        "https://example.org/ --flag",
+        "",
+    ] {
+        assert!(!safe_link(bad), "{bad:?}");
+    }
+}

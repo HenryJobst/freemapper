@@ -171,6 +171,7 @@ cli-lock-stuck = Im Weg liegt etwas, das keine Sperrdatei ist und sich nicht ent
 ## Lauf-Routen der Gebietsauswahl-Seite
 
 cli-run-bad-request = Die Optionen für den Lauf sind nicht gültig: { $error }
+cli-gui-not-built = Dieses freemapper hat kein eigenes Fenster. Bauen Sie es mit `cargo build --release --features gui`, oder nutzen Sie `freemapper select` für die Browser-Seite.
 cli-run-no-project = In diesem Ordner gibt es noch kein gespeichertes Projekt. Speichern Sie zuerst das Gebiet.
 cli-run-already-running = Für dieses Projekt läuft schon ein Lauf ({ $job }). Warten Sie, bis er fertig ist, oder brechen Sie ihn ab.
 cli-run-disk-stops = Nicht genug freier Speicherplatz für den Download: { $messages }
@@ -668,6 +669,8 @@ help-select-pdf-candidates = Auf der Seite ist der Prüfausdruck (jeder Kandidat
 help-select-training = Auf der Seite ist die Trainingskarte vorgewählt
 help-select-pdf-scale-bar = Auf der Seite ist die Maßstabsleiste auf den PDFs vorgewählt
 help-select-pdf-sources = Auf der Seite ist diese Wahl der Quellenzeilen auf den PDFs vorgewählt, wie bei `run`
+help-gui = Öffnet ein eigenes Fenster statt des Browsers: Gebiet auf der Karte wählen und die Karte erzeugen. Braucht ein Build mit dem Feature `gui`
+help-gui-dir = Projektordner; ein Ordner ohne freemapper.toml bekommt ein neues Projekt
 help-find = Die OpenStreetMap-Orte zu einem Namen auflisten, Flächen zuerst, mit der Kennung für init --osm
 help-find-query = Name des Ortes, z. B. "Clara-Zetkin-Schule Strausberg"
 help-find-json = Die Treffer als JSON ausgeben, mit denselben Feldern wie das MCP-Werkzeug find_place

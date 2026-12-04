@@ -337,7 +337,7 @@ function renderResult(status) {
     ? t("page-result-done")
     : status.state === "cancelled"
       ? t("page-result-cancelled")
-      : t("page-result-failed", { error: status.error || "" });
+      : `${t("page-result-failed", { error: status.error || "" })} (${(page().getProject() || {}).version || "freemapper"})`;
   text.classList.toggle("error-text", status.state === "failed");
   const kept = $r("run-kept");
   kept.textContent = done && status.kept_map ? t("page-kept-map") : "";

@@ -61,7 +61,7 @@ impl MapImages {
 
 /// The cached build of the project and the number of the last live image.
 #[derive(Default)]
-struct Builds {
+pub(crate) struct Builds {
     cached: Option<(Stamp, BuiltProject)>,
     last_id: u64,
     /// How often the project was built, for the tests.
@@ -121,8 +121,8 @@ struct LiveImage {
 }
 
 /// What a live preview computed.
-struct Computed {
-    webp: Vec<u8>,
+pub(crate) struct Computed {
+    pub(crate) webp: Vec<u8>,
     width: u32,
     height: u32,
     content: ContentSettings,
@@ -130,7 +130,7 @@ struct Computed {
 
 /// Why no live preview was computed.
 #[derive(Debug)]
-enum Refusal {
+pub(crate) enum Refusal {
     /// A run holds the folder, there is no map yet, or the data is not the saved project's (409).
     Conflict(String),
     /// The project or its data could not be read (400).
@@ -383,7 +383,7 @@ fn check_after(
 /// the folder is checked before and after: a run that started, a save or new data in between
 /// throw the result away. A change without a run is computed once more (the checks before then
 /// say what happened, for example that the area changed); a second change is refused.
-fn compute(
+pub(crate) fn compute(
     dir: &Path,
     builds: &mut Builds,
     content: Option<ContentSettings>,
