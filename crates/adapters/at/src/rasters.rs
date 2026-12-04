@@ -49,6 +49,8 @@ pub const RELEASES: [&str; 3] = ["20250915", "20240915", "20230915"];
 const TILE_M: f64 = 50_000.0;
 /// The cells of the project grid, in metres.
 const PROJECT_PIXEL_M: f64 = 1.0;
+// The offset of a block in metres is its offset in cells (`read_window` relies on it).
+const _: () = assert!(PROJECT_PIXEL_M == 1.0);
 /// The margin around the area read from the tiles, in metres, so that the warp has cells on every
 /// side of the area's edge.
 const MARGIN_M: f64 = 5.0;
@@ -235,8 +237,8 @@ fn read_window(
             // The block without the padding of the last row and column of blocks, which would
             // write NoData over the neighbouring tile.
             let block = GridSpec {
-                west: grid.west + f64::from(x0) * PROJECT_PIXEL_M,
-                north: grid.north - f64::from(y0) * PROJECT_PIXEL_M,
+                west: grid.west + f64::from(x0),
+                north: grid.north - f64::from(y0),
                 pixel_size: PROJECT_PIXEL_M,
                 width: layout.block_width.min(layout.width - x0),
                 height: layout.block_height.min(layout.height - y0),
@@ -801,6 +803,40 @@ mod tests {
             }
         }
         assert!(inside > 100 && outside > 100, "{inside} {outside}");
+    }
+
+    /// The padding of a tile that lies east of the window's cells does not cut into the tile
+    /// beside it: the second tile (read later) ends 100 cells past its corner in a block of 128.
+    #[test]
+    fn the_padding_of_the_last_column_does_not_cut_into_the_tile_beside() {
+        let fetcher = MapFetcher::default();
+        // Two tiles over the line at 4 800 000: the one west of it has 300 cells from 4 799 800.5,
+        // the one east of it 100 cells from 4 799 900.5 (so its padding lies over the first).
+        let (north, height) = (2_810_100.5, 100);
+        for (east, west, width) in [(4_750_000, 4_799_800.5, 300), (4_800_000, 4_799_900.5, 100)] {
+            fetcher.insert(
+                &tile_url(Model::Terrain, RELEASES[0], east, 2_800_000),
+                super::testing::tile((west, north), (width, height), terrain),
+            );
+        }
+        let area = BoundingBox {
+            min_e: 4_799_950.0,
+            min_n: 2_810_010.0,
+            max_e: 4_800_050.0,
+            max_n: 2_810_090.0,
+        };
+        let (window, _) = read_window(&fetcher, Model::Terrain, &area, &mut |_| {}).unwrap();
+        for y in 0..window.grid.height {
+            for x in 0..window.grid.width {
+                let e = window.grid.west + (f64::from(x) + 0.5);
+                let n = window.grid.north - (f64::from(y) + 0.5);
+                assert!(
+                    (window.get(x, y) - terrain(e, n)).abs() < 1e-3,
+                    "({x}, {y}): {}",
+                    window.get(x, y)
+                );
+            }
+        }
     }
 
     /// The window of the two tiles under the area.

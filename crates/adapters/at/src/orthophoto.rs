@@ -392,6 +392,30 @@ mod tests {
         assert_eq!(tile_count((10, 50), (3, 42)), 41 * 40);
     }
 
+    /// The decoded tiles stay in the cache until it is full; then it is emptied.
+    #[test]
+    fn the_decoded_tiles_are_kept_until_the_cache_is_full() {
+        let jpeg = |tiles: &[(u32, u32)]| -> HashMap<(u32, u32), Vec<u8>> {
+            tiles.iter().map(|t| (*t, tile([9, 9, 9]))).collect()
+        };
+        let mut mosaic = Mosaic {
+            jpeg: jpeg(&[(1, 1), (2, 1), (3, 1)]),
+            decoded: HashMap::new(),
+        };
+        mosaic.pixel(256, 256);
+        mosaic.pixel(512, 256);
+        assert_eq!(mosaic.decoded.len(), 2);
+        // Room for one more: nothing is dropped; full: the cache starts again with the new tile.
+        mosaic.decoded.clear();
+        for i in 0..DECODED_TILES as u32 - 1 {
+            mosaic.decoded.insert((1000 + i, 0), RgbImage::new(1, 1));
+        }
+        mosaic.pixel(256, 256);
+        assert_eq!(mosaic.decoded.len(), DECODED_TILES);
+        mosaic.pixel(512, 256);
+        assert_eq!(mosaic.decoded.len(), 1);
+    }
+
     /// The latitude and longitude of a pixel of the tile grid of `zoom`.
     fn degrees_of_pixel(x: f64, y: f64, zoom: u32) -> LatLon {
         let world = f64::from(TILE_PX) * f64::from(1u32 << zoom);

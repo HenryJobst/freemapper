@@ -753,6 +753,55 @@ mod tests {
         }
     }
 
+    /// The currency table of a GeoSN product comes from the tile index: the tile with its date
+    /// and its download address, kept in the cache for an offline run.
+    #[test]
+    fn the_currency_table_of_a_geosn_product_is_read_from_the_tile_index() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().to_path_buf());
+        let tile = TileId {
+            east_km: 393,
+            north_km: 5640,
+        };
+        let product = Product::SaxonyDtm;
+        let addresses = Addresses::builtin();
+        let index = crate::geosn::index_url(&addresses.geosn.index, product, &[tile]);
+        let fetcher = MapFetcher::default();
+        fetcher.bodies.borrow_mut().insert(
+            index,
+            br#"{"features":[{"attributes":{"Kachel":"3935640","Stand":"2024-11-27","Download":"https://example.org/tile.zip"}}]}"#
+                .to_vec(),
+        );
+        let table = currency_table(
+            &addresses,
+            &fetcher,
+            &cache,
+            product,
+            &[tile],
+            FetchMode::Online,
+            &mut |_| {},
+        )
+        .unwrap();
+        let (currency, url) = &table[&tile];
+        assert_eq!(url, "https://example.org/tile.zip");
+        assert_eq!(
+            currency.published,
+            NaiveDate::from_ymd_opt(2024, 11, 27).unwrap()
+        );
+        // Offline the kept index answers; the fetcher holds nothing now.
+        let offline = currency_table(
+            &addresses,
+            &MapFetcher::default(),
+            &cache,
+            product,
+            &[tile],
+            FetchMode::Offline,
+            &mut |_| {},
+        )
+        .unwrap();
+        assert_eq!(offline.len(), 1);
+    }
+
     /// A tile is asked where the manifest says, never at the built-in address: the fetcher holds
     /// nothing else.
     #[test]

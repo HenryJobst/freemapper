@@ -272,10 +272,13 @@ pub fn to_bigtiff(classic: &[u8]) -> Vec<u8> {
     let n = usize::from(u16_at(ifd));
     // The blocks and what lies between them keep their order, eight bytes later.
     let mut file = b"II+\0\x08\0\0\0\0\0\0\0\0\0\0\0".to_vec();
+    // The classic file pads its blocks to an even length, so the IFD of the BigTIFF is even too.
     file.extend_from_slice(&classic[8..ifd]);
-    if file.len() % 2 == 1 {
-        file.push(0);
-    }
+    assert_eq!(
+        file.len() % 2,
+        0,
+        "the classic file is padded to an even length"
+    );
     let ifd_at = file.len() as u64;
     // (tag, type, count, the value when it fits in the entry, the bytes when it does not)
     type Entry = (u16, u16, u64, [u8; 8], Vec<u8>);
