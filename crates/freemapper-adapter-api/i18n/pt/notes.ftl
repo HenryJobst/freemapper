@@ -12,6 +12,7 @@ warning-tlbg-heights-down = o servidor de transferência da Turíngia (geoportal
 warning-tlbg-heights-unread = o servidor de transferência da Turíngia volta a fornecer os dados de altitude, mas o freemapper ainda não sabe ler os blocos; comunique-o em https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = o servidor de transferência da Turíngia não responde ({ $error }); um mapa ali não tem, de qualquer modo, dados de altitude
 warning-terrain-area-uncovered = { $model } não tem mosaico para { $percent } % da área do mapa; lá falta o terreno, por isso não há curvas de nível, sombreamento nem declive
+warning-terrain-general-model = { $percent } % da área do mapa não tem modelo de terreno LiDAR HD; aí as altitudes vêm do modelo de elevação geral do IGN, que pode ser mais grosseiro
 warning-beyond-coverage = parte da área do mapa fica fora dos estados federados suportados. Fica no estrangeiro, no mar ou num estado federado que o freemapper ainda não suporta, como a Turíngia. Os estados federados não têm dados aí, por isso a ortofoto pode ficar branca e o ALKIS não dá edifícios nem uso do solo
 # A warning whose text is an error.
 warning-error = { $error }

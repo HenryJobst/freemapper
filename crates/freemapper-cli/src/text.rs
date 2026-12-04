@@ -490,25 +490,25 @@ mod tests {
     /// The lists of the supported states read as the fixed lists read before they came from
     /// the registry.
     #[test]
-    fn the_state_lists_include_great_britain() {
+    fn the_state_lists_include_great_britain_and_france() {
         let (english, german) = (Lang::english(), de());
         assert_eq!(
             states(&english),
             "Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, \
-             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain"
+             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France"
         );
         assert_eq!(
             states_in_a_sentence(&english),
             "Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, \
-             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria and Great Britain"
+             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain and France"
         );
         assert_eq!(
             states_in_a_sentence(&german),
             "Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, \
-             Saarland, Baden-Württemberg, Bremen, Bayern, Thüringen, Polen, Tschechien, Schweden, Schweiz, Österreich und Großbritannien"
+             Saarland, Baden-Württemberg, Bremen, Bayern, Thüringen, Polen, Tschechien, Schweden, Schweiz, Österreich, Großbritannien und Frankreich"
         );
         let instructions = TEXTS.text(
             &english,
@@ -518,7 +518,7 @@ mod tests {
         assert!(
             instructions.contains("geodata of Brandenburg, Berlin, Saxony,")
                 && instructions.contains(
-                    "Poland, Czechia, Sweden, Switzerland, Austria and Great Britain, and from OSM"
+                    "Poland, Czechia, Sweden, Switzerland, Austria, Great Britain and France, and from OSM"
                 ),
             "{instructions}"
         );

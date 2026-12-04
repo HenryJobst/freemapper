@@ -3228,7 +3228,7 @@ pub(crate) mod tests {
         let (root, dir) = saved_project();
         let model = model_in(&dir, &root.path().join("cache"));
 
-        let check = model.check_area(&boxed(2.30, 48.86, 2.32, 48.84));
+        let check = model.check_area(&boxed(4.34, 50.86, 4.36, 50.84));
 
         let problem = check.problem.expect("a problem");
         assert!(
@@ -3315,7 +3315,7 @@ pub(crate) mod tests {
         let before = saved_box(&model);
 
         let refusal = model
-            .save_area(&boxed(2.30, 48.86, 2.32, 48.84))
+            .save_area(&boxed(4.34, 50.86, 4.36, 50.84))
             .unwrap_err();
 
         assert!(
@@ -5206,10 +5206,10 @@ pub(crate) mod tests {
     fn a_new_project_outside_the_supported_states_is_refused() {
         let (root, mut window) = window_without_project();
         window.choose(LonLatBox {
-            west: 2.30,
-            north: 48.86,
-            east: 2.32,
-            south: 48.84,
+            west: 4.34,
+            north: 50.86,
+            east: 4.36,
+            south: 50.84,
         });
         window.save_chosen();
         assert!(matches!(window.area_notice(), Some(Err(_))));
@@ -5258,10 +5258,10 @@ pub(crate) mod tests {
         let mut window = window_for(model_in(&dir, &root.path().join("cache")));
 
         window.choose(LonLatBox {
-            west: 2.30,
-            north: 48.86,
-            east: 2.32,
-            south: 48.84,
+            west: 4.34,
+            north: 50.86,
+            east: 4.36,
+            south: 50.84,
         });
 
         let problem = window.check().and_then(|c| c.problem.clone());

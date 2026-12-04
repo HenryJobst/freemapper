@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The adapter `switzerland`: Switzerland as one region. Its boundary is the state border of
-//! Natural Earth (1:10 m, public domain; a few hundred metres accurate); its one OSM extract is
+//! The adapter `switzerland`: Switzerland as one region. Its boundary is that of Switzerland and
+//! Liechtenstein in OpenStreetMap (relations 51701 and 1155955, ODbL, simplified to about 25 m;
+//! ADR 0235); its one OSM extract is
 //! the clipping polygon of Geofabrik for Switzerland, which reaches past the border and only
 //! chooses the extract. Both are embedded as GeoJSON in WGS 84 and projected to EPSG:25833 once
 //! on first use, as the engine expects every boundary (the map itself is made in UTM zone 32, in

@@ -12,6 +12,7 @@ warning-tlbg-heights-down = сервер завантаження Тюрингі
 warning-tlbg-heights-unread = сервер завантаження Тюрингії знову віддає дані про висоти, але freemapper поки не вміє читати тайли; повідомте про це на https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = сервер завантаження Тюрингії не відповідає ({ $error }); карта там у будь-якому разі не має даних про висоти
 warning-terrain-area-uncovered = Для { $percent } % області мапи в { $model } немає плитки; там відсутній рельєф, тому немає горизонталей, відмивки та нахилу
+warning-terrain-general-model = Для { $percent } % області мапи немає моделі рельєфу LiDAR HD; висоти там узято із загальної моделі висот IGN, яка може бути грубішою
 warning-beyond-coverage = частина території карти лежить за межами підтримуваних федеральних земель: за кордоном, у морі або у федеральній землі, яку freemapper ще не підтримує, наприклад у Тюрингії. Там немає даних, тому ортофото може бути білим, а ALKIS не дає ні будівель, ні землекористування
 # A warning whose text is an error.
 warning-error = { $error }

@@ -6,6 +6,14 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Frankreich als Vorschau (ADR 0235): Schulhof-, Sprint- und Waldkarten für das französische Mutterland und Korsika. Gelände- und Oberflächenmodell aus LiDAR HD, Luftbild, Gebäude und Landnutzung aus BD TOPO und dem Parzellenregister RPG, alles vom IGN ohne Schlüssel; Wege aus OpenStreetMap. Wo LiDAR HD fehlt, kommt das Gelände aus dem allgemeinen Höhenmodell, und der Lauf warnt. Noch ohne Genehmigungshinweise, Punktwolken und Beispiele.
+
+### Geändert
+
+- Der Umriss der Schweiz und Liechtensteins kommt aus OpenStreetMap (ODbL, etwa 25 m) statt von Natural Earth, damit die Grenze zu Frankreich stimmt.
+
 ## [0.33.0] - 2026-12-04
 
 ### Hinzugefügt

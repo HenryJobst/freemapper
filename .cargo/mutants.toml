@@ -8,4 +8,6 @@ exclude_re = [
     # The arithmetic of Newton's method: a changed slope or step still converges to the same point
     # within the rounds, so no test can tell the mutant from the original (ADR 0173).
     " in pl1992_inverse$",
+    # France has no permit sources yet: an empty list leaked is the empty list (ADR 0235).
+    "<impl RegionAdapter for France>::permit_sources",
 ]

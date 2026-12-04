@@ -12,6 +12,7 @@ warning-tlbg-heights-down = Tüüringi allalaadimisserver (geoportal.geoportal-t
 warning-tlbg-heights-unread = Tüüringi allalaadimisserver pakub kõrgusandmeid taas, kuid freemapper ei oska plaate veel lugeda; teatage sellest aadressil https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = Tüüringi allalaadimisserver ei vasta ({ $error }); sealsel kaardil pole igal juhul kõrgusandmeid
 warning-terrain-area-uncovered = { $model } ei sisalda { $percent } % kaardiala jaoks ühtegi plaati; seal puudub maastik, seega pole ka kõrgusjooni, reljeefivarjutust ega kallet
+warning-terrain-general-model = { $percent } % kaardialast puudub LiDAR HD maastikumudel; sealsed kõrgused pärinevad IGN-i üldisest kõrgusmudelist, mis võib olla jämedam
 warning-beyond-coverage = osa kaardialast jääb toetatud liidumaadest välja. See asub välismaal, merel või liidumaal, mida freemapper veel ei toeta, näiteks Tüüringis. Liidumaadel pole seal andmeid, seetõttu võib ortofoto olla valge ning ALKIS ei anna hooneid ega maakasutust
 # A warning whose text is an error.
 warning-error = { $error }
