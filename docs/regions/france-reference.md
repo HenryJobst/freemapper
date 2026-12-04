@@ -37,6 +37,23 @@ One host: `data.geopf.fr`.
 - WFS answers at most 5000 features; `STARTINDEX` pages, `numberMatched` gives the total. `BBOX` takes
   `lon1,lat1,lon2,lat2,CRS:84`; `SRSNAME=EPSG:326xx` gives coordinates in UTM, with a height as third value.
 
+## Mapping of the vectors
+
+WFS pages are sorted by `cleabs` (BD TOPO) or `num_ilot,num_parcel` (RPG). Values without a row are left out.
+
+| Layer and value | Object of the engine |
+|---|---|
+| `batiment`, `etat_de_l_objet` = En service | building; function from `usage_1`, greenhouse where `nature` = Serre |
+| `zone_de_vegetation`: Bois, Forêt fermée …, Forêt ouverte, Peupleraie | Wald |
+| Haie, Lande ligneuse | Gehölz |
+| Lande herbacée | Heide |
+| Verger / Vigne | Landwirtschaft (Gartenland / Weingarten) |
+| `surface_hydrographique`, not intermittent: Ecoulement naturel, Canal | Fließgewässer |
+| Lac, Mare, Retenue, Retenue-bassin portuaire, Réservoir-bassin, Réservoir-bassin d'orage | Stehendes Gewässer |
+| `terrain_de_sport`, except Bassin de natation | Sportplatz |
+| `cimetiere` | Friedhof |
+| RPG `cat_cult_p` TA / PP / CP | Landwirtschaft (Ackerland / Grünland / Gartenland, vines Weingarten) |
+
 ## Findings of the live run (2026-12-04)
 
 Fontainebleau forest, the harbour of Brest and the old town of Strasbourg.
@@ -53,5 +70,5 @@ polygons, simplified, are `crates/adapters/fr/data/extracts.geojson`.
 ## Outline
 
 `crates/adapters/fr/data/france.geojson`: OpenStreetMap relation 1403916, metropolitan France (ODbL), simplified to
-about 150 m. It includes the territorial waters, so that a map of a harbour or a beach lies wholly in France. The
+about 25 m. It includes the territorial waters, so that a map of a harbour or a beach lies wholly in France. The
 outline of the BD TOPO regions was tried first and refused such areas, because it ends at the shore.

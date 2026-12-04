@@ -10,6 +10,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 - France as a preview (ADR 0235): schoolyard, sprint and forest maps for metropolitan France and Corsica. Terrain and surface model from LiDAR HD, orthophoto, buildings and land use from BD TOPO and the register of farm parcels (RPG), all from IGN without a key; paths from OpenStreetMap. Where LiDAR HD is missing, the terrain comes from the general elevation model and the run warns. No permit notes, point clouds or examples yet.
 
+### Changed
+
+- The outline of Switzerland and Liechtenstein comes from OpenStreetMap (ODbL, about 25 m) instead of Natural Earth, so that the border with France is right.
+
 ## [0.33.0] - 2026-12-04
 
 ### Added

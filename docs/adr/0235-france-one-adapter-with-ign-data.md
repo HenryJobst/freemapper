@@ -24,6 +24,9 @@ parcels (RPG) by WFS. The figures are in the [source reference](../regions/franc
 - Paths from the 22 regional Geofabrik extracts, not the extract of the whole country.
 - The outline is OpenStreetMap relation 1403916 with the territorial waters. The outline of the BD TOPO regions ends
   at the shore and refused maps of harbours.
+- The outline of Switzerland and Liechtenstein now comes from OpenStreetMap too (relations 51701 and 1155955,
+  about 25 m). Natural Earth, used before, lay up to 2 km inside France and would have refused French towns beside
+  Geneva and Basel.
 - Addresses are constants of the crate, as in the Czech, Swiss and Austrian adapters.
 
 ## Consequences

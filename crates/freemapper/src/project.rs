@@ -13544,6 +13544,10 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             ("Strasbourg", 48.582, 7.750, "france"),
             ("Menton", 43.776, 7.500, "france"),
             ("Lille", 50.637, 3.063, "france"),
+            ("Ferney-Voltaire", 46.256, 6.108, "france"),
+            ("Divonne-les-Bains", 46.357, 6.141, "france"),
+            ("Saint-Julien-en-Genevois", 46.144, 6.082, "france"),
+            ("Hégenheim", 47.562, 7.524, "france"),
         ] {
             let at = Crs::Utm33.forward(LatLon { lat, lon });
             let bbox = BoundingBox {

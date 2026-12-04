@@ -347,6 +347,12 @@ impl RasterBackend for IgnRasters {
                     return Ok(HeightModel::default());
                 }
                 let raster = if surface {
+                    // Without any LiDAR terrain a stored surface would be compared with the
+                    // general model: it goes, so the run does not keep it as after an outage.
+                    if !lidar.contains(&true) {
+                        let _ = std::fs::remove_file(out);
+                        let _ = std::fs::remove_file(out.with_extension("tfw"));
+                    }
                     read_surface(fetcher, bbox, crs, &lidar)?
                 } else {
                     let terrain = read_terrain(fetcher, bbox, crs)?;
@@ -671,6 +677,26 @@ mod tests {
         assert!(keys.contains(&"warning-model-unavailable"), "{notes:?}");
         assert!(project.surface.is_none());
         assert!(!scratch.path().join("data/dom1.tif").exists());
+    }
+
+    /// A surface of an earlier run must not meet a terrain of the general model in the nDSM.
+    #[test]
+    fn a_stored_surface_goes_when_the_terrain_is_no_longer_lidar() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        let whole = served(bil(|_, _| 100.0), bil(|_, _| 110.0), Vec::new());
+        with_orthophoto(&whole);
+        run(&whole, &mut project, FetchMode::Online);
+        let nothing = || bil(|_, _| -9999.0);
+        let general = served(nothing(), nothing(), bil(|_, _| 50.0));
+        with_orthophoto(&general);
+        let notes = run(&general, &mut project, FetchMode::Online);
+        assert!(project.surface.is_none(), "{notes:?}");
+        assert!(!scratch.path().join("data/dom1.tif").exists());
+        assert!(
+            !keys(&notes).contains(&"warning-model-unavailable-kept"),
+            "{notes:?}"
+        );
     }
 
     #[test]

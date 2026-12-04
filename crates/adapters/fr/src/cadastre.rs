@@ -6,6 +6,8 @@
 //! reads (ALKIS "vereinfacht": `oid`, `gebnutzbez`, `funktion`; `nutzart`, `bez`), with the German
 //! words the engine knows. The values are listed in `docs/regions/france-reference.md`.
 
+use std::collections::HashSet;
+
 use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
@@ -73,6 +75,16 @@ pub fn wgs84_box(area: &FetchArea) -> Option<[f64; 4]> {
     Some(out)
 }
 
+/// What the pages of `type_name` are sorted by: WFS gives no order of its own, and without one a
+/// second page may repeat objects of the first.
+fn sort_key(type_name: &str) -> &'static str {
+    if type_name.starts_with("RPG") {
+        "num_ilot,num_parcel"
+    } else {
+        "cleabs"
+    }
+}
+
 /// The request for the page of `type_name` that begins at `start`: the objects in `degrees`, with
 /// coordinates in the zone of `crs`.
 pub fn query_url(type_name: &str, degrees: [f64; 4], crs: Crs, start: usize) -> String {
@@ -80,8 +92,9 @@ pub fn query_url(type_name: &str, degrees: [f64; 4], crs: Crs, start: usize) -> 
     format!(
         "{WFS_URL}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES={type_name}\
          &OUTPUTFORMAT=application/json&SRSNAME=EPSG:{}&BBOX={west},{south},{east},{north},CRS:84\
-         &COUNT={PAGE}&STARTINDEX={start}",
-        wms_epsg(crs)
+         &SORTBY={}&COUNT={PAGE}&STARTINDEX={start}",
+        wms_epsg(crs),
+        sort_key(type_name)
     )
 }
 
@@ -114,23 +127,42 @@ pub fn fetch_layer(
         url: WFS_URL.to_string(),
         message: "the map area lies outside its UTM zone".to_string(),
     })?;
-    let mut out = Vec::new();
-    for page in 0..MAX_PAGES {
-        let url = query_url(type_name, degrees, area.crs, page * PAGE);
+    let refused = |message: String| FetchError::Http {
+        url: WFS_URL.to_string(),
+        message,
+    };
+    let mut out: Vec<Value> = Vec::new();
+    let mut seen = HashSet::new();
+    let mut start = 0;
+    for _ in 0..MAX_PAGES {
+        let url = query_url(type_name, degrees, area.crs, start);
         let (features, matched) = get_with_retries(fetcher, &url, |body| read_page(body, &url))?;
-        let short = features.len() < PAGE;
-        out.extend(features);
-        if short || matched.is_some_and(|n| out.len() as u64 >= n) {
+        let answered = features.len();
+        start += answered;
+        out.extend(
+            features
+                .into_iter()
+                .filter(|f| text(f, "id").is_none_or(|id| seen.insert(id.to_string()))),
+        );
+        let done = match matched {
+            Some(all) => out.len() as u64 >= all,
+            None => answered < PAGE,
+        };
+        if done {
             return Ok(out);
         }
+        if answered == 0 {
+            return Err(refused(format!(
+                "the service gave {} of {} objects of {type_name}",
+                out.len(),
+                matched.unwrap_or_default()
+            )));
+        }
     }
-    Err(FetchError::Http {
-        url: WFS_URL.to_string(),
-        message: format!(
-            "the service lists more than {} objects of {type_name} for the map area",
-            MAX_PAGES * PAGE
-        ),
-    })
+    Err(refused(format!(
+        "the service lists more than {} objects of {type_name} for the map area",
+        MAX_PAGES * PAGE
+    )))
 }
 
 fn text<'a>(properties: &'a Value, key: &str) -> Option<&'a str> {
@@ -228,11 +260,18 @@ fn land_class(source: Source, p: &Value) -> Option<(&'static str, Option<&'stati
                 return None;
             }
             match nature? {
-                "Glacier, névé" => return None,
                 "Ecoulement naturel" | "Canal" => ("Fließgewässer", None),
-                _ => ("Stehendes Gewässer", None),
+                "Lac"
+                | "Mare"
+                | "Retenue"
+                | "Retenue-bassin portuaire"
+                | "Réservoir-bassin"
+                | "Réservoir-bassin d'orage" => ("Stehendes Gewässer", None),
+                _ => return None,
             }
         }
+        // A pool is no ground to run on.
+        Source::Sport if nature == Some("Bassin de natation") => return None,
         Source::Sport => ("Sport-, Freizeit- und Erholungsfläche", Some("Sportplatz")),
         Source::Cemetery => ("Friedhof", None),
         Source::Farm => match text(p, "cat_cult_p")? {
@@ -344,7 +383,7 @@ mod tests {
             url,
             "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature\
              &TYPENAMES=BDTOPO_V3:batiment&OUTPUTFORMAT=application/json&SRSNAME=EPSG:32631\
-             &BBOX=2.5,48.4,2.51,48.41,CRS:84&COUNT=5000&STARTINDEX=5000"
+             &BBOX=2.5,48.4,2.51,48.41,CRS:84&SORTBY=cleabs&COUNT=5000&STARTINDEX=5000"
         );
     }
 
@@ -373,6 +412,45 @@ mod tests {
         fetcher.insert(&url(PAGE), page(PAGE, 2));
         let all = fetch_layer(&fetcher, "BDTOPO_V3:batiment", &area()).unwrap();
         assert_eq!(all.len(), 5002);
+    }
+
+    #[test]
+    fn the_parcels_are_sorted_by_their_block_and_number() {
+        let url = query_url(
+            "RPG.LATEST:parcelles_graphiques",
+            [2.5, 48.4, 2.51, 48.41],
+            Crs::Utm31,
+            0,
+        );
+        assert!(url.contains("&SORTBY=num_ilot,num_parcel&"), "{url}");
+    }
+
+    /// A server that answers fewer objects a page than asked is paged from where it stopped.
+    #[test]
+    fn a_short_page_before_the_number_matched_is_followed_by_the_rest() {
+        let fetcher = MapFetcher::default();
+        let degrees = wgs84_box(&area()).unwrap();
+        let one = |i: usize| feature(&format!("batiment.{i}"), json!({}));
+        let url = |start| query_url(BUILDINGS, degrees, Crs::Utm31, start);
+        fetcher.insert(&url(0), collection(&[one(0), one(1)], 3));
+        fetcher.insert(&url(2), collection(&[one(2)], 3));
+        assert_eq!(fetch_layer(&fetcher, BUILDINGS, &area()).unwrap().len(), 3);
+    }
+
+    /// Objects that come twice stand for others that never came.
+    #[test]
+    fn a_list_that_repeats_objects_instead_of_giving_all_is_an_error() {
+        let fetcher = MapFetcher::default();
+        let degrees = wgs84_box(&area()).unwrap();
+        let one = |i: usize| feature(&format!("batiment.{i}"), json!({}));
+        let url = |start| query_url(BUILDINGS, degrees, Crs::Utm31, start);
+        fetcher.insert(&url(0), collection(&[one(0), one(1)], 3));
+        fetcher.insert(&url(2), collection(&[one(1)], 3));
+        fetcher.insert(&url(3), collection(&[], 3));
+        let error = fetch_layer(&fetcher, BUILDINGS, &area())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("2 of 3"), "{error}");
     }
 
     #[test]
@@ -498,6 +576,21 @@ mod tests {
         );
         assert_eq!(nature(Water, "Canal"), is("Fließgewässer", None));
         assert_eq!(nature(Water, "Glacier, névé"), None);
+        assert_eq!(nature(Water, "Marais"), None);
+        for value in [
+            "Retenue",
+            "Réservoir-bassin",
+            "Réservoir-bassin d'orage",
+            "Retenue-bassin portuaire",
+            "Mare",
+        ] {
+            assert_eq!(
+                nature(Water, value),
+                is("Stehendes Gewässer", None),
+                "{value}"
+            );
+        }
+        assert_eq!(nature(Sport, "Bassin de natation"), None);
         assert_eq!(
             class(
                 Water,
