@@ -13446,6 +13446,39 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         MapArea::from_geojson(&text).unwrap().projected_bbox()
     }
 
+    /// The outline of France is simplified: towns a few kilometres from its border stay areas
+    /// of one country on both sides.
+    #[test]
+    fn towns_beside_the_french_border_lie_in_one_country() {
+        use freemapper_georef::crs::{Crs, LatLon};
+        for (name, lat, lon, adapter) in [
+            ("Geneva", 46.204, 6.143, "switzerland"),
+            ("Basel", 47.558, 7.588, "switzerland"),
+            ("Kehl", 48.573, 7.815, "badenwuerttemberg"),
+            ("Saarbrücken", 49.234, 6.996, "saarland"),
+            ("Strasbourg", 48.582, 7.750, "france"),
+            ("Menton", 43.776, 7.500, "france"),
+            ("Lille", 50.637, 3.063, "france"),
+        ] {
+            let at = Crs::Utm33.forward(LatLon { lat, lon });
+            let bbox = BoundingBox {
+                min_e: at.easting - 300.0,
+                min_n: at.northing - 300.0,
+                max_e: at.easting + 300.0,
+                max_n: at.northing + 300.0,
+            };
+            check_area(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let region = raster_region_in(registry(), &bbox).unwrap();
+            assert_eq!(region.info().id.as_str(), adapter, "{name}");
+            let others: Vec<&str> = registry()
+                .adapters()
+                .filter(|a| a.info().country != region.info().country && overlaps_in(*a, &bbox))
+                .map(|a| a.info().id.as_str())
+                .collect();
+            assert!(others.is_empty(), "{name}: {others:?}");
+        }
+    }
+
     /// An area wholly in Poland is accepted: Poland's own adapter overlaps it, and neighbours do
     /// not count against it (ADR 0164).
     #[test]

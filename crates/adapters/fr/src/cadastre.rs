@@ -56,7 +56,12 @@ pub fn wgs84_box(area: &FetchArea) -> Option<[f64; 4]> {
         max_n,
     } = area.bbox;
     let mut out = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
-    for (easting, northing) in [(min_e, min_n), (min_e, max_n), (max_e, min_n), (max_e, max_n)] {
+    for (easting, northing) in [
+        (min_e, min_n),
+        (min_e, max_n),
+        (max_e, min_n),
+        (max_e, max_n),
+    ] {
         let at = area.crs.inverse(ProjectedPoint { easting, northing })?;
         out = [
             out[0].min(at.lon),
@@ -141,7 +146,16 @@ fn flat(geometry: &Value) -> Value {
         Value::Array(items) => Value::Array(items.iter().map(flat).collect()),
         Value::Object(map) => Value::Object(
             map.iter()
-                .map(|(k, v)| (k.clone(), if k == "coordinates" { flat(v) } else { v.clone() }))
+                .map(|(k, v)| {
+                    (
+                        k.clone(),
+                        if k == "coordinates" {
+                            flat(v)
+                        } else {
+                            v.clone()
+                        },
+                    )
+                })
                 .collect(),
         ),
         other => other.clone(),
@@ -243,7 +257,11 @@ pub fn land_use(layers: &[(Source, Vec<Value>)], crs: Crs) -> AlkisPart {
                 if let Some(bez) = bez {
                     properties["bez"] = json!(bez);
                 }
-                let prefix = if *source == Source::Farm { "rpg" } else { "bdtopo" };
+                let prefix = if *source == Source::Farm {
+                    "rpg"
+                } else {
+                    "bdtopo"
+                };
                 object(f, prefix, properties)
             })
         })

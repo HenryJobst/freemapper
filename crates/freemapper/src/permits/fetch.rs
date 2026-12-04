@@ -1953,6 +1953,17 @@ mod poland {
         )));
     }
 
+    /// France has no permit sources yet: its map areas are refused, no German source is asked.
+    #[test]
+    fn a_french_map_area_gets_no_permit_notes_yet() {
+        let france = crate::adapters::registry().get("france").unwrap();
+        assert!(france.permit_sources().is_empty());
+        assert_eq!(
+            france.info().country,
+            freemapper_adapter_api::info::Country::Fr
+        );
+    }
+
     /// The permit sources must belong to a region whose ground the map area touches: German
     /// states with permit sources of their own are no reason to take a map in Warsaw.
     #[test]
