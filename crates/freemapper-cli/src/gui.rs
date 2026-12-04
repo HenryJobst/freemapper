@@ -93,6 +93,49 @@ pub(crate) struct Started {
     pub(crate) force_ignored: bool,
 }
 
+/// The views of the training map the panel asks for: the ticked presets and one typed view.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct ViewChoice {
+    pub(crate) no_paths: bool,
+    pub(crate) brown_only: bool,
+    pub(crate) no_north_lines: bool,
+    pub(crate) custom: String,
+}
+
+impl ViewChoice {
+    /// The views as a run takes them: the ticked presets, then the typed one. Without paths and
+    /// brown only are for forest maps; on the other kinds they are left out, as on the page.
+    pub(crate) fn texts(&self, forest: bool) -> Vec<String> {
+        let mut texts = Vec::new();
+        if forest && self.no_paths {
+            texts.push("no-paths".to_string());
+        }
+        if forest && self.brown_only {
+            texts.push("brown-only".to_string());
+        }
+        if self.no_north_lines {
+            texts.push("no-north-lines".to_string());
+        }
+        let typed = self.custom.trim();
+        if !typed.is_empty() {
+            texts.push(typed.to_string());
+        }
+        texts
+    }
+}
+
+/// The hints under the options of the run panel: which of them need a PDF, and what the credit
+/// only choice means. Each is the id of a text.
+pub(crate) fn option_hints(options: &RunOptions) -> Vec<&'static str> {
+    if !(options.pdf || options.pdf_candidates) {
+        return vec!["page-need-pdf"];
+    }
+    if options.pdf_sources == PdfSources::CreditOnly {
+        return vec!["page-warn-credit-only"];
+    }
+    Vec::new()
+}
+
 /// What a chosen area would mean for the project.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct AreaCheck {
@@ -291,6 +334,7 @@ pub(crate) struct Model {
     hub: Arc<JobHub>,
     runner: Arc<dyn PipelineRunner>,
     options: RunOptions,
+    views: ViewChoice,
     draft: Draft,
     job_id: Option<JobId>,
     job: Option<JobStatus>,
@@ -346,6 +390,7 @@ impl Model {
             hub,
             runner,
             options: RunOptions::default(),
+            views: ViewChoice::default(),
             draft: Draft {
                 kind: MapKind::Schoolyard,
                 scale: MapKind::Schoolyard.default_scale(),
@@ -505,7 +550,7 @@ impl Model {
 
     /// Writes the terrain and content settings into the project. Refused like `save_area`: while a run goes
     /// on, while another program holds the folder, and when the file changed since it was read.
-    pub(crate) fn save_terrain(&mut self) -> Result<(), String> {
+    pub(crate) fn save_terrain(&mut self) -> Result<bool, String> {
         if !self.dir.join("freemapper.toml").exists() {
             return Err(TEXTS.text(&self.lang, "cli-run-no-project", &[]));
         }
@@ -528,10 +573,11 @@ impl Model {
             .and(t.face.map_or(Ok(()), check_face_slope))
             .and(check_paper_frames(&self.frames));
         valid.map_err(|e| crate::errors::message(&e, &self.lang))?;
+        let frames_changed = self.frames != self.stored_frames;
         self.write_terrain()
             .map_err(|e| crate::errors::message(&e, &self.lang))?;
         self.seen = project_revision(&self.dir);
-        Ok(())
+        Ok(frames_changed)
     }
 
     /// What `area` would mean for the project, with its buffer.
@@ -632,6 +678,19 @@ impl Model {
         })
     }
 
+    /// The views of the training map, as the window edits them.
+    pub(crate) fn views_mut(&mut self) -> &mut ViewChoice {
+        &mut self.views
+    }
+
+    /// Whether the map is a forest map (a new project: the kind it would get).
+    pub(crate) fn is_forest(&self) -> bool {
+        match ProjectFile::load(&self.dir) {
+            Ok(project) => project.map_kind == MapKind::Forest,
+            Err(_) => self.draft.kind == MapKind::Forest,
+        }
+    }
+
     /// The options of the run panel, as the window edits them.
     pub(crate) fn options_mut(&mut self) -> &mut RunOptions {
         &mut self.options
@@ -658,6 +717,11 @@ impl Model {
         if force_ignored {
             options.force = false;
         }
+        options.training_views = if options.training {
+            crate::pipeline::parse_views(&self.views.texts(self.is_forest()), &self.lang)?
+        } else {
+            Vec::new()
+        };
         if !options.offline {
             self.check_disk()?;
         }
@@ -1376,6 +1440,15 @@ impl Window {
         }
     }
 
+    /// Why a run cannot start now, or none when it can: the project has no area yet. Other
+    /// refusals (disk, a bad view, a running job) come with the start itself.
+    fn start_reason(&self) -> Option<String> {
+        self.model
+            .saved_area()
+            .is_none()
+            .then(|| self.text("page-why-no-area"))
+    }
+
     /// The panel's options. Disabled while a run goes on.
     fn options(&mut self, ui: &mut Ui<'_>) {
         let running = self.running();
@@ -1396,12 +1469,59 @@ impl Window {
         .iter()
         .map(|id| self.text(id))
         .collect();
+        let helps: Vec<String> = [
+            "page-help-ocad",
+            "page-help-pdf",
+            "page-help-training",
+            "page-help-scale-bar",
+            "page-help-force",
+            "page-help-permits",
+            "page-views-heading",
+            "page-view-no-paths",
+            "page-view-brown-only",
+            "page-view-no-north-lines",
+            "page-view-custom",
+            "page-help-views",
+            "page-help-views-forest",
+        ]
+        .iter()
+        .map(|id| self.text(id))
+        .collect();
+        let forest = self.model.is_forest();
+        let hints: Vec<String> = option_hints(self.model.options_mut())
+            .into_iter()
+            .map(|id| self.text(id))
+            .collect();
         let o = self.model.options_mut();
         ui.checkbox(&mut o.ocad, &labels[0]).disabled(running);
+        ui.text(&helps[0]).muted().text_sm();
         ui.checkbox(&mut o.pdf, &labels[1]).disabled(running);
+        ui.text(&helps[1]).muted().text_sm();
         ui.checkbox(&mut o.pdf_candidates, &labels[2])
             .disabled(running);
         ui.checkbox(&mut o.training, &labels[3]).disabled(running);
+        ui.text(&helps[2]).muted().text_sm();
+        if o.training {
+            let views = self.model.views_mut();
+            ui.text(&helps[6]).muted();
+            if forest {
+                ui.checkbox(&mut views.no_paths, &helps[7])
+                    .disabled(running);
+                ui.checkbox(&mut views.brown_only, &helps[8])
+                    .disabled(running);
+            }
+            ui.checkbox(&mut views.no_north_lines, &helps[9])
+                .disabled(running);
+            ui.row().gap(8).children(|ui| {
+                ui.text(&helps[10]);
+                ui.text_input(&mut views.custom).disabled(running);
+            });
+            ui.text(&helps[11]).muted().text_sm();
+            if !forest {
+                ui.text(&helps[12]).muted().text_sm();
+            }
+        }
+        let o = self.model.options_mut();
         if o.pdf || o.pdf_candidates {
             ui.checkbox(&mut o.pdf_scale_bar, &labels[4])
                 .disabled(running);
@@ -1415,9 +1535,14 @@ impl Window {
                 ui.select(&mut o.pdf_sources, &choices).disabled(running);
             });
         }
+        for hint in &hints {
+            ui.text(hint).muted().text_sm();
+        }
         ui.checkbox(&mut o.offline, &labels[9]).disabled(running);
         ui.checkbox(&mut o.permits, &labels[10]).disabled(running);
+        ui.text(&helps[5]).muted().text_sm();
         ui.checkbox(&mut o.force, &labels[11]).disabled(running);
+        ui.text(&helps[4]).muted().text_sm();
     }
 
     /// The progress of the run and what it wrote.
@@ -1923,8 +2048,13 @@ impl Window {
                 .button(self.text("page-save"))
                 .disabled(!self.model.settings_changed() || self.running());
             if save.clicked() {
-                self.area_notice =
-                    Some(self.model.save_terrain().map(|()| self.text("page-saved")));
+                self.area_notice = Some(self.model.save_terrain().map(|frames| {
+                    self.text(if frames {
+                        "page-paper-saved"
+                    } else {
+                        "page-saved"
+                    })
+                }));
             }
         }
     }
@@ -2256,7 +2386,13 @@ impl App for Window {
                             } else {
                                 "page-run-start"
                             });
-                            if ui.button(label).primary().clicked() {
+                            let blocked = self.start_reason();
+                            if ui
+                                .button(label)
+                                .primary()
+                                .disabled(blocked.is_some())
+                                .clicked()
+                            {
                                 if self.model.options_mut().force
                                     && map_path(&self.model.dir).exists()
                                 {
@@ -2286,6 +2422,9 @@ impl App for Window {
                                 });
                         }
                     });
+                    if let Some(reason) = self.start_reason().filter(|_| !running) {
+                        ui.text(reason).muted().text_sm();
+                    }
                     if let Some(notice) = &self.notice {
                         ui.alert(notice).warning();
                     }
@@ -2511,6 +2650,114 @@ pub(crate) mod tests {
             assert!(Instant::now() < deadline, "the run did not end");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn the_panel_with_the_training_map_and_its_views_draws() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        let before = histogram_of(&mut window);
+
+        window.model.options_mut().training = true;
+        let after = histogram_of(&mut window);
+
+        assert_ne!(before, after, "the views did not change the picture");
+    }
+
+    #[test]
+    fn the_ticked_views_and_the_typed_one_become_the_texts_of_the_run() {
+        let choice = ViewChoice {
+            no_paths: true,
+            brown_only: true,
+            no_north_lines: true,
+            custom: " no:505,506 ".to_string(),
+        };
+        assert_eq!(
+            choice.texts(true),
+            ["no-paths", "brown-only", "no-north-lines", "no:505,506"]
+        );
+        assert_eq!(ViewChoice::default().texts(true), Vec::<String>::new());
+    }
+
+    #[test]
+    fn without_paths_and_brown_only_are_left_out_on_other_maps_than_forest() {
+        let choice = ViewChoice {
+            no_paths: true,
+            brown_only: true,
+            no_north_lines: true,
+            custom: String::new(),
+        };
+        assert_eq!(choice.texts(false), ["no-north-lines"]);
+    }
+
+    #[test]
+    fn the_views_reach_the_runner_only_with_the_training_map() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        model.views_mut().no_north_lines = true;
+
+        model.options_mut().training = false;
+        model.start().unwrap();
+        finish(&mut model);
+        model.options_mut().training = true;
+        model.start().unwrap();
+        finish(&mut model);
+
+        let seen = runner.0.lock().unwrap();
+        assert!(seen[0].training_views.is_empty());
+        assert_eq!(seen[1].training_views.len(), 1);
+    }
+
+    #[test]
+    fn a_view_that_does_not_parse_refuses_the_start_with_its_message() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let mut model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        model.options_mut().training = true;
+        model.views_mut().custom = "no:abc".to_string();
+
+        let refusal = model.start().unwrap_err();
+
+        assert!(refusal.contains("abc"), "{refusal}");
+        assert!(runner.0.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_scale_bar_and_sources_hint_at_the_pdf_they_need() {
+        let mut options = RunOptions::default();
+        assert_eq!(option_hints(&options), ["page-need-pdf"]);
+        options.pdf = true;
+        assert!(option_hints(&options).is_empty());
+        options.pdf_sources = PdfSources::CreditOnly;
+        assert_eq!(option_hints(&options), ["page-warn-credit-only"]);
+        options.pdf = false;
+        options.pdf_candidates = true;
+        assert_eq!(option_hints(&options), ["page-warn-credit-only"]);
+    }
+
+    #[test]
+    fn a_window_without_an_area_says_why_it_cannot_start() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("new");
+        std::fs::create_dir_all(&dir).unwrap();
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+        assert_eq!(window.start_reason(), Some(window.text("page-why-no-area")));
+
+        let (root, dir) = saved_project();
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+        assert_eq!(window.start_reason(), None);
+    }
+
+    #[test]
+    fn saving_paper_frames_is_reported_so_the_window_can_tell_about_the_template() {
+        let (root, dir) = saved_project();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        assert!(!model.save_terrain().unwrap());
+
+        model.keep_frame(frame(PaperFormat::A4, 13.84, 52.53));
+        assert!(model.save_terrain().unwrap());
+        assert!(!model.save_terrain().unwrap());
     }
 
     #[test]

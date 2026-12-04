@@ -485,6 +485,7 @@ pub(crate) fn program_version() -> String {
 }
 
 /// An error text with the program version after it, for the places that show an error.
+#[cfg(any(feature = "gui", test))]
 pub(crate) fn with_version(error: &str) -> String {
     format!("{error} ({})", program_version())
 }
