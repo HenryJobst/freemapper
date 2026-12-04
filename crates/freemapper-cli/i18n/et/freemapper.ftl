@@ -369,6 +369,7 @@ page-warnings-heading = Hoiatused
 page-where-files = Failid asuvad projektikaustas:
 page-open-folder = Ava kaust
 page-log-label = Käivituse logi
+cli-gui-log-wrap = Murra pikad read
 page-force-title = Asendada olemasolevad kaardid?
 page-force-text = Olemasolev kaart asendatakse ja kui „Treeningkaart“ on märgitud, ka treeningkaart. Sinu muudatused ei lähe kaduma: vanad failid jäävad projektikaustas failidena .omap.bak. Jätkata?
 page-force-cancel = Tühista

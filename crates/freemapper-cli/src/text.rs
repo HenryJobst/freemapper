@@ -430,6 +430,13 @@ mod tests {
                 assert!(english.contains(&id), "{id} is used but not in the catalog");
             }
         }
+        // The window's file has single items for tests among its code, where `ids_in_source`
+        // would stop reading.
+        let window = include_str!("gui.rs").replace("    #[cfg(test)]", "");
+        let window = freemapper_text::ids_in_source(&window, &PREFIXES);
+        for id in &window {
+            assert!(english.contains(id), "{id} is used but not in the catalog");
+        }
         // And nothing is left over.
         let used: std::collections::BTreeSet<String> = [
             include_str!("main.rs"),
@@ -458,6 +465,7 @@ mod tests {
         ]
         .iter()
         .flat_map(|source| freemapper_text::ids_in_source(source, &PREFIXES))
+        .chain(window)
         .collect();
         // The help and the MCP descriptions are looked up by name; `help.rs` and `mcp.rs` test
         // those. The area page's texts are used by its scripts; `select_page.rs` tests those.

@@ -369,6 +369,7 @@ page-warnings-heading = Warnings
 page-where-files = The files are in the project folder:
 page-open-folder = Open folder
 page-log-label = Log of the run
+cli-gui-log-wrap = Wrap long lines
 page-force-title = Replace the existing maps?
 page-force-text = The existing map is replaced, and with "Training map" ticked the training map too. Your edits are not lost: the old files stay in the project folder as .omap.bak. Continue?
 page-force-cancel = Cancel

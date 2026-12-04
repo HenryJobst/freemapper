@@ -375,6 +375,7 @@ page-warnings-heading = Avvisi
 page-where-files = I file si trovano nella cartella del progetto:
 page-open-folder = Apri la cartella
 page-log-label = Registro dell'esecuzione
+cli-gui-log-wrap = A capo automatico per le righe lunghe
 page-force-title = Sostituire le carte esistenti?
 page-force-text = La carta esistente viene sostituita e, con "Carta di allenamento" selezionata, anche la carta di allenamento. Le tue modifiche non vanno perse: i vecchi file restano nella cartella del progetto come .omap.bak. Continuare?
 page-force-cancel = Annulla
