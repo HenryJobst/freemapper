@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-04
+
 ### Added
 
 - Great Britain permit notes list the local authorities from the Office for National Statistics (ADR 0232), Sites of Special Scientific Interest, Scheduled Monuments and Listed Buildings in England, Wales and Scotland.

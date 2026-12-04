@@ -6,6 +6,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+## [0.32.0] - 2026-12-04
+
 ### Hinzugefügt
 
 - Genehmigungshinweise für Großbritannien nennen die örtlichen Verwaltungen aus dem Register des Office for National Statistics (ADR 0232), SSSI-Schutzgebiete, Scheduled Monuments und Listed Buildings in England, Wales und Schottland.
