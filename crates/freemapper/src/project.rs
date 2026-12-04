@@ -1268,6 +1268,7 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         // the BEV (ADR 0223, 0228).
         Some(Country::At) => "BEV/Tirol/Wien",
         Some(Country::Gb) => "OpenStreetMap",
+        Some(Country::Fr) => "IGN",
         Some(Country::De) | None => "ALKIS",
     }
 }
