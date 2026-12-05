@@ -8,11 +8,13 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Frankreich: Die Gruppe `vegetation` leitet Vegetationskandidaten aus den LiDAR-HD-Punktwolken des IGN ab (ADR 0236). Je km² lädt freemapper etwa 170 bis 300 MB und rechnet die Kachel in die UTM-Zone der Karte um. Die Quellenangabe nennt bei Gebäuden und Landnutzung neben dem IGN die Agrarzahlstelle ASP, von der das Parzellenregister stammt.
+- Frankreich als Vorschau (ADR 0235): Schulhof-, Sprint- und Waldkarten für das französische Mutterland und Korsika. Gelände- und Oberflächenmodell aus LiDAR HD, Luftbild, Gebäude und Landnutzung aus BD TOPO und dem Parzellenregister RPG, alles vom IGN ohne Schlüssel; Wege aus OpenStreetMap. Wo LiDAR HD fehlt, kommt das Gelände aus dem allgemeinen Höhenmodell, und der Lauf warnt. Noch ohne Genehmigungshinweise und Beispiele.
 - Ein Doppelklick auf `freemapper` im macOS-Finder öffnet die Gebietsseite im Browser, wie unter Windows. Bisher erschien nur die Hilfe im Terminal.
-- Frankreich als Vorschau (ADR 0235): Schulhof-, Sprint- und Waldkarten für das französische Mutterland und Korsika. Gelände- und Oberflächenmodell aus LiDAR HD, Luftbild, Gebäude und Landnutzung aus BD TOPO und dem Parzellenregister RPG, alles vom IGN ohne Schlüssel; Wege aus OpenStreetMap. Wo LiDAR HD fehlt, kommt das Gelände aus dem allgemeinen Höhenmodell, und der Lauf warnt. Noch ohne Genehmigungshinweise, Punktwolken und Beispiele.
 
 ### Geändert
 
+- Die Vegetation aus Laserpunktwolken ist jetzt in jedem Profil als Kandidat eingeschaltet und liegt in einem eigenen Layer, `templates/candidates-laser-vegetation.omap` (ADR 0237). Wo es Punktwolken gibt, lädt der nächste Abruf sie, etwa 40 bis 600 MB je km², auch bei bestehenden Projekten. `--content-set vegetation=off` schaltet sie ab. Eine Karte, die ein Lauf behält, führt den neuen Layer nicht: Öffnen Sie die Vorlage in OOM oder ersetzen Sie die Karte mit `--force`.
 - README: „Als Nächstes“ und „Mitmachen“ nennen den heutigen Stand: Die Bundesländer sind fertig (Thüringen ohne Gelände), als Nächstes kommen weitere Länder, auch als Beitrag.
 - Der Umriss der Schweiz und Liechtensteins kommt aus OpenStreetMap (ODbL, etwa 25 m) statt von Natural Earth, damit die Grenze zu Frankreich stimmt.
 - Desktop-Anwendung: Ein *Speichern*-Knopf schreibt Gebiet und Einstellungen zusammen; Papierrahmen eines vorhandenen Projekts werden beim Übernehmen und Löschen sofort gespeichert. Während eines Laufs sind Zeichenwerkzeuge, Ortssuche und Einstellungen gesperrt, wie auf der Seite.

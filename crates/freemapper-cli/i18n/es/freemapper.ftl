@@ -32,7 +32,7 @@ cli-map-lacks-buildings = El mapa aún no tiene edificios de ALKIS. Para añadir
 cli-map-lacks-canopies = Al mapa le faltan los tejadillos y cocheras de ALKIS (522), que ahora son objetos del mapa. Para añadirlos, ejecuta con --force, que conserva el mapa anterior como .omap.bak.
 cli-map-light = El mapa base: { $joined } líneas unidas, { $left } ocultas o demasiado pequeñas pasan a las capas de candidatos (no se movió nada)
 cli-map-light-kept = Las capas de candidatos contienen ahora además { $left } objetos o tramos que esta versión saca del mapa base (con la etiqueta freemapper:generalized). El mapa conservado aún los tiene, así que aparecen dos veces. Sustituye el mapa con --force para limpiarlo (el anterior queda como .omap.bak).
-cli-map-old-candidates = El mapa aún nombra templates/candidates.omap; esta ejecución lo llenó con todos los candidatos. Ahora los candidatos vienen también en siete capas, un archivo cada una (templates/candidates-*.omap). El mapa las lista después de que lo sustituyas con --force (el anterior queda como .omap.bak), o añádelas tú mismo en OOM (Plantillas > Abrir plantilla…).
+cli-map-old-candidates = El mapa aún nombra templates/candidates.omap; esta ejecución lo llenó con todos los candidatos. Ahora los candidatos vienen también en ocho capas, un archivo cada una (templates/candidates-*.omap). El mapa las lista después de que lo sustituyas con --force (el anterior queda como .omap.bak), o añádelas tú mismo en OOM (Plantillas > Abrir plantilla…).
 cli-paper-frame-kept-map = Se escribieron los marcos de papel como la plantilla templates/paper-frame.omap. El mapa existente no cambia, así que no la incluye: ábrela en OpenOrienteering Mapper (Plantillas > Abrir plantilla…) o sustituye el mapa con --force (el anterior queda como .omap.bak).
 
 ## PDF
@@ -48,7 +48,7 @@ cli-kept-training = Se conserva el mapa de entrenamiento { $path }, para que una
 ## OCAD
 
 cli-ocad-kept = Se conserva { $path } (puede contener tu trabajo; --force lo sustituye y conserva el anterior como .ocd.bak)
-cli-ocad-old-candidates = El mapa OCAD aún nombra { $path } como mapa de fondo; esta ejecución lo llenó con todos los candidatos. Ahora los candidatos vienen también en siete capas, un archivo cada una (-candidates-*.ocd). El mapa OCAD las lista después de que lo sustituyas con --force (el anterior queda como .ocd.bak), o añádelas tú mismo en OCAD como mapas de fondo.
+cli-ocad-old-candidates = El mapa OCAD aún nombra { $path } como mapa de fondo; esta ejecución lo llenó con todos los candidatos. Ahora los candidatos vienen también en ocho capas, un archivo cada una (-candidates-*.ocd). El mapa OCAD las lista después de que lo sustituyas con --force (el anterior queda como .ocd.bak), o añádelas tú mismo en OCAD como mapas de fondo.
 cli-ocad-wrote = { $count ->
         [one] Escrito { $path } (1 objeto)
         [many] Escrito { $path } ({ $count } de objetos)
@@ -323,7 +323,7 @@ page-content-group-furniture = Mobiliario urbano y farolas
 page-content-group-passages = Pasos
 page-content-group-contours = Curvas de nivel
 page-content-group-landforms = Montículos, depresiones, taludes y cortados del modelo del terreno
-page-content-group-vegetation = Vegetación de nubes de puntos láser (Brandeburgo, Berlín, Renania del Norte-Westfalia, Renania-Palatinado, Sarre y Baviera; desactivada hasta que la elijas; descarga unos 40 a 600 MB por km²)
+page-content-group-vegetation = Vegetación de nubes de puntos láser (descarga unos 40 a 600 MB por km²)
 page-content-group-out-of-bounds = Zonas prohibidas
 page-content-group-paths = Caminos y vías férreas
 page-content-group-streets = Calles y plazas
@@ -778,11 +778,11 @@ cli-summary-map-lacks-buildings = El mapa aún no tiene edificios de ALKIS. Inic
 cli-summary-map-lacks-canopies = Al mapa le faltan los tejadillos y cocheras de ALKIS (522), que ahora son objetos del mapa. Inicia el proceso con force para añadirlos; sustituye el mapa y conserva el anterior como .omap.bak.
 cli-summary-map-light = El mapa base: { $joined } líneas unidas, { $left } ocultas o demasiado pequeñas pasan a las capas de candidatos (no se movió nada)
 cli-summary-map-light-kept = Las capas de candidatos contienen ahora además { $left } objetos o tramos que esta versión saca del mapa base (con la etiqueta freemapper:generalized). El mapa conservado aún los tiene, así que aparecen dos veces. Inicia el proceso con force para limpiar el mapa; conserva el anterior como .omap.bak.
-cli-summary-map-old-candidates = El mapa aún nombra templates/candidates.omap; esta ejecución lo llenó con todos los candidatos. Ahora los candidatos vienen también en siete capas, un archivo cada una (templates/candidates-*.omap). El mapa las lista después de una ejecución con force (el mapa anterior queda como .omap.bak), o quien dibuja el mapa las añade en OOM (Plantillas > Abrir plantilla…).
+cli-summary-map-old-candidates = El mapa aún nombra templates/candidates.omap; esta ejecución lo llenó con todos los candidatos. Ahora los candidatos vienen también en ocho capas, un archivo cada una (templates/candidates-*.omap). El mapa las lista después de una ejecución con force (el mapa anterior queda como .omap.bak), o quien dibuja el mapa las añade en OOM (Plantillas > Abrir plantilla…).
 cli-summary-paper-frame-kept-map = Se escribieron los marcos de papel como la plantilla templates/paper-frame.omap. El mapa existente no cambia, así que no la incluye: quien dibuja el mapa la abre en OpenOrienteering Mapper (Plantillas > Abrir plantilla…), o el mapa la incluye tras una ejecución con force (el mapa anterior queda como .omap.bak).
 cli-summary-wrote-ocad = Escrito el mapa OCAD { $path } ({ $count } objetos)
 cli-summary-kept-ocad = Se conserva el mapa OCAD existente { $path } (puede contener el trabajo de quien lo dibuja; force lo sustituye)
-cli-summary-ocad-old-candidates = El mapa OCAD aún nombra { $path } como mapa de fondo; esta ejecución lo llenó con todos los candidatos. Ahora los candidatos vienen también en siete capas, un archivo cada una (-candidates-*.ocd). El mapa OCAD las lista después de una ejecución con force (el mapa anterior queda como .ocd.bak), o quien dibuja el mapa las añade en OCAD como mapas de fondo.
+cli-summary-ocad-old-candidates = El mapa OCAD aún nombra { $path } como mapa de fondo; esta ejecución lo llenó con todos los candidatos. Ahora los candidatos vienen también en ocho capas, un archivo cada una (-candidates-*.ocd). El mapa OCAD las lista después de una ejecución con force (el mapa anterior queda como .ocd.bak), o quien dibuja el mapa las añade en OCAD como mapas de fondo.
 cli-summary-ocad-left-out = Omitidos en el mapa OCAD: { $skipped } objetos y { $dropped } partes degeneradas
 cli-summary-ocad-symbols = En OCAD, elige Símbolo > Cargar colores y símbolos desde… y selecciona el conjunto de símbolos oficial{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -833,7 +833,7 @@ mcp-tool-find-place = Busca una escuela, un parque u otro lugar por nombre (Open
 mcp-param-find-place-query = Nombre de la escuela o del lugar, p. ej. "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Instala la versión más reciente de freemapper sobre este programa. Llámala solo después de que la persona haya aceptado, con confirm true. La nueva versión se aplica cuando el asistente reinicia el servidor de freemapper.
 mcp-param-install-update-confirm = true cuando la persona aceptó instalar la versión más nueva; sin ello no se instala nada.
-mcp-tool-list-layers = Las capas de un proyecto: el mapa, las siete capas de candidatos, los marcos de papel (paper-frame, solo si se conservaron marcos en la página del área) y las plantillas ráster, cada una con su archivo, si ya está creada y qué paso la crea.
+mcp-tool-list-layers = Las capas de un proyecto: el mapa, las ocho capas de candidatos, los marcos de papel (paper-frame, solo si se conservaron marcos en la página del área) y las plantillas ráster, cada una con su archivo, si ya está creada y qué paso la crea.
 mcp-param-list-layers-dir = Carpeta del proyecto (ruta absoluta o que empiece por ~).
 mcp-tool-open-area-selector = Abre en el navegador una página donde la persona dibuja el área del mapa (rectángulo o polígono) o elige un lugar, ve las teselas y el tamaño de la descarga, y la guarda; al guardar se crea la carpeta del proyecto o se cambia su área. Devuelve la URL que hay que dar a la persona. La página sigue activa hasta que la persona pulsa Listo; llamar de nuevo para la misma carpeta devuelve la misma URL.
 mcp-param-open-area-selector-dir = Carpeta del proyecto (ruta absoluta o que empiece por ~); se crea cuando la persona guarda.

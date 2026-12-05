@@ -286,7 +286,7 @@ pub fn preview_area(area: &MapArea, buffer_m: f64, cache: &Cache, today: NaiveDa
             in_place: Vec::new(),
         }
     } else {
-        estimate_area(&bbox, &map_bbox, cache, today, false, false)
+        estimate_area(&bbox, &map_bbox, cache, today, false, true)
     };
     AreaPreview {
         tiles: outlines,
@@ -2184,6 +2184,7 @@ mod tests {
                 "candidates-terrain",
                 "candidates-water",
                 "candidates-vegetation",
+                "candidates-laser-vegetation",
                 "candidates-paths",
                 "candidates-barriers",
                 "candidates-features",

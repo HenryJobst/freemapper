@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The candidate layers (ADR 0156): the candidates in seven template maps by the colour families
+//! The candidate layers (ADR 0156): the candidates in eight template maps by the colour families
 //! a mapper thinks in, so that OpenOrienteering Mapper switches each kind on and off on its own.
 //!
 //! The candidates stay one list in the build ([`crate::project::StarterDocuments`]); the check
@@ -22,6 +22,8 @@ pub enum CandidateLayer {
     Water,
     /// Vegetation areas, trees and hedges.
     Vegetation,
+    /// The vegetation classes of the laser point clouds, apart from the rest (ADR 0237).
+    LaserVegetation,
     /// Paths, streets, stairs, passages and paved areas.
     Paths,
     /// Walls and fences.
@@ -34,10 +36,11 @@ pub enum CandidateLayer {
 
 impl CandidateLayer {
     /// The layers in the order the map file lists them.
-    pub const ALL: [CandidateLayer; 7] = [
+    pub const ALL: [CandidateLayer; 8] = [
         CandidateLayer::Terrain,
         CandidateLayer::Water,
         CandidateLayer::Vegetation,
+        CandidateLayer::LaserVegetation,
         CandidateLayer::Paths,
         CandidateLayer::Barriers,
         CandidateLayer::Features,
@@ -50,6 +53,7 @@ impl CandidateLayer {
             CandidateLayer::Terrain => "terrain",
             CandidateLayer::Water => "water",
             CandidateLayer::Vegetation => "vegetation",
+            CandidateLayer::LaserVegetation => "laser-vegetation",
             CandidateLayer::Paths => "paths",
             CandidateLayer::Barriers => "barriers",
             CandidateLayer::Features => "features",
@@ -63,6 +67,7 @@ impl CandidateLayer {
             CandidateLayer::Terrain => "templates/candidates-terrain.omap",
             CandidateLayer::Water => "templates/candidates-water.omap",
             CandidateLayer::Vegetation => "templates/candidates-vegetation.omap",
+            CandidateLayer::LaserVegetation => "templates/candidates-laser-vegetation.omap",
             CandidateLayer::Paths => "templates/candidates-paths.omap",
             CandidateLayer::Barriers => "templates/candidates-barriers.omap",
             CandidateLayer::Features => "templates/candidates-features.omap",
@@ -77,6 +82,9 @@ impl CandidateLayer {
             CandidateLayer::Water => "candidates to check: brooks, ditches, springs, water areas",
             CandidateLayer::Vegetation => {
                 "candidates to check: vegetation areas, open land, trees, hedges"
+            }
+            CandidateLayer::LaserVegetation => {
+                "candidates to check: vegetation classes of the laser point clouds"
             }
             CandidateLayer::Paths => {
                 "candidates to check: paths, streets, paved areas, stairs, passages"
@@ -94,7 +102,8 @@ impl CandidateLayer {
         match group {
             Group::Slopes | Group::Landforms | Group::Contours => CandidateLayer::Terrain,
             Group::WaterFeatures => CandidateLayer::Water,
-            Group::Vegetation | Group::Trees | Group::Hedges => CandidateLayer::Vegetation,
+            Group::Vegetation => CandidateLayer::LaserVegetation,
+            Group::Trees | Group::Hedges => CandidateLayer::Vegetation,
             Group::Paths | Group::Streets | Group::Stairs | Group::Passages => {
                 CandidateLayer::Paths
             }
@@ -134,12 +143,16 @@ fn layer_of(o: &MapObject, classifier: &Classifier, symbol_set: &SymbolSet) -> C
     if code == Some("522") && is_canopy(o) {
         return CandidateLayer::Features;
     }
+    let group = classifier.group(o);
+    // Known by its tag; its symbols are those of the other vegetation.
+    if group == Some(Group::Vegetation) {
+        return CandidateLayer::LaserVegetation;
+    }
     let by_code = code.and_then(CandidateLayer::of_code);
     if by_code == Some(CandidateLayer::Vegetation) {
         return CandidateLayer::Vegetation;
     }
-    classifier
-        .group(o)
+    group
         .map(CandidateLayer::of_group)
         .or(by_code)
         .unwrap_or(CandidateLayer::Features)
@@ -182,7 +195,7 @@ pub fn split(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::build::content::LANDFORM_KEY;
+    use crate::build::content::{LANDFORM_KEY, POINT_CLOUD_KEY};
     use crate::build::points::test_support::{Fixture, fixture};
     use crate::omap::MapObjectKind;
     use crate::project::MapKind;
@@ -235,7 +248,7 @@ mod tests {
             (Group::Landforms, Terrain),
             (Group::Contours, Terrain),
             (Group::WaterFeatures, Water),
-            (Group::Vegetation, Vegetation),
+            (Group::Vegetation, LaserVegetation),
             (Group::Trees, Vegetation),
             (Group::Hedges, Vegetation),
             (Group::Paths, Paths),
@@ -263,6 +276,7 @@ mod tests {
                 "templates/candidates-terrain.omap",
                 "templates/candidates-water.omap",
                 "templates/candidates-vegetation.omap",
+                "templates/candidates-laser-vegetation.omap",
                 "templates/candidates-paths.omap",
                 "templates/candidates-barriers.omap",
                 "templates/candidates-features.omap",
@@ -275,6 +289,24 @@ mod tests {
                 format!("templates/candidates-{}.omap", layer.name())
             );
         }
+    }
+
+    /// The layer list of the MCP server tells the layers apart by their descriptions.
+    #[test]
+    fn every_layer_says_what_it_holds() {
+        let texts: std::collections::HashSet<&str> = CandidateLayer::ALL
+            .iter()
+            .map(|l| l.description())
+            .collect();
+        assert_eq!(texts.len(), CandidateLayer::ALL.len());
+        for text in texts {
+            assert!(text.starts_with("candidates to check: "), "{text}");
+        }
+        assert!(
+            CandidateLayer::LaserVegetation
+                .description()
+                .contains("point clouds")
+        );
     }
 
     #[test]
@@ -343,6 +375,15 @@ mod tests {
     }
 
     #[test]
+    fn the_vegetation_of_the_point_clouds_has_a_layer_of_its_own() {
+        let f = fixture(MapKind::Sprint);
+        let laser = object(&f, "401", &[(POINT_CLOUD_KEY, "lgb-als")]);
+        assert_eq!(layer(&f, &laser), CandidateLayer::LaserVegetation);
+        let park = object(&f, "401", &[("freemapper:source", "osm")]);
+        assert_eq!(layer(&f, &park), CandidateLayer::Vegetation);
+    }
+
+    #[test]
     fn the_outline_is_found_by_its_symbol_and_source_wherever_it_lies() {
         let f = fixture(MapKind::Sprint);
         let outline = object(
@@ -362,7 +403,7 @@ mod tests {
         }
         assert_eq!(layers[1].1, [outline.clone(), pond], "water");
         assert_eq!(
-            layers[3].1,
+            layers[4].1,
             [outline, border],
             "paths: a border is no outline"
         );
@@ -430,7 +471,7 @@ mod tests {
             union.remove(at);
         }
         assert!(union.is_empty());
-        let features = &layers[5].1;
+        let features = &layers[6].1;
         assert_eq!(features.len(), 3, "the outline and two 531");
     }
 
@@ -438,7 +479,7 @@ mod tests {
     fn every_layer_is_there_without_candidates() {
         let f = fixture(MapKind::Schoolyard);
         let layers = split(&[], &f.set);
-        assert_eq!(layers.len(), 7);
+        assert_eq!(layers.len(), 8);
         assert!(layers.iter().all(|(_, objects)| objects.is_empty()));
     }
 }

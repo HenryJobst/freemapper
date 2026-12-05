@@ -31,7 +31,7 @@ cli-map-lacks-buildings = The map has no ALKIS buildings yet. To add them, repla
 cli-map-lacks-canopies = The map lacks the ALKIS canopies and carports (522) that are now map objects. To add them, run with --force, which keeps the old map as .omap.bak.
 cli-map-light = The base map: { $joined } lines joined, { $left } hidden or too small left for the candidate layers (nothing moved)
 cli-map-light-kept = The candidate layers now also hold { $left } objects or stretches that this version takes off the base map (tagged freemapper:generalized). The kept map still has them, so they show twice. Replace the map with --force to clean it (the old one stays as .omap.bak).
-cli-map-old-candidates = The map still names templates/candidates.omap; this run filled it with every candidate. The candidates now also come in seven layers, one file each (templates/candidates-*.omap). The map lists them after you replace it with --force (the old one stays as .omap.bak), or add them yourself in OOM (Templates > Open template…).
+cli-map-old-candidates = The map still names templates/candidates.omap; this run filled it with every candidate. The candidates now also come in eight layers, one file each (templates/candidates-*.omap). The map lists them after you replace it with --force (the old one stays as .omap.bak), or add them yourself in OOM (Templates > Open template…).
 cli-paper-frame-kept-map = Wrote the paper frames as the template templates/paper-frame.omap. The existing map is not changed, so it does not list it: open it in OpenOrienteering Mapper (Templates > Open template…), or replace the map with --force (the old one stays as .omap.bak).
 
 ## PDF
@@ -47,7 +47,7 @@ cli-kept-training = Kept the training map { $path }, so that a run does not over
 ## OCAD
 
 cli-ocad-kept = Kept { $path } (it may contain your work; --force replaces it and keeps the old one as .ocd.bak)
-cli-ocad-old-candidates = The OCAD map still names { $path } as a background map; this run filled it with every candidate. The candidates now also come in seven layers, one file each (-candidates-*.ocd). The OCAD map lists them after you replace it with --force (the old one stays as .ocd.bak), or add them yourself in OCAD as background maps.
+cli-ocad-old-candidates = The OCAD map still names { $path } as a background map; this run filled it with every candidate. The candidates now also come in eight layers, one file each (-candidates-*.ocd). The OCAD map lists them after you replace it with --force (the old one stays as .ocd.bak), or add them yourself in OCAD as background maps.
 cli-ocad-wrote = { $count ->
         [one] Wrote { $path } (1 object)
        *[other] Wrote { $path } ({ $count } objects)
@@ -317,7 +317,7 @@ page-content-group-furniture = Street furniture and lamps
 page-content-group-passages = Passages
 page-content-group-contours = Contours
 page-content-group-landforms = Knolls, depressions, banks and cliffs from the terrain model
-page-content-group-vegetation = Vegetation from laser point clouds (Brandenburg, Berlin, North Rhine-Westphalia, Rhineland-Palatinate, Saarland and Bavaria; off until you choose it; downloads about 40 to 600 MB per km²)
+page-content-group-vegetation = Vegetation from laser point clouds (downloads about 40 to 600 MB per km²)
 page-content-group-out-of-bounds = Areas that shall not be entered
 page-content-group-paths = Paths and railways
 page-content-group-streets = Streets and squares
@@ -769,11 +769,11 @@ cli-summary-map-lacks-buildings = The map has no ALKIS buildings yet. Start the 
 cli-summary-map-lacks-canopies = The map lacks the ALKIS canopies and carports (522) that are now map objects. Start the pipeline with force to add them; it replaces the map and keeps the old one as .omap.bak.
 cli-summary-map-light = The base map: { $joined } lines joined, { $left } hidden or too small left for the candidate layers (nothing moved)
 cli-summary-map-light-kept = The candidate layers now also hold { $left } objects or stretches that this version takes off the base map (tagged freemapper:generalized). The kept map still has them, so they show twice. Start the pipeline with force to clean the map; it keeps the old one as .omap.bak.
-cli-summary-map-old-candidates = The map still names templates/candidates.omap; this run filled it with every candidate. The candidates now also come in seven layers, one file each (templates/candidates-*.omap). The map lists them after a run with force (the old map stays as .omap.bak), or the mapper adds them in OOM (Templates > Open template…).
+cli-summary-map-old-candidates = The map still names templates/candidates.omap; this run filled it with every candidate. The candidates now also come in eight layers, one file each (templates/candidates-*.omap). The map lists them after a run with force (the old map stays as .omap.bak), or the mapper adds them in OOM (Templates > Open template…).
 cli-summary-paper-frame-kept-map = Wrote the paper frames as the template templates/paper-frame.omap. The existing map is not changed, so it does not list it: the mapper opens it in OpenOrienteering Mapper (Templates > Open template…), or the map lists it after a run with force (the old map stays as .omap.bak).
 cli-summary-wrote-ocad = Wrote the OCAD map { $path } ({ $count } objects)
 cli-summary-kept-ocad = Kept the existing OCAD map { $path } (it may contain the mapper's work; force replaces it)
-cli-summary-ocad-old-candidates = The OCAD map still names { $path } as a background map; this run filled it with every candidate. The candidates now also come in seven layers, one file each (-candidates-*.ocd). The OCAD map lists them after a run with force (the old map stays as .ocd.bak), or the mapper adds them in OCAD as background maps.
+cli-summary-ocad-old-candidates = The OCAD map still names { $path } as a background map; this run filled it with every candidate. The candidates now also come in eight layers, one file each (-candidates-*.ocd). The OCAD map lists them after a run with force (the old map stays as .ocd.bak), or the mapper adds them in OCAD as background maps.
 cli-summary-ocad-left-out = Left out of the OCAD map: { $skipped } objects and { $dropped } degenerate parts
 cli-summary-ocad-symbols = In OCAD, choose Symbol > Load Colors and Symbols From… and pick the official symbol set{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -823,7 +823,7 @@ mcp-tool-find-place = Search a school, park or other place by name (OpenStreetMa
 mcp-param-find-place-query = Name of the school or place, e.g. "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Install the newest freemapper release over this program. Call it only after the person agreed, with confirm true. The new version applies once the assistant restarts the freemapper server.
 mcp-param-install-update-confirm = true once the person agreed to install the newer version; without it nothing is installed.
-mcp-tool-list-layers = The layers of a project: the map, the seven candidate layers, the paper frames (paper-frame, only when frames were kept on the area page) and the raster templates, each with its file, whether it is made yet and which step makes it.
+mcp-tool-list-layers = The layers of a project: the map, the eight candidate layers, the paper frames (paper-frame, only when frames were kept on the area page) and the raster templates, each with its file, whether it is made yet and which step makes it.
 mcp-param-list-layers-dir = Project folder (absolute path or starting with ~).
 mcp-tool-open-area-selector = Open a page in the browser where the user draws the map area (rectangle or polygon) or picks a place, sees the tiles and the download size, and saves it; saving creates the project folder or changes its area. Returns the URL to give the user. The page runs until the user presses Done; calling again for the same folder returns the same URL.
 mcp-param-open-area-selector-dir = Project folder (absolute path or starting with ~); created when the user saves.

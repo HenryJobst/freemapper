@@ -32,7 +32,7 @@ cli-map-lacks-buildings = Žemėlapyje dar nėra ALKIS pastatų. Norėdami juos 
 cli-map-lacks-canopies = Žemėlapyje trūksta ALKIS stogelių ir automobilių pastogių (522), kurie dabar yra žemėlapio objektai. Norėdami juos pridėti, paleiskite su --force, kuris senąjį žemėlapį palieka kaip .omap.bak.
 cli-map-light = Pagrindinis žemėlapis: sujungta { $joined } linijų, { $left } paslėptų arba per mažų palikta kandidatų sluoksniams (niekas nepajudinta)
 cli-map-light-kept = Kandidatų sluoksniuose dabar yra ir { $left } objektų ar atkarpų, kuriuos ši versija nuima nuo pagrindinio žemėlapio (pažymėta freemapper:generalized). Palikti žemėlapyje jie vis dar yra, todėl rodomi dukart. Pakeiskite žemėlapį su --force, kad jį sutvarkytumėte (senasis lieka kaip .omap.bak).
-cli-map-old-candidates = Žemėlapis vis dar nurodo templates/candidates.omap; šis paleidimas jį užpildė visais kandidatais. Kandidatai dabar taip pat pateikiami septyniais sluoksniais, po vieną failą (templates/candidates-*.omap). Žemėlapis juos išvardija, kai jį pakeičiate su --force (senasis lieka kaip .omap.bak), arba pridėkite juos patys OOM (Templates > Open template…).
+cli-map-old-candidates = Žemėlapis vis dar nurodo templates/candidates.omap; šis paleidimas jį užpildė visais kandidatais. Kandidatai dabar taip pat pateikiami aštuoniais sluoksniais, po vieną failą (templates/candidates-*.omap). Žemėlapis juos išvardija, kai jį pakeičiate su --force (senasis lieka kaip .omap.bak), arba pridėkite juos patys OOM (Templates > Open template…).
 cli-paper-frame-kept-map = Popieriaus rėmeliai įrašyti kaip šablonas templates/paper-frame.omap. Esamas žemėlapis nekeičiamas, todėl jo nenurodo: atidarykite jį OpenOrienteering Mapper (Templates > Open template…) arba pakeiskite žemėlapį su --force (senasis lieka kaip .omap.bak).
 
 ## PDF
@@ -48,7 +48,7 @@ cli-kept-training = Paliktas treniruočių žemėlapis { $path }, kad paleidimas
 ## OCAD
 
 cli-ocad-kept = Palikta { $path } (joje gali būti jūsų darbo; --force ją pakeičia, o senąją palieka kaip .ocd.bak)
-cli-ocad-old-candidates = OCAD žemėlapis vis dar nurodo { $path } kaip fono žemėlapį; šis paleidimas jį užpildė visais kandidatais. Kandidatai dabar taip pat pateikiami septyniais sluoksniais, po vieną failą (-candidates-*.ocd). OCAD žemėlapis juos išvardija, kai jį pakeičiate su --force (senasis lieka kaip .ocd.bak), arba pridėkite juos patys OCAD kaip fono žemėlapius.
+cli-ocad-old-candidates = OCAD žemėlapis vis dar nurodo { $path } kaip fono žemėlapį; šis paleidimas jį užpildė visais kandidatais. Kandidatai dabar taip pat pateikiami aštuoniais sluoksniais, po vieną failą (-candidates-*.ocd). OCAD žemėlapis juos išvardija, kai jį pakeičiate su --force (senasis lieka kaip .ocd.bak), arba pridėkite juos patys OCAD kaip fono žemėlapius.
 cli-ocad-wrote = { $count ->
         [one] Įrašyta { $path } ({ $count } objektas)
         [few] Įrašyta { $path } ({ $count } objektai)
@@ -323,7 +323,7 @@ page-content-group-furniture = Gatvių įranga ir žibintai
 page-content-group-passages = Praėjimai
 page-content-group-contours = Horizontalės
 page-content-group-landforms = Kalvelės, įdubos, šlaitai ir skardžiai iš reljefo modelio
-page-content-group-vegetation = Augmenija iš lazerinių taškų debesų (Brandenburgas, Berlynas, Šiaurės Reinas-Vestfalija, Reinlandas-Pfalcas, Zaarlandas ir Bavarija; išjungta, kol pasirinksite; atsisiunčia apie 40–600 MB vienam km²)
+page-content-group-vegetation = Augmenija iš lazerinių taškų debesų (atsisiunčia apie 40–600 MB vienam km²)
 page-content-group-out-of-bounds = Draudžiami plotai
 page-content-group-paths = Keliai ir geležinkeliai
 page-content-group-streets = Gatvės ir aikštės
@@ -779,11 +779,11 @@ cli-summary-map-lacks-buildings = Žemėlapyje dar nėra ALKIS pastatų. Paleisk
 cli-summary-map-lacks-canopies = Žemėlapyje trūksta ALKIS stogelių ir automobilių pastogių (522), kurie dabar yra žemėlapio objektai. Paleiskite konvejerį su force, kad juos pridėtumėte; jis pakeičia žemėlapį ir senąjį palieka kaip .omap.bak.
 cli-summary-map-light = Pagrindinis žemėlapis: sujungta { $joined } linijų, { $left } paslėptų arba per mažų palikta kandidatų sluoksniams (niekas nepajudinta)
 cli-summary-map-light-kept = Kandidatų sluoksniuose dabar yra ir { $left } objektų ar atkarpų, kuriuos ši versija nuima nuo pagrindinio žemėlapio (pažymėta freemapper:generalized). Palikti žemėlapyje jie vis dar yra, todėl rodomi dukart. Paleiskite konvejerį su force, kad žemėlapį sutvarkytumėte; jis senąjį palieka kaip .omap.bak.
-cli-summary-map-old-candidates = Žemėlapis vis dar nurodo templates/candidates.omap; šis paleidimas jį užpildė visais kandidatais. Kandidatai dabar taip pat pateikiami septyniais sluoksniais, po vieną failą (templates/candidates-*.omap). Žemėlapis juos išvardija po paleidimo su force (senasis žemėlapis lieka kaip .omap.bak), arba kartografas prideda juos OOM (Templates > Open template…).
+cli-summary-map-old-candidates = Žemėlapis vis dar nurodo templates/candidates.omap; šis paleidimas jį užpildė visais kandidatais. Kandidatai dabar taip pat pateikiami aštuoniais sluoksniais, po vieną failą (templates/candidates-*.omap). Žemėlapis juos išvardija po paleidimo su force (senasis žemėlapis lieka kaip .omap.bak), arba kartografas prideda juos OOM (Templates > Open template…).
 cli-summary-paper-frame-kept-map = Popieriaus rėmeliai įrašyti kaip šablonas templates/paper-frame.omap. Esamas žemėlapis nekeičiamas, todėl jo nenurodo: kartografas jį atidaro OpenOrienteering Mapper (Templates > Open template…), arba žemėlapis jį nurodo po paleidimo su force (senasis žemėlapis lieka kaip .omap.bak).
 cli-summary-wrote-ocad = Įrašytas OCAD žemėlapis { $path } ({ $count } objektų)
 cli-summary-kept-ocad = Paliktas esamas OCAD žemėlapis { $path } (jame gali būti kartografo darbo; force jį pakeičia)
-cli-summary-ocad-old-candidates = OCAD žemėlapis vis dar nurodo { $path } kaip fono žemėlapį; šis paleidimas jį užpildė visais kandidatais. Kandidatai dabar taip pat pateikiami septyniais sluoksniais, po vieną failą (-candidates-*.ocd). OCAD žemėlapis juos išvardija po paleidimo su force (senasis žemėlapis lieka kaip .ocd.bak), arba kartografas prideda juos OCAD kaip fono žemėlapius.
+cli-summary-ocad-old-candidates = OCAD žemėlapis vis dar nurodo { $path } kaip fono žemėlapį; šis paleidimas jį užpildė visais kandidatais. Kandidatai dabar taip pat pateikiami aštuoniais sluoksniais, po vieną failą (-candidates-*.ocd). OCAD žemėlapis juos išvardija po paleidimo su force (senasis žemėlapis lieka kaip .ocd.bak), arba kartografas prideda juos OCAD kaip fono žemėlapius.
 cli-summary-ocad-left-out = OCAD žemėlapyje nėra: { $skipped } objektų ir { $dropped } išsigimusių dalių
 cli-summary-ocad-symbols = OCAD pasirinkite Symbol > Load Colors and Symbols From… ir nurodykite oficialų simbolių rinkinį{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -841,7 +841,7 @@ mcp-tool-find-place = Ieškoti mokyklos, parko ar kitos vietos pagal pavadinimą
 mcp-param-find-place-query = Mokyklos ar vietos pavadinimas, pvz. "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Įdiegti naujausią freemapper laidą ant šios programos. Kvieskite tik naudotojui sutikus, su confirm true. Nauja versija įsigalioja, kai asistentas paleidžia freemapper serverį iš naujo.
 mcp-param-install-update-confirm = true, kai naudotojas sutiko įdiegti naujesnę versiją; be to nieko neįdiegiama.
-mcp-tool-list-layers = Projekto sluoksniai: žemėlapis, septyni kandidatų sluoksniai, popieriaus rėmeliai (paper-frame, tik jei ploto puslapyje buvo palikti rėmeliai) ir rasterių šablonai, kiekvienas su savo failu, ar jis jau sukurtas ir kuris žingsnis jį sukuria.
+mcp-tool-list-layers = Projekto sluoksniai: žemėlapis, aštuoni kandidatų sluoksniai, popieriaus rėmeliai (paper-frame, tik jei ploto puslapyje buvo palikti rėmeliai) ir rasterių šablonai, kiekvienas su savo failu, ar jis jau sukurtas ir kuris žingsnis jį sukuria.
 mcp-param-list-layers-dir = Projekto aplankas (absoliutus kelias arba pradedantis ~).
 mcp-tool-open-area-selector = Atidaryti naršyklėje puslapį, kuriame naudotojas nubraižo žemėlapio plotą (stačiakampį ar daugiakampį) arba parenka vietą, mato plyteles ir atsisiuntimo dydį ir jį išsaugo; išsaugojus sukuriamas projekto aplankas arba pakeičiamas jo plotas. Grąžina URL, kurį reikia duoti naudotojui. Puslapis veikia, kol naudotojas paspaudžia „Baigta“; kvietus dar kartą tam pačiam aplankui, grąžinamas tas pats URL.
 mcp-param-open-area-selector-dir = Projekto aplankas (absoliutus kelias arba pradedantis ~); sukuriamas, kai naudotojas išsaugo.

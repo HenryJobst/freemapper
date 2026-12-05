@@ -31,7 +31,7 @@ cli-map-lacks-buildings = A térképen még nincsenek ALKIS-épületek. Hozzáad
 cli-map-lacks-canopies = A térképről hiányoznak az ALKIS-féle fedett részek és autóbeállók (522), amelyek most már térképobjektumok. Hozzáadásukhoz futtassa a --force kapcsolóval, amely a régi térképet .omap.bak néven megtartja.
 cli-map-light = Az alaptérkép: { $joined } vonal egyesítve, { $left } rejtett vagy túl kicsi objektum a jelölt rétegekben maradt (semmi sem mozdult el)
 cli-map-light-kept = A jelölt rétegek most { $left } olyan objektumot vagy szakaszt is tartalmaznak, amelyet ez a verzió levesz az alaptérképről (freemapper:generalized címkével). A megtartott térképen még megvannak, ezért kétszer látszanak. A tisztításhoz cserélje le a térképet a --force kapcsolóval (a régi .omap.bak néven megmarad).
-cli-map-old-candidates = A térkép még a templates/candidates.omap fájlt nevezi meg; ez a futás minden jelölttel feltöltötte. A jelöltek mostantól hét rétegben is megvannak, rétegenként egy fájlban (templates/candidates-*.omap). A térkép akkor listázza őket, ha lecseréli a --force kapcsolóval (a régi .omap.bak néven megmarad), vagy maga adja hozzá őket az OOM-ban (Sablonok > Sablon megnyitása…).
+cli-map-old-candidates = A térkép még a templates/candidates.omap fájlt nevezi meg; ez a futás minden jelölttel feltöltötte. A jelöltek mostantól nyolc rétegben is megvannak, rétegenként egy fájlban (templates/candidates-*.omap). A térkép akkor listázza őket, ha lecseréli a --force kapcsolóval (a régi .omap.bak néven megmarad), vagy maga adja hozzá őket az OOM-ban (Sablonok > Sablon megnyitása…).
 cli-paper-frame-kept-map = A papírkeretek a templates/paper-frame.omap sablonba kerültek. A meglévő térkép nem változik, ezért nem hivatkozik rá: nyissa meg az OpenOrienteering Mapperben (Sablonok > Sablon megnyitása…), vagy cserélje le a térképet a --force kapcsolóval (a régi .omap.bak néven megmarad).
 
 ## PDF
@@ -47,7 +47,7 @@ cli-kept-training = Az edzéstérkép megtartva: { $path }, hogy egy futás ne �
 ## OCAD
 
 cli-ocad-kept = Megtartva: { $path } (tartalmazhatja a munkáját; a --force lecseréli, és a régit .ocd.bak néven megtartja)
-cli-ocad-old-candidates = Az OCAD-térkép még a(z) { $path } fájlt nevezi meg háttértérképként; ez a futás minden jelölttel feltöltötte. A jelöltek mostantól hét rétegben is megvannak, rétegenként egy fájlban (-candidates-*.ocd). Az OCAD-térkép akkor listázza őket, ha lecseréli a --force kapcsolóval (a régi .ocd.bak néven megmarad), vagy maga adja hozzá őket az OCAD-ban háttértérképként.
+cli-ocad-old-candidates = Az OCAD-térkép még a(z) { $path } fájlt nevezi meg háttértérképként; ez a futás minden jelölttel feltöltötte. A jelöltek mostantól nyolc rétegben is megvannak, rétegenként egy fájlban (-candidates-*.ocd). Az OCAD-térkép akkor listázza őket, ha lecseréli a --force kapcsolóval (a régi .ocd.bak néven megmarad), vagy maga adja hozzá őket az OCAD-ban háttértérképként.
 cli-ocad-wrote = { $count ->
         [one] Megírva: { $path } (1 objektum)
        *[other] Megírva: { $path } ({ $count } objektum)
@@ -317,7 +317,7 @@ page-content-group-furniture = Utcabútorok és lámpák
 page-content-group-passages = Átjárók
 page-content-group-contours = Szintvonalak
 page-content-group-landforms = Dombok, mélyedések, rézsűk és sziklafalak a terepmodellből
-page-content-group-vegetation = Növényzet lézerpontfelhőkből (Brandenburg, Berlin, Észak-Rajna-Vesztfália, Rajna-vidék-Pfalz, Saarland és Bajorország; kikapcsolva, amíg nem választod; kb. 40–600 MB km²-enként)
+page-content-group-vegetation = Növényzet lézerpontfelhőkből (kb. 40–600 MB km²-enként)
 page-content-group-out-of-bounds = Tiltott területek
 page-content-group-paths = Utak és vasutak
 page-content-group-streets = Utcák és terek
@@ -769,11 +769,11 @@ cli-summary-map-lacks-buildings = A térképen még nincsenek ALKIS-épületek. 
 cli-summary-map-lacks-canopies = A térképről hiányoznak az ALKIS-féle fedett részek és autóbeállók (522), amelyek most már térképobjektumok. Hozzáadásukhoz indítsa a folyamatot force beállítással; lecseréli a térképet, és a régit .omap.bak néven megtartja.
 cli-summary-map-light = Az alaptérkép: { $joined } vonal egyesítve, { $left } rejtett vagy túl kicsi objektum a jelölt rétegekben maradt (semmi sem mozdult el)
 cli-summary-map-light-kept = A jelölt rétegek most { $left } olyan objektumot vagy szakaszt is tartalmaznak, amelyet ez a verzió levesz az alaptérképről (freemapper:generalized címkével). A megtartott térképen még megvannak, ezért kétszer látszanak. A térkép tisztításához indítsa a folyamatot force beállítással; a régit .omap.bak néven megtartja.
-cli-summary-map-old-candidates = A térkép még a templates/candidates.omap fájlt nevezi meg; ez a futás minden jelölttel feltöltötte. A jelöltek mostantól hét rétegben is megvannak, rétegenként egy fájlban (templates/candidates-*.omap). A térkép egy force beállítású futás után listázza őket (a régi térkép .omap.bak néven marad), vagy a térképező maga adja hozzá őket az OOM-ban (Sablonok > Sablon megnyitása…).
+cli-summary-map-old-candidates = A térkép még a templates/candidates.omap fájlt nevezi meg; ez a futás minden jelölttel feltöltötte. A jelöltek mostantól nyolc rétegben is megvannak, rétegenként egy fájlban (templates/candidates-*.omap). A térkép egy force beállítású futás után listázza őket (a régi térkép .omap.bak néven marad), vagy a térképező maga adja hozzá őket az OOM-ban (Sablonok > Sablon megnyitása…).
 cli-summary-paper-frame-kept-map = A papírkeretek a templates/paper-frame.omap sablonba kerültek. A meglévő térkép nem változik, ezért nem hivatkozik rá: a térképező megnyitja az OpenOrienteering Mapperben (Sablonok > Sablon megnyitása…), vagy a térkép egy force futás után hivatkozik rá (a régi térkép .omap.bak néven megmarad).
 cli-summary-wrote-ocad = Az OCAD-térkép megírva: { $path } ({ $count } objektum)
 cli-summary-kept-ocad = A meglévő OCAD-térkép megtartva: { $path } (tartalmazhatja a térképező munkáját; a force lecseréli)
-cli-summary-ocad-old-candidates = Az OCAD-térkép még a(z) { $path } fájlt nevezi meg háttértérképként; ez a futás minden jelölttel feltöltötte. A jelöltek mostantól hét rétegben is megvannak, rétegenként egy fájlban (-candidates-*.ocd). Az OCAD-térkép egy force beállítású futás után listázza őket (a régi térkép .ocd.bak néven marad), vagy a térképező maga adja hozzá őket az OCAD-ban háttértérképként.
+cli-summary-ocad-old-candidates = Az OCAD-térkép még a(z) { $path } fájlt nevezi meg háttértérképként; ez a futás minden jelölttel feltöltötte. A jelöltek mostantól nyolc rétegben is megvannak, rétegenként egy fájlban (-candidates-*.ocd). Az OCAD-térkép egy force beállítású futás után listázza őket (a régi térkép .ocd.bak néven marad), vagy a térképező maga adja hozzá őket az OCAD-ban háttértérképként.
 cli-summary-ocad-left-out = Kihagyva az OCAD-térképből: { $skipped } objektum és { $dropped } elfajult rész
 cli-summary-ocad-symbols = Az OCAD-ban válassza a Symbol > Load Colors and Symbols From… menüpontot, és adja meg a hivatalos jelkulcsot{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -823,7 +823,7 @@ mcp-tool-find-place = Iskola, park vagy más hely keresése név alapján (OpenS
 mcp-param-find-place-query = Az iskola vagy a hely neve, pl. "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = A legújabb freemapper-kiadás telepítése e program fölé. Csak azután hívja, hogy a személy beleegyezett, confirm true értékkel. Az új verzió akkor él, amikor az asszisztens újraindítja a freemapper-szervert.
 mcp-param-install-update-confirm = true, ha a személy beleegyezett az újabb verzió telepítésébe; enélkül semmi sem települ.
-mcp-tool-list-layers = Egy projekt rétegei: a térkép, a hét jelölt réteg, a papírkeretek (paper-frame, csak ha a területoldalon kereteket tartottak meg) és a raszteres sablonok, mindegyik a fájljával, hogy elkészült-e már, és melyik lépés készíti.
+mcp-tool-list-layers = Egy projekt rétegei: a térkép, a nyolc jelölt réteg, a papírkeretek (paper-frame, csak ha a területoldalon kereteket tartottak meg) és a raszteres sablonok, mindegyik a fájljával, hogy elkészült-e már, és melyik lépés készíti.
 mcp-param-list-layers-dir = Projektmappa (abszolút útvonal vagy ~-gal kezdődő).
 mcp-tool-open-area-selector = Megnyit egy oldalt a böngészőben, ahol a felhasználó megrajzolja a térképterületet (téglalap vagy sokszög) vagy kiválaszt egy helyet, látja a csempéket és a letöltés méretét, és elmenti; a mentés létrehozza a projektmappát vagy módosítja a területét. A felhasználónak átadandó URL-t adja vissza. Az oldal addig fut, amíg a felhasználó meg nem nyomja a „Kész” gombot; ugyanahhoz a mappához újra hívva ugyanazt az URL-t adja vissza.
 mcp-param-open-area-selector-dir = Projektmappa (abszolút útvonal vagy ~-gal kezdődő); a felhasználó mentésekor jön létre.

@@ -10,7 +10,7 @@ The ISO metadata records of IGN (`https://data.geopf.fr/csw`, `GetRecordById`) f
 (version 2.0, <https://github.com/etalab/licence-ouverte/blob/master/LO.md>) allows free reuse, also commercial,
 and asks for the source (at least the name of the licensor) and the date of the last update of the data; it forbids
 suggesting an endorsement. No dataset page read here prescribes a wording. freemapper writes the licensor, the
-licence and the date it retrieved the data. The register of farm parcels (RPG) is produced by the Agence de services
+licence and the date it retrieved the data; with the stored objects it also names ASP. The register of farm parcels (RPG) is produced by the Agence de services
 et de paiement and distributed by IGN.
 
 Terms of the services (<https://cartes.gouv.fr/cgu/>, version of 15 October 2024): public endpoints need no key and
@@ -61,6 +61,16 @@ Fontainebleau forest, the harbour of Brest and the old town of Strasbourg.
 - The orthophoto of Strasbourg has 4.2 MB for 0.66 km² at 0.2 m (about 6.4 MB per km²).
 - IGN pixelates sensitive military sites in the orthophoto (the naval base of Brest).
 - At Brest 3.2 % of the area had no LiDAR HD terrain and came from the general model.
+
+## Point clouds
+
+Index: WFS layer `IGNF_LIDAR-HD_METADONNEE:metadata` (`url_npl`, `coordonnees_nw` in km of Lambert-93,
+`date_debut_acquisition`, `date_edition`). Tiles: COPC, LAS 1.4, point format 6, 1 km², EPSG:2154, heights IGN69
+(Corsica IGN78C). Content description: <https://data.geopf.fr/annexes/ressources/documentation/DC_LiDAR_HD_1-0.pdf>.
+One tile near Fontainebleau had 174 MB and 24.7 million points. Classes: 1, 2, 3, 4, 5, 6, 9, 17 of ASPRS and 64, 66,
+67 of IGN. The downloads carry a rate limit; freemapper asks for one tile after another.
+Live run on 2026-12-05 at Fontainebleau: one tile of 166 MiB (flown 2024-03-07), converted into UTM 31; the
+vegetation areas matched the streets and gardens of the orthophoto.
 
 ## OpenStreetMap
 

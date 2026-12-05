@@ -32,7 +32,7 @@ cli-map-lacks-buildings = Kartē vēl nav ALKIS ēku. Lai tās pievienotu, aizst
 cli-map-lacks-canopies = Kartei trūkst ALKIS nojumju un automašīnu nojumju (522), kas tagad ir kartes objekti. Lai tās pievienotu, palaidiet ar --force; vecā karte paliek kā .omap.bak.
 cli-map-light = Pamatkarte: savienotas līnijas: { $joined }, kandidātu slāņiem atstāti paslēpti vai pārāk mazi objekti: { $left } (nekas netika pārbīdīts)
 cli-map-light-kept = Kandidātu slāņos tagad ir arī objekti vai posmi: { $left }, ko šī versija noņem no pamatkartes (atzīmēti ar freemapper:generalized). Atstātajā kartē tie joprojām ir, tāpēc redzami divreiz. Lai karti sakārtotu, aizstājiet to ar --force (vecā karte paliek kā .omap.bak).
-cli-map-old-candidates = Karte joprojām norāda uz templates/candidates.omap; šajā palaišanā tas tika aizpildīts ar visiem kandidātiem. Kandidāti tagad ir arī septiņos slāņos, katrs savā failā (templates/candidates-*.omap). Karte tos uzskaita pēc aizstāšanas ar --force (vecā karte paliek kā .omap.bak), vai arī pievienojiet tos paši OOM (Templates > Open template…).
+cli-map-old-candidates = Karte joprojām norāda uz templates/candidates.omap; šajā palaišanā tas tika aizpildīts ar visiem kandidātiem. Kandidāti tagad ir arī astoņos slāņos, katrs savā failā (templates/candidates-*.omap). Karte tos uzskaita pēc aizstāšanas ar --force (vecā karte paliek kā .omap.bak), vai arī pievienojiet tos paši OOM (Templates > Open template…).
 cli-paper-frame-kept-map = Papīra rāmji ierakstīti kā veidne templates/paper-frame.omap. Esošā karte netiek mainīta, tāpēc uz to neatsaucas: atveriet to OpenOrienteering Mapper (Templates > Open template…) vai aizstājiet karti ar --force (vecā paliek kā .omap.bak).
 
 ## PDF
@@ -48,7 +48,7 @@ cli-kept-training = Atstāta treniņu karte { $path }, lai palaišana nepārraks
 ## OCAD
 
 cli-ocad-kept = Atstāts nemainīts { $path } (tajā var būt jūsu darbs; --force to aizstāj, vecais paliek kā .ocd.bak)
-cli-ocad-old-candidates = OCAD karte joprojām norāda { $path } kā fona karti; šajā palaišanā tā tika aizpildīta ar visiem kandidātiem. Kandidāti tagad ir arī septiņos slāņos, katrs savā failā (-candidates-*.ocd). OCAD karte tos uzskaita pēc aizstāšanas ar --force (vecā paliek kā .ocd.bak), vai arī pievienojiet tos paši OCAD kā fona kartes.
+cli-ocad-old-candidates = OCAD karte joprojām norāda { $path } kā fona karti; šajā palaišanā tā tika aizpildīta ar visiem kandidātiem. Kandidāti tagad ir arī astoņos slāņos, katrs savā failā (-candidates-*.ocd). OCAD karte tos uzskaita pēc aizstāšanas ar --force (vecā paliek kā .ocd.bak), vai arī pievienojiet tos paši OCAD kā fona kartes.
 cli-ocad-wrote = { $count ->
         [zero] Ierakstīts { $path } ({ $count } objektu)
         [one] Ierakstīts { $path } ({ $count } objekts)
@@ -323,7 +323,7 @@ page-content-group-furniture = Ielu aprīkojums un laternas
 page-content-group-passages = Caurejas
 page-content-group-contours = Horizontāles
 page-content-group-landforms = Pauguri, ieplakas, nogāzes un klintis no reljefa modeļa
-page-content-group-vegetation = Veģetācija no lāzera punktu mākoņiem (Brandenburga, Berlīne, Ziemeļreina-Vestfālene, Reinzeme-Pfalce, Zāra un Bavārija; izslēgta, kamēr to neizvēlaties; lejupielādē apmēram 40 līdz 600 MB uz km²)
+page-content-group-vegetation = Veģetācija no lāzera punktu mākoņiem (lejupielādē apmēram 40 līdz 600 MB uz km²)
 page-content-group-out-of-bounds = Aizliegtās zonas
 page-content-group-paths = Takas un dzelzceļi
 page-content-group-streets = Ielas un laukumi
@@ -776,11 +776,11 @@ cli-summary-map-lacks-buildings = Kartē vēl nav ALKIS ēku. Sāciet konveijeru
 cli-summary-map-lacks-canopies = Kartei trūkst ALKIS nojumju un automašīnu nojumju (522), kas tagad ir kartes objekti. Sāciet konveijeru ar force, lai tās pievienotu; tas aizstāj karti, un vecā paliek kā .omap.bak.
 cli-summary-map-light = Pamatkarte: savienotas līnijas: { $joined }, kandidātu slāņiem atstāti paslēpti vai pārāk mazi objekti: { $left } (nekas netika pārbīdīts)
 cli-summary-map-light-kept = Kandidātu slāņos tagad ir arī objekti vai posmi: { $left }, ko šī versija noņem no pamatkartes (atzīmēti ar freemapper:generalized). Atstātajā kartē tie joprojām ir, tāpēc redzami divreiz. Sāciet konveijeru ar force, lai karti sakārtotu; vecā paliek kā .omap.bak.
-cli-summary-map-old-candidates = Karte joprojām norāda uz templates/candidates.omap; šajā palaišanā tas tika aizpildīts ar visiem kandidātiem. Kandidāti tagad ir arī septiņos slāņos, katrs savā failā (templates/candidates-*.omap). Karte tos uzskaita pēc palaišanas ar force (vecā karte paliek kā .omap.bak), vai arī kartētājs pievieno tos OOM (Templates > Open template…).
+cli-summary-map-old-candidates = Karte joprojām norāda uz templates/candidates.omap; šajā palaišanā tas tika aizpildīts ar visiem kandidātiem. Kandidāti tagad ir arī astoņos slāņos, katrs savā failā (templates/candidates-*.omap). Karte tos uzskaita pēc palaišanas ar force (vecā karte paliek kā .omap.bak), vai arī kartētājs pievieno tos OOM (Templates > Open template…).
 cli-summary-paper-frame-kept-map = Papīra rāmji ierakstīti kā veidne templates/paper-frame.omap. Esošā karte netiek mainīta, tāpēc uz to neatsaucas: kartētājs to atver OpenOrienteering Mapper (Templates > Open template…), vai karte uz to atsaucas pēc palaišanas ar force (vecā karte paliek kā .omap.bak).
 cli-summary-wrote-ocad = Ierakstīta OCAD karte { $path } (objekti: { $count })
 cli-summary-kept-ocad = Atstāta esošā OCAD karte { $path } (tajā var būt kartētāja darbs; force to aizstāj)
-cli-summary-ocad-old-candidates = OCAD karte joprojām norāda { $path } kā fona karti; šajā palaišanā tā tika aizpildīta ar visiem kandidātiem. Kandidāti tagad ir arī septiņos slāņos, katrs savā failā (-candidates-*.ocd). OCAD karte tos uzskaita pēc palaišanas ar force (vecā karte paliek kā .ocd.bak), vai arī kartētājs pievieno tos OCAD kā fona kartes.
+cli-summary-ocad-old-candidates = OCAD karte joprojām norāda { $path } kā fona karti; šajā palaišanā tā tika aizpildīta ar visiem kandidātiem. Kandidāti tagad ir arī astoņos slāņos, katrs savā failā (-candidates-*.ocd). OCAD karte tos uzskaita pēc palaišanas ar force (vecā karte paliek kā .ocd.bak), vai arī kartētājs pievieno tos OCAD kā fona kartes.
 cli-summary-ocad-left-out = Izlaists no OCAD kartes: objekti { $skipped } un deģenerētas daļas { $dropped }
 cli-summary-ocad-symbols = OCAD izvēlieties Symbol > Load Colors and Symbols From… un norādiet oficiālo simbolu kopu{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -830,7 +830,7 @@ mcp-tool-find-place = Meklē skolu, parku vai citu vietu pēc nosaukuma (OpenStr
 mcp-param-find-place-query = Skolas vai vietas nosaukums, piem., "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Instalē jaunāko freemapper laidienu pāri šai programmai. Izsauciet to tikai pēc personas piekrišanas, ar confirm true. Jaunā versija stājas spēkā, kad asistents atkārtoti palaiž freemapper serveri.
 mcp-param-install-update-confirm = true, kad persona ir piekritusi jaunākās versijas instalēšanai; bez tā nekas netiek instalēts.
-mcp-tool-list-layers = Projekta slāņi: karte, septiņi kandidātu slāņi, papīra rāmji (paper-frame, tikai ja apgabala lapā tika paturēti rāmji) un rastra veidnes, katrs ar savu failu, vai tas jau ir izveidots un kurš solis to veido.
+mcp-tool-list-layers = Projekta slāņi: karte, astoņi kandidātu slāņi, papīra rāmji (paper-frame, tikai ja apgabala lapā tika paturēti rāmji) un rastra veidnes, katrs ar savu failu, vai tas jau ir izveidots un kurš solis to veido.
 mcp-param-list-layers-dir = Projekta mape (absolūts ceļš vai tāds, kas sākas ar ~).
 mcp-tool-open-area-selector = Atver pārlūkā lapu, kurā lietotājs uzzīmē kartes apgabalu (taisnstūri vai daudzstūri) vai izvēlas vietu, redz flīzes un lejupielādes izmēru un to saglabā; saglabājot tiek izveidota projekta mape vai mainīts tās apgabals. Atgriež URL, ko dot lietotājam. Lapa darbojas, līdz lietotājs nospiež „Gatavs“; atkārtots izsaukums tai pašai mapei atgriež to pašu URL.
 mcp-param-open-area-selector-dir = Projekta mape (absolūts ceļš vai tāds, kas sākas ar ~); tiek izveidota, kad lietotājs saglabā.

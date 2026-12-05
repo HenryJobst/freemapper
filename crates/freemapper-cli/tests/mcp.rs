@@ -341,6 +341,7 @@ fn mcp_creates_a_project_and_lists_layers() {
             "candidates-terrain",
             "candidates-water",
             "candidates-vegetation",
+            "candidates-laser-vegetation",
             "candidates-paths",
             "candidates-barriers",
             "candidates-features",

@@ -8,6 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use freemapper::area::MapArea;
+use freemapper::build::content::{ContentSettings, Group, Place};
 use freemapper::clock;
 use freemapper::crs::{BoundingBox, Crs, LatLon, ProjectedPoint, utm33_forward};
 use freemapper::fetch::{ByteRange, Cache, FetchError, FetchMode, Fetcher, HttpFetcher};
@@ -863,6 +864,12 @@ fn init_golden_project(dir: &Path, region: &AdapterId) {
     std::fs::create_dir_all(dir).unwrap();
     let date = golden_noon().date();
     init_project(dir, &golden_area(region), MapKind::Sprint, None, date, None).unwrap();
+    // The recordings hold no point clouds, which a project asks for unless it says off.
+    let mut project = ProjectFile::load(dir).unwrap();
+    let mut content = ContentSettings::default();
+    content.set(Group::Vegetation, Some(Place::Off));
+    project.content = Some(content);
+    project.save(dir).unwrap();
 }
 
 /// `line` without the folders of this run, which have another name every time.

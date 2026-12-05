@@ -32,7 +32,7 @@ cli-map-lacks-buildings = La carta non ha ancora gli edifici ALKIS. Per aggiunge
 cli-map-lacks-canopies = Alla carta mancano le tettoie e i carport ALKIS (522), che ora sono oggetti della carta. Per aggiungerli, esegui con --force, che conserva la vecchia carta come .omap.bak.
 cli-map-light = La carta base: { $joined } linee unite, { $left } nascoste o troppo piccole lasciate ai livelli candidati (nulla è stato spostato)
 cli-map-light-kept = I livelli candidati ora contengono anche { $left } oggetti o tratti che questa versione toglie dalla carta base (con il tag freemapper:generalized). La carta conservata li ha ancora, quindi compaiono due volte. Sostituisci la carta con --force per ripulirla (quella vecchia resta come .omap.bak).
-cli-map-old-candidates = La carta nomina ancora templates/candidates.omap; questa esecuzione lo ha riempito con tutti i candidati. I candidati ora sono anche in sette livelli, un file ciascuno (templates/candidates-*.omap). La carta li elenca dopo che l'hai sostituita con --force (la vecchia resta come .omap.bak), oppure aggiungili tu in OOM (Templates > Open template…).
+cli-map-old-candidates = La carta nomina ancora templates/candidates.omap; questa esecuzione lo ha riempito con tutti i candidati. I candidati ora sono anche in otto livelli, un file ciascuno (templates/candidates-*.omap). La carta li elenca dopo che l'hai sostituita con --force (la vecchia resta come .omap.bak), oppure aggiungili tu in OOM (Templates > Open template…).
 cli-paper-frame-kept-map = Le cornici di carta sono state scritte come template templates/paper-frame.omap. La carta esistente non cambia, quindi non lo elenca: aprilo in OpenOrienteering Mapper (Templates > Open template…) oppure sostituisci la carta con --force (quella vecchia resta come .omap.bak).
 
 ## PDF
@@ -48,7 +48,7 @@ cli-kept-training = Conservata la carta di allenamento { $path }, così che un'e
 ## OCAD
 
 cli-ocad-kept = Conservato { $path } (può contenere il tuo lavoro; --force lo sostituisce e conserva quello vecchio come .ocd.bak)
-cli-ocad-old-candidates = La carta OCAD nomina ancora { $path } come carta di sfondo; questa esecuzione l'ha riempita con tutti i candidati. I candidati ora sono anche in sette livelli, un file ciascuno (-candidates-*.ocd). La carta OCAD li elenca dopo che l'hai sostituita con --force (la vecchia resta come .ocd.bak), oppure aggiungili tu in OCAD come carte di sfondo.
+cli-ocad-old-candidates = La carta OCAD nomina ancora { $path } come carta di sfondo; questa esecuzione l'ha riempita con tutti i candidati. I candidati ora sono anche in otto livelli, un file ciascuno (-candidates-*.ocd). La carta OCAD li elenca dopo che l'hai sostituita con --force (la vecchia resta come .ocd.bak), oppure aggiungili tu in OCAD come carte di sfondo.
 cli-ocad-wrote = { $count ->
         [one] Scritto { $path } (1 oggetto)
         [many] Scritto { $path } ({ $count } di oggetti)
@@ -323,7 +323,7 @@ page-content-group-furniture = Arredo urbano e lampioni
 page-content-group-passages = Passaggi
 page-content-group-contours = Curve di livello
 page-content-group-landforms = Collinette, depressioni, scarpate e rocce dal modello del terreno
-page-content-group-vegetation = Vegetazione dalle nuvole di punti laser (Brandeburgo, Berlino, Renania Settentrionale-Vestfalia, Renania-Palatinato, Saarland e Baviera; disattivata finché non la scegli; scarica circa 40-600 MB per km²)
+page-content-group-vegetation = Vegetazione dalle nuvole di punti laser (scarica circa 40-600 MB per km²)
 page-content-group-out-of-bounds = Aree vietate
 page-content-group-paths = Sentieri e ferrovie
 page-content-group-streets = Strade e piazze
@@ -777,11 +777,11 @@ cli-summary-map-lacks-buildings = La carta non ha ancora gli edifici ALKIS. Avvi
 cli-summary-map-lacks-canopies = Alla carta mancano le tettoie e i carport ALKIS (522), che ora sono oggetti della carta. Avvia la pipeline con force per aggiungerli; sostituisce la carta e conserva quella vecchia come .omap.bak.
 cli-summary-map-light = La carta base: { $joined } linee unite, { $left } nascoste o troppo piccole lasciate ai livelli candidati (nulla è stato spostato)
 cli-summary-map-light-kept = I livelli candidati ora contengono anche { $left } oggetti o tratti che questa versione toglie dalla carta base (con il tag freemapper:generalized). La carta conservata li ha ancora, quindi compaiono due volte. Avvia la pipeline con force per ripulire la carta; conserva quella vecchia come .omap.bak.
-cli-summary-map-old-candidates = La carta nomina ancora templates/candidates.omap; questa esecuzione lo ha riempito con tutti i candidati. I candidati ora sono anche in sette livelli, un file ciascuno (templates/candidates-*.omap). La carta li elenca dopo un'esecuzione con force (la vecchia carta resta come .omap.bak), oppure il cartografo li aggiunge in OOM (Templates > Open template…).
+cli-summary-map-old-candidates = La carta nomina ancora templates/candidates.omap; questa esecuzione lo ha riempito con tutti i candidati. I candidati ora sono anche in otto livelli, un file ciascuno (templates/candidates-*.omap). La carta li elenca dopo un'esecuzione con force (la vecchia carta resta come .omap.bak), oppure il cartografo li aggiunge in OOM (Templates > Open template…).
 cli-summary-paper-frame-kept-map = Le cornici di carta sono state scritte come template templates/paper-frame.omap. La carta esistente non cambia, quindi non lo elenca: il cartografo lo apre in OpenOrienteering Mapper (Templates > Open template…), oppure la carta lo elenca dopo un'esecuzione con force (la carta vecchia resta come .omap.bak).
 cli-summary-wrote-ocad = Scritta la carta OCAD { $path } ({ $count } oggetti)
 cli-summary-kept-ocad = Conservata la carta OCAD esistente { $path } (può contenere il lavoro del cartografo; force la sostituisce)
-cli-summary-ocad-old-candidates = La carta OCAD nomina ancora { $path } come carta di sfondo; questa esecuzione l'ha riempita con tutti i candidati. I candidati ora sono anche in sette livelli, un file ciascuno (-candidates-*.ocd). La carta OCAD li elenca dopo un'esecuzione con force (la vecchia carta resta come .ocd.bak), oppure il cartografo li aggiunge in OCAD come carte di sfondo.
+cli-summary-ocad-old-candidates = La carta OCAD nomina ancora { $path } come carta di sfondo; questa esecuzione l'ha riempita con tutti i candidati. I candidati ora sono anche in otto livelli, un file ciascuno (-candidates-*.ocd). La carta OCAD li elenca dopo un'esecuzione con force (la vecchia carta resta come .ocd.bak), oppure il cartografo li aggiunge in OCAD come carte di sfondo.
 cli-summary-ocad-left-out = Esclusi dalla carta OCAD: { $skipped } oggetti e { $dropped } parti degeneri
 cli-summary-ocad-symbols = In OCAD scegli Symbol > Load Colors and Symbols From… e seleziona il set di simboli ufficiale{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -831,7 +831,7 @@ mcp-tool-find-place = Cerca una scuola, un parco o un altro luogo per nome (Open
 mcp-param-find-place-query = Nome della scuola o del luogo, es. "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Installa la versione più recente di freemapper sopra questo programma. Chiamalo solo dopo che la persona ha acconsentito, con confirm true. La nuova versione si applica quando l'assistente riavvia il server freemapper.
 mcp-param-install-update-confirm = true quando la persona ha acconsentito a installare la versione più recente; senza di esso non viene installato nulla.
-mcp-tool-list-layers = I livelli di un progetto: la carta, i sette livelli candidati, le cornici di carta (paper-frame, solo se sono state tenute cornici nella pagina dell'area) e i template raster, ciascuno con il suo file, se è già stato creato e quale passo lo crea.
+mcp-tool-list-layers = I livelli di un progetto: la carta, gli otto livelli candidati, le cornici di carta (paper-frame, solo se sono state tenute cornici nella pagina dell'area) e i template raster, ciascuno con il suo file, se è già stato creato e quale passo lo crea.
 mcp-param-list-layers-dir = Cartella del progetto (percorso assoluto o che inizia con ~).
 mcp-tool-open-area-selector = Apre nel browser una pagina in cui l'utente disegna l'area della carta (rettangolo o poligono) o sceglie un luogo, vede i riquadri e la dimensione del download, e la salva; il salvataggio crea la cartella del progetto o ne cambia l'area. Restituisce l'URL da dare all'utente. La pagina resta attiva finché l'utente non preme Fatto; chiamandolo di nuovo per la stessa cartella si ottiene lo stesso URL.
 mcp-param-open-area-selector-dir = Cartella del progetto (percorso assoluto o che inizia con ~); creata quando l'utente salva.

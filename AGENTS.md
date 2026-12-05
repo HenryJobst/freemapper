@@ -6,7 +6,7 @@ map. It ships in every release archive next to the program. People read the webs
 
 freemapper makes a starter project for an orienteering map from official geodata of a German state and from
 OpenStreetMap: a georeferenced OpenOrienteering Mapper map (`.omap`) with buildings, paved areas, paths and other
-reliable objects already drawn, templates (orthophoto, hillshade, slope, local relief, nDSM), seven candidate layers
+reliable objects already drawn, templates (orthophoto, hillshade, slope, local relief, nDSM), eight candidate layers
 to check, and on request an OCAD starting point, printable PDFs, a training map to print and run on as it is, and permit
 notes (who is in charge of the area, a hint, not legal advice). Map kinds: `schoolyard` (1:1000), `sprint` (ISSprOM
 2019, 1:4000 or 1:5000) and `forest` (ISOM 2017-2, 1:15000, 1:10000 or 1:7500; the OSM paths on the map, for a quick
@@ -18,7 +18,8 @@ Saarland, Baden-Württemberg, Bremen and Bavaria. Thuringia is a preview without
 orthophoto, buildings and land use from GUGiK (the cadastre EGiB, BDOT10k where it gives nothing), permit notes from GDOŚ, the State Forests, the boundary register (voivodeship, powiat and gmina) and the monument registers of the NID (immovable, archaeological and the Pomniki historii), and the area must lie wholly in Poland. Sweden is a preview: terrain model, contours and laser point clouds from Lantmäteriet, land cover (Marktäcke), paths and buildings from OpenStreetMap, no orthophoto; permit notes name the protected areas of the Naturvårdsverket and the monuments of the Riksantikvarieämbetet (no administrative units yet); it needs a free Geotorget account whose e-mail address and password are in the environment variables `FREEMAPPER_LM_USER` and `FREEMAPPER_LM_PASSWORD` (set them only when the person gives them; never write them into a file, a message or a request), and the area must lie wholly in Sweden. Czechia is a preview: terrain model, contours, surface model and orthophoto from ČÚZK, buildings from RÚIAN and land use from ZABAGED, permit notes from the AOPK (protected areas and objects), RÚIAN (kraj, okres, ORP, obec) and the NPÚ (monuments), and the area must lie wholly in Czechia. Switzerland is a preview: terrain model, surface model and orthophoto from swisstopo (open, no key), the land cover from swissTLM3D (rock, scree and boulder fields as map objects, rock faces of the terrain cut out; the first map in a half of the country downloads 0.4 to 0.6 GB and unpacks 1 to 1.5 GB into the cache), the buildings from swissTLM3D, laser point clouds of swissSURFACE3D for the vegetation of forest maps (about 140 MB per km² downloaded, converted to UTM 32 in the cache), paths from OpenStreetMap, permit notes from the federal geoportal (the BAFU's federal inventories, parks, forest and game reserves and wildlife quiet zones, the canton and municipality from swisstopo, and the cultural property of national importance), and the area must lie wholly in Switzerland or Liechtenstein (its paths come from its own 3.5 MB OSM extract). Austria is a preview: terrain model and surface model from the BEV (open, no key), the orthophoto from the tiles of basemap.at, the buildings of Tirol and Vienna from the services of the two states (elsewhere from the map service of the BEV), paths and land use from OpenStreetMap, permit notes from the Umweltbundesamt (protected areas of the states) and Statistik Austria (state, district and municipality), and a hint on monuments that says no source gives their position, and the area must lie wholly in Austria. Tell the user before you start if the place lies outside these states.
 
 France is a preview for metropolitan France and Corsica (no overseas territories): terrain and surface model (LiDAR
-HD), orthophoto, buildings and land use from IGN (open, no key), paths from the regional OpenStreetMap extract (35 to
+HD), orthophoto, buildings and land use from IGN (open, no key), LiDAR HD point clouds for the vegetation
+(on by default; about 170 to 300 MB per km² downloaded, converted into the UTM zone of the map in the cache), paths from the regional OpenStreetMap extract (35 to
 535 MB). Where LiDAR HD is missing, a `warning:` line names the share of the area whose heights come from the general
 elevation model; pass it on. There are no permit notes yet (`permits` refuses a map there) and the area must lie
 wholly in France. IGN pixelates sensitive military sites in the orthophoto; that is the data, not a fault.
@@ -222,6 +223,8 @@ Workflow:
    `init <dir> --osm <id>` with its id. When the name is unambiguous, `init --place "<name>"` is the shortcut: it
    takes the best match with an area without listing the others. If no match fits, let the person draw the area
    with `select <dir>` (it prints or opens the page address; wait until they say they saved).
+In regions with laser point clouds a map also downloads them by default, about 40 to 600 MB per km²
+   (`--content-set vegetation=off` leaves them out).
 3. Tell the person the download size before a large first download: the first project in a state
    downloads its OSM extract (about 20 to 500 MB, kept for 7 days); later projects are much smaller. Bavaria has
    no service for its cadastre. A map there also downloads the buildings as files, up to 160 MB per 2 km in a
@@ -272,7 +275,7 @@ states such as `running` or `finished` are the same in both languages. This file
 | `start_pipeline` | `dir`; optional `force`, `offline`, `ocad`, `pdf`, `pdf_candidates`, `training`, `pdf_scale_bar`, `pdf_sources`, `permits`, `content`, `content_set`, `contour_interval` (metres, 0: automatic; saved in the project) | Fetches, derives and writes the project in the background. Returns a job id. With `permits: true` it writes the permit notes after the map; a failure there is a warning, not a failed job. |
 | `project_status` | `job_id` | `running`, `finished` or `failed`, with the last progress lines, the warnings, the written files (`files`: kind, path, bytes) and the result or the error. A finished `permits_for_area` job also carries `permits_md`, the text of `permits.md`. |
 | `permits_for_area` | `dir`; optional `offline` | Makes the permit notes of a project (`permits.md`, `permits.json`) in the background. Returns a job id; poll `project_status`. `offline: true` reads only the data an earlier run stored in the project. |
-| `list_layers` | `dir` | The layers of a project: the map, the seven candidate layers (`candidates-terrain`, `candidates-water`, `candidates-vegetation`, `candidates-paths`, `candidates-barriers`, `candidates-features`, `candidates-out-of-bounds`), `paper-frame` (only when paper frames were kept on the area page), the raster templates. |
+| `list_layers` | `dir` | The layers of a project: the map, the eight candidate layers (`candidates-terrain`, `candidates-water`, `candidates-vegetation`, `candidates-laser-vegetation`, `candidates-paths`, `candidates-barriers`, `candidates-features`, `candidates-out-of-bounds`), `paper-frame` (only when paper frames were kept on the area page), the raster templates. |
 | `preview_layer` | `dir`, `layer` | A PNG preview (at most 800 px) of `map` (the map objects as the last run drew them, without the candidates), `orthophoto`, `hillshade`, `slope`, `relief`, `ndsm`, or `k5` in Berlin. |
 | `open_area_selector` | `dir`; optional `kind`, `scale`, `title`, `open_browser`, and the same output switches as `start_pipeline`, `permits` (ticks the box "Permit notes") and `training` (ticks the box "Training map") among them | Opens a page in the browser on this computer where the user draws or picks the area and saves it. Returns the address. |
 | `check_update` | none | Whether a newer freemapper release exists: version, release date, release notes link and download size, or that this one is up to date. Installs nothing. |
@@ -335,7 +338,8 @@ Rules:
 
 - `<name>.omap`: the map for OpenOrienteering Mapper, with the finished map objects and the peripheral information.
 - `templates/`: `orthophoto.jpg`, `hillshade.png`, `slope.png`, `relief.png`, `ndsm.png` with world files, and the
-  seven candidate layers `candidates-terrain.omap`, `candidates-water.omap`, `candidates-vegetation.omap`,
+  eight candidate layers `candidates-terrain.omap`, `candidates-water.omap`, `candidates-vegetation.omap`,
+  `candidates-laser-vegetation.omap` (the vegetation from laser point clouds),
   `candidates-paths.omap`, `candidates-barriers.omap`, `candidates-features.omap` and
   `candidates-out-of-bounds.omap`. The map lists them after the raster templates, hidden, at 70 % opacity. A map
   of 0.23.0 or older that a run keeps still names `candidates.omap`; the run fills it with every candidate and
