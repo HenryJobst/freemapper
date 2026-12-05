@@ -505,7 +505,7 @@ On the left is the map, on the right the panel. The desktop app speaks the langu
     in a text field. A polygon whose edges cross is refused with a message.
   - The tool turns off once the area is drawn.
   - *Clear* takes the area off the map, the saved one too; the file stays as it is. Without an area no run starts.
-- **Panel:** the chosen area shows the size with buffer, the data tiles (thin lines with their names on the map) and the estimated
+- **Panel:** the chosen area, or the saved one when you open a project, shows the size with buffer, the data tiles (thin lines with their names on the map) and the estimated
   download, as on the page. An area that is too large or lies outside the supported states is refused with the
   message of chapter 15, and *Save* stays off. A line says where the area comes from: "From OpenStreetMap: …" with
   the name of the hit, or "Drawn by hand".
@@ -513,18 +513,19 @@ On the left is the map, on the right the panel. The desktop app speaks the langu
   - In a folder with a `freemapper.toml`, *Save* replaces the area of the project. The area on the map that is saved
     is outlined in green. If the new area lies in another UTM zone or has another data provider, the desktop app says
     that freemapper fetches the data again on the next run. An existing map stays as it is.
+  - With an existing project, map kind, scale and title stand locked under the settings, as on the page.
   - In a folder without a project, the panel first asks for **map kind, scale and title**, as `init` does. *Save*
     then creates the project.
 - **Create the map:** the options below are the ones of the page (OCAD, PDF, check print, training map, scale
-  bar, source lines, "cache only", "Permit notes", "Replace the existing map"). *Create map* shows the progress and
+  bar, source lines, "cache only", "Permit notes" and, once there is a map, "Replace the existing map"). *Create map* shows the progress and
   the log, can be cancelled and ends with the list of files and *Open folder*. If nothing was made, the list says
   "No files were made." Above the log is *Wrap long lines*, ticked at first. Without the tick the lines stay
   whole; a slider below the log then moves them sideways.
   The help texts of the page stand under
   the options. With the training map ticked, its views appear (without paths and brown only on forest maps only,
-  without north lines, one of your own such as `no:505,506`). The scale bar and the source lines point to the PDF they
-  need, and "freemapper only" carries the warning about the licences. While the project has no area yet, *Create map*
-  is off and says why.
+  without north lines, one of your own such as `no:505,506`). The scale bar and the source lines are off while neither PDF nor
+  check print nor training map is ticked, and "freemapper only" carries the warning about the licences. Without an area, with one that cannot be used, or when
+  the data does not fit on the disk (unless "cache only" is ticked), *Create map* is off and says why.
 
 The rules of the page hold here too: one folder, one run (see above). Saving is refused while a run goes
 on, or while another program holds the folder, with the same message as a second run. Before a run the desktop app

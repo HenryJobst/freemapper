@@ -21,6 +21,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Der Umriss der Schweiz und Liechtensteins kommt aus OpenStreetMap (ODbL, etwa 25 m) statt von Natural Earth, damit die Grenze zu Frankreich stimmt.
 - Desktop-Anwendung: Ein *Speichern*-Knopf schreibt Gebiet und Einstellungen zusammen; Papierrahmen eines vorhandenen Projekts werden beim Übernehmen und Löschen sofort gespeichert. Während eines Laufs sind Zeichenwerkzeuge, Ortssuche und Einstellungen gesperrt, wie auf der Seite.
 - Desktop-Anwendung: Karte und Zeichnen wie auf der Seite. Beim Polygon folgt eine Linie dem Mauszeiger, das Werkzeug schaltet sich nach dem Zeichnen ab, Esc und Rücktaste wirken auch ohne Kartenfokus, die Datenkacheln tragen ihren Namen, und *Löschen* nimmt auch das gespeicherte Gebiet von der Karte.
+- Desktop-Anwendung: Bedienfeld wie auf der Seite. Beim Öffnen eines Projekts steht die Zusammenfassung des gespeicherten Gebiets da, Kartentyp, Maßstab und Titel erscheinen gesperrt, Maßstabsleiste und Quellenzeilen sind ohne PDF ausgegraut statt versteckt, „Vorhandene Karte ersetzen“ gibt es nur mit Karte, die Kartenvorschau steht unter dem Lauf, und ein Lauf ohne Platz auf der Platte lässt sich nicht starten.
 
 ### Behoben
 
