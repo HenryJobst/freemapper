@@ -4896,6 +4896,33 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn without_a_tool_a_drag_on_the_frame_moves_the_frame_and_not_the_map() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.window.pick_format(Some(PaperFormat::ALL[0]));
+        driven.frame();
+        let (centre, map) = (driven.window.placing.centre, driven.window.map.view.center);
+        // The frame was placed in the middle of the map.
+        let node = driven.named("OpenStreetMap").unwrap().bounds().unwrap();
+        let (x, y) = (
+            ((node.x0 + node.x1) / 2.0) as f32,
+            ((node.y0 + node.y1) / 2.0) as f32,
+        );
+        driven.ctx.input.pointer = Some((x, y));
+        driven.frame();
+        driven.ctx.input.pressed = true;
+        driven.ctx.input.down = true;
+        driven.frame();
+        driven.ctx.input.pointer = Some((x + 60.0, y + 40.0));
+        driven.frame();
+        driven.ctx.input.released = true;
+        driven.ctx.input.down = false;
+        driven.frame();
+
+        assert_ne!(driven.window.placing.centre, centre);
+        assert_eq!(driven.window.map.view.center, map);
+    }
+
+    #[test]
     fn there_is_nothing_to_save_on_an_unchanged_project() {
         let (_root, _dir, _runner, mut driven) = driven_project();
         let save = driven.window.text("page-save");
@@ -5050,9 +5077,11 @@ pub(crate) mod tests {
         let said = driven.window.text("page-paper-saved");
         assert_eq!(driven.window.area_notice(), Some(&Ok(said)));
 
+        let revision = driven.window.revision;
         driven.window.delete_frame(0);
 
         assert!(stored_frames(&dir).is_empty());
+        assert!(driven.window.revision > revision, "the map is drawn again");
     }
 
     #[test]
