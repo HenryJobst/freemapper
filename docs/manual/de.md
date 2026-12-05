@@ -514,7 +514,7 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendun
   - Nach dem Zeichnen schaltet sich das Werkzeug ab.
   - *Löschen* nimmt das Gebiet von der Karte, auch das gespeicherte; die Datei bleibt, wie sie ist. Ohne Gebiet startet
     kein Lauf.
-- **Rechts:** Das gewählte Gebiet zeigt die Größe mit Puffer, die Datenkacheln (dünne Linien mit Namen auf der Karte) und den
+- **Rechts:** Das gewählte oder, beim Öffnen eines Projekts, das gespeicherte Gebiet zeigt die Größe mit Puffer, die Datenkacheln (dünne Linien mit Namen auf der Karte) und den
   geschätzten Download, wie auf der Seite. Ein zu großes Gebiet oder eines außerhalb der unterstützten Länder wird mit
   der Meldung aus Kapitel 15 abgelehnt, und *Speichern* bleibt aus. Eine Zeile nennt, woher das Gebiet stammt:
   „Aus OpenStreetMap: …“ mit dem Namen des Treffers oder „Selbst gezeichnet“.
@@ -523,18 +523,21 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendun
     auf der Karte grün umrandet. Liegt das neue Gebiet in einer anderen UTM-Zone oder hat es einen anderen
     Datenanbieter, sagt die Desktop-Anwendung, dass freemapper die Daten beim nächsten Lauf neu lädt. Eine vorhandene Karte
     bleibt, wie sie ist.
+  - Bei einem vorhandenen Projekt stehen Kartentyp, Maßstab und Titel gesperrt unter den Einstellungen, wie auf der
+    Seite.
   - In einem Ordner ohne Projekt fragt das Feld zuerst nach **Kartentyp, Maßstab und Titel**, wie `init`.
     *Speichern* legt dann das Projekt an.
 - **Karte erzeugen:** Die Optionen darunter sind die der Seite (OCAD, PDF, Prüfdruck, Trainingskarte, Maßstabsleiste,
-  Quellenzeilen, „nur Zwischenspeicher“, „Hinweise zu Genehmigungen“, „Vorhandene Karte ersetzen“). *Karte erzeugen*
+  Quellenzeilen, „nur Zwischenspeicher“, „Hinweise zu Genehmigungen“ und, wenn schon eine Karte da ist, „Vorhandene Karte ersetzen“). *Karte erzeugen*
   zeigt den Fortschritt und das Protokoll, lässt sich abbrechen und endet mit der Dateiliste und *Ordner öffnen*.
   Ist nichts entstanden, sagt die Liste „Es sind keine Dateien entstanden.“
   Über dem Protokoll steht *Lange Zeilen umbrechen*, anfangs angehakt. Ohne den Haken bleiben die Zeilen ganz;
   ein Schieberegler unter dem Protokoll verschiebt sie dann zur Seite.
   Unter den Optionen stehen die Hilfetexte der Seite. Ist die Trainingskarte angehakt, erscheinen ihre Ansichten
   (ohne Wege und nur Braun nur bei Waldkarten, ohne Nordlinien, eine eigene wie `no:505,506`). Maßstabsleiste und
-  Quellenzeilen weisen auf das PDF hin, das sie brauchen, und „nur freemapper“ trägt die Warnung zu den Lizenzen.
-  Solange das Projekt noch kein Gebiet hat, ist *Karte erzeugen* aus und sagt, warum.
+  Quellenzeilen sind aus, solange weder PDF noch Prüfdruck noch Trainingskarte angehakt ist, und „nur freemapper“ trägt die Warnung zu den Lizenzen.
+  Ohne Gebiet, mit einem unbrauchbaren Gebiet oder wenn die Daten nicht auf die Platte passen (außer mit
+  „nur Zwischenspeicher“) ist *Karte erzeugen* aus und sagt, warum.
 
 Die Regeln der Seite gelten auch hier: ein Ordner, ein Lauf (siehe oben). Das Speichern wird abgelehnt,
 solange ein Lauf geht oder ein anderes Programm den Ordner hält, mit derselben Meldung wie bei einem zweiten Lauf.

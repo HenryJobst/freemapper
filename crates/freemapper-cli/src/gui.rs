@@ -137,10 +137,15 @@ impl ViewChoice {
     }
 }
 
+/// Whether the run writes a PDF, which the scale bar and the sources are about.
+fn with_pdf(options: &RunOptions) -> bool {
+    options.pdf || options.pdf_candidates || options.training
+}
+
 /// The hints under the options of the run panel: which of them need a PDF, and what the credit
 /// only choice means. Each is the id of a text.
 pub(crate) fn option_hints(options: &RunOptions) -> Vec<&'static str> {
-    if !(options.pdf || options.pdf_candidates) {
+    if !with_pdf(options) {
         return vec!["page-need-pdf"];
     }
     if options.pdf_sources == PdfSources::CreditOnly {
@@ -169,6 +174,8 @@ pub(crate) struct AreaCheck {
     pub(crate) disk: Option<String>,
     /// What does not fit on the disk, or why the disk cannot be read.
     pub(crate) no_room: Option<String>,
+    /// A run would stop because the data does not fit on the disk.
+    pub(crate) disk_stops: bool,
 }
 
 /// One part of a download: what it is, its size, and whether it is cached or fits on the disk.
@@ -675,6 +682,7 @@ impl Model {
             items: Vec::new(),
             disk: None,
             no_room: None,
+            disk_stops: false,
         };
         // A folder without a project: the buffer of the kind a new one would get.
         let buffer_m = if self.dir.join("freemapper.toml").exists() {
@@ -720,6 +728,9 @@ impl Model {
             items,
             disk,
             no_room,
+            disk_stops: estimate
+                .as_ref()
+                .is_some_and(|e| e["disk"]["stops"] == true),
             width_m: preview.width_m,
             height_m: preview.height_m,
             tiles: preview.tiles.iter().map(|t| t.name.clone()).collect(),
@@ -966,6 +977,8 @@ pub(crate) struct Window {
     cleared: bool,
     /// A text field had the focus in the last frame: it keeps Esc and Backspace.
     typing: bool,
+    /// What the saved area needs: shown while no other one is chosen.
+    saved_check: Option<(MapArea, AreaCheck)>,
     /// The preview with content settings that are not saved yet, and its state.
     live: crate::gui_live::LiveWorker,
     live_state: LiveState,
@@ -994,10 +1007,11 @@ impl Window {
                 Arc::new(move || hub.running_for(&dir)),
             )
         };
-        Self {
+        let mut window = Self {
             live,
             cleared: false,
             typing: false,
+            saved_check: None,
             live_state: LiveState::default(),
             preview: gui_preview::load(&model.dir),
             model,
@@ -1043,7 +1057,9 @@ impl Window {
                 centre: None,
                 grab: None,
             },
-        }
+        };
+        window.check_saved();
+        window
     }
 
     /// Offers the aerial photos `layers` besides OpenStreetMap; `source` makes the tiles of one.
@@ -1328,6 +1344,7 @@ impl Window {
             self.map.set_saved(self.model.saved_area().as_ref());
             self.cleared = false;
         }
+        self.check_saved();
     }
 
     /// Chooses the format of the frame to place; `None` takes the frame from the map. A new frame
@@ -1410,6 +1427,20 @@ impl Window {
         self.area_notice.as_ref()
     }
 
+    /// Looks again at what the saved area needs; the file or the cache may have changed.
+    fn check_saved(&mut self) {
+        let area = self.model.saved_area().filter(|_| !self.cleared);
+        self.saved_check = area.map(|area| {
+            let check = self.model.check_area(&area);
+            (area, check)
+        });
+    }
+
+    /// The area the panel and the map describe: the chosen one, else the saved one.
+    fn described(&self) -> Option<&(MapArea, AreaCheck)> {
+        self.chosen.as_ref().or(self.saved_check.as_ref())
+    }
+
     /// The user ended a rectangle on the map.
     fn choose(&mut self, bounds: LonLatBox) {
         let Ok(area) = area_of(bounds) else { return };
@@ -1462,6 +1493,7 @@ impl Window {
         self.cleared = self.map.saved().is_some() || self.cleared;
         self.map.set_saved(None);
         self.chosen = None;
+        self.saved_check = None;
     }
 
     /// A click on the map, in pixels from its middle, with the tool that is on.
@@ -1593,6 +1625,8 @@ impl Window {
             if area.is_some() {
                 self.map.set_saved(self.model.saved_area().as_ref());
             }
+            self.cleared &= area.is_none();
+            self.check_saved();
             self.summary = self.model.project();
             self.reload_preview();
         } else {
@@ -1671,19 +1705,16 @@ impl Window {
         }
     }
 
-    /// Why a run cannot start now, or none when it can: the chosen area cannot be used, or there
-    /// is none at all. Other
-    /// refusals (disk, a bad view, a running job) come with the start itself.
+    /// Why a run cannot start now, or none when it can: there is no area, it cannot be used, or
+    /// its data does not fit on the disk. Other refusals (a bad view, a running job) come with the
+    /// start itself.
     fn start_reason(&self) -> Option<String> {
-        match &self.chosen {
-            Some((_, check)) => check.problem.clone(),
-            None if self.cleared => Some(self.text("page-why-no-area")),
-            None => self
-                .model
-                .saved_area()
-                .is_none()
-                .then(|| self.text("page-why-no-area")),
-        }
+        let Some((_, check)) = self.described() else {
+            return Some(self.text("page-why-no-area"));
+        };
+        check.problem.clone().or_else(|| {
+            (check.disk_stops && !self.model.options.offline).then(|| self.text("page-why-disk"))
+        })
     }
 
     /// The panel's options. Disabled while a run goes on.
@@ -1763,27 +1794,28 @@ impl Window {
             }
         }
         let o = self.model.options_mut();
-        if o.pdf || o.pdf_candidates {
-            ui.checkbox(&mut o.pdf_scale_bar, &labels[4])
-                .disabled(running);
-            ui.row().gap(8).children(|ui| {
-                ui.text(&labels[5]);
-                let choices = [
-                    (PdfSources::Auto, labels[6].as_str()),
-                    (PdfSources::Full, labels[7].as_str()),
-                    (PdfSources::CreditOnly, labels[8].as_str()),
-                ];
-                ui.select(&mut o.pdf_sources, &choices).disabled(running);
-            });
-        }
+        let off = running || !with_pdf(o);
+        ui.checkbox(&mut o.pdf_scale_bar, &labels[4]).disabled(off);
+        ui.row().gap(8).children(|ui| {
+            ui.text(&labels[5]);
+            let choices = [
+                (PdfSources::Auto, labels[6].as_str()),
+                (PdfSources::Full, labels[7].as_str()),
+                (PdfSources::CreditOnly, labels[8].as_str()),
+            ];
+            ui.select(&mut o.pdf_sources, &choices).disabled(off);
+        });
         for hint in &hints {
             ui.text(hint).muted().text_sm();
         }
         ui.checkbox(&mut o.offline, &labels[9]).disabled(running);
         ui.checkbox(&mut o.permits, &labels[10]).disabled(running);
         ui.text(&helps[5]).muted().text_sm();
-        ui.checkbox(&mut o.force, &labels[11]).disabled(running);
-        ui.text(&helps[4]).muted().text_sm();
+        if map_path(&self.model.dir).exists() {
+            let o = self.model.options_mut();
+            ui.checkbox(&mut o.force, &labels[11]).disabled(running);
+            ui.text(&helps[4]).muted().text_sm();
+        }
     }
 
     /// The progress of the run and what it wrote.
@@ -1865,6 +1897,7 @@ impl Window {
             JobState::Cancelled => {
                 ui.heading(self.text("page-result-title-cancelled"));
                 ui.text(self.text("page-result-cancelled")).muted();
+                ui.text(self.text("page-no-files")).muted();
             }
         }
         if !job.warnings.is_empty() {
@@ -2157,7 +2190,7 @@ impl Window {
         let scales: Vec<(u32, String)> = kind
             .allowed_scales()
             .iter()
-            .map(|&s| (s, format!("1:{s}")))
+            .map(|&s| (s, s.to_string()))
             .collect();
         let mut scale = self.model.draft().scale;
         ui.select(&mut scale, &scales);
@@ -2165,6 +2198,20 @@ impl Window {
         ui.text(self.text("page-map-title")).muted();
         let title = ui.text_input(&mut self.model.draft_mut().title).response();
         self.typing |= title.focused();
+    }
+
+    /// Kind, scale and title of the saved project: shown, but fixed.
+    fn fixed_fields(&self, ui: &mut Ui<'_>, summary: &Summary) {
+        ui.text(self.text("page-kind")).muted();
+        let kind = self.text(&format!("page-{}", summary.kind));
+        ui.select(&mut 0, &[(0, kind)]).disabled(true);
+        ui.text(self.text("page-scale")).muted();
+        let scale = summary.scale.to_string();
+        ui.select(&mut summary.scale.clone(), &[(summary.scale, scale)])
+            .disabled(true);
+        ui.text(self.text("page-map-title")).muted();
+        ui.text_input(&mut summary.title.clone()).disabled(true);
+        ui.text(self.text("page-settings-fixed")).muted().text_sm();
     }
 
     /// The contour interval and the two slope thresholds.
@@ -2361,7 +2408,7 @@ impl Window {
             .w_fill()
             .disabled(running)
             .children(|ui| self.place_search(ui));
-        let Some((area, check)) = self.chosen.clone() else {
+        let Some((area, check)) = self.described().cloned() else {
             return;
         };
         ui.text(self.source_text(&area)).muted().text_sm();
@@ -2517,7 +2564,7 @@ impl Window {
         };
         let saved = ring_edges(self.map.saved_outline());
         frame.stroke(&saved, 2.0, Color::hex(0x0016_a34a), rect);
-        if let Some((_, check)) = &self.chosen {
+        if let Some((_, check)) = self.described() {
             for corners in &check.outlines {
                 let edge = |a: (f64, f64), b: (f64, f64)| {
                     let (x1, y1) = to_screen(lonlat_to_world(a.0, a.1, view.zoom));
@@ -2605,6 +2652,8 @@ impl App for Window {
         let running = self.running();
         if self.was_running && !running {
             self.was_running = false;
+            // The run filled the cache.
+            self.check_saved();
             self.summary = self.model.project();
             self.reload_preview();
             if let Some(stop) = self.ticker.take() {
@@ -2657,8 +2706,6 @@ impl App for Window {
                         }
                         Ok(Some(summary)) => {
                             ui.heading(&summary.title);
-                            ui.text(format_args!("{} · 1:{}", summary.kind, summary.scale))
-                                .muted();
                             // Takes the panel's width, so that a path without spaces breaks too.
                             ui.text(self.model.dir.display()).muted().text_sm().w_fill();
                         }
@@ -2668,10 +2715,11 @@ impl App for Window {
                     self.area_section(ui);
                     ui.separator();
                     ui.heading(self.text("page-settings"));
+                    if let Ok(Some(summary)) = self.summary.clone() {
+                        self.fixed_fields(ui, &summary);
+                    }
                     self.settings_block(ui);
                     self.save_button(ui);
-                    ui.separator();
-                    self.preview_section(ui);
                     ui.separator();
                     ui.heading(self.text("page-run-heading"));
                     self.options(ui);
@@ -2737,6 +2785,8 @@ impl App for Window {
                         ui.alert(notice).warning();
                     }
                     self.run_view(ui);
+                    ui.separator();
+                    self.preview_section(ui);
                 });
                 ui.row().gap(8).p(8).children(|ui| {
                     ui.text(crate::select::program_version()).muted().text_sm();
@@ -5275,6 +5325,129 @@ pub(crate) mod tests {
             .filter(|(a, b)| a != b && **b == 0xff16_a34a)
             .count();
         assert!(green > 500, "{green}");
+    }
+
+    /// The nodes whose text is `id`'s.
+    fn shown(driven: &Driven, id: &str) -> Option<cpui::accesskit::Node> {
+        let label = driven.window.text(id);
+        driven.named(&label)
+    }
+
+    fn top_of(driven: &Driven, id: &str) -> f64 {
+        shown(driven, id)
+            .unwrap_or_else(|| panic!("no {id}"))
+            .bounds()
+            .unwrap()
+            .y0
+    }
+
+    #[test]
+    fn an_opened_project_shows_what_its_saved_area_needs() {
+        let (_root, _dir, _runner, driven) = driven_project();
+
+        assert!(shown(&driven, "page-download-details").is_some());
+    }
+
+    #[test]
+    fn clear_removes_the_summary_of_the_saved_area() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+
+        driven.window.clear_choice();
+        driven.frame();
+
+        assert!(shown(&driven, "page-download-details").is_none());
+    }
+
+    #[test]
+    fn scale_bar_and_sources_are_shown_but_off_without_a_print() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let o = driven.window.model.options_mut();
+        (o.pdf, o.pdf_candidates, o.training) = (false, false, false);
+        driven.frame();
+
+        let bar = shown(&driven, "page-opt-scale-bar").expect("the scale bar");
+        assert!(bar.is_disabled());
+
+        driven.window.model.options_mut().training = true;
+        driven.frame();
+
+        let bar = shown(&driven, "page-opt-scale-bar").expect("the scale bar");
+        assert!(!bar.is_disabled());
+        assert!(shown(&driven, "page-need-pdf").is_none());
+    }
+
+    #[test]
+    fn a_saved_project_shows_kind_scale_and_title_as_fixed() {
+        let (_root, _dir, _runner, driven) = driven_project();
+
+        for id in [
+            "page-kind",
+            "page-scale",
+            "page-map-title",
+            "page-settings-fixed",
+        ] {
+            assert!(shown(&driven, id).is_some(), "{id}");
+        }
+        assert!(shown(&driven, "page-schoolyard").is_some());
+    }
+
+    #[test]
+    fn replacing_the_map_is_offered_only_when_there_is_one() {
+        let (_root, dir, _runner, mut driven) = driven_project();
+        assert!(shown(&driven, "page-opt-force").is_none());
+
+        let map = map_path(&dir);
+        std::fs::create_dir_all(map.parent().unwrap()).unwrap();
+        std::fs::write(map, "").unwrap();
+        driven.frame();
+
+        assert!(shown(&driven, "page-opt-force").is_some());
+    }
+
+    #[test]
+    fn a_full_disk_stops_the_start_unless_offline() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven
+            .window
+            .saved_check
+            .as_mut()
+            .expect("the saved area")
+            .1
+            .disk_stops = true;
+
+        assert_eq!(
+            driven.window.start_reason(),
+            Some(driven.window.text("page-why-disk"))
+        );
+
+        driven.window.model.options_mut().offline = true;
+        assert_eq!(driven.window.start_reason(), None);
+    }
+
+    #[test]
+    fn a_cancelled_run_says_that_there_are_no_files() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner);
+        let mut driven = Driven::new(window_for(model));
+
+        driven.window.model.start().unwrap();
+        driven.window.model.cancel();
+        finish(&mut driven.window.model);
+        driven.frame();
+
+        assert!(shown(&driven, "page-no-files").is_some());
+    }
+
+    #[test]
+    fn the_preview_comes_after_the_run() {
+        let (_root, _dir, _runner, driven) = driven_project();
+
+        let summary = top_of(&driven, "page-summary");
+        let run = top_of(&driven, "page-run-heading");
+        let preview = top_of(&driven, "page-preview-heading");
+
+        assert!(summary < run && run < preview, "{summary} {run} {preview}");
     }
 
     #[test]
