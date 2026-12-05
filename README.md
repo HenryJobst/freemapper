@@ -209,8 +209,8 @@ freemapper ist ein einzelnes Programm ohne Installer. Es muss nicht selbst gebau
      entpackten Ordner `xattr -d com.apple.quarantine freemapper`.
    - **Linux:** keine Warnung; ggf. `chmod +x freemapper`.
 4. Prüfen im Terminal (Windows: PowerShell) im entpackten Ordner: `./freemapper --version`
-   (Windows: `.\freemapper.exe --version`). Unter Windows öffnet ein Doppelklick die Gebietsseite im Browser; alle anderen
-   Befehle gibt man in der PowerShell ein (im Explorer in der Adresszeile `powershell` eingeben).
+   (Windows: `.\freemapper.exe --version`). Unter Windows und macOS öffnet ein Doppelklick die Gebietsseite im Browser; alle anderen
+   Befehle gibt man im Terminal ein (Windows: PowerShell, im Explorer in der Adresszeile `powershell` eingeben).
 
 `freemapper update` lädt nach einer Rückfrage die neueste Version und ersetzt das Programm an
 derselben Stelle. Vorher prüft es die Signatur der Version, und das alte Programm bleibt für

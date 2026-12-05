@@ -110,6 +110,8 @@ On Windows, a call without any argument on a console (a double click on `freemap
 terminal) is the same as `select Documents\freemapper\karte-<date>`: it opens the area page and does not print the help. Always pass
 a command and `--help` when you want the help. A person who double-clicks the program gets the area page; tell them to use PowerShell for
 all other commands.
+On macOS a double click in the Finder does the same, with the folder `Documents/freemapper/karte-<date>`: it is a call
+by the full path from the home folder without any argument. A bare `freemapper` found through `PATH` prints the help.
 
 ```sh
 freemapper init <dir> --place "Clara-Zetkin-Schule Strausberg" --kind schoolyard --title "Clara-Zetkin-Schule"

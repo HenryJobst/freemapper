@@ -84,6 +84,10 @@ freemapper ist ein einzelnes Programm ohne Installer.
    - **macOS:** „kann nicht geöffnet werden …“ → *Systemeinstellungen › Datenschutz & Sicherheit* →
      *Trotzdem öffnen*.
 
+**Doppelklick unter macOS:** Ein Doppelklick auf `freemapper` im Finder öffnet die Gebietsseite im Browser (wie
+`freemapper select`) und legt den Projektordner unter `Dokumente/freemapper/karte-<Datum>` an. Das Terminalfenster
+bleibt offen, solange das Programm läuft; das Schließen beendet es. Ein getipptes `freemapper` zeigt weiter die Hilfe.
+
 **Doppelklick unter Windows:** Ein Doppelklick auf `freemapper.exe` öffnet die Gebietsseite im Browser (wie `freemapper select`)
 und legt den Projektordner unter `Dokumente\freemapper\karte-<Datum>` an; das Konsolenfenster bleibt offen, solange
 das Programm läuft, und das Schließen beendet es. Alles andere, etwa `run`, `permits` oder `update`, geben Sie in der PowerShell

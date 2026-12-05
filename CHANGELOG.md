@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Ein Doppelklick auf `freemapper` im macOS-Finder öffnet die Gebietsseite im Browser, wie unter Windows. Bisher erschien nur die Hilfe im Terminal.
 - Frankreich als Vorschau (ADR 0235): Schulhof-, Sprint- und Waldkarten für das französische Mutterland und Korsika. Gelände- und Oberflächenmodell aus LiDAR HD, Luftbild, Gebäude und Landnutzung aus BD TOPO und dem Parzellenregister RPG, alles vom IGN ohne Schlüssel; Wege aus OpenStreetMap. Wo LiDAR HD fehlt, kommt das Gelände aus dem allgemeinen Höhenmodell, und der Lauf warnt. Noch ohne Genehmigungshinweise, Punktwolken und Beispiele.
 
 ### Geändert

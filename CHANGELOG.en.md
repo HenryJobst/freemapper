@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- A double click on `freemapper` in the macOS Finder opens the area page in the browser, as on Windows. Until now only the help appeared in the Terminal.
 - France as a preview (ADR 0235): schoolyard, sprint and forest maps for metropolitan France and Corsica. Terrain and surface model from LiDAR HD, orthophoto, buildings and land use from BD TOPO and the register of farm parcels (RPG), all from IGN without a key; paths from OpenStreetMap. Where LiDAR HD is missing, the terrain comes from the general elevation model and the run warns. No permit notes, point clouds or examples yet.
 
 ### Changed
