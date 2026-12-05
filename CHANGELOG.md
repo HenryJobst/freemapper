@@ -25,6 +25,12 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Desktop-Anwendung: Ein neues Projekt zeigt Ordner, Lauf und Vorschau schon vor dem ersten Speichern; *Karte erzeugen* legt das Projekt an.
+- Desktop-Anwendung: Kacheln, die nicht ankamen, werden nach einer Weile erneut geladen.
+- Desktop-Anwendung: Eine fehlgeschlagene Ortssuche nennt den Grund statt „Nichts gefunden“, und das Laden eines gewählten Orts wird angezeigt.
+- Desktop-Anwendung: Ein aufgezogenes Rechteck ist auch über einem Polygon sichtbar; ein neuer Papierrahmen liegt auf dem Gebiet und ganz im Bild.
+- Desktop-Anwendung: Die Live-Vorschau rechnet nicht bei ungespeichertem Gebiet, und hohe Vorschaubilder werden nicht mehr verzerrt.
+- Desktop-Anwendung: Hilfetext zur Maßstabsleiste, Erfolgssatz und Ordner nach dem Lauf; während des Laufs eine Warteanzeige statt eines Prozentbalkens.
 - Desktop-Anwendung: Nach einem Lauf wird die nächste Änderung nicht mehr als Änderung von außen abgelehnt.
 - Desktop-Anwendung: *Ordner öffnen* und *In voller Größe öffnen* gehen auch bei einem relativ angegebenen Ordner.
 - Desktop-Anwendung: Während eines Laufs lässt sich das Fenster nicht mehr schließen; vorher brach der Lauf dabei ab.

@@ -367,6 +367,11 @@ impl MapState {
         self.outline = None;
     }
 
+    /// The rectangle being dragged right now.
+    pub(crate) fn dragged(&self) -> Option<LonLatBox> {
+        self.live
+    }
+
     /// The corners of the saved area.
     pub(crate) fn saved_outline(&self) -> &[(f64, f64)] {
         &self.saved_outline

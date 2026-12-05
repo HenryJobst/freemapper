@@ -515,10 +515,10 @@ On the left is the map, on the right the panel. The desktop app speaks the langu
     that freemapper fetches the data again on the next run. An existing map stays as it is.
   - With an existing project, map kind, scale and title stand locked under the settings, as on the page.
   - In a folder without a project, the panel first asks for **map kind, scale and title**, as `init` does. *Save*
-    then creates the project.
+    then creates the project; *Create map* does so too and starts the run at once.
 - **Create the map:** the options below are the ones of the page (OCAD, PDF, check print, training map, scale
-  bar, source lines, "cache only", "Permit notes" and, once there is a map, "Replace the existing map"). *Create map* shows the progress and
-  the log, can be cancelled and ends with the list of files and *Open folder*. If nothing was made, the list says
+  bar, source lines, "cache only", "Permit notes" and, once there is a map, "Replace the existing map"). *Create map* shows the current step and
+  the log (without a percentage, like the page), can be cancelled and ends with the list of files and *Open folder*. If nothing was made, the list says
   "No files were made." Above the log is *Wrap long lines*, ticked at first. Without the tick the lines stay
   whole; a slider below the log then moves them sideways.
   The help texts of the page stand under

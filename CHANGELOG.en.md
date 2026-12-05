@@ -25,6 +25,12 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Desktop app: a new project shows the folder, the run and the preview before the first save; *Create map* creates the project.
+- Desktop app: tiles that did not arrive are loaded again after a while.
+- Desktop app: a failed place search says why instead of "Nothing found", and loading a chosen place is announced.
+- Desktop app: a dragged rectangle is visible over a polygon too; a new paper frame lies on the area and wholly in view.
+- Desktop app: the live preview does not compute while the area is unsaved, and tall preview pictures are no longer distorted.
+- Desktop app: the help of the scale bar, a success sentence and the folder after a run; a spinner instead of a percentage bar while it runs.
 - Desktop app: after a run the next change is no longer refused as a change from outside.
 - Desktop app: *Open folder* and *Open full size* work for a folder given by a relative path too.
 - Desktop app: the window can no longer be closed during a run; closing it broke the run off.

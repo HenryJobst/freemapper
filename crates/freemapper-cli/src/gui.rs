@@ -920,6 +920,13 @@ struct Placing {
     grab: Option<FrameGrab>,
 }
 
+/// The size of the preview picture on the panel: as large as 420 by 560 allows, in its own shape.
+fn preview_box(width: u32, height: u32) -> (f32, f32) {
+    let ratio = height as f32 / width as f32;
+    let wide = 420.0_f32.min(560.0 / ratio);
+    (wide, wide * ratio)
+}
+
 /// Where a text of `width` starts so that `x` is its middle.
 fn left_of_centred(x: f32, width: f32) -> f32 {
     x - width / 2.0
@@ -990,6 +997,8 @@ pub(crate) struct Window {
     cleared: bool,
     /// A text field had the focus in the last frame: it keeps Esc and Backspace.
     typing: bool,
+    /// Why the last search or the last place did not come.
+    search_error: Option<String>,
     /// What the saved area needs: shown while no other one is chosen.
     saved_check: Option<(MapArea, AreaCheck)>,
     /// The preview with content settings that are not saved yet, and its state.
@@ -1024,6 +1033,7 @@ impl Window {
             live,
             cleared: false,
             typing: false,
+            search_error: None,
             saved_check: None,
             live_state: LiveState::default(),
             preview: gui_preview::load(&model.dir),
@@ -1165,7 +1175,11 @@ impl Window {
                 fresh: true,
                 content,
                 ..
-            } if !self.running() && self.model.content() != content => {
+            } if !self.running()
+                && self.chosen.is_none()
+                && !self.cleared
+                && self.model.content() != content =>
+            {
                 Some(self.model.content().clone())
             }
             _ => None,
@@ -1285,8 +1299,7 @@ impl Window {
         ui.heading(self.text("page-preview-heading"));
         ui.text(self.preview_text()).muted().text_sm();
         if let Some(picture) = self.preview_picture() {
-            let width = 420.0_f32;
-            let height = (width * picture.height as f32 / picture.width as f32).min(560.0);
+            let (width, height) = preview_box(picture.width, picture.height);
             ui.custom_area(1, Sizing::Fixed(width), Sizing::Fixed(height))
                 .revision(self.revision)
                 .aria_label(self.text("page-preview-alt"));
@@ -1486,12 +1499,49 @@ impl Window {
         if format.is_none() {
             self.placing.centre = None;
         } else if self.placing.centre.is_none() {
-            self.placing.centre = Some(match self.map.chosen() {
+            let area = self
+                .map
+                .chosen()
+                .or_else(|| self.described().map(|(area, _)| box_of(area)));
+            self.placing.centre = Some(match area {
                 Some(b) => ((b.west + b.east) / 2.0, (b.north + b.south) / 2.0),
                 None => world_to_lonlat(self.map.view.center, self.map.view.zoom),
             });
+            self.show_placed();
         }
         self.revision += 1;
+    }
+
+    /// A new frame larger than the view would take every drag: zooms out until there is room
+    /// around it.
+    fn show_placed(&mut self) {
+        let Some(corners) = self.placed_corners() else {
+            return;
+        };
+        let view = self.map.view;
+        let (width, height) = self.viewport;
+        let inside = corners.iter().all(|&(lon, lat)| {
+            let (x, y) = lonlat_to_world(lon, lat, view.zoom);
+            (x - view.center.0).abs() <= width / 2.0 && (y - view.center.1).abs() <= height / 2.0
+        });
+        if inside {
+            return;
+        }
+        let bounds = corners.iter().fold(
+            LonLatBox {
+                west: corners[0].0,
+                east: corners[0].0,
+                south: corners[0].1,
+                north: corners[0].1,
+            },
+            |b, &(lon, lat)| LonLatBox {
+                west: b.west.min(lon),
+                east: b.east.max(lon),
+                south: b.south.min(lat),
+                north: b.north.max(lat),
+            },
+        );
+        self.map.view = View::fit(bounds, (width * 0.8, height * 0.8));
     }
 
     /// The frame being placed, as it would be kept.
@@ -1670,6 +1720,7 @@ impl Window {
         });
         self.search_rx = Some(rx);
         self.searched = false;
+        self.search_error = None;
     }
 
     /// Takes what the background search and lookup have answered.
@@ -1678,12 +1729,14 @@ impl Window {
             match rx.try_recv() {
                 Ok(answer) => {
                     self.search_rx = None;
-                    self.searched = true;
                     match answer {
-                        Ok(hits) => self.hits = hits,
+                        Ok(hits) => {
+                            self.searched = true;
+                            self.hits = hits;
+                        }
                         Err(e) => {
                             self.hits.clear();
-                            self.area_notice = Some(Err(e));
+                            self.search_error = Some(e);
                         }
                     }
                 }
@@ -1697,7 +1750,7 @@ impl Window {
                     self.lookup_rx = None;
                     match answer {
                         Ok(area) => self.choose_place(area),
-                        Err(e) => self.area_notice = Some(Err(e)),
+                        Err(e) => self.search_error = Some(e),
                     }
                 }
                 Err(mpsc::TryRecvError::Empty) => {}
@@ -1722,6 +1775,7 @@ impl Window {
             redraw();
         });
         self.lookup_rx = Some(rx);
+        self.search_error = None;
     }
 
     /// Closes the polygon being drawn.
@@ -1939,6 +1993,7 @@ impl Window {
         let o = self.model.options_mut();
         let off = running || !with_pdf(o);
         ui.checkbox(&mut o.pdf_scale_bar, &labels[4]).disabled(off);
+        ui.text(&helps[3]).muted().text_sm();
         ui.row().gap(8).children(|ui| {
             ui.text(&labels[5]);
             let choices = [
@@ -1966,14 +2021,18 @@ impl Window {
         let lang = self.model.lang.clone();
         let Some(job) = self.model.job() else { return };
         let (state, phase) = (job.state, job.phase);
-        if let Some((step, index, total)) = phase {
-            ui.text(step_line(&lang, step, index, total));
-            let done = if state == JobState::Finished {
-                1.0
-            } else {
-                f64::from(index.saturating_sub(1)) / f64::from(total.max(1))
-            };
-            ui.progress(done);
+        // No share of the whole: the steps take very different times.
+        match phase {
+            Some((step, index, total)) => {
+                ui.text(step_line(&lang, step, index, total));
+            }
+            None if state == JobState::Running => {
+                ui.text(self.text("page-starting"));
+            }
+            None => {}
+        }
+        if state == JobState::Running {
+            ui.spinner();
         }
         let label = self.text("page-log-label");
         ui.text(label).muted();
@@ -2016,8 +2075,10 @@ impl Window {
             JobState::Running => {}
             JobState::Finished => {
                 ui.heading(self.text("page-result-title-done"));
+                ui.text(self.text("page-result-done"));
                 if let Some(report) = &job.report {
                     ui.text(self.text("page-where-files"));
+                    ui.text(self.model.dir.display()).muted().text_sm().w_fill();
                     for line in result_lines(&lang, &report.files) {
                         ui.text(line).mono().text_sm();
                     }
@@ -2285,7 +2346,10 @@ impl Window {
         {
             self.search();
         }
-        if busy {
+        if let Some(why) = &self.search_error {
+            ui.alert(crate::select::with_version(why)).danger();
+        }
+        if busy || self.lookup_rx.is_some() {
             ui.text(self.text("page-searching")).muted();
         } else if self.searched && self.hits.is_empty() {
             ui.text(self.text("page-no-results")).muted();
@@ -2763,7 +2827,9 @@ impl Window {
             frame.stroke(&around(points), 3.0, purple, rect);
         }
         let accent = Color::hex(0x0025_63eb);
-        if let Some(ring) = self.map.outline() {
+        if let Some(dragged) = self.map.dragged() {
+            outline(frame, dragged, accent, 0.18);
+        } else if let Some(ring) = self.map.outline() {
             frame.stroke(&ring_edges(ring), 2.0, accent, rect);
         } else if let Some(chosen) = self.map.chosen() {
             outline(frame, chosen, accent, 0.18);
@@ -2853,14 +2919,7 @@ impl App for Window {
                             return;
                         }
                         Ok(None) => {
-                            ui.heading(self.text("page-settings"));
-                            self.draft_fields(ui);
-                            self.settings_block(ui);
-                            ui.separator();
-                            ui.heading(self.text("page-summary"));
-                            self.area_section(ui);
-                            self.save_button(ui);
-                            return;
+                            ui.text(self.model.dir.display()).muted().text_sm().w_fill();
                         }
                         Ok(Some(summary)) => {
                             ui.heading(&summary.title);
@@ -2873,8 +2932,9 @@ impl App for Window {
                     self.area_section(ui);
                     ui.separator();
                     ui.heading(self.text("page-settings"));
-                    if let Ok(Some(summary)) = self.summary.clone() {
-                        self.fixed_fields(ui, &summary);
+                    match self.summary.clone() {
+                        Ok(Some(summary)) => self.fixed_fields(ui, &summary),
+                        _ => self.draft_fields(ui),
                     }
                     self.settings_block(ui);
                     self.save_button(ui);
@@ -5863,6 +5923,315 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_new_project_shows_its_folder_the_run_and_the_preview() {
+        let (_root, window) = window_without_project();
+        let driven = Driven::new(window);
+
+        for id in ["page-run-heading", "page-run-start", "page-preview-heading"] {
+            assert!(shown(&driven, id).is_some(), "{id}");
+        }
+        let dir = driven.window.model.dir.display().to_string();
+        assert!(driven.named(&dir).is_some(), "the folder");
+    }
+
+    #[test]
+    fn a_run_of_a_new_project_creates_it_first() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("new");
+        let runner = Arc::new(RecordingRunner(Mutex::new(Vec::new())));
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut driven = Driven::new(window_for(model));
+        driven.window.choose(there());
+        driven.frame();
+
+        click_text(&mut driven, "page-run-start");
+        finish(&mut driven.window.model);
+
+        assert!(dir.join("freemapper.toml").exists());
+        assert_eq!(runner.0.lock().unwrap().len(), 1);
+    }
+
+    fn settle_places(driven: &mut Driven) {
+        settle(&mut driven.window);
+        driven.frame();
+    }
+
+    #[test]
+    fn a_failed_search_says_why_and_not_that_nothing_was_found() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        driven.window.query = "fail".to_string();
+        driven.window.search();
+        settle_places(&mut driven);
+
+        assert!(shown(&driven, "page-no-results").is_none());
+        let why = driven.find(|n| {
+            n.label()
+                .or(n.value())
+                .is_some_and(|t| t.contains("Nominatim does not answer"))
+        });
+        assert!(why.is_some());
+
+        driven.window.query = "nothing".to_string();
+        driven.window.search();
+        settle_places(&mut driven);
+        assert!(shown(&driven, "page-no-results").is_some());
+        assert_eq!(driven.window.search_error, None);
+    }
+
+    #[test]
+    fn a_place_that_is_being_loaded_is_announced() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        let (_tx, rx) = std::sync::mpsc::channel();
+        driven.window.lookup_rx = Some(rx);
+        driven.frame();
+
+        assert!(shown(&driven, "page-searching").is_some());
+    }
+
+    #[test]
+    fn a_rectangle_being_dragged_is_drawn_over_a_chosen_outline() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        driven
+            .window
+            .choose_ring(vec![(13.30, 52.50), (13.32, 52.50), (13.31, 52.52)]);
+        driven.window.map.view = View::at(13.31, 52.51, 12);
+        driven.window.tool = Tool::Rectangle;
+        driven.window.revision += 1;
+        driven.frame();
+        driven.ignore_tiles();
+        let before = driven.target.snapshot().pixels.to_vec();
+
+        driven.ctx.input.pointer = Some((60.0, 200.0));
+        driven.frame();
+        driven.ctx.input.pressed = true;
+        driven.ctx.input.down = true;
+        driven.frame();
+        driven.ctx.input.pointer = Some((300.0, 420.0));
+        driven.frame();
+
+        // A point inside the dragged rectangle, away from the polygon and the toolbar.
+        let at = 230 * 1180 + 80;
+        assert_ne!(driven.target.snapshot().pixels[at], before[at]);
+    }
+
+    #[test]
+    fn a_new_frame_starts_on_the_saved_area_and_is_wholly_in_view() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let saved = saved_box(&driven.window.model);
+        driven.window.map.view = View::at(2.0, 48.0, 18);
+
+        driven.window.pick_format(Some(PaperFormat::A2));
+
+        let (lon, lat) = driven.window.placing.centre.unwrap();
+        assert!((lon - (saved.west + saved.east) / 2.0).abs() < 1e-9);
+        assert!((lat - (saved.south + saved.north) / 2.0).abs() < 1e-9);
+        let view = driven.window.map.view;
+        let (width, height) = driven.window.viewport;
+        for (lon, lat) in driven.window.placed_corners().unwrap() {
+            let (x, y) = lonlat_to_world(lon, lat, view.zoom);
+            assert!((x - view.center.0).abs() <= width / 2.0, "{x}");
+            assert!((y - view.center.1).abs() <= height / 2.0, "{y}");
+        }
+    }
+
+    #[test]
+    fn no_live_picture_while_another_area_is_not_saved() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        window.model.content_mut().profile = Profile::Full;
+        assert!(window.wants_live().is_some());
+
+        window.choose(there());
+        assert!(window.wants_live().is_none());
+
+        window.clear_choice();
+        assert!(window.wants_live().is_none());
+    }
+
+    #[test]
+    fn a_picture_keeps_its_shape_in_the_preview_box() {
+        assert_eq!(preview_box(800, 400), (420.0, 210.0));
+        assert_eq!(preview_box(400, 1600), (140.0, 560.0));
+    }
+
+    #[test]
+    fn the_scale_bar_has_its_help() {
+        let (_root, _dir, _runner, driven) = driven_project();
+
+        assert!(shown(&driven, "page-help-scale-bar").is_some());
+    }
+
+    #[test]
+    fn a_run_that_has_no_step_yet_says_that_it_starts() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut driven = Driven::new(window_for(model));
+        driven.window.model.start().unwrap();
+        driven.frame();
+
+        assert!(shown(&driven, "page-starting").is_some());
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut driven.window.model);
+    }
+
+    #[test]
+    fn a_finished_run_says_so_and_names_the_folder() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        click_text(&mut driven, "page-run-start");
+        finish(&mut driven.window.model);
+        driven.frame();
+
+        assert!(shown(&driven, "page-result-done").is_some());
+        let dir = driven.window.model.dir.display().to_string();
+        let tree = driven.ctx.accessibility();
+        let named = tree
+            .nodes
+            .iter()
+            .filter(|(_, n)| n.label().or(n.value()) == Some(dir.as_str()))
+            .count();
+        assert_eq!(named, 2, "at the top and above the files");
+    }
+
+    /// The corners of the frame being placed, as pixels from the middle of the map.
+    fn placed_on_screen(window: &Window) -> Vec<(f64, f64)> {
+        let view = window.map.view;
+        window
+            .placed_corners()
+            .unwrap()
+            .iter()
+            .map(|&(lon, lat)| {
+                let (x, y) = lonlat_to_world(lon, lat, view.zoom);
+                (x - view.center.0, y - view.center.1)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_frame_beside_the_view_is_brought_into_it() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let saved = saved_box(&driven.window.model);
+        let middle = (saved.south + saved.north) / 2.0;
+        driven.window.viewport = (900.0, 900.0);
+        // As high as the area, but far to the east.
+        driven.window.map.view = View::at(saved.east + 0.1, middle, 16);
+
+        driven.window.pick_format(Some(PaperFormat::A4));
+
+        for (x, y) in placed_on_screen(&driven.window) {
+            assert!(x.abs() <= 450.0 && y.abs() <= 450.0, "{x} {y}");
+        }
+    }
+
+    #[test]
+    fn a_frame_that_is_too_large_gets_room_around_it_both_ways() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let saved = saved_box(&driven.window.model);
+        let centre = (
+            (saved.west + saved.east) / 2.0,
+            (saved.south + saved.north) / 2.0,
+        );
+        driven.window.viewport = (4000.0, 4000.0);
+        driven.window.map.view = View::at(centre.0, centre.1, 17);
+        driven.window.pick_format(Some(PaperFormat::A2));
+        let reach = |window: &Window| {
+            placed_on_screen(window)
+                .iter()
+                .fold((0.0_f64, 0.0_f64), |r, &(x, y)| {
+                    (r.0.max(x.abs()), r.1.max(y.abs()))
+                })
+        };
+        let (half_width, half_height) = reach(&driven.window);
+
+        // A view that is just a tenth wider, or higher, than the frame.
+        for size in [
+            (4000.0, half_height * 2.2),
+            (half_width * 2.2, 4000.0),
+            (half_width * 1.8, 4000.0),
+        ] {
+            driven.window.viewport = size;
+            driven.window.map.view = View::at(centre.0 + 1.0, centre.1, 17);
+            driven.window.show_placed();
+
+            let (x, y) = reach(&driven.window);
+            assert!(x <= size.0 * 0.4 && y <= size.1 * 0.4, "{size:?}: {x} {y}");
+        }
+    }
+
+    #[test]
+    fn only_a_running_run_turns_the_waiting_sign() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut driven = Driven::new(window_for(model));
+        let turning = |driven: &Driven| {
+            driven
+                .find(|n| n.role() == cpui::accesskit::Role::ProgressIndicator)
+                .is_some()
+        };
+        driven.window.model.start().unwrap();
+        driven.frame();
+        assert!(turning(&driven));
+
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut driven.window.model);
+        driven.frame();
+        assert!(!turning(&driven));
+    }
+
+    #[test]
+    fn a_frame_above_the_view_is_brought_into_it() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let saved = saved_box(&driven.window.model);
+        let middle = (saved.west + saved.east) / 2.0;
+        driven.window.viewport = (900.0, 900.0);
+        // As far east as the area, but far to the south.
+        driven.window.map.view = View::at(middle, saved.south - 0.1, 16);
+
+        driven.window.pick_format(Some(PaperFormat::A4));
+
+        for (x, y) in placed_on_screen(&driven.window) {
+            assert!(x.abs() <= 450.0 && y.abs() <= 450.0, "{x} {y}");
+        }
+    }
+
+    #[test]
+    fn a_frame_that_fits_leaves_the_view_alone() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let saved = saved_box(&driven.window.model);
+        driven.window.viewport = (900.0, 900.0);
+        let view = View::at(
+            (saved.west + saved.east) / 2.0,
+            (saved.south + saved.north) / 2.0,
+            16,
+        );
+        driven.window.map.view = view;
+
+        driven.window.pick_format(Some(PaperFormat::A4));
+
+        assert_eq!(driven.window.map.view.zoom, view.zoom);
+        assert_eq!(driven.window.map.view.center, view.center);
+    }
+
+    #[test]
+    fn a_run_that_ended_before_its_first_step_does_not_say_that_it_starts() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner);
+        let mut driven = Driven::new(window_for(model));
+        driven.window.model.start().unwrap();
+        driven.window.model.cancel();
+        finish(&mut driven.window.model);
+        driven.frame();
+
+        assert!(shown(&driven, "page-starting").is_none());
+    }
+
+    #[test]
     fn a_centred_text_starts_half_its_width_before_the_middle() {
         assert!((left_of_centred(100.0, 40.0) - 80.0).abs() < f32::EPSILON);
     }
@@ -6167,6 +6536,8 @@ pub(crate) mod tests {
     fn drawing_a_polygon_leaves_the_panel_where_it_is() {
         let (_root, mut idle) = window_with_layers();
         let (_root2, mut drawing) = window_with_layers();
+        // The panel names the folder.
+        drawing.model.dir = idle.model.dir.clone();
         drawing.tool = Tool::Polygon;
         for at in [(-40.0, 40.0), (40.0, 40.0), (0.0, -40.0)] {
             drawing.map_click(at);
@@ -6392,8 +6763,8 @@ pub(crate) mod tests {
         window.search();
         settle(&mut window);
         assert_eq!(
-            window.area_notice(),
-            Some(&Err("Nominatim does not answer".to_string()))
+            window.search_error.as_deref(),
+            Some("Nominatim does not answer")
         );
     }
 
