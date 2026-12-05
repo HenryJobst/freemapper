@@ -202,8 +202,21 @@ nach Ihrer Zustimmung das Werkzeug `install_update` aufrufen. Das Werkzeug `chec
 laufender MCP-Server behält die alte Version, bis der Assistent ihn neu startet; in Claude Desktop beenden Sie die
 App und öffnen sie wieder. `AGENTS.md` gibt dem Assistenten diese Regeln.
 
-Die Gebietsseite im Browser zeigt eine Zeile mit dem Befehl, wenn die letzte tägliche Prüfung eine neuere Version
-gefunden hat. Die Seite selbst installiert nichts.
+#### Im Browser und in der Desktop-Anwendung
+
+`freemapper select` (auch per Doppelklick) und `freemapper gui` prüfen beim Start. Kennt freemapper eine neuere
+Version, öffnet sich ein Dialog:
+
+- **Jetzt aktualisieren** installiert die signierte Version wie `freemapper update` und startet dieselbe
+  Oberfläche mit demselben Projektordner und denselben Schaltern neu. Im Browser öffnet sich ein neuer Tab, mit
+  `--no-browser` steht die neue Adresse im Terminal; den alten Tab können Sie schließen. Speichern Sie vorher:
+  Nicht gespeicherte Änderungen gehen verloren. Während eines Kartenlaufs ist der Knopf gesperrt.
+- **Später** schließt den Dialog bis zum nächsten Start.
+
+Kann sich das Programm nicht selbst aktualisieren (selbst gebaut, Installation von Hand nötig, Programmordner
+nicht beschreibbar), nennt der Dialog den Grund und verlinkt die Versionshinweise. Schlägt die Installation fehl,
+zeigt er den Fehler, und die Oberfläche bleibt benutzbar. Mit `--offline`, mit `CI` oder im Modus `off` gibt es
+keinen Dialog. Eine Seite, die ein Assistent über MCP geöffnet hat, zeigt nur die Hinweiszeile.
 
 ## 4. Weg A: mit einem KI-Assistenten
 
@@ -508,10 +521,13 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendun
   - *Rechteck:* zwei Ecken anklicken oder mit der Maus eines aufziehen. Mit gehaltener Umschalttaste zeichnet das Ziehen
     mit jedem Werkzeug ein Rechteck.
   - *Polygon:* Ecken nacheinander anklicken. Zum Schließen die erste oder die letzte Ecke anklicken oder auf
-    *Polygon schließen* klicken. Esc bricht ab, die Rücktaste nimmt die letzte Ecke zurück. Ein Polygon mit sich
-    kreuzenden Kanten wird mit einer Meldung abgelehnt.
-  - *Löschen* vergisst das gewählte Gebiet.
-- **Rechts:** Das gewählte Gebiet zeigt die Größe mit Puffer, die Datenkacheln (dünne Linien auf der Karte) und den
+    *Polygon schließen* klicken; eine Linie folgt dem Mauszeiger. Esc bricht ab, die Rücktaste nimmt die letzte Ecke
+    zurück, außer während man in ein Textfeld schreibt. Ein Polygon mit sich kreuzenden Kanten wird mit einer Meldung
+    abgelehnt.
+  - Nach dem Zeichnen schaltet sich das Werkzeug ab.
+  - *Löschen* nimmt das Gebiet von der Karte, auch das gespeicherte; die Datei bleibt, wie sie ist. Ohne Gebiet startet
+    kein Lauf.
+- **Rechts:** Das gewählte Gebiet zeigt die Größe mit Puffer, die Datenkacheln (dünne Linien mit Namen auf der Karte) und den
   geschätzten Download, wie auf der Seite. Ein zu großes Gebiet oder eines außerhalb der unterstützten Länder wird mit
   der Meldung aus Kapitel 15 abgelehnt, und *Speichern* bleibt aus. Eine Zeile nennt, woher das Gebiet stammt:
   „Aus OpenStreetMap: …“ mit dem Namen des Treffers oder „Selbst gezeichnet“.
@@ -566,7 +582,7 @@ Vor einem Lauf prüft die Desktop-Anwendung den freien Platz.
   Cache liegt und was nicht auf die Platte passt, mit dem freien Platz je Datenträger. *In voller Größe öffnen* zeigt
   das gespeicherte Bild in dem Programm, das Ihr System für Bilder nutzt.
 - **Hinweis auf eine neuere Version:** oben im Feld, wenn eine frühere Prüfung eine gefunden hat, mit einem Link auf
-  die Versionshinweise.
+  die Versionshinweise; dazu der Dialog zum Aktualisieren ([Kapitel 3](#aktualisieren)).
 - **Fußzeile:** unten im Feld stehen die Programmversion, so wie `freemapper --version` sie nennt, und der Link
   *Quellcode (AGPL-3.0-or-later)*. Wie auf der Seite nennt jede Fehlermeldung der Desktop-Anwendung die Version am Ende in
   Klammern. Die Links sind anklickbar und öffnen die Adresse im Browser Ihres Systems.
@@ -986,7 +1002,7 @@ Punktwolken-Quelle. Sachsen hat seine Punktwolken im November 2026 aus dem Downl
 #### Grünschwellen einstellen und Ergebnisse melden
 
 Die Schwellen sind an Befliegungen ohne Laub aus Deutschland abgestimmt und nicht überall im Gelände geprüft
-(ADR 0239). Sie lassen sich je Projekt ändern:
+(ADR 0240). Sie lassen sich je Projekt ändern:
 
 | Stelle im Wert | Klasse | Maß | Voreinstellung |
 |---|---|---|---|

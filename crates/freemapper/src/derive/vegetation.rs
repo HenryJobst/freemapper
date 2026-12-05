@@ -44,7 +44,7 @@ const OPEN_BELOW_M: f64 = 0.9;
 pub const DEFAULT_THRESHOLDS_PCT: [f64; 5] = [20.0, 35.0, 50.0, 35.0, 56.0];
 
 /// The shares from which a cell is a green shade, between 0 and 1. A project can set its own
-/// (ADR 0239).
+/// (ADR 0240).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Thresholds {
     slow_running: f64,

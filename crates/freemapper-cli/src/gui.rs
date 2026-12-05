@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
-use cpui::{App, Color, Frame, Rect, Sizing, Stroke, Ui};
+use cpui::{App, Color, Font, Frame, Rect, Sizing, Stroke, Ui};
 use freemapper::area::MapArea;
 use freemapper::build::content::{ContentSettings, Group, Place, Profile};
 use freemapper::fetch::Cache;
@@ -36,6 +36,7 @@ use crate::select_run::{
     FolderOpener, LinkOpener, PipelineRunner, RealLinkOpener, RealOpener, RealRunner, safe_link,
 };
 use crate::text::{Lang, TEXTS, v};
+use crate::update::session::{Blocked, UpdateSession};
 
 /// `bytes` in the unit that fits, with one decimal from kilobytes on.
 pub(crate) fn human_size(bytes: u64) -> String {
@@ -899,6 +900,11 @@ struct Placing {
     grab: Option<FrameGrab>,
 }
 
+/// Where a text of `width` starts so that `x` is its middle.
+fn left_of_centred(x: f32, width: f32) -> f32 {
+    x - width / 2.0
+}
+
 /// Characters of a log line that surely fit the box, for the slider's range.
 const LOG_COLUMNS: usize = 45;
 
@@ -955,8 +961,15 @@ pub(crate) struct Window {
     /// The first character shown of each line while the log does not wrap.
     log_column: usize,
     update: Option<UpdateNotice>,
+    /// The update dialog (ADR 0239), and whether it was opened.
+    session: Option<Arc<UpdateSession>>,
+    update_asked: bool,
     /// The picture of the map objects that the last export wrote.
     preview: Preview,
+    /// "Clear" took the saved area off the map: there is no area to run with.
+    cleared: bool,
+    /// A text field had the focus in the last frame: it keeps Esc and Backspace.
+    typing: bool,
     /// The preview with content settings that are not saved yet, and its state.
     live: crate::gui_live::LiveWorker,
     live_state: LiveState,
@@ -970,7 +983,8 @@ impl Window {
         finder: Arc<dyn PlaceFinder>,
     ) -> Self {
         let summary = model.project();
-        let saved = model.saved_area().map(|area| box_of(&area));
+        let area = model.saved_area();
+        let saved = area.as_ref().map(box_of);
         // The saved area fills about two thirds of a first guess of the map's size.
         let view = saved.map_or_else(
             || View::at(13.4, 52.52, 9),
@@ -986,6 +1000,8 @@ impl Window {
         };
         Self {
             live,
+            cleared: false,
+            typing: false,
             live_state: LiveState::default(),
             preview: gui_preview::load(&model.dir),
             model,
@@ -996,7 +1012,11 @@ impl Window {
             cancelling: false,
             was_running: false,
             ticker: None,
-            map: MapState::new(view, saved),
+            map: {
+                let mut map = MapState::new(view, saved);
+                map.set_saved(area.as_ref());
+                map
+            },
             bases: vec![Some(Basemap::new(tiles))],
             layers: Vec::new(),
             aerial_source: Arc::new(|_| unreachable!("no aerial layer is offered")),
@@ -1021,6 +1041,8 @@ impl Window {
             log_wrap: true,
             log_column: 0,
             update: None,
+            session: None,
+            update_asked: false,
             placing: Placing {
                 format: None,
                 orientation: Orientation::Landscape,
@@ -1285,6 +1307,122 @@ impl Window {
         Some(format!("{said} freemapper update."))
     }
 
+    /// The session whose offer the window shows in its notice and its dialog.
+    pub(crate) fn set_session(&mut self, session: Arc<UpdateSession>) {
+        self.session = Some(session);
+    }
+
+    /// The notice follows the check of this start. A build from source has the dialog only: the
+    /// notice names `freemapper update`, which it does not have.
+    fn sync_update(&mut self) {
+        let Some(offer) = self.session.as_ref().and_then(|s| s.offer()) else {
+            return;
+        };
+        if offer.blocked != Some(Blocked::Source) {
+            let notice = update_notice_of(Some((offer.version, offer.notes.unwrap_or_default())));
+            if self.update != notice {
+                self.set_update(notice);
+            }
+        }
+    }
+
+    /// The dialog that offers the newer version: "update now" installs it and closes the window,
+    /// "later" (also Escape) keeps it closed until the next start.
+    fn update_dialog(&mut self, ui: &mut Ui<'_>) {
+        let Some(session) = self.session.clone() else {
+            return;
+        };
+        if session.restart_exe().is_some() {
+            ui.quit();
+            return;
+        }
+        let Some(offer) = session.offer().filter(|_| session.asks()) else {
+            return;
+        };
+        if !self.update_asked {
+            self.update_asked = true;
+            ui.open_dialog("update");
+        }
+        let installing = session.installing();
+        let running = self.running();
+        let lang = self.model.lang.clone();
+        let title = self.text("page-update-title");
+        let versions = TEXTS.text(
+            &lang,
+            "page-update-offer",
+            &[
+                ("version", v(&offer.version)),
+                ("current", v(env!("CARGO_PKG_VERSION"))),
+            ],
+        );
+        let (mut now, mut later, mut notes) = (false, false, false);
+        ui.dialog("update").title(title).children(|ui| {
+            ui.column().gap(12).w(420).children(|ui| {
+                ui.text(&versions).w_fill();
+                match &offer.blocked {
+                    Some(why) => {
+                        ui.alert(why.text(&lang)).warning();
+                    }
+                    None => {
+                        ui.text(self.text("page-update-restart-note")).w_fill();
+                    }
+                }
+                if installing {
+                    ui.text(self.text("page-update-installing")).muted();
+                } else if running && offer.blocked.is_none() {
+                    ui.text(TEXTS.text(&lang, "cli-update-ui-run-going", &[]))
+                        .muted()
+                        .w_fill();
+                }
+                if let Some(error) = session.error() {
+                    ui.alert(error).danger();
+                }
+                if offer.notes.is_some() {
+                    let label = self.text("page-update-notes");
+                    notes = ui
+                        .rich_text(|t| {
+                            t.link(&label, 1_u8);
+                        })
+                        .clicked_key()
+                        .is_some();
+                }
+                ui.row().gap(8).children(|ui| {
+                    later = ui
+                        .button(self.text("page-update-later"))
+                        .disabled(installing)
+                        .clicked();
+                    if offer.blocked.is_none() {
+                        now = ui
+                            .button(self.text("page-update-now"))
+                            .primary()
+                            .disabled(installing || running)
+                            .clicked();
+                    }
+                });
+            });
+        });
+        if notes && let Some(link) = &offer.notes {
+            self.open_link(link);
+        }
+        if now && session.begin(&self.model.hub).is_ok() {
+            let hub = Arc::clone(&self.model.hub);
+            // The session wakes the window when it is done.
+            std::thread::spawn(move || {
+                let _ = session.perform(&hub);
+            });
+        } else if later {
+            session.later();
+            ui.close_dialog("update");
+        } else if !ui.is_dialog_open("update") {
+            // Escape or a click beside it: "later", but not in the middle of an install.
+            if installing {
+                ui.open_dialog("update");
+            } else {
+                session.later();
+            }
+        }
+    }
+
     /// Takes the kept frame at `index` away.
     fn delete_frame(&mut self, index: usize) {
         self.model.remove_frame(index);
@@ -1309,8 +1447,8 @@ impl Window {
         self.summary = self.model.project();
         self.reload_preview();
         if self.model.conflict() {
-            let saved = self.model.saved_area().map(|area| box_of(&area));
-            self.map.set_saved(saved);
+            self.map.set_saved(self.model.saved_area().as_ref());
+            self.cleared = false;
         }
     }
 
@@ -1397,12 +1535,14 @@ impl Window {
     /// The user ended a rectangle on the map.
     fn choose(&mut self, bounds: LonLatBox) {
         let Ok(area) = area_of(bounds) else { return };
+        self.tool = Tool::Move;
         self.map.select(bounds);
         self.set_choice(area);
     }
 
     /// The user closed a polygon on the map.
     fn choose_ring(&mut self, ring: Vec<(f64, f64)>) {
+        self.tool = Tool::Move;
         match area_of_ring(&ring) {
             Ok(area) => {
                 self.map.select_ring(ring, box_of(&area));
@@ -1432,12 +1572,17 @@ impl Window {
     fn set_choice(&mut self, area: MapArea) {
         let check = self.model.check_area(&area);
         self.chosen = Some((area, check));
+        self.cleared = false;
         self.area_notice = None;
     }
 
-    /// Forgets the chosen rectangle.
+    /// Takes the area off the map, the chosen one and the saved one. The file stays.
     fn clear_choice(&mut self) {
+        self.cancel_drawing();
+        self.tool = Tool::Move;
         self.map.clear();
+        self.cleared = self.map.saved().is_some() || self.cleared;
+        self.map.set_saved(None);
         self.chosen = None;
     }
 
@@ -1567,6 +1712,9 @@ impl Window {
         if worked {
             self.chosen = None;
             self.map.saved_now();
+            if area.is_some() {
+                self.map.set_saved(self.model.saved_area().as_ref());
+            }
             self.summary = self.model.project();
             self.reload_preview();
         } else {
@@ -1651,6 +1799,7 @@ impl Window {
     fn start_reason(&self) -> Option<String> {
         match &self.chosen {
             Some((_, check)) => check.problem.clone(),
+            None if self.cleared => Some(self.text("page-why-no-area")),
             None => self
                 .model
                 .saved_area()
@@ -1724,7 +1873,11 @@ impl Window {
                 .disabled(running);
             ui.row().gap(8).children(|ui| {
                 ui.text(&helps[10]);
-                ui.text_input(&mut views.custom).disabled(running);
+                let field = ui
+                    .text_input(&mut views.custom)
+                    .disabled(running)
+                    .response();
+                self.typing |= field.focused();
             });
             ui.text(&helps[11]).muted().text_sm();
             if !forest {
@@ -1895,7 +2048,7 @@ impl Window {
                 self.frame_drag(at);
                 ui.grab(area); // keep the pointer when it leaves the map
             }
-            if inside && !down && self.tool == Tool::Rectangle {
+            if inside && !down && self.tool != Tool::Move {
                 self.map.hover(at);
                 self.revision += 1;
             }
@@ -1916,22 +2069,26 @@ impl Window {
                 }
             }
         }
-        if area.focused() {
-            use cpui::Key;
+        use cpui::Key;
+        // Esc and Backspace belong to the drawing wherever the focus is, but in a text field.
+        if !std::mem::take(&mut self.typing) && self.tool != Tool::Move {
             for key in &input_keys {
                 match key {
                     Key::Escape => {
                         self.cancel_drawing();
+                        self.tool = Tool::Move;
                         self.revision += 1;
-                        continue;
                     }
                     Key::Backspace if self.tool == Tool::Polygon => {
                         self.map.undo_corner();
                         self.revision += 1;
-                        continue;
                     }
                     _ => {}
                 }
+            }
+        }
+        if area.focused() {
+            for key in &input_keys {
                 let step = match key {
                     Key::Left => KeyMove::Left,
                     Key::Right => KeyMove::Right,
@@ -2011,7 +2168,7 @@ impl Window {
                     self.finish_polygon();
                     self.revision += 1;
                 }
-                if self.chosen.is_some()
+                if (self.chosen.is_some() || self.map.saved().is_some())
                     && ui
                         .button(self.text("page-clear"))
                         .disabled(self.running())
@@ -2057,10 +2214,12 @@ impl Window {
     fn place_search(&mut self, ui: &mut Ui<'_>) {
         ui.text(self.text("page-pick")).muted();
         let placeholder = self.text("page-query-placeholder");
-        let submitted = ui
+        let field = ui
             .text_input(&mut self.query)
             .placeholder(placeholder)
-            .submitted();
+            .response();
+        self.typing |= field.focused();
+        let submitted = field.submitted();
         let busy = self.search_rx.is_some();
         if (ui
             .button(self.text("page-search-button"))
@@ -2126,7 +2285,8 @@ impl Window {
         ui.select(&mut scale, &scales);
         self.model.draft_mut().scale = scale;
         ui.text(self.text("page-map-title")).muted();
-        ui.text_input(&mut self.model.draft_mut().title);
+        let title = ui.text_input(&mut self.model.draft_mut().title).response();
+        self.typing |= title.focused();
     }
 
     /// The contour interval and the two slope thresholds.
@@ -2465,9 +2625,20 @@ impl Window {
             ];
             frame.stroke(&edges, 2.0, colour, rect);
         };
-        if let Some(saved) = self.map.saved() {
-            outline(frame, saved, Color::hex(0x0016_a34a), 0.0);
-        }
+        let ring_edges = |ring: &[(f64, f64)]| -> Vec<Stroke> {
+            let point = |i: usize| {
+                let (lon, lat) = ring[i % ring.len()];
+                to_screen(lonlat_to_world(lon, lat, view.zoom))
+            };
+            (0..ring.len())
+                .map(|i| {
+                    let (a, b) = (point(i), point(i + 1));
+                    Stroke::Line(a.0, a.1, b.0, b.1)
+                })
+                .collect()
+        };
+        let saved = ring_edges(self.map.saved_outline());
+        frame.stroke(&saved, 2.0, Color::hex(0x0016_a34a), rect);
         if let Some((_, check)) = &self.chosen {
             for corners in &check.outlines {
                 let edge = |a: (f64, f64), b: (f64, f64)| {
@@ -2479,6 +2650,17 @@ impl Window {
                     .map(|i| edge(corners[i], corners[(i + 1) % 4]))
                     .collect();
                 frame.stroke(&edges, 1.0, Color::hex(0x0094_a3b8), rect);
+            }
+            let font = Font::ui(12.0);
+            for (corners, name) in check.outlines.iter().zip(&check.tiles) {
+                let middle = (
+                    corners.iter().map(|c| c.0).sum::<f64>() / 4.0,
+                    corners.iter().map(|c| c.1).sum::<f64>() / 4.0,
+                );
+                let (x, y) = to_screen(lonlat_to_world(middle.0, middle.1, view.zoom));
+                let width = frame.measure(font, name);
+                let at = (left_of_centred(x, width), y);
+                frame.text(font, at, name, Color::hex(0x0047_5569), rect);
             }
         }
         let on_screen = |corners: &[(f64, f64); 4]| {
@@ -2510,17 +2692,7 @@ impl Window {
         }
         let accent = Color::hex(0x0025_63eb);
         if let Some(ring) = self.map.outline() {
-            let points: Vec<(f32, f32)> = ring
-                .iter()
-                .map(|&(lon, lat)| to_screen(lonlat_to_world(lon, lat, view.zoom)))
-                .collect();
-            let edges: Vec<Stroke> = (0..points.len())
-                .map(|i| {
-                    let (a, b) = (points[i], points[(i + 1) % points.len()]);
-                    Stroke::Line(a.0, a.1, b.0, b.1)
-                })
-                .collect();
-            frame.stroke(&edges, 2.0, accent, rect);
+            frame.stroke(&ring_edges(ring), 2.0, accent, rect);
         } else if let Some(chosen) = self.map.chosen() {
             outline(frame, chosen, accent, 0.18);
         }
@@ -2536,6 +2708,13 @@ impl Window {
             .map(|w| Stroke::Line(w[0].0, w[0].1, w[1].0, w[1].1))
             .collect();
         frame.stroke(&edges, 2.0, accent, rect);
+        if let Some((from, to)) = self.map.rubber_band() {
+            let (a, b) = (
+                to_screen(lonlat_to_world(from.0, from.1, view.zoom)),
+                to_screen(lonlat_to_world(to.0, to.1, view.zoom)),
+            );
+            frame.stroke(&[Stroke::Line(a.0, a.1, b.0, b.1)], 1.0, accent, rect);
+        }
         for (x, y) in drawn {
             frame.rect(Rect::new(x - 3.0, y - 3.0, 6.0, 6.0), accent);
         }
@@ -2562,6 +2741,11 @@ impl App for Window {
         self.attach(&waker);
         self.poll_places();
         self.update_live();
+        if let Some(session) = &self.session {
+            let waker = waker.clone();
+            session.set_waker(move || waker.wake());
+        }
+        self.sync_update();
         ui.row().w_fill().h_fill().children(|ui| {
             ui.column()
                 .w_fill()
@@ -2707,6 +2891,15 @@ impl App for Window {
         {
             self.start(&waker);
         }
+        self.update_dialog(ui);
+    }
+
+    fn close_requested(&mut self, _window: cpui::Window) -> bool {
+        // Closing now would end an install half way.
+        !self
+            .session
+            .as_ref()
+            .is_some_and(|s| s.installing() && s.restart_exe().is_none())
     }
 
     fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
@@ -2722,8 +2915,12 @@ impl App for Window {
 }
 
 /// Opens the window for `dir` and returns when it is closed.
-pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> {
-    let window_cache_root = cache.root().to_path_buf();
+pub(crate) fn run(
+    dir: PathBuf,
+    cache: Cache,
+    lang: Lang,
+    session: Option<Arc<UpdateSession>>,
+) -> anyhow::Result<()> {
     let lang_for_layers = lang.clone();
     let model = Model::new(
         dir,
@@ -2734,7 +2931,6 @@ pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> 
     );
     let tiles = ProxySource::new()?;
     let finder = Nominatim::new(lang);
-    let ctx = crate::update::background::CheckContext::of_command(Some(window_cache_root), false);
     let mut window = Window::new(
         model,
         Arc::new(RealOpener),
@@ -2747,15 +2943,16 @@ pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> 
             Arc::new(WmsSource::real(preview.clone())) as Arc<dyn TileSource>
         }),
     );
-    window.set_update(update_notice_of(
-        crate::update::background::recorded_update(&ctx),
-    ));
+    if let Some(session) = session {
+        window.set_session(session);
+    }
     cpui::run(cpui::Options::new("freemapper").size(1180, 780), window)
         .map_err(|e| anyhow::anyhow!("{e}"))
 }
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use crate::update::session::tests::{FakeInstaller, offering};
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
@@ -3990,6 +4187,105 @@ pub(crate) mod tests {
         assert!(colours_drawn(&mut window) >= plain);
     }
 
+    /// A saved project in a driven window whose session offers 99.0.0.
+    fn updating_window(
+        installer: FakeInstaller,
+    ) -> (tempfile::TempDir, Arc<UpdateSession>, Driven) {
+        let (root, dir) = saved_project();
+        let model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+        let mut window = window_for(model);
+        let session = offering(installer);
+        window.set_session(Arc::clone(&session));
+        let mut driven = Driven::new(window);
+        driven.frame();
+        (root, session, driven)
+    }
+
+    #[test]
+    fn later_closes_the_update_dialog_for_this_start() {
+        let installer = FakeInstaller::default();
+        let calls = Arc::clone(&installer.calls);
+        let (_root, session, mut driven) = updating_window(installer);
+        assert!(driven.window.update_text().unwrap().contains("99.0.0"));
+        click_text(&mut driven, "page-update-later");
+        assert!(!session.asks());
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        driven.frame();
+        let label = driven.window.text("page-update-now");
+        assert!(driven.named(&label).is_none());
+    }
+
+    #[test]
+    fn update_now_installs_for_the_restart() {
+        let installer = FakeInstaller::default();
+        let calls = Arc::clone(&installer.calls);
+        let (_root, session, mut driven) = updating_window(installer);
+        click_text(&mut driven, "page-update-now");
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while session.restart_exe().is_none() {
+            assert!(std::time::Instant::now() < deadline, "no install");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert!(cpui::App::close_requested(
+            &mut driven.window,
+            cpui::Window::MAIN
+        ));
+    }
+
+    #[test]
+    fn a_map_run_locks_update_now() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut window = window_for(model);
+        window.set_session(offering(FakeInstaller::default()));
+        let mut driven = Driven::new(window);
+        driven.frame();
+        let label = driven.window.text("page-update-now");
+        assert!(!driven.named(&label).unwrap().is_disabled());
+
+        let going = driven.window.text("cli-update-ui-run-going");
+        assert!(driven.named(&going).is_none());
+        driven.window.model.start().unwrap();
+        driven.frame();
+
+        assert!(driven.named(&label).unwrap().is_disabled());
+        assert!(driven.named(&going).is_some());
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut driven.window.model);
+    }
+
+    #[test]
+    fn a_dialog_that_cannot_install_does_not_speak_of_the_run() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut window = window_for(model);
+        window.set_session(offering(FakeInstaller {
+            unwritable: Some("/opt/f".into()),
+            ..Default::default()
+        }));
+        let mut driven = Driven::new(window);
+        driven.window.model.start().unwrap();
+        driven.frame();
+        driven.frame();
+
+        let going = driven.window.text("cli-update-ui-run-going");
+        assert!(driven.named(&going).is_none());
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut driven.window.model);
+    }
+
+    #[test]
+    fn the_window_stays_open_during_an_install() {
+        let (_root, session, mut driven) = updating_window(FakeInstaller::default());
+        let mut close = || cpui::App::close_requested(&mut driven.window, cpui::Window::MAIN);
+        assert!(close());
+        session.begin(&JobHub::default()).unwrap();
+        assert!(!close());
+    }
+
     #[test]
     fn megabytes_read_as_gigabytes_from_a_thousand_on() {
         assert_eq!(megabytes_text(350.2), "351 MB");
@@ -4980,6 +5276,278 @@ pub(crate) mod tests {
             let label = driven.window.text(id);
             assert!(driven.named(&label).is_some(), "{id}");
         }
+    }
+
+    #[test]
+    fn a_saved_polygon_is_shown_with_its_own_outline() {
+        let (root, dir) = saved_project();
+        let ring = [(13.30, 52.50), (13.32, 52.50), (13.31, 52.52)];
+        set_map_area_with_content(&dir, &area_of_ring(&ring).unwrap(), None).unwrap();
+
+        let window = window_for(model_in(&dir, &root.path().join("cache")));
+
+        assert_eq!(window.map.saved_outline().len(), 3);
+    }
+
+    #[test]
+    fn saving_a_polygon_shows_its_outline_as_the_saved_one() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven
+            .window
+            .choose_ring(vec![(13.30, 52.50), (13.32, 52.50), (13.31, 52.52)]);
+
+        driven.window.save();
+
+        assert_eq!(driven.window.map.saved_outline().len(), 3);
+    }
+
+    #[test]
+    fn the_tool_turns_off_once_an_area_is_drawn() {
+        let (_root, mut window) = window_without_project();
+        window.tool = Tool::Rectangle;
+        window.map_click((-30.0, -20.0));
+        assert!(window.tool == Tool::Rectangle);
+        window.map_click((30.0, 20.0));
+        assert!(window.tool == Tool::Move);
+
+        window.tool = Tool::Polygon;
+        for at in [(-40.0, 40.0), (40.0, 40.0), (0.0, -40.0)] {
+            window.map_click(at);
+        }
+        window.finish_polygon();
+        assert!(window.tool == Tool::Move);
+    }
+
+    #[test]
+    fn a_second_click_on_the_third_corner_closes_the_polygon() {
+        let (_root, mut window) = window_without_project();
+        window.tool = Tool::Polygon;
+        for at in [(-40.0, 40.0), (40.0, 40.0), (0.0, -40.0), (0.0, -40.0)] {
+            window.map_click(at);
+        }
+        assert_eq!(window.map.outline().map(<[_]>::len), Some(3));
+    }
+
+    #[test]
+    fn a_line_follows_the_pointer_from_the_last_corner() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        driven.window.tool = Tool::Polygon;
+        driven.window.map_click((-40.0, 40.0));
+        assert!(driven.window.map.rubber_band().is_none());
+
+        driven.ctx.input.pointer = Some((200.0, 300.0));
+        driven.frame();
+        driven.frame();
+
+        let (from, to) = driven.window.map.rubber_band().expect("a line");
+        assert_eq!(from, driven.window.map.corners()[0]);
+        assert_ne!(from, to);
+        driven.window.cancel_drawing();
+        assert!(driven.window.map.rubber_band().is_none());
+    }
+
+    #[test]
+    fn clear_removes_the_saved_area_from_the_map_and_stops_the_run() {
+        let (_root, dir, _runner, mut driven) = driven_project();
+
+        click_text(&mut driven, "page-clear");
+        driven.frame();
+
+        assert!(driven.window.map.saved().is_none());
+        assert_eq!(
+            driven.window.start_reason(),
+            Some(driven.window.text("page-why-no-area"))
+        );
+        let clear = driven.window.text("page-clear");
+        assert!(driven.named(&clear).is_none(), "nothing left to clear");
+        assert!(
+            ProjectFile::load(&dir).unwrap().area().is_ok(),
+            "the file stays"
+        );
+
+        driven.window.choose(there());
+        assert_eq!(driven.window.start_reason(), None);
+    }
+
+    #[test]
+    fn escape_and_backspace_work_without_the_map_having_the_focus() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        driven.window.tool = Tool::Polygon;
+        driven.window.map_click((-40.0, 40.0));
+        driven.window.map_click((40.0, 40.0));
+
+        driven.ignore_tiles();
+        let revision = driven.window.revision;
+        driven.ctx.input.keys.push(cpui::Key::Backspace);
+        driven.frame();
+        assert_eq!(driven.window.map.corners().len(), 1);
+        assert!(driven.window.revision > revision, "Backspace");
+
+        driven.ignore_tiles();
+        let revision = driven.window.revision;
+        driven.ctx.input.keys.push(cpui::Key::Escape);
+        driven.frame();
+        assert!(driven.window.map.corners().is_empty());
+        assert!(driven.window.tool == Tool::Move);
+        assert!(driven.window.revision > revision, "Escape");
+    }
+
+    #[test]
+    fn backspace_in_the_search_box_leaves_the_polygon_alone() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        driven.window.tool = Tool::Polygon;
+        driven.window.map_click((-40.0, 40.0));
+        driven.frame();
+        let input = driven
+            .find(|n| n.role() == cpui::accesskit::Role::TextInput)
+            .expect("the search box");
+        let at = input.bounds().unwrap();
+        driven.ctx.input.pointer = Some(((at.x0 + 5.0) as f32, (at.y0 + 5.0) as f32));
+        driven.frame();
+        driven.ctx.input.pressed = true;
+        driven.ctx.input.down = true;
+        driven.frame();
+        driven.ctx.input.released = true;
+        driven.ctx.input.down = false;
+        driven.frame();
+
+        driven.ctx.input.keys.push(cpui::Key::Backspace);
+        driven.frame();
+
+        assert_eq!(driven.window.map.corners().len(), 1);
+    }
+
+    #[test]
+    fn backspace_in_the_field_for_own_views_leaves_the_polygon_alone() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.window.tool = Tool::Polygon;
+        driven.window.map_click((-40.0, 40.0));
+        driven.window.model.options_mut().training = true;
+        driven.window.model.views_mut().custom = "no:505".to_string();
+        driven.frame();
+        let field = driven
+            .find(|n| n.role() == cpui::accesskit::Role::TextInput && n.value() == Some("no:505"))
+            .expect("the field for own views");
+        let at = field.bounds().unwrap();
+        driven.ctx.input.pointer = Some(((at.x0 + 5.0) as f32, (at.y0 + 5.0) as f32));
+        driven.frame();
+        driven.ctx.input.pressed = true;
+        driven.ctx.input.down = true;
+        driven.frame();
+        driven.ctx.input.released = true;
+        driven.ctx.input.down = false;
+        driven.frame();
+
+        driven.ctx.input.keys.push(cpui::Key::Backspace);
+        driven.frame();
+
+        assert_eq!(driven.window.map.corners().len(), 1);
+    }
+
+    #[test]
+    fn the_line_stays_when_the_pointer_leaves_the_map() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        driven.window.tool = Tool::Polygon;
+        driven.window.map_click((-40.0, 40.0));
+        driven.ctx.input.pointer = Some((200.0, 300.0));
+        driven.frame();
+        driven.frame();
+        let line = driven.window.map.rubber_band();
+        assert!(line.is_some());
+
+        // Over the panel.
+        driven.ctx.input.pointer = Some((1000.0, 300.0));
+        driven.frame();
+        driven.frame();
+
+        assert_eq!(driven.window.map.rubber_band(), line);
+    }
+
+    #[test]
+    fn a_new_project_asks_for_kind_scale_and_title() {
+        let (_root, window) = window_without_project();
+        let driven = Driven::new(window);
+
+        for id in ["page-kind", "page-scale", "page-map-title"] {
+            let label = driven.window.text(id);
+            assert!(driven.named(&label).is_some(), "{id}");
+        }
+    }
+
+    #[test]
+    fn every_side_of_the_saved_polygon_is_drawn() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        // No side lies on the rectangle around the polygon.
+        let ring = [
+            (13.30, 52.51),
+            (13.31, 52.52),
+            (13.32, 52.51),
+            (13.31, 52.50),
+        ];
+        let polygon = area_of_ring(&ring).unwrap();
+        let rectangle = boxed(THERE.0, THERE.1, THERE.2, THERE.3);
+        let mut draw = |area: &MapArea| {
+            window.map.set_saved(Some(area));
+            window.map.view = View::at(13.31, 52.51, 14);
+            window.revision += 1;
+            window.arrived = Arc::default();
+            window.seen = 0;
+            let mut target = cpui::Offscreen::new(1100.0, 760.0, 1.0).unwrap();
+            let mut ctx = cpui::Context::new(cpui::Theme::light());
+            ctx.frame(&mut target, &mut window);
+            target.snapshot().pixels.to_vec()
+        };
+
+        let with = draw(&polygon);
+        let without = draw(&rectangle);
+
+        // Four sides of some 220 pixels, two pixels wide: one side alone stays far below.
+        // The green of the saved area, which only the outline of the polygon adds here.
+        let green = without
+            .iter()
+            .zip(&with)
+            .filter(|(a, b)| a != b && **b == 0xff16_a34a)
+            .count();
+        assert!(green > 500, "{green}");
+    }
+
+    #[test]
+    fn a_centred_text_starts_half_its_width_before_the_middle() {
+        assert!((left_of_centred(100.0, 40.0) - 80.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn the_data_tiles_carry_their_names_on_the_map() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        window.choose(there());
+        window.map.view = View::fit(there(), (380.0, 380.0));
+        let mut draw = |name: &str| {
+            let (_, check) = window.chosen.as_mut().unwrap();
+            check.tiles = vec![name.to_string(); check.outlines.len()];
+            // Far out, so that the middle of the tile is on the screen.
+            window.map.view = View::at(13.31, 52.51, 11);
+            window.revision += 1;
+            let mut target = cpui::Offscreen::new(1100.0, 760.0, 1.0).unwrap();
+            let mut ctx = cpui::Context::new(cpui::Theme::light());
+            window.arrived = Arc::default();
+            window.seen = 0;
+            ctx.frame(&mut target, &mut window);
+            // The map only: the panel lists the names too.
+            let pixels = &target.snapshot().pixels;
+            pixels
+                .chunks(1100)
+                .skip(100)
+                .flat_map(|row| row[..600].to_vec())
+                .collect::<Vec<_>>()
+        };
+
+        assert!(draw("MMMMMM") != draw("iiiiii"));
     }
 
     #[test]

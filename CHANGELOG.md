@@ -8,7 +8,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
-- Die Grünschwellen der Vegetation aus Punktwolken sind je Projekt einstellbar (ADR 0239): `--green-thresholds 20,35,50[,35,56]|auto` bei `init`, `derive` und `run`, `green_thresholds` in den MCP-Werkzeugen und `green_thresholds_pct` in der `freemapper.toml`. Die Voreinstellung bleibt. Das Handbuch erklärt, wie man Werte ausprobiert und Ergebnisse meldet.
+- Die Grünschwellen der Vegetation aus Punktwolken sind je Projekt einstellbar (ADR 0240): `--green-thresholds 20,35,50[,35,56]|auto` bei `init`, `derive` und `run`, `green_thresholds` in den MCP-Werkzeugen und `green_thresholds_pct` in der `freemapper.toml`. Die Voreinstellung bleibt. Das Handbuch erklärt, wie man Werte ausprobiert und Ergebnisse meldet.
+- Gebietsseite (`select`) und Desktop-Anwendung (`gui`) bieten eine neuere Version in einem Dialog an (ADR 0239). *Jetzt aktualisieren* installiert die signierte Version wie `freemapper update` und startet dieselbe Oberfläche mit demselben Projektordner neu; *Später* schließt den Dialog bis zum nächsten Start. Während eines Kartenlaufs ist der Knopf gesperrt. Kann sich das Programm nicht selbst aktualisieren, nennt der Dialog den Grund und verlinkt die Versionshinweise.
 - Frankreich: Die Gruppe `vegetation` leitet Vegetationskandidaten aus den LiDAR-HD-Punktwolken des IGN ab (ADR 0236). freemapper lädt von jeder Kachel nur den Ausschnitt unter der Karte (ADR 0238; ein ganzer km² sind etwa 170 bis 300 MB, kleine Karten brauchen anteilig weniger, mindestens aber die groben Stufen der Kachel) und rechnet ihn in die UTM-Zone der Karte um. Die Quellenangabe nennt bei Gebäuden und Landnutzung neben dem IGN die Agrarzahlstelle ASP, von der das Parzellenregister stammt.
 - Frankreich als Vorschau (ADR 0235): Schulhof-, Sprint- und Waldkarten für das französische Mutterland und Korsika. Gelände- und Oberflächenmodell aus LiDAR HD, Luftbild, Gebäude und Landnutzung aus BD TOPO und dem Parzellenregister RPG, alles vom IGN ohne Schlüssel; Wege aus OpenStreetMap. Wo LiDAR HD fehlt, kommt das Gelände aus dem allgemeinen Höhenmodell, und der Lauf warnt. Noch ohne Genehmigungshinweise und Beispiele.
 - Ein Doppelklick auf `freemapper` im macOS-Finder öffnet die Gebietsseite im Browser, wie unter Windows. Bisher erschien nur die Hilfe im Terminal.
@@ -19,9 +20,11 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - README: „Als Nächstes“ und „Mitmachen“ nennen den heutigen Stand: Die Bundesländer sind fertig (Thüringen ohne Gelände), als Nächstes kommen weitere Länder, auch als Beitrag.
 - Der Umriss der Schweiz und Liechtensteins kommt aus OpenStreetMap (ODbL, etwa 25 m) statt von Natural Earth, damit die Grenze zu Frankreich stimmt.
 - Desktop-Anwendung: Ein *Speichern*-Knopf schreibt Gebiet und Einstellungen zusammen; Papierrahmen eines vorhandenen Projekts werden beim Übernehmen und Löschen sofort gespeichert. Während eines Laufs sind Zeichenwerkzeuge, Ortssuche und Einstellungen gesperrt, wie auf der Seite.
+- Desktop-Anwendung: Karte und Zeichnen wie auf der Seite. Beim Polygon folgt eine Linie dem Mauszeiger, das Werkzeug schaltet sich nach dem Zeichnen ab, Esc und Rücktaste wirken auch ohne Kartenfokus, die Datenkacheln tragen ihren Namen, und *Löschen* nimmt auch das gespeicherte Gebiet von der Karte.
 
 ### Behoben
 
+- Desktop-Anwendung: Ein gespeichertes Polygon oder ein Ortsumriss erscheint mit seiner Form statt als umschließendes Rechteck.
 - Desktop-Anwendung: *Karte erzeugen* speichert ungespeicherte Änderungen zuerst; vorher rechnete der Lauf still mit dem alten Stand.
 - Desktop-Anwendung: Hat ein anderes Programm die `freemapper.toml` geändert, zeigen die nicht angefassten Felder nach der Ablehnung den Stand der Datei.
 

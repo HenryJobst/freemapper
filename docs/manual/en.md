@@ -192,8 +192,21 @@ it call the tool `install_update`. The tool `check_update` only checks. A runnin
 version until the assistant restarts it; in Claude Desktop, quit the app and open it again. `AGENTS.md` gives the
 assistant these rules.
 
-The area page in the browser shows a line with the command when the last daily check found a newer version. The
-page itself installs nothing.
+#### In the browser and the desktop app
+
+`freemapper select` (also by double click) and `freemapper gui` check at their start. When freemapper knows a newer
+version, a dialog opens:
+
+- **Update now** installs the signed release as `freemapper update` does and starts the same interface again with
+  the same project folder and switches. In the browser a new tab opens; with `--no-browser` the new address is in
+  the terminal. You can close the old tab. Save first: changes that are not saved are lost. The button is off
+  while a map run goes on.
+- **Later** closes the dialog until the next start.
+
+Where the program cannot update itself (built from source, release to be installed by hand, program folder not
+writable), the dialog says why and links the release notes. If the install fails, it shows the error and the
+interface stays usable. With `--offline`, with `CI` set or in mode `off` there is no dialog. A page an assistant
+opened through MCP shows the notice line only.
 
 ## 4. Route A: with an AI assistant
 
@@ -488,9 +501,11 @@ On the left is the map, on the right the panel. The desktop app speaks the langu
 - **Draw it yourself:**
   - *Rectangle:* click two corners, or drag one with the mouse. Dragging with Shift held draws a rectangle with any tool.
   - *Polygon:* click the corners one by one. To close it, click the first or the last corner, or click
-    *Close polygon*. Esc cancels, Backspace removes the last corner. A polygon whose edges cross is refused with a message.
-  - *Clear* forgets the chosen area.
-- **Panel:** the chosen area shows the size with buffer, the data tiles (thin lines on the map) and the estimated
+    *Close polygon*; a line follows the pointer. Esc cancels, Backspace removes the last corner, except while you type
+    in a text field. A polygon whose edges cross is refused with a message.
+  - The tool turns off once the area is drawn.
+  - *Clear* takes the area off the map, the saved one too; the file stays as it is. Without an area no run starts.
+- **Panel:** the chosen area shows the size with buffer, the data tiles (thin lines with their names on the map) and the estimated
   download, as on the page. An area that is too large or lies outside the supported states is refused with the
   message of chapter 15, and *Save* stays off. A line says where the area comes from: "From OpenStreetMap: …" with
   the name of the hit, or "Drawn by hand".
@@ -542,7 +557,7 @@ checks the disk space.
   does not fit on the disk, with the free space of each volume. *Open full size* shows the stored picture in the
   program your system uses for pictures.
 - **Update notice:** at the top of the panel, when an earlier check found a newer version, with a link to the
-  release notes.
+  release notes; also the update dialog ([chapter 3](#updating)).
 - **Footer:** at the bottom of the panel stand the program version, as `freemapper --version` names it, and the link
   *Source code (AGPL-3.0-or-later)*. As on the page, every error message of the desktop app ends with the version in
   brackets. The links are clickable and open the address in the browser of your system.
@@ -940,7 +955,7 @@ space is short, the point clouds are the first part left out. The other states h
 #### Setting the green thresholds and reporting results
 
 The thresholds are tuned on leaf-off flights in Germany and have not been checked in the terrain everywhere
-(ADR 0239). A project can set its own:
+(ADR 0240). A project can set its own:
 
 | Place in the value | Class | Measure | Default |
 |---|---|---|---|

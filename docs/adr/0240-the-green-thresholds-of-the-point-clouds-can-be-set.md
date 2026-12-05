@@ -1,4 +1,4 @@
-# ADR 0239: The green thresholds of the point clouds can be set
+# ADR 0240: The green thresholds of the point clouds can be set
 
 - Status: Accepted, extends ADR 0138
 - Date: 2026-12-05

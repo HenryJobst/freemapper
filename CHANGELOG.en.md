@@ -8,7 +8,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
-- The green thresholds of the vegetation from point clouds can be set per project (ADR 0239): `--green-thresholds 20,35,50[,35,56]|auto` on `init`, `derive` and `run`, `green_thresholds` in the MCP tools and `green_thresholds_pct` in `freemapper.toml`. The defaults stay. The manual says how to try values and report results.
+- The green thresholds of the vegetation from point clouds can be set per project (ADR 0240): `--green-thresholds 20,35,50[,35,56]|auto` on `init`, `derive` and `run`, `green_thresholds` in the MCP tools and `green_thresholds_pct` in `freemapper.toml`. The defaults stay. The manual says how to try values and report results.
+- The area page (`select`) and the desktop app (`gui`) offer a newer version in a dialog (ADR 0239). *Update now* installs the signed release as `freemapper update` does and starts the same interface again with the same project folder; *Later* closes the dialog until the next start. The button is off while a map run goes on. Where the program cannot update itself, the dialog says why and links the release notes.
 - France: the group `vegetation` derives vegetation candidates from the LiDAR HD point clouds of IGN (ADR 0236). freemapper downloads of each tile only the part under the map (ADR 0238; a whole km² is about 170 to 300 MB, a small map needs its share less, but at least the coarse levels of the tile) and converts it into the UTM zone of the map. With buildings and land use the credit names the payment agency ASP besides IGN, as the register of farm parcels is its data.
 - France as a preview (ADR 0235): schoolyard, sprint and forest maps for metropolitan France and Corsica. Terrain and surface model from LiDAR HD, orthophoto, buildings and land use from BD TOPO and the register of farm parcels (RPG), all from IGN without a key; paths from OpenStreetMap. Where LiDAR HD is missing, the terrain comes from the general elevation model and the run warns. No permit notes or examples yet.
 - A double click on `freemapper` in the macOS Finder opens the area page in the browser, as on Windows. Until now only the help appeared in the Terminal.
@@ -19,9 +20,11 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - README: "Next" and "Contributing" name today's state: the German states are done (Thuringia without terrain), more countries come next, also as contributions.
 - The outline of Switzerland and Liechtenstein comes from OpenStreetMap (ODbL, about 25 m) instead of Natural Earth, so that the border with France is right.
 - Desktop app: one *Save* button writes the area and the settings together; the paper frames of an existing project are saved as soon as they are kept or deleted. During a run the drawing tools, the place search and the settings are locked, as on the page.
+- Desktop app: map and drawing as on the page. A line follows the pointer while drawing a polygon, the tool turns off once the area is drawn, Esc and Backspace work without the map having the focus, the data tiles carry their names, and *Clear* takes the saved area off the map too.
 
 ### Fixed
 
+- Desktop app: a saved polygon or the outline of a place shows its shape instead of the enclosing rectangle.
 - Desktop app: *Create map* saves unsaved changes first; before, the run silently used the old state.
 - Desktop app: when another program changed `freemapper.toml`, the fields you have not touched show what the file says after the refusal.
 

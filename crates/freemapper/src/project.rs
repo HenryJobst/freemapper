@@ -419,7 +419,7 @@ pub struct ProjectFile {
     pub face_slope_deg: Option<f64>,
     /// The percentages from which `derive` draws the green shades of the point clouds: 406, 408,
     /// 410 by the density between 0.8 and 3 m, then 407, 409 by the undergrowth; without them
-    /// [`DEFAULT_THRESHOLDS_PCT`] holds (ADR 0239).
+    /// [`DEFAULT_THRESHOLDS_PCT`] holds (ADR 0240).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub green_thresholds_pct: Option<[f64; 5]>,
     /// Paper frames to print, set on the area page; none when absent.
