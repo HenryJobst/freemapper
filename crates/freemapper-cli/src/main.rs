@@ -989,15 +989,28 @@ impl From<Kind> for MapKind {
     }
 }
 
-/// Whether the program was most likely started by a double click in the file manager: on Windows,
-/// without any argument, on a console. A bare `freemapper` typed in a terminal looks the same.
+/// Whether the program was most likely started by a double click in the file manager: without any
+/// argument, on a console. On Windows a bare `freemapper` typed in a terminal looks the same. On
+/// macOS the Finder has Terminal call the program by its full path from the home folder
+/// (`from_finder`), which tells it apart from a `freemapper` found through `PATH`.
 fn opened_by_double_click(
     windows: bool,
+    from_finder: bool,
     arg_count: usize,
     stdin_tty: bool,
     stdout_tty: bool,
 ) -> bool {
-    windows && arg_count == 1 && stdin_tty && stdout_tty
+    (windows || from_finder) && arg_count == 1 && stdin_tty && stdout_tty
+}
+
+/// Whether the call looks like the one of a double click in the macOS Finder.
+fn called_as_by_finder(
+    macos: bool,
+    program: &std::path::Path,
+    cwd: Option<&std::path::Path>,
+    home: Option<&std::path::Path>,
+) -> bool {
+    macos && program.is_absolute() && cwd.is_some() && cwd == home
 }
 
 /// The project folder of a double click: the first `karte-<date>` (then `karte-<date>-2`, …) in
@@ -1060,6 +1073,14 @@ fn main() -> std::process::ExitCode {
     let mut command = help::localized(Cli::command(), &lang);
     let args = if opened_by_double_click(
         cfg!(windows),
+        args.first().is_some_and(|program| {
+            called_as_by_finder(
+                cfg!(target_os = "macos"),
+                std::path::Path::new(program),
+                std::env::current_dir().ok().as_deref(),
+                dirs::home_dir().as_deref(),
+            )
+        }),
         args.len(),
         std::io::stdin().is_terminal(),
         std::io::stdout().is_terminal(),
@@ -1556,13 +1577,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_bare_start_on_a_windows_console_counts_as_a_double_click() {
-        assert!(opened_by_double_click(true, 1, true, true));
+    fn a_bare_start_on_a_windows_console_or_from_the_finder_counts_as_a_double_click() {
+        assert!(opened_by_double_click(true, false, 1, true, true));
+        assert!(opened_by_double_click(false, true, 1, true, true));
         // Another system, an argument, a pipe in or out: an ordinary run.
-        assert!(!opened_by_double_click(false, 1, true, true));
-        assert!(!opened_by_double_click(true, 2, true, true));
-        assert!(!opened_by_double_click(true, 1, false, true));
-        assert!(!opened_by_double_click(true, 1, true, false));
+        assert!(!opened_by_double_click(false, false, 1, true, true));
+        assert!(!opened_by_double_click(true, false, 2, true, true));
+        assert!(!opened_by_double_click(false, true, 2, true, true));
+        assert!(!opened_by_double_click(true, false, 1, false, true));
+        assert!(!opened_by_double_click(true, false, 1, true, false));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_finder_calls_the_full_path_from_the_home_folder() {
+        let home = std::path::Path::new("/Users/anna");
+        let full = std::path::Path::new("/Users/anna/freemapper/freemapper");
+        assert!(called_as_by_finder(true, full, Some(home), Some(home)));
+        assert!(!called_as_by_finder(false, full, Some(home), Some(home)));
+        let typed = std::path::Path::new("freemapper");
+        assert!(!called_as_by_finder(true, typed, Some(home), Some(home)));
+        let elsewhere = std::path::Path::new("/tmp");
+        assert!(!called_as_by_finder(
+            true,
+            full,
+            Some(elsewhere),
+            Some(home)
+        ));
+        assert!(!called_as_by_finder(true, full, None, None));
     }
 
     #[test]
