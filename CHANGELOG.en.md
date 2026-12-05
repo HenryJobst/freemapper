@@ -18,9 +18,11 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - README: "Next" and "Contributing" name today's state: the German states are done (Thuringia without terrain), more countries come next, also as contributions.
 - The outline of Switzerland and Liechtenstein comes from OpenStreetMap (ODbL, about 25 m) instead of Natural Earth, so that the border with France is right.
 - Desktop app: one *Save* button writes the area and the settings together; the paper frames of an existing project are saved as soon as they are kept or deleted. During a run the drawing tools, the place search and the settings are locked, as on the page.
+- Desktop app: map and drawing as on the page. A line follows the pointer while drawing a polygon, the tool turns off once the area is drawn, Esc and Backspace work without the map having the focus, the data tiles carry their names, and *Clear* takes the saved area off the map too.
 
 ### Fixed
 
+- Desktop app: a saved polygon or the outline of a place shows its shape instead of the enclosing rectangle.
 - Desktop app: *Create map* saves unsaved changes first; before, the run silently used the old state.
 - Desktop app: when another program changed `freemapper.toml`, the fields you have not touched show what the file says after the refusal.
 

@@ -488,9 +488,11 @@ On the left is the map, on the right the panel. The desktop app speaks the langu
 - **Draw it yourself:**
   - *Rectangle:* click two corners, or drag one with the mouse. Dragging with Shift held draws a rectangle with any tool.
   - *Polygon:* click the corners one by one. To close it, click the first or the last corner, or click
-    *Close polygon*. Esc cancels, Backspace removes the last corner. A polygon whose edges cross is refused with a message.
-  - *Clear* forgets the chosen area.
-- **Panel:** the chosen area shows the size with buffer, the data tiles (thin lines on the map) and the estimated
+    *Close polygon*; a line follows the pointer. Esc cancels, Backspace removes the last corner, except while you type
+    in a text field. A polygon whose edges cross is refused with a message.
+  - The tool turns off once the area is drawn.
+  - *Clear* takes the area off the map, the saved one too; the file stays as it is. Without an area no run starts.
+- **Panel:** the chosen area shows the size with buffer, the data tiles (thin lines with their names on the map) and the estimated
   download, as on the page. An area that is too large or lies outside the supported states is refused with the
   message of chapter 15, and *Save* stays off. A line says where the area comes from: "From OpenStreetMap: …" with
   the name of the hit, or "Drawn by hand".
