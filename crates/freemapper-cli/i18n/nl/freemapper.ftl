@@ -31,7 +31,7 @@ cli-map-lacks-buildings = De kaart heeft nog geen ALKIS-gebouwen. Vervang de kaa
 cli-map-lacks-canopies = De kaart mist de ALKIS-overkappingen en carports (522), die nu kaartobjecten zijn. Voer run uit met --force om ze toe te voegen; de oude kaart blijft dan bewaard als .omap.bak.
 cli-map-light = De basiskaart: { $joined } lijnen samengevoegd, { $left } verborgen of te klein voor de kandidaatlagen overgelaten (niets verschoven)
 cli-map-light-kept = De kandidaatlagen bevatten nu ook { $left } objecten of stukken die deze versie van de basiskaart haalt (met de tag freemapper:generalized). De behouden kaart heeft ze nog, dus ze staan er dubbel op. Vervang de kaart met --force om op te schonen (de oude blijft bewaard als .omap.bak).
-cli-map-old-candidates = De kaart noemt nog templates/candidates.omap; deze run heeft die met alle kandidaten gevuld. De kandidaten komen nu ook in zeven lagen, elk in een eigen bestand (templates/candidates-*.omap). De kaart toont ze nadat je haar met --force hebt vervangen (de oude blijft bewaard als .omap.bak), of voeg ze zelf toe in OOM (Templates > Open template…).
+cli-map-old-candidates = De kaart noemt nog templates/candidates.omap; deze run heeft die met alle kandidaten gevuld. De kandidaten komen nu ook in acht lagen, elk in een eigen bestand (templates/candidates-*.omap). De kaart toont ze nadat je haar met --force hebt vervangen (de oude blijft bewaard als .omap.bak), of voeg ze zelf toe in OOM (Templates > Open template…).
 cli-paper-frame-kept-map = De papierkaders zijn geschreven als template templates/paper-frame.omap. De bestaande kaart verandert niet en verwijst er dus niet naar: open het in OpenOrienteering Mapper (Templates > Open template…) of vervang de kaart met --force (de oude blijft bewaard als .omap.bak).
 
 ## PDF
@@ -47,7 +47,7 @@ cli-kept-training = Trainingskaart { $path } behouden, zodat een run er geen ove
 ## OCAD
 
 cli-ocad-kept = { $path } behouden (het kan jouw werk bevatten; --force vervangt het en bewaart het oude als .ocd.bak)
-cli-ocad-old-candidates = De OCAD-kaart noemt { $path } nog als achtergrondkaart; deze run heeft die met alle kandidaten gevuld. De kandidaten komen nu ook in zeven lagen, elk in een eigen bestand (-candidates-*.ocd). De OCAD-kaart toont ze nadat je haar met --force hebt vervangen (de oude blijft bewaard als .ocd.bak), of voeg ze zelf toe in OCAD als achtergrondkaarten.
+cli-ocad-old-candidates = De OCAD-kaart noemt { $path } nog als achtergrondkaart; deze run heeft die met alle kandidaten gevuld. De kandidaten komen nu ook in acht lagen, elk in een eigen bestand (-candidates-*.ocd). De OCAD-kaart toont ze nadat je haar met --force hebt vervangen (de oude blijft bewaard als .ocd.bak), of voeg ze zelf toe in OCAD als achtergrondkaarten.
 cli-ocad-wrote = { $count ->
         [one] { $path } geschreven (1 object)
        *[other] { $path } geschreven ({ $count } objecten)
@@ -317,7 +317,7 @@ page-content-group-furniture = Straatmeubilair en lantaarns
 page-content-group-passages = Doorgangen
 page-content-group-contours = Hoogtelijnen
 page-content-group-landforms = Heuveltjes, kuilen, taluds en rotswanden uit het terreinmodel
-page-content-group-vegetation = Vegetatie uit laserpuntenwolken (Brandenburg, Berlijn, Noordrijn-Westfalen, Rijnland-Palts, Saarland en Beieren; uit tot je het kiest; downloadt ongeveer 40 tot 600 MB per km²)
+page-content-group-vegetation = Vegetatie uit laserpuntenwolken (downloadt ongeveer 40 tot 600 MB per km²)
 page-content-group-out-of-bounds = Verboden gebieden
 page-content-group-paths = Paden en spoorwegen
 page-content-group-streets = Straten en pleinen
@@ -769,11 +769,11 @@ cli-summary-map-lacks-buildings = De kaart heeft nog geen ALKIS-gebouwen. Start 
 cli-summary-map-lacks-canopies = De kaart mist de ALKIS-overkappingen en carports (522), die nu kaartobjecten zijn. Start de pipeline met force om ze toe te voegen; ze vervangt de kaart en bewaart de oude als .omap.bak.
 cli-summary-map-light = De basiskaart: { $joined } lijnen samengevoegd, { $left } verborgen of te klein voor de kandidaatlagen overgelaten (niets verschoven)
 cli-summary-map-light-kept = De kandidaatlagen bevatten nu ook { $left } objecten of stukken die deze versie van de basiskaart haalt (met de tag freemapper:generalized). De behouden kaart heeft ze nog, dus ze staan er dubbel op. Start de pipeline met force om de kaart op te schonen; ze bewaart de oude als .omap.bak.
-cli-summary-map-old-candidates = De kaart noemt nog templates/candidates.omap; deze run heeft die met alle kandidaten gevuld. De kandidaten komen nu ook in zeven lagen, elk in een eigen bestand (templates/candidates-*.omap). De kaart toont ze na een run met force (de oude kaart blijft als .omap.bak), of de kaartmaker voegt ze toe in OOM (Templates > Open template…).
+cli-summary-map-old-candidates = De kaart noemt nog templates/candidates.omap; deze run heeft die met alle kandidaten gevuld. De kandidaten komen nu ook in acht lagen, elk in een eigen bestand (templates/candidates-*.omap). De kaart toont ze na een run met force (de oude kaart blijft als .omap.bak), of de kaartmaker voegt ze toe in OOM (Templates > Open template…).
 cli-summary-paper-frame-kept-map = De papierkaders zijn geschreven als template templates/paper-frame.omap. De bestaande kaart verandert niet en verwijst er dus niet naar: de kaartmaker opent het in OpenOrienteering Mapper (Templates > Open template…), of de kaart verwijst ernaar na een run met force (de oude kaart blijft bewaard als .omap.bak).
 cli-summary-wrote-ocad = De OCAD-kaart { $path } geschreven ({ $count } objecten)
 cli-summary-kept-ocad = De bestaande OCAD-kaart { $path } behouden (ze kan het werk van de kaartmaker bevatten; force vervangt haar)
-cli-summary-ocad-old-candidates = De OCAD-kaart noemt { $path } nog als achtergrondkaart; deze run heeft die met alle kandidaten gevuld. De kandidaten komen nu ook in zeven lagen, elk in een eigen bestand (-candidates-*.ocd). De OCAD-kaart toont ze na een run met force (de oude kaart blijft als .ocd.bak), of de kaartmaker voegt ze in OCAD toe als achtergrondkaarten.
+cli-summary-ocad-old-candidates = De OCAD-kaart noemt { $path } nog als achtergrondkaart; deze run heeft die met alle kandidaten gevuld. De kandidaten komen nu ook in acht lagen, elk in een eigen bestand (-candidates-*.ocd). De OCAD-kaart toont ze na een run met force (de oude kaart blijft als .ocd.bak), of de kaartmaker voegt ze in OCAD toe als achtergrondkaarten.
 cli-summary-ocad-left-out = Weggelaten uit de OCAD-kaart: { $skipped } objecten en { $dropped } ontaarde delen
 cli-summary-ocad-symbols = Kies in OCAD Symbol > Load Colors and Symbols From… en kies de officiële symboolset{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -823,7 +823,7 @@ mcp-tool-find-place = Een school, park of andere plaats op naam zoeken (OpenStre
 mcp-param-find-place-query = Naam van de school of plaats, bijv. "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = De nieuwste freemapper-release over dit programma heen installeren. Roep dit pas aan nadat de persoon akkoord is gegaan, met confirm true. De nieuwe versie geldt zodra de assistent de freemapper-server opnieuw start.
 mcp-param-install-update-confirm = true zodra de persoon akkoord is gegaan met het installeren van de nieuwere versie; zonder wordt niets geïnstalleerd.
-mcp-tool-list-layers = De lagen van een project: de kaart, de zeven kandidaatlagen, de papierkaders (paper-frame, alleen als er op de gebiedspagina kaders zijn behouden) en de rastertemplates, elk met zijn bestand, of het al is gemaakt en welke stap het maakt.
+mcp-tool-list-layers = De lagen van een project: de kaart, de acht kandidaatlagen, de papierkaders (paper-frame, alleen als er op de gebiedspagina kaders zijn behouden) en de rastertemplates, elk met zijn bestand, of het al is gemaakt en welke stap het maakt.
 mcp-param-list-layers-dir = Projectmap (absoluut pad of beginnend met ~).
 mcp-tool-open-area-selector = Een pagina in de browser openen waar de gebruiker het kaartgebied tekent (rechthoek of polygoon) of een plaats kiest, de tegels en de downloadgrootte ziet en het opslaat; opslaan maakt de projectmap aan of wijzigt haar gebied. Geeft de URL terug die je de gebruiker geeft. De pagina draait tot de gebruiker op Klaar drukt; opnieuw aanroepen voor dezelfde map geeft dezelfde URL terug.
 mcp-param-open-area-selector-dir = Projectmap (absoluut pad of beginnend met ~); wordt aangemaakt als de gebruiker opslaat.

@@ -73,7 +73,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Switzerland | usable | maps for all of Switzerland and Liechtenstein: terrain model, surface model and orthophoto from swisstopo (open, no key); land cover from swissTLM3D (rock, scree and boulder fields as map objects); laser point clouds for the vegetation of forest maps; buildings from swissTLM3D, paths from OpenStreetMap, permit notes on protected areas (BAFU), canton, municipality and cultural property; program texts also in French and Italian |
 | Austria | usable | maps for all of Austria: terrain model and surface model from the BEV (open, no key), orthophoto from basemap.at; buildings in Tirol and Vienna from the services of the two, elsewhere from the BEV; paths and land use from OpenStreetMap; permit notes: protected areas (Umweltbundesamt), state, district and municipality (Statistik Austria) and a hint on monuments |
 | Great Britain | usable | schoolyard, sprint and forest maps from regional OpenStreetMap extracts. Terrain from 1 m LiDAR in England and Wales and 0.5 m LiDAR where published in Scotland. OS Terrain 50 is used when the map area has no usable LiDAR samples. Permit notes list local authorities, Sites of Special Scientific Interest, Scheduled Monuments and Listed Buildings. No aerial imagery. [Examples](examples/international.en.md#england) |
-| France | preview | schoolyard, sprint and forest maps for metropolitan France and Corsica: terrain and surface model (LiDAR HD), orthophoto, buildings and land use from IGN (open, no key); paths from OpenStreetMap; no permit notes or examples yet |
+| France | preview | schoolyard, sprint and forest maps for metropolitan France and Corsica: terrain and surface model (LiDAR HD), orthophoto, buildings and land use from IGN (open, no key); laser point clouds for the vegetation of forest maps; paths from OpenStreetMap; no permit notes or examples yet |
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 
@@ -265,7 +265,7 @@ Or choose the area on the map, [in the browser](#choosing-the-area-in-the-browse
 - `freemapper derive <dir>` – computes orthophoto, hillshade, slope, local relief and nDSM (height above
   ground: hedges, walls, trees, playground equipment) templates from them, and contour lines (schoolyard
   1 m, sprint 2 m; every fifth an index contour), small knolls, depressions, earth banks and cliffs as
-  candidates; with `--content-set vegetation=candidates` in Brandenburg, Berlin, North Rhine-Westphalia,
+  candidates; in Brandenburg, Berlin, North Rhine-Westphalia,
   Rhineland-Palatinate, Saarland and Bavaria also the vegetation from laser point clouds.
 - `freemapper export <dir>` – writes the OOM map with the buildings as finished map objects (symbol 521,
   with provenance: ALKIS object id and data currency). Buildings up to the buffer around the map area
@@ -282,7 +282,7 @@ Result in the project folder:
 - `templates/orthophoto.jpg`, `hillshade.png`, `slope.png`, `relief.png`, `ndsm.png` – templates behind
   the map, each with a world file (`.jgw`/`.pgw`); hillshade, slope, local relief and nDSM can be
   switched on in OOM. nDSM colours: yellow 0.3–1 m, orange 1–2.5 m, light green 2.5–8 m, dark green above 8 m
-- `templates/candidates-<layer>.omap` – seven template maps (terrain, water, vegetation, paths, barriers,
+- `templates/candidates-<layer>.omap` – eight template maps (terrain, water, vegetation, laser-vegetation, paths, barriers,
   features, out-of-bounds), hidden when the map opens, each with the outline of the map area and the
   candidates of its kind to check and copy: hydrants, benches, tables, lamps, poles, playground equipment,
   trees, hedges, walls, fences, cliffs, sports pitches (rules in `assets/rules/osm-candidates.toml`),

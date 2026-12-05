@@ -426,7 +426,8 @@ Unter den Einstellungen steht der Block „Karte erzeugen“. Er braucht kein Te
 
    ![Der Abschnitt „Was auf die Karte kommt“, aufgeklappt](images/content-groups.webp)
 
-   *Das Profil und die Gruppen. Die Vegetation aus Laserpunktwolken ist aus, bis Sie sie wählen.*
+   *Das Profil und die Gruppen. Die Vegetation aus Laserpunktwolken ist ein Kandidat, solange Sie nichts anderes
+   wählen.*
 3. **„Karte erzeugen“ drücken.** Haben sich das Gebiet oder die Inhaltseinstellungen seit dem letzten Speichern geändert, speichert die Seite sie
    zuerst. „Vorhandene Karte ersetzen“ erscheint nur, wenn es schon eine Karte gibt, und ist nie vorgewählt.
    Ist sie angehakt, fragt ein Dialog nach; „Abbrechen“ ist dort vorgewählt. Die alte Karte bleibt als
@@ -600,7 +601,7 @@ Im Projektordner liegen danach unter anderem:
 | Datei | Was sie ist |
 |---|---|
 | `<name>.omap` | die Karte für OpenOrienteering Mapper, georeferenziert, mit Gebäuden, Überdachungen, Gewässern und Randangaben |
-| `templates/` | die Vorlagen: Luftbild, Schummerung, Hangneigung, lokales Relief, nDOM und die sieben Kandidaten-Layer, in Berlin auch die K5 (Kapitel 13) |
+| `templates/` | die Vorlagen: Luftbild, Schummerung, Hangneigung, lokales Relief, nDOM und die acht Kandidaten-Layer, in Berlin auch die K5 (Kapitel 13) |
 | `templates/paper-frame.omap` | nur wenn Sie auf der Gebietsseite Papierrahmen übernommen haben: die Rahmen als ausgeblendete Vorlage ([Kapitel 6](#papierrahmen)) |
 | `ocad/` | mit `--ocad`: die OCAD-Karte und ihre Vorlagen |
 | `<name>.pdf` | mit `--pdf`: die druckfertige Karte ohne Kandidaten |
@@ -612,7 +613,7 @@ Im Projektordner liegen danach unter anderem:
 | `permits.md`, `permits.json` | mit `--permits` oder `freemapper permits`: die Hinweise zu Genehmigungen (Kapitel 12) |
 
 Öffnen Sie die `.omap`-Datei in OOM. Die Vorlagen sind schon eingebunden; im Menü *Vorlagen* blenden Sie
-sie ein und aus. Die **Kandidaten** liegen darüber, in sieben Vorlagenkarten, einer je Objektart. So
+sie ein und aus. Die **Kandidaten** liegen darüber, in acht Vorlagenkarten, einer je Objektart. So
 können Sie sich eine Art nach der anderen ansehen:
 
 | Layer | Datei | Inhalt | Bild |
@@ -621,6 +622,7 @@ können Sie sich eine Art nach der anderen ansehen:
 | Gelände | `templates/candidates-terrain.omap` | Böschungen, Felsen, Kuppen und Senken, Höhenlinien | [![terrain](images/layer-terrain-thumb.webp)](images/layer-terrain.webp) |
 | Gewässer | `templates/candidates-water.omap` | Bäche, Gräben, Quellen, Brunnen, Teiche | [![water](images/layer-water-thumb.webp)](images/layer-water.webp) |
 | Vegetation | `templates/candidates-vegetation.omap` | offenes Gelände (auch die Grünstreifen der Straßenbefahrung), Vegetationsflächen, Bäume, Hecken | [![vegetation](images/layer-vegetation-thumb.webp)](images/layer-vegetation.webp) |
+| Laser-Vegetation | `templates/candidates-laser-vegetation.omap` | die Vegetationsklassen aus den Laserpunktwolken | |
 | Wege | `templates/candidates-paths.omap` | Wege, Straßen, befestigte Flächen, Treppen, Durchgänge, Brücken | [![paths](images/layer-paths-thumb.webp)](images/layer-paths.webp) |
 | Barrieren | `templates/candidates-barriers.omap` | Mauern, Zäune | [![barriers](images/layer-barriers-thumb.webp)](images/layer-barriers.webp) |
 | Objekte | `templates/candidates-features.omap` | Türme, Denkmäler, Bänke und andere Stadtmöbel, Gebäude, Überdachungen | [![features](images/layer-features-thumb.webp)](images/layer-features.webp) |
@@ -946,9 +948,9 @@ sie bei jeder Schwelle.
 
 ### Vegetation aus Laserpunktwolken
 
-In Brandenburg, Berlin, Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland und in Bayern kann freemapper die
+In Brandenburg, Berlin, Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland, in Bayern und in Frankreich ([Frankreich](#frankreich)) kann freemapper die
 Vegetation aus den klassifizierten Laserpunktwolken der LGB, des Geoportals Berlin, von Geobasis NRW, vom LVermGeo
-RP, vom LVGL bzw. der Bayerischen Vermessungsverwaltung ableiten:
+RP, vom LVGL, der Bayerischen Vermessungsverwaltung bzw. vom IGN ableiten:
 offenes Gelände (401), gut belaufbaren Wald (405), die Grünabstufungen 406, 408 und 410 sowie Unterwuchs (407,
 409). Gemessen wird, wie viele Laserpunkte in jeder 3-m-Zelle in Bodennähe ankommen und wie viele in den
 Höhen hängen bleiben, die einen Läufer bremsen. Das zeigt mehr als das nDOM, das nur die Kronen sieht. Die
@@ -957,13 +959,13 @@ Grünabstufungen folgen der Schicht, durch die man läuft: Von allen Punkten unt
 entstehen auf einem dreimal feineren, leicht weichgezeichneten Raster, damit sie dem Rand der Vegetation folgen
 statt den 3-m-Stufen der Zellen (ADR 0136).
 
-Die Gruppe `vegetation` ist in jedem Profil aus, auch in `full`, denn die Punktwolken sind groß. Je
+Die Gruppe `vegetation` geht in jedem Profil in die Kandidaten (ADR 0237). Die Punktwolken sind groß: Je
 Quadratkilometer-Kachel lädt freemapper etwa 160 MB in Brandenburg, etwa 240 MB in Berlin (als LAZ im
 Zwischenspeicher etwa 100 MB), meist 50 bis 165 MB in Nordrhein-Westfalen, meist 110 bis 500 MB in
 Rheinland-Pfalz, etwa 40 MB im Saarland und meist 100 bis 600 MB in Bayern; ein Park braucht meist zwei bis vier
-Kacheln. Erst `--content-set vegetation=candidates`
-(oder auf der Gebietsseite) lädt sie beim nächsten `fetch` in den gemeinsamen Zwischenspeicher. `derive`
-schreibt daraus `data/vegetation.geojson`, und der Export legt die Flächen in den Kandidaten-Layer Vegetation. An Gebäuden,
+Kacheln. `fetch` lädt sie in den
+gemeinsamen Zwischenspeicher; `--content-set vegetation=off` (oder die Gebietsseite) verhindert das. `derive`
+schreibt daraus `data/vegetation.geojson`, und der Export legt die Flächen in einen eigenen Kandidaten-Layer, `laser-vegetation`. An Gebäuden,
 im Wasser und auf gepflasterten Flächen gibt es keine; auch Dächer, die das ALKIS nicht mehr kennt, erkennt
 freemapper an ihren Laserechos. Wo die Karte schon einen Park oder Wald aus dem ALKIS hat, zeigt der Kandidat
 nur den Teil mit anderer Klasse.
@@ -1326,7 +1328,7 @@ Mit `--ocad` (oder „mit OCAD-Datei“) entsteht der Ordner `ocad/`:
 
 - `<name>.ocd`: die Karte im OCAD-12-Format, mit Georeferenz, Gebäuden und den Vorlagen als
   Hintergrundkarten;
-- `<name>-candidates-<layer>.ocd`: die Kandidaten, eine Karte je Layer (`terrain`, `water`, `vegetation`,
+- `<name>-candidates-<layer>.ocd`: die Kandidaten, eine Karte je Layer (`terrain`, `water`, `vegetation`, `laser-vegetation`,
   `paths`, `barriers`, `features`, `out-of-bounds`), als ausgeblendete Hintergrundkarten eingetragen;
 - die Vorlagenbilder mit Weltdateien.
 
@@ -2180,10 +2182,14 @@ Besonderheiten der Daten:
   Marinestützpunkt in Brest.
 - Leichtbauten werden wie andere Gebäude gezeichnet. Parks und Rasenflächen stehen nur in den Kandidaten aus
   OpenStreetMap.
-- Genehmigungshinweise, Punktwolken und Beispielkarten gibt es für Frankreich noch nicht.
+- Für die Vegetation (als Kandidat eingeschaltet, `vegetation=off` schaltet sie ab) lädt freemapper die Punktwolken von LiDAR HD, je km² etwa 170 bis 300 MB,
+  und rechnet jede Kachel einmal in die UTM-Zone der Karte um. Eine Waldkarte von 4 km² braucht rund 1 GB, bei Lage
+  über Kachelgrenzen mehr. Das IGN gibt keine Jahreszeit vor; bei Befliegungen im Frühjahr und Sommer dringt der
+  Laser schlechter durch das Laub.
+- Genehmigungshinweise und Beispielkarten gibt es für Frankreich noch nicht.
 
 Das Kartengebiet muss vollständig in Frankreich liegen; Küstengewässer zählen dazu. Quellenangabe: „© IGN (Licence
-Ouverte 2.0)“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
+Ouverte 2.0)“, mit Gebäuden und Landnutzung „© IGN, ASP (Licence Ouverte 2.0)“, jeweils mit dem Tag des Abrufs, und „© OpenStreetMap contributors, ODbL“. Die
 [Quellenreferenz](../regions/france-reference.md) nennt Dienste und Ebenen (ADR 0235).
 
 ### Großbritannien

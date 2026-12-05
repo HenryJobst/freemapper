@@ -33,7 +33,7 @@ cli-map-lacks-buildings = Karta še nima stavb iz ALKIS. Če jih želiš dodati,
 cli-map-lacks-canopies = Karti manjkajo nadstreški in nadstreški za avtomobile iz ALKIS (522), ki so zdaj objekti karte. Če jih želiš dodati, zaženi z --force, ki staro karto ohrani kot .omap.bak.
 cli-map-light = Osnovna karta: združenih črt: { $joined }; skritih ali premajhnih objektov, prepuščenih slojem kandidatov: { $left } (nič ni premaknjeno)
 cli-map-light-kept = Sloji kandidatov zdaj vsebujejo tudi objekte ali odseke, ki jih ta različica odstrani z osnovne karte (označeni s freemapper:generalized): { $left }. Ohranjena karta jih še ima, zato se prikažejo dvakrat. Zamenjaj karto z --force, da jo očistiš (stara ostane kot .omap.bak).
-cli-map-old-candidates = Karta še vedno navaja templates/candidates.omap; ta zagon ga je napolnil z vsemi kandidati. Kandidati so zdaj tudi v sedmih slojih, po ena datoteka na sloj (templates/candidates-*.omap). Karta jih navede, ko jo zamenjaš z --force (stara ostane kot .omap.bak), ali pa jih ročno dodaj v OOM (Templates > Open template…).
+cli-map-old-candidates = Karta še vedno navaja templates/candidates.omap; ta zagon ga je napolnil z vsemi kandidati. Kandidati so zdaj tudi v osmih slojih, po ena datoteka na sloj (templates/candidates-*.omap). Karta jih navede, ko jo zamenjaš z --force (stara ostane kot .omap.bak), ali pa jih ročno dodaj v OOM (Templates > Open template…).
 cli-paper-frame-kept-map = Papirni okvirji so zapisani kot predloga templates/paper-frame.omap. Obstoječa karta se ne spremeni, zato se nanjo ne sklicuje: odpri jo v OpenOrienteering Mapper (Templates > Open template…) ali zamenjaj karto z --force (stara ostane kot .omap.bak).
 
 ## PDF
@@ -49,7 +49,7 @@ cli-kept-training = Ohranjena vadbena karta { $path }, da zagon ne prepiše tist
 ## OCAD
 
 cli-ocad-kept = Ohranjeno: { $path } (morda vsebuje tvoje delo; --force ga zamenja in staro ohrani kot .ocd.bak)
-cli-ocad-old-candidates = Karta OCAD še vedno navaja { $path } kot karto v ozadju; ta zagon jo je napolnil z vsemi kandidati. Kandidati so zdaj tudi v sedmih slojih, po ena datoteka na sloj (-candidates-*.ocd). Karta OCAD jih navede, ko jo zamenjaš z --force (stara ostane kot .ocd.bak), ali pa jih v OCAD ročno dodaj kot karte v ozadju.
+cli-ocad-old-candidates = Karta OCAD še vedno navaja { $path } kot karto v ozadju; ta zagon jo je napolnil z vsemi kandidati. Kandidati so zdaj tudi v osmih slojih, po ena datoteka na sloj (-candidates-*.ocd). Karta OCAD jih navede, ko jo zamenjaš z --force (stara ostane kot .ocd.bak), ali pa jih v OCAD ročno dodaj kot karte v ozadju.
 cli-ocad-wrote = { $count ->
         [one] Zapisano: { $path } (1 objekt)
         [two] Zapisano: { $path } ({ $count } objekta)
@@ -329,7 +329,7 @@ page-content-group-furniture = Ulično pohištvo in svetilke
 page-content-group-passages = Prehodi
 page-content-group-contours = Plastnice
 page-content-group-landforms = Vzpetine, vdolbine, brežine in prepadi iz modela reliefa
-page-content-group-vegetation = Vegetacija iz laserskih oblakov točk (Brandenburg, Berlin, Severno Porenje-Vestfalija, Porenje-Pfalška, Posarje in Bavarska; izklopljeno, dokler je ne izbereš; prenese približno 40 do 600 MB na km²)
+page-content-group-vegetation = Vegetacija iz laserskih oblakov točk (prenese približno 40 do 600 MB na km²)
 page-content-group-out-of-bounds = Prepovedana območja
 page-content-group-paths = Poti in železnice
 page-content-group-streets = Ulice in trgi
@@ -783,11 +783,11 @@ cli-summary-map-lacks-buildings = Karta še nima stavb iz ALKIS. Zaženi cevovod
 cli-summary-map-lacks-canopies = Karti manjkajo nadstreški in nadstreški za avtomobile iz ALKIS (522), ki so zdaj objekti karte. Zaženi cevovod s force, da jih dodaš; zamenja karto in staro ohrani kot .omap.bak.
 cli-summary-map-light = Osnovna karta: združenih črt: { $joined }; skritih ali premajhnih objektov, prepuščenih slojem kandidatov: { $left } (nič ni premaknjeno)
 cli-summary-map-light-kept = Sloji kandidatov zdaj vsebujejo tudi objekte ali odseke, ki jih ta različica odstrani z osnovne karte (označeni s freemapper:generalized): { $left }. Ohranjena karta jih še ima, zato se prikažejo dvakrat. Zaženi cevovod s force, da karto očistiš; staro ohrani kot .omap.bak.
-cli-summary-map-old-candidates = Karta še vedno navaja templates/candidates.omap; ta zagon ga je napolnil z vsemi kandidati. Kandidati so zdaj tudi v sedmih slojih, po ena datoteka na sloj (templates/candidates-*.omap). Karta jih navede po zagonu s force (stara karta ostane kot .omap.bak), ali pa jih kartograf doda v OOM (Templates > Open template…).
+cli-summary-map-old-candidates = Karta še vedno navaja templates/candidates.omap; ta zagon ga je napolnil z vsemi kandidati. Kandidati so zdaj tudi v osmih slojih, po ena datoteka na sloj (templates/candidates-*.omap). Karta jih navede po zagonu s force (stara karta ostane kot .omap.bak), ali pa jih kartograf doda v OOM (Templates > Open template…).
 cli-summary-paper-frame-kept-map = Papirni okvirji so zapisani kot predloga templates/paper-frame.omap. Obstoječa karta se ne spremeni, zato se nanjo ne sklicuje: kartograf jo odpre v OpenOrienteering Mapper (Templates > Open template…), ali pa se karta nanjo sklicuje po zagonu s force (stara karta ostane kot .omap.bak).
 cli-summary-wrote-ocad = Zapisana karta OCAD { $path } (objektov: { $count })
 cli-summary-kept-ocad = Ohranjena obstoječa karta OCAD { $path } (morda vsebuje delo kartografa; force jo zamenja)
-cli-summary-ocad-old-candidates = Karta OCAD še vedno navaja { $path } kot karto v ozadju; ta zagon jo je napolnil z vsemi kandidati. Kandidati so zdaj tudi v sedmih slojih, po ena datoteka na sloj (-candidates-*.ocd). Karta OCAD jih navede po zagonu s force (stara karta ostane kot .ocd.bak), ali pa jih kartograf doda v OCAD kot karte v ozadju.
+cli-summary-ocad-old-candidates = Karta OCAD še vedno navaja { $path } kot karto v ozadju; ta zagon jo je napolnil z vsemi kandidati. Kandidati so zdaj tudi v osmih slojih, po ena datoteka na sloj (-candidates-*.ocd). Karta OCAD jih navede po zagonu s force (stara karta ostane kot .ocd.bak), ali pa jih kartograf doda v OCAD kot karte v ozadju.
 cli-summary-ocad-left-out = Izpuščeno iz karte OCAD: objektov { $skipped } in izrojenih delov { $dropped }
 cli-summary-ocad-symbols = V OCAD odpri Symbol > Load Colors and Symbols From… in izberi uradni nabor simbolov{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -837,7 +837,7 @@ mcp-tool-find-place = Poišči šolo, park ali drug kraj po imenu (OpenStreetMap
 mcp-param-find-place-query = Ime šole ali kraja, npr. "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Namesti najnovejšo izdajo freemapperja čez ta program. Pokliči jo šele, ko se je oseba strinjala, s confirm true. Nova različica velja, ko pomočnik znova zažene strežnik freemapper.
 mcp-param-install-update-confirm = true, ko se je oseba strinjala z namestitvijo novejše različice; brez tega se ničesar ne namesti.
-mcp-tool-list-layers = Sloji projekta: karta, sedem slojev kandidatov, papirni okvirji (paper-frame, samo če so bili na strani območja obdržani okvirji) in rastrske predloge, vsak z datoteko, ali je že izdelan in kateri korak ga izdela.
+mcp-tool-list-layers = Sloji projekta: karta, osem slojev kandidatov, papirni okvirji (paper-frame, samo če so bili na strani območja obdržani okvirji) in rastrske predloge, vsak z datoteko, ali je že izdelan in kateri korak ga izdela.
 mcp-param-list-layers-dir = Mapa projekta (absolutna pot ali pot, ki se začne z ~).
 mcp-tool-open-area-selector = Odpre stran v brskalniku, kjer uporabnik nariše območje karte (pravokotnik ali mnogokotnik) ali izbere kraj, vidi ploščice in velikost prenosa ter ga shrani; shranjevanje ustvari mapo projekta ali spremeni njeno območje. Vrne URL, ki ga je treba dati uporabniku. Stran teče, dokler uporabnik ne pritisne Končano; ponoven klic za isto mapo vrne isti URL.
 mcp-param-open-area-selector-dir = Mapa projekta (absolutna pot ali pot, ki se začne z ~); ustvari se, ko uporabnik shrani.

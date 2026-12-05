@@ -33,7 +33,7 @@ cli-map-lacks-buildings = Mapa zatím nemá budovy ALKIS. Chcete-li je přidat, 
 cli-map-lacks-canopies = Mapě chybí přístřešky a přístřešky pro auta ALKIS (522), které jsou nyní objekty mapy. Chcete-li je přidat, spusťte běh s --force, které starou mapu ponechá jako .omap.bak.
 cli-map-light = Základní mapa: spojeno linií: { $joined }, skryto nebo příliš malé, ponecháno pro vrstvy kandidátů: { $left } (nic se neposunulo)
 cli-map-light-kept = Vrstvy kandidátů nově obsahují také objekty nebo úseky ({ $left }), které tato verze ze základní mapy odebírá (označeno freemapper:generalized). Ponechaná mapa je stále má, takže se zobrazí dvakrát. Mapu vyčistíte tak, že ji nahradíte pomocí --force (stará zůstane jako .omap.bak).
-cli-map-old-candidates = Mapa stále uvádí templates/candidates.omap; tento běh ho naplnil všemi kandidáty. Kandidáti nově vycházejí také v sedmi vrstvách, každá v jednom souboru (templates/candidates-*.omap). Mapa je uvede, jakmile ji nahradíte pomocí --force (stará zůstane jako .omap.bak), nebo je přidejte sami v OOM (Templates > Open template…).
+cli-map-old-candidates = Mapa stále uvádí templates/candidates.omap; tento běh ho naplnil všemi kandidáty. Kandidáti nově vycházejí také v osmi vrstvách, každá v jednom souboru (templates/candidates-*.omap). Mapa je uvede, jakmile ji nahradíte pomocí --force (stará zůstane jako .omap.bak), nebo je přidejte sami v OOM (Templates > Open template…).
 cli-paper-frame-kept-map = Papírové rámy jsou zapsány jako podklad templates/paper-frame.omap. Existující mapa se nemění, a proto na něj neodkazuje: otevřete ho v OpenOrienteering Mapper (Templates > Open template…), nebo mapu nahraďte pomocí --force (stará zůstane jako .omap.bak).
 
 ## PDF
@@ -49,7 +49,7 @@ cli-kept-training = Ponechána tréninková mapa { $path }, aby běh nepřepsal 
 ## OCAD
 
 cli-ocad-kept = Ponechán { $path } (může obsahovat vaši práci; --force ho nahradí a starý ponechá jako .ocd.bak)
-cli-ocad-old-candidates = Mapa OCAD stále uvádí { $path } jako mapu na pozadí; tento běh ji naplnil všemi kandidáty. Kandidáti nově vycházejí také v sedmi vrstvách, každá v jednom souboru (-candidates-*.ocd). Mapa OCAD je uvede, jakmile ji nahradíte pomocí --force (stará zůstane jako .ocd.bak), nebo je přidejte sami v OCAD jako mapy na pozadí.
+cli-ocad-old-candidates = Mapa OCAD stále uvádí { $path } jako mapu na pozadí; tento běh ji naplnil všemi kandidáty. Kandidáti nově vycházejí také v osmi vrstvách, každá v jednom souboru (-candidates-*.ocd). Mapa OCAD je uvede, jakmile ji nahradíte pomocí --force (stará zůstane jako .ocd.bak), nebo je přidejte sami v OCAD jako mapy na pozadí.
 cli-ocad-wrote = { $count ->
         [one] Zapsáno { $path } (1 objekt)
         [few] Zapsáno { $path } ({ $count } objekty)
@@ -327,7 +327,7 @@ page-content-group-furniture = Uliční mobiliář a lampy
 page-content-group-passages = Průchody
 page-content-group-contours = Vrstevnice
 page-content-group-landforms = Kupky, prohlubně, zemní stupně a skalní stěny z modelu terénu
-page-content-group-vegetation = Vegetace z laserových mračen bodů (Braniborsko, Berlín, Severní Porýní-Vestfálsko, Porýní-Falc, Sársko a Bavorsko; vypnuto, dokud ji nezvolíte; stahuje asi 40 až 600 MB na km²)
+page-content-group-vegetation = Vegetace z laserových mračen bodů (stahuje asi 40 až 600 MB na km²)
 page-content-group-out-of-bounds = Zakázané prostory
 page-content-group-paths = Cesty a železnice
 page-content-group-streets = Ulice a náměstí
@@ -780,11 +780,11 @@ cli-summary-map-lacks-buildings = Mapa zatím nemá budovy ALKIS. Spusťte pipel
 cli-summary-map-lacks-canopies = Mapě chybí přístřešky a přístřešky pro auta ALKIS (522), které jsou nyní objekty mapy. Spusťte pipeline s force, abyste je přidali; mapu nahradí a starou ponechá jako .omap.bak.
 cli-summary-map-light = Základní mapa: spojeno linií: { $joined }, skryto nebo příliš malé, ponecháno pro vrstvy kandidátů: { $left } (nic se neposunulo)
 cli-summary-map-light-kept = Vrstvy kandidátů nově obsahují také objekty nebo úseky ({ $left }), které tato verze ze základní mapy odebírá (označeno freemapper:generalized). Ponechaná mapa je stále má, takže se zobrazí dvakrát. Mapu vyčistíte spuštěním pipeline s force; starou ponechá jako .omap.bak.
-cli-summary-map-old-candidates = Mapa stále uvádí templates/candidates.omap; tento běh ho naplnil všemi kandidáty. Kandidáti nově vycházejí také v sedmi vrstvách, každá v jednom souboru (templates/candidates-*.omap). Mapa je uvede po běhu s force (stará mapa zůstane jako .omap.bak), nebo je mapér přidá sám v OOM (Templates > Open template…).
+cli-summary-map-old-candidates = Mapa stále uvádí templates/candidates.omap; tento běh ho naplnil všemi kandidáty. Kandidáti nově vycházejí také v osmi vrstvách, každá v jednom souboru (templates/candidates-*.omap). Mapa je uvede po běhu s force (stará mapa zůstane jako .omap.bak), nebo je mapér přidá sám v OOM (Templates > Open template…).
 cli-summary-paper-frame-kept-map = Papírové rámy jsou zapsány jako podklad templates/paper-frame.omap. Existující mapa se nemění, a proto na něj neodkazuje: mapér ho otevře v OpenOrienteering Mapper (Templates > Open template…), nebo na něj mapa odkáže po běhu s force (stará mapa zůstane jako .omap.bak).
 cli-summary-wrote-ocad = Zapsána mapa OCAD { $path } (objektů: { $count })
 cli-summary-kept-ocad = Ponechána existující mapa OCAD { $path } (může obsahovat práci mapéra; force ji nahradí)
-cli-summary-ocad-old-candidates = Mapa OCAD stále uvádí { $path } jako mapu na pozadí; tento běh ji naplnil všemi kandidáty. Kandidáti nově vycházejí také v sedmi vrstvách, každá v jednom souboru (-candidates-*.ocd). Mapa OCAD je uvede po běhu s force (stará mapa zůstane jako .ocd.bak), nebo je mapér přidá sám v OCAD jako mapy na pozadí.
+cli-summary-ocad-old-candidates = Mapa OCAD stále uvádí { $path } jako mapu na pozadí; tento běh ji naplnil všemi kandidáty. Kandidáti nově vycházejí také v osmi vrstvách, každá v jednom souboru (-candidates-*.ocd). Mapa OCAD je uvede po běhu s force (stará mapa zůstane jako .ocd.bak), nebo je mapér přidá sám v OCAD jako mapy na pozadí.
 cli-summary-ocad-left-out = Z mapy OCAD vynecháno: { $skipped } objektů a { $dropped } degenerovaných částí
 cli-summary-ocad-symbols = V OCAD zvolte Symbol > Load Colors and Symbols From… a vyberte oficiální sadu symbolů{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -834,7 +834,7 @@ mcp-tool-find-place = Vyhledá školu, park nebo jiné místo podle názvu (Open
 mcp-param-find-place-query = Název školy nebo místa, např. "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Nainstaluje nejnovější verzi freemapperu přes tento program. Volejte ji, teprve když osoba souhlasila, s confirm true. Nová verze se uplatní, až asistent server freemapperu restartuje.
 mcp-param-install-update-confirm = true, jakmile osoba souhlasila s instalací novější verze; bez toho se nic neinstaluje.
-mcp-tool-list-layers = Vrstvy projektu: mapa, sedm vrstev kandidátů, papírové rámy (paper-frame, jen když byly na stránce území převzaty rámy) a rastrové podklady, každá se svým souborem, zda už vznikla a který krok ji vytváří.
+mcp-tool-list-layers = Vrstvy projektu: mapa, osm vrstev kandidátů, papírové rámy (paper-frame, jen když byly na stránce území převzaty rámy) a rastrové podklady, každá se svým souborem, zda už vznikla a který krok ji vytváří.
 mcp-param-list-layers-dir = Složka projektu (absolutní cesta nebo začínající ~).
 mcp-tool-open-area-selector = Otevře v prohlížeči stránku, kde uživatel nakreslí území mapy (obdélník nebo polygon) nebo zvolí místo, uvidí dlaždice a velikost stažení a území uloží; uložení vytvoří složku projektu nebo změní její území. Vrací URL, které se předá uživateli. Stránka běží, dokud uživatel nestiskne Hotovo; opakované volání pro stejnou složku vrátí stejné URL.
 mcp-param-open-area-selector-dir = Složka projektu (absolutní cesta nebo začínající ~); vytvoří se, když uživatel uloží.

@@ -76,7 +76,7 @@ in OOM oder OCAD.
 | Schweiz | nutzbar | Karten für die ganze Schweiz und Liechtenstein: Geländemodell, Oberflächenmodell und Luftbild der swisstopo (offen, ohne Schlüssel); Bodenbedeckung aus swissTLM3D (Fels, Geröll und Blockfelder als Kartenobjekte); Laser-Punktwolken für die Vegetation von Waldkarten; Gebäude aus swissTLM3D, Wege aus OpenStreetMap, Genehmigungshinweise zu Schutzgebieten (BAFU), Kanton und Gemeinde sowie Kulturgütern; Programmtexte auch auf Französisch und Italienisch |
 | Österreich | nutzbar | Karten für ganz Österreich: Geländemodell und Oberflächenmodell des BEV (offen, ohne Schlüssel), Luftbild von basemap.at; Gebäude in Tirol und Wien von den Landesdiensten, sonst vom BEV; Wege und Landnutzung aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Umweltbundesamt), Bundesland, Bezirk und Gemeinde (Statistik Austria) und ein Hinweis zu Denkmälern |
 | Großbritannien | nutzbar | Schulhof-, Sprint- und Waldkarten aus regionalen OpenStreetMap-Auszügen. Gelände aus 1-m-LiDAR in England und Wales sowie verfügbaren 0,5-m-Kacheln in Schottland. Wo LiDAR fehlt, greift freemapper auf OS Terrain 50 zurück. Genehmigungshinweise nennen örtliche Verwaltungen, SSSI-Schutzgebiete, Scheduled Monuments und Listed Buildings. Kein Luftbild. [Beispiele](examples/international.md#england) |
-| Frankreich | Vorschau | Schulhof-, Sprint- und Waldkarten für das Mutterland und Korsika: Gelände- und Oberflächenmodell (LiDAR HD), Luftbild, Gebäude und Landnutzung vom IGN (offen, ohne Schlüssel); Wege aus OpenStreetMap; noch keine Genehmigungshinweise und Beispiele |
+| Frankreich | Vorschau | Schulhof-, Sprint- und Waldkarten für das Mutterland und Korsika: Gelände- und Oberflächenmodell (LiDAR HD), Luftbild, Gebäude und Landnutzung vom IGN (offen, ohne Schlüssel); Punktwolken für die Vegetation von Waldkarten; Wege aus OpenStreetMap; noch keine Genehmigungshinweise und Beispiele |
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 
@@ -273,7 +273,7 @@ Oder das Gebiet auf der Karte wählen, [im Browser](#gebiet-im-browser-wählen) 
 - `freemapper derive <ordner>` – berechnet daraus Luftbild, Schummerung, Hangneigung, lokales Relief
   und das nDOM (Höhe über Grund: Hecken, Mauern, Bäume, Spielgeräte) als Vorlagen sowie Höhenlinien
   (Schulhof 1 m, Sprint 2 m; jede fünfte als Zählkurve), kleine Kuppen, Senken, Erdböschungen und
-  Felswände als Kandidaten; mit `--content-set vegetation=candidates` in Brandenburg, Berlin,
+  Felswände als Kandidaten; in Brandenburg, Berlin,
   Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland und in Bayern auch die Vegetation aus Laserpunktwolken.
 - `freemapper export <ordner>` – schreibt die OOM-Karte mit den Gebäuden als fertigen Kartenobjekten
   (Symbol 521, mit Herkunft: ALKIS-Objekt-ID und Datenstand). Übernommen werden Gebäude bis zum Puffer
@@ -292,7 +292,7 @@ Ergebnis im Projektordner:
   der Karte, jeweils mit Weltdatei (`.jgw`/`.pgw`); Schummerung, Hangneigung, lokales Relief und nDOM
   lassen sich in OOM einblenden. nDOM-Farben: gelb 0,3–1 m, orange 1–2,5 m, hellgrün 2,5–8 m,
   dunkelgrün über 8 m
-- `templates/candidates-<layer>.omap` – sieben Vorlagenkarten (Gelände, Gewässer, Vegetation, Wege,
+- `templates/candidates-<layer>.omap` – acht Vorlagenkarten (Gelände, Gewässer, Vegetation, Laser-Vegetation, Wege,
   Barrieren, Objekte, Sperrgebiete), beim Öffnen der Karte ausgeblendet, jede mit dem Umriss des
   Kartengebiets und den Kandidaten ihrer Art zum Prüfen und Übernehmen: Hydranten, Bänke, Tische, Laternen, Masten, Spielgeräte,
   Bäume, Hecken, Mauern, Zäune, Felskanten, Sportplätze (Regeln in `assets/rules/osm-candidates.toml`),
