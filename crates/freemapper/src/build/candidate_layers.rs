@@ -291,6 +291,24 @@ mod tests {
         }
     }
 
+    /// The layer list of the MCP server tells the layers apart by their descriptions.
+    #[test]
+    fn every_layer_says_what_it_holds() {
+        let texts: std::collections::HashSet<&str> = CandidateLayer::ALL
+            .iter()
+            .map(|l| l.description())
+            .collect();
+        assert_eq!(texts.len(), CandidateLayer::ALL.len());
+        for text in texts {
+            assert!(text.starts_with("candidates to check: "), "{text}");
+        }
+        assert!(
+            CandidateLayer::LaserVegetation
+                .description()
+                .contains("point clouds")
+        );
+    }
+
     #[test]
     fn a_candidate_of_each_group_lands_in_its_layer() {
         let f = fixture(MapKind::Sprint);
