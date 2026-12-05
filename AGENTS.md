@@ -123,7 +123,7 @@ freemapper run <dir> --pdf
 |---|---|
 | `find <query>` | Lists up to 5 OpenStreetMap places for a name, areas first, one per line with its id (`way/<id>`, `relation/<id>`), and ends with the `init --osm` command for the first area. A place marked `no area` cannot be a map area. `--json` prints the array of MCP `find_place` instead. Nothing found exits with 1, but with `--json` it prints `[]` and exits with 0. |
 | `init <dir>` with `--geojson <file>`, `--osm way/<id>` (plus `--part <n>`) or `--place <name>` | Creates the project. `--kind schoolyard\|sprint\|forest`, `--scale`, `--title`. The GeoJSON holds one polygon in EPSG:4326. |
-| `select <dir>` | Opens the area page in the browser for the user. `--no-browser` only prints the address. `--training` ticks the box "Training map" on the page. A person must draw and save; you cannot do it for them. |
+| `select <dir>` | Opens the area page in the browser for the user. When a newer release exists, the page asks the person in a dialog whether to update; the program then starts again with the same arguments and a new address. `--no-browser` only prints the address. `--training` ticks the box "Training map" on the page. A person must draw and save; you cannot do it for them. |
 | `run <dir>` | `fetch`, `derive` and `export` in one go. |
 | `fetch <dir>` | Downloads into the shared cache. `--offline` uses the cache only. |
 | `derive <dir>` | Computes templates and contours. |

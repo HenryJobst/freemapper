@@ -6,6 +6,7 @@
 
 pub mod background;
 pub mod command;
+pub mod session;
 mod source;
 
 use std::path::PathBuf;
