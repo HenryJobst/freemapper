@@ -192,8 +192,21 @@ it call the tool `install_update`. The tool `check_update` only checks. A runnin
 version until the assistant restarts it; in Claude Desktop, quit the app and open it again. `AGENTS.md` gives the
 assistant these rules.
 
-The area page in the browser shows a line with the command when the last daily check found a newer version. The
-page itself installs nothing.
+#### In the browser and the desktop app
+
+`freemapper select` (also by double click) and `freemapper gui` check at their start. When freemapper knows a newer
+version, a dialog opens:
+
+- **Update now** installs the signed release as `freemapper update` does and starts the same interface again with
+  the same project folder and switches. In the browser a new tab opens; with `--no-browser` the new address is in
+  the terminal. You can close the old tab. Save first: changes that are not saved are lost. The button is off
+  while a map run goes on.
+- **Later** closes the dialog until the next start.
+
+Where the program cannot update itself (built from source, release to be installed by hand, program folder not
+writable), the dialog says why and links the release notes. If the install fails, it shows the error and the
+interface stays usable. With `--offline`, with `CI` set or in mode `off` there is no dialog. A page an assistant
+opened through MCP shows the notice line only.
 
 ## 4. Route A: with an AI assistant
 
@@ -542,7 +555,7 @@ checks the disk space.
   does not fit on the disk, with the free space of each volume. *Open full size* shows the stored picture in the
   program your system uses for pictures.
 - **Update notice:** at the top of the panel, when an earlier check found a newer version, with a link to the
-  release notes.
+  release notes; also the update dialog ([chapter 3](#updating)).
 - **Footer:** at the bottom of the panel stand the program version, as `freemapper --version` names it, and the link
   *Source code (AGPL-3.0-or-later)*. As on the page, every error message of the desktop app ends with the version in
   brackets. The links are clickable and open the address in the browser of your system.

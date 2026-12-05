@@ -77,13 +77,21 @@ struct Cli {
 
 /// Opens the native window of `freemapper gui`.
 #[cfg(feature = "gui")]
-fn launch_gui(dir: PathBuf, cache: Cache) -> anyhow::Result<()> {
-    gui::run(dir, cache, text::lang())
+fn launch_gui(
+    dir: PathBuf,
+    cache: Cache,
+    session: Option<std::sync::Arc<update::session::UpdateSession>>,
+) -> anyhow::Result<()> {
+    gui::run(dir, cache, text::lang(), session)
 }
 
 /// This build has no window: say how to get one.
 #[cfg(not(feature = "gui"))]
-fn launch_gui(_dir: PathBuf, _cache: Cache) -> anyhow::Result<()> {
+fn launch_gui(
+    _dir: PathBuf,
+    _cache: Cache,
+    _session: Option<std::sync::Arc<update::session::UpdateSession>>,
+) -> anyhow::Result<()> {
     anyhow::bail!(text("cli-gui-not-built", &[]))
 }
 
@@ -1089,6 +1097,8 @@ fn main() -> std::process::ExitCode {
     } else {
         args
     };
+    // A double click stands for its arguments here too, so a restart keeps the same folder.
+    let restart_args: Vec<std::ffi::OsString> = args.iter().skip(1).cloned().collect();
     let matches = match command.clone().try_get_matches_from(args) {
         Ok(matches) => matches,
         Err(error) => return parse_error(error),
@@ -1115,12 +1125,22 @@ fn main() -> std::process::ExitCode {
     if !matches!(cli.command, Commands::Mcp { .. }) {
         update::background::remove_stale_files();
     }
-    let check = cli.command.update_check().and_then(|(cache, offline)| {
-        update::background::start_background_check(&update::background::CheckContext::of_command(
-            cache, offline,
-        ))
-    });
-    let result = run(cli);
+    // The area page and the window check at their start and ask in a dialog (ADR 0238); the
+    // other commands check beside their work.
+    let ui = matches!(cli.command, Commands::Select { .. } | Commands::Gui { .. });
+    let (mut check, mut session) = (None, None);
+    if let Some((cache, offline)) = cli.command.update_check() {
+        let ctx = update::background::CheckContext::of_command(cache, offline);
+        if ui {
+            session = Some(update::session::UpdateSession::start(
+                ctx,
+                Box::new(update::session::RealInstaller),
+            ));
+        } else {
+            check = update::background::start_background_check(&ctx);
+        }
+    }
+    let result = run(cli, session.clone());
     let command_ok = result.is_ok();
     let code = match result {
         Ok(code) => code,
@@ -1133,15 +1153,46 @@ fn main() -> std::process::ExitCode {
             std::process::ExitCode::FAILURE
         }
     };
+    // The dialog installed a newer version: this program makes way for it.
+    if let Some(exe) = session.as_ref().and_then(|session| session.restart_exe()) {
+        return restart(&exe, &restart_args);
+    }
     // After the command's own output, its error included.
-    if let Some(report) = check.and_then(|check| check.finish(command_ok)) {
+    let report = match session {
+        Some(session) => session.finish(command_ok),
+        None => check.and_then(|check| check.finish(command_ok)),
+    };
+    if let Some(report) = report {
         report.print();
     }
     code
 }
 
+/// Starts the program at `exe` with the arguments of this start, in this process's place (Unix)
+/// or as a child it waits for (Windows, so that the console stays).
+fn restart(exe: &std::path::Path, args: &[std::ffi::OsString]) -> std::process::ExitCode {
+    let mut command = std::process::Command::new(exe);
+    command.args(args);
+    #[cfg(unix)]
+    let error = std::os::unix::process::CommandExt::exec(&mut command);
+    #[cfg(not(unix))]
+    let error = match command.status() {
+        Ok(status) if status.success() => return std::process::ExitCode::SUCCESS,
+        Ok(_) => return std::process::ExitCode::FAILURE,
+        Err(error) => error,
+    };
+    eprintln!(
+        "{}",
+        text("cli-update-ui-restart-failed", &[("error", v(error))])
+    );
+    std::process::ExitCode::FAILURE
+}
+
 /// Runs the command; an error comes back for `main` to word in the language of the run.
-fn run(cli: Cli) -> anyhow::Result<std::process::ExitCode> {
+fn run(
+    cli: Cli,
+    session: Option<std::sync::Arc<update::session::UpdateSession>>,
+) -> anyhow::Result<std::process::ExitCode> {
     // The adapters of this run, before anything asks the registry. The list of the adapters
     // assembles its own, and an update asks none.
     let mut adapter_lines = Vec::new();
@@ -1450,12 +1501,16 @@ fn run(cli: Cli) -> anyhow::Result<std::process::ExitCode> {
                 },
             };
             tokio::runtime::Runtime::new()?.block_on(async {
-                let selector = select::Selector::start(
+                let selector = select::Selector::start_with(
                     dir.clone(),
                     defaults,
                     cache,
                     port,
                     Some(std::sync::Arc::new(jobs::JobHub::default())),
+                    select_run::Services {
+                        update: session.clone(),
+                        ..select_run::Services::real()
+                    },
                 )
                 .await?;
                 println!("{}", selector.url);
@@ -1469,12 +1524,16 @@ fn run(cli: Cli) -> anyhow::Result<std::process::ExitCode> {
                 }
                 tokio::select! {
                     finished = selector.finished() => finished?,
-                    _ = tokio::signal::ctrl_c() => {}
+                    _ = tokio::signal::ctrl_c() => {
+                        if let Some(session) = &session {
+                            session.cancel_restart();
+                        }
+                    }
                 }
                 anyhow::Ok(())
             })?;
         }
-        Commands::Gui { dir, cache } => launch_gui(dir, cache.cache()?)?,
+        Commands::Gui { dir, cache } => launch_gui(dir, cache.cache()?, session)?,
         Commands::Find { query, json } => find::run(&query, json)?,
         Commands::Adapters {
             command: AdaptersCommand::List { json, project },

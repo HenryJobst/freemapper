@@ -19,6 +19,7 @@ use crate::select_run;
 use crate::select_run::{FolderOpener, PipelineRunner, Services};
 use crate::text::{Lang, TEXTS, v};
 use crate::tiles::{TileError, TileProxy};
+use crate::update::session::{Refusal, UpdateSession};
 use axum::Json;
 use axum::Router;
 use axum::extract::{DefaultBodyLimit, Path as UrlPath, Query, State};
@@ -164,6 +165,8 @@ pub(crate) struct AppState {
     pub(crate) status_gap: std::time::Duration,
     /// The cached build of the project and the newest live map image.
     pub(crate) map_images: crate::select_preview::MapImages,
+    /// The update dialog (ADR 0238).
+    update: Option<Arc<UpdateSession>>,
 }
 
 /// Largest request body of the page: a polygon of 5000 vertices is about 150 KB, and the shared
@@ -212,6 +215,7 @@ impl Selector {
             last_status: std::sync::Mutex::new(None),
             status_gap: services.status_gap,
             map_images: Default::default(),
+            update: services.update,
         });
         let options = ServeOptions {
             port,
@@ -271,6 +275,18 @@ fn router(
         .route(&format!("{prefix}/api/adapters"), get(adapters))
         .route(&format!("{prefix}/api/project"), get(project))
         .route(&format!("{prefix}/api/update"), get(update_notice))
+        .route(
+            &format!("{prefix}/api/update/later"),
+            post(update_later).layer(DefaultBodyLimit::max(select_run::MAX_BODY_SMALL)),
+        )
+        .route(
+            &format!("{prefix}/api/update/install"),
+            post({
+                let (done, stopped) = (Arc::clone(&done), Arc::clone(&stopped));
+                move |state, headers| update_install(state, headers, done, stopped)
+            })
+            .layer(DefaultBodyLimit::max(select_run::MAX_BODY_SMALL)),
+        )
         .route(&format!("{prefix}/api/preview"), post(preview))
         .route(
             &format!("{prefix}/api/map-image"),
@@ -304,11 +320,19 @@ fn router(
         )
         .route(
             &format!("{prefix}/api/done"),
-            post(move || async move {
-                stopped.store(true, Ordering::SeqCst);
-                done.notify_one();
-                Json(json!({ "done": true }))
-            }),
+            post(
+                move |State(state): State<Arc<AppState>>, headers: HeaderMap| async move {
+                    // Closing now would still start the program again after the install.
+                    if state.update.as_ref().is_some_and(|u| u.installing()) {
+                        let busy = TEXTS.text(&page_lang(&headers), "cli-update-ui-busy", &[]);
+                        return (StatusCode::CONFLICT, Json(json!({ "error": busy })))
+                            .into_response();
+                    }
+                    stopped.store(true, Ordering::SeqCst);
+                    done.notify_one();
+                    Json(json!({ "done": true })).into_response()
+                },
+            ),
         )
         .with_state(state)
 }
@@ -556,8 +580,9 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
 }
 
 /// The update notice of the page (spec 3.7): the newer version that the record of the daily check
-/// holds, or null. Reads the record only and sends no request.
-async fn update_notice(State(state): State<Arc<AppState>>) -> Response {
+/// holds, or null. Reads the record only and sends no request. A page of `freemapper select`
+/// adds whether the check of this start still goes on, and what the update dialog shows.
+async fn update_notice(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     use crate::update::background::{CheckContext, recorded_update};
     let ctx = CheckContext::of_command(Some(state.cache.root().to_path_buf()), false);
     // The record is a file in the cache; only a link to the release page reaches the page.
@@ -565,7 +590,77 @@ async fn update_notice(State(state): State<Arc<AppState>>) -> Response {
         let notes = notes.starts_with("https://github.com/").then_some(notes);
         json!({ "version": version.to_string(), "notes": notes })
     });
-    Json(json!({ "available": available })).into_response()
+    let mut answer = json!({ "available": available });
+    if let Some(session) = &state.update {
+        let lang = page_lang(&headers);
+        answer["checking"] = json!(session.checking());
+        answer["dialog"] = match session.offer().filter(|_| session.asks()) {
+            None => Value::Null,
+            Some(offer) => json!({
+                "version": offer.version,
+                "current": env!("CARGO_PKG_VERSION"),
+                "notes": offer.notes,
+                "blocked": offer.blocked.map(|why| why.text(&lang)),
+                "running": state
+                    .hub
+                    .running_for(&state.dir)
+                    .then(|| TEXTS.text(&lang, "cli-update-ui-run-going", &[])),
+                "installing": session.installing(),
+                "error": session.error(),
+            }),
+        };
+    }
+    Json(answer).into_response()
+}
+
+/// `POST api/update/later`: no dialog until the next start.
+async fn update_later(State(state): State<Arc<AppState>>) -> Response {
+    if let Some(session) = &state.update {
+        session.later();
+    }
+    Json(json!({})).into_response()
+}
+
+/// `POST api/update/install`: installs the signed release, then stops the page, so that the
+/// program starts again.
+async fn update_install(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    done: Arc<Notify>,
+    stopped: Arc<AtomicBool>,
+) -> Response {
+    let lang = page_lang(&headers);
+    let refused = |id: &str| {
+        let error = TEXTS.text(&lang, id, &[]);
+        (StatusCode::CONFLICT, Json(json!({ "error": error }))).into_response()
+    };
+    let Some(session) = state.update.clone() else {
+        return refused("cli-update-ui-none");
+    };
+    match session.begin(&state.hub) {
+        Ok(()) => {}
+        Err(Refusal::RunGoing) => return refused("cli-update-ui-run-going"),
+        Err(Refusal::Installing) => return refused("cli-update-ui-busy"),
+        Err(Refusal::NotOffered) => return refused("cli-update-ui-none"),
+    }
+    let hub = Arc::clone(&state.hub);
+    // All of it on the blocking thread: a browser that goes away does not stop it half way.
+    let installed = tokio::task::spawn_blocking(move || {
+        let installed = session.perform(&hub);
+        if installed.is_ok() {
+            stopped.store(true, Ordering::SeqCst);
+            done.notify_one();
+        }
+        installed
+    })
+    .await;
+    match installed {
+        Ok(Ok(())) => Json(json!({ "restarting": true })).into_response(),
+        Ok(Err(error)) => {
+            (StatusCode::BAD_GATEWAY, Json(json!({ "error": error }))).into_response()
+        }
+        Err(e) => internal_error(&lang, e),
+    }
 }
 
 /// The map area in a request body: `area` (GeoJSON) and optionally `source_id` (`way/…`). The

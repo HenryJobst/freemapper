@@ -193,6 +193,8 @@ pub(crate) struct Services {
     pub(crate) opener: Arc<dyn FolderOpener>,
     /// The shortest time between two served status requests.
     pub(crate) status_gap: Duration,
+    /// The update dialog of `freemapper select`; none on a page an agent opened.
+    pub(crate) update: Option<Arc<crate::update::session::UpdateSession>>,
 }
 
 impl Services {
@@ -202,6 +204,7 @@ impl Services {
             runner: Arc::new(RealRunner),
             opener: Arc::new(RealOpener),
             status_gap: Duration::from_millis(200),
+            update: None,
         }
     }
 }
@@ -408,7 +411,15 @@ pub(crate) async fn run(
         // Only a run of another project can be the reason: this folder was checked before.
         Err(_) => error_response(
             StatusCode::CONFLICT,
-            TEXTS.text(&lang, "cli-run-busy-elsewhere", &[]),
+            TEXTS.text(
+                &lang,
+                if state.hub.frozen() {
+                    "cli-update-ui-busy"
+                } else {
+                    "cli-run-busy-elsewhere"
+                },
+                &[],
+            ),
         ),
     }
 }

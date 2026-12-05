@@ -108,6 +108,8 @@ impl JobStatus {
 #[derive(Debug, Default)]
 struct Table {
     next: u64,
+    /// An update is being installed: no job starts (ADR 0238).
+    frozen: bool,
     jobs: HashMap<JobId, Job>,
 }
 
@@ -146,6 +148,9 @@ impl JobHub {
     /// share the download cache.
     pub(crate) fn register(&self, dir: &Path) -> Result<JobId, String> {
         let mut table = self.table();
+        if table.frozen {
+            return Err(crate::text::text("cli-update-ui-busy", &[]));
+        }
         if let Some((id, job)) = table
             .jobs
             .iter()
@@ -176,6 +181,26 @@ impl JobHub {
             },
         );
         Ok(id)
+    }
+
+    /// Stops new jobs, for an update; false, and nothing changes, while a job runs.
+    pub(crate) fn freeze(&self) -> bool {
+        let mut table = self.table();
+        let idle = table
+            .jobs
+            .values()
+            .all(|job| job.state != JobState::Running);
+        table.frozen |= idle;
+        idle
+    }
+
+    /// Lets jobs start again, after an update that failed.
+    pub(crate) fn thaw(&self) {
+        self.table().frozen = false;
+    }
+
+    pub(crate) fn frozen(&self) -> bool {
+        self.table().frozen
     }
 
     fn control(&self, id: &str) -> Option<RunControl> {

@@ -12,6 +12,8 @@ use crate::jobs::JobHub;
 use crate::pipeline::{ResultFile, Step};
 use crate::select::tests::{json_post, origin_of, request};
 use crate::select::{Defaults, Selector};
+use crate::update::session::UpdateSession;
+use crate::update::session::tests::{FakeInstaller, offering};
 
 /// A run that reports two steps and waits for the test to let it finish (or for a cancel).
 struct StubRunner {
@@ -110,6 +112,16 @@ impl Page {
         status_gap: Duration,
         cache: Option<Cache>,
     ) -> Self {
+        Self::build(saved, opener_fails, status_gap, cache, None).await
+    }
+
+    async fn build(
+        saved: bool,
+        opener_fails: bool,
+        status_gap: Duration,
+        cache: Option<Cache>,
+        update: Option<Arc<UpdateSession>>,
+    ) -> Self {
         let root = tempfile::tempdir().unwrap();
         let project = root.path().join("p");
         if saved {
@@ -142,6 +154,7 @@ impl Page {
         };
         let cache = cache.unwrap_or_else(|| Cache::new(root.path().join("cache")));
         let services = Services {
+            update,
             tiles: TileProxy::new(),
             runner: runner.clone(),
             opener: opener.clone(),
@@ -603,7 +616,13 @@ async fn open_folder_fails_softly() {
 async fn the_guards_cover_the_new_routes() {
     let page = Page::new(true).await;
     let origin = origin_of(&page.selector.url);
-    for route in ["api/run", "api/cancel", "api/open-folder"] {
+    for route in [
+        "api/run",
+        "api/cancel",
+        "api/open-folder",
+        "api/update/install",
+        "api/update/later",
+    ] {
         let variants: [(&str, Vec<String>); 5] = [
             ("no origin", vec!["Content-Type: application/json".into()]),
             (
@@ -764,4 +783,101 @@ fn only_plain_https_links_are_passed_to_the_system() {
     ] {
         assert!(!safe_link(bad), "{bad:?}");
     }
+}
+
+// --- The update dialog (ADR 0238) --------------------------------------------------------------
+
+async fn updating_page(installer: FakeInstaller) -> Page {
+    Page::build(true, false, Duration::ZERO, None, Some(offering(installer))).await
+}
+
+async fn update_answer(page: &Page) -> Value {
+    let (status, _, text) = request(
+        &page.selector.url,
+        "GET",
+        "api/update",
+        vec![],
+        String::new(),
+    )
+    .await;
+    assert_eq!(status, 200, "{text}");
+    serde_json::from_str(&text).unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_without_a_session_offers_no_install() {
+    let page = Page::new(true).await;
+    assert!(update_answer(&page).await.get("dialog").is_none());
+    let (status, answer) = page.post("api/update/install", "{}").await;
+    assert_eq!(status, 409, "{answer}");
+    assert!(page.selector.is_running());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_dialog_offers_the_version_until_later() {
+    let page = updating_page(FakeInstaller::default()).await;
+    let answer = update_answer(&page).await;
+    assert_eq!(answer["checking"], false);
+    assert_eq!(answer["dialog"]["version"], "99.0.0");
+    assert_eq!(answer["dialog"]["current"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(answer["dialog"]["blocked"], Value::Null);
+    assert_eq!(answer["dialog"]["running"], Value::Null);
+    assert_eq!(answer["dialog"]["installing"], false);
+    assert_eq!(page.post("api/update/later", "{}").await.0, 200);
+    assert_eq!(update_answer(&page).await["dialog"], Value::Null);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn no_install_while_a_run_goes_on() {
+    let installer = FakeInstaller::default();
+    let calls = Arc::clone(&installer.calls);
+    let page = updating_page(installer).await;
+    assert_eq!(page.post("api/run", "{}").await.0, 202);
+    assert!(update_answer(&page).await["dialog"]["running"].is_string());
+    let (status, answer) = page.post("api/update/install", "{}").await;
+    assert_eq!(status, 409, "{answer}");
+    assert!(
+        answer["error"].as_str().unwrap().contains("map run"),
+        "{answer}"
+    );
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+    page.release.send(()).unwrap();
+    page.wait_for("done").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_install_stops_the_page_for_the_restart() {
+    let installer = FakeInstaller::default();
+    let calls = Arc::clone(&installer.calls);
+    let page = updating_page(installer).await;
+    let (status, answer) = page.post("api/update/install", "{}").await;
+    assert_eq!(status, 200, "{answer}");
+    assert_eq!(answer["restarting"], true);
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(!page.selector.is_running());
+    tokio::time::timeout(Duration::from_secs(5), page.selector.finished())
+        .await
+        .expect("the server stops")
+        .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_install_keeps_the_page() {
+    let page = updating_page(FakeInstaller {
+        fail: true,
+        ..Default::default()
+    })
+    .await;
+    let (status, answer) = page.post("api/update/install", "{}").await;
+    assert_eq!(status, 502, "{answer}");
+    assert!(
+        answer["error"].as_str().unwrap().contains("503"),
+        "{answer}"
+    );
+    assert!(page.selector.is_running());
+    let dialog = update_answer(&page).await["dialog"].clone();
+    assert_eq!(dialog["error"], answer["error"]);
+    // Runs start again.
+    assert_eq!(page.post("api/run", "{}").await.0, 202);
+    page.release.send(()).unwrap();
 }

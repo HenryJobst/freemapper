@@ -8,6 +8,8 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 mod isolation;
+#[cfg(all(unix, feature = "test-stub", debug_assertions))]
+mod support;
 use isolation::isolated;
 
 use serde_json::{Value, json};
@@ -1047,6 +1049,11 @@ fn update_answer(record: Option<Value>, base: &str) -> Value {
     serde_json::from_str(&body).unwrap()
 }
 
+/// The notice line of `api/update`; the dialog's fields are tested with the server.
+fn notice_of(answer: &Value) -> Value {
+    json!({ "available": answer["available"] })
+}
+
 fn available_record(version: &str) -> Value {
     json!({
         "at": chrono::Utc::now().timestamp(),
@@ -1067,8 +1074,9 @@ fn api_update_reads_the_record_only() {
     listener.set_nonblocking(true).unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let answer = update_answer(Some(available_record("9.9.9")), &base);
+    assert_eq!(answer["dialog"]["version"], "9.9.9");
     assert_eq!(
-        answer,
+        notice_of(&answer),
         json!({"available": {
             "version": "9.9.9",
             "notes": "https://github.com/HenryJobst/freemapper/releases/tag/v9.9.9",
@@ -1081,7 +1089,7 @@ fn api_update_reads_the_record_only() {
         "result": {"outcome": "current"},
     });
     assert_eq!(
-        update_answer(Some(current), &base),
+        notice_of(&update_answer(Some(current), &base)),
         json!({"available": null})
     );
     assert!(listener.accept().is_err(), "the update stub got a request");
@@ -1095,7 +1103,7 @@ fn api_update_drops_notes_outside_github() {
     record["result"]["notes"] = json!("https://example.org/notes");
     let answer = update_answer(Some(record), "http://127.0.0.1:9");
     assert_eq!(
-        answer,
+        notice_of(&answer),
         json!({"available": {"version": "9.9.9", "notes": null}})
     );
 }
@@ -1107,7 +1115,10 @@ fn api_update_null_without_record() {
     let base = format!("http://{}", listener.local_addr().unwrap());
     // Without a record the daily check is due and may run against the stub, which says nothing;
     // the answer of the page is null either way.
-    assert_eq!(update_answer(None, &base), json!({"available": null}));
+    assert_eq!(
+        notice_of(&update_answer(None, &base)),
+        json!({"available": null})
+    );
 }
 
 #[test]
@@ -1117,7 +1128,74 @@ fn api_update_is_null_in_a_source_build() {
         return;
     }
     let answer = update_answer(Some(available_record("9.9.9")), "http://127.0.0.1:9");
-    assert_eq!(answer, json!({"available": null}));
+    assert_eq!(notice_of(&answer), json!({"available": null}));
+    // The dialog says why this build cannot install.
+    let why = answer["dialog"]["blocked"].as_str().unwrap();
+    assert!(why.contains("built from source"), "{why}");
+}
+
+/// The whole way against the stub: the check of this start, "update now", and the new program
+/// started with the same arguments.
+#[cfg(all(unix, feature = "test-stub", debug_assertions))]
+#[test]
+fn update_now_installs_and_starts_the_page_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let (folder, work) = (dir.path().join("bin"), dir.path().join("work"));
+    std::fs::create_dir(&folder).unwrap();
+    std::fs::create_dir(&work).unwrap();
+    let program = support::copied_program(&folder);
+    let Some(stub) = support::installable_release(&work) else {
+        return;
+    };
+    let (cache, project) = (dir.path().join("cache"), dir.path().join("p"));
+    let mut child = isolated(Command::new(&program))
+        .env("FREEMAPPER_LANG", "en")
+        .env_remove("CI")
+        .env("FREEMAPPER_UPDATE", "notify")
+        .env("FREEMAPPER_CONFIG_DIR", dir.path().join("config"))
+        .env("FREEMAPPER_UPDATE_TEST_BASE", &stub.base)
+        .arg("select")
+        .arg(&project)
+        .args(["--no-browser", "--cache-dir"])
+        .arg(&cache)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut stdout = BufReader::new(child.stdout.take().unwrap());
+    let mut url = String::new();
+    stdout.read_line(&mut url).unwrap();
+    let url = url.trim().to_string();
+    let selector = Selector {
+        child,
+        url,
+        agent: ureq::Agent::config_builder()
+            .http_status_as_error(false)
+            .build()
+            .into(),
+    };
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let (_, body) = selector.get("api/update");
+        let answer: Value = serde_json::from_str(&body).unwrap();
+        if answer["dialog"]["version"] == "99.0.0" {
+            break;
+        }
+        assert!(Instant::now() < deadline, "{answer}");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let (status, answer) = selector.post("api/update/install", json!({}));
+    assert_eq!(status, 200, "{answer}");
+    let mut rest = String::new();
+    stdout.read_to_string(&mut rest).unwrap();
+    assert_eq!(
+        rest.trim_end(),
+        format!(
+            "restarted select {} --no-browser --cache-dir {}",
+            project.display(),
+            cache.display()
+        )
+    );
 }
 
 // --- Content profiles (ADR 0100, 0101) -------------------------------------------------------

@@ -1167,10 +1167,15 @@ function showContent() {
 
 // --- Update notice ---------------------------------------------------------------------------
 
-/** One quiet line when the daily check found a newer version; no button, the command does it. */
+/**
+ * One quiet line when the daily check found a newer version, and the dialog that installs it
+ * (ADR 0238). Asks again while the check or the dialog is open: a run may start or end.
+ */
 async function showUpdateNotice() {
   try {
-    const { available } = await api("api/update");
+    const { available, checking, dialog } = await api("api/update");
+    showUpdateDialog(dialog);
+    if (checking || dialog) setTimeout(showUpdateNotice, 1000);
     if (!available) return;
     const notice = $("update-notice");
     notice.replaceChildren(t("page-update-available", { version: available.version }), " ");
@@ -1191,6 +1196,81 @@ async function showUpdateNotice() {
   }
 }
 
+// --- Update dialog -----------------------------------------------------------------------------
+
+let updating = false;
+let updateFailure = "";
+
+function showUpdateDialog(offer) {
+  const dialog = $("update-dialog");
+  if (updating) return;
+  if (!offer || typeof dialog.showModal !== "function") {
+    if (dialog.open) dialog.close();
+    return;
+  }
+  $("update-offer").textContent = t("page-update-offer", {
+    version: offer.version,
+    current: offer.current,
+  });
+  $("update-restart").hidden = Boolean(offer.blocked);
+  const why = offer.blocked || offer.running || (offer.installing ? t("page-update-installing") : "");
+  $("update-why").textContent = why || "";
+  $("update-why").hidden = !why;
+  const error = updateFailure || offer.error || "";
+  $("update-error").textContent = error;
+  $("update-error").hidden = !error;
+  const link = $("update-link");
+  link.hidden = !(typeof offer.notes === "string" && offer.notes.startsWith("https://github.com/"));
+  if (!link.hidden) link.href = offer.notes;
+  $("update-now").hidden = Boolean(offer.blocked);
+  $("update-now").disabled = Boolean(offer.running || offer.installing);
+  $("update-later").disabled = Boolean(offer.installing);
+  if (!dialog.open) dialog.showModal();
+}
+
+async function installUpdate() {
+  updating = true;
+  updateFailure = "";
+  $("update-now").disabled = true;
+  $("update-later").disabled = true;
+  $("update-error").hidden = true;
+  $("update-why").textContent = t("page-update-installing");
+  $("update-why").hidden = false;
+  try {
+    await api("api/update/install", {});
+    // The server is gone now; the new version opens its own page.
+    $("update-dialog").close();
+    $("closed").querySelector("p").textContent = t("page-update-restarted");
+    $("next").textContent = "";
+    $("closed").hidden = false;
+  } catch (e) {
+    // The next poll shows the buttons again.
+    updateFailure = e.message;
+    $("update-error").textContent = e.message;
+    $("update-error").hidden = false;
+    updating = false;
+  }
+}
+
+async function postponeUpdate() {
+  $("update-dialog").close();
+  try {
+    await api("api/update/later", {});
+  } catch (e) {
+    // The next start asks again anyway.
+  }
+}
+
+function bindUpdateDialog() {
+  $("update-now").addEventListener("click", installUpdate);
+  $("update-later").addEventListener("click", postponeUpdate);
+  // Escape is "later", but not in the middle of an install.
+  $("update-dialog").addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (!$("update-later").disabled) postponeUpdate();
+  });
+}
+
 // --- Start -----------------------------------------------------------------------------------
 
 async function start() {
@@ -1205,6 +1285,7 @@ async function start() {
     project = await api("api/project");
     $("folder").textContent = project.dir;
     if (project.version) $("version").textContent = project.version;
+    bindUpdateDialog();
     showUpdateNotice();
     showSettings();
     fillPaperFormats();

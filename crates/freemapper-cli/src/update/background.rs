@@ -132,7 +132,17 @@ impl BackgroundCheck {
     /// is installed instead (`update-installing` is printed here, before the download); a failed
     /// install is one warning and never changes the exit code of the command.
     pub fn finish(self, command_ok: bool) -> Option<Report> {
-        match &self.settle()? {
+        let result = self.settle()?;
+        self.report(result, command_ok)
+    }
+
+    /// The report of a settled check, as [`Self::finish`] gives it.
+    pub(super) fn report(
+        self,
+        result: Result<Outcome, UpdateError>,
+        command_ok: bool,
+    ) -> Option<Report> {
+        match &result {
             Ok(outcome @ Outcome::Available { version, notes, .. }) => {
                 if self.mode == Mode::Install && command_ok {
                     return Some(self.install(outcome, version, notes));
@@ -161,7 +171,7 @@ impl BackgroundCheck {
 
     /// Waits for the check as [`Self::finish`] does and records the attempt. `None` when it was
     /// dropped or stopped.
-    fn settle(&self) -> Option<Result<Outcome, UpdateError>> {
+    pub(super) fn settle(&self) -> Option<Result<Outcome, UpdateError>> {
         let result = match self
             .result
             .recv_timeout(LIMIT.saturating_sub(self.started.elapsed()))
@@ -290,7 +300,16 @@ pub fn check_for_server(ctx: &CheckContext, tell: impl FnOnce(String) + Send + '
 /// check holds, under the same conditions as the check itself (apart from the 24 hours). Reads
 /// the record only; the area page uses it too.
 pub fn recorded_update(ctx: &CheckContext) -> Option<(Version, String)> {
-    if !ctx.release || ctx.ci || ctx.offline || ctx.mode == Mode::Off {
+    if !ctx.release {
+        return None;
+    }
+    recorded_newer(ctx)
+}
+
+/// [`recorded_update`] without the rule for builds from source: the update dialog of such a
+/// build says why it cannot install (ADR 0238).
+pub(super) fn recorded_newer(ctx: &CheckContext) -> Option<(Version, String)> {
+    if ctx.ci || ctx.offline || ctx.mode == Mode::Off {
         return None;
     }
     let record = load_record(&ctx.cache_dir.as_ref()?.join(RECORD))?;

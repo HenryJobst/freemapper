@@ -36,6 +36,7 @@ use crate::select_run::{
     FolderOpener, LinkOpener, PipelineRunner, RealLinkOpener, RealOpener, RealRunner, safe_link,
 };
 use crate::text::{Lang, TEXTS, v};
+use crate::update::session::{Blocked, UpdateSession};
 
 /// `bytes` in the unit that fits, with one decimal from kilobytes on.
 pub(crate) fn human_size(bytes: u64) -> String {
@@ -955,6 +956,9 @@ pub(crate) struct Window {
     /// The first character shown of each line while the log does not wrap.
     log_column: usize,
     update: Option<UpdateNotice>,
+    /// The update dialog (ADR 0238), and whether it was opened.
+    session: Option<Arc<UpdateSession>>,
+    update_asked: bool,
     /// The picture of the map objects that the last export wrote.
     preview: Preview,
     /// The preview with content settings that are not saved yet, and its state.
@@ -1021,6 +1025,8 @@ impl Window {
             log_wrap: true,
             log_column: 0,
             update: None,
+            session: None,
+            update_asked: false,
             placing: Placing {
                 format: None,
                 orientation: Orientation::Landscape,
@@ -1283,6 +1289,122 @@ impl Window {
             &[("version", v(&notice.version))],
         );
         Some(format!("{said} freemapper update."))
+    }
+
+    /// The session whose offer the window shows in its notice and its dialog.
+    pub(crate) fn set_session(&mut self, session: Arc<UpdateSession>) {
+        self.session = Some(session);
+    }
+
+    /// The notice follows the check of this start. A build from source has the dialog only: the
+    /// notice names `freemapper update`, which it does not have.
+    fn sync_update(&mut self) {
+        let Some(offer) = self.session.as_ref().and_then(|s| s.offer()) else {
+            return;
+        };
+        if offer.blocked != Some(Blocked::Source) {
+            let notice = update_notice_of(Some((offer.version, offer.notes.unwrap_or_default())));
+            if self.update != notice {
+                self.set_update(notice);
+            }
+        }
+    }
+
+    /// The dialog that offers the newer version: "update now" installs it and closes the window,
+    /// "later" (also Escape) keeps it closed until the next start.
+    fn update_dialog(&mut self, ui: &mut Ui<'_>) {
+        let Some(session) = self.session.clone() else {
+            return;
+        };
+        if session.restart_exe().is_some() {
+            ui.quit();
+            return;
+        }
+        let Some(offer) = session.offer().filter(|_| session.asks()) else {
+            return;
+        };
+        if !self.update_asked {
+            self.update_asked = true;
+            ui.open_dialog("update");
+        }
+        let installing = session.installing();
+        let running = self.running();
+        let lang = self.model.lang.clone();
+        let title = self.text("page-update-title");
+        let versions = TEXTS.text(
+            &lang,
+            "page-update-offer",
+            &[
+                ("version", v(&offer.version)),
+                ("current", v(env!("CARGO_PKG_VERSION"))),
+            ],
+        );
+        let (mut now, mut later, mut notes) = (false, false, false);
+        ui.dialog("update").title(title).children(|ui| {
+            ui.column().gap(12).w(420).children(|ui| {
+                ui.text(&versions).w_fill();
+                match &offer.blocked {
+                    Some(why) => {
+                        ui.alert(why.text(&lang)).warning();
+                    }
+                    None => {
+                        ui.text(self.text("page-update-restart-note")).w_fill();
+                    }
+                }
+                if installing {
+                    ui.text(self.text("page-update-installing")).muted();
+                } else if running && offer.blocked.is_none() {
+                    ui.text(TEXTS.text(&lang, "cli-update-ui-run-going", &[]))
+                        .muted()
+                        .w_fill();
+                }
+                if let Some(error) = session.error() {
+                    ui.alert(error).danger();
+                }
+                if offer.notes.is_some() {
+                    let label = self.text("page-update-notes");
+                    notes = ui
+                        .rich_text(|t| {
+                            t.link(&label, 1_u8);
+                        })
+                        .clicked_key()
+                        .is_some();
+                }
+                ui.row().gap(8).children(|ui| {
+                    later = ui
+                        .button(self.text("page-update-later"))
+                        .disabled(installing)
+                        .clicked();
+                    if offer.blocked.is_none() {
+                        now = ui
+                            .button(self.text("page-update-now"))
+                            .primary()
+                            .disabled(installing || running)
+                            .clicked();
+                    }
+                });
+            });
+        });
+        if notes && let Some(link) = &offer.notes {
+            self.open_link(link);
+        }
+        if now && session.begin(&self.model.hub).is_ok() {
+            let hub = Arc::clone(&self.model.hub);
+            // The session wakes the window when it is done.
+            std::thread::spawn(move || {
+                let _ = session.perform(&hub);
+            });
+        } else if later {
+            session.later();
+            ui.close_dialog("update");
+        } else if !ui.is_dialog_open("update") {
+            // Escape or a click beside it: "later", but not in the middle of an install.
+            if installing {
+                ui.open_dialog("update");
+            } else {
+                session.later();
+            }
+        }
     }
 
     /// Takes the kept frame at `index` away.
@@ -2562,6 +2684,11 @@ impl App for Window {
         self.attach(&waker);
         self.poll_places();
         self.update_live();
+        if let Some(session) = &self.session {
+            let waker = waker.clone();
+            session.set_waker(move || waker.wake());
+        }
+        self.sync_update();
         ui.row().w_fill().h_fill().children(|ui| {
             ui.column()
                 .w_fill()
@@ -2707,6 +2834,15 @@ impl App for Window {
         {
             self.start(&waker);
         }
+        self.update_dialog(ui);
+    }
+
+    fn close_requested(&mut self, _window: cpui::Window) -> bool {
+        // Closing now would end an install half way.
+        !self
+            .session
+            .as_ref()
+            .is_some_and(|s| s.installing() && s.restart_exe().is_none())
     }
 
     fn paint(&mut self, tag: u32, frame: &mut Frame<'_>, rect: Rect) {
@@ -2722,8 +2858,12 @@ impl App for Window {
 }
 
 /// Opens the window for `dir` and returns when it is closed.
-pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> {
-    let window_cache_root = cache.root().to_path_buf();
+pub(crate) fn run(
+    dir: PathBuf,
+    cache: Cache,
+    lang: Lang,
+    session: Option<Arc<UpdateSession>>,
+) -> anyhow::Result<()> {
     let lang_for_layers = lang.clone();
     let model = Model::new(
         dir,
@@ -2734,7 +2874,6 @@ pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> 
     );
     let tiles = ProxySource::new()?;
     let finder = Nominatim::new(lang);
-    let ctx = crate::update::background::CheckContext::of_command(Some(window_cache_root), false);
     let mut window = Window::new(
         model,
         Arc::new(RealOpener),
@@ -2747,15 +2886,16 @@ pub(crate) fn run(dir: PathBuf, cache: Cache, lang: Lang) -> anyhow::Result<()> 
             Arc::new(WmsSource::real(preview.clone())) as Arc<dyn TileSource>
         }),
     );
-    window.set_update(update_notice_of(
-        crate::update::background::recorded_update(&ctx),
-    ));
+    if let Some(session) = session {
+        window.set_session(session);
+    }
     cpui::run(cpui::Options::new("freemapper").size(1180, 780), window)
         .map_err(|e| anyhow::anyhow!("{e}"))
 }
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use crate::update::session::tests::{FakeInstaller, offering};
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
@@ -3988,6 +4128,61 @@ pub(crate) mod tests {
         window.set_update(update_notice_of(Some(("9.9.9".to_string(), String::new()))));
         assert!(window.update_text().unwrap().contains("9.9.9"));
         assert!(colours_drawn(&mut window) >= plain);
+    }
+
+    /// A saved project in a driven window whose session offers 99.0.0.
+    fn updating_window(
+        installer: FakeInstaller,
+    ) -> (tempfile::TempDir, Arc<UpdateSession>, Driven) {
+        let (root, dir) = saved_project();
+        let model = model_with(&dir, &root.path().join("cache"), Arc::new(QuickRunner));
+        let mut window = window_for(model);
+        let session = offering(installer);
+        window.set_session(Arc::clone(&session));
+        let mut driven = Driven::new(window);
+        driven.frame();
+        (root, session, driven)
+    }
+
+    #[test]
+    fn later_closes_the_update_dialog_for_this_start() {
+        let installer = FakeInstaller::default();
+        let calls = Arc::clone(&installer.calls);
+        let (_root, session, mut driven) = updating_window(installer);
+        assert!(driven.window.update_text().unwrap().contains("99.0.0"));
+        click_text(&mut driven, "page-update-later");
+        assert!(!session.asks());
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        driven.frame();
+        let label = driven.window.text("page-update-now");
+        assert!(driven.named(&label).is_none());
+    }
+
+    #[test]
+    fn update_now_installs_for_the_restart() {
+        let installer = FakeInstaller::default();
+        let calls = Arc::clone(&installer.calls);
+        let (_root, session, mut driven) = updating_window(installer);
+        click_text(&mut driven, "page-update-now");
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while session.restart_exe().is_none() {
+            assert!(std::time::Instant::now() < deadline, "no install");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert!(cpui::App::close_requested(
+            &mut driven.window,
+            cpui::Window::MAIN
+        ));
+    }
+
+    #[test]
+    fn the_window_stays_open_during_an_install() {
+        let (_root, session, mut driven) = updating_window(FakeInstaller::default());
+        let mut close = || cpui::App::close_requested(&mut driven.window, cpui::Window::MAIN);
+        assert!(close());
+        session.begin(&JobHub::default()).unwrap();
+        assert!(!close());
     }
 
     #[test]

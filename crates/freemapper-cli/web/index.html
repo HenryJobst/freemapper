@@ -215,6 +215,18 @@
     </div>
   </form>
 </dialog>
+<dialog id="update-dialog" aria-labelledby="update-title" aria-describedby="update-offer">
+  <h2 id="update-title" data-text="page-update-title"></h2>
+  <p id="update-offer"></p>
+  <p id="update-restart" data-text="page-update-restart-note"></p>
+  <p id="update-why" class="notice" role="status" hidden></p>
+  <p id="update-error" class="error-text" role="alert" hidden></p>
+  <p><a id="update-link" target="_blank" rel="noopener" data-text="page-update-notes" hidden></a></p>
+  <div class="dialog-buttons">
+    <button id="update-later" type="button" autofocus data-text="page-update-later"></button>
+    <button id="update-now" type="button" data-text="page-update-now"></button>
+  </div>
+</dialog>
 <script src="assets/vendor/leaflet/leaflet.js"></script>
 <script type="module" src="assets/app.js"></script>
 <script type="module" src="assets/run.js"></script>

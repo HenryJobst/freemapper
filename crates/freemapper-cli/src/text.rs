@@ -385,6 +385,7 @@ mod tests {
                 "note",
                 v("Nur diese amtlichen analogen Karten sind rechtsverbindlich."),
             ),
+            ("current", v("0.33.0")),
             // The adapter warnings the MCP server passes on.
             (
                 "lines",
@@ -422,6 +423,7 @@ mod tests {
             include_str!("update/mod.rs"),
             include_str!("update/background.rs"),
             include_str!("update/command.rs"),
+            include_str!("update/session.rs"),
             include_str!("update/source.rs"),
             include_str!("sources.rs"),
             include_str!("corrections.rs"),
@@ -459,6 +461,7 @@ mod tests {
             include_str!("update/mod.rs"),
             include_str!("update/background.rs"),
             include_str!("update/command.rs"),
+            include_str!("update/session.rs"),
             include_str!("update/source.rs"),
             include_str!("sources.rs"),
             include_str!("corrections.rs"),
