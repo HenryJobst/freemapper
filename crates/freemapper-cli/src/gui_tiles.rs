@@ -416,11 +416,13 @@ mod tests {
         });
         let mut basemap = Basemap::new(source.clone());
         assert_eq!(basemap.retry_after, RETRY_AFTER);
-        basemap.retry_after = Duration::from_millis(20);
         assert!(matches!(wait_for(&basemap, (3, 1, 2)), TileState::Failed));
-        std::thread::sleep(Duration::from_millis(40));
 
+        // The wait is over: only this one look asks again. A short wait instead would let a
+        // stalled test thread ask a third time while it polls.
+        basemap.retry_after = Duration::ZERO;
         assert!(matches!(basemap.tile((3, 1, 2)), TileState::Pending));
+        basemap.retry_after = RETRY_AFTER;
         wait_for(&basemap, (3, 1, 2));
 
         assert_eq!(source.calls.lock().unwrap().len(), 2);
