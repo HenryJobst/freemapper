@@ -25,6 +25,11 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Desktop-Anwendung: Nach einem Lauf wird die nächste Änderung nicht mehr als Änderung von außen abgelehnt.
+- Desktop-Anwendung: *Ordner öffnen* und *In voller Größe öffnen* gehen auch bei einem relativ angegebenen Ordner.
+- Desktop-Anwendung: Während eines Laufs lässt sich das Fenster nicht mehr schließen; vorher brach der Lauf dabei ab.
+- Desktop-Anwendung: Die Karte zeichnet sich nach einer Ortswahl, einem Maßstabswechsel und dem Abschalten eines Werkzeugs sofort neu.
+- Desktop-Anwendung: Eine reparierte `freemapper.toml` wird ohne Neustart wieder gelesen.
 - Desktop-Anwendung: Ein gespeichertes Polygon oder ein Ortsumriss erscheint mit seiner Form statt als umschließendes Rechteck.
 - Desktop-Anwendung: *Karte erzeugen* speichert ungespeicherte Änderungen zuerst; vorher rechnete der Lauf still mit dem alten Stand.
 - Desktop-Anwendung: Hat ein anderes Programm die `freemapper.toml` geändert, zeigen die nicht angefassten Felder nach der Ablehnung den Stand der Datei.

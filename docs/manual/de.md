@@ -555,6 +555,8 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendun
 Die Regeln der Seite gelten auch hier: ein Ordner, ein Lauf (siehe oben). Das Speichern wird abgelehnt,
 solange ein Lauf geht oder ein anderes Programm den Ordner hält, mit derselben Meldung wie bei einem zweiten Lauf.
 Vor einem Lauf prüft die Desktop-Anwendung den freien Platz.
+Solange ein Lauf geht, bleibt das Fenster offen: Brechen Sie ihn ab oder warten Sie, bis er fertig ist. Ist die
+`freemapper.toml` nicht lesbar, zeigt das Feld den Fehler und liest die Datei neu, sobald sie repariert ist.
 
 - **Einstellungen:** drei Abschnitte des Feldes klappen auf Klick auf.
   - *Papierrahmen:* Wählen Sie Format und Ausrichtung, erscheint auf der Karte ein Rahmen im Maßstab des Projekts,
