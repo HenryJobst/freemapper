@@ -35,12 +35,12 @@ const RUNNING_BELOW_M: f64 = 3.0;
 /// Open land: at least this share of all returns lies lower than [`OPEN_BELOW_M`].
 const OPEN_SHARE: f64 = 0.9;
 const OPEN_BELOW_M: f64 = 0.9;
-/// Density of the running layer, between 0 and 1 (its returns among all returns below
-/// [`RUNNING_BELOW_M`]), from which a cell is 406, 408, 410. Measured on the Schmausenbuck (flown 2021-12-20)
-/// against the canopy height of the summer pictures: 71 % of the thicket cells and 7 % of the
-/// tall forest are green from 0.20 on; the index before gave 29 % and 11 %.
 /// The defaults of [`Thresholds`] in percent: 406, 408 and 410 by the density of the running
-/// layer, then 407 and 409 by the share of undergrowth (undergrowth / (undergrowth + ground)).
+/// layer (its returns among all returns below 3 m), then 407 and 409 by the share of
+/// undergrowth (undergrowth / (undergrowth + ground)). The first was measured on the
+/// Schmausenbuck (flown 2021-12-20) against the canopy height of the summer pictures: 71 % of
+/// the thicket cells and 7 % of the tall forest are green from 20 % on; the index before gave
+/// 29 % and 11 %.
 pub const DEFAULT_THRESHOLDS_PCT: [f64; 5] = [20.0, 35.0, 50.0, 35.0, 56.0];
 
 /// The shares from which a cell is a green shade, between 0 and 1. A project can set its own
