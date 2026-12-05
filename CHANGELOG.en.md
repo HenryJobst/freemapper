@@ -6,7 +6,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
-## [0.34.0] - 2026-12-05
+## [0.34.0] - 2026-12-06
 
 ### Added
 

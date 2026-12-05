@@ -6,7 +6,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
-## [0.34.0] - 2026-12-05
+## [0.34.0] - 2026-12-06
 
 ### Hinzugefügt
 
