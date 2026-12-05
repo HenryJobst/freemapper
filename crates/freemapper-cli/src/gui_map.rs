@@ -641,6 +641,21 @@ mod tests {
     }
 
     #[test]
+    fn spans_start_at_the_first_row_an_edge_passes_in_a_map_that_is_not_at_the_top() {
+        let rings = [vec![
+            (12.0, 106.0),
+            (18.0, 106.0),
+            (18.0, 108.0),
+            (12.0, 108.0),
+        ]];
+        let map = Rect::new(10.0, 100.0, 10.0, 10.0);
+        assert_eq!(
+            spans(&rings, map, 2.0, true),
+            [Rect::new(12.0, 106.0, 6.0, 2.0)]
+        );
+    }
+
+    #[test]
     fn spans_stay_inside_a_map_that_the_rings_reach_beyond() {
         let rings = [vec![
             (-50.0, -50.0),
