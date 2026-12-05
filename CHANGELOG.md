@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Desktop-Anwendung: Kleine Abweichungen von der Seite behoben: Größe auch bei unbrauchbarem Gebiet, Hinweis auf die vorhandene Karte, gemerkter Ortsname, Zoom bis 19 (Luftbild 20) und Doppelklick, anklickbare OpenStreetMap-Quellenangabe, Dezimalkomma außer im Englischen, alle Profilhinweise, gesperrte Waldansichten, *Löschen* immer da, Fehlermeldungen rot mit Version.
+
 ## [0.34.0] - 2026-12-05
 
 ### Hinzugefügt

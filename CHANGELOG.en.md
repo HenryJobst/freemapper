@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- Desktop app: small differences from the page fixed: the size of an unusable area too, the note about the existing map, the remembered place name, zoom up to 19 (aerial 20) and double click, a clickable OpenStreetMap credit, a decimal comma except in English, all profile hints, the forest views shown but off, *Clear* always there, errors in red with the version.
+
 ## [0.34.0] - 2026-12-05
 
 ### Added
