@@ -322,6 +322,98 @@ mod tests {
 
     struct Plain(RegionInfo, MultiPolygon<f64>);
 
+    /// [`Plain`] with point clouds in UTM 33.
+    struct Flown(Plain, Clouds);
+
+    struct Clouds(crate::pointcloud::PointCloudInfo);
+
+    impl crate::pointcloud::PointCloudBackend for Clouds {
+        fn info(&self) -> &crate::pointcloud::PointCloudInfo {
+            &self.0
+        }
+
+        fn fetch(
+            &self,
+            _env: &mut crate::env::AdapterEnv<'_>,
+            _bbox: &freemapper_georef::crs::BoundingBox,
+        ) -> Result<Vec<crate::pointcloud::PointCloudTile>, crate::error::AdapterError> {
+            Ok(Vec::new())
+        }
+
+        fn cached(
+            &self,
+            _cache: &crate::cache::CacheDir,
+            _record: &crate::pointcloud::PointCloudRecord,
+        ) -> Option<std::path::PathBuf> {
+            None
+        }
+
+        fn estimate(
+            &self,
+            _area: &crate::estimate::EstimateArea,
+            _env: &crate::estimate::EstimateEnv<'_>,
+        ) -> Vec<crate::records::EstimateItem> {
+            Vec::new()
+        }
+    }
+
+    impl RegionAdapter for Flown {
+        fn info(&self) -> &RegionInfo {
+            self.0.info()
+        }
+
+        fn boundary(&self) -> &MultiPolygon<f64> {
+            self.0.boundary()
+        }
+
+        fn alkis(&self) -> Option<&dyn crate::alkis::AlkisSource> {
+            None
+        }
+
+        fn rasters(&self) -> Option<&dyn crate::rasters::RasterBackend> {
+            None
+        }
+
+        fn attribution(
+            &self,
+            _used: &crate::credit::UsedSources<'_>,
+        ) -> Vec<crate::credit::CreditLine> {
+            Vec::new()
+        }
+
+        fn estimate(
+            &self,
+            _area: &crate::estimate::EstimateArea,
+            _env: &crate::estimate::EstimateEnv<'_>,
+        ) -> Vec<crate::records::EstimateItem> {
+            Vec::new()
+        }
+
+        fn point_cloud(&self) -> Option<&dyn crate::pointcloud::PointCloudBackend> {
+            Some(&self.1)
+        }
+    }
+
+    #[test]
+    fn an_adapter_gives_its_point_clouds_to_maps_in_their_crs_only() {
+        use freemapper_georef::crs::Crs;
+        let info = plain("flown").info().clone();
+        let flown = Flown(
+            Plain(info, MultiPolygon::new(Vec::new())),
+            Clouds(crate::pointcloud::PointCloudInfo {
+                id: AdapterId::built_in("flown"),
+                cache_dir: "flown".into(),
+                source: "flown".into(),
+                epsg: Crs::Utm33.epsg(),
+                grid_km: 1,
+                left_out: Vec::new(),
+            }),
+        );
+        assert!(flown.point_cloud_in(Crs::Utm33).is_some());
+        assert!(flown.point_cloud_in(Crs::Utm32).is_none());
+        assert!(plain("anywhere").point_cloud_in(Crs::Utm33).is_none());
+    }
+
     impl RegionAdapter for Plain {
         fn info(&self) -> &RegionInfo {
             &self.0
