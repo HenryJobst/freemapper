@@ -57,6 +57,8 @@ geojson = "1.0.0"
 osmpbf = "0.3.8"
 # Pinned: newer releases are younger than two weeks.
 las = { version = "=0.11.1", features = ["laz"] }
+# The compressor of `las`, to write COPC tiles in tests.
+laz = "=0.13.0"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 crc32fast = "1.5.4"
 # Deflate64 (method 9) members of the Berlin laser archives.

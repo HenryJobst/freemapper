@@ -11,5 +11,6 @@ pub mod cloud;
 pub mod france;
 pub mod lambert93;
 pub mod rasters;
+mod remote;
 
 pub use france::{register, register_with_hosts};
