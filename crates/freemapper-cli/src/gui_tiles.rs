@@ -414,6 +414,12 @@ mod tests {
         }
         basemap.tile((9, 0, 0));
         basemap.tile((12, 0, 0));
+        // A worker that still holds a tile would store it again after the pruning.
+        for x in 0..MAX_CACHED as i64 {
+            wait_for(&basemap, (8, x, 0));
+        }
+        wait_for(&basemap, (9, 0, 0));
+        wait_for(&basemap, (12, 0, 0));
 
         basemap.prune(9);
 

@@ -165,7 +165,7 @@ pub(crate) struct AppState {
     pub(crate) status_gap: std::time::Duration,
     /// The cached build of the project and the newest live map image.
     pub(crate) map_images: crate::select_preview::MapImages,
-    /// The update dialog (ADR 0238).
+    /// The update dialog (ADR 0239).
     update: Option<Arc<UpdateSession>>,
 }
 

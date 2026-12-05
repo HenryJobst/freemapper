@@ -785,7 +785,7 @@ fn only_plain_https_links_are_passed_to_the_system() {
     }
 }
 
-// --- The update dialog (ADR 0238) --------------------------------------------------------------
+// --- The update dialog (ADR 0239) --------------------------------------------------------------
 
 async fn updating_page(installer: FakeInstaller) -> Page {
     Page::build(true, false, Duration::ZERO, None, Some(offering(installer))).await

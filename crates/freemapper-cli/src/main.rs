@@ -1125,7 +1125,7 @@ fn main() -> std::process::ExitCode {
     if !matches!(cli.command, Commands::Mcp { .. }) {
         update::background::remove_stale_files();
     }
-    // The area page and the window check at their start and ask in a dialog (ADR 0238); the
+    // The area page and the window check at their start and ask in a dialog (ADR 0239); the
     // other commands check beside their work.
     let ui = matches!(cli.command, Commands::Select { .. } | Commands::Gui { .. });
     let (mut check, mut session) = (None, None);

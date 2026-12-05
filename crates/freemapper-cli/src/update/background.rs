@@ -307,7 +307,7 @@ pub fn recorded_update(ctx: &CheckContext) -> Option<(Version, String)> {
 }
 
 /// [`recorded_update`] without the rule for builds from source: the update dialog of such a
-/// build says why it cannot install (ADR 0238).
+/// build says why it cannot install (ADR 0239).
 pub(super) fn recorded_newer(ctx: &CheckContext) -> Option<(Version, String)> {
     if ctx.ci || ctx.offline || ctx.mode == Mode::Off {
         return None;

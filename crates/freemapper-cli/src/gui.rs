@@ -956,7 +956,7 @@ pub(crate) struct Window {
     /// The first character shown of each line while the log does not wrap.
     log_column: usize,
     update: Option<UpdateNotice>,
-    /// The update dialog (ADR 0238), and whether it was opened.
+    /// The update dialog (ADR 0239), and whether it was opened.
     session: Option<Arc<UpdateSession>>,
     update_asked: bool,
     /// The picture of the map objects that the last export wrote.

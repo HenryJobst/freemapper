@@ -1,4 +1,4 @@
-# 0238. Update dialog in the area page and the desktop app
+# 0239. Update dialog in the area page and the desktop app
 
 Date: 2026-12-05
 Status: Accepted, extends ADR 0094

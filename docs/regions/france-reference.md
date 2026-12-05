@@ -69,8 +69,13 @@ Index: WFS layer `IGNF_LIDAR-HD_METADONNEE:metadata` (`url_npl`, `coordonnees_nw
 (Corsica IGN78C). Content description: <https://data.geopf.fr/annexes/ressources/documentation/DC_LiDAR_HD_1-0.pdf>.
 One tile near Fontainebleau had 174 MB and 24.7 million points. Classes: 1, 2, 3, 4, 5, 6, 9, 17 of ASPRS and 64, 66,
 67 of IGN. The downloads carry a rate limit; freemapper asks for one tile after another.
+The download server answers byte ranges (HTTP 206, `accept-ranges: bytes`), so only the part of a tile under the map is
+read, in blocks of 1 MiB one after another (ADR 0238).
 Live run on 2026-12-05 at Fontainebleau: one tile of 166 MiB (flown 2024-03-07), converted into UTM 31; the
 vegetation areas matched the streets and gardens of the orthophoto.
+Second live run on 2026-12-05 in the forest (Gorges de Franchard, about 500 m by 500 m on the corner of four tiles):
+four windows of 135 MB together, 22 to 28 returns per m² in each, the whole run 3 minutes. Open heath and rocks
+matched the orthophoto; almost none of the dense forest was drawn green.
 
 ## OpenStreetMap
 

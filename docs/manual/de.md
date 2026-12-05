@@ -2192,9 +2192,9 @@ Besonderheiten der Daten:
   Marinestützpunkt in Brest.
 - Leichtbauten werden wie andere Gebäude gezeichnet. Parks und Rasenflächen stehen nur in den Kandidaten aus
   OpenStreetMap.
-- Für die Vegetation (als Kandidat eingeschaltet, `vegetation=off` schaltet sie ab) lädt freemapper die Punktwolken von LiDAR HD, je km² etwa 170 bis 300 MB,
-  und rechnet jede Kachel einmal in die UTM-Zone der Karte um. Eine Waldkarte von 4 km² braucht rund 1 GB, bei Lage
-  über Kachelgrenzen mehr. Das IGN gibt keine Jahreszeit vor; bei Befliegungen im Frühjahr und Sommer dringt der
+- Für die Vegetation (als Kandidat eingeschaltet, `vegetation=off` schaltet sie ab) lädt freemapper von den Punktwolken von LiDAR HD nur den Ausschnitt unter der Karte, je km² etwa 170 bis 300 MB,
+  und rechnet jede Kachel einmal in die UTM-Zone der Karte um. Eine Waldkarte von 4 km² braucht rund 1 GB; kleine Karten brauchen anteilig mehr als ihre Fläche,
+  weil die groben Stufen der Kachel immer mitkommen. Das IGN gibt keine Jahreszeit vor; bei Befliegungen im Frühjahr und Sommer dringt der
   Laser schlechter durch das Laub.
 - Genehmigungshinweise und Beispielkarten gibt es für Frankreich noch nicht.
 

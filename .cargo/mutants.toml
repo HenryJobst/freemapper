@@ -10,4 +10,8 @@ exclude_re = [
     " in pl1992_inverse$",
     # France has no permit sources yet: an empty list leaked is the empty list (ADR 0235).
     "<impl RegionAdapter for France>::permit_sources",
+    # They open the native window, which needs a screen; the window itself is tested without one
+    # (ADR 0233).
+    "replace launch_gui ->",
+    "gui\\.rs.* replace run ->",
 ]

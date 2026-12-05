@@ -1169,7 +1169,7 @@ function showContent() {
 
 /**
  * One quiet line when the daily check found a newer version, and the dialog that installs it
- * (ADR 0238). Asks again while the check or the dialog is open: a run may start or end.
+ * (ADR 0239). Asks again while the check or the dialog is open: a run may start or end.
  */
 async function showUpdateNotice() {
   try {

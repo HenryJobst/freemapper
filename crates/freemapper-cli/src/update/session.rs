@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The update dialog of the area page and the window (ADR 0238): the daily check of this start,
+//! The update dialog of the area page and the window (ADR 0239): the daily check of this start,
 //! what the dialog offers, the install through the verified path of `freemapper update`, and what
 //! the restart needs.
 
@@ -572,6 +572,20 @@ pub(crate) mod tests {
         assert!(matches!(report, Some(Report::Notice(_))), "{report:?}");
         assert!(!session.checking());
         assert_eq!(session.offer().unwrap().version, "99.0.0");
+    }
+
+    #[test]
+    fn the_end_of_an_install_wakes_the_ui() {
+        let session = offering(FakeInstaller::default());
+        let woken = Arc::new(AtomicUsize::new(0));
+        let count = Arc::clone(&woken);
+        session.set_waker(move || {
+            count.fetch_add(1, Ordering::SeqCst);
+        });
+        let hub = JobHub::default();
+        session.begin(&hub).unwrap();
+        session.perform(&hub).unwrap();
+        assert_eq!(woken.load(Ordering::SeqCst), 1);
     }
 
     #[test]

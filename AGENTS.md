@@ -19,7 +19,7 @@ orthophoto, buildings and land use from GUGiK (the cadastre EGiB, BDOT10k where 
 
 France is a preview for metropolitan France and Corsica (no overseas territories): terrain and surface model (LiDAR
 HD), orthophoto, buildings and land use from IGN (open, no key), LiDAR HD point clouds for the vegetation
-(on by default; about 170 to 300 MB per km² downloaded, converted into the UTM zone of the map in the cache), paths from the regional OpenStreetMap extract (35 to
+(on by default; of each 1 km tile only the part under the map is downloaded, about 170 to 300 MB per km², and converted into the UTM zone of the map in the cache), paths from the regional OpenStreetMap extract (35 to
 535 MB). Where LiDAR HD is missing, a `warning:` line names the share of the area whose heights come from the general
 elevation model; pass it on. There are no permit notes yet (`permits` refuses a map there) and the area must lie
 wholly in France. IGN pixelates sensitive military sites in the orthophoto; that is the data, not a fault.

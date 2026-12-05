@@ -108,7 +108,7 @@ impl JobStatus {
 #[derive(Debug, Default)]
 struct Table {
     next: u64,
-    /// An update is being installed: no job starts (ADR 0238).
+    /// An update is being installed: no job starts (ADR 0239).
     frozen: bool,
     jobs: HashMap<JobId, Job>,
 }
