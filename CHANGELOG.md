@@ -16,9 +16,11 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - README: „Als Nächstes“ und „Mitmachen“ nennen den heutigen Stand: Die Bundesländer sind fertig (Thüringen ohne Gelände), als Nächstes kommen weitere Länder, auch als Beitrag.
 - Der Umriss der Schweiz und Liechtensteins kommt aus OpenStreetMap (ODbL, etwa 25 m) statt von Natural Earth, damit die Grenze zu Frankreich stimmt.
 - Desktop-Anwendung: Ein *Speichern*-Knopf schreibt Gebiet und Einstellungen zusammen; Papierrahmen eines vorhandenen Projekts werden beim Übernehmen und Löschen sofort gespeichert. Während eines Laufs sind Zeichenwerkzeuge, Ortssuche und Einstellungen gesperrt, wie auf der Seite.
+- Desktop-Anwendung: Karte und Zeichnen wie auf der Seite. Beim Polygon folgt eine Linie dem Mauszeiger, das Werkzeug schaltet sich nach dem Zeichnen ab, Esc und Rücktaste wirken auch ohne Kartenfokus, die Datenkacheln tragen ihren Namen, und *Löschen* nimmt auch das gespeicherte Gebiet von der Karte.
 
 ### Behoben
 
+- Desktop-Anwendung: Ein gespeichertes Polygon oder ein Ortsumriss erscheint mit seiner Form statt als umschließendes Rechteck.
 - Desktop-Anwendung: *Karte erzeugen* speichert ungespeicherte Änderungen zuerst; vorher rechnete der Lauf still mit dem alten Stand.
 - Desktop-Anwendung: Hat ein anderes Programm die `freemapper.toml` geändert, zeigen die nicht angefassten Felder nach der Ablehnung den Stand der Datei.
 

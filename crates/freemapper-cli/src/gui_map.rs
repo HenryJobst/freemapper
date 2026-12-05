@@ -268,6 +268,10 @@ pub(crate) struct MapState {
     corners: Vec<(f64, f64)>,
     /// The outline of the chosen area when it is no rectangle.
     outline: Option<Vec<(f64, f64)>>,
+    /// The corners of the saved area.
+    saved_outline: Vec<(f64, f64)>,
+    /// Where the pointer is while a polygon is drawn.
+    pointer: Option<(f64, f64)>,
 }
 
 impl MapState {
@@ -284,6 +288,8 @@ impl MapState {
             anchor: None,
             corners: Vec::new(),
             outline: None,
+            saved_outline: Vec::new(),
+            pointer: None,
         }
     }
 
@@ -361,6 +367,16 @@ impl MapState {
         self.outline = None;
     }
 
+    /// The corners of the saved area.
+    pub(crate) fn saved_outline(&self) -> &[(f64, f64)] {
+        &self.saved_outline
+    }
+
+    /// From the last corner of the polygon to the pointer.
+    pub(crate) fn rubber_band(&self) -> Option<((f64, f64), (f64, f64))> {
+        Some((*self.corners.last()?, self.pointer?))
+    }
+
     /// Forgets the chosen rectangle.
     pub(crate) fn clear(&mut self) {
         self.live = None;
@@ -370,8 +386,18 @@ impl MapState {
 
     /// The area was saved: the chosen rectangle is the saved one now.
     /// Takes the area that the file holds now.
-    pub(crate) fn set_saved(&mut self, saved: Option<LonLatBox>) {
-        self.saved = saved;
+    pub(crate) fn set_saved(&mut self, saved: Option<&MapArea>) {
+        self.saved = saved.map(box_of);
+        self.saved_outline = saved.map_or_else(Vec::new, |area| {
+            let mut ring: Vec<(f64, f64)> = area
+                .polygon
+                .exterior()
+                .coords()
+                .map(|c| (c.x, c.y))
+                .collect();
+            ring.pop(); // the ring comes closed
+            ring
+        });
     }
 
     pub(crate) fn saved_now(&mut self) {
@@ -414,8 +440,10 @@ impl MapState {
         Some(bounds)
     }
 
-    /// The pointer moves without a button: a rectangle that waits for its second corner follows.
+    /// The pointer moves without a button: a rectangle that waits for its second corner follows,
+    /// and so does the line from the last corner of a polygon.
     pub(crate) fn hover(&mut self, at: (f64, f64)) {
+        self.pointer = Some(world_to_lonlat(self.view.world_at(at), self.view.zoom));
         if let Some(first) = self.anchor {
             self.live = Some(dragged_box(&self.view, first, self.view.world_at(at)));
         }
@@ -456,6 +484,7 @@ impl MapState {
         self.corners.clear();
         self.anchor = None;
         self.live = None;
+        self.pointer = None;
     }
 
     /// Takes a ring as the chosen area; its outline is drawn instead of the box.
