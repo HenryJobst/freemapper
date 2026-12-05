@@ -5209,6 +5209,75 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_line_stays_when_the_pointer_leaves_the_map() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        driven.window.tool = Tool::Polygon;
+        driven.window.map_click((-40.0, 40.0));
+        driven.ctx.input.pointer = Some((200.0, 300.0));
+        driven.frame();
+        driven.frame();
+        let line = driven.window.map.rubber_band();
+        assert!(line.is_some());
+
+        // Over the panel.
+        driven.ctx.input.pointer = Some((1000.0, 300.0));
+        driven.frame();
+        driven.frame();
+
+        assert_eq!(driven.window.map.rubber_band(), line);
+    }
+
+    #[test]
+    fn a_new_project_asks_for_kind_scale_and_title() {
+        let (_root, window) = window_without_project();
+        let driven = Driven::new(window);
+
+        for id in ["page-kind", "page-scale", "page-map-title"] {
+            let label = driven.window.text(id);
+            assert!(driven.named(&label).is_some(), "{id}");
+        }
+    }
+
+    #[test]
+    fn every_side_of_the_saved_polygon_is_drawn() {
+        let (root, dir) = saved_project();
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")));
+        // No side lies on the rectangle around the polygon.
+        let ring = [
+            (13.30, 52.51),
+            (13.31, 52.52),
+            (13.32, 52.51),
+            (13.31, 52.50),
+        ];
+        let polygon = area_of_ring(&ring).unwrap();
+        let rectangle = boxed(THERE.0, THERE.1, THERE.2, THERE.3);
+        let mut draw = |area: &MapArea| {
+            window.map.set_saved(Some(area));
+            window.map.view = View::at(13.31, 52.51, 14);
+            window.revision += 1;
+            window.arrived = Arc::default();
+            window.seen = 0;
+            let mut target = cpui::Offscreen::new(1100.0, 760.0, 1.0).unwrap();
+            let mut ctx = cpui::Context::new(cpui::Theme::light());
+            ctx.frame(&mut target, &mut window);
+            target.snapshot().pixels.to_vec()
+        };
+
+        let with = draw(&polygon);
+        let without = draw(&rectangle);
+
+        // Four sides of some 220 pixels, two pixels wide: one side alone stays far below.
+        // The green of the saved area, which only the outline of the polygon adds here.
+        let green = without
+            .iter()
+            .zip(&with)
+            .filter(|(a, b)| a != b && **b == 0xff16_a34a)
+            .count();
+        assert!(green > 500, "{green}");
+    }
+
+    #[test]
     fn a_centred_text_starts_half_its_width_before_the_middle() {
         assert!((left_of_centred(100.0, 40.0) - 80.0).abs() < f32::EPSILON);
     }
