@@ -5182,6 +5182,33 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn backspace_in_the_field_for_own_views_leaves_the_polygon_alone() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.window.tool = Tool::Polygon;
+        driven.window.map_click((-40.0, 40.0));
+        driven.window.model.options_mut().training = true;
+        driven.window.model.views_mut().custom = "no:505".to_string();
+        driven.frame();
+        let field = driven
+            .find(|n| n.role() == cpui::accesskit::Role::TextInput && n.value() == Some("no:505"))
+            .expect("the field for own views");
+        let at = field.bounds().unwrap();
+        driven.ctx.input.pointer = Some(((at.x0 + 5.0) as f32, (at.y0 + 5.0) as f32));
+        driven.frame();
+        driven.ctx.input.pressed = true;
+        driven.ctx.input.down = true;
+        driven.frame();
+        driven.ctx.input.released = true;
+        driven.ctx.input.down = false;
+        driven.frame();
+
+        driven.ctx.input.keys.push(cpui::Key::Backspace);
+        driven.frame();
+
+        assert_eq!(driven.window.map.corners().len(), 1);
+    }
+
+    #[test]
     fn a_centred_text_starts_half_its_width_before_the_middle() {
         assert!((left_of_centred(100.0, 40.0) - 80.0).abs() < f32::EPSILON);
     }
