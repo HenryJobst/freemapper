@@ -899,6 +899,11 @@ struct Placing {
     grab: Option<FrameGrab>,
 }
 
+/// Where a text of `width` starts so that `x` is its middle.
+fn left_of_centred(x: f32, width: f32) -> f32 {
+    x - width / 2.0
+}
+
 /// Characters of a log line that surely fit the box, for the slider's range.
 const LOG_COLUMNS: usize = 45;
 
@@ -2532,7 +2537,7 @@ impl Window {
                 );
                 let (x, y) = to_screen(lonlat_to_world(middle.0, middle.1, view.zoom));
                 let width = frame.measure(font, name);
-                let at = (x - width / 2.0, y);
+                let at = (left_of_centred(x, width), y);
                 frame.text(font, at, name, Color::hex(0x0047_5569), rect);
             }
         }
@@ -5168,6 +5173,11 @@ pub(crate) mod tests {
         driven.frame();
 
         assert_eq!(driven.window.map.corners().len(), 1);
+    }
+
+    #[test]
+    fn a_centred_text_starts_half_its_width_before_the_middle() {
+        assert!((left_of_centred(100.0, 40.0) - 80.0).abs() < f32::EPSILON);
     }
 
     #[test]
