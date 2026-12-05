@@ -62,9 +62,6 @@ fn length(fetcher: &dyn Fetcher, url: &str, max: u64) -> Result<u64, FetchError>
         return Err(refused("no hierarchy behind the points"));
     }
     for _ in 0..records {
-        if end < LAS_HEADER || end > max {
-            return Err(refused("larger than a tile can be"));
-        }
         let record = bytes(fetcher, url, end, EVLR_HEADER)?;
         end = end
             .saturating_add(EVLR_HEADER)
@@ -217,6 +214,19 @@ mod tests {
         bare[243] = 0;
         assert!(open(bare, 1000).is_err(), "no record behind the points");
         assert!(open(file()[..420].to_vec(), 1000).is_err(), "cut off");
+    }
+
+    #[test]
+    fn a_block_read_before_is_not_asked_for_again() {
+        let fetcher = served(file());
+        let failed = RefCell::new(None);
+        let mut remote = Remote::open(&fetcher, URL, 1000, 64, &failed).unwrap();
+        let before = fetcher.log.borrow().len();
+        for at in [0, 128, 0, 128] {
+            remote.seek(SeekFrom::Start(at)).unwrap();
+            remote.read_exact(&mut [0; 4]).unwrap();
+        }
+        assert_eq!(fetcher.log.borrow().len(), before + 2);
     }
 
     #[test]

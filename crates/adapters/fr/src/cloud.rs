@@ -433,7 +433,7 @@ fn convert<R: Read + Seek>(
     };
     let mut nodes: Vec<_> = reader
         .hierarchy_entries()
-        .filter(|node| node.point_count > 0 && node.key.bounds(&info).intersect(&reached))
+        .filter(|node| node.key.bounds(&info).intersect(&reached))
         .collect();
     nodes.sort_by_key(|node| node.offset);
     let file = File::create(to).map_err(|e| e.to_string())?;
@@ -1122,6 +1122,48 @@ mod tests {
     }
 
     #[test]
+    fn returns_on_the_edges_of_the_window_are_kept() {
+        let scratch = tempfile::tempdir().unwrap();
+        let to = scratch.path().join("out.laz");
+        // The first and third column and the first and third row of the returns.
+        let edges = BoundingBox {
+            min_e: 677_010.0,
+            min_n: 6_811_010.0,
+            max_e: 677_109.0,
+            max_n: 6_811_142.0,
+        };
+        convert(std::io::Cursor::new(copc(0).0), &to, Crs::Utm31, &edges).unwrap();
+        let kept: Vec<usize> = converted(&to).keys().copied().collect();
+        assert_eq!(kept, [0, 1, 2, 20, 21, 22, 40, 41, 42]);
+    }
+
+    #[test]
+    fn offline_the_larger_part_counts_by_its_area_and_the_first_of_equals_stays() {
+        let needs = BoundingBox {
+            min_e: 677_395.0,
+            min_n: 6_811_395.0,
+            max_e: 677_605.0,
+            max_n: 6_811_605.0,
+        };
+        for (names, best) in [
+            // 9 parts in a strip against 16 in a square.
+            (["3-0-4-9", "2-2-6-6"], "2-2-6-6"),
+            (["3-3-5-5", "5-5-7-7"], "3-3-5-5"),
+        ] {
+            let scratch = tempfile::tempdir().unwrap();
+            for window in names {
+                let name = format!("0677-6812_2025-01-21_{window}");
+                std::fs::write(file_of(scratch.path(), &name), b"kept").unwrap();
+            }
+            let chosen = cached_tiles(scratch.path(), &needs);
+            assert_eq!(
+                chosen[0].record.tile,
+                format!("0677-6812_2025-01-21_{best}")
+            );
+        }
+    }
+
+    #[test]
     fn windows_that_only_touch_do_not_meet() {
         let window = |west, south, east, north| Window {
             west,
@@ -1211,6 +1253,12 @@ mod tests {
             today: NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
         };
         let env = EstimateEnv { cache: &cache };
+        // Another tile, and a part of this one that the map does not need, serve nothing.
+        let dir = scratch.path().join("ign/pointcloud/25831");
+        std::fs::create_dir_all(&dir).unwrap();
+        for other in ["0690-6812_2025-01-21", "0677-6812_2025-01-21_0-0-1-1"] {
+            std::fs::write(file_of(&dir, other), b"kept").unwrap();
+        }
         let before = IgnClouds::new(Crs::Utm31).estimate(&estimated, &env);
         assert!(!before.is_empty() && before.len() <= 4);
         // 16 hundredths of the tile of the map; the other cells of the box of the estimate are
