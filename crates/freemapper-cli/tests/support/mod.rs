@@ -195,7 +195,12 @@ pub fn installable_release(work: &std::path::Path) -> Option<UpdateStub> {
         return None;
     }
     let new = work.join("freemapper-new");
-    std::fs::write(&new, "#!/bin/sh\necho \"freemapper 99.0.0\"\n").unwrap();
+    // Started with anything but `--version`, it names its arguments.
+    std::fs::write(
+        &new,
+        "#!/bin/sh\n[ \"$1\" = --version ] || { echo \"restarted $*\"; exit 0; }\necho \"freemapper 99.0.0\"\n",
+    )
+    .unwrap();
     std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755)).unwrap();
     let gz = Command::new("gzip")
         .args(["-c", "-n"])

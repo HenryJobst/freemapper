@@ -341,7 +341,7 @@ fn megabytes(bytes: u64) -> String {
 }
 
 /// A path for a message: on Windows without the `\\?\` prefix that resolving the executable adds.
-fn shown(path: &Path) -> String {
+pub(super) fn shown(path: &Path) -> String {
     let text = path.display().to_string();
     match text.strip_prefix(r"\\?\") {
         Some(plain) => plain.to_string(),
