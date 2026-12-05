@@ -25,6 +25,11 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Desktop app: after a run the next change is no longer refused as a change from outside.
+- Desktop app: *Open folder* and *Open full size* work for a folder given by a relative path too.
+- Desktop app: the window can no longer be closed during a run; closing it broke the run off.
+- Desktop app: the map is drawn again at once after a place is chosen, the scale changes or a tool is turned off.
+- Desktop app: a repaired `freemapper.toml` is read again without a restart.
 - Desktop app: a saved polygon or the outline of a place shows its shape instead of the enclosing rectangle.
 - Desktop app: *Create map* saves unsaved changes first; before, the run silently used the old state.
 - Desktop app: when another program changed `freemapper.toml`, the fields you have not touched show what the file says after the refusal.

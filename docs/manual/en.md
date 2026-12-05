@@ -530,6 +530,8 @@ On the left is the map, on the right the panel. The desktop app speaks the langu
 The rules of the page hold here too: one folder, one run (see above). Saving is refused while a run goes
 on, or while another program holds the folder, with the same message as a second run. Before a run the desktop app
 checks the disk space.
+The window stays open while a run goes on: cancel it or wait until it has finished. If `freemapper.toml` cannot be
+read, the panel shows the error and reads the file again once it is repaired.
 
 - **Settings:** three sections of the panel open on a click.
   - *Paper frame:* choose a format and an orientation, and a frame at the scale of the project appears on the map,

@@ -394,6 +394,8 @@ impl Model {
         hub: Arc<JobHub>,
         runner: Arc<dyn PipelineRunner>,
     ) -> Self {
+        // The system opens only a full path, and a name like `.` has no title.
+        let dir = std::path::absolute(&dir).unwrap_or(dir);
         let stored_terrain = Terrain::stored(&dir);
         let project = ProjectFile::load(&dir).ok();
         let stored_content = project
@@ -658,6 +660,13 @@ impl Model {
             self.frames = project.paper_frames.clone();
         }
         self.stored_frames = project.paper_frames;
+    }
+
+    /// Takes the file as it is now: after a run of this window wrote it, or once it can be read
+    /// again. Edited values stay, and a pending change from outside stays pending.
+    fn take_file(&mut self) {
+        self.seen = project_revision(&self.dir);
+        self.reload();
     }
 
     /// Whether a change from outside still waits for the user's own save.
@@ -1563,6 +1572,17 @@ impl Window {
         self.chosen.as_ref().or(self.saved_check.as_ref())
     }
 
+    /// The file that could not be read is repaired: shows it.
+    fn read_again(&mut self) {
+        self.model.take_file();
+        self.summary = self.model.project();
+        self.map.set_saved(self.model.saved_area().as_ref());
+        self.cleared = false;
+        self.area_notice = None;
+        self.check_saved();
+        self.reload_preview();
+    }
+
     /// The user ended a rectangle on the map.
     fn choose(&mut self, bounds: LonLatBox) {
         let Ok(area) = area_of(bounds) else { return };
@@ -1605,6 +1625,7 @@ impl Window {
         self.chosen = Some((area, check));
         self.cleared = false;
         self.area_notice = None;
+        self.revision += 1;
     }
 
     /// Takes the area off the map, the chosen one and the saved one. The file stays.
@@ -2188,6 +2209,7 @@ impl Window {
                     if (if on { button.primary() } else { button }).clicked() {
                         self.cancel_drawing();
                         self.tool = if on { Tool::Move } else { tool };
+                        self.revision += 1;
                     }
                 }
                 // There from the start of the polygon tool: a button that appears between two
@@ -2316,7 +2338,10 @@ impl Window {
             .collect();
         let mut scale = self.model.draft().scale;
         ui.select(&mut scale, &scales);
-        self.model.draft_mut().scale = scale;
+        if scale != self.model.draft().scale {
+            self.model.draft_mut().scale = scale;
+            self.revision += 1; // the frames on the map have another size
+        }
         ui.text(self.text("page-map-title")).muted();
         let title = ui.text_input(&mut self.model.draft_mut().title).response();
         self.typing |= title.focused();
@@ -2774,6 +2799,9 @@ impl App for Window {
         let running = self.running();
         if self.was_running && !running {
             self.was_running = false;
+            self.notice = None;
+            // The run noted in the file what it fetched; that is no change from outside.
+            self.model.take_file();
             // The run filled the cache.
             self.check_saved();
             self.summary = self.model.project();
@@ -2781,6 +2809,9 @@ impl App for Window {
             if let Some(stop) = self.ticker.take() {
                 stop.store(true, Ordering::Relaxed);
             }
+        }
+        if self.summary.is_err() && self.model.project().is_ok() {
+            self.read_again();
         }
         if running {
             self.tool = Tool::Move;
@@ -2945,6 +2976,11 @@ impl App for Window {
     }
 
     fn close_requested(&mut self, _window: cpui::Window) -> bool {
+        // The run goes on in this program: closing would break it off.
+        if self.running() {
+            self.notice = Some(self.text("cli-gui-close-running"));
+            return false;
+        }
         // Closing now would end an install half way.
         !self
             .session
@@ -5687,6 +5723,143 @@ pub(crate) mod tests {
         let preview = top_of(&driven, "page-preview-heading");
 
         assert!(summary < run && run < preview, "{summary} {run} {preview}");
+    }
+
+    /// A run during which the project file gets a line, as a fetch writes its record.
+    struct WritingRunner;
+
+    impl PipelineRunner for WritingRunner {
+        fn run(
+            &self,
+            dir: &Path,
+            options: &RunOptions,
+            cache: &Cache,
+            control: &RunControl,
+            progress: &mut dyn FnMut(Event),
+        ) -> Result<RunReport, anyhow::Error> {
+            let path = dir.join("freemapper.toml");
+            let written = std::fs::read_to_string(&path)? + "\n# written by the run\n";
+            std::fs::write(path, written)?;
+            QuickRunner.run(dir, options, cache, control, progress)
+        }
+    }
+
+    #[test]
+    fn what_the_run_writes_is_no_change_from_outside() {
+        let (root, dir) = saved_project();
+        let model = model_with(&dir, &root.path().join("cache"), Arc::new(WritingRunner));
+        let mut driven = Driven::new(window_for(model));
+        click_text(&mut driven, "page-run-start");
+        finish(&mut driven.window.model);
+        driven.frame();
+
+        driven.window.model.terrain_mut().contour = Some(2.0);
+
+        assert!(driven.window.save());
+        assert!(!driven.window.model.conflict());
+        assert_eq!(stored_terrain(&dir).0, Some(2.0));
+    }
+
+    #[test]
+    fn a_folder_given_by_a_relative_path_is_opened_by_its_full_one() {
+        let root = tempfile::tempdir().unwrap();
+        let model = model_in(Path::new("some/project"), &root.path().join("cache"));
+
+        assert!(model.dir.is_absolute(), "{}", model.dir.display());
+        assert!(model.dir.ends_with("some/project"));
+    }
+
+    #[test]
+    fn the_window_stays_open_while_a_run_goes_on_and_says_why() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut driven = Driven::new(window_for(model));
+        driven.window.model.start().unwrap();
+        driven.frame();
+
+        assert!(!cpui::App::close_requested(
+            &mut driven.window,
+            cpui::Window::MAIN
+        ));
+        driven.frame();
+        assert!(shown(&driven, "cli-gui-close-running").is_some());
+
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut driven.window.model);
+        assert!(cpui::App::close_requested(
+            &mut driven.window,
+            cpui::Window::MAIN
+        ));
+    }
+
+    #[test]
+    fn what_changes_the_map_asks_for_a_new_drawing() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        let before = driven.window.revision;
+
+        driven.window.choose_place(area_of(there()).unwrap());
+        assert!(driven.window.revision > before, "a chosen place");
+
+        driven.window.tool = Tool::Polygon;
+        driven.window.map_click((-40.0, 40.0));
+        driven.frame();
+        // A tile that arrives raises the revision too.
+        std::thread::sleep(Duration::from_millis(100));
+        driven.frame();
+        driven.ignore_tiles();
+        let before = driven.window.revision;
+        click_text(&mut driven, "page-polygon");
+        assert!(driven.window.revision > before, "a tool turned off");
+    }
+
+    #[test]
+    fn another_scale_asks_for_a_new_drawing() {
+        let (_root, mut window) = window_without_project();
+        // A kind with several scales.
+        window.model.set_draft_kind(MapKind::Forest);
+        let mut driven = Driven::new(window);
+        let kind = driven.window.model.draft().kind;
+        let now = driven.window.model.draft().scale;
+        let other = *kind.allowed_scales().iter().find(|&&s| s != now).unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        driven.frame();
+        driven.ignore_tiles();
+        let before = driven.window.revision;
+
+        driven.click(&now.to_string());
+        driven.frame();
+        driven.click(&other.to_string());
+        driven.frame();
+
+        assert_eq!(driven.window.model.draft().scale, other);
+        assert!(driven.window.revision > before);
+    }
+
+    #[test]
+    fn a_file_that_is_repaired_is_read_again() {
+        let (_root, dir, _runner, mut driven) = driven_project();
+        let path = dir.join("freemapper.toml");
+        let good = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, "broken = [").unwrap();
+        driven.window.model.terrain_mut().contour = Some(2.0);
+        assert!(!driven.window.save());
+        driven.frame();
+        assert!(shown(&driven, "page-run-start").is_none());
+
+        std::fs::write(&path, good).unwrap();
+        driven.ignore_tiles();
+        let before = driven.window.revision;
+        driven.frame();
+        driven.frame();
+
+        assert!(shown(&driven, "page-run-start").is_some());
+        assert!(driven.window.revision > before, "the map is drawn again");
+        // The edited value stayed, and only a click on "Save" writes it.
+        assert!(driven.window.model.conflict());
+        click_text(&mut driven, "page-save");
+        assert_eq!(stored_terrain(&dir).0, Some(2.0));
     }
 
     #[test]
