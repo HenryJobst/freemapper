@@ -31,7 +31,7 @@ cli-map-lacks-buildings = Kortet har endnu ingen ALKIS-bygninger. For at tilføj
 cli-map-lacks-canopies = Kortet mangler ALKIS-overdækninger og carporte (522), som nu er kortobjekter. For at tilføje dem skal du køre med --force, som beholder det gamle kort som .omap.bak.
 cli-map-light = Basiskortet: { $joined } linjer sat sammen, { $left } skjulte eller for små efterladt til kandidatlagene (intet flyttet)
 cli-map-light-kept = Kandidatlagene indeholder nu også { $left } objekter eller strækninger, som denne version tager af basiskortet (mærket freemapper:generalized). Det beholdte kort har dem stadig, så de vises dobbelt. Erstat kortet med --force for at rydde op (det gamle bliver som .omap.bak).
-cli-map-old-candidates = Kortet nævner stadig templates/candidates.omap; denne kørsel fyldte den med alle kandidater. Kandidaterne findes nu også i syv lag, en fil hver (templates/candidates-*.omap). Kortet viser dem, når du erstatter det med --force (det gamle bliver som .omap.bak), eller du tilføjer dem selv i OOM (Templates > Open template…).
+cli-map-old-candidates = Kortet nævner stadig templates/candidates.omap; denne kørsel fyldte den med alle kandidater. Kandidaterne findes nu også i otte lag, en fil hver (templates/candidates-*.omap). Kortet viser dem, når du erstatter det med --force (det gamle bliver som .omap.bak), eller du tilføjer dem selv i OOM (Templates > Open template…).
 cli-paper-frame-kept-map = Skrev papirrammerne som skabelonen templates/paper-frame.omap. Det eksisterende kort ændres ikke, så det henviser ikke til den: åbn den i OpenOrienteering Mapper (Templates > Open template…), eller erstat kortet med --force (det gamle bliver liggende som .omap.bak).
 
 ## PDF
@@ -47,7 +47,7 @@ cli-kept-training = Beholdt træningskortet { $path }, så en kørsel ikke overs
 ## OCAD
 
 cli-ocad-kept = Beholdt { $path } (den kan indeholde dit arbejde; --force erstatter den og beholder den gamle som .ocd.bak)
-cli-ocad-old-candidates = OCAD-kortet nævner stadig { $path } som baggrundskort; denne kørsel fyldte den med alle kandidater. Kandidaterne findes nu også i syv lag, en fil hver (-candidates-*.ocd). OCAD-kortet viser dem, når du erstatter det med --force (det gamle bliver som .ocd.bak), eller du tilføjer dem selv i OCAD som baggrundskort.
+cli-ocad-old-candidates = OCAD-kortet nævner stadig { $path } som baggrundskort; denne kørsel fyldte den med alle kandidater. Kandidaterne findes nu også i otte lag, en fil hver (-candidates-*.ocd). OCAD-kortet viser dem, når du erstatter det med --force (det gamle bliver som .ocd.bak), eller du tilføjer dem selv i OCAD som baggrundskort.
 cli-ocad-wrote = { $count ->
         [one] Skrev { $path } (1 objekt)
        *[other] Skrev { $path } ({ $count } objekter)
@@ -317,7 +317,7 @@ page-content-group-furniture = Gadeinventar og lygter
 page-content-group-passages = Passager
 page-content-group-contours = Højdekurver
 page-content-group-landforms = Høje, fordybninger, skrænter og klipper fra terrænmodellen
-page-content-group-vegetation = Vegetation fra laserpunktskyer (Brandenburg, Berlin, Nordrhein-Westfalen, Rheinland-Pfalz, Saarland og Bayern; fra, indtil du vælger den; downloader cirka 40 til 600 MB pr. km²)
+page-content-group-vegetation = Vegetation fra laserpunktskyer (downloader cirka 40 til 600 MB pr. km²)
 page-content-group-out-of-bounds = Områder, der ikke må betrædes
 page-content-group-paths = Stier og jernbaner
 page-content-group-streets = Gader og pladser
@@ -769,11 +769,11 @@ cli-summary-map-lacks-buildings = Kortet har endnu ingen ALKIS-bygninger. Start 
 cli-summary-map-lacks-canopies = Kortet mangler ALKIS-overdækninger og carporte (522), som nu er kortobjekter. Start pipelinen med force for at tilføje dem; den erstatter kortet og beholder det gamle som .omap.bak.
 cli-summary-map-light = Basiskortet: { $joined } linjer sat sammen, { $left } skjulte eller for små efterladt til kandidatlagene (intet flyttet)
 cli-summary-map-light-kept = Kandidatlagene indeholder nu også { $left } objekter eller strækninger, som denne version tager af basiskortet (mærket freemapper:generalized). Det beholdte kort har dem stadig, så de vises dobbelt. Start pipelinen med force for at rydde kortet op; den beholder det gamle som .omap.bak.
-cli-summary-map-old-candidates = Kortet nævner stadig templates/candidates.omap; denne kørsel fyldte den med alle kandidater. Kandidaterne findes nu også i syv lag, en fil hver (templates/candidates-*.omap). Kortet viser dem efter en kørsel med force (det gamle kort bliver som .omap.bak), eller kortlæggeren tilføjer dem i OOM (Templates > Open template…).
+cli-summary-map-old-candidates = Kortet nævner stadig templates/candidates.omap; denne kørsel fyldte den med alle kandidater. Kandidaterne findes nu også i otte lag, en fil hver (templates/candidates-*.omap). Kortet viser dem efter en kørsel med force (det gamle kort bliver som .omap.bak), eller kortlæggeren tilføjer dem i OOM (Templates > Open template…).
 cli-summary-paper-frame-kept-map = Skrev papirrammerne som skabelonen templates/paper-frame.omap. Det eksisterende kort ændres ikke, så det henviser ikke til den: kortlæggeren åbner den i OpenOrienteering Mapper (Templates > Open template…), eller kortet henviser til den efter en kørsel med force (det gamle kort bliver liggende som .omap.bak).
 cli-summary-wrote-ocad = Skrev OCAD-kortet { $path } ({ $count } objekter)
 cli-summary-kept-ocad = Beholdt det eksisterende OCAD-kort { $path } (det kan indeholde kortlæggerens arbejde; force erstatter det)
-cli-summary-ocad-old-candidates = OCAD-kortet nævner stadig { $path } som baggrundskort; denne kørsel fyldte den med alle kandidater. Kandidaterne findes nu også i syv lag, en fil hver (-candidates-*.ocd). OCAD-kortet viser dem efter en kørsel med force (det gamle kort bliver som .ocd.bak), eller kortlæggeren tilføjer dem i OCAD som baggrundskort.
+cli-summary-ocad-old-candidates = OCAD-kortet nævner stadig { $path } som baggrundskort; denne kørsel fyldte den med alle kandidater. Kandidaterne findes nu også i otte lag, en fil hver (-candidates-*.ocd). OCAD-kortet viser dem efter en kørsel med force (det gamle kort bliver som .ocd.bak), eller kortlæggeren tilføjer dem i OCAD som baggrundskort.
 cli-summary-ocad-left-out = Udeladt fra OCAD-kortet: { $skipped } objekter og { $dropped } degenererede dele
 cli-summary-ocad-symbols = Vælg i OCAD Symbol > Load Colors and Symbols From… og vælg det officielle symbolsæt{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -823,7 +823,7 @@ mcp-tool-find-place = Søg efter en skole, en park eller et andet sted via navn 
 mcp-param-find-place-query = Navnet på skolen eller stedet, fx "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Installér den nyeste freemapper-udgivelse over dette program. Kald den kun, efter at personen har sagt ja, med confirm true. Den nye version gælder, når assistenten genstarter freemapper-serveren.
 mcp-param-install-update-confirm = true, når personen har sagt ja til at installere den nyere version; uden den installeres intet.
-mcp-tool-list-layers = Et projekts lag: kortet, de syv kandidatlag, papirrammerne (paper-frame, kun når der er beholdt rammer på områdesiden) og rasterskabelonerne, hver med sin fil, om det er lavet endnu, og hvilket trin der laver det.
+mcp-tool-list-layers = Et projekts lag: kortet, de otte kandidatlag, papirrammerne (paper-frame, kun når der er beholdt rammer på områdesiden) og rasterskabelonerne, hver med sin fil, om det er lavet endnu, og hvilket trin der laver det.
 mcp-param-list-layers-dir = Projektmappe (absolut sti eller begyndende med ~).
 mcp-tool-open-area-selector = Åbn en side i browseren, hvor brugeren tegner kortområdet (rektangel eller polygon) eller vælger et sted, ser fliserne og downloadstørrelsen og gemmer det; ved gem oprettes projektmappen, eller dens område ændres. Returnerer den URL, brugeren skal have. Siden kører, til brugeren trykker på Færdig; et nyt kald for samme mappe returnerer den samme URL.
 mcp-param-open-area-selector-dir = Projektmappe (absolut sti eller begyndende med ~); oprettes, når brugeren gemmer.

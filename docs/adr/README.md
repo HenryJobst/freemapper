@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0237](0237-vegetation-by-default-on-a-layer-of-its-own.md) | Vegetation from point clouds: candidates by default, on a layer of their own | Accepted, changes ADR 0105 and 0156 | 2026-12-05 |
 | [0236](0236-france-point-clouds-in-the-zone-of-the-map.md) | France: point clouds converted into the zone of the map | Accepted, extends ADR 0235 | 2026-12-04 |
 | [0235](0235-france-one-adapter-with-ign-data.md) | France: one adapter with the data of IGN | Accepted | 2026-12-04 |
 | [0001](0001-rust-with-a-pure-rust-core.md) | Rust with a pure-Rust core | Accepted | 2026-11-06 |

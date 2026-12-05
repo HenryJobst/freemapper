@@ -121,8 +121,8 @@ pub enum Group {
     /// (109 to 111), and the banks, cliffs and retaining walls known by their tag
     /// (`LANDFORM_KEY`), which ALKIS and OpenStreetMap draw with the same symbols.
     Landforms,
-    /// The vegetation areas from the laser point clouds (401, 405 to 410; ADR 0105). Off in
-    /// every profile: only a choice of its own fetches the point clouds.
+    /// The vegetation areas from the laser point clouds (401, 405 to 410; ADR 0105). Candidates
+    /// in every profile (ADR 0237): only `off` keeps a fetch from loading the point clouds.
     Vegetation,
     /// Areas that shall not be entered (520).
     OutOfBounds,
@@ -387,9 +387,14 @@ impl ContentSettings {
         parts.join(", ")
     }
 
-    /// Whether the user chose to have the vegetation areas: only then does a fetch load the point
-    /// clouds (about 160 MB per km² in Brandenburg) and `derive` read them.
+    /// Whether the vegetation areas are wanted, as they are unless the user said `off`: a fetch
+    /// then loads the point clouds (about 160 MB per km² in Brandenburg) and `derive` reads them.
     pub fn wants_vegetation(&self) -> bool {
+        self.vegetation != Some(Place::Off)
+    }
+
+    /// Whether the user asked for the vegetation by a choice of its own.
+    pub fn chose_vegetation(&self) -> bool {
         matches!(self.vegetation, Some(Place::Map | Place::Candidates))
     }
 
@@ -399,9 +404,9 @@ impl ContentSettings {
         if let Some(choice) = self.choice(group) {
             return Some(choice);
         }
-        // Not fetched unless chosen; an area left from an earlier choice goes.
+        // A rough guess from the laser returns: never on the map unasked.
         if group == Group::Vegetation {
-            return Some(Place::Off);
+            return Some(Place::Candidates);
         }
         match self.profile {
             Profile::Safe => None,
@@ -821,7 +826,7 @@ mod tests {
     }
 
     #[test]
-    fn vegetation_is_off_until_chosen_and_goes_by_its_tag() {
+    fn vegetation_goes_to_the_candidates_unless_chosen_otherwise() {
         let f = fixture(MapKind::Sprint);
         let vegetation = |code: &str| {
             let mut o = object(&f, code, "lgb-als");
@@ -836,9 +841,10 @@ mod tests {
                 object(&f, "405", "alkis-nutzung"),
             ]
         };
+        // Without a choice of its own every profile sends it to the candidates.
         for profile in Profile::ALL {
             let settings = ContentSettings::with_profile(profile);
-            assert!(!settings.wants_vegetation());
+            assert!(settings.wants_vegetation());
             let (map, cand, routed) = run(
                 &f,
                 &settings,
@@ -847,7 +853,7 @@ mod tests {
             );
             assert_eq!(
                 (map.len(), cand.len(), routed.dropped),
-                (2, 0, 2),
+                (2, 2, 0),
                 "{profile:?}"
             );
         }
@@ -870,6 +876,8 @@ mod tests {
         let mut off = ContentSettings::default();
         off.set(Group::Vegetation, Some(Place::Off));
         assert!(!off.wants_vegetation());
+        let (map, cand, routed) = run(&f, &off, alkis(), vec![vegetation("410")]);
+        assert_eq!((map.len(), cand.len(), routed.dropped), (2, 0, 1));
     }
 
     #[test]

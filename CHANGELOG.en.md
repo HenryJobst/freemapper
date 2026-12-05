@@ -13,6 +13,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- The vegetation from laser point clouds is now on as candidates in every profile and has a layer of its own, `templates/candidates-laser-vegetation.omap` (ADR 0237). Where point clouds exist, the next fetch downloads them, about 40 to 600 MB per km², also for existing projects. `--content-set vegetation=off` switches it off. A map that a run keeps does not list the new layer: open the template in OOM or replace the map with `--force`.
 - The outline of Switzerland and Liechtenstein comes from OpenStreetMap (ODbL, about 25 m) instead of Natural Earth, so that the border with France is right.
 
 ## [0.33.0] - 2026-12-04

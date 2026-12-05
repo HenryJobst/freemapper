@@ -13,6 +13,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Die Vegetation aus Laserpunktwolken ist jetzt in jedem Profil als Kandidat eingeschaltet und liegt in einem eigenen Layer, `templates/candidates-laser-vegetation.omap` (ADR 0237). Wo es Punktwolken gibt, lädt der nächste Abruf sie, etwa 40 bis 600 MB je km², auch bei bestehenden Projekten. `--content-set vegetation=off` schaltet sie ab. Eine Karte, die ein Lauf behält, führt den neuen Layer nicht: Öffnen Sie die Vorlage in OOM oder ersetzen Sie die Karte mit `--force`.
 - Der Umriss der Schweiz und Liechtensteins kommt aus OpenStreetMap (ODbL, etwa 25 m) statt von Natural Earth, damit die Grenze zu Frankreich stimmt.
 
 ## [0.33.0] - 2026-12-04

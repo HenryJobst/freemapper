@@ -536,6 +536,55 @@ mod tests {
         };
         let clouds = france.point_cloud_in(Crs::Utm31).unwrap();
         assert!(clouds.fetch(&mut env, &bbox).unwrap().is_empty());
+        let area = EstimateArea {
+            bbox_25833: BoundingBox {
+                min_e: Crs::Utm33
+                    .forward(LatLon {
+                        lat: 48.857,
+                        lon: 2.352,
+                    })
+                    .easting,
+                min_n: Crs::Utm33
+                    .forward(LatLon {
+                        lat: 48.857,
+                        lon: 2.352,
+                    })
+                    .northing,
+                max_e: Crs::Utm33
+                    .forward(LatLon {
+                        lat: 48.857,
+                        lon: 2.352,
+                    })
+                    .easting
+                    + 10.0,
+                max_n: Crs::Utm33
+                    .forward(LatLon {
+                        lat: 48.857,
+                        lon: 2.352,
+                    })
+                    .northing
+                    + 10.0,
+            },
+            map_bbox: bbox,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
+        };
+        assert!(
+            !clouds
+                .estimate(&area, &EstimateEnv { cache: &cache })
+                .is_empty()
+        );
+        let record = PointCloudRecord {
+            tile: "0652-6862_2025-01-21".into(),
+            url: String::new(),
+            published: None,
+        };
+        assert_eq!(clouds.cached(&cache, &record), None);
+        let held = scratch
+            .path()
+            .join("ign/pointcloud/25831/0652-6862_2025-01-21.laz");
+        std::fs::create_dir_all(held.parent().unwrap()).unwrap();
+        std::fs::write(&held, b"x").unwrap();
+        assert_eq!(clouds.cached(&cache, &record), Some(held));
         assert!(
             notes.contains(&"warning-point-cloud-unavailable-skipped".to_string()),
             "{notes:?}"

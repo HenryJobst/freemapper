@@ -39,8 +39,8 @@ impl Lambert93 {
         let isometric = -(x.hypot(y) / cone.c).ln() / cone.n;
         // The latitude of an isometric latitude, by repeating the formula that gives it: each
         // round shrinks the error by the square of the eccentricity.
-        let mut lat = 2.0 * isometric.exp().atan() - FRAC_PI_2;
-        for _ in 0..8 {
+        let mut lat = 0.0_f64;
+        for _ in 0..10 {
             let es = E * lat.sin();
             lat = 2.0 * (isometric.exp() * ((1.0 + es) / (1.0 - es)).powf(E / 2.0)).atan()
                 - FRAC_PI_2;

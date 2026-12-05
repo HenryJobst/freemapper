@@ -411,8 +411,8 @@ screenshot shows the German page.*
 
    ![The section "What goes onto the map", opened](images/content-groups.webp)
 
-   *The profile and the groups (German interface). The vegetation from laser point clouds is off until you
-   choose it.*
+   *The profile and the groups (German interface). The vegetation from laser point clouds is a candidate
+   unless you choose otherwise.*
 3. **Press "Create map".** If the area or the content settings changed since the last save, the page saves them first. "Replace the
    existing map" appears only when a map exists, and is never ticked in advance. When it is ticked, a dialog
    asks first; "Cancel" has the focus there. The old map stays in the project folder as `.omap.bak`.
@@ -566,7 +566,7 @@ Among other files, the project folder then holds:
 | File | What it is |
 |---|---|
 | `<name>.omap` | the map for OpenOrienteering Mapper, georeferenced, with buildings, canopies, water and the peripheral information |
-| `templates/` | the templates: orthophoto, hillshade, slope, local relief, nDSM and the seven candidate layers, in Berlin also the K5 (chapter 13) |
+| `templates/` | the templates: orthophoto, hillshade, slope, local relief, nDSM and the eight candidate layers, in Berlin also the K5 (chapter 13) |
 | `templates/paper-frame.omap` | only when you kept paper frames on the area page: the frames as a hidden template ([chapter 6](#paper-frames)) |
 | `ocad/` | with `--ocad`: the OCAD map and its templates |
 | `<name>.pdf` | with `--pdf`: the print-ready map without candidates |
@@ -578,7 +578,7 @@ Among other files, the project folder then holds:
 | `permits.md`, `permits.json` | with `--permits` or `freemapper permits`: the permit notes (chapter 12) |
 
 Open the `.omap` file in OOM. The templates are already linked; show and hide them in the *Templates*
-menu. The **candidates** lie on top in seven template maps, one per kind of object, so that you can look
+menu. The **candidates** lie on top in eight template maps, one per kind of object, so that you can look
 at one kind at a time:
 
 | Layer | File | Holds | Image |
@@ -587,6 +587,7 @@ at one kind at a time:
 | terrain | `templates/candidates-terrain.omap` | banks, cliffs, knolls and depressions, contours | [![terrain](images/layer-terrain-thumb.webp)](images/layer-terrain.webp) |
 | water | `templates/candidates-water.omap` | brooks, ditches, springs, fountains, ponds | [![water](images/layer-water-thumb.webp)](images/layer-water.webp) |
 | vegetation | `templates/candidates-vegetation.omap` | open land (the green strips of the street survey too), vegetation areas, trees, hedges | [![vegetation](images/layer-vegetation-thumb.webp)](images/layer-vegetation.webp) |
+| laser-vegetation | `templates/candidates-laser-vegetation.omap` | the vegetation classes from the laser point clouds | |
 | paths | `templates/candidates-paths.omap` | paths, streets, paved areas, stairs, passages, bridges | [![paths](images/layer-paths-thumb.webp)](images/layer-paths.webp) |
 | barriers | `templates/candidates-barriers.omap` | walls, fences | [![barriers](images/layer-barriers-thumb.webp)](images/layer-barriers.webp) |
 | features | `templates/candidates-features.omap` | towers, monuments, benches and other street furniture, buildings, canopies | [![features](images/layer-features-thumb.webp)](images/layer-features.webp) |
@@ -904,13 +905,12 @@ of all returns below 3 m, the share that lies between 0.8 and 3 m. From 20 % a c
 50 % 410 (ADR 0138). The crowns above do not count. The outlines are traced on a raster three times finer and
 slightly blurred, so that they follow the edge of the vegetation instead of the 3 m steps of the cells (ADR 0136).
 
-The group `vegetation` is off in every profile, `full` included, because the point clouds are large. Per square
+The group `vegetation` goes to the candidates in every profile (ADR 0237). The point clouds are large: per square
 kilometre tile freemapper loads about 160 MB in Brandenburg, about 240 MB in Berlin (about 100 MB as LAZ in the
 cache), mostly 50 to 165 MB in North Rhine-Westphalia, mostly 110 to 500 MB in Rhineland-Palatinate, about 40 MB in
 Saarland and mostly 100 to 600 MB in Bavaria; a park
-usually needs two to four tiles. Only `--content-set vegetation=candidates` (or the area page) makes the next
-`fetch` load them into the shared cache. `derive` writes `data/vegetation.geojson` from them, and the export puts
-the areas into the vegetation layer of the candidates. There are none at buildings, in water or on paved areas; roofs that ALKIS no
+usually needs two to four tiles. `fetch` loads them into the shared cache; `--content-set vegetation=off` (or the area page) keeps it from doing so. `derive` writes `data/vegetation.geojson` from them, and the export puts
+the areas into their own layer of the candidates, `laser-vegetation`. There are none at buildings, in water or on paved areas; roofs that ALKIS no
 longer has are recognised by their laser echoes too. Where the map already has a park or a wood from ALKIS, the
 candidate shows only the part of another class.
 
@@ -1258,7 +1258,7 @@ With `--ocad` (or "with an OCAD file"), freemapper writes the folder `ocad/`:
 
 - `<name>.ocd`: the map in OCAD 12 format, with georeferencing, buildings and the templates as
   background maps;
-- `<name>-candidates-<layer>.ocd`: the candidates, one map per layer (`terrain`, `water`, `vegetation`, `paths`,
+- `<name>-candidates-<layer>.ocd`: the candidates, one map per layer (`terrain`, `water`, `vegetation`, `laser-vegetation`, `paths`,
   `barriers`, `features`, `out-of-bounds`), listed as hidden background maps;
 - the template images with world files.
 
@@ -2079,7 +2079,7 @@ Quirks of the data:
   in Brest.
 - Light constructions are drawn like other buildings. Parks and lawns appear only in the candidates from
   OpenStreetMap.
-- For the vegetation (off until you switch the group `vegetation` on) freemapper downloads the LiDAR HD point clouds, about 170 to 300 MB per km²,
+- For the vegetation (on as candidates, `vegetation=off` switches it off) freemapper downloads the LiDAR HD point clouds, about 170 to 300 MB per km²,
   and converts each tile once into the UTM zone of the map. A forest map of 4 km² takes about 1 GB, more when it
   lies across tile edges. IGN sets no season; flights in spring and summer reach less far through the foliage.
 - There are no permit notes or example maps for France yet.

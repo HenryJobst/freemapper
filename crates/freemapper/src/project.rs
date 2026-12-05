@@ -708,7 +708,7 @@ impl ProjectFile {
     pub fn wants_vegetation(&self) -> bool {
         self.content
             .as_ref()
-            .is_some_and(ContentSettings::wants_vegetation)
+            .is_none_or(ContentSettings::wants_vegetation)
     }
 
     /// Forgets everything fetched for another CRS, and deletes the stored data of it.
@@ -1864,8 +1864,13 @@ fn fetch_point_clouds_into(
     progress: &mut dyn FnMut(Note),
 ) {
     let Some((region, backend)) = point_cloud_source(project, &area.region_bbox) else {
-        // The choice has no effect here: say so once rather than leave the map maker waiting.
-        if project.wants_vegetation() {
+        // A choice that has no effect here: say so once rather than leave the map maker waiting.
+        // Without a choice of the user's own there is nothing to say.
+        if project
+            .content
+            .as_ref()
+            .is_some_and(ContentSettings::chose_vegetation)
+        {
             progress(note!("progress-no-point-clouds"));
         }
         project.point_clouds.clear();
@@ -6322,7 +6327,8 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
                 templates.join("slope.png"),
                 templates.join("relief.png"),
                 dir.path().join("data/contours.geojson"),
-                dir.path().join("data/landforms.geojson")
+                dir.path().join("data/landforms.geojson"),
+                dir.path().join(VEGETATION_RELPATH)
             ]
         );
         for file in ["orthophoto.jgw", "hillshade.pgw", "slope.pgw", "relief.pgw"] {
@@ -6666,8 +6672,8 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let outcome = run(dir.path(), &fetcher, &cache, false);
         assert_eq!(
             outcome.templates.len(),
-            6,
-            "four images, the contours and the landforms"
+            7,
+            "four images, the contours, the landforms and the vegetation"
         );
         assert_eq!(outcome.map, MapOutcome::Written(map_path(dir.path())));
     }
@@ -6783,7 +6789,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         .unwrap_err();
         let outcome = run(dir.path(), &fetcher, &cache, false);
         assert_eq!(outcome.map, MapOutcome::Written(map_path(dir.path())));
-        assert_eq!(outcome.templates.len(), 6);
+        assert_eq!(outcome.templates.len(), 7);
         assert!(part_files(dir.path()).is_empty());
     }
 
@@ -6837,7 +6843,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             derive_project(dir.path(), &cache, &mut |_| {})
                 .unwrap()
                 .len(),
-            6
+            7
         );
     }
 
@@ -8033,7 +8039,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             .map(|layer| format!("{name}-candidates-{}.ocd", layer.name()))
             .collect();
         assert_eq!(
-            backgrounds[backgrounds.len() - 7..],
+            backgrounds[backgrounds.len() - 8..],
             layers,
             "{backgrounds:?}"
         );
@@ -8124,7 +8130,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             "the carport is a map object"
         );
         // The passage is a candidate, in both OCAD and OOM, in the layer of the paths.
-        let paths = &outcome.candidates[3];
+        let paths = &outcome.candidates[4];
         assert!(paths.to_string_lossy().ends_with("-candidates-paths.ocd"));
         let candidates = crate::ocd::read::read(&std::fs::read(paths).unwrap());
         assert_eq!(
@@ -8264,7 +8270,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let text = candidates_text(dir.path());
         assert_eq!(
             text.matches("way/992423119").count(),
-            7,
+            8,
             "outline of the current area in every layer"
         );
         assert!(text.contains("way/1028507308"), "OSM candidates");
@@ -8356,9 +8362,9 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let kept = export_ocad(dir.path(), false).unwrap();
         assert!(kept.kept && kept.old_candidates);
         assert_eq!(std::fs::read(&map).unwrap(), before, "the map is kept");
-        // The old file holds every candidate: the outline once, the layers have it seven times.
+        // The old file holds every candidate: the outline once, the layers have it eight times.
         let layers: usize = kept.candidates.iter().map(|p| ocd_objects(p)).sum();
-        assert_eq!(ocd_objects(&old) + 6, layers);
+        assert_eq!(ocd_objects(&old) + 7, layers);
     }
 
     #[test]
@@ -9178,8 +9184,8 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             let dir = tempfile::tempdir().unwrap();
             let area = utm32_area_at(e, n, 100.0);
             init_project(dir.path(), &area, MapKind::Schoolyard, None, date, None).unwrap();
-            if vegetation {
-                want_vegetation(dir.path());
+            if !vegetation {
+                refuse_vegetation(dir.path());
             }
             let project = ProjectFile::load(dir.path()).unwrap();
             left_out_classes(&project, &project.region_bbox().unwrap()).to_vec()
@@ -9188,7 +9194,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert_eq!(classes(655_700.0, 5_479_700.0, true), [22, 23]);
         // Cologne: Geobasis NRW names no class of its own.
         assert!(classes(354_700.0, 5_642_650.0, true).is_empty());
-        // Without the vegetation chosen no point clouds are read.
+        // With the vegetation off no point clouds are read.
         assert!(classes(655_700.0, 5_479_700.0, false).is_empty());
     }
 
@@ -9941,6 +9947,8 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let project =
             init_project(dir.path(), area, MapKind::Schoolyard, None, date, None).unwrap();
         crate::fetch::test_support::serve_synthetic_nrw(fetcher, &project.bbox().unwrap());
+        // The double serves no point clouds.
+        refuse_vegetation(dir.path());
         use freemapper_sources::wfs::{self as alkis_wfs, test_support as fixtures};
         for (service, buildings, land_use) in [
             (
@@ -16056,6 +16064,18 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         project.save(dir).unwrap();
     }
 
+    /// Switches the vegetation of the project in `dir` off, as `--content-set vegetation=off` does.
+    fn refuse_vegetation(dir: &Path) {
+        let mut project = ProjectFile::load(dir).unwrap();
+        let mut content = project.content.clone().unwrap_or_default();
+        content.set(
+            crate::build::content::Group::Vegetation,
+            Some(crate::build::content::Place::Off),
+        );
+        project.content = Some(content);
+        project.save(dir).unwrap();
+    }
+
     /// The school, fetched and derived with the vegetation chosen.
     fn derived_school_with_vegetation() -> (tempfile::TempDir, tempfile::TempDir, Cache) {
         let fetcher = MapFetcher::default();
@@ -16125,7 +16145,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let tagged = |path: &Path| count(&std::fs::read_to_string(path).unwrap());
         assert!(count(&candidates_text(dir.path())) >= 2);
         // The vegetation layer holds them.
-        assert!(tagged(&dir.path().join(CandidateLayer::Vegetation.relpath())) >= 2);
+        assert!(tagged(&dir.path().join(CandidateLayer::LaserVegetation.relpath())) >= 2);
         assert_eq!(tagged(&map_path(dir.path())), 0);
         let mut project = ProjectFile::load(dir.path()).unwrap();
         project.content.as_mut().unwrap().set(
@@ -16183,12 +16203,10 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     #[test]
-    fn without_the_vegetation_choice_no_point_cloud_is_fetched_or_read() {
+    fn with_the_vegetation_off_no_point_cloud_is_fetched_or_read() {
         let (dir, _cache_dir, cache) = derived_school_with_vegetation();
         assert!(dir.path().join(VEGETATION_RELPATH).exists());
-        let mut project = ProjectFile::load(dir.path()).unwrap();
-        project.content = None;
-        project.save(dir.path()).unwrap();
+        refuse_vegetation(dir.path());
         let estimate =
             crate::layers::estimate_download(dir.path(), &cache, crate::clock::today()).unwrap();
         assert!(
@@ -16322,8 +16340,13 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 "{key}: {tags:?}"
             );
         }
-        // Without the choice of the group there are none.
-        project.content = None;
+        // With the group off there are none.
+        let mut off = crate::build::content::ContentSettings::default();
+        off.set(
+            crate::build::content::Group::Vegetation,
+            Some(crate::build::content::Place::Off),
+        );
+        project.content = Some(off);
         assert!(build(&project).is_empty());
     }
 
@@ -17090,7 +17113,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             export_pdf_from(dir, &documents, true, sources).unwrap(),
             export_candidates_pdf_from(dir, &documents, true, sources).unwrap(),
         ]);
-        assert_eq!(separate.len(), 12);
+        assert_eq!(separate.len(), 13);
         for (index, (one, other)) in separate.iter().zip(&shared).enumerate() {
             assert!(!one.is_empty(), "output {index}");
             assert!(one == other, "output {index} differs");

@@ -758,4 +758,117 @@ mod tests {
         let after = IgnClouds::new(Crs::Utm31).estimate(&estimated, &env);
         assert_eq!(after.iter().filter(|i| i.cached).count(), 1);
     }
+
+    #[test]
+    fn a_file_name_holds_digits_and_dashes_only_and_is_short() {
+        assert!(is_name("0677-6812_2025-01-21"));
+        for name in ["", "..", "a", "0677/6812", &"1".repeat(41)] {
+            assert!(!is_name(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_index_is_asked_for_the_degrees_of_the_area_and_the_first_of_equal_editions_counts() {
+        let scratch = tempfile::tempdir().unwrap();
+        let fetcher = served(&[
+            feature("0677-6812", "2025-01-21", URL),
+            feature(
+                "0677-6812",
+                "2025-01-21",
+                "https://data.geopf.fr/twin.copc.laz",
+            ),
+        ]);
+        fetcher.insert(URL, laz_bytes());
+        let (result, _) = fetch_with(&fetcher, FetchMode::Online, scratch.path());
+        assert_eq!(result.unwrap()[0].record.url, URL);
+        let query = fetcher.log.borrow()[0].clone();
+        let bbox: Vec<f64> = query
+            .split("&BBOX=")
+            .nth(1)
+            .unwrap()
+            .split(',')
+            .take(4)
+            .map(|v| v.parse().unwrap())
+            .collect();
+        // 677 500, 6 811 500 in Lambert-93 is near 2.696 E, 48.404 N.
+        assert!(
+            bbox[0] > 2.69 && bbox[0] < bbox[2] && bbox[2] < 2.70,
+            "{bbox:?}"
+        );
+        assert!(
+            bbox[1] > 48.40 && bbox[1] < bbox[3] && bbox[3] < 48.41,
+            "{bbox:?}"
+        );
+    }
+
+    #[test]
+    fn a_converted_tile_is_compressed_without_extra_bytes_and_offset_below_its_corner() {
+        let scratch = tempfile::tempdir().unwrap();
+        let (from, to) = (
+            scratch.path().join("in.las"),
+            scratch.path().join("out.laz"),
+        );
+        let mut builder = las::Builder::from((1, 4));
+        builder.point_format = las::point::Format::new(6).unwrap();
+        builder.point_format.extra_bytes = 2;
+        let transform = |offset| las::Transform {
+            scale: 0.01,
+            offset,
+        };
+        builder.transforms = las::Vector {
+            x: transform(677_000.0),
+            y: transform(6_811_000.0),
+            z: transform(0.0),
+        };
+        let mut writer = las::Writer::from_path(&from, builder.into_header().unwrap()).unwrap();
+        for (x, y) in [(677_100.0, 6_811_100.0), (677_900.0, 6_811_900.0)] {
+            writer
+                .write_point(las::Point {
+                    x,
+                    y,
+                    gps_time: Some(1.0),
+                    extra_bytes: vec![1, 2],
+                    ..las::Point::default()
+                })
+                .unwrap();
+        }
+        writer.close().unwrap();
+        convert(&from, &to, Crs::Utm31).unwrap();
+        // The file name decides nothing: the header says whether it is compressed.
+        assert_eq!(std::fs::read(&to).unwrap()[104] & 0x80, 0x80);
+        let header = las::Reader::from_path(&to).unwrap().header().clone();
+        assert_eq!(header.point_format().extra_bytes, 0);
+        let (bounds, transforms) = (header.bounds(), header.transforms());
+        for (offset, low) in [
+            (transforms.x.offset, bounds.min.x),
+            (transforms.y.offset, bounds.min.y),
+        ] {
+            assert!(low - offset > 9.0 && low - offset < 13.0, "{offset} {low}");
+        }
+    }
+
+    #[test]
+    fn offline_only_the_tiles_that_meet_the_area_are_used() {
+        let scratch = tempfile::tempdir().unwrap();
+        let (result, _) = fetch_with(&usual(), FetchMode::Online, scratch.path());
+        let path = result.unwrap()[0].path.clone();
+        let dir = path.parent().unwrap();
+        let b = las::Reader::from_path(&path).unwrap().header().bounds();
+        let at = |min_e: f64, min_n: f64| BoundingBox {
+            min_e,
+            min_n,
+            max_e: min_e + 10.0,
+            max_n: min_n + 10.0,
+        };
+        let (e, n) = (b.min.x + 100.0, b.min.y + 100.0);
+        assert_eq!(cached_tiles(dir, &at(e, n)).len(), 1);
+        for outside in [
+            at(b.min.x - 20.0, n),
+            at(b.max.x + 10.0, n),
+            at(e, b.min.y - 20.0),
+            at(e, b.max.y + 10.0),
+        ] {
+            assert!(cached_tiles(dir, &outside).is_empty(), "{outside:?}");
+        }
+    }
 }

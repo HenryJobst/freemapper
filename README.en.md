@@ -264,7 +264,7 @@ Or choose the area on the map, [in the browser](#choosing-the-area-in-the-browse
 - `freemapper derive <dir>` – computes orthophoto, hillshade, slope, local relief and nDSM (height above
   ground: hedges, walls, trees, playground equipment) templates from them, and contour lines (schoolyard
   1 m, sprint 2 m; every fifth an index contour), small knolls, depressions, earth banks and cliffs as
-  candidates; with `--content-set vegetation=candidates` in Brandenburg, Berlin, North Rhine-Westphalia,
+  candidates; in Brandenburg, Berlin, North Rhine-Westphalia,
   Rhineland-Palatinate, Saarland and Bavaria also the vegetation from laser point clouds.
 - `freemapper export <dir>` – writes the OOM map with the buildings as finished map objects (symbol 521,
   with provenance: ALKIS object id and data currency). Buildings up to the buffer around the map area
@@ -281,7 +281,7 @@ Result in the project folder:
 - `templates/orthophoto.jpg`, `hillshade.png`, `slope.png`, `relief.png`, `ndsm.png` – templates behind
   the map, each with a world file (`.jgw`/`.pgw`); hillshade, slope, local relief and nDSM can be
   switched on in OOM. nDSM colours: yellow 0.3–1 m, orange 1–2.5 m, light green 2.5–8 m, dark green above 8 m
-- `templates/candidates-<layer>.omap` – seven template maps (terrain, water, vegetation, paths, barriers,
+- `templates/candidates-<layer>.omap` – eight template maps (terrain, water, vegetation, laser-vegetation, paths, barriers,
   features, out-of-bounds), hidden when the map opens, each with the outline of the map area and the
   candidates of its kind to check and copy: hydrants, benches, tables, lamps, poles, playground equipment,
   trees, hedges, walls, fences, cliffs, sports pitches (rules in `assets/rules/osm-candidates.toml`),

@@ -6,7 +6,7 @@ map. It ships in every release archive next to the program. People read the webs
 
 freemapper makes a starter project for an orienteering map from official geodata of a German state and from
 OpenStreetMap: a georeferenced OpenOrienteering Mapper map (`.omap`) with buildings, paved areas, paths and other
-reliable objects already drawn, templates (orthophoto, hillshade, slope, local relief, nDSM), seven candidate layers
+reliable objects already drawn, templates (orthophoto, hillshade, slope, local relief, nDSM), eight candidate layers
 to check, and on request an OCAD starting point, printable PDFs, a training map to print and run on as it is, and permit
 notes (who is in charge of the area, a hint, not legal advice). Map kinds: `schoolyard` (1:1000), `sprint` (ISSprOM
 2019, 1:4000 or 1:5000) and `forest` (ISOM 2017-2, 1:15000, 1:10000 or 1:7500; the OSM paths on the map, for a quick
@@ -19,7 +19,7 @@ orthophoto, buildings and land use from GUGiK (the cadastre EGiB, BDOT10k where 
 
 France is a preview for metropolitan France and Corsica (no overseas territories): terrain and surface model (LiDAR
 HD), orthophoto, buildings and land use from IGN (open, no key), LiDAR HD point clouds for the vegetation
-(`--content-set vegetation=candidates`; about 170 to 300 MB per km² downloaded, converted into the UTM zone of the map in the cache), paths from the regional OpenStreetMap extract (35 to
+(on by default; about 170 to 300 MB per km² downloaded, converted into the UTM zone of the map in the cache), paths from the regional OpenStreetMap extract (35 to
 535 MB). Where LiDAR HD is missing, a `warning:` line names the share of the area whose heights come from the general
 elevation model; pass it on. There are no permit notes yet (`permits` refuses a map there) and the area must lie
 wholly in France. IGN pixelates sensitive military sites in the orthophoto; that is the data, not a fault.
@@ -221,6 +221,8 @@ Workflow:
    `init <dir> --osm <id>` with its id. When the name is unambiguous, `init --place "<name>"` is the shortcut: it
    takes the best match with an area without listing the others. If no match fits, let the person draw the area
    with `select <dir>` (it prints or opens the page address; wait until they say they saved).
+In regions with laser point clouds a map also downloads them by default, about 40 to 600 MB per km²
+   (`--content-set vegetation=off` leaves them out).
 3. Tell the person the download size before a large first download: the first project in a state
    downloads its OSM extract (about 20 to 500 MB, kept for 7 days); later projects are much smaller. Bavaria has
    no service for its cadastre. A map there also downloads the buildings as files, up to 160 MB per 2 km in a
@@ -271,7 +273,7 @@ states such as `running` or `finished` are the same in both languages. This file
 | `start_pipeline` | `dir`; optional `force`, `offline`, `ocad`, `pdf`, `pdf_candidates`, `training`, `pdf_scale_bar`, `pdf_sources`, `permits`, `content`, `content_set`, `contour_interval` (metres, 0: automatic; saved in the project) | Fetches, derives and writes the project in the background. Returns a job id. With `permits: true` it writes the permit notes after the map; a failure there is a warning, not a failed job. |
 | `project_status` | `job_id` | `running`, `finished` or `failed`, with the last progress lines, the warnings, the written files (`files`: kind, path, bytes) and the result or the error. A finished `permits_for_area` job also carries `permits_md`, the text of `permits.md`. |
 | `permits_for_area` | `dir`; optional `offline` | Makes the permit notes of a project (`permits.md`, `permits.json`) in the background. Returns a job id; poll `project_status`. `offline: true` reads only the data an earlier run stored in the project. |
-| `list_layers` | `dir` | The layers of a project: the map, the seven candidate layers (`candidates-terrain`, `candidates-water`, `candidates-vegetation`, `candidates-paths`, `candidates-barriers`, `candidates-features`, `candidates-out-of-bounds`), `paper-frame` (only when paper frames were kept on the area page), the raster templates. |
+| `list_layers` | `dir` | The layers of a project: the map, the eight candidate layers (`candidates-terrain`, `candidates-water`, `candidates-vegetation`, `candidates-laser-vegetation`, `candidates-paths`, `candidates-barriers`, `candidates-features`, `candidates-out-of-bounds`), `paper-frame` (only when paper frames were kept on the area page), the raster templates. |
 | `preview_layer` | `dir`, `layer` | A PNG preview (at most 800 px) of `map` (the map objects as the last run drew them, without the candidates), `orthophoto`, `hillshade`, `slope`, `relief`, `ndsm`, or `k5` in Berlin. |
 | `open_area_selector` | `dir`; optional `kind`, `scale`, `title`, `open_browser`, and the same output switches as `start_pipeline`, `permits` (ticks the box "Permit notes") and `training` (ticks the box "Training map") among them | Opens a page in the browser on this computer where the user draws or picks the area and saves it. Returns the address. |
 | `check_update` | none | Whether a newer freemapper release exists: version, release date, release notes link and download size, or that this one is up to date. Installs nothing. |
@@ -334,7 +336,8 @@ Rules:
 
 - `<name>.omap`: the map for OpenOrienteering Mapper, with the finished map objects and the peripheral information.
 - `templates/`: `orthophoto.jpg`, `hillshade.png`, `slope.png`, `relief.png`, `ndsm.png` with world files, and the
-  seven candidate layers `candidates-terrain.omap`, `candidates-water.omap`, `candidates-vegetation.omap`,
+  eight candidate layers `candidates-terrain.omap`, `candidates-water.omap`, `candidates-vegetation.omap`,
+  `candidates-laser-vegetation.omap` (the vegetation from laser point clouds),
   `candidates-paths.omap`, `candidates-barriers.omap`, `candidates-features.omap` and
   `candidates-out-of-bounds.omap`. The map lists them after the raster templates, hidden, at 70 % opacity. A map
   of 0.23.0 or older that a run keeps still names `candidates.omap`; the run fills it with every candidate and

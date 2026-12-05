@@ -33,7 +33,7 @@ cli-map-lacks-buildings = Mapa nie ma jeszcze budynków z ALKIS. Aby je dodać, 
 cli-map-lacks-canopies = Mapie brakuje wiat i carportów z ALKIS (522), które są teraz obiektami mapy. Aby je dodać, uruchom z --force, co zachowuje starą mapę jako .omap.bak.
 cli-map-light = Mapa bazowa: połączono { $joined } linii, { $left } ukrytych lub zbyt małych obiektów zostawiono w warstwach kandydatów (nic nie przesunięto)
 cli-map-light-kept = Warstwy kandydatów zawierają teraz także { $left } obiektów lub odcinków, które ta wersja zdejmuje z mapy bazowej (z tagiem freemapper:generalized). Zachowana mapa wciąż je ma, więc widać je dwa razy. Zastąp mapę przez --force, aby ją oczyścić (stara zostaje jako .omap.bak).
-cli-map-old-candidates = Mapa nadal wskazuje templates/candidates.omap; to uruchomienie wypełniło go wszystkimi kandydatami. Kandydaci są teraz także w siedmiu warstwach, po jednym pliku (templates/candidates-*.omap). Mapa wyświetli je po zastąpieniu przez --force (stara zostaje jako .omap.bak) albo możesz dodać je sam w OOM (Templates > Open template…).
+cli-map-old-candidates = Mapa nadal wskazuje templates/candidates.omap; to uruchomienie wypełniło go wszystkimi kandydatami. Kandydaci są teraz także w ośmiu warstwach, po jednym pliku (templates/candidates-*.omap). Mapa wyświetli je po zastąpieniu przez --force (stara zostaje jako .omap.bak) albo możesz dodać je sam w OOM (Templates > Open template…).
 cli-paper-frame-kept-map = Zapisano ramki papieru jako szablon templates/paper-frame.omap. Istniejąca mapa się nie zmienia, więc go nie wymienia: otwórz go w OpenOrienteering Mapper (Templates > Open template…) albo zastąp mapę przez --force (stara zostaje jako .omap.bak).
 
 ## PDF
@@ -49,7 +49,7 @@ cli-kept-training = Zachowano mapę treningową { $path }, aby uruchomienie nie 
 ## OCAD
 
 cli-ocad-kept = Zachowano { $path } (może zawierać twoją pracę; --force zastępuje go i zachowuje stary jako .ocd.bak)
-cli-ocad-old-candidates = Mapa OCAD nadal wskazuje { $path } jako mapę w tle; to uruchomienie wypełniło ją wszystkimi kandydatami. Kandydaci są teraz także w siedmiu warstwach, po jednym pliku (-candidates-*.ocd). Mapa OCAD wyświetli je po zastąpieniu przez --force (stara zostaje jako .ocd.bak) albo możesz dodać je sam w OCAD jako mapy w tle.
+cli-ocad-old-candidates = Mapa OCAD nadal wskazuje { $path } jako mapę w tle; to uruchomienie wypełniło ją wszystkimi kandydatami. Kandydaci są teraz także w ośmiu warstwach, po jednym pliku (-candidates-*.ocd). Mapa OCAD wyświetli je po zastąpieniu przez --force (stara zostaje jako .ocd.bak) albo możesz dodać je sam w OCAD jako mapy w tle.
 cli-ocad-wrote = { $count ->
         [one] Zapisano { $path } (1 obiekt)
         [few] Zapisano { $path } ({ $count } obiekty)
@@ -329,7 +329,7 @@ page-content-group-furniture = Wyposażenie ulic i latarnie
 page-content-group-passages = Przejścia
 page-content-group-contours = Warstwice
 page-content-group-landforms = Pagórki, zagłębienia, skarpy i urwiska z modelu terenu
-page-content-group-vegetation = Roślinność z laserowych chmur punktów (Brandenburgia, Berlin, Nadrenia Północna-Westfalia, Nadrenia-Palatynat, Saara i Bawaria; wyłączona, dopóki jej nie wybierzesz; pobiera około 40 do 600 MB na km²)
+page-content-group-vegetation = Roślinność z laserowych chmur punktów (pobiera około 40 do 600 MB na km²)
 page-content-group-out-of-bounds = Obszary zakazu wstępu
 page-content-group-paths = Ścieżki i koleje
 page-content-group-streets = Ulice i place
@@ -786,11 +786,11 @@ cli-summary-map-lacks-buildings = Mapa nie ma jeszcze budynków ALKIS. Uruchom p
 cli-summary-map-lacks-canopies = W mapie brakuje wiat i carportów z ALKIS (522), które są teraz obiektami mapy. Uruchom potok z force, aby je dodać; zastąpi to mapę, a stara wersja zostanie jako .omap.bak.
 cli-summary-map-light = Mapa bazowa: połączono { $joined } linii, { $left } ukrytych lub zbyt małych obiektów trafiło do warstw kandydatów (nic nie przesunięto)
 cli-summary-map-light-kept = Warstwy kandydatów zawierają teraz także { $left } obiektów lub odcinków, które ta wersja zdejmuje z mapy bazowej (z oznaczeniem freemapper:generalized). Zachowana mapa nadal je ma, więc są widoczne dwa razy. Uruchom potok z force, aby oczyścić mapę; stara wersja zostanie jako .omap.bak.
-cli-summary-map-old-candidates = Mapa nadal wskazuje templates/candidates.omap; to uruchomienie wypełniło go wszystkimi kandydatami. Kandydaci są teraz dostępni także w siedmiu warstwach, po jednym pliku (templates/candidates-*.omap). Mapa wymienia je po uruchomieniu z force (stara mapa zostaje jako .omap.bak) albo kartograf dodaje je w OOM (Templates > Open template…).
+cli-summary-map-old-candidates = Mapa nadal wskazuje templates/candidates.omap; to uruchomienie wypełniło go wszystkimi kandydatami. Kandydaci są teraz dostępni także w ośmiu warstwach, po jednym pliku (templates/candidates-*.omap). Mapa wymienia je po uruchomieniu z force (stara mapa zostaje jako .omap.bak) albo kartograf dodaje je w OOM (Templates > Open template…).
 cli-summary-paper-frame-kept-map = Zapisano ramki papieru jako szablon templates/paper-frame.omap. Istniejąca mapa się nie zmienia, więc go nie wymienia: kartograf otwiera go w OpenOrienteering Mapper (Templates > Open template…) albo mapa wymienia go po uruchomieniu z force (stara mapa zostaje jako .omap.bak).
 cli-summary-wrote-ocad = Zapisano mapę OCAD { $path } ({ $count } obiektów)
 cli-summary-kept-ocad = Zachowano istniejącą mapę OCAD { $path } (może zawierać pracę kartografa; force ją zastępuje)
-cli-summary-ocad-old-candidates = Mapa OCAD nadal wskazuje { $path } jako mapę w tle; to uruchomienie wypełniło ją wszystkimi kandydatami. Kandydaci są teraz dostępni także w siedmiu warstwach, po jednym pliku (-candidates-*.ocd). Mapa OCAD wymienia je po uruchomieniu z force (stara mapa zostaje jako .ocd.bak) albo kartograf dodaje je w OCAD jako mapy w tle.
+cli-summary-ocad-old-candidates = Mapa OCAD nadal wskazuje { $path } jako mapę w tle; to uruchomienie wypełniło ją wszystkimi kandydatami. Kandydaci są teraz dostępni także w ośmiu warstwach, po jednym pliku (-candidates-*.ocd). Mapa OCAD wymienia je po uruchomieniu z force (stara mapa zostaje jako .ocd.bak) albo kartograf dodaje je w OCAD jako mapy w tle.
 cli-summary-ocad-left-out = Pominięto w mapie OCAD: { $skipped } obiektów i { $dropped } zdegenerowanych części
 cli-summary-ocad-symbols = W OCAD wybierz Symbol > Load Colors and Symbols From… i wskaż oficjalny zestaw znaków{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -840,7 +840,7 @@ mcp-tool-find-place = Wyszukaj szkołę, park lub inne miejsce po nazwie (OpenSt
 mcp-param-find-place-query = Nazwa szkoły lub miejsca, np. "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Zainstaluj najnowsze wydanie freemapper w miejsce tego programu. Wywołuj tylko po zgodzie osoby, z confirm true. Nowa wersja zacznie działać po ponownym uruchomieniu serwera freemapper przez asystenta.
 mcp-param-install-update-confirm = true, gdy osoba zgodziła się na instalację nowszej wersji; bez tego nic nie jest instalowane.
-mcp-tool-list-layers = Warstwy projektu: mapa, siedem warstw kandydatów, ramki papieru (paper-frame, tylko gdy na stronie obszaru zachowano ramki) i szablony rastrowe, każda z plikiem, informacją, czy już powstała, i krokiem, który ją tworzy.
+mcp-tool-list-layers = Warstwy projektu: mapa, osiem warstw kandydatów, ramki papieru (paper-frame, tylko gdy na stronie obszaru zachowano ramki) i szablony rastrowe, każda z plikiem, informacją, czy już powstała, i krokiem, który ją tworzy.
 mcp-param-list-layers-dir = Folder projektu (ścieżka bezwzględna lub zaczynająca się od ~).
 mcp-tool-open-area-selector = Otwórz w przeglądarce stronę, na której użytkownik rysuje obszar mapy (prostokąt lub wielokąt) albo wskazuje miejsce, widzi arkusze i rozmiar pobierania, i zapisuje go; zapis tworzy folder projektu lub zmienia jego obszar. Zwraca adres URL do przekazania użytkownikowi. Strona działa, dopóki użytkownik nie naciśnie Gotowe; ponowne wywołanie dla tego samego folderu zwraca ten sam adres URL.
 mcp-param-open-area-selector-dir = Folder projektu (ścieżka bezwzględna lub zaczynająca się od ~); tworzony, gdy użytkownik zapisze.

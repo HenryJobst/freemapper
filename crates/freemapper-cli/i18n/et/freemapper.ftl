@@ -31,7 +31,7 @@ cli-map-lacks-buildings = Kaardil pole veel ALKIS-i hooneid. Nende lisamiseks tu
 cli-map-lacks-canopies = Kaardil puuduvad ALKIS-i varjualused ja autovarjualused (522), mis on nüüd kaardiobjektid. Nende lisamiseks tuleb käivitada lülitiga --force, mis jätab vana kaardi alles failina .omap.bak.
 cli-map-light = Aluskaart: { $joined } joont liidetud, { $left } peidetud või liiga väikest jäeti kandidaatkihtidesse (midagi ei nihutatud)
 cli-map-light-kept = Kandidaatkihid sisaldavad nüüd ka { $left } objekti või lõiku, mille see versioon aluskaardilt eemaldab (märgitud freemapper:generalized). Säilitatud kaardil on need alles, seega paistavad need kaks korda. Kaardi puhastamiseks tuleb see asendada lülitiga --force (vana jääb failina .omap.bak).
-cli-map-old-candidates = Kaart nimetab endiselt faili templates/candidates.omap; see käivitus täitis selle kõigi kandidaatidega. Kandidaadid tulevad nüüd ka seitsmes kihis, igaüks eraldi failis (templates/candidates-*.omap). Kaart loetleb need pärast asendamist lülitiga --force (vana jääb failina .omap.bak) või need saab ise OOM-is lisada (Mallid > Ava mall …).
+cli-map-old-candidates = Kaart nimetab endiselt faili templates/candidates.omap; see käivitus täitis selle kõigi kandidaatidega. Kandidaadid tulevad nüüd ka kaheksas kihis, igaüks eraldi failis (templates/candidates-*.omap). Kaart loetleb need pärast asendamist lülitiga --force (vana jääb failina .omap.bak) või need saab ise OOM-is lisada (Mallid > Ava mall …).
 cli-paper-frame-kept-map = Paberraamid kirjutati malliks templates/paper-frame.omap. Olemasolevat kaarti ei muudeta, seega see mallile ei viita: ava mall OpenOrienteering Mapperis (Mallid > Ava mall …) või asenda kaart lülitiga --force (vana jääb alles failina .omap.bak).
 
 ## PDF
@@ -47,7 +47,7 @@ cli-kept-training = Treeningkaart { $path } jäi alles, et käivitus ei kirjutak
 ## OCAD
 
 cli-ocad-kept = { $path } jäi alles (see võib sisaldada kasutaja tööd; --force asendab selle ja jätab vana alles failina .ocd.bak)
-cli-ocad-old-candidates = OCAD-i kaart nimetab endiselt faili { $path } taustakaardina; see käivitus täitis selle kõigi kandidaatidega. Kandidaadid tulevad nüüd ka seitsmes kihis, igaüks eraldi failis (-candidates-*.ocd). OCAD-i kaart loetleb need pärast asendamist lülitiga --force (vana jääb failina .ocd.bak) või need saab ise OCAD-is taustakaartidena lisada.
+cli-ocad-old-candidates = OCAD-i kaart nimetab endiselt faili { $path } taustakaardina; see käivitus täitis selle kõigi kandidaatidega. Kandidaadid tulevad nüüd ka kaheksas kihis, igaüks eraldi failis (-candidates-*.ocd). OCAD-i kaart loetleb need pärast asendamist lülitiga --force (vana jääb failina .ocd.bak) või need saab ise OCAD-is taustakaartidena lisada.
 cli-ocad-wrote = { $count ->
         [one] Kirjutatud { $path } (1 objekt)
        *[other] Kirjutatud { $path } ({ $count } objekti)
@@ -317,7 +317,7 @@ page-content-group-furniture = Tänavamööbel ja lambid
 page-content-group-passages = Läbipääsud
 page-content-group-contours = Kõrgusjooned
 page-content-group-landforms = Künkad, lohud, nõlvad ja kaljud maastikumudelist
-page-content-group-vegetation = Taimestik laserpunktipilvedest (Brandenburg, Berliin, Nordrhein-Westfalen, Rheinland-Pfalz, Saarimaa ja Baieri; väljas, kuni valid selle; laadib alla umbes 40 kuni 600 MB km² kohta)
+page-content-group-vegetation = Taimestik laserpunktipilvedest (laadib alla umbes 40 kuni 600 MB km² kohta)
 page-content-group-out-of-bounds = Keelualad
 page-content-group-paths = Teed ja raudteed
 page-content-group-streets = Tänavad ja väljakud
@@ -769,11 +769,11 @@ cli-summary-map-lacks-buildings = Kaardil pole veel ALKIS-i hooneid. Nende lisam
 cli-summary-map-lacks-canopies = Kaardil puuduvad ALKIS-i varjualused ja autovarjualused (522), mis on nüüd kaardiobjektid. Nende lisamiseks tuleb käivitada töövoog valikuga force; see asendab kaardi ja jätab vana alles failina .omap.bak.
 cli-summary-map-light = Aluskaart: { $joined } joont liidetud, { $left } peidetud või liiga väikest jäeti kandidaatkihtidesse (midagi ei nihutatud)
 cli-summary-map-light-kept = Kandidaatkihid sisaldavad nüüd ka { $left } objekti või lõiku, mille see versioon aluskaardilt eemaldab (märgitud freemapper:generalized). Säilitatud kaardil on need alles, seega paistavad need kaks korda. Kaardi puhastamiseks tuleb käivitada töövoog valikuga force; see jätab vana alles failina .omap.bak.
-cli-summary-map-old-candidates = Kaart nimetab endiselt faili templates/candidates.omap; see käivitus täitis selle kõigi kandidaatidega. Kandidaadid tulevad nüüd ka seitsmes kihis, igaüks eraldi failis (templates/candidates-*.omap). Kaart loetleb need pärast käivitust valikuga force (vana kaart jääb failina .omap.bak) või kaardistaja lisab need OOM-is (Mallid > Ava mall …).
+cli-summary-map-old-candidates = Kaart nimetab endiselt faili templates/candidates.omap; see käivitus täitis selle kõigi kandidaatidega. Kandidaadid tulevad nüüd ka kaheksas kihis, igaüks eraldi failis (templates/candidates-*.omap). Kaart loetleb need pärast käivitust valikuga force (vana kaart jääb failina .omap.bak) või kaardistaja lisab need OOM-is (Mallid > Ava mall …).
 cli-summary-paper-frame-kept-map = Paberraamid kirjutati malliks templates/paper-frame.omap. Olemasolevat kaarti ei muudeta, seega see mallile ei viita: kaardistaja avab malli OpenOrienteering Mapperis (Mallid > Ava mall …) või kaart viitab sellele pärast käivitust lülitiga force (vana kaart jääb alles failina .omap.bak).
 cli-summary-wrote-ocad = Kirjutatud OCAD-i kaart { $path } ({ $count } objekti)
 cli-summary-kept-ocad = Olemasolev OCAD-i kaart { $path } jäi alles (see võib sisaldada kaardistaja tööd; force asendab selle)
-cli-summary-ocad-old-candidates = OCAD-i kaart nimetab endiselt faili { $path } taustakaardina; see käivitus täitis selle kõigi kandidaatidega. Kandidaadid tulevad nüüd ka seitsmes kihis, igaüks eraldi failis (-candidates-*.ocd). OCAD-i kaart loetleb need pärast käivitust valikuga force (vana kaart jääb failina .ocd.bak) või kaardistaja lisab need OCAD-is taustakaartidena.
+cli-summary-ocad-old-candidates = OCAD-i kaart nimetab endiselt faili { $path } taustakaardina; see käivitus täitis selle kõigi kandidaatidega. Kandidaadid tulevad nüüd ka kaheksas kihis, igaüks eraldi failis (-candidates-*.ocd). OCAD-i kaart loetleb need pärast käivitust valikuga force (vana kaart jääb failina .ocd.bak) või kaardistaja lisab need OCAD-is taustakaartidena.
 cli-summary-ocad-left-out = OCAD-i kaardilt jäid välja: { $skipped } objekti ja { $dropped } degenereerunud osa
 cli-summary-ocad-symbols = OCAD-is tuleb valida Symbol > Load Colors and Symbols From… ja valida ametlik sümbolikomplekt{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -823,7 +823,7 @@ mcp-tool-find-place = Otsi kooli, parki või muud kohta nime järgi (OpenStreetM
 mcp-param-find-place-query = Kooli või koha nimi, nt "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Installi uusim freemapperi väljalase selle programmi peale. Kutsu seda ainult pärast inimese nõusolekut, väärtusega confirm true. Uus versioon rakendub, kui assistent freemapperi serveri taaskäivitab.
 mcp-param-install-update-confirm = true, kui inimene nõustus uuema versiooni installimisega; ilma selleta ei installita midagi.
-mcp-tool-list-layers = Projekti kihid: kaart, seitse kandidaatkihti, paberraamid (paper-frame, ainult kui alalehel jäeti raame alles) ja rastermallid, igaüks oma faili, olekuga (kas see on juba tehtud) ja sammuga, mis selle teeb.
+mcp-tool-list-layers = Projekti kihid: kaart, kaheksa kandidaatkihti, paberraamid (paper-frame, ainult kui alalehel jäeti raame alles) ja rastermallid, igaüks oma faili, olekuga (kas see on juba tehtud) ja sammuga, mis selle teeb.
 mcp-param-list-layers-dir = Projektikaust (absoluutne tee või ~-ga algav).
 mcp-tool-open-area-selector = Ava brauseris leht, kus kasutaja joonistab kaardiala (ristkülik või hulknurk) või valib koha, näeb ruute ja allalaadimise suurust ning salvestab selle; salvestamine loob projektikausta või muudab selle ala. Tagastab URL-i, mis kasutajale anda. Leht töötab, kuni kasutaja vajutab Valmis; sama kausta jaoks uuesti kutsumine tagastab sama URL-i.
 mcp-param-open-area-selector-dir = Projektikaust (absoluutne tee või ~-ga algav); luuakse, kui kasutaja salvestab.

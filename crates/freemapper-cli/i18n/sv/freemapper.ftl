@@ -31,7 +31,7 @@ cli-map-lacks-buildings = Kartan har ännu inga ALKIS-byggnader. Ersätt den med
 cli-map-lacks-canopies = Kartan saknar ALKIS-skärmtaken och carportarna (522) som nu är kartobjekt. Kör med --force för att lägga till dem; den gamla kartan behålls som .omap.bak.
 cli-map-light = Baskartan: { $joined } linjer sammanfogade, { $left } dolda eller för små lämnade till kandidatlagren (inget flyttades)
 cli-map-light-kept = Kandidatlagren innehåller nu också { $left } objekt eller sträckor som den här versionen tar bort från baskartan (taggade freemapper:generalized). Den behållna kartan har dem fortfarande, så de syns dubbelt. Ersätt kartan med --force för att rensa den (den gamla behålls som .omap.bak).
-cli-map-old-candidates = Kartan namnger fortfarande templates/candidates.omap; den här körningen fyllde den med alla kandidater. Kandidaterna finns nu också i sju lager, en fil vardera (templates/candidates-*.omap). Kartan listar dem när du ersätter den med --force (den gamla behålls som .omap.bak), eller lägg till dem själv i OOM (Mallar > Öppna mall…).
+cli-map-old-candidates = Kartan namnger fortfarande templates/candidates.omap; den här körningen fyllde den med alla kandidater. Kandidaterna finns nu också i åtta lager, en fil vardera (templates/candidates-*.omap). Kartan listar dem när du ersätter den med --force (den gamla behålls som .omap.bak), eller lägg till dem själv i OOM (Mallar > Öppna mall…).
 cli-paper-frame-kept-map = Skrev pappersramarna som mallen templates/paper-frame.omap. Den befintliga kartan ändras inte och refererar därför inte till den: öppna den i OpenOrienteering Mapper (Mallar > Öppna mall…) eller ersätt kartan med --force (den gamla blir kvar som .omap.bak).
 
 ## PDF
@@ -47,7 +47,7 @@ cli-kept-training = Behöll träningskartan { $path }, så att en körning inte 
 ## OCAD
 
 cli-ocad-kept = Behöll { $path } (den kan innehålla ditt arbete; --force ersätter den och behåller den gamla som .ocd.bak)
-cli-ocad-old-candidates = OCAD-kartan namnger fortfarande { $path } som bakgrundskarta; den här körningen fyllde den med alla kandidater. Kandidaterna finns nu också i sju lager, en fil vardera (-candidates-*.ocd). OCAD-kartan listar dem när du ersätter den med --force (den gamla behålls som .ocd.bak), eller lägg till dem själv i OCAD som bakgrundskartor.
+cli-ocad-old-candidates = OCAD-kartan namnger fortfarande { $path } som bakgrundskarta; den här körningen fyllde den med alla kandidater. Kandidaterna finns nu också i åtta lager, en fil vardera (-candidates-*.ocd). OCAD-kartan listar dem när du ersätter den med --force (den gamla behålls som .ocd.bak), eller lägg till dem själv i OCAD som bakgrundskartor.
 cli-ocad-wrote = { $count ->
         [one] Skrev { $path } (1 objekt)
        *[other] Skrev { $path } ({ $count } objekt)
@@ -317,7 +317,7 @@ page-content-group-furniture = Gatuinredning och lyktor
 page-content-group-passages = Passager
 page-content-group-contours = Höjdkurvor
 page-content-group-landforms = Kullar, försänkningar, slänter och klippor från terrängmodellen
-page-content-group-vegetation = Vegetation från laserpunktmoln (Brandenburg, Berlin, Nordrhein-Westfalen, Rheinland-Pfalz, Saarland och Bayern; av tills du väljer den; laddar ner cirka 40 till 600 MB per km²)
+page-content-group-vegetation = Vegetation från laserpunktmoln (laddar ner cirka 40 till 600 MB per km²)
 page-content-group-out-of-bounds = Områden som inte får beträdas
 page-content-group-paths = Stigar och järnvägar
 page-content-group-streets = Gator och torg
@@ -769,11 +769,11 @@ cli-summary-map-lacks-buildings = Kartan har ännu inga ALKIS-byggnader. Starta 
 cli-summary-map-lacks-canopies = Kartan saknar ALKIS-skärmtaken och carportarna (522) som nu är kartobjekt. Starta pipelinen med force för att lägga till dem; den ersätter kartan och behåller den gamla som .omap.bak.
 cli-summary-map-light = Baskartan: { $joined } linjer sammanfogade, { $left } dolda eller för små lämnade till kandidatlagren (inget flyttades)
 cli-summary-map-light-kept = Kandidatlagren innehåller nu också { $left } objekt eller sträckor som den här versionen tar bort från baskartan (taggade freemapper:generalized). Den behållna kartan har dem fortfarande, så de syns dubbelt. Starta pipelinen med force för att rensa kartan; den behåller den gamla som .omap.bak.
-cli-summary-map-old-candidates = Kartan namnger fortfarande templates/candidates.omap; den här körningen fyllde den med alla kandidater. Kandidaterna finns nu också i sju lager, en fil vardera (templates/candidates-*.omap). Kartan listar dem efter en körning med force (den gamla kartan behålls som .omap.bak), eller så lägger kartritaren till dem i OOM (Mallar > Öppna mall…).
+cli-summary-map-old-candidates = Kartan namnger fortfarande templates/candidates.omap; den här körningen fyllde den med alla kandidater. Kandidaterna finns nu också i åtta lager, en fil vardera (templates/candidates-*.omap). Kartan listar dem efter en körning med force (den gamla kartan behålls som .omap.bak), eller så lägger kartritaren till dem i OOM (Mallar > Öppna mall…).
 cli-summary-paper-frame-kept-map = Skrev pappersramarna som mallen templates/paper-frame.omap. Den befintliga kartan ändras inte och refererar därför inte till den: kartritaren öppnar den i OpenOrienteering Mapper (Mallar > Öppna mall…), eller så refererar kartan till den efter en körning med force (den gamla kartan blir kvar som .omap.bak).
 cli-summary-wrote-ocad = Skrev OCAD-kartan { $path } ({ $count } objekt)
 cli-summary-kept-ocad = Behöll den befintliga OCAD-kartan { $path } (den kan innehålla kartritarens arbete; force ersätter den)
-cli-summary-ocad-old-candidates = OCAD-kartan namnger fortfarande { $path } som bakgrundskarta; den här körningen fyllde den med alla kandidater. Kandidaterna finns nu också i sju lager, en fil vardera (-candidates-*.ocd). OCAD-kartan listar dem efter en körning med force (den gamla kartan behålls som .ocd.bak), eller så lägger kartritaren till dem i OCAD som bakgrundskartor.
+cli-summary-ocad-old-candidates = OCAD-kartan namnger fortfarande { $path } som bakgrundskarta; den här körningen fyllde den med alla kandidater. Kandidaterna finns nu också i åtta lager, en fil vardera (-candidates-*.ocd). OCAD-kartan listar dem efter en körning med force (den gamla kartan behålls som .ocd.bak), eller så lägger kartritaren till dem i OCAD som bakgrundskartor.
 cli-summary-ocad-left-out = Utelämnat i OCAD-kartan: { $skipped } objekt och { $dropped } degenererade delar
 cli-summary-ocad-symbols = Välj i OCAD Symbol > Load Colors and Symbols From… och ta den officiella symbolsatsen{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -823,7 +823,7 @@ mcp-tool-find-place = Sök en skola, park eller annan plats på namn (OpenStreet
 mcp-param-find-place-query = Namnet på skolan eller platsen, t.ex. "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Installera den senaste freemapper-versionen över det här programmet. Anropa det först när personen har samtyckt, med confirm true. Den nya versionen gäller när assistenten startar om freemapper-servern.
 mcp-param-install-update-confirm = true när personen har samtyckt till att installera den nyare versionen; utan det installeras ingenting.
-mcp-tool-list-layers = Projektets lager: kartan, de sju kandidatlagren, pappersramarna (paper-frame, bara när ramar behölls på områdessidan) och rastermallarna, var och en med sin fil, om den är gjord än och vilket steg som gör den.
+mcp-tool-list-layers = Projektets lager: kartan, de åtta kandidatlagren, pappersramarna (paper-frame, bara när ramar behölls på områdessidan) och rastermallarna, var och en med sin fil, om den är gjord än och vilket steg som gör den.
 mcp-param-list-layers-dir = Projektmapp (absolut sökväg eller börjar med ~).
 mcp-tool-open-area-selector = Öppna en sida i webbläsaren där användaren ritar kartområdet (rektangel eller polygon) eller väljer en plats, ser rutorna och nedladdningsstorleken och sparar; sparandet skapar projektmappen eller ändrar dess område. Returnerar URL:en att ge användaren. Sidan körs tills användaren trycker på Klar; ett nytt anrop för samma mapp returnerar samma URL.
 mcp-param-open-area-selector-dir = Projektmapp (absolut sökväg eller börjar med ~); skapas när användaren sparar.

@@ -31,7 +31,7 @@ cli-map-lacks-buildings = Kartalla ei ole vielä ALKIS-rakennuksia. Lisää ne k
 cli-map-lacks-canopies = Kartalta puuttuvat ALKIS-katokset ja autokatokset (522), jotka ovat nyt karttakohteita. Lisää ne ajamalla komento valitsimella --force, joka säilyttää vanhan kartan tiedostona .omap.bak.
 cli-map-light = Pohjakartta: { $joined } viivaa yhdistetty, { $left } piilotettua tai liian pientä jätetty ehdokastasoille (mitään ei siirretty)
 cli-map-light-kept = Ehdokastasoissa on nyt myös { $left } kohdetta tai viivan osaa, jotka tämä versio ottaa pois pohjakartalta (merkitty freemapper:generalized). Säilytetyllä kartalla ne ovat yhä, joten ne näkyvät kahdesti. Siivoa kartta korvaamalla se valitsimella --force (vanha säilyy tiedostona .omap.bak).
-cli-map-old-candidates = Kartta viittaa yhä tiedostoon templates/candidates.omap; tämä ajo täytti sen kaikilla ehdokkailla. Ehdokkaita on nyt myös seitsemänä tasona, yksi tiedosto kullekin (templates/candidates-*.omap). Kartta luettelee ne, kun korvaat sen valitsimella --force (vanha säilyy tiedostona .omap.bak), tai voit lisätä ne itse OOM:ssa (Templates > Open template…).
+cli-map-old-candidates = Kartta viittaa yhä tiedostoon templates/candidates.omap; tämä ajo täytti sen kaikilla ehdokkailla. Ehdokkaita on nyt myös kahdeksana tasona, yksi tiedosto kullekin (templates/candidates-*.omap). Kartta luettelee ne, kun korvaat sen valitsimella --force (vanha säilyy tiedostona .omap.bak), tai voit lisätä ne itse OOM:ssa (Templates > Open template…).
 cli-paper-frame-kept-map = Paperikehykset kirjoitettiin pohjaksi templates/paper-frame.omap. Nykyistä karttaa ei muuteta, joten se ei viittaa pohjaan: avaa se OpenOrienteering Mapperissa (Templates > Open template…) tai korvaa kartta valitsimella --force (vanha säilyy tiedostona .omap.bak).
 
 ## PDF
@@ -47,7 +47,7 @@ cli-kept-training = Säilytetty harjoituskartta { $path }, jotta ajo ei korvaa t
 ## OCAD
 
 cli-ocad-kept = Säilytetty { $path } (siinä voi olla työtäsi; --force korvaa sen ja säilyttää vanhan tiedostona .ocd.bak)
-cli-ocad-old-candidates = OCAD-kartta viittaa yhä tiedostoon { $path } taustakarttana; tämä ajo täytti sen kaikilla ehdokkailla. Ehdokkaita on nyt myös seitsemänä tasona, yksi tiedosto kullekin (-candidates-*.ocd). OCAD-kartta luettelee ne, kun korvaat sen valitsimella --force (vanha säilyy tiedostona .ocd.bak), tai voit lisätä ne itse OCADissa taustakarttoina.
+cli-ocad-old-candidates = OCAD-kartta viittaa yhä tiedostoon { $path } taustakarttana; tämä ajo täytti sen kaikilla ehdokkailla. Ehdokkaita on nyt myös kahdeksana tasona, yksi tiedosto kullekin (-candidates-*.ocd). OCAD-kartta luettelee ne, kun korvaat sen valitsimella --force (vanha säilyy tiedostona .ocd.bak), tai voit lisätä ne itse OCADissa taustakarttoina.
 cli-ocad-wrote = { $count ->
         [one] Kirjoitettu { $path } (1 kohde)
        *[other] Kirjoitettu { $path } ({ $count } kohdetta)
@@ -317,7 +317,7 @@ page-content-group-furniture = Katukalusteet ja valaisimet
 page-content-group-passages = Läpikulut
 page-content-group-contours = Korkeuskäyrät
 page-content-group-landforms = Kumpareet, painanteet, penkereet ja kalliot maastomallista
-page-content-group-vegetation = Kasvillisuus laserpistepilvistä (Brandenburg, Berliini, Nordrhein-Westfalen, Rheinland-Pfalz, Saarland ja Baijeri; pois, kunnes valitset sen; lataa noin 40–600 MB neliökilometriltä)
+page-content-group-vegetation = Kasvillisuus laserpistepilvistä (lataa noin 40–600 MB neliökilometriltä)
 page-content-group-out-of-bounds = Kielletyt alueet
 page-content-group-paths = Polut ja rautatiet
 page-content-group-streets = Kadut ja aukiot
@@ -769,11 +769,11 @@ cli-summary-map-lacks-buildings = Kartalla ei ole vielä ALKIS-rakennuksia. Käy
 cli-summary-map-lacks-canopies = Kartalta puuttuvat ALKIS-katokset ja autokatokset (522), jotka ovat nyt karttakohteita. Käynnistä putki valinnalla force lisätäksesi ne; se korvaa kartan ja säilyttää vanhan tiedostona .omap.bak.
 cli-summary-map-light = Pohjakartta: { $joined } viivaa yhdistetty, { $left } piilotettua tai liian pientä jätetty ehdokastasoille (mitään ei siirretty)
 cli-summary-map-light-kept = Ehdokastasoissa on nyt myös { $left } kohdetta tai viivan osaa, jotka tämä versio ottaa pois pohjakartalta (merkitty freemapper:generalized). Säilytetyllä kartalla ne ovat yhä, joten ne näkyvät kahdesti. Käynnistä putki valinnalla force siivotaksesi kartan; se säilyttää vanhan tiedostona .omap.bak.
-cli-summary-map-old-candidates = Kartta viittaa yhä tiedostoon templates/candidates.omap; tämä ajo täytti sen kaikilla ehdokkailla. Ehdokkaita on nyt myös seitsemänä tasona, yksi tiedosto kullekin (templates/candidates-*.omap). Kartta luettelee ne force-ajon jälkeen (vanha kartta säilyy tiedostona .omap.bak), tai kartoittaja lisää ne OOM:ssa (Templates > Open template…).
+cli-summary-map-old-candidates = Kartta viittaa yhä tiedostoon templates/candidates.omap; tämä ajo täytti sen kaikilla ehdokkailla. Ehdokkaita on nyt myös kahdeksana tasona, yksi tiedosto kullekin (templates/candidates-*.omap). Kartta luettelee ne force-ajon jälkeen (vanha kartta säilyy tiedostona .omap.bak), tai kartoittaja lisää ne OOM:ssa (Templates > Open template…).
 cli-summary-paper-frame-kept-map = Paperikehykset kirjoitettiin pohjaksi templates/paper-frame.omap. Nykyistä karttaa ei muuteta, joten se ei viittaa pohjaan: kartoittaja avaa sen OpenOrienteering Mapperissa (Templates > Open template…), tai kartta viittaa siihen force-ajon jälkeen (vanha kartta säilyy tiedostona .omap.bak).
 cli-summary-wrote-ocad = Kirjoitettu OCAD-kartta { $path } ({ $count } kohdetta)
 cli-summary-kept-ocad = Säilytetty nykyinen OCAD-kartta { $path } (siinä voi olla kartoittajan työtä; force korvaa sen)
-cli-summary-ocad-old-candidates = OCAD-kartta viittaa yhä tiedostoon { $path } taustakarttana; tämä ajo täytti sen kaikilla ehdokkailla. Ehdokkaita on nyt myös seitsemänä tasona, yksi tiedosto kullekin (-candidates-*.ocd). OCAD-kartta luettelee ne force-ajon jälkeen (vanha kartta säilyy tiedostona .ocd.bak), tai kartoittaja lisää ne OCADissa taustakarttoina.
+cli-summary-ocad-old-candidates = OCAD-kartta viittaa yhä tiedostoon { $path } taustakarttana; tämä ajo täytti sen kaikilla ehdokkailla. Ehdokkaita on nyt myös kahdeksana tasona, yksi tiedosto kullekin (-candidates-*.ocd). OCAD-kartta luettelee ne force-ajon jälkeen (vanha kartta säilyy tiedostona .ocd.bak), tai kartoittaja lisää ne OCADissa taustakarttoina.
 cli-summary-ocad-left-out = OCAD-kartalta jätettiin pois: { $skipped } kohdetta ja { $dropped } rappeutunutta osaa
 cli-summary-ocad-symbols = Valitse OCADissa Symbol > Load Colors and Symbols From… ja valitse virallinen symbolisarja{ $kind ->
         [forest] {" "}ISOM 2017-2
@@ -823,7 +823,7 @@ mcp-tool-find-place = Hae koulua, puistoa tai muuta paikkaa nimellä (OpenStreet
 mcp-param-find-place-query = Koulun tai paikan nimi, esim. "Clara-Zetkin-Schule Strausberg".
 mcp-tool-install-update = Asenna uusin freemapper-julkaisu tämän ohjelman päälle. Kutsu vasta, kun henkilö on suostunut, arvolla confirm true. Uusi versio tulee käyttöön, kun avustaja käynnistää freemapper-palvelimen uudelleen.
 mcp-param-install-update-confirm = true, kun henkilö on suostunut asentamaan uudemman version; ilman sitä mitään ei asenneta.
-mcp-tool-list-layers = Projektin tasot: kartta, seitsemän ehdokastasoa, paperikehykset (paper-frame, vain kun aluesivulla säilytettiin kehyksiä) ja rasteripohjat, kukin tiedostoineen, onko se jo tehty ja mikä vaihe sen tekee.
+mcp-tool-list-layers = Projektin tasot: kartta, kahdeksan ehdokastasoa, paperikehykset (paper-frame, vain kun aluesivulla säilytettiin kehyksiä) ja rasteripohjat, kukin tiedostoineen, onko se jo tehty ja mikä vaihe sen tekee.
 mcp-param-list-layers-dir = Projektikansio (absoluuttinen polku tai ~-merkillä alkava).
 mcp-tool-open-area-selector = Avaa selaimessa sivu, jolla käyttäjä piirtää kartta-alueen (suorakulmio tai monikulmio) tai valitsee paikan, näkee ruudut ja latauksen koon ja tallentaa sen; tallennus luo projektikansion tai muuttaa sen aluetta. Palauttaa käyttäjälle annettavan URL-osoitteen. Sivu pysyy käynnissä, kunnes käyttäjä painaa Valmis; uusi kutsu samalle kansiolle palauttaa saman URL-osoitteen.
 mcp-param-open-area-selector-dir = Projektikansio (absoluuttinen polku tai ~-merkillä alkava); luodaan, kun käyttäjä tallentaa.
