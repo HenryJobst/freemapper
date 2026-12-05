@@ -5139,14 +5139,20 @@ pub(crate) mod tests {
         driven.window.map_click((-40.0, 40.0));
         driven.window.map_click((40.0, 40.0));
 
+        driven.ignore_tiles();
+        let revision = driven.window.revision;
         driven.ctx.input.keys.push(cpui::Key::Backspace);
         driven.frame();
         assert_eq!(driven.window.map.corners().len(), 1);
+        assert!(driven.window.revision > revision, "Backspace");
 
+        driven.ignore_tiles();
+        let revision = driven.window.revision;
         driven.ctx.input.keys.push(cpui::Key::Escape);
         driven.frame();
         assert!(driven.window.map.corners().is_empty());
         assert!(driven.window.tool == Tool::Move);
+        assert!(driven.window.revision > revision, "Escape");
     }
 
     #[test]
