@@ -499,6 +499,7 @@ error-project-invalid-scale = invalid scale 1:{ $scale }
 error-project-invalid-contour-interval = invalid contour interval { $interval } m in freemapper.toml; it must be more than 0
 error-project-invalid-steep-slope = invalid steepness threshold { $slope }° in freemapper.toml; it must lie between 15° and 80°
 error-project-invalid-face-slope = invalid face threshold { $slope }° in freemapper.toml; it must lie between 55° and 85°
+error-project-invalid-green-thresholds = invalid green thresholds { $given }; give three or five percentages from 1 to 100, such as 20,35,50 or 20,35,50,35,56, rising within the first three and within the last two
 error-project-invalid-paper-frame-centre = invalid paper frame centre lon { $lon }, lat { $lat }; it must be a place on Earth
 error-project-scale-not-allowed = scale 1:{ $scale } is not allowed for { $kind } maps; use { $allowed }
 error-project-scale-not-allowed-enlarge = scale 1:{ $scale } is not allowed for { $kind } maps; use { $allowed }. Draw at 1:4000, freemapper-print enlarges to 1:3000 when printing
@@ -881,9 +882,12 @@ cli-steep-slope-saved = Steepness threshold saved in freemapper.toml: { $slope }
 cli-steep-slope-auto = Steepness threshold in freemapper.toml: default (about 27°)
 cli-face-slope-saved = Face threshold saved in freemapper.toml: { $slope }°; derive looks for rock face areas with it
 cli-face-slope-auto = Face threshold in freemapper.toml: default (70°)
+cli-green-thresholds-saved = Green thresholds saved in freemapper.toml: { $percent } %; derive classifies the point clouds with them
+cli-green-thresholds-auto = Green thresholds in freemapper.toml: default (20,35,50,35,56)
 help-arg-contour-interval = Contour interval in metres, e.g. `2.5`, or `auto` for the map kind's (a forest map: 5 m, 2.5 m where it is flat, 10 m where it is steep). Saved in freemapper.toml; derive traces the contours at it
 help-arg-steep-slope = Slope angle in degrees from which the terrain counts as steep when earth banks and cliffs are looked for, e.g. `55`, or `auto` for the default of 27°. Raise it (55 to 65) in rock towns and gorges, where almost every slope is steep and banks and cliffs run together into one patch. Saved in freemapper.toml; derive looks for banks and cliffs with it
 help-arg-face-slope = Slope angle in degrees from which the ground is a rock face (black area, symbol 206), e.g. `75`, or `auto` for the default of 70°. 65 gives more and larger faces, also on steep slopes; 75 keeps only true walls. Saved in freemapper.toml; derive looks for rock faces with it
+help-arg-green-thresholds = Percentages from which the point clouds give green vegetation: 406, 408, 410 by the returns between 0.8 and 3 m, e.g. `20,35,50` (the default), optionally followed by those of 407 and 409 by the undergrowth, e.g. `20,35,50,35,56`; `auto` gives the defaults. Lower values give more green. Saved in freemapper.toml; derive classifies with them
 cli-content-saved = Content setting saved in freemapper.toml: { $summary }
 cli-content-invalid = Cannot read the content setting: { $detail }
 help-arg-content = What goes straight onto the map: `safe` leaves every object where the build puts it, `balanced` (default) puts the objects of the cadastre and the registers on the map, `full` puts everything on the map. The choice is saved in freemapper.toml
@@ -893,11 +897,13 @@ mcp-param-create-project-content-set = Groups sent somewhere else than the profi
 mcp-param-create-project-contour-interval = Contour interval in metres, e.g. 2.5; 0 goes back to the automatic choice (the map kind's; a forest map gets 2.5 m in flat land and 10 m in steep land). Saved in the project; the next derive traces the contours at it.
 mcp-param-create-project-steep-slope = Slope angle in degrees from which the terrain counts as steep when earth banks and cliffs are looked for, e.g. 55; 0 goes back to the default of 27°. Raise it (55 to 65) in rock towns and gorges, where almost every slope is steep and banks and cliffs run together into one patch. Saved in the project; the next derive looks for banks and cliffs with it.
 mcp-param-create-project-face-slope = Slope angle in degrees from which the ground is a rock face (black area, symbol 206), e.g. 75; 0 goes back to the default of 70°. 65 gives more and larger faces, also on steep slopes; 75 keeps only true walls. Saved in the project; the next derive looks for rock faces with it.
+mcp-param-create-project-green-thresholds = Percentages from which the point clouds give green vegetation, e.g. "20,35,50" (406, 408, 410) or "20,35,50,35,56" (with 407 and 409); "auto" goes back to these defaults. Lower values give more green. Saved in the project; the next derive classifies with them.
 mcp-param-start-pipeline-content = Change what goes straight onto the map before the run: "safe", "balanced" or "full". Saved in the project. Default: the project's setting, else balanced.
 mcp-param-start-pipeline-content-set = Groups sent somewhere else than the profile says, as "group=place" with place map, candidates or off, e.g. "fences=candidates". Saved in the project.
 mcp-param-start-pipeline-contour-interval = Contour interval in metres, e.g. 2.5; 0 goes back to the automatic choice (the map kind's; a forest map gets 2.5 m in flat land and 10 m in steep land). Saved in the project; the next derive traces the contours at it.
 mcp-param-start-pipeline-steep-slope = Slope angle in degrees from which the terrain counts as steep when earth banks and cliffs are looked for, e.g. 55; 0 goes back to the default of 27°. Raise it (55 to 65) in rock towns and gorges, where almost every slope is steep and banks and cliffs run together into one patch. Saved in the project; the next derive looks for banks and cliffs with it.
 mcp-param-start-pipeline-face-slope = Slope angle in degrees from which the ground is a rock face (black area, symbol 206), e.g. 75; 0 goes back to the default of 70°. 65 gives more and larger faces, also on steep slopes; 75 keeps only true walls. Saved in the project; the next derive looks for rock faces with it.
+mcp-param-start-pipeline-green-thresholds = Percentages from which the point clouds give green vegetation, e.g. "20,35,50" (406, 408, 410) or "20,35,50,35,56" (with 407 and 409); "auto" goes back to these defaults. Lower values give more green. Saved in the project; the next derive classifies with them.
 mcp-error-content = Cannot read the content setting: { $detail }
 
 ## Permit notes (`freemapper permits`, `run --permits`, ADR 0117). The ids `permits-hint-*`

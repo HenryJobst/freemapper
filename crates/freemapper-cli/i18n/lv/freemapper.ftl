@@ -506,6 +506,7 @@ error-project-invalid-scale = nederīgs mērogs 1:{ $scale }
 error-project-invalid-contour-interval = nederīgs horizontāļu intervāls { $interval } m failā freemapper.toml; tam jābūt lielākam par 0
 error-project-invalid-steep-slope = nederīgs stāvuma slieksnis { $slope }° failā freemapper.toml; tam jābūt starp 15° un 80°
 error-project-invalid-face-slope = nederīgs sienu slieksnis { $slope }° failā freemapper.toml; tam jābūt starp 55° un 85°
+error-project-invalid-green-thresholds = nederīgi zaļuma sliekšņi { $given }; norādiet trīs vai piecus procentus no 1 līdz 100, piemēram, 20,35,50 vai 20,35,50,35,56, augošā secībā pirmajos trijos un pēdējos divos
 error-project-invalid-paper-frame-centre = nederīgs papīra rāmja centrs, garums { $lon }, platums { $lat }; tam jābūt vietai uz Zemes
 error-project-scale-not-allowed = mērogs 1:{ $scale } nav atļauts { $kind } kartēm; lietojiet { $allowed }
 error-project-scale-not-allowed-enlarge = mērogs 1:{ $scale } nav atļauts { $kind } kartēm; lietojiet { $allowed }. Zīmējiet pie 1:4000, freemapper-print drukājot palielina līdz 1:3000
@@ -888,9 +889,12 @@ cli-steep-slope-saved = Stāvuma slieksnis saglabāts failā freemapper.toml: { 
 cli-steep-slope-auto = Stāvuma slieksnis failā freemapper.toml: noklusējums (apmēram 27°)
 cli-face-slope-saved = Sienu slieksnis saglabāts failā freemapper.toml: { $slope }°; derive ar to meklē klints sienu platības
 cli-face-slope-auto = Sienu slieksnis failā freemapper.toml: noklusējums (70°)
+cli-green-thresholds-saved = Zaļuma sliekšņi saglabāti failā freemapper.toml: { $percent } %; derive ar tiem klasificē punktu mākoņus
+cli-green-thresholds-auto = Zaļuma sliekšņi failā freemapper.toml: noklusējuma (20,35,50,35,56)
 help-arg-contour-interval = Horizontāļu intervāls metros, piem., `2.5`, vai `auto` kartes veida noklusējumam (meža karte: 5 m, 2,5 m, kur līdzens, 10 m, kur stāvs). Saglabāts failā freemapper.toml; derive velk horizontāles ar to
 help-arg-steep-slope = Nogāzes leņķis grādos, no kura reljefs tiek uzskatīts par stāvu, meklējot nogāzes un klintis, piem., `55`, vai `auto` noklusējuma 27° vērtībai. Palieliniet to (55 līdz 65) klinšu pilsētās un aizās, kur gandrīz katra nogāze ir stāva un nogāzes ar klintīm saplūst vienā plankumā. Tiek saglabāts failā freemapper.toml; derive ar to meklē nogāzes un klintis
 help-arg-face-slope = Nogāzes leņķis grādos, no kura reljefs ir klints siena (melna platība, apzīmējums 206), piem., `75`, vai `auto` noklusējuma 70° vērtībai. 65 dod vairāk un lielākas platības, arī stāvās nogāzēs; 75 atstāj tikai īstas sienas. Tiek saglabāts failā freemapper.toml; derive ar to meklē klints sienas
+help-arg-green-thresholds = Procenti, no kuriem punktu mākoņi dod zaļu veģetāciju: 406, 408, 410 pēc atstarojumiem starp 0,8 un 3 m, piem., `20,35,50` (noklusējums), pēc izvēles kopā ar 407 un 409 vērtībām pēc pameža, piem., `20,35,50,35,56`; decimāldaļas ar punktu; `auto` atjauno noklusējumu. Mazākas vērtības dod vairāk zaļā. Tiek saglabāts failā freemapper.toml; derive klasificē ar tiem
 cli-content-saved = Satura iestatījums saglabāts failā freemapper.toml: { $summary }
 cli-content-invalid = Nevar nolasīt satura iestatījumu: { $detail }
 help-arg-content = Kas nonāk tieši kartē: `safe` atstāj katru objektu tur, kur to ieliek kartes veidošana, `balanced` (noklusējums) ieliek kartē kadastra un reģistru objektus, `full` ieliek kartē visu. Izvēle tiek saglabāta failā freemapper.toml
@@ -900,11 +904,13 @@ mcp-param-create-project-content-set = Grupas, kas nosūtītas citur, nekā nor�
 mcp-param-create-project-contour-interval = Horizontāļu intervāls metros, piem., 2.5; 0 atgriež automātisko izvēli (kartes veida noklusējums; meža karte iegūst 2,5 m līdzenumā un 10 m stāvā apvidū). Saglabāts projektā; nākamais derive velk horizontāles ar to.
 mcp-param-create-project-steep-slope = Nogāzes leņķis grādos, no kura reljefs tiek uzskatīts par stāvu, meklējot nogāzes un klintis, piem., 55; 0 atgriež noklusējuma 27° vērtību. Palieliniet to (55 līdz 65) klinšu pilsētās un aizās, kur gandrīz katra nogāze ir stāva un nogāzes ar klintīm saplūst vienā plankumā. Tiek saglabāts projektā; nākamais derive ar to meklē nogāzes un klintis.
 mcp-param-create-project-face-slope = Nogāzes leņķis grādos, no kura reljefs ir klints siena (melna platība, apzīmējums 206), piem., 75; 0 atgriež noklusējuma 70° vērtību. 65 dod vairāk un lielākas platības, arī stāvās nogāzēs; 75 atstāj tikai īstas sienas. Tiek saglabāts projektā; nākamais derive ar to meklē klints sienas.
+mcp-param-create-project-green-thresholds = Procenti, no kuriem punktu mākoņi dod zaļu veģetāciju: 406, 408, 410 pēc atstarojumiem starp 0,8 un 3 m, piem., "20,35,50" (noklusējums), pēc izvēles kopā ar 407 un 409 vērtībām pēc pameža, piem., "20,35,50,35,56"; decimāldaļas ar punktu; "auto" atjauno noklusējumu. Mazākas vērtības dod vairāk zaļā. Tiek saglabāts failā freemapper.toml; derive klasificē ar tiem
 mcp-param-start-pipeline-content = Mainīt pirms palaišanas, kas nonāk tieši kartē: "safe", "balanced" vai "full". Saglabāts projektā. Noklusējums: projekta iestatījums, citādi balanced.
 mcp-param-start-pipeline-content-set = Grupas, kas nosūtītas citur, nekā norāda profils, kā "group=place", kur place ir map, candidates vai off, piem., "fences=candidates". Saglabāts projektā.
 mcp-param-start-pipeline-contour-interval = Horizontāļu intervāls metros, piem., 2.5; 0 atgriež automātisko izvēli (kartes veida noklusējums; meža karte iegūst 2,5 m līdzenumā un 10 m stāvā apvidū). Saglabāts projektā; nākamais derive velk horizontāles ar to.
 mcp-param-start-pipeline-steep-slope = Nogāzes leņķis grādos, no kura reljefs tiek uzskatīts par stāvu, meklējot nogāzes un klintis, piem., 55; 0 atgriež noklusējuma 27° vērtību. Palieliniet to (55 līdz 65) klinšu pilsētās un aizās, kur gandrīz katra nogāze ir stāva un nogāzes ar klintīm saplūst vienā plankumā. Tiek saglabāts projektā; nākamais derive ar to meklē nogāzes un klintis.
 mcp-param-start-pipeline-face-slope = Nogāzes leņķis grādos, no kura reljefs ir klints siena (melna platība, apzīmējums 206), piem., 75; 0 atgriež noklusējuma 70° vērtību. 65 dod vairāk un lielākas platības, arī stāvās nogāzēs; 75 atstāj tikai īstas sienas. Tiek saglabāts projektā; nākamais derive ar to meklē klints sienas.
+mcp-param-start-pipeline-green-thresholds = Procenti, no kuriem punktu mākoņi dod zaļu veģetāciju: 406, 408, 410 pēc atstarojumiem starp 0,8 un 3 m, piem., "20,35,50" (noklusējums), pēc izvēles kopā ar 407 un 409 vērtībām pēc pameža, piem., "20,35,50,35,56"; decimāldaļas ar punktu; "auto" atjauno noklusējumu. Mazākas vērtības dod vairāk zaļā. Tiek saglabāts failā freemapper.toml; derive klasificē ar tiem
 mcp-error-content = Nevar nolasīt satura iestatījumu: { $detail }
 
 ## Permit notes (`freemapper permits`, `run --permits`, ADR 0117). The ids `permits-hint-*`

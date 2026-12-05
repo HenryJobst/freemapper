@@ -510,6 +510,7 @@ error-project-invalid-scale = neplatné měřítko 1:{ $scale }
 error-project-invalid-contour-interval = neplatný interval vrstevnic { $interval } m ve freemapper.toml; musí být větší než 0
 error-project-invalid-steep-slope = neplatný práh strmosti { $slope }° ve freemapper.toml; musí ležet mezi 15° a 80°
 error-project-invalid-face-slope = neplatný práh stěn { $slope }° ve freemapper.toml; musí ležet mezi 55° a 85°
+error-project-invalid-green-thresholds = neplatné prahy zeleně { $given }; zadejte tři nebo pět procentních hodnot od 1 do 100, např. 20,35,50 nebo 20,35,50,35,56, vzestupně v prvních třech i v posledních dvou
 error-project-invalid-paper-frame-centre = neplatný střed papírového rámu, délka { $lon }, šířka { $lat }; musí to být místo na Zemi
 error-project-scale-not-allowed = měřítko 1:{ $scale } není povoleno pro mapy typu { $kind }; použijte { $allowed }
 error-project-scale-not-allowed-enlarge = měřítko 1:{ $scale } není povoleno pro mapy typu { $kind }; použijte { $allowed }. Kreslete v 1:4000, freemapper-print při tisku zvětší na 1:3000
@@ -892,9 +893,12 @@ cli-steep-slope-saved = Práh strmosti uložen ve freemapper.toml: { $slope }°;
 cli-steep-slope-auto = Práh strmosti ve freemapper.toml: výchozí (asi 27°)
 cli-face-slope-saved = Práh stěn uložen ve freemapper.toml: { $slope }°; derive podle něj hledá plochy skalních stěn
 cli-face-slope-auto = Práh stěn ve freemapper.toml: výchozí (70°)
+cli-green-thresholds-saved = Prahy zeleně uloženy do freemapper.toml: { $percent } %; derive podle nich vyhodnocuje mračna bodů
+cli-green-thresholds-auto = Prahy zeleně ve freemapper.toml: výchozí (20,35,50,35,56)
 help-arg-contour-interval = Interval vrstevnic v metrech, např. `2.5`, nebo `auto` pro výchozí podle typu mapy (lesní mapa: 5 m, 2,5 m v rovině, 10 m ve strmém terénu). Uloženo ve freemapper.toml; derive vede vrstevnice podle něj
 help-arg-steep-slope = Úhel svahu ve stupních, od něhož terén platí za strmý při hledání zemních stupňů a skalních stěn, např. `55`, nebo `auto` pro výchozích 27°. Ve skalních městech a soutěskách, kde je strmý skoro každý svah a stupně a stěny splývají v jednu skvrnu, ho zvyšte (55 až 65). Uloženo ve freemapper.toml; derive podle něj hledá stupně a stěny
 help-arg-face-slope = Úhel svahu ve stupních, od kterého je terén skalní stěnou (černá plocha, značka 206), např. `75`, nebo `auto` pro výchozích 70°. 65 dává více a větších ploch, také na strmých svazích; 75 nechá jen skutečné stěny. Uloží se do freemapper.toml; derive podle něj hledá skalní stěny
+help-arg-green-thresholds = Procenta, od nichž mračna bodů dávají zelenou vegetaci: 406, 408, 410 podle odrazů mezi 0,8 a 3 m, např. `20,35,50` (výchozí), volitelně následovaná hodnotami pro 407 a 409 podle podrostu, např. `20,35,50,35,56`; desetinná místa s tečkou; `auto` pro výchozí. Nižší hodnoty dávají více zeleně. Ukládá se do freemapper.toml; derive podle nich vyhodnocuje
 cli-content-saved = Nastavení obsahu uloženo ve freemapper.toml: { $summary }
 cli-content-invalid = Nastavení obsahu nelze přečíst: { $detail }
 help-arg-content = Co jde přímo na mapu: `safe` ponechá každý objekt tam, kam ho sestavení umístí, `balanced` (výchozí) dá na mapu objekty katastru a rejstříků, `full` dá na mapu všechno. Volba se ukládá do freemapper.toml
@@ -904,11 +908,13 @@ mcp-param-create-project-content-set = Skupiny poslané jinam, než říká prof
 mcp-param-create-project-contour-interval = Interval vrstevnic v metrech, např. 2.5; 0 se vrátí k automatické volbě (podle typu mapy; lesní mapa má 2,5 m v rovině a 10 m ve strmém terénu). Uloženo v projektu; příští derive vede vrstevnice podle něj.
 mcp-param-create-project-steep-slope = Úhel svahu ve stupních, od něhož terén platí za strmý při hledání zemních stupňů a skalních stěn, např. 55; 0 vrátí výchozích 27°. Ve skalních městech a soutěskách, kde je strmý skoro každý svah a stupně a stěny splývají v jednu skvrnu, ho zvyšte (55 až 65). Uloženo v projektu; další derive podle něj hledá stupně a stěny.
 mcp-param-create-project-face-slope = Úhel svahu ve stupních, od kterého je terén skalní stěnou (černá plocha, značka 206), např. 75; 0 vrátí výchozích 70°. 65 dává více a větších ploch, také na strmých svazích; 75 nechá jen skutečné stěny. Uloží se do projektu; příští derive podle něj hledá skalní stěny.
+mcp-param-create-project-green-thresholds = Procenta, od nichž mračna bodů dávají zelenou vegetaci: 406, 408, 410 podle odrazů mezi 0,8 a 3 m, např. "20,35,50" (výchozí), volitelně následovaná hodnotami pro 407 a 409 podle podrostu, např. "20,35,50,35,56"; desetinná místa s tečkou; "auto" pro výchozí. Nižší hodnoty dávají více zeleně. Ukládá se do freemapper.toml; derive podle nich vyhodnocuje
 mcp-param-start-pipeline-content = Před během změní, co jde přímo na mapu: "safe", "balanced" nebo "full". Uloženo v projektu. Výchozí: nastavení projektu, jinak balanced.
 mcp-param-start-pipeline-content-set = Skupiny poslané jinam, než říká profil, jako "group=place" s place map, candidates nebo off, např. "fences=candidates". Uloženo v projektu.
 mcp-param-start-pipeline-contour-interval = Interval vrstevnic v metrech, např. 2.5; 0 se vrátí k automatické volbě (podle typu mapy; lesní mapa má 2,5 m v rovině a 10 m ve strmém terénu). Uloženo v projektu; příští derive vede vrstevnice podle něj.
 mcp-param-start-pipeline-steep-slope = Úhel svahu ve stupních, od něhož terén platí za strmý při hledání zemních stupňů a skalních stěn, např. 55; 0 vrátí výchozích 27°. Ve skalních městech a soutěskách, kde je strmý skoro každý svah a stupně a stěny splývají v jednu skvrnu, ho zvyšte (55 až 65). Uloženo v projektu; další derive podle něj hledá stupně a stěny.
 mcp-param-start-pipeline-face-slope = Úhel svahu ve stupních, od kterého je terén skalní stěnou (černá plocha, značka 206), např. 75; 0 vrátí výchozích 70°. 65 dává více a větších ploch, také na strmých svazích; 75 nechá jen skutečné stěny. Uloží se do projektu; příští derive podle něj hledá skalní stěny.
+mcp-param-start-pipeline-green-thresholds = Procenta, od nichž mračna bodů dávají zelenou vegetaci: 406, 408, 410 podle odrazů mezi 0,8 a 3 m, např. "20,35,50" (výchozí), volitelně následovaná hodnotami pro 407 a 409 podle podrostu, např. "20,35,50,35,56"; desetinná místa s tečkou; "auto" pro výchozí. Nižší hodnoty dávají více zeleně. Ukládá se do freemapper.toml; derive podle nich vyhodnocuje
 mcp-error-content = Nastavení obsahu nelze přečíst: { $detail }
 
 ## Permit notes (`freemapper permits`, `run --permits`, ADR 0117). The ids `permits-hint-*`

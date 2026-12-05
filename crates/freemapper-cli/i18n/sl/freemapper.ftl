@@ -511,6 +511,7 @@ error-project-invalid-scale = neveljavno merilo 1:{ $scale }
 error-project-invalid-contour-interval = neveljavna ekvidistanca plastnic { $interval } m v freemapper.toml; biti mora več kot 0
 error-project-invalid-steep-slope = neveljaven prag strmosti { $slope }° v freemapper.toml; biti mora med 15° in 80°
 error-project-invalid-face-slope = neveljaven prag sten { $slope }° v freemapper.toml; biti mora med 55° in 85°
+error-project-invalid-green-thresholds = neveljavni pragovi zelenja { $given }; podajte tri ali pet odstotkov od 1 do 100, npr. 20,35,50 ali 20,35,50,35,56, naraščajoče med prvimi tremi in med zadnjima dvema
 error-project-invalid-paper-frame-centre = neveljavno središče papirnega okvirja, dolžina { $lon }, širina { $lat }; biti mora kraj na Zemlji
 error-project-scale-not-allowed = merilo 1:{ $scale } ni dovoljeno za karte vrste { $kind }; uporabi { $allowed }
 error-project-scale-not-allowed-enlarge = merilo 1:{ $scale } ni dovoljeno za karte vrste { $kind }; uporabi { $allowed }. Riši v 1:4000, freemapper-print pri tisku poveča na 1:3000
@@ -895,9 +896,12 @@ cli-steep-slope-saved = Prag strmosti shranjen v freemapper.toml: { $slope }°; 
 cli-steep-slope-auto = Prag strmosti v freemapper.toml: privzeto (približno 27°)
 cli-face-slope-saved = Prag sten shranjen v freemapper.toml: { $slope }°; derive z njim išče ploskve skalnih sten
 cli-face-slope-auto = Prag sten v freemapper.toml: privzeto (70°)
+cli-green-thresholds-saved = Pragovi zelenja shranjeni v freemapper.toml: { $percent } %; derive z njimi razvrsti oblake točk
+cli-green-thresholds-auto = Pragovi zelenja v freemapper.toml: privzeti (20,35,50,35,56)
 help-arg-contour-interval = Ekvidistanca plastnic v metrih, npr. `2.5`, ali `auto` za tisto, ki velja za vrsto karte (gozdna karta: 5 m, 2,5 m kjer je ravno, 10 m kjer je strmo). Shranjeno v freemapper.toml; derive izriše plastnice z njo
 help-arg-steep-slope = Naklon pobočja v stopinjah, od katerega se teren pri iskanju brežin in prepadov šteje za strmega, npr. `55`, ali `auto` za privzetih 27°. Zvišaj ga (55 do 65) v skalnih mestih in soteskah, kjer je strmo skoraj vsako pobočje, brežine in prepadi pa se zlijejo v eno liso. Shrani se v freemapper.toml; derive z njim išče brežine in prepade
 help-arg-face-slope = Naklon pobočja v stopinjah, od katerega je teren skalna stena (črna ploskev, znak 206), npr. `75`, ali `auto` za privzetih 70°. 65 da več in večjih ploskev, tudi na strmih pobočjih; 75 pusti samo prave stene. Shrani se v freemapper.toml; derive z njim išče skalne stene
+help-arg-green-thresholds = Odstotki, od katerih oblaki točk dajo zeleno rastje: 406, 408, 410 po odbojih med 0,8 in 3 m, npr. `20,35,50` (privzeto), po želji z vrednostma za 407 in 409 po podrasti, npr. `20,35,50,35,56`; decimalke s piko; `auto` vrne privzete. Nižje vrednosti dajo več zelene. Shrani se v freemapper.toml; derive razvršča z njimi
 cli-content-saved = Nastavitev vsebine shranjena v freemapper.toml: { $summary }
 cli-content-invalid = Nastavitve vsebine ni mogoče prebrati: { $detail }
 help-arg-content = Kaj pride neposredno na karto: `safe` pusti vsak objekt tam, kamor ga postavi izgradnja, `balanced` (privzeto) da na karto objekte katastra in registrov, `full` da na karto vse. Izbira se shrani v freemapper.toml
@@ -907,11 +911,13 @@ mcp-param-create-project-content-set = Skupine, poslane drugam, kot določa prof
 mcp-param-create-project-contour-interval = Ekvidistanca plastnic v metrih, npr. 2.5; 0 se vrne k samodejni izbiri (po vrsti karte; gozdna karta dobi 2,5 m v ravnini in 10 m v strmem svetu). Shranjeno v projektu; naslednji derive izriše plastnice z njo.
 mcp-param-create-project-steep-slope = Naklon pobočja v stopinjah, od katerega se teren pri iskanju brežin in prepadov šteje za strmega, npr. 55; 0 vrne privzetih 27°. Zvišaj ga (55 do 65) v skalnih mestih in soteskah, kjer je strmo skoraj vsako pobočje, brežine in prepadi pa se zlijejo v eno liso. Shrani se v projekt; naslednji derive z njim išče brežine in prepade.
 mcp-param-create-project-face-slope = Naklon pobočja v stopinjah, od katerega je teren skalna stena (črna ploskev, znak 206), npr. 75; 0 vrne privzetih 70°. 65 da več in večjih ploskev, tudi na strmih pobočjih; 75 pusti samo prave stene. Shrani se v projekt; naslednji derive z njim išče skalne stene.
+mcp-param-create-project-green-thresholds = Odstotki, od katerih oblaki točk dajo zeleno rastje: 406, 408, 410 po odbojih med 0,8 in 3 m, npr. "20,35,50" (privzeto), po želji z vrednostma za 407 in 409 po podrasti, npr. "20,35,50,35,56"; decimalke s piko; "auto" vrne privzete. Nižje vrednosti dajo več zelene. Shrani se v freemapper.toml; derive razvršča z njimi
 mcp-param-start-pipeline-content = Pred zagonom spremeni, kaj pride neposredno na karto: "safe", "balanced" ali "full". Shranjeno v projektu. Privzeto: nastavitev projekta, sicer balanced.
 mcp-param-start-pipeline-content-set = Skupine, poslane drugam, kot določa profil, kot "group=place" s place map, candidates ali off, npr. "fences=candidates". Shranjeno v projektu.
 mcp-param-start-pipeline-contour-interval = Ekvidistanca plastnic v metrih, npr. 2.5; 0 se vrne k samodejni izbiri (po vrsti karte; gozdna karta dobi 2,5 m v ravnini in 10 m v strmem svetu). Shranjeno v projektu; naslednji derive izriše plastnice z njo.
 mcp-param-start-pipeline-steep-slope = Naklon pobočja v stopinjah, od katerega se teren pri iskanju brežin in prepadov šteje za strmega, npr. 55; 0 vrne privzetih 27°. Zvišaj ga (55 do 65) v skalnih mestih in soteskah, kjer je strmo skoraj vsako pobočje, brežine in prepadi pa se zlijejo v eno liso. Shrani se v projekt; naslednji derive z njim išče brežine in prepade.
 mcp-param-start-pipeline-face-slope = Naklon pobočja v stopinjah, od katerega je teren skalna stena (črna ploskev, znak 206), npr. 75; 0 vrne privzetih 70°. 65 da več in večjih ploskev, tudi na strmih pobočjih; 75 pusti samo prave stene. Shrani se v projekt; naslednji derive z njim išče skalne stene.
+mcp-param-start-pipeline-green-thresholds = Odstotki, od katerih oblaki točk dajo zeleno rastje: 406, 408, 410 po odbojih med 0,8 in 3 m, npr. "20,35,50" (privzeto), po želji z vrednostma za 407 in 409 po podrasti, npr. "20,35,50,35,56"; decimalke s piko; "auto" vrne privzete. Nižje vrednosti dajo več zelene. Shrani se v freemapper.toml; derive razvršča z njimi
 mcp-error-content = Nastavitve vsebine ni mogoče prebrati: { $detail }
 
 ## Permit notes (`freemapper permits`, `run --permits`, ADR 0117). The ids `permits-hint-*`

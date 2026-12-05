@@ -35,16 +35,51 @@ const RUNNING_BELOW_M: f64 = 3.0;
 /// Open land: at least this share of all returns lies lower than [`OPEN_BELOW_M`].
 const OPEN_SHARE: f64 = 0.9;
 const OPEN_BELOW_M: f64 = 0.9;
-/// Density of the running layer, between 0 and 1 (its returns among all returns below
-/// [`RUNNING_BELOW_M`]), from which a cell is 406, 408, 410. Measured on the Schmausenbuck (flown 2021-12-20)
-/// against the canopy height of the summer pictures: 71 % of the thicket cells and 7 % of the
-/// tall forest are green from 0.20 on; the index before gave 29 % and 11 %.
-const SLOW_RUNNING_DENSITY: f64 = 0.20;
-const WALK_DENSITY: f64 = 0.35;
-const IMPASSABLE_DENSITY: f64 = 0.50;
-/// Undergrowth share (undergrowth / (undergrowth + ground)) from which runnable forest is 407, 409.
-const UNDERGROWTH_SLOW: f64 = 0.35;
-const UNDERGROWTH_WALK: f64 = 0.56;
+/// The defaults of [`Thresholds`] in percent: 406, 408 and 410 by the density of the running
+/// layer (its returns among all returns below 3 m), then 407 and 409 by the share of
+/// undergrowth (undergrowth / (undergrowth + ground)). The first was measured on the
+/// Schmausenbuck (flown 2021-12-20) against the canopy height of the summer pictures: 71 % of
+/// the thicket cells and 7 % of the tall forest are green from 20 % on; the index before gave
+/// 29 % and 11 %.
+pub const DEFAULT_THRESHOLDS_PCT: [f64; 5] = [20.0, 35.0, 50.0, 35.0, 56.0];
+
+/// The shares from which a cell is a green shade, between 0 and 1. A project can set its own
+/// (ADR 0240).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Thresholds {
+    slow_running: f64,
+    walk: f64,
+    impassable: f64,
+    undergrowth_slow: f64,
+    undergrowth_walk: f64,
+}
+
+impl Thresholds {
+    /// From percentages in the order of [`DEFAULT_THRESHOLDS_PCT`].
+    pub fn from_percent(percent: [f64; 5]) -> Self {
+        let [
+            slow_running,
+            walk,
+            impassable,
+            undergrowth_slow,
+            undergrowth_walk,
+        ] = percent.map(|p| p / 100.0);
+        Self {
+            slow_running,
+            walk,
+            impassable,
+            undergrowth_slow,
+            undergrowth_walk,
+        }
+    }
+}
+
+impl Default for Thresholds {
+    fn default() -> Self {
+        Self::from_percent(DEFAULT_THRESHOLDS_PCT)
+    }
+}
+
 /// Smallest area (1.5 mm × 1.5 mm, enlarged like the symbols); smaller patches are left out,
 /// smaller holes filled.
 const MIN_AREA_MM2: SymbolMm2 = SymbolMm2(2.25);
@@ -336,10 +371,14 @@ impl CellCounts {
     }
 
     /// The class of every cell; `None` where too few returns fell.
-    pub fn classes(&self) -> Raster<Option<VegetationClass>> {
+    pub fn classes(&self, thresholds: &Thresholds) -> Raster<Option<VegetationClass>> {
         Raster {
             grid: self.grid,
-            data: self.counts.iter().map(cell_class).collect(),
+            data: self
+                .counts
+                .iter()
+                .map(|c| cell_class(c, thresholds))
+                .collect(),
         }
     }
 }
@@ -353,10 +392,10 @@ pub fn classify(
     for p in points {
         counts.add(p);
     }
-    counts.classes()
+    counts.classes(&Thresholds::default())
 }
 
-fn cell_class(c: &Counts) -> Option<VegetationClass> {
+fn cell_class(c: &Counts, t: &Thresholds) -> Option<VegetationClass> {
     if c.all < MIN_RETURNS {
         return None;
     }
@@ -376,15 +415,15 @@ fn cell_class(c: &Counts) -> Option<VegetationClass> {
     } else {
         0.0
     };
-    Some(if density >= IMPASSABLE_DENSITY {
+    Some(if density >= t.impassable {
         VegetationClass::Impassable
-    } else if density >= WALK_DENSITY {
+    } else if density >= t.walk {
         VegetationClass::Walk
-    } else if density >= SLOW_RUNNING_DENSITY {
+    } else if density >= t.slow_running {
         VegetationClass::SlowRunning
-    } else if undergrowth >= UNDERGROWTH_WALK {
+    } else if undergrowth >= t.undergrowth_walk {
         VegetationClass::WalkGoodVisibility
-    } else if undergrowth >= UNDERGROWTH_SLOW {
+    } else if undergrowth >= t.undergrowth_slow {
         VegetationClass::SlowRunningGoodVisibility
     } else {
         VegetationClass::Forest
@@ -636,6 +675,38 @@ mod tests {
     }
 
     #[test]
+    fn other_thresholds_turn_the_same_cell_into_another_class() {
+        let g = grid(1);
+        let mut counts = CellCounts::new(g);
+        // Three of ten returns below 3 m lie in the running layer.
+        for p in cell_points(
+            0,
+            0,
+            &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 1.5, 1.5],
+            &g,
+        ) {
+            counts.add(p);
+        }
+        let class = |percent| counts.classes(&Thresholds::from_percent(percent)).get(0, 0);
+        assert_eq!(
+            counts.classes(&Thresholds::default()).get(0, 0),
+            Some(VegetationClass::SlowRunning)
+        );
+        assert_eq!(
+            class([10.0, 20.0, 30.0, 35.0, 56.0]),
+            Some(VegetationClass::Impassable)
+        );
+        assert_eq!(
+            class([10.0, 25.0, 40.0, 35.0, 56.0]),
+            Some(VegetationClass::Walk)
+        );
+        assert_eq!(
+            class([40.0, 50.0, 60.0, 35.0, 56.0]),
+            Some(VegetationClass::Forest)
+        );
+    }
+
+    #[test]
     fn a_lawn_is_open() {
         assert_eq!(class_of(&[0.0; 20]), Some(VegetationClass::Open));
         assert_eq!(
@@ -838,7 +909,7 @@ mod tests {
         let dtm = Raster::filled(g, 30.0f32);
         let mut counts = CellCounts::new(g);
         counts.add_tile(&path, &dtm, None, &[]).unwrap();
-        let classes = counts.classes();
+        let classes = counts.classes(&Thresholds::default());
         assert_eq!(classes.get(0, 0), Some(VegetationClass::Open));
         assert_eq!(classes.get(1, 0), Some(VegetationClass::Impassable));
         let mut points = Vec::new();
@@ -871,7 +942,7 @@ mod tests {
         assert!(mask.contains(2.0 * CELL_M - 0.2, 1.5) && !mask.contains(CELL_M + 0.5, 1.5));
         let mut counts = CellCounts::new(g);
         counts.add_tile(&path, &dtm, Some(&mask), &[]).unwrap();
-        let classes = counts.classes();
+        let classes = counts.classes(&Thresholds::default());
         assert_eq!(classes.get(0, 0), Some(VegetationClass::Open));
         assert_eq!(
             classes.get(1, 0),

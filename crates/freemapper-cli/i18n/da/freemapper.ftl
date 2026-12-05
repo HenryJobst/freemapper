@@ -499,6 +499,7 @@ error-project-invalid-scale = ugyldig målestok 1:{ $scale }
 error-project-invalid-contour-interval = ugyldig ækvidistance { $interval } m i freemapper.toml; den skal være større end 0
 error-project-invalid-steep-slope = ugyldig stejlhedsgrænse { $slope }° i freemapper.toml; den skal ligge mellem 15° og 80°
 error-project-invalid-face-slope = ugyldig vægtærskel { $slope }° i freemapper.toml; den skal ligge mellem 55° og 85°
+error-project-invalid-green-thresholds = ugyldige grønne tærskler { $given }; angiv tre eller fem procenttal fra 1 til 100, f.eks. 20,35,50 eller 20,35,50,35,56, stigende inden for de første tre og de sidste to
 error-project-invalid-paper-frame-centre = ugyldigt midtpunkt for papirramme, længde { $lon }, bredde { $lat }; det skal være et sted på Jorden
 error-project-scale-not-allowed = målestok 1:{ $scale } er ikke tilladt for kort af typen { $kind }; brug { $allowed }
 error-project-scale-not-allowed-enlarge = målestok 1:{ $scale } er ikke tilladt for kort af typen { $kind }; brug { $allowed }. Tegn i 1:4000, freemapper-print forstørrer til 1:3000 ved udskrivning
@@ -881,9 +882,12 @@ cli-steep-slope-saved = Stejlhedsgrænse gemt i freemapper.toml: { $slope }°; d
 cli-steep-slope-auto = Stejlhedsgrænse i freemapper.toml: standard (ca. 27°)
 cli-face-slope-saved = Vægtærskel gemt i freemapper.toml: { $slope }°; derive leder efter klippevægsflader med den
 cli-face-slope-auto = Vægtærskel i freemapper.toml: standard (70°)
+cli-green-thresholds-saved = Grønne tærskler gemt i freemapper.toml: { $percent } %; derive klassificerer punktskyerne med dem
+cli-green-thresholds-auto = Grønne tærskler i freemapper.toml: standard (20,35,50,35,56)
 help-arg-contour-interval = Ækvidistance i meter, fx `2.5`, eller `auto` for korttypens (et skovkort: 5 m, 2,5 m hvor det er fladt, 10 m hvor det er stejlt). Gemmes i freemapper.toml; derive tegner højdekurverne med den
 help-arg-steep-slope = Hældningsvinkel i grader, fra hvilken terrænet regnes som stejlt, når der ledes efter skrænter og klipper, fx `55`, eller `auto` for standarden på 27°. Hæv den (55 til 65) i klippelabyrinter og kløfter, hvor næsten alle skråninger er stejle, og skrænter og klipper flyder sammen til én plet. Gemmes i freemapper.toml; derive leder efter skrænter og klipper med den
 help-arg-face-slope = Hældningsvinkel i grader, hvorfra terrænet er en klippevæg (sort flade, symbol 206), f.eks. `75`, eller `auto` for standarden på 70°. 65 giver flere og større flader, også på stejle skråninger; 75 bevarer kun rigtige vægge. Gemmes i freemapper.toml; derive leder efter klippevægge med den
+help-arg-green-thresholds = Procenttal, hvorfra punktskyerne giver grøn bevoksning: 406, 408, 410 efter ekkoerne mellem 0,8 og 3 m, f.eks. `20,35,50` (standard), eventuelt efterfulgt af dem for 407 og 409 efter underskoven, f.eks. `20,35,50,35,56`; decimaler med punktum; `auto` giver standard. Lavere værdier giver mere grønt. Gemmes i freemapper.toml; derive klassificerer med dem
 cli-content-saved = Indholdsindstilling gemt i freemapper.toml: { $summary }
 cli-content-invalid = Kan ikke læse indholdsindstillingen: { $detail }
 help-arg-content = Hvad kommer direkte på kortet: `safe` lader hvert objekt blive, hvor opbygningen placerer det, `balanced` (standard) lægger matriklens og registrenes objekter på kortet, `full` lægger alt på kortet. Valget gemmes i freemapper.toml
@@ -893,11 +897,13 @@ mcp-param-create-project-content-set = Grupper sendt et andet sted hen, end prof
 mcp-param-create-project-contour-interval = Ækvidistance i meter, fx 2.5; 0 går tilbage til det automatiske valg (korttypens; et skovkort får 2,5 m i fladt land og 10 m i stejlt land). Gemmes i projektet; næste derive tegner højdekurverne med den.
 mcp-param-create-project-steep-slope = Hældningsvinkel i grader, fra hvilken terrænet regnes som stejlt, når der ledes efter skrænter og klipper, fx 55; 0 går tilbage til standarden på 27°. Hæv den (55 til 65) i klippelabyrinter og kløfter, hvor næsten alle skråninger er stejle, og skrænter og klipper flyder sammen til én plet. Gemmes i projektet; næste derive leder efter skrænter og klipper med den.
 mcp-param-create-project-face-slope = Hældningsvinkel i grader, hvorfra terrænet er en klippevæg (sort flade, symbol 206), f.eks. 75; 0 vender tilbage til standarden på 70°. 65 giver flere og større flader, også på stejle skråninger; 75 bevarer kun rigtige vægge. Gemmes i projektet; næste derive leder efter klippevægge med den.
+mcp-param-create-project-green-thresholds = Procenttal, hvorfra punktskyerne giver grøn bevoksning: 406, 408, 410 efter ekkoerne mellem 0,8 og 3 m, f.eks. "20,35,50" (standard), eventuelt efterfulgt af dem for 407 og 409 efter underskoven, f.eks. "20,35,50,35,56"; decimaler med punktum; "auto" giver standard. Lavere værdier giver mere grønt. Gemmes i freemapper.toml; derive klassificerer med dem
 mcp-param-start-pipeline-content = Ændr, hvad der kommer direkte på kortet, før kørslen: "safe", "balanced" eller "full". Gemmes i projektet. Standard: projektets indstilling, ellers balanced.
 mcp-param-start-pipeline-content-set = Grupper sendt et andet sted hen, end profilen siger, som "group=place" med place map, candidates eller off, fx "fences=candidates". Gemmes i projektet.
 mcp-param-start-pipeline-contour-interval = Ækvidistance i meter, fx 2.5; 0 går tilbage til det automatiske valg (korttypens; et skovkort får 2,5 m i fladt land og 10 m i stejlt land). Gemmes i projektet; næste derive tegner højdekurverne med den.
 mcp-param-start-pipeline-steep-slope = Hældningsvinkel i grader, fra hvilken terrænet regnes som stejlt, når der ledes efter skrænter og klipper, fx 55; 0 går tilbage til standarden på 27°. Hæv den (55 til 65) i klippelabyrinter og kløfter, hvor næsten alle skråninger er stejle, og skrænter og klipper flyder sammen til én plet. Gemmes i projektet; næste derive leder efter skrænter og klipper med den.
 mcp-param-start-pipeline-face-slope = Hældningsvinkel i grader, hvorfra terrænet er en klippevæg (sort flade, symbol 206), f.eks. 75; 0 vender tilbage til standarden på 70°. 65 giver flere og større flader, også på stejle skråninger; 75 bevarer kun rigtige vægge. Gemmes i projektet; næste derive leder efter klippevægge med den.
+mcp-param-start-pipeline-green-thresholds = Procenttal, hvorfra punktskyerne giver grøn bevoksning: 406, 408, 410 efter ekkoerne mellem 0,8 og 3 m, f.eks. "20,35,50" (standard), eventuelt efterfulgt af dem for 407 og 409 efter underskoven, f.eks. "20,35,50,35,56"; decimaler med punktum; "auto" giver standard. Lavere værdier giver mere grønt. Gemmes i freemapper.toml; derive klassificerer med dem
 mcp-error-content = Kan ikke læse indholdsindstillingen: { $detail }
 
 ## Permit notes (`freemapper permits`, `run --permits`, ADR 0117). The ids `permits-hint-*`

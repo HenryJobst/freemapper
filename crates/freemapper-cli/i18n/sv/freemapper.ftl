@@ -499,6 +499,7 @@ error-project-invalid-scale = ogiltig skala 1:{ $scale }
 error-project-invalid-contour-interval = ogiltig ekvidistans { $interval } m i freemapper.toml; den måste vara större än 0
 error-project-invalid-steep-slope = ogiltig branthetsgräns { $slope }° i freemapper.toml; den måste ligga mellan 15° och 80°
 error-project-invalid-face-slope = ogiltig väggräns { $slope }° i freemapper.toml; den måste ligga mellan 55° och 85°
+error-project-invalid-green-thresholds = ogiltiga gröna trösklar { $given }; ange tre eller fem procenttal från 1 till 100, t.ex. 20,35,50 eller 20,35,50,35,56, stigande inom de tre första och de två sista
 error-project-invalid-paper-frame-centre = ogiltig mittpunkt för pappersram, longitud { $lon }, latitud { $lat }; den måste vara en plats på jorden
 error-project-scale-not-allowed = skala 1:{ $scale } är inte tillåten för { $kind }; använd { $allowed }
 error-project-scale-not-allowed-enlarge = skala 1:{ $scale } är inte tillåten för { $kind }; använd { $allowed }. Rita i 1:4000, freemapper-print förstorar till 1:3000 vid utskrift
@@ -881,9 +882,12 @@ cli-steep-slope-saved = Branthetsgräns sparad i freemapper.toml: { $slope }°; 
 cli-steep-slope-auto = Branthetsgräns i freemapper.toml: standard (cirka 27°)
 cli-face-slope-saved = Väggräns sparad i freemapper.toml: { $slope }°; derive letar efter klippväggsytor med den
 cli-face-slope-auto = Väggräns i freemapper.toml: standard (70°)
+cli-green-thresholds-saved = Gröna trösklar sparade i freemapper.toml: { $percent } %; derive klassificerar punktmolnen med dem
+cli-green-thresholds-auto = Gröna trösklar i freemapper.toml: standard (20,35,50,35,56)
 help-arg-contour-interval = Ekvidistans i meter, t.ex. `2.5`, eller `auto` för kartsortens (en skogskarta: 5 m, 2,5 m där det är flackt, 10 m där det är brant). Sparas i freemapper.toml; derive drar höjdkurvorna med den
 help-arg-steep-slope = Lutningsvinkel i grader från vilken terrängen räknas som brant när slänter och klippor eftersöks, t.ex. `55`, eller `auto` för standarden 27°. Höj den (55 till 65) i klipplabyrinter och raviner, där nästan varje sluttning är brant och slänter och klippor flyter ihop till en fläck. Sparas i freemapper.toml; derive letar efter slänter och klippor med den
 help-arg-face-slope = Lutningsvinkel i grader från vilken terrängen är en klippvägg (svart yta, symbol 206), t.ex. `75`, eller `auto` för standarden 70°. 65 ger fler och större ytor, även på branta sluttningar; 75 lämnar bara riktiga väggar. Sparas i freemapper.toml; derive letar efter klippväggar med den
+help-arg-green-thresholds = Procenttal från vilka punktmolnen ger grön vegetation: 406, 408, 410 efter ekona mellan 0,8 och 3 m, t.ex. `20,35,50` (standard), eventuellt följda av värdena för 407 och 409 efter undervegetationen, t.ex. `20,35,50,35,56`; decimaler med punkt; `auto` ger standardvärdena. Lägre värden ger mer grönt. Sparas i freemapper.toml; derive klassificerar med dem
 cli-content-saved = Innehållsinställningen sparad i freemapper.toml: { $summary }
 cli-content-invalid = Kan inte läsa innehållsinställningen: { $detail }
 help-arg-content = Vad som hamnar direkt på kartan: `safe` låter varje objekt stanna där bygget lägger det, `balanced` (standard) lägger objekten ur katastret och registren på kartan, `full` lägger allt på kartan. Valet sparas i freemapper.toml
@@ -893,11 +897,13 @@ mcp-param-create-project-content-set = Grupper som skickas någon annanstans än
 mcp-param-create-project-contour-interval = Ekvidistans i meter, t.ex. 2.5; 0 går tillbaka till det automatiska valet (kartsortens; en skogskarta får 2,5 m i flack mark och 10 m i brant mark). Sparas i projektet; nästa derive drar höjdkurvorna med den.
 mcp-param-create-project-steep-slope = Lutningsvinkel i grader från vilken terrängen räknas som brant när slänter och klippor eftersöks, t.ex. 55; 0 går tillbaka till standarden 27°. Höj den (55 till 65) i klipplabyrinter och raviner, där nästan varje sluttning är brant och slänter och klippor flyter ihop till en fläck. Sparas i projektet; nästa derive letar efter slänter och klippor med den.
 mcp-param-create-project-face-slope = Lutningsvinkel i grader från vilken terrängen är en klippvägg (svart yta, symbol 206), t.ex. 75; 0 går tillbaka till standarden 70°. 65 ger fler och större ytor, även på branta sluttningar; 75 lämnar bara riktiga väggar. Sparas i projektet; nästa derive letar efter klippväggar med den.
+mcp-param-create-project-green-thresholds = Procenttal från vilka punktmolnen ger grön vegetation: 406, 408, 410 efter ekona mellan 0,8 och 3 m, t.ex. "20,35,50" (standard), eventuellt följda av värdena för 407 och 409 efter undervegetationen, t.ex. "20,35,50,35,56"; decimaler med punkt; "auto" ger standardvärdena. Lägre värden ger mer grönt. Sparas i freemapper.toml; derive klassificerar med dem
 mcp-param-start-pipeline-content = Ändra vad som hamnar direkt på kartan före körningen: "safe", "balanced" eller "full". Sparas i projektet. Standard: projektets inställning, annars balanced.
 mcp-param-start-pipeline-content-set = Grupper som skickas någon annanstans än profilen säger, som "group=place" med place map, candidates eller off, t.ex. "fences=candidates". Sparas i projektet.
 mcp-param-start-pipeline-contour-interval = Ekvidistans i meter, t.ex. 2.5; 0 går tillbaka till det automatiska valet (kartsortens; en skogskarta får 2,5 m i flack mark och 10 m i brant mark). Sparas i projektet; nästa derive drar höjdkurvorna med den.
 mcp-param-start-pipeline-steep-slope = Lutningsvinkel i grader från vilken terrängen räknas som brant när slänter och klippor eftersöks, t.ex. 55; 0 går tillbaka till standarden 27°. Höj den (55 till 65) i klipplabyrinter och raviner, där nästan varje sluttning är brant och slänter och klippor flyter ihop till en fläck. Sparas i projektet; nästa derive letar efter slänter och klippor med den.
 mcp-param-start-pipeline-face-slope = Lutningsvinkel i grader från vilken terrängen är en klippvägg (svart yta, symbol 206), t.ex. 75; 0 går tillbaka till standarden 70°. 65 ger fler och större ytor, även på branta sluttningar; 75 lämnar bara riktiga väggar. Sparas i projektet; nästa derive letar efter klippväggar med den.
+mcp-param-start-pipeline-green-thresholds = Procenttal från vilka punktmolnen ger grön vegetation: 406, 408, 410 efter ekona mellan 0,8 och 3 m, t.ex. "20,35,50" (standard), eventuellt följda av värdena för 407 och 409 efter undervegetationen, t.ex. "20,35,50,35,56"; decimaler med punkt; "auto" ger standardvärdena. Lägre värden ger mer grönt. Sparas i freemapper.toml; derive klassificerar med dem
 mcp-error-content = Kan inte läsa innehållsinställningen: { $detail }
 
 ## Permit notes (`freemapper permits`, `run --permits`, ADR 0117). The ids `permits-hint-*`

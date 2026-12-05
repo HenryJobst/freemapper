@@ -953,6 +953,36 @@ cloud can be some years older than the orthophoto. Check the areas against the o
 space is short, the point clouds are the first part left out. The other states have no point-cloud source yet. Saxony took its point clouds off its download area in November
 2026.
 
+#### Setting the green thresholds and reporting results
+
+The thresholds are tuned on leaf-off flights in Germany and have not been checked in the terrain everywhere
+(ADR 0240). A project can set its own:
+
+| Place in the value | Class | Measure | Default |
+|---|---|---|---|
+| 1st, 2nd, 3rd | 406, 408, 410 | share of the returns between 0.8 and 3 m among all below 3 m | 20, 35, 50 % |
+| 4th, 5th (optional) | 407, 409 | share of the returns between 0.2 and 0.8 m among these and the ground returns | 35, 56 % |
+
+Lower values give more green, higher ones less. The first three values must rise, and so must the last two; 1 to 100
+are allowed, decimals with a dot. The switch is `--green-thresholds` on `init`, `derive` and `run`; it is saved as
+`green_thresholds_pct` in `freemapper.toml`. `auto` gives the defaults back. Through MCP the parameter is
+`green_thresholds`. The area page and the program window have no field for it yet.
+
+One download is enough for trying. After it you only compute again:
+
+```sh
+freemapper run <folder> --pdf-candidates
+freemapper derive <folder> --green-thresholds 15,28,45
+freemapper export <folder> --force --pdf-candidates
+```
+
+`--force` replaces the map (the old one stays as `.bak`). Try in a project folder of its own, not in one you have
+already mapped in.
+
+Reports are welcome, best as an [issue on GitHub](https://github.com/HenryJobst/freemapper/issues): the area
+(country, coordinates), the day of the flight if known, the values used, what really grows there (kind of forest,
+thicket, undergrowth, season of the visit) and a screenshot of map and orthophoto at the same place.
+
 ### What goes straight onto the map
 
 Not everything freemapper finds is equally reliable. What was surveyed officially (ALKIS, the Berlin
@@ -967,7 +997,7 @@ stays a candidate and appears only in the template. You set how this is divided 
 
 Single groups can differ: `walls`, `fences`, `hedges`, `slopes`, `stairs`, `trees`, `water-features`,
 `monuments`, `furniture`, `passages`, `contours`, `landforms`, `vegetation`, `out-of-bounds`, `paths`, `streets`,
-each `map`, `candidates` or `off`. `vegetation` is always off without a choice of its own (see above).
+each `map`, `candidates` or `off`. Without a choice of its own `vegetation` goes to the candidates in every profile (see above).
 
 ```sh
 freemapper run <folder> --content balanced --content-set fences=candidates --content-set contours=map
