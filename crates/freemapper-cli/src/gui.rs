@@ -4188,10 +4188,34 @@ pub(crate) mod tests {
         let label = driven.window.text("page-update-now");
         assert!(!driven.named(&label).unwrap().is_disabled());
 
+        let going = driven.window.text("cli-update-ui-run-going");
+        assert!(driven.named(&going).is_none());
         driven.window.model.start().unwrap();
         driven.frame();
 
         assert!(driven.named(&label).unwrap().is_disabled());
+        assert!(driven.named(&going).is_some());
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut driven.window.model);
+    }
+
+    #[test]
+    fn a_dialog_that_cannot_install_does_not_speak_of_the_run() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut window = window_for(model);
+        window.set_session(offering(FakeInstaller {
+            unwritable: Some("/opt/f".into()),
+            ..Default::default()
+        }));
+        let mut driven = Driven::new(window);
+        driven.window.model.start().unwrap();
+        driven.frame();
+        driven.frame();
+
+        let going = driven.window.text("cli-update-ui-run-going");
+        assert!(driven.named(&going).is_none());
         runner.release.store(true, Ordering::SeqCst);
         finish(&mut driven.window.model);
     }

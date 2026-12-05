@@ -13,5 +13,8 @@ exclude_re = [
     # They open the native window, which needs a screen; the window itself is tested without one
     # (ADR 0233).
     "replace launch_gui ->",
+    # It asks GitHub and replaces the running program; the end-to-end test of the stub release
+    # covers it (CI step with the feature `test-stub`).
+    "<impl Installer for RealInstaller>::install",
     "gui\\.rs.* replace run ->",
 ]

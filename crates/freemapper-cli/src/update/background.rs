@@ -387,6 +387,20 @@ mod tests {
     }
 
     #[test]
+    fn only_a_release_build_names_a_recorded_update() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = context(dir.path(), true);
+        start_background_check(&ctx).unwrap().finish(true);
+        let (version, _) = recorded_update(&ctx).unwrap();
+        assert_eq!(version.to_string(), "99.0.0");
+        let source = CheckContext {
+            release: false,
+            ..context(dir.path(), true)
+        };
+        assert_eq!(recorded_update(&source), None);
+    }
+
+    #[test]
     fn no_check_when_not_due() {
         let dir = tempfile::tempdir().unwrap();
         let ctx = context(dir.path(), true);

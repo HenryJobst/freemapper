@@ -345,6 +345,8 @@ pub(crate) mod tests {
         pub(crate) calls: Arc<AtomicUsize>,
         pub(crate) fail: bool,
         pub(crate) unwritable: Option<PathBuf>,
+        /// The error of the install, when it should fail in another way than `fail`.
+        pub(crate) error: Option<fn() -> UpdateError>,
     }
 
     impl Installer for FakeInstaller {
@@ -354,6 +356,9 @@ pub(crate) mod tests {
 
         fn install(&self) -> Result<PathBuf, UpdateError> {
             self.calls.fetch_add(1, Ordering::SeqCst);
+            if let Some(error) = self.error {
+                return Err(error());
+            }
             if self.fail {
                 Err(UpdateError::Download("503".into()))
             } else {
@@ -572,6 +577,75 @@ pub(crate) mod tests {
         assert!(matches!(report, Some(Report::Notice(_))), "{report:?}");
         assert!(!session.checking());
         assert_eq!(session.offer().unwrap().version, "99.0.0");
+    }
+
+    #[test]
+    fn an_install_into_a_locked_folder_says_so_in_the_offer() {
+        let session = offering(FakeInstaller {
+            error: Some(|| UpdateError::NotWritable(PathBuf::from("/opt/f"))),
+            ..Default::default()
+        });
+        let hub = JobHub::default();
+        session.begin(&hub).unwrap();
+        session.perform(&hub).unwrap_err();
+        let blocked = session.offer().unwrap().blocked;
+        assert_eq!(blocked, Some(Blocked::NotWritable("/opt/f".into())));
+        assert_eq!(session.begin(&hub), Err(Refusal::NotOffered));
+    }
+
+    #[test]
+    fn an_install_of_a_release_that_needs_a_manual_one_says_so_in_the_offer() {
+        let session = offering(FakeInstaller {
+            error: Some(|| UpdateError::TooOldToSelfUpdate {
+                needed: "98.0.0".parse().unwrap(),
+                version: "99.0.0".parse().unwrap(),
+                notes: NOTES.into(),
+            }),
+            ..Default::default()
+        });
+        let hub = JobHub::default();
+        session.begin(&hub).unwrap();
+        session.perform(&hub).unwrap_err();
+        let blocked = session.offer().unwrap().blocked;
+        assert_eq!(blocked, Some(Blocked::Manual("98.0.0".into())));
+    }
+
+    #[test]
+    fn a_check_that_finds_a_manual_release_says_so_in_the_offer() {
+        struct Manual;
+        impl UpdateSource for Manual {
+            fn get(&self, url: &str, _max: u64) -> Result<Vec<u8>, UpdateError> {
+                Ok(if url.ends_with(".minisig") {
+                    include_bytes!("../../tests/fixtures/update/manifest-99-manual.json.minisig")
+                        .to_vec()
+                } else {
+                    include_bytes!("../../tests/fixtures/update/manifest-99-manual.json").to_vec()
+                })
+            }
+
+            fn download_to(
+                &self,
+                url: &str,
+                _size: u64,
+                _file: &mut std::fs::File,
+            ) -> Result<(), UpdateError> {
+                panic!("the check downloads nothing: {url}")
+            }
+        }
+        let cache = tempfile::tempdir().unwrap();
+        let ctx = CheckContext {
+            cache_dir: Some(cache.path().to_path_buf()),
+            offline: false,
+            ci: false,
+            mode: Mode::Notify,
+            release: true,
+            now: 1_800_000_000,
+            source: Arc::new(Manual),
+        };
+        let session = UpdateSession::start(ctx, Box::new(FakeInstaller::default()));
+        session.finish(true);
+        let blocked = session.offer().unwrap().blocked;
+        assert!(matches!(blocked, Some(Blocked::Manual(_))), "{blocked:?}");
     }
 
     #[test]

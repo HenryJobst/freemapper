@@ -350,6 +350,16 @@ impl JobHub {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_frozen_hub_says_so_until_it_thaws() {
+        let hub = super::JobHub::default();
+        assert!(!hub.frozen());
+        assert!(hub.freeze());
+        assert!(hub.frozen());
+        hub.thaw();
+        assert!(!hub.frozen());
+    }
+
     use super::*;
 
     fn report(summary: &str) -> RunReport {
