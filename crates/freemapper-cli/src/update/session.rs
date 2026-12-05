@@ -65,11 +65,22 @@ pub trait Installer: Send + Sync {
 }
 
 /// The install of `freemapper update`: signed manifest, checked download, swap.
-pub struct RealInstaller;
+pub struct RealInstaller {
+    /// The running program.
+    exe: Option<PathBuf>,
+}
+
+impl RealInstaller {
+    pub fn new() -> Self {
+        Self {
+            exe: exe_path().ok(),
+        }
+    }
+}
 
 impl Installer for RealInstaller {
     fn unwritable(&self) -> Option<PathBuf> {
-        unwritable_folder(&exe_path().ok()?)
+        unwritable_folder(self.exe.as_deref()?)
     }
 
     fn install(&self) -> Result<PathBuf, UpdateError> {
@@ -579,7 +590,10 @@ pub(crate) mod tests {
             std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(mode)).unwrap()
         };
         set(0o555);
-        let found = unwritable_folder(&dir.path().join("freemapper"));
+        let installer = RealInstaller {
+            exe: Some(dir.path().join("freemapper")),
+        };
+        let found = installer.unwritable();
         set(0o755);
         assert_eq!(found, Some(dir.path().to_path_buf()));
     }

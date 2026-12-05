@@ -1134,7 +1134,7 @@ fn main() -> std::process::ExitCode {
         if ui {
             session = Some(update::session::UpdateSession::start(
                 ctx,
-                Box::new(update::session::RealInstaller),
+                Box::new(update::session::RealInstaller::new()),
             ));
         } else {
             check = update::background::start_background_check(&ctx);
@@ -1177,8 +1177,16 @@ fn restart(exe: &std::path::Path, args: &[std::ffi::OsString]) -> std::process::
     let error = std::os::unix::process::CommandExt::exec(&mut command);
     #[cfg(not(unix))]
     let error = match command.status() {
-        Ok(status) if status.success() => return std::process::ExitCode::SUCCESS,
-        Ok(_) => return std::process::ExitCode::FAILURE,
+        // The child's own exit code.
+        Ok(status) => {
+            return status
+                .code()
+                .and_then(|code| u8::try_from(code).ok())
+                .map_or(
+                    std::process::ExitCode::FAILURE,
+                    std::process::ExitCode::from,
+                );
+        }
         Err(error) => error,
     };
     eprintln!(

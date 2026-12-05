@@ -4177,6 +4177,26 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_map_run_locks_update_now() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut window = window_for(model);
+        window.set_session(offering(FakeInstaller::default()));
+        let mut driven = Driven::new(window);
+        driven.frame();
+        let label = driven.window.text("page-update-now");
+        assert!(!driven.named(&label).unwrap().is_disabled());
+
+        driven.window.model.start().unwrap();
+        driven.frame();
+
+        assert!(driven.named(&label).unwrap().is_disabled());
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut driven.window.model);
+    }
+
+    #[test]
     fn the_window_stays_open_during_an_install() {
         let (_root, session, mut driven) = updating_window(FakeInstaller::default());
         let mut close = || cpui::App::close_requested(&mut driven.window, cpui::Window::MAIN);
