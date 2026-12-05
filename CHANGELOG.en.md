@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-05
+
 ### Added
 
 - The green thresholds of the vegetation from point clouds can be set per project (ADR 0240): `--green-thresholds 20,35,50[,35,56]|auto` on `init`, `derive` and `run`, `green_thresholds` in the MCP tools and `green_thresholds_pct` in `freemapper.toml`. The defaults stay. The manual says how to try values and report results.
