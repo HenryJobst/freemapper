@@ -40,7 +40,8 @@ use crate::derive::terrain::{
     hillshade, mosaic_dtm, read_float_raster, slope_deg, slope_shade, write_gray_png,
 };
 use crate::derive::vegetation::{
-    BuildingMask, CELL_M as VEGETATION_CELL_M, CellCounts, vegetation_areas, vegetation_to_geojson,
+    BuildingMask, CELL_M as VEGETATION_CELL_M, CellCounts, DEFAULT_THRESHOLDS_PCT, Thresholds,
+    vegetation_areas, vegetation_to_geojson,
 };
 use crate::derive::{DeriveError, MAX_RASTER_SIDE_PX};
 use crate::fetch::Product;
@@ -98,6 +99,11 @@ pub enum ProjectError {
     InvalidSteepSlope(f64),
     #[error("invalid face threshold {0}°; it must lie between 55° and 85°")]
     InvalidFaceSlope(f64),
+    #[error(
+        "invalid green thresholds {0}; give three or five percentages from 1 to 100, such as \
+         20,35,50 or 20,35,50,35,56, rising within the first three and within the last two"
+    )]
+    InvalidGreenThresholds(String),
     #[error("invalid paper frame centre lon {lon}, lat {lat}; it must be a place on Earth")]
     InvalidPaperFrameCentre { lon: f64, lat: f64 },
     #[error("scale 1:{scale} is not allowed for {kind} maps; use {allowed}{hint}")]
@@ -411,6 +417,11 @@ pub struct ProjectFile {
     /// (`derive::landforms::DEFAULT_FACE_SLOPE_DEG`, ADR 0200).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub face_slope_deg: Option<f64>,
+    /// The percentages from which `derive` draws the green shades of the point clouds: 406, 408,
+    /// 410 by the density between 0.8 and 3 m, then 407, 409 by the undergrowth; without them
+    /// [`DEFAULT_THRESHOLDS_PCT`] holds (ADR 0239).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub green_thresholds_pct: Option<[f64; 5]>,
     /// Paper frames to print, set on the area page; none when absent.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub paper_frames: Vec<PaperFrame>,
@@ -573,6 +584,9 @@ impl ProjectFile {
         }
         if let Some(slope) = project.face_slope_deg {
             check_face_slope(slope)?;
+        }
+        if let Some(percent) = project.green_thresholds_pct {
+            check_green_thresholds(percent)?;
         }
         project.check_adapters()?;
         project.drop_unknown_names(progress);
@@ -835,6 +849,7 @@ pub fn init_project_with_content(
         contour_interval_m: None,
         steep_slope_deg: None,
         face_slope_deg: None,
+        green_thresholds_pct: None,
         paper_frames: Vec::new(),
         contours: None,
         tiles: Vec::new(),
@@ -1130,6 +1145,62 @@ pub fn set_face_slope(dir: &Path, slope_deg: Option<f64>) -> Result<ProjectFile,
     check_folders(dir, &WRITTEN_FOLDERS)?;
     if project.face_slope_deg != slope_deg {
         project.face_slope_deg = slope_deg;
+        project.save(dir)?;
+    }
+    Ok(project)
+}
+
+/// Refuses green thresholds outside 1 to 100 % or that do not rise.
+pub fn check_green_thresholds(percent: [f64; 5]) -> Result<(), ProjectError> {
+    let [slow, walk, impassable, under_slow, under_walk] = percent;
+    if percent.iter().all(|p| (1.0..=100.0).contains(p))
+        && slow < walk
+        && walk < impassable
+        && under_slow < under_walk
+    {
+        Ok(())
+    } else {
+        Err(ProjectError::InvalidGreenThresholds(
+            percent.map(|p| p.to_string()).join(","),
+        ))
+    }
+}
+
+/// Green thresholds as a person writes them: `auto` (the defaults, `None`), the three
+/// percentages of 406, 408 and 410, or those followed by the two of 407 and 409, separated by
+/// commas, with a dot for decimals.
+pub fn parse_green_thresholds(text: &str) -> Result<Option<[f64; 5]>, ProjectError> {
+    let text = text.trim();
+    if text.eq_ignore_ascii_case("auto") {
+        return Ok(None);
+    }
+    let refused = || ProjectError::InvalidGreenThresholds(text.to_string());
+    let numbers: Vec<f64> = text
+        .split(',')
+        .map(|n| n.trim().parse().map_err(|_| refused()))
+        .collect::<Result<_, _>>()?;
+    let mut percent = DEFAULT_THRESHOLDS_PCT;
+    match numbers.len() {
+        3 | 5 => percent[..numbers.len()].copy_from_slice(&numbers),
+        _ => return Err(refused()),
+    }
+    check_green_thresholds(percent)?;
+    Ok(Some(percent))
+}
+
+/// Sets the green thresholds of the project in `dir`; `None` gives back the defaults. The next
+/// `derive` classifies the point clouds with them.
+pub fn set_green_thresholds(
+    dir: &Path,
+    percent: Option<[f64; 5]>,
+) -> Result<ProjectFile, ProjectError> {
+    if let Some(percent) = percent {
+        check_green_thresholds(percent)?;
+    }
+    let mut project = ProjectFile::load(dir)?;
+    check_folders(dir, &WRITTEN_FOLDERS)?;
+    if project.green_thresholds_pct != percent {
+        project.green_thresholds_pct = percent;
         project.save(dir)?;
     }
     Ok(project)
@@ -2902,7 +2973,14 @@ pub fn derive_project_cancellable(
                 ));
             }
         }
-        let areas = vegetation_areas(&counts.classes(), scale);
+        let areas = vegetation_areas(
+            &counts.classes(
+                &project
+                    .green_thresholds_pct
+                    .map_or_else(Thresholds::default, Thresholds::from_percent),
+            ),
+            scale,
+        );
         write_inside(
             dir,
             &vegetation_path,
@@ -3452,6 +3530,7 @@ pub mod golden {
             contour_interval_m: None,
             steep_slope_deg: None,
             face_slope_deg: None,
+            green_thresholds_pct: None,
             paper_frames: Vec::new(),
             contours: None,
             tiles: Vec::new(),
@@ -6110,6 +6189,7 @@ mod tests {
             contour_interval_m: None,
             steep_slope_deg: None,
             face_slope_deg: None,
+            green_thresholds_pct: None,
             paper_frames: Vec::new(),
             contours: None,
             tiles: vec![TileRecord {
@@ -14803,6 +14883,58 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     #[test]
+    fn green_thresholds_are_three_or_five_rising_percentages() {
+        assert_eq!(parse_green_thresholds(" AUTO ").unwrap(), None);
+        assert_eq!(
+            parse_green_thresholds("10, 20.5,30").unwrap(),
+            Some([10.0, 20.5, 30.0, 35.0, 56.0])
+        );
+        assert_eq!(
+            parse_green_thresholds("1,2,100,40,60").unwrap(),
+            Some([1.0, 2.0, 100.0, 40.0, 60.0])
+        );
+        for bad in [
+            "",
+            "20",
+            "20,35",
+            "20,35,50,35",
+            "20,35,50,35,56,60",
+            "x,35,50",
+            "0.5,35,50",
+            "20,35,101",
+            "35,35,50",
+            "20,50,50",
+            "20,35,50,56,56",
+        ] {
+            assert!(parse_green_thresholds(bad).is_err(), "{bad}");
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let percent = Some([10.0, 20.0, 30.0, 35.0, 56.0]);
+        set_green_thresholds(dir.path(), percent).unwrap();
+        assert_eq!(
+            ProjectFile::load(dir.path()).unwrap().green_thresholds_pct,
+            percent
+        );
+        assert!(set_green_thresholds(dir.path(), Some([5.0; 5])).is_err());
+        let path = dir.path().join("freemapper.toml");
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, text.replace("20.0", "90.0")).unwrap();
+        assert!(matches!(
+            ProjectFile::load(dir.path()),
+            Err(ProjectError::InvalidGreenThresholds(_))
+        ));
+        std::fs::write(&path, text).unwrap();
+        set_green_thresholds(dir.path(), None).unwrap();
+        assert!(
+            !std::fs::read_to_string(&path)
+                .unwrap()
+                .contains("green_thresholds")
+        );
+    }
+
+    #[test]
     fn the_face_threshold_is_read_checked_and_set() {
         assert_eq!(parse_face_slope("auto").unwrap(), None);
         assert_eq!(parse_face_slope(" AUTO ").unwrap(), None);
@@ -14860,6 +14992,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let project = ProjectFile::load(dir.path()).unwrap();
         let other = ProjectFile {
             face_slope_deg: Some(75.0),
+            green_thresholds_pct: None,
             ..project.clone()
         };
         assert_ne!(

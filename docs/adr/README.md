@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0239](0239-the-green-thresholds-of-the-point-clouds-can-be-set.md) | The green thresholds of the point clouds can be set | Accepted, extends ADR 0138 | 2026-12-05 |
 | [0238](0238-france-reads-only-the-part-of-a-point-cloud-tile-under-the-map.md) | France: read only the part of a point cloud tile under the map | Accepted, changes ADR 0236 | 2026-12-05 |
 | [0237](0237-vegetation-by-default-on-a-layer-of-its-own.md) | Vegetation from point clouds: candidates by default, on a layer of their own | Accepted, changes ADR 0105 and 0156 | 2026-12-05 |
 | [0236](0236-france-point-clouds-in-the-zone-of-the-map.md) | France: point clouds converted into the zone of the map | Accepted, extends ADR 0235 | 2026-12-04 |

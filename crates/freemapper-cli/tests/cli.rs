@@ -1341,6 +1341,58 @@ fn init_saves_the_face_threshold_and_refuses_a_bad_one() {
     }
 }
 
+#[test]
+fn init_saves_green_thresholds_and_refuses_bad_ones() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("forest");
+    let output = freemapper()
+        .args(["init", project.to_str().unwrap(), "--geojson", FIXTURE])
+        .args([
+            "--kind",
+            "forest",
+            "--green-thresholds",
+            "15,30,45",
+            "--lang",
+            "en",
+        ])
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        stdout.contains("Green thresholds saved in freemapper.toml: 15,30,45,35,56 %"),
+        "{stdout}"
+    );
+    let written = std::fs::read_to_string(project.join("freemapper.toml")).unwrap();
+    assert!(written.contains("green_thresholds_pct"), "{written}");
+    let output = freemapper()
+        .args([
+            "derive",
+            project.to_str().unwrap(),
+            "--green-thresholds",
+            "auto",
+        ])
+        .args(["--lang", "en"])
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        stdout.contains("Green thresholds in freemapper.toml: default"),
+        "{stdout}"
+    );
+    let written = std::fs::read_to_string(project.join("freemapper.toml")).unwrap();
+    assert!(!written.contains("green_thresholds_pct"), "{written}");
+    let bad = dir.path().join("bad");
+    let output = freemapper()
+        .args(["init", bad.to_str().unwrap(), "--geojson", FIXTURE])
+        .args(["--green-thresholds", "50,35,20", "--lang", "en"])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(!output.status.success());
+    assert!(stderr.contains("invalid green thresholds"), "{stderr}");
+    assert!(!bad.exists(), "refused thresholds create no project");
+}
+
 /// A lock file as another freemapper process would have left it.
 fn write_lock(project: &std::path::Path, who: &str) -> std::path::PathBuf {
     let started = std::time::SystemTime::now()

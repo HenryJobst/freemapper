@@ -15,7 +15,8 @@ use freemapper::layers::{LayerRole, estimate_download, list_layers, preview_png}
 use freemapper::places::{find_places, place_area};
 use freemapper::project::{
     MapKind, ProjectFile, check_contour_interval, check_face_slope, check_steep_slope,
-    init_project, set_content, set_contour_interval, set_face_slope, set_steep_slope,
+    init_project, parse_green_thresholds, set_content, set_contour_interval, set_face_slope,
+    set_green_thresholds, set_steep_slope,
 };
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -65,6 +66,16 @@ fn save_steep_slope(dir: &std::path::Path, asked: Option<f64>) -> Result<(), Str
     };
     let slope = (asked != 0.0).then_some(asked);
     set_steep_slope(dir, slope).map_err(|e| describe(&e))?;
+    Ok(())
+}
+
+/// Saves the green thresholds a call asks for (`auto`: the defaults); nothing without them.
+fn save_green_thresholds(dir: &std::path::Path, asked: Option<&str>) -> Result<(), String> {
+    let Some(asked) = asked else {
+        return Ok(());
+    };
+    let percent = parse_green_thresholds(asked).map_err(|e| describe(&e))?;
+    set_green_thresholds(dir, percent).map_err(|e| describe(&e))?;
     Ok(())
 }
 
@@ -135,6 +146,10 @@ struct CreateProject {
     /// steep slopes; 75 keeps only true walls. Saved in the project; the next derive looks for
     /// rock faces with it.
     face_slope: Option<f64>,
+    /// Percentages from which the point clouds give green vegetation, e.g. "20,35,50" (406, 408,
+    /// 410) or "20,35,50,35,56" (with 407 and 409); "auto" goes back to these defaults. Lower
+    /// values give more green. Saved in the project; the next derive classifies with them.
+    green_thresholds: Option<String>,
 }
 
 #[derive(Deserialize, rmcp::schemars::JsonSchema)]
@@ -200,6 +215,10 @@ struct StartPipeline {
     /// steep slopes; 75 keeps only true walls. Saved in the project; the next derive looks for
     /// rock faces with it.
     face_slope: Option<f64>,
+    /// Percentages from which the point clouds give green vegetation, e.g. "20,35,50" (406, 408,
+    /// 410) or "20,35,50,35,56" (with 407 and 409); "auto" goes back to these defaults. Lower
+    /// values give more green. Saved in the project; the next derive classifies with them.
+    green_thresholds: Option<String>,
     /// Also write the permit notes (permits.md and permits.json) after the map: administrative
     /// units, protected areas and who runs the land. A failure there is a warning, not a failed
     /// job. Default false.
@@ -587,6 +606,11 @@ impl FreemapperServer {
         {
             return failure(describe(&e));
         }
+        if let Some(asked) = &req.green_thresholds
+            && let Err(e) = parse_green_thresholds(asked)
+        {
+            return failure(describe(&e));
+        }
         let today = chrono::Local::now().date_naive();
         match init_project(&dir, &area, kind, req.scale, today, req.title) {
             Ok(project) => {
@@ -598,6 +622,7 @@ impl FreemapperServer {
                 .and_then(|()| save_contour_interval(&dir, req.contour_interval))
                 .and_then(|()| save_steep_slope(&dir, req.steep_slope))
                 .and_then(|()| save_face_slope(&dir, req.face_slope))
+                .and_then(|()| save_green_thresholds(&dir, req.green_thresholds.as_deref()))
                 {
                     return failure(e);
                 }
@@ -681,6 +706,7 @@ impl FreemapperServer {
         .and_then(|()| save_contour_interval(&dir, req.contour_interval))
         .and_then(|()| save_steep_slope(&dir, req.steep_slope))
         .and_then(|()| save_face_slope(&dir, req.face_slope))
+        .and_then(|()| save_green_thresholds(&dir, req.green_thresholds.as_deref()))
         {
             return failure(e);
         }

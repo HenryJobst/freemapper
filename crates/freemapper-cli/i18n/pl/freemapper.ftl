@@ -498,6 +498,7 @@ error-project-invalid-scale = nieprawidłowa skala 1:{ $scale }
 error-project-invalid-contour-interval = nieprawidłowe cięcie warstwic { $interval } m w freemapper.toml; musi być większe niż 0
 error-project-invalid-steep-slope = nieprawidłowy próg stromości { $slope }° w freemapper.toml; musi mieścić się między 15° a 80°
 error-project-invalid-face-slope = nieprawidłowy próg ścian { $slope }° w freemapper.toml; musi mieścić się między 55° a 85°
+error-project-invalid-green-thresholds = nieprawidłowe progi zieleni { $given }; podaj trzy lub pięć wartości procentowych od 1 do 100, np. 20,35,50 lub 20,35,50,35,56, rosnąco w pierwszych trzech i w ostatnich dwóch
 error-project-invalid-paper-frame-centre = nieprawidłowy środek ramki papieru, dł. { $lon }, szer. { $lat }; musi to być miejsce na Ziemi
 error-project-scale-not-allowed = skala 1:{ $scale } nie jest dozwolona dla map typu { $kind }; użyj { $allowed }
 error-project-scale-not-allowed-enlarge = skala 1:{ $scale } nie jest dozwolona dla map typu { $kind }; użyj { $allowed }. Rysuj w skali 1:4000, freemapper-print powiększa do 1:3000 przy drukowaniu
@@ -884,9 +885,12 @@ cli-steep-slope-saved = Próg stromości zapisany w freemapper.toml: { $slope }�
 cli-steep-slope-auto = Próg stromości w freemapper.toml: domyślny (około 27°)
 cli-face-slope-saved = Próg ścian zapisany w freemapper.toml: { $slope }°; derive szuka z nim powierzchni ścian skalnych
 cli-face-slope-auto = Próg ścian w freemapper.toml: domyślny (70°)
+cli-green-thresholds-saved = Progi zieleni zapisano w freemapper.toml: { $percent } %; derive klasyfikuje z nimi chmury punktów
+cli-green-thresholds-auto = Progi zieleni w freemapper.toml: domyślne (20,35,50,35,56)
 help-arg-contour-interval = Cięcie warstwic w metrach, np. `2.5`, albo `auto` dla cięcia właściwego rodzajowi mapy (mapa leśna: 5 m, 2,5 m na terenie płaskim, 10 m na stromym). Zapisane w freemapper.toml; derive wyznacza warstwice przy tym cięciu
 help-arg-steep-slope = Kąt nachylenia w stopniach, od którego teren uchodzi za stromy przy szukaniu skarp i urwisk, np. `55`, albo `auto` dla domyślnych 27°. Podnieś go (55 do 65) w miastach skalnych i wąwozach, gdzie prawie każdy stok jest stromy, a skarpy i urwiska zlewają się w jedną plamę. Zapisywany w freemapper.toml; derive szuka z nim skarp i urwisk
 help-arg-face-slope = Kąt nachylenia w stopniach, od którego teren jest ścianą skalną (czarna powierzchnia, znak 206), np. `75`, lub `auto` dla domyślnych 70°. 65 daje więcej i większych powierzchni, także na stromych stokach; 75 zostawia tylko prawdziwe ściany. Zapisywany w freemapper.toml; derive szuka z nim ścian skalnych
+help-arg-green-thresholds = Procenty, od których chmury punktów dają zieloną roślinność: 406, 408, 410 według odbić między 0,8 a 3 m, np. `20,35,50` (domyślnie), opcjonalnie z wartościami dla 407 i 409 według podszytu, np. `20,35,50,35,56`; części dziesiętne po kropce; `auto` przywraca domyślne. Niższe wartości dają więcej zieleni. Zapisywane w freemapper.toml; derive klasyfikuje z nimi
 cli-content-saved = Ustawienie zawartości zapisane w freemapper.toml: { $summary }
 cli-content-invalid = Nie można odczytać ustawienia zawartości: { $detail }
 help-arg-content = Co trafia bezpośrednio na mapę: `safe` zostawia każdy obiekt tam, gdzie umieszcza go budowa mapy, `balanced` (domyślnie) umieszcza na mapie obiekty z katastru i rejestrów, `full` umieszcza na mapie wszystko. Wybór jest zapisywany w freemapper.toml
@@ -896,11 +900,13 @@ mcp-param-create-project-content-set = Grupy skierowane gdzie indziej, niż mów
 mcp-param-create-project-contour-interval = Cięcie warstwic w metrach, np. 2.5; 0 wraca do wyboru automatycznego (zależnego od rodzaju mapy; mapa leśna ma 2,5 m na terenie płaskim i 10 m na stromym). Zapisane w projekcie; następny derive wyznacza warstwice przy tym cięciu.
 mcp-param-create-project-steep-slope = Kąt nachylenia w stopniach, od którego teren uchodzi za stromy przy szukaniu skarp i urwisk, np. 55; 0 wraca do domyślnych 27°. Podnieś go (55 do 65) w miastach skalnych i wąwozach, gdzie prawie każdy stok jest stromy, a skarpy i urwiska zlewają się w jedną plamę. Zapisywany w projekcie; następny derive szuka z nim skarp i urwisk.
 mcp-param-create-project-face-slope = Kąt nachylenia w stopniach, od którego teren jest ścianą skalną (czarna powierzchnia, znak 206), np. 75; 0 wraca do domyślnych 70°. 65 daje więcej i większych powierzchni, także na stromych stokach; 75 zostawia tylko prawdziwe ściany. Zapisywany w projekcie; następny derive szuka z nim ścian skalnych.
+mcp-param-create-project-green-thresholds = Procenty, od których chmury punktów dają zieloną roślinność: 406, 408, 410 według odbić między 0,8 a 3 m, np. "20,35,50" (domyślnie), opcjonalnie z wartościami dla 407 i 409 według podszytu, np. "20,35,50,35,56"; części dziesiętne po kropce; "auto" przywraca domyślne. Niższe wartości dają więcej zieleni. Zapisywane w freemapper.toml; derive klasyfikuje z nimi
 mcp-param-start-pipeline-content = Zmień przed uruchomieniem, co trafia bezpośrednio na mapę: "safe", "balanced" lub "full". Zapisane w projekcie. Domyślnie: ustawienie projektu, a w razie braku balanced.
 mcp-param-start-pipeline-content-set = Grupy skierowane gdzie indziej, niż mówi profil, jako "group=place", gdzie place to map, candidates lub off, np. "fences=candidates". Zapisane w projekcie.
 mcp-param-start-pipeline-contour-interval = Cięcie warstwic w metrach, np. 2.5; 0 wraca do wyboru automatycznego (zależnego od rodzaju mapy; mapa leśna ma 2,5 m na terenie płaskim i 10 m na stromym). Zapisane w projekcie; następny derive wyznacza warstwice przy tym cięciu.
 mcp-param-start-pipeline-steep-slope = Kąt nachylenia w stopniach, od którego teren uchodzi za stromy przy szukaniu skarp i urwisk, np. 55; 0 wraca do domyślnych 27°. Podnieś go (55 do 65) w miastach skalnych i wąwozach, gdzie prawie każdy stok jest stromy, a skarpy i urwiska zlewają się w jedną plamę. Zapisywany w projekcie; następny derive szuka z nim skarp i urwisk.
 mcp-param-start-pipeline-face-slope = Kąt nachylenia w stopniach, od którego teren jest ścianą skalną (czarna powierzchnia, znak 206), np. 75; 0 wraca do domyślnych 70°. 65 daje więcej i większych powierzchni, także na stromych stokach; 75 zostawia tylko prawdziwe ściany. Zapisywany w projekcie; następny derive szuka z nim ścian skalnych.
+mcp-param-start-pipeline-green-thresholds = Procenty, od których chmury punktów dają zieloną roślinność: 406, 408, 410 według odbić między 0,8 a 3 m, np. "20,35,50" (domyślnie), opcjonalnie z wartościami dla 407 i 409 według podszytu, np. "20,35,50,35,56"; części dziesiętne po kropce; "auto" przywraca domyślne. Niższe wartości dają więcej zieleni. Zapisywane w freemapper.toml; derive klasyfikuje z nimi
 mcp-error-content = Nie można odczytać ustawienia zawartości: { $detail }
 
 ## Wskazówki dotyczące zgód (`freemapper permits`, `run --permits`, ADR 0117). Identyfikatory `permits-hint-*`

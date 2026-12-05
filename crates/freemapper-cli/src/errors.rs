@@ -133,6 +133,11 @@ impl Localize for ProjectError {
                 "error-project-invalid-face-slope",
                 &[("slope", v(slope))],
             ),
+            ProjectError::InvalidGreenThresholds(given) => text(
+                lang,
+                "error-project-invalid-green-thresholds",
+                &[("given", v(given))],
+            ),
             ProjectError::InvalidPaperFrameCentre { lon, lat } => text(
                 lang,
                 "error-project-invalid-paper-frame-centre",

@@ -272,11 +272,13 @@ fn mcp_creates_a_forest_project_with_a_face_threshold() {
     let mut session = Session::start(cache.path());
     let (error, text) = session.call(
         "create_project",
-        json!({ "dir": project, "geojson": FIXTURE, "kind": "forest", "face_slope": 75.0 }),
+        json!({ "dir": project, "geojson": FIXTURE, "kind": "forest", "face_slope": 75.0,
+                "green_thresholds": "15,30,45" }),
     );
     assert!(!error, "{text}");
     let written = std::fs::read_to_string(project.join("freemapper.toml")).unwrap();
     assert!(written.contains("face_slope_deg = 75.0"), "{written}");
+    assert!(written.contains("green_thresholds_pct"), "{written}");
     assert!(!written.contains("steep_slope_deg"), "{written}");
     // 0 means the default: nothing is saved.
     let zero = dir.path().join("zero");

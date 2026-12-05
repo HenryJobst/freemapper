@@ -53,8 +53,8 @@ use freemapper::project::{
     export_candidates_pdf_from, export_map_preview_or_warn, export_ocad_from, export_pdf_from,
     export_starter_project_from, export_training_from, export_training_views, fetch_project,
     init_project, kept_map_lacks_paper_frames, map_path, parse_contour_interval, parse_face_slope,
-    parse_steep_slope, set_content, set_contour_interval, set_face_slope, set_steep_slope,
-    starter_documents, write_paper_frame_template,
+    parse_green_thresholds, parse_steep_slope, set_content, set_contour_interval, set_face_slope,
+    set_green_thresholds, set_steep_slope, starter_documents, write_paper_frame_template,
 };
 
 use text::{n, text, v};
@@ -876,6 +876,12 @@ struct ContourArgs {
     /// faces with it
     #[arg(long = "face-slope", value_name = "DEGREES")]
     face_slope: Option<String>,
+    /// Percentages from which the point clouds give green vegetation: 406, 408, 410 by the
+    /// returns between 0.8 and 3 m, e.g. `20,35,50` (the default), optionally followed by those of
+    /// 407 and 409 by the undergrowth, e.g. `20,35,50,35,56`; `auto` gives the defaults. Lower
+    /// values give more green. Saved in freemapper.toml; derive classifies with them
+    #[arg(long = "green-thresholds", value_name = "PERCENT")]
+    green_thresholds: Option<String>,
 }
 
 impl ContourArgs {
@@ -899,7 +905,28 @@ impl ContourArgs {
     /// Saves the steep slope and the face slope asked for.
     fn save_slopes(&self, dir: &std::path::Path) -> anyhow::Result<()> {
         self.save_steep_slope(dir)?;
-        self.save_face_slope(dir)
+        self.save_face_slope(dir)?;
+        self.save_green_thresholds(dir)
+    }
+
+    /// Saves the green thresholds asked for; nothing when none were asked.
+    fn save_green_thresholds(&self, dir: &std::path::Path) -> anyhow::Result<()> {
+        let Some(asked) = &self.green_thresholds else {
+            return Ok(());
+        };
+        let percent = parse_green_thresholds(asked)?;
+        set_green_thresholds(dir, percent)?;
+        match percent {
+            Some(percent) => println!(
+                "{}",
+                text(
+                    "cli-green-thresholds-saved",
+                    &[("percent", v(percent.map(|p| p.to_string()).join(",")))]
+                )
+            ),
+            None => println!("{}", text("cli-green-thresholds-auto", &[])),
+        }
+        Ok(())
     }
 
     /// Saves the face slope asked for; nothing when none was asked.
@@ -1196,6 +1223,9 @@ fn run(cli: Cli) -> anyhow::Result<std::process::ExitCode> {
             }
             if let Some(asked) = &contours.face_slope {
                 parse_face_slope(asked)?;
+            }
+            if let Some(asked) = &contours.green_thresholds {
+                parse_green_thresholds(asked)?;
             }
             let today = chrono::Local::now().date_naive();
             let project = init_project(&dir, &area, kind.into(), scale, today, title)?;

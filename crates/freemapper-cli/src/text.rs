@@ -376,6 +376,7 @@ mod tests {
             ("password_env", v("FREEMAPPER_LM_PASSWORD")),
             ("products", v("Markhöjdmodell Nedladdning, Marktäcke")),
             ("view", v("no-paths")),
+            ("given", v("50,35,20")),
             (
                 "gaps",
                 v("Die Stadt Potsdam führt ihre Denkmalliste selbst"),

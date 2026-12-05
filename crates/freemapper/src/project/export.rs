@@ -1310,6 +1310,8 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         steep_slope_deg: &'a Option<f64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         face_slope_deg: &'a Option<f64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        green_thresholds_pct: &'a Option<[f64; 5]>,
     }
     let ProjectFile {
         map_kind,
@@ -1323,6 +1325,7 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         contour_interval_m,
         steep_slope_deg,
         face_slope_deg,
+        green_thresholds_pct,
         title: _,
         paper_frames: _,
         tiles: _,
@@ -1353,6 +1356,7 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         contour_interval_m,
         steep_slope_deg,
         face_slope_deg,
+        green_thresholds_pct,
     };
     let text = toml::to_string(&counted).map_err(|e| ProjectError::Toml(e.to_string()))?;
     Ok(sha2::Sha256::digest(text.as_bytes())

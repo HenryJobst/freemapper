@@ -983,6 +983,38 @@ Punktwolke kann einige Jahre älter sein als das Luftbild. Prüfen Sie die Fläc
 der Platz knapp, entfallen die Punktwolken als Erstes. Die anderen Bundesländer haben noch keine
 Punktwolken-Quelle. Sachsen hat seine Punktwolken im November 2026 aus dem Downloadbereich genommen.
 
+#### Grünschwellen einstellen und Ergebnisse melden
+
+Die Schwellen sind an Befliegungen ohne Laub aus Deutschland abgestimmt und nicht überall im Gelände geprüft
+(ADR 0239). Sie lassen sich je Projekt ändern:
+
+| Stelle im Wert | Klasse | Maß | Voreinstellung |
+|---|---|---|---|
+| 1., 2., 3. | 406, 408, 410 | Anteil der Echos zwischen 0,8 und 3 m an allen unter 3 m | 20, 35, 50 % |
+| 4., 5. (wahlweise) | 407, 409 | Anteil der Echos zwischen 0,2 und 0,8 m an diesen und den Bodenechos | 35, 56 % |
+
+Niedrigere Werte ergeben mehr Grün, höhere weniger. Die ersten drei Werte müssen aufsteigen, die letzten beiden
+auch; erlaubt sind 1 bis 100, Dezimalstellen mit Punkt. Der Schalter heißt `--green-thresholds` und gilt bei `init`,
+`derive` und `run`; er wird als `green_thresholds_pct` in der `freemapper.toml` gespeichert. `auto` gibt die
+Voreinstellung zurück. Über MCP heißt der Parameter `green_thresholds`. Auf der Gebietsseite und im Programmfenster
+gibt es dafür noch kein Feld.
+
+Zum Probieren genügt ein Download. Danach rechnen Sie nur neu:
+
+```sh
+freemapper run <Ordner> --pdf-candidates
+freemapper derive <Ordner> --green-thresholds 15,28,45
+freemapper export <Ordner> --force --pdf-candidates
+```
+
+`--force` ersetzt die Karte (die alte bleibt als `.bak`). Probieren Sie deshalb in einem eigenen Projektordner, nicht
+in einem, in dem Sie schon kartiert haben.
+
+Rückmeldungen sind willkommen, am besten als [Issue auf GitHub](https://github.com/HenryJobst/freemapper/issues):
+Gebiet (Bundesland oder Land, Koordinaten), Datum der Befliegung, soweit bekannt, die benutzten Werte, was im
+Gelände tatsächlich steht (Waldart, Dickicht, Unterwuchs, Jahreszeit der Begehung) und ein Bildschirmfoto von Karte
+und Orthofoto an derselben Stelle.
+
 ### Was direkt auf die Karte kommt
 
 Nicht alles, was freemapper findet, ist gleich verlässlich. Was amtlich vermessen ist (ALKIS, die Berliner
@@ -997,8 +1029,8 @@ ist, bleibt Kandidat und steht nur in der Vorlage. Wie das verteilt wird, stelle
 
 Einzelne Gruppen lassen sich abweichend einstellen: `walls`, `fences`, `hedges`, `slopes`, `stairs`, `trees`,
 `water-features`, `monuments`, `furniture`, `passages`, `contours`, `landforms`, `vegetation`, `out-of-bounds`,
-`paths`, `streets`, je nach `map` (Karte), `candidates` (Kandidat) oder `off` (weglassen). `vegetation` ist
-ohne eigene Wahl immer aus (siehe oben).
+`paths`, `streets`, je nach `map` (Karte), `candidates` (Kandidat) oder `off` (weglassen). `vegetation` geht
+ohne eigene Wahl in jedem Profil in die Kandidaten (siehe oben).
 
 ```sh
 freemapper run <Ordner> --content balanced --content-set fences=candidates --content-set contours=map
