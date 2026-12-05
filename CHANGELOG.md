@@ -6,6 +6,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+## [0.34.0] - 2026-12-05
+
 ### Hinzugefügt
 
 - Die Grünschwellen der Vegetation aus Punktwolken sind je Projekt einstellbar (ADR 0240): `--green-thresholds 20,35,50[,35,56]|auto` bei `init`, `derive` und `run`, `green_thresholds` in den MCP-Werkzeugen und `green_thresholds_pct` in der `freemapper.toml`. Die Voreinstellung bleibt. Das Handbuch erklärt, wie man Werte ausprobiert und Ergebnisse meldet.
