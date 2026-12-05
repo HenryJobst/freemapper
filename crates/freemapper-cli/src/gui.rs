@@ -6097,6 +6097,140 @@ pub(crate) mod tests {
         assert_eq!(named, 2, "at the top and above the files");
     }
 
+    /// The corners of the frame being placed, as pixels from the middle of the map.
+    fn placed_on_screen(window: &Window) -> Vec<(f64, f64)> {
+        let view = window.map.view;
+        window
+            .placed_corners()
+            .unwrap()
+            .iter()
+            .map(|&(lon, lat)| {
+                let (x, y) = lonlat_to_world(lon, lat, view.zoom);
+                (x - view.center.0, y - view.center.1)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_frame_beside_the_view_is_brought_into_it() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let saved = saved_box(&driven.window.model);
+        let middle = (saved.south + saved.north) / 2.0;
+        driven.window.viewport = (900.0, 900.0);
+        // As high as the area, but far to the east.
+        driven.window.map.view = View::at(saved.east + 0.1, middle, 16);
+
+        driven.window.pick_format(Some(PaperFormat::A4));
+
+        for (x, y) in placed_on_screen(&driven.window) {
+            assert!(x.abs() <= 450.0 && y.abs() <= 450.0, "{x} {y}");
+        }
+    }
+
+    #[test]
+    fn a_frame_that_is_too_large_gets_room_around_it_both_ways() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let saved = saved_box(&driven.window.model);
+        let centre = (
+            (saved.west + saved.east) / 2.0,
+            (saved.south + saved.north) / 2.0,
+        );
+        driven.window.viewport = (4000.0, 4000.0);
+        driven.window.map.view = View::at(centre.0, centre.1, 17);
+        driven.window.pick_format(Some(PaperFormat::A2));
+        let reach = |window: &Window| {
+            placed_on_screen(window)
+                .iter()
+                .fold((0.0_f64, 0.0_f64), |r, &(x, y)| {
+                    (r.0.max(x.abs()), r.1.max(y.abs()))
+                })
+        };
+        let (half_width, half_height) = reach(&driven.window);
+
+        // A view that is just a tenth wider, or higher, than the frame.
+        for size in [
+            (4000.0, half_height * 2.2),
+            (half_width * 2.2, 4000.0),
+            (half_width * 1.8, 4000.0),
+        ] {
+            driven.window.viewport = size;
+            driven.window.map.view = View::at(centre.0 + 1.0, centre.1, 17);
+            driven.window.show_placed();
+
+            let (x, y) = reach(&driven.window);
+            assert!(x <= size.0 * 0.4 && y <= size.1 * 0.4, "{size:?}: {x} {y}");
+        }
+    }
+
+    #[test]
+    fn only_a_running_run_turns_the_waiting_sign() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut driven = Driven::new(window_for(model));
+        let turning = |driven: &Driven| {
+            driven
+                .find(|n| n.role() == cpui::accesskit::Role::ProgressIndicator)
+                .is_some()
+        };
+        driven.window.model.start().unwrap();
+        driven.frame();
+        assert!(turning(&driven));
+
+        runner.release.store(true, Ordering::SeqCst);
+        finish(&mut driven.window.model);
+        driven.frame();
+        assert!(!turning(&driven));
+    }
+
+    #[test]
+    fn a_frame_above_the_view_is_brought_into_it() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let saved = saved_box(&driven.window.model);
+        let middle = (saved.west + saved.east) / 2.0;
+        driven.window.viewport = (900.0, 900.0);
+        // As far east as the area, but far to the south.
+        driven.window.map.view = View::at(middle, saved.south - 0.1, 16);
+
+        driven.window.pick_format(Some(PaperFormat::A4));
+
+        for (x, y) in placed_on_screen(&driven.window) {
+            assert!(x.abs() <= 450.0 && y.abs() <= 450.0, "{x} {y}");
+        }
+    }
+
+    #[test]
+    fn a_frame_that_fits_leaves_the_view_alone() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        let saved = saved_box(&driven.window.model);
+        driven.window.viewport = (900.0, 900.0);
+        let view = View::at(
+            (saved.west + saved.east) / 2.0,
+            (saved.south + saved.north) / 2.0,
+            16,
+        );
+        driven.window.map.view = view;
+
+        driven.window.pick_format(Some(PaperFormat::A4));
+
+        assert_eq!(driven.window.map.view.zoom, view.zoom);
+        assert_eq!(driven.window.map.view.center, view.center);
+    }
+
+    #[test]
+    fn a_run_that_ended_before_its_first_step_does_not_say_that_it_starts() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner);
+        let mut driven = Driven::new(window_for(model));
+        driven.window.model.start().unwrap();
+        driven.window.model.cancel();
+        finish(&mut driven.window.model);
+        driven.frame();
+
+        assert!(shown(&driven, "page-starting").is_none());
+    }
+
     #[test]
     fn a_centred_text_starts_half_its_width_before_the_middle() {
         assert!((left_of_centred(100.0, 40.0) - 80.0).abs() < f32::EPSILON);
