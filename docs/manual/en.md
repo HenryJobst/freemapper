@@ -342,6 +342,10 @@ contributors.*
 - **Background:** at the top right, choose OpenStreetMap or the aerial photo of a state. The list
   names every supported state with its agency, for example "Aerial photo Brandenburg/Berlin (LGB)"
   or "Aerial photo Saxony (GeoSN)".
+- **Coverage:** ground that freemapper does not cover is slightly darkened on the map. Orange marks regions with
+  limits (no terrain model or no official cadastre); point at one to read which. From zoom 12 on the marking is hidden,
+  and the layer control at the top right switches it off. The outlines are rough: close to a border the check of the
+  drawn area decides.
 - **On the right** you see:
   - the size with buffer;
   - the data tiles that will be downloaded (thin lines on the map);
@@ -552,6 +556,8 @@ read, the panel shows the error and reads the file again once it is repaired.
 - **Background:** next to the tools, a choice between OpenStreetMap and the aerial photos of the states (the services
   that the page offers, named after the state and the agency). An aerial photo is asked for only once you choose it,
   and its credit replaces that of OpenStreetMap.
+- **Coverage:** as on the page, with the checkbox *Coverage* next to the choice of layers. Regions with limits carry
+  their name on the map when they are wide enough for it.
 - **Preview and downloads:** the picture of the map objects that the last run wrote, with the note whether it still
   fits the saved project. When you change the content settings, the desktop app computes the picture again with them (the
   page does the same): it says "Computing …", and then whether the picture shows settings that are not saved yet. It

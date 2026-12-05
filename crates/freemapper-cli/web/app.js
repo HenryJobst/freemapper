@@ -148,7 +148,7 @@ map.attributionControl.addAttribution(
   '<a href="https://github.com/HenryJobst/freemapper">freemapper</a>',
 );
 
-// What freemapper covers (ADR 0240): below the shapes of the page, which are added later.
+// What freemapper covers (ADR 0241): below the shapes of the page, which are added later.
 const coverageLayer = L.layerGroup().addTo(map);
 const tileLayer = L.layerGroup().addTo(map);
 const areaLayer = L.layerGroup().addTo(map);

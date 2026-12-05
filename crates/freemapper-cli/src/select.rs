@@ -133,7 +133,7 @@ async fn adapters() -> Response {
     Json(list).into_response()
 }
 
-/// The outlines of what freemapper covers (ADR 0240), as `[longitude, latitude]` rings that follow
+/// The outlines of what freemapper covers (ADR 0241), as `[longitude, latitude]` rings that follow
 /// the even-odd rule: `{ covered, limited: [{ id, names, limit, rings }] }`.
 async fn coverage() -> Response {
     // The first call unites the boundaries of every region: not on a request thread.

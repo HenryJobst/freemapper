@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0241](0241-coverage-on-the-maps-of-the-area-page-and-the-desktop-app.md) | Coverage on the maps of the area page and the desktop app | Accepted | 2026-12-05 |
 | [0240](0240-the-green-thresholds-of-the-point-clouds-can-be-set.md) | The green thresholds of the point clouds can be set | Accepted, extends ADR 0138 | 2026-12-05 |
 | [0239](0239-update-dialog-in-the-area-page-and-the-desktop-app.md) | Update dialog in the area page and the desktop app | Accepted, extends ADR 0094 | 2026-12-05 |
 | [0238](0238-france-reads-only-the-part-of-a-point-cloud-tile-under-the-map.md) | France: read only the part of a point cloud tile under the map | Accepted, changes ADR 0236 | 2026-12-05 |

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The outlines of what freemapper covers, for drawing on the maps of the two interfaces
-//! (ADR 0240). For display only: whether an area is covered is decided on the exact boundaries
+//! (ADR 0241). For display only: whether an area is covered is decided on the exact boundaries
 //! (`sources::region`).
 
 use std::sync::OnceLock;
@@ -144,6 +144,7 @@ fn rings_of(area: &MultiPolygon<f64>) -> Vec<Ring> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_georef::crs::LatLon;
 
     const BERLIN: (f64, f64) = (13.405, 52.52);
     const BRUSSELS: (f64, f64) = (4.35, 50.85);
@@ -174,6 +175,35 @@ mod tests {
         for lon in 0..200 {
             let place = (13.0 + f64::from(lon) * 0.005, 52.40);
             assert!(inside(covered, place), "{place:?}");
+        }
+    }
+
+    #[test]
+    fn every_region_that_covers_a_place_shows_it_as_covered() {
+        use freemapper_adapter_api::geometry::contains_point_in;
+        let covered = &coverage().covered;
+        let places = [
+            ("Bern", (7.45, 46.95)),
+            ("Zurich", (8.54, 47.37)),
+            ("Geneva", (6.14, 46.20)),
+            ("Paris", (2.35, 48.86)),
+            ("Prague", (14.42, 50.09)),
+            ("Warsaw", (21.01, 52.23)),
+            ("Stockholm", (18.07, 59.33)),
+            ("London", (-0.12, 51.51)),
+            ("Munich", (11.58, 48.14)),
+            ("Hamburg", (9.99, 53.55)),
+            ("Ajaccio", (8.74, 41.92)),
+        ];
+        for (name, place) in places {
+            let at = Crs::Utm33.forward(LatLon {
+                lat: place.1,
+                lon: place.0,
+            });
+            let supported = registry()
+                .adapters()
+                .any(|a| contains_point_in(a, at.easting, at.northing));
+            assert_eq!(inside(covered, place), supported, "{name} {supported}");
         }
     }
 
