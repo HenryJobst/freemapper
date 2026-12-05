@@ -387,6 +387,7 @@ page-where-files = Soubory jsou ve složce projektu:
 page-open-folder = Otevřít složku
 page-log-label = Záznam běhu
 cli-gui-log-wrap = Zalamovat dlouhé řádky
+cli-gui-close-running = Právě probíhá běh. Zrušte jej nebo počkejte, až skončí, a pak okno zavřete.
 page-force-title = Nahradit existující mapy?
 page-force-text = Existující mapa se nahradí, a je-li zaškrtnuta „Tréninková mapa“, i tréninková mapa. Vaše úpravy nezmizí: staré soubory zůstanou ve složce projektu jako .omap.bak. Pokračovat?
 page-force-cancel = Zrušit

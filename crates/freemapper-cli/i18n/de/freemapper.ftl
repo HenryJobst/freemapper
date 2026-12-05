@@ -377,6 +377,7 @@ page-where-files = Die Dateien liegen im Projektordner:
 page-open-folder = Ordner öffnen
 page-log-label = Protokoll des Laufs
 cli-gui-log-wrap = Lange Zeilen umbrechen
+cli-gui-close-running = Ein Lauf ist im Gang. Brechen Sie ihn ab oder warten Sie, bis er fertig ist, und schließen Sie dann das Fenster.
 page-force-title = Vorhandene Karten ersetzen?
 page-force-text = Die vorhandene Karte wird ersetzt, mit „Trainingskarte“ auch die Trainingskarte. Deine Änderungen gehen nicht verloren: Die alten Dateien bleiben als .omap.bak im Projektordner. Fortfahren?
 page-force-cancel = Abbrechen

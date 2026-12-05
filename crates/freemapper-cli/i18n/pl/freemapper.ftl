@@ -389,6 +389,7 @@ page-where-files = Pliki są w folderze projektu:
 page-open-folder = Otwórz folder
 page-log-label = Dziennik uruchomienia
 cli-gui-log-wrap = Zawijaj długie wiersze
+cli-gui-close-running = Trwa przebieg. Przerwij go albo poczekaj, aż się zakończy, a potem zamknij okno.
 page-force-title = Zastąpić istniejące mapy?
 page-force-text = Istniejąca mapa zostanie zastąpiona, a przy zaznaczonej "Mapie treningowej" także mapa treningowa. Twoje zmiany nie przepadną: stare pliki zostają w folderze projektu jako .omap.bak. Kontynuować?
 page-force-cancel = Anuluj

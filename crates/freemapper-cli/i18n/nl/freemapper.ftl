@@ -377,6 +377,7 @@ page-where-files = De bestanden staan in de projectmap:
 page-open-folder = Map openen
 page-log-label = Logboek van de run
 cli-gui-log-wrap = Lange regels afbreken
+cli-gui-close-running = Er is een run bezig. Breek die af of wacht tot hij klaar is en sluit dan het venster.
 page-force-title = Bestaande kaarten vervangen?
 page-force-text = De bestaande kaart wordt vervangen, en als "Trainingskaart" is aangevinkt ook de trainingskaart. Je wijzigingen gaan niet verloren: de oude bestanden blijven als .omap.bak in de projectmap staan. Doorgaan?
 page-force-cancel = Annuleren

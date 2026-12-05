@@ -377,6 +377,7 @@ page-where-files = A fájlok a projektmappában vannak:
 page-open-folder = Mappa megnyitása
 page-log-label = A futás naplója
 cli-gui-log-wrap = Hosszú sorok tördelése
+cli-gui-close-running = Egy futtatás folyamatban van. Szakítsa meg, vagy várja meg, amíg befejeződik, majd zárja be az ablakot.
 page-force-title = Lecseréled a meglévő térképeket?
 page-force-text = A meglévő térkép lecserélődik, és ha az „Edzéstérkép” be van pipálva, az edzéstérkép is. A szerkesztéseid nem vesznek el: a régi fájlok .omap.bak néven a projektmappában maradnak. Folytatod?
 page-force-cancel = Mégse

@@ -377,6 +377,7 @@ page-where-files = Filene ligger i prosjektmappen:
 page-open-folder = Åpne mappen
 page-log-label = Logg fra kjøringen
 cli-gui-log-wrap = Bryt lange linjer
+cli-gui-close-running = En kjøring pågår. Avbryt den, eller vent til den er ferdig, og lukk deretter vinduet.
 page-force-title = Erstatte de eksisterende kartene?
 page-force-text = Det eksisterende kartet erstattes, og med "Treningskart" avmerket også treningskartet. Redigeringene dine går ikke tapt: de gamle filene blir liggende i prosjektmappen som .omap.bak. Fortsette?
 page-force-cancel = Avbryt
