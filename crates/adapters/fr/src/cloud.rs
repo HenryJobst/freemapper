@@ -108,14 +108,20 @@ fn in_lambert(crs: Crs, bbox: &BoundingBox) -> Option<BoundingBox> {
     Some(out)
 }
 
-/// The cells that a box in Lambert-93 meets.
+/// The cells that a box in Lambert-93 meets; none when there are more than the index names, so
+/// that a box gone wrong cannot fill the memory.
 fn cells_under(area: &BoundingBox) -> Vec<Cell> {
     let first = |m: f64| (m / TILE_M).floor() as u32;
     let end = |m: f64| (m / TILE_M).ceil() as u32;
+    let easts = first(area.min_e)..end(area.max_e);
+    // The corner that names a tile is its northern one.
+    let norths = first(area.min_n) + 1..=end(area.max_n);
+    if easts.len().saturating_mul(norths.clone().count()) > MAX_FEATURES {
+        return Vec::new();
+    }
     let mut cells = Vec::new();
-    for east in first(area.min_e)..end(area.max_e) {
-        // The corner that names a tile is its northern one.
-        for north in first(area.min_n) + 1..=end(area.max_n) {
+    for east in easts {
+        for north in norths.clone() {
             cells.push((east, north));
         }
     }
@@ -624,6 +630,18 @@ mod tests {
             max_n: 6_812_000.0,
         };
         assert_eq!(cells_under(&exact), [(677, 6812)]);
+    }
+
+    #[test]
+    fn a_box_with_more_tiles_than_the_index_names_has_none() {
+        let square = |km: f64| BoundingBox {
+            min_e: 0.0,
+            min_n: 0.0,
+            max_e: km * 1000.0,
+            max_n: 1000.0,
+        };
+        assert_eq!(cells_under(&square(1000.0)).len(), 1000);
+        assert!(cells_under(&square(1001.0)).is_empty());
     }
 
     #[test]
