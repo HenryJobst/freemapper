@@ -4923,6 +4923,17 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn saving_the_settings_alone_does_not_speak_of_paper_frames() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.window.model.terrain_mut().contour = Some(2.0);
+
+        driven.window.save();
+
+        let said = driven.window.text("page-saved");
+        assert_eq!(driven.window.area_notice(), Some(&Ok(said)));
+    }
+
+    #[test]
     fn there_is_nothing_to_save_on_an_unchanged_project() {
         let (_root, _dir, _runner, mut driven) = driven_project();
         let save = driven.window.text("page-save");
