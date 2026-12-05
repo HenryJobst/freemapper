@@ -23,8 +23,8 @@ use freemapper::project::{
 use crate::estimate::estimate_json;
 use crate::gui_aerial::{AerialLayer, PreviewInfo, WmsSource, all_layers};
 use crate::gui_map::{
-    FrameGrab, KeyMove, LonLatBox, MAX_ZOOM, MapState, PolygonClick, TILE, View, area_of,
-    area_of_ring, box_of, frame_corners, lonlat_to_world, world_to_lonlat,
+    FrameGrab, KeyMove, LonLatBox, MAX_ZOOM, MapState, OSM_MAX_ZOOM, PolygonClick, TILE, View,
+    area_of, area_of_ring, box_of, frame_corners, lonlat_to_world, world_to_lonlat,
 };
 use crate::gui_places::{Nominatim, PlaceFinder, PlaceHit};
 use crate::gui_preview::{self, Preview};
@@ -39,7 +39,16 @@ use crate::text::{Lang, TEXTS, v};
 use crate::update::session::{Blocked, UpdateSession};
 
 /// `bytes` in the unit that fits, with one decimal from kilobytes on.
-pub(crate) fn human_size(bytes: u64) -> String {
+/// Every language of the program but English writes a decimal comma.
+fn decimal(lang: &Lang, number: &str) -> String {
+    if lang.0.language.as_str() == "en" {
+        number.to_string()
+    } else {
+        number.replace('.', ",")
+    }
+}
+
+pub(crate) fn human_size(lang: &Lang, bytes: u64) -> String {
     const UNITS: [&str; 3] = ["KB", "MB", "GB"];
     if bytes < 1024 {
         return format!("{bytes} B");
@@ -50,11 +59,12 @@ pub(crate) fn human_size(bytes: u64) -> String {
         value /= 1024.0;
         unit += 1;
     }
-    format!("{value:.1} {}", UNITS[unit])
+    decimal(lang, &format!("{value:.1} {}", UNITS[unit]))
 }
 
 /// A file of the result as the page lists it: path, kind and size.
 /// Where the source code lives; the footer of the panel links to it, as the page does.
+const OSM_COPYRIGHT_URL: &str = "https://www.openstreetmap.org/copyright";
 const SOURCE_URL: &str = "https://github.com/HenryJobst/freemapper";
 
 /// The files a run wrote, one line each; a run that wrote none says so.
@@ -73,7 +83,7 @@ pub(crate) fn file_line(lang: &Lang, file: &ResultFile) -> String {
         &[
             ("path", v(&file.relative_path)),
             ("kind", v(kind)),
-            ("size", v(human_size(file.bytes))),
+            ("size", v(human_size(lang, file.bytes))),
         ],
     )
 }
@@ -200,11 +210,11 @@ fn without_last_sentence(text: &str) -> String {
 }
 
 /// `350 MB` or `1.5 GB`: megabytes rounded up, from a thousand on in gigabytes.
-fn megabytes_text(mb: f64) -> String {
+fn megabytes_text(lang: &Lang, mb: f64) -> String {
     if mb < 1024.0 {
         format!("{} MB", mb.ceil())
     } else {
-        format!("{:.1} GB", mb / 1024.0)
+        decimal(lang, &format!("{:.1} GB", mb / 1024.0))
     }
 }
 
@@ -231,12 +241,14 @@ fn disk_texts(disk: &serde_json::Value, lang: &Lang) -> (Option<String>, Option<
                     (
                         "free",
                         v(megabytes_text(
+                            lang,
                             volume["free_megabytes"].as_f64().unwrap_or(0.0),
                         )),
                     ),
                     (
                         "needed",
                         v(megabytes_text(
+                            lang,
                             volume["needed_megabytes"].as_f64().unwrap_or(0.0),
                         )),
                     ),
@@ -267,7 +279,7 @@ fn disk_texts(disk: &serde_json::Value, lang: &Lang) -> (Option<String>, Option<
         .filter_map(serde_json::Value::as_str)
         .collect();
     let notice = (!messages.is_empty()).then(|| {
-        let reserve = megabytes_text(disk["reserve_megabytes"].as_f64().unwrap_or(0.0));
+        let reserve = megabytes_text(lang, disk["reserve_megabytes"].as_f64().unwrap_or(0.0));
         let head = TEXTS.text(
             lang,
             if disk["stops"] == true {
@@ -999,6 +1011,8 @@ pub(crate) struct Window {
     typing: bool,
     /// Why the last search or the last place did not come.
     search_error: Option<String>,
+    /// The names of the places that were picked, by their id.
+    place_names: Vec<(String, String)>,
     /// What the saved area needs: shown while no other one is chosen.
     saved_check: Option<(MapArea, AreaCheck)>,
     /// The preview with content settings that are not saved yet, and its state.
@@ -1034,6 +1048,7 @@ impl Window {
             cleared: false,
             typing: false,
             search_error: None,
+            place_names: Vec::new(),
             saved_check: None,
             live_state: LiveState::default(),
             preview: gui_preview::load(&model.dir),
@@ -1143,6 +1158,8 @@ impl Window {
             self.bases[index] = Some(base);
         }
         self.layer = index;
+        self.map
+            .set_max_zoom(if index == 0 { OSM_MAX_ZOOM } else { MAX_ZOOM });
         self.revision += 1;
     }
 
@@ -1287,10 +1304,10 @@ impl Window {
             return self.text("page-source-drawn");
         };
         let name = self
-            .hits
+            .place_names
             .iter()
-            .find(|hit| &hit.osm_id == id)
-            .map_or(id.as_str(), |hit| hit.name.as_str());
+            .find(|(picked, _)| picked == id)
+            .map_or(id.as_str(), |(_, name)| name.as_str());
         TEXTS.text(&self.model.lang, "page-source-osm", &[("name", v(name))])
     }
 
@@ -1687,6 +1704,8 @@ impl Window {
         self.map.set_saved(None);
         self.chosen = None;
         self.saved_check = None;
+        self.area_notice = None;
+        self.search_error = None;
     }
 
     /// A click on the map, in pixels from its middle, with the tool that is on.
@@ -1770,6 +1789,12 @@ impl Window {
         let (tx, rx) = mpsc::channel();
         let (finder, redraw) = (Arc::clone(&self.finder), Arc::clone(&self.redraw));
         let osm_id = hit.osm_id.clone();
+        let name = if hit.name.is_empty() {
+            &hit.display_name
+        } else {
+            &hit.name
+        };
+        self.place_names.push((osm_id.clone(), name.clone()));
         std::thread::spawn(move || {
             let _ = tx.send(finder.area(&osm_id));
             redraw();
@@ -1860,6 +1885,9 @@ impl Window {
                 ui.alert(crate::select::with_version(&refusal)).danger();
             }
             None => {}
+        }
+        if map_path(&self.model.dir).exists() {
+            ui.text(self.text("page-has-map")).muted().text_sm();
         }
     }
 
@@ -1969,11 +1997,16 @@ impl Window {
         if o.training {
             let views = self.model.views_mut();
             ui.text(&helps[6]).muted();
-            if forest {
-                ui.checkbox(&mut views.no_paths, &helps[7])
-                    .disabled(running);
-                ui.checkbox(&mut views.brown_only, &helps[8])
-                    .disabled(running);
+            // Only forest maps take these two; elsewhere the choice is kept but not shown.
+            for (choice, label) in [
+                (&mut views.no_paths, &helps[7]),
+                (&mut views.brown_only, &helps[8]),
+            ] {
+                let mut shown = forest && *choice;
+                ui.checkbox(&mut shown, label).disabled(running || !forest);
+                if forest {
+                    *choice = shown;
+                }
             }
             ui.checkbox(&mut views.no_north_lines, &helps[9])
                 .disabled(running);
@@ -1981,6 +2014,7 @@ impl Window {
                 ui.text(&helps[10]);
                 let field = ui
                     .text_input(&mut views.custom)
+                    .placeholder("no:505,506")
                     .disabled(running)
                     .response();
                 self.typing |= field.focused();
@@ -2159,6 +2193,10 @@ impl Window {
                         .press(at, free && (shift || self.tool == Tool::Rectangle));
                 }
             }
+            if inside && area.double_clicked() && self.tool == Tool::Move {
+                self.map.zoom(1, at);
+                self.revision += 1;
+            }
             if self.placing.grab.is_some() && down {
                 self.frame_drag(at);
                 ui.grab(area); // keep the pointer when it leaves the map
@@ -2284,11 +2322,10 @@ impl Window {
                     self.finish_polygon();
                     self.revision += 1;
                 }
-                if (self.chosen.is_some() || self.map.saved().is_some())
-                    && ui
-                        .button(self.text("page-clear"))
-                        .disabled(self.running())
-                        .clicked()
+                if ui
+                    .button(self.text("page-clear"))
+                    .disabled(self.running())
+                    .clicked()
                 {
                     self.clear_choice();
                     self.revision += 1;
@@ -2303,7 +2340,19 @@ impl Window {
                     }
                 }
                 ui.spacer();
-                ui.text(self.attribution()).muted().text_sm();
+                let credit = self.attribution();
+                if self.layer == 0 {
+                    let clicked = ui
+                        .rich_text(|t| {
+                            t.link(&credit, 1_u8);
+                        })
+                        .clicked_key();
+                    if clicked.is_some() {
+                        self.open_link(OSM_COPYRIGHT_URL);
+                    }
+                } else {
+                    ui.text(credit).muted().text_sm();
+                }
             });
         let hint = match self.tool {
             Tool::Move => "page-hint-idle",
@@ -2427,8 +2476,9 @@ impl Window {
 
     /// The contour interval and the two slope thresholds.
     fn terrain_fields(&mut self, ui: &mut Ui<'_>) {
-        let degrees = |d: f64| format!("{}°", d);
-        let metres = |m: f64| format!("{} m", m);
+        let lang = self.model.lang.clone();
+        let degrees = |d: f64| decimal(&lang, &format!("{d}°"));
+        let metres = |m: f64| decimal(&lang, &format!("{m} m"));
         let mut terrain = self.model.terrain();
         let pick = |ui: &mut Ui<'_>,
                     label: String,
@@ -2548,9 +2598,11 @@ impl Window {
         let mut profile = self.model.content().profile;
         ui.select(&mut profile, &profiles);
         self.model.content_mut().profile = profile;
-        ui.text(self.text(&format!("page-content-profile-{}-hint", profile.name())))
-            .muted()
-            .text_sm();
+        for (profile, _) in &profiles {
+            ui.text(self.text(&format!("page-content-profile-{}-hint", profile.name())))
+                .muted()
+                .text_sm();
+        }
         ui.text(self.text("page-content-groups-legend")).muted();
         ui.text(self.text("page-content-groups-help"))
             .muted()
@@ -2623,18 +2675,22 @@ impl Window {
             return;
         };
         ui.text(self.source_text(&area)).muted().text_sm();
+        let size = TEXTS.text(
+            &self.model.lang,
+            "page-size",
+            &[
+                ("width", v(format!("{:.0}", check.width_m))),
+                ("height", v(format!("{:.0}", check.height_m))),
+            ],
+        );
+        // An unreadable project leaves no size to name.
+        if check.width_m > 0.0 {
+            ui.text(size);
+        }
         if let Some(problem) = &check.problem {
             ui.alert(crate::select::with_version(problem)).danger();
         } else {
             let lang = &self.model.lang;
-            ui.text(TEXTS.text(
-                lang,
-                "page-size",
-                &[
-                    ("width", v(format!("{:.0}", check.width_m))),
-                    ("height", v(format!("{:.0}", check.height_m))),
-                ],
-            ));
             ui.text(TEXTS.text(
                 lang,
                 if check.tiles.len() == 1 {
@@ -2658,6 +2714,7 @@ impl Window {
             })
             .muted();
             if !check.items.is_empty() {
+                let lang = self.model.lang.clone();
                 let title = self.text("page-download-details");
                 let (cached, no_room) = (self.text("page-cached"), self.text("page-no-room"));
                 ui.collapsible(title).children(|ui| {
@@ -2670,8 +2727,11 @@ impl Window {
                             } else {
                                 String::new()
                             };
-                            let line =
-                                ui.text(format!("{}: {} MB{note}", item.what, item.megabytes));
+                            let line = ui.text(format!(
+                                "{}: {} MB{note}",
+                                item.what,
+                                decimal(&lang, &item.megabytes.to_string())
+                            ));
                             if !item.cached && !item.fits {
                                 line.text_color(Color::hex(0x00b9_1c1c)).text_sm();
                             } else {
@@ -2687,9 +2747,6 @@ impl Window {
             if let Some(no_room) = &check.no_room {
                 ui.alert(no_room).warning();
             }
-            if map_path(&self.model.dir).exists() {
-                ui.text(self.text("page-has-map")).muted().text_sm();
-            }
         }
     }
 
@@ -2697,7 +2754,7 @@ impl Window {
         self.viewport = (f64::from(rect.w), f64::from(rect.h));
         let view = self.map.view;
         // A sharp screen loads the next zoom level so the tiles stay crisp.
-        let detail = i32::from(frame.scale() >= 1.5 && view.zoom < MAX_ZOOM);
+        let detail = i32::from(frame.scale() >= 1.5 && view.zoom < self.map.max_zoom());
         let factor = f64::from(1_u32 << detail);
         let tile_px = (TILE / factor) as f32;
         frame.rect(rect, Color::hex(0x00e5_e3df));
@@ -3000,7 +3057,13 @@ impl App for Window {
                         ui.text(reason).muted().text_sm();
                     }
                     if let Some(notice) = &self.notice {
-                        ui.alert(notice).warning();
+                        if *notice == self.text("page-opened-folder") {
+                            ui.alert(notice);
+                        } else if *notice == self.text("cli-gui-close-running") {
+                            ui.alert(notice).warning();
+                        } else {
+                            ui.alert(crate::select::with_version(notice)).danger();
+                        }
                     }
                     self.run_view(ui);
                     ui.separator();
@@ -3330,12 +3393,7 @@ pub(crate) mod tests {
         area.source_id = Some("way/42".to_string());
         assert!(window.source_text(&area).contains("way/42"));
 
-        window.hits = vec![PlaceHit {
-            osm_id: "way/42".to_string(),
-            name: "Schulhof".to_string(),
-            display_name: "Schulhof, Berlin".to_string(),
-            has_area: true,
-        }];
+        window.place_names = vec![("way/42".to_string(), "Schulhof".to_string())];
         let said = window.source_text(&area);
         assert!(
             said.contains("Schulhof") && !said.contains("way/42"),
@@ -4434,8 +4492,8 @@ pub(crate) mod tests {
 
     #[test]
     fn megabytes_read_as_gigabytes_from_a_thousand_on() {
-        assert_eq!(megabytes_text(350.2), "351 MB");
-        assert_eq!(megabytes_text(1536.0), "1.5 GB");
+        assert_eq!(megabytes_text(&Lang::english(), 350.2), "351 MB");
+        assert_eq!(megabytes_text(&Lang::english(), 1536.0), "1.5 GB");
     }
 
     #[test]
@@ -5043,9 +5101,9 @@ pub(crate) mod tests {
 
     #[test]
     fn sizes_are_shown_in_the_unit_that_fits() {
-        assert_eq!(human_size(10), "10 B");
-        assert_eq!(human_size(1536), "1.5 KB");
-        assert_eq!(human_size(5 * 1024 * 1024), "5.0 MB");
+        assert_eq!(human_size(&Lang::english(), 10), "10 B");
+        assert_eq!(human_size(&Lang::english(), 1536), "1.5 KB");
+        assert_eq!(human_size(&Lang::english(), 5 * 1024 * 1024), "5.0 MB");
     }
 
     #[test]
@@ -5505,8 +5563,6 @@ pub(crate) mod tests {
             driven.window.start_reason(),
             Some(driven.window.text("page-why-no-area"))
         );
-        let clear = driven.window.text("page-clear");
-        assert!(driven.named(&clear).is_none(), "nothing left to clear");
         assert!(
             ProjectFile::load(&dir).unwrap().area().is_ok(),
             "the file stays"
@@ -6231,6 +6287,161 @@ pub(crate) mod tests {
         assert!(shown(&driven, "page-starting").is_none());
     }
 
+    fn contains(driven: &Driven, part: &str) -> bool {
+        driven
+            .find(|n| n.label().or(n.value()).is_some_and(|t| t.contains(part)))
+            .is_some()
+    }
+
+    #[test]
+    fn an_area_that_is_too_large_still_shows_its_size() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        driven
+            .window
+            .choose(crate::gui_map::box_of(&boxed(13.0, 52.8, 13.6, 52.4)));
+        driven.frame();
+
+        assert!(driven.window.check().unwrap().problem.is_some());
+        assert!(contains(&driven, "Size with buffer"));
+    }
+
+    #[test]
+    fn an_existing_map_is_noted_without_a_usable_area_too() {
+        let (_root, dir, _runner, mut driven) = driven_project();
+        let map = map_path(&dir);
+        std::fs::create_dir_all(map.parent().unwrap()).unwrap();
+        std::fs::write(map, "").unwrap();
+        driven.window.clear_choice();
+        driven.frame();
+
+        assert!(shown(&driven, "page-has-map").is_some());
+    }
+
+    #[test]
+    fn a_chosen_place_keeps_its_name_after_another_search() {
+        let (_root, mut window) = window_without_project();
+        window.query = "school".to_string();
+        window.search();
+        settle(&mut window);
+        window.pick_place(0);
+        settle(&mut window);
+        window.query = "nothing".to_string();
+        window.search();
+        settle(&mut window);
+
+        let mut area = window.chosen.as_ref().unwrap().0.clone();
+        area.source_id = Some("way/1".to_string());
+
+        assert!(window.source_text(&area).contains("School"));
+    }
+
+    #[test]
+    fn openstreetmap_zooms_to_19_and_an_aerial_photo_to_20() {
+        let (_root, mut window) = window_with_aerial(Arc::default());
+        window.map.view = View::at(13.4, 52.5, 17);
+        let zoom_in = |window: &mut Window| {
+            for _ in 0..5 {
+                window.map.zoom(1, (0.0, 0.0));
+            }
+            window.map.view.zoom
+        };
+        assert_eq!(zoom_in(&mut window), 19);
+
+        window.select_layer(1);
+        assert_eq!(zoom_in(&mut window), 20);
+
+        window.select_layer(0);
+        assert_eq!(window.map.view.zoom, 19);
+    }
+
+    #[test]
+    fn a_double_click_on_the_map_zooms_in() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        let before = driven.window.map.view.zoom;
+        driven.ctx.input.pointer = Some((200.0, 300.0));
+        driven.frame();
+        for _ in 0..2 {
+            driven.ctx.input.pressed = true;
+            driven.ctx.input.down = true;
+            driven.frame();
+            driven.ctx.input.released = true;
+            driven.ctx.input.down = false;
+            driven.frame();
+        }
+
+        assert_eq!(driven.window.map.view.zoom, before + 1);
+    }
+
+    #[test]
+    fn the_credit_of_openstreetmap_is_a_link_to_its_copyright_page() {
+        let (_root, window) = window_without_project();
+        let links = Arc::new(RecordingLinks(Mutex::new(Vec::new()), true));
+        let mut driven = Driven::new(window.with_links(links.clone()));
+
+        driven.click("© OpenStreetMap contributors");
+
+        assert_eq!(
+            links.0.lock().unwrap().as_slice(),
+            ["https://www.openstreetmap.org/copyright"]
+        );
+    }
+
+    #[test]
+    fn numbers_have_a_decimal_comma_except_in_english() {
+        let german = Lang("de".parse().unwrap());
+        assert_eq!(decimal(&german, "2.5 m"), "2,5 m");
+        assert_eq!(decimal(&Lang::english(), "2.5 m"), "2.5 m");
+        assert_eq!(human_size(&german, 1536), "1,5 KB");
+        assert_eq!(megabytes_text(&german, 1536.0), "1,5 GB");
+    }
+
+    #[test]
+    fn every_profile_has_its_hint_in_the_section() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        click_text(&mut driven, "page-content-heading");
+        for _ in 0..30 {
+            std::thread::sleep(Duration::from_millis(10));
+            driven.frame();
+        }
+
+        for name in ["safe", "balanced", "full"] {
+            let id = format!("page-content-profile-{name}-hint");
+            assert!(shown(&driven, &id).is_some(), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_forest_views_are_shown_but_off_on_other_maps() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.window.model.options_mut().training = true;
+        driven.window.model.views_mut().no_paths = true;
+        driven.frame();
+
+        for id in ["page-view-no-paths", "page-view-brown-only"] {
+            assert!(shown(&driven, id).expect(id).is_disabled(), "{id}");
+        }
+        assert!(
+            !shown(&driven, "page-view-no-north-lines")
+                .unwrap()
+                .is_disabled()
+        );
+        assert!(driven.window.model.views.no_paths, "the choice is kept");
+    }
+
+    #[test]
+    fn clear_is_always_there_and_takes_the_message_away() {
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        driven.window.area_notice = Some(Err("old".to_string()));
+        driven.frame();
+
+        click_text(&mut driven, "page-clear");
+
+        assert_eq!(driven.window.area_notice, None);
+    }
+
     #[test]
     fn a_centred_text_starts_half_its_width_before_the_middle() {
         assert!((left_of_centred(100.0, 40.0) - 80.0).abs() < f32::EPSILON);
@@ -6426,7 +6637,6 @@ pub(crate) mod tests {
         let (_root, window) = window_without_project();
         let polygon = window.text("page-polygon");
         let finish = window.text("page-finish-polygon");
-        let clear = window.text("page-clear");
         let mut driven = Driven::new(window);
         driven.ignore_tiles();
         driven.click(&polygon);
@@ -6437,7 +6647,6 @@ pub(crate) mod tests {
         driven.window.map_click((0.0, -40.0));
         driven.frame();
         assert!(!driven.named(&finish).unwrap().is_disabled());
-        assert!(driven.named(&clear).is_none());
 
         let revision = driven.window.revision;
         driven.click(&finish);
@@ -6447,6 +6656,7 @@ pub(crate) mod tests {
         assert!(driven.window.chosen.is_some(), "dropped without a click");
 
         let revision = driven.window.revision;
+        let clear = driven.window.text("page-clear");
         driven.click(&clear);
         assert!(driven.window.chosen.is_none());
         assert!(driven.window.revision > revision);

@@ -25,6 +25,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Desktop-Anwendung: Kleine Abweichungen von der Seite behoben: Größe auch bei unbrauchbarem Gebiet, Hinweis auf die vorhandene Karte, gemerkter Ortsname, Zoom bis 19 (Luftbild 20) und Doppelklick, anklickbare OpenStreetMap-Quellenangabe, Dezimalkomma außer im Englischen, alle Profilhinweise, gesperrte Waldansichten, *Löschen* immer da, Fehlermeldungen rot mit Version.
 - Desktop-Anwendung: Ein neues Projekt zeigt Ordner, Lauf und Vorschau schon vor dem ersten Speichern; *Karte erzeugen* legt das Projekt an.
 - Desktop-Anwendung: Kacheln, die nicht ankamen, werden nach einer Weile erneut geladen.
 - Desktop-Anwendung: Eine fehlgeschlagene Ortssuche nennt den Grund statt „Nichts gefunden“, und das Laden eines gewählten Orts wird angezeigt.

@@ -494,7 +494,7 @@ the link to the source code. Every error message of the page ends with it in bra
 
 On the left is the map, on the right the panel. The desktop app speaks the language of the program (chapter 15).
 
-- **Map:** drag it with the mouse, zoom with the wheel or the *−* and *+* buttons. With the map in focus (click on
+- **Map:** drag it with the mouse, zoom with the wheel, the *−* and *+* buttons or a double click (OpenStreetMap up to level 19, aerial photos up to 20). With the map in focus (click on
   it once), the arrow keys move it and `+` and `-` zoom.
 - **Search a place:** type a name in the panel and press Enter or *Search*. Click a result with an area; its outline
   becomes the chosen area and the map goes there. A result that is only a point is shown but cannot be chosen.

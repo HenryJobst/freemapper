@@ -512,7 +512,7 @@ einen Fehler meldet, sagt so, mit welcher Version er entstand.
 
 Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendung spricht die Sprache des Programms (Kapitel 15).
 
-- **Karte:** Mit der Maus verschieben, mit dem Mausrad oder den Knöpfen *−* und *+* zoomen. Hat die Karte den Fokus
+- **Karte:** Mit der Maus verschieben, mit dem Mausrad, den Knöpfen *−* und *+* oder per Doppelklick zoomen (OpenStreetMap bis Stufe 19, Luftbilder bis 20). Hat die Karte den Fokus
   (einmal anklicken), bewegen die Pfeiltasten sie, und `+` und `-` zoomen.
 - **Ort suchen:** Namen im rechten Feld eingeben und Enter oder *Suchen* drücken. Einen Treffer mit Fläche anklicken;
   sein Umriss wird das gewählte Gebiet, und die Karte springt dorthin. Ein Treffer, der nur ein Punkt ist, steht in der
