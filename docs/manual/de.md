@@ -521,10 +521,13 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendun
   - *Rechteck:* zwei Ecken anklicken oder mit der Maus eines aufziehen. Mit gehaltener Umschalttaste zeichnet das Ziehen
     mit jedem Werkzeug ein Rechteck.
   - *Polygon:* Ecken nacheinander anklicken. Zum Schließen die erste oder die letzte Ecke anklicken oder auf
-    *Polygon schließen* klicken. Esc bricht ab, die Rücktaste nimmt die letzte Ecke zurück. Ein Polygon mit sich
-    kreuzenden Kanten wird mit einer Meldung abgelehnt.
-  - *Löschen* vergisst das gewählte Gebiet.
-- **Rechts:** Das gewählte Gebiet zeigt die Größe mit Puffer, die Datenkacheln (dünne Linien auf der Karte) und den
+    *Polygon schließen* klicken; eine Linie folgt dem Mauszeiger. Esc bricht ab, die Rücktaste nimmt die letzte Ecke
+    zurück, außer während man in ein Textfeld schreibt. Ein Polygon mit sich kreuzenden Kanten wird mit einer Meldung
+    abgelehnt.
+  - Nach dem Zeichnen schaltet sich das Werkzeug ab.
+  - *Löschen* nimmt das Gebiet von der Karte, auch das gespeicherte; die Datei bleibt, wie sie ist. Ohne Gebiet startet
+    kein Lauf.
+- **Rechts:** Das gewählte Gebiet zeigt die Größe mit Puffer, die Datenkacheln (dünne Linien mit Namen auf der Karte) und den
   geschätzten Download, wie auf der Seite. Ein zu großes Gebiet oder eines außerhalb der unterstützten Länder wird mit
   der Meldung aus Kapitel 15 abgelehnt, und *Speichern* bleibt aus. Eine Zeile nennt, woher das Gebiet stammt:
   „Aus OpenStreetMap: …“ mit dem Namen des Treffers oder „Selbst gezeichnet“.
