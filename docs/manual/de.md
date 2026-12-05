@@ -539,10 +539,10 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendun
   - Bei einem vorhandenen Projekt stehen Kartentyp, Maßstab und Titel gesperrt unter den Einstellungen, wie auf der
     Seite.
   - In einem Ordner ohne Projekt fragt das Feld zuerst nach **Kartentyp, Maßstab und Titel**, wie `init`.
-    *Speichern* legt dann das Projekt an.
+    *Speichern* legt dann das Projekt an; *Karte erzeugen* tut das auch und startet gleich den Lauf.
 - **Karte erzeugen:** Die Optionen darunter sind die der Seite (OCAD, PDF, Prüfdruck, Trainingskarte, Maßstabsleiste,
   Quellenzeilen, „nur Zwischenspeicher“, „Hinweise zu Genehmigungen“ und, wenn schon eine Karte da ist, „Vorhandene Karte ersetzen“). *Karte erzeugen*
-  zeigt den Fortschritt und das Protokoll, lässt sich abbrechen und endet mit der Dateiliste und *Ordner öffnen*.
+  zeigt den laufenden Schritt und das Protokoll (wie die Seite ohne Prozentangabe), lässt sich abbrechen und endet mit der Dateiliste und *Ordner öffnen*.
   Ist nichts entstanden, sagt die Liste „Es sind keine Dateien entstanden.“
   Über dem Protokoll steht *Lange Zeilen umbrechen*, anfangs angehakt. Ohne den Haken bleiben die Zeilen ganz;
   ein Schieberegler unter dem Protokoll verschiebt sie dann zur Seite.
