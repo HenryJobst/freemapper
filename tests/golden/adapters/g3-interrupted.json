@@ -21,7 +21,11 @@
       "",
       "[map_area]",
       "coordinates = [[[11.1379, 51.787299999999995], [11.140099999999999, 51.787299999999995], [11.140099999999999, 51.7887], [11.1379, 51.7887], [11.1379, 51.787299999999995]]]",
-      "type = \"Polygon\""
+      "type = \"Polygon\"",
+      "",
+      "[content]",
+      "profile = \"balanced\"",
+      "vegetation = \"off\""
     ]
   },
   {
@@ -60,7 +64,11 @@
       "",
       "[terrain]",
       "fetched = \"2026-11-11\"",
-      "bbox = [647400.003, 5739493.515, 647656.291, 5739753.648]"
+      "bbox = [647400.003, 5739493.515, 647656.291, 5739753.648]",
+      "",
+      "[content]",
+      "profile = \"balanced\"",
+      "vegetation = \"off\""
     ]
   },
   {
@@ -180,7 +188,11 @@
       "[surface]",
       "fetched = \"2026-11-11\"",
       "bbox = [647400.003, 5739493.515, 647656.291, 5739753.648]",
-      "date = \"13.08.2024\""
+      "date = \"13.08.2024\"",
+      "",
+      "[content]",
+      "profile = \"balanced\"",
+      "vegetation = \"off\""
     ]
   },
   {
@@ -205,7 +217,11 @@
       "",
       "[map_area]",
       "coordinates = [[[13.036900000000001, 52.4023], [13.0391, 52.4023], [13.0391, 52.4037], [13.036900000000001, 52.4037], [13.036900000000001, 52.4023]]]",
-      "type = \"Polygon\""
+      "type = \"Polygon\"",
+      "",
+      "[content]",
+      "profile = \"balanced\"",
+      "vegetation = \"off\""
     ]
   },
   {
@@ -251,7 +267,11 @@
       "tile = \"33366-5807\"",
       "url = \"https://data.geobasis-bb.de/geobasis/daten/dgm/tif/dgm_33366-5807.zip\"",
       "currency = \"2024-04-30\"",
-      "published = \"2025-04-08\""
+      "published = \"2025-04-08\"",
+      "",
+      "[content]",
+      "profile = \"balanced\"",
+      "vegetation = \"off\""
     ]
   },
   {
@@ -369,7 +389,11 @@
       "[[ndsm_tiles]]",
       "tile = \"33366-5807\"",
       "url = \"https://data.geobasis-bb.de/geobasis/daten/ndom/NDOM_33366-5807_LAS12.laz\"",
-      "published = \"2025-04-02\""
+      "published = \"2025-04-02\"",
+      "",
+      "[content]",
+      "profile = \"balanced\"",
+      "vegetation = \"off\""
     ]
   },
   {
@@ -394,7 +418,11 @@
       "",
       "[map_area]",
       "coordinates = [[[8.766900000000001, 50.8093], [8.7691, 50.8093], [8.7691, 50.810700000000004], [8.766900000000001, 50.810700000000004], [8.766900000000001, 50.8093]]]",
-      "type = \"Polygon\""
+      "type = \"Polygon\"",
+      "",
+      "[content]",
+      "profile = \"balanced\"",
+      "vegetation = \"off\""
     ]
   },
   {
@@ -441,7 +469,11 @@
       "[terrain]",
       "fetched = \"2026-11-11\"",
       "bbox = [483526.518, 5628594.083, 483782.009, 5628850.249]",
-      "date = \"2024-03-22\""
+      "date = \"2024-03-22\"",
+      "",
+      "[content]",
+      "profile = \"balanced\"",
+      "vegetation = \"off\""
     ]
   },
   {
@@ -616,7 +648,11 @@
       "[surface]",
       "fetched = \"2026-11-11\"",
       "bbox = [483526.518, 5628594.083, 483782.009, 5628850.249]",
-      "date = \"2024-03-22\""
+      "date = \"2024-03-22\"",
+      "",
+      "[content]",
+      "profile = \"balanced\"",
+      "vegetation = \"off\""
     ]
   }
 ]

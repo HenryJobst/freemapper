@@ -5,7 +5,6 @@
       "orthophoto (DOP20) tile 33366-5807 | 8.000 MB | cached: false | the orthophoto | Cache",
       "terrain model (DGM1) tile 33366-5807 | 1.300 MB | cached: false | the terrain model | Cache",
       "nDSM tile 33366-5807 | 15.000 MB | cached: false | the surface model for the nDSM template | Cache",
-      "LGB point cloud 33366-5807 | 160.000 MB | cached: false | the laser point clouds for the vegetation candidates | Cache",
       "OSM extract Brandenburg (shared by all projects) | 300.000 MB | cached: false | the ALKIS and OSM map data | Cache",
       "ALKIS buildings and land use | 0.500 MB | cached: false | the ALKIS and OSM map data | Project",
       "full ALKIS structures (NAS) | 0.132 MB | cached: false | the full ALKIS structures, the objects of the landscape model and the tree cadastres | Project",
@@ -15,7 +14,7 @@
     "tiles": [
       "33366-5807"
     ],
-    "total_megabytes": "485.032"
+    "total_megabytes": "325.032"
   },
   {
     "in_place": [],
@@ -23,7 +22,6 @@
       "orthophoto (DOP20) tile 33390-5816 | 8.000 MB | cached: false | the orthophoto | Cache",
       "terrain model (DGM1) tile 33390-5816 | 1.300 MB | cached: false | the terrain model | Cache",
       "nDSM tile 33390-5816 (surface model (bDOM)) | 30.000 MB | cached: false | the surface model for the nDSM template | Cache",
-      "Geoportal Berlin point cloud 33390-5816 | 240.000 MB | cached: false | the laser point clouds for the vegetation candidates | Cache",
       "OSM extract Brandenburg (shared by all projects) | 300.000 MB | cached: false | the ALKIS and OSM map data | Cache",
       "ALKIS buildings and land use | 0.500 MB | cached: false | the ALKIS and OSM map data | Project",
       "Berlin ALKIS structures, tree cadastre, street survey and point layers | 0.786 MB | cached: false | the Berlin ALKIS structures, tree cadastre, street survey and point layers | Project",
@@ -33,7 +31,7 @@
     "tiles": [
       "33390-5816"
     ],
-    "total_megabytes": "581.569"
+    "total_megabytes": "341.569"
   },
   {
     "in_place": [],
@@ -131,14 +129,13 @@
       "orthophoto (Geobasis NRW WMS) | 0.600 MB | cached: false | the orthophoto | Project",
       "terrain model (Geobasis NRW DGM1) | 2.200 MB | cached: false | the terrain model | Cache",
       "surface model (Geobasis NRW DOM1) | 3.000 MB | cached: false | the surface model for the nDSM template | Cache",
-      "Geobasis NRW point cloud 32304-5603 | 120.000 MB | cached: false | the laser point clouds for the vegetation candidates | Cache",
       "OSM extract North Rhine-Westphalia, Köln (shared by all projects) | 225.200 MB | cached: false | the ALKIS and OSM map data | Cache",
       "ALKIS buildings and land use | 0.500 MB | cached: false | the ALKIS and OSM map data | Project",
       "full ALKIS structures (NAS) | 0.150 MB | cached: false | the full ALKIS structures, the objects of the landscape model and the tree cadastres | Project"
     ],
     "region": "nordrheinwestfalen",
     "tiles": [],
-    "total_megabytes": "351.650"
+    "total_megabytes": "231.650"
   },
   {
     "in_place": [],
@@ -160,13 +157,12 @@
       "orthophoto (LVermGeo RP WMS) | 0.595 MB | cached: false | the orthophoto | Project",
       "terrain model (LVermGeo RP DGM1) | 1.500 MB | cached: false | the terrain model | Cache",
       "surface model (LVermGeo RP DOM1) | 3.000 MB | cached: false | the surface model for the nDSM template | Cache",
-      "LVermGeo RP point cloud 32368-5556 | 230.000 MB | cached: false | the laser point clouds for the vegetation candidates | Cache",
       "OSM extract Rhineland-Palatinate (shared by all projects) | 275.000 MB | cached: false | the ALKIS and OSM map data | Cache",
       "ALKIS buildings and land use | 0.500 MB | cached: false | the ALKIS and OSM map data | Project",
       "objects of the ATKIS Basis-DLM | 0.100 MB | cached: false | the full ALKIS structures, the objects of the landscape model and the tree cadastres | Project"
     ],
     "region": "rheinlandpfalz",
     "tiles": [],
-    "total_megabytes": "510.695"
+    "total_megabytes": "280.695"
   }
 ]
