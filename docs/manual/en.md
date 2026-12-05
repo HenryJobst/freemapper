@@ -2087,9 +2087,9 @@ Quirks of the data:
   in Brest.
 - Light constructions are drawn like other buildings. Parks and lawns appear only in the candidates from
   OpenStreetMap.
-- For the vegetation (on as candidates, `vegetation=off` switches it off) freemapper downloads the LiDAR HD point clouds, about 170 to 300 MB per km²,
-  and converts each tile once into the UTM zone of the map. A forest map of 4 km² takes about 1 GB, more when it
-  lies across tile edges. IGN sets no season; flights in spring and summer reach less far through the foliage.
+- For the vegetation (on as candidates, `vegetation=off` switches it off) freemapper downloads of the LiDAR HD point clouds only the part under the map, about 170 to 300 MB per km²,
+  and converts each tile once into the UTM zone of the map. A forest map of 4 km² takes about 1 GB; a small map takes more than its share of a tile,
+  because the coarse levels of the tile always come with it. IGN sets no season; flights in spring and summer reach less far through the foliage.
 - There are no permit notes or example maps for France yet.
 
 The map area must lie wholly in France; coastal waters count. Credits: “© IGN (Licence Ouverte 2.0)”, with buildings and land use “© IGN, ASP (Licence Ouverte 2.0)”, each with the day the

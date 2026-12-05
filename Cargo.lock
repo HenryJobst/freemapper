@@ -1579,6 +1579,7 @@ dependencies = [
  "geojson",
  "image",
  "las",
+ "laz",
  "serde_json",
  "tempfile",
 ]

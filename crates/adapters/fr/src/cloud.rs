@@ -3,11 +3,14 @@
 //! The laser point clouds of France: LiDAR HD of IGN, classified returns in 1 km tiles of 170 to
 //! 300 MB (COPC, LAS 1.4, at least 10 pulses per m²), for the vegetation of forest maps (ADR
 //! 0236). The tiles are in Lambert-93 and the engine reads only clouds in the CRS of the map, so
-//! each tile is converted once into the UTM zone of the map (heights stay as they are, in the
-//! system of the terrain model) and kept in the cache.
+//! each part is converted once into the UTM zone of the map (heights stay as they are, in the
+//! system of the terrain model) and kept in the cache. Of a tile only the octree nodes under the
+//! map are downloaded, with byte ranges (ADR 0238).
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fs::File;
+use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
 
 use chrono::NaiveDate;
@@ -27,6 +30,7 @@ use serde_json::Value;
 use crate::cadastre::WFS_URL;
 use crate::lambert93::Lambert93;
 use crate::rasters::PROVIDER;
+use crate::remote::{BLOCK, Remote};
 
 /// The WFS layer that names the tiles.
 pub const INDEX: &str = "IGNF_LIDAR-HD_METADONNEE:metadata";
@@ -40,8 +44,14 @@ const MB_PER_TILE: f64 = 220.0;
 /// The most a tile may have: nearly three times what the heaviest expected weighs.
 const MAX_TILE_BYTES: u64 = 800 << 20;
 
-/// The returns converted at a time.
-const CHUNK_POINTS: u64 = 1 << 20;
+/// The share of a tile that is downloaded at least: the coarse nodes of the octree cover all of it.
+const LEAST_SHARE: f64 = 0.05;
+
+/// The parts a side of a tile is cut into for the window that is read of it: 100 m each.
+const PARTS: u32 = 10;
+
+/// Metres read beyond the area, for the corners that the move into the zone bends.
+const MARGIN_M: f64 = 10.0;
 
 /// The side of a tile in metres.
 const TILE_M: f64 = 1000.0;
@@ -57,6 +67,8 @@ type Cell = (u32, u32);
 pub struct IgnClouds {
     info: PointCloudInfo,
     crs: Crs,
+    /// The bytes asked of the server at a time.
+    block: u64,
 }
 
 impl IgnClouds {
@@ -71,6 +83,7 @@ impl IgnClouds {
                 left_out: LEFT_OUT.to_vec(),
             },
             crs,
+            block: BLOCK,
         }
     }
 
@@ -126,6 +139,139 @@ fn cells_under(area: &BoundingBox) -> Vec<Cell> {
         }
     }
     cells
+}
+
+/// The part of a tile that is read, in [`PARTS`] of its side from its south-west corner.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Window {
+    west: u32,
+    south: u32,
+    east: u32,
+    north: u32,
+}
+
+impl Window {
+    const WHOLE: Window = Window {
+        west: 0,
+        south: 0,
+        east: PARTS,
+        north: PARTS,
+    };
+
+    /// The part of the tile `cell` that a box in Lambert-93 needs; none when it misses the tile.
+    fn of(cell: Cell, area: &BoundingBox) -> Option<Window> {
+        let west = f64::from(cell.0) * TILE_M;
+        let south = f64::from(cell.1) * TILE_M - TILE_M;
+        let part = TILE_M / f64::from(PARTS);
+        let within = |parts: f64| parts.clamp(0.0, f64::from(PARTS)) as u32;
+        let low = |m: f64, edge: f64| within(((m - MARGIN_M - edge) / part).floor());
+        let high = |m: f64, edge: f64| within(((m + MARGIN_M - edge) / part).ceil());
+        let window = Window {
+            west: low(area.min_e, west),
+            south: low(area.min_n, south),
+            east: high(area.max_e, west),
+            north: high(area.max_n, south),
+        };
+        (window.west < window.east && window.south < window.north).then_some(window)
+    }
+
+    fn contains(&self, other: &Window) -> bool {
+        self.west <= other.west
+            && self.south <= other.south
+            && self.east >= other.east
+            && self.north >= other.north
+    }
+
+    fn meets(&self, other: &Window) -> bool {
+        self.west < other.east
+            && other.west < self.east
+            && self.south < other.north
+            && other.south < self.north
+    }
+
+    /// The share of the tile.
+    fn share(&self) -> f64 {
+        f64::from((self.east - self.west) * (self.north - self.south)) / f64::from(PARTS * PARTS)
+    }
+
+    /// The window in Lambert-93.
+    fn bounds(&self, cell: Cell) -> BoundingBox {
+        let west = f64::from(cell.0) * TILE_M;
+        let south = f64::from(cell.1) * TILE_M - TILE_M;
+        let part = TILE_M / f64::from(PARTS);
+        BoundingBox {
+            min_e: west + f64::from(self.west) * part,
+            min_n: south + f64::from(self.south) * part,
+            max_e: west + f64::from(self.east) * part,
+            max_n: south + f64::from(self.north) * part,
+        }
+    }
+
+    /// The name of the file that holds this window: `<corner>_<edition>`, followed by
+    /// `_<west>-<south>-<east>-<north>` when it is not the whole tile.
+    fn name(&self, cell: Cell, edition: &str) -> String {
+        let name = format!("{:04}-{:04}_{edition}", cell.0, cell.1);
+        match *self {
+            Window::WHOLE => name,
+            Window {
+                west,
+                south,
+                east,
+                north,
+            } => format!("{name}_{west}-{south}-{east}-{north}"),
+        }
+    }
+}
+
+/// A converted file of the cache, by its name.
+struct Held {
+    name: String,
+    cell: Cell,
+    edition: String,
+    window: Window,
+}
+
+/// What a file name says; none for a name that is not one of [`Window::name`].
+fn held(name: &str) -> Option<Held> {
+    if !is_name(name) {
+        return None;
+    }
+    let mut parts = name.split('_');
+    let (cell, edition) = (cell_of(parts.next()?)?, parts.next()?);
+    let window = match parts.next() {
+        None => Window::WHOLE,
+        Some(numbers) => {
+            let numbers: Vec<u32> = numbers.split('-').filter_map(|n| n.parse().ok()).collect();
+            let [west, south, east, north] = numbers[..] else {
+                return None;
+            };
+            Window {
+                west,
+                south,
+                east,
+                north,
+            }
+        }
+    };
+    Some(Held {
+        name: name.to_string(),
+        cell,
+        edition: edition.to_string(),
+        window,
+    })
+}
+
+/// The converted files in `dir`.
+fn files(dir: &Path) -> Vec<Held> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut files: Vec<Held> = entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| held(entry.file_name().to_str()?.strip_suffix(".laz")?))
+        .collect();
+    files.sort_by(|a, b| a.name.cmp(&b.name));
+    files
 }
 
 /// A tile of the index.
@@ -222,7 +368,7 @@ fn degrees(crs: Crs, bbox: &BoundingBox) -> Option<[f64; 4]> {
 /// Whether `name` can be a file name: digits, `-` and `_`.
 fn is_name(name: &str) -> bool {
     !name.is_empty()
-        && name.len() <= 40
+        && name.len() <= 48
         && name
             .bytes()
             .all(|b| b.is_ascii_digit() || b == b'-' || b == b'_')
@@ -232,18 +378,25 @@ fn file_of(dir: &Path, name: &str) -> PathBuf {
     dir.join(format!("{name}.laz"))
 }
 
-/// Writes the returns of the file `from` (in Lambert-93) into the LAZ file `to` in `crs`: the
-/// same returns with the same classes, echoes and times, their positions moved, their heights
-/// kept. The extra bytes and the octree of the COPC file stay behind.
-fn convert(from: &Path, to: &Path, crs: Crs) -> Result<(), String> {
-    let mut reader = las::Reader::from_path(from).map_err(|e| e.to_string())?;
+/// Writes the returns of the window `window` of the tile `from` (in Lambert-93) into the LAZ
+/// file `to` in `crs`: the same returns with the same classes, echoes and times, their positions
+/// moved, their heights kept. The extra bytes and the octree of the COPC file stay behind.
+fn convert<R: Read + Seek>(
+    from: R,
+    to: &Path,
+    crs: Crs,
+    window: &BoundingBox,
+) -> Result<(), String> {
+    let mut reader = las::CopcReader::new(from).map_err(|e| e.to_string())?;
     let source = reader.header().clone();
-    let bounds = source.bounds();
+    let info = source
+        .copc_info_vlr()
+        .ok_or_else(|| "no COPC file".to_string())?;
     let corners = [
-        (bounds.min.x, bounds.min.y),
-        (bounds.min.x, bounds.max.y),
-        (bounds.max.x, bounds.min.y),
-        (bounds.max.x, bounds.max.y),
+        (window.min_e, window.min_n),
+        (window.min_e, window.max_n),
+        (window.max_e, window.min_n),
+        (window.max_e, window.max_n),
     ]
     .map(|(easting, northing)| Lambert93 { easting, northing }.to_project(crs));
     let low = |f: fn(&ProjectedPoint) -> f64| corners.iter().map(f).fold(f64::INFINITY, f64::min);
@@ -265,10 +418,28 @@ fn convert(from: &Path, to: &Path, crs: Crs) -> Result<(), String> {
         z: source.transforms().z,
     };
     let header = builder.into_header().map_err(|e| e.to_string())?;
+    // The nodes of the octree that reach into the window, in the order they lie in the file.
+    let reached = las::Bounds {
+        min: las::Vector {
+            x: window.min_e,
+            y: window.min_n,
+            z: f64::MIN,
+        },
+        max: las::Vector {
+            x: window.max_e,
+            y: window.max_n,
+            z: f64::MAX,
+        },
+    };
+    let mut nodes: Vec<_> = reader
+        .hierarchy_entries()
+        .filter(|node| node.point_count > 0 && node.key.bounds(&info).intersect(&reached))
+        .collect();
+    nodes.sort_by_key(|node| node.offset);
     let file = File::create(to).map_err(|e| e.to_string())?;
     let mut writer =
         las::Writer::new(std::io::BufWriter::new(file), header).map_err(|e| e.to_string())?;
-    let result = move_returns(&mut reader, &source, &mut writer, crs);
+    let result = move_returns(&mut reader, &nodes, &mut writer, crs, window);
     if result.is_err() {
         // A writer dropped half way finishes its chunk once more, which the compressor cannot do
         // after an error; the part file is deleted by the caller anyway.
@@ -277,20 +448,23 @@ fn convert(from: &Path, to: &Path, crs: Crs) -> Result<(), String> {
     result
 }
 
-fn move_returns(
-    reader: &mut las::Reader,
-    source: &las::Header,
+fn move_returns<R: Read + Seek>(
+    reader: &mut las::CopcReader<'_, R>,
+    nodes: &[las::copc::Entry],
     writer: &mut las::Writer<std::io::BufWriter<File>>,
     crs: Crs,
+    window: &BoundingBox,
 ) -> Result<(), String> {
-    let mut chunk = las::PointDataBuilder::new().for_header(source).build();
-    while reader
-        .fill_points(CHUNK_POINTS, &mut chunk)
-        .map_err(|e| e.to_string())?
-        > 0
-    {
-        for point in chunk.points() {
+    for node in nodes {
+        for point in reader.read_entry(node).map_err(|e| e.to_string())?.points() {
             let mut point = point.map_err(|e| e.to_string())?;
+            if point.x < window.min_e
+                || point.x > window.max_e
+                || point.y < window.min_n
+                || point.y > window.max_n
+            {
+                continue;
+            }
             let moved = Lambert93 {
                 easting: point.x,
                 northing: point.y,
@@ -305,81 +479,67 @@ fn move_returns(
     writer.close().map_err(|e| e.to_string())
 }
 
-/// The tile at `url` converted into `path`: downloaded and moved, through part files that are
-/// gone afterwards, whatever came of it.
-fn make(
-    env: &mut AdapterEnv<'_>,
-    url: &str,
-    name: &str,
-    path: &Path,
-    crs: Crs,
-) -> Result<(), FetchError> {
-    let dir = path.parent().unwrap_or(Path::new("."));
-    std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
-    let download = dir.join(format!("{name}.copc.part"));
-    let laz = dir.join(format!("{name}.laz.part"));
-    let result = env
-        .fetcher
-        .download_to(url, &download, MAX_TILE_BYTES, env.progress)
-        .and_then(|()| {
-            (env.progress)(freemapper_adapter_api::note!(
-                "progress-model-read",
-                model = freemapper_adapter_api::note::model(&format!(
-                    "IGN point cloud {name} (to UTM)"
-                ))
-            ));
-            convert(&download, &laz, crs).map_err(|message| FetchError::CorruptArchive {
-                url: url.to_string(),
-                message,
-            })
-        })
-        .and_then(|()| {
-            std::fs::rename(&laz, path).map_err(|e| FetchError::Io(path.to_path_buf(), e))
-        });
-    for part in [&download, &laz] {
-        let _ = std::fs::remove_file(part);
+/// The converted tiles of `dir` that a box in Lambert-93 meets: of each cell the newest edition,
+/// of that a file that holds what the box needs, else the one that holds the most. A file that
+/// holds nothing of what the box needs is none.
+fn cached_tiles(dir: &Path, area: &BoundingBox) -> Vec<PointCloudTile> {
+    let mut best: BTreeMap<Cell, ((String, bool, u32), String)> = BTreeMap::new();
+    for file in files(dir) {
+        let needed = Window::of(file.cell, area).filter(|needed| file.window.meets(needed));
+        let Some(needed) = needed else {
+            continue;
+        };
+        let (w, n) = (&file.window, file.window.contains(&needed));
+        let parts = w.east.saturating_sub(w.west) * w.north.saturating_sub(w.south);
+        let rank = (file.edition, n, parts);
+        if best.get(&file.cell).is_none_or(|(held, _)| *held < rank) {
+            best.insert(file.cell, (rank, file.name));
+        }
     }
-    result
-}
-
-/// The converted tiles in `dir` whose box meets `bbox`, the newest edition of each cell.
-fn cached_tiles(dir: &Path, bbox: &BoundingBox) -> Vec<PointCloudTile> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut names: Vec<String> = entries
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let name = entry.file_name();
-            let name = name.to_str()?.strip_suffix(".laz")?;
-            is_name(name).then(|| name.to_string())
-        })
-        .collect();
-    names.sort();
-    // The name is `<corner>_<edition>`: the last one of a corner is its newest.
-    let newest: BTreeMap<&str, &str> = names
-        .iter()
-        .filter_map(|name| Some((name.split_once('_')?.0, name.as_str())))
-        .collect();
-    newest
-        .into_values()
-        .filter_map(|name| {
-            let path = file_of(dir, name);
-            let b = las::Reader::from_path(&path).ok()?.header().bounds();
-            let meets = b.max.x >= bbox.min_e
-                && b.min.x <= bbox.max_e
-                && b.max.y >= bbox.min_n
-                && b.min.y <= bbox.max_n;
-            meets.then(|| PointCloudTile {
-                record: PointCloudRecord {
-                    tile: name.to_string(),
-                    url: String::new(),
-                    published: None,
-                },
-                path,
-            })
+    best.into_values()
+        .map(|(_, name)| PointCloudTile {
+            path: file_of(dir, &name),
+            record: PointCloudRecord {
+                tile: name,
+                url: String::new(),
+                published: None,
+            },
         })
         .collect()
+}
+
+impl IgnClouds {
+    /// The window `window` of the tile at `url`, converted into `path` through a part file that
+    /// is gone afterwards, whatever came of it.
+    fn make(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        url: &str,
+        path: &Path,
+        window: &BoundingBox,
+    ) -> Result<(), FetchError> {
+        let dir = path.parent().unwrap_or(Path::new("."));
+        std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
+        let part = path.with_extension("laz.part");
+        let failed = RefCell::new(None);
+        let result = Remote::open(env.fetcher, url, MAX_TILE_BYTES, self.block, &failed)
+            .and_then(|tile| {
+                convert(tile, &part, self.crs, window).map_err(|message| {
+                    failed
+                        .borrow_mut()
+                        .take()
+                        .unwrap_or_else(|| FetchError::CorruptArchive {
+                            url: url.to_string(),
+                            message,
+                        })
+                })
+            })
+            .and_then(|()| {
+                std::fs::rename(&part, path).map_err(|e| FetchError::Io(path.to_path_buf(), e))
+            });
+        let _ = std::fs::remove_file(&part);
+        result
+    }
 }
 
 impl PointCloudBackend for IgnClouds {
@@ -393,23 +553,31 @@ impl PointCloudBackend for IgnClouds {
         bbox: &BoundingBox,
     ) -> Result<Vec<PointCloudTile>, AdapterError> {
         let dir = self.dir(env.cache, self.crs);
-        if env.mode == FetchMode::Offline {
-            return Ok(cached_tiles(&dir, bbox));
-        }
         let (Some(around), Some(lambert)) = (degrees(self.crs, bbox), in_lambert(self.crs, bbox))
         else {
             return Ok(Vec::new());
         };
+        if env.mode == FetchMode::Offline {
+            return Ok(cached_tiles(&dir, &lambert));
+        }
         let mut fetched = Vec::new();
         for (cell, tile) in listed(env, around, &cells_under(&lambert))? {
-            let name = format!("{:04}-{:04}_{}", cell.0, cell.1, tile.edition);
+            let Some(window) = Window::of(cell, &lambert) else {
+                continue;
+            };
+            // A file that holds more of the tile than the map needs serves it as well.
+            let kept = files(&dir).into_iter().find(|f| {
+                f.cell == cell && f.edition == tile.edition && f.window.contains(&window)
+            });
+            let held = kept.is_some();
+            let name = kept.map_or_else(|| window.name(cell, &tile.edition), |f| f.name);
             let path = file_of(&dir, &name);
             let record = PointCloudRecord {
                 tile: name.clone(),
                 url: tile.url.clone(),
                 published: tile.acquired,
             };
-            if path.exists() {
+            if held {
                 (env.progress)(freemapper_adapter_api::note!(
                     "progress-point-cloud-cached",
                     tile = &name
@@ -421,7 +589,13 @@ impl PointCloudBackend for IgnClouds {
                 "progress-downloading",
                 url = &tile.url
             ));
-            match make(env, &tile.url, &name, &path, self.crs) {
+            (env.progress)(freemapper_adapter_api::note!(
+                "progress-model-read",
+                model = freemapper_adapter_api::note::model(&format!(
+                    "IGN point cloud {name} (to UTM)"
+                ))
+            ));
+            match self.make(env, &tile.url, &path, &window.bounds(cell)) {
                 Ok(()) => fetched.push(PointCloudTile { record, path }),
                 Err(FetchError::Cancelled) => return Err(FetchError::Cancelled.into()),
                 // The vegetation is only a candidate: a tile that fails is left out.
@@ -450,18 +624,24 @@ impl PointCloudBackend for IgnClouds {
             easting: (area.bbox_25833.min_e + area.bbox_25833.max_e) / 2.0,
             northing: (area.bbox_25833.min_n + area.bbox_25833.max_n) / 2.0,
         });
-        // A converted tile of the cache that lies under the area is not downloaded again.
-        let held = centre.map_or(0, |centre| {
-            let dir = self.dir(env.cache, Crs::for_position(centre));
-            cached_tiles(&dir, &area.map_bbox).len()
-        });
-        (0..cells_under(&lambert).len())
-            .map(|n| EstimateItem {
-                what: "IGN point cloud (LiDAR HD, 1 km tile)".to_string(),
-                megabytes: MB_PER_TILE,
-                cached: n < held,
-                part: Part::PointCloud,
-                store: Store::Cache,
+        // The part of a tile that the cache already holds is not downloaded again.
+        let zone = centre.map(Crs::for_position);
+        let kept = zone.map_or_else(Vec::new, |zone| files(&self.dir(env.cache, zone)));
+        let map = zone.and_then(|zone| in_lambert(zone, &area.map_bbox));
+        cells_under(&lambert)
+            .into_iter()
+            .map(|cell| {
+                let window = map.as_ref().and_then(|map| Window::of(cell, map));
+                EstimateItem {
+                    what: "IGN point cloud (LiDAR HD, 1 km tile)".to_string(),
+                    megabytes: MB_PER_TILE * window.map_or(1.0, |w| w.share().max(LEAST_SHARE)),
+                    cached: window.is_some_and(|needed| {
+                        kept.iter()
+                            .any(|f| f.cell == cell && f.window.contains(&needed))
+                    }),
+                    part: Part::PointCloud,
+                    store: Store::Cache,
+                }
             })
             .collect()
     }
@@ -469,11 +649,32 @@ impl PointCloudBackend for IgnClouds {
 
 #[cfg(test)]
 mod tests {
+    use freemapper_adapter_api::fetch::{ByteRange, Fetcher};
     use freemapper_adapter_api::note::Note;
     use freemapper_adapter_api::registry::Registry;
     use freemapper_adapter_api::testing::MapFetcher;
+    use laz::record::RecordCompressor;
 
     use super::*;
+
+    /// A fetcher that notes the ranges it is asked for.
+    struct Asked<'a> {
+        inner: &'a MapFetcher,
+        ranges: RefCell<Vec<std::ops::Range<u64>>>,
+    }
+
+    impl Fetcher for Asked<'_> {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            self.inner.get(url)
+        }
+
+        fn get_range(&self, url: &str, range: ByteRange) -> Result<Vec<u8>, FetchError> {
+            if let ByteRange::From { start, len } = range {
+                self.ranges.borrow_mut().push(start..start + len);
+            }
+            self.inner.get_range(url, range)
+        }
+    }
 
     const URL: &str = "https://data.geopf.fr/telechargement/new.copc.laz";
 
@@ -491,40 +692,165 @@ mod tests {
             .collect()
     }
 
-    /// A LAZ file of LAS 1.4, point format 6, as IGN has them.
-    fn laz_bytes() -> Vec<u8> {
-        let scratch = tempfile::tempdir().unwrap();
-        let path = scratch.path().join("tile.laz");
-        let mut builder = las::Builder::from((1, 4));
-        builder.point_format = las::point::Format::new(6).unwrap();
-        builder.point_format.is_compressed = true;
-        let transform = |offset| las::Transform {
-            scale: 0.01,
-            offset,
-        };
-        builder.transforms = las::Vector {
-            x: transform(677_000.0),
-            y: transform(6_811_000.0),
-            z: transform(0.0),
-        };
-        let mut writer = las::Writer::from_path(&path, builder.into_header().unwrap()).unwrap();
-        for (i, (x, y, z, class)) in echoes().into_iter().enumerate() {
-            writer
-                .write_point(las::Point {
-                    x,
-                    y,
-                    z,
-                    classification: las::point::Classification::new(class).unwrap(),
-                    return_number: 7,
-                    number_of_returns: 9,
-                    gps_time: Some(1000.0 + i as f64),
-                    ..las::Point::default()
-                })
-                .unwrap();
+    /// A node of the octree: level, column, row and the returns it holds.
+    type Node = (i32, i32, i32, Vec<usize>);
+
+    /// The returns spread over the root and the four quadrants under it.
+    fn nodes() -> Vec<Node> {
+        let mut nodes = vec![(0, 0, 0, Vec::new())];
+        nodes.extend([(0, 0), (1, 0), (0, 1), (1, 1)].map(|(x, y)| (1, x, y, Vec::new())));
+        for (i, (x, y, ..)) in echoes().into_iter().enumerate() {
+            let node = if i % 5 == 0 {
+                0
+            } else {
+                1 + usize::from(x >= 677_500.0) + 2 * usize::from(y >= 6_811_500.0)
+            };
+            nodes[node].3.push(i);
         }
-        writer.close().unwrap();
-        std::fs::read(&path).unwrap()
+        nodes
     }
+
+    /// A return of point format 6 with `extra` bytes behind it.
+    fn record(i: usize, extra: u16) -> Vec<u8> {
+        let (x, y, z, class) = echoes()[i];
+        let mut record = Vec::new();
+        for v in [x - 677_000.0, y - 6_811_000.0, z] {
+            record.extend(((v * 100.0).round() as i32).to_le_bytes());
+        }
+        record.extend(0_u16.to_le_bytes());
+        // Return 7 of 9, no flags, the class, no user data, no angle, source 0.
+        record.extend([0x97, 0, class, 0, 0, 0, 0, 0]);
+        record.extend((1000.0 + i as f64).to_le_bytes());
+        record.extend((0..extra).map(|b| b as u8));
+        record
+    }
+
+    /// A COPC tile of the octree [`nodes`] as IGN has them (LAS 1.4, point format 6), and where
+    /// the chunk of each node lies in it.
+    fn copc(extra: u16) -> (Vec<u8>, Vec<std::ops::Range<u64>>) {
+        let laz = laz::LazVlrBuilder::default()
+            .with_point_format(6, extra)
+            .unwrap()
+            .with_variable_chunk_size()
+            .build();
+        let mut laszip = Vec::new();
+        laz.write_to(&mut laszip).unwrap();
+        let vlr = |user: &str, id: u16, length: usize| {
+            let mut head = vec![0; 54];
+            head[2..2 + user.len()].copy_from_slice(user.as_bytes());
+            head[18..20].copy_from_slice(&id.to_le_bytes());
+            head[20..22].copy_from_slice(&(length as u16).to_le_bytes());
+            head
+        };
+        let start = 375 + 54 + 160 + 54 + laszip.len();
+
+        let mut chunks = Vec::new();
+        let mut lies = Vec::new();
+        let mut entries = Vec::new();
+        for (level, x, y, returns) in nodes() {
+            let mut compressor = laz::record::LayeredPointRecordCompressor::new(Vec::new());
+            compressor.set_fields_from(laz.items()).unwrap();
+            for &i in &returns {
+                compressor.compress_next(&record(i, extra)).unwrap();
+            }
+            compressor.done().unwrap();
+            let chunk = compressor.into_inner();
+            let at = (start + chunks.len()) as u64;
+            lies.push(at..at + chunk.len() as u64);
+            for v in [level, x, y, 0] {
+                entries.extend(v.to_le_bytes());
+            }
+            entries.extend(at.to_le_bytes());
+            entries.extend((chunk.len() as i32).to_le_bytes());
+            entries.extend((returns.len() as i32).to_le_bytes());
+            chunks.extend(chunk);
+        }
+        let behind = start + chunks.len();
+
+        let mut header = vec![0; 375];
+        header[..4].copy_from_slice(b"LASF");
+        header[24..26].copy_from_slice(&[1, 4]);
+        header[94..96].copy_from_slice(&375_u16.to_le_bytes());
+        header[96..100].copy_from_slice(&(start as u32).to_le_bytes());
+        header[100..104].copy_from_slice(&2_u32.to_le_bytes());
+        header[104] = 6 | 0x80;
+        header[105..107].copy_from_slice(&(30 + extra).to_le_bytes());
+        let doubles = [
+            // Scales, offsets, then the highest and lowest of x, y and z.
+            [0.01_f64, 0.01, 0.01, 677_000.0, 6_811_000.0, 0.0].as_slice(),
+            &[677_951.0, 677_010.0, 6_811_935.0, 6_811_010.0, 90.0, 80.0],
+        ]
+        .concat();
+        for (i, v) in doubles.into_iter().enumerate() {
+            header[131 + 8 * i..139 + 8 * i].copy_from_slice(&v.to_le_bytes());
+        }
+        header[235..243].copy_from_slice(&(behind as u64).to_le_bytes());
+        header[243..247].copy_from_slice(&1_u32.to_le_bytes());
+        header[247..255].copy_from_slice(&300_u64.to_le_bytes());
+
+        let mut file = header;
+        file.extend(vlr("copc", 1, 160));
+        let mut info = Vec::new();
+        // The centre and half the side of the octree, the spacing, the root page of the
+        // hierarchy.
+        for v in [677_500.0, 6_811_500.0, 500.0, 500.0, 10.0_f64] {
+            info.extend(v.to_le_bytes());
+        }
+        info.extend((behind as u64 + 60).to_le_bytes());
+        info.extend((entries.len() as u64).to_le_bytes());
+        info.resize(160, 0);
+        file.extend(info);
+        file.extend(vlr("laszip encoded", 22204, laszip.len()));
+        file.extend(laszip);
+        file.extend(chunks);
+        let mut evlr = vec![0; 60];
+        evlr[2..6].copy_from_slice(b"copc");
+        evlr[18..20].copy_from_slice(&1000_u16.to_le_bytes());
+        evlr[20..28].copy_from_slice(&(entries.len() as u64).to_le_bytes());
+        file.extend(evlr);
+        file.extend(entries);
+        (file, lies)
+    }
+
+    fn laz_bytes() -> Vec<u8> {
+        copc(0).0
+    }
+
+    /// The returns of a converted file by their number (their time less 1000).
+    fn converted(path: &Path) -> BTreeMap<usize, las::Point> {
+        let mut reader = las::Reader::from_path(path).unwrap();
+        let header = reader.header().clone();
+        let mut data = las::PointDataBuilder::new().for_header(&header).build();
+        let mut points = BTreeMap::new();
+        while reader.fill_points(100_000, &mut data).unwrap() > 0 {
+            for point in data.points().map(Result::unwrap) {
+                points.insert((point.gps_time.unwrap() - 1000.0) as usize, point);
+            }
+        }
+        points
+    }
+
+    /// The numbers of the returns inside a box in Lambert-93.
+    fn inside(area: &BoundingBox) -> Vec<usize> {
+        echoes()
+            .into_iter()
+            .enumerate()
+            .filter(|(_, (x, y, ..))| {
+                (area.min_e..=area.max_e).contains(x) && (area.min_n..=area.max_n).contains(y)
+            })
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    /// The window of [`area`] in Lambert-93.
+    const WINDOW: BoundingBox = BoundingBox {
+        min_e: 677_300.0,
+        min_n: 6_811_300.0,
+        max_e: 677_700.0,
+        max_n: 6_811_700.0,
+    };
+
+    const NAME: &str = "0677-6812_2025-01-21_3-3-7-7";
 
     fn feature(corner: &str, edition: &str, url: &str) -> String {
         format!(
@@ -645,21 +971,21 @@ mod tests {
     }
 
     #[test]
-    fn the_newest_edition_of_a_tile_under_the_area_is_converted_into_the_zone_of_the_map() {
+    fn the_part_under_the_area_of_the_newest_edition_is_converted_into_the_zone_of_the_map() {
         let scratch = tempfile::tempdir().unwrap();
         let fetcher = usual();
         let (result, notes) = fetch_with(&fetcher, FetchMode::Online, scratch.path());
         let tiles = result.unwrap();
         assert_eq!(tiles.len(), 1, "{notes:?}");
         let tile = &tiles[0];
-        assert_eq!(tile.record.tile, "0677-6812_2025-01-21");
+        assert_eq!(tile.record.tile, NAME);
         assert_eq!(tile.record.url, URL);
         assert_eq!(tile.record.published, NaiveDate::from_ymd_opt(2024, 3, 7));
         assert_eq!(
             tile.path,
             scratch
                 .path()
-                .join("ign/pointcloud/25831/0677-6812_2025-01-21.laz")
+                .join(format!("ign/pointcloud/25831/{NAME}.laz"))
         );
         let query = fetcher.log.borrow()[0].clone();
         assert!(query.contains(&format!("TYPENAMES={INDEX}")), "{query}");
@@ -667,15 +993,12 @@ mod tests {
 
         let raw = std::fs::read(&tile.path).unwrap();
         assert_eq!(raw[104] & 0x80, 0x80, "not compressed: {}", raw[104]);
-        let mut reader = las::Reader::from_path(&tile.path).unwrap();
-        let header = reader.header().clone();
-        let mut data = las::PointDataBuilder::new().for_header(&header).build();
-        let mut points = Vec::new();
-        while reader.fill_points(100_000, &mut data).unwrap() > 0 {
-            points.extend(data.points().map(Result::unwrap));
-        }
-        assert_eq!(points.len(), 300);
-        for (point, (x, y, z, class)) in points.iter().zip(echoes()) {
+        let points = converted(&tile.path);
+        let expected = inside(&WINDOW);
+        assert!(expected.len() > 20 && expected.len() < 100);
+        assert_eq!(points.keys().copied().collect::<Vec<_>>(), expected);
+        for (i, point) in &points {
+            let (x, y, z, class) = echoes()[*i];
             let utm = Lambert93 {
                 easting: x,
                 northing: y,
@@ -691,7 +1014,7 @@ mod tests {
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
-        assert_eq!(left, ["0677-6812_2025-01-21.laz"]);
+        assert_eq!(left, [format!("{NAME}.laz")]);
 
         // A second run takes it from the cache, and offline too, without a request.
         let calls = fetcher.log.borrow().len();
@@ -703,7 +1026,7 @@ mod tests {
         );
         assert_eq!(fetcher.log.borrow().len(), calls + 1, "only the index");
         let (offline, _) = fetch_with(&MapFetcher::default(), FetchMode::Offline, scratch.path());
-        assert_eq!(offline.unwrap()[0].record.tile, "0677-6812_2025-01-21");
+        assert_eq!(offline.unwrap()[0].record.tile, NAME);
         let clouds = IgnClouds::new(Crs::Utm31);
         let cache = CacheDir::new(scratch.path().to_path_buf());
         assert_eq!(clouds.cached(&cache, &tile.record), Some(tile.path.clone()));
@@ -712,6 +1035,131 @@ mod tests {
             ..tile.record.clone()
         };
         assert_eq!(clouds.cached(&cache, &climbing), None);
+    }
+
+    #[test]
+    fn the_nodes_of_the_octree_outside_the_area_are_not_asked_for() {
+        let scratch = tempfile::tempdir().unwrap();
+        let (bytes, lies) = copc(0);
+        let fetcher = served(&[]);
+        fetcher.insert(URL, bytes);
+        let asked = Asked {
+            inner: &fetcher,
+            ranges: RefCell::new(Vec::new()),
+        };
+        let failed = RefCell::new(None);
+        // Blocks of 64 bytes show which parts are read.
+        let tile = Remote::open(&asked, URL, MAX_TILE_BYTES, 64, &failed).unwrap();
+        let corner = BoundingBox {
+            min_e: 677_000.0,
+            min_n: 6_811_000.0,
+            max_e: 677_300.0,
+            max_n: 6_811_300.0,
+        };
+        let to = scratch.path().join("out.laz");
+        convert(tile, &to, Crs::Utm31, &corner).unwrap();
+        assert_eq!(
+            converted(&to).keys().copied().collect::<Vec<_>>(),
+            inside(&corner)
+        );
+        let read = |node: &std::ops::Range<u64>| {
+            let ranges = asked.ranges.borrow();
+            // The blocks that lie in the node as a whole.
+            ranges
+                .iter()
+                .any(|r| r.start >= node.start && r.end <= node.end)
+        };
+        assert!(read(&lies[0]) && read(&lies[1]), "root and south-west");
+        for far in &lies[2..] {
+            assert!(!read(far), "{far:?}");
+        }
+    }
+
+    #[test]
+    fn a_window_is_cut_in_hundreds_of_metres_and_names_its_file() {
+        let area = |min_e: f64, min_n: f64, max_e: f64, max_n: f64| BoundingBox {
+            min_e,
+            min_n,
+            max_e,
+            max_n,
+        };
+        let cell = (677, 6812);
+        let of = |a: BoundingBox| Window::of(cell, &a).map(|w| w.name(cell, "2025-01-21"));
+        assert_eq!(
+            of(area(677_395.0, 6_811_395.0, 677_605.0, 6_811_605.0)).unwrap(),
+            NAME
+        );
+        // The margin of 10 m reaches into the next part.
+        assert_eq!(
+            of(area(677_405.0, 6_811_411.0, 677_595.0, 6_811_589.0)).unwrap(),
+            "0677-6812_2025-01-21_3-4-7-6"
+        );
+        assert_eq!(
+            of(area(676_000.0, 6_810_000.0, 679_000.0, 6_813_000.0)).unwrap(),
+            "0677-6812_2025-01-21"
+        );
+        assert_eq!(
+            of(area(678_020.0, 6_811_000.0, 678_100.0, 6_812_000.0)),
+            None
+        );
+        assert_eq!(
+            of(area(677_000.0, 6_810_000.0, 678_000.0, 6_810_980.0)),
+            None
+        );
+        let window = held(NAME).unwrap().window;
+        assert_eq!(window.bounds(cell), WINDOW);
+        assert_eq!(window.share(), 0.16);
+        assert_eq!(held("0677-6812_2025-01-21").unwrap().window, Window::WHOLE);
+        assert!(held("0677-6812_2025-01-21_3-3-7").is_none());
+        assert!(held("0677-6812").is_none());
+        for smaller in ["x_x_4-3-7-7", "x_x_3-4-7-7", "x_x_3-3-6-7", "x_x_3-3-7-6"] {
+            let numbers = smaller.rsplit('_').next().unwrap();
+            let other = held(&format!("0677-6812_2025-01-21_{numbers}"))
+                .unwrap()
+                .window;
+            assert!(window.contains(&other) && !other.contains(&window));
+        }
+    }
+
+    #[test]
+    fn windows_that_only_touch_do_not_meet() {
+        let window = |west, south, east, north| Window {
+            west,
+            south,
+            east,
+            north,
+        };
+        let middle = window(3, 3, 7, 7);
+        assert!(middle.meets(&window(6, 6, 9, 9)) && window(6, 6, 9, 9).meets(&middle));
+        for beside in [
+            window(7, 3, 9, 7),
+            window(1, 3, 3, 7),
+            window(3, 7, 7, 9),
+            window(3, 1, 7, 3),
+        ] {
+            assert!(
+                !middle.meets(&beside) && !beside.meets(&middle),
+                "{beside:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_larger_part_in_the_cache_serves_and_a_smaller_one_does_not() {
+        for (kept, serves) in [
+            ("0677-6812_2025-01-21", true),
+            ("0677-6812_2025-01-21_2-2-8-8", true),
+            ("0677-6812_2025-01-21_4-3-7-7", false),
+            ("0677-6812_2023-05-01", false),
+        ] {
+            let scratch = tempfile::tempdir().unwrap();
+            let dir = scratch.path().join("ign/pointcloud/25831");
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(file_of(&dir, kept), b"kept").unwrap();
+            let (result, _) = fetch_with(&usual(), FetchMode::Online, scratch.path());
+            let name = result.unwrap()[0].record.tile.clone();
+            assert_eq!(name, if serves { kept } else { NAME }, "{kept}");
+        }
     }
 
     #[test]
@@ -765,12 +1213,19 @@ mod tests {
         let env = EstimateEnv { cache: &cache };
         let before = IgnClouds::new(Crs::Utm31).estimate(&estimated, &env);
         assert!(!before.is_empty() && before.len() <= 4);
-        assert!(before.iter().all(|i| {
-            !i.cached
-                && i.megabytes == MB_PER_TILE
-                && i.part == Part::PointCloud
-                && i.store == Store::Cache
-        }));
+        // 16 hundredths of the tile of the map; the other cells of the box of the estimate are
+        // not under the map.
+        assert!(
+            before
+                .iter()
+                .any(|i| (i.megabytes - MB_PER_TILE * 0.16).abs() < 0.001),
+            "{before:?}"
+        );
+        assert!(
+            before
+                .iter()
+                .all(|i| { !i.cached && i.part == Part::PointCloud && i.store == Store::Cache })
+        );
         let (result, _) = fetch_with(&usual(), FetchMode::Online, scratch.path());
         assert_eq!(result.unwrap().len(), 1);
         let after = IgnClouds::new(Crs::Utm31).estimate(&estimated, &env);
@@ -780,7 +1235,7 @@ mod tests {
     #[test]
     fn a_file_name_holds_digits_and_dashes_only_and_is_short() {
         assert!(is_name("0677-6812_2025-01-21"));
-        for name in ["", "..", "a", "0677/6812", &"1".repeat(41)] {
+        for name in ["", "..", "a", "0677/6812", &"1".repeat(49)] {
             assert!(!is_name(name), "{name}");
         }
     }
@@ -822,36 +1277,10 @@ mod tests {
     #[test]
     fn a_converted_tile_is_compressed_without_extra_bytes_and_offset_below_its_corner() {
         let scratch = tempfile::tempdir().unwrap();
-        let (from, to) = (
-            scratch.path().join("in.las"),
-            scratch.path().join("out.laz"),
-        );
-        let mut builder = las::Builder::from((1, 4));
-        builder.point_format = las::point::Format::new(6).unwrap();
-        builder.point_format.extra_bytes = 2;
-        let transform = |offset| las::Transform {
-            scale: 0.01,
-            offset,
-        };
-        builder.transforms = las::Vector {
-            x: transform(677_000.0),
-            y: transform(6_811_000.0),
-            z: transform(0.0),
-        };
-        let mut writer = las::Writer::from_path(&from, builder.into_header().unwrap()).unwrap();
-        for (x, y) in [(677_100.0, 6_811_100.0), (677_900.0, 6_811_900.0)] {
-            writer
-                .write_point(las::Point {
-                    x,
-                    y,
-                    gps_time: Some(1.0),
-                    extra_bytes: vec![1, 2],
-                    ..las::Point::default()
-                })
-                .unwrap();
-        }
-        writer.close().unwrap();
-        convert(&from, &to, Crs::Utm31).unwrap();
+        let to = scratch.path().join("out.laz");
+        let whole = Window::WHOLE.bounds((677, 6812));
+        convert(std::io::Cursor::new(copc(2).0), &to, Crs::Utm31, &whole).unwrap();
+        assert_eq!(converted(&to).len(), 300);
         // The file name decides nothing: the header says whether it is compressed.
         assert_eq!(std::fs::read(&to).unwrap()[104] & 0x80, 0x80);
         let header = las::Reader::from_path(&to).unwrap().header().clone();
@@ -861,32 +1290,51 @@ mod tests {
             (transforms.x.offset, bounds.min.x),
             (transforms.y.offset, bounds.min.y),
         ] {
-            assert!(low - offset > 9.0 && low - offset < 13.0, "{offset} {low}");
+            assert!(low - offset > 9.0 && low - offset < 40.0, "{offset} {low}");
         }
     }
 
     #[test]
-    fn offline_only_the_tiles_that_meet_the_area_are_used() {
+    fn offline_the_newest_edition_that_holds_the_most_of_what_is_needed_is_used() {
         let scratch = tempfile::tempdir().unwrap();
-        let (result, _) = fetch_with(&usual(), FetchMode::Online, scratch.path());
-        let path = result.unwrap()[0].path.clone();
-        let dir = path.parent().unwrap();
-        let b = las::Reader::from_path(&path).unwrap().header().bounds();
-        let at = |min_e: f64, min_n: f64| BoundingBox {
-            min_e,
-            min_n,
-            max_e: min_e + 10.0,
-            max_n: min_n + 10.0,
+        let dir = scratch.path();
+        let chosen = || -> Vec<String> {
+            let needs = BoundingBox {
+                min_e: 677_395.0,
+                min_n: 6_811_395.0,
+                max_e: 677_605.0,
+                max_n: 6_811_605.0,
+            };
+            cached_tiles(dir, &needs)
+                .into_iter()
+                .map(|t| t.record.tile)
+                .collect()
         };
-        let (e, n) = (b.min.x + 100.0, b.min.y + 100.0);
-        assert_eq!(cached_tiles(dir, &at(e, n)).len(), 1);
-        for outside in [
-            at(b.min.x - 20.0, n),
-            at(b.max.x + 10.0, n),
-            at(e, b.min.y - 20.0),
-            at(e, b.max.y + 10.0),
+        assert!(chosen().is_empty());
+        for (name, best) in [
+            // Another tile, and a part of this one that the area does not need.
+            ("0690-6812_2025-01-21", None),
+            ("0677-6812_2023-05-01_0-0-2-2", None),
+            (
+                "0677-6812_2023-05-01_3-3-4-4",
+                Some("0677-6812_2023-05-01_3-3-4-4"),
+            ),
+            (
+                "0677-6812_2023-05-01_3-3-5-5",
+                Some("0677-6812_2023-05-01_3-3-5-5"),
+            ),
+            (
+                "0677-6812_2023-05-01_3-3-7-7",
+                Some("0677-6812_2023-05-01_3-3-7-7"),
+            ),
+            // Any file of a newer edition goes before.
+            (
+                "0677-6812_2025-01-21_3-3-4-4",
+                Some("0677-6812_2025-01-21_3-3-4-4"),
+            ),
         ] {
-            assert!(cached_tiles(dir, &outside).is_empty(), "{outside:?}");
+            std::fs::write(file_of(dir, name), b"kept").unwrap();
+            assert_eq!(chosen(), best.into_iter().collect::<Vec<_>>(), "{name}");
         }
     }
 }

@@ -8,7 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
-- France: the group `vegetation` derives vegetation candidates from the LiDAR HD point clouds of IGN (ADR 0236). freemapper downloads about 170 to 300 MB per km² and converts each tile into the UTM zone of the map. With buildings and land use the credit names the payment agency ASP besides IGN, as the register of farm parcels is its data.
+- France: the group `vegetation` derives vegetation candidates from the LiDAR HD point clouds of IGN (ADR 0236). freemapper downloads of each tile only the part under the map (ADR 0238; a whole km² is about 170 to 300 MB, a small map needs its share less, but at least the coarse levels of the tile) and converts it into the UTM zone of the map. With buildings and land use the credit names the payment agency ASP besides IGN, as the register of farm parcels is its data.
 - France as a preview (ADR 0235): schoolyard, sprint and forest maps for metropolitan France and Corsica. Terrain and surface model from LiDAR HD, orthophoto, buildings and land use from BD TOPO and the register of farm parcels (RPG), all from IGN without a key; paths from OpenStreetMap. Where LiDAR HD is missing, the terrain comes from the general elevation model and the run warns. No permit notes or examples yet.
 - A double click on `freemapper` in the macOS Finder opens the area page in the browser, as on Windows. Until now only the help appeared in the Terminal.
 
