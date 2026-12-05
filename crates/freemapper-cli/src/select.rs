@@ -133,6 +133,28 @@ async fn adapters() -> Response {
     Json(list).into_response()
 }
 
+/// The outlines of what freemapper covers (ADR 0240), as `[longitude, latitude]` rings that follow
+/// the even-odd rule: `{ covered, limited: [{ id, names, limit, rings }] }`.
+async fn coverage() -> Response {
+    // The first call unites the boundaries of every region: not on a request thread.
+    let Ok(outlines) = tokio::task::spawn_blocking(freemapper::coverage::coverage).await else {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    };
+    let limited: Vec<Value> = outlines
+        .limited
+        .iter()
+        .map(|region| {
+            json!({
+                "id": region.id,
+                "names": crate::adapters::names_json(&region.names),
+                "limit": region.limit.id(),
+                "rings": region.rings,
+            })
+        })
+        .collect();
+    Json(json!({ "covered": outlines.covered, "limited": limited })).into_response()
+}
+
 /// Settings for a project the page creates (an existing project keeps its own).
 #[derive(Debug, Clone)]
 pub struct Defaults {
@@ -273,6 +295,7 @@ fn router(
         )
         .route(&format!("{prefix}/api/texts"), get(texts))
         .route(&format!("{prefix}/api/adapters"), get(adapters))
+        .route(&format!("{prefix}/api/coverage"), get(coverage))
         .route(&format!("{prefix}/api/project"), get(project))
         .route(&format!("{prefix}/api/update"), get(update_notice))
         .route(
