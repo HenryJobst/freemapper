@@ -1735,3 +1735,32 @@ fn start_pipeline_lists_the_ocad_and_pdf_outputs_it_was_asked_for() {
         "{kinds:?}"
     );
 }
+
+#[test]
+fn create_project_requires_confirmation_for_unusual_scale() {
+    let cache = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let mut session = Session::start_in(cache.path(), "de");
+    let refused = dir.path().join("refused");
+    let (error, text) = session.call(
+        "create_project",
+        json!({ "dir": refused, "geojson": FIXTURE, "kind": "sprint", "scale": 2000 }),
+    );
+    assert!(error);
+    assert!(
+        text.contains("Der Maßstab 1:2000 ist für Sprintkarten nicht üblich"),
+        "{text}"
+    );
+    assert!(text.contains("accept_unusual_scale"), "{text}");
+    assert!(!refused.exists());
+    let accepted = dir.path().join("accepted");
+    let (error, text) = session.call(
+        "create_project",
+        json!({
+            "dir": accepted, "geojson": FIXTURE, "kind": "sprint", "scale": 2000,
+            "accept_unusual_scale": true
+        }),
+    );
+    assert!(!error, "{text}");
+    assert!(accepted.join("freemapper.toml").exists());
+}

@@ -3377,3 +3377,57 @@ fn the_list_of_corrections_is_read_from_the_settings_folder() {
     assert_eq!(code, Some(0));
     assert!(out.contains("No list of corrections is stored"), "{out}");
 }
+
+/// `init --kind sprint --scale 2000` with the options after the folder.
+fn init_unusual(project: &std::path::Path, lang: &str, extra: &[&str]) -> std::process::Output {
+    freemapper()
+        .args(["init", project.to_str().unwrap(), "--geojson", FIXTURE])
+        .args(["--kind", "sprint", "--scale", "2000", "--lang", lang])
+        .args(extra)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn init_refuses_unusual_scale_without_flag() {
+    let dir = tempfile::tempdir().unwrap();
+    for (lang, notice) in [
+        ("de", "Der Maßstab 1:2000 ist für Sprintkarten nicht üblich"),
+        ("en", "scale 1:2000 is not a usual scale for sprint maps"),
+    ] {
+        let project = dir.path().join(lang);
+        let output = init_unusual(&project, lang, &[]);
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(!output.status.success(), "{lang}");
+        assert!(stderr.contains(notice), "{lang}: {stderr}");
+        assert!(
+            stderr.contains("--accept-unusual-scale"),
+            "{lang}: {stderr}"
+        );
+        assert!(!project.exists(), "{lang}");
+    }
+}
+
+#[test]
+fn init_with_flag_writes_the_scale() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("p");
+    let output = init_unusual(&project, "en", &["--accept-unusual-scale"]);
+    assert!(output.status.success(), "{output:?}");
+    let written = std::fs::read_to_string(project.join("freemapper.toml")).unwrap();
+    assert!(written.contains("scale_denominator = 2000"), "{written}");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("1:2000 is not a usual scale"), "{stdout}");
+}
+
+#[test]
+fn init_help_names_the_range_and_the_flag() {
+    let output = freemapper()
+        .args(["init", "--help", "--lang", "en"])
+        .output()
+        .unwrap();
+    let help = String::from_utf8(output.stdout).unwrap();
+    assert!(help.contains("--accept-unusual-scale"), "{help}");
+    assert!(help.contains("500–8000"), "{help}");
+    assert!(help.contains("5000–25000"), "{help}");
+}

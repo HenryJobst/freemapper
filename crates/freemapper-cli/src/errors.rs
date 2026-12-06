@@ -904,6 +904,10 @@ mod tests {
             MapKind::Sprint.check_scale(0).unwrap_err(),
             MapKind::Sprint.check_scale(10_000).unwrap_err(),
             MapKind::Schoolyard.check_scale(4000).unwrap_err(),
+            ProjectError::UnusualScaleNotConfirmed {
+                kind: "sprint",
+                scale: 2000,
+            },
             ProjectError::ScaleNotAllowed {
                 kind: "gym",
                 scale: 7,
@@ -1003,6 +1007,57 @@ mod tests {
     }
 
     #[test]
+    fn scale_error_names_the_range() {
+        use freemapper::project::MapKind;
+        let sprint = MapKind::Sprint.check_scale(8001).unwrap_err();
+        assert_eq!(
+            sprint.localize(&Lang::english()),
+            "scale 1:8001 is not allowed for sprint maps; use 1:500 to 1:8000"
+        );
+        assert_eq!(
+            sprint.localize(&de()),
+            "Der Maßstab 1:8001 ist für Sprintkarten nicht erlaubt; nehmen Sie 1:500 bis 1:8000"
+        );
+        let forest = MapKind::Forest.check_scale(4999).unwrap_err();
+        assert_eq!(
+            forest.localize(&Lang::english()),
+            "scale 1:4999 is not allowed for forest maps; use 1:5000 to 1:25000"
+        );
+        // A kind of one scale names no range.
+        let schoolyard = MapKind::Schoolyard.check_scale(2000).unwrap_err();
+        assert_eq!(
+            schoolyard.localize(&de()),
+            "Der Maßstab 1:2000 ist für Schulhofkarten nicht erlaubt; nehmen Sie 1:1000"
+        );
+    }
+
+    #[test]
+    fn unusual_scale_error_has_a_text_in_german_and_english() {
+        let error = ProjectError::UnusualScaleNotConfirmed {
+            kind: "sprint",
+            scale: 2000,
+        };
+        let english = error.localize(&Lang::english());
+        assert!(
+            english.starts_with("scale 1:2000 is not a usual scale for sprint maps"),
+            "{english}"
+        );
+        assert!(
+            english.contains("--accept-unusual-scale") && english.contains("accept_unusual_scale"),
+            "{english}"
+        );
+        let german = error.localize(&de());
+        assert!(
+            german.starts_with("Der Maßstab 1:2000 ist für Sprintkarten nicht üblich"),
+            "{german}"
+        );
+        assert!(
+            german.contains("--accept-unusual-scale") && german.contains("accept_unusual_scale"),
+            "{german}"
+        );
+    }
+
+    #[test]
     fn german_names_tiles_kinds_and_parts() {
         let de = de();
         assert_eq!(
@@ -1020,7 +1075,7 @@ mod tests {
             .localize(&de);
         assert!(
             scale.starts_with(
-                "Der Maßstab 1:10000 ist für Sprintkarten nicht erlaubt; nehmen Sie 1:500"
+                "Der Maßstab 1:10000 ist für Sprintkarten nicht erlaubt; nehmen Sie 1:500 bis 1:8000"
             ),
             "{scale}"
         );
