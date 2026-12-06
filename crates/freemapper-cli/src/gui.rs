@@ -956,6 +956,8 @@ pub(crate) struct Window {
     notice: Option<String>,
     cancelling: bool,
     was_running: bool,
+    /// The control that gets the keyboard focus in the next frame: a run starts or ends.
+    focus: Option<Focus>,
     /// Lets the redraw timer of a run stop.
     ticker: Option<Arc<AtomicBool>>,
     map: MapState,
@@ -1059,6 +1061,7 @@ impl Window {
             notice: None,
             cancelling: false,
             was_running: false,
+            focus: None,
             ticker: None,
             map: {
                 let mut map = MapState::new(view, saved);
@@ -1235,7 +1238,6 @@ impl Window {
     }
 
     /// Whether the live preview is asked for and not here yet.
-    #[cfg(test)]
     fn live_computing(&self) -> bool {
         let state = &self.live_state;
         state.asked.is_some()
@@ -1313,17 +1315,20 @@ impl Window {
 
     /// The preview section of the panel: what it is, and the picture.
     fn preview_section(&mut self, ui: &mut Ui<'_>) {
-        ui.heading(self.text("page-preview-heading"));
-        ui.text(self.preview_text()).muted().text_sm();
-        if let Some(picture) = self.preview_picture() {
-            let (width, height) = preview_box(picture.width, picture.height);
-            ui.custom_area(1, Sizing::Fixed(width), Sizing::Fixed(height))
-                .revision(self.revision)
-                .aria_label(self.text("page-preview-alt"));
-            if ui.button(self.text("page-preview-open")).clicked() {
-                self.open_preview();
+        // Open at the start, like on the page; a click closes it to save room.
+        let title = self.text("page-preview-heading");
+        ui.collapsible(title).default_open(true).children(|ui| {
+            ui.text(self.preview_text()).muted().text_sm();
+            if let Some(picture) = self.preview_picture() {
+                let (width, height) = preview_box(picture.width, picture.height);
+                ui.custom_area(1, Sizing::Fixed(width), Sizing::Fixed(height))
+                    .revision(self.revision)
+                    .aria_label(self.text("page-preview-alt"));
+                if ui.button(self.text("page-preview-open")).clicked() {
+                    self.open_preview();
+                }
             }
-        }
+        });
     }
 
     /// Opens the stored map preview full size in the program the system uses for pictures. Does
@@ -1926,6 +1931,7 @@ impl Window {
                 self.notice = None;
                 self.cancelling = false;
                 self.was_running = true;
+                self.focus = Some(Focus::Cancel);
                 // The window redraws on events only; while a run goes on it asks for a frame
                 // a few times a second to show the new lines.
                 let stop = Arc::new(AtomicBool::new(false));
@@ -2935,6 +2941,7 @@ impl App for Window {
         let running = self.running();
         if self.was_running && !running {
             self.was_running = false;
+            self.focus = Some(Focus::Folder);
             self.notice = None;
             // The run noted in the file what it fetched; that is no change from outside.
             self.model.take_file();
@@ -3019,7 +3026,12 @@ impl App for Window {
                             } else {
                                 "page-run-cancel"
                             });
-                            if ui.button(label).disabled(self.cancelling).clicked() {
+                            let cancel = ui.button(label).disabled(self.cancelling).response();
+                            if self.focus == Some(Focus::Cancel) {
+                                self.focus = None;
+                                ui.focus(&cancel);
+                            }
+                            if cancel.clicked() {
                                 self.cancelling = true;
                                 self.model.cancel();
                             }
@@ -3046,12 +3058,17 @@ impl App for Window {
                                 }
                             }
                         }
-                        if self
-                            .model
-                            .job()
-                            .is_some_and(|job| job.state != JobState::Running)
-                            && ui.button(self.text("page-open-folder")).clicked()
+                        let ended =
+                            (self.model.job()).is_some_and(|job| job.state != JobState::Running);
+                        let folder =
+                            ended.then(|| ui.button(self.text("page-open-folder")).response());
+                        if let Some(folder) = &folder
+                            && self.focus == Some(Focus::Folder)
                         {
+                            self.focus = None;
+                            ui.focus(folder);
+                        }
+                        if folder.is_some_and(|folder| folder.clicked()) {
                             self.notice =
                                 Some(match self.opener.open(&self.model.dir, &self.model.lang) {
                                     Ok(()) => self.text("page-opened-folder"),
@@ -3129,11 +3146,22 @@ impl App for Window {
             if let Some(picture) = self.preview_picture() {
                 // The picture fits the box, whole, with the box's aspect from its size.
                 frame.pixels_scaled(rect, picture.width, picture.height, &picture.rgba, rect);
+                // The picture is of the settings before: it fades until the new one is here.
+                if self.live_computing() {
+                    frame.rect(rect, Color::hex(0x00ff_ffff).alpha(0.55));
+                }
             }
         } else {
             self.paint_map(frame, rect);
         }
     }
+}
+
+/// What gets the keyboard focus when a run starts or ends.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Focus {
+    Cancel,
+    Folder,
 }
 
 /// Opens the window for `dir` and returns when it is closed.
@@ -4927,6 +4955,97 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_old_picture_fades_while_a_new_one_is_computed() {
+        let gate = Arc::new(AtomicBool::new(false));
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let mut window = window_for(model_in(&dir, &root.path().join("cache")))
+            .with_live(fake_live(Arc::default(), Some(Arc::clone(&gate))));
+        let before = histogram_of(&mut window);
+        let picture = before
+            .iter()
+            .filter(|(_, n)| (20_000..180_000).contains(*n))
+            .max_by_key(|(_, n)| **n)
+            .map(|(colour, _)| *colour)
+            .expect("the stored picture");
+
+        window.model.content_mut().profile = Profile::Full;
+        window.update_live();
+        let while_computing = histogram_of(&mut window);
+        gate.store(true, Ordering::SeqCst);
+
+        assert!(
+            while_computing.get(&picture).copied().unwrap_or(0) < 1_000,
+            "the picture is not faded"
+        );
+    }
+
+    #[test]
+    fn the_preview_section_closes_on_a_click_and_opens_again() {
+        let (root, dir) = saved_project();
+        green_preview(&dir, &fingerprint_of(&dir));
+        let mut driven = Driven::new(window_for(model_in(&dir, &root.path().join("cache"))));
+        assert!(
+            shown(&driven, "page-preview-open").is_some(),
+            "at the start"
+        );
+
+        click_text(&mut driven, "page-preview-heading");
+        for _ in 0..30 {
+            std::thread::sleep(Duration::from_millis(10));
+            driven.frame();
+        }
+        assert!(shown(&driven, "page-preview-open").is_none(), "closed");
+
+        click_text(&mut driven, "page-preview-heading");
+        for _ in 0..30 {
+            std::thread::sleep(Duration::from_millis(10));
+            driven.frame();
+        }
+        assert!(shown(&driven, "page-preview-open").is_some(), "open again");
+    }
+
+    /// The name of the control that has the keyboard focus.
+    fn focused_name(driven: &Driven) -> Option<String> {
+        let tree = driven.ctx.accessibility();
+        let focus = tree.focus;
+        tree.nodes
+            .into_iter()
+            .find(|(id, _)| *id == focus)
+            .and_then(|(_, node)| node.label().map(str::to_string))
+    }
+
+    #[test]
+    fn the_focus_goes_to_cancel_when_a_run_starts_and_to_the_folder_when_it_ends() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut driven = Driven::new(window_for(model));
+
+        click_text(&mut driven, "page-run-start");
+        driven.frame();
+        driven.frame();
+        assert_eq!(
+            focused_name(&driven),
+            Some(driven.window.text("page-run-cancel"))
+        );
+
+        runner.release.store(true, Ordering::SeqCst);
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while driven.window.running() {
+            assert!(Instant::now() < deadline, "the run did not end");
+            std::thread::sleep(Duration::from_millis(10));
+            driven.frame();
+        }
+        driven.frame();
+        driven.frame();
+        assert_eq!(
+            focused_name(&driven),
+            Some(driven.window.text("page-open-folder"))
+        );
+    }
+
+    #[test]
     fn going_back_to_the_stored_settings_shows_the_stored_picture_again() {
         let log = Arc::new(Mutex::new(Vec::new()));
         let (_root, _dir, mut window) = window_with_preview(log);
@@ -5278,7 +5397,7 @@ pub(crate) mod tests {
     impl Driven {
         fn new(window: Window) -> Driven {
             let mut driven = Driven {
-                target: cpui::Offscreen::new(1180.0, 2600.0, 1.0).unwrap(),
+                target: cpui::Offscreen::new(1180.0, 3200.0, 1.0).unwrap(),
                 ctx: cpui::Context::new(cpui::Theme::light()),
                 window,
             };
