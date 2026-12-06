@@ -714,14 +714,10 @@ fn mcp_create_project_checks_the_scale_per_kind() {
     let mut session = Session::start(cache.path());
     let (error, text) = session.call(
         "create_project",
-        json!({ "dir": dir.path().join("a"), "geojson": FIXTURE, "kind": "sprint", "scale": 3000 }),
+        json!({ "dir": dir.path().join("a"), "geojson": FIXTURE, "kind": "sprint", "scale": 10000 }),
     );
     assert!(error);
-    assert!(text.contains("1:4000, 1:5000"), "{text}");
-    assert!(
-        text.contains("freemapper-print enlarges to 1:3000"),
-        "{text}"
-    );
+    assert!(text.contains("1:10000 is not allowed"), "{text}");
     let (error, text) = session.call(
         "create_project",
         json!({ "dir": dir.path().join("b"), "geojson": FIXTURE, "scale": 2000 }),
@@ -1117,11 +1113,11 @@ fn mcp_errors_follow_the_program_language() {
     let mut session = Session::start_in(cache.path(), "de");
     let (error, text) = session.call(
         "create_project",
-        json!({ "dir": dir.path().join("a"), "geojson": FIXTURE, "kind": "sprint", "scale": 3000 }),
+        json!({ "dir": dir.path().join("a"), "geojson": FIXTURE, "kind": "sprint", "scale": 10000 }),
     );
     assert!(error);
     assert!(
-        text.contains("Der Maßstab 1:3000 ist für Sprintkarten nicht erlaubt"),
+        text.contains("Der Maßstab 1:10000 ist für Sprintkarten nicht erlaubt"),
         "{text}"
     );
 }

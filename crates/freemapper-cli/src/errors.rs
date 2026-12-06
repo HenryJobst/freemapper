@@ -900,7 +900,6 @@ mod tests {
             ProjectError::AlreadyExists(PathBuf::from("p")),
             ProjectError::MapExists(PathBuf::from("p/p.omap")),
             MapKind::Sprint.check_scale(0).unwrap_err(),
-            MapKind::Sprint.check_scale(3000).unwrap_err(),
             MapKind::Sprint.check_scale(10_000).unwrap_err(),
             MapKind::Schoolyard.check_scale(4000).unwrap_err(),
             ProjectError::ScaleNotAllowed {
@@ -1014,12 +1013,12 @@ mod tests {
                 .starts_with("Die Kacheln 33421-5821, 33422-5821 gehören")
         );
         let scale = freemapper::project::MapKind::Sprint
-            .check_scale(3000)
+            .check_scale(10_000)
             .unwrap_err()
             .localize(&de);
         assert_eq!(
             scale,
-            "Der Maßstab 1:3000 ist für Sprintkarten nicht erlaubt; nehmen Sie 1:4000, 1:5000. Zeichnen Sie in 1:4000, freemapper-print vergrößert beim Drucken auf 1:3000"
+            "Der Maßstab 1:10000 ist für Sprintkarten nicht erlaubt; nehmen Sie 1:3000, 1:4000, 1:5000"
         );
         let space = ProjectError::NotEnoughSpace(shortfall(Part::Terrain)).localize(&de);
         assert!(

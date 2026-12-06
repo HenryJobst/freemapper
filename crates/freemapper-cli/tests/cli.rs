@@ -1134,7 +1134,7 @@ fn init_refuses_scales_print_would_refuse() {
     let dir = tempfile::tempdir().unwrap();
     for (kind, scale, hint) in [
         ("schoolyard", "2000", "1:1000"),
-        ("sprint", "3000", "freemapper-print enlarges to 1:3000"),
+        ("sprint", "10000", "1:10000 is not allowed"),
     ] {
         let project = dir.path().join(format!("{kind}{scale}"));
         let output = freemapper()

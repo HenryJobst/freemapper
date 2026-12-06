@@ -3890,12 +3890,11 @@ mod tests {
         )
         .unwrap();
         assert_eq!(MapKind::Schoolyard.allowed_scales(), [1000]);
-        assert_eq!(MapKind::Sprint.allowed_scales(), [4000, 5000]);
+        assert_eq!(MapKind::Sprint.allowed_scales(), [3000, 4000, 5000]);
         for (kind, scale, hint) in [
             (MapKind::Schoolyard, 2000, "1:1000"),
             (MapKind::Schoolyard, 4000, "1:1000"),
-            (MapKind::Sprint, 2000, "1:4000, 1:5000"),
-            (MapKind::Sprint, 3000, "freemapper-print enlarges to 1:3000"),
+            (MapKind::Sprint, 2000, "1:3000, 1:4000, 1:5000"),
         ] {
             let project = dir.path().join(format!("p{scale}"));
             let err = init_project(&project, &area, kind, Some(scale), date, None).unwrap_err();
@@ -3908,6 +3907,7 @@ mod tests {
         }
         for (kind, scale) in [
             (MapKind::Schoolyard, 1000),
+            (MapKind::Sprint, 3000),
             (MapKind::Sprint, 4000),
             (MapKind::Sprint, 5000),
         ] {
