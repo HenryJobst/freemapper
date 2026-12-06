@@ -292,6 +292,9 @@ pub(crate) const SWISS: &str = "ch";
 /// The country code of the sources whose notes get the Austrian hints (ADR 0224).
 pub(crate) const AUSTRIAN: &str = "at";
 
+/// The country code of the sources whose notes get the French hints (ADR 0241).
+pub(crate) const FRENCH: &str = "fr";
+
 pub(crate) const BRITISH: &str = "gb";
 
 /// What the hints need of the regional part of one adapter.
@@ -316,6 +319,9 @@ pub(crate) struct HintFacts {
     pub monument_gaps: bool,
     /// Naturdenkmale, protected landscape parts or biotopes lie on the map (ADR 0146).
     pub nature_objects: bool,
+    /// A public forest under the forest regime (French forêt domaniale or another public forest
+    /// the ONF manages) lies on the map (ADR 0241).
+    pub public_forest: bool,
     /// A kind of protected object that the council of a gmina establishes lies on the map: a
     /// natural monument, an ecological site, a nature and landscape complex or a documentation
     /// site (Polish Nature Conservation Act, art. 44; ADR 0183).
@@ -564,6 +570,12 @@ fn one_adapter(
             .iter()
             .flatten()
             .any(|o| o.kind.needs_nature_authority()),
+        public_forest: protected_objects.iter().flatten().any(|o| {
+            matches!(
+                o.kind,
+                ProtectedObjectKind::StateForestFr | ProtectedObjectKind::PublicForestFr
+            )
+        }),
         gmina_nature_forms: protected_objects.iter().flatten().any(|o| {
             matches!(
                 o.kind,

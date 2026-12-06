@@ -1,0 +1,78 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "assiette_sup_s.6373935",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        2.6,
+        48.395
+       ],
+       [
+        2.65,
+        48.395
+       ],
+       [
+        2.65,
+        48.425
+       ],
+       [
+        2.6,
+        48.425
+       ],
+       [
+        2.6,
+        48.395
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "the_geom",
+   "properties": {
+    "gid": 6373935,
+    "gpu_doc_id": "05da2e4e8323d2041ab9964a9485ffb0",
+    "gpu_status": "production",
+    "gpu_timestamp": "2026-11-13T17:02:26.167Z",
+    "suptype": "ac4",
+    "partition": "172014607_SUP_74_AC4",
+    "fichier": "AC4_Site-patrimonial-remarquable-dAnnecy_20131216_act.pdf",
+    "idass": "AC4-172014607-1911140674-1-1",
+    "idgen": "AC4-172014607-1911140674-1",
+    "nomass": "AC4_Site-patrimonial-remarquable-dAnnecy_ass",
+    "typeass": "Périmètre du SPR",
+    "modegeoass": "Égale au générateur",
+    "paramcalc": null,
+    "srcgeoass": "Cadastre",
+    "datesrcass": "20180101",
+    "angle1": null,
+    "angle2": null,
+    "rayon": null,
+    "h": null,
+    "href": null,
+    "xdebut": null,
+    "xfinal": null,
+    "ydebut": null,
+    "yfinal": null,
+    "largeur": null,
+    "nomsuplitt": "Site patrimonial remarquable d'Annecy",
+    "nomreg": "",
+    "urlreg": ""
+   }
+  }
+ ],
+ "numberMatched": 1,
+ "numberReturned": 1,
+ "timeStamp": "2026-12-06T13:19:46.569Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}

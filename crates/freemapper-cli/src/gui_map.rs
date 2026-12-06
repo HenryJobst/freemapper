@@ -525,6 +525,11 @@ impl MapState {
     pub(crate) fn dragging(&self) -> bool {
         self.gesture != Gesture::Idle
     }
+
+    /// Whether the map is being moved (and no rectangle is being dragged).
+    pub(crate) fn panning(&self) -> bool {
+        matches!(self.gesture, Gesture::Pan { .. })
+    }
 }
 
 /// Radius of the sphere of Web Mercator, in metres.

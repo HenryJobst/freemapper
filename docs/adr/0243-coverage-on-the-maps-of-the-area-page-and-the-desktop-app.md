@@ -1,4 +1,4 @@
-# 0241. Coverage on the maps of the area page and the desktop app
+# 0243. Coverage on the maps of the area page and the desktop app
 
 Date: 2026-12-05
 Status: Accepted

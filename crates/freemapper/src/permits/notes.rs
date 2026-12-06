@@ -24,7 +24,7 @@ use crate::area::MapArea;
 use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
-    AUSTRIAN, BRITISH, CZECH, DistrictOffices, ForestFunctionKind, HintFacts, Municipality,
+    AUSTRIAN, BRITISH, CZECH, DistrictOffices, FRENCH, ForestFunctionKind, HintFacts, Municipality,
     RegionalInput, RegionalNotes, SWEDISH, SWISS, assemble_regional,
 };
 use crate::project::MapKind;
@@ -147,6 +147,19 @@ pub mod hint_key {
     /// No args: the map is in Austria, where no source gives the position of the monuments; the
     /// hint names the list of the Bundesdenkmalamt and the regional office to ask (ADR 0230).
     pub const MONUMENTS_AT: &str = "permits-hint-monuments-at";
+    /// No args: protected areas of nature conservation or inventories lie on the map in France
+    /// (ADR 0241).
+    pub const PROTECTED_AREAS_FR: &str = "permits-hint-protected-areas-fr";
+    /// No args: the map is in France, where the position of the monuments is known only as far as
+    /// the servitudes of the Géoportail de l'Urbanisme go; the hint names the abords, the sites and
+    /// the authority to ask (ADR 0242).
+    pub const MONUMENTS_FR: &str = "permits-hint-monuments-fr";
+    /// Args `communes` (the communes of the map area, separated by commas): the mairie decides on
+    /// the public space and the roads of a commune (ADR 0242).
+    pub const COMMUNES_FR: &str = "permits-hint-communes-fr";
+    /// Arg `public` (`yes` when a public forest of the ONF lies on the map): the map area has
+    /// forest in France (ADR 0241).
+    pub const FOREST_FR: &str = "permits-hint-forest-fr";
     /// Arg `councils`: the local authority districts of the area, separated by commas.
     pub const COUNCILS_GB: &str = "permits-hint-councils-gb";
     /// No args: protected areas or inventory objects of the BAFU lie on the map in Switzerland
@@ -1134,6 +1147,12 @@ fn regional_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]
     {
         return austrian_hints(operated, regional);
     }
+    if regional
+        .iter()
+        .any(|f| f.country.as_deref() == Some(FRENCH))
+    {
+        return french_hints(forest, operated, regional);
+    }
     if regional.iter().any(|f| f.country.as_deref() == Some(SWISS)) {
         return swiss_hints(forest, operated, regional);
     }
@@ -1384,6 +1403,56 @@ fn british_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> 
         for operator in runners(operated, tags) {
             hints.push(Hint::new(key, &[("operator", operator)]));
         }
+    }
+    once(hints)
+}
+
+/// The hints of a map area in France (ADR 0241, 0242): the protected areas of nature conservation,
+/// the forest (a public forest of the ONF named, a forest in general with the owners to ask), the
+/// monuments (always: the data are incomplete, and the hint says so), the communes and the
+/// operators OSM names for a park or a school.
+fn french_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
+    let mut hints = Vec::new();
+    if regional.iter().any(|f| f.nature_objects) {
+        hints.push(Hint::new(hint_key::PROTECTED_AREAS_FR, &[]));
+    }
+    let public = regional.iter().any(|f| f.public_forest);
+    if forest || public {
+        let args: &[(&str, &str)] = if public { &[("public", "yes")] } else { &[] };
+        hints.push(Hint::new(hint_key::FOREST_FR, args));
+    }
+    hints.push(Hint::new(hint_key::MONUMENTS_FR, &[]));
+    // The communes of the map, by share, each once, without the word the unit's name starts with.
+    let mut communes: Vec<&str> = Vec::new();
+    for m in regional.iter().flat_map(|f| &f.municipalities) {
+        let name = m.name.strip_prefix("Commune: ").unwrap_or(&m.name);
+        if !communes.contains(&name) {
+            communes.push(name);
+        }
+    }
+    if !communes.is_empty() {
+        hints.push(Hint::new(
+            hint_key::COMMUNES_FR,
+            &[("communes", &communes.join(", "))],
+        ));
+    }
+    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
+        hints.push(Hint::new(
+            hint_key::PARK_OPERATOR,
+            &[("operator", operator)],
+        ));
+    }
+    let schools = [
+        "amenity=school",
+        "amenity=kindergarten",
+        "amenity=college",
+        "amenity=university",
+    ];
+    for operator in runners(operated, &schools) {
+        hints.push(Hint::new(
+            hint_key::SCHOOL_OPERATOR,
+            &[("operator", operator)],
+        ));
     }
     once(hints)
 }
@@ -2422,7 +2491,7 @@ mod tests {
 
     use crate::permits::regional::{RegionalSource, Words};
     use freemapper_adapter_api::permits::{
-        FindingKind, PermitFinding, PermitSection, ProtectedObjectKind,
+        AdminUnitLevel, FindingKind, PermitFinding, PermitSection, ProtectedObjectKind,
     };
 
     fn regional_source(key: &str, section: PermitSection) -> RegionalSource {
@@ -4974,6 +5043,197 @@ mod tests {
                 hint_key::PARK_OPERATOR,
                 hint_key::SCHOOL_OPERATOR
             ]
+        );
+    }
+
+    // Notes of a map area in France (ADR 0241).
+
+    fn french_input(source: &str, findings: Vec<PermitFinding>) -> RegionalInput {
+        RegionalInput {
+            adapter: "france".into(),
+            source: RegionalSource {
+                country: Some("fr".into()),
+                ..regional_source(source, PermitSection::ProtectedObjects)
+            },
+            findings: read(findings),
+        }
+    }
+
+    fn french_object(kind: ProtectedObjectKind) -> RegionalInput {
+        french_input(
+            "inpn",
+            vec![polish_object(
+                kind,
+                "Massif de Fontainebleau",
+                square(13.0, 52.0, 13.1, 52.1),
+            )],
+        )
+    }
+
+    /// Every protection of nature of France brings the French hint on protected areas, and none
+    /// of the Polish, Czech or Swedish ones.
+    #[test]
+    fn every_french_protection_brings_the_hint_on_protected_areas() {
+        for kind in [
+            ProtectedObjectKind::NationalParkFr,
+            ProtectedObjectKind::NationalNatureReserveFr,
+            ProtectedObjectKind::RegionalNatureReserveFr,
+            ProtectedObjectKind::Natura2000HabitatsFr,
+            ProtectedObjectKind::Natura2000BirdsFr,
+            ProtectedObjectKind::BiotopeOrderFr,
+            ProtectedObjectKind::RegionalNatureParkFr,
+            ProtectedObjectKind::CoastalConservatoryFr,
+            ProtectedObjectKind::BiologicalReserveFr,
+        ] {
+            let found = notes(MapKind::Sprint, &polish(vec![], vec![french_object(kind)]));
+            assert_eq!(
+                keys(&found),
+                [hint_key::PROTECTED_AREAS_FR, hint_key::MONUMENTS_FR],
+                "{kind:?}"
+            );
+        }
+    }
+
+    /// A ZNIEFF is an inventory: it is listed, but it brings no hint on protected areas.
+    #[test]
+    fn a_znieff_alone_brings_no_hint() {
+        for kind in [
+            ProtectedObjectKind::Znieff1Fr,
+            ProtectedObjectKind::Znieff2Fr,
+        ] {
+            let found = notes(MapKind::Sprint, &polish(vec![], vec![french_object(kind)]));
+            assert_eq!(keys(&found), [hint_key::MONUMENTS_FR], "{kind:?}");
+            assert_eq!(
+                found.regional[0].protected_objects.as_ref().unwrap().len(),
+                1
+            );
+        }
+    }
+
+    /// A public forest of the ONF brings the forest hint with its argument, also on a map that
+    /// is no forest map; a forest map without one brings the hint without it.
+    #[test]
+    fn a_french_forest_brings_its_hint_with_the_public_forest_where_there_is_one() {
+        for kind in [
+            ProtectedObjectKind::StateForestFr,
+            ProtectedObjectKind::PublicForestFr,
+        ] {
+            let found = notes(MapKind::Sprint, &polish(vec![], vec![french_object(kind)]));
+            assert_eq!(
+                keys(&found),
+                [hint_key::FOREST_FR, hint_key::MONUMENTS_FR],
+                "{kind:?}"
+            );
+            assert_eq!(
+                found.hints[0].args.get("public").map(String::as_str),
+                Some("yes")
+            );
+        }
+        let found = notes(
+            MapKind::Forest,
+            &polish(vec![], vec![french_input("inpn", vec![])]),
+        );
+        assert_eq!(keys(&found), [hint_key::FOREST_FR, hint_key::MONUMENTS_FR]);
+        assert!(found.hints[0].args.is_empty());
+        // Both together: the areas first, then the forest.
+        let found = notes(
+            MapKind::Forest,
+            &polish(
+                vec![],
+                vec![
+                    french_object(ProtectedObjectKind::Natura2000BirdsFr),
+                    french_object(ProtectedObjectKind::StateForestFr),
+                ],
+            ),
+        );
+        assert_eq!(
+            keys(&found),
+            [
+                hint_key::PROTECTED_AREAS_FR,
+                hint_key::FOREST_FR,
+                hint_key::MONUMENTS_FR
+            ]
+        );
+    }
+
+    /// A French map area without anything on it gets no hint of the other countries, also on a
+    /// sprint map; the monuments hint and the operators OSM names come with it.
+    #[test]
+    fn a_french_map_area_gets_only_what_applies() {
+        let found = notes(
+            MapKind::Sprint,
+            &polish(vec![], vec![french_input("inpn", vec![])]),
+        );
+        assert_eq!(keys(&found), [hint_key::MONUMENTS_FR]);
+        let operated = |id: &str, object: &str, operator: &str| {
+            let mut f = finding(
+                OsmFindingKind::Operated,
+                id,
+                object,
+                square(13.0, 52.0, 13.1, 52.1),
+            );
+            f.operator = Some(operator.into());
+            f
+        };
+        let found = notes(
+            MapKind::Sprint,
+            &polish(
+                vec![
+                    operated("way/1", "leisure=park", "Ville d'Annecy"),
+                    operated("way/2", "amenity=school", "Commune de Fontainebleau"),
+                ],
+                vec![french_input("inpn", vec![])],
+            ),
+        );
+        assert_eq!(
+            keys(&found),
+            [
+                hint_key::MONUMENTS_FR,
+                hint_key::PARK_OPERATOR,
+                hint_key::SCHOOL_OPERATOR
+            ]
+        );
+    }
+
+    /// The communes of the map come with the hint, by share, each once, without the word the
+    /// name of the unit starts with.
+    #[test]
+    fn the_communes_of_a_french_map_come_with_their_hint() {
+        let commune = |name: &str, code: &str, g| {
+            area(
+                FindingKind::AdminUnit {
+                    level: AdminUnitLevel::Municipality,
+                    name: name.into(),
+                    code: code.into(),
+                },
+                g,
+            )
+        };
+        let units = RegionalInput {
+            adapter: "france".into(),
+            source: RegionalSource {
+                country: Some("fr".into()),
+                ..regional_source("admin-express", PermitSection::AdminUnits)
+            },
+            findings: read(vec![
+                commune(
+                    "Commune: Fontainebleau",
+                    "77186",
+                    square(13.0, 52.0, 13.07, 52.1),
+                ),
+                commune("Commune: Avon", "77014", square(13.07, 52.0, 13.1, 52.1)),
+                // The same commune in a second part counts once.
+                commune("Commune: Avon", "77014", square(13.09, 52.0, 13.1, 52.05)),
+            ]),
+        };
+        let found = notes(MapKind::Sprint, &polish(vec![], vec![units]));
+        assert_eq!(
+            keys(&found),
+            [hint_key::MONUMENTS_FR, hint_key::COMMUNES_FR]
+        );
+        assert_eq!(
+            found.hints[1].args.get("communes").map(String::as_str),
+            Some("Fontainebleau, Avon")
         );
     }
 }

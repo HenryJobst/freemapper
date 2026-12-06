@@ -6,10 +6,13 @@
 //!
 //! Terms follow `docs/glossary.md`.
 
+pub mod boundaries;
 pub mod cadastre;
 pub mod cloud;
 pub mod france;
+pub mod gpu;
 pub mod lambert93;
+pub mod permits;
 pub mod rasters;
 mod remote;
 

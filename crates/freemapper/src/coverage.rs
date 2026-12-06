@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The outlines of what freemapper covers, for drawing on the maps of the two interfaces
-//! (ADR 0241). For display only: whether an area is covered is decided on the exact boundaries
+//! (ADR 0243). For display only: whether an area is covered is decided on the exact boundaries
 //! (`sources::region`).
 
 use std::sync::OnceLock;

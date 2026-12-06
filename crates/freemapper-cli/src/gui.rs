@@ -39,6 +39,14 @@ use crate::select_run::{
 use crate::text::{Lang, TEXTS, v};
 use crate::update::session::{Blocked, UpdateSession};
 
+/// A point of the window as the map sees it: counted from the middle of its area.
+fn from_the_middle(rect: &Rect, (x, y): (f32, f32)) -> (f64, f64) {
+    (
+        f64::from(x - rect.x - rect.w / 2.0),
+        f64::from(y - rect.y - rect.h / 2.0),
+    )
+}
+
 /// `bytes` in the unit that fits, with one decimal from kilobytes on.
 /// Every language of the program but English writes a decimal comma.
 fn decimal(lang: &Lang, number: &str) -> String {
@@ -981,7 +989,7 @@ pub(crate) struct Window {
     aerial_source: SourceMaker,
     /// The layer shown: 0 is OpenStreetMap, n the aerial photo `layers[n - 1]`.
     layer: usize,
-    /// What freemapper covers (ADR 0241), once the thread that makes it is done.
+    /// What freemapper covers (ADR 0243), once the thread that makes it is done.
     outlines: Arc<OnceLock<&'static Outlines>>,
     show_coverage: bool,
     /// The outlines are made once the window can be woken: only the real window asks for them.
@@ -1612,14 +1620,43 @@ impl Window {
         self.placed_frame().map(|frame| self.corners_of(&frame))
     }
 
+    /// What a press at `at` (pixels from the middle of the map) would take of the frame being
+    /// placed.
+    fn frame_at(&self, at: (f64, f64)) -> Option<FrameGrab> {
+        let (frame, corners) = (self.placed_frame()?, self.placed_corners()?);
+        FrameGrab::start(&self.map.view, &corners, (frame.lon, frame.lat), at)
+    }
+
     /// A press at `at` (pixels from the middle of the map): whether it took the frame.
     fn frame_press(&mut self, at: (f64, f64)) -> bool {
-        let (Some(frame), Some(corners)) = (self.placed_frame(), self.placed_corners()) else {
-            return false;
-        };
-        let centre = (frame.lon, frame.lat);
-        self.placing.grab = FrameGrab::start(&self.map.view, &corners, centre, at);
+        self.placing.grab = self.frame_at(at);
         self.placing.grab.is_some()
+    }
+
+    /// The pointer over the map: a hand while the map moves, the cross of the drawing tools, and
+    /// the four arrows over the frame that can be moved.
+    fn map_cursor(
+        &self,
+        area: &cpui::Response,
+        pointer: Option<(f32, f32)>,
+    ) -> Option<cpui::CursorIcon> {
+        use cpui::CursorIcon;
+        if self.map.panning() {
+            return Some(CursorIcon::Grabbing);
+        }
+        if self.placing.grab.is_some() {
+            return Some(CursorIcon::Move);
+        }
+        if !area.hovered() {
+            return None;
+        }
+        if self.tool != Tool::Move {
+            return Some(CursorIcon::Crosshair);
+        }
+        let (x, y) = pointer?;
+        let rect = area.rect();
+        let at = from_the_middle(&rect, (x, y));
+        (!self.running() && self.frame_at(at).is_some()).then_some(CursorIcon::Move)
     }
 
     /// The pointer moved to `at` while it holds the frame.
@@ -2246,10 +2283,7 @@ impl Window {
         // Not just inside the rectangle: a dialog or an open list may lie over the map.
         let inside = area.hovered();
         if let Some((x, y)) = pointer {
-            let at = (
-                f64::from(x - rect.x - rect.w / 2.0),
-                f64::from(y - rect.y - rect.h / 2.0),
-            );
+            let at = from_the_middle(&rect, (x, y));
             if pressed && inside && !self.map.dragging() {
                 // With no drawing tool on, a press on the frame being placed moves the frame.
                 // A run locks area and frames; the map still moves.
@@ -2440,8 +2474,9 @@ impl Window {
             .aria_label(self.text("page-layer-osm"))
             .response();
         self.map_input(ui, &area);
-        if self.map.dragging() {
-            ui.set_cursor(cpui::CursorIcon::Grabbing);
+        let pointer = ui.input().pointer;
+        if let Some(cursor) = self.map_cursor(&area, pointer) {
+            ui.set_cursor(cursor);
         }
     }
 
@@ -5121,6 +5156,130 @@ pub(crate) mod tests {
         assert!(shown(&driven, "page-preview-open").is_some(), "open again");
     }
 
+    /// The pointer shape over the middle of the map.
+    fn cursor_over_the_map(driven: &mut Driven) -> cpui::CursorIcon {
+        let bounds = shown(driven, "page-layer-osm").unwrap().bounds().unwrap();
+        driven.ctx.input.pointer = Some((
+            ((bounds.x0 + bounds.x1) / 2.0) as f32,
+            ((bounds.y0 + bounds.y1) / 2.0) as f32,
+        ));
+        driven.frame();
+        driven.frame();
+        driven.cursor
+    }
+
+    /// Moves the map so that the frame being placed lies in the middle of it.
+    fn centre_on_frame(driven: &mut Driven) {
+        let (lon, lat) = driven.window.placing.centre.unwrap();
+        driven.window.map.view = View::at(lon, lat, 15);
+        driven.frame();
+    }
+
+    #[test]
+    fn a_point_is_counted_from_the_middle_of_the_map_area() {
+        let rect = Rect {
+            x: 100.0,
+            y: 40.0,
+            w: 300.0,
+            h: 200.0,
+        };
+        assert_eq!(from_the_middle(&rect, (250.0, 140.0)), (0.0, 0.0));
+        assert_eq!(from_the_middle(&rect, (260.0, 130.0)), (10.0, -10.0));
+    }
+
+    #[test]
+    fn the_pointer_over_the_map_follows_the_tool() {
+        use cpui::CursorIcon;
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        assert_eq!(cursor_over_the_map(&mut driven), CursorIcon::Default);
+
+        driven.window.tool = Tool::Rectangle;
+        assert_eq!(cursor_over_the_map(&mut driven), CursorIcon::Crosshair);
+
+        driven.window.tool = Tool::Polygon;
+        assert_eq!(cursor_over_the_map(&mut driven), CursorIcon::Crosshair);
+
+        // Beside the map, over the panel, the pointer stays an arrow.
+        let map = shown(&driven, "page-layer-osm").unwrap().bounds().unwrap();
+        assert!(map.x1 < 1000.0, "{map:?}");
+        driven.ctx.input.pointer = Some((1000.0, 300.0));
+        driven.frame();
+        driven.frame();
+        assert_eq!(driven.cursor, CursorIcon::Default);
+    }
+
+    #[test]
+    fn the_pointer_is_a_closed_hand_while_the_map_moves_and_not_while_a_rectangle_is_drawn() {
+        use cpui::CursorIcon;
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        cursor_over_the_map(&mut driven);
+        driven.ctx.input.pressed = true;
+        driven.ctx.input.down = true;
+        driven.frame();
+        driven.ctx.input.pressed = false;
+        driven.frame();
+        assert!(driven.window.map.panning());
+        assert_eq!(driven.cursor, CursorIcon::Grabbing);
+
+        driven.ctx.input.released = true;
+        driven.ctx.input.down = false;
+        driven.frame();
+        driven.window.tool = Tool::Rectangle;
+        cursor_over_the_map(&mut driven);
+        driven.ctx.input.pressed = true;
+        driven.ctx.input.down = true;
+        driven.frame();
+        driven.ctx.input.pressed = false;
+        driven.frame();
+        assert!(driven.window.map.dragging() && !driven.window.map.panning());
+        assert_eq!(driven.cursor, CursorIcon::Crosshair);
+    }
+
+    #[test]
+    fn the_pointer_shows_the_frame_that_can_be_moved() {
+        use cpui::CursorIcon;
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.window.pick_format(Some(PaperFormat::A2));
+        centre_on_frame(&mut driven);
+        assert_eq!(cursor_over_the_map(&mut driven), CursorIcon::Move);
+
+        // Held by a drag, wherever the pointer is.
+        driven.ctx.input.pressed = true;
+        driven.ctx.input.down = true;
+        driven.frame();
+        driven.ctx.input.pressed = false;
+        assert!(driven.window.placing.grab.is_some());
+        driven.ctx.input.pointer = Some((5.0, 5.0));
+        driven.frame();
+        assert_eq!(driven.cursor, CursorIcon::Move);
+        driven.ctx.input.released = true;
+        driven.ctx.input.down = false;
+        driven.frame();
+        driven.ctx.input.released = false;
+        assert!(driven.window.placing.grab.is_none());
+
+        // Not with a drawing tool on: the cross, and not while a run locks the frames.
+        driven.window.tool = Tool::Rectangle;
+        assert_eq!(cursor_over_the_map(&mut driven), CursorIcon::Crosshair);
+    }
+
+    #[test]
+    fn a_running_run_locks_the_frame_and_so_its_pointer() {
+        use cpui::CursorIcon;
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut driven = Driven::new(window_for(model));
+        driven.window.pick_format(Some(PaperFormat::A2));
+        centre_on_frame(&mut driven);
+        assert_eq!(cursor_over_the_map(&mut driven), CursorIcon::Move);
+
+        driven.window.start(&cpui::Waker::new(|| {}));
+
+        assert_eq!(cursor_over_the_map(&mut driven), CursorIcon::Default);
+        runner.release.store(true, Ordering::SeqCst);
+    }
+
     /// The name of the control that has the keyboard focus.
     fn focused_name(driven: &Driven) -> Option<String> {
         let tree = driven.ctx.accessibility();
@@ -5525,6 +5684,8 @@ pub(crate) mod tests {
         target: cpui::Offscreen,
         ctx: cpui::Context,
         window: Window,
+        /// The pointer shape the last frame asked for.
+        cursor: cpui::CursorIcon,
     }
 
     impl Driven {
@@ -5533,13 +5694,14 @@ pub(crate) mod tests {
                 target: cpui::Offscreen::new(1180.0, 3200.0, 1.0).unwrap(),
                 ctx: cpui::Context::new(cpui::Theme::light()),
                 window,
+                cursor: cpui::CursorIcon::Default,
             };
             driven.frame();
             driven
         }
 
         fn frame(&mut self) {
-            self.ctx.frame(&mut self.target, &mut self.window);
+            self.cursor = self.ctx.frame(&mut self.target, &mut self.window).cursor;
         }
 
         /// Tiles arrive from their threads at any time and redraw the map as well: stops counting

@@ -1,0 +1,18 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "region.8",
+   "geometry": null,
+   "properties": {
+    "nom_officiel": "Île-de-France",
+    "code_insee": "11"
+   }
+  }
+ ],
+ "numberMatched": 1,
+ "numberReturned": 1,
+ "timeStamp": "2026-12-06T13:20:42.238Z",
+ "crs": null
+}

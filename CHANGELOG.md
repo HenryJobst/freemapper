@@ -8,11 +8,13 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Genehmigungshinweise für Frankreich (ADR 0241, 0242): Schutzgebiete des INPN (Nationalparks, Naturschutzgebiete, Natura 2000, Biotopschutzverordnungen, regionale Naturparks, Flächen des Conservatoire du littoral, ZNIEFF als reines Inventar), die öffentlichen Wälder des ONF mit Staats- und Gemeindewald, Denkmäler, klassifizierte Stätten und bemerkenswerte Kulturerbestätten aus den Servituten des Géoportail de l'Urbanisme sowie Region, Département und Gemeinde. Alle Dienste liegen auf `data.geopf.fr`. Die Hinweise erklären in 21 Sprachen, was das französische Recht verlangt, und sagen ehrlich, dass die Denkmaldaten unvollständig sind, es für Mérimée keinen Dienst mit Lagedaten gibt und private Wälder in keinen offenen Daten stehen. `freemapper permits` lehnt Gebiete in Frankreich nicht mehr ab.
 - Frankreich hat Beispielkarten: die Altstadt von Annecy als Sprintkarte und die Gorges de Franchard im Wald von Fontainebleau als Waldkarte, mit Trainingskarte, Prüfausdruck, OCAD-Dateien und Ebenenseiten. Die Ebenenseiten führen jetzt auch den Layer `candidates-laser-vegetation` auf.
-- Die Karten der Gebietsseite und der Desktop-Anwendung zeigen, was freemapper abdeckt (ADR 0241): Alles außerhalb ist leicht abgedunkelt, Regionen mit Einschränkungen (ohne Geländemodell oder ohne amtliches Kataster) sind markiert und benannt. Ab Zoomstufe 12 verschwindet die Markierung; abschalten lässt sie sich in der Ebenenauswahl der Seite und mit einem Häkchen im Fenster.
+- Die Karten der Gebietsseite und der Desktop-Anwendung zeigen, was freemapper abdeckt (ADR 0243): Alles außerhalb ist leicht abgedunkelt, Regionen mit Einschränkungen (ohne Geländemodell oder ohne amtliches Kataster) sind markiert und benannt. Ab Zoomstufe 12 verschwindet die Markierung; abschalten lässt sie sich in der Ebenenauswahl der Seite und mit einem Häkchen im Fenster.
 
 ### Geändert
 
+- Desktop-Anwendung (`gui`): Der Mauszeiger folgt wie auf der Gebietsseite dem Werkzeug. Mit Rechteck oder Polygon zeigt die Karte ein Fadenkreuz, über dem Rahmen, den man verschieben kann, den Verschiebezeiger. Die geschlossene Hand erscheint nur noch beim Verschieben der Karte, nicht mehr beim Aufziehen eines Rechtecks. Die Oberfläche (CPUI) ist auf 0.1.4 angehoben; der Schriftsatz dort ist ein anderer, die Schrift kann daher um Haaresbreite anders aussehen.
 - Desktop-Anwendung (`gui`), wie auf der Gebietsseite: Die Vorschau ist ein Abschnitt, der sich zuklappen lässt. Während eine neue Vorschau berechnet wird, verblasst das alte Bild. Beim Start eines Laufs bekommt *Abbrechen* den Tastaturfokus, am Ende *Ordner öffnen*.
 - Desktop-Anwendung (`gui`): *Speichern* ist wie auf der Gebietsseite auch bei einem unveränderten Projekt aktiv und bestätigt „Gespeichert“. Der Abschnitt mit den Geländewerten heißt nicht mehr wie die Überschrift darüber „Karte“, sondern „Gelände“.
 
