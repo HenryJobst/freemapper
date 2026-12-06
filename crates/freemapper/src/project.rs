@@ -48,7 +48,7 @@ use crate::fetch::Product;
 use crate::fetch::{Cache, FetchError, FetchMode, Fetcher, write_inside};
 use crate::georef::{GeorefError, Georeferencing};
 use crate::measure::SymbolScale;
-use crate::ocd::convert::{Background, WorldFile, map_to_ocd};
+use crate::ocd::convert::{Background, WorldFile, map_to_ocd, map_to_ocd_full_set};
 use crate::omap::{
     MapDocument, MapObject, MapPart, OmapError, SymbolSet, TemplateKind, TemplateRef, XmlFormat,
     write_map,
