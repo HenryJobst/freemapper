@@ -294,6 +294,10 @@ page-nothing-saved = Mitään ei tallennettu.
 page-failed = Virhe: { $error }
 page-layer-osm = OpenStreetMap
 page-layer-aerial-of = Ilmakuva { $state } ({ $agency })
+page-coverage-layer = Kattavuus
+page-coverage-terrain = ei maastomallia
+page-coverage-cadastre = ei virallista kiinteistökarttaa
+page-coverage-osm = vain OpenStreetMap
 
 ## The "Create the map" block of the area page (ADR 0090)
 

@@ -294,6 +294,10 @@ page-nothing-saved = Ingenting ble lagret.
 page-failed = Feil: { $error }
 page-layer-osm = OpenStreetMap
 page-layer-aerial-of = Flyfoto { $state } ({ $agency })
+page-coverage-layer = Dekning
+page-coverage-terrain = uten terrengmodell
+page-coverage-cadastre = uten offisielt matrikkelkart
+page-coverage-osm = bare OpenStreetMap
 
 ## The "Create the map" block of the area page (ADR 0090)
 
