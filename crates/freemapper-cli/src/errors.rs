@@ -170,6 +170,8 @@ impl Localize for ProjectError {
                     text(lang, "error-project-scale-not-allowed", &args) + hint
                 }
             }
+            // No catalog text yet: the library's English message.
+            ProjectError::UnusualScaleNotConfirmed { .. } => self.to_string(),
             ProjectError::Toml(message) => {
                 text(lang, "error-project-toml", &[("message", v(message))])
             }

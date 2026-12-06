@@ -134,7 +134,16 @@ impl Page {
             )
             .unwrap();
             let date = chrono::NaiveDate::from_ymd_opt(2026, 11, 11).unwrap();
-            init_project(&project, &area, MapKind::Schoolyard, None, date, None).unwrap();
+            init_project(
+                &project,
+                &area,
+                MapKind::Schoolyard,
+                None,
+                false,
+                date,
+                None,
+            )
+            .unwrap();
         }
         let (release, gate) = channel();
         let runner = Arc::new(StubRunner {

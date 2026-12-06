@@ -507,6 +507,7 @@ impl Model {
             area,
             draft.kind,
             Some(draft.scale),
+            false,
             today,
             title,
             Some(self.content.clone()).filter(|c| *c != ContentSettings::default()),
@@ -3380,7 +3381,7 @@ pub(crate) mod tests {
         )
         .unwrap();
         let date = chrono::NaiveDate::from_ymd_opt(2026, 11, 11).unwrap();
-        init_project(&dir, &area, MapKind::Schoolyard, None, date, None).unwrap();
+        init_project(&dir, &area, MapKind::Schoolyard, None, false, date, None).unwrap();
         (root, dir)
     }
 

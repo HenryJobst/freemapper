@@ -746,7 +746,8 @@ mod tests {
         )
         .unwrap();
         let today = NaiveDate::from_ymd_opt(2026, 11, 22).unwrap();
-        let project = init_project(dir.path(), &area, MapKind::Sprint, None, today, None).unwrap();
+        let project =
+            init_project(dir.path(), &area, MapKind::Sprint, None, false, today, None).unwrap();
         let inputs = Inputs {
             national: true,
             admin: SourceInput::NotRead,

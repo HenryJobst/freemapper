@@ -162,7 +162,7 @@ fn a_swedish_map_is_made_from_synthetic_lantmateriet_data() {
     std::fs::create_dir_all(&project).unwrap();
     let cache = Cache::new(dir.path().join("cache"));
     let date = chrono::NaiveDate::from_ymd_opt(2026, 11, 27).unwrap();
-    init_project(&project, &area(), MapKind::Forest, None, date, None).unwrap();
+    init_project(&project, &area(), MapKind::Forest, None, false, date, None).unwrap();
     let server = Sweden {
         tile: tile(),
         zip: zipped(),
@@ -293,7 +293,7 @@ fn without_the_login_the_fetch_stops_before_a_request_and_names_the_variables() 
     std::fs::create_dir_all(&project).unwrap();
     let cache = Cache::new(dir.path().join("cache"));
     let date = chrono::NaiveDate::from_ymd_opt(2026, 11, 27).unwrap();
-    init_project(&project, &area(), MapKind::Forest, None, date, None).unwrap();
+    init_project(&project, &area(), MapKind::Forest, None, false, date, None).unwrap();
     let server = Sweden {
         tile: tile(),
         zip: zipped(),

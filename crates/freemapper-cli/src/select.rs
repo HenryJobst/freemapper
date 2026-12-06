@@ -894,7 +894,7 @@ async fn save(
                 .map(str::to_string)
                 .or(state.defaults.title.clone());
             let today = chrono::Local::now().date_naive();
-            init_project_with_content(dir, &area, kind, scale, today, title, content)
+            init_project_with_content(dir, &area, kind, scale, false, today, title, content)
                 .map_err(|e| message(&e, &lang))?;
         } else {
             let saved =
@@ -1049,7 +1049,16 @@ pub(crate) mod tests {
         )
         .unwrap();
         let date = chrono::NaiveDate::from_ymd_opt(2026, 11, 11).unwrap();
-        init_project(&project, &area, MapKind::Schoolyard, None, date, None).unwrap();
+        init_project(
+            &project,
+            &area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
         let before = std::fs::read_to_string(project.join("freemapper.toml")).unwrap();
         let held = crate::lock::acquire(&project, crate::lock::Who::Cli).unwrap();
         let defaults = Defaults {

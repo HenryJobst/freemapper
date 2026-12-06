@@ -116,6 +116,12 @@ pub enum ProjectError {
         /// Starts with `. ` when present, or is empty; `check_scale` gives none.
         hint: &'static str,
     },
+    /// A scale in the range of the kind but none of its usual ones, given without the
+    /// confirmation ([`init_project`]).
+    #[error(
+        "scale 1:{scale} is not a usual scale for {kind} maps: the map would be outside the norm, and freemapper scales the symbols to it; confirm the scale to use it"
+    )]
+    UnusualScaleNotConfirmed { kind: &'static str, scale: u32 },
     #[error("invalid project file: {0}")]
     Toml(String),
     /// The project file names a provider or a region this program has no adapter for: it was
@@ -811,12 +817,14 @@ impl ProjectFile {
 }
 
 /// Creates the project folder `dir` with a project file for `area`. Refuses to overwrite an
-/// existing project file.
+/// existing project file, and refuses an unusual scale ([`ScaleClass::Unusual`]) unless
+/// `accept_unusual_scale` confirms it; either way before anything is written.
 pub fn init_project(
     dir: &Path,
     area: &MapArea,
     map_kind: MapKind,
     scale_denominator: Option<u32>,
+    accept_unusual_scale: bool,
     declination_date: NaiveDate,
     title: Option<String>,
 ) -> Result<ProjectFile, ProjectError> {
@@ -825,6 +833,7 @@ pub fn init_project(
         area,
         map_kind,
         scale_denominator,
+        accept_unusual_scale,
         declination_date,
         title,
         None,
@@ -837,12 +846,18 @@ pub fn init_project_with_content(
     area: &MapArea,
     map_kind: MapKind,
     scale_denominator: Option<u32>,
+    accept_unusual_scale: bool,
     declination_date: NaiveDate,
     title: Option<String>,
     content: Option<ContentSettings>,
 ) -> Result<ProjectFile, ProjectError> {
     let scale_denominator = scale_denominator.unwrap_or(map_kind.default_scale());
-    map_kind.check_scale(scale_denominator)?;
+    if map_kind.check_scale(scale_denominator)? == ScaleClass::Unusual && !accept_unusual_scale {
+        return Err(ProjectError::UnusualScaleNotConfirmed {
+            kind: map_kind.name(),
+            scale: scale_denominator,
+        });
+    }
     let path = dir.join(PROJECT_FILE_NAME);
     if path.exists() {
         return Err(ProjectError::AlreadyExists(path));
@@ -3817,6 +3832,7 @@ mod tests {
             &fixture_area(),
             MapKind::Sprint,
             None,
+            false,
             date,
             Some("Vorstadt".into()),
         )
@@ -3867,7 +3883,8 @@ mod tests {
         for (what, text) in bad_areas() {
             let project = dir.path().join("p");
             let area = MapArea::from_geojson(&text).unwrap();
-            let err = init_project(&project, &area, MapKind::Sprint, None, date, None).unwrap_err();
+            let err = init_project(&project, &area, MapKind::Sprint, None, false, date, None)
+                .unwrap_err();
             assert!(
                 matches!(err, ProjectError::Area(AreaError::NotAnArea(_))),
                 "{what}: {err:?}"
@@ -3880,7 +3897,8 @@ mod tests {
             source_id: None,
         };
         let project = dir.path().join("empty");
-        let err = init_project(&project, &empty, MapKind::Sprint, None, date, None).unwrap_err();
+        let err =
+            init_project(&project, &empty, MapKind::Sprint, None, false, date, None).unwrap_err();
         assert!(matches!(err, ProjectError::Area(_)), "{err:?}");
     }
 
@@ -3922,7 +3940,8 @@ mod tests {
             (MapKind::Forest, 25001, "1:5000 to 1:25000"),
         ] {
             let project = dir.path().join(format!("p{scale}"));
-            let err = init_project(&project, &area, kind, Some(scale), date, None).unwrap_err();
+            let err =
+                init_project(&project, &area, kind, Some(scale), false, date, None).unwrap_err();
             assert!(
                 matches!(err, ProjectError::ScaleNotAllowed { .. }),
                 "{kind:?} {scale}: {err:?}"
@@ -3937,7 +3956,7 @@ mod tests {
             (MapKind::Sprint, 5000),
         ] {
             let project = dir.path().join(format!("ok{scale}"));
-            let made = init_project(&project, &area, kind, Some(scale), date, None).unwrap();
+            let made = init_project(&project, &area, kind, Some(scale), false, date, None).unwrap();
             assert_eq!(made.scale_denominator, scale);
         }
         let err = init_project(
@@ -3945,6 +3964,7 @@ mod tests {
             &area,
             MapKind::Sprint,
             Some(0),
+            false,
             date,
             None,
         )
@@ -4146,6 +4166,7 @@ mod tests {
                 &area,
                 MapKind::Schoolyard,
                 None,
+                false,
                 date,
                 given.map(str::to_string),
             )
@@ -4167,7 +4188,8 @@ mod tests {
         )
         .unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
-        let err = init_project(&project, &huge, MapKind::Sprint, None, date, None).unwrap_err();
+        let err =
+            init_project(&project, &huge, MapKind::Sprint, None, false, date, None).unwrap_err();
         assert!(matches!(err, ProjectError::AreaTooLarge { .. }), "{err:?}");
         assert!(!project.exists());
     }
@@ -4179,7 +4201,8 @@ mod tests {
         let project = dir.path().join("luxembourg");
         let erfurt = MapArea::from_geojson(r#"{"type":"Polygon","coordinates":[[[6.13,49.61],[6.14,49.61],[6.14,49.62],[6.13,49.62],[6.13,49.61]]]}"#).unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
-        let err = init_project(&project, &erfurt, MapKind::Sprint, None, date, None).unwrap_err();
+        let err =
+            init_project(&project, &erfurt, MapKind::Sprint, None, false, date, None).unwrap_err();
         assert!(matches!(err, ProjectError::OutsideCoverage), "{err:?}");
         assert!(err.to_string().contains("Brandenburg"), "{err}");
         assert!(err.to_string().contains("Saxony-Anhalt"), "{err}");
@@ -4219,6 +4242,7 @@ mod tests {
             &latina_area(),
             MapKind::Schoolyard,
             None,
+            false,
             date,
             None,
         )
@@ -4253,6 +4277,7 @@ mod tests {
             &latina_area(),
             MapKind::Schoolyard,
             None,
+            false,
             date,
             None,
         )
@@ -4386,6 +4411,7 @@ mod tests {
             &area,
             MapKind::Schoolyard,
             None,
+            false,
             date,
             None,
         )
@@ -4452,7 +4478,8 @@ mod tests {
         let cache_dir = tempfile::tempdir().unwrap();
         let cache = Cache::new(cache_dir.path().to_path_buf());
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
-        let project = init_project(dir.path(), &area, MapKind::Sprint, None, date, None).unwrap();
+        let project =
+            init_project(dir.path(), &area, MapKind::Sprint, None, false, date, None).unwrap();
         let fetcher = MapFetcher::default();
         crate::fetch::test_support::serve_synthetic_saxony_anhalt(
             &fetcher,
@@ -4518,6 +4545,7 @@ mod tests {
             &eppendorf_area(),
             MapKind::Schoolyard,
             None,
+            false,
             date,
             None,
         )
@@ -4651,6 +4679,7 @@ mod tests {
             &frankfurt_area_between(west, east),
             MapKind::Schoolyard,
             None,
+            false,
             date,
             None,
         )
@@ -4911,6 +4940,7 @@ mod tests {
             &norderstedt_area(),
             MapKind::Schoolyard,
             None,
+            false,
             date,
             None,
         )
@@ -5168,8 +5198,16 @@ mod tests {
         ))
         .unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 8).unwrap();
-        let project =
-            init_project(dir.path(), &area, MapKind::Schoolyard, None, date, None).unwrap();
+        let project = init_project(
+            dir.path(),
+            &area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
         let bbox = project.bbox().unwrap();
         crate::fetch::test_support::serve_synthetic_hamburg(&fetcher, &bbox);
         crate::fetch::test_support::serve_synthetic_schleswig_holstein(&fetcher, &bbox);
@@ -5603,6 +5641,7 @@ mod tests {
             &rostock_area(),
             MapKind::Schoolyard,
             None,
+            false,
             date,
             None,
         )
@@ -5991,8 +6030,16 @@ mod tests {
         ))
         .unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 8).unwrap();
-        let project =
-            init_project(dir.path(), &area, MapKind::Schoolyard, None, date, None).unwrap();
+        let project = init_project(
+            dir.path(),
+            &area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
         let bbox = project.bbox().unwrap();
         crate::fetch::test_support::serve_synthetic_mecklenburg_vorpommern(&fetcher, &bbox);
         // The Brandenburg side: one building, no land use, the Brandenburg OSM extract. Geofabrik's
@@ -6124,6 +6171,7 @@ mod tests {
                 &area,
                 MapKind::Sprint,
                 None,
+                false,
                 date,
                 None,
             )
@@ -6140,6 +6188,7 @@ mod tests {
             &fixture_area(),
             MapKind::Sprint,
             None,
+            false,
             date,
             None,
         )
@@ -6215,6 +6264,7 @@ mod tests {
             &fixture_area(),
             MapKind::Sprint,
             None,
+            false,
             NaiveDate::from_ymd_opt(2026, 11, 7).unwrap(),
             None,
         )
@@ -6471,7 +6521,16 @@ mod tests {
 
     fn school_project(dir: &Path) {
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
-        init_project(dir, &fixture_area(), MapKind::Schoolyard, None, date, None).unwrap();
+        init_project(
+            dir,
+            &fixture_area(),
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
     }
 
     fn fetch(dir: &Path, fetcher: &MapFetcher, cache: &Cache) -> (ProjectFile, Vec<String>) {
@@ -6596,7 +6655,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         )
         .unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
-        init_project(dir, &area, kind, None, date, None).unwrap();
+        init_project(dir, &area, kind, None, false, date, None).unwrap();
     }
 
     const THURINGIA_HEIGHTS: &str = "https://geoportal.geoportal-th.de/hoehendaten/Uebersichten/README_Hoehendaten_2020-2025.pdf";
@@ -8462,7 +8521,16 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let root = tempfile::tempdir().unwrap();
         let dir = root.path().join("Straußberg Schule");
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
-        init_project(&dir, &fixture_area(), MapKind::Schoolyard, None, date, None).unwrap();
+        init_project(
+            &dir,
+            &fixture_area(),
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
         let outcome = export_ocad(&dir, false).unwrap();
         assert_eq!(outcome.map.file_name().unwrap(), "Straussberg Schule.ocd");
         assert_eq!(
@@ -9435,7 +9503,16 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let classes = |e: f64, n: f64, vegetation: bool| {
             let dir = tempfile::tempdir().unwrap();
             let area = utm32_area_at(e, n, 100.0);
-            init_project(dir.path(), &area, MapKind::Schoolyard, None, date, None).unwrap();
+            init_project(
+                dir.path(),
+                &area,
+                MapKind::Schoolyard,
+                None,
+                false,
+                date,
+                None,
+            )
+            .unwrap();
             if !vegetation {
                 refuse_vegetation(dir.path());
             }
@@ -9874,7 +9951,16 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         ))
         .unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
-        init_project(dir.path(), &area, MapKind::Schoolyard, None, date, None).unwrap();
+        init_project(
+            dir.path(),
+            &area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
         let tile = crate::tiles::TileId::parse("33392-5820").unwrap();
         serve_synthetic_tile(fetcher, tile, "2026-01-26");
         fetcher.insert_prefix(
@@ -9920,8 +10006,16 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         ))
         .unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
-        let project =
-            init_project(dir.path(), &area, MapKind::Schoolyard, None, date, None).unwrap();
+        let project = init_project(
+            dir.path(),
+            &area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
         crate::fetch::test_support::serve_synthetic_saxony(fetcher, &project.bbox().unwrap());
         (dir, cache_dir, cache)
     }
@@ -10117,7 +10211,8 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         ))
         .unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
-        let project = init_project(dir.path(), &area, MapKind::Sprint, None, date, None).unwrap();
+        let project =
+            init_project(dir.path(), &area, MapKind::Sprint, None, false, date, None).unwrap();
         assert!(crate::tiles::tiles_covering(&project.bbox().unwrap()).len() > 1);
         let fetcher = MapFetcher::default();
         let tile = crate::tiles::TileId::parse("33410-5691").unwrap();
@@ -10196,8 +10291,16 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let cache_dir = tempfile::tempdir().unwrap();
         let cache = Cache::new(cache_dir.path().to_path_buf());
         let date = NaiveDate::from_ymd_opt(2026, 11, 8).unwrap();
-        let project =
-            init_project(dir.path(), area, MapKind::Schoolyard, None, date, None).unwrap();
+        let project = init_project(
+            dir.path(),
+            area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
         crate::fetch::test_support::serve_synthetic_nrw(fetcher, &project.bbox().unwrap());
         // The double serves no point clouds.
         refuse_vegetation(dir.path());
@@ -10655,8 +10758,16 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let cache_dir = tempfile::tempdir().unwrap();
         let cache = Cache::new(cache_dir.path().to_path_buf());
         let date = NaiveDate::from_ymd_opt(2026, 11, 8).unwrap();
-        let project =
-            init_project(dir.path(), area, MapKind::Schoolyard, None, date, None).unwrap();
+        let project = init_project(
+            dir.path(),
+            area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
         crate::fetch::test_support::serve_synthetic_lgln(fetcher, &project.bbox().unwrap());
         use freemapper_sources::wfs::{LGLN, test_support as fixtures};
         for (type_name, body) in [
@@ -11241,8 +11352,16 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let cache_dir = tempfile::tempdir().unwrap();
         let cache = Cache::new(cache_dir.path().to_path_buf());
         let date = NaiveDate::from_ymd_opt(2026, 11, 8).unwrap();
-        let project =
-            init_project(dir.path(), area, MapKind::Schoolyard, None, date, None).unwrap();
+        let project = init_project(
+            dir.path(),
+            area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
         crate::fetch::test_support::serve_synthetic_rp(fetcher, &project.bbox().unwrap());
         use freemapper_sources::wfs::{self as alkis_wfs, test_support as fixtures};
         for (service, buildings, land_use) in [
@@ -11613,8 +11732,16 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         ))
         .unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 8).unwrap();
-        let project =
-            init_project(dir.path(), &area, MapKind::Schoolyard, None, date, None).unwrap();
+        let project = init_project(
+            dir.path(),
+            &area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
         assert_eq!(project.crs(), Crs::Utm32);
         let koeln = crate::sources::osm::extract_of("nordrheinwestfalen", 3);
         let duesseldorf = crate::sources::osm::extract_of("nordrheinwestfalen", 2);
@@ -16005,6 +16132,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             &fixture_area(),
             MapKind::Schoolyard,
             None,
+            false,
             date,
             Some("  ".to_string()),
         )
@@ -16065,6 +16193,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             &fixture_area(),
             MapKind::Sprint,
             None,
+            false,
             date,
             None,
         )
@@ -17026,6 +17155,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             &fixture_area(),
             MapKind::Schoolyard,
             Some(0),
+            false,
             date,
             None,
         );
@@ -17041,8 +17171,16 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let dir = tempfile::tempdir().unwrap();
         let area = fixture_area();
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
-        let project =
-            init_project(dir.path(), &area, MapKind::Schoolyard, None, date, None).unwrap();
+        let project = init_project(
+            dir.path(),
+            &area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
         let georef = Georeferencing::new(area.centroid(), 1000, date).unwrap();
         let outline = crate::build::assembly::map_area_outline(
             &area,

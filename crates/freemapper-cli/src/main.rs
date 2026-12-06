@@ -1287,7 +1287,7 @@ fn run(
                 parse_green_thresholds(asked)?;
             }
             let today = chrono::Local::now().date_naive();
-            let project = init_project(&dir, &area, kind.into(), scale, today, title)?;
+            let project = init_project(&dir, &area, kind.into(), scale, false, today, title)?;
             println!(
                 "{}",
                 text("cli-created-project", &[("path", v(dir.display()))])

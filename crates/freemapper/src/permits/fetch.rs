@@ -510,6 +510,7 @@ mod tests {
             &area,
             MapKind::Sprint,
             None,
+            false,
             date("2026-11-13"),
             None,
         )
@@ -740,6 +741,7 @@ mod tests {
             &area,
             MapKind::Sprint,
             None,
+            false,
             date("2026-11-13"),
             None,
         )
@@ -775,6 +777,7 @@ mod tests {
             &area,
             MapKind::Sprint,
             None,
+            false,
             date("2026-11-13"),
             None,
         )
@@ -797,6 +800,7 @@ mod tests {
             &project.area().unwrap(),
             MapKind::Sprint,
             None,
+            false,
             date("2026-11-13"),
             None,
         )
@@ -1096,6 +1100,7 @@ mod tests {
             &area,
             MapKind::Sprint,
             None,
+            false,
             date("2026-11-13"),
             None,
         )
@@ -1700,6 +1705,7 @@ mod poland {
             &area,
             MapKind::Sprint,
             None,
+            false,
             "2026-11-22".parse().unwrap(),
             None,
         )
@@ -1890,6 +1896,7 @@ mod poland {
                     &area,
                     MapKind::Sprint,
                     None,
+                    false,
                     "2026-11-22".parse().unwrap(),
                     None,
                 )
@@ -2030,6 +2037,7 @@ mod poland {
             &area,
             MapKind::Sprint,
             None,
+            false,
             "2026-11-22".parse().unwrap(),
             None,
         )
@@ -2468,6 +2476,7 @@ mod czechia {
             &area,
             MapKind::Forest,
             None,
+            false,
             "2026-11-27".parse().unwrap(),
             None,
         )
@@ -2699,6 +2708,7 @@ mod sweden {
             &area,
             MapKind::Forest,
             None,
+            false,
             "2026-11-29".parse().unwrap(),
             None,
         )
@@ -2913,6 +2923,7 @@ mod switzerland {
             &area,
             MapKind::Forest,
             None,
+            false,
             "2026-11-30".parse().unwrap(),
             None,
         )
@@ -3121,6 +3132,7 @@ mod austria {
             &area,
             MapKind::Forest,
             None,
+            false,
             "2026-11-30".parse().unwrap(),
             None,
         )
@@ -3334,6 +3346,7 @@ mod france {
             &area,
             MapKind::Forest,
             None,
+            false,
             "2026-12-06".parse().unwrap(),
             None,
         )

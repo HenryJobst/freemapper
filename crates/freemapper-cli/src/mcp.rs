@@ -612,7 +612,7 @@ impl FreemapperServer {
             return failure(describe(&e));
         }
         let today = chrono::Local::now().date_naive();
-        match init_project(&dir, &area, kind, req.scale, today, req.title) {
+        match init_project(&dir, &area, kind, req.scale, false, today, req.title) {
             Ok(project) => {
                 if let Err(e) = save_content(
                     &dir,

@@ -43,8 +43,16 @@ fn british_projects_use_the_local_utm_zone_and_lidar_source() {
         ),
     ] {
         let path = root.path().join(place);
-        init_project(&path, &area_at(lon, lat), MapKind::Sprint, None, date, None)
-            .unwrap_or_else(|e| panic!("{place}: {e}"));
+        init_project(
+            &path,
+            &area_at(lon, lat),
+            MapKind::Sprint,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap_or_else(|e| panic!("{place}: {e}"));
         let project = ProjectFile::load(&path).unwrap();
         assert_eq!(project.crs().epsg(), epsg, "{place}");
         assert_eq!(project.provider.unwrap().as_str(), "greatbritain");
@@ -59,6 +67,7 @@ fn british_projects_use_the_local_utm_zone_and_lidar_source() {
         &area_at(-5.93, 54.59),
         MapKind::Sprint,
         None,
+        false,
         date,
         None,
     );
@@ -129,6 +138,7 @@ fn init_london(dir: &std::path::Path) {
         &area_at(-0.1, 51.5),
         MapKind::Sprint,
         None,
+        false,
         chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap(),
         None,
     )
@@ -231,7 +241,7 @@ fn welsh_permit_notes_clip_councils_and_reuse_stored_boundaries_offline() {
     let dir = root.path().join("cardiff");
     let area = area_at(-3.18, 51.48);
     let date = "2026-12-03".parse().unwrap();
-    let project = init_project(&dir, &area, MapKind::Forest, None, date, None).unwrap();
+    let project = init_project(&dir, &area, MapKind::Forest, None, false, date, None).unwrap();
     let cache = Cache::new(root.path().join("cache"));
 
     // A clipped map covering half of each council and one feature outside the map.
@@ -323,7 +333,7 @@ fn british_designations_are_clipped_and_available_offline() {
     ] {
         let dir = root.path().join(nation);
         let area = area_at(lon, lat);
-        let project = init_project(&dir, &area, MapKind::Sprint, None, date, None).unwrap();
+        let project = init_project(&dir, &area, MapKind::Sprint, None, false, date, None).unwrap();
         let geometry = |west, east| {
             serde_json::json!({"type": "Polygon", "coordinates": [[
                 [west, lat - 0.001], [east, lat - 0.001], [east, lat + 0.001],

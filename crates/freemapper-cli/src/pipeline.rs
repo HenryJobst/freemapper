@@ -1636,6 +1636,7 @@ mod tests {
             &area,
             freemapper::project::MapKind::Schoolyard,
             None,
+            false,
             date,
             None,
         )

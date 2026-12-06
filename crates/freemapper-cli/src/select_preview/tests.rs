@@ -35,6 +35,7 @@ fn project_in(dir: &Path, exported: bool) -> PathBuf {
         &school_area(),
         MapKind::Schoolyard,
         None,
+        false,
         date,
         None,
     )

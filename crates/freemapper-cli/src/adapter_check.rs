@@ -464,7 +464,7 @@ fn live(checked: Checked, live_box: &LiveBox, cache: &Cache) -> Result<Live, Can
     let today = chrono::Local::now().date_naive();
     let lang = crate::text::lang();
     let mut live = Live::default();
-    let mut failure = init_project(&dir, &area, MapKind::Sprint, None, today, None)
+    let mut failure = init_project(&dir, &area, MapKind::Sprint, None, false, today, None)
         .err()
         .map(|error| crate::errors::message(&error, &lang));
     let fetcher = HttpFetcher::new();

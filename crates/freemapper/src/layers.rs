@@ -534,7 +534,7 @@ mod tests {
         .unwrap();
         let area = crate::area::MapArea::from_geojson(&text).unwrap();
         let date = "2026-11-07".parse().unwrap();
-        init_project(dir, &area, MapKind::Schoolyard, None, date, None).unwrap();
+        init_project(dir, &area, MapKind::Schoolyard, None, false, date, None).unwrap();
     }
 
     fn fetched(dir: &Path, cache: &Cache) {
@@ -1988,7 +1988,7 @@ mod tests {
     fn berlin_project(dir: &Path) {
         let date = "2026-11-07".parse().unwrap();
         let area = square(13.379, 52.488, 0.002);
-        init_project(dir, &area, MapKind::Schoolyard, None, date, None).unwrap();
+        init_project(dir, &area, MapKind::Schoolyard, None, false, date, None).unwrap();
     }
 
     #[test]
