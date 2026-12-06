@@ -1016,9 +1016,11 @@ mod tests {
             .check_scale(10_000)
             .unwrap_err()
             .localize(&de);
-        assert_eq!(
-            scale,
-            "Der Maßstab 1:10000 ist für Sprintkarten nicht erlaubt; nehmen Sie 1:3000, 1:4000, 1:5000"
+        assert!(
+            scale.starts_with(
+                "Der Maßstab 1:10000 ist für Sprintkarten nicht erlaubt; nehmen Sie 1:500"
+            ),
+            "{scale}"
         );
         let space = ProjectError::NotEnoughSpace(shortfall(Part::Terrain)).localize(&de);
         assert!(

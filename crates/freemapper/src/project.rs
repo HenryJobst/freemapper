@@ -3882,7 +3882,7 @@ mod tests {
     }
 
     #[test]
-    fn init_accepts_only_the_scales_print_knows() {
+    fn init_refuses_a_scale_outside_the_range_of_the_kind() {
         let dir = tempfile::tempdir().unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 7).unwrap();
         let area = MapArea::from_geojson(
@@ -3894,7 +3894,10 @@ mod tests {
         for (kind, scale, hint) in [
             (MapKind::Schoolyard, 2000, "1:1000"),
             (MapKind::Schoolyard, 4000, "1:1000"),
-            (MapKind::Sprint, 2000, "1:3000, 1:4000, 1:5000"),
+            (MapKind::Sprint, 499, "1:500 to 1:8000"),
+            (MapKind::Sprint, 8001, "1:500 to 1:8000"),
+            (MapKind::Forest, 4999, "1:5000 to 1:25000"),
+            (MapKind::Forest, 25001, "1:5000 to 1:25000"),
         ] {
             let project = dir.path().join(format!("p{scale}"));
             let err = init_project(&project, &area, kind, Some(scale), date, None).unwrap_err();
@@ -3945,6 +3948,101 @@ mod tests {
             "{warnings:?}"
         );
         project.scale_denominator = 1000;
+        project.save(dir.path()).unwrap();
+        let mut warnings = Vec::new();
+        ProjectFile::load_reporting(dir.path(), &mut |m| warnings.push(m.to_string())).unwrap();
+        assert!(warnings.is_empty(), "{warnings:?}");
+    }
+
+    #[test]
+    fn check_scale_accepts_the_range_and_classes_it() {
+        for scale in [3000, 4000, 5000] {
+            assert!(
+                matches!(MapKind::Sprint.check_scale(scale), Ok(ScaleClass::Usual)),
+                "sprint 1:{scale}"
+            );
+        }
+        for scale in [2000, 8000] {
+            assert!(
+                matches!(MapKind::Sprint.check_scale(scale), Ok(ScaleClass::Unusual)),
+                "sprint 1:{scale}"
+            );
+        }
+        for scale in [499, 8001] {
+            let err = MapKind::Sprint.check_scale(scale).unwrap_err();
+            assert!(
+                matches!(err, ProjectError::ScaleNotAllowed { .. }),
+                "{err:?}"
+            );
+            let text = err.to_string();
+            assert!(text.contains("1:500") && text.contains("1:8000"), "{text}");
+        }
+        for scale in [5000, 25000] {
+            assert!(
+                matches!(MapKind::Forest.check_scale(scale), Ok(ScaleClass::Unusual)),
+                "forest 1:{scale}"
+            );
+        }
+        for scale in [4999, 25001] {
+            let err = MapKind::Forest.check_scale(scale).unwrap_err().to_string();
+            assert!(err.contains("1:5000 to 1:25000"), "{err}");
+        }
+        assert!(matches!(
+            MapKind::Schoolyard.check_scale(2000),
+            Err(ProjectError::ScaleNotAllowed { .. })
+        ));
+        assert!(matches!(
+            MapKind::Sprint.check_scale(0),
+            Err(ProjectError::InvalidScale(0))
+        ));
+    }
+
+    #[test]
+    fn scale_note_marks_an_unusual_scale() {
+        let id = |kind: MapKind, scale| kind.scale_note(scale).map(|note| note.id());
+        assert_eq!(id(MapKind::Sprint, 5000), Some("note-scale-outside-norm"));
+        assert_eq!(id(MapKind::Sprint, 2000), Some("note-scale-unusual"));
+        assert_eq!(id(MapKind::Forest, 25000), Some("note-scale-unusual"));
+        assert_eq!(id(MapKind::Sprint, 4000), None);
+        assert_eq!(id(MapKind::Sprint, 3000), None);
+        assert_eq!(id(MapKind::Forest, 10000), None);
+        assert_eq!(id(MapKind::Schoolyard, 1000), None);
+    }
+
+    /// Projects stored by an older version keep loading as they did.
+    #[test]
+    fn old_scales_load_without_a_warning() {
+        for (kind, scale) in [
+            (MapKind::Schoolyard, 1000),
+            (MapKind::Sprint, 4000),
+            (MapKind::Sprint, 5000),
+            (MapKind::Forest, 7500),
+            (MapKind::Forest, 10000),
+            (MapKind::Forest, 15000),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            school_project(dir.path());
+            let mut project = ProjectFile::load(dir.path()).unwrap();
+            project.map_kind = kind;
+            project.scale_denominator = scale;
+            project.save(dir.path()).unwrap();
+            let mut warnings = Vec::new();
+            let loaded =
+                ProjectFile::load_reporting(dir.path(), &mut |m| warnings.push(m.to_string()))
+                    .unwrap();
+            assert_eq!(loaded.scale_denominator, scale);
+            assert!(warnings.is_empty(), "{kind:?} 1:{scale}: {warnings:?}");
+        }
+    }
+
+    /// The confirmation belongs to creating a project: a stored unusual scale loads quietly.
+    #[test]
+    fn a_stored_unusual_scale_loads_without_a_warning() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.map_kind = MapKind::Sprint;
+        project.scale_denominator = 2000;
         project.save(dir.path()).unwrap();
         let mut warnings = Vec::new();
         ProjectFile::load_reporting(dir.path(), &mut |m| warnings.push(m.to_string())).unwrap();
@@ -6016,7 +6114,7 @@ mod tests {
         assert_eq!(MapKind::Forest.default_buffer_m(), 100.0);
         assert_eq!(MapKind::Forest.landform_min_height_m(), 1.0);
         let err = MapKind::Forest.check_scale(4000).unwrap_err().to_string();
-        assert!(err.contains("1:7500, 1:10000, 1:15000"), "{err}");
+        assert!(err.contains("1:5000 to 1:25000"), "{err}");
     }
 
     #[test]
