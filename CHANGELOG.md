@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Frankreich hat Beispielkarten: die Altstadt von Annecy als Sprintkarte und die Gorges de Franchard im Wald von Fontainebleau als Waldkarte, mit Trainingskarte, Prüfausdruck, OCAD-Dateien und Ebenenseiten. Die Ebenenseiten führen jetzt auch den Layer `candidates-laser-vegetation` auf.
+
 ### Geändert
 
 - Desktop-Anwendung (`gui`): *Speichern* ist wie auf der Gebietsseite auch bei einem unveränderten Projekt aktiv und bestätigt „Gespeichert“. Der Abschnitt mit den Geländewerten heißt nicht mehr wie die Überschrift darüber „Karte“, sondern „Gelände“.

@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-CANDIDATES = ["terrain", "water", "vegetation", "paths", "barriers", "features", "out-of-bounds"]
+CANDIDATES = ["terrain", "water", "vegetation", "laser-vegetation", "paths", "barriers", "features", "out-of-bounds"]
 TEMPLATES = ["orthophoto", "hillshade", "slope", "relief", "ndsm", "k5"]
 
 TEXT = {
@@ -23,8 +23,9 @@ TEXT = {
         "heading": "Die Ebenen",
         "back": "Beispielübersicht",
         "readme": "README.md",
+        "numbers": {7: "sieben", 8: "acht"},
         "intro": (
-            "freemapper schreibt zur Karte (der Grundkarte unten) sieben Kandidaten-Layer und die Vorlagen, nach denen man sie prüft. "
+            "freemapper schreibt zur Karte (der Grundkarte unten) {n} Kandidaten-Layer und die Vorlagen, nach denen man sie prüft. "
             "Die Layer liegen als `templates/candidates-<Layer>.omap` im Projekt und starten in OOM ausgeblendet. "
             "Ein Klick auf ein Bild zeigt die Ebene in voller Größe."
         ),
@@ -39,6 +40,7 @@ TEXT = {
             "terrain": "Gelände",
             "water": "Gewässer",
             "vegetation": "Vegetation",
+            "laser-vegetation": "Vegetation (Laser)",
             "paths": "Wege",
             "barriers": "Barrieren",
             "features": "Objekte",
@@ -59,8 +61,9 @@ TEXT = {
         "heading": "The layers",
         "back": "Examples overview",
         "readme": "README.en.md",
+        "numbers": {7: "seven", 8: "eight"},
         "intro": (
-            "Next to the map (the base map below), freemapper writes seven candidate layers and the templates you check them against. "
+            "Next to the map (the base map below), freemapper writes {n} candidate layers and the templates you check them against. "
             "The layers are `templates/candidates-<layer>.omap` in the project and start hidden in OOM. "
             "A click on an image shows the layer at full size."
         ),
@@ -75,6 +78,7 @@ TEXT = {
             "terrain": "Terrain",
             "water": "Water",
             "vegetation": "Vegetation",
+            "laser-vegetation": "Vegetation (laser)",
             "paths": "Paths",
             "barriers": "Barriers",
             "features": "Features",
@@ -148,7 +152,7 @@ def page(project: Path, lang: str, title: str) -> str:
         "",
         f"[{t['back']}](../{t['readme']}) · [{t['other_name']}]({t['other']})",
         "",
-        t["intro"],
+        t["intro"].format(n=t["numbers"].get(len(candidates), str(len(candidates)))),
         "",
         *([f"## {t['base']}", "", table([cell("layers", "map", t["base_label"])]), ""] if have("map") else []),
         f"## {t['candidates']}",

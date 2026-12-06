@@ -1,0 +1,59 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-12-06"
+buffer_m = 100.0
+crs = 25831
+provider = "ign"
+title = "Gorges de Franchard"
+tiles = []
+
+[map_area]
+coordinates = [[[2.616, 48.405], [2.632, 48.405], [2.632, 48.413], [2.616, 48.413], [2.616, 48.405]]]
+type = "Polygon"
+
+[buildings]
+bbox = [471480.0, 5361281.0, 472869.0, 5362377.0]
+fetched = "2026-12-06"
+count = 3
+
+[land_use]
+bbox = [471480.0, 5361281.0, 472869.0, 5362377.0]
+fetched = "2026-12-06"
+count = 10
+
+[osm]
+extract = "2026-12-05"
+area = [48.40410169, 2.61464673, 48.41389831, 2.63335327]
+count = 157
+
+[orthophoto]
+fetched = "2026-12-06"
+bbox = [471480.268, 5361281.297, 472868.694, 5362376.337]
+
+[terrain]
+fetched = "2026-12-06"
+bbox = [471480.268, 5361281.297, 472868.694, 5362376.337]
+
+[surface]
+fetched = "2026-12-06"
+bbox = [471480.268, 5361281.297, 472868.694, 5362376.337]
+
+[[point_clouds]]
+tile = "0671-6812_2025-01-21_4-5-10-10"
+url = "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_KF_2025-01-21/LHD_FXX_0671_6812_PTS_LAMB93_IGN69.copc.laz"
+published = "2024-03-07"
+
+[[point_clouds]]
+tile = "0671-6813_2025-01-21_4-0-10-8"
+url = "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_KF_2025-01-21/LHD_FXX_0671_6813_PTS_LAMB93_IGN69.copc.laz"
+published = "2024-03-08"
+
+[[point_clouds]]
+tile = "0672-6812_2025-01-21_0-5-9-10"
+url = "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_KF_2025-01-21/LHD_FXX_0672_6812_PTS_LAMB93_IGN69.copc.laz"
+published = "2024-03-07"
+
+[[point_clouds]]
+tile = "0672-6813_2025-01-21_0-0-9-8"
+url = "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_KF_2025-01-21/LHD_FXX_0672_6813_PTS_LAMB93_IGN69.copc.laz"
+published = "2024-03-08"

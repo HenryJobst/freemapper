@@ -2236,7 +2236,7 @@ Besonderheiten der Daten:
   und rechnet jede Kachel einmal in die UTM-Zone der Karte um. Eine Waldkarte von 4 km² braucht rund 1 GB; kleine Karten brauchen anteilig mehr als ihre Fläche,
   weil die groben Stufen der Kachel immer mitkommen. Das IGN gibt keine Jahreszeit vor; bei Befliegungen im Frühjahr und Sommer dringt der
   Laser schlechter durch das Laub.
-- Genehmigungshinweise und Beispielkarten gibt es für Frankreich noch nicht.
+- Genehmigungshinweise gibt es für Frankreich noch nicht. Beispielkarten zeigen die [Vieille ville d'Annecy und die Gorges de Franchard](../../examples/international.md#frankreich).
 
 Das Kartengebiet muss vollständig in Frankreich liegen; Küstengewässer zählen dazu. Quellenangabe: „© IGN (Licence
 Ouverte 2.0)“, mit Gebäuden und Landnutzung „© IGN, ASP (Licence Ouverte 2.0)“, jeweils mit dem Tag des Abrufs, und „© OpenStreetMap contributors, ODbL“. Die
