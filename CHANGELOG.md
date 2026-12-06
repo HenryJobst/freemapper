@@ -18,6 +18,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Desktop-Anwendung (`gui`), wie auf der Gebietsseite: Die Vorschau ist ein Abschnitt, der sich zuklappen lässt. Während eine neue Vorschau berechnet wird, verblasst das alte Bild. Beim Start eines Laufs bekommt *Abbrechen* den Tastaturfokus, am Ende *Ordner öffnen*.
 - Desktop-Anwendung (`gui`): *Speichern* ist wie auf der Gebietsseite auch bei einem unveränderten Projekt aktiv und bestätigt „Gespeichert“. Der Abschnitt mit den Geländewerten heißt nicht mehr wie die Überschrift darüber „Karte“, sondern „Gelände“.
 
+### Behoben
+
+- In der Tabelle „Unterstützte Länder“ der README führt die Spalte „Gebiet“ bei jedem Land mit Beispielen auf den eigenen Abschnitt in `examples/international.md` (Schweiz und Österreich hatten keinen Link, Frankreich nannte die Kartennamen). Die Beispielübersicht nennt Großbritannien, und die Quellenzeilen von England, Wales und Schottland nennen wie die anderen Länder Gebäude, Wege, Landnutzung und das fehlende Luftbild.
+
 ## [0.34.0] - 2026-12-06
 
 ### Hinzugefügt
