@@ -4969,7 +4969,10 @@ pub(crate) mod tests {
             window.attribution()
         );
 
-        let deadline = Instant::now() + Duration::from_secs(10);
+        // Every round draws a whole window of 1180 x 2600 pixels in software; with the other
+        // tests running beside it a round takes seconds, so the wait is generous. It ends as
+        // soon as the tiles show.
+        let deadline = Instant::now() + Duration::from_secs(90);
         loop {
             let after = histogram_of(&mut window);
             let blue = after
