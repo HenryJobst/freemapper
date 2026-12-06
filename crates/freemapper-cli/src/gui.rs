@@ -3174,6 +3174,7 @@ pub(crate) mod tests {
     use freemapper::project::{MapKind, PaperFrame, init_project};
 
     use super::*;
+    use crate::gui_map::OSM_MAX_ZOOM;
     use crate::jobs::{JobHub, JobState};
     use crate::pipeline::{Event, ResultFile, RunControl, RunOptions, RunReport, Step};
     use crate::select_run::FolderOpener;
@@ -7275,6 +7276,81 @@ pub(crate) mod tests {
             *counts.entry(*pixel).or_insert(0_usize) += 1;
         }
         counts.into_iter().max_by_key(|(_, n)| *n).unwrap()
+    }
+
+    /// Remembers the zoom level of every tile it is asked for.
+    struct AskedZooms(Arc<Mutex<Vec<i32>>>);
+
+    impl TileSource for AskedZooms {
+        fn fetch(&self, key: crate::gui_tiles::Key) -> Option<Vec<u8>> {
+            self.0.lock().unwrap().push(key.0);
+            None
+        }
+    }
+
+    /// The deepest level a screen of `scale` asks for while the map is at `zoom`.
+    fn deepest_asked(scale: f32, zoom: i32) -> i32 {
+        let root = tempfile::tempdir().unwrap();
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let model = model_in(&root.path().join("new"), &root.path().join("cache"));
+        let mut window = Window::new(
+            model,
+            Arc::new(FakeOpener),
+            Arc::new(AskedZooms(Arc::clone(&asked))),
+            Arc::new(school_places()),
+        );
+        window.map.view.zoom = zoom;
+        let mut target = cpui::Offscreen::new(1180.0, 780.0, scale).unwrap();
+        let mut ctx = cpui::Context::new(cpui::Theme::light());
+        ctx.frame(&mut target, &mut window);
+        assert_eq!(window.map.view.zoom, zoom);
+
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while asked.lock().unwrap().len() < window.basemap().len() {
+            assert!(Instant::now() < deadline, "not every tile was asked for");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let deepest = asked.lock().unwrap().iter().copied().max();
+        deepest.expect("no tile was asked for")
+    }
+
+    #[test]
+    fn a_sharp_screen_loads_one_level_deeper_where_there_is_one() {
+        assert_eq!(deepest_asked(1.0, 10), 10);
+        assert_eq!(deepest_asked(1.5, 10), 11);
+        assert_eq!(deepest_asked(2.0, OSM_MAX_ZOOM), OSM_MAX_ZOOM);
+    }
+
+    #[test]
+    fn an_unreadable_project_names_no_page_size() {
+        let (_root, dir, _runner, mut driven) = driven_project();
+        std::fs::write(dir.join("freemapper.toml"), "not = [toml").unwrap();
+        driven.window.choose(there());
+        driven.frame();
+
+        let check = driven.window.check().unwrap();
+        assert!(check.problem.is_some(), "{check:?}");
+        let size = TEXTS.text(
+            &driven.window.model.lang,
+            "page-size",
+            &[
+                ("width", v("0".to_string())),
+                ("height", v("0".to_string())),
+            ],
+        );
+        assert!(driven.named(&size).is_none());
+    }
+
+    #[test]
+    fn the_opened_folder_is_a_plain_notice_without_the_version() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        click_text(&mut driven, "page-run-start");
+        finish(&mut driven.window.model);
+        driven.frame();
+
+        click_text(&mut driven, "page-open-folder");
+
+        assert!(shown(&driven, "page-opened-folder").is_some());
     }
 
     /// Serves a red tile for every address.
