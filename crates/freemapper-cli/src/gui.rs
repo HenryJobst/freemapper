@@ -5862,6 +5862,9 @@ pub(crate) mod tests {
         };
 
         assert!(changed(&mut driven, 9) > 100_000);
+        // Up to the last zoom level before the limit it is drawn, from the limit on it is not.
+        assert!(changed(&mut driven, COVERAGE_HIDDEN_FROM - 1) > 100_000);
+        assert!(changed(&mut driven, COVERAGE_HIDDEN_FROM) < 5_000);
         // Close up the map is clear again: only the checkbox itself changes.
         assert!(changed(&mut driven, 14) < 5_000);
     }
