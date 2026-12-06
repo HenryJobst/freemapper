@@ -300,6 +300,7 @@ warning-nrw-list-no-date = la lista de teselas no da fecha para la tesela { $til
 ## After `init`
 
 note-scale-outside-norm = nota: 1:5000 no figura en la norma de sprint; freemapper-print avisa de ello y los símbolos se quedan al 100 %
+note-scale-unusual = nota: 1:{ $scale } no es una escala habitual para este tipo de mapa y no figura en la norma; freemapper adapta los símbolos a ella
 
 ## The detail of an error with many forms: a place, a layer
 

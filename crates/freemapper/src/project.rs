@@ -4,6 +4,7 @@
 
 use crate::note::{Arg, Note, note};
 use std::collections::BTreeMap;
+use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 
 use chrono::NaiveDate;
@@ -110,9 +111,9 @@ pub enum ProjectError {
     ScaleNotAllowed {
         kind: &'static str,
         scale: u32,
-        /// The allowed scales as `1:4000, 1:5000`.
+        /// The range of the kind as `1:500 to 1:8000`.
         allowed: String,
-        /// Starts with `. ` when present, or is empty.
+        /// Starts with `. ` when present, or is empty; `check_scale` gives none.
         hint: &'static str,
     },
     #[error("invalid project file: {0}")]
@@ -207,6 +208,15 @@ pub enum ProjectError {
     NotEnoughSpace(crate::space::Shortfall),
 }
 
+/// What [`MapKind::check_scale`] says of a scale inside the range of the kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScaleClass {
+    /// One of [`MapKind::allowed_scales`], which a UI lists.
+    Usual,
+    /// Any other scale in [`MapKind::scale_range`]: drawn after a confirmation.
+    Unusual,
+}
+
 /// Kind of orienteering map; selects norm, symbol set and default scale.
 ///
 /// These are the kinds freemapper writes. The suite's definition is
@@ -243,13 +253,17 @@ impl MapKind {
         self.contract().base_scale()
     }
 
-    /// The map scales freemapper writes for this kind, which freemapper-print accepts (its
-    /// `iof-print.toml` tables). Sprint maps are drawn at 1:4000 (100 % symbols) or 1:5000;
-    /// 1:3000 needs 133 % symbols, which only freemapper-print applies (ADR 0085). Forest maps
-    /// are drawn at 1:15000, 1:10000 or 1:7500 with their own enlargement
-    /// ([`MapKind::symbol_enlargement`]).
+    /// The usual map scales of this kind, the ones a UI lists: sprint 1:3000, 1:4000 and
+    /// 1:5000, forest 1:7500, 1:10000 and 1:15000, schoolyard 1:1000. Any other scale in
+    /// [`MapKind::scale_range`] is unusual: freemapper draws it, but only after a confirmation.
     pub fn allowed_scales(self) -> &'static [u32] {
         self.contract().drawing_scales()
+    }
+
+    /// The scales a map of this kind may be drawn at, ends included: sprint 1:500 to 1:8000,
+    /// forest 1:5000 to 1:25000, schoolyard 1:1000 only.
+    pub fn scale_range(self) -> RangeInclusive<u32> {
+        self.contract().scale_range()
     }
 
     /// The lower-case name, as `freemapper.toml` and the command line write it.
@@ -257,38 +271,45 @@ impl MapKind {
         self.contract().name()
     }
 
-    fn allowed_text(self) -> String {
-        self.allowed_scales()
-            .iter()
-            .map(|s| format!("1:{s}"))
-            .collect::<Vec<_>>()
-            .join(", ")
+    /// The range of the kind joined by `between`: `1:500 to 1:8000`, or `1:1000` for a kind of
+    /// one scale.
+    fn range_text(self, between: &str) -> String {
+        let range = self.scale_range();
+        if range.start() == range.end() {
+            format!("1:{}", range.start())
+        } else {
+            format!("1:{}{between}1:{}", range.start(), range.end())
+        }
     }
 
-    /// Refuses a scale freemapper-print would refuse later.
-    pub fn check_scale(self, scale: u32) -> Result<(), ProjectError> {
+    /// Refuses 0 and a scale outside the range of the kind (which freemapper-print would refuse
+    /// later), and says of any other whether it is a usual one.
+    pub fn check_scale(self, scale: u32) -> Result<ScaleClass, ProjectError> {
         if scale == 0 {
             return Err(ProjectError::InvalidScale(scale));
         }
         if self.allowed_scales().contains(&scale) {
-            return Ok(());
+            return Ok(ScaleClass::Usual);
         }
-        let hint = if self == Self::Sprint && scale == 3000 {
-            ". Draw at 1:4000, freemapper-print enlarges to 1:3000 when printing"
-        } else {
-            ""
-        };
+        if self.scale_range().contains(&scale) {
+            return Ok(ScaleClass::Unusual);
+        }
         Err(ProjectError::ScaleNotAllowed {
             kind: self.name(),
             scale,
-            allowed: self.allowed_text(),
-            hint,
+            allowed: self.range_text(" to "),
+            hint: "",
         })
     }
 
-    /// A note for an allowed scale that has a catch, shown after `init`.
+    /// A note for an allowed scale that has a catch, shown after `init`: sprint 1:5000 is not in
+    /// the norm, and an unusual scale is outside it as well.
     pub fn scale_note(self, scale: u32) -> Option<Note> {
-        (self == Self::Sprint && scale == 5000).then(|| note!("note-scale-outside-norm"))
+        if self == Self::Sprint && scale == 5000 {
+            return Some(note!("note-scale-outside-norm"));
+        }
+        matches!(self.check_scale(scale), Ok(ScaleClass::Unusual))
+            .then(|| note!("note-scale-unusual", scale = scale.to_string()))
     }
 
     pub fn default_buffer_m(self) -> f64 {
@@ -595,12 +616,13 @@ impl ProjectFile {
             .check_scale(project.scale_denominator)
             .is_err()
         {
-            // Loadable all the same: the project may predate the table, and print decides.
+            // Loadable all the same: the file may be edited by hand, and print decides. The dash
+            // reads in every language of the catalog.
             progress(note!(
                 "warning-scale-not-allowed",
                 scale = project.scale_denominator.to_string(),
                 kind = project.map_kind.name(),
-                allowed = project.map_kind.allowed_text()
+                allowed = project.map_kind.range_text("–")
             ));
         }
         Ok(project)

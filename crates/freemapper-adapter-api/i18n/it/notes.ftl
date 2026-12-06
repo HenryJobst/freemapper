@@ -304,6 +304,7 @@ warning-nrw-list-no-date = l'elenco dei riquadri non dà una data per il riquadr
 ## After `init`
 
 note-scale-outside-norm = nota: 1:5000 non è nella norma sprint; freemapper-print lo segnala e i simboli restano al 100 %
+note-scale-unusual = nota: 1:{ $scale } non è una scala usuale per questo tipo di carta e non è nella norma; freemapper adatta i simboli a questa scala
 
 ## The detail of an error with many forms: a place, a layer
 

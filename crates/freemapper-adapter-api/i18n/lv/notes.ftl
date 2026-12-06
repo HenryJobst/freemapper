@@ -297,6 +297,7 @@ warning-nrw-list-no-date = flīžu saraksts nesniedz datumu { $model } flīzei {
 ## After `init`
 
 note-scale-outside-norm = piezīme: 1:5000 nav sprinta normā; freemapper-print par to brīdina, un simboli paliek 100% apmērā
+note-scale-unusual = piezīme: 1:{ $scale } nav parasts mērogs šim kartes veidam un nav normā; freemapper pielāgo simbolus šim mērogam
 
 ## The detail of an error with many forms: a place, a layer
 

@@ -304,6 +304,7 @@ warning-nrw-list-no-date = fliselisten gir ingen dato for { $model }-flisen { $t
 ## After `init`
 
 note-scale-outside-norm = merk: 1:5000 hører ikke til i sprintnormen; freemapper-print advarer om det, og symbolene blir stående på 100 %
+note-scale-unusual = merk: 1:{ $scale } er ikke en vanlig målestokk for denne karttypen og hører ikke til i normen; freemapper tilpasser symbolene til den
 
 ## The detail of an error with many forms: a place, a layer
 

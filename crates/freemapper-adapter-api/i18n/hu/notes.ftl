@@ -300,6 +300,7 @@ warning-nrw-list-no-date = a csempelista nem ad dátumot a(z) { $tile } { $model
 ## After `init`
 
 note-scale-outside-norm = megjegyzés: az 1:5000 nem szerepel a sprintnormában; a freemapper-print figyelmeztet erre, a jelkulcsok pedig 100 %-on maradnak
+note-scale-unusual = megjegyzés: az 1:{ $scale } nem szokásos méretarány ennél a térképfajtánál, és nem szerepel a normában; a freemapper ehhez igazítja a jelkulcsokat
 
 ## The detail of an error with many forms: a place, a layer
 

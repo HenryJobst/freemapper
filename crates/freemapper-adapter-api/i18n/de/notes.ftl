@@ -353,6 +353,7 @@ warning-nrw-list-no-date = Die Kachelliste nennt kein Datum für die Kachel { $t
 ## Nach `init`
 
 note-scale-outside-norm = Hinweis: 1:5000 steht nicht in der Sprintnorm; freemapper-print warnt davor, und die Symbole bleiben bei 100 %
+note-scale-unusual = Hinweis: 1:{ $scale } ist für diese Kartenart kein gebräuchlicher Maßstab und steht nicht in der Norm; freemapper passt die Symbole an diesen Maßstab an
 
 ## Die Einzelheit eines Fehlers mit vielen Formen: ein Ort, eine Ebene
 

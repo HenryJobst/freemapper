@@ -304,6 +304,7 @@ warning-nrw-list-no-date = ruutuluettelo ei anna päivämäärää mallin { $mod
 ## After `init`
 
 note-scale-outside-norm = huomautus: 1:5000 ei kuulu sprinttinormiin; freemapper-print varoittaa siitä ja symbolit pysyvät 100 %:ssa
+note-scale-unusual = huomautus: 1:{ $scale } ei ole tämän karttatyypin tavallinen mittakaava eikä kuulu normiin; freemapper sovittaa symbolit siihen
 
 ## The detail of an error with many forms: a place, a layer
 

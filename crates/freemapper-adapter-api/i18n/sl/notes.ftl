@@ -298,6 +298,7 @@ warning-nrw-list-no-date = seznam ploščic ne navaja datuma za ploščico { $mo
 ## After `init`
 
 note-scale-outside-norm = opomba: 1:5000 ni v normi za sprint; freemapper-print na to opozori, simboli pa ostanejo pri 100 %
+note-scale-unusual = opomba: 1:{ $scale } ni običajno merilo za to vrsto karte in ni v normi; freemapper simbole prilagodi temu merilu
 
 ## The detail of an error with many forms: a place, a layer
 

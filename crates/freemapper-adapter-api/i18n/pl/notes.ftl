@@ -303,6 +303,7 @@ warning-nrw-list-no-date = lista arkuszy nie podaje daty dla arkusza { $tile } (
 ## After `init`
 
 note-scale-outside-norm = uwaga: 1:5000 nie należy do normy sprintowej; freemapper-print ostrzega o tym, a znaki pozostają na 100 %
+note-scale-unusual = uwaga: 1:{ $scale } nie jest zwykłą skalą dla tego rodzaju mapy i nie należy do normy; freemapper dopasowuje znaki do tej skali
 
 ## The detail of an error with many forms: a place, a layer
 

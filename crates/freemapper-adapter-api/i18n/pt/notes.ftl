@@ -300,6 +300,7 @@ warning-nrw-list-no-date = a lista de mosaicos não dá data para o mosaico { $t
 ## After `init`
 
 note-scale-outside-norm = nota: 1:5000 não consta da norma de sprint; o freemapper-print avisa disso e os símbolos ficam a 100 %
+note-scale-unusual = nota: 1:{ $scale } não é uma escala habitual para este tipo de mapa e não consta da norma; o freemapper adapta os símbolos a ela
 
 ## The detail of an error with many forms: a place, a layer
 

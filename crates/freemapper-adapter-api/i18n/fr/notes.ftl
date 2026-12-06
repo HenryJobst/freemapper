@@ -297,6 +297,7 @@ warning-nrw-list-no-date = la liste des tuiles ne donne aucune date pour la tuil
 ## After `init`
 
 note-scale-outside-norm = note : 1:5000 ne fait pas partie de la norme sprint ; freemapper-print le signale et les symboles restent à 100 %
+note-scale-unusual = note : 1:{ $scale } n'est pas une échelle courante pour ce type de carte et ne fait pas partie de la norme ; freemapper adapte les symboles à cette échelle
 
 ## The detail of an error with many forms: a place, a layer
 

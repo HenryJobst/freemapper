@@ -373,6 +373,7 @@ warning-nrw-list-no-date = plytelių sąrašas nenurodo { $model } plytelės { $
 ## After `init`
 
 note-scale-outside-norm = pastaba: 1:5000 nėra sprinto normoje; freemapper-print dėl to perspės, o simboliai lieka 100 %
+note-scale-unusual = pastaba: 1:{ $scale } nėra įprastas šios rūšies žemėlapio mastelis ir nėra normoje; freemapper pritaiko simbolius šiam masteliui
 
 ## The detail of an error with many forms: a place, a layer
 

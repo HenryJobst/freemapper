@@ -299,6 +299,7 @@ warning-nrw-list-no-date = seznam dlaždic neuvádí datum pro dlaždici { $tile
 ## After `init`
 
 note-scale-outside-norm = poznámka: 1:5000 není v normě pro sprint; freemapper-print na to upozorní a symboly zůstanou na 100 %
+note-scale-unusual = poznámka: 1:{ $scale } není pro tento druh mapy obvyklé měřítko a není v normě; freemapper symboly tomuto měřítku přizpůsobí
 
 ## The detail of an error with many forms: a place, a layer
 
