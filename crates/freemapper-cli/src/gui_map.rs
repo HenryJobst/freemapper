@@ -679,6 +679,33 @@ mod tests {
     }
 
     #[test]
+    fn spans_follow_a_slanted_edge() {
+        // The edge from the top left to the bottom right corner runs at x = y.
+        let rings = [vec![(0.0, 0.0), (10.0, 10.0), (0.0, 10.0)]];
+        let map = Rect::new(0.0, 0.0, 10.0, 10.0);
+        assert_eq!(
+            spans(&rings, map, 2.0, true),
+            [
+                Rect::new(0.0, 0.0, 1.0, 2.0),
+                Rect::new(0.0, 2.0, 3.0, 2.0),
+                Rect::new(0.0, 4.0, 5.0, 2.0),
+                Rect::new(0.0, 6.0, 7.0, 2.0),
+                Rect::new(0.0, 8.0, 9.0, 2.0),
+            ]
+        );
+        // The same edge shifted to x = y + 1, so that no coordinate is zero.
+        let shifted = [vec![(3.0, 2.0), (9.0, 8.0), (3.0, 8.0)]];
+        assert_eq!(
+            spans(&shifted, map, 2.0, true),
+            [
+                Rect::new(3.0, 2.0, 1.0, 2.0),
+                Rect::new(3.0, 4.0, 3.0, 2.0),
+                Rect::new(3.0, 6.0, 5.0, 2.0),
+            ]
+        );
+    }
+
+    #[test]
     fn spans_stay_inside_a_map_that_the_rings_reach_beyond() {
         let rings = [vec![
             (-50.0, -50.0),
