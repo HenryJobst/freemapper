@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Desktop-Anwendung (`gui`): Der Mauszeiger folgt wie auf der Gebietsseite dem Werkzeug. Mit Rechteck oder Polygon zeigt die Karte ein Fadenkreuz, über dem Rahmen, den man verschieben kann, den Verschiebezeiger. Die geschlossene Hand erscheint nur noch beim Verschieben der Karte, nicht mehr beim Aufziehen eines Rechtecks. Die Oberfläche (CPUI) ist auf 0.1.4 angehoben; der Schriftsatz dort ist ein anderer, die Schrift kann daher um Haaresbreite anders aussehen.
 - Desktop-Anwendung (`gui`), wie auf der Gebietsseite: Die Vorschau ist ein Abschnitt, der sich zuklappen lässt. Während eine neue Vorschau berechnet wird, verblasst das alte Bild. Beim Start eines Laufs bekommt *Abbrechen* den Tastaturfokus, am Ende *Ordner öffnen*.
 - Desktop-Anwendung (`gui`): *Speichern* ist wie auf der Gebietsseite auch bei einem unveränderten Projekt aktiv und bestätigt „Gespeichert“. Der Abschnitt mit den Geländewerten heißt nicht mehr wie die Überschrift darüber „Karte“, sondern „Gelände“.
 

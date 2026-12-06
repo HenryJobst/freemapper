@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Desktop app (`gui`): the mouse pointer follows the tool, as on the area page. With the rectangle or polygon tool the map shows a crosshair, and the four-way move pointer over the frame that can be moved. The closed hand shows only while the map is moved, no longer while a rectangle is dragged. The interface library (CPUI) is raised to 0.1.4; its text engine is a different one, so type may look a hair different.
 - Desktop app (`gui`), as on the area page: the preview is a section that can be closed. While a new preview is computed, the old picture fades. When a run starts, *Cancel* gets the keyboard focus, and at its end *Open folder*.
 - Desktop app (`gui`): *Save* is on for an unchanged project as on the area page and confirms “Saved”. The section with the terrain values is no longer called “Map” like the heading above it but “Terrain”.
 
