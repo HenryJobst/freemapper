@@ -51,7 +51,7 @@ Terrain and surface model come from the BEV (laser scan, 1 m), the orthophoto fr
 
 ## England
 
-Environment Agency LiDAR, 1 m.
+Terrain from the Environment Agency LiDAR, 1 m; buildings, paths and land use from OpenStreetMap (Geofabrik), no orthophoto.
 
 | Preview | Kind | Area | Map objects | Candidates | Symbols |
 |---|---|---|---:|---:|---:|
@@ -60,7 +60,7 @@ Environment Agency LiDAR, 1 m.
 
 ## Wales
 
-Welsh Government LiDAR, 1 m.
+Terrain from the Welsh Government LiDAR, 1 m; buildings, paths and land use from OpenStreetMap (Geofabrik), no orthophoto.
 
 | Preview | Kind | Area | Map objects | Candidates | Symbols |
 |---|---|---|---:|---:|---:|
@@ -69,7 +69,7 @@ Welsh Government LiDAR, 1 m.
 
 ## Scotland
 
-Scottish Land LiDAR Programme, 0.5 m.
+Terrain from the Scottish Land LiDAR Programme, 0.5 m; buildings, paths and land use from OpenStreetMap (Geofabrik), no orthophoto.
 
 | Preview | Kind | Area | Map objects | Candidates | Symbols |
 |---|---|---|---:|---:|---:|

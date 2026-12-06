@@ -122,8 +122,8 @@ freemapper run <dir> --pdf
 | Command | Purpose |
 |---|---|
 | `find <query>` | Lists up to 5 OpenStreetMap places for a name, areas first, one per line with its id (`way/<id>`, `relation/<id>`), and ends with the `init --osm` command for the first area. A place marked `no area` cannot be a map area. `--json` prints the array of MCP `find_place` instead. Nothing found exits with 1, but with `--json` it prints `[]` and exits with 0. |
-| `init <dir>` with `--geojson <file>`, `--osm way/<id>` (plus `--part <n>`) or `--place <name>` | Creates the project. `--kind schoolyard\|sprint\|forest`, `--scale`, `--title`. The GeoJSON holds one polygon in EPSG:4326. |
-| `select <dir>` | Opens the area page in the browser for the user. When a newer release exists, the page asks the person in a dialog whether to update; the program then starts again with the same arguments and a new address. `--no-browser` only prints the address. `--training` ticks the box "Training map" on the page. A person must draw and save; you cannot do it for them. |
+| `init <dir>` with `--geojson <file>`, `--osm way/<id>` (plus `--part <n>`) or `--place <name>` | Creates the project. `--kind schoolyard\|sprint\|forest`, `--scale`, `--title`. The GeoJSON file holds one polygon in EPSG:4326, coordinates as `[longitude, latitude]`: a bare geometry, a feature or a feature collection (the first polygon counts). Map area plus buffer may be at most 4000 m on each side. |
+| `select <dir>` | Opens the area page in the browser for the user. When a newer release exists, the page asks the person in a dialog whether to update; the program then starts again with the same arguments and a new address. `--no-browser` only prints the address. `--training` ticks the box "Training map" on the page. Only a person can draw on this page. When the person described the area in words (streets, a part of a park), you do not need it: write the polygon yourself and use `init --geojson` (see Workflow, step 2). |
 | `run <dir>` | `fetch`, `derive` and `export` in one go. |
 | `fetch <dir>` | Downloads into the shared cache. `--offline` uses the cache only. |
 | `derive <dir>` | Computes templates and contours. |
@@ -225,8 +225,19 @@ Workflow:
 1. Ask what the map is for (school, park, sprint training, forest training) and which place.
 2. Create the project. Run `freemapper find "<name>"`, show the person the matches and let them pick one, then
    `init <dir> --osm <id>` with its id. When the name is unambiguous, `init --place "<name>"` is the shortcut: it
-   takes the best match with an area without listing the others. If no match fits, let the person draw the area
-   with `select <dir>` (it prints or opens the page address; wait until they say they saved).
+   takes the best match with an area without listing the others.
+   If no match fits, or the person wants only a part of a place (a park south of a street, say; `find` then lists
+   the park as `no area`, and the only match with an area may be the whole district), write the polygon yourself:
+   take the corner coordinates from Nominatim (`https://nominatim.openstreetmap.org/search?q=…&format=json`, one
+   request per second, a generic User-Agent; `find` prints no coordinates),
+   save a closed ring as `area.geojson`, e.g.
+   `{"type":"Polygon","coordinates":[[[13.350,52.514],[13.380,52.514],[13.380,52.505],[13.350,52.505],[13.350,52.514]]]}`,
+   and run `init <dir> --geojson area.geojson --kind sprint`. Show the person the corners in words and let them
+   confirm before the first download. Do not query Overpass or other map services yourself for this: freemapper
+   fetches its data itself.
+   Let the person draw with `select <dir>` only when they ask to, or when you cannot place the corners. It prints
+   or opens the page address; wait until they say they saved. Open that address in the person's normal browser
+   (`open <address>` on macOS), not in a narrow preview pane of the assistant, where the draw buttons are hard to reach.
 In regions with laser point clouds a map also downloads them by default, about 40 to 600 MB per km²
    (`--content-set vegetation=off` leaves them out).
 3. Tell the person the download size before a large first download: the first project in a state
@@ -245,7 +256,7 @@ run per project folder at a time.
 
 ## Use it through MCP
 
-For assistants that cannot run commands (Claude Desktop, for example). `freemapper mcp` is an MCP server on
+For assistants that cannot run commands (Claude Desktop in plain chat, for example). Claude Desktop in its Code view and every other assistant with a shell use the command line above. `freemapper mcp` is an MCP server on
 stdin/stdout. Register it once with the absolute path:
 
 ```sh
@@ -290,7 +301,11 @@ states such as `running` or `finished` are the same in both languages. This file
 1. Ask what the map is for (school, park, sprint training, forest training) and which place. Then `find_place`.
 2. If one result with an area fits, `create_project` with its `osm_id`. If several fit, ask the user. If none fits
    or the user wants to draw the area, call `open_area_selector`, give the user the address and wait until they
-   say they saved; saving creates the project.
+   say they saved; saving creates the project. When the user described the area in words (a part of a park south
+   of a street), write a closed polygon yourself as a GeoJSON file (EPSG:4326, `[longitude, latitude]`, at most
+   4000 m per side including the buffer), take the corners from `find_place` or Nominatim, let the user confirm
+   them and call `create_project` with `geojson` set to that file's absolute path. `find_place` returns no
+   coordinates; use Nominatim for the corners.
 3. `estimate_download` and tell the user the size. The first project in a state downloads the state's OSM extract
    (about 20 to 500 MB, kept for 7 days); later projects in the same state are much smaller. Wait for an okay
    before a large download.

@@ -51,7 +51,7 @@ Gelände und Oberflächenmodell kommen vom BEV (Laserscan, 1 m), das Luftbild vo
 
 ## England
 
-LiDAR der Environment Agency, 1 m.
+Gelände aus dem LiDAR der Environment Agency, 1 m; Gebäude, Wege und Landnutzung aus OpenStreetMap (Geofabrik), kein Luftbild.
 
 | Vorschau | Art | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|
@@ -60,7 +60,7 @@ LiDAR der Environment Agency, 1 m.
 
 ## Wales
 
-LiDAR der walisischen Regierung, 1 m.
+Gelände aus dem LiDAR der walisischen Regierung, 1 m; Gebäude, Wege und Landnutzung aus OpenStreetMap (Geofabrik), kein Luftbild.
 
 | Vorschau | Art | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|
@@ -69,7 +69,7 @@ LiDAR der walisischen Regierung, 1 m.
 
 ## Schottland
 
-Scottish Land LiDAR Programme, 0,5 m.
+Gelände aus dem Scottish Land LiDAR Programme, 0,5 m; Gebäude, Wege und Landnutzung aus OpenStreetMap (Geofabrik), kein Luftbild.
 
 | Vorschau | Art | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|

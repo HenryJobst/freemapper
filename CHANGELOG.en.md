@@ -13,9 +13,14 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- `AGENTS.md`: When the person describes only part of a place (the southern half of a city park, say), the agent writes the polygon itself and creates the project with `init --geojson` (MCP: `create_project` with `geojson`) instead of asking the person to draw it. New are the GeoJSON format, the limit of 4000 m per side and the hint to open the area page in the normal browser, not in a narrow preview pane. Claude Desktop in its Code view uses the command line; only plain chat uses the MCP server.
 - Desktop app (`gui`): the mouse pointer follows the tool, as on the area page. With the rectangle or polygon tool the map shows a crosshair, and the four-way move pointer over the frame that can be moved. The closed hand shows only while the map is moved, no longer while a rectangle is dragged. The interface library (CPUI) is raised to 0.1.4; its text engine is a different one, so type may look a hair different.
 - Desktop app (`gui`), as on the area page: the preview is a section that can be closed. While a new preview is computed, the old picture fades. When a run starts, *Cancel* gets the keyboard focus, and at its end *Open folder*.
 - Desktop app (`gui`): *Save* is on for an unchanged project as on the area page and confirms “Saved”. The section with the terrain values is no longer called “Map” like the heading above it but “Terrain”.
+
+### Fixed
+
+- In the “Supported countries” table of the README, the “Area” column links each country with examples to its own section in `examples/international.en.md` (Switzerland and Austria had no link, France named the maps). The examples overview names Great Britain, and the source lines of England, Wales and Scotland name buildings, paths, land use and the missing orthophoto, as the other countries do.
 
 ## [0.34.0] - 2026-12-06
 
