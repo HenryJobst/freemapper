@@ -1318,8 +1318,10 @@ With `--ocad` (or "with an OCAD file"), freemapper writes the folder `ocad/`:
   `barriers`, `features`, `out-of-bounds`), listed as hidden background maps;
 - the template images with world files.
 
-The symbols in the OCAD file are placeholders with the right number and colour, but simple graphics.
-Load the official symbol set in OCAD:
+The base map `<name>.ocd` holds every symbol of the standard of its map kind, so you can keep drawing in OCAD at
+once. The candidate files and the training map hold only the symbols their objects use. The symbols are
+placeholders with the right number and colour, but simple graphics. For the exact graphics, load the official
+symbol set in OCAD:
 
 1. Choose *Symbol › Load Colors and Symbols from …*.
 2. Pick the set: ISSprOM 2019 for sprint maps, the IOF school set 2019 for schoolyard maps, ISOM 2017-2 for

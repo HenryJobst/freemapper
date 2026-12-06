@@ -520,7 +520,7 @@ pub fn export_ocad_from(
     let old_candidates = ocad_dir.join(&old_name);
     let map = ocad_dir.join(format!("{name}.ocd"));
     let kept = map.exists() && !force;
-    let (bytes, report) = map_to_ocd(&documents.map, project.map_kind, &backgrounds)?;
+    let (bytes, report) = map_to_ocd_full_set(&documents.map, project.map_kind, &backgrounds)?;
     // A kept map of an older freemapper names the one candidates file as its background map;
     // a map restored from its backup too. A map that cannot be read names nothing.
     let kept_names_old = kept
