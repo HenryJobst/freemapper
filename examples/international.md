@@ -51,27 +51,27 @@ Gelände und Oberflächenmodell kommen vom BEV (Laserscan, 1 m), das Luftbild vo
 
 ## England
 
-LiDAR der Environment Agency, 1 m.
+Gelände aus dem LiDAR der Environment Agency, 1 m; Gebäude, Wege und Landnutzung aus OpenStreetMap (Geofabrik), kein Luftbild.
 
-| Vorschau | Art | Gebiet | Kartenobjekte | Kandidaten | Symbole |
+| Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|
 | <a href="england-oakham-sprint/preview.webp"><img src="england-oakham-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="england-oakham-sprint/england-oakham-sprint-training.pdf">PDF</a> · <a href="england-oakham-sprint/england-oakham-sprint-candidates.pdf">Kontrolldruck</a> · <a href="england-oakham-sprint/layers.md">Ebenen</a> | Sprint 1:4000 | [Oakham](england-oakham-sprint/): Marktstadt in Rutland mit Burg und schmalen Straßen | 378 | 67 | 26 |
 | <a href="england-burley-forest/preview.webp"><img src="england-burley-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="england-burley-forest/england-burley-forest-training.pdf">PDF</a> · <a href="england-burley-forest/england-burley-forest-candidates.pdf">Kontrolldruck</a> · <a href="england-burley-forest/layers.md">Ebenen</a> | Wald 1:10 000 | [Burley Wood](england-burley-forest/): Wald und Felder nordöstlich von Oakham | 197 | 48 | 21 |
 
 ## Wales
 
-LiDAR der walisischen Regierung, 1 m.
+Gelände aus dem LiDAR der walisischen Regierung, 1 m; Gebäude, Wege und Landnutzung aus OpenStreetMap (Geofabrik), kein Luftbild.
 
-| Vorschau | Art | Gebiet | Kartenobjekte | Kandidaten | Symbole |
+| Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|
 | <a href="wales-cardiff-sprint/preview.webp"><img src="wales-cardiff-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-cardiff-sprint/wales-cardiff-sprint-training.pdf">PDF</a> · <a href="wales-cardiff-sprint/wales-cardiff-sprint-candidates.pdf">Kontrolldruck</a> · <a href="wales-cardiff-sprint/layers.md">Ebenen</a> | Sprint 1:4000 | [Cardiff](wales-cardiff-sprint/): Stadtzentrum mit Cardiff Castle, Park und Straßen | 1003 | 274 | 36 |
 | <a href="wales-fforest-fawr-forest/preview.webp"><img src="wales-fforest-fawr-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-training.pdf">PDF</a> · <a href="wales-fforest-fawr-forest/wales-fforest-fawr-forest-candidates.pdf">Kontrolldruck</a> · <a href="wales-fforest-fawr-forest/layers.md">Ebenen</a> | Wald 1:10 000 | [Fforest Fawr](wales-fforest-fawr-forest/): bewaldete Hänge oberhalb von Tongwynlais | 216 | 92 | 25 |
 
 ## Schottland
 
-Scottish Land LiDAR Programme, 0,5 m.
+Gelände aus dem Scottish Land LiDAR Programme, 0,5 m; Gebäude, Wege und Landnutzung aus OpenStreetMap (Geofabrik), kein Luftbild.
 
-| Vorschau | Art | Gebiet | Kartenobjekte | Kandidaten | Symbole |
+| Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|
 | <a href="scotland-st-andrews-sprint/preview.webp"><img src="scotland-st-andrews-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="scotland-st-andrews-sprint/scotland-st-andrews-sprint-training.pdf">PDF</a> · <a href="scotland-st-andrews-sprint/scotland-st-andrews-sprint-candidates.pdf">Kontrolldruck</a> · <a href="scotland-st-andrews-sprint/layers.md">Ebenen</a> | Sprint 1:4000 | [St Andrews](scotland-st-andrews-sprint/): historisches Zentrum an der Küste von Fife | 797 | 178 | 28 |
 | <a href="scotland-dunino-forest/preview.webp"><img src="scotland-dunino-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="scotland-dunino-forest/scotland-dunino-forest-training.pdf">PDF</a> · <a href="scotland-dunino-forest/scotland-dunino-forest-candidates.pdf">Kontrolldruck</a> · <a href="scotland-dunino-forest/layers.md">Ebenen</a> | Wald 1:10 000 | [Dunino Den](scotland-dunino-forest/): bewaldete Schlucht und Felder südlich von St Andrews | 111 | 29 | 20 |

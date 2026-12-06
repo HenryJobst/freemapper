@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Die Beispielübersicht nennt bei den Beispielen außerhalb Deutschlands jetzt auch Großbritannien. In `examples/international.md` heißt die Spalte bei England, Wales und Schottland wie bei den anderen Ländern „Kartenart“, und die Quellenzeilen nennen Gebäude, Wege, Landnutzung und das fehlende Luftbild.
+
 ## [0.33.0] - 2026-12-04
 
 ### Hinzugefügt

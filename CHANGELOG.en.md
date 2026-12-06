@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- The examples overview now names Great Britain among the examples outside Germany. In `examples/international.en.md` the source lines for England, Wales and Scotland name buildings, paths, land use and the missing orthophoto, as the other countries do; the German page uses the column “Kartenart” there too.
+
 ## [0.33.0] - 2026-12-04
 
 ### Added
