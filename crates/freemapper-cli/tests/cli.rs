@@ -1194,7 +1194,7 @@ fn init_writes_a_forest_project_and_refuses_sprint_scales_for_it() {
     let (project, output) = init("forest4000", "4000");
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert!(!output.status.success());
-    assert!(stderr.contains("1:7500, 1:10000, 1:15000"), "{stderr}");
+    assert!(stderr.contains("1:5000 to 1:25000"), "{stderr}");
     assert!(!project.join("freemapper.toml").exists());
 }
 
