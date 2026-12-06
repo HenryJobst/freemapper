@@ -44,12 +44,12 @@ the buildings from a WFS in 300 m tiles. No point clouds, no permit notes in thi
 `crates/adapters/es/data/extracts.geojson`.
 
 **Produces:** `spain.geojson`: one Feature, MultiPolygon WGS 84 (mainland and Balearics, under 200 kB).
-`extracts.geojson`: FeatureCollection of 15 features (the 17 Geofabrik regions without Ceuta and Melilla) with
+`extracts.geojson`: FeatureCollection of 16 features (the 18 Geofabrik regions without Ceuta and Melilla) with
 properties `id`, `name`, `path` (without `-latest.osm.pbf`), `megabytes`.
 
 - [ ] Read the licence of the IGN products (MDT, PNOA) and of the cadastre at the original pages; write licensor,
   licence, required credit wording, URL and date into the reference. Stop and ask the owner if a term restricts use.
-- [ ] Take polygons and sizes from `https://download.geofabrik.de/index-v1.json`; outline = union of the 15 polygons
+- [ ] Take polygons and sizes from `https://download.geofabrik.de/index-v1.json`; outline = union of the 16 polygons
   simplified to about 100 m. The script stays in the scratchpad.
 - [ ] Reference: hosts, request shapes (the probes of the design), the int16 versus float finding, the 300 m
   cadastre limit, Portugal findings and why it is left out, Canary Islands note.
@@ -68,7 +68,7 @@ and dependency), `crates/freemapper-adapter-api/src/info.rs` (`Country::Es`), `s
 - [ ] Failing tests in `spain.rs`: boundary contains Madrid (40.42, -3.70), A Coruña (43.37, -8.40), Barcelona
   (41.39, 2.17), Palma (39.57, 2.65); excludes Las Palmas (28.12, -15.43), Lisbon (38.72, -9.14), Andorra
   (42.51, 1.52), Perpignan (42.70, 2.90). `crs_for` gives Utm29 at A Coruña, Utm30 at Madrid, Utm31 at Barcelona
-  and Palma. Each of the 15 `extract_boundary(i)` is `Some`; Madrid lies in `europe/spain/madrid`. Policy accepts
+  and Palma. Each of the 16 `extract_boundary(i)` is `Some`; Madrid lies in `europe/spain/madrid`. Policy accepts
   the three hosts and refuses `https://example.org/x`. `Country::Es.code() == "es"`.
 - [ ] Run `cargo test -p freemapper-adapters-es`: fails (crate missing).
 - [ ] Implement by the structure of `crates/adapters/fr/src/france.rs` (`extract_info`, `projected`, policy, info);

@@ -37,7 +37,7 @@ of issue #227, after France. The same stage prepares the two example maps and th
 | Orthophoto | WMS `https://www.ign.es/wms-inspire/pnoa-ma`, layer `OI.OrthoimageCoverage` | takes EPSG 25829, 25830, 25831, 32629 to 32631 |
 | Buildings | Catastro INSPIRE WFS `https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx` | `version=2`, `typenames=bu:Building`, `srsname=EPSG::25830`, `bbox=…,urn:ogc:def:crs:EPSG::25830`. 300 m × 300 m in a city centre: 350 buildings, 0.8 MB. 1 km × 1 km: timeout; 2 km × 2 km: `Area of extension out of limits`. GML, ISO-8859-1 |
 | Buildings, bulk | Catastro ATOM per province and municipality, `www.catastro.hacienda.gob.es/INSPIRE/Buildings/` | the host's certificate chain is incomplete (curl: unable to get local issuer certificate); would need a pinned intermediate as in ADR 0023 |
-| OSM | Geofabrik, 17 regional extracts of Spain (`europe/spain/<id>`) | Andalucía … Valencia, Ceuta, Melilla; the country file is not used |
+| OSM | Geofabrik, 18 regional extracts of Spain (`europe/spain/<id>`) | Andalucía … Valencia, Ceuta, Melilla; the country file is not used |
 
 The cadastre WFS is the only cheap way to tile to a map area of up to 4 km × 4 km, but it needs about 180
 requests of 300 m for the largest area. That is slow but bounded; the service is the only open one with positions.
@@ -68,7 +68,7 @@ the orthophoto and extract code. Recorded in the reference, issue #227 gets a co
   plan after reading `fr` and `at`); where that does not exist, the coverage `Elevacion4258_5` (lon/lat) is read
   and resampled with `Crs::forward`.
 - Boundary: outline of mainland Spain and the Balearic Islands (simplified, embedded GeoJSON, from the
-  Geofabrik region polygons of the 17 extracts minus Ceuta and Melilla, unioned). Everything else is "outside
+  Geofabrik region polygons of the 18 extracts minus Ceuta and Melilla, unioned). Everything else is "outside
   the supported states".
 - OSM: the extracts are named by id, polygons embedded; an area takes every extract it touches.
 
