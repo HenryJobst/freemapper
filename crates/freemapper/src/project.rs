@@ -331,7 +331,7 @@ impl MapKind {
     pub fn symbol_set(self, scale: u32) -> SymbolSet {
         match self {
             Self::Schoolyard => SymbolSet::school_2019().with_sheet_symbols(),
-            Self::Sprint => SymbolSet::issprom_2019()
+            Self::Sprint => SymbolSet::issprom_2019_enlarged(self.symbol_enlargement(scale))
                 .with_sheet_symbols()
                 .with_walkable_area(),
             Self::Forest => {
@@ -341,13 +341,14 @@ impl MapKind {
     }
 
     /// Enlargement of the norm's symbols at this scale: the school set draws ISSprOM 2019 at
-    /// 125 %, a forest map the 1:15000 set of ISOM 2017-2 at 150 % for 1:10000 and 200 % for
-    /// 1:7500.
+    /// 125 %; sprint and forest maps take the factor of the suite contract
+    /// ([`freemapper_contract::MapKind::symbol_enlargement`]), the base scale divided by the
+    /// scale between 1.0 and 4.0: ISSprOM 2019 at 200 % for 1:2000, ISOM 2017-2 at 150 % for
+    /// 1:10000 and 200 % for 1:7500.
     pub fn symbol_enlargement(self, scale: u32) -> f64 {
         match self {
             Self::Schoolyard => crate::omap::symbol_set::SCHOOL_SYMBOL_ENLARGEMENT,
-            Self::Sprint => 1.0,
-            Self::Forest => FOREST_BASE_SCALE / f64::from(scale.max(1)),
+            Self::Sprint | Self::Forest => self.contract().symbol_enlargement(scale),
         }
     }
 
@@ -397,9 +398,6 @@ impl MapKind {
         }
     }
 }
-
-/// The scale the ISOM 2017-2 symbols are drawn for at 100 %.
-const FOREST_BASE_SCALE: f64 = 15000.0;
 
 /// A paper frame: a sheet of `format` and `orientation` centred on a point (EPSG:4326).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

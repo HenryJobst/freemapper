@@ -147,6 +147,30 @@ impl SymbolSet {
         Self::from_omap_xml(ISSPROM_2019_4000).expect("embedded ISSprOM 2019 symbol set is valid")
     }
 
+    /// ISSprOM 2019 as shipped for 1:4000, its symbols enlarged by `enlargement` (2.0 for
+    /// 1:2000) and its georeferencing scale 4000 / `enlargement`. At 1.0 it is
+    /// [`SymbolSet::issprom_2019`] byte for byte.
+    pub fn issprom_2019_enlarged(enlargement: f64) -> Self {
+        let issprom = Self::issprom_2019();
+        if enlargement == 1.0 {
+            return issprom;
+        }
+        let symbols = enlarge_symbols(&issprom.symbols_xml, enlargement)
+            .expect("embedded ISSprOM 2019 symbols are valid XML");
+        let scale = (f64::from(issprom.scale_denominator) / enlargement).round();
+        let map = ISSPROM_2019_4000
+            .replacen(&issprom.symbols_xml, &symbols, 1)
+            .replacen(
+                r#"<georeferencing scale="4000""#,
+                &format!(r#"<georeferencing scale="{scale}""#),
+                1,
+            );
+        Self {
+            enlargement,
+            ..Self::from_omap_xml(&map).expect("generated ISSprOM 2019 symbol set is valid")
+        }
+    }
+
     /// ISOM 2017-2 as shipped with OOM for 1:15000, with the colours of IOF Rev. 4, its symbols
     /// enlarged by `enlargement` (1.5 for 1:10000, 2.0 for 1:7500). It answers the ISSprOM codes
     /// the build modules use through `isom-aliases.toml`.
