@@ -54,6 +54,38 @@ WFS pages are sorted by `cleabs` (BD TOPO) or `num_ilot,num_parcel` (RPG). Value
 | `cimetiere` | Friedhof |
 | RPG `cat_cult_p` TA / PP / CP | Landwirtschaft (Ackerland / Grünland / Gartenland, vines Weingarten) |
 
+## Permit notes (checked 6 December 2026)
+
+All on the WFS 2.0.0 `https://data.geopf.fr/wfs/ows` (GeoServer, GeoJSON with `outputFormat=application/json`, https
+only, at most 5000 features per answer, 0.1 to 0.6 s). The box is `BBOX=lon,lat,lon,lat,EPSG:4326` with
+`SRSNAME=EPSG:4326`: longitude first in the box and in the answer. The URN form `urn:ogc:def:crs:EPSG::4326` is latitude
+first in both, and a `CQL_FILTER` takes `BBOX(the_geom,lon,lat,lon,lat,'EPSG:4326')` longitude first. A `BBOX` parameter
+and a `CQL_FILTER` cannot be combined; the geometry field differs by layer, so the layers of the INPN are asked with the
+plain parameter and the servitudes with the filter (ADR 0241, 0242).
+
+- **INPN, protected areas** (Licence Ouverte 2.0; ADR 0241): `patrinat_pn2:pn` (national parks: core zone and area of
+  adhesion, name "Vanoise [Aire D'Adhésion]"), `patrinat_rnn:rnn`, `patrinat_rnr:rnr`, `patrinat_sic:sic` and
+  `patrinat_zps:zps` (Natura 2000), `patrinat_apb:apb`, `patrinat_rb:rb`, `patrinat_pnr:pnr`, `patrinat_cdl2:cdl`,
+  `patrinat_znieff1:znieff1` and `patrinat_znieff2:znieff2`. Attributes read: `nom_site` and `gest_site` (manager), else
+  `operateur`. Not read: `patrinat_sc:sc` (classified sites; they come with the servitudes), Ramsar, biosphere, CEN and
+  the older layers. A coastal test of `cdl` and a hit of `rnr` were checked on global queries only.
+- **ONF, public forests** (Licence Ouverte 2.0; ADR 0241): `ONF.FORETS_PUBLIQUES:ONF_FORETS_PUBLIQUES`, attributes
+  `llib_frt` (name) and `cdom_frt` (`OUI` forêt domaniale, `NON` other). `BDTOPO_V3:foret_publique` is the same data from
+  2021. **Not used:** the territorial agencies and directions of the ONF (`ms:ATE_FR`, `ms:DT_FR`) are on
+  `http://ws.carmencarto.fr/WFS/105/ONF_Forets` only, plain http and GML; freemapper sends no unencrypted request.
+  Private forest is in no open layer.
+- **Monuments and sites, GPU servitudes** (ADR 0242): `wfs_sup:assiette_sup_s`, filter `suptype='ac1'` (monuments and
+  `Périmètre des abords`), `'ac2'` (classified and inscribed sites; the file name `AC2_SC…` or `AC2_SI…` tells them
+  apart), `'ac4'` (remarkable heritage sites). Attributes read: `typeass`, `nomsuplitt`, `fichier`. The data are what
+  the communes and state offices uploaded: incomplete and sometimes old. Mérimée (POP) has no live position service; the
+  bulk CSV has no box query and is not used. The licence is not stated by the service (the data.gouv listing of regional
+  extracts says "not specified"), so the credit names "Géoportail de l'Urbanisme" and the ministry and IGN only.
+- **Administrative units** (Licence Ouverte 2.0; ADR 0242): `ADMINEXPRESS-COG.LATEST:commune` by box (exact); the
+  department and region names by `CQL_FILTER=code_insee IN (...)` with `PROPERTYNAME=nom_officiel,code_insee` (no
+  shapes), because the layers of the departments and regions return the neighbours of a big polygon for a box and weigh
+  hundreds of kilobytes each. The department and the region take the shape of their communes. Paris, Lyon and Marseille
+  are one commune each (the municipal arrondissements are not read).
+
 ## Findings of the live run (2026-12-04)
 
 Fontainebleau forest, the harbour of Brest and the old town of Strasbourg.

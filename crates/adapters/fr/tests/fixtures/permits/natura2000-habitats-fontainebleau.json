@@ -1,0 +1,71 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "sic.210",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        2.6,
+        48.395
+       ],
+       [
+        2.65,
+        48.395
+       ],
+       [
+        2.65,
+        48.425
+       ],
+       [
+        2.6,
+        48.425
+       ],
+       [
+        2.6,
+        48.395
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "id_local": null,
+    "nom_site": "Massif de Fontainebleau",
+    "date_crea": "2002-04-30Z",
+    "modif_adm": "2024-10-22Z",
+    "modif_geo": "2003-01-03Z",
+    "url_fiche": "https://inpn.mnhn.fr/site/natura2000/FR1100795",
+    "surf_off": null,
+    "acte_deb": null,
+    "acte_fin": null,
+    "gest_site": "DREAL ILE-DE-FRANCE",
+    "operateur": "DREAL ILE-DE-FRANCE",
+    "precision": "100000",
+    "src_geom": "IGN",
+    "src_annee": null,
+    "marin": "F",
+    "p1_nature": "T",
+    "p4_geologi": null,
+    "id_mnhn": "FR1100795",
+    "area_sig": 28063,
+    "cd_sig": "I098FR1100795",
+    "territoire": "METROP"
+   }
+  }
+ ],
+ "numberMatched": 1,
+ "numberReturned": 1,
+ "timeStamp": "2026-12-06T13:19:05.902Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}

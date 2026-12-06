@@ -36,6 +36,7 @@ use geojson::{Feature, FeatureCollection, GeoJson};
 
 use crate::cadastre::FrCadastre;
 use crate::cloud::IgnClouds;
+use crate::permits;
 use crate::rasters::{IgnRasters, ORTHOPHOTO_LAYER, PROVIDER, WMS_URL};
 
 /// The id of the adapter.
@@ -84,6 +85,7 @@ pub struct France {
     clouds: [GuardedClouds; 3],
     boundary: MultiPolygon<f64>,
     extracts: Vec<MultiPolygon<f64>>,
+    permits: Vec<Box<dyn PermitSource>>,
 }
 
 impl France {
@@ -154,6 +156,7 @@ impl France {
             policy,
             boundary: projected(&outline),
             extracts: extracts.features.iter().map(projected).collect(),
+            permits: permits::sources(),
         }
     }
 }
@@ -225,7 +228,7 @@ impl RegionAdapter for France {
     }
 
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
-        &[]
+        &self.permits
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {

@@ -1,0 +1,71 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "znieff1.40",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        2.6,
+        48.395
+       ],
+       [
+        2.65,
+        48.395
+       ],
+       [
+        2.65,
+        48.425
+       ],
+       [
+        2.6,
+        48.425
+       ],
+       [
+        2.6,
+        48.395
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "id_local": "77186121",
+    "nom_site": "MASSIF DE FONTAINEBLEAU",
+    "date_crea": "2016-04-19Z",
+    "modif_adm": "2022-05-25Z",
+    "modif_geo": "2018-03-13Z",
+    "url_fiche": "https://inpn.mnhn.fr/zone/znieff/110001222",
+    "surf_off": null,
+    "acte_deb": null,
+    "acte_fin": null,
+    "gest_site": "DRIEE ILE-DE-FRANCE",
+    "operateur": "DRIEE ILE-DE-FRANCE",
+    "precision": "25000",
+    "src_geom": "BD TOPO",
+    "src_annee": null,
+    "marin": "F",
+    "p1_nature": "T",
+    "p4_geologi": null,
+    "id_mnhn": "110001222",
+    "area_sig": 20711.14,
+    "cd_sig": "I032G2110001222",
+    "territoire": "METROP"
+   }
+  }
+ ],
+ "numberMatched": 1,
+ "numberReturned": 1,
+ "timeStamp": "2026-12-06T13:19:06.532Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}

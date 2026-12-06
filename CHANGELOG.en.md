@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Permit notes for France (ADR 0241, 0242): protected areas of the INPN (national parks, nature reserves, Natura 2000, biotope protection orders, regional nature parks, Conservatoire du littoral land, ZNIEFF as an inventory only), the public forests of the ONF with state and communal forest, monuments, classified sites and remarkable heritage sites from the servitudes of the Géoportail de l'Urbanisme, and the region, department and commune. All services are on `data.geopf.fr`. The hints explain in 21 languages what French law asks, and say plainly that the monument data are incomplete, that Mérimée has no service with positions and that private forests are in no open data. `freemapper permits` no longer refuses an area in France.
 - France has example maps: the old town of Annecy as a sprint map and the Gorges de Franchard in the forest of Fontainebleau as a forest map, with training map, check print, OCAD files and layer pages. The layer pages now also list the layer `candidates-laser-vegetation`.
 
 ### Changed

@@ -46,6 +46,8 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0242](0242-france-permit-notes-stage-b-monuments-sites-and-administrative-units.md) | France: permit notes, stage B: monuments, sites and administrative units | Accepted, extends ADR 0241 | 2026-12-06 |
+| [0241](0241-france-permit-notes-stage-a-protected-areas-and-public-forests.md) | France: permit notes, stage A: protected areas and public forests | Accepted, extends ADR 0175, ADR 0201 and ADR 0224 | 2026-12-06 |
 | [0240](0240-the-green-thresholds-of-the-point-clouds-can-be-set.md) | The green thresholds of the point clouds can be set | Accepted, extends ADR 0138 | 2026-12-05 |
 | [0239](0239-update-dialog-in-the-area-page-and-the-desktop-app.md) | Update dialog in the area page and the desktop app | Accepted, extends ADR 0094 | 2026-12-05 |
 | [0238](0238-france-reads-only-the-part-of-a-point-cloud-tile-under-the-map.md) | France: read only the part of a point cloud tile under the map | Accepted, changes ADR 0236 | 2026-12-05 |

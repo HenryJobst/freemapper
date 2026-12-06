@@ -382,6 +382,8 @@ mod tests {
                 v("Die Stadt Potsdam führt ihre Denkmalliste selbst"),
             ),
             ("names", v("von hoher Bedeutung")),
+            ("communes", v("Fontainebleau, Avon")),
+            ("public", v("yes")),
             (
                 "note",
                 v("Nur diese amtlichen analogen Karten sind rechtsverbindlich."),
