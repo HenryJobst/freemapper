@@ -38,6 +38,14 @@ use crate::select_run::{
 use crate::text::{Lang, TEXTS, v};
 use crate::update::session::{Blocked, UpdateSession};
 
+/// A point of the window as the map sees it: counted from the middle of its area.
+fn from_the_middle(rect: &Rect, (x, y): (f32, f32)) -> (f64, f64) {
+    (
+        f64::from(x - rect.x - rect.w / 2.0),
+        f64::from(y - rect.y - rect.h / 2.0),
+    )
+}
+
 /// `bytes` in the unit that fits, with one decimal from kilobytes on.
 /// Every language of the program but English writes a decimal comma.
 fn decimal(lang: &Lang, number: &str) -> String {
@@ -1622,10 +1630,7 @@ impl Window {
         }
         let (x, y) = pointer?;
         let rect = area.rect();
-        let at = (
-            f64::from(x - rect.x - rect.w / 2.0),
-            f64::from(y - rect.y - rect.h / 2.0),
-        );
+        let at = from_the_middle(&rect, (x, y));
         (!self.running() && self.frame_at(at).is_some()).then_some(CursorIcon::Move)
     }
 
@@ -2231,10 +2236,7 @@ impl Window {
         // Not just inside the rectangle: a dialog or an open list may lie over the map.
         let inside = area.hovered();
         if let Some((x, y)) = pointer {
-            let at = (
-                f64::from(x - rect.x - rect.w / 2.0),
-                f64::from(y - rect.y - rect.h / 2.0),
-            );
+            let at = from_the_middle(&rect, (x, y));
             if pressed && inside && !self.map.dragging() {
                 // With no drawing tool on, a press on the frame being placed moves the frame.
                 // A run locks area and frames; the map still moves.
@@ -5055,6 +5057,18 @@ pub(crate) mod tests {
         let (lon, lat) = driven.window.placing.centre.unwrap();
         driven.window.map.view = View::at(lon, lat, 15);
         driven.frame();
+    }
+
+    #[test]
+    fn a_point_is_counted_from_the_middle_of_the_map_area() {
+        let rect = Rect {
+            x: 100.0,
+            y: 40.0,
+            w: 300.0,
+            h: 200.0,
+        };
+        assert_eq!(from_the_middle(&rect, (250.0, 140.0)), (0.0, 0.0));
+        assert_eq!(from_the_middle(&rect, (260.0, 130.0)), (10.0, -10.0));
     }
 
     #[test]
