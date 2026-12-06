@@ -6524,6 +6524,62 @@ pub(crate) mod tests {
         }
     }
 
+    /// A frame that sticks out of the view by less than the size of the view is still brought in:
+    /// the test of "inside" compares with half the view, not with twice it.
+    fn a_frame_a_little_beyond_the_view_is_brought_into_it(viewport: (f64, f64), along_x: bool) {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.window.viewport = viewport;
+        driven.window.pick_format(Some(PaperFormat::A6));
+        let placed = driven.window.placed_frame().unwrap();
+        // A zoom at which the frame is well inside the view, with room to push it aside.
+        let mut zoom = 16;
+        let reach = loop {
+            driven.window.map.view = View::at(placed.lon, placed.lat, zoom);
+            let reach = placed_on_screen(&driven.window)
+                .iter()
+                .fold((0.0_f64, 0.0_f64), |r, &(x, y)| {
+                    (r.0.max(x.abs()), r.1.max(y.abs()))
+                });
+            if reach.0 < viewport.0 / 4.0 && reach.1 < viewport.1 / 4.0 {
+                break reach;
+            }
+            zoom -= 1;
+            assert!(zoom > 2, "{reach:?}");
+        };
+        // Pushed so far that the far corners lie 50 pixels beyond half the view, which is
+        // still less than twice the view.
+        if along_x {
+            driven.window.map.view.center.0 += viewport.0 / 2.0 + 50.0 - reach.0;
+        } else {
+            driven.window.map.view.center.1 += viewport.1 / 2.0 + 50.0 - reach.1;
+        }
+        assert!(
+            placed_on_screen(&driven.window)
+                .iter()
+                .any(|&(x, y)| { x.abs() > viewport.0 / 2.0 || y.abs() > viewport.1 / 2.0 }),
+            "the frame has to start outside the view"
+        );
+
+        driven.window.show_placed();
+
+        for (x, y) in placed_on_screen(&driven.window) {
+            assert!(
+                x.abs() <= viewport.0 / 2.0 && y.abs() <= viewport.1 / 2.0,
+                "{x} {y}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_frame_a_little_beyond_the_width_of_the_view_is_brought_into_it() {
+        a_frame_a_little_beyond_the_view_is_brought_into_it((500.0, 900.0), true);
+    }
+
+    #[test]
+    fn a_frame_a_little_beyond_the_height_of_the_view_is_brought_into_it() {
+        a_frame_a_little_beyond_the_view_is_brought_into_it((900.0, 500.0), false);
+    }
+
     #[test]
     fn a_frame_that_is_too_large_gets_room_around_it_both_ways() {
         let (_root, _dir, _runner, mut driven) = driven_project();
@@ -6769,6 +6825,39 @@ pub(crate) mod tests {
                 .is_disabled()
         );
         assert!(driven.window.model.views.no_paths, "the choice is kept");
+    }
+
+    #[test]
+    fn the_forest_views_are_off_and_explained_on_other_maps() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.window.model.options_mut().training = true;
+        driven.window.model.views_mut().no_paths = true;
+        driven.window.model.views_mut().brown_only = true;
+        driven.frame();
+
+        // The kept choice is not shown as made, and the page says why.
+        for id in ["page-view-no-paths", "page-view-brown-only"] {
+            let node = shown(&driven, id).expect(id);
+            assert_ne!(node.toggled(), Some(cpui::accesskit::Toggled::True), "{id}");
+        }
+        assert!(shown(&driven, "page-help-views-forest").is_some());
+    }
+
+    #[test]
+    fn the_forest_views_are_on_offer_and_need_no_excuse_on_a_forest_map() {
+        let (_root, mut window) = window_without_project();
+        window.model.set_draft_kind(MapKind::Forest);
+        window.model.options_mut().training = true;
+        window.model.views_mut().no_paths = true;
+        let mut driven = Driven::new(window);
+        driven.frame();
+
+        let no_paths = shown(&driven, "page-view-no-paths").unwrap();
+        assert!(!no_paths.is_disabled());
+        assert_eq!(no_paths.toggled(), Some(cpui::accesskit::Toggled::True));
+        let brown_only = shown(&driven, "page-view-brown-only").unwrap();
+        assert_eq!(brown_only.toggled(), Some(cpui::accesskit::Toggled::False));
+        assert!(shown(&driven, "page-help-views-forest").is_none());
     }
 
     #[test]
