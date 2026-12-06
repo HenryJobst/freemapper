@@ -15338,6 +15338,72 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     #[test]
+    fn symbol_enlargement_follows_the_contract() {
+        assert_eq!(MapKind::Sprint.symbol_enlargement(2000), 2.0);
+        assert_eq!(MapKind::Sprint.symbol_enlargement(500), 4.0);
+        assert_eq!(MapKind::Sprint.symbol_enlargement(8000), 1.0);
+        assert_eq!(MapKind::Forest.symbol_enlargement(5000), 3.0);
+        assert_eq!(MapKind::Forest.symbol_enlargement(25000), 1.0);
+        assert_eq!(MapKind::Schoolyard.symbol_enlargement(1000), 1.25);
+        let sprint = MapKind::Sprint.symbol_set(2000);
+        assert_eq!(sprint.enlargement(), 2.0);
+        assert_eq!(sprint.scale_denominator, 2000);
+        // The sprint set keeps the sheet symbols and the walkable area.
+        assert!(sprint.id_for_code("991").is_some());
+        assert!(
+            sprint
+                .id_for_code(crate::omap::symbol_set::WALKABLE_AREA_CODE)
+                .is_some()
+        );
+    }
+
+    /// The line width of the first symbol with `code` in map XML.
+    fn line_width_of(xml: &str, code: &str) -> f64 {
+        let at = xml
+            .find(&format!(r#" code="{code}""#))
+            .unwrap_or_else(|| panic!("no symbol {code}"));
+        let rest = &xml[at..];
+        let start = rest.find(r#" line_width=""#).unwrap() + r#" line_width=""#.len();
+        let end = start + rest[start..].find('"').unwrap();
+        rest[start..end].parse().unwrap()
+    }
+
+    /// Sprint at 1:500 and 1:8000 and forest at 1:5000 and 1:25000 build, with the scale in the
+    /// georeferencing and the symbols enlarged as the contract says.
+    #[test]
+    fn build_runs_at_the_ends_of_the_range() {
+        let fetcher = MapFetcher::default();
+        let issprom = SymbolSet::issprom_2019();
+        let isom = SymbolSet::isom_2017_2(1.0);
+        for (kind, scale, code, base) in [
+            (MapKind::Sprint, 500, "505.1", &issprom),
+            (MapKind::Sprint, 8000, "505.1", &issprom),
+            (MapKind::Forest, 5000, "505", &isom),
+            (MapKind::Forest, 25000, "505", &isom),
+        ] {
+            let (dir, _cache_dir) = match kind {
+                MapKind::Forest => forest_with_ways(&fetcher, &[]),
+                _ => sprint_with_ways(&fetcher),
+            };
+            let mut project = ProjectFile::load(dir.path()).unwrap();
+            project.scale_denominator = scale;
+            project.save(dir.path()).unwrap();
+            let map = std::fs::read_to_string(export_starter_project(dir.path(), false).unwrap())
+                .unwrap();
+            assert!(
+                map.contains(&format!(r#"<georeferencing scale="{scale}""#)),
+                "{kind:?} 1:{scale}"
+            );
+            let enlargement = kind.contract().symbol_enlargement(scale);
+            assert_eq!(
+                line_width_of(&map, code),
+                (line_width_of(&base.symbols_xml, code) * enlargement).round(),
+                "{kind:?} 1:{scale}"
+            );
+        }
+    }
+
+    #[test]
     fn a_forest_project_fetches_no_tree_registers() {
         assert!(fetches_tree_registers(MapKind::Sprint));
         assert!(fetches_tree_registers(MapKind::Schoolyard));

@@ -560,6 +560,30 @@ mod tests {
         }
     }
 
+    #[test]
+    fn sprint_symbols_at_2000_are_twice_the_size() {
+        let base = SymbolSet::issprom_2019();
+        let width = |set: &SymbolSet| -> f64 {
+            first_attr(&set.symbols_xml, r#" code="505.1""#, "line_width")
+                .parse()
+                .unwrap()
+        };
+        let set = SymbolSet::issprom_2019_enlarged(2.0);
+        assert_eq!(width(&set), width(&base) * 2.0);
+        assert_eq!(set.enlargement(), 2.0);
+        assert_eq!(set.name, "ISSprOM 2019");
+        assert_eq!(set.scale_denominator, 2000);
+        // The sheet symbols and the walkable area keep scale and enlargement.
+        let sheet = set.with_sheet_symbols().with_walkable_area();
+        assert_eq!(sheet.scale_denominator, 2000);
+        assert_eq!(sheet.enlargement(), 2.0);
+        assert_eq!(width(&sheet), width(&base) * 2.0);
+        // At 100 % it is the set as shipped.
+        let plain = SymbolSet::issprom_2019_enlarged(1.0);
+        assert_eq!(plain.scale_denominator, 4000);
+        assert_eq!(width(&plain), width(&base));
+    }
+
     /// An alias keeps the kind of geometry: a line code answers with a line symbol, an area code
     /// with an area or a combined symbol.
     #[test]

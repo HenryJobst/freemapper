@@ -184,12 +184,23 @@ mod tests {
     #[test]
     fn the_symbol_set_of_a_kind_carries_the_enlargement_of_the_kind() {
         for kind in [MapKind::Schoolyard, MapKind::Sprint, MapKind::Forest] {
-            for &scale in kind.allowed_scales() {
+            let range = kind.contract().scale_range();
+            let ends = [*range.start(), *range.end()];
+            for &scale in kind.allowed_scales().iter().chain(&ends) {
                 assert_eq!(
                     SymbolScale::drawn_with(&kind.symbol_set(scale), scale),
                     SymbolScale::new(kind, scale),
                     "{kind:?} 1:{scale}"
                 );
+                if kind != MapKind::Schoolyard {
+                    // Sprint and forest symbols grow as the suite contract says, also at the
+                    // ends of the range.
+                    assert_eq!(
+                        kind.symbol_set(scale).enlargement(),
+                        kind.contract().symbol_enlargement(scale),
+                        "{kind:?} 1:{scale}"
+                    );
+                }
             }
         }
     }
