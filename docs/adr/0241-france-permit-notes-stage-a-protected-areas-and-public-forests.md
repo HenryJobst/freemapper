@@ -41,8 +41,8 @@ the point clouds, so no host is added.
 - **Hints**, in all 21 languages (English, German and French by hand, the others drafted by machine and unreviewed, as
   agreed in ADR 0175). The engine picks the French hints by the country `fr` of the source.
   - `permits-hint-protected-areas-fr` when a protection of nature lies in the map area: the rules are those of the act
-    that created the area (Code de l'environnement, art. L. 331-1 ff. national parks, L. 332-1 ff. nature reserves,
-    R. 411-15 ff. biotope orders), a sports or other event in or near a Natura 2000 site can need an assessment of its
+    that created the area (Code de l'environnement, art. L. 331-1 ff. national parks, L. 332-1 ff. nature reserves; the
+    biotope protection orders are named without an article number, because none was verified), a sports or other event in or near a Natura 2000 site can need an assessment of its
     effects (art. L. 414-4), a ZNIEFF is an inventory, and whom to ask: the manager named in the notes or the DREAL.
   - `permits-hint-forest-fr` for a map with forest, with the argument `public=yes` when a public forest of the ONF lies
     on it: the ONF manages the forests of the State and the forests of communes and public bodies under the forest

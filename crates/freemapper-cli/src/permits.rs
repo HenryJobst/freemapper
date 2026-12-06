@@ -2535,14 +2535,7 @@ mod tests {
             for code in ALL_LANGUAGES {
                 let lang = TEXTS.parse_lang_arg(code).unwrap();
                 let text = render_markdown(&notes, &lang);
-                for term in [
-                    "L. 331-1",
-                    "L. 332-1",
-                    "R. 411-15",
-                    "L. 414-4",
-                    "ZNIEFF",
-                    "ONF",
-                ] {
+                for term in ["L. 331-1", "L. 332-1", "L. 414-4", "ZNIEFF", "ONF"] {
                     assert!(text.contains(term), "{code} {term}\n{text}");
                 }
                 assert_eq!(
