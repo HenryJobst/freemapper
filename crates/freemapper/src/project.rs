@@ -841,6 +841,8 @@ pub fn init_project(
 }
 
 /// [`init_project`] with the content settings (ADR 0100) in the same write.
+// The arguments are the fields of the new project file; a struct for one call would only rename them.
+#[allow(clippy::too_many_arguments)]
 pub fn init_project_with_content(
     dir: &Path,
     area: &MapArea,
