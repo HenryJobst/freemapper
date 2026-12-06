@@ -384,6 +384,7 @@ page-open-folder = Abrir pasta
 page-log-label = Registo da execução
 cli-gui-log-wrap = Quebrar linhas longas
 cli-gui-close-running = Há uma execução em curso. Cancele-a ou aguarde que termine e depois feche a janela.
+cli-gui-terrain-heading = Terreno
 page-force-title = Substituir os mapas existentes?
 page-force-text = O mapa existente é substituído e, com "Mapa de treino" marcado, o mapa de treino também. As tuas edições não se perdem: os ficheiros antigos ficam na pasta do projeto como .omap.bak. Continuar?
 page-force-cancel = Cancelar

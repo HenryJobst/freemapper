@@ -384,6 +384,7 @@ page-open-folder = Atvērt mapi
 page-log-label = Palaišanas žurnāls
 cli-gui-log-wrap = Aplauzt garās rindas
 cli-gui-close-running = Notiek izpilde. Atceliet to vai uzgaidiet, līdz tā beidzas, un tad aizveriet logu.
+cli-gui-terrain-heading = Reljefs
 page-force-title = Aizstāt esošās kartes?
 page-force-text = Esošā karte tiek aizstāta, un, ja atzīmēts „Treniņu karte“, arī treniņu karte. Jūsu labojumi neaiziet zudumā: vecie faili paliek projekta mapē kā .omap.bak. Turpināt?
 page-force-cancel = Atcelt

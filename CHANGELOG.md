@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Desktop-Anwendung (`gui`): *Speichern* ist wie auf der Gebietsseite auch bei einem unveränderten Projekt aktiv und bestätigt „Gespeichert“. Der Abschnitt mit den Geländewerten heißt nicht mehr wie die Überschrift darüber „Karte“, sondern „Gelände“.
+
 ## [0.34.0] - 2026-12-06
 
 ### Hinzugefügt

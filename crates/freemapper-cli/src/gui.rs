@@ -1821,9 +1821,15 @@ impl Window {
         }
         match &self.chosen {
             Some((_, check)) => check.problem.is_none(),
+            // Like on the page: a saved project can be saved again, changed or not.
             None => {
                 self.model.dir.join("freemapper.toml").exists()
-                    && (self.model.settings_changed() || self.model.conflict())
+                    && (self
+                        .saved_check
+                        .as_ref()
+                        .is_some_and(|(_, c)| c.problem.is_none())
+                        || self.model.settings_changed()
+                        || self.model.conflict())
             }
         }
     }
@@ -1875,7 +1881,14 @@ impl Window {
             .primary()
             .disabled(!self.can_save());
         if save.clicked() {
-            self.save();
+            let unchanged =
+                self.chosen.is_none() && !self.model.settings_changed() && !self.model.conflict();
+            if unchanged {
+                // Nothing to write: the file is as the screen shows it.
+                self.area_notice = Some(Ok(self.text("page-saved")));
+            } else {
+                self.save();
+            }
         }
         match self.area_notice.clone() {
             Some(Ok(said)) => {
@@ -2629,7 +2642,7 @@ impl Window {
         // Sections that open on a click: the whole list would push the run far down the panel.
         let (frames, terrain, content) = (
             self.text("page-paper-format"),
-            self.text("page-settings"),
+            self.text("cli-gui-terrain-heading"),
             self.text("page-content-heading"),
         );
         let running = self.running();
@@ -5435,8 +5448,23 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn there_is_nothing_to_save_on_an_unchanged_project() {
+    fn an_unchanged_project_can_be_saved_again_like_on_the_page() {
+        let (_root, dir, _runner, mut driven) = driven_project();
+        let before = std::fs::read(dir.join("freemapper.toml")).unwrap();
+        let save = driven.window.text("page-save");
+        assert!(!driven.named(&save).unwrap().is_disabled());
+
+        click_text(&mut driven, "page-save");
+
+        let said = driven.window.text("page-saved");
+        assert_eq!(driven.window.area_notice(), Some(&Ok(said)));
+        assert_eq!(std::fs::read(dir.join("freemapper.toml")).unwrap(), before);
+    }
+
+    #[test]
+    fn a_project_without_an_area_has_nothing_to_save_until_it_is_changed() {
         let (_root, _dir, _runner, mut driven) = driven_project();
+        click_text(&mut driven, "page-clear");
         let save = driven.window.text("page-save");
         assert!(driven.named(&save).unwrap().is_disabled());
 
@@ -5444,6 +5472,20 @@ pub(crate) mod tests {
         driven.frame();
 
         assert!(!driven.named(&save).unwrap().is_disabled());
+    }
+
+    #[test]
+    fn the_title_map_is_not_the_name_of_a_section_as_well() {
+        let (_root, _dir, _runner, driven) = driven_project();
+        let map = driven.window.text("page-settings");
+        let count = driven
+            .ctx
+            .accessibility()
+            .nodes
+            .into_iter()
+            .filter(|(_, n)| n.label() == Some(map.as_str()) || n.value() == Some(map.as_str()))
+            .count();
+        assert_eq!(count, 1);
     }
 
     #[test]

@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- Desktop app (`gui`): *Save* is on for an unchanged project as on the area page and confirms “Saved”. The section with the terrain values is no longer called “Map” like the heading above it but “Terrain”.
+
 ## [0.34.0] - 2026-12-06
 
 ### Added
