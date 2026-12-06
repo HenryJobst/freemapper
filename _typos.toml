@@ -7,6 +7,11 @@
 # knows.
 
 [default.extend-words]
+# French terms of the permit notes of France (ADR 0241, 0242): `abords` (the zone around a monument),
+# `Architecte des Bâtiments de France`, `Code de l'environnement`.
+abords = "abords"
+Architecte = "Architecte"
+environnement = "environnement"
 # `stac-vektor`, the STAC catalogue of the vector products of Lantmäteriet.
 vektor = "vektor"
 # Swedish words of the licence sentence of the Naturvårdsverket quoted in ADR 0218

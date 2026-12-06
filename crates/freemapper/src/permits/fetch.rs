@@ -3308,7 +3308,7 @@ mod france {
     use crate::permits::notes::hint_key;
     use crate::permits::store::write_permit_notes;
     use crate::project::{MapKind, init_project};
-    use freemapper_adapter_api::permits::ProtectedObjectKind;
+    use freemapper_adapter_api::permits::{AdminUnitLevel, ProtectedObjectKind};
     use tempfile::TempDir;
 
     const DIR: &str = concat!(
@@ -3378,6 +3378,37 @@ mod france {
                 std::fs::read(format!("{DIR}/{file}")).unwrap(),
             );
         }
+        // The servitudes of the Géoportail de l'Urbanisme: the one layer, asked by code. Annecy's
+        // fixtures stand in for the area; only the counts and the names matter here.
+        for (code, file) in [
+            ("ac1", "gpu-ac1-annecy.json"),
+            ("ac2", "gpu-ac2-annecy.json"),
+            ("ac4", "gpu-ac4-annecy.json"),
+        ] {
+            fetcher.insert_prefix(
+                &format!(
+                    "{}SRSNAME=EPSG:4326&CQL_FILTER=suptype%3D%27{code}%27%20AND%20BBOX",
+                    prefix("wfs_sup:assiette_sup_s")
+                ),
+                std::fs::read(format!("{DIR}/{file}")).unwrap(),
+            );
+        }
+        // The administrative units: the communes by box, the names by code.
+        fetcher.insert_prefix(
+            &prefix("ADMINEXPRESS-COG.LATEST:commune"),
+            std::fs::read(format!("{DIR}/communes-fontainebleau.json")).unwrap(),
+        );
+        for (level, file) in [
+            ("departement", "departements-77.json"),
+            ("region", "regions-11.json"),
+        ] {
+            fetcher.insert_prefix(
+                &format!(
+                    "{WFS}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ADMINEXPRESS-COG.LATEST:{level}&"
+                ),
+                std::fs::read(format!("{DIR}/{file}")).unwrap(),
+            );
+        }
         fetcher
     }
 
@@ -3423,12 +3454,31 @@ mod france {
         assert!(!online.national);
         assert_eq!(online.admin, SourceInput::NotRead);
         let asked = fetcher.log.borrow().clone();
-        assert_eq!(asked.len(), 12, "{asked:?}");
-        // The box goes longitude first with the short form of the CRS.
+        assert_eq!(asked.len(), 12 + 3 + 3, "{asked:?}");
+        // The box goes longitude first with the short form of the CRS; the servitudes carry it in
+        // the filter, the names of the departments and the regions ask no box.
+        let boxed: Vec<&String> = asked.iter().filter(|u| !u.contains("CQL_FILTER")).collect();
+        assert_eq!(boxed.len(), 13, "{asked:?}");
         assert!(
-            asked.iter().all(|u| u.starts_with(WFS)
+            boxed.iter().all(|u| u.starts_with(WFS)
                 && u.contains("SRSNAME=EPSG:4326")
                 && u.ends_with("BBOX=2.616000,48.405000,2.632000,48.413000,EPSG:4326")),
+            "{asked:?}"
+        );
+        let filtered: Vec<&String> = asked.iter().filter(|u| u.contains("CQL_FILTER")).collect();
+        assert_eq!(filtered.len(), 5, "{asked:?}");
+        assert_eq!(
+            filtered
+                .iter()
+                .filter(|u| u.contains("code_insee%20IN"))
+                .count(),
+            2
+        );
+        assert!(
+            filtered
+                .iter()
+                .filter(|u| u.contains("suptype"))
+                .all(|u| u.contains("%2C2.616000%2C48.405000%2C2.632000%2C48.413000%2C")),
             "{asked:?}"
         );
         assert_eq!(
@@ -3437,7 +3487,12 @@ mod france {
                 .iter()
                 .map(|r| (r.adapter.as_str(), r.source.key.as_str()))
                 .collect::<Vec<_>>(),
-            [("france", "inpn"), ("france", "onf-forets-publiques")]
+            [
+                ("france", "inpn"),
+                ("france", "onf-forets-publiques"),
+                ("france", "gpu-servitudes"),
+                ("france", "admin-express")
+            ]
         );
         assert!(
             online
@@ -3464,10 +3519,50 @@ mod france {
         expected.sort();
         assert_eq!(kinds, expected);
         let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
-        assert_eq!(keys, [hint_key::PROTECTED_AREAS_FR, hint_key::FOREST_FR]);
+        assert_eq!(
+            keys,
+            [
+                hint_key::PROTECTED_AREAS_FR,
+                hint_key::FOREST_FR,
+                hint_key::MONUMENTS_FR,
+                hint_key::COMMUNES_FR
+            ]
+        );
         assert_eq!(
             notes.hints[1].args.get("public").map(String::as_str),
             Some("yes")
+        );
+        assert_eq!(
+            notes.hints[3].args.get("communes").map(String::as_str),
+            Some("Fontainebleau")
+        );
+        // The servitudes come as monuments, counted by kind, and the units as three levels.
+        let monuments = notes.regional[0].monuments.as_ref().unwrap();
+        assert_eq!(monuments.total, 6);
+        assert!(
+            monuments
+                .groups
+                .iter()
+                .any(|g| g.kind == "Site inscrit (LAC D'ANNECY)")
+        );
+        let units: Vec<(AdminUnitLevel, &str, &str)> = notes.regional[0]
+            .admin_units
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|u| (u.item.level, u.item.name.as_str(), u.item.code.as_str()))
+            .collect();
+        assert_eq!(
+            units,
+            [
+                (AdminUnitLevel::Region, "Région: Île-de-France", "11"),
+                (AdminUnitLevel::County, "Département: Seine-et-Marne", "77"),
+                (
+                    AdminUnitLevel::Municipality,
+                    "Commune: Fontainebleau",
+                    "77186"
+                ),
+            ]
         );
         let stored = std::fs::read_to_string(dir.path().join("permits.json")).unwrap();
         assert!(

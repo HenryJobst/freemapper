@@ -58,7 +58,7 @@ On request freemapper also writes the **print-ready map as a PDF**, a **check pr
     OSM extract is cached, the update of that extract. It warns for each part it leaves out. Every map
     needs the map data, the terrain model and the orthophoto. If those do not fit, freemapper stops
     before it downloads anything.
-- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is a preview: terrain, orthophoto, buildings and land use from IGN, without a key ([France](#france)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
+- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is a preview: terrain, orthophoto, buildings and land use from IGN, without a key, and permit notes ([France](#france)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
 - Optionally an AI assistant such as Claude, so you do not have to type commands.
 
 ## 3. Installation
@@ -2138,7 +2138,7 @@ Quirks of the data:
 - For the vegetation (on as candidates, `vegetation=off` switches it off) freemapper downloads of the LiDAR HD point clouds only the part under the map, about 170 to 300 MB per km²,
   and converts each tile once into the UTM zone of the map. A forest map of 4 km² takes about 1 GB; a small map takes more than its share of a tile,
   because the coarse levels of the tile always come with it. IGN sets no season; flights in spring and summer reach less far through the foliage.
-- There are no permit notes for France yet. Example maps show the [old town of Annecy and the Gorges de Franchard](../../examples/international.en.md#france).
+- Permit notes: see [Permit notes in France](#permit-notes-in-france). Example maps show the [old town of Annecy and the Gorges de Franchard](../../examples/international.en.md#france).
 
 The map area must lie wholly in France; coastal waters count. Credits: “© IGN (Licence Ouverte 2.0)”, with buildings and land use “© IGN, ASP (Licence Ouverte 2.0)”, each with the day the
 data were read, and “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/france-reference.md)
@@ -2208,6 +2208,34 @@ so for every area in Austria, so that nobody reads "no monuments", name the regi
 (Landeskonservatorat) as the place to ask, and point out that the destruction or alteration of a protected monument
 needs a permit. Not read: water protection areas and protected forests; the hints on forest owners and roads are
 missing too.
+
+#### Permit notes in France
+
+For an area in France the notes come from four sources of the Géoplateforme of IGN, all on `data.geopf.fr` and open
+without an account (ADR 0241, 0242), not from the BfN and the BKG:
+
+- **Protected areas** of the INPN (Muséum national d'histoire naturelle, Licence Ouverte 2.0): national parks (core
+  zone and area of adhesion), national and regional nature reserves, Natura 2000 sites for habitats and for birds,
+  biotope protection orders, biological reserves, regional nature parks, land of the Conservatoire du littoral and the
+  ZNIEFF of type I and II. A ZNIEFF is an inventory without a legal protection: it is listed for information and brings
+  no hint on protected areas. Each entry names the manager in brackets.
+- **Public forests** of the ONF (Licence Ouverte 2.0): the forests of the State (forêt domaniale) and the communal and
+  other public forests under the forest regime, with their name. Private forests are in no open layer, and the
+  agencies of the ONF are served only over plain http, which freemapper does not use; the hint names the ONF and says
+  to ask the owners of private forest.
+- **Monuments and sites** from the servitudes of the Géoportail de l'Urbanisme: protected historic monuments and their
+  abords (as a rule a radius of 500 m), classified and inscribed sites and remarkable heritage sites, with their
+  names. The servitudes are those the authorities uploaded, so the list is not complete and can be out of date; the
+  register of the monuments (Mérimée) has no service with positions, and archaeological sites are not in the data. The
+  notes say this in every case in France. The licence text is not stated by the service, so the credit names the
+  source only.
+- **Administrative units**: region, department and commune from ADMIN EXPRESS of IGN (Licence Ouverte 2.0), with the INSEE code.
+
+The hints name the Code de l'environnement (national parks, nature reserves, biotope orders, the assessment of the
+effects of an event on a Natura 2000 site), the Code forestier and the ONF, the Code du patrimoine (the agreement of
+the Architecte des Bâtiments de France for works in the abords) and the Code du sport (declaration or authorisation of
+an event on public roads), and name the manager of the area, the DREAL, the ONF agency, the UDAP and the mairie as the
+places to ask. They are a pointer, not legal advice.
 
 ### Adapters of your own
 

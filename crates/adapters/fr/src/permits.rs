@@ -127,7 +127,8 @@ const KEYS: [&str; 11] = [
 /// The feature type of the public forests of the ONF.
 const FOREST_TYPE: &str = "ONF.FORETS_PUBLIQUES:ONF_FORETS_PUBLIQUES";
 
-/// The sources of France: nature conservation and public forests.
+/// The sources of France: nature conservation and public forests, then the monuments and sites
+/// of the Géoportail de l'Urbanisme and the administrative units of IGN.
 pub fn sources() -> Vec<Box<dyn PermitSource>> {
     vec![
         Box::new(Inpn {
@@ -180,6 +181,8 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                 offices: None,
             },
         }),
+        crate::gpu::source(),
+        crate::boundaries::source(),
     ]
 }
 
@@ -687,5 +690,31 @@ mod tests {
         let all = sources();
         assert_eq!(all[0].info().credit, CREDIT_INPN);
         assert_eq!(all[1].info().credit, CREDIT_ONF);
+    }
+
+    #[test]
+    fn the_adapter_brings_the_four_sources_in_order() {
+        use freemapper_adapter_api::adapter::RegionAdapter;
+        let adapter = crate::france::France::new(&[]);
+        let keys: Vec<&str> = adapter
+            .permit_sources()
+            .iter()
+            .map(|s| s.info().key)
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                "inpn",
+                "onf-forets-publiques",
+                "gpu-servitudes",
+                "admin-express"
+            ]
+        );
+        assert!(
+            adapter
+                .permit_sources()
+                .iter()
+                .all(|s| s.country() == Some(Country::Fr))
+        );
     }
 }

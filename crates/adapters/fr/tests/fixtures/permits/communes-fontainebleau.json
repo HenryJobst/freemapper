@@ -1,0 +1,66 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "commune.30224",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        2.6,
+        48.395
+       ],
+       [
+        2.65,
+        48.395
+       ],
+       [
+        2.65,
+        48.425
+       ],
+       [
+        2.6,
+        48.425
+       ],
+       [
+        2.6,
+        48.395
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "geometrie",
+   "properties": {
+    "cleabs": "COMMUNE_0000000000077186",
+    "nom_officiel": "Fontainebleau",
+    "nom_officiel_en_majuscules": "FONTAINEBLEAU",
+    "statut": "Sous-préfecture",
+    "code_insee": "77186",
+    "population": 15583,
+    "date_du_recensement": "2023-01-01Z",
+    "organisme_recenseur": "INSEE",
+    "code_insee_du_canton": "7707",
+    "code_insee_de_l_arrondissement": "774",
+    "code_insee_du_departement": "77",
+    "code_insee_de_la_region": "11",
+    "code_siren": "217701861",
+    "codes_siren_des_epci": "200072346",
+    "code_postal": "77300",
+    "superficie_cadastrale": 17210
+   }
+  }
+ ],
+ "numberMatched": 1,
+ "numberReturned": 1,
+ "timeStamp": "2026-12-06T13:20:41.821Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}

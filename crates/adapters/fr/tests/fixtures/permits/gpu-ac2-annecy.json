@@ -1,0 +1,142 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "assiette_sup_s.6076466",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        2.6,
+        48.395
+       ],
+       [
+        2.65,
+        48.395
+       ],
+       [
+        2.65,
+        48.425
+       ],
+       [
+        2.6,
+        48.425
+       ],
+       [
+        2.6,
+        48.395
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "the_geom",
+   "properties": {
+    "gid": 6076466,
+    "gpu_doc_id": "bcc8c76a045ce06964008fe60f0ed990",
+    "gpu_status": "production",
+    "gpu_timestamp": "2026-10-07T07:05:53.305Z",
+    "suptype": "ac2",
+    "partition": "130006729_SUP_R84_AC2",
+    "fichier": "AC2_SC125_19390531_act.pdf",
+    "idass": "AC2-130006729-1125-1-1",
+    "idgen": "AC2-130006729-1125-1",
+    "nomass": "AC2_SC125_ass",
+    "typeass": "Enceinte du site",
+    "modegeoass": "Égale au générateur",
+    "paramcalc": null,
+    "srcgeoass": "Fichiers fonciers 2017",
+    "datesrcass": "20220130",
+    "angle1": null,
+    "angle2": null,
+    "rayon": null,
+    "h": null,
+    "href": null,
+    "xdebut": null,
+    "xfinal": null,
+    "ydebut": null,
+    "yfinal": null,
+    "largeur": null,
+    "nomsuplitt": "Canaux du Thiou et du Vassé",
+    "nomreg": "",
+    "urlreg": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "assiette_sup_s.6077044",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        2.6,
+        48.395
+       ],
+       [
+        2.65,
+        48.395
+       ],
+       [
+        2.65,
+        48.425
+       ],
+       [
+        2.6,
+        48.425
+       ],
+       [
+        2.6,
+        48.395
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "the_geom",
+   "properties": {
+    "gid": 6077044,
+    "gpu_doc_id": "bcc8c76a045ce06964008fe60f0ed990",
+    "gpu_status": "production",
+    "gpu_timestamp": "2026-10-07T07:05:53.305Z",
+    "suptype": "ac2",
+    "partition": "130006729_SUP_R84_AC2",
+    "fichier": "AC2_SI553_19370824_act.pdf",
+    "idass": "AC2-130006729-2553-1-1",
+    "idgen": "AC2-130006729-2553-1",
+    "nomass": "AC2_SI553_ass",
+    "typeass": "Enceinte du site",
+    "modegeoass": "Égale au générateur",
+    "paramcalc": null,
+    "srcgeoass": "BD Parcellaire",
+    "datesrcass": "20220130",
+    "angle1": null,
+    "angle2": null,
+    "rayon": null,
+    "h": null,
+    "href": null,
+    "xdebut": null,
+    "xfinal": null,
+    "ydebut": null,
+    "yfinal": null,
+    "largeur": null,
+    "nomsuplitt": "LAC D'ANNECY",
+    "nomreg": "",
+    "urlreg": ""
+   }
+  }
+ ],
+ "numberMatched": 2,
+ "numberReturned": 2,
+ "timeStamp": "2026-12-06T13:19:46.298Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ }
+}

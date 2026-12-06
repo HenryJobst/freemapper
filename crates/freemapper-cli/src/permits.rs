@@ -731,6 +731,7 @@ fn admin_unit_line(lang: &Lang, adapter: &str, s: &Share<AdminUnitEntry>) -> Str
         }
         "switzerland" => ("permits-admin-unit-code-ch", u.code.clone()),
         "greatbritain" => ("permits-admin-unit-code-ch", format!("ONS {}", u.code)),
+        "france" => ("permits-admin-unit-code-ch", format!("INSEE {}", u.code)),
         _ => ("permits-admin-unit-code", u.code.clone()),
     };
     // A district of Switzerland has a name and no number (ADR 0223).
@@ -1494,6 +1495,8 @@ fn used_ids() -> Vec<String> {
             hint_key::MONUMENTS_AT,
             hint_key::PROTECTED_AREAS_FR,
             hint_key::FOREST_FR,
+            hint_key::MONUMENTS_FR,
+            hint_key::COMMUNES_FR,
             hint_key::COUNCILS_GB,
             hint_key::PROTECTED_AREAS_CH,
             hint_key::FOREST_CH,
@@ -2322,6 +2325,42 @@ mod tests {
         }
     }
 
+    /// The French hints on monuments and communes name the codes and the offices in every
+    /// language, give the communes and leave no placeholder.
+    #[test]
+    fn the_french_hints_on_monuments_and_communes_say_what_they_cover_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![
+            hint(hint_key::MONUMENTS_FR, &[]),
+            hint(
+                hint_key::COMMUNES_FR,
+                &[("communes", "Fontainebleau, Avon")],
+            ),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            for term in [
+                "Mérimée",
+                "L. 632-2",
+                "L. 341-1",
+                "ABF",
+                "UDAP",
+                "Fontainebleau, Avon",
+                "Code du sport",
+            ] {
+                assert!(text.contains(term), "{code} {term}\n{text}");
+            }
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
+        }
+    }
+
     /// The Swiss hints quote the federal acts in every language and leave no placeholder.
     #[test]
     fn the_swiss_hints_quote_the_federal_acts_in_every_language() {
@@ -2569,6 +2608,12 @@ mod tests {
             assert!(
                 line.contains("Cardiff / Caerdydd (ONS W06000015)"),
                 "{code}: {line}"
+            );
+            // France: the INSEE code of the commune, the department and the region.
+            let french = admin_unit_line(&lang, "france", &unit);
+            assert!(
+                french.contains("obec Adršpach (INSEE 547786)"),
+                "{code}: {french}"
             );
             // A district has no number, so the line holds the name only.
             let district = share(

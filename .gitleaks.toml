@@ -21,4 +21,8 @@ paths = [
   # sides of that colon are placeholders, and the note is gone from the tree;
   # this entry only silences the commit that still carries it.
   '''docs/regions/sweden-reference\.md''',
+  # The layer table of the permit sources of France names each layer under a field `key`
+  # (`natura2000-oiseaux`); the generic-api-key rule matches the field name and the digits of
+  # the layer name, not a credential.
+  '''crates/adapters/fr/src/permits\.rs''',
 ]

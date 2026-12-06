@@ -2236,7 +2236,7 @@ Besonderheiten der Daten:
   und rechnet jede Kachel einmal in die UTM-Zone der Karte um. Eine Waldkarte von 4 km² braucht rund 1 GB; kleine Karten brauchen anteilig mehr als ihre Fläche,
   weil die groben Stufen der Kachel immer mitkommen. Das IGN gibt keine Jahreszeit vor; bei Befliegungen im Frühjahr und Sommer dringt der
   Laser schlechter durch das Laub.
-- Genehmigungshinweise gibt es für Frankreich noch nicht. Beispielkarten zeigen die [Vieille ville d'Annecy und die Gorges de Franchard](../../examples/international.md#frankreich).
+- Genehmigungshinweise: siehe [Genehmigungshinweise in Frankreich](#genehmigungshinweise-in-frankreich). Beispielkarten zeigen die [Vieille ville d'Annecy und die Gorges de Franchard](../../examples/international.md#frankreich).
 
 Das Kartengebiet muss vollständig in Frankreich liegen; Küstengewässer zählen dazu. Quellenangabe: „© IGN (Licence
 Ouverte 2.0)“, mit Gebäuden und Landnutzung „© IGN, ASP (Licence Ouverte 2.0)“, jeweils mit dem Tag des Abrufs, und „© OpenStreetMap contributors, ODbL“. Die
@@ -2307,6 +2307,35 @@ Gemeinde und Adresse, aber ohne Position. Die Hinweise sagen das bei jedem Gebie
 Denkmäler“ liest, nennen das Landeskonservatorat des Bundesdenkmalamts als Stelle für Fragen und weisen darauf hin, dass
 Zerstörung oder Veränderung eines geschützten Denkmals bewilligungspflichtig ist. Nicht gelesen werden Wasserschutzgebiete
 und Schutzwälder; die Hinweise zu Waldbesitzern und Straßen fehlen noch.
+
+#### Genehmigungshinweise in Frankreich
+
+Für ein Gebiet in Frankreich kommen die Hinweise aus vier Quellen der Géoplateforme des IGN, alle auf `data.geopf.fr` und
+offen ohne Konto (ADR 0241, 0242), nicht vom BfN und vom BKG:
+
+- **Schutzgebiete** des INPN (Muséum national d'histoire naturelle, Licence Ouverte 2.0): Nationalparks (Kernzone und
+  Anschlussgebiet), nationale und regionale Naturschutzgebiete, Natura-2000-Gebiete für Lebensräume und für Vögel,
+  Biotopschutzverordnungen, biologische Reservate, regionale Naturparks, Flächen des Conservatoire du littoral und die
+  ZNIEFF vom Typ I und II. Eine ZNIEFF ist ein Inventar ohne rechtlichen Schutz: Sie wird zur Information aufgeführt und
+  löst keinen Hinweis zu Schutzgebieten aus. Jeder Eintrag nennt den Verwalter in Klammern.
+- **Öffentliche Wälder** des ONF (Licence Ouverte 2.0): die Wälder des Staates (forêt domaniale) und die Gemeinde- und
+  anderen öffentlichen Wälder unter Forstregime, mit ihrem Namen. Private Wälder stehen in keiner offenen Ebene, und die
+  Agenturen des ONF gibt es nur über unverschlüsseltes http, das freemapper nicht verwendet; der Hinweis nennt den ONF
+  und rät, die Eigentümer privater Wälder zu fragen.
+- **Denkmäler und Stätten** aus den Servituten des Géoportail de l'Urbanisme: geschützte historische Denkmäler und ihre
+  Umgebung (abords, in der Regel 500 m Radius), klassifizierte und eingetragene Stätten und bemerkenswerte
+  Kulturerbestätten, mit ihren Namen. Die Servituten sind die, die Behörden hochgeladen haben; die Liste ist daher nicht
+  vollständig und kann veraltet sein. Das Denkmalregister (Mérimée) hat keinen Dienst mit Lagedaten, und archäologische
+  Stätten stehen nicht in den Daten. Die Hinweise sagen das bei jedem Gebiet in Frankreich. Den Lizenztext nennt der Dienst nicht,
+  daher nennt die Quellenangabe nur die Quelle.
+- **Verwaltungseinheiten**: Region, Département und Gemeinde aus ADMIN EXPRESS des IGN (Licence Ouverte 2.0), mit dem INSEE-Code.
+
+Die Hinweise nennen den Code de l'environnement (Nationalparks, Naturschutzgebiete, Biotopschutzverordnungen, die
+Prüfung der Auswirkungen einer Veranstaltung auf ein Natura-2000-Gebiet), den Code forestier und den ONF, den Code du
+patrimoine (die Zustimmung des Architecte des Bâtiments de France für Arbeiten in der Umgebung eines Denkmals) und den
+Code du sport (Anmeldung oder Genehmigung einer Veranstaltung auf öffentlichen Straßen) und nennen den Verwalter des
+Gebiets, die DREAL, die Agentur des ONF, die UDAP und die Mairie als Stellen, die man fragt. Sie sind ein Hinweis, keine
+Rechtsberatung.
 
 ### Eigene Adapter
 
