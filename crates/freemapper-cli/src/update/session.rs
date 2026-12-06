@@ -580,6 +580,51 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_check_is_going_on_until_the_source_has_answered() {
+        struct Held(Mutex<std::sync::mpsc::Receiver<()>>);
+        impl UpdateSource for Held {
+            fn get(&self, url: &str, _max: u64) -> Result<Vec<u8>, UpdateError> {
+                // The answer waits for the test to let it go.
+                lock(&self.0).recv().unwrap();
+                Ok(if url.ends_with(".minisig") {
+                    include_bytes!("../../tests/fixtures/update/manifest-99.json.minisig").to_vec()
+                } else {
+                    include_bytes!("../../tests/fixtures/update/manifest-99.json").to_vec()
+                })
+            }
+
+            fn download_to(
+                &self,
+                url: &str,
+                _size: u64,
+                _file: &mut std::fs::File,
+            ) -> Result<(), UpdateError> {
+                panic!("the check downloads nothing: {url}")
+            }
+        }
+        let (release, held) = std::sync::mpsc::channel();
+        let cache = tempfile::tempdir().unwrap();
+        let ctx = CheckContext {
+            cache_dir: Some(cache.path().to_path_buf()),
+            offline: false,
+            ci: false,
+            mode: Mode::Notify,
+            release: true,
+            now: 1_800_000_000,
+            source: Arc::new(Held(Mutex::new(held))),
+        };
+        let session = UpdateSession::start(ctx, Box::new(FakeInstaller::default()));
+        assert!(session.checking());
+        assert!(session.offer().is_none());
+        // Two answers: the manifest and its signature.
+        release.send(()).unwrap();
+        release.send(()).unwrap();
+        session.finish(true);
+        assert!(!session.checking());
+        assert!(session.offer().is_some());
+    }
+
+    #[test]
     fn an_install_into_a_locked_folder_says_so_in_the_offer() {
         let session = offering(FakeInstaller {
             error: Some(|| UpdateError::NotWritable(PathBuf::from("/opt/f"))),
