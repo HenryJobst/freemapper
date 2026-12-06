@@ -117,10 +117,13 @@ struct CreateProject {
     part: Option<usize>,
     /// "schoolyard" (default, 1:1000), "sprint" (1:4000) or "forest" (1:15000).
     kind: Option<String>,
-    /// Scale denominator: schoolyard 1000 (default); sprint 4000 (default) or 5000; forest 15000
-    /// (default), 10000 or 7500. Other values are refused; for 1:3000 draw at 4000,
-    /// freemapper-print enlarges when printing.
+    /// Scale denominator: schoolyard 1000; sprint 500–8000 (usual 3000, 4000, 5000; default
+    /// 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000). Any other scale in the
+    /// range is refused unless accept_unusual_scale is true.
     scale: Option<u32>,
+    /// Confirms a scale that is not a usual one for the map kind (outside the norm; freemapper
+    /// scales the symbols to it). Without it such a scale is refused with an error. Default false.
+    accept_unusual_scale: Option<bool>,
     /// Map title for the peripheral information (default: the folder name).
     title: Option<String>,
     /// What goes straight onto the map: "safe", "balanced" (default) or "full". Saved in the
@@ -247,8 +250,9 @@ struct OpenAreaSelector {
     /// Map kind of a new project: "schoolyard" (default, 1:1000), "sprint" (1:4000) or "forest"
     /// (1:15000).
     kind: Option<String>,
-    /// Scale denominator of a new project: schoolyard 1000 (default); sprint 4000 (default) or
-    /// 5000; forest 15000 (default), 10000 or 7500. Other values are refused.
+    /// Scale denominator of a new project: schoolyard 1000; sprint 500–8000 (usual 3000, 4000,
+    /// 5000; default 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000); the page
+    /// asks the user to confirm any other scale.
     scale: Option<u32>,
     /// Map title of a new project.
     title: Option<String>,
@@ -612,7 +616,15 @@ impl FreemapperServer {
             return failure(describe(&e));
         }
         let today = chrono::Local::now().date_naive();
-        match init_project(&dir, &area, kind, req.scale, false, today, req.title) {
+        match init_project(
+            &dir,
+            &area,
+            kind,
+            req.scale,
+            req.accept_unusual_scale.unwrap_or(false),
+            today,
+            req.title,
+        ) {
             Ok(project) => {
                 if let Err(e) = save_content(
                     &dir,

@@ -107,19 +107,19 @@ pub enum ProjectError {
     InvalidGreenThresholds(String),
     #[error("invalid paper frame centre lon {lon}, lat {lat}; it must be a place on Earth")]
     InvalidPaperFrameCentre { lon: f64, lat: f64 },
-    #[error("scale 1:{scale} is not allowed for {kind} maps; use {allowed}{hint}")]
+    #[error("scale 1:{scale} is not allowed for {kind} maps; use {}", scale_range_text(*min, *max, " to "))]
     ScaleNotAllowed {
         kind: &'static str,
         scale: u32,
-        /// The range of the kind as `1:500 to 1:8000`.
-        allowed: String,
-        /// Starts with `. ` when present, or is empty; `check_scale` gives none.
-        hint: &'static str,
+        /// The smallest scale denominator of the kind.
+        min: u32,
+        /// The largest one; equal to `min` for a kind of one scale.
+        max: u32,
     },
     /// A scale in the range of the kind but none of its usual ones, given without the
     /// confirmation ([`init_project`]).
     #[error(
-        "scale 1:{scale} is not a usual scale for {kind} maps: the map would be outside the norm, and freemapper scales the symbols to it; confirm the scale to use it"
+        "scale 1:{scale} is not a usual scale for {kind} maps: the map would be outside the norm, and freemapper scales the symbols to it; confirm the scale with --accept-unusual-scale (accept_unusual_scale in MCP) to use it"
     )]
     UnusualScaleNotConfirmed { kind: &'static str, scale: u32 },
     #[error("invalid project file: {0}")]
@@ -237,6 +237,16 @@ pub enum MapKind {
     Forest,
 }
 
+/// `1:500 to 1:8000` for `min` 500 and `max` 8000 joined by `between`, or `1:1000` when both
+/// are 1000.
+fn scale_range_text(min: u32, max: u32, between: &str) -> String {
+    if min == max {
+        format!("1:{min}")
+    } else {
+        format!("1:{min}{between}1:{max}")
+    }
+}
+
 impl MapKind {
     /// Every kind freemapper writes.
     pub const ALL: [MapKind; 3] = [MapKind::Schoolyard, MapKind::Sprint, MapKind::Forest];
@@ -281,11 +291,7 @@ impl MapKind {
     /// one scale.
     fn range_text(self, between: &str) -> String {
         let range = self.scale_range();
-        if range.start() == range.end() {
-            format!("1:{}", range.start())
-        } else {
-            format!("1:{}{between}1:{}", range.start(), range.end())
-        }
+        scale_range_text(*range.start(), *range.end(), between)
     }
 
     /// Refuses 0 and a scale outside the range of the kind (which freemapper-print would refuse
@@ -300,11 +306,12 @@ impl MapKind {
         if self.scale_range().contains(&scale) {
             return Ok(ScaleClass::Unusual);
         }
+        let range = self.scale_range();
         Err(ProjectError::ScaleNotAllowed {
             kind: self.name(),
             scale,
-            allowed: self.range_text(" to "),
-            hint: "",
+            min: *range.start(),
+            max: *range.end(),
         })
     }
 

@@ -109,11 +109,15 @@ enum Commands {
         /// Map kind.
         #[arg(long, value_enum, default_value_t = Kind::Schoolyard)]
         kind: Kind,
-        /// Scale denominator of a new project: schoolyard 1000 (default); sprint 4000 (default)
-        /// or 5000; forest 15000 (default), 10000 or 7500. Other values are refused, because
-        /// freemapper-print refuses them.
+        /// Scale denominator of a new project: schoolyard 1000; sprint 500–8000 (usual 3000, 4000,
+        /// 5000; default 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000); other
+        /// scales need --accept-unusual-scale
         #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
         scale: Option<u32>,
+        /// Confirm a scale that is not a usual one for the map kind (outside the norm; freemapper
+        /// scales the symbols to it)
+        #[arg(long)]
+        accept_unusual_scale: bool,
         /// Map title for the peripheral information (default: the folder name).
         #[arg(long)]
         title: Option<String>,
@@ -274,9 +278,9 @@ enum Commands {
         /// Map kind of a new project.
         #[arg(long, value_enum, default_value_t = Kind::Schoolyard)]
         kind: Kind,
-        /// Scale denominator of a new project: schoolyard 1000 (default); sprint 4000 (default)
-        /// or 5000; forest 15000 (default), 10000 or 7500. Other values are refused, because
-        /// freemapper-print refuses them.
+        /// Scale denominator of a new project: schoolyard 1000; sprint 500–8000 (usual 3000, 4000,
+        /// 5000; default 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000); the
+        /// page asks you to confirm any other scale
         #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
         scale: Option<u32>,
         /// Map title of a new project.
@@ -1267,6 +1271,7 @@ fn run(
             part,
             kind,
             scale,
+            accept_unusual_scale,
             title,
             content,
             contours,
@@ -1287,7 +1292,15 @@ fn run(
                 parse_green_thresholds(asked)?;
             }
             let today = chrono::Local::now().date_naive();
-            let project = init_project(&dir, &area, kind.into(), scale, false, today, title)?;
+            let project = init_project(
+                &dir,
+                &area,
+                kind.into(),
+                scale,
+                accept_unusual_scale,
+                today,
+                title,
+            )?;
             println!(
                 "{}",
                 text("cli-created-project", &[("path", v(dir.display()))])

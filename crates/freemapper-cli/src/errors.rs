@@ -107,8 +107,15 @@ fn io(lang: &Lang, file: &Path, e: &std::io::Error) -> String {
     }
 }
 
-/// The hint `MapKind::check_scale` adds for a sprint map at 1:3000.
-const ENLARGE_HINT: &str = ". Draw at 1:4000, freemapper-print enlarges to 1:3000 when printing";
+/// The kind of a scale error in words of `lang`.
+fn kind_word(lang: &Lang, kind: &str) -> String {
+    match kind {
+        "schoolyard" => text(lang, "word-kind-schoolyard", &[]),
+        "sprint" => text(lang, "word-kind-sprint", &[]),
+        "forest" => text(lang, "word-kind-forest", &[]),
+        other => other.to_owned(),
+    }
+}
 
 impl Localize for ProjectError {
     fn localize(&self, lang: &Lang) -> String {
@@ -149,29 +156,34 @@ impl Localize for ProjectError {
             ProjectError::ScaleNotAllowed {
                 kind,
                 scale,
-                allowed,
-                hint,
+                min,
+                max,
             } => {
-                let kind = match *kind {
-                    "schoolyard" => text(lang, "word-kind-schoolyard", &[]),
-                    "sprint" => text(lang, "word-kind-sprint", &[]),
-                    "forest" => text(lang, "word-kind-forest", &[]),
-                    other => other.to_owned(),
-                };
-                let args = [
-                    ("scale", v(scale)),
-                    ("kind", v(kind)),
-                    ("allowed", v(allowed)),
-                ];
-                if *hint == ENLARGE_HINT {
-                    text(lang, "error-project-scale-not-allowed-enlarge", &args)
+                // A kind of one scale names that scale, not a range.
+                let allowed = if min == max {
+                    format!("1:{min}")
                 } else {
-                    // A hint without a catalog text stays as it is.
-                    text(lang, "error-project-scale-not-allowed", &args) + hint
-                }
+                    text(
+                        lang,
+                        "word-scale-range",
+                        &[("min", v(min)), ("max", v(max))],
+                    )
+                };
+                text(
+                    lang,
+                    "error-project-scale-not-allowed",
+                    &[
+                        ("scale", v(scale)),
+                        ("kind", v(kind_word(lang, kind))),
+                        ("allowed", v(allowed)),
+                    ],
+                )
             }
-            // No catalog text yet: the library's English message.
-            ProjectError::UnusualScaleNotConfirmed { .. } => self.to_string(),
+            ProjectError::UnusualScaleNotConfirmed { kind, scale } => text(
+                lang,
+                "error-project-unusual-scale-unconfirmed",
+                &[("scale", v(scale)), ("kind", v(kind_word(lang, kind)))],
+            ),
             ProjectError::Toml(message) => {
                 text(lang, "error-project-toml", &[("message", v(message))])
             }
@@ -911,8 +923,8 @@ mod tests {
             ProjectError::ScaleNotAllowed {
                 kind: "gym",
                 scale: 7,
-                allowed: "1:200".into(),
-                hint: ". A new hint",
+                min: 200,
+                max: 200,
             },
             ProjectError::Toml("missing field `crs`".into()),
             ProjectError::UnknownAdapter("czfoo".into()),

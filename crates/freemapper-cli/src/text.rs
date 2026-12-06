@@ -234,6 +234,7 @@ mod tests {
             ("scale", v(4000)),
             ("kind", v("k")),
             ("allowed", v("1:4000")),
+            ("min", v(500)),
             ("tiles", v("33421-5821")),
             ("width", v(1)),
             ("height", v(1)),
