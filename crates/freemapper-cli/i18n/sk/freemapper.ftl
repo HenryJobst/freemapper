@@ -388,6 +388,7 @@ page-open-folder = Otvoriť priečinok
 page-log-label = Záznam behu
 cli-gui-log-wrap = Zalamovať dlhé riadky
 cli-gui-close-running = Práve prebieha beh. Zrušte ho alebo počkajte, kým sa skončí, a potom zatvorte okno.
+cli-gui-terrain-heading = Terén
 page-force-title = Nahradiť existujúce mapy?
 page-force-text = Existujúca mapa sa nahradí a ak je zaškrtnutá "Tréningová mapa", aj tréningová mapa. Tvoje úpravy sa nestratia: staré súbory zostanú v priečinku projektu ako .omap.bak. Pokračovať?
 page-force-cancel = Zrušiť

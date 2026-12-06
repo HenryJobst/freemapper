@@ -1,0 +1,69 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-06"
+buffer_m = 50.0
+crs = 25832
+provider = "ign"
+title = "Vieille ville d'Annecy"
+tiles = []
+
+[map_area]
+coordinates = [[[6.1215, 45.8955], [6.1345, 45.8955], [6.1345, 45.901], [6.1215, 45.901], [6.1215, 45.8955]]]
+type = "Polygon"
+
+[buildings]
+bbox = [276644.0, 5086380.0, 277776.0, 5087128.0]
+fetched = "2026-12-06"
+count = 1359
+
+[land_use]
+bbox = [276644.0, 5086380.0, 277776.0, 5087128.0]
+fetched = "2026-12-06"
+count = 92
+
+[osm]
+extract = "2026-12-05"
+area = [45.89505084, 6.1208546, 45.90144916, 6.1351454]
+count = 1682
+
+[orthophoto]
+fetched = "2026-12-06"
+bbox = [276644.683, 5086380.197, 277775.122, 5087127.58]
+
+[terrain]
+fetched = "2026-12-06"
+bbox = [276644.683, 5086380.197, 277775.122, 5087127.58]
+
+[surface]
+fetched = "2026-12-06"
+bbox = [276644.683, 5086380.197, 277775.122, 5087127.58]
+
+[[point_clouds]]
+tile = "0941-6538_2026-04-28_8-5-10-10"
+url = "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_PK_2024-12-19/LHD_FXX_0941_6538_PTS_LAMB93_IGN69.copc.laz"
+published = "2021-06-12"
+
+[[point_clouds]]
+tile = "0941-6539_2026-04-28_8-0-10-5"
+url = "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_PK_2024-12-19/LHD_FXX_0941_6539_PTS_LAMB93_IGN69.copc.laz"
+published = "2021-06-12"
+
+[[point_clouds]]
+tile = "0942-6538_2026-04-28_0-5-10-10"
+url = "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_PK_2024-12-19/LHD_FXX_0942_6538_PTS_LAMB93_IGN69.copc.laz"
+published = "2021-06-12"
+
+[[point_clouds]]
+tile = "0942-6539_2026-04-28_0-0-10-5"
+url = "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_PK_2024-12-19/LHD_FXX_0942_6539_PTS_LAMB93_IGN69.copc.laz"
+published = "2021-06-12"
+
+[[point_clouds]]
+tile = "0943-6538_2026-04-28_0-5-1-10"
+url = "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_PK_2024-12-19/LHD_FXX_0943_6538_PTS_LAMB93_IGN69.copc.laz"
+published = "2021-06-12"
+
+[[point_clouds]]
+tile = "0943-6539_2026-04-28_0-0-1-5"
+url = "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_PK_2024-12-19/LHD_FXX_0943_6539_PTS_LAMB93_IGN69.copc.laz"
+published = "2021-06-12"

@@ -388,6 +388,7 @@ page-open-folder = Apri la cartella
 page-log-label = Registro dell'esecuzione
 cli-gui-log-wrap = A capo automatico per le righe lunghe
 cli-gui-close-running = È in corso un’esecuzione. Annullala o attendi che sia terminata, poi chiudi la finestra.
+cli-gui-terrain-heading = Terreno
 page-force-title = Sostituire le carte esistenti?
 page-force-text = La carta esistente viene sostituita e, con "Carta di allenamento" selezionata, anche la carta di allenamento. Le tue modifiche non vanno perse: i vecchi file restano nella cartella del progetto come .omap.bak. Continuare?
 page-force-cancel = Annulla

@@ -366,9 +366,8 @@ impl MapState {
     /// Another layer is shown: zooms out when it has no tiles this deep.
     pub(crate) fn set_max_zoom(&mut self, max_zoom: i32) {
         self.max_zoom = max_zoom;
-        if self.view.zoom > max_zoom {
-            self.view.zoom_by(max_zoom - self.view.zoom, (0.0, 0.0));
-        }
+        self.view
+            .zoom_by((max_zoom - self.view.zoom).min(0), (0.0, 0.0));
     }
 
     /// The rectangle to draw as the chosen one: the one being dragged, else the last one chosen.

@@ -1,20 +1,20 @@
 {
-  "total_usd": 4591.18,
+  "total_usd": 4643.27,
   "by_model_usd": {
     "claude-fable-5-1": 6.53,
     "claude-fable-5-2": 979.17,
-    "claude-haiku-5-5": 0.09,
-    "claude-opus-5-5": 2586.17,
-    "claude-sonnet-5-5": 1019.22
+    "claude-haiku-5-5": 0.11,
+    "claude-opus-5-5": 2590.28,
+    "claude-sonnet-5-5": 1067.19
   },
-  "requests": 58855,
-  "sessions": 25,
+  "requests": 60021,
+  "sessions": 26,
   "first_activity": "2026-11-06T22:24:24.827Z",
-  "last_activity": "2026-12-04T09:48:23.043Z",
+  "last_activity": "2026-12-06T13:21:48.209Z",
   "unpriced_requests": {},
   "prices": {
     "source": "https://platform.claude.com/docs/en/about-claude/pricing.md",
-    "fetched_at": "2026-12-04T09:52:14Z",
+    "fetched_at": "2026-12-06T13:15:21Z",
     "stale": false
   }
 }

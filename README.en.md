@@ -12,7 +12,7 @@
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
-[![AI effort (Claude API): $4,591](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%244%2C591-8A2BE2)](docs/ai-cost/history.csv)
+[![AI effort (Claude API): $4,643](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%244%2C643-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Training map of Viktoriapark, Berlin-Kreuzberg, made by freemapper" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (sprint 1:4000), made by freemapper from open data. The image is the training map, ready to print and run on; click for the full size, or take the <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> to print. The <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">check print</a> shows every candidate true to position; more under <a href="examples/README.en.md">examples</a>.</sub></p>
@@ -73,7 +73,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Switzerland | usable | maps for all of Switzerland and Liechtenstein: terrain model, surface model and orthophoto from swisstopo (open, no key); land cover from swissTLM3D (rock, scree and boulder fields as map objects); laser point clouds for the vegetation of forest maps; buildings from swissTLM3D, paths from OpenStreetMap, permit notes on protected areas (BAFU), canton, municipality and cultural property; program texts also in French and Italian |
 | Austria | usable | maps for all of Austria: terrain model and surface model from the BEV (open, no key), orthophoto from basemap.at; buildings in Tirol and Vienna from the services of the two, elsewhere from the BEV; paths and land use from OpenStreetMap; permit notes: protected areas (Umweltbundesamt), state, district and municipality (Statistik Austria) and a hint on monuments |
 | Great Britain | usable | schoolyard, sprint and forest maps from regional OpenStreetMap extracts. Terrain from 1 m LiDAR in England and Wales and 0.5 m LiDAR where published in Scotland. OS Terrain 50 is used when the map area has no usable LiDAR samples. Permit notes list local authorities, Sites of Special Scientific Interest, Scheduled Monuments and Listed Buildings. No aerial imagery. [Examples](examples/international.en.md#england) |
-| France | preview | schoolyard, sprint and forest maps for metropolitan France and Corsica: terrain and surface model (LiDAR HD), orthophoto, buildings and land use from IGN (open, no key); laser point clouds for the vegetation of forest maps; paths from OpenStreetMap; no permit notes or examples yet |
+| France | preview | schoolyard, sprint and forest maps for metropolitan France and Corsica: terrain and surface model (LiDAR HD), orthophoto, buildings and land use from IGN (open, no key); laser point clouds for the vegetation of forest maps; paths from OpenStreetMap; no permit notes yet; examples: [Annecy and Franchard](examples/international.en.md#france) |
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

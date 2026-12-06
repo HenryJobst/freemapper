@@ -382,6 +382,7 @@ page-open-folder = Avaa kansio
 page-log-label = Ajon loki
 cli-gui-log-wrap = Rivitä pitkät rivit
 cli-gui-close-running = Ajo on käynnissä. Keskeytä se tai odota, että se valmistuu, ja sulje sitten ikkuna.
+cli-gui-terrain-heading = Maasto
 page-force-title = Korvataanko nykyiset kartat?
 page-force-text = Nykyinen kartta korvataan, ja jos "Harjoituskartta" on valittu, myös harjoituskartta. Muokkauksesi eivät katoa: vanhat tiedostot jäävät projektikansioon tiedostoina .omap.bak. Jatketaanko?
 page-force-cancel = Peruuta

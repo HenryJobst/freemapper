@@ -8,7 +8,13 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Frankreich hat Beispielkarten: die Altstadt von Annecy als Sprintkarte und die Gorges de Franchard im Wald von Fontainebleau als Waldkarte, mit Trainingskarte, Prüfausdruck, OCAD-Dateien und Ebenenseiten. Die Ebenenseiten führen jetzt auch den Layer `candidates-laser-vegetation` auf.
 - Die Karten der Gebietsseite und der Desktop-Anwendung zeigen, was freemapper abdeckt (ADR 0241): Alles außerhalb ist leicht abgedunkelt, Regionen mit Einschränkungen (ohne Geländemodell oder ohne amtliches Kataster) sind markiert und benannt. Ab Zoomstufe 12 verschwindet die Markierung; abschalten lässt sie sich in der Ebenenauswahl der Seite und mit einem Häkchen im Fenster.
+
+### Geändert
+
+- Desktop-Anwendung (`gui`), wie auf der Gebietsseite: Die Vorschau ist ein Abschnitt, der sich zuklappen lässt. Während eine neue Vorschau berechnet wird, verblasst das alte Bild. Beim Start eines Laufs bekommt *Abbrechen* den Tastaturfokus, am Ende *Ordner öffnen*.
+- Desktop-Anwendung (`gui`): *Speichern* ist wie auf der Gebietsseite auch bei einem unveränderten Projekt aktiv und bestätigt „Gespeichert“. Der Abschnitt mit den Geländewerten heißt nicht mehr wie die Überschrift darüber „Karte“, sondern „Gelände“.
 
 ## [0.34.0] - 2026-12-06
 

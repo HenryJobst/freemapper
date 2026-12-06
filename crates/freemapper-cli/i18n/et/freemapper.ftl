@@ -382,6 +382,7 @@ page-open-folder = Ava kaust
 page-log-label = Käivituse logi
 cli-gui-log-wrap = Murra pikad read
 cli-gui-close-running = Käivitus on pooleli. Katkestage see või oodake, kuni see lõpeb, ja sulgege seejärel aken.
+cli-gui-terrain-heading = Maastik
 page-force-title = Asendada olemasolevad kaardid?
 page-force-text = Olemasolev kaart asendatakse ja kui „Treeningkaart“ on märgitud, ka treeningkaart. Sinu muudatused ei lähe kaduma: vanad failid jäävad projektikaustas failidena .omap.bak. Jätkata?
 page-force-cancel = Tühista

@@ -8,7 +8,13 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- France has example maps: the old town of Annecy as a sprint map and the Gorges de Franchard in the forest of Fontainebleau as a forest map, with training map, check print, OCAD files and layer pages. The layer pages now also list the layer `candidates-laser-vegetation`.
 - The maps of the area page and the desktop app show what freemapper covers (ADR 0241): everything outside is slightly darkened, regions with limits (no terrain model or no official cadastre) are marked and named. From zoom 12 on the marking is hidden; the layer control of the page and a checkbox in the window switch it off.
+
+### Changed
+
+- Desktop app (`gui`), as on the area page: the preview is a section that can be closed. While a new preview is computed, the old picture fades. When a run starts, *Cancel* gets the keyboard focus, and at its end *Open folder*.
+- Desktop app (`gui`): *Save* is on for an unchanged project as on the area page and confirms “Saved”. The section with the terrain values is no longer called “Map” like the heading above it but “Terrain”.
 
 ## [0.34.0] - 2026-12-06
 
