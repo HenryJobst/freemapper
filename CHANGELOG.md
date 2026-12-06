@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- In der Tabelle „Unterstützte Länder“ der README führt die Spalte „Gebiet“ bei jedem Land mit Beispielen auf den eigenen Abschnitt in `examples/international.md` (Schweiz und Österreich hatten keinen Link, Frankreich nannte die Kartennamen). Die Beispielübersicht nennt Großbritannien, und die Quellenzeilen von England, Wales und Schottland nennen wie die anderen Länder Gebäude, Wege, Landnutzung und das fehlende Luftbild.
+
 ### Hinzugefügt
 
 - Genehmigungshinweise für Frankreich (ADR 0241, 0242): Schutzgebiete des INPN (Nationalparks, Naturschutzgebiete, Natura 2000, Biotopschutzverordnungen, regionale Naturparks, Flächen des Conservatoire du littoral, ZNIEFF als reines Inventar), die öffentlichen Wälder des ONF mit Staats- und Gemeindewald, Denkmäler, klassifizierte Stätten und bemerkenswerte Kulturerbestätten aus den Servituten des Géoportail de l'Urbanisme sowie Region, Département und Gemeinde. Alle Dienste liegen auf `data.geopf.fr`. Die Hinweise erklären in 21 Sprachen, was das französische Recht verlangt, und sagen ehrlich, dass die Denkmaldaten unvollständig sind, es für Mérimée keinen Dienst mit Lagedaten gibt und private Wälder in keinen offenen Daten stehen. `freemapper permits` lehnt Gebiete in Frankreich nicht mehr ab.
