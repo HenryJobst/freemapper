@@ -1382,8 +1382,10 @@ Mit `--ocad` (oder „mit OCAD-Datei“) entsteht der Ordner `ocad/`:
   `paths`, `barriers`, `features`, `out-of-bounds`), als ausgeblendete Hintergrundkarten eingetragen;
 - die Vorlagenbilder mit Weltdateien.
 
-Die Symbole in der OCAD-Datei sind Platzhalter mit richtiger Nummer und Farbe, aber einfacher Grafik.
-Laden Sie in OCAD den offiziellen Symbolsatz:
+Die Grundkarte `<name>.ocd` enthält alle Symbole des Standards ihres Kartentyps, Sie können also direkt in OCAD
+weiterzeichnen. Die Kandidatendateien und die Trainingskarte enthalten nur die Symbole, die ihre Objekte benutzen.
+Die Symbole sind Platzhalter mit richtiger Nummer und Farbe, aber einfacher Grafik. Für die genaue Grafik laden Sie in
+OCAD den offiziellen Symbolsatz:
 
 1. *Symbol › Farben und Symbole laden aus …* wählen.
 2. Den Satz wählen: ISSprOM 2019 für Sprint, den IOF-Schulsatz 2019 für Schulhofkarten, ISOM 2017-2 für

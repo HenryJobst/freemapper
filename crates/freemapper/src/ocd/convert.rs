@@ -141,8 +141,14 @@ fn symbol_table(
     doc: &MapDocument,
     kind: MapKind,
     placeholders: &HashMap<u32, Placeholder>,
+    full_set: bool,
 ) -> SymbolTable {
     let mut used: BTreeMap<u32, BTreeSet<u8>> = BTreeMap::new();
+    if full_set {
+        for &id in placeholders.keys() {
+            used.entry(id).or_default().insert(TextAlign::Left as u8);
+        }
+    }
     for object in doc.parts.iter().flat_map(|p| &p.objects) {
         let align = match object.kind {
             MapObjectKind::Text { h_align, .. } => text_align(h_align) as u8,
@@ -441,17 +447,36 @@ fn ocad_grid_code(crs: crate::crs::Crs) -> u32 {
     }
 }
 
-/// The OCAD 12 file of `doc`, with `backgrounds` next to it.
+/// The OCAD 12 file of `doc`, with `backgrounds` next to it. Only the symbols that objects use.
 pub fn map_to_ocd(
     doc: &MapDocument,
     kind: MapKind,
     backgrounds: &[Background],
 ) -> Result<(Vec<u8>, OcdReport), OcdBuildError> {
+    build_ocd(doc, kind, backgrounds, false)
+}
+
+/// Like `map_to_ocd`, but the file holds every symbol of the map kind's standard, used or not,
+/// so that one can keep drawing in OCAD without loading the official symbol set first.
+pub fn map_to_ocd_full_set(
+    doc: &MapDocument,
+    kind: MapKind,
+    backgrounds: &[Background],
+) -> Result<(Vec<u8>, OcdReport), OcdBuildError> {
+    build_ocd(doc, kind, backgrounds, true)
+}
+
+fn build_ocd(
+    doc: &MapDocument,
+    kind: MapKind,
+    backgrounds: &[Background],
+    full_set: bool,
+) -> Result<(Vec<u8>, OcdReport), OcdBuildError> {
     let georef = &doc.georef;
     let ocad = OcadGeoref::new(georef);
     let scale = f64::from(georef.scale_denominator);
     let placeholders = placeholders(&doc.symbol_set);
-    let table = symbol_table(doc, kind, &placeholders);
+    let table = symbol_table(doc, kind, &placeholders, full_set);
     let mut builder = OcdBuilder::new();
 
     let grivation = georef.grivation_deg();
@@ -485,7 +510,8 @@ pub fn map_to_ocd(
         report.dropped_parts += dropped;
         objects.extend(converted);
     }
-    // Only symbols that objects use: a placeholder without objects would only clutter OCAD's list.
+    // Candidate layers and training maps hold only the symbols their objects use; the base map
+    // holds the whole standard (`full_set`).
     let mut used: BTreeSet<i32> = objects.iter().map(|o| o.symbol).collect();
     // An area's outline is used wherever the area is.
     let borders: Vec<i32> = table
@@ -498,7 +524,11 @@ pub fn map_to_ocd(
         })
         .collect();
     used.extend(borders);
-    for symbol in table.symbols.iter().filter(|s| used.contains(&s.number)) {
+    for symbol in table
+        .symbols
+        .iter()
+        .filter(|s| full_set || used.contains(&s.number))
+    {
         builder.add_symbol(symbol.clone())?;
     }
     let (mut min, mut max) = ((i32::MAX, i32::MAX), (i32::MIN, i32::MIN));
@@ -799,6 +829,20 @@ mod tests {
         assert_eq!(report.skipped, 1);
         assert!(file.objects.is_empty());
         assert!(file.symbols.is_empty(), "no symbol without objects");
+    }
+
+    #[test]
+    fn the_full_set_holds_every_symbol_of_the_standard() {
+        let objects = vec![path(
+            "505.1",
+            vec![MapCoord::new(0, 0), MapCoord::new(1_000, 0)],
+        )];
+        let (used_bytes, _) = map_to_ocd(&doc(objects.clone()), MapKind::Sprint, &[]).unwrap();
+        let (full_bytes, _) = map_to_ocd_full_set(&doc(objects), MapKind::Sprint, &[]).unwrap();
+        let used = read(&used_bytes).symbols.len();
+        let full = read(&full_bytes).symbols.len();
+        assert_eq!(used, 1);
+        assert!(full > 50, "the standard has many symbols, got {full}");
     }
 
     #[test]
