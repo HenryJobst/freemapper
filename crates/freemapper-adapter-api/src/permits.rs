@@ -404,6 +404,35 @@ pub enum ProtectedObjectKind {
     OtherProtectedAreaAt,
     /// A Site of Special Scientific Interest in Great Britain.
     SiteOfSpecialScientificInterest,
+    /// A French national park (parc national), its core zone (ADR 0241).
+    NationalParkFr,
+    /// A French national nature reserve (réserve naturelle nationale).
+    NationalNatureReserveFr,
+    /// A French regional nature reserve (réserve naturelle régionale).
+    RegionalNatureReserveFr,
+    /// A French Natura 2000 site for habitats (site d'importance communautaire, zone spéciale de
+    /// conservation).
+    Natura2000HabitatsFr,
+    /// A French Natura 2000 site for birds (zone de protection spéciale).
+    Natura2000BirdsFr,
+    /// A ZNIEFF of type I (zone naturelle d'intérêt écologique, faunistique et floristique): an
+    /// inventory, not a protection, so the notes give no authority for it.
+    Znieff1Fr,
+    /// A ZNIEFF of type II, an inventory like type I.
+    Znieff2Fr,
+    /// An order for the protection of a biotope (arrêté de protection de biotope).
+    BiotopeOrderFr,
+    /// A French regional nature park (parc naturel régional).
+    RegionalNatureParkFr,
+    /// Land of the Conservatoire du littoral.
+    CoastalConservatoryFr,
+    /// A biological reserve (réserve biologique) of the forest of the State or of a commune.
+    BiologicalReserveFr,
+    /// A forest of the State (forêt domaniale), under the forest regime and managed by the ONF.
+    StateForestFr,
+    /// Another public forest (forêt communale, départementale, of an établissement public),
+    /// under the forest regime and managed by the ONF.
+    PublicForestFr,
 }
 
 /// The functions and protections of forest the notes know.
@@ -444,9 +473,17 @@ pub fn inner_zone(zone: &str) -> Option<bool> {
 impl ProtectedObjectKind {
     /// Whether the lower nature conservation authority looks after the object itself. Every
     /// Polish and Czech kind counts: the notes name the park administration and the regional
-    /// directorate for them (ADR 0175).
+    /// directorate for them (ADR 0175). The French ZNIEFF are an inventory without a protection
+    /// and the French public forests are no nature object, so they do not (ADR 0241).
     pub fn needs_nature_authority(self) -> bool {
-        !matches!(self, ProtectedObjectKind::SpecialRules)
+        !matches!(
+            self,
+            ProtectedObjectKind::SpecialRules
+                | ProtectedObjectKind::Znieff1Fr
+                | ProtectedObjectKind::Znieff2Fr
+                | ProtectedObjectKind::StateForestFr
+                | ProtectedObjectKind::PublicForestFr
+        )
     }
 }
 
@@ -911,6 +948,72 @@ mod tests {
             assert!(kind.needs_nature_authority(), "{kind:?}");
             assert_eq!(serde_json::to_value(kind).unwrap(), name);
         }
+    }
+
+    /// The French kinds have a kebab-case name of their own; the nature kinds name the nature
+    /// authority, the inventories and the forests do not.
+    #[test]
+    fn the_french_kinds_are_kebab_case_and_only_the_protections_name_the_nature_authority() {
+        let kinds = [
+            (
+                ProtectedObjectKind::NationalParkFr,
+                "national-park-fr",
+                true,
+            ),
+            (
+                ProtectedObjectKind::NationalNatureReserveFr,
+                "national-nature-reserve-fr",
+                true,
+            ),
+            (
+                ProtectedObjectKind::RegionalNatureReserveFr,
+                "regional-nature-reserve-fr",
+                true,
+            ),
+            (
+                ProtectedObjectKind::Natura2000HabitatsFr,
+                "natura2000-habitats-fr",
+                true,
+            ),
+            (
+                ProtectedObjectKind::Natura2000BirdsFr,
+                "natura2000-birds-fr",
+                true,
+            ),
+            (ProtectedObjectKind::Znieff1Fr, "znieff1-fr", false),
+            (ProtectedObjectKind::Znieff2Fr, "znieff2-fr", false),
+            (
+                ProtectedObjectKind::BiotopeOrderFr,
+                "biotope-order-fr",
+                true,
+            ),
+            (
+                ProtectedObjectKind::RegionalNatureParkFr,
+                "regional-nature-park-fr",
+                true,
+            ),
+            (
+                ProtectedObjectKind::CoastalConservatoryFr,
+                "coastal-conservatory-fr",
+                true,
+            ),
+            (
+                ProtectedObjectKind::BiologicalReserveFr,
+                "biological-reserve-fr",
+                true,
+            ),
+            (ProtectedObjectKind::StateForestFr, "state-forest-fr", false),
+            (
+                ProtectedObjectKind::PublicForestFr,
+                "public-forest-fr",
+                false,
+            ),
+        ];
+        for (kind, name, nature) in kinds {
+            assert_eq!(kind.needs_nature_authority(), nature, "{kind:?}");
+            assert_eq!(serde_json::to_value(kind).unwrap(), name);
+        }
+        assert!(!ProtectedObjectKind::SpecialRules.needs_nature_authority());
     }
 
     #[test]

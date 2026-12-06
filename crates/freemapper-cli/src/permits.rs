@@ -1492,6 +1492,8 @@ fn used_ids() -> Vec<String> {
             hint_key::PROTECTED_AREAS_SE,
             hint_key::PROTECTED_AREAS_AT,
             hint_key::MONUMENTS_AT,
+            hint_key::PROTECTED_AREAS_FR,
+            hint_key::FOREST_FR,
             hint_key::COUNCILS_GB,
             hint_key::PROTECTED_AREAS_CH,
             hint_key::FOREST_CH,
@@ -2409,6 +2411,111 @@ mod tests {
                 !text.contains('$') && !text.contains("{ "),
                 "{code}\n{text}"
             );
+        }
+    }
+
+    /// Each kind of protected object of France has a label of its own in every language, with
+    /// the French term; none falls through to the label of an area with special rules.
+    #[test]
+    fn every_french_kind_has_a_label_in_every_language() {
+        let terms = [
+            (ProtectedObjectKind::NationalParkFr, "parc national"),
+            (
+                ProtectedObjectKind::NationalNatureReserveFr,
+                "réserve naturelle nationale",
+            ),
+            (
+                ProtectedObjectKind::RegionalNatureReserveFr,
+                "réserve naturelle régionale",
+            ),
+            (
+                ProtectedObjectKind::Natura2000HabitatsFr,
+                "zone spéciale de conservation",
+            ),
+            (
+                ProtectedObjectKind::Natura2000BirdsFr,
+                "zone de protection spéciale",
+            ),
+            (ProtectedObjectKind::Znieff1Fr, "znieff"),
+            (ProtectedObjectKind::Znieff2Fr, "znieff"),
+            (
+                ProtectedObjectKind::BiotopeOrderFr,
+                "arrêté de protection de biotope",
+            ),
+            (
+                ProtectedObjectKind::RegionalNatureParkFr,
+                "parc naturel régional",
+            ),
+            (
+                ProtectedObjectKind::CoastalConservatoryFr,
+                "conservatoire du littoral",
+            ),
+            (
+                ProtectedObjectKind::BiologicalReserveFr,
+                "réserve biologique",
+            ),
+            (ProtectedObjectKind::StateForestFr, "forêt domaniale"),
+            (ProtectedObjectKind::PublicForestFr, "régime forestier"),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let fallback = object_kind(&lang, ProtectedObjectKind::SpecialRules);
+            let mut seen = vec![fallback];
+            for (kind, term) in terms {
+                let label = object_kind(&lang, kind);
+                // French writes its own terms, the other languages name the French term.
+                if code != "fr" {
+                    assert!(
+                        label.to_lowercase().contains(term),
+                        "{code} {kind:?}: {label}"
+                    );
+                }
+                assert!(!seen.contains(&label), "{code} {kind:?}: {label}");
+                seen.push(label);
+            }
+        }
+    }
+
+    /// The French hints on protected areas and forest name the codes and the ONF in every
+    /// language, with and without a public forest, and leave no placeholder.
+    #[test]
+    fn the_french_hints_name_the_codes_and_the_onf_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        for public in [true, false] {
+            notes.hints = vec![
+                hint(hint_key::PROTECTED_AREAS_FR, &[]),
+                if public {
+                    hint(hint_key::FOREST_FR, &[("public", "yes")])
+                } else {
+                    hint(hint_key::FOREST_FR, &[])
+                },
+            ];
+            for code in ALL_LANGUAGES {
+                let lang = TEXTS.parse_lang_arg(code).unwrap();
+                let text = render_markdown(&notes, &lang);
+                for term in [
+                    "L. 331-1",
+                    "L. 332-1",
+                    "R. 411-15",
+                    "L. 414-4",
+                    "ZNIEFF",
+                    "ONF",
+                ] {
+                    assert!(text.contains(term), "{code} {term}\n{text}");
+                }
+                assert_eq!(
+                    text.to_lowercase().contains("mairie"),
+                    public,
+                    "{code} public={public}\n{text}"
+                );
+                assert!(
+                    !text.contains('$') && !text.contains("{ "),
+                    "{code}\n{text}"
+                );
+            }
         }
     }
 

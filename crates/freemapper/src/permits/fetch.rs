@@ -1953,17 +1953,6 @@ mod poland {
         )));
     }
 
-    /// France has no permit sources yet: its map areas are refused, no German source is asked.
-    #[test]
-    fn a_french_map_area_gets_no_permit_notes_yet() {
-        let france = crate::adapters::registry().get("france").unwrap();
-        assert!(france.permit_sources().is_empty());
-        assert_eq!(
-            france.info().country,
-            freemapper_adapter_api::info::Country::Fr
-        );
-    }
-
     /// The permit sources must belong to a region whose ground the map area touches: German
     /// states with permit sources of their own are no reason to take a map in Warsaw.
     #[test]
@@ -3301,6 +3290,196 @@ mod austria {
         assert!(!stored.contains("LGBl"), "{stored}");
 
         // Offline, the stored inputs give the same notes with the same hint.
+        let offline = fetch(&project, dir.path(), &MapFetcher::default(), true).unwrap();
+        assert!(!offline.national);
+        assert_eq!(offline.regional, online.regional);
+        let again = write_permit_notes(dir.path(), &project, &offline, today).unwrap();
+        assert_eq!(again, notes);
+    }
+}
+
+/// The permit notes of a map area in France (ADR 0241): the protected areas of the INPN and the
+/// public forests of the ONF answer from one host, the German national sources are not asked, and
+/// the notes carry the French hints.
+#[cfg(test)]
+mod france {
+    use super::*;
+    use crate::fetch::test_support::MapFetcher;
+    use crate::permits::notes::hint_key;
+    use crate::permits::store::write_permit_notes;
+    use crate::project::{MapKind, init_project};
+    use freemapper_adapter_api::permits::ProtectedObjectKind;
+    use tempfile::TempDir;
+
+    const DIR: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../adapters/fr/tests/fixtures/permits"
+    );
+
+    /// A map area of about 1.2 km × 0.9 km in the forest of Fontainebleau: min lon, min lat,
+    /// max lon, max lat.
+    const AREA: [f64; 4] = [2.616, 48.405, 2.632, 48.413];
+
+    const WFS: &str = "https://data.geopf.fr/wfs/ows";
+
+    fn project() -> (TempDir, ProjectFile) {
+        let dir = tempfile::tempdir().unwrap();
+        let [w, s, e, n] = AREA;
+        let geojson = format!(
+            r#"{{"type":"Polygon","coordinates":[[[{w},{s}],[{e},{s}],[{e},{n}],[{w},{n}],[{w},{s}]]]}}"#
+        );
+        let area = MapArea::from_geojson(&geojson).unwrap();
+        let project = init_project(
+            dir.path(),
+            &area,
+            MapKind::Forest,
+            None,
+            "2026-12-06".parse().unwrap(),
+            None,
+        )
+        .unwrap();
+        (dir, project)
+    }
+
+    /// The prefix of the requests for the feature type `type_name`.
+    fn prefix(type_name: &str) -> String {
+        format!(
+            "{WFS}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES={type_name}&outputFormat=application/json&"
+        )
+    }
+
+    /// The service with a Natura 2000 site, a ZNIEFF and two public forests.
+    fn service() -> MapFetcher {
+        let fetcher = MapFetcher::default();
+        let empty = br#"{"type":"FeatureCollection","features":[]}"#;
+        for type_name in [
+            "patrinat_pn2:pn",
+            "patrinat_rnn:rnn",
+            "patrinat_rnr:rnr",
+            "patrinat_zps:zps",
+            "patrinat_apb:apb",
+            "patrinat_rb:rb",
+            "patrinat_pnr:pnr",
+            "patrinat_cdl2:cdl",
+            "patrinat_znieff2:znieff2",
+        ] {
+            fetcher.insert_prefix(&prefix(type_name), empty.to_vec());
+        }
+        for (type_name, file) in [
+            ("patrinat_sic:sic", "natura2000-habitats-fontainebleau.json"),
+            ("patrinat_znieff1:znieff1", "znieff1-fontainebleau.json"),
+            (
+                "ONF.FORETS_PUBLIQUES:ONF_FORETS_PUBLIQUES",
+                "forets-publiques.json",
+            ),
+        ] {
+            fetcher.insert_prefix(
+                &prefix(type_name),
+                std::fs::read(format!("{DIR}/{file}")).unwrap(),
+            );
+        }
+        fetcher
+    }
+
+    fn fetch(
+        project: &ProjectFile,
+        dir: &Path,
+        fetcher: &dyn Fetcher,
+        offline: bool,
+    ) -> Result<Inputs, PermitsError> {
+        let root = tempfile::tempdir().unwrap();
+        let cache = Cache::new(root.path().to_path_buf());
+        fetch_inputs(project, dir, fetcher, &cache, offline, &mut |_: Note| {})
+    }
+
+    /// The real service answers the forest of Fontainebleau with its protected areas and its
+    /// forest: the box longitude first is read (the other way round it finds nothing).
+    #[test]
+    #[ignore = "network"]
+    fn live_the_services_answer_the_forest_of_fontainebleau() {
+        let registry = crate::adapters::registry();
+        let france = registry.get("france").unwrap();
+        let rect = geo_types::Rect::new(
+            geo_types::coord! { x: AREA[0], y: AREA[1] },
+            geo_types::coord! { x: AREA[2], y: AREA[3] },
+        );
+        let scratch = tempfile::tempdir().unwrap();
+        let part = scratch.path().join("live.part");
+        for source in france.permit_sources() {
+            let layers = source
+                .fetch(&crate::fetch::HttpFetcher::new(), &rect, &part)
+                .unwrap();
+            let counts: Vec<usize> = layers.iter().map(Vec::len).collect();
+            eprintln!("{}: {counts:?}", source.info().key);
+            assert!(counts.iter().sum::<usize>() > 0, "{}", source.info().key);
+        }
+    }
+
+    #[test]
+    fn a_french_map_area_is_asked_without_vg250_and_the_bfn_and_gets_the_french_hints() {
+        let (dir, project) = project();
+        let fetcher = service();
+        let online = fetch(&project, dir.path(), &fetcher, false).unwrap();
+        assert!(!online.national);
+        assert_eq!(online.admin, SourceInput::NotRead);
+        let asked = fetcher.log.borrow().clone();
+        assert_eq!(asked.len(), 12, "{asked:?}");
+        // The box goes longitude first with the short form of the CRS.
+        assert!(
+            asked.iter().all(|u| u.starts_with(WFS)
+                && u.contains("SRSNAME=EPSG:4326")
+                && u.ends_with("BBOX=2.616000,48.405000,2.632000,48.413000,EPSG:4326")),
+            "{asked:?}"
+        );
+        assert_eq!(
+            online
+                .regional
+                .iter()
+                .map(|r| (r.adapter.as_str(), r.source.key.as_str()))
+                .collect::<Vec<_>>(),
+            [("france", "inpn"), ("france", "onf-forets-publiques")]
+        );
+        assert!(
+            online
+                .regional
+                .iter()
+                .all(|r| r.source.country.as_deref() == Some("fr"))
+        );
+        let today = "2026-12-06".parse().unwrap();
+        let notes = write_permit_notes(dir.path(), &project, &online, today).unwrap();
+        let mut kinds: Vec<ProtectedObjectKind> = notes.regional[0]
+            .protected_objects
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|o| o.kind)
+            .collect();
+        kinds.sort();
+        let mut expected = vec![
+            ProtectedObjectKind::Natura2000HabitatsFr,
+            ProtectedObjectKind::Znieff1Fr,
+            ProtectedObjectKind::StateForestFr,
+            ProtectedObjectKind::PublicForestFr,
+        ];
+        expected.sort();
+        assert_eq!(kinds, expected);
+        let keys: Vec<&str> = notes.hints.iter().map(|h| h.key.as_str()).collect();
+        assert_eq!(keys, [hint_key::PROTECTED_AREAS_FR, hint_key::FOREST_FR]);
+        assert_eq!(
+            notes.hints[1].args.get("public").map(String::as_str),
+            Some("yes")
+        );
+        let stored = std::fs::read_to_string(dir.path().join("permits.json")).unwrap();
+        assert!(
+            !stored.contains("vg250") && !stored.contains("bfn"),
+            "{stored}"
+        );
+        assert!(stored.contains(r#""country": "fr""#), "{stored}");
+        // The store keeps the name and the manager, not the rest of the record.
+        assert!(stored.contains("Massif de Fontainebleau (DREAL ILE-DE-FRANCE)"));
+        assert!(!stored.contains("FR1100795"), "{stored}");
+
+        // Offline, the stored inputs give the same notes with the same hints.
         let offline = fetch(&project, dir.path(), &MapFetcher::default(), true).unwrap();
         assert!(!offline.national);
         assert_eq!(offline.regional, online.regional);

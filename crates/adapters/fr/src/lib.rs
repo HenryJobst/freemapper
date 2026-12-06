@@ -10,6 +10,7 @@ pub mod cadastre;
 pub mod cloud;
 pub mod france;
 pub mod lambert93;
+pub mod permits;
 pub mod rasters;
 mod remote;
 
