@@ -384,6 +384,7 @@ page-open-folder = Atidaryti aplanką
 page-log-label = Paleidimo žurnalas
 cli-gui-log-wrap = Laužyti ilgas eilutes
 cli-gui-close-running = Vyksta vykdymas. Atšaukite jį arba palaukite, kol baigsis, tada uždarykite langą.
+cli-gui-terrain-heading = Reljefas
 page-force-title = Pakeisti esamus žemėlapius?
 page-force-text = Esamas žemėlapis bus pakeistas, o jei pažymėtas „Treniruočių žemėlapis“, ir treniruočių žemėlapis. Jūsų pakeitimai nežus: seni failai lieka projekto aplanke kaip .omap.bak. Tęsti?
 page-force-cancel = Atšaukti

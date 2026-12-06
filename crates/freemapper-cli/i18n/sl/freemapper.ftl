@@ -390,6 +390,7 @@ page-open-folder = Odpri mapo
 page-log-label = Dnevnik zagona
 cli-gui-log-wrap = Prelamljaj dolge vrstice
 cli-gui-close-running = Poteka zagon. Prekličite ga ali počakajte, da se konča, in nato zaprite okno.
+cli-gui-terrain-heading = Teren
 page-force-title = Zamenjam obstoječe karte?
 page-force-text = Obstoječa karta bo zamenjana, z označeno „Vadbena karta“ tudi vadbena karta. Tvoji popravki ne bodo izgubljeni: stare datoteke ostanejo v mapi projekta kot .omap.bak. Nadaljujem?
 page-force-cancel = Prekliči
