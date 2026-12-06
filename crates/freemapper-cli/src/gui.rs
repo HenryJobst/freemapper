@@ -5022,12 +5022,22 @@ pub(crate) mod tests {
         let model = model_with(&dir, &root.path().join("cache"), runner.clone());
         let mut driven = Driven::new(window_for(model));
 
-        click_text(&mut driven, "page-run-start");
+        // Not by a click on the button: that would leave the focus where the button was.
+        assert_eq!(focused_name(&driven), None);
+        driven.window.start(&cpui::Waker::new(|| {}));
         driven.frame();
         driven.frame();
         assert_eq!(
             focused_name(&driven),
             Some(driven.window.text("page-run-cancel"))
+        );
+        // Once only: what the user focuses next keeps the focus.
+        click_text(&mut driven, "cli-gui-log-wrap");
+        driven.frame();
+        driven.frame();
+        assert_eq!(
+            focused_name(&driven),
+            Some(driven.window.text("cli-gui-log-wrap"))
         );
 
         runner.release.store(true, Ordering::SeqCst);
@@ -5040,6 +5050,13 @@ pub(crate) mod tests {
         driven.frame();
         driven.frame();
         assert_eq!(
+            focused_name(&driven),
+            Some(driven.window.text("page-open-folder"))
+        );
+        click_text(&mut driven, "cli-gui-log-wrap");
+        driven.frame();
+        driven.frame();
+        assert_ne!(
             focused_name(&driven),
             Some(driven.window.text("page-open-folder"))
         );
