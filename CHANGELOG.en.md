@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- France has example maps: the old town of Annecy as a sprint map and the Gorges de Franchard in the forest of Fontainebleau as a forest map, with training map, check print, OCAD files and layer pages. The layer pages now also list the layer `candidates-laser-vegetation`.
+
 ### Changed
 
 - Desktop app (`gui`), as on the area page: the preview is a section that can be closed. While a new preview is computed, the old picture fades. When a run starts, *Cancel* gets the keyboard focus, and at its end *Open folder*.
