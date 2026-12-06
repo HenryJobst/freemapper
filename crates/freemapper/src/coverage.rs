@@ -163,6 +163,28 @@ mod tests {
     }
 
     #[test]
+    fn slanted_edges_and_corners_decide_exactly() {
+        let triangle = [vec![(2.0, 1.0), (10.0, 3.0), (4.0, 9.0)]];
+        for place in [(2.5, 2.0), (5.5, 2.0), (3.5, 6.0), (6.5, 6.0)] {
+            assert!(inside(&triangle, place), "{place:?}");
+        }
+        for place in [(2.0, 2.0), (6.5, 2.0), (3.0, 6.0), (7.5, 6.0)] {
+            assert!(!inside(&triangle, place), "{place:?}");
+        }
+        // Level with a corner: the two edges that meet there count once.
+        assert!(inside(&triangle, (4.0, 3.0)));
+        // On an edge: the western one belongs to the ring, the eastern one does not.
+        assert!(inside(&triangle, (3.25, 6.0)));
+        assert!(!inside(&triangle, (7.0, 6.0)));
+    }
+
+    #[test]
+    fn each_limit_has_the_name_the_web_page_knows() {
+        let ids = [Limit::NoTerrain, Limit::NoCadastre, Limit::OsmOnly].map(Limit::id);
+        assert_eq!(ids, ["terrain", "cadastre", "osm"]);
+    }
+
+    #[test]
     fn the_supported_regions_are_covered_and_others_are_not() {
         let covered = &coverage().covered;
         for place in [BERLIN, ERFURT, GRAZ] {
