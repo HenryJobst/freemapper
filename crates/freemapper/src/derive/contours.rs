@@ -513,12 +513,12 @@ mod tests {
         // At 1:1000, 1.5 mm² on paper are 1.5 m²: a 1 m square ring goes, a 2 m one stays.
         let kept = generalize(
             vec![ring(1.0), ring(2.0)],
-            SymbolScale::new(MapKind::Sprint, 1000),
+            SymbolScale::drawn_with(&crate::omap::SymbolSet::issprom_2019(), 1000),
         );
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0].points[1], (2.0, 0.0));
         // The school map enlarges the limit like its symbols: 1.5 mm² × 1.25² are 2.34 m².
-        let sprint = SymbolScale::new(MapKind::Sprint, 1000);
+        let sprint = SymbolScale::drawn_with(&crate::omap::SymbolSet::issprom_2019(), 1000);
         let school = SymbolScale::new(MapKind::Schoolyard, 1000);
         assert_eq!(generalize(vec![ring(1.4)], sprint).len(), 1);
         assert!(generalize(vec![ring(1.4)], school).is_empty());
@@ -536,7 +536,10 @@ mod tests {
                 points: vec![(0.0, 0.0), (1.0, 0.05), (3.0, 0.0)],
             },
         ];
-        let kept = generalize(lines, SymbolScale::new(MapKind::Sprint, 1000));
+        let kept = generalize(
+            lines,
+            SymbolScale::drawn_with(&crate::omap::SymbolSet::issprom_2019(), 1000),
+        );
         assert_eq!(kept.len(), 1, "1 m is shorter than 2 mm at 1:1000");
         assert_eq!(kept[0].points, [(0.0, 0.0), (3.0, 0.0)], "simplified");
         // 2 mm of the norm are 2.5 mm on the school map (125 %): 2.5 m at 1:1000.
@@ -547,7 +550,11 @@ mod tests {
             }]
         };
         assert_eq!(
-            generalize(line(), SymbolScale::new(MapKind::Sprint, 1000)).len(),
+            generalize(
+                line(),
+                SymbolScale::drawn_with(&crate::omap::SymbolSet::issprom_2019(), 1000)
+            )
+            .len(),
             1
         );
         assert!(generalize(line(), SymbolScale::new(MapKind::Schoolyard, 1000)).is_empty());

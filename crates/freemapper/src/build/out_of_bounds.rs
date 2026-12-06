@@ -486,11 +486,12 @@ mod tests {
         let f = fixture();
         let (e, n) = f.centre;
         let piece = Polygon::new(ring(e, n, 1.1, 1.1), vec![]);
-        let sliver = |kind: MapKind| {
-            LandClip::new(&f.clip, SymbolScale::new(kind, 1000)).is_sliver(&piece, 0.0)
-        };
-        assert!(!sliver(MapKind::Sprint));
-        assert!(sliver(MapKind::Schoolyard));
+        let sliver = |scale: SymbolScale| LandClip::new(&f.clip, scale).is_sliver(&piece, 0.0);
+        assert!(!sliver(SymbolScale::drawn_with(
+            &SymbolSet::issprom_2019(),
+            1000
+        )));
+        assert!(sliver(SymbolScale::new(MapKind::Schoolyard, 1000)));
     }
 
     #[test]

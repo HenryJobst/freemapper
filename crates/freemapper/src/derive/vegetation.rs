@@ -1135,9 +1135,12 @@ mod tests {
             classes.set(x, y, Some(VegetationClass::Walk));
         }
         assert!(
-            vegetation_areas(&classes, SymbolScale::new(MapKind::Sprint, 1000))
-                .iter()
-                .any(|(c, _)| *c == VegetationClass::Walk)
+            vegetation_areas(
+                &classes,
+                SymbolScale::drawn_with(&crate::omap::SymbolSet::issprom_2019(), 1000)
+            )
+            .iter()
+            .any(|(c, _)| *c == VegetationClass::Walk)
         );
     }
 }

@@ -3172,26 +3172,28 @@ mod tests {
 
     #[test]
     fn power_lines_and_pipelines_below_the_norm_length_are_left_out() {
-        // 510 and 511: 3.75 mm, 528: 2.2 mm, 529: 3 mm. At 1:1000 that is 3.75, 2.2 and 3 m.
+        // 510 and 511: 3.75 mm, 528: 2.2 mm, 529: 3 mm. The fixture is at 1:1000, where the
+        // sprint symbols are at 400 %: 15, 8.8 and 12 m.
         let metres = |m: f64| vec![at(0.0, 0.0), at(m / 111_195.0, 0.0)];
         let kept = |t: &[(&str, &str)], m: f64| {
             objects(&[line("w1", t, metres(m))], MapKind::Sprint)
                 .0
                 .len()
         };
-        assert_eq!(kept(&[("power", "line")], 3.0), 0);
-        assert_eq!(kept(&[("power", "line")], 4.5), 1);
+        assert_eq!(kept(&[("power", "line")], 14.0), 0);
+        assert_eq!(kept(&[("power", "line")], 16.0), 1);
         let low = [("man_made", "pipeline"), ("location", "overground")];
-        assert_eq!(kept(&low, 2.0), 0);
-        assert_eq!(kept(&low, 2.5), 1);
+        assert_eq!(kept(&low, 8.0), 0);
+        assert_eq!(kept(&low, 9.5), 1);
         let high = [("man_made", "pipeline"), ("location", "overhead")];
-        assert_eq!(kept(&high, 2.5), 0);
-        assert_eq!(kept(&high, 3.5), 1);
+        assert_eq!(kept(&high, 11.0), 0);
+        assert_eq!(kept(&high, 13.0), 1);
     }
 
     #[test]
     fn a_railway_below_the_norm_length_is_left_out() {
-        // 509.1: minimum length (isolated) two dashes, 4 mm on paper; 4 m at 1:1000.
+        // 509.1: minimum length (isolated) two dashes, 4 mm of the norm; 16 m at 1:1000, where
+        // the sprint symbols are at 400 %.
         let metres = |m: f64| vec![at(0.0, 0.0), at(m / 111_195.0, 0.0)];
         let kept = |m: f64| {
             let rail = [("railway", "rail")];
@@ -3203,8 +3205,8 @@ mod tests {
             .0
             .len()
         };
-        assert_eq!(kept(3.0), 0);
-        assert_eq!(kept(5.0), 1);
+        assert_eq!(kept(15.0), 0);
+        assert_eq!(kept(17.0), 1);
     }
 
     #[test]
