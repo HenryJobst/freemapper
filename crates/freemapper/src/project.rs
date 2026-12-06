@@ -4020,6 +4020,58 @@ mod tests {
     }
 
     #[test]
+    fn init_refuses_an_unusual_scale_without_confirmation() {
+        let dir = tempfile::tempdir().unwrap();
+        let date = NaiveDate::from_ymd_opt(2026, 12, 6).unwrap();
+        let project = dir.path().join("unusual");
+        let err = init_project(
+            &project,
+            &fixture_area(),
+            MapKind::Sprint,
+            Some(2000),
+            false,
+            date,
+            None,
+        )
+        .unwrap_err();
+        assert!(
+            matches!(
+                err,
+                ProjectError::UnusualScaleNotConfirmed {
+                    kind: "sprint",
+                    scale: 2000
+                }
+            ),
+            "{err:?}"
+        );
+        assert!(!project.exists());
+    }
+
+    #[test]
+    fn init_accepts_an_unusual_scale_with_confirmation() {
+        let dir = tempfile::tempdir().unwrap();
+        let date = NaiveDate::from_ymd_opt(2026, 12, 6).unwrap();
+        for (kind, scale) in [(MapKind::Sprint, 2000), (MapKind::Forest, 25000)] {
+            let project = dir.path().join(format!("{}-{scale}", kind.name()));
+            let made = init_project(
+                &project,
+                &fixture_area(),
+                kind,
+                Some(scale),
+                true,
+                date,
+                None,
+            )
+            .unwrap();
+            assert_eq!(made.scale_denominator, scale);
+            assert_eq!(
+                ProjectFile::load(&project).unwrap().scale_denominator,
+                scale
+            );
+        }
+    }
+
+    #[test]
     fn scale_note_marks_an_unusual_scale() {
         let id = |kind: MapKind, scale| kind.scale_note(scale).map(|note| note.id());
         assert_eq!(id(MapKind::Sprint, 5000), Some("note-scale-outside-norm"));
