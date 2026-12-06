@@ -3,6 +3,7 @@
 //! The map of the native window: Web Mercator view, tiles on screen and the rectangle the user
 //! drags to choose the area. No drawing in here, so all of it runs in tests without a window.
 
+use cpui::Rect;
 use std::f64::consts::PI;
 
 use freemapper::area::MapArea;
@@ -602,9 +603,132 @@ impl FrameGrab {
     }
 }
 
+/// The parts of `map` inside (or, without `inside`, outside) the closed `rings` by the even-odd
+/// rule, as rectangles in rows of `row` pixels.
+pub(crate) fn spans(rings: &[Vec<(f32, f32)>], map: Rect, row: f32, inside: bool) -> Vec<Rect> {
+    let rows = (map.h / row).ceil().max(0.0) as usize;
+    let middle = |i: usize| map.y + (i as f32 + 0.5) * row;
+    let mut crossings = vec![Vec::new(); rows];
+    for ring in rings {
+        for (&(ax, ay), &(bx, by)) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+            // The rows whose middle the edge passes.
+            let first = ((ay.min(by) - map.y) / row - 0.5).ceil().max(0.0) as usize;
+            for (i, crossing) in crossings.iter_mut().enumerate().skip(first) {
+                let y = middle(i);
+                if y >= ay.max(by) {
+                    break;
+                }
+                if (ay > y) != (by > y) {
+                    crossing.push(ax + (y - ay) / (by - ay) * (bx - ax));
+                }
+            }
+        }
+    }
+    let (left, right) = (map.x, map.x + map.w);
+    let mut out = Vec::new();
+    for (i, mut crossing) in crossings.into_iter().enumerate() {
+        crossing.sort_by(f32::total_cmp);
+        if !inside {
+            crossing.insert(0, left);
+            crossing.push(right);
+        }
+        let y = map.y + i as f32 * row;
+        let height = row.min(map.y + map.h - y);
+        for pair in crossing.as_chunks::<2>().0 {
+            let (from, to) = (pair[0].clamp(left, right), pair[1].clamp(left, right));
+            if to > from {
+                out.push(Rect::new(from, y, to - from, height));
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spans_fill_the_inside_or_the_outside_of_rings_row_by_row() {
+        let square = |a: f32, b: f32| vec![(a, a), (b, a), (b, b), (a, b)];
+        // A square with a hole, in a map of 10 by 10.
+        let rings = [square(2.0, 8.0), square(4.0, 6.0)];
+        let map = Rect::new(0.0, 0.0, 10.0, 10.0);
+        let row = |inside: bool, y: f32| -> Vec<(f32, f32)> {
+            spans(&rings, map, 2.0, inside)
+                .iter()
+                .filter(|r| r.y == y)
+                .map(|r| (r.x, r.x + r.w))
+                .collect()
+        };
+        assert_eq!(row(true, 0.0), []);
+        assert_eq!(row(true, 2.0), [(2.0, 8.0)]);
+        assert_eq!(row(true, 4.0), [(2.0, 4.0), (6.0, 8.0)]);
+        assert_eq!(row(false, 0.0), [(0.0, 10.0)]);
+        assert_eq!(row(false, 4.0), [(0.0, 2.0), (4.0, 6.0), (8.0, 10.0)]);
+    }
+
+    #[test]
+    fn spans_start_at_the_first_row_an_edge_passes_in_a_map_that_is_not_at_the_top() {
+        let rings = [vec![
+            (12.0, 106.0),
+            (18.0, 106.0),
+            (18.0, 108.0),
+            (12.0, 108.0),
+        ]];
+        let map = Rect::new(10.0, 100.0, 10.0, 10.0);
+        assert_eq!(
+            spans(&rings, map, 2.0, true),
+            [Rect::new(12.0, 106.0, 6.0, 2.0)]
+        );
+    }
+
+    #[test]
+    fn spans_follow_a_slanted_edge() {
+        // The edge from the top left to the bottom right corner runs at x = y.
+        let rings = [vec![(0.0, 0.0), (10.0, 10.0), (0.0, 10.0)]];
+        let map = Rect::new(0.0, 0.0, 10.0, 10.0);
+        assert_eq!(
+            spans(&rings, map, 2.0, true),
+            [
+                Rect::new(0.0, 0.0, 1.0, 2.0),
+                Rect::new(0.0, 2.0, 3.0, 2.0),
+                Rect::new(0.0, 4.0, 5.0, 2.0),
+                Rect::new(0.0, 6.0, 7.0, 2.0),
+                Rect::new(0.0, 8.0, 9.0, 2.0),
+            ]
+        );
+        // The same edge shifted to x = y + 1, so that no coordinate is zero.
+        let shifted = [vec![(3.0, 2.0), (9.0, 8.0), (3.0, 8.0)]];
+        assert_eq!(
+            spans(&shifted, map, 2.0, true),
+            [
+                Rect::new(3.0, 2.0, 1.0, 2.0),
+                Rect::new(3.0, 4.0, 3.0, 2.0),
+                Rect::new(3.0, 6.0, 5.0, 2.0),
+            ]
+        );
+    }
+
+    #[test]
+    fn spans_stay_inside_a_map_that_the_rings_reach_beyond() {
+        let rings = [vec![
+            (-50.0, -50.0),
+            (50.0, -50.0),
+            (50.0, 50.0),
+            (-50.0, 50.0),
+        ]];
+        let map = Rect::new(5.0, 5.0, 10.0, 3.0);
+        // The last row is cut to the map.
+        assert_eq!(
+            spans(&rings, map, 2.0, true),
+            [
+                Rect::new(5.0, 5.0, 10.0, 2.0),
+                Rect::new(5.0, 7.0, 10.0, 1.0)
+            ]
+        );
+        assert_eq!(spans(&rings, map, 2.0, false), []);
+    }
 
     /// Ground distance in metres between two lon/lat points (haversine).
     fn ground_m(a: (f64, f64), b: (f64, f64)) -> f64 {

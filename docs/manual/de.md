@@ -352,6 +352,10 @@ Das Gebiet wählen Sie auf einer Seite im Browser (`freemapper select`), wie hie
 - **Hintergrund:** Oben rechts wählen Sie OpenStreetMap oder das Luftbild eines Bundeslands. Die
   Liste nennt jedes unterstützte Bundesland mit seiner Behörde, zum Beispiel „Luftbild
   Brandenburg/Berlin (LGB)“ oder „Luftbild Sachsen (GeoSN)“.
+- **Abdeckung:** Was freemapper nicht abdeckt, ist auf der Karte leicht abgedunkelt. Orange markiert sind Gebiete mit
+  Einschränkungen (ohne Geländemodell oder ohne amtliches Kataster); der Mauszeiger darüber nennt sie. Ab Zoomstufe 12
+  ist die Markierung ausgeblendet, und in der Ebenenauswahl oben rechts schalten Sie sie ab. Die Umrisse sind grob:
+  Nahe an einer Grenze entscheidet die Prüfung des gezeichneten Gebiets.
 - **Rechts** sehen Sie:
   - die Größe mit Puffer;
   - die Datenkacheln, die geladen werden (dünne Linien in der Karte);
@@ -578,6 +582,8 @@ Solange ein Lauf geht, bleibt das Fenster offen: Brechen Sie ihn ab oder warten 
 - **Hintergrund:** neben den Werkzeugen die Wahl zwischen OpenStreetMap und den Luftbildern der Länder (die Dienste,
   die auch die Seite anbietet, mit Land und Behörde im Namen). Ein Luftbild wird erst abgefragt, wenn Sie es wählen,
   und sein Quellenhinweis ersetzt den von OpenStreetMap.
+- **Abdeckung:** wie auf der Seite, mit dem Häkchen *Abdeckung* neben der Ebenenwahl. Gebiete mit Einschränkungen
+  tragen ihren Namen auf der Karte, wenn sie breit genug dafür sind.
 - **Vorschau und Downloads:** das Bild der Kartenobjekte, das der letzte Lauf geschrieben hat, mit dem Hinweis, ob es
   noch zum gespeicherten Projekt passt. Ändern Sie die Inhaltseinstellungen, rechnet die Desktop-Anwendung das Bild mit ihnen neu
   (wie die Seite): sie sagt „Wird berechnet …“ und danach, ob das Bild Einstellungen zeigt, die noch nicht gespeichert sind.
