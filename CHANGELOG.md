@@ -9,6 +9,11 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Hinzugefügt
 
 - Die Karten der Gebietsseite und der Desktop-Anwendung zeigen, was freemapper abdeckt (ADR 0241): Alles außerhalb ist leicht abgedunkelt, Regionen mit Einschränkungen (ohne Geländemodell oder ohne amtliches Kataster) sind markiert und benannt. Ab Zoomstufe 12 verschwindet die Markierung; abschalten lässt sie sich in der Ebenenauswahl der Seite und mit einem Häkchen im Fenster.
+
+## [0.34.0] - 2026-12-06
+
+### Hinzugefügt
+
 - Die Grünschwellen der Vegetation aus Punktwolken sind je Projekt einstellbar (ADR 0240): `--green-thresholds 20,35,50[,35,56]|auto` bei `init`, `derive` und `run`, `green_thresholds` in den MCP-Werkzeugen und `green_thresholds_pct` in der `freemapper.toml`. Die Voreinstellung bleibt. Das Handbuch erklärt, wie man Werte ausprobiert und Ergebnisse meldet.
 - Gebietsseite (`select`) und Desktop-Anwendung (`gui`) bieten eine neuere Version in einem Dialog an (ADR 0239). *Jetzt aktualisieren* installiert die signierte Version wie `freemapper update` und startet dieselbe Oberfläche mit demselben Projektordner neu; *Später* schließt den Dialog bis zum nächsten Start. Während eines Kartenlaufs ist der Knopf gesperrt. Kann sich das Programm nicht selbst aktualisieren, nennt der Dialog den Grund und verlinkt die Versionshinweise.
 - Frankreich: Die Gruppe `vegetation` leitet Vegetationskandidaten aus den LiDAR-HD-Punktwolken des IGN ab (ADR 0236). freemapper lädt von jeder Kachel nur den Ausschnitt unter der Karte (ADR 0238; ein ganzer km² sind etwa 170 bis 300 MB, kleine Karten brauchen anteilig weniger, mindestens aber die groben Stufen der Kachel) und rechnet ihn in die UTM-Zone der Karte um. Die Quellenangabe nennt bei Gebäuden und Landnutzung neben dem IGN die Agrarzahlstelle ASP, von der das Parzellenregister stammt.
@@ -26,6 +31,13 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Desktop-Anwendung: Kleine Abweichungen von der Seite behoben: Größe auch bei unbrauchbarem Gebiet, Hinweis auf die vorhandene Karte, gemerkter Ortsname, Zoom bis 19 (Luftbild 20) und Doppelklick, anklickbare OpenStreetMap-Quellenangabe, Dezimalkomma außer im Englischen, alle Profilhinweise, gesperrte Waldansichten, *Löschen* immer da, Fehlermeldungen rot mit Version.
+- Desktop-Anwendung: Ein neues Projekt zeigt Ordner, Lauf und Vorschau schon vor dem ersten Speichern; *Karte erzeugen* legt das Projekt an.
+- Desktop-Anwendung: Kacheln, die nicht ankamen, werden nach einer Weile erneut geladen.
+- Desktop-Anwendung: Eine fehlgeschlagene Ortssuche nennt den Grund statt „Nichts gefunden“, und das Laden eines gewählten Orts wird angezeigt.
+- Desktop-Anwendung: Ein aufgezogenes Rechteck ist auch über einem Polygon sichtbar; ein neuer Papierrahmen liegt auf dem Gebiet und ganz im Bild.
+- Desktop-Anwendung: Die Live-Vorschau rechnet nicht bei ungespeichertem Gebiet, und hohe Vorschaubilder werden nicht mehr verzerrt.
+- Desktop-Anwendung: Hilfetext zur Maßstabsleiste, Erfolgssatz und Ordner nach dem Lauf; während des Laufs eine Warteanzeige statt eines Prozentbalkens.
 - Desktop-Anwendung: Nach einem Lauf wird die nächste Änderung nicht mehr als Änderung von außen abgelehnt.
 - Desktop-Anwendung: *Ordner öffnen* und *In voller Größe öffnen* gehen auch bei einem relativ angegebenen Ordner.
 - Desktop-Anwendung: Während eines Laufs lässt sich das Fenster nicht mehr schließen; vorher brach der Lauf dabei ab.

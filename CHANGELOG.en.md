@@ -9,6 +9,11 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Added
 
 - The maps of the area page and the desktop app show what freemapper covers (ADR 0241): everything outside is slightly darkened, regions with limits (no terrain model or no official cadastre) are marked and named. From zoom 12 on the marking is hidden; the layer control of the page and a checkbox in the window switch it off.
+
+## [0.34.0] - 2026-12-06
+
+### Added
+
 - The green thresholds of the vegetation from point clouds can be set per project (ADR 0240): `--green-thresholds 20,35,50[,35,56]|auto` on `init`, `derive` and `run`, `green_thresholds` in the MCP tools and `green_thresholds_pct` in `freemapper.toml`. The defaults stay. The manual says how to try values and report results.
 - The area page (`select`) and the desktop app (`gui`) offer a newer version in a dialog (ADR 0239). *Update now* installs the signed release as `freemapper update` does and starts the same interface again with the same project folder; *Later* closes the dialog until the next start. The button is off while a map run goes on. Where the program cannot update itself, the dialog says why and links the release notes.
 - France: the group `vegetation` derives vegetation candidates from the LiDAR HD point clouds of IGN (ADR 0236). freemapper downloads of each tile only the part under the map (ADR 0238; a whole km² is about 170 to 300 MB, a small map needs its share less, but at least the coarse levels of the tile) and converts it into the UTM zone of the map. With buildings and land use the credit names the payment agency ASP besides IGN, as the register of farm parcels is its data.
@@ -26,6 +31,13 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Desktop app: small differences from the page fixed: the size of an unusable area too, the note about the existing map, the remembered place name, zoom up to 19 (aerial 20) and double click, a clickable OpenStreetMap credit, a decimal comma except in English, all profile hints, the forest views shown but off, *Clear* always there, errors in red with the version.
+- Desktop app: a new project shows the folder, the run and the preview before the first save; *Create map* creates the project.
+- Desktop app: tiles that did not arrive are loaded again after a while.
+- Desktop app: a failed place search says why instead of "Nothing found", and loading a chosen place is announced.
+- Desktop app: a dragged rectangle is visible over a polygon too; a new paper frame lies on the area and wholly in view.
+- Desktop app: the live preview does not compute while the area is unsaved, and tall preview pictures are no longer distorted.
+- Desktop app: the help of the scale bar, a success sentence and the folder after a run; a spinner instead of a percentage bar while it runs.
 - Desktop app: after a run the next change is no longer refused as a change from outside.
 - Desktop app: *Open folder* and *Open full size* work for a folder given by a relative path too.
 - Desktop app: the window can no longer be closed during a run; closing it broke the run off.

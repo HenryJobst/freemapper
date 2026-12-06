@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::tiles::TileProxy;
 
@@ -19,6 +19,8 @@ pub(crate) type Key = (i32, i64, i64);
 const MAX_SIDE: u32 = 1024;
 /// Tiles kept before the ones of other zoom levels are dropped.
 const MAX_CACHED: usize = 600;
+/// A tile that could not be had is asked for again after this long, when it is looked at.
+const RETRY_AFTER: Duration = Duration::from_secs(10);
 /// OpenStreetMap asks for at most two connections.
 const WORKERS: usize = 2;
 
@@ -74,7 +76,7 @@ impl TileSource for ProxySource {
 pub(crate) enum TileState {
     /// Asked for, not here yet.
     Pending,
-    /// Could not be had or is no tile; it is not asked for again.
+    /// Could not be had or is no tile; it is asked for again only after a while.
     Failed,
     Ready(Arc<Picture>),
 }
@@ -105,10 +107,13 @@ pub(crate) fn decode(bytes: &[u8]) -> Option<Picture> {
 /// Tiles in the background.
 pub(crate) struct Basemap {
     shared: Arc<Shared>,
+    retry_after: Duration,
 }
 
 struct Shared {
     tiles: Mutex<HashMap<Key, TileState>>,
+    /// When the failed tiles failed.
+    failed: Mutex<HashMap<Key, Instant>>,
     queue: Mutex<Vec<Key>>,
     wake_workers: Condvar,
     closed: AtomicBool,
@@ -119,6 +124,7 @@ impl Basemap {
     pub(crate) fn new(source: Arc<dyn TileSource>) -> Self {
         let shared = Arc::new(Shared {
             tiles: Mutex::new(HashMap::new()),
+            failed: Mutex::new(HashMap::new()),
             queue: Mutex::new(Vec::new()),
             wake_workers: Condvar::new(),
             closed: AtomicBool::new(false),
@@ -128,7 +134,10 @@ impl Basemap {
             let (shared, source) = (Arc::clone(&shared), Arc::clone(&source));
             std::thread::spawn(move || work(&shared, source.as_ref()));
         }
-        Self { shared }
+        Self {
+            shared,
+            retry_after: RETRY_AFTER,
+        }
     }
 
     /// What is to be redrawn when a tile arrives.
@@ -140,7 +149,12 @@ impl Basemap {
     pub(crate) fn tile(&self, key: Key) -> TileState {
         let mut tiles = self.shared.tiles.lock().unwrap();
         if let Some(state) = tiles.get(&key) {
-            return state.clone();
+            let again = matches!(state, TileState::Failed)
+                && (self.shared.failed.lock().unwrap().get(&key))
+                    .is_some_and(|at| at.elapsed() >= self.retry_after);
+            if !again {
+                return state.clone();
+            }
         }
         tiles.insert(key, TileState::Pending);
         drop(tiles);
@@ -190,6 +204,9 @@ fn work(shared: &Shared, source: &dyn TileSource) {
             .map_or(TileState::Failed, |picture| {
                 TileState::Ready(Arc::new(picture))
             });
+        if matches!(state, TileState::Failed) {
+            shared.failed.lock().unwrap().insert(key, Instant::now());
+        }
         shared.tiles.lock().unwrap().insert(key, state);
         let redraw = shared.arrived.lock().unwrap().clone();
         if let Some(redraw) = redraw {
@@ -389,6 +406,26 @@ mod tests {
         basemap.tile((3, 1, 2));
         std::thread::sleep(Duration::from_millis(50));
         assert_eq!(source.calls.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_tile_that_failed_is_asked_for_again_after_a_while() {
+        let source = Arc::new(Fake {
+            fail: HashSet::from([(3, 1, 2)]),
+            ..Fake::default()
+        });
+        let mut basemap = Basemap::new(source.clone());
+        assert_eq!(basemap.retry_after, RETRY_AFTER);
+        assert!(matches!(wait_for(&basemap, (3, 1, 2)), TileState::Failed));
+
+        // The wait is over: only this one look asks again. A short wait instead would let a
+        // stalled test thread ask a third time while it polls.
+        basemap.retry_after = Duration::ZERO;
+        assert!(matches!(basemap.tile((3, 1, 2)), TileState::Pending));
+        basemap.retry_after = RETRY_AFTER;
+        wait_for(&basemap, (3, 1, 2));
+
+        assert_eq!(source.calls.lock().unwrap().len(), 2);
     }
 
     #[test]

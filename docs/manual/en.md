@@ -498,7 +498,7 @@ the link to the source code. Every error message of the page ends with it in bra
 
 On the left is the map, on the right the panel. The desktop app speaks the language of the program (chapter 15).
 
-- **Map:** drag it with the mouse, zoom with the wheel or the *−* and *+* buttons. With the map in focus (click on
+- **Map:** drag it with the mouse, zoom with the wheel, the *−* and *+* buttons or a double click (OpenStreetMap up to level 19, aerial photos up to 20). With the map in focus (click on
   it once), the arrow keys move it and `+` and `-` zoom.
 - **Search a place:** type a name in the panel and press Enter or *Search*. Click a result with an area; its outline
   becomes the chosen area and the map goes there. A result that is only a point is shown but cannot be chosen.
@@ -519,10 +519,10 @@ On the left is the map, on the right the panel. The desktop app speaks the langu
     that freemapper fetches the data again on the next run. An existing map stays as it is.
   - With an existing project, map kind, scale and title stand locked under the settings, as on the page.
   - In a folder without a project, the panel first asks for **map kind, scale and title**, as `init` does. *Save*
-    then creates the project.
+    then creates the project; *Create map* does so too and starts the run at once.
 - **Create the map:** the options below are the ones of the page (OCAD, PDF, check print, training map, scale
-  bar, source lines, "cache only", "Permit notes" and, once there is a map, "Replace the existing map"). *Create map* shows the progress and
-  the log, can be cancelled and ends with the list of files and *Open folder*. If nothing was made, the list says
+  bar, source lines, "cache only", "Permit notes" and, once there is a map, "Replace the existing map"). *Create map* shows the current step and
+  the log (without a percentage, like the page), can be cancelled and ends with the list of files and *Open folder*. If nothing was made, the list says
   "No files were made." Above the log is *Wrap long lines*, ticked at first. Without the tick the lines stay
   whole; a slider below the log then moves them sideways.
   The help texts of the page stand under

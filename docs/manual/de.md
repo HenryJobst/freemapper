@@ -516,7 +516,7 @@ einen Fehler meldet, sagt so, mit welcher Version er entstand.
 
 Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendung spricht die Sprache des Programms (Kapitel 15).
 
-- **Karte:** Mit der Maus verschieben, mit dem Mausrad oder den Knöpfen *−* und *+* zoomen. Hat die Karte den Fokus
+- **Karte:** Mit der Maus verschieben, mit dem Mausrad, den Knöpfen *−* und *+* oder per Doppelklick zoomen (OpenStreetMap bis Stufe 19, Luftbilder bis 20). Hat die Karte den Fokus
   (einmal anklicken), bewegen die Pfeiltasten sie, und `+` und `-` zoomen.
 - **Ort suchen:** Namen im rechten Feld eingeben und Enter oder *Suchen* drücken. Einen Treffer mit Fläche anklicken;
   sein Umriss wird das gewählte Gebiet, und die Karte springt dorthin. Ein Treffer, der nur ein Punkt ist, steht in der
@@ -543,10 +543,10 @@ Links ist die Karte, rechts das Feld mit den Einstellungen. Die Desktop-Anwendun
   - Bei einem vorhandenen Projekt stehen Kartentyp, Maßstab und Titel gesperrt unter den Einstellungen, wie auf der
     Seite.
   - In einem Ordner ohne Projekt fragt das Feld zuerst nach **Kartentyp, Maßstab und Titel**, wie `init`.
-    *Speichern* legt dann das Projekt an.
+    *Speichern* legt dann das Projekt an; *Karte erzeugen* tut das auch und startet gleich den Lauf.
 - **Karte erzeugen:** Die Optionen darunter sind die der Seite (OCAD, PDF, Prüfdruck, Trainingskarte, Maßstabsleiste,
   Quellenzeilen, „nur Zwischenspeicher“, „Hinweise zu Genehmigungen“ und, wenn schon eine Karte da ist, „Vorhandene Karte ersetzen“). *Karte erzeugen*
-  zeigt den Fortschritt und das Protokoll, lässt sich abbrechen und endet mit der Dateiliste und *Ordner öffnen*.
+  zeigt den laufenden Schritt und das Protokoll (wie die Seite ohne Prozentangabe), lässt sich abbrechen und endet mit der Dateiliste und *Ordner öffnen*.
   Ist nichts entstanden, sagt die Liste „Es sind keine Dateien entstanden.“
   Über dem Protokoll steht *Lange Zeilen umbrechen*, anfangs angehakt. Ohne den Haken bleiben die Zeilen ganz;
   ein Schieberegler unter dem Protokoll verschiebt sie dann zur Seite.

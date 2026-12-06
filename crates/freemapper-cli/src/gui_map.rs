@@ -11,7 +11,10 @@ use freemapper::area::MapArea;
 /// Edge of a map tile in pixels at its own zoom level.
 pub(crate) const TILE: f64 = 256.0;
 pub(crate) const MIN_ZOOM: i32 = 2;
-pub(crate) const MAX_ZOOM: i32 = 18;
+/// The deepest zoom of the map, which the aerial photos reach.
+pub(crate) const MAX_ZOOM: i32 = 20;
+/// OpenStreetMap has no tiles beyond this.
+pub(crate) const OSM_MAX_ZOOM: i32 = 19;
 
 /// A point in "world pixels" of one zoom level: the whole world is `TILE * 2^zoom` wide.
 pub(crate) type World = (f64, f64);
@@ -101,7 +104,7 @@ impl View {
 
     /// The view that shows `bounds` as large as the viewport of `size` pixels allows.
     pub(crate) fn fit(bounds: LonLatBox, size: (f64, f64)) -> Self {
-        let zoom = (MIN_ZOOM..=MAX_ZOOM)
+        let zoom = (MIN_ZOOM..=OSM_MAX_ZOOM)
             .rev()
             .find(|&zoom| {
                 let (w, n) = lonlat_to_world(bounds.west, bounds.north, zoom);
@@ -257,6 +260,8 @@ pub(crate) struct MapState {
     pub(crate) view: View,
     gesture: Gesture,
     live: Option<LonLatBox>,
+    /// The deepest zoom of the layer shown.
+    max_zoom: i32,
     selection: Option<LonLatBox>,
     saved: Option<LonLatBox>,
     /// Where the pointer was last, and how far it went since the press.
@@ -281,6 +286,7 @@ impl MapState {
             view,
             gesture: Gesture::Idle,
             live: None,
+            max_zoom: OSM_MAX_ZOOM,
             selection: None,
             saved,
             last: (0.0, 0.0),
@@ -347,9 +353,22 @@ impl MapState {
 
     /// One zoom level in or out around `at`.
     pub(crate) fn zoom(&mut self, delta: i32, at: (f64, f64)) {
-        self.view.zoom_by(delta, at);
+        self.view
+            .zoom_by(delta.min(self.max_zoom - self.view.zoom), at);
         self.gesture = Gesture::Idle;
         self.live = None;
+    }
+
+    pub(crate) fn max_zoom(&self) -> i32 {
+        self.max_zoom
+    }
+
+    /// Another layer is shown: zooms out when it has no tiles this deep.
+    pub(crate) fn set_max_zoom(&mut self, max_zoom: i32) {
+        self.max_zoom = max_zoom;
+        if self.view.zoom > max_zoom {
+            self.view.zoom_by(max_zoom - self.view.zoom, (0.0, 0.0));
+        }
     }
 
     /// The rectangle to draw as the chosen one: the one being dragged, else the last one chosen.
@@ -366,6 +385,11 @@ impl MapState {
         self.live = None;
         self.selection = Some(bounds);
         self.outline = None;
+    }
+
+    /// The rectangle being dragged right now.
+    pub(crate) fn dragged(&self) -> Option<LonLatBox> {
+        self.live
     }
 
     /// The corners of the saved area.
