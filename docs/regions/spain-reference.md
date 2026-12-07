@@ -1,7 +1,7 @@
 # Spain: data sources
 
-Checked on 2026-12-07. Mainland Spain and the Balearic Islands. Not covered: the Canary Islands (UTM 28, outside the
-zones 29 to 34 of the pinned `Crs`), Ceuta and Melilla.
+Checked on 2026-12-07. Mainland Spain, the Balearic Islands and (since stage 2, ADR 0247) the Canary Islands. Not
+covered: Ceuta and Melilla.
 
 ## Licence
 
@@ -87,11 +87,20 @@ https://servicios.idee.es/wcs-inspire/mdt?service=WCS&version=2.0.1&request=GetC
   cells.
 - An error comes as HTTP 200 with an XML `ExceptionReport`.
 - Surface model: none found (`wcs-inspire/mds` resets the connection). No nDSM in stage 1.
+- Canary Islands: the 25830 coverage holds nothing there. `Elevacion4083_5` (REGCAN95 / UTM 28N, EPSG:4083) has them,
+  in no other UTM CRS. Its grid origin is 188200 / 3255100, so the 5 m grid is the same whole-cell grid as above. The
+  subsets are metres of EPSG:4083, and freemapper sends the metres of its EPSG:25828 map unchanged: REGCAN95 and
+  ETRS89 agree to well under a metre. Probe at Santa Cruz de Tenerife (2026-12-07):
+  `coverageId=Elevacion4083_5&format=application/asc&subset=x(377000,377500)&subset=y(3149500,3150000)` answers
+  100 × 100 cells with `cellsize 5`. The header has **no `NODATA_value` line**, and sea cells are `0.000`; freemapper
+  keeps them as heights (the coast is at 0 m). The multipart answer has three parts, `out.asc`, `out.asc.aux.xml` and
+  `out.prj`, and ends with `--wcs--`; the reader stops at the first boundary after the grid.
 
 ### Orthophoto: WMS
 
 `https://www.ign.es/wms-inspire/pnoa-ma?service=WMS&version=1.3.0&request=GetMap&layers=OI.OrthoimageCoverage&styles=&crs=EPSG:25830&bbox=…&width=…&height=…&format=image/jpeg`
-works for `EPSG:25829`, `25830` and `25831` (also 32629 to 32631); the axis order of 25830 is easting, northing.
+works for `EPSG:25829`, `25830` and `25831` (also 32629 to 32631); the axis order of 25830 is easting, northing. On
+the Canary Islands `crs=EPSG:25828` answers the same imagery as `EPSG:4083` (probe of 2026-12-07).
 Re-checked: 400 × 400 px for 200 m answers a 39 kB JPEG.
 
 ### Buildings: Catastro WFS
@@ -108,6 +117,11 @@ https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx?service=wfs&version=2&request=get
   `Area of extension out of limits`. Plan with 300 m tiles.
 - GML (`gml:FeatureCollection`, `ES.SDGC.BU`), encoding ISO-8859-1, INSPIRE building schema (`bu-ext2d`, `bu-core2d`).
 - Navarre and the Basque Country have their own foral cadastres; the service holds no buildings there.
+- Canary Islands: only `srsname=EPSG::32628` with the box urn `urn:ogc:def:crs:EPSG::32628` (WGS 84 / UTM 28N) answers
+  there. `EPSG::25828` and `EPSG::4083` answer HTTP 200 with an `ExceptionReport` `No records founded for BBOX and SRS
+  provided` (probe at Santa Cruz de Tenerife, 2026-12-07; the same box in 32628 gave 276 buildings in 1.2 MB).
+  freemapper asks in 32628 and reads the coordinates as EPSG:25828. WGS 84 and ETRS89 differ there by under about a
+  metre (the drift of the African plate since 1989), which is below what a sprint map draws.
 - Bulk files: ATOM per province and municipality under `www.catastro.hacienda.gob.es/INSPIRE/Buildings/`. That host's
   certificate chain is incomplete (curl: `unable to get local issuer certificate`; the PDF of the licence on the same
   host fails the same way), so it needs a pinned intermediate as in ADR 0023. Recorded as follow-up, not used.
@@ -120,16 +134,22 @@ Geofabrik index `https://download.geofabrik.de/index-v1.json` (2026-12-07): 18 r
 199, aragon 96, asturias 37, cantabria 36, castilla-la-mancha 108, castilla-y-leon 180, cataluna 275, extremadura 40,
 galicia 113, islas-baleares 47, la-rioja 15, madrid 86, murcia 35, navarra 38, pais-vasco 70, valencia 142. The
 polygons are coarse clipping polygons that run out over the sea and over borders; they are used for choosing the
-extracts, not as the country border.
+extracts, not as the country border. The Canary Islands are the extract `canary-islands` under `africa`
+(`africa/canary-islands/canary-islands-latest.osm.pbf`, 60,885,590 bytes, 58 MB, 2026-12-07).
 
 ## Outlines
 
-`crates/adapters/es/data/extracts.geojson` holds the 16 polygons with `id`, `name`, `path` (without
+`crates/adapters/es/data/extracts.geojson` holds the 17 polygons with `id`, `name`, `path` (without
 `-latest.osm.pbf`) and `megabytes`. `crates/adapters/es/data/spain.geojson` is their union (each buffered by 0.0005
 degrees and back), simplified to 100 m in EPSG:25830, one MultiPolygon in WGS 84. Because Geofabrik's polygons are
 coarse, the outline includes sea between the mainland and the Balearic Islands, Gibraltar and a strip of the
 Pyrenees border; Las Palmas, Lisbon, Andorra and Perpignan are outside, Madrid, A Coruña, Barcelona and Palma
 inside. A later stage can cut the outline with a finer border.
+
+The outline of the Canary Islands is Geofabrik's polygon of `canary-islands` as it is: seven corners around the
+seven islands, mostly sea, so no simplification. It holds Santa Cruz de Tenerife, Las Palmas, Arrecife and Valverde
+(El Hierro) and leaves out the African coast (Agadir, Tarfaya, Laayoune), Madeira and the Savage Islands. Both
+polygons are the parts of one MultiPolygon in `spain.geojson`.
 
 ## In freemapper (stage 1, ADR 0245)
 
@@ -145,6 +165,16 @@ inside. A later stage can cut the outline with a finer border.
   warns and keeps the OSM buildings. The raw GML is never written to the cache or the project.
 - The region is `Coverage::Rasters`: land use comes from OpenStreetMap.
 
+## In freemapper (stage 2, the Canary Islands, ADR 0247)
+
+- A map whose centre lies west of 12° W is in ETRS89 / UTM 28N (EPSG:25828, `Crs::Utm28` of freemapper-core v0.41.0;
+  OCAD grid code 63001).
+- Terrain: the coverage `Elevacion4083_5`, asked with the map's own metres and laid on the 1 m grid without a
+  reprojection. Other zones keep `Elevacion25830_5`.
+- Orthophoto: the same WMS with `crs=EPSG:25828`.
+- Buildings: the same tiles, asked in `EPSG::32628`; the coordinates are taken as EPSG:25828.
+- OSM: the extract `africa/canary-islands`; its polygon is the outline of the islands.
+
 ## Live checks
 
 `freemapper fetch` of a sprint map of 400 m × 300 m (500 m × 400 m with the buffer, four cadastre tiles) on
@@ -158,6 +188,16 @@ inside. A later stage can cut the outline with a finer border.
 
 The first run failed at the terrain in all three areas, because the boxes were off the 5 m grid (see "Terrain: WCS").
 
+The Canary Islands (stage 2), 2026-12-07, the same 400 m × 300 m sprint box, `fetch` and then `run --pdf`. The cache
+held no Canary extract before Tenerife; Las Palmas read it from the cache.
+
+| Area | Zone | Fetch | Run | OSM extract | Project data | Catastro buildings | Warnings |
+|---|---|---:|---:|---:|---:|---:|---|
+| Santa Cruz de Tenerife, Plaza de España | 28 | 153 s | 62 s | 59 MB (canary-islands) | 3.0 MB | 402 | 5 m terrain |
+| Las Palmas de Gran Canaria, Triana | 28 | 59 s | 59 s | cached | 3.4 MB | 400 | 5 m terrain |
+
+Both maps lie in EPSG:25828, and their buildings match the orthophoto in place.
+
 ## Portugal (not in this stage)
 
 Probes of 2026-12-07: orthophoto 25 cm (DGT OGC API and WMS `ortos2018`), land cover (COS 2018 to 2025), the
@@ -165,8 +205,7 @@ cadastre of parcels (`cadastro`) and contour lines and spot heights as vectors. 
 service**: the 2 m and 0.5 m LiDAR models are downloads behind a DGT account and cover the coast and a few
 municipalities only. A map without terrain would be a preview like Thuringia. Issue #227 is the place for it.
 
-## Canary Islands, Ceuta, Melilla
+## Ceuta and Melilla
 
-The Canary Islands lie in UTM zone 28 and Ceuta and Melilla in Africa; the pinned `Crs` has zones 29 to 34 only. The
-IGN services cover them, so a later stage that adds zone 28 can use the same requests with the matching EPSG
-(REGCAN95 / UTM 28, 4083 is in the WCS coverage list). Until then they are "outside the supported states".
+Ceuta and Melilla lie in Africa, in UTM zone 30. The IGN services cover them, but no outline or extract of
+the adapter does; until a stage adds them they are "outside the supported states".
