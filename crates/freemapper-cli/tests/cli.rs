@@ -3418,6 +3418,11 @@ fn init_with_flag_writes_the_scale() {
     assert!(written.contains("scale_denominator = 2000"), "{written}");
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert!(stdout.contains("1:2000 is not a usual scale"), "{stdout}");
+    assert!(
+        stdout.contains("(the usual ones are 1:3000, 1:4000, 1:5000)"),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("scales the symbols"), "{stdout}");
 }
 
 #[test]
@@ -3428,6 +3433,8 @@ fn init_help_names_the_range_and_the_flag() {
         .unwrap();
     let help = String::from_utf8(output.stdout).unwrap();
     assert!(help.contains("--accept-unusual-scale"), "{help}");
+    assert!(help.contains("may lie outside the IOF norm"), "{help}");
+    assert!(!help.contains("scales the symbols"), "{help}");
     assert!(help.contains("500–8000"), "{help}");
     assert!(help.contains("5000–25000"), "{help}");
 }

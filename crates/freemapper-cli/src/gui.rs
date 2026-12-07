@@ -7627,12 +7627,35 @@ pub(crate) mod tests {
         window.model.set_draft_other_text("2000");
         let mut driven = Driven::new(window);
         driven.frame();
+        let args = [
+            ("min", v(500)),
+            ("max", v(8000)),
+            ("usual", v("1:3000, 1:4000, 1:5000")),
+        ];
         let notice = TEXTS.text(
             &driven.window.model.lang,
             "page-scale-unusual-notice",
-            &[("min", v(500)), ("max", v(8000))],
+            &args,
         );
         assert!(driven.named(&notice).is_some(), "the notice");
+        // It names the usual scales and does not claim that freemapper adapts the symbols.
+        assert!(notice.contains("1:3000, 1:4000, 1:5000"), "{notice}");
+        assert!(notice.contains("IOF"), "{notice}");
+        assert!(!notice.contains("symbols"), "{notice}");
+        let german = TEXTS.text(
+            &TEXTS.parse_lang_arg("de").unwrap(),
+            "page-scale-unusual-notice",
+            &args,
+        );
+        assert!(
+            german.contains("üblich sind 1:3000, 1:4000, 1:5000"),
+            "{german}"
+        );
+        assert!(
+            german.contains("womöglich außerhalb der IOF-Norm"),
+            "{german}"
+        );
+        assert!(!german.contains("Zeichen"), "{german}");
         let confirm = driven.window.text("page-scale-confirm");
         assert!(driven.named(&confirm).is_some(), "the box");
         // A usual scale shows neither.

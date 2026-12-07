@@ -4099,6 +4099,48 @@ mod tests {
     }
 
     #[test]
+    fn the_unusual_scale_texts_list_the_usual_scales_and_claim_no_symbol_change() {
+        // Forest 1:5000 is a row of the standard and an unusual scale above the base keeps the symbols
+        // at 100 %, so the texts say "may lie outside" and do not say that freemapper adapts symbols.
+        let note = MapKind::Sprint.scale_note(2000).unwrap();
+        let english = note.to_string();
+        assert!(
+            english.contains("(the usual ones are 1:3000, 1:4000, 1:5000)"),
+            "{english}"
+        );
+        assert!(
+            english.contains("may lie outside the IOF norm"),
+            "{english}"
+        );
+        assert!(!english.contains("symbols"), "{english}");
+        let de = crate::note::NOTES.parse_lang_arg("de").unwrap();
+        let german = MapKind::Forest
+            .scale_note(5000)
+            .unwrap()
+            .text(&de, &|e, _| e.to_string());
+        assert!(
+            german.contains("(gebräuchlich sind 1:7500, 1:10000, 1:15000)"),
+            "{german}"
+        );
+        assert!(
+            german.contains("womöglich außerhalb der IOF-Norm"),
+            "{german}"
+        );
+        assert!(!german.contains("Symbole"), "{german}");
+        let error = ProjectError::UnusualScaleNotConfirmed {
+            kind: "forest",
+            scale: 5000,
+        }
+        .to_string();
+        assert!(
+            error.contains("(the usual ones are 1:7500, 1:10000, 1:15000)"),
+            "{error}"
+        );
+        assert!(error.contains("may lie outside the IOF norm"), "{error}");
+        assert!(!error.contains("symbols"), "{error}");
+    }
+
+    #[test]
     fn scale_note_marks_an_unusual_scale() {
         let id = |kind: MapKind, scale| kind.scale_note(scale).map(|note| note.id());
         assert_eq!(id(MapKind::Sprint, 5000), Some("note-scale-outside-norm"));

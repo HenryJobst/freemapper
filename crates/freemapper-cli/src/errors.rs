@@ -1058,11 +1058,29 @@ mod tests {
             english.contains("--accept-unusual-scale") && english.contains("accept_unusual_scale"),
             "{english}"
         );
+        assert!(
+            english.contains("(the usual ones are 1:3000, 1:4000, 1:5000)"),
+            "{english}"
+        );
+        assert!(
+            english.contains("may lie outside the IOF norm"),
+            "{english}"
+        );
+        assert!(!english.contains("symbols"), "{english}");
         let german = error.localize(&de());
         assert!(
             german.starts_with("Der Maßstab 1:2000 ist für Sprintkarten nicht üblich"),
             "{german}"
         );
+        assert!(
+            german.contains("(üblich sind 1:3000, 1:4000, 1:5000)"),
+            "{german}"
+        );
+        assert!(
+            german.contains("womöglich außerhalb der IOF-Norm"),
+            "{german}"
+        );
+        assert!(!german.contains("Zeichen"), "{german}");
         assert!(
             german.contains("--accept-unusual-scale") && german.contains("accept_unusual_scale"),
             "{german}"

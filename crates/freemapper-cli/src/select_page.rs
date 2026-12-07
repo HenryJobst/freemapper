@@ -497,6 +497,9 @@ fn other_scales_need_the_confirmation_on_the_page() {
     assert!(save.contains("body.accept_unusual_scale = true"));
     // A page opened with `--scale 2000` shows that scale as "other", not as a plain entry.
     assert!(function_body(&app, "fillScales").contains("\"other\""));
+    // The notice names the usual scales of the kind.
+    assert!(function_body(&app, "showScaleOther").contains("usual: "));
+    assert!(save.contains("usual: "));
     for id in [
         "page-scale-other",
         "page-scale-unusual-notice",
