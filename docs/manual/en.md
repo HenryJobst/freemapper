@@ -320,7 +320,9 @@ nothing. Use the relation (`--osm relation/…`) instead, or save the outline as
 and 5000 for sprint maps and 7500, 10000 and 15000 for forest maps; only these are suggested by the area page and the
 desktop application. Any other scale in the range has to be typed ("Other scale ...") and confirmed after a notice; on
 the command line that is `--accept-unusual-scale`, in the MCP server `accept_unusual_scale`. Without confirmation
-`init` stops with the notice. The map is then outside the norm. freemapper enlarges the symbols itself: base scale
+`init` stops with the notice. The notice lists the usual scales and says that a map at this scale may lie outside the
+IOF norm: the norm has no row for sprint 1:2000, while forest 1:5000 is in its table. freemapper enlarges the symbols
+itself: base scale
 divided by scale (sprint 4000, forest 15000), at least 1.0 and at most 4.0. The files (`.omap`, OCAD) are therefore
 right for the chosen scale, and freemapper-print only enlarges the difference to the print scale when printing. A
 project whose `freemapper.toml` names a stored unusual scale loads without asking; if the scale is outside the range,

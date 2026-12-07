@@ -303,7 +303,7 @@ warning-nrw-list-no-date = zoznam dlaždíc neuvádza dátum pre dlaždicu { $ti
 ## After `init`
 
 note-scale-outside-norm = note: 1:5000 nie je v norme pre šprint; freemapper-print na to upozorní a symboly zostanú na 100 %
-note-scale-unusual = poznámka: 1:{ $scale } nie je pre tento druh mapy obvyklá mierka a nie je v norme; freemapper symboly tejto mierke prispôsobí
+note-scale-unusual = poznámka: 1:{ $scale } nie je pre tento druh mapy obvyklá mierka (obvyklé sú { $usual }); súbory v tejto mierke môžu byť mimo normy IOF
 
 ## The detail of an error with many forms: a place, a layer
 

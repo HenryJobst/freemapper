@@ -19,7 +19,7 @@ use freemapper::ocd::file::OcdBuildError;
 use freemapper::omap::OmapError;
 use freemapper::permits::PermitsError;
 use freemapper::places::PlaceError;
-use freemapper::project::{MAX_AREA_SIDE_M, ProjectError};
+use freemapper::project::{MAX_AREA_SIDE_M, ProjectError, usual_scales_text};
 use freemapper::raster::RasterError;
 use freemapper::sources::alkis::AlkisError;
 use freemapper::sources::osm::OsmError;
@@ -182,7 +182,11 @@ impl Localize for ProjectError {
             ProjectError::UnusualScaleNotConfirmed { kind, scale } => text(
                 lang,
                 "error-project-unusual-scale-unconfirmed",
-                &[("scale", v(scale)), ("kind", v(kind_word(lang, kind)))],
+                &[
+                    ("scale", v(scale)),
+                    ("kind", v(kind_word(lang, kind))),
+                    ("usual", v(usual_scales_text(kind))),
+                ],
             ),
             ProjectError::Toml(message) => {
                 text(lang, "error-project-toml", &[("message", v(message))])

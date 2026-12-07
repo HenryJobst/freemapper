@@ -21,7 +21,7 @@ Orienteering Maps 2019 (IOF).
 | Schulhofkarte | schoolyard map | OL-Karte für Schulgelände nach „IOF Symbol Set for School Orienteering Maps 2019“, Maßstab 1:1000, ISSprOM-Symbole auf 125 % vergrößert plus 6 Zusatzsymbole. | `MapKind::Schoolyard` |
 | Waldkarte | forest map | OL-Karte nach ISOM, typisch 1:15000/1:10000. | `MapKind::Forest` |
 | gebräuchlicher Maßstab | usual scale | Maßstab, den die Oberflächen ohne Rückfrage vorschlagen: Sprint 3000, 4000, 5000; Wald 7500, 10000, 15000; Schulhof 1000. Die Liste steht in `MapKind::drawing_scales`; der Bereich der erlaubten Maßstäbe (`MapKind::scale_range`) ist größer (ADR 0243). | `MapKind::drawing_scales`, `MapKind::is_usual_scale` |
-| ungebräuchlicher Maßstab | unusual scale | Maßstab im Bereich der Kartenart, der kein gebräuchlicher ist. Er wird getippt und nach einem Hinweis bestätigt (`--accept-unusual-scale`, `accept_unusual_scale`); die Karte liegt dann außerhalb der Norm. Gespeichert lädt er ohne Rückfrage (ADR 0243). | `ScaleClass::Unusual`, `accept_unusual_scale` |
+| ungebräuchlicher Maßstab | unusual scale | Maßstab im Bereich der Kartenart, der kein gebräuchlicher ist. Er wird getippt und nach einem Hinweis bestätigt (`--accept-unusual-scale`, `accept_unusual_scale`); der Hinweis nennt die gebräuchlichen Maßstäbe, und eine Karte in diesem Maßstab liegt womöglich außerhalb der IOF-Norm. Gespeichert lädt er ohne Rückfrage (ADR 0243). | `ScaleClass::Unusual`, `accept_unusual_scale` |
 | Kartenart | map kind | Sprint- oder Waldkarte; bestimmt Norm, Symbolsatz und Maßstab. | `MapKind` |
 | Kartierer | mapper | Person, die die OL-Karte zeichnet und im Gelände prüft. | – |
 | Kartengebiet | map area | Vom Nutzer gewähltes Polygon, für das die Karte erzeugt wird. | `MapArea` |

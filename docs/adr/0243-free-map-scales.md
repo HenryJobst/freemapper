@@ -19,8 +19,11 @@ ADR 0085 also kept sprint scales such as 1:3000 out of the files (option B): fre
   only. The range is `MapKind::scale_range` in the core contract; `MapKind::check_scale` accepts it.
 - Usual scales are the ones a user interface suggests without asking: sprint 3000, 4000 and 5000, forest 7500, 10000
   and 15000, schoolyard 1000 (`MapKind::drawing_scales`). Every other scale in the range is unusual. `init`, MCP
-  `create_project` and the area page accept an unusual scale only after the user has confirmed a notice that the map
-  would be outside the norm: `--accept-unusual-scale` on the command line, `accept_unusual_scale` in MCP and in the
+  `create_project` and the area page accept an unusual scale only after the user has confirmed a notice. The notice
+  lists the usual scales and says that files at that scale may lie outside the IOF norm. It does not say more: forest
+  1:5000 has a row in the ISOM table, and with a denominator above the base scale (sprint 5001 to 8000, forest above 15000) the
+  symbols keep their size, so neither "outside the norm" nor "freemapper adapts the symbols" holds for every unusual
+  scale. The confirmation is `--accept-unusual-scale` on the command line, `accept_unusual_scale` in MCP and in the
   request of the area page; the page and the desktop application ask in a box. Without confirmation a call fails with
   the notice, so MCP stays non-interactive. The page and the application offer the usual scales in a list and "Other
   scale ..." as a number field.
@@ -47,7 +50,7 @@ ADR 0085 also kept sprint scales such as 1:3000 out of the files (option B): fre
 
 ## Consequences
 
-- Cost of option A: a file at an unusual scale lies outside the norm. The symbols follow a rule of ours, not a row of
+- Cost of option A: a file at an unusual scale may lie outside the norm (sprint 1:2000 has no row in ISSprOM). The symbols follow a rule of ours, not a row of
   the standard, and a race organiser may not accept the map as it is. The confirmation exists for this reason.
 - The symbol set depends on kind and scale now, not on the kind alone. Everything that turns paper millimetres into
   metres on the ground reads the scale from `SymbolScale`, not from a base scale.

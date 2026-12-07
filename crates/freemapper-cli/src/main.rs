@@ -114,8 +114,8 @@ enum Commands {
         /// scales need --accept-unusual-scale
         #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
         scale: Option<u32>,
-        /// Confirm a scale that is not a usual one for the map kind (outside the norm; freemapper
-        /// scales the symbols to it)
+        /// Confirm a scale that is not a usual one for the map kind (files at it may lie outside the
+        /// IOF norm)
         #[arg(long)]
         accept_unusual_scale: bool,
         /// Map title for the peripheral information (default: the folder name).

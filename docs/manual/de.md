@@ -330,7 +330,9 @@ Sprintkarten 500 bis 8000 (Standard 4000), bei Waldkarten 5000 bis 25000 (Standa
 Sprintkarten 3000, 4000 und 5000, bei Waldkarten 7500, 10000 und 15000; nur diese schlagen die Gebietsseite und die
 Desktop-Anwendung vor. Jeden anderen Maßstab im Bereich müssen Sie tippen („Anderer Maßstab …“) und nach einem Hinweis
 bestätigen; auf der Befehlszeile geht das mit `--accept-unusual-scale`, im MCP-Server mit `accept_unusual_scale`.
-Ohne Bestätigung bricht `init` mit dem Hinweis ab. Die Karte liegt dann außerhalb der Norm. freemapper vergrößert die
+Ohne Bestätigung bricht `init` mit dem Hinweis ab. Der Hinweis nennt die gebräuchlichen Maßstäbe und sagt, dass eine
+Karte in diesem Maßstab womöglich außerhalb der IOF-Norm liegt: Für Sprint 1:2000 hat die Norm keine Zeile, Wald 1:5000
+steht dagegen in ihrer Tabelle. freemapper vergrößert die
 Symbole selbst: Faktor Basismaßstab durch Maßstab (Sprint 4000, Wald 15000), mindestens 1,0 und höchstens 4,0. Die
 Dateien (`.omap`, OCAD) stimmen also für den gewählten Maßstab, und freemapper-print vergrößert beim Drucken nur den
 Unterschied zum Druckmaßstab. Ein Projekt, dessen `freemapper.toml` einen gespeicherten ungebräuchlichen Maßstab nennt,

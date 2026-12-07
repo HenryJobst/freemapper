@@ -390,6 +390,7 @@ mod tests {
                 v("Nur diese amtlichen analogen Karten sind rechtsverbindlich."),
             ),
             ("current", v("0.33.0")),
+            ("usual", v("1:3000, 1:4000, 1:5000")),
             // The adapter warnings the MCP server passes on.
             (
                 "lines",

@@ -310,7 +310,7 @@ warning-nrw-list-no-date = список плиток не дає дати для
 ## After `init`
 
 note-scale-outside-norm = примітка: 1:5000 немає в нормі для спринту; freemapper-print попереджає про це, а знаки залишаються на 100 %
-note-scale-unusual = примітка: 1:{ $scale } — незвичний масштаб для цього виду карти, його немає в нормі; freemapper підлаштовує знаки під цей масштаб
+note-scale-unusual = примітка: 1:{ $scale } — незвичний масштаб для цього виду карти (звичні: { $usual }); файли в такому масштабі можуть не відповідати нормі IOF
 
 ## The detail of an error with many forms: a place, a layer
 

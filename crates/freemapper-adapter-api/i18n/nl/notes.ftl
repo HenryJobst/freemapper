@@ -297,7 +297,7 @@ warning-nrw-list-no-date = de tegellijst geeft geen datum voor { $model }-tegel 
 ## After `init`
 
 note-scale-outside-norm = let op: 1:5000 hoort niet bij de sprintnorm; freemapper-print waarschuwt daarvoor en de symbolen blijven op 100 %
-note-scale-unusual = let op: 1:{ $scale } is geen gebruikelijke schaal voor dit soort kaart en hoort niet bij de norm; freemapper past de symbolen aan deze schaal aan
+note-scale-unusual = let op: 1:{ $scale } is geen gebruikelijke schaal voor dit soort kaart (gebruikelijk zijn { $usual }); bestanden op deze schaal kunnen buiten de IOF-norm vallen
 
 ## The detail of an error with many forms: a place, a layer
 

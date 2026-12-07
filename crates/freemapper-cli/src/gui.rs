@@ -17,7 +17,7 @@ use freemapper::project::{
     MapKind, PaperFrame, PdfSources, ProjectError, ProjectFile, ScaleClass, check_contour_interval,
     check_face_slope, check_paper_frames, check_steep_slope, init_project_with_content, map_path,
     set_content, set_contour_interval, set_face_slope, set_map_area_with_content, set_paper_frames,
-    set_steep_slope,
+    set_steep_slope, usual_scales_text,
 };
 
 use crate::estimate::estimate_json;
@@ -562,7 +562,11 @@ impl Model {
             return Err(TEXTS.text(
                 lang,
                 "page-scale-unusual-notice",
-                &[("min", v(*range.start())), ("max", v(*range.end()))],
+                &[
+                    ("min", v(*range.start())),
+                    ("max", v(*range.end())),
+                    ("usual", v(usual_scales_text(draft.kind.name()))),
+                ],
             ));
         }
         let title = Some(draft.title.trim().to_string()).filter(|t| !t.is_empty());
@@ -2602,7 +2606,11 @@ impl Window {
             let notice = TEXTS.text(
                 &self.model.lang,
                 "page-scale-unusual-notice",
-                &[("min", v(*range.start())), ("max", v(*range.end()))],
+                &[
+                    ("min", v(*range.start())),
+                    ("max", v(*range.end())),
+                    ("usual", v(usual_scales_text(kind.name()))),
+                ],
             );
             ui.text(notice).muted().text_sm();
             // Only an unusual scale of the range asks; one outside it cannot be saved at all.

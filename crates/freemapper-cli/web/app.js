@@ -786,6 +786,11 @@ function currentScaleChoice() {
   );
 }
 
+/** The usual scales of `kind` as the texts list them: "1:3000, 1:4000, 1:5000". */
+function usualScalesText(kind) {
+  return (((project && project.allowed_scales) || {})[kind] || []).map((s) => `1:${s}`).join(", ");
+}
+
 /** Shows the number field, the notice and the box while the entry "other" is chosen. */
 function showScaleOther() {
   const other = $("scale").value === "other";
@@ -796,7 +801,11 @@ function showScaleOther() {
   $("scale-other").max = range ? String(range[1]) : "";
   $("scale-notice").hidden = !other || !range;
   if (range) {
-    $("scale-notice").textContent = t("page-scale-unusual-notice", { min: range[0], max: range[1] });
+    $("scale-notice").textContent = t("page-scale-unusual-notice", {
+      min: range[0],
+      max: range[1],
+      usual: usualScalesText($("kind").value),
+    });
   }
   // Only a scale that is unusual asks; a stored project has been confirmed when it was made.
   $("scale-confirm-box").hidden = !(other && choice.unusual) || Boolean(project && project.exists);
@@ -959,7 +968,7 @@ async function saveArea(explicit = false, framesOnly = false) {
   // A run saves first and does not go through the button: the same rule holds here.
   if (!framesOnly && !project.exists && !currentScaleChoice().canSave) {
     const [min, max] = (project.scale_ranges || {})[$("kind").value] || [0, 0];
-    setMessage(t("page-scale-unusual-notice", { min, max }), "error");
+    setMessage(t("page-scale-unusual-notice", { min, max, usual: usualScalesText($("kind").value) }), "error");
     return false;
   }
   setMessage(t("page-saving"));

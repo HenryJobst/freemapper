@@ -119,7 +119,8 @@ pub enum ProjectError {
     /// A scale in the range of the kind but none of its usual ones, given without the
     /// confirmation ([`init_project`]).
     #[error(
-        "scale 1:{scale} is not a usual scale for {kind} maps: the map would be outside the norm, and freemapper scales the symbols to it; confirm the scale with --accept-unusual-scale (accept_unusual_scale in MCP) to use it"
+        "scale 1:{scale} is not a usual scale for {kind} maps (the usual ones are {}), and files at this scale may lie outside the IOF norm; confirm the scale with --accept-unusual-scale (accept_unusual_scale in MCP) to use it",
+        usual_scales_text(kind)
     )]
     UnusualScaleNotConfirmed { kind: &'static str, scale: u32 },
     #[error("invalid project file: {0}")]
@@ -239,6 +240,20 @@ pub enum MapKind {
 
 /// `1:500 to 1:8000` for `min` 500 and `max` 8000 joined by `between`, or `1:1000` when both
 /// are 1000.
+/// The usual scales of the kind named `kind` as the texts list them, `1:3000, 1:4000, 1:5000`; empty for
+/// a name that is no kind.
+pub fn usual_scales_text(kind: &str) -> String {
+    MapKind::from_name(kind)
+        .map(|kind| {
+            kind.allowed_scales()
+                .iter()
+                .map(|scale| format!("1:{scale}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .unwrap_or_default()
+}
+
 fn scale_range_text(min: u32, max: u32, between: &str) -> String {
     if min == max {
         format!("1:{min}")
@@ -316,13 +331,19 @@ impl MapKind {
     }
 
     /// A note for an allowed scale that has a catch, shown after `init`: sprint 1:5000 is not in
-    /// the norm, and an unusual scale is outside it as well.
+    /// the norm, and a file at an unusual scale may lie outside it (forest 1:5000 has a row there,
+    /// sprint 1:2000 has none); the note lists the usual scales.
     pub fn scale_note(self, scale: u32) -> Option<Note> {
         if self == Self::Sprint && scale == 5000 {
             return Some(note!("note-scale-outside-norm"));
         }
-        matches!(self.check_scale(scale), Ok(ScaleClass::Unusual))
-            .then(|| note!("note-scale-unusual", scale = scale.to_string()))
+        matches!(self.check_scale(scale), Ok(ScaleClass::Unusual)).then(|| {
+            note!(
+                "note-scale-unusual",
+                scale = scale.to_string(),
+                usual = usual_scales_text(self.name())
+            )
+        })
     }
 
     pub fn default_buffer_m(self) -> f64 {

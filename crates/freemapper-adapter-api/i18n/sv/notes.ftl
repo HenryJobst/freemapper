@@ -304,7 +304,7 @@ warning-nrw-list-no-date = rutlistan anger inget datum för { $model }-rutan { $
 ## After `init`
 
 note-scale-outside-norm = obs: 1:5000 ingår inte i sprintnormen; freemapper-print varnar för det och symbolerna förblir på 100 %
-note-scale-unusual = obs: 1:{ $scale } är ingen vanlig skala för den här karttypen och ingår inte i normen; freemapper anpassar symbolerna till den
+note-scale-unusual = obs: 1:{ $scale } är ingen vanlig skala för den här karttypen (de vanliga är { $usual }); filer i den här skalan kan hamna utanför IOF-normen
 
 ## The detail of an error with many forms: a place, a layer
 

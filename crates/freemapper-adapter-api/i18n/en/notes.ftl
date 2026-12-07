@@ -297,7 +297,7 @@ warning-nrw-list-no-date = the tile list gives no date for the { $model } tile {
 ## After `init`
 
 note-scale-outside-norm = note: 1:5000 is not in the sprint norm; freemapper-print warns about it and the symbols stay at 100 %
-note-scale-unusual = note: 1:{ $scale } is not a usual scale for this kind of map and is outside the norm; freemapper scales the symbols to it
+note-scale-unusual = note: 1:{ $scale } is not a usual scale for this kind of map (the usual ones are { $usual }); files at this scale may lie outside the IOF norm
 
 ## The detail of an error with many forms: a place, a layer
 

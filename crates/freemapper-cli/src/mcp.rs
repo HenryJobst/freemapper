@@ -121,8 +121,8 @@ struct CreateProject {
     /// 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000). Any other scale in the
     /// range is refused unless accept_unusual_scale is true.
     scale: Option<u32>,
-    /// Confirms a scale that is not a usual one for the map kind (outside the norm; freemapper
-    /// scales the symbols to it). Without it such a scale is refused with an error. Default false.
+    /// Confirms a scale that is not a usual one for the map kind (files at it may lie outside the
+    /// IOF norm). Without it such a scale is refused with an error. Default false.
     accept_unusual_scale: Option<bool>,
     /// Map title for the peripheral information (default: the folder name).
     title: Option<String>,

@@ -297,7 +297,7 @@ warning-nrw-list-no-date = ruutude loend ei anna kuupäeva { $model } ruudule { 
 ## After `init`
 
 note-scale-outside-norm = märkus: 1:5000 ei kuulu sprindinormi; freemapper-print hoiatab selle eest ja sümbolid jäävad 100 %-ni
-note-scale-unusual = märkus: 1:{ $scale } ei ole selle kaardiliigi tavaline mõõtkava ega kuulu normi; freemapper kohandab sümbolid selle järgi
+note-scale-unusual = märkus: 1:{ $scale } ei ole selle kaardiliigi tavaline mõõtkava (tavalised on { $usual }); selle mõõtkava failid võivad jääda IOF-i normist välja
 
 ## The detail of an error with many forms: a place, a layer
 
