@@ -355,12 +355,17 @@ mod temporary_tests {
             megabytes_each: 1.0,
         };
         let error = AdapterError::TilesToDownload(Box::new(tiles));
+        // The list file is joined to the project folder, with `\` on Windows.
+        let list = PathBuf::from("/maps/lisboa").join(TERRAIN_TILES_MD);
         assert_eq!(
             error.to_string(),
-            "the terrain model MDT-2m (DGT) needs a login to download. Missing tiles: 2. Log in \
-             at the page of each, download it (about 1 MB), put it into /cache/portugal/mdt-2m and \
-             run freemapper again: MDT-2m-1 (https://example.org/1), MDT-2m-2 \
-             (https://example.org/2). The list is also in /maps/lisboa/terrain-tiles.md"
+            format!(
+                "the terrain model MDT-2m (DGT) needs a login to download. Missing tiles: 2. Log in \
+                 at the page of each, download it (about 1 MB), put it into /cache/portugal/mdt-2m \
+                 and run freemapper again: MDT-2m-1 (https://example.org/1), MDT-2m-2 \
+                 (https://example.org/2). The list is also in {}",
+                list.display()
+            )
         );
     }
 

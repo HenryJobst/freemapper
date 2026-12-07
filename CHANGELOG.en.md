@@ -11,6 +11,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - `serde_json` 1.0.157 instead of 1.0.154 (RUSTSEC-2026-0649: a `RawValue` taken from a `Map` was not checked as JSON). freemapper reads `RawValue` only from JSON text and was not affected; the update keeps `cargo deny` green. For it, freemapper moves from freemapper-core v0.35.0 to v0.39.0. The version is younger than two weeks; ADR 0244 allows that for security fixes.
 
 ### Fixed
+- The test of the Portugal tile list failed on Windows because it expected the path of the list with `/`.
 
 - Area page: a scale that is no positive whole number (such as `2000.5`, `"2000"` or `-1`) no longer creates the project at the default scale without a word; it is refused with "invalid scale".
 - In the “Supported countries” table of the README, the “Area” column links each country with examples to its own section in `examples/international.en.md` (Switzerland and Austria had no link, France named the maps). The examples overview names Great Britain, and the source lines of England, Wales and Scotland name buildings, paths, land use and the missing orthophoto, as the other countries do.
