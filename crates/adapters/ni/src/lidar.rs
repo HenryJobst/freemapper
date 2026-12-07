@@ -11,7 +11,7 @@ use freemapper_adapter_api::error::FetchError;
 use freemapper_adapter_api::fetch::{FetchMode, Fetcher};
 use freemapper_georef::crs::BoundingBox;
 use freemapper_sources::asc::read_asc;
-use freemapper_sources::raster::Raster;
+use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::zip_range::{Member, cached_member, refused};
 
 /// The index as `scripts/ni-lidar-index.py` writes it: a gzip'd CSV.
@@ -75,11 +75,17 @@ pub(crate) struct Tile {
 impl Tile {
     /// Where the tile lies in the Irish Grid.
     pub fn bounds(&self) -> BoundingBox {
-        BoundingBox {
-            min_e: self.west,
-            min_n: self.south,
-            max_e: self.west + f64::from(self.columns) * self.cell,
-            max_n: self.south + f64::from(self.rows) * self.cell,
+        self.grid().bounds()
+    }
+
+    /// The cells of the tile, as its header gives them.
+    fn grid(&self) -> GridSpec {
+        GridSpec {
+            west: self.west,
+            north: self.south + f64::from(self.rows) * self.cell,
+            pixel_size: self.cell,
+            width: self.columns,
+            height: self.rows,
         }
     }
 
@@ -250,14 +256,7 @@ impl Index {
         })?;
         let mut raster =
             read_asc(&bytes).map_err(|e| refused(url, format!("{}: {e}", tile.name)))?;
-        let grid = raster.grid;
-        let expected = tile.bounds();
-        if grid.width != tile.columns
-            || grid.height != tile.rows
-            || grid.pixel_size != tile.cell
-            || grid.west != expected.min_e
-            || grid.north != expected.max_n
-        {
+        if raster.grid != tile.grid() {
             return Err(refused(
                 url,
                 format!("{}: the grid does not lie where the index says", tile.name),
