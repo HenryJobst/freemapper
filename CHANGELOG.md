@@ -24,6 +24,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Frankreich ist nutzbar und keine Vorschau mehr; README, Handbuch und AGENTS.md sagen das.
 - Handbuch, Kapitel 11 (OCAD): Ein einleitender Satz sagt, wofür das Kapitel da ist, bevor die Dateien des Ordners `ocad/` folgen. Die Website nimmt den Anfang eines Kapitels als Beschreibung für Suchmaschinen; bisher stand dort die Dateiliste.
 - `AGENTS.md`: Beschreibt der Mensch nur einen Teil eines Ortes (etwa den Tiergarten südlich der Straße des 17. Juni), schreibt der Agent das Polygon selbst und legt das Projekt mit `init --geojson` (MCP: `create_project` mit `geojson`) an, statt die Person zeichnen zu lassen. Neu sind das GeoJSON-Format, die Grenze von 4000 m je Seite und der Hinweis, die Gebietsseite im normalen Browser statt in einem schmalen Vorschaufenster zu öffnen. Claude Desktop in der Code-Ansicht nutzt die Befehlszeile, nur der reine Chat den MCP-Server.
 - Die OCAD-Grundkarte `<name>.ocd` enthält jetzt alle Symbole des Standards (ISSprOM 2019, Schulsatz, ISOM 2017-2), auch unbenutzte, als Platzhalter. Man kann direkt weiterzeichnen, ohne erst Symbole zu laden. Kandidaten-Dateien und Trainingskarten behalten nur die benutzten Symbole.
