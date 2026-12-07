@@ -128,6 +128,20 @@ coarse, the outline includes sea between the mainland and the Balearic Islands, 
 Pyrenees border; Las Palmas, Lisbon, Andorra and Perpignan are outside, Madrid, A Coruña, Barcelona and Palma
 inside. A later stage can cut the outline with a finer border.
 
+## In freemapper (stage 1, ADR 0245)
+
+- Credit lines: `Obra derivada de PNOA y MDT, CC BY 4.0 scne.es, <day>` for terrain and orthophoto, and
+  `Edificios: © Dirección General del Catastro, <day>` for the buildings; `<day>` is the day of the download. Neither
+  names the result "cartografía catastral" or "información catastral".
+- Terrain: the coverage `Elevacion25830_5` in pieces of at most 1000 × 1000 cells, interpolated to the 1 m grid of the
+  map and moved into zone 29 or 31 where the map lies there; each download gives the warning
+  `warning-terrain-coarse-source`. No surface model, so no nDSM.
+- Buildings: 300 m tiles, one request every 0.5 s, one retry per tile, duplicates removed by `gml:id`. Tiles that still
+  fail give `warning-catastro-tiles-missing` with their share. An area where every tile answers empty is an error only
+  where it meets Navarre or the Basque Country (the extract polygons of `navarra` and `pais-vasco`); the engine then
+  warns and keeps the OSM buildings. The raw GML is never written to the cache or the project.
+- The region is `Coverage::Rasters`: land use comes from OpenStreetMap.
+
 ## Portugal (not in this stage)
 
 Probes of 2026-12-07: orthophoto 25 cm (DGT OGC API and WMS `ortos2018`), land cover (COS 2018 to 2025), the

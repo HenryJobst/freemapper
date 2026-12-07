@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0245](0245-spain-one-adapter-with-ign-and-catastro-data.md) | Spain: one adapter with the data of IGN and the Catastro | Accepted | 2026-12-07 |
 | [0244](0244-security-fixes-exempt-from-the-age-rule.md) | Security fixes are exempt from the two-week rule | Accepted, amends ADR 0012 | 2026-12-07 |
 | [0243](0243-coverage-on-the-maps-of-the-area-page-and-the-desktop-app.md) | Coverage on the maps of the area page and the desktop app | Accepted | 2026-12-05 |
 | [0242](0242-france-permit-notes-stage-b-monuments-sites-and-administrative-units.md) | France: permit notes, stage B: monuments, sites and administrative units | Accepted, extends ADR 0241 | 2026-12-06 |
