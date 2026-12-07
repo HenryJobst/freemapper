@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0243](0243-free-map-scales.md) | Free map scales for sprint and forest maps | Accepted, supersedes ADR 0085 | 2026-12-07 |
 | [0242](0242-france-permit-notes-stage-b-monuments-sites-and-administrative-units.md) | France: permit notes, stage B: monuments, sites and administrative units | Accepted, extends ADR 0241 | 2026-12-06 |
 | [0241](0241-france-permit-notes-stage-a-protected-areas-and-public-forests.md) | France: permit notes, stage A: protected areas and public forests | Accepted, extends ADR 0175, ADR 0201 and ADR 0224 | 2026-12-06 |
 | [0240](0240-the-green-thresholds-of-the-point-clouds-can-be-set.md) | The green thresholds of the point clouds can be set | Accepted, extends ADR 0138 | 2026-12-05 |
@@ -138,7 +139,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0082](0082-region-adapters-trait-and-manifests.md) | Region adapters: a trait, TOML manifests and adapter crates | Accepted | 2026-11-10 |
 | [0083](0083-power-lines-pipelines-and-towers-from-osm.md) | Power lines, pipelines and towers from OSM | Accepted | 2026-11-10 |
 | [0084](0084-map-area-checked-on-every-path.md) | The map area is checked on every path | Accepted | 2026-11-10 |
-| [0085](0085-allowed-map-scales-per-kind.md) | Allowed map scales per kind | Accepted | 2026-11-10 |
+| [0085](0085-allowed-map-scales-per-kind.md) | Allowed map scales per kind | Superseded by 0243 | 2026-11-10 |
 | [0086](0086-title-always-in-the-project-file.md) | The project file always holds a title | Accepted | 2026-11-10 |
 | [0087](0087-berlin-fountains-from-register-survey-and-osm-once.md) | Berlin fountains from register, survey and OSM once | Accepted | 2026-11-10 |
 | [0088](0088-osm-base-tiles-through-the-local-server.md) | OSM base tiles through the local server | Accepted | 2026-11-10 |

@@ -30,7 +30,7 @@ geodata or the command line. It covers all fifteen German states freemapper know
 ## 1. What freemapper does
 
 freemapper fetches the official geodata of an area and builds the **starting point** for a schoolyard
-map (1:1000), sprint map (1:4000) or forest map (1:15 000 to 1:7500). The geodata includes the orthophoto, the terrain model, and the
+map (1:1000), sprint map (1:500 to 1:8000, usually 1:4000) or forest map (1:5000 to 1:25 000, usually 1:15 000 to 1:7500). The geodata includes the orthophoto, the terrain model, and the
 buildings and land use from the cadastre (ALKIS). Data from OpenStreetMap (OSM) is added.
 
 - **Drawn as finished map objects** is only what is reliable: buildings, water from the cadastre, and on
@@ -315,10 +315,16 @@ freemapper lists the parts with their sizes. `--part 1` takes the largest, `--pa
 ways of such a relation often carry no tags. Nominatim then does not know them, and `--osm way/…` finds
 nothing. Use the relation (`--osm relation/…`) instead, or save the outline as GeoJSON and use `--geojson`.
 
-**Scale.** `--scale` takes only values freemapper-print prints: 1000 for schoolyard maps, 4000 (default) or
-5000 for sprint maps, 15000 (default), 10000 or 7500 for forest maps. At 5000 freemapper-print warns, because the scale is not in the norm; the symbols stay at 100 %.
-`init` refuses a sprint scale of 3000. Draw at 1:4000, and freemapper-print enlarges to 1:3000 when printing. A project
-whose `freemapper.toml` names another scale still loads; freemapper warns, and freemapper-print will not print the map.
+**Scale.** `--scale` takes every whole number in the range of the map kind: only 1000 for schoolyard maps, 500 to
+8000 for sprint maps (default 4000), 5000 to 25000 for forest maps (default 15000). The usual scales are 3000, 4000
+and 5000 for sprint maps and 7500, 10000 and 15000 for forest maps; only these are suggested by the area page and the
+desktop application. Any other scale in the range has to be typed ("Other scale ...") and confirmed after a notice; on
+the command line that is `--accept-unusual-scale`, in the MCP server `accept_unusual_scale`. Without confirmation
+`init` stops with the notice. The map is then outside the norm. freemapper enlarges the symbols itself: base scale
+divided by scale (sprint 4000, forest 15000), at least 1.0 and at most 4.0. The files (`.omap`, OCAD) are therefore
+right for the chosen scale, and freemapper-print only enlarges the difference to the print scale when printing. A
+project whose `freemapper.toml` names a stored unusual scale loads without asking; if the scale is outside the range,
+freemapper warns.
 
 **Title.** `init` always writes a `title` into `freemapper.toml`. Without `--title` it is the folder name with
 capitalised words (`clara-zetkin-schule` becomes "Clara-Zetkin-Schule"). The PDF, freemapper-print and
@@ -778,8 +784,9 @@ The example projects in the repository show what the result looks like, one per 
 ### Forest maps
 
 A forest map (`--kind forest`) follows ISOM 2017-2. It is meant for small forests you need a training map of
-quickly. The scale is 1:15 000 (default), 1:10 000 or 1:7500. At 1:10 000 freemapper draws the symbols at 150 %, at
-1:7500 at 200 %, as the norm says for enlarged maps.
+quickly. The scale is 1:15 000 (default) or any other in the range 1:5000 to 1:25 000 (see Scale above). freemapper draws
+the symbols at 150 % at 1:10 000 and at 200 % at 1:7500, as the norm says for enlarged maps; between the steps the
+same calculation applies (at most 400 %).
 
 ```sh
 freemapper init dammheide --osm relation/4513841 --kind forest --scale 10000

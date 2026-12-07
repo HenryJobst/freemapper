@@ -9,7 +9,7 @@ OpenStreetMap: a georeferenced OpenOrienteering Mapper map (`.omap`) with buildi
 reliable objects already drawn, templates (orthophoto, hillshade, slope, local relief, nDSM), eight candidate layers
 to check, and on request an OCAD starting point, printable PDFs, a training map to print and run on as it is, and permit
 notes (who is in charge of the area, a hint, not legal advice). Map kinds: `schoolyard` (1:1000), `sprint` (ISSprOM
-2019, 1:4000 or 1:5000) and `forest` (ISOM 2017-2, 1:15000, 1:10000 or 1:7500; the OSM paths on the map, for a quick
+2019, any scale from 1:500 to 1:8000, usually 1:4000) and `forest` (ISOM 2017-2, any scale from 1:5000 to 1:25000, usually 1:15000; the OSM paths on the map, for a quick
 training in a small forest).
 
 Supported states: Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein,
@@ -285,7 +285,7 @@ states such as `running` or `finished` are the same in both languages. This file
 | Tool | Parameters | What it does |
 |---|---|---|
 | `find_place` | `query` | Searches a school, park or other place by name (OpenStreetMap Nominatim). Use a result with `has_area`; its `osm_id` becomes the map area. |
-| `create_project` | `dir`; `osm_id` or `geojson`; optional `part`, `kind`, `scale`, `title`, `content`, `content_set`, `contour_interval`, `green_thresholds` | Creates the project folder with `freemapper.toml`. `kind`: `schoolyard` (default), `sprint` or `forest`. `scale`: schoolyard 1000; sprint 4000 (default) or 5000; forest 15000 (default), 10000 or 7500. For 1:3000 use 4000; freemapper-print enlarges when printing. |
+| `create_project` | `dir`; `osm_id` or `geojson`; optional `part`, `kind`, `scale`, `accept_unusual_scale`, `title`, `content`, `content_set`, `contour_interval`, `green_thresholds` | Creates the project folder with `freemapper.toml`. `kind`: `schoolyard` (default), `sprint` or `forest`. `scale`: schoolyard 1000; sprint 500 to 8000 (default 4000); forest 5000 to 25000 (default 15000). Usual are sprint 3000, 4000, 5000 and forest 7500, 10000, 15000; any other scale in the range is refused with a notice unless `accept_unusual_scale` is true, and the map is then outside the norm. freemapper enlarges the symbols itself (base scale / scale, 1.0 to 4.0). |
 | `estimate_download` | `dir` | What `start_pipeline` will download, with sizes and what is already cached. |
 | `start_pipeline` | `dir`; optional `force`, `offline`, `ocad`, `pdf`, `pdf_candidates`, `training`, `pdf_scale_bar`, `pdf_sources`, `permits`, `content`, `content_set`, `contour_interval` (metres, 0: automatic; saved in the project) | Fetches, derives and writes the project in the background. Returns a job id. With `permits: true` it writes the permit notes after the map; a failure there is a warning, not a failed job. |
 | `project_status` | `job_id` | `running`, `finished` or `failed`, with the last progress lines, the warnings, the written files (`files`: kind, path, bytes) and the result or the error. A finished `permits_for_area` job also carries `permits_md`, the text of `permits.md`. |

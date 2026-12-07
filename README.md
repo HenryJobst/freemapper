@@ -61,7 +61,7 @@ in OOM oder OCAD.
 - Regionen: Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, Saarland, Baden-Württemberg, Bremen und Bayern (Open Data von LGB,
   Geoportal Berlin, GeoSN, LVermGeo, LGV, HVBG, LVermGeo SH, LAiV M-V, Geobasis NRW, LGLN, LVermGeo RP, LVGL, LGL,
   dem Landesamt GeoInformation Bremen und der Bayerischen Vermessungsverwaltung);
-  Schulhofkarten 1:1000, Sprintkarten 1:4000 und Waldkarten 1:15 000, 1:10 000 oder 1:7500.
+  Schulhofkarten 1:1000, Sprintkarten 1:500 bis 1:8000 (üblich 1:3000, 1:4000, 1:5000) und Waldkarten 1:5000 bis 1:25 000 (üblich 1:7500, 1:10 000, 1:15 000).
 - Beispiele: je Bundesland ein fertiges Projekt mit OOM-Karte, OCAD-Ausgangsstand und PDF, siehe
   [Beispiele](#beispiele).
 
@@ -317,8 +317,8 @@ Der Zwischenspeicher liegt im Cache-Ordner des Systems (macOS `~/Library/Caches/
 `~/.cache/freemapper`, Windows `%LOCALAPPDATA%\freemapper`) und wird von allen Projekten geteilt;
 `--cache-dir` wählt einen anderen Ordner.
 
-Kartenarten: `schoolyard` (Schulhofkarte, 1:1000), `sprint` (Sprintkarte, ISSprOM 2019, 1:4000) und `forest`
-(Waldkarte, ISOM 2017-2, 1:15 000, 1:10 000 oder 1:7500). Was die Waldkarte zeichnet, steht im
+Kartenarten: `schoolyard` (Schulhofkarte, 1:1000), `sprint` (Sprintkarte, ISSprOM 2019, 1:4000, frei von 1:500 bis 1:8000) und `forest`
+(Waldkarte, ISOM 2017-2, 1:15 000, frei von 1:5000 bis 1:25 000). Ein ungebräuchlicher Maßstab braucht `--accept-unusual-scale`. Was die Waldkarte zeichnet, steht im
 [Handbuch](docs/manual/de.md#waldkarten).
 
 Die Sprintkarte enthält zusätzlich, als fertige Kartenobjekte:

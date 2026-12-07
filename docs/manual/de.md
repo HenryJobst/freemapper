@@ -30,7 +30,7 @@ der Website: <https://freemapper.de/handbuch/freemapper/>.
 ## 1. Was freemapper macht
 
 freemapper holt die amtlichen Geodaten eines Gebiets und baut daraus den **Ausgangsstand** für eine
-Schulhofkarte (1:1000), Sprintkarte (1:4000) oder Waldkarte (1:15 000 bis 1:7500). Zu den Geodaten gehören Luftbild, Geländemodell,
+Schulhofkarte (1:1000), Sprintkarte (1:500 bis 1:8000, üblich 1:4000) oder Waldkarte (1:5000 bis 1:25 000, üblich 1:15 000 bis 1:7500). Zu den Geodaten gehören Luftbild, Geländemodell,
 Gebäude und Flächennutzung aus dem Liegenschaftskataster (ALKIS). Dazu kommen Daten aus
 OpenStreetMap (OSM).
 
@@ -325,11 +325,16 @@ nächste. Die äußeren Wege einer solchen Relation tragen oft keine Tags. Nomin
 `--osm way/…` findet nichts. Nehmen Sie dann die Relation (`--osm relation/…`) oder speichern Sie den Umriss
 als GeoJSON und nutzen Sie `--geojson`.
 
-**Maßstab.** `--scale` nimmt nur Werte an, die freemapper-print druckt: bei Schulhofkarten 1000, bei
-Sprintkarten 4000 (Standard) oder 5000, bei Waldkarten 15000 (Standard), 10000 oder 7500. Mit 5000 warnt freemapper-print, weil der Maßstab nicht in der Norm steht; die
-Symbole bleiben bei 100 %. Einen Sprintkarten-Maßstab 3000 lehnt `init` ab. Zeichnen Sie bei 1:4000, freemapper-print
-vergrößert beim Drucken auf 1:3000. Ein Projekt, dessen `freemapper.toml` einen anderen Maßstab nennt, lässt sich
-weiter laden; freemapper warnt, und freemapper-print druckt die Karte nicht.
+**Maßstab.** `--scale` nimmt jede ganze Zahl im Bereich der Kartenart: bei Schulhofkarten nur 1000, bei
+Sprintkarten 500 bis 8000 (Standard 4000), bei Waldkarten 5000 bis 25000 (Standard 15000). Gebräuchlich sind bei
+Sprintkarten 3000, 4000 und 5000, bei Waldkarten 7500, 10000 und 15000; nur diese schlagen die Gebietsseite und die
+Desktop-Anwendung vor. Jeden anderen Maßstab im Bereich müssen Sie tippen („Anderer Maßstab …“) und nach einem Hinweis
+bestätigen; auf der Befehlszeile geht das mit `--accept-unusual-scale`, im MCP-Server mit `accept_unusual_scale`.
+Ohne Bestätigung bricht `init` mit dem Hinweis ab. Die Karte liegt dann außerhalb der Norm. freemapper vergrößert die
+Symbole selbst: Faktor Basismaßstab durch Maßstab (Sprint 4000, Wald 15000), mindestens 1,0 und höchstens 4,0. Die
+Dateien (`.omap`, OCAD) stimmen also für den gewählten Maßstab, und freemapper-print vergrößert beim Drucken nur den
+Unterschied zum Druckmaßstab. Ein Projekt, dessen `freemapper.toml` einen gespeicherten ungebräuchlichen Maßstab nennt,
+lädt ohne Rückfrage; liegt der Maßstab außerhalb des Bereichs, warnt freemapper.
 
 **Titel.** `init` schreibt immer einen `title` in die `freemapper.toml`. Ohne `--title` ist es der Ordnername mit
 großen Anfangsbuchstaben (`clara-zetkin-schule` wird zu „Clara-Zetkin-Schule“). PDF, freemapper-print und
@@ -815,8 +820,9 @@ Wie das Ergebnis aussieht, zeigen die Beispielprojekte im Repository, eines je B
 ### Waldkarten
 
 Eine Waldkarte (`--kind forest`) folgt ISOM 2017-2. Sie ist für kleine Waldstücke gedacht, für die Sie schnell
-eine Trainingskarte brauchen. Der Maßstab ist 1:15 000 (Standard), 1:10 000 oder 1:7500. Bei 1:10 000 zeichnet
-freemapper die Symbole auf 150 %, bei 1:7500 auf 200 %, so wie die Norm vergrößerte Karten vorsieht.
+eine Trainingskarte brauchen. Der Maßstab ist 1:15 000 (Standard) oder jeder andere im Bereich 1:5000 bis 1:25 000 (siehe Maßstab oben).
+freemapper zeichnet die Symbole bei 1:10 000 auf 150 %, bei 1:7500 auf 200 %, so wie die Norm vergrößerte Karten
+vorsieht; zwischen den Stufen gilt dieselbe Rechnung (höchstens 400 %).
 
 ```sh
 freemapper init dammheide --osm relation/4513841 --kind forest --scale 10000

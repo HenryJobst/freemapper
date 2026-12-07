@@ -20,12 +20,14 @@ Orienteering Maps 2019 (IOF).
 | Waldkarte | forest map | OL-Karte nach ISOM 2017-2 für Wald, 1:15 000 (Symbole 100 %), 1:10 000 (150 %) oder 1:7500 (200 %). Wege aus OSM als Kartenobjekte, Wald als weißes Papier, Höhenlinien alle 5 m oder in flachem Gelände 2,5 m. Die ISSprOM-Codes der Bausteine werden über `isom-aliases.toml` zu ISOM-Codes. | `MapKind::Forest`, `SymbolSet::isom_2017_2` |
 | Schulhofkarte | schoolyard map | OL-Karte für Schulgelände nach „IOF Symbol Set for School Orienteering Maps 2019“, Maßstab 1:1000, ISSprOM-Symbole auf 125 % vergrößert plus 6 Zusatzsymbole. | `MapKind::Schoolyard` |
 | Waldkarte | forest map | OL-Karte nach ISOM, typisch 1:15000/1:10000. | `MapKind::Forest` |
+| gebräuchlicher Maßstab | usual scale | Maßstab, den die Oberflächen ohne Rückfrage vorschlagen: Sprint 3000, 4000, 5000; Wald 7500, 10000, 15000; Schulhof 1000. Die Liste steht in `MapKind::drawing_scales`; der Bereich der erlaubten Maßstäbe (`MapKind::scale_range`) ist größer (ADR 0243). | `MapKind::drawing_scales`, `MapKind::is_usual_scale` |
+| ungebräuchlicher Maßstab | unusual scale | Maßstab im Bereich der Kartenart, der kein gebräuchlicher ist. Er wird getippt und nach einem Hinweis bestätigt (`--accept-unusual-scale`, `accept_unusual_scale`); die Karte liegt dann außerhalb der Norm. Gespeichert lädt er ohne Rückfrage (ADR 0243). | `ScaleClass::Unusual`, `accept_unusual_scale` |
 | Kartenart | map kind | Sprint- oder Waldkarte; bestimmt Norm, Symbolsatz und Maßstab. | `MapKind` |
 | Kartierer | mapper | Person, die die OL-Karte zeichnet und im Gelände prüft. | – |
 | Kartengebiet | map area | Vom Nutzer gewähltes Polygon, für das die Karte erzeugt wird. | `MapArea` |
 | Puffer | buffer | Zusätzlicher Rand um das Kartengebiet beim Laden und Ableiten. | `buffer_m` |
 | Begrenzungsrahmen | bounding box (bbox) | Achsparalleles Rechteck um eine Geometrie. | `BoundingBox` |
-| Maßstab | scale | Verhältnis Karte : Natur, gespeichert als Maßstabszahl (z. B. 4000). | `scale_denominator` |
+| Maßstab | scale | Verhältnis Karte : Natur, gespeichert als Maßstabszahl (z. B. 4000). Sprint 500 bis 8000, Wald 5000 bis 25000, Schulhof 1000 (ADR 0243). | `scale_denominator` |
 | Symbol | symbol | Kartenzeichen einer Norm (Punkt-, Linien-, Flächen-, Text- oder kombiniertes Symbol). | `Symbol` |
 | Symbolnummer | symbol code | Nummer des Symbols in der Norm, z. B. „521“ (Gebäude), „501.5“. | `SymbolCode` |
 | Symbolsatz | symbol set | Sammlung aller Symbole einer Norm in einem Maßstab, z. B. „ISSprOM 2019“ in OOM. | `SymbolSet` |
