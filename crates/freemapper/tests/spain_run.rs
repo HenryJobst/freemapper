@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! A map in Madrid from synthetic answers of the IGN and the Catastro: the WCS answers float ASCII
-//! grids of a slope, the WMS white JPEGs, the WFS of the Catastro one building, and the OSM extract
-//! is the empty one. Nothing here is data of the IGN or the Catastro.
+//! Maps in Madrid and in Santa Cruz de Tenerife from synthetic answers of the IGN and the
+//! Catastro: the WCS answers float ASCII grids of a slope, the WMS white JPEGs, the WFS of the
+//! Catastro one building, and the OSM extract is the empty one. On the Canary Islands the servers
+//! answer as the real ones did on 2026-12-07: the terrain only for the coverage in EPSG:4083, the
+//! buildings only for EPSG:32628. Nothing here is data of the IGN or the Catastro.
 
 use std::cell::RefCell;
 
@@ -15,19 +17,50 @@ use freemapper_adapters_es::cadastre;
 use freemapper_adapters_es::rasters::{WCS_URL, WMS_URL};
 use freemapper_georef::crs::{Crs, LatLon};
 
-/// The centre of the map area: the Puerta del Sol.
-const LAT: f64 = 40.4168;
-const LON: f64 = -3.7038;
+/// A place of a test map.
+#[derive(Clone, Copy)]
+struct Place {
+    lat: f64,
+    lon: f64,
+    /// The zone of the map.
+    crs: Crs,
+    /// What the path of its OSM extract ends with.
+    extract: &'static str,
+    /// The coverage of the terrain the WCS answers; it refuses any other.
+    coverage: &'static str,
+    /// The CRS the WFS of the Catastro answers in; it finds nothing in any other.
+    catastro_srs: &'static str,
+}
+
+/// The Puerta del Sol.
+const MADRID: Place = Place {
+    lat: 40.4168,
+    lon: -3.7038,
+    crs: Crs::Utm30,
+    extract: "/madrid",
+    coverage: "Elevacion25830_5",
+    catastro_srs: "EPSG::25830",
+};
+
+/// The Plaza de España of Santa Cruz de Tenerife.
+const TENERIFE: Place = Place {
+    lat: 28.468,
+    lon: -16.248,
+    crs: Crs::Utm28,
+    extract: "/canary-islands",
+    coverage: "Elevacion4083_5",
+    catastro_srs: "EPSG::32628",
+};
 
 /// A square of about 300 m around the centre.
-fn area() -> MapArea {
+fn area(place: Place) -> MapArea {
     let (dlat, dlon) = (0.0014, 0.0018);
     let ring = [
-        [LON - dlon, LAT - dlat],
-        [LON + dlon, LAT - dlat],
-        [LON + dlon, LAT + dlat],
-        [LON - dlon, LAT + dlat],
-        [LON - dlon, LAT - dlat],
+        [place.lon - dlon, place.lat - dlat],
+        [place.lon + dlon, place.lat - dlat],
+        [place.lon + dlon, place.lat + dlat],
+        [place.lon - dlon, place.lat + dlat],
+        [place.lon - dlon, place.lat - dlat],
     ];
     let polygon = serde_json::json!({"type": "Polygon", "coordinates": [ring]});
     MapArea::from_geojson(&polygon.to_string()).unwrap()
@@ -41,25 +74,39 @@ fn value<'a>(url: &'a str, key: &str) -> &'a str {
 
 /// The servers of the test.
 struct Spain {
-    madrid_extract: String,
-    madrid_state: String,
-    /// A building of 20 m a side at the centre, in EPSG:25830.
+    place: Place,
+    extract: String,
+    state: String,
+    /// A building of 20 m a side at the centre, in the zone of the map.
     building: Vec<u8>,
     requests: RefCell<Vec<String>>,
 }
 
+/// What the WCS and the WFS answer for a request they cannot serve.
+fn exception(text: &str) -> Vec<u8> {
+    format!(
+        "<?xml version='1.0' encoding=\"ISO-8859-1\"?><ExceptionReport \
+         xmlns=\"http://www.opengis.net/ows/1.1\"><Exception><ExceptionText>\
+         <![CDATA[{text}]]></ExceptionText></Exception></ExceptionReport>"
+    )
+    .into_bytes()
+}
+
 impl Spain {
-    fn new() -> Self {
-        let madrid = freemapper::adapters::registry()
+    fn new(place: Place) -> Self {
+        let extract = freemapper::adapters::registry()
             .get("spain")
             .unwrap()
             .info()
             .osm
             .iter()
-            .find(|extract| extract.geofabrik_path.ends_with("/madrid"))
+            .find(|extract| extract.geofabrik_path.ends_with(place.extract))
             .unwrap()
             .clone();
-        let centre = Crs::Utm30.forward(LatLon { lat: LAT, lon: LON });
+        let centre = place.crs.forward(LatLon {
+            lat: place.lat,
+            lon: place.lon,
+        });
         let (x, y) = (centre.easting.round(), centre.northing.round());
         let ring = format!(
             "{x} {y} {} {y} {} {} {x} {} {x} {y}",
@@ -85,8 +132,9 @@ impl Spain {
              </bu-ext2d:Building></wfs:member></gml:FeatureCollection>"
         );
         Self {
-            madrid_extract: madrid.url(),
-            madrid_state: madrid.state_url(),
+            place,
+            extract: extract.url(),
+            state: extract.state_url(),
             building: building.into_bytes(),
             requests: RefCell::new(Vec::new()),
         }
@@ -132,15 +180,21 @@ impl Spain {
 impl Fetcher for Spain {
     fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
         self.requests.borrow_mut().push(url.to_string());
-        if url == self.madrid_state {
+        if url == self.state {
             Ok(b"timestamp=2026-12-07T08:00:00Z\nsequenceNumber=1\n".to_vec())
-        } else if url == self.madrid_extract {
+        } else if url == self.extract {
             Ok(include_bytes!("../../../tests/golden/adapters/empty.osm.pbf").to_vec())
         } else if url.starts_with(WCS_URL) {
+            if value(url, "coverageId=") != self.place.coverage {
+                return Ok(exception("Coverage not found"));
+            }
             Ok(Self::heights(url))
         } else if url.starts_with(WMS_URL) {
             Ok(Self::jpeg(url))
         } else if url.starts_with(cadastre::WFS_URL) {
+            if value(url, "srsname=") != self.place.catastro_srs {
+                return Ok(exception("No records founded for BBOX and SRS provided"));
+            }
             Ok(self.building.clone())
         } else {
             Err(FetchError::NotFound(url.to_string()))
@@ -150,13 +204,51 @@ impl Fetcher for Spain {
 
 #[test]
 fn a_map_of_madrid_is_made_from_synthetic_answers_of_the_ign_and_the_catastro() {
+    let requests = make_map(MADRID, "madrid");
+    assert!(
+        requests
+            .iter()
+            .any(|r| r.starts_with(WMS_URL) && r.contains("CRS=EPSG:25830&")),
+        "{requests:?}"
+    );
+}
+
+/// A sprint map in Santa Cruz de Tenerife lies in zone 28 (EPSG:25828) and asks each service in
+/// the CRS it answers in for the Canary Islands.
+#[test]
+fn a_map_of_santa_cruz_de_tenerife_is_made_in_zone_28() {
+    let requests = make_map(TENERIFE, "tenerife");
+    let asked = |service: &'static str| requests.iter().filter(move |r| r.starts_with(service));
+    assert!(
+        asked(WMS_URL).all(|r| r.contains("CRS=EPSG:25828&")),
+        "{requests:?}"
+    );
+    assert!(
+        asked(WCS_URL).all(|r| r.contains("coverageId=Elevacion4083_5&")),
+        "{requests:?}"
+    );
+    assert!(
+        asked(cadastre::WFS_URL).all(|r| r.contains("srsname=EPSG::32628&")),
+        "{requests:?}"
+    );
+    assert!(
+        requests
+            .iter()
+            .any(|r| r.ends_with("africa/canary-islands/canary-islands-latest.osm.pbf")),
+        "{requests:?}"
+    );
+}
+
+/// Makes a sprint map at `place` in the folder `name` from the synthetic servers and checks what
+/// every map of Spain holds; returns the requests.
+fn make_map(place: Place, name: &str) -> Vec<String> {
     let root = tempfile::tempdir().unwrap();
-    let dir = root.path().join("madrid");
+    let dir = root.path().join(name);
     let date = chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap();
-    init_project(&dir, &area(), MapKind::Sprint, None, false, date, None).unwrap();
+    init_project(&dir, &area(place), MapKind::Sprint, None, false, date, None).unwrap();
     let loaded = ProjectFile::load(&dir).unwrap();
-    assert_eq!(loaded.crs().epsg(), 25830);
-    let server = Spain::new();
+    assert_eq!(loaded.crs(), place.crs);
+    let server = Spain::new(place);
     let cache = Cache::new(root.path().join("cache"));
     let lines = RefCell::new(Vec::new());
     let mut note = |note: freemapper::note::Note| {
@@ -221,4 +313,5 @@ fn a_map_of_madrid_is_made_from_synthetic_answers_of_the_ign_and_the_catastro() 
             }
         }
     }
+    requests
 }
