@@ -1380,6 +1380,9 @@ nimmt dieselben Ansichten als `training_views`. Auf der Gebietsseite erscheinen 
 
 ## 11. OCAD
 
+Wer in OCAD statt in OpenOrienteering Mapper zeichnet, bekommt die Karte zusätzlich als OCAD-Dateien, mit Kandidaten
+und Vorlagen.
+
 Mit `--ocad` (oder „mit OCAD-Datei“) entsteht der Ordner `ocad/`:
 
 - `<name>.ocd`: die Karte im OCAD-12-Format, mit Georeferenz, Gebäuden und den Vorlagen als

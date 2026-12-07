@@ -1316,6 +1316,9 @@ views as `training_views`. On the area page they appear under the "Training map"
 
 ## 11. OCAD
 
+If you draw in OCAD instead of OpenOrienteering Mapper, freemapper also writes the map as OCAD files, with candidates
+and templates.
+
 With `--ocad` (or "with an OCAD file"), freemapper writes the folder `ocad/`:
 
 - `<name>.ocd`: the map in OCAD 12 format, with georeferencing, buildings and the templates as
