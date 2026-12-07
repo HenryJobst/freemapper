@@ -155,3 +155,11 @@ A map there, and a Portuguese map near the border, touches both countries and is
 | Orthophoto, 790 m at 0.2 m (3952 px) | 200, JPEG 3952 × 3952, 3.1 MB, 2.0 s |
 | Orthophoto in EPSG:25829 | HTTP 500 with `ServiceExceptionReport` `InvalidCRS` |
 | COS 2025, Coimbra, 2 km × 2 km in EPSG:3763 | 200, `application/json; type=geojson`, 115 polygons, 120 kB, 1.1 s |
+
+`freemapper fetch` of a release build (this branch, 2026-12-07) for a sprint map of about 350 m × 280 m in Sintra
+and in the old town of Coimbra, with an empty cache and no tile in the folder: each run took 3 s, stored the
+orthophoto (`data/orthophoto-wms.jpg`, 2639 × 2180 pixels in Coimbra; buildings and streets straight in UTM 29)
+and stopped with exit code 1 and the list of 4 tiles (Sintra `MDT-2m-090204`, `-090205`, `-091204`, `-091205`;
+Coimbra `MDT-2m-174360`, `-174361`, `-175360`, `-175361`), each with its page, the absolute tile folder and
+`terrain-tiles.md` in the project (English, and German with `--lang de`). The OSM extract is not downloaded before
+the terrain is there, because the rasters come first. A run with downloaded tiles waits for the owner's account.
