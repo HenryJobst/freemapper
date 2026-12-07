@@ -890,15 +890,23 @@ async fn save(
                 Some(kind) => parse_kind(kind, &lang)?,
                 None => state.defaults.kind,
             };
-            let scale = body["scale"]
-                .as_u64()
-                .map(|s| {
-                    u32::try_from(s).map_err(|_| {
+            // A scale that is there must be a whole number above 0; anything else is refused instead of
+            // falling back to the default scale.
+            let scale = match &body["scale"] {
+                Value::Null => None,
+                given => {
+                    let s = given.as_u64().filter(|&s| s > 0).ok_or_else(|| {
+                        let shown = given
+                            .as_str()
+                            .map_or_else(|| given.to_string(), str::to_string);
+                        TEXTS.text(&lang, "error-project-invalid-scale", &[("scale", v(shown))])
+                    })?;
+                    Some(u32::try_from(s).map_err(|_| {
                         TEXTS.text(&lang, "cli-save-scale-too-large", &[("scale", v(s))])
-                    })
-                })
-                .transpose()?
-                .or(state.defaults.scale);
+                    })?)
+                }
+            }
+            .or(state.defaults.scale);
             let title = body["title"]
                 .as_str()
                 .map(str::to_string)

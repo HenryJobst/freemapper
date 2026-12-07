@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Gebietsseite: Ein Maßstab, der keine positive ganze Zahl ist (etwa `2000.5`, `"2000"` oder `-1`), legt das Projekt nicht mehr still im Standardmaßstab an, sondern wird mit „ungültiger Maßstab“ abgelehnt.
 - In der Tabelle „Unterstützte Länder“ der README führt die Spalte „Gebiet“ bei jedem Land mit Beispielen auf den eigenen Abschnitt in `examples/international.md` (Schweiz und Österreich hatten keinen Link, Frankreich nannte die Kartennamen). Die Beispielübersicht nennt Großbritannien, und die Quellenzeilen von England, Wales und Schottland nennen wie die anderen Länder Gebäude, Wege, Landnutzung und das fehlende Luftbild.
 
 ### Hinzugefügt

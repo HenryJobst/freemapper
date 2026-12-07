@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Area page: a scale that is no positive whole number (such as `2000.5`, `"2000"` or `-1`) no longer creates the project at the default scale without a word; it is refused with "invalid scale".
 - In the “Supported countries” table of the README, the “Area” column links each country with examples to its own section in `examples/international.en.md` (Switzerland and Austria had no link, France named the maps). The examples overview names Great Britain, and the source lines of England, Wales and Scotland name buildings, paths, land use and the missing orthophoto, as the other countries do.
 
 ### Added
