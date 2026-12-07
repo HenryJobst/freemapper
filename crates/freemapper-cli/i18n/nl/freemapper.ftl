@@ -297,6 +297,10 @@ page-nothing-saved = Er is niets opgeslagen.
 page-failed = Fout: { $error }
 page-layer-osm = OpenStreetMap
 page-layer-aerial-of = Luchtfoto { $state } ({ $agency })
+page-coverage-layer = Dekking
+page-coverage-terrain = zonder terreinmodel
+page-coverage-cadastre = zonder officieel kadaster
+page-coverage-osm = alleen OpenStreetMap
 
 ## The "Create the map" block of the area page (ADR 0090)
 

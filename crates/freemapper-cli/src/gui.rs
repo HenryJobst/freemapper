@@ -4,12 +4,13 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, mpsc};
+use std::sync::{Arc, OnceLock, mpsc};
 use std::time::Duration;
 
 use cpui::{App, Color, Font, Frame, Rect, Sizing, Stroke, Ui};
 use freemapper::area::MapArea;
 use freemapper::build::content::{ContentSettings, Group, Place, Profile};
+use freemapper::coverage::{Limit, Outlines, Ring};
 use freemapper::fetch::Cache;
 use freemapper::layers::preview_area;
 use freemapper::paper::{Orientation, PaperFormat, ground_size_m};
@@ -24,7 +25,7 @@ use crate::estimate::estimate_json;
 use crate::gui_aerial::{AerialLayer, PreviewInfo, WmsSource, all_layers};
 use crate::gui_map::{
     FrameGrab, KeyMove, LonLatBox, MAX_ZOOM, MapState, OSM_MAX_ZOOM, PolygonClick, TILE, View,
-    area_of, area_of_ring, box_of, frame_corners, lonlat_to_world, world_to_lonlat,
+    area_of, area_of_ring, box_of, frame_corners, lonlat_to_world, spans, world_to_lonlat,
 };
 use crate::gui_places::{Nominatim, PlaceFinder, PlaceHit};
 use crate::gui_preview::{self, Preview};
@@ -1022,6 +1023,17 @@ fn left_of_centred(x: f32, width: f32) -> f32 {
     x - width / 2.0
 }
 
+/// Where the name of a region goes on the screen: the middle of the area it spans, and only
+/// where that is wide enough to hold the name.
+fn label_spot(west_east: (f32, f32), north_south: (f32, f32), width: f32) -> Option<(f32, f32)> {
+    (width <= west_east.1 - west_east.0).then(|| {
+        (
+            left_of_centred((west_east.0 + west_east.1) / 2.0, width),
+            (north_south.0 + north_south.1) / 2.0,
+        )
+    })
+}
+
 /// Characters of a log line that surely fit the box, for the slider's range.
 const LOG_COLUMNS: usize = 45;
 
@@ -1047,6 +1059,11 @@ pub(crate) struct Window {
     aerial_source: SourceMaker,
     /// The layer shown: 0 is OpenStreetMap, n the aerial photo `layers[n - 1]`.
     layer: usize,
+    /// What freemapper covers (ADR 0243), once the thread that makes it is done.
+    outlines: Arc<OnceLock<&'static Outlines>>,
+    show_coverage: bool,
+    /// The outlines are made once the window can be woken: only the real window asks for them.
+    load_coverage: bool,
     /// What a tile that arrives does, for the layers started later.
     on_arrival: Option<Arc<dyn Fn() + Send + Sync>>,
     /// What a click or a drag on the map does.
@@ -1169,6 +1186,9 @@ impl Window {
             last_wheel: Duration::ZERO,
             log_wrap: true,
             log_column: 0,
+            outlines: Arc::default(),
+            show_coverage: true,
+            load_coverage: false,
             update: None,
             session: None,
             update_asked: false,
@@ -1197,6 +1217,11 @@ impl Window {
         if !safe_link(url) || self.links.open(url).is_err() {
             self.notice = Some(url.to_string());
         }
+    }
+
+    pub(crate) fn with_coverage(mut self) -> Self {
+        self.load_coverage = true;
+        self
     }
 
     pub(crate) fn with_aerial(mut self, layers: Vec<AerialLayer>, source: SourceMaker) -> Self {
@@ -2277,6 +2302,11 @@ impl Window {
     }
 }
 
+/// From this zoom on the coverage is hidden, as on the area page.
+const COVERAGE_HIDDEN_FROM: i32 = 12;
+/// The height of the rows the coverage is filled in: the canvas fills rectangles only.
+const COVERAGE_ROW: f32 = 2.0;
+
 impl Window {
     /// Lets the loading threads wake the window when a tile has arrived.
     fn attach(&mut self, waker: &cpui::Waker) {
@@ -2296,6 +2326,23 @@ impl Window {
         let wake = waker.clone();
         self.redraw = Arc::new(move || wake.wake());
         self.live.set_wake(Arc::clone(&self.redraw));
+        if self.load_coverage {
+            self.load_outlines();
+        }
+    }
+
+    /// Makes the outlines on a thread: the first call takes a while.
+    fn load_outlines(&self) {
+        let (outlines, arrived, wake) = (
+            Arc::clone(&self.outlines),
+            Arc::clone(&self.arrived),
+            Arc::clone(&self.redraw),
+        );
+        std::thread::spawn(move || {
+            let _ = outlines.set(freemapper::coverage::coverage());
+            arrived.fetch_add(1, Ordering::Relaxed);
+            wake();
+        });
     }
 
     /// The pointer on the map: drag to move it, drag with the rectangle tool (or Shift) to
@@ -2465,6 +2512,10 @@ impl Window {
                     if shown != self.layer {
                         self.select_layer(shown);
                     }
+                }
+                let label = self.text("page-coverage-layer");
+                if ui.checkbox(&mut self.show_coverage, &label).changed() {
+                    self.revision += 1;
                 }
                 ui.spacer();
                 let credit = self.attribution();
@@ -2919,6 +2970,64 @@ impl Window {
         }
     }
 
+    /// Darkens what is not covered, and marks and names the regions that have less.
+    fn paint_coverage(
+        &self,
+        frame: &mut Frame<'_>,
+        rect: Rect,
+        outlines: &Outlines,
+        to_screen: &dyn Fn((f64, f64)) -> (f32, f32),
+    ) {
+        let zoom = self.map.view.zoom;
+        let project = |rings: &[Ring]| -> Vec<Vec<(f32, f32)>> {
+            rings
+                .iter()
+                .map(|ring| {
+                    ring.iter()
+                        .map(|&(lon, lat)| to_screen(lonlat_to_world(lon, lat, zoom)))
+                        .collect()
+                })
+                .collect()
+        };
+        let dark = Color::hex(0x001e_293b).alpha(0.25);
+        for area in spans(&project(&outlines.covered), rect, COVERAGE_ROW, false) {
+            frame.rect(area, dark);
+        }
+        let font = Font::ui(12.0);
+        for region in &outlines.limited {
+            let rings = project(&region.rings);
+            let amber = Color::hex(0x00f5_9e0b).alpha(0.12);
+            for area in spans(&rings, rect, COVERAGE_ROW, true) {
+                frame.rect(area, amber);
+            }
+            let mut west_east = (f32::INFINITY, f32::NEG_INFINITY);
+            let mut north_south = (f32::INFINITY, f32::NEG_INFINITY);
+            for ring in &rings {
+                let edges: Vec<Stroke> = ring
+                    .iter()
+                    .zip(ring.iter().cycle().skip(1))
+                    .map(|(a, b)| Stroke::Line(a.0, a.1, b.0, b.1))
+                    .collect();
+                frame.stroke(&edges, 1.0, Color::hex(0x00b4_5309), rect);
+                for &(x, y) in ring {
+                    west_east = (west_east.0.min(x), west_east.1.max(x));
+                    north_south = (north_south.0.min(y), north_south.1.max(y));
+                }
+            }
+            let limit = self.text(match region.limit {
+                Limit::NoTerrain => "page-coverage-terrain",
+                Limit::NoCadastre => "page-coverage-cadastre",
+                Limit::OsmOnly => "page-coverage-osm",
+            });
+            let name = region.names.in_lang(&self.model.lang.code());
+            let label = format!("{name}: {limit}");
+            let width = frame.measure(font, &label);
+            if let Some(at) = label_spot(west_east, north_south, width) {
+                frame.text(font, at, &label, Color::hex(0x0078_350f), rect);
+            }
+        }
+    }
+
     fn paint_map(&mut self, frame: &mut Frame<'_>, rect: Rect) {
         self.viewport = (f64::from(rect.w), f64::from(rect.h));
         let view = self.map.view;
@@ -2970,6 +3079,12 @@ impl Window {
                 }
             }
         });
+        if self.show_coverage
+            && view.zoom < COVERAGE_HIDDEN_FROM
+            && let Some(outlines) = self.outlines.get()
+        {
+            self.paint_coverage(frame, rect, outlines, &to_screen);
+        }
         let outline = |frame: &mut Frame<'_>, bounds: LonLatBox, colour: Color, fill: f32| {
             let (west, north) = to_screen(lonlat_to_world(bounds.west, bounds.north, view.zoom));
             let (east, south) = to_screen(lonlat_to_world(bounds.east, bounds.south, view.zoom));
@@ -3337,6 +3452,7 @@ pub(crate) fn run(
         Arc::new(tiles),
         Arc::new(finder),
     )
+    .with_coverage()
     .with_aerial(
         all_layers(&lang_for_layers),
         Arc::new(|preview: &PreviewInfo| {
@@ -4968,7 +5084,10 @@ pub(crate) mod tests {
             window.attribution()
         );
 
-        let deadline = Instant::now() + Duration::from_secs(10);
+        // Every round draws a whole window of 1180 x 2600 pixels in software; with the other
+        // tests running beside it a round takes seconds, so the wait is generous. It ends as
+        // soon as the tiles show.
+        let deadline = Instant::now() + Duration::from_secs(90);
         loop {
             let after = histogram_of(&mut window);
             let blue = after
@@ -6174,6 +6293,75 @@ pub(crate) mod tests {
         assert!(green > 500, "{green}");
     }
 
+    #[test]
+    fn the_map_darkens_what_is_not_covered_until_the_box_is_unticked() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.ignore_tiles();
+        driven
+            .window
+            .outlines
+            .set(freemapper::coverage::coverage())
+            .unwrap();
+        // Brussels, which no region covers.
+        let brussels = |window: &mut Window, zoom: i32| {
+            window.map.view.zoom = zoom;
+            window.map.view.center = crate::gui_map::lonlat_to_world(4.35, 50.85, zoom);
+            window.revision += 1;
+        };
+        let changed = |driven: &mut Driven, zoom: i32| {
+            brussels(&mut driven.window, zoom);
+            driven.frame();
+            let with = driven.target.snapshot().pixels.to_vec();
+            click_text(driven, "page-coverage-layer");
+            brussels(&mut driven.window, zoom);
+            driven.frame();
+            let without = driven.target.snapshot().pixels.to_vec();
+            click_text(driven, "page-coverage-layer");
+            with.iter().zip(&without).filter(|(a, b)| a != b).count()
+        };
+
+        assert!(changed(&mut driven, 9) > 100_000);
+        // Up to the last zoom level before the limit it is drawn, from the limit on it is not.
+        assert!(changed(&mut driven, COVERAGE_HIDDEN_FROM - 1) > 100_000);
+        assert!(changed(&mut driven, COVERAGE_HIDDEN_FROM) < 5_000);
+        // Close up the map is clear again: only the checkbox itself changes.
+        assert!(changed(&mut driven, 14) < 5_000);
+    }
+
+    #[test]
+    fn a_region_is_named_in_its_middle_where_the_name_fits() {
+        let (across, down) = ((100.0, 300.0), (50.0, 150.0));
+        assert_eq!(label_spot(across, down, 100.0), Some((150.0, 100.0)));
+        assert!(label_spot(across, down, 200.0).is_some(), "just fits");
+        assert_eq!(label_spot(across, down, 201.0), None);
+    }
+
+    #[test]
+    fn ticking_the_coverage_box_draws_the_map_again() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.frame();
+        let before = driven.window.revision;
+
+        click_text(&mut driven, "page-coverage-layer");
+
+        assert!(driven.window.revision > before);
+    }
+
+    #[test]
+    fn a_window_with_coverage_makes_the_outlines_once_it_can_be_woken() {
+        let (_root, window) = window_with_aerial(Arc::default());
+        let mut driven = Driven::new(window.with_coverage());
+        for _ in 0..600 {
+            if driven.window.outlines.get().is_some() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        driven.frame();
+
+        assert!(driven.window.outlines.get().is_some());
+    }
+
     /// The nodes whose text is `id`'s.
     fn shown(driven: &Driven, id: &str) -> Option<cpui::accesskit::Node> {
         let label = driven.window.text(id);
@@ -6639,6 +6827,62 @@ pub(crate) mod tests {
         }
     }
 
+    /// A frame that sticks out of the view by less than the size of the view is still brought in:
+    /// the test of "inside" compares with half the view, not with twice it.
+    fn a_frame_a_little_beyond_the_view_is_brought_into_it(viewport: (f64, f64), along_x: bool) {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.window.viewport = viewport;
+        driven.window.pick_format(Some(PaperFormat::A6));
+        let placed = driven.window.placed_frame().unwrap();
+        // A zoom at which the frame is well inside the view, with room to push it aside.
+        let mut zoom = 16;
+        let reach = loop {
+            driven.window.map.view = View::at(placed.lon, placed.lat, zoom);
+            let reach = placed_on_screen(&driven.window)
+                .iter()
+                .fold((0.0_f64, 0.0_f64), |r, &(x, y)| {
+                    (r.0.max(x.abs()), r.1.max(y.abs()))
+                });
+            if reach.0 < viewport.0 / 4.0 && reach.1 < viewport.1 / 4.0 {
+                break reach;
+            }
+            zoom -= 1;
+            assert!(zoom > 2, "{reach:?}");
+        };
+        // Pushed so far that the far corners lie 50 pixels beyond half the view, which is
+        // still less than twice the view.
+        if along_x {
+            driven.window.map.view.center.0 += viewport.0 / 2.0 + 50.0 - reach.0;
+        } else {
+            driven.window.map.view.center.1 += viewport.1 / 2.0 + 50.0 - reach.1;
+        }
+        assert!(
+            placed_on_screen(&driven.window)
+                .iter()
+                .any(|&(x, y)| { x.abs() > viewport.0 / 2.0 || y.abs() > viewport.1 / 2.0 }),
+            "the frame has to start outside the view"
+        );
+
+        driven.window.show_placed();
+
+        for (x, y) in placed_on_screen(&driven.window) {
+            assert!(
+                x.abs() <= viewport.0 / 2.0 && y.abs() <= viewport.1 / 2.0,
+                "{x} {y}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_frame_a_little_beyond_the_width_of_the_view_is_brought_into_it() {
+        a_frame_a_little_beyond_the_view_is_brought_into_it((500.0, 900.0), true);
+    }
+
+    #[test]
+    fn a_frame_a_little_beyond_the_height_of_the_view_is_brought_into_it() {
+        a_frame_a_little_beyond_the_view_is_brought_into_it((900.0, 500.0), false);
+    }
+
     #[test]
     fn a_frame_that_is_too_large_gets_room_around_it_both_ways() {
         let (_root, _dir, _runner, mut driven) = driven_project();
@@ -6884,6 +7128,39 @@ pub(crate) mod tests {
                 .is_disabled()
         );
         assert!(driven.window.model.views.no_paths, "the choice is kept");
+    }
+
+    #[test]
+    fn the_forest_views_are_off_and_explained_on_other_maps() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.window.model.options_mut().training = true;
+        driven.window.model.views_mut().no_paths = true;
+        driven.window.model.views_mut().brown_only = true;
+        driven.frame();
+
+        // The kept choice is not shown as made, and the page says why.
+        for id in ["page-view-no-paths", "page-view-brown-only"] {
+            let node = shown(&driven, id).expect(id);
+            assert_ne!(node.toggled(), Some(cpui::accesskit::Toggled::True), "{id}");
+        }
+        assert!(shown(&driven, "page-help-views-forest").is_some());
+    }
+
+    #[test]
+    fn the_forest_views_are_on_offer_and_need_no_excuse_on_a_forest_map() {
+        let (_root, mut window) = window_without_project();
+        window.model.set_draft_kind(MapKind::Forest);
+        window.model.options_mut().training = true;
+        window.model.views_mut().no_paths = true;
+        let mut driven = Driven::new(window);
+        driven.frame();
+
+        let no_paths = shown(&driven, "page-view-no-paths").unwrap();
+        assert!(!no_paths.is_disabled());
+        assert_eq!(no_paths.toggled(), Some(cpui::accesskit::Toggled::True));
+        let brown_only = shown(&driven, "page-view-brown-only").unwrap();
+        assert_eq!(brown_only.toggled(), Some(cpui::accesskit::Toggled::False));
+        assert!(shown(&driven, "page-help-views-forest").is_none());
     }
 
     #[test]

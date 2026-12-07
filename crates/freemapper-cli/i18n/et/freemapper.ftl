@@ -297,6 +297,10 @@ page-nothing-saved = Midagi ei salvestatud.
 page-failed = Viga: { $error }
 page-layer-osm = OpenStreetMap
 page-layer-aerial-of = Aerofoto { $state } ({ $agency })
+page-coverage-layer = Katvus
+page-coverage-terrain = maastikumudelita
+page-coverage-cadastre = ametliku katastrita
+page-coverage-osm = ainult OpenStreetMap
 
 ## The "Create the map" block of the area page (ADR 0090)
 

@@ -303,6 +303,10 @@ page-nothing-saved = Nekas netika saglabāts.
 page-failed = Kļūda: { $error }
 page-layer-osm = OpenStreetMap
 page-layer-aerial-of = Aerofotogrāfija { $state } ({ $agency })
+page-coverage-layer = Pārklājums
+page-coverage-terrain = bez reljefa modeļa
+page-coverage-cadastre = bez oficiālā kadastra
+page-coverage-osm = tikai OpenStreetMap
 
 ## The "Create the map" block of the area page (ADR 0090)
 

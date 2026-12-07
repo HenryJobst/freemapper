@@ -303,6 +303,10 @@ page-nothing-saved = Nič sa neuložilo.
 page-failed = Chyba: { $error }
 page-layer-osm = OpenStreetMap
 page-layer-aerial-of = Letecká snímka { $state } ({ $agency })
+page-coverage-layer = Pokrytie
+page-coverage-terrain = bez digitálneho modelu terénu
+page-coverage-cadastre = bez úradného katastra
+page-coverage-osm = iba OpenStreetMap
 
 ## The "Create the map" block of the area page (ADR 0090)
 

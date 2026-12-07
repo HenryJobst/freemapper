@@ -406,8 +406,9 @@ fn convert<R: Read + Seek>(
         offset,
     };
     let mut builder = las::Builder::from((1, 4));
+    // `CopcReader` takes only compressed files, so the format of the source is compressed and
+    // stays so; a test pins the flag in the written header.
     builder.point_format = las::point::Format {
-        is_compressed: true,
         extra_bytes: 0,
         ..*source.point_format()
     };

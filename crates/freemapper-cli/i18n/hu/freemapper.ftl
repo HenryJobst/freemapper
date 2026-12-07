@@ -297,6 +297,10 @@ page-nothing-saved = Semmi sem lett mentve.
 page-failed = Hiba: { $error }
 page-layer-osm = OpenStreetMap
 page-layer-aerial-of = Légifotó { $state } ({ $agency })
+page-coverage-layer = Lefedettség
+page-coverage-terrain = terepmodell nélkül
+page-coverage-cadastre = hivatalos kataszter nélkül
+page-coverage-osm = csak OpenStreetMap
 
 ## The "Create the map" block of the area page (ADR 0090)
 

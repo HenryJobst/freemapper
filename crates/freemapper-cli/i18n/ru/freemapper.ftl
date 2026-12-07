@@ -309,6 +309,10 @@ page-nothing-saved = Ничего не сохранено.
 page-failed = Ошибка: { $error }
 page-layer-osm = OpenStreetMap
 page-layer-aerial-of = Аэрофотоснимок { $state } ({ $agency })
+page-coverage-layer = Покрытие
+page-coverage-terrain = без модели рельефа
+page-coverage-cadastre = без официального кадастра
+page-coverage-osm = только OpenStreetMap
 
 ## The "Create the map" block of the area page (ADR 0090)
 

@@ -1,4 +1,4 @@
-# 0243. Free map scales for sprint and forest maps
+# 0245. Free map scales for sprint and forest maps
 
 Date: 2026-12-07
 Status: Accepted, supersedes ADR 0085

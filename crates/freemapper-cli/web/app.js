@@ -137,16 +137,80 @@ function aerialLayers() {
 
 /** The layer control, with its names in the page language: built once the texts are loaded. */
 function showLayerNames() {
-  L.control.layers({ [escapeHtml(t("page-layer-osm"))]: osm, ...aerialLayers() }).addTo(map);
+  L.control
+    .layers(
+      { [escapeHtml(t("page-layer-osm"))]: osm, ...aerialLayers() },
+      { [escapeHtml(t("page-coverage-layer"))]: coverageLayer },
+    )
+    .addTo(map);
 }
 map.attributionControl.addAttribution(
   '<a href="https://github.com/HenryJobst/freemapper">freemapper</a>',
 );
 
+// What freemapper covers (ADR 0243): below the shapes of the page, which are added later.
+const coverageLayer = L.layerGroup().addTo(map);
 const tileLayer = L.layerGroup().addTo(map);
 const areaLayer = L.layerGroup().addTo(map);
 const frameLayer = L.layerGroup().addTo(map);
 const drawLayer = L.layerGroup().addTo(map);
+
+// --- Coverage --------------------------------------------------------------------------------
+
+/** From this zoom on the outlines are hidden: they are rough, and drawing needs the map. */
+const COVERAGE_HIDDEN_FROM = 12;
+const COVERAGE_LIMITS = {
+  terrain: "page-coverage-terrain",
+  cadastre: "page-coverage-cadastre",
+  osm: "page-coverage-osm",
+};
+/** The rings of `api/coverage`; they come as [longitude, latitude]. */
+const latLngs = (rings) => rings.map((ring) => ring.map(([lon, lat]) => [lat, lon]));
+
+/** Darkens what freemapper does not cover and marks the regions that have less. */
+async function showCoverage() {
+  let coverage;
+  try {
+    coverage = await api("api/coverage");
+  } catch {
+    return; // The map works without the outlines.
+  }
+  const world = [
+    [-85, -180],
+    [-85, 180],
+    [85, 180],
+    [85, -180],
+  ];
+  const shapes = [
+    // One polygon with every ring: even-odd leaves the covered ground clear.
+    L.polygon([world, ...latLngs(coverage.covered)], {
+      stroke: false,
+      fillColor: "#1e293b",
+      fillOpacity: 0.25,
+      interactive: false,
+    }),
+  ];
+  for (const region of coverage.limited) {
+    const shape = L.polygon(latLngs(region.rings), {
+      color: "#b45309",
+      weight: 1,
+      dashArray: "4 4",
+      fillColor: "#f59e0b",
+      fillOpacity: 0.12,
+    });
+    const name = regionNames([region], "");
+    const text = `${name}: ${t(COVERAGE_LIMITS[region.limit] ?? COVERAGE_LIMITS.osm)}`;
+    shapes.push(shape.bindTooltip(escapeHtml(text), { sticky: true }));
+  }
+  const draw = () => {
+    for (const shape of shapes) {
+      if (map.getZoom() < COVERAGE_HIDDEN_FROM) shape.addTo(coverageLayer);
+      else coverageLayer.removeLayer(shape);
+    }
+  };
+  map.on("zoomend", draw);
+  draw();
+}
 
 // --- State -----------------------------------------------------------------------------------
 
@@ -1371,6 +1435,7 @@ async function start() {
     const listed = await loadAdapters();
     adapters = listed.regions;
     showLayerNames();
+    showCoverage();
     project = await api("api/project");
     $("folder").textContent = project.dir;
     if (project.version) $("version").textContent = project.version;

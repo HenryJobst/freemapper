@@ -1,7 +1,7 @@
 # 0085. Allowed map scales per kind
 
 Date: 2026-11-10
-Status: Superseded by 0243
+Status: Superseded by 0245
 
 ## Context
 

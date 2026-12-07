@@ -297,6 +297,10 @@ page-nothing-saved = Es wurde nichts gespeichert.
 page-failed = Fehler: { $error }
 page-layer-osm = OpenStreetMap
 page-layer-aerial-of = Luftbild { $state } ({ $agency })
+page-coverage-layer = Abdeckung
+page-coverage-terrain = ohne Geländemodell
+page-coverage-cadastre = ohne amtliches Kataster
+page-coverage-osm = nur OpenStreetMap
 
 ## Der Block „Karte erzeugen“ der Gebietsauswahl-Seite (ADR 0090)
 
