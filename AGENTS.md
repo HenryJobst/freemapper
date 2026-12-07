@@ -43,6 +43,13 @@ from the Office for National Statistics, Sites of Special Scientific Interest fr
 Wales and NatureScot, and Scheduled Monuments and Listed Buildings from Historic England, Cadw and Historic Environment Scotland. The
 [source reference](docs/regions/great-britain-reference.md) names their services.
 
+Northern Ireland is a preview for schoolyard, sprint and forest maps. Buildings, paths and land use come from the
+Geofabrik extract of Ireland and Northern Ireland (about 400 MB on the first map). The terrain is the OSNI Open Data
+50 m DTM (one ZIP of 37 MB, downloaded once and kept in the cache as a grid of about 41 MB). Heights every 50 m are
+coarse: every map says so in the `warning:` line `the heights of Northern Ireland come from the OSNI 50 m DTM …`;
+pass it on, and say that a forest map there shows only the broad shape of the ground. There is no orthophoto and no
+permit notes yet (`permits` refuses an area there). The area must lie wholly in Northern Ireland.
+
 ## Install
 
 freemapper is one executable without an installer and without dependencies. Do not build it from source unless
