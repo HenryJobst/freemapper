@@ -22,7 +22,7 @@ use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
     DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
 };
-use freemapper_adapter_api::records::{AdapterId, EstimateItem};
+use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo::MapCoords;
@@ -67,6 +67,23 @@ fn extract_info(feature: &Feature) -> OsmExtractInfo {
         prefix: format!("es-{}_", string("id")),
         megabytes: property("megabytes").as_f64().expect("embedded size"),
     }
+}
+
+/// The extracts of the regions that keep cadastres of their own, Navarre and the Basque Country,
+/// as one area in EPSG:25833.
+fn own_cadastres(extracts: &FeatureCollection) -> MultiPolygon<f64> {
+    MultiPolygon(
+        extracts
+            .features
+            .iter()
+            .filter(|f| {
+                f.property("id")
+                    .and_then(|id| id.as_str())
+                    .is_some_and(|id| ["navarra", "pais-vasco"].contains(&id))
+            })
+            .flat_map(|f| projected(f).0)
+            .collect(),
+    )
 }
 
 /// Spain as one region.
@@ -136,7 +153,7 @@ impl Spain {
                 inner: IgnRasters::new(),
                 policy: policy.clone(),
             },
-            cadastre: EsCadastre::new(policy.clone()),
+            cadastre: EsCadastre::new(policy.clone(), own_cadastres(&extracts)),
             policy,
             boundary: projected(&outline),
             extracts: extracts.features.iter().map(projected).collect(),
@@ -213,8 +230,19 @@ impl RegionAdapter for Spain {
         Some(&self.rasters)
     }
 
+    /// The estimate of [`IgnRasters`] and the answers of the Catastro for the buildings.
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.rasters.estimate(area, env)
+        let mut items = self.rasters.estimate(area, env);
+        let b = &area.map_bbox;
+        let km2 = (b.max_e - b.min_e) * (b.max_n - b.min_n) / 1.0e6;
+        items.push(EstimateItem {
+            what: "Catastro buildings".to_string(),
+            megabytes: (km2 * cadastre::MB_PER_KM2).max(0.1),
+            cached: false,
+            part: Part::MapData,
+            store: Store::Project,
+        });
+        items
     }
 }
 
@@ -450,6 +478,100 @@ mod tests {
         );
     }
 
+    /// The buildings the Catastro gives for a box of 600 m × 300 m whose south-west corner lies at
+    /// `lat`, `lon`, every tile answering an empty collection, with the notes of the fetch.
+    fn empty_catastro_at(
+        lat: f64,
+        lon: f64,
+    ) -> (
+        Result<freemapper_adapter_api::alkis::AlkisPart, AdapterError>,
+        Vec<freemapper_adapter_api::note::Note>,
+    ) {
+        use freemapper_adapter_api::alkis::FetchArea;
+        use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::fetch::FetchMode;
+        use freemapper_adapter_api::testing::MapFetcher;
+        let spain = Spain::new(&[]);
+        let corner = Crs::Utm33.forward(LatLon { lat, lon });
+        let region_bbox = BoundingBox {
+            min_e: corner.easting,
+            min_n: corner.northing,
+            max_e: corner.easting + 600.0,
+            max_n: corner.northing + 300.0,
+        };
+        let crs = spain.crs_for(LatLon { lat, lon });
+        let area = FetchArea::new(region_bbox, crs);
+        let fetcher = MapFetcher::default();
+        for tile in cadastre::tiles(&area.bbox) {
+            fetcher.insert(
+                &cadastre::tile_url(&tile, crs.epsg()),
+                b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\
+                  <gml:FeatureCollection xmlns:gml=\"http://www.opengis.net/gml/3.2\"/>"
+                    .to_vec(),
+            );
+        }
+        let cadastre = EsCadastre {
+            sleep: |_| {},
+            ..EsCadastre::new(spain.policy.clone(), spain.cadastre.own_cadastres.clone())
+        };
+        let regions = Registry::default();
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let mut notes = Vec::new();
+        let mut progress = |n| notes.push(n);
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        let result = cadastre.buildings(&mut env, &area);
+        assert!(fetcher.calls.get() >= 2);
+        (result, notes)
+    }
+
+    /// A forest near Madrid has no building: that is no failure of the service.
+    #[test]
+    fn an_area_without_buildings_outside_navarre_and_the_basque_country_has_none_and_no_warning() {
+        let (part, notes) = empty_catastro_at(40.80, -4.05);
+        assert!(part.unwrap().features.is_empty());
+        assert!(notes.is_empty(), "{notes:?}");
+    }
+
+    /// Pamplona and Bilbao: the Catastro holds no building there, and the error makes the engine
+    /// take the buildings of OSM with one warning.
+    #[test]
+    fn an_area_without_buildings_in_navarre_or_the_basque_country_is_an_error() {
+        for (name, lat, lon) in [("Pamplona", 42.81, -1.65), ("Bilbao", 43.26, -2.94)] {
+            let (part, notes) = empty_catastro_at(lat, lon);
+            let error = part.unwrap_err();
+            assert!(
+                matches!(
+                    error,
+                    AdapterError::Fetch(freemapper_adapter_api::error::FetchError::Http { .. })
+                ),
+                "{name}: {error:?}"
+            );
+            assert!(error.to_string().contains("Navarre"), "{name}: {error}");
+            assert!(notes.is_empty(), "{name}: {notes:?}");
+        }
+    }
+
+    #[test]
+    fn the_own_cadastres_are_navarre_and_the_basque_country() {
+        use geo::Intersects;
+        let spain = Spain::new(&[]);
+        let own = &spain.cadastre.own_cadastres;
+        assert!(own.intersects(&at(42.81, -1.65)), "Pamplona");
+        assert!(own.intersects(&at(43.26, -2.94)), "Bilbao");
+        for (name, lat, lon) in [("Madrid", 40.42, -3.70), ("Logroño", 42.45, -2.45)] {
+            assert!(!own.intersects(&at(lat, lon)), "{name}");
+        }
+    }
+
     #[test]
     fn it_has_rasters_an_estimate_and_a_preview_of_the_orthophoto() {
         use freemapper_adapter_api::cache::CacheDir;
@@ -477,6 +599,41 @@ mod tests {
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
         };
         let items = spain.estimate(&area, &EstimateEnv { cache: &cache });
-        assert_eq!(items.len(), 2, "{items:?}");
+        assert_eq!(items.len(), 3, "{items:?}");
+        let catastro = items
+            .iter()
+            .find(|i| i.what.contains("Catastro"))
+            .expect("the buildings of the Catastro are listed");
+        // 1 km²: the answers of the WFS are not stored, but they are downloaded.
+        assert!(
+            (catastro.megabytes - cadastre::MB_PER_KM2).abs() < 1e-9,
+            "{catastro:?}"
+        );
+        assert!(!catastro.cached);
+        assert_eq!(
+            catastro.part,
+            freemapper_adapter_api::records::Part::MapData
+        );
+        assert_eq!(
+            catastro.store,
+            freemapper_adapter_api::records::Store::Project
+        );
+        // A small area still lists a tenth of a megabyte.
+        let tiny = freemapper_georef::crs::BoundingBox {
+            min_e: 0.0,
+            min_n: 0.0,
+            max_e: 10.0,
+            max_n: 10.0,
+        };
+        let small = spain.estimate(
+            &EstimateArea {
+                bbox_25833: tiny,
+                map_bbox: tiny,
+                today: area.today,
+            },
+            &EstimateEnv { cache: &cache },
+        );
+        let small = small.iter().find(|i| i.what.contains("Catastro")).unwrap();
+        assert!((small.megabytes - 0.1).abs() < 1e-9, "{small:?}");
     }
 }

@@ -9,9 +9,10 @@
 //! nor cached: the project keeps only the buildings made from them.
 //!
 //! Navarre and the Basque Country keep cadastres of their own, and the service answers empty
-//! collections there; an area without any building of the Catastro is an error the engine turns
-//! into one warning and the buildings of OpenStreetMap
+//! collections there; an area in them without any building of the Catastro is an error the
+//! engine turns into one warning and the buildings of OpenStreetMap
 //! ([`RegionAdapter::buildings_fall_back_to_osm`](freemapper_adapter_api::adapter::RegionAdapter::buildings_fall_back_to_osm)).
+//! Elsewhere such an area (a forest, a field) simply has no building.
 
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
@@ -23,6 +24,7 @@ use freemapper_adapter_api::fetch::{Fetcher, get_with_attempts, one_line};
 use freemapper_adapter_api::note;
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::BoundingBox;
+use geo::Intersects;
 use geo_types::{LineString, MultiPolygon, Polygon};
 use serde_json::json;
 
@@ -45,6 +47,10 @@ pub const OBJECT_ID_PREFIX: &str = "ES.SDGC.BU";
 /// The credit of the buildings. The licence of the Catastro prescribes no wording, and a product
 /// made from its data must not call itself "cartografía catastral" or "información catastral".
 pub const CREDIT: &str = "Edificios: © Dirección General del Catastro";
+
+/// The megabytes the answers of the WFS take per km² of a map: a tile of 300 m took 167 kB in
+/// the old town of Segovia and 0.8 MB in a city centre (`docs/regions/spain-reference.md`).
+pub const MB_PER_KM2: f64 = 2.0;
 
 /// The `gebnutzbez` of a building, as the build reads it.
 const BUILDING: &str = "Gebäude";
@@ -231,7 +237,6 @@ pub fn parse_buildings(gml: &[u8]) -> Result<Vec<Building>, String> {
                 buf.clear();
                 path.push(name);
             }
-            Event::Empty(_) => {}
             Event::Text(t) => buf.push_str(t.as_ref()),
             Event::CData(t) => buf.push_str(&t.into_inner()),
             Event::End(_) => {
@@ -353,7 +358,7 @@ fn tile_failed(error: &FetchError) -> bool {
 
 /// The buildings of every tile of `bbox`, each kept once. A tile is asked twice at most; tiles
 /// that still fail give one warning with their share, every tile failing is the last error, and
-/// tiles that all answer empty are an error that says the Catastro has no buildings there.
+/// tiles that all answer empty give no building.
 pub fn fetch_buildings(
     fetcher: &dyn Fetcher,
     bbox: &BoundingBox,
@@ -393,14 +398,6 @@ pub fn fetch_buildings(
         let percent = (failed * 100).div_ceil(tiles.len());
         progress(note!("warning-catastro-tiles-missing", percent = percent));
     }
-    if out.is_empty() {
-        return Err(FetchError::Http {
-            url: WFS_URL.to_string(),
-            message: "the Catastro has no buildings in the map area (Navarre and the Basque \
-                      Country keep cadastres of their own)"
-                .to_string(),
-        });
-    }
     Ok(out)
 }
 
@@ -409,13 +406,16 @@ pub struct EsCadastre {
     pub policy: UrlPolicy,
     /// How a pause between two requests is waited out (a sleep; a no-op in tests).
     pub sleep: fn(Duration),
+    /// Navarre and the Basque Country (EPSG:25833), whose buildings the Catastro does not hold.
+    pub own_cadastres: MultiPolygon<f64>,
 }
 
 impl EsCadastre {
-    pub fn new(policy: UrlPolicy) -> Self {
+    pub fn new(policy: UrlPolicy, own_cadastres: MultiPolygon<f64>) -> Self {
         Self {
             policy,
             sleep: std::thread::sleep,
+            own_cadastres,
         }
     }
 }
@@ -436,6 +436,19 @@ impl AlkisSource for EsCadastre {
             &mut pacer,
             &mut *env.progress,
         )?;
+        let region = geo_types::Rect::new(
+            (area.region_bbox.min_e, area.region_bbox.min_n),
+            (area.region_bbox.max_e, area.region_bbox.max_n),
+        );
+        if found.is_empty() && self.own_cadastres.intersects(&region) {
+            return Err(FetchError::Http {
+                url: WFS_URL.to_string(),
+                message: "the Catastro has no buildings in the map area (Navarre and the Basque \
+                          Country keep cadastres of their own)"
+                    .to_string(),
+            }
+            .into());
+        }
         Ok(buildings(&found, area.crs))
     }
 
@@ -572,6 +585,36 @@ mod tests {
         assert_eq!(found[0].condition.as_deref(), Some("functional"));
         assert_eq!(found[1].id, "ES.SDGC.BU.2");
         assert!((found[1].footprint.unsigned_area() - 25.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn latin1_is_read_as_the_answer_declares_it_and_utf8_otherwise() {
+        for declared in ["ISO-8859-1", "latin1"] {
+            let mut body =
+                format!("<?xml version=\"1.0\" encoding=\"{declared}\"?><a>").into_bytes();
+            body.push(0xD1);
+            assert!(decode(&body).ends_with("<a>\u{D1}"), "{declared}");
+        }
+        assert_eq!(decode("<?xml?><a>\u{D1}".as_bytes()), "<?xml?><a>\u{D1}");
+    }
+
+    /// A building in the GML 3.1 form: `gml:featureMember`, a 3D `posList` in CDATA, an empty use
+    /// and condition.
+    #[test]
+    fn a_feature_member_with_3d_coordinates_in_cdata_and_no_use_is_read() {
+        let gml = b"<gml:FeatureCollection xmlns:gml=\"http://www.opengis.net/gml\">\
+            <gml:featureMember><bu:Building gml:id=\"ES.SDGC.BU.7\">\
+            <bu:conditionOfConstruction> </bu:conditionOfConstruction>\
+            <gml:exterior><gml:LinearRing><gml:posList srsDimension=\"3\">\
+            <![CDATA[0 0 5 10 0 5 10 10 5 0 10 5 0 0 5]]></gml:posList></gml:LinearRing>\
+            </gml:exterior><bu:currentUse></bu:currentUse></bu:Building></gml:featureMember>\
+            </gml:FeatureCollection>";
+        let found = parse_buildings(gml).unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].id, "ES.SDGC.BU.7");
+        assert!((found[0].footprint.unsigned_area() - 100.0).abs() < 1e-9);
+        assert_eq!(found[0].current_use, None);
+        assert_eq!(found[0].condition, None);
     }
 
     #[test]
@@ -722,6 +765,48 @@ mod tests {
         assert_eq!(fetcher.calls.get(), 3);
     }
 
+    /// A full disk is no failure of a tile: it ends the fetch at once.
+    #[test]
+    fn an_error_that_is_no_failure_of_a_tile_ends_the_fetch_at_once() {
+        struct Full {
+            calls: std::cell::Cell<usize>,
+            ok: Vec<u8>,
+        }
+        impl Fetcher for Full {
+            fn get(&self, _url: &str) -> Result<Vec<u8>, FetchError> {
+                self.calls.set(self.calls.get() + 1);
+                if self.calls.get() == 1 {
+                    Err(FetchError::Io(
+                        "data".into(),
+                        std::io::Error::from(std::io::ErrorKind::StorageFull),
+                    ))
+                } else {
+                    Ok(self.ok.clone())
+                }
+            }
+        }
+        let fetcher = Full {
+            calls: std::cell::Cell::new(0),
+            ok: collection(&[member(
+                "ES.SDGC.BU.1",
+                400.0,
+                0.0,
+                10.0,
+                false,
+                "1_residential",
+            )]),
+        };
+        let mut notes = Vec::new();
+        let mut sleep = |_| {};
+        let mut pacer = Pacer::new(&mut sleep);
+        let result = fetch_buildings(&fetcher, &bbox(600.0, 300.0), 25830, &mut pacer, &mut |n| {
+            notes.push(n)
+        });
+        assert!(matches!(result, Err(FetchError::Io(..))), "{result:?}");
+        assert!(notes.is_empty());
+        assert_eq!(fetcher.calls.get(), 1);
+    }
+
     #[test]
     fn every_tile_failing_is_an_error() {
         let fetcher = MapFetcher::default();
@@ -734,19 +819,18 @@ mod tests {
         assert_eq!(fetcher.calls.get(), 4);
     }
 
-    /// Navarre and the Basque Country: the Catastro answers, but holds no building there. The
-    /// error makes the engine take the buildings of OSM with one warning.
+    /// Tiles that all answer empty hold no building; whether that is an error is for the source
+    /// to say (`spain.rs` tests it).
     #[test]
-    fn an_area_without_any_building_of_the_catastro_is_an_error_that_names_navarre() {
+    fn tiles_that_all_answer_empty_give_no_building_and_no_note() {
         let fetcher = MapFetcher::default();
         for url in urls() {
             fetcher.insert(&url, collection(&[]));
         }
         let (found, notes) = fetch_two(&fetcher);
-        let error = found.unwrap_err();
-        assert!(matches!(error, FetchError::Http { .. }), "{error:?}");
-        assert!(error.to_string().contains("Navarre"), "{error}");
+        assert!(found.unwrap().is_empty());
         assert!(notes.is_empty());
+        assert_eq!(fetcher.calls.get(), 2);
     }
 
     #[test]
@@ -789,6 +873,7 @@ mod tests {
         let source = EsCadastre {
             policy,
             sleep: |_| {},
+            own_cadastres: MultiPolygon(Vec::new()),
         };
         let regions = Registry::default();
         let scratch = tempfile::tempdir().unwrap();
