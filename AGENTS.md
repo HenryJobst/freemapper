@@ -24,6 +24,16 @@ HD), orthophoto, buildings and land use from IGN (open, no key), LiDAR HD point 
 elevation model; pass it on. Permit notes come from the INPN (protected areas), the ONF (public forests), the Géoportail de l'Urbanisme (monuments and sites, incomplete; Mérimée has no service with positions) and IGN (region, department, commune), all through `data.geopf.fr`, and the area must lie
 wholly in France. IGN pixelates sensitive military sites in the orthophoto; that is the data, not a fault.
 
+Spain is a preview for mainland Spain and the Balearic Islands (no Canary Islands, Ceuta or Melilla): terrain model
+and orthophoto (PNOA) from IGN (open, no key), buildings from the INSPIRE service of the Catastro, paths and land use
+from the regional OpenStreetMap extract (15 to 275 MB). The terrain model has 5 m cells; every download says so in a
+`warning:` line (contours, hillshade and slope are coarser, small banks and knolls are lost); pass it on. There is
+no surface model, so no nDSM. The cadastre answers only 300 m squares at two requests a second: a 4 km × 4 km area
+takes close to 200 requests and several minutes, so give the run a long timeout. Squares without an answer give a
+`warning:` with their share. Navarre and the Basque Country have cadastres of their own: there the run warns once
+(`the Catastro buildings could not be read …`) and takes the buildings from OpenStreetMap. No point clouds and no
+permit notes yet (`permits` refuses an area in Spain), and the area must lie wholly in Spain.
+
 Great Britain is usable for schoolyard, sprint and forest maps in England, Scotland and Wales. Buildings, paths
 and land use come from regional OpenStreetMap extracts from Geofabrik. The terrain is the Environment Agency 1 m LiDAR in
 England, the Welsh Government 1 m LiDAR in Wales and the Scottish Land LiDAR Programme 0.5 m tiles where published.

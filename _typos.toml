@@ -7,6 +7,8 @@
 # knows.
 
 [default.extend-words]
+# The Instituto Geográfico Nacional of Spain, named in full in the sources of Spain.
+Instituto = "Instituto"
 # French terms of the permit notes of France (ADR 0241, 0242): `abords` (the zone around a monument),
 # `Architecte des Bâtiments de France`, `Code de l'environnement`.
 abords = "abords"

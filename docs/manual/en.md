@@ -58,7 +58,7 @@ On request freemapper also writes the **print-ready map as a PDF**, a **check pr
     OSM extract is cached, the update of that extract. It warns for each part it leaves out. Every map
     needs the map data, the terrain model and the orthophoto. If those do not fit, freemapper stops
     before it downloads anything.
-- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is a preview: terrain, orthophoto, buildings and land use from IGN, without a key, and permit notes ([France](#france)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
+- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is a preview: terrain, orthophoto, buildings and land use from IGN, without a key, and permit notes ([France](#france)). Spain is a preview: terrain model (5 m) and orthophoto from IGN and buildings from the Catastro, without a key ([Spain](#spain)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
 - Optionally an AI assistant such as Claude, so you do not have to type commands.
 
 ## 3. Installation
@@ -2154,6 +2154,36 @@ Quirks of the data:
 The map area must lie wholly in France; coastal waters count. Credits: “© IGN (Licence Ouverte 2.0)”, with buildings and land use “© IGN, ASP (Licence Ouverte 2.0)”, each with the day the
 data were read, and “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/france-reference.md)
 names the services and layers (ADR 0235).
+
+### Spain
+
+Spain is a preview: mainland Spain and the Balearic Islands, without the Canary Islands, Ceuta and Melilla. The terrain
+model and the orthophoto (PNOA) come from the Instituto Geográfico Nacional (IGN), open under CC BY 4.0 and without a
+key. The buildings come from the INSPIRE service of the Dirección General del Catastro, also without a key. Paths and
+land use come from OpenStreetMap; freemapper downloads the extract of the region (15 to 275 MB), not the one of the
+whole country. A map lies in ETRS89 / UTM 29N, 30N or 31N according to its centre.
+
+Quirks of the data:
+
+- The finest terrain model the IGN serves has a cell size of 5 m. freemapper interpolates it to the 1 m grid of the
+  map, but contours, hillshade and slope stay coarser than in the other countries, and small banks, knolls and pits
+  are lost. The download says so in a warning. Contour intervals of 5 m and more fit the data.
+- There is no surface model, so a map in Spain has no nDSM and no tree cover.
+- The cadastre service answers only small pieces. freemapper asks it in squares of 300 m, two requests a second, and
+  asks each square again once when it fails. A map area of 4 km × 4 km takes close to 200 requests and several
+  minutes. When squares stay without an answer, a warning names their share of the map area; the run goes on, and
+  buildings may be missing there.
+- Navarre and the Basque Country keep cadastres of their own, which the national service does not hold. For an area
+  there the run warns once (`the Catastro buildings could not be read …`) and takes the buildings from
+  OpenStreetMap. The same happens when the service is down.
+- The cadastre licence allows only transformed data to be passed on. freemapper therefore keeps the buildings it
+  drew, never the raw answers of the service.
+- No point clouds and no permit notes yet: `freemapper permits` refuses an area in Spain.
+- Example maps show the [old town of Segovia and the forest above Cercedilla](../../examples/international.en.md#spain).
+
+The map area must lie wholly in Spain. Credits: “Obra derivada de PNOA y MDT, CC BY 4.0 scne.es” and “Edificios: ©
+Dirección General del Catastro”, each with the day the data were read, and “© OpenStreetMap contributors, ODbL”. The
+[source reference](../regions/spain-reference.md) names the services and the licence terms (ADR 0245).
 
 ### Great Britain
 
