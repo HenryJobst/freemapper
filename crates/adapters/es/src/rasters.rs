@@ -55,16 +55,23 @@ const TERRAIN_MB_PER_KM2: f64 = 0.4;
 /// MB of the orthophoto per km² at 0.2 m.
 const ORTHOPHOTO_MB_PER_KM2: f64 = 6.6;
 
-/// The request for the terrain of `piece` (a box in EPSG:25830), rounded outward to whole metres.
+/// The cell of the coverage in metres; its grid lies on whole multiples of it.
+const CELL_M: f64 = 5.0;
+
+/// The request for the terrain of `piece` (a box in EPSG:25830), rounded outward to whole cells:
+/// for a box off the 5 m grid the service answers stretched cells (`dx`, `dy`) instead of
+/// `cellsize`.
 pub fn terrain_url(piece_utm30: &BoundingBox) -> String {
     let b = piece_utm30;
+    let down = |v: f64| (v / CELL_M).floor() * CELL_M;
+    let up = |v: f64| (v / CELL_M).ceil() * CELL_M;
     format!(
         "{WCS_URL}?service=WCS&version=2.0.1&request=GetCoverage&coverageId={COVERAGE_ID}\
          &format=application/asc&subset=x({},{})&subset=y({},{})",
-        b.min_e.floor(),
-        b.max_e.ceil(),
-        b.min_n.floor(),
-        b.max_n.ceil()
+        down(b.min_e),
+        up(b.max_e),
+        down(b.min_n),
+        up(b.max_n)
     )
 }
 
@@ -454,6 +461,12 @@ mod tests {
             assert!(url.starts_with(WCS_URL), "{url}");
             let (x0, x1) = subset(url, "x");
             let (y0, y1) = subset(url, "y");
+            if [x0, x1, y0, y1].iter().any(|v| v % 5.0 != 0.0) {
+                // As the real service: a box off the 5 m grid gets stretched cells.
+                return Ok(b"\r\n--wcs\r\nContent-Type: application/asc\r\n\r\n\
+                    ncols 1\nnrows 1\nxllcorner 0\nyllcorner 0\ndx 4.98\ndy 4.99\n1.0\n\r\n--wcs--\r\n"
+                    .to_vec());
+            }
             Ok(asc(
                 x0,
                 y0,
@@ -501,8 +514,10 @@ mod tests {
             max_e: 406_200.2,
             max_n: 4_531_200.0,
         });
+        // The service answers `dx`/`dy` instead of `cellsize` for a box off its 5 m grid (Madrid,
+        // 2026-12-07), so the box grows to whole cells.
         assert!(
-            odd.contains("subset=x(405999,406201)&subset=y(4530999,4531200)"),
+            odd.contains("subset=x(405995,406205)&subset=y(4530995,4531200)"),
             "{odd}"
         );
     }
