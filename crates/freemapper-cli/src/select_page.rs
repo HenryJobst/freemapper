@@ -474,6 +474,37 @@ fn scales_come_from_the_server() {
     assert!(app.contains("allowed_scales"));
 }
 
+/// Any scale of the kind's range is offered as "Other scale…" and needs the notice confirmed. The
+/// decision is one pure function of the range, the usual scales and what the person chose, so the
+/// glue around it stays thin: the save button, the body and the notice all read its answer.
+#[test]
+fn other_scales_need_the_confirmation_on_the_page() {
+    let html = asset("index.html");
+    for id in ["scale-other", "scale-notice", "scale-confirm"] {
+        assert!(html.contains(&format!(r#"id="{id}""#)), "{id}");
+    }
+    let app = asset("app.js");
+    assert!(app.contains("scale_ranges"));
+    let choice = function_body(&app, "scaleChoice");
+    for part in ["unusual", "inRange", "canSave", "confirmed"] {
+        assert!(choice.contains(part), "scaleChoice lacks {part}");
+    }
+    // The save button waits for the confirmation, and a save that bypasses the button (the run
+    // saves first) is refused by the same function.
+    assert!(function_body(&app, "updateControls").contains("scaleChoice("));
+    let save = function_body(&app, "saveArea");
+    assert!(save.contains("scaleChoice("));
+    assert!(save.contains("body.accept_unusual_scale = true"));
+    // A page opened with `--scale 2000` shows that scale as "other", not as a plain entry.
+    assert!(function_body(&app, "fillScales").contains("\"other\""));
+    for id in ["page-scale-other", "page-scale-unusual-notice", "page-scale-confirm"] {
+        assert!(app.contains(id) || html.contains(id), "{id}");
+        for code in ["de", "en"] {
+            assert!(page_ids(code).contains(id), "{code} {id}");
+        }
+    }
+}
+
 /// The body of the top-level function `name` in `script`, up to its closing brace in column 0.
 fn function_body<'a>(script: &'a str, name: &str) -> &'a str {
     let start = script
