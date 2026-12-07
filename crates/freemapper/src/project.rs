@@ -1340,6 +1340,8 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         Some(Country::At) => "BEV/Tirol/Wien",
         Some(Country::Gb) => "OpenStreetMap",
         Some(Country::Fr) => "IGN",
+        // No cadastre yet: the buildings come from OpenStreetMap.
+        Some(Country::Es) => "OpenStreetMap",
         Some(Country::De) | None => "ALKIS",
     }
 }

@@ -233,6 +233,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             "austria",
             "greatbritain",
             "france",
+            "spain",
         ]
     );
     assert_eq!(
@@ -246,7 +247,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
         // Sweden and Great Britain have no orthophotos. Austria uses map tiles.
         if matches!(
             adapter["id"].as_str(),
-            Some("sweden" | "austria" | "greatbritain")
+            Some("sweden" | "austria" | "greatbritain" | "spain")
         ) {
             assert!(preview.is_null(), "{preview}");
             continue;

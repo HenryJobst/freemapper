@@ -1,0 +1,29 @@
+[package]
+name = "freemapper-adapters-es"
+description = "The region adapter of Spain: what freemapper needs to map Spain"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chrono.workspace = true
+freemapper-adapter-api.workspace = true
+freemapper-georef.workspace = true
+freemapper-sources.workspace = true
+geo.workspace = true
+geo-types.workspace = true
+geojson.workspace = true
+las.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+freemapper-adapter-api = { workspace = true, features = ["testing"] }
+freemapper-sources = { workspace = true, features = ["testing"] }
+image.workspace = true
+laz.workspace = true
+tempfile.workspace = true
