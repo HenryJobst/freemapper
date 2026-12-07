@@ -15,6 +15,7 @@ warning-terrain-area-uncovered = { $model } har ingen flise til { $percent } % a
 warning-terrain-general-model = { $percent } % af kortområdet har ingen terrænmodel fra LiDAR HD; højderne dér kommer fra IGN's generelle højdemodel, som kan være grovere
 warning-terrain-coarse-source = Terrænmodellet for Spanien har en cellestørrelse på 5 m (IGN, fra PNOA-LiDAR); højdekurver, skyggerelief og hældning er grovere end fra en 1 m-model, og små skrænter, knolde og huller går tabt
 warning-terrain-coarse-osni = højderne i Nordirland kommer fra OSNI 50 m DTM med én højde for hver 50 m; højdekurver, skyggerelief og hældning viser kun terrænets grove form, og skrænter, knolde, huller og små bakker går tabt
+warning-terrain-coarse-osni-share = { $percent } % af kortområdet har ingen LiDAR fra Nordirland; højderne der kommer fra OSNI 50 m DTM med én højde for hver 50 m, så højdekurver, skyggerelief og hældning viser kun terrænets grove form der, og skrænter, knolde, huller og små bakker går tabt
 warning-catastro-tiles-missing = Catastro svarede ikke for { $percent } % af kortområdet; der kan mangle bygninger der
 warning-beyond-coverage = en del af kortområdet ligger uden for de understøttede delstater. Den ligger i udlandet, på havet eller i en delstat, freemapper endnu ikke understøtter, for eksempel Thüringen. Delstaterne har ingen data dér, så ortofotoet kan være hvidt, og ALKIS giver ingen bygninger eller arealanvendelse
 # A warning whose text is an error.

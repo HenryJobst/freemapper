@@ -59,10 +59,13 @@ Wales and NatureScot, and Scheduled Monuments and Listed Buildings from Historic
 
 Northern Ireland is a preview for schoolyard, sprint and forest maps. Buildings, paths and land use come from the
 Geofabrik extract of Ireland and Northern Ireland (about 400 MB on the first map). The terrain is the OSNI Open Data
-50 m DTM (one ZIP of 37 MB, downloaded once and kept in the cache as a grid of about 41 MB). Heights every 50 m are
-coarse: every map says so in the `warning:` line `the heights of Northern Ireland come from the OSNI 50 m DTM …`;
-pass it on, and say that a forest map there shows only the broad shape of the ground. There is no orthophoto and no
-permit notes yet (`permits` refuses an area there). The area must lie wholly in Northern Ireland.
+50 m DTM (one ZIP of 37 MB, downloaded once and kept in the cache as a grid of about 41 MB) and, where it was flown
+(along many rivers, Belfast, the shores of Lough Neagh), the 1 m LiDAR DTM and DSM of OpenDataNI: only the 1 km tiles
+under the map are read from the large ZIPs by range requests, and `estimate_download` names them. A map wholly off the
+LiDAR says so in the `warning:` line `the heights of Northern Ireland come from the OSNI 50 m DTM …`; a map partly on
+it names the share with only coarse heights (`… % of the map area has no LiDAR of Northern Ireland …`). Pass either
+on, and say that a forest map with coarse heights shows only the broad shape of the ground. There is no orthophoto
+and no permit notes yet (`permits` refuses an area there). The area must lie wholly in Northern Ireland.
 
 ## Install
 

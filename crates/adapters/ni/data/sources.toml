@@ -4,10 +4,12 @@ licence_credit = "Open Government Licence v3.0 (https://www.nationalarchives.gov
 id = "northernireland"
 
 [net]
-# OpenDataNI answers the download with a redirect to its Cloudflare R2 bucket.
+# OpenDataNI answers the download with a redirect to its Cloudflare R2 bucket; the LiDAR of the
+# Department for Infrastructure (Belfast 2006, Lough Neagh 2017) lies in an Azure blob store.
 hosts = [
     "admin.opendatani.gov.uk",
     "83025b28472d6aa2bf5ae59f3724aa78.eu.r2.cloudflarestorage.com",
+    "opendatani.blob.core.windows.net",
 ]
 
 [terrain]

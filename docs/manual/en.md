@@ -2272,10 +2272,21 @@ UTM 29N or 30N according to its centre; freemapper moves the heights from the Ir
 seven-parameter transformation, good to about 1 m.
 
 The model has one height every 50 m. freemapper interpolates it to 5 m cells, but contours, hillshade and slope show
-only the broad shape of the ground, and banks, knolls, pits and small hills are lost. Every map says so in a warning.
-That is fine for a flat schoolyard or park, poor for a forest map. There is no orthophoto and no surface model, and
-no permit notes yet: `freemapper permits` refuses an area in Northern Ireland. The map area must lie wholly in
-Northern Ireland (ADR 0248).
+only the broad shape of the ground, and banks, knolls, pits and small hills are lost. That is fine for a flat
+schoolyard or park, poor for a forest map.
+
+Along many rivers and around Belfast and Lough Neagh there is LiDAR with 1 m cells: the River Basin LiDAR of OSNI
+(2004 to 2014) and the surveys of the Department for Infrastructure (Belfast 2006, Lough Neagh 2017), also open under
+the Open Government Licence. They come as large ZIPs on OpenDataNI. freemapper knows from an index it ships which 1 km
+tiles lie where and reads only the tiles under the map from these ZIPs, a few hundred kB to a few MB each; the estimate on the area page and
+`estimate_download` name them. The tiles stay in the cache. Where surveys overlap, the newest one counts. Where
+the LiDAR lies, the terrain has 1 m cells, and the surface model of the same survey gives the nDSM and the vegetation
+candidates. Where it has gaps, the heights come from the 50 m model, and the map warns with the share of the area
+that has only these coarse heights. A map with no LiDAR at all keeps the warning about the 50 m model. Some surveys
+have no surface model as a grid (most of 2010), so there is no nDSM there.
+
+There is no orthophoto and no permit notes yet: `freemapper permits` refuses an area in Northern Ireland. The map
+area must lie wholly in Northern Ireland (ADR 0248).
 
 ### Austria
 

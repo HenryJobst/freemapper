@@ -2374,10 +2374,22 @@ Karte liegt je nach ihrer Mitte in ETRS89 / UTM 29N oder 30N; freemapper übertr
 veröffentlichten Sieben-Parameter-Transformation, die auf etwa 1 m genau ist.
 
 Das Modell hat alle 50 m eine Höhe. freemapper interpoliert es auf 5-m-Zellen, aber Höhenlinien, Schummerung und
-Neigung zeigen nur die grobe Form des Geländes; Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren. Jede Karte
-sagt das in einer Warnung. Für einen flachen Schulhof oder Park reicht das, für eine Waldkarte kaum. Es gibt kein
-Luftbild, kein Oberflächenmodell und noch keine Genehmigungshinweise: `freemapper permits` lehnt ein Gebiet in
-Nordirland ab. Das Kartengebiet muss ganz in Nordirland liegen (ADR 0248).
+Neigung zeigen nur die grobe Form des Geländes; Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren. Für einen
+flachen Schulhof oder Park reicht das, für eine Waldkarte kaum.
+
+Entlang vieler Flüsse und um Belfast und den Lough Neagh gibt es LiDAR mit 1-m-Zellen: das River Basin LiDAR der OSNI
+(2004 bis 2014) und die Befliegungen des Department for Infrastructure (Belfast 2006, Lough Neagh 2017), ebenfalls
+offen unter der Open Government Licence. Sie liegen als große ZIPs auf OpenDataNI. freemapper weiß aus einem
+mitgelieferten Index, welche 1-km-Kacheln wo liegen, und liest aus diesen ZIPs nur die Kacheln unter der Karte, je
+einige hundert kB bis wenige MB; die Schätzung der Gebietsseite und `estimate_download` nennen sie. Die Kacheln bleiben im Cache.
+Wo sich Befliegungen überlagern, gilt die neueste. Wo das LiDAR liegt, hat das Gelände 1-m-Zellen, und das
+Oberflächenmodell derselben Befliegung liefert das nDSM und die Vegetationskandidaten. Wo es Lücken hat, kommen die
+Höhen aus dem 50-m-Modell, und die Karte warnt mit dem Anteil der Fläche, der nur diese groben Höhen hat. Eine Karte
+ganz ohne LiDAR behält die Warnung zum 50-m-Modell. Manche Befliegungen haben kein Oberflächenmodell als Raster (das
+meiste von 2010); dort gibt es kein nDSM.
+
+Es gibt kein Luftbild und noch keine Genehmigungshinweise: `freemapper permits` lehnt ein Gebiet in Nordirland ab. Das
+Kartengebiet muss ganz in Nordirland liegen (ADR 0248).
 
 ### Österreich
 
