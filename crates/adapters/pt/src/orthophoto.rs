@@ -66,7 +66,8 @@ fn blocks(grid: &GridSpec) -> Vec<GridSpec> {
     out
 }
 
-/// The image grid in PT-TM06 that holds `block` (in `crs`) with a margin, on whole pixels.
+/// The image grid in PT-TM06 that holds `block` (in `crs`) with a margin, on whole pixels; none
+/// when the image would be larger than the WMS answers ([`MAX_PX`]).
 fn source_grid(block: &GridSpec, crs: Crs) -> Option<GridSpec> {
     let b = block.bounds();
     let mut out: Option<BoundingBox> = None;
@@ -94,12 +95,16 @@ fn source_grid(block: &GridSpec, crs: Crs) -> Option<GridSpec> {
     let margin = MARGIN_PX * px;
     let west = ((o.min_e - margin) / px).floor() * px;
     let north = ((o.max_n + margin) / px).ceil() * px;
-    Some(GridSpec {
+    let width = ((o.max_e + margin - west) / px).ceil();
+    let height = ((north - (o.min_n - margin)) / px).ceil();
+    // The WMS answers no larger image; checked before any pixel is held.
+    let fits = |side: f64| side <= f64::from(MAX_PX);
+    (fits(width) && fits(height)).then_some(GridSpec {
         west,
         north,
         pixel_size: px,
-        width: ((o.max_e + margin - west) / px).ceil() as u32,
-        height: ((north - (o.min_n - margin)) / px).ceil() as u32,
+        width: width as u32,
+        height: height as u32,
     })
 }
 
@@ -229,7 +234,8 @@ pub fn download(
     for block in blocks(&grid) {
         let source = source_grid(&block, crs).ok_or_else(|| FetchError::Http {
             url: WMS_URL.to_string(),
-            message: "the map area has no position in PT-TM06".to_string(),
+            message: "the map area has no position in PT-TM06 or a block of it is too large"
+                .to_string(),
         })?;
         let image = fetch_image(fetcher, &source)?;
         warp_block(&mut mosaic, (&grid, &block), (&image, &source), crs)?;
@@ -353,6 +359,27 @@ mod tests {
             let [r, _, b] = image.get_pixel(px, py).0;
             assert_eq!(r > b, red, "{x}: {r} {b}");
         }
+    }
+
+    #[test]
+    fn a_block_whose_image_would_pass_the_limit_of_the_wms_has_no_source_grid() {
+        // 3800 cells of 10 m high: the image in 25 cm pixels would be about 150 000 pixels high,
+        // though its width of 10 cells would fit.
+        let at = tm06::from_tm06(Crs::Utm29, -100_000.0, -100_000.0).unwrap();
+        let tall = GridSpec {
+            west: at.easting,
+            north: at.northing,
+            pixel_size: 10.0,
+            width: 10,
+            height: BLOCK_PX,
+        };
+        assert_eq!(source_grid(&tall, Crs::Utm29), None);
+        let wide = GridSpec {
+            width: BLOCK_PX,
+            height: 10,
+            ..tall
+        };
+        assert_eq!(source_grid(&wide, Crs::Utm29), None);
     }
 
     #[test]
