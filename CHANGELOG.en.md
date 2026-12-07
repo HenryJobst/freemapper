@@ -27,6 +27,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Changed
 
 - freemapper-core v0.40.0 instead of v0.39.0: the library brings the scale ranges of the map kinds and reads an `.ocd` below 1:4000 with enlarged symbols.
+- France is usable and no longer a preview; the README, the manual and AGENTS.md say so.
 - Manual, chapter 11 (OCAD): an opening sentence says what the chapter is for before the files of the folder `ocad/` follow. The website takes the start of a chapter as the description for search engines; so far that was the file list.
 - `AGENTS.md`: When the person describes only part of a place (the southern half of a city park, say), the agent writes the polygon itself and creates the project with `init --geojson` (MCP: `create_project` with `geojson`) instead of asking the person to draw it. New are the GeoJSON format, the limit of 4000 m per side and the hint to open the area page in the normal browser, not in a narrow preview pane. Claude Desktop in its Code view uses the command line; only plain chat uses the MCP server.
 - The OCAD base map `<name>.ocd` now holds every symbol of the standard (ISSprOM 2019, school set, ISOM 2017-2) as a placeholder, used or not. You can keep drawing at once without loading symbols first. Candidate files and training maps keep only the symbols they use.
