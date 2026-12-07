@@ -1778,6 +1778,22 @@ pub(crate) mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
+    async fn scale_ranges_come_from_the_engine() {
+        let (selector, _dir) = page_with(plain_defaults(), None).await;
+        let answer = project_json(&selector).await;
+        let range = |kind: MapKind| json!([kind.scale_range().start(), kind.scale_range().end()]);
+        assert_eq!(
+            answer["scale_ranges"],
+            json!({
+                "schoolyard": range(MapKind::Schoolyard),
+                "sprint": range(MapKind::Sprint),
+                "forest": range(MapKind::Forest),
+            })
+        );
+        assert_eq!(answer["scale_ranges"]["sprint"], json!([500, 8000]));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
     async fn running_is_null_without_a_job_and_describes_one_otherwise() {
         let hub = Arc::new(JobHub::default());
         let (selector, dir) = page_with(plain_defaults(), Some(Arc::clone(&hub))).await;

@@ -585,6 +585,51 @@ fn save_with_the_current_revision_goes_through() {
 }
 
 #[test]
+fn save_refuses_an_unusual_scale_without_confirmation() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let project = dir.path().join("sprint");
+    let selector = Selector::start(&project, cache.path(), &[]);
+    let body = |accept: Option<bool>| {
+        let mut body = json!({ "area": school_area(), "kind": "sprint", "scale": 2000 });
+        if let Some(accept) = accept {
+            body["accept_unusual_scale"] = json!(accept);
+        }
+        body
+    };
+    for accept in [None, Some(false)] {
+        let (status, answer) = selector.post("api/save", body(accept));
+        assert_eq!(status, 400, "{answer}");
+        assert!(
+            answer["error"].as_str().unwrap().contains("accept_unusual_scale"),
+            "{answer}"
+        );
+        assert!(!project.join("freemapper.toml").exists());
+    }
+    let (status, answer) = selector.post("api/save", body(Some(true)));
+    assert_eq!(status, 200, "{answer}");
+    let text = std::fs::read_to_string(project.join("freemapper.toml")).unwrap();
+    assert!(text.contains("scale_denominator = 2000"), "{text}");
+}
+
+#[test]
+fn save_refuses_a_scale_outside_the_range() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let project = dir.path().join("sprint");
+    let selector = Selector::start(&project, cache.path(), &[]);
+    // Confirmation does not widen the range.
+    let (status, answer) = selector.post(
+        "api/save",
+        json!({ "area": school_area(), "kind": "sprint", "scale": 8001, "accept_unusual_scale": true }),
+    );
+    assert_eq!(status, 400, "{answer}");
+    let error = answer["error"].as_str().unwrap();
+    assert!(error.contains("1:500") && error.contains("1:8000"), "{answer}");
+    assert!(!project.join("freemapper.toml").exists());
+}
+
+#[test]
 fn first_save_needs_no_revision() {
     let dir = tempfile::tempdir().unwrap();
     let cache = tempfile::tempdir().unwrap();
