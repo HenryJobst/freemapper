@@ -48,7 +48,7 @@ const MAX_CELLS: u32 = 1000;
 const MARGIN_M: f64 = 10.0;
 /// The most pixels of one orthophoto request per side.
 const MAX_PX: u32 = 2000;
-/// Below this a height is no data (the service writes -9999).
+/// At or below this a height is no data (the service writes -9999).
 const NODATA_BELOW: f64 = -9000.0;
 /// MB of the terrain answer per km²: float ASCII, about 9 characters per 5 m cell.
 const TERRAIN_MB_PER_KM2: f64 = 0.4;
@@ -541,6 +541,110 @@ mod tests {
         let raster = decode_asc(text.as_bytes()).unwrap();
         assert_eq!(raster.get(0, 0), 7.0);
         assert!(raster.get(1, 0).is_nan());
+    }
+
+    /// A declared no-data value other than -9999 and a -9999 without it both become `NaN`; catches
+    /// `&&` turned into `||` and `-` turned into `+` or `/` in the no-data test of `decode_asc`.
+    #[test]
+    fn any_declared_no_data_value_and_minus_9999_become_nan() {
+        let mut text = String::from_utf8(asc(0.0, 0.0, 3, 1, |_, _| 7.0)).unwrap();
+        text = text
+            .replace("NODATA_value -9999", "NODATA_value -1")
+            .replace("7.000 7.000 7.000", "7.000 -1 -9999");
+        let raster = decode_asc(text.as_bytes()).unwrap();
+        assert_eq!(raster.get(0, 0), 7.0);
+        assert!(raster.get(1, 0).is_nan(), "{}", raster.get(1, 0));
+        assert!(raster.get(2, 0).is_nan(), "{}", raster.get(2, 0));
+    }
+
+    /// -9000 itself is no data, and so is a height that lies exactly 1e-6 from the declared value
+    /// (0 against -0.000001); catches `>` turned into `>=` twice in the no-data test of
+    /// `decode_asc`.
+    #[test]
+    fn the_bounds_of_no_data_count_as_no_data() {
+        let mut text = String::from_utf8(asc(0.0, 0.0, 3, 1, |_, _| 7.0)).unwrap();
+        text = text
+            .replace("NODATA_value -9999", "NODATA_value -0.000001")
+            .replace("7.000 7.000 7.000", "7.000 -9000 0");
+        let raster = decode_asc(text.as_bytes()).unwrap();
+        assert_eq!(raster.get(0, 0), 7.0);
+        assert!(raster.get(1, 0).is_nan(), "{}", raster.get(1, 0));
+        assert!(raster.get(2, 0).is_nan(), "{}", raster.get(2, 0));
+    }
+
+    /// An HTML page instead of heights is the answer of the service, not a grid without a header;
+    /// catches `||` turned into `&&` in `decode_asc`.
+    #[test]
+    fn a_page_of_markup_is_named_as_the_answer_of_the_service() {
+        let error = decode_asc(b"<html><body>Service unavailable</body></html>").unwrap_err();
+        assert!(error.starts_with("the service answered: "), "{error}");
+        assert!(error.contains("Service unavailable"), "{error}");
+    }
+
+    /// The text of an `ExceptionReport` alone, not the whole report; catches the deleted `!` in
+    /// `service_text`.
+    #[test]
+    fn the_text_of_an_exception_report_stands_alone() {
+        let xml = "<ows:ExceptionReport><ows:Exception><ows:ExceptionText> Coverage X not found \
+                   </ows:ExceptionText></ows:Exception></ows:ExceptionReport>";
+        assert_eq!(service_text(xml), "Coverage X not found");
+        // An empty text names the start of the answer instead.
+        let empty =
+            "<ows:ExceptionReport><ows:ExceptionText></ows:ExceptionText></ows:ExceptionReport>";
+        assert_eq!(service_text(empty), one_line(empty, 200));
+    }
+
+    /// Pieces of a grid of 2 m cells: their corners in metres and the cut last row and column;
+    /// catches `*` turned into `/` and `-` turned into `+` in `pieces_of`.
+    #[test]
+    fn the_pieces_of_a_coarse_grid_lie_at_their_corners_and_the_last_ones_are_cut() {
+        let grid = GridSpec {
+            west: 1000.0,
+            north: 9000.0,
+            pixel_size: 2.0,
+            width: 2500,
+            height: 1500,
+        };
+        let pieces = pieces_of(&grid);
+        let got: Vec<(f64, f64, u32, u32)> = pieces
+            .iter()
+            .map(|p| (p.west, p.north, p.width, p.height))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                (1000.0, 9000.0, 1000, 1000),
+                (3000.0, 9000.0, 1000, 1000),
+                (5000.0, 9000.0, 500, 1000),
+                (1000.0, 7000.0, 1000, 500),
+                (3000.0, 7000.0, 1000, 500),
+                (5000.0, 7000.0, 500, 500),
+            ]
+        );
+        assert!(pieces.iter().all(|p| p.pixel_size == 2.0));
+    }
+
+    /// A ramp laid on a grid of 2 m cells is read at the centres of those cells; catches `*`
+    /// turned into `/` in `lay_on`.
+    #[test]
+    fn a_ramp_laid_on_a_coarse_piece_is_read_at_the_centres_of_its_cells() {
+        let native = decode_asc(&asc(E - 20.0, N - 20.0, 16, 16, ramp)).unwrap();
+        let piece = GridSpec {
+            west: E,
+            north: N + 40.0,
+            pixel_size: 2.0,
+            width: 20,
+            height: 20,
+        };
+        let laid = lay_on(&native, piece, Crs::Utm30);
+        for (x, y) in [(0u32, 0u32), (19, 19), (7, 12)] {
+            let want = ramp(
+                E + (f64::from(x) + 0.5) * 2.0,
+                N + 40.0 - (f64::from(y) + 0.5) * 2.0,
+            );
+            let got = f64::from(laid.get(x, y));
+            assert!((got - want).abs() < 0.01, "{x} {y}: {got} {want}");
+        }
     }
 
     #[test]

@@ -539,6 +539,37 @@ mod tests {
             .collect()
     }
 
+    /// A building outside a member (here in `additionalObjects`) is not a feature of the answer;
+    /// catches `&&` turned into `||` where `parse_buildings` starts a feature.
+    #[test]
+    fn only_the_members_are_read_as_buildings() {
+        let outside = member("ES.SDGC.BU.x", 0.0, 0.0, 10.0, false, "1_residential")
+            .replace("wfs:member>", "wfs:additionalObjects>");
+        let inside = member("ES.SDGC.BU.y", 50.0, 0.0, 10.0, false, "1_residential");
+        let found = parse_buildings(&collection(&[outside, inside])).unwrap();
+        let ids: Vec<&str> = found.iter().map(|b| b.id.as_str()).collect();
+        assert_eq!(ids, ["ES.SDGC.BU.y"]);
+    }
+
+    /// Two buildings in one member are two buildings: the first ends with its own element, not
+    /// with the member; catches `+` turned into `*` in the depth of the feature in
+    /// `parse_buildings`.
+    #[test]
+    fn two_buildings_in_one_member_are_read_apart() {
+        let first = member("ES.SDGC.BU.a", 0.0, 0.0, 10.0, false, "1_residential");
+        let second = member("ES.SDGC.BU.b", 50.0, 0.0, 10.0, false, "3_industrial");
+        let both = format!(
+            "{}{}",
+            first.strip_suffix("</wfs:member>").unwrap(),
+            second.strip_prefix("<wfs:member>").unwrap()
+        );
+        let found = parse_buildings(&collection(&[both])).unwrap();
+        let ids: Vec<&str> = found.iter().map(|b| b.id.as_str()).collect();
+        assert_eq!(ids, ["ES.SDGC.BU.a", "ES.SDGC.BU.b"]);
+        assert_eq!(found[1].current_use.as_deref(), Some("3_industrial"));
+        assert!((found[0].footprint.unsigned_area() - 100.0).abs() < 1e-6);
+    }
+
     #[test]
     fn the_tiles_cover_the_box_without_overlap_and_none_is_larger_than_300_m() {
         let b = bbox(1000.0, 700.0);

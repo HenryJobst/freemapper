@@ -636,4 +636,114 @@ mod tests {
         let small = small.iter().find(|i| i.what.contains("Catastro")).unwrap();
         assert!((small.megabytes - 0.1).abs() < 1e-9, "{small:?}");
     }
+
+    /// The buildings of an area away from the origin are estimated by its width and height;
+    /// catches `-` turned into `+` in the area of the estimate.
+    #[test]
+    fn the_estimate_of_the_buildings_follows_the_size_of_the_area_not_its_position() {
+        use freemapper_adapter_api::cache::CacheDir;
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let bbox = BoundingBox {
+            min_e: 440_000.0,
+            min_n: 4_474_000.0,
+            max_e: 441_000.0,
+            max_n: 4_476_000.0,
+        };
+        let area = EstimateArea {
+            bbox_25833: bbox,
+            map_bbox: bbox,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+        };
+        let items = Spain::new(&[]).estimate(&area, &EstimateEnv { cache: &cache });
+        let catastro = items.iter().find(|i| i.what.contains("Catastro")).unwrap();
+        assert!(
+            (catastro.megabytes - 2.0 * cadastre::MB_PER_KM2).abs() < 1e-9,
+            "{catastro:?}"
+        );
+    }
+
+    /// A project that holds the records in memory.
+    struct Project {
+        dir: std::path::PathBuf,
+        tiles: Vec<freemapper_adapter_api::records::TileRecord>,
+        ndsm_tiles: Vec<freemapper_adapter_api::records::NdsmRecord>,
+        orthophoto: Option<freemapper_adapter_api::records::WmsRecord>,
+        terrain: Option<freemapper_adapter_api::records::WcsRecord>,
+        surface: Option<freemapper_adapter_api::records::WcsRecord>,
+    }
+
+    impl RasterProject for Project {
+        fn records(&mut self) -> freemapper_adapter_api::project::RasterRecords<'_> {
+            freemapper_adapter_api::project::RasterRecords {
+                tiles: &mut self.tiles,
+                ndsm_tiles: &mut self.ndsm_tiles,
+                orthophoto: &mut self.orthophoto,
+                terrain: &mut self.terrain,
+                surface: &mut self.surface,
+            }
+        }
+        fn save(&mut self) -> Result<(), AdapterError> {
+            Ok(())
+        }
+        fn dir(&self) -> &std::path::Path {
+            &self.dir
+        }
+        fn region_bbox(&self) -> BoundingBox {
+            BoundingBox {
+                min_e: 440_000.0,
+                min_n: 4_474_000.0,
+                max_e: 440_040.0,
+                max_n: 4_474_040.0,
+            }
+        }
+        fn crs(&self) -> Crs {
+            Crs::Utm30
+        }
+    }
+
+    /// The guarded rasters hand the fetch on to the IGN and pass its failure back; catches the
+    /// body of `GuardedRasters::fetch` replaced with `Ok(())`.
+    #[test]
+    fn the_guarded_rasters_ask_the_ign_and_report_its_failure() {
+        use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::fetch::FetchMode;
+        use freemapper_adapter_api::testing::MapFetcher;
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = Project {
+            dir: scratch.path().to_path_buf(),
+            tiles: Vec::new(),
+            ndsm_tiles: Vec::new(),
+            orthophoto: None,
+            terrain: None,
+            surface: None,
+        };
+        let bbox = project.region_bbox();
+        // Nothing served: every request fails.
+        let fetcher = MapFetcher::default();
+        let regions = Registry::default();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let mut progress = |_| {};
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        let spain = Spain::new(&[]);
+        let result = spain
+            .rasters()
+            .unwrap()
+            .fetch(&mut env, &mut project, &bbox);
+        assert!(result.is_err());
+        assert!(
+            fetcher.log.borrow().iter().any(|u| u.starts_with(WMS_URL)),
+            "{:?}",
+            fetcher.log.borrow()
+        );
+        assert!(project.terrain.is_none());
+    }
 }
