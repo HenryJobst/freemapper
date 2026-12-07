@@ -23,7 +23,7 @@ use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_attempts, one_line};
 use freemapper_adapter_api::note;
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
-use freemapper_georef::crs::BoundingBox;
+use freemapper_georef::crs::{BoundingBox, Crs};
 use geo::Intersects;
 use geo_types::{LineString, MultiPolygon, Polygon};
 use serde_json::json;
@@ -82,8 +82,20 @@ pub fn tiles(bbox: &BoundingBox) -> Vec<BoundingBox> {
         .collect()
 }
 
-/// The request for the buildings of `tile`, in ETRS89 / UTM of `crs_epsg` (25829, 25830 or
-/// 25831). The service wants `version=2` and the CRS after the four numbers of the box.
+/// The EPSG code the buildings of a map in `crs` are asked in: its own (ETRS89 / UTM 29 to 31)
+/// on the mainland and the Balearic Islands, WGS 84 / UTM 28 (EPSG:32628) on the Canary Islands,
+/// where the service finds nothing for 25828 or 4083. The answer is read as metres of the map:
+/// the two datums differ by about a metre there (`docs/regions/spain-reference.md`).
+pub fn request_epsg(crs: Crs) -> u32 {
+    match crs {
+        Crs::Utm28 => 32628,
+        _ => crs.epsg(),
+    }
+}
+
+/// The request for the buildings of `tile`, in the projected CRS `crs_epsg` ([`request_epsg`]:
+/// 25829, 25830, 25831 or 32628). The service wants `version=2` and the CRS after the four numbers
+/// of the box.
 pub fn tile_url(tile: &BoundingBox, crs_epsg: u32) -> String {
     format!(
         "{WFS_URL}?service=wfs&version=2&request=getfeature&typenames=bu:Building\
@@ -432,7 +444,7 @@ impl AlkisSource for EsCadastre {
         let found = fetch_buildings(
             &fetcher,
             &area.bbox,
-            area.crs.epsg(),
+            request_epsg(area.crs),
             &mut pacer,
             &mut *env.progress,
         )?;
@@ -473,7 +485,6 @@ mod tests {
     use freemapper_adapter_api::note::Note;
     use freemapper_adapter_api::registry::Registry;
     use freemapper_adapter_api::testing::MapFetcher;
-    use freemapper_georef::crs::Crs;
     use geo::Area;
 
     fn bbox(width: f64, height: f64) -> BoundingBox {
@@ -597,6 +608,83 @@ mod tests {
              &bbox=406000,4531000,406300,4531300,urn:ogc:def:crs:EPSG::25830"
         );
         assert!(tile_url(&bbox(300.0, 300.0), 25831).contains("EPSG::25831&bbox="));
+    }
+
+    /// On the Canary Islands the service answers only in WGS 84 / UTM 28 (EPSG:32628); 25828 and
+    /// 4083 give "No records founded" (probe of 2026-12-07). The other zones ask in their own.
+    #[test]
+    fn the_canary_islands_are_asked_in_wgs_84_and_the_rest_in_the_zone_of_the_map() {
+        assert_eq!(request_epsg(Crs::Utm28), 32628);
+        for crs in [Crs::Utm29, Crs::Utm30, Crs::Utm31] {
+            assert_eq!(request_epsg(crs), crs.epsg(), "{crs:?}");
+        }
+    }
+
+    /// A map in zone 28 asks every tile with `EPSG::32628` in `srsname` and in the box, and the
+    /// buildings come back in the zone of the map.
+    #[test]
+    fn a_map_on_the_canary_islands_asks_in_32628_and_keeps_its_zone() {
+        let tenerife = BoundingBox {
+            min_e: 377_000.0,
+            min_n: 3_149_500.0,
+            max_e: 377_500.0,
+            max_n: 3_149_800.0,
+        };
+        let fetcher = MapFetcher::default();
+        let urls: Vec<String> = tiles(&tenerife)
+            .iter()
+            .map(|t| tile_url(t, 32628))
+            .collect();
+        assert_eq!(urls.len(), 2);
+        for url in &urls {
+            assert!(
+                url.contains("&srsname=EPSG::32628&")
+                    && url.ends_with(",urn:ogc:def:crs:EPSG::32628"),
+                "{url}"
+            );
+            fetcher.insert(
+                url,
+                collection(&[member(
+                    "ES.SDGC.BU.38038A",
+                    377_010.0,
+                    3_149_510.0,
+                    10.0,
+                    false,
+                    "1_residential",
+                )]),
+            );
+        }
+        let source = EsCadastre {
+            policy: UrlPolicy::new(["ovc.catastro.meh.es"]).unwrap(),
+            sleep: |_| {},
+            own_cadastres: MultiPolygon(Vec::new()),
+        };
+        let regions = Registry::default();
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let mut progress = |_: Note| {};
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        let area = FetchArea {
+            region_bbox: tenerife,
+            crs: Crs::Utm28,
+            bbox: tenerife,
+        };
+        let part = source.buildings(&mut env, &area).unwrap();
+        assert_eq!(*fetcher.log.borrow(), urls);
+        assert_eq!(part.crs, Crs::Utm28);
+        assert_eq!(part.features.len(), 1);
+        // The coordinates are taken as they come (32628 and 25828 differ by well under 2 m).
+        let first = &part.features[0]["geometry"]["coordinates"][0][0][0];
+        assert_eq!(first[0].as_f64(), Some(377_010.0));
+        assert_eq!(first[1].as_f64(), Some(3_149_510.0));
     }
 
     #[test]

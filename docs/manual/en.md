@@ -2168,11 +2168,11 @@ names the services and layers (ADR 0235).
 
 ### Spain
 
-Spain is a preview: mainland Spain and the Balearic Islands, without the Canary Islands, Ceuta and Melilla. The terrain
+Spain is a preview: mainland Spain, the Balearic and the Canary Islands, without Ceuta and Melilla. The terrain
 model and the orthophoto (PNOA) come from the Instituto Geográfico Nacional (IGN), open under CC BY 4.0 and without a
 key. The buildings come from the INSPIRE service of the Dirección General del Catastro, also without a key. Paths and
 land use come from OpenStreetMap; freemapper downloads the extract of the region (15 to 275 MB), not the one of the
-whole country. A map lies in ETRS89 / UTM 29N, 30N or 31N according to its centre.
+whole country. A map lies in ETRS89 / UTM 29N, 30N or 31N according to its centre, on the Canary Islands in UTM 28N.
 
 Quirks of the data:
 
@@ -2189,6 +2189,9 @@ Quirks of the data:
   OpenStreetMap. The same happens when the service is down.
 - The cadastre licence allows only transformed data to be passed on. freemapper therefore keeps the buildings it
   drew, never the raw answers of the service.
+- On the Canary Islands the terrain model comes from a coverage of its own in REGCAN95. freemapper asks for the
+  buildings there in WGS 84, the only system the cadastre service answers in. Both differ from ETRS89 by less than
+  about a metre. Geofabrik files the OSM extract of the islands (58 MB) as `canary-islands` under Africa.
 - No point clouds and no permit notes yet: `freemapper permits` refuses an area in Spain.
 - Example maps show the [old town of Segovia and the forest above Cercedilla](../../examples/international.en.md#spain).
 

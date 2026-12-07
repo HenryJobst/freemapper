@@ -1269,7 +1269,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1727,8 +1727,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-contract"
-version = "0.40.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.40.0#679f167d845e9aca073a72d4846623b0e9f792c0"
+version = "0.41.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#e5ca25979d875caacd29f2bd052f0e4759b2cc90"
 dependencies = [
  "freemapper-omap",
  "serde",
@@ -1738,8 +1738,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-course"
-version = "0.40.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.40.0#679f167d845e9aca073a72d4846623b0e9f792c0"
+version = "0.41.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#e5ca25979d875caacd29f2bd052f0e4759b2cc90"
 dependencies = [
  "freemapper-georef",
  "freemapper-omap",
@@ -1750,16 +1750,16 @@ dependencies = [
 
 [[package]]
 name = "freemapper-fs"
-version = "0.40.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.40.0#679f167d845e9aca073a72d4846623b0e9f792c0"
+version = "0.41.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#e5ca25979d875caacd29f2bd052f0e4759b2cc90"
 dependencies = [
  "same-file",
 ]
 
 [[package]]
 name = "freemapper-georef"
-version = "0.40.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.40.0#679f167d845e9aca073a72d4846623b0e9f792c0"
+version = "0.41.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#e5ca25979d875caacd29f2bd052f0e4759b2cc90"
 
 [[package]]
 name = "freemapper-manifest"
@@ -1781,8 +1781,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-omap"
-version = "0.40.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.40.0#679f167d845e9aca073a72d4846623b0e9f792c0"
+version = "0.41.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#e5ca25979d875caacd29f2bd052f0e4759b2cc90"
 dependencies = [
  "quick-xml 0.42.0",
  "thiserror 2.0.21",
@@ -1790,8 +1790,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-render"
-version = "0.40.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.40.0#679f167d845e9aca073a72d4846623b0e9f792c0"
+version = "0.41.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#e5ca25979d875caacd29f2bd052f0e4759b2cc90"
 dependencies = [
  "freemapper-course",
  "freemapper-omap",
@@ -1835,8 +1835,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-text"
-version = "0.40.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.40.0#679f167d845e9aca073a72d4846623b0e9f792c0"
+version = "0.41.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#e5ca25979d875caacd29f2bd052f0e4759b2cc90"
 dependencies = [
  "fluent-bundle",
  "fluent-syntax",
@@ -1845,8 +1845,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-update"
-version = "0.40.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.40.0#679f167d845e9aca073a72d4846623b0e9f792c0"
+version = "0.41.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#e5ca25979d875caacd29f2bd052f0e4759b2cc90"
 dependencies = [
  "flate2",
  "freemapper-fs",
@@ -1860,8 +1860,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-web"
-version = "0.40.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.40.0#679f167d845e9aca073a72d4846623b0e9f792c0"
+version = "0.41.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#e5ca25979d875caacd29f2bd052f0e4759b2cc90"
 dependencies = [
  "axum",
  "getrandom 0.4.3",
@@ -3949,7 +3949,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.4.15",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3962,7 +3962,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4477,7 +4477,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5202,7 +5202,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

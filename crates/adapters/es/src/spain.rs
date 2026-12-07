@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The adapter `spain`: mainland Spain and the Balearic Islands as one region. The outline and
-//! the OSM extracts are the 16 regional ones of Geofabrik, embedded as GeoJSON in WGS 84 and
-//! projected to EPSG:25833. The buildings are the Catastro's ([`EsCadastre`]), the land use comes
+//! The adapter `spain`: mainland Spain, the Balearic and the Canary Islands as one region. The
+//! outline and the OSM extracts are the 17 regional ones of Geofabrik (16 under `europe/spain`, the
+//! Canary Islands under `africa`), embedded as GeoJSON in WGS 84 and projected to EPSG:25833. Maps
+//! on the Canary Islands lie in zone 28 (EPSG:25828), the others in zone 29, 30 or 31. The buildings are the Catastro's ([`EsCadastre`]), the land use comes
 //! from OSM ([`Coverage::Rasters`], as in Austria); the terrain and the orthophoto are the IGN's.
 
 use std::collections::BTreeMap;
@@ -39,8 +40,8 @@ pub const SPAIN: &str = "spain";
 /// INSPIRE services of the Catastro.
 pub const HOSTS: [&str; 3] = ["servicios.idee.es", "www.ign.es", "ovc.catastro.meh.es"];
 
-/// The outline of the mainland and the Balearic Islands, WGS 84 (coarse: it holds the sea
-/// between them).
+/// The outline of the mainland and the Balearic Islands, and that of the Canary Islands, WGS 84
+/// (coarse: each holds the sea between its islands).
 const OUTLINE: &str = include_str!("../data/spain.geojson");
 
 /// The clipping polygons of the regional Geofabrik extracts, WGS 84, with their paths and sizes.
@@ -332,13 +333,75 @@ mod tests {
             assert!(spain.boundary().contains(&at(lat, lon)), "{name}");
         }
         for (name, lat, lon) in [
-            ("Las Palmas", 28.12, -15.43),
             ("Lisbon", 38.72, -9.14),
             ("Andorra", 42.51, 1.52),
             ("Perpignan", 42.70, 2.90),
         ] {
             assert!(!spain.boundary().contains(&at(lat, lon)), "{name}");
         }
+    }
+
+    /// The seven islands, and neither Morocco, Western Sahara nor Madeira, which lie near the
+    /// coarse polygon of the Geofabrik extract.
+    #[test]
+    fn the_outline_holds_the_canary_islands_and_not_africa_or_madeira() {
+        let spain = Spain::new(&[]);
+        for (name, lat, lon) in [
+            ("Santa Cruz de Tenerife", 28.468, -16.254),
+            ("Las Palmas de Gran Canaria", 28.10, -15.42),
+            ("Arrecife", 28.96, -13.55),
+            ("Valverde", 27.81, -17.91),
+        ] {
+            assert!(spain.boundary().contains(&at(lat, lon)), "{name}");
+        }
+        for (name, lat, lon) in [
+            ("Agadir", 30.42, -9.60),
+            ("Funchal", 32.65, -16.91),
+            ("Laayoune", 27.15, -13.20),
+        ] {
+            assert!(!spain.boundary().contains(&at(lat, lon)), "{name}");
+        }
+    }
+
+    /// The Canary Islands lie in zone 28, also El Hierro in the far west and Lanzarote in the
+    /// east; Galicia stays in zone 29.
+    #[test]
+    fn a_map_on_the_canary_islands_lies_in_zone_28() {
+        let spain = Spain::new(&[]);
+        let zone = |lat, lon| spain.crs_for(LatLon { lat, lon });
+        assert_eq!(zone(28.468, -16.254), Crs::Utm28);
+        assert_eq!(zone(28.10, -15.42), Crs::Utm28);
+        assert_eq!(zone(27.81, -17.91), Crs::Utm28);
+        assert_eq!(zone(28.96, -13.55), Crs::Utm28);
+        assert_eq!(zone(43.37, -8.40), Crs::Utm29);
+        assert_eq!(Crs::Utm28.epsg(), 25828);
+    }
+
+    #[test]
+    fn the_extract_of_the_canary_islands_holds_tenerife() {
+        let spain = Spain::new(&[]);
+        let osm = &spain.info().osm;
+        let tenerife = at(28.468, -16.254);
+        let held: Vec<&OsmExtractInfo> = (0..osm.len())
+            .filter(|&i| spain.extract_boundary(i).unwrap().contains(&tenerife))
+            .map(|i| &osm[i])
+            .collect();
+        assert_eq!(held.len(), 1, "{held:?}");
+        assert_eq!(
+            held[0].geofabrik_path,
+            "africa/canary-islands/canary-islands"
+        );
+        assert_eq!(held[0].prefix, "es-canary-islands_");
+        assert_eq!(
+            held[0].url(),
+            "https://download.geofabrik.de/africa/canary-islands/canary-islands-latest.osm.pbf"
+        );
+        assert_eq!(held[0].label, "Canary Islands");
+        assert!(
+            (held[0].megabytes - 58.0).abs() < 1.0,
+            "{}",
+            held[0].megabytes
+        );
     }
 
     #[test]
@@ -352,14 +415,14 @@ mod tests {
     }
 
     #[test]
-    fn each_of_the_16_extracts_has_its_polygon() {
+    fn each_of_the_17_extracts_has_its_polygon() {
         let spain = Spain::new(&[]);
         let osm = &spain.info().osm;
-        assert_eq!(osm.len(), 16);
+        assert_eq!(osm.len(), 17);
         for index in 0..osm.len() {
             assert!(spain.extract_boundary(index).is_some(), "{index}");
         }
-        assert!(spain.extract_boundary(16).is_none());
+        assert!(spain.extract_boundary(17).is_none());
         let madrid = at(40.42, -3.70);
         let held: Vec<&str> = (0..osm.len())
             .filter(|&i| spain.extract_boundary(i).unwrap().contains(&madrid))
@@ -504,7 +567,7 @@ mod tests {
         let fetcher = MapFetcher::default();
         for tile in cadastre::tiles(&area.bbox) {
             fetcher.insert(
-                &cadastre::tile_url(&tile, crs.epsg()),
+                &cadastre::tile_url(&tile, cadastre::request_epsg(crs)),
                 b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\
                   <gml:FeatureCollection xmlns:gml=\"http://www.opengis.net/gml/3.2\"/>"
                     .to_vec(),
