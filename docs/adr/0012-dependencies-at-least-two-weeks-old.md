@@ -3,7 +3,8 @@
 Date: 2026-11-07
 Status: Accepted
 
-Amended by ADR 0067: the suite's own crates from freemapper-core are exempt.
+Amended by ADR 0067: the suite's own crates from freemapper-core are exempt. Amended by ADR 0244: a release
+that fixes a RustSec advisory may be taken on the day it appears.
 
 ## Context
 

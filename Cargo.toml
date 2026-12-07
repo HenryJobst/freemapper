@@ -26,20 +26,20 @@ freemapper-sources = { path = "crates/freemapper-sources" }
 # Shared crates of the suite, all pinned to one release tag of freemapper-core (ADR 0067), so the
 # lock file holds a single copy of the core workspace.
 # The views of a finished map (core ADR 0039): which symbols a training view keeps.
-freemapper-omap = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.35.0" }
-freemapper-fs = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.35.0" }
-freemapper-georef = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.35.0" }
-freemapper-web = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.35.0" }
+freemapper-omap = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.39.0" }
+freemapper-fs = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.39.0" }
+freemapper-georef = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.39.0" }
+freemapper-web = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.39.0" }
 # Program texts with Fluent and the language detection of the suite (ADR 0092).
-freemapper-text = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.35.0" }
+freemapper-text = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.39.0" }
 # The suite contract (ADR 0095): the program links the shared types only (map kinds, reserved words); the
 # tests add the fixtures, the vocabulary and the rules.
-freemapper-contract = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.35.0", default-features = false }
+freemapper-contract = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.39.0", default-features = false }
 # The self-update: manifest, signature check, version order and the swap; no network (ADR 0067).
-freemapper-update = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.35.0" }
+freemapper-update = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.39.0" }
 # The compact path writer of the PDF backend (core ADR 0033): freemapper's own PDF writer writes its paths
 # with it; nothing else of the renderer is used.
-freemapper-render = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.35.0" }
+freemapper-render = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.39.0" }
 anyhow = "1.0.104"
 cpui = "0.1.4"
 axum = "0.8.9"
@@ -75,7 +75,7 @@ rust-embed = { version = "8.13.0", features = ["debug-embed", "mime-guess"] }
 rmcp = { version = "=3.6.0", features = ["server", "transport-io", "macros"] }
 schemars = "1.2.3"
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1.0.154", features = ["float_roundtrip", "raw_value"] }
+serde_json = { version = "1.0.157", features = ["float_roundtrip", "raw_value"] }
 sha2 = "0.11.1"
 tempfile = "3.27.0"
 # Tests only: property tests for the readers of untrusted bytes (ADR 0161).
