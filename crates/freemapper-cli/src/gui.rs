@@ -14,7 +14,7 @@ use freemapper::fetch::Cache;
 use freemapper::layers::preview_area;
 use freemapper::paper::{Orientation, PaperFormat, ground_size_m};
 use freemapper::project::{
-    MapKind, PaperFrame, PdfSources, ProjectError, ProjectFile, check_contour_interval,
+    MapKind, PaperFrame, PdfSources, ProjectError, ProjectFile, ScaleClass, check_contour_interval,
     check_face_slope, check_paper_frames, check_steep_slope, init_project_with_content, map_path,
     set_content, set_contour_interval, set_face_slope, set_map_area_with_content, set_paper_frames,
     set_steep_slope,
@@ -310,6 +310,10 @@ pub(crate) struct Draft {
     pub(crate) title: String,
     /// The person confirmed the unusual scale of the draft.
     pub(crate) accept_unusual_scale: bool,
+    /// The entry "other scale" is chosen: `scale` comes from `other_text`.
+    pub(crate) other: bool,
+    /// What the number field of "other scale" holds.
+    pub(crate) other_text: String,
 }
 
 /// What a save did besides writing.
@@ -445,6 +449,8 @@ impl Model {
                 scale: MapKind::Schoolyard.default_scale(),
                 title: String::new(),
                 accept_unusual_scale: false,
+                other: false,
+                other_text: String::new(),
             },
             conflict: false,
             job_id: None,
@@ -486,22 +492,52 @@ impl Model {
     /// Chooses the map kind of a new project; its default scale comes with it.
     pub(crate) fn set_draft_kind(&mut self, kind: MapKind) {
         self.draft.kind = kind;
-        self.draft.scale = kind.default_scale();
+        self.choose_draft_scale(kind.default_scale());
     }
 
-    // Stubs of the test commit: the behaviour follows in the next one.
-    #[allow(dead_code)]
-    pub(crate) fn choose_draft_other(&mut self) {}
+    /// Chooses a scale of the list; the usual ones need no confirmation.
+    pub(crate) fn choose_draft_scale(&mut self, scale: u32) {
+        let draft = &mut self.draft;
+        draft.scale = scale;
+        draft.other = false;
+        draft.accept_unusual_scale = false;
+    }
 
-    #[allow(dead_code)]
-    pub(crate) fn set_draft_other_text(&mut self, _text: &str) {}
+    /// Chooses "other scale": the number field starts with the scale shown so far.
+    pub(crate) fn choose_draft_other(&mut self) {
+        let draft = &mut self.draft;
+        draft.other = true;
+        draft.other_text = draft.scale.to_string();
+        draft.accept_unusual_scale = false;
+    }
 
-    #[allow(dead_code)]
-    pub(crate) fn choose_draft_scale(&mut self, _scale: u32) {}
+    /// Takes what the number field of "other scale" holds; anything but a number is scale 0,
+    /// which no kind allows. A confirmation belongs to the scale it was given for.
+    pub(crate) fn set_draft_other_text(&mut self, text: &str) {
+        let draft = &mut self.draft;
+        if draft.other_text != text {
+            draft.accept_unusual_scale = false;
+        }
+        draft.other_text = text.to_string();
+        draft.scale = text.trim().parse().unwrap_or(0);
+    }
 
-    #[allow(dead_code)]
+    /// Whether the draft's scale is one the kind may be drawn at, and a confirmed one when it is
+    /// unusual: the window saves a new project only then.
     pub(crate) fn draft_scale_ready(&self) -> bool {
-        false
+        match self.draft.kind.check_scale(self.draft.scale) {
+            Ok(ScaleClass::Usual) => true,
+            Ok(ScaleClass::Unusual) => self.draft.accept_unusual_scale,
+            Err(_) => false,
+        }
+    }
+
+    /// Whether the draft's scale needs the confirmation that has not been given yet.
+    pub(crate) fn draft_scale_unconfirmed(&self) -> bool {
+        matches!(
+            self.draft.kind.check_scale(self.draft.scale),
+            Ok(ScaleClass::Unusual)
+        ) && !self.draft.accept_unusual_scale
     }
 
     pub(crate) fn draft_mut(&mut self) -> &mut Draft {
@@ -518,6 +554,17 @@ impl Model {
             None
         };
         let draft = &self.draft;
+        // The unusual scale was confirmed in the window (a box, as on the area page); asking again
+        // here would be a second question. Without it the refusal is the notice of the page, not
+        // the command-line wording of the library error.
+        if self.draft_scale_unconfirmed() {
+            let range = draft.kind.scale_range();
+            return Err(TEXTS.text(
+                lang,
+                "page-scale-unusual-notice",
+                &[("min", v(*range.start())), ("max", v(*range.end()))],
+            ));
+        }
         let title = Some(draft.title.trim().to_string()).filter(|t| !t.is_empty());
         let today = chrono::Local::now().date_naive();
         init_project_with_content(
@@ -525,7 +572,7 @@ impl Model {
             area,
             draft.kind,
             Some(draft.scale),
-            false,
+            draft.accept_unusual_scale,
             today,
             title,
             Some(self.content.clone()).filter(|c| *c != ContentSettings::default()),
@@ -1880,8 +1927,12 @@ impl Window {
         if self.running() {
             return false;
         }
+        let new_project = !self.model.dir.join("freemapper.toml").exists();
         match &self.chosen {
-            Some((_, check)) => check.problem.is_none(),
+            // A new project also needs a scale of its kind's range, confirmed when unusual.
+            Some((_, check)) => {
+                check.problem.is_none() && (!new_project || self.model.draft_scale_ready())
+            }
             // Like on the page: a saved project can be saved again, changed or not.
             None => {
                 self.model.dir.join("freemapper.toml").exists()
@@ -2517,16 +2568,53 @@ impl Window {
             self.recheck();
         }
         ui.text(self.text("page-scale")).muted();
-        let scales: Vec<(u32, String)> = kind
+        // The entry "other scale" is 0 in the list: no kind has that scale.
+        const OTHER: u32 = 0;
+        let range = kind.scale_range();
+        let mut scales: Vec<(u32, String)> = kind
             .allowed_scales()
             .iter()
             .map(|&s| (s, s.to_string()))
             .collect();
-        let mut scale = self.model.draft().scale;
-        ui.select(&mut scale, &scales);
-        if scale != self.model.draft().scale {
-            self.model.draft_mut().scale = scale;
+        if range.start() < range.end() {
+            scales.push((OTHER, self.text("page-scale-other")));
+        }
+        let draft = self.model.draft();
+        let mut shown = if draft.other { OTHER } else { draft.scale };
+        let before = shown;
+        ui.select(&mut shown, &scales);
+        if shown != before {
+            if shown == OTHER {
+                self.model.choose_draft_other();
+            } else {
+                self.model.choose_draft_scale(shown);
+            }
             self.revision += 1; // the frames on the map have another size
+        }
+        if self.model.draft().other {
+            let mut text = self.model.draft().other_text.clone();
+            let field = ui.text_input(&mut text).response();
+            self.typing |= field.focused();
+            if text != self.model.draft().other_text {
+                self.model.set_draft_other_text(&text);
+                self.revision += 1;
+            }
+            let notice = TEXTS.text(
+                &self.model.lang,
+                "page-scale-unusual-notice",
+                &[("min", v(*range.start())), ("max", v(*range.end()))],
+            );
+            ui.text(notice).muted().text_sm();
+            // Only an unusual scale of the range asks; one outside it cannot be saved at all.
+            if matches!(
+                kind.check_scale(self.model.draft().scale),
+                Ok(ScaleClass::Unusual)
+            ) {
+                let label = self.text("page-scale-confirm");
+                let mut accepted = self.model.draft().accept_unusual_scale;
+                ui.checkbox(&mut accepted, &label);
+                self.model.draft_mut().accept_unusual_scale = accepted;
+            }
         }
         ui.text(self.text("page-map-title")).muted();
         let title = ui.text_input(&mut self.model.draft_mut().title).response();
