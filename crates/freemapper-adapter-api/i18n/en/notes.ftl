@@ -14,6 +14,7 @@ warning-tlbg-heights-unreachable = the download host of Thuringia gives no answe
 warning-terrain-area-uncovered = { $model } has no tile for { $percent } % of the map area; there the terrain is missing, so no contours, hillshade or slope
 warning-terrain-general-model = { $percent } % of the map area has no LiDAR HD terrain model; the heights there come from the general elevation model of IGN, which may be coarser
 warning-terrain-coarse-source = The terrain model of Spain has a cell size of 5 m (IGN, from PNOA-LiDAR); contours, hillshade and slope are coarser than from a 1 m model, and small banks, knolls and pits are lost
+warning-catastro-tiles-missing = the Catastro did not answer for { $percent } % of the map area; buildings may be missing there
 warning-beyond-coverage = part of the map area lies outside the supported states. It lies abroad, at sea or in a state freemapper does not support yet, such as Thuringia. The states have no data there, so the orthophoto can be white and ALKIS gives no buildings or land use
 # A warning whose text is an error.
 warning-error = { $error }

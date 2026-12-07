@@ -14,6 +14,7 @@ warning-tlbg-heights-unreachable = Thüringenin latauspalvelin ei vastaa ({ $err
 warning-terrain-area-uncovered = { $model } ei sisällä ruutua { $percent } %:lle karttaalueesta; siellä maasto puuttuu, joten korkeuskäyriä, rinnevarjostusta tai kaltevuutta ei ole
 warning-terrain-general-model = { $percent } %:lla karttaalueesta ei ole LiDAR HD -maastomallia; korkeudet tulevat siellä IGN:n yleisestä korkeusmallista, joka voi olla karkeampi
 warning-terrain-coarse-source = Espanjan maastomallin ruutukoko on 5 m (IGN, PNOA-LiDAR-aineistosta); korkeuskäyrät, rinnevarjostus ja kaltevuus ovat karkeampia kuin 1 m:n mallista, ja pienet töyräät, kumpareet ja kuopat katoavat
+warning-catastro-tiles-missing = Catastro ei vastannut { $percent } %:lle kartta-alueesta; sieltä voi puuttua rakennuksia
 warning-beyond-coverage = osa kartta-alueesta on tuettujen osavaltioiden ulkopuolella. Se on ulkomailla, merellä tai osavaltiossa, jota freemapper ei vielä tue, kuten Thüringenissä. Osavaltioilla ei ole siellä tietoja, joten ortokuva voi olla valkoinen eikä ALKIS anna rakennuksia tai maankäyttöä
 # A warning whose text is an error.
 warning-error = { $error }

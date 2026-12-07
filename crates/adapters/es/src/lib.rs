@@ -6,6 +6,7 @@
 //!
 //! Terms follow `docs/glossary.md`.
 
+pub mod cadastre;
 pub mod rasters;
 pub mod spain;
 

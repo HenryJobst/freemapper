@@ -14,6 +14,7 @@ warning-tlbg-heights-unreachable = Türingia letöltési kiszolgálója nem vál
 warning-terrain-area-uncovered = A(z) { $model } a térképterület { $percent } %-ához nem tartalmaz csempét; ott hiányzik a domborzat, így nincsenek szintvonalak, domborzatárnyékolás és lejtés
 warning-terrain-general-model = A térképterület { $percent } %-án nincs LiDAR HD domborzatmodell; ott a magasságok az IGN általános magassági modelljéből származnak, amely durvább lehet
 warning-terrain-coarse-source = Spanyolország terepmodelljének cellamérete 5 m (IGN, PNOA-LiDAR-ból); a szintvonalak, a domborzatárnyékolás és a lejtés durvábbak, mint egy 1 m-es modellből, és az apró rézsűk, dombok és gödrök elvesznek
+warning-catastro-tiles-missing = a Catastro a térképterület { $percent } %-ára nem válaszolt; ott épületek hiányozhatnak
 warning-beyond-coverage = a térképterület egy része a támogatott tartományokon kívül esik. Külföldön, a tengeren vagy olyan tartományban van, amelyet a freemapper még nem támogat, például Türingiában. Ott a tartományoknak nincs adatuk, ezért az ortofotó lehet fehér, az ALKIS pedig nem ad épületeket és földhasználatot
 # A warning whose text is an error.
 warning-error = { $error }

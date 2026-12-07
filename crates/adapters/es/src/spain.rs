@@ -2,8 +2,8 @@
 
 //! The adapter `spain`: mainland Spain and the Balearic Islands as one region. The outline and
 //! the OSM extracts are the 16 regional ones of Geofabrik, embedded as GeoJSON in WGS 84 and
-//! projected to EPSG:25833. Until the cadastre is in, the buildings and land use come from OSM
-//! ([`Coverage::Rasters`]); the terrain and the orthophoto are the IGN's.
+//! projected to EPSG:25833. The buildings are the Catastro's ([`EsCadastre`]), the land use comes
+//! from OSM ([`Coverage::Rasters`], as in Austria); the terrain and the orthophoto are the IGN's.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -29,6 +29,7 @@ use geo::MapCoords;
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection, GeoJson};
 
+use crate::cadastre::{self, EsCadastre};
 use crate::rasters::{IgnRasters, ORTHOPHOTO_LAYER, PROVIDER, WMS_URL};
 
 /// The id of the adapter.
@@ -74,6 +75,7 @@ pub struct Spain {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
+    cadastre: EsCadastre,
     boundary: MultiPolygon<f64>,
     extracts: Vec<MultiPolygon<f64>>,
 }
@@ -111,8 +113,9 @@ impl Spain {
                 // The zone of the capital; `crs_for` picks the one of an area.
                 crs: Crs::Utm30,
                 country: Country::Es,
+                // The rasters and the buildings of the Catastro; the land use is OSM's.
                 coverage: Coverage::Rasters,
-                object_id_prefix: None,
+                object_id_prefix: Some(cadastre::OBJECT_ID_PREFIX.into()),
                 osm: extracts.features.iter().map(extract_info).collect(),
                 credit_short: None,
                 preview: Some(PreviewInfo {
@@ -133,6 +136,7 @@ impl Spain {
                 inner: IgnRasters::new(),
                 policy: policy.clone(),
             },
+            cadastre: EsCadastre::new(policy.clone()),
             policy,
             boundary: projected(&outline),
             extracts: extracts.features.iter().map(projected).collect(),
@@ -165,20 +169,28 @@ impl RegionAdapter for Spain {
         Crs::for_position(centre)
     }
 
+    /// The buildings of the Catastro; there is no land use of a register, it comes from OSM
+    /// with the paths.
     fn alkis(&self) -> Option<&dyn AlkisSource> {
-        None
+        Some(&self.cadastre)
     }
 
-    /// Until the cadastre is in (a later stage), the buildings come from OSM.
-    fn buildings_from_osm(&self) -> bool {
+    /// The OSM buildings stand in where the Catastro has none (Navarre and the Basque Country
+    /// keep cadastres of their own) and while its service is down.
+    fn buildings_fall_back_to_osm(&self) -> bool {
         true
     }
 
-    /// The licence asks for the form `Obra derivada de <product> CC BY 4.0 scne.es` (the service
-    /// names no product date), and the day the data were read.
+    /// The licence of IGN asks for the form `Obra derivada de <product> CC BY 4.0 scne.es` (the
+    /// service names no product date), with the day the data were read; the buildings of the
+    /// Catastro get a line of their own.
     fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
+        let catastro = used
+            .alkis_fetches(SPAIN)
+            .max()
+            .map(|day| CreditLine::new(format!("{}, {day}", cadastre::CREDIT)));
         if !used.rasters_from(PROVIDER) {
-            return Vec::new();
+            return catastro.into_iter().collect();
         }
         [
             used.terrain.map(|r| r.fetched),
@@ -193,6 +205,7 @@ impl RegionAdapter for Spain {
             ))
         })
         .into_iter()
+        .chain(catastro)
         .collect()
     }
 
@@ -370,6 +383,46 @@ mod tests {
         assert_eq!(spain.info().coverage, Coverage::Rasters);
         assert_eq!(spain.declared().unwrap().revision, 1);
         assert_eq!(spain.declared().unwrap().hosts.len(), 3);
+    }
+
+    #[test]
+    fn the_buildings_come_from_the_catastro_and_from_osm_where_it_has_none() {
+        let spain = Spain::new(&[]);
+        assert!(spain.alkis().is_some());
+        assert!(!spain.buildings_from_osm());
+        assert!(spain.buildings_fall_back_to_osm());
+        assert_eq!(
+            spain.info().object_id_prefix.as_deref(),
+            Some(crate::cadastre::OBJECT_ID_PREFIX)
+        );
+        assert_eq!(crate::cadastre::OBJECT_ID_PREFIX, "ES.SDGC.BU");
+    }
+
+    #[test]
+    fn the_credit_names_the_catastro_when_the_buildings_are_its() {
+        use freemapper_adapter_api::credit::{AlkisUse, UsedSources};
+        use freemapper_adapter_api::records::AdapterId;
+        let spain = Spain::new(&[]);
+        let day = |d| chrono::NaiveDate::from_ymd_opt(2026, 12, d).unwrap();
+        let used = UsedSources {
+            alkis: vec![AlkisUse {
+                regions: vec![AdapterId::built_in(SPAIN)],
+                fetched: day(8),
+            }],
+            ..UsedSources::default()
+        };
+        let lines: Vec<String> = spain
+            .attribution(&used)
+            .into_iter()
+            .map(|l| l.text)
+            .collect();
+        assert_eq!(
+            lines,
+            ["Edificios: © Dirección General del Catastro, 2026-12-08"]
+        );
+        for line in &lines {
+            assert!(!line.to_lowercase().contains("catastral"), "{line}");
+        }
     }
 
     #[test]

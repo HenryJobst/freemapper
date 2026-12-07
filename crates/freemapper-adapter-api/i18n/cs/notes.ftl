@@ -14,6 +14,7 @@ warning-tlbg-heights-unreachable = stahovací server Durynska neodpovídá ({ $e
 warning-terrain-area-uncovered = { $model } nemá dlaždici pro { $percent } % území mapy; chybí tam terén, takže tam nejsou vrstevnice, stínování ani sklon
 warning-terrain-general-model = { $percent } % území mapy nemá model terénu LiDAR HD; výšky tam pocházejí z obecného výškového modelu IGN, který může být hrubší
 warning-terrain-coarse-source = Model terénu Španělska má buňku 5 m (IGN, z PNOA-LiDAR); vrstevnice, stínování a sklon jsou hrubší než z modelu 1 m a drobné svahy, kupky a jámy se ztrácejí
+warning-catastro-tiles-missing = Catastro neodpověděl pro { $percent } % území mapy; budovy tam mohou chybět
 warning-beyond-coverage = část území mapy leží mimo podporované spolkové země. Leží v zahraničí, na moři nebo ve spolkové zemi, kterou freemapper zatím nepodporuje, například v Durynsku. Spolkové země tam nemají data, takže ortofoto může být bílé a ALKIS nedodá budovy ani využití pozemků
 # A warning whose text is an error.
 warning-error = { $error }

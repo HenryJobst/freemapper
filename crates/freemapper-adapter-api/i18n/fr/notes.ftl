@@ -14,6 +14,7 @@ warning-tlbg-heights-unreachable = le serveur de téléchargement de la Thuringe
 warning-terrain-area-uncovered = { $model } n’a pas de dalle pour { $percent } % de la zone de la carte ; le terrain y manque, donc il n’y a ni courbes de niveau, ni ombrage, ni pente
 warning-terrain-general-model = { $percent } % de la zone de la carte n’a pas de modèle de terrain LiDAR HD ; les altitudes y viennent du modèle altimétrique général de l’IGN, qui peut être plus grossier
 warning-terrain-coarse-source = Le modèle de terrain de l'Espagne a une maille de 5 m (IGN, issu de PNOA-LiDAR) ; les courbes de niveau, l'ombrage et la pente sont plus grossiers qu'avec un modèle à 1 m, et les petits talus, buttes et fosses se perdent
+warning-catastro-tiles-missing = le Catastro n’a pas répondu pour { $percent } % de la zone de la carte ; des bâtiments peuvent y manquer
 warning-beyond-coverage = une partie de la zone de la carte se trouve hors des Länder pris en charge. Elle se trouve à l'étranger, en mer ou dans un Land que freemapper ne prend pas encore en charge, comme la Thuringe. Les Länder n'ont pas de données là-bas ; l'orthophotographie peut donc être blanche, et ALKIS ne donne ni bâtiments ni occupation du sol
 # A warning whose text is an error.
 warning-error = { $error }

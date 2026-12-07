@@ -14,6 +14,7 @@ warning-tlbg-heights-unreachable = il server di download della Turingia non risp
 warning-terrain-area-uncovered = { $model } non ha tessere per il { $percent } % dell’area della mappa; lì manca il terreno, quindi non ci sono curve di livello, ombreggiatura né pendenza
 warning-terrain-general-model = { $percent } % dell’area della mappa non ha un modello del terreno LiDAR HD; lì le quote vengono dal modello altimetrico generale dell’IGN, che può essere più grossolano
 warning-terrain-coarse-source = Il modello del terreno della Spagna ha una cella di 5 m (IGN, da PNOA-LiDAR); curve di livello, ombreggiatura e pendenza sono più grossolane che con un modello a 1 m, e piccole scarpate, dossi e buche si perdono
+warning-catastro-tiles-missing = il Catastro non ha risposto per il { $percent } % dell’area della mappa; lì possono mancare edifici
 warning-beyond-coverage = una parte dell'area della carta si trova fuori dai Land supportati. Si trova all'estero, in mare o in un Land che freemapper non supporta ancora, come la Turingia. Lì i Land non hanno dati, quindi l'ortofoto può essere bianca e ALKIS non fornisce edifici né uso del suolo
 # A warning whose text is an error.
 warning-error = { $error }
