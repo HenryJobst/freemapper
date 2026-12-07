@@ -10,6 +10,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::policy::{Owner, UrlPolicy};
 use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
@@ -19,14 +20,16 @@ use geo::{MapCoords, unary_union};
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection};
 
+use crate::permits::PermitConfig;
 use crate::rasters::{self, NorthernIrishTerrain, TerrainSources};
 
 const ID: &str = "northernireland";
 
 /// Northern Ireland: OpenStreetMap, the LiDAR of OpenDataNI and the OSNI 50 m DTM (ADR 0248). It shares
 /// [`Country::Gb`] with Great Britain: both are the United Kingdom, and their grounds do not
-/// meet, so an area can lie in only one of them. It has no permit sources yet (stage 3 of the
-/// ADR), so `permits` refuses a map here.
+/// meet, so an area can lie in only one of them. Its permit notes name the councils, the
+/// protected sites of the NIEA and the historic designations of the Department for Communities
+/// (stage 3 of the ADR).
 struct NorthernIreland {
     info: RegionInfo,
     policy: UrlPolicy,
@@ -35,12 +38,14 @@ struct NorthernIreland {
     licence_credit: String,
     boundary: MultiPolygon<f64>,
     extracts: Vec<MultiPolygon<f64>>,
+    permits: Vec<Box<dyn PermitSource>>,
 }
 
 #[derive(serde::Deserialize)]
 struct SourceConfig {
     net: NetConfig,
     terrain: TerrainSources,
+    permits: PermitConfig,
     licence_credit: String,
 }
 
@@ -106,6 +111,7 @@ pub fn register(
         licence_credit: sources.licence_credit,
         boundary: unary_union(&outlines),
         extracts: extracts.features.iter().map(projected).collect(),
+        permits: sources.permits.sources(),
     }))
 }
 
@@ -177,6 +183,10 @@ impl RegionAdapter for NorthernIreland {
             .iter()
             .map(|credit| CreditLine::with_licence(*credit, self.licence_credit.as_str()))
             .collect()
+    }
+
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {
@@ -255,6 +265,18 @@ mod tests {
                 .check_url("https://83025b28472d6aa2bf5ae59f3724aa78.eu.r2.cloudflarestorage.com/dx-ni-prod/x.zip")
                 .is_ok()
         );
+        // The permit notes ask the ArcGIS services of the ONS, DAERA and the Department for
+        // Communities.
+        for host in [
+            "services1.arcgis.com",
+            "services-eu1.arcgis.com",
+            "services2.arcgis.com",
+        ] {
+            assert!(
+                policy.check_url(&format!("https://{host}/x")).is_ok(),
+                "{host}"
+            );
+        }
         assert!(policy.check_url("https://elsewhere.example/x").is_err());
         let registry = registered(&[
             ("northernireland", &["mirror.example"]),
@@ -319,12 +341,12 @@ mod tests {
     }
 
     #[test]
-    fn buildings_come_from_osm_and_there_are_no_permit_sources_yet() {
+    fn buildings_come_from_osm_and_the_permit_notes_have_eight_sources() {
         let registry = registered(&[]);
         let adapter = ni(&registry);
         assert!(adapter.buildings_from_osm());
         assert!(adapter.alkis().is_none());
-        assert!(adapter.permit_sources().is_empty());
+        assert_eq!(adapter.permit_sources().len(), 8);
     }
 
     #[test]

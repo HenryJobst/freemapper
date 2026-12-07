@@ -855,6 +855,7 @@ mod tests {
         assert_eq!(Country::Fr.code(), "fr");
         assert_eq!(Country::Es.code(), "es");
         assert_eq!(Country::Pt.code(), "pt");
+        assert_eq!(Country::GbNir.code(), "gb-nir");
     }
 
     #[test]

@@ -2285,8 +2285,31 @@ candidates. Where it has gaps, the heights come from the 50 m model, and the map
 that has only these coarse heights. A map with no LiDAR at all keeps the warning about the 50 m model. Some surveys
 have no surface model as a grid (most of 2010), so there is no nDSM there.
 
-There is no orthophoto and no permit notes yet: `freemapper permits` refuses an area in Northern Ireland. The map
-area must lie wholly in Northern Ireland (ADR 0248).
+There is no orthophoto. The permit notes (chapter 12) name the council, the protected sites of the Northern Ireland
+Environment Agency and the monuments of the Department for Communities. The map area must lie wholly in Northern
+Ireland (ADR 0248).
+
+#### Permit notes in Northern Ireland
+
+All sources are open under the Open Government Licence v3.0 and need no key:
+
+- **Council**: the local government district from the boundaries of the Office for National Statistics
+  (`services1.arcgis.com`, the same service as in Great Britain), with its ONS code and share of the map area.
+- **Protected sites** of the Northern Ireland Environment Agency (NIEA): Areas of Special Scientific Interest (ASSI),
+  Special Areas of Conservation (SAC) and Special Protection Areas (SPA) from the ArcGIS services of DAERA
+  (`services-eu1.arcgis.com`). Ramsar sites and national nature reserves have no service; OpenDataNI
+  (`admin.opendatani.gov.uk`) has each as one file of the province from August 2020 (1.2 and 4.3 MB). freemapper keeps
+  both in the cache and downloads them again after 30 days. Local nature reserves of the councils are in no open
+  data, and the notes say so.
+- **Monuments** of the Historic Environment Division of the Department for Communities (`services2.arcgis.com`,
+  updated monthly): scheduled monument areas and listed buildings of grades A, B+, B1, B2 and B, each building with a
+  link to its entry in the Buildings Database. Buildings the record lists only as "Record Only" are left out.
+
+The hints name the NIEA for protected sites (the declaration of an ASSI lists the operations that need its consent),
+the Historic Environment Division for monuments (scheduled monument consent) and the council for council land. Many
+forests belong to the Forest Service of DAERA, which issues permits for events in them; its land is in no open data,
+so when the map holds forest the notes say to ask the Forest Service or the owner. The notes are a pointer, not legal
+advice.
 
 ### Austria
 

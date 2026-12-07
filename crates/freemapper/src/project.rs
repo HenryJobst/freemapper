@@ -1407,7 +1407,7 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         // No cadastre: the buildings come from the services of Tirol and Vienna, elsewhere from
         // the BEV (ADR 0223, 0228).
         Some(Country::At) => "BEV/Tirol/Wien",
-        Some(Country::Gb) => "OpenStreetMap",
+        Some(Country::Gb | Country::GbNir) => "OpenStreetMap",
         Some(Country::Fr) => "IGN",
         // The buildings of the Catastro; the land use comes from OpenStreetMap.
         Some(Country::Es) => "Catastro",

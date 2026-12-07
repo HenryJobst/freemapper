@@ -87,3 +87,42 @@ Per pixel of the map, the newest survey with a height there counts. The map is s
 cells when a LiDAR tile lies under it, else with 5 m as in stage 1. The surface model is kept
 only where the terrain is LiDAR, so the nDSM never compares 1 m surfaces with the 50 m model.
 Offline, the map is worked out again from the tiles and the grid in the cache.
+
+## Addendum: stage 3 as built (2026-12-08)
+
+The permit notes of Northern Ireland have eight sources, all under the Open Government Licence v3.0 and without a key
+(checked 2026-12-07):
+
+| Key | What | Service | Credit |
+|---|---|---|---|
+| `ons` | councils (local government districts, code `N09…`) | the ONS layer `Local_Authority_Districts_May_2026_Boundaries_UK_BFC` on `services1.arcgis.com`, which Great Britain also asks | ONS, OGL v3.0, "Contains LPS Intellectual Property © Crown copyright and database right" |
+| `niea-assi`, `niea-sac`, `niea-spa` | ASSI (394), SAC (58), SPA (16) | DAERA ArcGIS layers on `services-eu1.arcgis.com` (`AreasOfSpecialScientificInterestRIchard`, `SAC`, `SPA`) | "DAERA NIEA dataset", OGL v3.0 |
+| `niea-ramsar`, `niea-nature-reserves` | Ramsar sites (20), NNR and NR (50) | GeoJSON files of OpenDataNI (`admin.opendatani.gov.uk`, redirect to its R2 bucket), August 2020 | the same |
+| `hed-scheduled`, `hed-listed` | scheduled monument areas, listed buildings | `Historic_Environment_Division_GIS_Data` on `services2.arcgis.com`, layers 10 and 1, updated monthly | "Contains Department for Communities, Historic Environment Division data", OGL v3.0 |
+
+Decisions and what is left out:
+
+- The councils come from the ONS layer, not from the OSNI boundaries: the OSNI layer on ArcGIS Online sits behind
+  proxies that refuse anonymous requests, OpenDataNI has it only as a 17 MB file, and the ONS layer holds the same
+  eleven districts with their GSS codes and already answers a rectangle.
+- The NIEA services of DAERA hold ASSI, SAC and SPA; the ASSI layer lies under the name of the person who published it.
+  Ramsar sites and nature reserves have no open service (the layers of SpatialNI refuse anonymous requests, the other
+  copies are third parties'), so the two files of OpenDataNI are downloaded whole (32 MB at most), kept in the cache as
+  `permits/northernireland-<key>.geojson` for 30 days and cut to the map box; when the download fails, the kept copy
+  serves however old. Their date (August 2020) is in what the notes say they hold. Local nature reserves of the
+  councils are in no open data of the province; the source of the nature reserves names that gap.
+- Listed buildings are the grades A, B+, B1, B2 and B of the Historic Buildings Record; "Record Only", "D1 Record
+  Only" and "Delisted" are left out, by the query and again when the findings are read. Each building links to
+  `apps.communities-ni.gov.uk/Buildings/buildview.aspx?id=<MainID>`; the scheduled zones have no public page per
+  record and come without a link.
+- The land of the Forest Service is not read: its layers on the DAERA ArcGIS Online state "No forest detail may be
+  reproduced without permission of the Forest Service". The notes say instead, whenever the map holds forest or OSM was
+  not read, that many forests belong to the Forest Service, which issues permits for events in them, and that no open
+  source shows its land.
+- The sources ask the hints of `Country::GbNir` (code `gb-nir`, ISO 3166-2), a country only for the hints; the region
+  stays in `Country::Gb`, and the engine names no adapter. They get the hints of Great Britain (the council, the
+  operators OSM names) and three of their own: on the NIEA when a protected site lies on it (the declaration of an
+  ASSI lists the operations that need its consent; SAC and SPA are European sites), on the Forest Service when it holds
+  forest, and on scheduled monument consent of the Department for Communities when a monument lies on it.
+- All addresses are in `[permits]` of `crates/adapters/ni/data/sources.toml`, so `adapters probe` asks them: the six
+  ArcGIS layers by their metadata (the ONS layer once for both adapters), the two files by a HEAD.

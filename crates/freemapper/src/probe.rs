@@ -706,7 +706,8 @@ url = "https://a.example.org/las"
             .into_iter()
             .find(|t| t.places.iter().any(|p| p == "permits.ons_councils_arcgis"))
             .unwrap();
-        assert_eq!(target.adapters, ["greatbritain"]);
+        // Northern Ireland asks the same layer for its councils (ADR 0248).
+        assert_eq!(target.adapters, ["greatbritain", "northernireland"]);
         let url = format!("{}?f=json", target.url);
         let fetcher = freemapper_adapter_api::testing::MapFetcher::default();
         for (body, expected) in [
@@ -786,6 +787,38 @@ url = "https://a.example.org/las"
                 );
             }
         }
+    }
+
+    /// Northern Ireland probes its six ArcGIS layers by their metadata and its two files of
+    /// OpenDataNI by a HEAD, all on its own hosts (ADR 0248).
+    #[test]
+    fn northern_ireland_probes_its_permit_sources() {
+        let (targets, hosts) = builtin_targets();
+        let permits: Vec<_> = targets
+            .into_iter()
+            .filter(|target| {
+                target.adapters.iter().any(|a| a == "northernireland")
+                    && target.places.iter().any(|p| p.starts_with("permits."))
+            })
+            .collect();
+        let mut layers = 0;
+        let mut files = 0;
+        for target in &permits {
+            assert!(hosts.contains(&host_of(&target.url)), "{}", target.url);
+            match request_for(&target.url, &target.places) {
+                Request::ArcGisLayer(url) => {
+                    assert_eq!(url, format!("{}?f=json", target.url));
+                    layers += 1;
+                }
+                Request::Head(url) => {
+                    assert!(url.ends_with(".geojson"), "{url}");
+                    files += 1;
+                }
+                other => panic!("{other:?}"),
+            }
+        }
+        // The councils share the ONS layer of Great Britain, which is probed once for both.
+        assert_eq!((layers, files), (6, 2));
     }
 
     /// The start of the links of a monument is no service: it is not asked, and its host need

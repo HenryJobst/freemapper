@@ -433,6 +433,16 @@ pub enum ProtectedObjectKind {
     /// Another public forest (forêt communale, départementale, of an établissement public),
     /// under the forest regime and managed by the ONF.
     PublicForestFr,
+    /// An Area of Special Scientific Interest in Northern Ireland (ADR 0248).
+    AreaOfSpecialScientificInterest,
+    /// A Special Area of Conservation of the United Kingdom, a Natura 2000 site for habitats.
+    SpecialAreaOfConservation,
+    /// A Special Protection Area of the United Kingdom, a Natura 2000 site for birds.
+    SpecialProtectionArea,
+    /// A wetland of international importance under the Ramsar Convention.
+    RamsarSite,
+    /// A national nature reserve or a nature reserve in Northern Ireland.
+    NatureReserveNi,
 }
 
 /// The functions and protections of forest the notes know.
@@ -794,6 +804,31 @@ mod tests {
         assert!(ProtectedObjectKind::NaturalMonument.needs_nature_authority());
         assert!(ProtectedObjectKind::ProtectedLandscapePart.needs_nature_authority());
         assert!(!ProtectedObjectKind::SpecialRules.needs_nature_authority());
+    }
+
+    /// The kinds of Northern Ireland have a kebab-case name of their own and name the nature
+    /// authority.
+    #[test]
+    fn the_northern_irish_kinds_are_kebab_case_and_name_the_nature_authority() {
+        for (kind, name) in [
+            (
+                ProtectedObjectKind::AreaOfSpecialScientificInterest,
+                "area-of-special-scientific-interest",
+            ),
+            (
+                ProtectedObjectKind::SpecialAreaOfConservation,
+                "special-area-of-conservation",
+            ),
+            (
+                ProtectedObjectKind::SpecialProtectionArea,
+                "special-protection-area",
+            ),
+            (ProtectedObjectKind::RamsarSite, "ramsar-site"),
+            (ProtectedObjectKind::NatureReserveNi, "nature-reserve-ni"),
+        ] {
+            assert!(kind.needs_nature_authority(), "{kind:?}");
+            assert_eq!(serde_json::to_value(kind).unwrap(), name);
+        }
     }
 
     #[test]

@@ -730,7 +730,9 @@ fn admin_unit_line(lang: &Lang, adapter: &str, s: &Share<AdminUnitEntry>) -> Str
             ("permits-admin-unit-code-ch", format!("BFS {}", u.code))
         }
         "switzerland" => ("permits-admin-unit-code-ch", u.code.clone()),
-        "greatbritain" => ("permits-admin-unit-code-ch", format!("ONS {}", u.code)),
+        "greatbritain" | "northernireland" => {
+            ("permits-admin-unit-code-ch", format!("ONS {}", u.code))
+        }
         "france" => ("permits-admin-unit-code-ch", format!("INSEE {}", u.code)),
         _ => ("permits-admin-unit-code", u.code.clone()),
     };
@@ -1498,6 +1500,9 @@ fn used_ids() -> Vec<String> {
             hint_key::MONUMENTS_FR,
             hint_key::COMMUNES_FR,
             hint_key::COUNCILS_GB,
+            hint_key::PROTECTED_SITES_NI,
+            hint_key::FOREST_NI,
+            hint_key::MONUMENTS_NI,
             hint_key::PROTECTED_AREAS_CH,
             hint_key::FOREST_CH,
             hint_key::MONUMENTS_SE,
@@ -2609,6 +2614,17 @@ mod tests {
                 line.contains("Cardiff / Caerdydd (ONS W06000015)"),
                 "{code}: {line}"
             );
+            // Northern Ireland: the same register.
+            let belfast = share(
+                AdminUnitEntry {
+                    level: AdminUnitLevel::AuthorityDistrict,
+                    name: "Belfast".into(),
+                    code: "N09000003".into(),
+                },
+                100.0,
+            );
+            let line = admin_unit_line(&lang, "northernireland", &belfast);
+            assert!(line.contains("Belfast (ONS N09000003)"), "{code}: {line}");
             // France: the INSEE code of the commune, the department and the region.
             let french = admin_unit_line(&lang, "france", &unit);
             assert!(

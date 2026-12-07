@@ -6,6 +6,7 @@ pub mod dtm;
 
 mod irish_grid;
 mod lidar;
+mod permits;
 mod rasters;
 mod region;
 

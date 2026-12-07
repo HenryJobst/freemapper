@@ -129,10 +129,13 @@ pub enum Country {
     Fr,
     Es,
     Pt,
+    /// Northern Ireland (ISO 3166-2 `GB-NIR`), the country whose hints its permit sources ask
+    /// (ADR 0248). Its region lies in [`Self::Gb`].
+    GbNir,
 }
 
 impl Country {
-    /// The ISO 3166 code in lower case.
+    /// The ISO 3166 code in lower case (ISO 3166-2 for a part of a country).
     pub fn code(self) -> &'static str {
         match self {
             Self::De => "de",
@@ -145,6 +148,7 @@ impl Country {
             Self::Fr => "fr",
             Self::Es => "es",
             Self::Pt => "pt",
+            Self::GbNir => "gb-nir",
         }
     }
 }

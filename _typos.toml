@@ -26,6 +26,9 @@ som = "som"
 # The International Orienteering Federation, written as IOF in running text and
 # as `iof` in file and element names.
 IOF = "IOF"
+# The keys `hed-scheduled` and `hed-listed` of the Historic Environment Division of Northern
+# Ireland (ADR 0248).
+hed = "hed"
 # The class prefix of the BDOT10k layers (`OT_BUBD_A`).
 OT = "OT"
 iof = "iof"
