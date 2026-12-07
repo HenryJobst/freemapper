@@ -58,7 +58,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Regions: Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen and Bavaria (open data from LGB,
   Geoportal Berlin, GeoSN, LVermGeo, LGV, HVBG, LVermGeo SH, LAiV M-V, Geobasis NRW, LGLN, LVermGeo RP, LVGL, LGL,
   the Landesamt GeoInformation Bremen and the Bayerische Vermessungsverwaltung);
-  schoolyard maps 1:1000, sprint maps 1:500 to 1:8000 (usual 1:3000, 1:4000, 1:5000) and forest maps 1:5000 to 1:25 000 (usual 1:7500, 1:10 000, 1:15 000).
+  schoolyard maps 1:1000, sprint maps 1:500 to 1:8000 (usual 1:3000, 1:4000, 1:5000; 1:5000 is not in the norm, and freemapper-print warns there) and forest maps 1:5000 to 1:25 000 (usual 1:7500, 1:10 000, 1:15 000).
 - Examples: one finished project per state with the OOM map, the OCAD starting point and the PDF, see
   [Examples](#examples).
 

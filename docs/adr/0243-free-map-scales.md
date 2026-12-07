@@ -37,6 +37,7 @@ ADR 0085 also kept sprint scales such as 1:3000 out of the files (option B): fre
 - Lower clamp 1.0: a reduction (a denominator above the base scale) keeps the base size of the
   symbols, as the tables of the standards do (freemapper-print ADR 0018). Upper clamp 4.0: our own decision. Beyond a
   factor of four the symbols would be larger than the details they stand for; the limit keeps the map readable.
+  Without it a sprint map at 1:500 would get 4000 / 500 = 8 times the base size.
   Sprint maps at 1:1000 and at 1:500 both have the factor 4.0.
 - A stored scale that is unusual loads without confirmation: the file is the confirmation. A stored scale outside the
   range still loads with the warning of ADR 0085, so older projects stay usable.

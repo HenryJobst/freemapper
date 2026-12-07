@@ -30,7 +30,8 @@ der Website: <https://freemapper.de/handbuch/freemapper/>.
 ## 1. Was freemapper macht
 
 freemapper holt die amtlichen Geodaten eines Gebiets und baut daraus den **Ausgangsstand** für eine
-Schulhofkarte (1:1000), Sprintkarte (1:500 bis 1:8000, üblich 1:4000) oder Waldkarte (1:5000 bis 1:25 000, üblich 1:15 000 bis 1:7500). Zu den Geodaten gehören Luftbild, Geländemodell,
+Schulhofkarte (1:1000), Sprintkarte (1:500 bis 1:8000, üblich 1:3000, 1:4000 und 1:5000) oder Waldkarte (1:5000 bis 1:25 000, üblich
+1:7500, 1:10 000 und 1:15 000). Zu den Geodaten gehören Luftbild, Geländemodell,
 Gebäude und Flächennutzung aus dem Liegenschaftskataster (ALKIS). Dazu kommen Daten aus
 OpenStreetMap (OSM).
 
@@ -328,7 +329,8 @@ als GeoJSON und nutzen Sie `--geojson`.
 **Maßstab.** `--scale` nimmt jede ganze Zahl im Bereich der Kartenart: bei Schulhofkarten nur 1000, bei
 Sprintkarten 500 bis 8000 (Standard 4000), bei Waldkarten 5000 bis 25000 (Standard 15000). Gebräuchlich sind bei
 Sprintkarten 3000, 4000 und 5000, bei Waldkarten 7500, 10000 und 15000; nur diese schlagen die Gebietsseite und die
-Desktop-Anwendung vor. Jeden anderen Maßstab im Bereich müssen Sie tippen („Anderer Maßstab …“) und nach einem Hinweis
+Desktop-Anwendung vor. Sprint 1:5000 ist gebräuchlich, steht aber nicht in der Norm: freemapper-print warnt beim
+Drucken, `init` gibt einen Hinweis aus, und die Symbole bleiben bei 100 %. Jeden anderen Maßstab im Bereich müssen Sie tippen („Anderer Maßstab …“) und nach einem Hinweis
 bestätigen; auf der Befehlszeile geht das mit `--accept-unusual-scale`, im MCP-Server mit `accept_unusual_scale`.
 Ohne Bestätigung bricht `init` mit dem Hinweis ab. Der Hinweis nennt die gebräuchlichen Maßstäbe und sagt, dass eine
 Karte in diesem Maßstab womöglich außerhalb der IOF-Norm liegt: Für Sprint 1:2000 hat die Norm keine Zeile, Wald 1:5000
@@ -824,7 +826,8 @@ Wie das Ergebnis aussieht, zeigen die Beispielprojekte im Repository, eines je B
 Eine Waldkarte (`--kind forest`) folgt ISOM 2017-2. Sie ist für kleine Waldstücke gedacht, für die Sie schnell
 eine Trainingskarte brauchen. Der Maßstab ist 1:15 000 (Standard) oder jeder andere im Bereich 1:5000 bis 1:25 000 (siehe Maßstab oben).
 freemapper zeichnet die Symbole bei 1:10 000 auf 150 %, bei 1:7500 auf 200 %, so wie die Norm vergrößerte Karten
-vorsieht; zwischen den Stufen gilt dieselbe Rechnung (höchstens 400 %).
+vorsieht, bei 1:5000 auf 300 %; zwischen den Stufen gilt dieselbe Rechnung (höchstens 300 %, weil der Bereich bei
+1:5000 endet).
 
 ```sh
 freemapper init dammheide --osm relation/4513841 --kind forest --scale 10000

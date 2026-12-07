@@ -30,7 +30,8 @@ geodata or the command line. It covers all fifteen German states freemapper know
 ## 1. What freemapper does
 
 freemapper fetches the official geodata of an area and builds the **starting point** for a schoolyard
-map (1:1000), sprint map (1:500 to 1:8000, usually 1:4000) or forest map (1:5000 to 1:25 000, usually 1:15 000 to 1:7500). The geodata includes the orthophoto, the terrain model, and the
+map (1:1000), sprint map (1:500 to 1:8000, usually 1:3000, 1:4000 or 1:5000) or forest map (1:5000 to 1:25 000, usually
+1:7500, 1:10 000 or 1:15 000). The geodata includes the orthophoto, the terrain model, and the
 buildings and land use from the cadastre (ALKIS). Data from OpenStreetMap (OSM) is added.
 
 - **Drawn as finished map objects** is only what is reliable: buildings, water from the cadastre, and on
@@ -318,7 +319,8 @@ nothing. Use the relation (`--osm relation/…`) instead, or save the outline as
 **Scale.** `--scale` takes every whole number in the range of the map kind: only 1000 for schoolyard maps, 500 to
 8000 for sprint maps (default 4000), 5000 to 25000 for forest maps (default 15000). The usual scales are 3000, 4000
 and 5000 for sprint maps and 7500, 10000 and 15000 for forest maps; only these are suggested by the area page and the
-desktop application. Any other scale in the range has to be typed ("Other scale ...") and confirmed after a notice; on
+desktop application. Sprint 1:5000 is usual but not in the norm: freemapper-print warns when printing, `init` prints
+a note, and the symbols stay at 100 %. Any other scale in the range has to be typed ("Other scale ...") and confirmed after a notice; on
 the command line that is `--accept-unusual-scale`, in the MCP server `accept_unusual_scale`. Without confirmation
 `init` stops with the notice. The notice lists the usual scales and says that a map at this scale may lie outside the
 IOF norm: the norm has no row for sprint 1:2000, while forest 1:5000 is in its table. freemapper enlarges the symbols
@@ -788,7 +790,7 @@ The example projects in the repository show what the result looks like, one per 
 A forest map (`--kind forest`) follows ISOM 2017-2. It is meant for small forests you need a training map of
 quickly. The scale is 1:15 000 (default) or any other in the range 1:5000 to 1:25 000 (see Scale above). freemapper draws
 the symbols at 150 % at 1:10 000 and at 200 % at 1:7500, as the norm says for enlarged maps; between the steps the
-same calculation applies (at most 400 %).
+same calculation applies, and 1:5000 gets 300 % (at most 300 %, since the range ends at 1:5000).
 
 ```sh
 freemapper init dammheide --osm relation/4513841 --kind forest --scale 10000
