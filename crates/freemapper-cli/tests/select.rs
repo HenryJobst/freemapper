@@ -234,6 +234,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             "greatbritain",
             "france",
             "spain",
+            "northernireland",
         ]
     );
     assert_eq!(
@@ -244,10 +245,10 @@ fn adapters_endpoint_lists_the_states_with_previews() {
     let mut services = Vec::new();
     for adapter in adapters {
         let preview = &adapter["preview"];
-        // Sweden and Great Britain have no orthophotos. Austria uses map tiles.
+        // Sweden, Great Britain and Northern Ireland have no orthophotos. Austria uses map tiles.
         if matches!(
             adapter["id"].as_str(),
-            Some("sweden" | "austria" | "greatbritain")
+            Some("sweden" | "austria" | "greatbritain" | "northernireland")
         ) {
             assert!(preview.is_null(), "{preview}");
             continue;

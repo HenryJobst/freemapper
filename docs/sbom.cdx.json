@@ -322,6 +322,26 @@
       "version": "0.34.0"
     },
     {
+      "bom-ref": "path+file://./crates/adapters/ni#freemapper-adapters-ni@0.34.0",
+      "description": "Data sources for the Northern Ireland region adapter",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/HenryJobst/freemapper"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "AGPL-3.0-or-later"
+        }
+      ],
+      "name": "freemapper-adapters-ni",
+      "purl": "pkg:cargo/freemapper-adapters-ni@0.34.0?download_url=file://../adapters/ni",
+      "scope": "required",
+      "type": "library",
+      "version": "0.34.0"
+    },
+    {
       "bom-ref": "path+file://./crates/adapters/pl#freemapper-adapters-pl@0.34.0",
       "description": "The region adapter of Poland: what freemapper needs to map Poland",
       "externalReferences": [
@@ -16368,6 +16388,22 @@
     },
     {
       "dependsOn": [
+        "path+file://./crates/freemapper-adapter-api#0.34.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#freemapper-fs@0.41.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#freemapper-georef@0.41.0",
+        "path+file://./crates/freemapper-sources#0.34.0",
+        "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
+        "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
+        "registry+https://github.com/rust-lang/crates.io-index#geojson@1.0.0",
+        "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
+        "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
+        "registry+https://github.com/rust-lang/crates.io-index#toml@1.2.1+spec-1.1.0",
+        "registry+https://github.com/rust-lang/crates.io-index#zip@9.0.5"
+      ],
+      "ref": "path+file://./crates/adapters/ni#freemapper-adapters-ni@0.34.0"
+    },
+    {
+      "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
         "path+file://./crates/freemapper-adapter-api#0.34.0",
         "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#freemapper-contract@0.41.0",
@@ -16414,6 +16450,7 @@
         "path+file://./crates/adapters/es#freemapper-adapters-es@0.34.0",
         "path+file://./crates/adapters/fr#freemapper-adapters-fr@0.34.0",
         "path+file://./crates/adapters/gb#freemapper-adapters-gb@0.34.0",
+        "path+file://./crates/adapters/ni#freemapper-adapters-ni@0.34.0",
         "path+file://./crates/adapters/pl#freemapper-adapters-pl@0.34.0",
         "path+file://./crates/adapters/se#freemapper-adapters-se@0.34.0",
         "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#freemapper-contract@0.41.0",

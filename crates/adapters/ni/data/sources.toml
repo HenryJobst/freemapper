@@ -1,0 +1,17 @@
+licence_credit = "Open Government Licence v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)"
+
+[adapter]
+id = "northernireland"
+
+[net]
+# OpenDataNI answers the download with a redirect to its Cloudflare R2 bucket.
+hosts = [
+    "admin.opendatani.gov.uk",
+    "83025b28472d6aa2bf5ae59f3724aa78.eu.r2.cloudflarestorage.com",
+]
+
+[terrain]
+dtm50 = "https://admin.opendatani.gov.uk/dataset/c7c2c3ea-4953-443f-9c3a-24136be6792e/resource/16bea203-d4e1-4cb6-80bd-fc8415853244/download/osni_opendata_50m_dtm.zip"
+
+[[osm.extract]]
+geofabrik = "europe/ireland-and-northern-ireland"

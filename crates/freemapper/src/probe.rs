@@ -143,6 +143,7 @@ pub fn targets(texts: &[&str]) -> (Vec<Target>, Vec<String>) {
 pub fn builtin_targets() -> (Vec<Target>, Vec<String>) {
     let mut manifests = freemapper_adapters_de::states::manifest_texts();
     manifests.push(freemapper_adapters_gb::SOURCES_TOML);
+    manifests.push(freemapper_adapters_ni::SOURCES_TOML);
     targets(&manifests)
 }
 

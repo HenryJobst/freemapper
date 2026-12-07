@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0248](0248-northern-ireland-preview-with-coarse-terrain.md) | Northern Ireland as a preview with coarse terrain | Accepted | 2026-12-07 |
 | [0247](0247-spain-canary-islands-in-utm-28.md) | Spain: the Canary Islands in UTM 28 | Accepted, extends ADR 0245 | 2026-12-07 |
 | [0246](0246-free-map-scales.md) | Free map scales for sprint and forest maps | Accepted, supersedes ADR 0085 | 2026-12-07 |
 | [0245](0245-spain-one-adapter-with-ign-and-catastro-data.md) | Spain: one adapter with the data of IGN and the Catastro | Accepted | 2026-12-07 |
