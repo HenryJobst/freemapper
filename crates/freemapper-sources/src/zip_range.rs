@@ -36,6 +36,25 @@ pub struct Member {
 }
 
 impl Member {
+    /// A member as an index made earlier from the central directory lists it, so that it is
+    /// read without asking for the directory again (the Northern Irish LiDAR, ADR 0248).
+    pub fn new(
+        name: String,
+        method: u16,
+        (compressed, uncompressed): (u64, u64),
+        crc: u32,
+        local_header: u64,
+    ) -> Self {
+        Self {
+            name,
+            method,
+            compressed,
+            uncompressed,
+            crc,
+            local_header,
+        }
+    }
+
     /// The compression method: 0 stored, 8 deflate, 9 deflate64.
     pub fn method(&self) -> u16 {
         self.method

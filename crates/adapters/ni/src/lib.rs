@@ -5,6 +5,7 @@
 pub mod dtm;
 
 mod irish_grid;
+mod lidar;
 mod rasters;
 mod region;
 

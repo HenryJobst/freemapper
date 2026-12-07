@@ -15,6 +15,7 @@ warning-terrain-area-uncovered = A(z) { $model } a térképterület { $percent }
 warning-terrain-general-model = A térképterület { $percent } %-án nincs LiDAR HD domborzatmodell; ott a magasságok az IGN általános magassági modelljéből származnak, amely durvább lehet
 warning-terrain-coarse-source = Spanyolország terepmodelljének cellamérete 5 m (IGN, PNOA-LiDAR-ból); a szintvonalak, a domborzatárnyékolás és a lejtés durvábbak, mint egy 1 m-es modellből, és az apró rézsűk, dombok és gödrök elvesznek
 warning-terrain-coarse-osni = Észak-Írország magasságai az OSNI 50 m DTM-ből származnak, 50 méterenként egy magassággal; a szintvonalak, a domborzatárnyékolás és a lejtés csak a terep durva formáját mutatják, a rézsűk, dombocskák, gödrök és kis dombok elvesznek
+warning-terrain-coarse-osni-share = a térképterület { $percent } %-án nincs észak-írországi LiDAR; a magasságok ott az OSNI 50 m DTM-ből származnak, 50 méterenként egy magassággal, ezért a szintvonalak, a domborzatárnyékolás és a lejtés ott csak a terep durva formáját mutatják, a rézsűk, dombocskák, gödrök és kis dombok elvesznek
 warning-catastro-tiles-missing = a Catastro a térképterület { $percent } %-ára nem válaszolt; ott épületek hiányozhatnak
 warning-beyond-coverage = a térképterület egy része a támogatott tartományokon kívül esik. Külföldön, a tengeren vagy olyan tartományban van, amelyet a freemapper még nem támogat, például Türingiában. Ott a tartományoknak nincs adatuk, ezért az ortofotó lehet fehér, az ALKIS pedig nem ad épületeket és földhasználatot
 # A warning whose text is an error.

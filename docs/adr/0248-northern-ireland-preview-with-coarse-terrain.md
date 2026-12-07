@@ -64,3 +64,26 @@ larger than the province alone. A Helmert transformation is not the official OSN
 transformation; if a map shows an offset above 1 m against OSM, replace it.
 
 [odni]: https://www.opendatani.gov.uk/
+
+## Addendum: stage 2 as built (2026-12-07)
+
+The index (`crates/adapters/ni/data/lidar-index.csv.gz`, written by `scripts/ni-lidar-index.py`)
+lists each ESRI ASCII grid of a DTM or DSM with its ZIP, local header offset, sizes, CRC and the
+extent from its own header, read from the first kilobytes of the member: many members are not
+named after their tile (`D0900578.asc`, `Cookstown_1m_dtm_12.asc`), and some cover 2 km or
+0.5 m cells. A map reads each member by two range requests, checks its CRC and keeps it
+unpacked in the cache. What the stage leaves out, and why:
+
+- The grids of the 2012 surveys hold millimetres. The script finds them by their heights (above
+  2000, while no ground of the province lies above 850 m) and the index gives the ZIP a scale.
+- Several surveys give their surface model only as point clouds (`*_raw.xyz`, `*.csv`, most of
+  2010) or as nested ZIPs (Downpatrick 2009). They give no nDSM; their terrain grids are used.
+- The Londonderry 2009 ZIP on OpenDataNI is cut off (it has no central directory), and the
+  Dunmurry 2007 surface grids are no ESRI ASCII grids. The index notes both in its comments.
+- The DfI ZIPs lie in an Azure blob store (`opendatani.blob.core.windows.net`), which answers no
+  range from the end; the script asks for one byte first to learn the length.
+
+Per pixel of the map, the newest survey with a height there counts. The map is stored with 1 m
+cells when a LiDAR tile lies under it, else with 5 m as in stage 1. The surface model is kept
+only where the terrain is LiDAR, so the nDSM never compares 1 m surfaces with the 50 m model.
+Offline, the map is worked out again from the tiles and the grid in the cache.

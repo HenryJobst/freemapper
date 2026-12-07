@@ -1646,6 +1646,7 @@ dependencies = [
  "geo",
  "geo-types",
  "geojson",
+ "miniz_oxide 0.9.1",
  "serde",
  "tempfile",
  "thiserror 2.0.21",

@@ -23,7 +23,7 @@ use crate::rasters::{self, NorthernIrishTerrain, TerrainSources};
 
 const ID: &str = "northernireland";
 
-/// Northern Ireland: OpenStreetMap and the OSNI 50 m DTM (ADR 0248). It shares
+/// Northern Ireland: OpenStreetMap, the LiDAR of OpenDataNI and the OSNI 50 m DTM (ADR 0248). It shares
 /// [`Country::Gb`] with Great Britain: both are the United Kingdom, and their grounds do not
 /// meet, so an area can lie in only one of them. It has no permit sources yet (stage 3 of the
 /// ADR), so `permits` refuses a map here.
@@ -170,13 +170,13 @@ impl RegionAdapter for NorthernIreland {
 
     fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
         let terrain = used.terrain.and_then(|r| r.source.as_deref());
-        if !used.rasters_from(ID) || terrain != Some(rasters::LABEL) {
+        if !used.rasters_from(ID) {
             return Vec::new();
         }
-        vec![CreditLine::with_licence(
-            rasters::CREDIT,
-            self.licence_credit.as_str(),
-        )]
+        rasters::credits(terrain.unwrap_or_default())
+            .iter()
+            .map(|credit| CreditLine::with_licence(*credit, self.licence_credit.as_str()))
+            .collect()
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {

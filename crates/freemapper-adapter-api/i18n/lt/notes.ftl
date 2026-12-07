@@ -15,6 +15,7 @@ warning-terrain-area-uncovered = { $model } neturi plytelės { $percent } % žem
 warning-terrain-general-model = { $percent } % žemėlapio ploto neturi LiDAR HD reljefo modelio; ten aukščiai imami iš bendrojo IGN aukščių modelio, kuris gali būti grubesnis
 warning-terrain-coarse-source = Ispanijos reljefo modelio langelio dydis yra 5 m (IGN, iš PNOA-LiDAR); izolinijos, šešėliuotas reljefas ir nuolydis yra grubesni nei iš 1 m modelio, o maži šlaitai, kauburėliai ir duobės dingsta
 warning-terrain-coarse-osni = Šiaurės Airijos aukščiai paimti iš OSNI 50 m DTM, kuriame yra vienas aukštis kas 50 m; izolinijos, šešėliuotas reljefas ir nuolydis rodo tik bendrą reljefo formą, o šlaitai, kauburėliai, duobės ir nedideli kalneliai prarandami
+warning-terrain-coarse-osni-share = { $percent } % žemėlapio ploto neturi Šiaurės Airijos LiDAR duomenų; aukščiai ten paimti iš OSNI 50 m DTM, kuriame yra vienas aukštis kas 50 m, todėl izolinijos, šešėliuotas reljefas ir nuolydis ten rodo tik bendrą reljefo formą, o šlaitai, kauburėliai, duobės ir nedideli kalneliai prarandami
 warning-catastro-tiles-missing = Catastro neatsakė dėl { $percent } % žemėlapio ploto; ten gali trūkti pastatų
 warning-beyond-coverage = dalis žemėlapio ploto yra už palaikomų federalinių žemių ribų: užsienyje, jūroje arba federalinėje žemėje, kurios freemapper dar nepalaiko, pavyzdžiui, Tiuringijoje. Ten federalinės žemės duomenų neturi, todėl ortofoto gali būti baltas, o ALKIS nepateikia nei pastatų, nei žemės naudojimo
 # A warning whose text is an error.
