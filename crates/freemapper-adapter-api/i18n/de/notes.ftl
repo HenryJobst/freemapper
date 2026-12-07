@@ -12,6 +12,7 @@ warning-tlbg-heights-unreachable = Der Download-Server von Thüringen antwortet 
 warning-terrain-area-uncovered = { $model } hat für { $percent } % des Kartengebiets keine Kachel; dort fehlt das Gelände, also gibt es dort keine Höhenlinien, Schummerung oder Neigung
 warning-terrain-general-model = { $percent } % des Kartengebiets haben kein Geländemodell aus LiDAR HD; die Höhen dort kommen aus dem allgemeinen Höhenmodell des IGN, das gröber sein kann
 warning-terrain-coarse-source = Das Geländemodell Spaniens hat eine Zellgröße von 5 m (IGN, aus PNOA-LiDAR); Höhenlinien, Schummerung und Neigung sind gröber als aus einem 1-m-Modell, und kleine Böschungen, Kuppen und Gruben gehen verloren
+warning-terrain-coarse-osni = Die Höhen in Nordirland kommen aus dem OSNI 50 m DTM mit einer Höhe alle 50 m; Höhenlinien, Schummerung und Neigung zeigen nur die grobe Form des Geländes, und Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren
 warning-catastro-tiles-missing = Der Catastro hat für { $percent } % des Kartengebiets nicht geantwortet; dort können Gebäude fehlen
 warning-beyond-coverage = Ein Teil des Kartengebiets liegt außerhalb der unterstützten Bundesländer: im Ausland, auf See oder in einem Bundesland, das freemapper noch nicht unterstützt, etwa Thüringen. Die Bundesländer haben dort keine Daten; das Orthophoto kann dort weiß sein, und ALKIS liefert weder Gebäude noch Nutzung
 # Eine Warnung, deren Text ein Fehler ist.

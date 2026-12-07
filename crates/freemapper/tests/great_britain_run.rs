@@ -62,16 +62,45 @@ fn british_projects_use_the_local_utm_zone_and_lidar_source() {
             "{place}: expected {source} in {estimate:?}"
         );
     }
-    let belfast = init_project(
-        &root.path().join("Belfast"),
-        &area_at(-5.93, 54.59),
+    // Northern Ireland is a region of its own (ADR 0248), with the zone of its centre.
+    for (place, lon, lat, epsg) in [
+        ("Belfast", -5.93, 54.59, 25830),
+        ("Derry", -7.31, 55.0, 25829),
+    ] {
+        let path = root.path().join(place);
+        init_project(
+            &path,
+            &area_at(lon, lat),
+            MapKind::Sprint,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap_or_else(|e| panic!("{place}: {e}"));
+        let project = ProjectFile::load(&path).unwrap();
+        assert_eq!(project.crs().epsg(), epsg, "{place}");
+        assert_eq!(project.provider.unwrap().as_str(), "northernireland");
+        let estimate = freemapper::layers::estimate_download(&path, &cache, date).unwrap();
+        assert!(
+            estimate
+                .items
+                .iter()
+                .any(|item| item.what == "OSNI 50 m DTM"),
+            "{place}: {estimate:?}"
+        );
+    }
+    // Dublin lies in no region.
+    let dublin = init_project(
+        &root.path().join("Dublin"),
+        &area_at(-6.26, 53.35),
         MapKind::Sprint,
         None,
         false,
         date,
         None,
     );
-    assert!(matches!(belfast, Err(ProjectError::OutsideCoverage)));
+    assert!(matches!(dublin, Err(ProjectError::OutsideCoverage)));
 }
 
 fn london_wcs(elevations: &[f32]) -> Vec<u8> {

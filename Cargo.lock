@@ -1448,6 +1448,7 @@ dependencies = [
  "freemapper-adapters-es",
  "freemapper-adapters-fr",
  "freemapper-adapters-gb",
+ "freemapper-adapters-ni",
  "freemapper-adapters-pl",
  "freemapper-adapters-se",
  "freemapper-contract",
@@ -1626,6 +1627,26 @@ dependencies = [
  "geojson",
  "serde",
  "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tiff",
+ "toml",
+ "zip",
+]
+
+[[package]]
+name = "freemapper-adapters-ni"
+version = "0.34.0"
+dependencies = [
+ "chrono",
+ "freemapper-adapter-api",
+ "freemapper-fs",
+ "freemapper-georef",
+ "freemapper-sources",
+ "geo",
+ "geo-types",
+ "geojson",
+ "serde",
  "tempfile",
  "thiserror 2.0.21",
  "tiff",

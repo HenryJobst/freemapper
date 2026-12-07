@@ -14,6 +14,7 @@ warning-tlbg-heights-unreachable = sťahovací server Durínska neodpovedá ({ $
 warning-terrain-area-uncovered = { $model } nemá dlaždicu pre { $percent } % územia mapy; chýba tam terén, takže tam nie sú vrstevnice, tieňovanie ani sklon
 warning-terrain-general-model = { $percent } % územia mapy nemá model terénu LiDAR HD; výšky tam pochádzajú zo všeobecného výškového modelu IGN, ktorý môže byť hrubší
 warning-terrain-coarse-source = Model terénu Španielska má bunku 5 m (IGN, z PNOA-LiDAR); vrstevnice, tieňovanie a sklon sú hrubšie než z modelu 1 m a drobné svahy, kopčeky a jamy sa strácajú
+warning-terrain-coarse-osni = výšky Severného Írska pochádzajú z OSNI 50 m DTM s jednou výškou každých 50 m; vrstevnice, tieňovanie a sklon ukazujú len hrubý tvar terénu a svahy, kopčeky, jamy a malé kopce sa strácajú
 warning-catastro-tiles-missing = Catastro neodpovedal pre { $percent } % územia mapy; budovy tam môžu chýbať
 warning-beyond-coverage = časť oblasti mapy leží mimo podporovaných spolkových krajín. Leží v zahraničí, na mori alebo v spolkovej krajine, ktorú freemapper zatiaľ nepodporuje, napríklad v Durínsku. Spolkové krajiny tam nemajú dáta, takže ortofoto môže byť biele a ALKIS nedá žiadne budovy ani využitie pôdy
 # A warning whose text is an error.
