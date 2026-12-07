@@ -236,7 +236,7 @@ pub fn fetch_terrain(
     let missing: Vec<_> = items
         .iter()
         .filter(|item| tiles::find(&folder, item).is_none())
-        .map(TileItem::to_download)
+        .map(|item| item.to_download(env.fetcher))
         .collect();
     if !missing.is_empty() {
         let absolute = |p: &Path| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
@@ -619,6 +619,28 @@ pub(crate) mod tests {
         };
         let ids: Vec<&str> = tiles.tiles.iter().map(|t| t.id.as_str()).collect();
         assert_eq!(ids, ["MDT-2m-091204-07-2024", "MDT-2m-092204-07-2024"]);
+    }
+
+    #[test]
+    fn a_missing_tile_is_listed_with_the_link_of_its_download() {
+        let mut scene = scene(&[(-108_000.0, -96_000.0)]);
+        let id = crate::tiles::testing::id_at(-109_000.0, -96_000.0);
+        let link = format!("{}0123456789abcdef0123", crate::tiles::DOWNLOAD_URL);
+        scene.fetcher.insert(
+            &format!("{}/{id}", crate::tiles::PAGE_URL),
+            serde_json::to_vec(&serde_json::json!({
+                "status": 200,
+                "data": {"id": id, "assets": {"data": {"href": link}}}
+            }))
+            .unwrap(),
+        );
+        let Err(AdapterError::TilesToDownload(tiles)) =
+            fetch_terrain_of(&mut scene, FetchMode::Online)
+        else {
+            panic!("no list");
+        };
+        assert_eq!(tiles.tiles[0].id, id);
+        assert_eq!(tiles.tiles[0].page, link);
     }
 
     fn scene_without_tiles() -> Scene {

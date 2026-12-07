@@ -45,10 +45,11 @@ pub const PROVIDER: &str = "dgt";
 pub const STAC_HOST: &str = "dgt-be.a.incd.pt";
 pub const STAC_PORT: u16 = 8081;
 
-/// The hosts of the data: the STAC catalogue of the terrain tiles, the orthophoto and the
-/// GeoServer with the land cover.
-pub const HOSTS: [&str; 3] = [
+/// The hosts of the data: the STAC catalogue of the terrain tiles, the data centre with the
+/// links of their downloads, the orthophoto and the GeoServer with the land cover.
+pub const HOSTS: [&str; 4] = [
     STAC_HOST,
+    "cdd.dgterritorio.gov.pt",
     "geo.dgterritorio.gov.pt",
     "geo2.dgterritorio.gov.pt",
 ];
@@ -341,11 +342,12 @@ mod tests {
     }
 
     #[test]
-    fn requests_go_to_the_three_hosts_the_stac_port_and_allowed_hosts_only() {
+    fn requests_go_to_the_four_hosts_the_stac_port_and_allowed_hosts_only() {
         let portugal = Portugal::new(&[]);
         let policy = portugal.policy().unwrap();
         for url in [
             "https://dgt-be.a.incd.pt:8081/collections/MDT-2m/items?bbox=1,2,3,4",
+            "https://cdd.dgterritorio.gov.pt/dgt-be/v1/collections/MDT-2m/items/x",
             "https://geo.dgterritorio.gov.pt/wms/ortos2025",
             "https://geo2.dgterritorio.gov.pt/geoserver/COS-S2/wms",
         ] {
@@ -383,7 +385,7 @@ mod tests {
         assert_eq!(portugal.info().names.cs.as_deref(), Some("Portugalsko"));
         assert_eq!(portugal.info().names.it.as_deref(), Some("Portogallo"));
         assert_eq!(portugal.declared().unwrap().revision, 1);
-        assert_eq!(portugal.declared().unwrap().hosts.len(), 3);
+        assert_eq!(portugal.declared().unwrap().hosts.len(), 4);
         assert!(portugal.buildings_from_osm());
         assert_eq!(portugal.info().coverage, Coverage::Full);
         assert!(portugal.alkis().is_some());

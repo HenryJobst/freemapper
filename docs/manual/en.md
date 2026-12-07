@@ -2212,8 +2212,8 @@ for you and never asks for your credentials, so you download the tiles yourself 
 1. The first `fetch` (or `run`) looks up the tiles of the map area in the DGT catalogue, downloads the orthophoto and
    then stops with exit code 1. The message names every missing tile with its link, and the tile folder. freemapper
    writes the same list into the project folder as `terrain-tiles.md`.
-2. Log in at <https://cdd.dgterritorio.gov.pt> and download each tile. If a link shows data instead of a download
-   page, search for the tile in the data centre by its id (such as `MDT-2m-091204-07-2024`).
+2. Log in at <https://cdd.dgterritorio.gov.pt> and open each link of the list in the same browser. The link
+   downloads the tile. Without the login it leads to the login page.
 3. Put the files into the tile folder `portugal/mdt-2m` in the cache: on macOS
    `~/Library/Caches/freemapper/portugal/mdt-2m`, on Linux `~/.cache/freemapper/portugal/mdt-2m`, on Windows
    `%LOCALAPPDATA%\freemapper\portugal\mdt-2m` (with `--cache-dir`, under that folder). A file is named after its

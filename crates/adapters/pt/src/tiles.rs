@@ -20,8 +20,10 @@ use crate::tm06;
 
 /// The items of the collection of the 2 m terrain model in the STAC catalogue.
 pub const STAC_URL: &str = "https://dgt-be.a.incd.pt:8081/collections/MDT-2m/items";
-/// The page of an item in the data centre, which a person opens after logging in.
+/// The item of a tile in the data centre: open, it answers JSON with the link of the download.
 pub const PAGE_URL: &str = "https://cdd.dgterritorio.gov.pt/dgt-be/v1/collections/MDT-2m/items";
+/// The downloads of the data centre: behind its login, so a person opens them in the browser.
+pub const DOWNLOAD_URL: &str = "https://cdd.dgterritorio.gov.pt/dgt-be/v1/download/";
 /// Items per page of the search (the catalogue answers 10 without it).
 pub const LIMIT: u32 = 100;
 /// The most pages one search follows: a catalogue that links its pages in a loop must end.
@@ -58,13 +60,28 @@ impl TileItem {
         format!("{PAGE_URL}/{}", self.id)
     }
 
-    /// The tile as a person downloads it.
-    pub fn to_download(&self) -> TileToDownload {
+    /// The tile as a person downloads it: the link of its download, asked of the open item of
+    /// the data centre, or the item itself when that fails.
+    pub fn to_download(&self, fetcher: &dyn Fetcher) -> TileToDownload {
+        let link = fetcher
+            .get(&self.page())
+            .ok()
+            .and_then(|body| parse_download_link(&body));
         TileToDownload {
             id: self.id.clone(),
-            page: self.page(),
+            page: link.unwrap_or_else(|| self.page()),
         }
     }
+}
+
+/// The link of the download in the answer of an item of the data centre: only one of
+/// [`DOWNLOAD_URL`] with a token of hex digits, since the answer is passed on to a person.
+pub fn parse_download_link(body: &[u8]) -> Option<String> {
+    let answer: Value = serde_json::from_slice(body).ok()?;
+    let href = answer.pointer("/data/assets/data/href")?.as_str()?;
+    let token = href.strip_prefix(DOWNLOAD_URL)?;
+    ((16..=128).contains(&token.len()) && token.bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| href.to_string())
 }
 
 /// Whether `name` is fit to be a file name: the catalogue is not trusted with a path.
@@ -405,6 +422,57 @@ mod tests {
             "https://cdd.dgterritorio.gov.pt/dgt-be/v1/collections/MDT-2m/items/MDT-2m-091204-07-2024"
         );
         assert_eq!(id_at(-109_000.0, -96_000.0), items[0].id);
+    }
+
+    /// The item of `MDT-2m-090204-07-2024` in the data centre, as it answered on 2026-12-07 (cut).
+    const ITEM: &str = r#"{"status":200,"message":"OK","data":{"id":"MDT-2m-090204-07-2024",
+      "type":"Feature","assets":{"data":{"href":"https://cdd.dgterritorio.gov.pt/dgt-be/v1/download/e10bfed1e6bb0ca109f1cbf379646fa45845af4f601be3e229e0874f180f4b9f",
+      "type":"image/tiff; application=geotiff","roles":["data","visual"]}},"collection":"MDT-2m"}}"#;
+
+    #[test]
+    fn the_item_of_the_data_centre_gives_the_link_of_the_download() {
+        assert_eq!(
+            parse_download_link(ITEM.as_bytes()).as_deref(),
+            Some(
+                "https://cdd.dgterritorio.gov.pt/dgt-be/v1/download/e10bfed1e6bb0ca109f1cbf379646fa45845af4f601be3e229e0874f180f4b9f"
+            )
+        );
+        // Only a download of the data centre with a token of hex digits is taken.
+        for href in [
+            "https://evil.example/dgt-be/v1/download/e10bfed1e6bb0ca1",
+            "https://cdd.dgterritorio.gov.pt/dgt-be/v1/download/../auth/login",
+            "https://cdd.dgterritorio.gov.pt/dgt-be/v1/download/",
+            "https://cdd.dgterritorio.gov.pt/dgt-be/v1/download/e10bfed1e6bb0ca1?x=1",
+        ] {
+            let body = ITEM.replace(
+                "https://cdd.dgterritorio.gov.pt/dgt-be/v1/download/e10bfed1e6bb0ca109f1cbf379646fa45845af4f601be3e229e0874f180f4b9f",
+                href,
+            );
+            assert_eq!(parse_download_link(body.as_bytes()), None, "{href}");
+        }
+        assert_eq!(parse_download_link(b"<html>login</html>"), None);
+    }
+
+    #[test]
+    fn a_tile_to_download_names_its_download_or_else_its_page() {
+        let item = TileItem {
+            id: "MDT-2m-090204-07-2024".into(),
+            file: None,
+            bounds: BoundingBox {
+                min_e: -110_000.0,
+                min_n: -97_000.0,
+                max_e: -109_000.0,
+                max_n: -96_000.0,
+            },
+        };
+        let fetcher = MapFetcher::default();
+        assert_eq!(item.to_download(&fetcher).page, item.page());
+        fetcher.insert(&item.page(), ITEM.as_bytes().to_vec());
+        assert!(
+            item.to_download(&fetcher)
+                .page
+                .starts_with("https://cdd.dgterritorio.gov.pt/dgt-be/v1/download/e10bfed1")
+        );
     }
 
     #[test]

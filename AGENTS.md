@@ -41,8 +41,8 @@ download, in the browser, after logging in with a free account at the DGT data c
 stores these credentials, and you cannot download the tiles for the person either. The first `fetch` or `run`
 stores the orthophoto and stops with exit code 1 and an error that starts `the terrain model MDT-2m (DGT) needs a
 login to download`: it lists each missing tile with its link and the tile folder `<cache>/portugal/mdt-2m/`, and
-`terrain-tiles.md` in the project holds the same list. Pass the list on. If a link shows data instead of a download
-page, the person logs in at <https://cdd.dgterritorio.gov.pt> and looks the tile up by its id there. The files go
+`terrain-tiles.md` in the project holds the same list. Pass the list on. Each link downloads its tile in a browser that is logged
+in at <https://cdd.dgterritorio.gov.pt>; without the login it leads to the login page. The files go
 into that folder as `<id>.tif` or `<id>_v01.tif`. Wait until the person says the files are in the folder, then run
 again. Through MCP, `estimate_download` counts the tiles still missing and the failed job carries the same list. No
 surface model, no point clouds and no permit notes (`permits` refuses an area in Portugal), and the area must lie

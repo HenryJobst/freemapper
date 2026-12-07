@@ -2312,9 +2312,8 @@ deshalb selbst im Browser herunter:
 1. Der erste `fetch` (oder `run`) sucht die Kacheln des Kartengebiets im Katalog der DGT, lädt das Luftbild und hält
    dann mit dem Exit-Code 1 an. Die Meldung nennt jede fehlende Kachel mit ihrem Link und den Kachelordner. Dieselbe
    Liste schreibt freemapper als `terrain-tiles.md` in den Projektordner.
-2. Melden Sie sich unter <https://cdd.dgterritorio.gov.pt> an und laden Sie jede Kachel herunter. Zeigt ein Link
-   statt einer Downloadseite nur Daten an, suchen Sie die Kachel im Datenzentrum nach ihrer Kennung (etwa
-   `MDT-2m-091204-07-2024`).
+2. Melden Sie sich unter <https://cdd.dgterritorio.gov.pt> an und öffnen Sie im selben Browser jeden Link der
+   Liste. Der Link lädt die Kachel direkt herunter. Ohne Anmeldung führt er zur Anmeldeseite.
 3. Legen Sie die Dateien in den Kachelordner `portugal/mdt-2m` im Zwischenspeicher: unter macOS
    `~/Library/Caches/freemapper/portugal/mdt-2m`, unter Linux `~/.cache/freemapper/portugal/mdt-2m`, unter Windows
    `%LOCALAPPDATA%\freemapper\portugal\mdt-2m` (mit `--cache-dir` liegt er dort). Die Datei heißt wie die Kachel,

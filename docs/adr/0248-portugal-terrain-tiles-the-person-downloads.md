@@ -15,7 +15,10 @@ listens on port 8081. The probes and licence terms are in the [source reference]
 - One code adapter `portugal` for the mainland, maps in ETRS89 / UTM 29N. The Azores and Madeira are outside.
 - Terrain from the MDT-2m tiles, which the person downloads into `<cache>/portugal/mdt-2m/`. When a tile is missing,
   the fetch stops (`AdapterError::TilesToDownload`), lists every tile with its link and the folder, and writes
-  `terrain-tiles.md` into the project. freemapper does not fill in the login form for the person: that breaks when
+  `terrain-tiles.md` into the project. The link is the tile's download: the open item of the tile in the data
+  centre (`/dgt-be/v1/collections/MDT-2m/items/<id>`) names it, one request per missing tile; it works in a browser
+  with a session and otherwise leads to the login. When the item cannot be read, the link is the item itself.
+  The web catalogue has no page per tile that a link could name (404). freemapper does not fill in the login form for the person: that breaks when
   the form changes, and the terms of use do not cover it. freemapper never asks for, stores or sends the credentials.
   The DGT was asked on 2026-12-07 about access for programs; this decision is revisited when it answers.
 - The 25 m contours of the open altimetry service were rejected: too coarse for any map kind.

@@ -22,7 +22,8 @@ Checked on 2026-12-07. Mainland Portugal only. Not covered: the Azores and Madei
 | Product | Host | Request |
 |---|---|---|
 | Tile search (STAC) | `dgt-be.a.incd.pt:8081` | `/collections/MDT-2m/items?bbox=<W,S,E,N>&limit=100`, no login |
-| Tile page | `cdd.dgterritorio.gov.pt` | `/dgt-be/v1/collections/MDT-2m/items/<id>`, the link a person opens |
+| Tile item | `cdd.dgterritorio.gov.pt` | `/dgt-be/v1/collections/MDT-2m/items/<id>`, open JSON; `data.assets.data.href` is the download link |
+| Tile download | `cdd.dgterritorio.gov.pt` | `/dgt-be/v1/download/<64 hex digits>`; without a session a 302 to `/auth/login`; the link a person opens |
 | Terrain file | `stor-002.a.acnca.pt:9000` | asset `href`; refuses without a login (`AccessDenied`), never asked by freemapper |
 | Orthophoto | `geo.dgterritorio.gov.pt` | WMS 1.3.0 `/wms/ortos2025`, layer `Ortos2025-RGB` |
 | Land cover | `geo2.dgterritorio.gov.pt` | WMS 1.3.0 `/geoserver/COS-S2/wms`, layer `COS-S2:cos2025v1-s2`, GeoJSON |

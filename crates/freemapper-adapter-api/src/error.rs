@@ -202,7 +202,7 @@ pub struct TilesToDownload {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TileToDownload {
     pub id: String,
-    /// The page of the tile, where the person downloads it.
+    /// The link the person opens to download the tile (the download itself, or a page of it).
     pub page: String,
 }
 
