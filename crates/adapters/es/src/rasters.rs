@@ -2,8 +2,10 @@
 
 //! The rasters of Spain from the IGN: the terrain model of the WCS of the IDEE (the 5 m coverage
 //! of PNOA-LiDAR, as float ASCII) and the PNOA orthophoto by WMS (`docs/regions/spain-reference.md`).
-//! The terrain exists in EPSG:25830 only: a map in zone 29 or 31 asks it there and lays it on the 1 m
-//! grid of the map by bilinear interpolation. There is no surface model.
+//! On the mainland and the Balearic Islands the terrain exists in EPSG:25830 only: a map in zone 29
+//! or 31 asks it there and lays it on the 1 m grid of the map by bilinear interpolation. The Canary
+//! Islands have a coverage of their own in REGCAN95 / UTM 28 (EPSG:4083), whose metres a map in
+//! EPSG:25828 takes as they are. There is no surface model.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -39,8 +41,11 @@ pub const ORTHOPHOTO_LAYER: &str = "OI.OrthoimageCoverage";
 
 /// The terrain model in the project folder.
 const TERRAIN_LABEL: &str = "terrain model (IGN MDT, PNOA-LiDAR)";
-/// The coverage of the 5 m terrain model in EPSG:25830.
+/// The coverage of the 5 m terrain model in EPSG:25830, the mainland and the Balearic Islands.
 const COVERAGE_ID: &str = "Elevacion25830_5";
+/// The coverage of the 5 m terrain model of the Canary Islands in EPSG:4083 (REGCAN95 / UTM 28),
+/// which agrees with ETRS89 / UTM 28 (EPSG:25828) to well under a metre.
+const COVERAGE_ID_CANARIAS: &str = "Elevacion4083_5";
 /// The most cells of one piece of the map grid per side.
 const MAX_CELLS: u32 = 1000;
 /// What a request for a piece reaches beyond it, so that the interpolation at its edge has two
@@ -58,15 +63,25 @@ const ORTHOPHOTO_MB_PER_KM2: f64 = 6.6;
 /// The cell of the coverage in metres; its grid lies on whole multiples of it.
 const CELL_M: f64 = 5.0;
 
-/// The request for the terrain of `piece` (a box in EPSG:25830), rounded outward to whole cells:
-/// for a box off the 5 m grid the service answers stretched cells (`dx`, `dy`) instead of
-/// `cellsize`.
-pub fn terrain_url(piece_utm30: &BoundingBox) -> String {
-    let b = piece_utm30;
+/// The zone the terrain of a map in `crs` is asked in, and its coverage: zone 28 (the Canary
+/// Islands) its own, every other zone that of zone 30.
+pub fn native(crs: Crs) -> (Crs, &'static str) {
+    match crs {
+        Crs::Utm28 => (Crs::Utm28, COVERAGE_ID_CANARIAS),
+        _ => (Crs::Utm30, COVERAGE_ID),
+    }
+}
+
+/// The request for the terrain of `piece` (a box in the zone [`native`] gives for a map in
+/// `crs`), rounded outward to whole cells: for a box off the 5 m grid the service answers
+/// stretched cells (`dx`, `dy`) instead of `cellsize`.
+pub fn terrain_url(piece: &BoundingBox, crs: Crs) -> String {
+    let b = piece;
+    let coverage = native(crs).1;
     let down = |v: f64| (v / CELL_M).floor() * CELL_M;
     let up = |v: f64| (v / CELL_M).ceil() * CELL_M;
     format!(
-        "{WCS_URL}?service=WCS&version=2.0.1&request=GetCoverage&coverageId={COVERAGE_ID}\
+        "{WCS_URL}?service=WCS&version=2.0.1&request=GetCoverage&coverageId={coverage}\
          &format=application/asc&subset=x({},{})&subset=y({},{})",
         down(b.min_e),
         up(b.max_e),
@@ -174,8 +189,10 @@ fn pieces_of(grid: &GridSpec) -> Vec<GridSpec> {
     out
 }
 
-/// The box in EPSG:25830 that holds `piece` of a map in `crs`, with the margin of the interpolation.
+/// The box in the zone of the coverage ([`native`]) that holds `piece` of a map in `crs`, with the
+/// margin of the interpolation.
 fn native_box(piece: &GridSpec, crs: Crs) -> Option<BoundingBox> {
+    let zone = native(crs).0;
     let b = piece.bounds();
     let mut out: Option<BoundingBox> = None;
     for (easting, northing) in [
@@ -184,7 +201,7 @@ fn native_box(piece: &GridSpec, crs: Crs) -> Option<BoundingBox> {
         (b.max_e, b.min_n),
         (b.max_e, b.max_n),
     ] {
-        let p = Crs::Utm30.reproject(crs, ProjectedPoint { easting, northing })?;
+        let p = zone.reproject(crs, ProjectedPoint { easting, northing })?;
         out = Some(match out {
             None => BoundingBox {
                 min_e: p.easting,
@@ -203,8 +220,10 @@ fn native_box(piece: &GridSpec, crs: Crs) -> Option<BoundingBox> {
     out.map(|o| o.buffered(MARGIN_M))
 }
 
-/// `native` (in EPSG:25830) on `piece` of a map in `crs`, bilinear; the warp runs backwards.
-fn lay_on(native: &Raster<f32>, piece: GridSpec, crs: Crs) -> Raster<f32> {
+/// `heights` (in the zone of the coverage, [`native`]) on `piece` of a map in `crs`, bilinear; the
+/// warp runs backwards.
+fn lay_on(heights: &Raster<f32>, piece: GridSpec, crs: Crs) -> Raster<f32> {
+    let zone = native(crs).0;
     let mut out = Raster::filled(piece, f32::NAN);
     for y in 0..piece.height {
         for x in 0..piece.width {
@@ -212,8 +231,8 @@ fn lay_on(native: &Raster<f32>, piece: GridSpec, crs: Crs) -> Raster<f32> {
                 easting: piece.west + (f64::from(x) + 0.5) * piece.pixel_size,
                 northing: piece.north - (f64::from(y) + 0.5) * piece.pixel_size,
             };
-            if let Some(there) = Crs::Utm30.reproject(crs, at)
-                && let Some(z) = sample(native, there.easting, there.northing, Resample::Bilinear)
+            if let Some(there) = zone.reproject(crs, at)
+                && let Some(z) = sample(heights, there.easting, there.northing, Resample::Bilinear)
             {
                 out.set(x, y, z);
             }
@@ -233,9 +252,12 @@ pub fn read_terrain(
     for piece in pieces_of(&grid) {
         let wanted = native_box(&piece, crs).ok_or_else(|| FetchError::Http {
             url: WCS_URL.to_string(),
-            message: "the map area has no position in zone 30".to_string(),
+            message: format!(
+                "the map area has no position in zone {}",
+                native(crs).0.utm_zone()
+            ),
         })?;
-        let url = terrain_url(&wanted);
+        let url = terrain_url(&wanted, crs);
         let native = get_with_retries(fetcher, &url, |bytes| {
             decode_asc(bytes).map_err(|message| FetchError::Http {
                 url: url.clone(),
@@ -253,14 +275,14 @@ pub fn read_terrain(
         return Err(FetchError::Http {
             url: WCS_URL.to_string(),
             message: "the terrain model of the IGN holds no height inside the map area; \
-                      it covers Spain only (the mainland and the Balearic Islands)"
+                      it covers Spain only (the mainland, the Balearic and the Canary Islands)"
                 .to_string(),
         });
     }
     Ok(whole)
 }
 
-/// The orthophoto layer in the zone of `crs` (the service takes 25829, 25830 and 25831).
+/// The orthophoto layer in the zone of `crs` (the service takes 25828 to 25831).
 fn orthophoto(crs: Crs) -> WmsService {
     WmsService {
         url: Cow::Borrowed(WMS_URL),
@@ -496,30 +518,117 @@ mod tests {
 
     #[test]
     fn the_request_names_the_5_m_coverage_the_ascii_format_and_the_box() {
-        let url = terrain_url(&BoundingBox {
-            min_e: 406_000.0,
-            min_n: 4_531_000.0,
-            max_e: 406_200.0,
-            max_n: 4_531_200.0,
-        });
+        let url = terrain_url(
+            &BoundingBox {
+                min_e: 406_000.0,
+                min_n: 4_531_000.0,
+                max_e: 406_200.0,
+                max_n: 4_531_200.0,
+            },
+            Crs::Utm30,
+        );
         assert_eq!(
             url,
             "https://servicios.idee.es/wcs-inspire/mdt?service=WCS&version=2.0.1\
              &request=GetCoverage&coverageId=Elevacion25830_5&format=application/asc\
              &subset=x(406000,406200)&subset=y(4531000,4531200)"
         );
-        let odd = terrain_url(&BoundingBox {
-            min_e: 405_999.4,
-            min_n: 4_530_999.5,
-            max_e: 406_200.2,
-            max_n: 4_531_200.0,
-        });
+        let odd = terrain_url(
+            &BoundingBox {
+                min_e: 405_999.4,
+                min_n: 4_530_999.5,
+                max_e: 406_200.2,
+                max_n: 4_531_200.0,
+            },
+            Crs::Utm30,
+        );
         // The service answers `dx`/`dy` instead of `cellsize` for a box off its 5 m grid (Madrid,
         // 2026-12-07), so the box grows to whole cells.
         assert!(
             odd.contains("subset=x(405995,406205)&subset=y(4530995,4531200)"),
             "{odd}"
         );
+    }
+
+    /// The Canary Islands: the coverage in REGCAN95 / UTM 28 (EPSG:4083), whose metres are those
+    /// of a map in EPSG:25828 (Santa Cruz de Tenerife, probe of 2026-12-07).
+    #[test]
+    fn the_request_in_zone_28_names_the_4083_coverage_and_the_box_as_it_is() {
+        let url = terrain_url(
+            &BoundingBox {
+                min_e: 377_000.0,
+                min_n: 3_149_500.0,
+                max_e: 377_500.0,
+                max_n: 3_150_000.0,
+            },
+            Crs::Utm28,
+        );
+        assert_eq!(
+            url,
+            "https://servicios.idee.es/wcs-inspire/mdt?service=WCS&version=2.0.1\
+             &request=GetCoverage&coverageId=Elevacion4083_5&format=application/asc\
+             &subset=x(377000,377500)&subset=y(3149500,3150000)"
+        );
+        for crs in [Crs::Utm29, Crs::Utm30, Crs::Utm31] {
+            assert_eq!(native(crs), (Crs::Utm30, "Elevacion25830_5"), "{crs:?}");
+        }
+        assert_eq!(native(Crs::Utm28), (Crs::Utm28, "Elevacion4083_5"));
+    }
+
+    /// The header of the Canary answer has no `NODATA_value` line and gives the sea as 0.000
+    /// (probe of 2026-12-07): the sea stays a height of 0 m, as the coast is.
+    #[test]
+    fn an_answer_without_a_no_data_line_keeps_the_sea_at_0_m() {
+        let text = String::from_utf8(asc(377_000.0, 3_149_500.0, 3, 1, |e, _| {
+            if e < 377_005.0 { 0.0 } else { 12.5 }
+        }))
+        .unwrap()
+        .replace("NODATA_value -9999\n", "")
+        // The answer goes on with two parts after the grid: the statistics and the projection.
+        .replace(
+            "\r\n--wcs--\r\n",
+            "\r\n--wcs\r\nContent-Type: application/octet-stream\r\n\
+             Content-ID: coverage/out.asc.aux.xml\r\n\r\n<PAMDataset>\n</PAMDataset>\n\
+             \r\n--wcs\r\nContent-Type: application/octet-stream\r\n\
+             Content-ID: coverage/out.prj\r\n\r\nPROJCS[\"REGCAN95_UTM_zone_28N\"]\
+             \r\n--wcs--\r\n",
+        );
+        assert!(!text.contains("NODATA"));
+        let raster = decode_asc(text.as_bytes()).unwrap();
+        assert_eq!(raster.get(0, 0), 0.0);
+        assert_eq!(raster.get(1, 0), 12.5);
+        assert_eq!(raster.grid.west, 377_000.0);
+    }
+
+    /// A map in zone 28 asks in its own metres, with no reprojection, and the heights stay where
+    /// they are.
+    #[test]
+    fn a_map_in_zone_28_asks_the_4083_coverage_in_its_own_metres() {
+        let bbox = BoundingBox {
+            min_e: 377_000.0,
+            min_n: 3_149_500.0,
+            max_e: 377_060.0,
+            max_n: 3_149_540.0,
+        };
+        // Heights of a slope above the harbour, well above the -9000 of no data.
+        let slope = |e: f64, n: f64| 0.01 * (e - 377_000.0) + 0.02 * (n - 3_149_000.0);
+        let wcs = Wcs::new(slope);
+        let heights = read_terrain(&wcs, &bbox, Crs::Utm28).unwrap();
+        let log = wcs.log.borrow();
+        assert_eq!(log.len(), 1, "{log:?}");
+        assert!(log[0].contains("coverageId=Elevacion4083_5&"), "{}", log[0]);
+        // The box of the map with the margin of the interpolation, nothing moved.
+        assert_eq!(subset(&log[0], "x"), (376_990.0, 377_070.0));
+        assert_eq!(subset(&log[0], "y"), (3_149_490.0, 3_149_550.0));
+        assert_eq!((heights.grid.width, heights.grid.height), (60, 40));
+        for (x, y) in [(0u32, 0u32), (30, 20), (59, 39)] {
+            let want = slope(
+                bbox.min_e + f64::from(x) + 0.5,
+                bbox.max_n - f64::from(y) - 0.5,
+            );
+            let got = f64::from(heights.get(x, y));
+            assert!((got - want).abs() < 0.01, "{x} {y}: {got} {want}");
+        }
     }
 
     #[test]
@@ -752,6 +861,7 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(error.contains("Spain"), "{error}");
+        assert!(error.contains("Canary Islands"), "{error}");
     }
 
     struct TestProject {
@@ -906,6 +1016,7 @@ mod tests {
     fn the_orthophoto_is_asked_in_the_zone_of_the_map() {
         let grid = GridSpec::covering(&area(), ORTHOPHOTO_PIXEL_M);
         for (crs, code) in [
+            (Crs::Utm28, "25828"),
             (Crs::Utm29, "25829"),
             (Crs::Utm30, "25830"),
             (Crs::Utm31, "25831"),

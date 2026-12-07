@@ -2266,11 +2266,11 @@ Ouverte 2.0)“, mit Gebäuden und Landnutzung „© IGN, ASP (Licence Ouverte 2
 
 ### Spanien
 
-Spanien ist eine Vorschau: das Festland und die Balearen, ohne die Kanarischen Inseln, Ceuta und Melilla. Geländemodell
+Spanien ist eine Vorschau: das Festland, die Balearen und die Kanarischen Inseln, ohne Ceuta und Melilla. Geländemodell
 und Luftbild (PNOA) kommen vom Instituto Geográfico Nacional (IGN), offen unter CC BY 4.0 und ohne Schlüssel. Die
 Gebäude kommen aus dem INSPIRE-Dienst der Dirección General del Catastro, ebenfalls ohne Schlüssel. Wege und
 Landnutzung kommen aus OpenStreetMap; geladen wird der Auszug der Region (15 bis 275 MB), nicht der des ganzen Landes.
-Die Karte liegt je nach Mitte in ETRS89 / UTM 29N, 30N oder 31N.
+Die Karte liegt je nach Mitte in ETRS89 / UTM 29N, 30N oder 31N, auf den Kanarischen Inseln in UTM 28N.
 
 Besonderheiten der Daten:
 
@@ -2288,6 +2288,9 @@ Besonderheiten der Daten:
   OpenStreetMap. Dasselbe geschieht, wenn der Dienst ausfällt.
 - Die Lizenz des Katasters erlaubt die Weitergabe nur umgewandelter Daten. freemapper behält deshalb die gezeichneten
   Gebäude, nie die Rohantworten des Dienstes.
+- Auf den Kanarischen Inseln kommt das Geländemodell aus einer eigenen Abdeckung in REGCAN95. Die Gebäude fragt
+  freemapper dort in WGS 84 ab, weil der Katasterdienst nur so antwortet. Beide weichen weniger als etwa einen Meter von
+  ETRS89 ab. Der OSM-Auszug der Inseln (58 MB) heißt bei Geofabrik `canary-islands` und liegt unter Afrika.
 - Noch keine Punktwolken und keine Genehmigungshinweise: `freemapper permits` lehnt ein Gebiet in Spanien ab.
 - Beispielkarten zeigen die [Altstadt von Segovia und den Wald über Cercedilla](../../examples/international.md#spanien).
 

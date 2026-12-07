@@ -435,9 +435,11 @@ fn background_string(
 
 /// OCAD's grid and zone code (`grid × 1000 + zone`, grid 8 = ETRS89/UTM, Germany), as in OOM's
 /// `ocd_georef_fields.cpp`: zone 32N 8007, zone 33N 8008, zone 34N 8009 (the code follows the zone minus 25;
-/// not checked in OCAD yet, like the rest of the OCAD output).
+/// not checked in OCAD yet, like the rest of the OCAD output); zones 28N to 31N are grid 63 (ETRS89/UTM,
+/// Spain), 63001 to 63004.
 fn ocad_grid_code(crs: crate::crs::Crs) -> u32 {
     match crs {
+        crate::crs::Crs::Utm28 => 63001,
         crate::crs::Crs::Utm29 => 63002,
         crate::crs::Crs::Utm30 => 63003,
         crate::crs::Crs::Utm31 => 63004,
@@ -569,6 +571,7 @@ mod tests {
     fn ocad_grid_code_follows_the_utm_zone() {
         use crate::crs::Crs;
         for (crs, code) in [
+            (Crs::Utm28, 63001),
             (Crs::Utm29, 63002),
             (Crs::Utm30, 63003),
             (Crs::Utm31, 63004),

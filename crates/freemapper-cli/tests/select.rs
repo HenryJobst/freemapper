@@ -1949,8 +1949,9 @@ fn the_coverage_outlines_come_as_rings_of_longitude_and_latitude() {
         covered[0][0][0].as_f64().unwrap(),
         covered[0][0][1].as_f64().unwrap(),
     );
+    // Europe from the Canary Islands (Spain) in the south-west to the north of Sweden.
     assert!(
-        (-12.0..35.0).contains(&lon) && (40.0..72.0).contains(&lat),
+        (-19.0..35.0).contains(&lon) && (27.0..72.0).contains(&lat),
         "{lon} {lat}"
     );
     let thuringia = coverage["limited"]
