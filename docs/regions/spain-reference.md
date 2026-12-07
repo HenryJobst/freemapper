@@ -82,6 +82,9 @@ https://servicios.idee.es/wcs-inspire/mdt?service=WCS&version=2.0.1&request=GetC
   `Content-ID: coverage/out.asc`), an empty line, then the grid. It starts with `ncols`, `nrows`, `xllcorner`,
   `yllcorner`, `cellsize` (and `NODATA_value` where there is no data); rows run from the north. A 200 m square gives
   40 × 40 cells at `cellsize 5`. The reader must strip the wrapper and the closing `--wcs--`.
+- The box must lie on the 5 m grid. Otherwise the answer stretches the cells and writes `dx` and `dy` (4.98 and
+  4.99 m in a probe at Madrid, 2026-12-07) instead of `cellsize`; freemapper rounds each request outward to whole
+  cells.
 - An error comes as HTTP 200 with an XML `ExceptionReport`.
 - Surface model: none found (`wcs-inspire/mds` resets the connection). No nDSM in stage 1.
 
@@ -141,6 +144,19 @@ inside. A later stage can cut the outline with a finer border.
   where it meets Navarre or the Basque Country (the extract polygons of `navarra` and `pais-vasco`); the engine then
   warns and keeps the OSM buildings. The raw GML is never written to the cache or the project.
 - The region is `Coverage::Rasters`: land use comes from OpenStreetMap.
+
+## Live checks
+
+`freemapper fetch` of a sprint map of 400 m × 300 m (500 m × 400 m with the buffer, four cadastre tiles) on
+2026-12-07, with an empty cache. The time includes the first download of the OSM extract, which takes most of it.
+
+| Area | Zone | Time | OSM extract | Project data | Catastro buildings | Warnings |
+|---|---|---:|---:|---:|---:|---|
+| Madrid, Puerta del Sol | 30 | 155 s | 82 MB (madrid) | 2.4 MB | 346 | 5 m terrain |
+| A Coruña, Praza de María Pita | 29 | 114 s | 112 MB (galicia) | 2.6 MB | 518 | 5 m terrain |
+| Barcelona, Barri Gòtic | 31 | 141 s | 273 MB (cataluna) | 3.1 MB | 469 | 5 m terrain |
+
+The first run failed at the terrain in all three areas, because the boxes were off the 5 m grid (see "Terrain: WCS").
 
 ## Portugal (not in this stage)
 

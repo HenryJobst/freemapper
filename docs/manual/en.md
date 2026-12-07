@@ -2179,6 +2179,7 @@ Quirks of the data:
 - The cadastre licence allows only transformed data to be passed on. freemapper therefore keeps the buildings it
   drew, never the raw answers of the service.
 - No point clouds and no permit notes yet: `freemapper permits` refuses an area in Spain.
+- Example maps show the [old town of Segovia and the forest above Cercedilla](../../examples/international.en.md#spain).
 
 The map area must lie wholly in Spain. Credits: “Obra derivada de PNOA y MDT, CC BY 4.0 scne.es” and “Edificios: ©
 Dirección General del Catastro”, each with the day the data were read, and “© OpenStreetMap contributors, ODbL”. The

@@ -2278,6 +2278,7 @@ Besonderheiten der Daten:
 - Die Lizenz des Katasters erlaubt die Weitergabe nur umgewandelter Daten. freemapper behält deshalb die gezeichneten
   Gebäude, nie die Rohantworten des Dienstes.
 - Noch keine Punktwolken und keine Genehmigungshinweise: `freemapper permits` lehnt ein Gebiet in Spanien ab.
+- Beispielkarten zeigen die [Altstadt von Segovia und den Wald über Cercedilla](../../examples/international.md#spanien).
 
 Das Kartengebiet muss vollständig in Spanien liegen. Quellenangabe: „Obra derivada de PNOA y MDT, CC BY 4.0 scne.es“
 und „Edificios: © Dirección General del Catastro“, jeweils mit dem Tag des Abrufs, und „© OpenStreetMap contributors,
