@@ -125,3 +125,33 @@ A map there, and a Portuguese map near the border, touches both countries and is
 - Surface model (MDS-2m), 0.5 m terrain model and the LAZ point clouds: the same login. Not in this stage.
 - Contours and spot heights as vectors (WFS `altimetria`): 1:10 000 heights, too coarse for any map kind.
 - Cadastre of parcels (`cadastro`): parcels, no buildings.
+
+## In freemapper (stage 1)
+
+- Credit line: `Fonte: Direção-Geral do Território (DGT), CC BY 4.0, <day>`, one line for the terrain, the
+  orthophoto and the land cover, with the newest day of a download.
+- Terrain: the catalogue is asked once per fetch for the area in PT-TM06 plus 4 m; the tiles it lists under the
+  area are read from `<cache>/portugal/mdt-2m/` (`<id>.tif` or `<id>_v01.tif`), mosaicked and warped bilinearly
+  onto the 1 m grid of the map in UTM 29. A missing tile stops the fetch (`AdapterError::TilesToDownload`); the
+  message lists every missing tile with its page and the absolute folder, and the program writes the same list as
+  `terrain-tiles.md` into the project in the language of the run. The orthophoto is fetched before the terrain, so
+  it is stored when the fetch stops. Offline, the stored `data/dgm1.tif` must cover the area.
+- The estimate counts the 1 km tiles under the area by their codes and the files of the folder that start with
+  `MDT-2m-<code>-`: `DGT terrain tiles MDT-2m: 1 of 2 to download yourself (about 1 MB each)`.
+- Orthophoto: blocks of at most 3800 × 3800 pixels of the map grid (0.2 m), each asked once in PT-TM06 with a
+  margin of 8 pixels and warped back, the mapping computed every 16 pixels.
+- Land cover: one GetMap for the area in PT-TM06, polygons moved into UTM 29, object ids `PT.COS2025.<ID>`.
+- No surface model, no point clouds, no permit notes. Buildings and paths from OSM.
+
+## Live checks
+
+2026-12-07, without an account, User-Agent `freemapper-dev (https://github.com/HenryJobst/freemapper)`:
+
+| Request | Answer |
+|---|---|
+| STAC, Sintra (`bbox=-9.395,38.790,-9.375,38.802&limit=100`) | 200 in 0.3 s, 6 tiles (`MDT-2m-090204` to `-092205`, all `-07-2024`), no `next` |
+| STAC, Coimbra (`bbox=-8.432,40.203,-8.412,40.215&limit=100`) | 200 in 0.3 s, 6 tiles (`MDT-2m-174360` to `-176361`), no `next` |
+| Orthophoto, Coimbra, 400 m at 0.2 m in EPSG:3763 | 200, JPEG 2000 × 2000, 0.8 MB, 1.1 s |
+| Orthophoto, 790 m at 0.2 m (3952 px) | 200, JPEG 3952 × 3952, 3.1 MB, 2.0 s |
+| Orthophoto in EPSG:25829 | HTTP 500 with `ServiceExceptionReport` `InvalidCRS` |
+| COS 2025, Coimbra, 2 km × 2 km in EPSG:3763 | 200, `application/json; type=geojson`, 115 polygons, 120 kB, 1.1 s |

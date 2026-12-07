@@ -150,6 +150,7 @@ mod tests {
     const BRUSSELS: (f64, f64) = (4.35, 50.85);
     const MADRID: (f64, f64) = (-3.70, 40.42);
     const LISBON: (f64, f64) = (-9.14, 38.72);
+    const FUNCHAL: (f64, f64) = (-16.91, 32.65);
     const ERFURT: (f64, f64) = (11.03, 50.98);
     const GRAZ: (f64, f64) = (15.44, 47.07);
 
@@ -188,10 +189,10 @@ mod tests {
     #[test]
     fn the_supported_regions_are_covered_and_others_are_not() {
         let covered = &coverage().covered;
-        for place in [BERLIN, ERFURT, GRAZ, MADRID] {
+        for place in [BERLIN, ERFURT, GRAZ, MADRID, LISBON] {
             assert!(inside(covered, place), "{place:?}");
         }
-        for place in [BRUSSELS, LISBON] {
+        for place in [BRUSSELS, FUNCHAL] {
             assert!(!inside(covered, place), "{place:?}");
         }
         // Between two states: their separately simplified borders leave no gap.

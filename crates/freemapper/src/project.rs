@@ -1394,7 +1394,7 @@ pub(crate) fn outside_germany(region_bbox: &BoundingBox) -> bool {
 }
 
 /// The name of the cadastre of the region of a map of `region_bbox`: ALKIS for the German
-/// states, EGiB for Poland, RÚIAN for Czechia, Lantmäteriet for Sweden, swisstopo for Switzerland, BEV for Austria, the Catastro for Spain. The progress lines and warnings of the cadastre
+/// states, EGiB for Poland, RÚIAN for Czechia, Lantmäteriet for Sweden, swisstopo for Switzerland, BEV for Austria, the Catastro for Spain, the DGT for Portugal. The progress lines and warnings of the cadastre
 /// downloads name it.
 pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
     match raster_region_in(registry(), region_bbox).map(|adapter| adapter.info().country) {
@@ -1411,6 +1411,8 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         Some(Country::Fr) => "IGN",
         // The buildings of the Catastro; the land use comes from OpenStreetMap.
         Some(Country::Es) => "Catastro",
+        // The land cover COS of the DGT; the buildings come from OpenStreetMap.
+        Some(Country::Pt) => "DGT",
         Some(Country::De) | None => "ALKIS",
     }
 }
