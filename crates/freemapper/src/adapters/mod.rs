@@ -47,6 +47,8 @@ pub fn builtin_with_hosts(extra: &ExtraHosts) -> Registry {
         .expect("Spain has an id of its own");
     freemapper_adapters_ni::register(&mut registry, extra)
         .expect("Northern Ireland has an id of its own");
+    freemapper_adapters_pt::register_with_hosts(&mut registry, extra)
+        .expect("Portugal has an id of its own");
     // What an adapter from a folder may replace (ADR 0188).
     registry.mark_builtin();
     registry
@@ -422,6 +424,13 @@ mod tests {
                 _ => "Spain",
             };
             assert!(geodata.contains(&spanish), "{lang}");
+            let portuguese = match lang {
+                "pl" => "Portugalia",
+                "cs" => "Portugalsko",
+                "it" => "Portogallo",
+                _ => "Portugal",
+            };
+            assert!(geodata.contains(&portuguese), "{lang}");
         }
     }
     #[allow(unused_imports)]
@@ -787,7 +796,7 @@ mod tests {
             "the map area lies outside the supported states (Brandenburg, Berlin, Saxony, \
              Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, \
              North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, \
-             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland); freemapper has data sources for those only so far"
+             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal); freemapper has data sources for those only so far"
         );
         assert_eq!(region_names("de")[2], "Sachsen");
     }
@@ -822,6 +831,7 @@ mod tests {
                 "spain" => Country::Es,
                 // Part of the United Kingdom, as Great Britain (ADR 0248).
                 "northernireland" => Country::Gb,
+                "portugal" => Country::Pt,
                 _ => Country::De,
             };
             // Switzerland has the rasters and the land cover of swisstopo (ADR 0208, 0209);
@@ -844,6 +854,7 @@ mod tests {
         assert_eq!(Country::At.code(), "at");
         assert_eq!(Country::Fr.code(), "fr");
         assert_eq!(Country::Es.code(), "es");
+        assert_eq!(Country::Pt.code(), "pt");
     }
 
     #[test]
@@ -861,6 +872,7 @@ mod tests {
         all.push("france".to_string());
         all.push("spain".to_string());
         all.push("northernireland".to_string());
+        all.push("portugal".to_string());
         assert_eq!(ids, all);
         // The eleven that were code first, in the order the region functions always went
         // through them; a state added since comes after them.
@@ -882,11 +894,12 @@ mod tests {
                 "greatbritain",
                 "france",
                 "spain",
-                "northernireland"
+                "northernireland",
+                "portugal"
             ]
         );
         // The registry of the process is the built-in one unless another was installed.
-        assert_eq!(registry().len(), 25);
+        assert_eq!(registry().len(), 26);
     }
 
     /// G1 records what the enums of v0.12.0 answered; the adapters must say the same.

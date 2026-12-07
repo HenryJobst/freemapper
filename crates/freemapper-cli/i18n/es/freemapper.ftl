@@ -535,6 +535,7 @@ error-project-orthophoto-not-fetched = no hay ortofoto guardada para esta área 
 error-project-terrain-not-fetched = no hay modelo del terreno guardado para esta área del mapa; ejecuta primero `freemapper fetch` con conexión
 error-project-terrain-required = un mapa de bosque necesita un modelo del terreno y esta región aún no tiene ninguno; haga allí un mapa de sprint o de patio escolar, o espere a que el estado publique las alturas
 error-project-credentials-missing = los datos de { $name } requieren iniciar sesión: defina las variables de entorno { $user_env } (el nombre de usuario) y { $password_env } (la contraseña); la cuenta debe haber pedido: { $products }
+error-project-tiles-to-download = el modelo del terreno { $source } requiere iniciar sesión para descargarlo. Teselas que faltan: { $count }. Inicie sesión en la página de cada una, descárguela (unos { $size } MB), colóquela en { $folder } y vuelva a ejecutar freemapper: { $tiles }. La lista también está en { $file }
 error-project-candidates-outdated = los candidatos de OSM guardados no cubren el área del mapa; ejecuta `freemapper fetch`
 error-project-stored = { $path }: { $message }; ejecuta `freemapper fetch` otra vez
 error-project-area-too-large = el área del mapa más el margen mide { $width } × { $height } m, más de { $limit } m por lado; reduce el área del mapa o buffer_m en freemapper.toml
@@ -947,6 +948,8 @@ error-permits-stored = { $path }: { $message }; vuelve a descargar las notas de 
 error-permits-nothing-read = no se pudo leer ninguna fuente de las notas de permisos ({ $missing }); descárgalas primero con conexión
 error-permits-missing-not-read = { $source }: no se leyó
 
+cli-terrain-tiles-title = Teselas del terreno para descargar
+cli-terrain-tiles-intro = El modelo del terreno { $source } requiere iniciar sesión para descargarlo, y freemapper no lo hace por usted. Inicie sesión en la página de cada tesela de abajo, descárguela (unos { $size } MB) y colóquela en { $folder }. Después vuelva a ejecutar freemapper.
 permits-title = Notas de permisos
 permits-disclaimer = Una orientación, no asesoramiento jurídico. Deciden las autoridades competentes. Para la fecha y la exactitud de los datos consulta la tabla de "Fuentes y fecha de los datos"; pueden faltar áreas o estar desactualizadas (BfN: fusionado una vez al año, "Nicht für Planungszwecke geeignet.", es decir, no apto para planificación).
 permits-disclaimer-regional = Una orientación, no asesoramiento jurídico. Deciden las autoridades competentes. Para la fecha y la exactitud de los datos consulta la tabla de "Fuentes y fecha de los datos"; pueden faltar áreas o estar desactualizadas.

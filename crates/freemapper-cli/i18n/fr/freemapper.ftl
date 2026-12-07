@@ -534,6 +534,7 @@ error-project-orthophoto-not-fetched = aucune orthophotographie enregistrée pou
 error-project-terrain-not-fetched = aucun modèle de terrain enregistré pour cette zone de carte ; lancez d'abord `freemapper fetch` en ligne
 error-project-terrain-required = une carte de forêt a besoin d'un modèle de terrain et cette région n'en a pas encore ; faites-y une carte de sprint ou de cour d'école, ou attendez que le Land publie les altitudes
 error-project-credentials-missing = les données de { $name } demandent une connexion : définissez les variables d'environnement { $user_env } (le nom d'utilisateur) et { $password_env } (le mot de passe) ; le compte doit avoir commandé : { $products }
+error-project-tiles-to-download = le modèle de terrain { $source } ne se télécharge qu'après connexion. Dalles manquantes : { $count }. Connectez-vous sur la page de chaque dalle, téléchargez-la (environ { $size } Mo), placez-la dans { $folder } et relancez freemapper : { $tiles }. La liste se trouve aussi dans { $file }
 error-project-candidates-outdated = les candidats OSM enregistrés ne couvrent pas la zone de la carte ; lancez `freemapper fetch`
 error-project-stored = { $path } : { $message } ; relancez `freemapper fetch`
 error-project-area-too-large = la zone de la carte plus la marge fait { $width } × { $height } m, plus de { $limit } m par côté ; réduisez la zone de la carte ou buffer_m dans freemapper.toml
@@ -943,6 +944,8 @@ error-permits-stored = { $path } : { $message } ; téléchargez à nouveau les n
 error-permits-nothing-read = aucune source des notes d'autorisation n'a pu être lue ({ $missing }) ; téléchargez-les d'abord en ligne
 error-permits-missing-not-read = { $source } : non lue
 
+cli-terrain-tiles-title = Dalles de terrain à télécharger
+cli-terrain-tiles-intro = Le modèle de terrain { $source } ne se télécharge qu'après connexion, et freemapper ne le fait pas à votre place. Connectez-vous sur la page de chaque dalle ci-dessous, téléchargez-la (environ { $size } Mo) et placez-la dans { $folder }. Relancez ensuite freemapper.
 permits-title = Notes d'autorisation
 permits-disclaimer = Une indication, pas un avis juridique. Les autorités compétentes décident. Pour la date et la précision des données, voir le tableau sous « Sources et date des données » ; des zones peuvent manquer ou être périmées (BfN : fusionné une fois par an, « Nicht für Planungszwecke geeignet. », c'est-à-dire non adapté à la planification).
 permits-disclaimer-regional = Une indication, pas un avis juridique. Les autorités compétentes décident. Pour la date et la précision des données, voir le tableau sous « Sources et date des données » ; des zones peuvent manquer ou être périmées.

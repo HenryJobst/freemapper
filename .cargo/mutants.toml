@@ -18,4 +18,7 @@ exclude_re = [
     # Exactly `PACE` since the last request: `<=` sleeps for no time where `<` does not sleep, and
     # no clock of a test lands on that instant.
     "replace < with <= in Pacer<'a>::wait$",
+    # The grid of the terrain of Portugal has cells of 1 m: `* pixel_size` and `/ pixel_size` are
+    # the same number.
+    "adapters/pt/src/rasters\\.rs.*replace \\* with / in warp_into_project$",
 ]

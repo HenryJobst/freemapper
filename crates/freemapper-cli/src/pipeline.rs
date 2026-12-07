@@ -385,7 +385,11 @@ pub fn run(
         ProjectError::Cancelled => anyhow::Error::new(Cancelled {
             kept: kept_files(dir),
         }),
-        e => e.into(),
+        e => {
+            let error = e.into();
+            crate::terrain_tiles::write_for(&error, &crate::text::lang());
+            error
+        }
     })?;
     (progress.borrow_mut())(Event::Written(Written::Map(&outcome)));
     let mut summary = map_summary(&outcome);

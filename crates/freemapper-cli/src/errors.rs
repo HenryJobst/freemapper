@@ -243,6 +243,31 @@ impl Localize for ProjectError {
                     ("products", v(products.join(", "))),
                 ],
             ),
+            ProjectError::TilesToDownload(tiles) => {
+                let list: Vec<String> = tiles
+                    .tiles
+                    .iter()
+                    .map(|t| format!("{} ({})", t.id, t.page))
+                    .collect();
+                text(
+                    lang,
+                    "error-project-tiles-to-download",
+                    &[
+                        ("source", v(&tiles.source)),
+                        ("count", n(tiles.tiles.len())),
+                        ("size", v(tiles.megabytes_each)),
+                        ("folder", v(tiles.folder.display())),
+                        ("tiles", v(list.join(", "))),
+                        (
+                            "file",
+                            v(tiles
+                                .project
+                                .join(freemapper::project::TERRAIN_TILES_MD)
+                                .display()),
+                        ),
+                    ],
+                )
+            }
             ProjectError::CandidatesOutdated => {
                 text(lang, "error-project-candidates-outdated", &[])
             }
@@ -950,6 +975,16 @@ mod tests {
                 password_env: "FREEMAPPER_LM_PASSWORD".into(),
                 products: vec!["Product A".into(), "Product B".into()],
             },
+            ProjectError::TilesToDownload(Box::new(freemapper::project::TilesToDownload {
+                source: "MDT-2m (DGT)".into(),
+                folder: PathBuf::from("/cache/portugal/mdt-2m"),
+                project: PathBuf::from("/maps/lisboa"),
+                tiles: vec![freemapper::project::TileToDownload {
+                    id: "MDT-2m-091204-07-2024".into(),
+                    page: "https://example.org/MDT-2m-091204-07-2024".into(),
+                }],
+                megabytes_each: 1.0,
+            })),
             ProjectError::CandidatesOutdated,
             ProjectError::StoredCandidates {
                 path: PathBuf::from("data/candidates.json"),

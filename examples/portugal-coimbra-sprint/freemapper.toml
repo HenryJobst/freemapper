@@ -1,0 +1,37 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-07"
+buffer_m = 50.0
+crs = 25829
+provider = "dgt"
+title = "Coimbra"
+tiles = []
+
+[map_area]
+coordinates = [[[-8.429, 40.205], [-8.4195, 40.205], [-8.4195, 40.2115], [-8.429, 40.2115], [-8.429, 40.205]]]
+type = "Polygon"
+
+[buildings]
+bbox = [548539.0, 4450616.0, 549453.0, 4451444.0]
+fetched = "2026-12-07"
+count = 1456
+
+[land_use]
+bbox = [548539.0, 4450616.0, 549453.0, 4451444.0]
+fetched = "2026-12-07"
+count = 17
+regions = ["portugal"]
+
+[osm]
+extract = "2026-12-06"
+area = [40.20455084, -8.42958813, 40.21194916, -8.41891187]
+count = 1996
+
+[orthophoto]
+fetched = "2026-12-07"
+bbox = [548539.816, 4450616.929, 549452.951, 4451443.642]
+
+[terrain]
+source = "terrain model (DGT MDT-2m, LiDAR 2024)"
+fetched = "2026-12-07"
+bbox = [548539.816, 4450616.929, 549452.951, 4451443.642]

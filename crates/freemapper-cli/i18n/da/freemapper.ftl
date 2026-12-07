@@ -528,6 +528,7 @@ error-project-orthophoto-not-fetched = intet ortofoto gemt for dette kortområde
 error-project-terrain-not-fetched = ingen terrænmodel gemt for dette kortområde; kør først `freemapper fetch` online
 error-project-terrain-required = et skovkort kræver en terrænmodel, og denne region har endnu ingen; lav et sprint- eller skolegårdskort der, eller vent til delstaten offentliggør højdedata
 error-project-credentials-missing = data for { $name } kræver et login: sæt miljøvariablerne { $user_env } (brugernavnet) og { $password_env } (adgangskoden); kontoen skal have bestilt: { $products }
+error-project-tiles-to-download = terrænmodellen { $source } kræver et login for at downloade. Manglende fliser: { $count }. Log ind på siden for hver flise, download den (ca. { $size } MB), læg den i { $folder } og kør freemapper igen: { $tiles }. Listen står også i { $file }
 error-project-candidates-outdated = de gemte OSM-kandidater dækker ikke kortområdet; kør `freemapper fetch`
 error-project-stored = { $path }: { $message }; kør `freemapper fetch` igen
 error-project-area-too-large = kortområde plus buffer er { $width } × { $height } m, mere end { $limit } m pr. side; gør kortområdet eller buffer_m i freemapper.toml mindre
@@ -937,6 +938,8 @@ error-permits-stored = { $path }: { $message }; hent tilladelsesnoterne igen onl
 error-permits-nothing-read = ingen kilde til tilladelsesnoterne kunne læses ({ $missing }); hent dem først online
 error-permits-missing-not-read = { $source }: ikke læst
 
+cli-terrain-tiles-title = Terrænfliser til download
+cli-terrain-tiles-intro = Terrænmodellen { $source } kræver et login for at downloade, og det gør freemapper ikke for dig. Log ind på siden for hver flise nedenfor, download den (ca. { $size } MB) og læg den i { $folder }. Kør så freemapper igen.
 permits-title = Tilladelsesnoter
 permits-disclaimer = Et fingerpeg, ikke juridisk rådgivning. De kompetente myndigheder afgør. Se tabellen under "Kilder og datadato" for datoen og nøjagtigheden af dataene; områder kan mangle eller være forældede (BfN: samles én gang om året, "Nicht für Planungszwecke geeignet.", det vil sige ikke egnet til planlægning).
 permits-disclaimer-regional = Et fingerpeg, ikke juridisk rådgivning. De kompetente myndigheder afgør. Se tabellen under "Kilder og datadato" for datoen og nøjagtigheden af dataene; områder kan mangle eller være forældede.

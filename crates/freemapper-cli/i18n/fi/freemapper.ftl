@@ -528,6 +528,7 @@ error-project-orthophoto-not-fetched = tälle kartta-alueelle ei ole tallennettu
 error-project-terrain-not-fetched = tälle kartta-alueelle ei ole tallennettu maastomallia; aja ensin `freemapper fetch` verkossa
 error-project-terrain-required = metsäkartta tarvitsee maastomallin, eikä tällä alueella ole sellaista vielä; tee siellä sprintti- tai koulunpihakartta tai odota, kunnes osavaltio julkaisee korkeustiedot
 error-project-credentials-missing = { $name } aineisto vaatii kirjautumisen: aseta ympäristömuuttujat { $user_env } (käyttäjätunnus) ja { $password_env } (salasana); tilillä on oltava tilattuna: { $products }
+error-project-tiles-to-download = maastomallin { $source } lataaminen vaatii kirjautumisen. Puuttuvat ruudut: { $count }. Kirjaudu kunkin ruudun sivulla, lataa se (noin { $size } Mt), siirrä se kansioon { $folder } ja käynnistä freemapper uudelleen: { $tiles }. Luettelo on myös tiedostossa { $file }
 error-project-candidates-outdated = tallennetut OSM-ehdokkaat eivät kata kartta-aluetta; aja `freemapper fetch`
 error-project-stored = { $path }: { $message }; aja `freemapper fetch` uudelleen
 error-project-area-too-large = kartta-alue puskureineen on { $width } × { $height } m, yli { $limit } m sivua kohden; pienennä kartta-aluetta tai arvoa buffer_m tiedostossa freemapper.toml
@@ -937,6 +938,8 @@ error-permits-stored = { $path }: { $message }; hae lupahuomautukset uudelleen v
 error-permits-nothing-read = yhtään lupahuomautusten lähdettä ei voitu lukea ({ $missing }); hae ne ensin verkossa
 error-permits-missing-not-read = { $source }: ei luettu
 
+cli-terrain-tiles-title = Ladattavat maastoruudut
+cli-terrain-tiles-intro = Maastomallin { $source } lataaminen vaatii kirjautumisen, eikä freemapper tee sitä puolestasi. Kirjaudu kunkin alla olevan ruudun sivulla, lataa se (noin { $size } Mt) ja siirrä se kansioon { $folder }. Käynnistä sitten freemapper uudelleen.
 permits-title = Lupahuomautukset
 permits-disclaimer = Vihje, ei oikeudellista neuvontaa. Toimivaltaiset viranomaiset päättävät. Tietojen päivämäärän ja tarkkuuden löydät taulukosta kohdassa "Lähteet ja tietojen päivämäärä"; alueita voi puuttua tai ne voivat olla vanhentuneita (BfN: yhdistetään kerran vuodessa, "Nicht für Planungszwecke geeignet.", eli ei sovellu suunnitteluun).
 permits-disclaimer-regional = Vihje, ei oikeudellista neuvontaa. Toimivaltaiset viranomaiset päättävät. Tietojen päivämäärän ja tarkkuuden löydät taulukosta kohdassa "Lähteet ja tietojen päivämäärä"; alueita voi puuttua tai ne voivat olla vanhentuneita.

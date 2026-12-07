@@ -3,6 +3,7 @@
 //! Project folder and project file (`freemapper.toml`).
 
 use crate::note::{Arg, Note, note};
+pub use freemapper_adapter_api::error::{TERRAIN_TILES_MD, TileToDownload, TilesToDownload};
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
@@ -183,6 +184,9 @@ pub enum ProjectError {
     },
     #[error("the stored OSM candidates do not cover the map area; run `freemapper fetch`")]
     CandidatesOutdated,
+    /// Terrain tiles the person downloads after logging in (Portugal).
+    #[error("{0}")]
+    TilesToDownload(Box<TilesToDownload>),
     #[error("{}: {message}; run `freemapper fetch` again", path.display())]
     StoredCandidates { path: PathBuf, message: String },
     #[error(transparent)]
@@ -1390,7 +1394,7 @@ pub(crate) fn outside_germany(region_bbox: &BoundingBox) -> bool {
 }
 
 /// The name of the cadastre of the region of a map of `region_bbox`: ALKIS for the German
-/// states, EGiB for Poland, RÚIAN for Czechia, Lantmäteriet for Sweden, swisstopo for Switzerland, BEV for Austria, the Catastro for Spain. The progress lines and warnings of the cadastre
+/// states, EGiB for Poland, RÚIAN for Czechia, Lantmäteriet for Sweden, swisstopo for Switzerland, BEV for Austria, the Catastro for Spain, the DGT for Portugal. The progress lines and warnings of the cadastre
 /// downloads name it.
 pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
     match raster_region_in(registry(), region_bbox).map(|adapter| adapter.info().country) {
@@ -1407,6 +1411,8 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         Some(Country::Fr) => "IGN",
         // The buildings of the Catastro; the land use comes from OpenStreetMap.
         Some(Country::Es) => "Catastro",
+        // The land cover COS of the DGT; the buildings come from OpenStreetMap.
+        Some(Country::Pt) => "DGT",
         Some(Country::De) | None => "ALKIS",
     }
 }
@@ -1554,6 +1560,7 @@ impl From<AdapterError> for ProjectError {
                 password_env,
                 products,
             },
+            AdapterError::TilesToDownload(tiles) => ProjectError::TilesToDownload(tiles),
             // The engine's own error, as it was; an error of another kind keeps its words.
             AdapterError::Engine(e) => match e.downcast::<ProjectError>() {
                 Ok(own) => *own,

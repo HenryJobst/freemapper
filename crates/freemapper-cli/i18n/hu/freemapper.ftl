@@ -528,6 +528,7 @@ error-project-orthophoto-not-fetched = ehhez a térképterülethez nincs eltáro
 error-project-terrain-not-fetched = ehhez a térképterülethez nincs eltárolt terepmodell; előbb futtassa a `freemapper fetch` parancsot online
 error-project-terrain-required = az erdőtérképhez domborzatmodell kell, ennek a területnek pedig még nincs; készítsen ott sprint- vagy iskolaudvar-térképet, vagy várjon, amíg a tartomány közzéteszi a magassági adatokat
 error-project-credentials-missing = { $name } adataihoz bejelentkezés kell: állítsa be a { $user_env } (felhasználónév) és { $password_env } (jelszó) környezeti változót; a fióknak meg kell rendelnie: { $products }
+error-project-tiles-to-download = a(z) { $source } terepmodell letöltéséhez bejelentkezés kell. Hiányzó csempék: { $count }. Jelentkezzen be minden csempe oldalán, töltse le (kb. { $size } MB), tegye a(z) { $folder } mappába, és futtassa újra a freemappert: { $tiles }. A lista a(z) { $file } fájlban is megvan
 error-project-candidates-outdated = a tárolt OSM-jelöltek nem fedik le a térképterületet; futtassa a `freemapper fetch` parancsot
 error-project-stored = { $path }: { $message }; futtassa újra a `freemapper fetch` parancsot
 error-project-area-too-large = a térképterület és a ráhagyás { $width } × { $height } m, oldalanként több, mint { $limit } m; csökkentse a térképterületet vagy a buffer_m értékét a freemapper.toml fájlban
@@ -937,6 +938,8 @@ error-permits-stored = { $path }: { $message }; töltse le újra online az enged
 error-permits-nothing-read = az engedélyezési tudnivalók egyik forrása sem olvasható ({ $missing }); előbb töltse le őket online
 error-permits-missing-not-read = { $source }: nem lett beolvasva
 
+cli-terrain-tiles-title = Letöltendő terepcsempék
+cli-terrain-tiles-intro = A(z) { $source } terepmodell letöltéséhez bejelentkezés kell, ezt a freemapper nem végzi el Ön helyett. Jelentkezzen be minden lenti csempe oldalán, töltse le (kb. { $size } MB), és tegye a(z) { $folder } mappába. Ezután futtassa újra a freemappert.
 permits-title = Engedélyezési tudnivalók
 permits-disclaimer = Útmutatás, nem jogi tanács. Az illetékes hatóságok döntenek. Az adatok keltéhez és pontosságához lásd a „Források és az adatok kelte” alatti táblázatot; területek hiányozhatnak vagy elavultak lehetnek (BfN: évente egyszer egyesítik, „Nicht für Planungszwecke geeignet.”, vagyis tervezési célra nem alkalmas).
 permits-disclaimer-regional = Útmutatás, nem jogi tanács. Az illetékes hatóságok döntenek. Az adatok keltéhez és pontosságához lásd a „Források és az adatok kelte” alatti táblázatot; területek hiányozhatnak vagy elavultak lehetnek.

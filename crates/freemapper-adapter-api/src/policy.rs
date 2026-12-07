@@ -268,6 +268,8 @@ pub fn same_host_over_https(from: &str, target: String) -> String {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UrlPolicy {
     hosts: BTreeSet<String>,
+    /// Hosts of `hosts` that are asked on another port than 443, each with that one port.
+    ports: BTreeSet<(String, u16)>,
     /// How many redirects a request may follow; each target passes [`UrlPolicy::check_url`].
     pub max_redirects: u8,
     /// The adapter the policy belongs to, for the message about a host it does not name.
@@ -293,6 +295,7 @@ impl UrlPolicy {
     pub fn new<'a>(hosts: impl IntoIterator<Item = &'a str>) -> Result<Self, PolicyError> {
         Ok(Self {
             hosts: hosts.into_iter().map(dns_name).collect::<Result<_, _>>()?,
+            ports: BTreeSet::new(),
             max_redirects: Self::MAX_REDIRECTS,
             owner: None,
         })
@@ -368,6 +371,45 @@ impl UrlPolicy {
         Ok(self)
     }
 
+    /// The policy with `host`, one of its hosts, asked on `port` as well: a service that
+    /// listens on another port than 443 (the STAC catalogue of the DGT of Portugal on 8081).
+    /// Only this pair is allowed; every other port stays refused.
+    pub fn with_port(mut self, host: &str, port: u16) -> Result<Self, PolicyError> {
+        let host = dns_name(host)?;
+        if !self.hosts.contains(&host) {
+            return Err(PolicyError::new(
+                "policy.host-not-declared",
+                &host,
+                "the host is not one of the declared hosts",
+            ));
+        }
+        self.ports.insert((host, port));
+        Ok(self)
+    }
+
+    /// `url` without its port when the policy declares its host on that port, else `url`.
+    fn without_declared_port<'u>(&self, url: &'u str) -> std::borrow::Cow<'u, str> {
+        let Some(rest) = url
+            .get(..8)
+            .filter(|scheme| scheme.eq_ignore_ascii_case("https://"))
+            .map(|_| &url[8..])
+        else {
+            return url.into();
+        };
+        let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+        let Some((host, port)) = rest[..end].split_once(':') else {
+            return url.into();
+        };
+        let declared = port.parse::<u16>().is_ok_and(|number| {
+            number.to_string() == port && self.ports.contains(&(host.to_ascii_lowercase(), number))
+        });
+        if declared {
+            format!("{}{host}{}", &url[..8], &rest[end..]).into()
+        } else {
+            url.into()
+        }
+    }
+
     /// The hosts of the policy, in lower case, sorted.
     pub fn hosts(&self) -> impl Iterator<Item = &str> {
         self.hosts.iter().map(String::as_str)
@@ -378,9 +420,13 @@ impl UrlPolicy {
         self.hosts.contains(&host.to_ascii_lowercase())
     }
 
-    /// Accepts `url` when [`host_of`] accepts it and its host is one of the policy's.
+    /// Accepts `url` when [`host_of`] accepts it and its host is one of the policy's; a port
+    /// other than 443 only as declared with [`Self::with_port`].
     pub fn check_url(&self, url: &str) -> Result<(), PolicyError> {
-        let host = host_of(url)?;
+        let host = host_of(&self.without_declared_port(url)).map_err(|e| PolicyError {
+            subject: PolicyError::new(e.code, url, e.reason).subject,
+            ..e
+        })?;
         if self.hosts.contains(&host) {
             Ok(())
         } else {
@@ -451,6 +497,50 @@ mod tests {
     use std::cell::RefCell;
 
     use super::*;
+
+    /// A host on another port is allowed only as declared, pair by pair: the STAC catalogue of
+    /// the DGT of Portugal listens on 8081.
+    #[test]
+    fn a_declared_port_of_a_declared_host_is_allowed() {
+        let url = "https://dgt-be.a.incd.pt:8081/collections/MDT-2m/items?bbox=1,2,3,4";
+        let plain = UrlPolicy::new(["dgt-be.a.incd.pt", "geo.example.org"]).unwrap();
+        assert_eq!(
+            plain.check_url(url).unwrap_err().reason,
+            "a port other than 443"
+        );
+        let ported = plain.with_port("dgt-be.a.incd.pt", 8081).unwrap();
+        assert!(ported.check_url(url).is_ok());
+        assert!(ported.check_url("https://dgt-be.a.incd.pt/x").is_ok());
+        assert!(ported.check_url("https://dgt-be.a.incd.pt:443/x").is_ok());
+        // A refusal of the rest of the address names the address as it was asked, port and all.
+        let refused = ported
+            .check_url("https://dgt-be.a.incd.pt:8081/a b?token=1")
+            .unwrap_err();
+        assert_eq!(
+            (refused.subject.as_str(), refused.reason),
+            ("https://dgt-be.a.incd.pt:8081/a b", "unexpected character")
+        );
+        for refused in [
+            "https://dgt-be.a.incd.pt:8082/x",
+            "https://geo.example.org:8081/x",
+            "http://dgt-be.a.incd.pt:8081/x",
+            "https://user@dgt-be.a.incd.pt:8081/x",
+            "https://dgt-be.a.incd.pt:08081/x",
+        ] {
+            assert!(ported.check_url(refused).is_err(), "{refused}");
+        }
+        // The pair must name a declared host, and the port is no number of a well-known one.
+        assert!(
+            UrlPolicy::new(["geo.example.org"])
+                .unwrap()
+                .with_port("localhost", 8081)
+                .is_err()
+        );
+        assert_eq!(
+            ported.hosts().collect::<Vec<_>>(),
+            ["dgt-be.a.incd.pt", "geo.example.org"]
+        );
+    }
 
     #[test]
     fn national_policy_allows_only_the_two_hosts() {

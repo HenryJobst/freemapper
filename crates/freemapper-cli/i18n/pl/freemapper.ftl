@@ -541,6 +541,7 @@ error-project-orthophoto-not-fetched = brak zapisanej ortofotomapy dla tego obsz
 error-project-terrain-not-fetched = brak zapisanego numerycznego modelu terenu dla tego obszaru mapy; najpierw uruchom `freemapper fetch` online
 error-project-terrain-required = mapa leśna wymaga modelu terenu, a ten region jeszcze go nie ma; zrób tam mapę sprintową lub szkolną albo poczekaj, aż kraj związkowy opublikuje dane wysokościowe
 error-project-credentials-missing = dane dla { $name } wymagają logowania: ustaw zmienne środowiskowe { $user_env } (nazwa użytkownika) i { $password_env } (hasło); konto musi mieć zamówione: { $products }
+error-project-tiles-to-download = model terenu { $source } można pobrać tylko po zalogowaniu. Brakujące kafle: { $count }. Zaloguj się na stronie każdego kafla, pobierz go (ok. { $size } MB), umieść w { $folder } i uruchom freemapper ponownie: { $tiles }. Lista jest też w { $file }
 error-project-candidates-outdated = zapisani kandydaci z OSM nie obejmują obszaru mapy; uruchom `freemapper fetch`
 error-project-stored = { $path }: { $message }; uruchom `freemapper fetch` ponownie
 error-project-area-too-large = obszar mapy wraz z buforem ma { $width } × { $height } m, więcej niż { $limit } m na bok; zmniejsz obszar mapy lub buffer_m w freemapper.toml
@@ -954,6 +955,8 @@ error-permits-stored = { $path }: { $message }; pobierz wskazówki dotyczące zg
 error-permits-nothing-read = nie udało się odczytać żadnego źródła wskazówek dotyczących zgód ({ $missing }); najpierw pobierz je online
 error-permits-missing-not-read = { $source }: nie odczytano
 
+cli-terrain-tiles-title = Kafle terenu do pobrania
+cli-terrain-tiles-intro = Model terenu { $source } można pobrać tylko po zalogowaniu, a freemapper nie loguje się za Ciebie. Zaloguj się na stronie każdego kafla poniżej, pobierz go (ok. { $size } MB) i umieść w { $folder }. Potem uruchom freemapper ponownie.
 permits-title = Wskazówki dotyczące zgód
 permits-disclaimer = Wskazówka, nie porada prawna. Decydują właściwe organy. Datę i dokładność danych podaje tabela w części "Źródła i data danych"; obszarów może brakować lub mogą być nieaktualne (BfN: dane łączone raz w roku, "Nicht für Planungszwecke geeignet.", czyli nieodpowiednie do celów planistycznych).
 permits-disclaimer-regional = Wskazówka, nie porada prawna. Decydują właściwe organy. Datę i dokładność danych podaje tabela w części "Źródła i data danych"; obszarów może brakować lub mogą być nieaktualne.

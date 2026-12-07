@@ -173,10 +173,62 @@ pub enum AdapterError {
         password_env: String,
         products: Vec<String>,
     },
+    /// The terrain of the map area is a download behind a login that the person makes: the
+    /// tiles that are not in the folder yet, each with its page.
+    #[error("{0}")]
+    TilesToDownload(Box<TilesToDownload>),
     /// An error of the engine that passes through the fetch as it is (the checkpoint failed in
     /// a way the variants above do not name). The engine takes its own error out again.
     #[error("{0}")]
     Engine(Box<dyn std::error::Error + Send + Sync>),
+}
+
+/// Terrain tiles a person downloads in the browser after logging in, and the folder they go
+/// into (Portugal, ADR of the adapter). freemapper never logs in for the person.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TilesToDownload {
+    /// The name of the terrain model, the same in every language (`MDT-2m (DGT)`).
+    pub source: String,
+    /// The absolute folder the tiles go into.
+    pub folder: PathBuf,
+    /// The project folder; the list is written there as `terrain-tiles.md`.
+    pub project: PathBuf,
+    pub tiles: Vec<TileToDownload>,
+    /// The size of one tile, in MB.
+    pub megabytes_each: f64,
+}
+
+/// One tile of [`TilesToDownload`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TileToDownload {
+    pub id: String,
+    /// The link the person opens to download the tile (the download itself, or a page of it).
+    pub page: String,
+}
+
+/// The file in the project folder that lists the tiles to download.
+pub const TERRAIN_TILES_MD: &str = "terrain-tiles.md";
+
+impl std::fmt::Display for TilesToDownload {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let list: Vec<String> = self
+            .tiles
+            .iter()
+            .map(|t| format!("{} ({})", t.id, t.page))
+            .collect();
+        write!(
+            f,
+            "the terrain model {} needs a login to download. Missing tiles: {}. Log in at the \
+             page of each, download it (about {} MB), put it into {} and run freemapper again: \
+             {}. The list is also in {}",
+            self.source,
+            self.tiles.len(),
+            self.megabytes_each,
+            self.folder.display(),
+            list.join(", "),
+            self.project.join(TERRAIN_TILES_MD).display()
+        )
+    }
 }
 
 /// The text of [`FetchError::Http`]; for a failure that tends to pass (a busy or restarting server) it says
@@ -283,6 +335,34 @@ pub fn io_error_text(path: &Path, e: &io::Error) -> String {
 #[cfg(test)]
 mod temporary_tests {
     use super::*;
+
+    #[test]
+    fn tiles_to_download_name_every_tile_its_page_and_the_folder() {
+        let tiles = TilesToDownload {
+            source: "MDT-2m (DGT)".into(),
+            folder: PathBuf::from("/cache/portugal/mdt-2m"),
+            project: PathBuf::from("/maps/lisboa"),
+            tiles: vec![
+                TileToDownload {
+                    id: "MDT-2m-1".into(),
+                    page: "https://example.org/1".into(),
+                },
+                TileToDownload {
+                    id: "MDT-2m-2".into(),
+                    page: "https://example.org/2".into(),
+                },
+            ],
+            megabytes_each: 1.0,
+        };
+        let error = AdapterError::TilesToDownload(Box::new(tiles));
+        assert_eq!(
+            error.to_string(),
+            "the terrain model MDT-2m (DGT) needs a login to download. Missing tiles: 2. Log in \
+             at the page of each, download it (about 1 MB), put it into /cache/portugal/mdt-2m and \
+             run freemapper again: MDT-2m-1 (https://example.org/1), MDT-2m-2 \
+             (https://example.org/2). The list is also in /maps/lisboa/terrain-tiles.md"
+        );
+    }
 
     #[test]
     fn server_errors_limits_and_timeouts_pass_again() {

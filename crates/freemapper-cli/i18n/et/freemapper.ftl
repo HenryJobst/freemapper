@@ -528,6 +528,7 @@ error-project-orthophoto-not-fetched = sellele kaardialale pole ortofotot salves
 error-project-terrain-not-fetched = sellele kaardialale pole maastikumudelit salvestatud; esmalt tuleb käivitada `freemapper fetch` võrguühendusega
 error-project-terrain-required = metsakaart vajab maastikumudelit ja sellel piirkonnal seda veel pole; tehke seal sprindi- või koolihoovikaart või oodake, kuni liidumaa avaldab kõrgusandmed
 error-project-credentials-missing = { $name } andmed vajavad sisselogimist: määrake keskkonnamuutujad { $user_env } (kasutajanimi) ja { $password_env } (parool); kontol peavad olema tellitud: { $products }
+error-project-tiles-to-download = maastikumudeli { $source } allalaadimiseks on vaja sisse logida. Puuduvad ruudud: { $count }. Logi iga ruudu lehel sisse, laadi see alla (umbes { $size } MB), pane kausta { $folder } ja käivita freemapper uuesti: { $tiles }. Loend on ka failis { $file }
 error-project-candidates-outdated = salvestatud OSM-i kandidaadid ei kata kaardiala; tuleb käivitada `freemapper fetch`
 error-project-stored = { $path }: { $message }; tuleb käivitada `freemapper fetch` uuesti
 error-project-area-too-large = kaardiala pluss puhver on { $width } × { $height } m, rohkem kui { $limit } m külje kohta; kaardiala või buffer_m failis freemapper.toml tuleb vähendada
@@ -937,6 +938,8 @@ error-permits-stored = { $path }: { $message }; loamärkmed tuleb uuesti võrgus
 error-permits-nothing-read = ühtegi loamärkmete allikat ei saanud lugeda ({ $missing }); need tuleb esmalt võrgust alla laadida
 error-permits-missing-not-read = { $source }: ei loetud
 
+cli-terrain-tiles-title = Allalaaditavad maastikuruudud
+cli-terrain-tiles-intro = Maastikumudeli { $source } allalaadimiseks on vaja sisse logida ja freemapper seda sinu eest ei tee. Logi iga allpool oleva ruudu lehel sisse, laadi see alla (umbes { $size } MB) ja pane kausta { $folder }. Seejärel käivita freemapper uuesti.
 permits-title = Loamärkmed
 permits-disclaimer = Vihje, mitte õigusnõu. Otsustavad pädevad ametiasutused. Andmete kuupäeva ja täpsuse kohta vt tabelit jaotise „Allikad ja andmete kuupäev“ all; alasid võib puududa või need võivad olla aegunud (BfN: ühendatud kord aastas, „Nicht für Planungszwecke geeignet.“ ehk planeerimiseks sobimatu).
 permits-disclaimer-regional = Vihje, mitte õigusnõu. Otsustavad pädevad ametiasutused. Andmete kuupäeva ja täpsuse kohta vt tabelit jaotise „Allikad ja andmete kuupäev“ all; alasid võib puududa või need võivad olla aegunud.

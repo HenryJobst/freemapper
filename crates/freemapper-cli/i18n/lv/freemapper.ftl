@@ -535,6 +535,7 @@ error-project-orthophoto-not-fetched = šim kartes apgabalam nav saglabāta orto
 error-project-terrain-not-fetched = šim kartes apgabalam nav saglabāta reljefa modeļa; vispirms palaidiet `freemapper fetch` tiešsaistē
 error-project-terrain-required = meža kartei vajag reljefa modeli, un šim reģionam tā vēl nav; izveidojiet tur sprinta vai skolas pagalma karti vai gaidiet, līdz zeme publicē augstuma datus
 error-project-credentials-missing = { $name } datiem nepieciešama pieteikšanās: iestatiet vides mainīgos { $user_env } (lietotājvārds) un { $password_env } (parole); kontam jābūt pasūtītam: { $products }
+error-project-tiles-to-download = reljefa modeli { $source } var lejupielādēt tikai pēc pieteikšanās. Trūkstošās flīzes: { $count }. Piesakieties katras flīzes lapā, lejupielādējiet to (ap { $size } MB), ievietojiet mapē { $folder } un palaidiet freemapper vēlreiz: { $tiles }. Saraksts ir arī failā { $file }
 error-project-candidates-outdated = saglabātie OSM kandidāti neaptver kartes apgabalu; palaidiet `freemapper fetch`
 error-project-stored = { $path }: { $message }; vēlreiz palaidiet `freemapper fetch`
 error-project-area-too-large = kartes apgabals plus buferis ir { $width } × { $height } m, vairāk nekā { $limit } m katrā malā; samaziniet kartes apgabalu vai buffer_m failā freemapper.toml
@@ -944,6 +945,8 @@ error-permits-stored = { $path }: { $message }; vēlreiz lejupielādējiet atļa
 error-permits-nothing-read = nevienu atļauju piezīmju avotu nevarēja nolasīt ({ $missing }); vispirms lejupielādējiet tos tiešsaistē
 error-permits-missing-not-read = { $source }: nenolasīts
 
+cli-terrain-tiles-title = Lejupielādējamās reljefa flīzes
+cli-terrain-tiles-intro = Reljefa modeli { $source } var lejupielādēt tikai pēc pieteikšanās, un freemapper to jūsu vietā nedara. Piesakieties katras zemāk norādītās flīzes lapā, lejupielādējiet to (ap { $size } MB) un ievietojiet mapē { $folder }. Pēc tam palaidiet freemapper vēlreiz.
 permits-title = Atļauju piezīmes
 permits-disclaimer = Norāde, nevis juridisks padoms. Lēmumu pieņem kompetentās iestādes. Datu datumu un precizitāti skatiet tabulā sadaļā „Avoti un datu datums“; teritorijas var trūkt vai būt novecojušas (BfN: apvienots reizi gadā, „Nicht für Planungszwecke geeignet.“, tas ir, nav piemērots plānošanai).
 permits-disclaimer-regional = Norāde, nevis juridisks padoms. Lēmumu pieņem kompetentās iestādes. Datu datumu un precizitāti skatiet tabulā sadaļā „Avoti un datu datums“; teritorijas var trūkt vai būt novecojušas.

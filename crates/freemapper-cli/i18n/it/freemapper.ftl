@@ -534,6 +534,7 @@ error-project-orthophoto-not-fetched = nessuna ortofoto salvata per questa area 
 error-project-terrain-not-fetched = nessun modello del terreno salvato per questa area della carta; esegui prima `freemapper fetch` online
 error-project-terrain-required = una mappa di bosco richiede un modello del terreno e questa regione non ne ha ancora uno; crei lì una mappa sprint o di cortile scolastico, oppure attenda che il Land pubblichi le altezze
 error-project-credentials-missing = i dati di { $name } richiedono un accesso: imposta le variabili d'ambiente { $user_env } (il nome utente) e { $password_env } (la password); l'account deve aver ordinato: { $products }
+error-project-tiles-to-download = il modello del terreno { $source } si scarica solo dopo l'accesso. Tessere mancanti: { $count }. Accedi alla pagina di ciascuna tessera, scaricala (circa { $size } MB), mettila in { $folder } ed esegui di nuovo freemapper: { $tiles }. L'elenco è anche in { $file }
 error-project-candidates-outdated = i candidati OSM salvati non coprono l'area della carta; esegui `freemapper fetch`
 error-project-stored = { $path }: { $message }; esegui di nuovo `freemapper fetch`
 error-project-area-too-large = l'area della carta più il margine è { $width } × { $height } m, più di { $limit } m per lato; riduci l'area della carta o buffer_m in freemapper.toml
@@ -945,6 +946,8 @@ error-permits-stored = { $path }: { $message }; scarica di nuovo online le note 
 error-permits-nothing-read = non è stato possibile leggere alcuna fonte delle note sui permessi ({ $missing }); scaricale prima online
 error-permits-missing-not-read = { $source }: non letto
 
+cli-terrain-tiles-title = Tessere del terreno da scaricare
+cli-terrain-tiles-intro = Il modello del terreno { $source } si scarica solo dopo l'accesso, e freemapper non lo fa al posto tuo. Accedi alla pagina di ciascuna tessera qui sotto, scaricala (circa { $size } MB) e mettila in { $folder }. Poi esegui di nuovo freemapper.
 permits-title = Note sui permessi
 permits-disclaimer = Un'indicazione, non una consulenza legale. Decidono le autorità competenti. Per la data e la precisione dei dati vedi la tabella sotto "Fonti e data dei dati"; le aree possono mancare o essere superate (BfN: unite una volta all'anno, "Nicht für Planungszwecke geeignet.", cioè non adatto alla pianificazione).
 permits-disclaimer-regional = Un'indicazione, non una consulenza legale. Decidono le autorità competenti. Per la data e la precisione dei dati vedi la tabella sotto "Fonti e data dei dati"; le aree possono mancare o essere superate.
