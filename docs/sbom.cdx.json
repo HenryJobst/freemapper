@@ -16389,8 +16389,8 @@
     {
       "dependsOn": [
         "path+file://./crates/freemapper-adapter-api#0.34.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.40.0#freemapper-fs@0.40.0",
-        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.40.0#freemapper-georef@0.40.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#freemapper-fs@0.41.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.41.0#freemapper-georef@0.41.0",
         "path+file://./crates/freemapper-sources#0.34.0",
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
         "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
