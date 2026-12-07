@@ -616,6 +616,25 @@ fn save_refuses_an_unusual_scale_without_confirmation() {
 }
 
 #[test]
+fn save_refuses_a_scale_that_is_not_a_positive_whole_number() {
+    // A scale that is there but no positive whole number must not fall back to the default scale.
+    let dir = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let project = dir.path().join("sprint");
+    let selector = Selector::start(&project, cache.path(), &[]);
+    for scale in [json!(2000.5), json!("2000"), json!(-1)] {
+        let (status, answer) = selector.post(
+            "api/save",
+            json!({ "area": school_area(), "kind": "sprint", "scale": scale }),
+        );
+        assert_eq!(status, 400, "{scale}: {answer}");
+        let error = answer["error"].as_str().unwrap();
+        assert!(error.starts_with("invalid scale 1:"), "{scale}: {answer}");
+        assert!(!project.join("freemapper.toml").exists(), "{scale}");
+    }
+}
+
+#[test]
 fn save_refuses_a_scale_outside_the_range() {
     let dir = tempfile::tempdir().unwrap();
     let cache = tempfile::tempdir().unwrap();
