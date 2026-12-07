@@ -540,6 +540,7 @@ error-project-orthophoto-not-fetched = для этой области карты
 error-project-terrain-not-fetched = для этой области карты не сохранена модель рельефа; сначала выполни `freemapper fetch` онлайн
 error-project-terrain-required = для карты леса нужна модель рельефа, а для этого региона её пока нет; сделайте там спринтерскую или школьную карту либо подождите, пока земля опубликует данные о высотах
 error-project-credentials-missing = данные для { $name } требуют входа: задайте переменные окружения { $user_env } (имя пользователя) и { $password_env } (пароль); в учётной записи должны быть заказаны: { $products }
+error-project-tiles-to-download = модель рельефа { $source } можно скачать только после входа в систему. Недостающие листы: { $count }. Войдите на странице каждого листа, скачайте его (около { $size } МБ), положите в { $folder } и снова запустите freemapper: { $tiles }. Список также есть в { $file }
 error-project-candidates-outdated = сохранённые кандидаты OSM не покрывают область карты; выполни `freemapper fetch`
 error-project-stored = { $path }: { $message }; выполни `freemapper fetch` снова
 error-project-area-too-large = область карты с буфером составляет { $width } × { $height } м, больше { $limit } м по стороне; уменьши область карты или buffer_m в freemapper.toml
@@ -953,6 +954,8 @@ error-permits-stored = { $path }: { $message }; загрузи заметки о
 error-permits-nothing-read = ни один источник заметок о разрешениях не удалось прочитать ({ $missing }); сначала загрузи их онлайн
 error-permits-missing-not-read = { $source }: не читалось
 
+cli-terrain-tiles-title = Листы рельефа для скачивания
+cli-terrain-tiles-intro = Модель рельефа { $source } можно скачать только после входа в систему, а freemapper не делает этого за вас. Войдите на странице каждого листа ниже, скачайте его (около { $size } МБ) и положите в { $folder }. Затем снова запустите freemapper.
 permits-title = Заметки о разрешениях
 permits-disclaimer = Подсказка, не юридическая консультация. Решают компетентные ведомства. Дату и точность данных см. в таблице под «Источники и дата данных»; области могут отсутствовать или устареть (BfN: сводится раз в год, "Nicht für Planungszwecke geeignet.", то есть не пригодно для планирования).
 permits-disclaimer-regional = Подсказка, не юридическая консультация. Решают компетентные ведомства. Дату и точность данных см. в таблице под «Источники и дата данных»; области могут отсутствовать или устареть.

@@ -35,6 +35,7 @@ mod select_page;
 mod select_preview;
 mod select_run;
 mod sources;
+mod terrain_tiles;
 mod text;
 mod tiles;
 mod update;
@@ -1431,7 +1432,12 @@ fn run(
                 &cache.cache()?,
                 mode(offline),
                 &mut report_note,
-            )?;
+            )
+            .map_err(|e| {
+                let error = anyhow::Error::new(e);
+                terrain_tiles::write_for(&error, &text::lang());
+                error
+            })?;
             println!(
                 "{}",
                 text("cli-fetched-tiles", &[("count", n(project.tiles.len()))])

@@ -540,6 +540,7 @@ error-project-orthophoto-not-fetched = za to območje karte ni shranjenega ortof
 error-project-terrain-not-fetched = za to območje karte ni shranjenega modela reliefa; najprej zaženi `freemapper fetch` z omrežjem
 error-project-terrain-required = gozdni zemljevid potrebuje model terena, ta regija pa ga še nima; tam naredite sprinterski ali šolski zemljevid ali počakajte, da dežela objavi višinske podatke
 error-project-credentials-missing = podatki za { $name } zahtevajo prijavo: nastavite okoljski spremenljivki { $user_env } (uporabniško ime) in { $password_env } (geslo); račun mora imeti naročeno: { $products }
+error-project-tiles-to-download = model reliefa { $source } je mogoče prenesti le po prijavi. Manjkajoče ploščice: { $count }. Prijavite se na strani vsake ploščice, jo prenesite (približno { $size } MB), jo shranite v { $folder } in znova zaženite freemapper: { $tiles }. Seznam je tudi v { $file }
 error-project-candidates-outdated = shranjeni kandidati OSM ne pokrivajo območja karte; zaženi `freemapper fetch`
 error-project-stored = { $path }: { $message }; znova zaženi `freemapper fetch`
 error-project-area-too-large = območje karte z robom meri { $width } × { $height } m, kar je več kot { $limit } m na stran; zmanjšaj območje karte ali buffer_m v freemapper.toml
@@ -951,6 +952,8 @@ error-permits-stored = { $path }: { $message }; znova prenesi napotke za dovolje
 error-permits-nothing-read = noben vir napotkov za dovoljenja ni bil prebran ({ $missing }); najprej jih prenesi z omrežjem
 error-permits-missing-not-read = { $source }: ni prebrano
 
+cli-terrain-tiles-title = Ploščice reliefa za prenos
+cli-terrain-tiles-intro = Model reliefa { $source } je mogoče prenesti le po prijavi, tega pa freemapper ne naredi namesto vas. Prijavite se na strani vsake spodnje ploščice, jo prenesite (približno { $size } MB) in jo shranite v { $folder }. Nato znova zaženite freemapper.
 permits-title = Napotki za dovoljenja
 permits-disclaimer = Namig, ne pravni nasvet. Odločajo pristojni organi. Za datum in natančnost podatkov glej tabelo pod „Viri in datum podatkov“; območja lahko manjkajo ali so zastarela (BfN: združeno enkrat na leto, „Nicht für Planungszwecke geeignet.“, torej ni primerno za načrtovanje).
 permits-disclaimer-regional = Namig, ne pravni nasvet. Odločajo pristojni organi. Za datum in natančnost podatkov glej tabelo pod „Viri in datum podatkov“; območja lahko manjkajo ali so zastarela.

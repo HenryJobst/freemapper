@@ -34,6 +34,20 @@ takes close to 200 requests and several minutes, so give the run a long timeout.
 (`the Catastro buildings could not be read …`) and takes the buildings from OpenStreetMap. No point clouds and no
 permit notes yet (`permits` refuses an area in Spain), and the area must lie wholly in Spain.
 
+Portugal is a preview for the mainland (no Azores or Madeira), maps in UTM 29N: orthophoto (Ortos 2025, 25 cm) and
+land cover (COS 2025) from the DGT (open, no key), buildings and paths from the OpenStreetMap extract of the country
+(about 430 MB). The terrain is the DGT LiDAR 2024 MDT-2m in 1 km tiles of about 1 MB, which only a person can
+download, in the browser, after logging in with a free account at the DGT data centre. freemapper never asks for or
+stores these credentials, and you cannot download the tiles for the person either. The first `fetch` or `run`
+stores the orthophoto and stops with exit code 1 and an error that starts `the terrain model MDT-2m (DGT) needs a
+login to download`: it lists each missing tile with its link and the tile folder `<cache>/portugal/mdt-2m/`, and
+`terrain-tiles.md` in the project holds the same list. Pass the list on. Each link downloads its tile in a browser that is logged
+in at <https://cdd.dgterritorio.gov.pt>; without the login it leads to the login page. The files go
+into that folder as `<id>.tif` or `<id>_v01.tif`. Wait until the person says the files are in the folder, then run
+again. Through MCP, `estimate_download` counts the tiles still missing and the failed job carries the same list. No
+surface model, no point clouds and no permit notes (`permits` refuses an area in Portugal), and the area must lie
+wholly in Portugal; an area near the Spanish border touches both countries and is refused.
+
 Great Britain is usable for schoolyard, sprint and forest maps in England, Scotland and Wales. Buildings, paths
 and land use come from regional OpenStreetMap extracts from Geofabrik. The terrain is the Environment Agency 1 m LiDAR in
 England, the Welsh Government 1 m LiDAR in Wales and the Scottish Land LiDAR Programme 0.5 m tiles where published.

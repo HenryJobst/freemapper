@@ -539,6 +539,7 @@ error-project-orthophoto-not-fetched = pro toto území mapy není uloženo žá
 error-project-terrain-not-fetched = pro toto území mapy není uložen žádný model terénu; nejdřív spusťte online `freemapper fetch`
 error-project-terrain-required = mapa lesa potřebuje model terénu a tato oblast zatím žádný nemá; vytvořte tam sprintovou nebo školní mapu, nebo počkejte, až země zveřejní výškové údaje
 error-project-credentials-missing = data pro { $name } vyžadují přihlášení: nastavte proměnné prostředí { $user_env } (uživatelské jméno) a { $password_env } (heslo); účet musí mít objednáno: { $products }
+error-project-tiles-to-download = model terénu { $source } lze stáhnout jen po přihlášení. Chybějící dlaždice: { $count }. Přihlaste se na stránce každé dlaždice, stáhněte ji (asi { $size } MB), uložte ji do { $folder } a spusťte freemapper znovu: { $tiles }. Seznam je také v { $file }
 error-project-candidates-outdated = uložení kandidáti OSM nepokrývají území mapy; spusťte `freemapper fetch`
 error-project-stored = { $path }: { $message }; spusťte `freemapper fetch` znovu
 error-project-area-too-large = území mapy s okrajem je { $width } × { $height } m, tedy více než { $limit } m na stranu; zmenšte území mapy nebo buffer_m ve freemapper.toml
@@ -948,6 +949,8 @@ error-permits-stored = { $path }: { $message }; stáhněte poznámky k povolení
 error-permits-nothing-read = nepodařilo se přečíst žádný zdroj poznámek k povolením ({ $missing }); nejdřív je stáhněte online
 error-permits-missing-not-read = { $source }: nepřečteno
 
+cli-terrain-tiles-title = Dlaždice terénu ke stažení
+cli-terrain-tiles-intro = Model terénu { $source } lze stáhnout jen po přihlášení, a to za vás freemapper neudělá. Přihlaste se na stránce každé dlaždice níže, stáhněte ji (asi { $size } MB) a uložte ji do { $folder }. Pak spusťte freemapper znovu.
 permits-title = Poznámky k povolením
 permits-disclaimer = Orientační poznámka, ne právní poradenství. Rozhodují příslušné úřady. Datum a přesnost dat viz tabulka pod „Zdroje a datum dat“; plochy mohou chybět nebo být zastaralé (BfN: sloučeno jednou ročně, „Nicht für Planungszwecke geeignet.“, tedy nevhodné pro plánování).
 permits-disclaimer-regional = Orientační poznámka, ne právní poradenství. Rozhodují příslušné úřady. Datum a přesnost dat viz tabulka pod „Zdroje a datum dat“; plochy mohou chybět nebo být zastaralé.

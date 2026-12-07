@@ -6,7 +6,7 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-4700%2B-blue)](docs/tests.json) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-4800%2B-blue)](docs/tests.json) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
 [![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-240%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
@@ -79,6 +79,7 @@ in OOM oder OCAD.
 | Frankreich | nutzbar | Schulhof-, Sprint- und Waldkarten für das Mutterland und Korsika: Gelände- und Oberflächenmodell (LiDAR HD), Luftbild, Gebäude und Landnutzung vom IGN (offen, ohne Schlüssel); Punktwolken für die Vegetation von Waldkarten; Wege aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (INPN), Staats- und Gemeindewäldern (ONF), Denkmälern und Stätten (Géoportail de l'Urbanisme) sowie Region, Département und Gemeinde; [Beispiele](examples/international.md#frankreich) |
 | Spanien | Vorschau | Schulhof-, Sprint- und Waldkarten für das Festland, die Balearen und die Kanarischen Inseln: Geländemodell (5 m) und Luftbild (PNOA) vom IGN, Gebäude vom Catastro (offen, ohne Schlüssel); Wege und Landnutzung aus OpenStreetMap; noch ohne Genehmigungshinweise; Beispiele: [Segovia und Cercedilla](examples/international.md#spanien) |
 | Nordirland | Vorschau | Schulhof-, Sprint- und Waldkarten: Gelände aus dem 50-m-Höhenmodell der OSNI (OpenDataNI, offen, ohne Schlüssel), deshalb grob; jede Karte warnt davor. Gebäude, Wege und Landnutzung aus OpenStreetMap; kein Luftbild, noch ohne Genehmigungshinweise |
+| Portugal | Vorschau | Schulhof-, Sprint- und Waldkarten für das Festland: Luftbild und Landnutzung von der DGT (offen, ohne Schlüssel); das 2-m-Geländemodell der DGT laden Sie nach einer kostenlosen Anmeldung selbst herunter; Gebäude und Wege aus OpenStreetMap; noch ohne Genehmigungshinweise |
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

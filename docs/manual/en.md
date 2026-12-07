@@ -59,7 +59,7 @@ On request freemapper also writes the **print-ready map as a PDF**, a **check pr
     OSM extract is cached, the update of that extract. It warns for each part it leaves out. Every map
     needs the map data, the terrain model and the orthophoto. If those do not fit, freemapper stops
     before it downloads anything.
-- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is usable: terrain, orthophoto, buildings and land use from IGN, without a key, and permit notes ([France](#france)). Spain is a preview: terrain model (5 m) and orthophoto from IGN and buildings from the Catastro, without a key ([Spain](#spain)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
+- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is a preview: terrain model and laser point clouds from Lantmäteriet, no orthophoto, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is usable: terrain, orthophoto, buildings and land use from IGN, without a key, and permit notes ([France](#france)). Spain is a preview: terrain model (5 m) and orthophoto from IGN and buildings from the Catastro, without a key ([Spain](#spain)). Portugal is a preview: orthophoto and land cover from the DGT without an account; you download the 2 m terrain model yourself after a free login ([Portugal](#portugal)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
 - Optionally an AI assistant such as Claude, so you do not have to type commands.
 
 ## 3. Installation
@@ -2199,6 +2199,49 @@ The map area must lie wholly in Spain. Credits: “Obra derivada de PNOA y MDT, 
 Dirección General del Catastro”, each with the day the data were read, and “© OpenStreetMap contributors, ODbL”. The
 [source reference](../regions/spain-reference.md) names the services and the licence terms (ADR 0245).
 
+### Portugal
+
+Portugal is a preview for the mainland, without the Azores and Madeira. The terrain model, the orthophoto and the
+land cover come from the Direção-Geral do Território (DGT), open under CC BY 4.0. Buildings and paths come from
+OpenStreetMap; freemapper downloads the extract of the country (about 430 MB) once. A map lies in ETRS89 / UTM 29N.
+
+The terrain model is the MDT-2m of the DGT's LiDAR flight of 2024, in tiles of 1 km × 1 km (about 1 MB each). The
+tiles can be downloaded only after logging in at the DGT data centre. The account is free. freemapper does not log in
+for you and never asks for your credentials, so you download the tiles yourself in the browser:
+
+1. The first `fetch` (or `run`) looks up the tiles of the map area in the DGT catalogue, downloads the orthophoto and
+   then stops with exit code 1. The message names every missing tile with its link, and the tile folder. freemapper
+   writes the same list into the project folder as `terrain-tiles.md`.
+2. Log in at <https://cdd.dgterritorio.gov.pt> and open each link of the list in the same browser. The link
+   downloads the tile. Without the login it leads to the login page.
+3. Put the files into the tile folder `portugal/mdt-2m` in the cache: on macOS
+   `~/Library/Caches/freemapper/portugal/mdt-2m`, on Linux `~/.cache/freemapper/portugal/mdt-2m`, on Windows
+   `%LOCALAPPDATA%\freemapper\portugal\mdt-2m` (with `--cache-dir`, under that folder). A file is named after its
+   tile, `<id>.tif` or `<id>_v01.tif` as the download names it.
+4. Run freemapper again. It reads the tiles, joins them and resamples them onto the 1 m grid of the map, and
+   deletes `terrain-tiles.md`.
+
+The folder serves all projects, so you download a tile only once. freemapper checks every file: it must be a GeoTIFF
+with floating-point heights in PT-TM06 (EPSG:3763) that covers exactly its tile, or an error names the file. The area
+page and the MCP tool `estimate_download` count the tiles still missing. The DGT has been asked whether programs may
+download the tiles; until it answers, this step stays manual.
+
+Quirks of the data:
+
+- The orthophoto is the 2025 flight with 25 cm ground resolution (Ortos 2025). The service does not answer in UTM 29,
+  so freemapper asks in PT-TM06 and resamples the image.
+- The land cover is COS 2025, whose smallest area is 1 ha. Forest, scrub, pasture, fields, water, cemeteries and green
+  spaces come from it. freemapper leaves out roads, car parks, schools and other facilities, because a 1 ha area with
+  its edges would be too coarse.
+- There is no surface model, and there are no point clouds or permit notes yet: `freemapper permits` refuses an
+  area in Portugal.
+- No example maps yet.
+
+The map area must lie wholly in Portugal. The outline follows the border loosely; an area close to the Spanish
+border touches both countries and is refused. Credits: “Fonte: Direção-Geral do Território (DGT), CC BY 4.0” with the
+day the data were read, and “© OpenStreetMap contributors, ODbL”. The
+[source reference](../regions/portugal-reference.md) names the services and the licence terms (ADR 0249).
+
 ### Great Britain
 
 freemapper makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses
@@ -2496,6 +2539,7 @@ language. The most important messages, in their English wording:
 | `the map area lies outside the supported states` | The area is not in Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg or Bremen. | Choose another area; more states will follow. |
 | `another freemapper run is using this folder (since …` | A second freemapper (a terminal, an AI assistant or the area page) works in this project folder. The file `.freemapper-run.lock` in the folder shows it. | Wait until the other run is done, or stop it. A run that was killed leaves the file behind; after a minute without a sign of life it is replaced automatically. |
 | `map area plus buffer is … more than 4000 m per side` | The area is too large. | Draw it smaller or split it into several maps. |
+| `the terrain model MDT-2m (DGT) needs a login to download` | A map in Portugal lacks terrain tiles in the tile folder. The message names each tile with its link, and the folder; the same list is in `terrain-tiles.md` in the project folder. | Download the tiles after logging in, put them into the named folder and run freemapper again ([Portugal](#portugal)). |
 | `no area found for …` | The place was not found, or its grounds are several parts in OSM. | Spell it differently, draw the area in the browser, or pick a part with `--osm <id> --part <n>`. |
 | `… is an area of … separate parts (…)` | The OSM object is several separate areas. The brackets give their sizes, largest first. | Pick one with `--part <n>` (1 is the largest), or with `part` over MCP. Or save the outline as GeoJSON and use `--geojson`. |
 | `… has … parts; there is no part …` | The number given to `--part` is larger than the number of parts. | Pick a smaller number. |

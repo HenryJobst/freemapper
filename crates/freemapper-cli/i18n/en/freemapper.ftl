@@ -528,6 +528,7 @@ error-project-orthophoto-not-fetched = no orthophoto stored for this map area; r
 error-project-terrain-not-fetched = no terrain model stored for this map area; run `freemapper fetch` online first
 error-project-terrain-required = a forest map needs a terrain model, and this region has none yet; make a sprint or schoolyard map there, or wait until the state publishes heights
 error-project-credentials-missing = the data of { $name } need a login: set the environment variables { $user_env } (the user name) and { $password_env } (the password); the account must have ordered: { $products }
+error-project-tiles-to-download = the terrain model { $source } needs a login to download. Missing tiles: { $count }. Log in at the page of each, download it (about { $size } MB), put it into { $folder } and run freemapper again: { $tiles }. The list is also in { $file }
 error-project-candidates-outdated = the stored OSM candidates do not cover the map area; run `freemapper fetch`
 error-project-stored = { $path }: { $message }; run `freemapper fetch` again
 error-project-area-too-large = map area plus buffer is { $width } × { $height } m, more than { $limit } m per side; reduce the map area or buffer_m in freemapper.toml
@@ -937,6 +938,8 @@ error-permits-stored = { $path }: { $message }; fetch the permit notes again onl
 error-permits-nothing-read = no source of the permit notes could be read ({ $missing }); fetch them online first
 error-permits-missing-not-read = { $source }: not read
 
+cli-terrain-tiles-title = Terrain tiles to download
+cli-terrain-tiles-intro = The terrain model { $source } needs a login to download, which freemapper does not do for you. Log in at the page of each tile below, download it (about { $size } MB) and put it into { $folder }. Then run freemapper again.
 permits-title = Permit notes
 permits-disclaimer = A hint, not legal advice. The competent authorities decide. For the data date and accuracy see the table under "Sources and data date"; areas can be missing or out of date (BfN: merged once a year, "Nicht für Planungszwecke geeignet.", that is, not suitable for planning).
 permits-disclaimer-regional = A hint, not legal advice. The competent authorities decide. For the data date and accuracy see the table under "Sources and data date"; areas can be missing or out of date.
