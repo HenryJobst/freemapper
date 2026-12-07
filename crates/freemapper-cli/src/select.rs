@@ -569,6 +569,16 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
         .map(|kind| (kind.name().to_string(), json!(kind.allowed_scales())))
         .collect::<serde_json::Map<_, _>>()
         .into();
+    // The range a kind may be drawn at, ends included; any scale in it outside `allowed_scales`
+    // is unusual and the page asks for a confirmation (`accept_unusual_scale` in the save body).
+    answer["scale_ranges"] = MapKind::ALL
+        .into_iter()
+        .map(|kind| {
+            let range = kind.scale_range();
+            (kind.name().to_string(), json!([range.start(), range.end()]))
+        })
+        .collect::<serde_json::Map<_, _>>()
+        .into();
     answer["default_scales"] = MapKind::ALL
         .into_iter()
         .map(|kind| (kind.name().to_string(), json!(kind.default_scale())))
@@ -894,8 +904,19 @@ async fn save(
                 .map(str::to_string)
                 .or(state.defaults.title.clone());
             let today = chrono::Local::now().date_naive();
-            init_project_with_content(dir, &area, kind, scale, false, today, title, content)
-                .map_err(|e| message(&e, &lang))?;
+            // The page asks for the confirmation of an unusual scale and sends it in the body.
+            let accept_unusual_scale = body["accept_unusual_scale"].as_bool().unwrap_or(false);
+            init_project_with_content(
+                dir,
+                &area,
+                kind,
+                scale,
+                accept_unusual_scale,
+                today,
+                title,
+                content,
+            )
+            .map_err(|e| message(&e, &lang))?;
         } else {
             let saved =
                 set_map_area_with_content(dir, &area, content).map_err(|e| message(&e, &lang))?;

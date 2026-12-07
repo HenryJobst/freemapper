@@ -601,7 +601,10 @@ fn save_refuses_an_unusual_scale_without_confirmation() {
         let (status, answer) = selector.post("api/save", body(accept));
         assert_eq!(status, 400, "{answer}");
         assert!(
-            answer["error"].as_str().unwrap().contains("accept_unusual_scale"),
+            answer["error"]
+                .as_str()
+                .unwrap()
+                .contains("accept_unusual_scale"),
             "{answer}"
         );
         assert!(!project.join("freemapper.toml").exists());
@@ -625,7 +628,10 @@ fn save_refuses_a_scale_outside_the_range() {
     );
     assert_eq!(status, 400, "{answer}");
     let error = answer["error"].as_str().unwrap();
-    assert!(error.contains("1:500") && error.contains("1:8000"), "{answer}");
+    assert!(
+        error.contains("1:500") && error.contains("1:8000"),
+        "{answer}"
+    );
     assert!(!project.join("freemapper.toml").exists());
 }
 
