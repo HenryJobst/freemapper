@@ -13,6 +13,9 @@
 # The pages come from scripts/layer-pages.py. Needs freemapper-print, pdftoppm (poppler) and ImageMagick
 # (`magick`), python3 with numpy and Pillow (scripts/layer-frame.py). `FREEMAPPER_PRINT` names the program.
 set -euo pipefail
+# awk and sort read numbers such as 3.25311e+06 by the locale; a German one takes the point for a thousands mark and
+# the frame mask comes out empty.
+export LC_ALL=C
 
 (($# >= 1)) || { echo "usage: scripts/layer-previews.sh <project folder>..." >&2; exit 2; }
 print="${FREEMAPPER_PRINT:-freemapper-print}"
