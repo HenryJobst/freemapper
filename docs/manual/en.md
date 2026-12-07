@@ -2239,7 +2239,7 @@ Quirks of the data:
 The map area must lie wholly in Portugal. The outline follows the border loosely; an area close to the Spanish
 border touches both countries and is refused. Credits: “Fonte: Direção-Geral do Território (DGT), CC BY 4.0” with the
 day the data were read, and “© OpenStreetMap contributors, ODbL”. The
-[source reference](../regions/portugal-reference.md) names the services and the licence terms (ADR 0248).
+[source reference](../regions/portugal-reference.md) names the services and the licence terms (ADR 0249).
 
 ### Great Britain
 
@@ -2260,6 +2260,21 @@ Sites of Special Scientific Interest (SSSI) with their shares. It also gives lin
 Monuments and Listed Buildings where the authorities publish them. Listed Buildings are checked
 by their register points. After a successful permit run, the
 stored data work offline. See the [source reference](../regions/great-britain-reference.md).
+
+### Northern Ireland
+
+Northern Ireland is a preview for schoolyard, sprint and forest maps. Buildings, paths and land use come from
+OpenStreetMap, from the Geofabrik extract of Ireland and Northern Ireland (about 400 MB on the first map). The terrain
+is the OSNI Open Data 50 m DTM of Land & Property Services, open under the Open Government Licence v3.0 and without a
+key. The first map downloads it once (37 MB) and keeps it in the cache as a grid of about 41 MB. A map lies in ETRS89 /
+UTM 29N or 30N according to its centre; freemapper moves the heights from the Irish Grid with the published
+seven-parameter transformation, good to about 1 m.
+
+The model has one height every 50 m. freemapper interpolates it to 5 m cells, but contours, hillshade and slope show
+only the broad shape of the ground, and banks, knolls, pits and small hills are lost. Every map says so in a warning.
+That is fine for a flat schoolyard or park, poor for a forest map. There is no orthophoto and no surface model, and
+no permit notes yet: `freemapper permits` refuses an area in Northern Ireland. The map area must lie wholly in
+Northern Ireland (ADR 0248).
 
 ### Austria
 

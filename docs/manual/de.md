@@ -2341,7 +2341,7 @@ Besonderheiten der Daten:
 Das Kartengebiet muss vollständig in Portugal liegen. Der Umriss folgt der Grenze grob; ein Gebiet nahe der Grenze
 zu Spanien berührt beide Länder und wird abgelehnt. Quellenangabe: „Fonte: Direção-Geral do Território (DGT), CC BY
 4.0“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
-[Quellenreferenz](../regions/portugal-reference.md) nennt Dienste und Lizenzbedingungen (ADR 0248).
+[Quellenreferenz](../regions/portugal-reference.md) nennt Dienste und Lizenzbedingungen (ADR 0249).
 
 ### Großbritannien
 
@@ -2363,6 +2363,21 @@ Die Hinweise führen auch die Flächenanteile der SSSI-Schutzgebiete und veröff
 zu Scheduled Monuments und Listed Buildings auf. Bei Listed Buildings prüft freemapper
 die Registerpunkte. Nach einem erfolgreichen Abruf stehen die Daten offline zur Verfügung.
 Die [Quellenreferenz](../regions/great-britain-reference.md) nennt die Register.
+
+### Nordirland
+
+Nordirland ist eine Vorschau für Schulhof-, Sprint- und Waldkarten. Gebäude, Wege und Landnutzung kommen aus
+OpenStreetMap, aus dem Geofabrik-Auszug für Irland und Nordirland (etwa 400 MB bei der ersten Karte). Das Gelände ist
+das OSNI Open Data 50 m DTM von Land & Property Services, offen unter der Open Government Licence v3.0 und ohne
+Schlüssel. Die erste Karte lädt es einmal herunter (37 MB) und legt es im Cache als Raster von etwa 41 MB ab. Eine
+Karte liegt je nach ihrer Mitte in ETRS89 / UTM 29N oder 30N; freemapper überträgt die Höhen aus dem Irish Grid mit der
+veröffentlichten Sieben-Parameter-Transformation, die auf etwa 1 m genau ist.
+
+Das Modell hat alle 50 m eine Höhe. freemapper interpoliert es auf 5-m-Zellen, aber Höhenlinien, Schummerung und
+Neigung zeigen nur die grobe Form des Geländes; Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren. Jede Karte
+sagt das in einer Warnung. Für einen flachen Schulhof oder Park reicht das, für eine Waldkarte kaum. Es gibt kein
+Luftbild, kein Oberflächenmodell und noch keine Genehmigungshinweise: `freemapper permits` lehnt ein Gebiet in
+Nordirland ab. Das Kartengebiet muss ganz in Nordirland liegen (ADR 0248).
 
 ### Österreich
 
