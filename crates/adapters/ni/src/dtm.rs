@@ -13,8 +13,8 @@ use zip::result::ZipError;
 const CELL_METRES: f64 = 50.0;
 const MAGIC: &[u8; 8] = b"FMNIDTM1";
 const HEADER_BYTES: u64 = 32;
-/// The CSV of the whole province has 129 MB; twice that is refused.
-const MAX_CSV_BYTES: u64 = 256 * 1024 * 1024;
+/// The CSV of the whole province has 129 MB; more than 256 MiB is refused.
+const MAX_CSV_BYTES: u64 = 268_435_456;
 const MAX_WINDOW_CELLS: u64 = 4_000_000;
 
 #[derive(Debug, thiserror::Error)]
@@ -25,7 +25,7 @@ pub enum DtmError {
     Io(#[from] std::io::Error),
     #[error("the archive holds no CSV of the 50 m DTM")]
     NoCsv,
-    #[error("the CSV of the 50 m DTM is larger than {MAX_CSV_BYTES} bytes")]
+    #[error("the CSV of the 50 m DTM is too large")]
     TooLarge,
     #[error("line {0} of the 50 m DTM is no point X,Y,Z on its 50 m lattice")]
     BadLine(u64),
@@ -93,6 +93,17 @@ pub fn convert<R: Read + Seek>(
     lattice: Lattice,
     out: &mut impl Write,
 ) -> Result<(), DtmError> {
+    convert_limited(archive, lattice, out, MAX_CSV_BYTES)
+}
+
+/// [`convert`] with the largest CSV it reads, counted as it is unpacked: the size the archive
+/// declares is not trusted.
+fn convert_limited<R: Read + Seek>(
+    archive: R,
+    lattice: Lattice,
+    out: &mut impl Write,
+    max_bytes: u64,
+) -> Result<(), DtmError> {
     let mut archive = ZipArchive::new(archive)?;
     let mut csv = None;
     for name in archive.file_names() {
@@ -104,11 +115,8 @@ pub fn convert<R: Read + Seek>(
     }
     let name = csv.ok_or(DtmError::NoCsv)?;
     let member = archive.by_name(&name)?;
-    if member.size() > MAX_CSV_BYTES {
-        return Err(DtmError::TooLarge);
-    }
     let mut cells = vec![f32::NAN; lattice.width as usize * lattice.height as usize];
-    let mut reader = BufReader::new(member.take(MAX_CSV_BYTES + 1));
+    let mut reader = BufReader::new(member.take(max_bytes + 1));
     let (mut line, mut number, mut read, mut points) = (String::new(), 0u64, 0u64, 0u64);
     loop {
         line.clear();
@@ -117,7 +125,7 @@ pub fn convert<R: Read + Seek>(
             break;
         }
         read += n as u64;
-        if read > MAX_CSV_BYTES {
+        if read > max_bytes {
             return Err(DtmError::TooLarge);
         }
         number += 1;
@@ -299,6 +307,60 @@ mod tests {
                 "{text:?}"
             );
         }
+    }
+
+    fn converted_limited(text: &str, max: u64) -> Result<Vec<u8>, DtmError> {
+        let mut out = Vec::new();
+        convert_limited(Cursor::new(zip("dtm.csv", text)), SMALL, &mut out, max)?;
+        Ok(out)
+    }
+
+    #[test]
+    fn a_csv_up_to_the_limit_is_read_whole_and_a_byte_more_is_too_large() {
+        // Without a closing line break: a cut-off last byte would change the height.
+        let text = "X,Y,Z\n1025,2125,12";
+        let max = text.len() as u64;
+        let grid = converted_limited(text, max).unwrap();
+        let raster = window(grid, 1_000.0, 2_100.0, 1_050.0, 2_150.0);
+        assert_eq!(raster.get(0, 0), 12.0);
+        assert!(matches!(
+            converted_limited(text, max - 1),
+            Err(DtmError::TooLarge)
+        ));
+        assert!(matches!(
+            converted_limited(&format!("{text}5"), max),
+            Err(DtmError::TooLarge)
+        ));
+    }
+
+    #[test]
+    fn a_csv_without_a_header_starts_with_its_first_point() {
+        let grid = converted("1025,2125,7\n1075,2125,8\n").unwrap();
+        let raster = window(grid, 1_000.0, 2_100.0, 1_100.0, 2_150.0);
+        assert_eq!((raster.get(0, 0), raster.get(1, 0)), (7.0, 8.0));
+        // A header further down is no point.
+        assert!(matches!(
+            converted("1025,2125,7\nX,Y,Z\n"),
+            Err(DtmError::BadLine(2))
+        ));
+    }
+
+    #[test]
+    fn a_window_of_four_million_cells_is_allowed_and_one_more_row_is_not() {
+        let grid = converted("X,Y,Z\n1025,2125,1\n").unwrap();
+        let bounds = |max_n: f64| BoundingBox {
+            min_e: 0.0,
+            min_n: 0.0,
+            max_e: 100_000.0,
+            max_n,
+        };
+        let raster =
+            read_window(&mut Cursor::new(grid.clone()), SMALL, &bounds(100_000.0)).unwrap();
+        assert_eq!(raster.data.len(), 4_000_000);
+        assert!(matches!(
+            read_window(&mut Cursor::new(grid), SMALL, &bounds(100_050.0)),
+            Err(DtmError::WindowTooLarge)
+        ));
     }
 
     #[test]

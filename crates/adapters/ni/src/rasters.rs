@@ -217,7 +217,9 @@ fn bad_data(url: &str, message: impl ToString) -> FetchError {
     }
 }
 
-/// The box in the Irish Grid around the map area, from its corners, edge middles and centre.
+/// The box in the Irish Grid around the map area, from its corners. Over a few kilometres both
+/// grids are transverse Mercator a few degrees apart, so the edges stay straight to well below
+/// the buffer the caller adds.
 fn irish_bounds(crs: Crs, bbox: &BoundingBox) -> Option<BoundingBox> {
     let mut bounds = BoundingBox {
         min_e: f64::INFINITY,
@@ -225,8 +227,8 @@ fn irish_bounds(crs: Crs, bbox: &BoundingBox) -> Option<BoundingBox> {
         max_e: f64::NEG_INFINITY,
         max_n: f64::NEG_INFINITY,
     };
-    for easting in [bbox.min_e, (bbox.min_e + bbox.max_e) / 2.0, bbox.max_e] {
-        for northing in [bbox.min_n, (bbox.min_n + bbox.max_n) / 2.0, bbox.max_n] {
+    for easting in [bbox.min_e, bbox.max_e] {
+        for northing in [bbox.min_n, bbox.max_n] {
             let at = to_irish_grid(crs.inverse(ProjectedPoint { easting, northing })?);
             bounds.min_e = bounds.min_e.min(at.easting);
             bounds.max_e = bounds.max_e.max(at.easting);
@@ -494,7 +496,18 @@ mod tests {
         };
         let mut notes = Vec::new();
         fetch(&fetcher, &mut project, FetchMode::Online, &edge, &mut notes).unwrap();
-        assert!(ids(&notes).contains(&"warning-terrain-area-uncovered"));
+        let stored = stored(&project);
+        let missing = stored.data.iter().filter(|z| z.is_nan()).count();
+        let percent = format!("{:.1}", missing as f64 * 100.0 / stored.data.len() as f64);
+        assert!((1..stored.data.len()).contains(&missing), "{missing}");
+        let warning = notes
+            .iter()
+            .find(|n| n.id() == "warning-terrain-area-uncovered")
+            .expect("the gap is warned about");
+        assert!(
+            warning.contains(&format!("{percent} %")),
+            "{percent}: {warning}"
+        );
         let far = BoundingBox {
             min_e: east.easting + 10_000.0,
             max_e: east.easting + 10_400.0,
@@ -507,6 +520,31 @@ mod tests {
             "{result:?}"
         );
         assert!(project.terrain.is_none() && project.saved == 0);
+    }
+
+    #[test]
+    fn a_cached_grid_of_another_length_is_downloaded_again() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = project(scratch.path());
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&format!("{HOST}/dtm.zip"), archive(AROUND_BELFAST));
+        let cache = project.dir.join("cache").join(CACHE);
+        fs::create_dir_all(&cache).unwrap();
+        fs::write(cache.join(GRID), b"short").unwrap();
+        let mut notes = Vec::new();
+        fetch(
+            &fetcher,
+            &mut project,
+            FetchMode::Online,
+            &area(BELFAST, 200.0),
+            &mut notes,
+        )
+        .unwrap();
+        assert!(fetcher.calls.get() > 0);
+        assert_eq!(
+            fs::metadata(cache.join(GRID)).unwrap().len(),
+            AROUND_BELFAST.file_bytes()
+        );
     }
 
     #[test]

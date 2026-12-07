@@ -10,7 +10,6 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
-use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::policy::{Owner, UrlPolicy};
 use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
@@ -26,7 +25,8 @@ const ID: &str = "northernireland";
 
 /// Northern Ireland: OpenStreetMap and the OSNI 50 m DTM (ADR 0248). It shares
 /// [`Country::Gb`] with Great Britain: both are the United Kingdom, and their grounds do not
-/// meet, so an area can lie in only one of them.
+/// meet, so an area can lie in only one of them. It has no permit sources yet (stage 3 of the
+/// ADR), so `permits` refuses a map here.
 struct NorthernIreland {
     info: RegionInfo,
     policy: UrlPolicy,
@@ -177,12 +177,6 @@ impl RegionAdapter for NorthernIreland {
             rasters::CREDIT,
             self.licence_credit.as_str(),
         )]
-    }
-
-    /// None yet: the permit notes of Northern Ireland are stage 3 of ADR 0248, and `permits`
-    /// refuses a map here until then.
-    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
-        &[]
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {

@@ -51,17 +51,15 @@ fn cartesian(e: Ellipsoid, p: LatLon) -> [f64; 3] {
     ]
 }
 
-/// Latitude and longitude of a point near the surface, by iteration on the latitude; the height
-/// is dropped.
+/// Latitude and longitude of a point near the surface by Bowring's formula, exact to far below
+/// a millimetre within some kilometres of the ellipsoid; the height is dropped.
 fn geodetic(e: Ellipsoid, [x, y, z]: [f64; 3]) -> LatLon {
     let e2 = e.f * (2.0 - e.f);
+    let b = e.a * (1.0 - e.f);
+    let second = e2 / (1.0 - e2);
     let p = x.hypot(y);
-    let mut lat = (z / (p * (1.0 - e2))).atan();
-    for _ in 0..10 {
-        let n = e.a / (1.0 - e2 * lat.sin().powi(2)).sqrt();
-        let h = p / lat.cos() - n;
-        lat = (z / (p * (1.0 - e2 * n / (n + h)))).atan();
-    }
+    let theta = (z * e.a).atan2(p * b);
+    let lat = (z + second * b * theta.sin().powi(3)).atan2(p - e2 * e.a * theta.cos().powi(3));
     LatLon {
         lat: lat.to_degrees(),
         lon: y.atan2(x).to_degrees(),
@@ -124,11 +122,21 @@ mod tests {
 
     #[test]
     fn cartesian_and_geodetic_are_inverse() {
-        let p = LatLon {
-            lat: 54.6,
-            lon: -6.9,
-        };
-        let back = geodetic(AIRY_MODIFIED, cartesian(AIRY_MODIFIED, p));
-        assert!((back.lat - p.lat).abs() < 1e-10 && (back.lon - p.lon).abs() < 1e-10);
+        for (lat, lon) in [
+            (54.6, -6.9),
+            (51.0, -10.0),
+            (56.0, -5.0),
+            (0.5, 30.0),
+            (80.0, -170.0),
+        ] {
+            let p = LatLon { lat, lon };
+            for e in [AIRY_MODIFIED, GRS80] {
+                let back = geodetic(e, cartesian(e, p));
+                assert!(
+                    (back.lat - p.lat).abs() < 1e-11 && (back.lon - p.lon).abs() < 1e-11,
+                    "{p:?}: {back:?}"
+                );
+            }
+        }
     }
 }
