@@ -28,7 +28,9 @@ ADR 0085 also kept sprint scales such as 1:3000 out of the files (option B): fre
   4000 for sprint and 15000 for forest (`MapKind::symbol_enlargement`). A schoolyard map keeps its constant of 1.25.
   `.omap` and OCAD files are therefore right at the chosen scale. This replaces option B of ADR 0085;
   freemapper-print enlarges only the difference between map scale and print scale and so does not enlarge twice
-  (freemapper-print ADR 0088).
+  (freemapper-print ADR 0088). The OCAD reader in core takes the symbols from its embedded set, not from the file,
+  so it enlarges that set below 1:4000 by the same formula (core ADR 0051); a sprint `.ocd` at 1:3000 prints at the
+  size of its `.omap`.
 - Lower clamp 1.0: a reduction (a denominator above the base scale) keeps the base size of the
   symbols, as the tables of the standards do (freemapper-print ADR 0018). Upper clamp 4.0: our own decision. Beyond a
   factor of four the symbols would be larger than the details they stand for; the limit keeps the map readable.
