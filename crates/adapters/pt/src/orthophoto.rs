@@ -357,19 +357,159 @@ mod tests {
 
     #[test]
     fn a_large_area_is_asked_in_blocks_of_at_most_4000_pixels() {
-        let wms = Wms::default();
-        let bbox = area_around(-108_000.0, -96_500.0, 400.0);
-        let root = tempfile::tempdir().unwrap();
-        let out = root.path().join("o.jpg");
-        download(&wms, Crs::Utm29, &bbox, root.path(), &out).unwrap();
-        let log = wms.log.borrow();
-        // 800 m at 0.2 m: 4000 pixels a side, so two blocks across and two down.
-        assert_eq!(log.len(), 4, "{log:?}");
-        for url in log.iter() {
-            assert!(url.contains("&CRS=EPSG:3763&"), "{url}");
-            for key in ["WIDTH", "HEIGHT"] {
-                let side: u32 = value(url, key).parse().unwrap();
-                assert!(side <= MAX_PX, "{url}");
+        let grid = GridSpec {
+            west: 600_000.0,
+            north: 4_650_000.0,
+            pixel_size: ORTHOPHOTO_PIXEL_M,
+            width: 4001,
+            height: 7601,
+        };
+        let parts = blocks(&grid);
+        // 3800 + 201 across, 3800 + 3800 + 1 down.
+        let sides: Vec<(u32, u32)> = parts.iter().map(|b| (b.width, b.height)).collect();
+        assert_eq!(
+            sides,
+            [
+                (3800, 3800),
+                (201, 3800),
+                (3800, 3800),
+                (201, 3800),
+                (3800, 1),
+                (201, 1)
+            ]
+        );
+        assert_eq!(parts[1].west, 600_760.0);
+        assert_eq!(parts[2].north, 4_649_240.0);
+        assert_eq!(parts[5].north, 4_648_480.0);
+        // A whole block in the far east of the mainland, where the two grids turn most against
+        // each other, still fits one request.
+        let east = tm06::from_tm06(Crs::Utm29, 160_000.0, 200_000.0).unwrap();
+        let block = GridSpec {
+            west: east.easting,
+            north: east.northing,
+            pixel_size: ORTHOPHOTO_PIXEL_M,
+            width: BLOCK_PX,
+            height: BLOCK_PX,
+        };
+        let source = source_grid(&block, Crs::Utm29).unwrap();
+        assert!(
+            source.width <= MAX_PX && source.height <= MAX_PX,
+            "{source:?}"
+        );
+        assert!(
+            source.width > BLOCK_PX && source.height > BLOCK_PX,
+            "{source:?}"
+        );
+        let (x, y) = tm06::to_tm06(Crs::Utm29, block.west, block.north).unwrap();
+        let s = source.bounds();
+        assert!(s.min_e < x && x < s.max_e && s.min_n < y && y < s.max_n);
+        assert_eq!((source.west / ORTHOPHOTO_PIXEL_M).fract(), 0.0);
+    }
+
+    /// A colour of `x`, `y` (pixel indices) that rises by 3 a pixel on each axis.
+    fn gradient(width: u32, height: u32) -> RgbImage {
+        RgbImage::from_fn(width, height, |x, y| {
+            image::Rgb([(3 * x) as u8, (3 * y) as u8, 7])
+        })
+    }
+
+    #[test]
+    fn a_colour_is_read_bilinear_between_the_four_pixels_around_it() {
+        let image = gradient(5, 4);
+        // A pixel centre is the pixel itself.
+        assert_eq!(sample(&image, 1.5, 2.5), [3, 6, 7]);
+        // Between two centres: the mean.
+        assert_eq!(sample(&image, 2.0, 1.5), [5, 3, 7]);
+        assert_eq!(sample(&image, 3.5, 2.0), [9, 5, 7]);
+        // A quarter of the way: 3 × 1.25 = 3.75 → 4, 3 × 2.75 = 8.25 → 8.
+        assert_eq!(sample(&image, 1.75, 3.25), [4, 8, 7]);
+        // Beyond the edge the edge pixels hold.
+        assert_eq!(sample(&image, 0.1, 0.1), [0, 0, 7]);
+        assert_eq!(sample(&image, 9.0, 9.0), [12, 9, 7]);
+    }
+
+    #[test]
+    fn the_request_holds_its_block_with_a_margin_of_eight_pixels() {
+        let p = tm06::from_tm06(Crs::Utm29, -108_000.0, -96_500.0).unwrap();
+        let block = GridSpec {
+            west: p.easting.round(),
+            north: p.northing.round(),
+            pixel_size: ORTHOPHOTO_PIXEL_M,
+            width: 100,
+            height: 60,
+        };
+        let source = source_grid(&block, Crs::Utm29).unwrap();
+        let b = block.bounds();
+        let mut corners = Vec::new();
+        for (e, n) in [
+            (b.min_e, b.min_n),
+            (b.min_e, b.max_n),
+            (b.max_e, b.min_n),
+            (b.max_e, b.max_n),
+        ] {
+            corners.push(tm06::to_tm06(Crs::Utm29, e, n).unwrap());
+        }
+        let min = |f: fn(&(f64, f64)) -> f64| corners.iter().map(f).fold(f64::INFINITY, f64::min);
+        let max =
+            |f: fn(&(f64, f64)) -> f64| corners.iter().map(f).fold(f64::NEG_INFINITY, f64::max);
+        let s = source.bounds();
+        // 8 pixels of 0.2 m, and less than one more pixel for the rounding to whole pixels.
+        for gap in [
+            min(|c| c.0) - s.min_e,
+            s.max_e - max(|c| c.0),
+            min(|c| c.1) - s.min_n,
+            s.max_n - max(|c| c.1),
+        ] {
+            assert!((1.6..1.8 + 1e-9).contains(&gap), "{gap} {source:?}");
+        }
+        assert!(
+            ((source.west / ORTHOPHOTO_PIXEL_M).round() * ORTHOPHOTO_PIXEL_M - source.west).abs()
+                < 1e-6
+        );
+        assert!(
+            ((source.north / ORTHOPHOTO_PIXEL_M).round() * ORTHOPHOTO_PIXEL_M - source.north).abs()
+                < 1e-6
+        );
+    }
+
+    #[test]
+    fn every_pixel_of_a_block_is_read_where_it_lies_in_pt_tm06() {
+        let p = tm06::from_tm06(Crs::Utm29, -108_000.0, -96_500.0).unwrap();
+        // A block of 40 × 35 pixels inside a map grid that starts 10 and 5 pixels before it.
+        let grid = GridSpec {
+            west: p.easting.round() - 2.0,
+            north: p.northing.round() + 1.0,
+            pixel_size: ORTHOPHOTO_PIXEL_M,
+            width: 50,
+            height: 40,
+        };
+        let block = GridSpec {
+            west: grid.west + 2.0,
+            north: grid.north - 1.0,
+            width: 40,
+            height: 35,
+            ..grid
+        };
+        let source = source_grid(&block, Crs::Utm29).unwrap();
+        let image = gradient(source.width, source.height);
+        let mut mosaic = RgbImage::new(grid.width, grid.height);
+        warp_block(&mut mosaic, (&grid, &block), (&image, &source), Crs::Utm29).unwrap();
+        for y in 0..grid.height {
+            for x in 0..grid.width {
+                let [r, g, _] = mosaic.get_pixel(x, y).0;
+                let inside = (10..50).contains(&x) && (5..40).contains(&y);
+                if !inside {
+                    assert_eq!((r, g), (0, 0), "{x} {y} outside the block");
+                    continue;
+                }
+                let e = grid.west + (f64::from(x) + 0.5) * grid.pixel_size;
+                let n = grid.north - (f64::from(y) + 0.5) * grid.pixel_size;
+                let (tx, ty) = tm06::to_tm06(Crs::Utm29, e, n).unwrap();
+                let fx = (tx - source.west) / source.pixel_size;
+                let fy = (source.north - ty) / source.pixel_size;
+                let (er, eg) = (3.0 * (fx - 0.5), 3.0 * (fy - 0.5));
+                assert!((f64::from(r) - er).abs() <= 0.75, "{x} {y}: {r} {er}");
+                assert!((f64::from(g) - eg).abs() <= 0.75, "{x} {y}: {g} {eg}");
             }
         }
     }

@@ -512,6 +512,14 @@ mod tests {
         assert!(ported.check_url(url).is_ok());
         assert!(ported.check_url("https://dgt-be.a.incd.pt/x").is_ok());
         assert!(ported.check_url("https://dgt-be.a.incd.pt:443/x").is_ok());
+        // A refusal of the rest of the address names the address as it was asked, port and all.
+        let refused = ported
+            .check_url("https://dgt-be.a.incd.pt:8081/a b?token=1")
+            .unwrap_err();
+        assert_eq!(
+            (refused.subject.as_str(), refused.reason),
+            ("https://dgt-be.a.incd.pt:8081/a b", "unexpected character")
+        );
         for refused in [
             "https://dgt-be.a.incd.pt:8082/x",
             "https://geo.example.org:8081/x",

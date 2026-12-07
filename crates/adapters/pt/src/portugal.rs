@@ -507,5 +507,17 @@ mod tests {
             fetcher.log.borrow()
         );
         assert!(project.terrain.is_none());
+        // The estimate of the adapter is that of its rasters: the tiles and the orthophoto.
+        use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+        let items = portugal.estimate(
+            &EstimateArea {
+                bbox_25833: bbox,
+                map_bbox: bbox,
+                today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            },
+            &EstimateEnv { cache: &cache },
+        );
+        assert_eq!(items.len(), 2, "{items:?}");
+        assert!(items[0].what.starts_with("DGT terrain tiles"), "{items:?}");
     }
 }

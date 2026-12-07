@@ -579,6 +579,88 @@ mod tests {
     }
 
     #[test]
+    fn a_tile_off_its_square_on_any_one_side_is_refused_and_one_metre_off_is_taken() {
+        let (west, north) = (-109_000.0, -96_000.0);
+        let item = item_at(west, north);
+        let narrow = |grid: GridSpec| {
+            let data = vec![5.0f32; (grid.width * grid.height) as usize];
+            written(&encode(&grid, &data, 3763))
+        };
+        let full = GridSpec {
+            west,
+            north,
+            pixel_size: CELL_M,
+            width: 500,
+            height: 500,
+        };
+        // One side off by 2 m at a time, inward and outward: the west, the south, the east, the
+        // north edge.
+        for grid in [
+            GridSpec {
+                west: west - 2.0,
+                width: 501,
+                ..full
+            },
+            GridSpec {
+                height: 501,
+                ..full
+            },
+            GridSpec { width: 501, ..full },
+            GridSpec {
+                north: north + 2.0,
+                height: 501,
+                ..full
+            },
+            GridSpec {
+                west: west + 2.0,
+                width: 499,
+                ..full
+            },
+            GridSpec {
+                height: 499,
+                ..full
+            },
+            GridSpec { width: 499, ..full },
+            GridSpec {
+                north: north - 2.0,
+                height: 499,
+                ..full
+            },
+        ] {
+            let (_dir, path) = narrow(grid);
+            assert!(read_tile(&path, &item).is_err(), "{grid:?}");
+        }
+        let (_dir, exact) = written(&geotiff(west + 1.0, north, 3763, |_, _| 5.0));
+        assert!(read_tile(&exact, &item).is_ok());
+    }
+
+    #[test]
+    fn an_item_whose_square_has_no_area_is_left_out() {
+        let mut flat = feature(-109_000.0, -96_000.0);
+        let mut thin = feature(-108_000.0, -96_000.0);
+        let corner = |x: f64, y: f64| {
+            let (lat, lon) = tm06::pt_tm06().inverse(x, y);
+            serde_json::json!([lon, lat])
+        };
+        flat["geometry"]["coordinates"] = serde_json::json!([[
+            corner(-109_000.0, -96_000.0),
+            corner(-108_000.0, -96_000.0),
+            corner(-109_000.0, -96_000.0)
+        ]]);
+        thin["geometry"]["coordinates"] = serde_json::json!([[
+            corner(-108_000.0, -96_000.0),
+            corner(-108_000.0, -97_000.0),
+            corner(-108_000.0, -96_000.0)
+        ]]);
+        let (items, _) = parse_page(
+            &page(vec![flat, thin, feature(-107_000.0, -96_000.0)], None),
+            STAC_URL,
+        )
+        .unwrap();
+        assert_eq!(items.len(), 1);
+    }
+
+    #[test]
     fn a_tile_of_whole_numbers_is_refused() {
         let grid = GridSpec {
             west: -109_000.0,

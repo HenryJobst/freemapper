@@ -28,10 +28,11 @@ pub fn to_tm06(crs: Crs, easting: f64, northing: f64) -> Option<(f64, f64)> {
     Some(pt_tm06().forward(at.lat, at.lon))
 }
 
-/// A point of PT-TM06 in the grid `crs` of a map; `None` when it has no position.
+/// A point of PT-TM06 in the grid `crs` of a map; `None` when it has no position (the
+/// inverse gives no latitude for a point that is not finite).
 pub fn from_tm06(crs: Crs, x: f64, y: f64) -> Option<ProjectedPoint> {
     let (lat, lon) = pt_tm06().inverse(x, y);
-    (lat.is_finite() && lon.is_finite()).then(|| crs.forward(LatLon { lat, lon }))
+    lat.is_finite().then(|| crs.forward(LatLon { lat, lon }))
 }
 
 #[cfg(test)]

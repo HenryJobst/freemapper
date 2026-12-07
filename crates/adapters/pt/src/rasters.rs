@@ -343,7 +343,7 @@ impl RasterBackend for DgtRasters {
                     "DGT terrain tiles MDT-2m: {}, all in the tile folder",
                     codes.len()
                 ),
-                megabytes: codes.len() as f64 * TILE_MB,
+                megabytes: TILE_MB * codes.len() as f64,
                 cached: true,
                 part: Part::Terrain,
                 store: Store::Cache,
@@ -354,7 +354,7 @@ impl RasterBackend for DgtRasters {
                     "DGT terrain tiles MDT-2m: {missing} of {} to download yourself (about {TILE_MB} MB each)",
                     codes.len()
                 ),
-                megabytes: missing as f64 * TILE_MB,
+                megabytes: TILE_MB * missing as f64,
                 cached: false,
                 part: Part::Terrain,
                 store: Store::Cache,
@@ -441,7 +441,7 @@ pub(crate) mod tests {
 
     /// The heights of the synthetic tiles: a ramp in PT-TM06.
     fn ramp(x: f64, y: f64) -> f32 {
-        (0.01 * (x + 110_000.0) + 0.02 * (y + 100_000.0)) as f32
+        ((x + 110_000.0) + 2.0 * (y + 100_000.0)) as f32
     }
 
     /// The corner of the two tiles west of Sintra: the area straddles E -108 000 (PT-TM06).
@@ -702,6 +702,116 @@ pub(crate) mod tests {
         );
         assert!(terrain.cached);
         assert!((terrain.megabytes - 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn boxes_that_only_touch_do_not_overlap() {
+        let b = |min_e, min_n, max_e, max_n| BoundingBox {
+            min_e,
+            min_n,
+            max_e,
+            max_n,
+        };
+        let area = b(0.0, 0.0, 10.0, 10.0);
+        assert!(overlap(&area, &b(9.0, 9.0, 20.0, 20.0)));
+        assert!(overlap(&area, &b(-5.0, -5.0, 1.0, 1.0)));
+        for touching in [
+            b(10.0, 0.0, 20.0, 10.0),
+            b(-10.0, 0.0, 0.0, 10.0),
+            b(0.0, 10.0, 10.0, 20.0),
+            b(0.0, -10.0, 10.0, 0.0),
+        ] {
+            assert!(!overlap(&area, &touching), "{touching:?}");
+        }
+    }
+
+    #[test]
+    fn the_codes_under_an_area_are_those_of_the_kilometres_it_reaches_into() {
+        let area = BoundingBox {
+            min_e: -108_100.0,
+            min_n: -97_200.0,
+            max_e: -107_000.0,
+            max_n: -96_000.0,
+        };
+        // Columns -109 and -108 (E), rows -98 and -97 (N): ids of the upper-left corner.
+        assert_eq!(codes_under(&area), ["091203", "091204", "092203", "092204"]);
+    }
+
+    #[test]
+    fn the_mosaic_lays_each_tile_on_the_kilometres_of_its_item() {
+        let scene = scene(&[]);
+        let folder = tile_folder(&scene.cache);
+        // The western tile half a metre off its item to the east and the north, within the
+        // tolerance.
+        std::fs::write(
+            folder.join("MDT-2m-091204-07-2024.tif"),
+            geotiff(-108_999.5, -95_999.5, 3763, |x, y| ramp(x - 0.5, y - 0.5)),
+        )
+        .unwrap();
+        std::fs::write(
+            folder.join("MDT-2m-092204-07-2024.tif"),
+            geotiff(-108_000.0, -96_000.0, 3763, ramp),
+        )
+        .unwrap();
+        let items: Vec<TileItem> = [(-109_000.0, -96_000.0), (-108_000.0, -96_000.0)]
+            .iter()
+            .map(|&(west, north)| TileItem {
+                id: crate::tiles::testing::id_at(west, north),
+                file: None,
+                bounds: BoundingBox {
+                    min_e: west,
+                    min_n: north - TILE_M,
+                    max_e: west + TILE_M,
+                    max_n: north,
+                },
+            })
+            .collect();
+        let window = mosaic(&items, &folder, &mut |_| {}).unwrap();
+        assert_eq!(
+            (
+                window.grid.west,
+                window.grid.north,
+                window.grid.width,
+                window.grid.height
+            ),
+            (-109_000.0, -96_000.0, 1000, 500)
+        );
+        for (x, y) in [(0, 0), (499, 250), (500, 250), (999, 499)] {
+            let (cx, cy) = (
+                -109_000.0 + 2.0 * f64::from(x) + 1.0,
+                -96_000.0 - 2.0 * f64::from(y) - 1.0,
+            );
+            assert!((window.get(x, y) - ramp(cx, cy)).abs() < 0.01, "{x} {y}");
+        }
+    }
+
+    #[test]
+    fn the_estimate_of_the_orthophoto_follows_the_size_of_the_area() {
+        use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+        let scene = scene(&[]);
+        let b = scene.project.bbox;
+        let bbox = BoundingBox {
+            max_e: b.min_e + 1000.0,
+            max_n: b.min_n + 2000.0,
+            ..b
+        };
+        let items = DgtRasters::new().estimate(
+            &EstimateArea {
+                bbox_25833: bbox,
+                map_bbox: bbox,
+                today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            },
+            &EstimateEnv {
+                cache: &scene.cache,
+            },
+        );
+        assert!(
+            (items[1].megabytes - 2.0 * orthophoto::MB_PER_KM2).abs() < 1e-9,
+            "{items:?}"
+        );
+        // 1 km × 2 km reaches into at least two tiles, none in the folder.
+        assert!(!items[0].cached);
+        assert!(items[0].megabytes >= 2.0, "{items:?}");
     }
 
     fn scene_with_both() -> Scene {
