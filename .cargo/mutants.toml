@@ -15,4 +15,7 @@ exclude_re = [
     # covers it (CI step with the feature `test-stub`).
     "<impl Installer for RealInstaller>::install",
     "gui\\.rs.* replace run ->",
+    # Exactly `PACE` since the last request: `<=` sleeps for no time where `<` does not sleep, and
+    # no clock of a test lands on that instant.
+    "replace < with <= in Pacer<'a>::wait$",
 ]

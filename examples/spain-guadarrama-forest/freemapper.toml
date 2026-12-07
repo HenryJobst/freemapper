@@ -1,0 +1,32 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-12-07"
+buffer_m = 100.0
+crs = 25830
+provider = "ignes"
+title = "Cercedilla"
+tiles = []
+
+[map_area]
+coordinates = [[[-4.0541, 40.7439], [-4.0399, 40.7439], [-4.0399, 40.752], [-4.0541, 40.752], [-4.0541, 40.7439]]]
+type = "Polygon"
+
+[buildings]
+bbox = [410905.0, 4510748.0, 412316.0, 4511862.0]
+fetched = "2026-12-07"
+count = 209
+regions = ["spain"]
+
+[osm]
+extract = "2026-12-06"
+area = [40.74300169, -4.05528575, 40.75289831, -4.03871425]
+count = 126
+
+[orthophoto]
+fetched = "2026-12-07"
+bbox = [410905.573, 4510748.206, 412315.108, 4511861.667]
+
+[terrain]
+source = "terrain model (IGN MDT, PNOA-LiDAR)"
+fetched = "2026-12-07"
+bbox = [410905.573, 4510748.206, 412315.108, 4511861.667]

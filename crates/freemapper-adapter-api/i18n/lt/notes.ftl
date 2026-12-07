@@ -13,6 +13,8 @@ warning-tlbg-heights-unread = Tiuringijos atsisiuntimo serveris vėl teikia auk�
 warning-tlbg-heights-unreachable = Tiuringijos atsisiuntimo serveris neatsako ({ $error }); ten esantis žemėlapis bet kuriuo atveju neturi aukščio duomenų
 warning-terrain-area-uncovered = { $model } neturi plytelės { $percent } % žemėlapio ploto; ten trūksta reljefo, todėl nėra horizontalių, šešėliavimo ar nuolydžio
 warning-terrain-general-model = { $percent } % žemėlapio ploto neturi LiDAR HD reljefo modelio; ten aukščiai imami iš bendrojo IGN aukščių modelio, kuris gali būti grubesnis
+warning-terrain-coarse-source = Ispanijos reljefo modelio langelio dydis yra 5 m (IGN, iš PNOA-LiDAR); izolinijos, šešėliuotas reljefas ir nuolydis yra grubesni nei iš 1 m modelio, o maži šlaitai, kauburėliai ir duobės dingsta
+warning-catastro-tiles-missing = Catastro neatsakė dėl { $percent } % žemėlapio ploto; ten gali trūkti pastatų
 warning-beyond-coverage = dalis žemėlapio ploto yra už palaikomų federalinių žemių ribų: užsienyje, jūroje arba federalinėje žemėje, kurios freemapper dar nepalaiko, pavyzdžiui, Tiuringijoje. Ten federalinės žemės duomenų neturi, todėl ortofoto gali būti baltas, o ALKIS nepateikia nei pastatų, nei žemės naudojimo
 # A warning whose text is an error.
 warning-error = { $error }

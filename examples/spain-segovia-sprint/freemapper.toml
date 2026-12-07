@@ -1,0 +1,32 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-07"
+buffer_m = 50.0
+crs = 25830
+provider = "ignes"
+title = "Segovia"
+tiles = []
+
+[map_area]
+coordinates = [[[-4.1255, 40.9465], [-4.115, 40.9465], [-4.115, 40.9515], [-4.1255, 40.9515], [-4.1255, 40.9465]]]
+type = "Polygon"
+
+[buildings]
+bbox = [405216.0, 4533366.0, 406208.0, 4534033.0]
+fetched = "2026-12-07"
+count = 858
+regions = ["spain"]
+
+[osm]
+extract = "2026-12-06"
+area = [40.94605084, -4.12609468, 40.95194916, -4.11440532]
+count = 893
+
+[orthophoto]
+fetched = "2026-12-07"
+bbox = [405216.358, 4533366.578, 406207.242, 4534032.962]
+
+[terrain]
+source = "terrain model (IGN MDT, PNOA-LiDAR)"
+fetched = "2026-12-07"
+bbox = [405216.358, 4533366.578, 406207.242, 4534032.962]
