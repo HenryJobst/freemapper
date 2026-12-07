@@ -2218,7 +2218,8 @@ for you and never asks for your credentials, so you download the tiles yourself 
    `~/Library/Caches/freemapper/portugal/mdt-2m`, on Linux `~/.cache/freemapper/portugal/mdt-2m`, on Windows
    `%LOCALAPPDATA%\freemapper\portugal\mdt-2m` (with `--cache-dir`, under that folder). A file is named after its
    tile, `<id>.tif` or `<id>_v01.tif` as the download names it.
-4. Run freemapper again. It reads the tiles, joins them and resamples them onto the 1 m grid of the map.
+4. Run freemapper again. It reads the tiles, joins them and resamples them onto the 1 m grid of the map, and
+   deletes `terrain-tiles.md`.
 
 The folder serves all projects, so you download a tile only once. freemapper checks every file: it must be a GeoTIFF
 with floating-point heights in PT-TM06 (EPSG:3763) that covers exactly its tile, or an error names the file. The area

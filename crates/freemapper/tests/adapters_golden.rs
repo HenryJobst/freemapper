@@ -1422,7 +1422,7 @@ fn record_state() {
 fn g5_examples_roundtrip() {
     let (mut german, mut polish, mut czech, mut swedish, mut swiss, mut austrian) =
         (0, 0, 0, 0, 0, 0);
-    let (mut french, mut spanish) = (0, 0);
+    let (mut french, mut spanish, mut portuguese) = (0, 0, 0);
     let mut british = [[0; 2]; 3];
     for entry in std::fs::read_dir(examples_dir()).unwrap() {
         let example = entry.unwrap().path();
@@ -1454,6 +1454,8 @@ fn g5_examples_roundtrip() {
             french += 1;
         } else if name.starts_with("spain-") {
             spanish += 1;
+        } else if name.starts_with("portugal-") {
+            portuguese += 1;
         } else if let Some((country, terrain)) = [
             ("england", "Environment Agency LiDAR DTM 1 m"),
             ("wales", "Welsh Government LiDAR DTM 1 m"),
@@ -1498,6 +1500,7 @@ fn g5_examples_roundtrip() {
     assert_eq!(austrian, 2, "one sprint and one forest example of Austria");
     assert_eq!(french, 2, "one sprint and one forest example of France");
     assert_eq!(spanish, 2, "one sprint and one forest example of Spain");
+    assert_eq!(portuguese, 2, "one sprint and one forest example of Portugal");
     assert_eq!(
         british,
         [[1, 1]; 3],

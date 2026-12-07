@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, FetchError, TilesToDownload};
+use freemapper_adapter_api::error::{AdapterError, FetchError, TERRAIN_TILES_MD, TilesToDownload};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::fetch::FetchMode;
 use freemapper_adapter_api::project::RasterProject;
@@ -258,6 +258,8 @@ pub fn fetch_terrain(
         .into());
     }
     write_float_raster(&raster, &root, &out, TERRAIN_LABEL)?;
+    // The list of an earlier stop for missing tiles is out of date now.
+    let _ = std::fs::remove_file(root.join(TERRAIN_TILES_MD));
     let records = project.records();
     *records.terrain = Some(WcsRecord {
         source: Some(TERRAIN_LABEL.to_string()),
@@ -553,7 +555,11 @@ pub(crate) mod tests {
     #[test]
     fn the_terrain_of_two_tiles_lands_on_the_1_m_grid_of_the_map() {
         let mut scene = scene(&[(-109_000.0, -96_000.0), (-108_000.0, -96_000.0)]);
+        // The list of an earlier stop is out of date once the tiles are read.
+        let list = scene.project.dir.join(TERRAIN_TILES_MD);
+        std::fs::write(&list, "# Terrain tiles to download\n").unwrap();
         fetch_terrain_of(&mut scene, FetchMode::Online).unwrap();
+        assert!(!list.exists());
         let out = scene.project.dir.join(TERRAIN_RELPATH);
         let grid = freemapper_sources::float_tiff::stored_grid(&out).unwrap();
         assert_eq!(grid.pixel_size, 1.0);

@@ -2319,7 +2319,7 @@ deshalb selbst im Browser herunter:
    `%LOCALAPPDATA%\freemapper\portugal\mdt-2m` (mit `--cache-dir` liegt er dort). Die Datei heißt wie die Kachel,
    `<Kennung>.tif` oder `<Kennung>_v01.tif`, so wie der Download sie benennt.
 4. Starten Sie freemapper erneut. Der Lauf liest die Kacheln, setzt sie zusammen und rechnet sie auf das 1-m-Raster
-   der Karte um.
+   der Karte um. `terrain-tiles.md` löscht er dabei.
 
 Der Ordner gilt für alle Projekte; eine Kachel laden Sie also nur einmal herunter. freemapper prüft jede Datei: Sie
 muss ein GeoTIFF mit Gleitkommahöhen in PT-TM06 (EPSG:3763) sein und genau die Fläche ihrer Kachel decken, sonst

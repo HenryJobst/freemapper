@@ -1,0 +1,37 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-12-07"
+buffer_m = 100.0
+crs = 25829
+provider = "dgt"
+title = "Sintra"
+tiles = []
+
+[map_area]
+coordinates = [[[-9.399, 38.783], [-9.385, 38.783], [-9.385, 38.792], [-9.399, 38.792], [-9.399, 38.783]]]
+type = "Polygon"
+
+[buildings]
+bbox = [465244.0, 4292666.0, 466665.0, 4293871.0]
+fetched = "2026-12-07"
+count = 112
+
+[land_use]
+bbox = [465244.0, 4292666.0, 466665.0, 4293871.0]
+fetched = "2026-12-07"
+count = 21
+regions = ["portugal"]
+
+[osm]
+extract = "2026-12-06"
+area = [38.78210169, -9.40015246, 38.79289831, -9.38384754]
+count = 900
+
+[orthophoto]
+fetched = "2026-12-07"
+bbox = [465244.545, 4292666.681, 466664.734, 4293870.601]
+
+[terrain]
+source = "terrain model (DGT MDT-2m, LiDAR 2024)"
+fetched = "2026-12-07"
+bbox = [465244.545, 4292666.681, 466664.734, 4293870.601]
