@@ -432,6 +432,7 @@ mod tests {
             include_str!("update/source.rs"),
             include_str!("sources.rs"),
             include_str!("corrections.rs"),
+            include_str!("terrain_tiles.rs"),
         ] {
             for id in freemapper_text::ids_in_source(source, &PREFIXES) {
                 assert!(english.contains(&id), "{id} is used but not in the catalog");
@@ -470,6 +471,7 @@ mod tests {
             include_str!("update/source.rs"),
             include_str!("sources.rs"),
             include_str!("corrections.rs"),
+            include_str!("terrain_tiles.rs"),
         ]
         .iter()
         .flat_map(|source| freemapper_text::ids_in_source(source, &PREFIXES))

@@ -528,6 +528,7 @@ error-project-orthophoto-not-fetched = ikke noe ortofoto lagret for dette kartom
 error-project-terrain-not-fetched = ingen terrengmodell lagret for dette kartområdet; kjør `freemapper fetch` tilkoblet først
 error-project-terrain-required = et skogkart trenger en terrengmodell, og denne regionen har ingen ennå; lag et sprint- eller skolegårdskart der, eller vent til delstaten publiserer høydedata
 error-project-credentials-missing = dataene for { $name } krever innlogging: sett miljøvariablene { $user_env } (brukernavnet) og { $password_env } (passordet); kontoen må ha bestilt: { $products }
+error-project-tiles-to-download = terrengmodellen { $source } krever innlogging for nedlasting. Manglende fliser: { $count }. Logg inn på siden til hver flis, last den ned (ca. { $size } MB), legg den i { $folder } og kjør freemapper igjen: { $tiles }. Listen står også i { $file }
 error-project-candidates-outdated = de lagrede OSM-kandidatene dekker ikke kartområdet; kjør `freemapper fetch`
 error-project-stored = { $path }: { $message }; kjør `freemapper fetch` på nytt
 error-project-area-too-large = kartområdet pluss buffer er { $width } × { $height } m, mer enn { $limit } m per side; reduser kartområdet eller buffer_m i freemapper.toml
@@ -937,6 +938,8 @@ error-permits-stored = { $path }: { $message }; hent tillatelsesnotatene på nyt
 error-permits-nothing-read = ingen kilde til tillatelsesnotatene kunne leses ({ $missing }); hent dem tilkoblet først
 error-permits-missing-not-read = { $source }: ikke lest
 
+cli-terrain-tiles-title = Terrengfliser som må lastes ned
+cli-terrain-tiles-intro = Terrengmodellen { $source } krever innlogging for nedlasting, og det gjør ikke freemapper for deg. Logg inn på siden til hver flis nedenfor, last den ned (ca. { $size } MB) og legg den i { $folder }. Kjør så freemapper igjen.
 permits-title = Tillatelsesnotater
 permits-disclaimer = Et hint, ikke juridisk rådgivning. De kompetente myndighetene avgjør. For dataenes dato og nøyaktighet, se tabellen under "Kilder og datadato"; områder kan mangle eller være utdaterte (BfN: slått sammen én gang i året, "Nicht für Planungszwecke geeignet.", altså ikke egnet for planlegging).
 permits-disclaimer-regional = Et hint, ikke juridisk rådgivning. De kompetente myndighetene avgjør. For dataenes dato og nøyaktighet, se tabellen under "Kilder og datadato"; områder kan mangle eller være utdaterte.

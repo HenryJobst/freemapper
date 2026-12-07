@@ -528,6 +528,7 @@ error-project-orthophoto-not-fetched = geen orthofoto opgeslagen voor dit kaartg
 error-project-terrain-not-fetched = geen terreinmodel opgeslagen voor dit kaartgebied; voer eerst `freemapper fetch` online uit
 error-project-terrain-required = een boskaart heeft een terreinmodel nodig en deze regio heeft er nog geen; maak daar een sprint- of schoolpleinkaart, of wacht tot de deelstaat hoogtegegevens publiceert
 error-project-credentials-missing = de gegevens van { $name } vereisen een login: stel de omgevingsvariabelen { $user_env } (de gebruikersnaam) en { $password_env } (het wachtwoord) in; het account moet besteld hebben: { $products }
+error-project-tiles-to-download = het terreinmodel { $source } is alleen na inloggen te downloaden. Ontbrekende tegels: { $count }. Log in op de pagina van elke tegel, download hem (ongeveer { $size } MB), zet hem in { $folder } en start freemapper opnieuw: { $tiles }. De lijst staat ook in { $file }
 error-project-candidates-outdated = de opgeslagen OSM-kandidaten dekken het kaartgebied niet; voer `freemapper fetch` uit
 error-project-stored = { $path }: { $message }; voer `freemapper fetch` opnieuw uit
 error-project-area-too-large = kaartgebied plus buffer is { $width } × { $height } m, meer dan { $limit } m per zijde; verklein het kaartgebied of buffer_m in freemapper.toml
@@ -937,6 +938,8 @@ error-permits-stored = { $path }: { $message }; haal de vergunningsnotities opni
 error-permits-nothing-read = geen bron van de vergunningsnotities kon worden gelezen ({ $missing }); haal ze eerst online op
 error-permits-missing-not-read = { $source }: niet gelezen
 
+cli-terrain-tiles-title = Terreintegels om te downloaden
+cli-terrain-tiles-intro = Het terreinmodel { $source } is alleen na inloggen te downloaden, en dat doet freemapper niet voor u. Log in op de pagina van elke tegel hieronder, download hem (ongeveer { $size } MB) en zet hem in { $folder }. Start freemapper daarna opnieuw.
 permits-title = Vergunningsnotities
 permits-disclaimer = Een hint, geen juridisch advies. De bevoegde instanties beslissen. Zie voor de datum en nauwkeurigheid van de gegevens de tabel onder "Bronnen en gegevensdatum"; gebieden kunnen ontbreken of verouderd zijn (BfN: eens per jaar samengevoegd, "Nicht für Planungszwecke geeignet.", dat wil zeggen niet geschikt voor planning).
 permits-disclaimer-regional = Een hint, geen juridisch advies. De bevoegde instanties beslissen. Zie voor de datum en nauwkeurigheid van de gegevens de tabel onder "Bronnen en gegevensdatum"; gebieden kunnen ontbreken of verouderd zijn.

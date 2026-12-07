@@ -528,6 +528,7 @@ error-project-orthophoto-not-fetched = inget ortofoto sparat för det här karto
 error-project-terrain-not-fetched = ingen terrängmodell sparad för det här kartområdet; kör först `freemapper fetch` online
 error-project-terrain-required = en skogskarta behöver en terrängmodell, och den här regionen har ännu ingen; gör en sprint- eller skolgårdskarta där, eller vänta tills förbundslandet publicerar höjddata
 error-project-credentials-missing = uppgifterna för { $name } kräver inloggning: ange miljövariablerna { $user_env } (användarnamnet) och { $password_env } (lösenordet); kontot måste ha beställt: { $products }
+error-project-tiles-to-download = terrängmodellen { $source } kräver inloggning för nedladdning. Saknade rutor: { $count }. Logga in på sidan för varje ruta, ladda ner den (cirka { $size } MB), lägg den i { $folder } och kör freemapper igen: { $tiles }. Listan finns också i { $file }
 error-project-candidates-outdated = de sparade OSM-kandidaterna täcker inte kartområdet; kör `freemapper fetch`
 error-project-stored = { $path }: { $message }; kör `freemapper fetch` igen
 error-project-area-too-large = kartområdet plus buffert är { $width } × { $height } m, mer än { $limit } m per sida; minska kartområdet eller buffer_m i freemapper.toml
@@ -937,6 +938,8 @@ error-permits-stored = { $path }: { $message }; hämta tillståndsnoteringarna p
 error-permits-nothing-read = ingen källa till tillståndsnoteringarna kunde läsas ({ $missing }); hämta dem först online
 error-permits-missing-not-read = { $source }: inte läst
 
+cli-terrain-tiles-title = Terrängrutor att ladda ner
+cli-terrain-tiles-intro = Terrängmodellen { $source } kräver inloggning för nedladdning, och det gör inte freemapper åt dig. Logga in på sidan för varje ruta nedan, ladda ner den (cirka { $size } MB) och lägg den i { $folder }. Kör sedan freemapper igen.
 permits-title = Tillståndsnoteringar
 permits-disclaimer = En vägledning, inte juridisk rådgivning. De behöriga myndigheterna beslutar. För datadatum och noggrannhet, se tabellen under "Källor och datadatum"; områden kan saknas eller vara föråldrade (BfN: sammanförs en gång per år, "Nicht für Planungszwecke geeignet.", det vill säga inte lämpliga för planering).
 permits-disclaimer-regional = En vägledning, inte juridisk rådgivning. De behöriga myndigheterna beslutar. För datadatum och noggrannhet, se tabellen under "Källor och datadatum"; områden kan saknas eller vara föråldrade.

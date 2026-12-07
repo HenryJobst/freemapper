@@ -3,6 +3,7 @@
 //! Project folder and project file (`freemapper.toml`).
 
 use crate::note::{Arg, Note, note};
+pub use freemapper_adapter_api::error::{TERRAIN_TILES_MD, TileToDownload, TilesToDownload};
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
@@ -183,6 +184,9 @@ pub enum ProjectError {
     },
     #[error("the stored OSM candidates do not cover the map area; run `freemapper fetch`")]
     CandidatesOutdated,
+    /// Terrain tiles the person downloads after logging in (Portugal).
+    #[error("{0}")]
+    TilesToDownload(Box<TilesToDownload>),
     #[error("{}: {message}; run `freemapper fetch` again", path.display())]
     StoredCandidates { path: PathBuf, message: String },
     #[error(transparent)]
@@ -1554,6 +1558,7 @@ impl From<AdapterError> for ProjectError {
                 password_env,
                 products,
             },
+            AdapterError::TilesToDownload(tiles) => ProjectError::TilesToDownload(tiles),
             // The engine's own error, as it was; an error of another kind keeps its words.
             AdapterError::Engine(e) => match e.downcast::<ProjectError>() {
                 Ok(own) => *own,

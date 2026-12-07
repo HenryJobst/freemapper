@@ -534,6 +534,7 @@ error-project-orthophoto-not-fetched = nenhuma ortofoto guardada para esta área
 error-project-terrain-not-fetched = nenhum modelo de terreno guardado para esta área do mapa; executa primeiro `freemapper fetch` com rede
 error-project-terrain-required = um mapa de floresta precisa de um modelo do terreno e esta região ainda não tem nenhum; faça ali um mapa de sprint ou de pátio escolar, ou espere até o estado publicar as altitudes
 error-project-credentials-missing = os dados de { $name } exigem um login: defina as variáveis de ambiente { $user_env } (o nome de utilizador) e { $password_env } (a palavra-passe); a conta tem de ter encomendado: { $products }
+error-project-tiles-to-download = o modelo do terreno { $source } só pode ser descarregado depois de iniciar sessão. Mosaicos em falta: { $count }. Inicie sessão na página de cada mosaico, descarregue-o (cerca de { $size } MB), coloque-o em { $folder } e execute o freemapper de novo: { $tiles }. A lista também está em { $file }
 error-project-candidates-outdated = os candidatos OSM guardados não cobrem a área do mapa; executa `freemapper fetch`
 error-project-stored = { $path }: { $message }; executa `freemapper fetch` de novo
 error-project-area-too-large = a área do mapa mais a margem é { $width } × { $height } m, mais do que { $limit } m por lado; reduz a área do mapa ou buffer_m em freemapper.toml
@@ -945,6 +946,8 @@ error-permits-stored = { $path }: { $message }; obtém de novo as notas de licen
 error-permits-nothing-read = não foi possível ler nenhuma fonte das notas de licenciamento ({ $missing }); obtém-nas primeiro com rede
 error-permits-missing-not-read = { $source }: não lida
 
+cli-terrain-tiles-title = Mosaicos do terreno a descarregar
+cli-terrain-tiles-intro = O modelo do terreno { $source } só pode ser descarregado depois de iniciar sessão, e o freemapper não o faz por si. Inicie sessão na página de cada mosaico abaixo, descarregue-o (cerca de { $size } MB) e coloque-o em { $folder }. Depois execute o freemapper de novo.
 permits-title = Notas de licenciamento
 permits-disclaimer = Uma indicação, não aconselhamento jurídico. As autoridades competentes decidem. Para a data e a exatidão dos dados, vê a tabela em "Fontes e data dos dados"; podem faltar áreas ou estar desatualizadas (BfN: reunidas uma vez por ano, "Nicht für Planungszwecke geeignet.", isto é, não adequadas ao planeamento).
 permits-disclaimer-regional = Uma indicação, não aconselhamento jurídico. As autoridades competentes decidem. Para a data e a exatidão dos dados, vê a tabela em "Fontes e data dos dados"; podem faltar áreas ou estar desatualizadas.

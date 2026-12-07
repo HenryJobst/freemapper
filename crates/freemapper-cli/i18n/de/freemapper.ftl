@@ -528,6 +528,7 @@ error-project-orthophoto-not-fetched = Für dieses Kartengebiet ist kein Orthoph
 error-project-terrain-not-fetched = Für dieses Kartengebiet ist kein Geländemodell gespeichert; rufen Sie zuerst `freemapper fetch` mit Netzverbindung auf
 error-project-terrain-required = Eine Waldkarte braucht ein Geländemodell, und diese Region hat noch keines; legen Sie dort eine Sprint- oder Schulhofkarte an oder warten Sie, bis das Land Höhendaten veröffentlicht
 error-project-credentials-missing = Die Daten von { $name } brauchen eine Anmeldung: Setzen Sie die Umgebungsvariablen { $user_env } (der Benutzername) und { $password_env } (das Passwort); das Konto muss bestellt haben: { $products }
+error-project-tiles-to-download = das Geländemodell { $source } lässt sich nur nach einer Anmeldung herunterladen. Fehlende Kacheln: { $count }. Melden Sie sich auf der Seite jeder Kachel an, laden Sie sie herunter (etwa { $size } MB), legen Sie sie in { $folder } und starten Sie freemapper erneut: { $tiles }. Die Liste steht auch in { $file }
 error-project-candidates-outdated = Die gespeicherten OSM-Kandidaten decken das Kartengebiet nicht ab; rufen Sie `freemapper fetch` auf
 error-project-stored = { $path }: { $message }; rufen Sie `freemapper fetch` noch einmal auf
 error-project-area-too-large = Das Kartengebiet mit Puffer misst { $width } × { $height } m, mehr als { $limit } m je Seite; verkleinern Sie das Kartengebiet oder buffer_m in freemapper.toml
@@ -954,6 +955,8 @@ error-permits-stored = { $path }: { $message }; holen Sie die Genehmigungshinwei
 error-permits-nothing-read = Keine Quelle der Genehmigungshinweise ließ sich lesen ({ $missing }); holen Sie sie zuerst online
 error-permits-missing-not-read = { $source }: nicht gelesen
 
+cli-terrain-tiles-title = Geländekacheln zum Herunterladen
+cli-terrain-tiles-intro = Das Geländemodell { $source } lässt sich nur nach einer Anmeldung herunterladen, und die übernimmt freemapper nicht für Sie. Melden Sie sich auf der Seite jeder Kachel unten an, laden Sie sie herunter (etwa { $size } MB) und legen Sie sie in { $folder }. Starten Sie freemapper dann erneut.
 permits-title = Hinweise zu Genehmigungen
 permits-disclaimer = Hinweis, keine Rechtsauskunft. Maßgeblich sind die zuständigen Behörden. Datenstand und Genauigkeit siehe Tabelle unter „Quellen und Datenstand“; Flächen können fehlen oder veraltet sein (BfN: jährliche Zusammenführung, „Nicht für Planungszwecke geeignet.“).
 permits-disclaimer-regional = Hinweis, keine Rechtsauskunft. Maßgeblich sind die zuständigen Behörden. Datenstand und Genauigkeit siehe Tabelle unter „Quellen und Datenstand“; Flächen können fehlen oder veraltet sein.

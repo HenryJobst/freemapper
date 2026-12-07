@@ -534,6 +534,7 @@ error-project-orthophoto-not-fetched = šiam žemėlapio plotui ortofoto neišsa
 error-project-terrain-not-fetched = šiam žemėlapio plotui reljefo modelio neišsaugota; pirmiausia paleiskite `freemapper fetch` su tinklo ryšiu
 error-project-terrain-required = miško žemėlapiui reikia reljefo modelio, o šis regionas jo dar neturi; sukurkite ten sprinto arba mokyklos kiemo žemėlapį arba palaukite, kol žemė paskelbs aukščio duomenis
 error-project-credentials-missing = { $name } duomenims reikia prisijungimo: nustatykite aplinkos kintamuosius { $user_env } (naudotojo vardas) ir { $password_env } (slaptažodis); paskyra turi būti užsisakiusi: { $products }
+error-project-tiles-to-download = reljefo modelį { $source } galima atsisiųsti tik prisijungus. Trūkstamos plytelės: { $count }. Prisijunkite kiekvienos plytelės puslapyje, atsisiųskite ją (apie { $size } MB), įdėkite į { $folder } ir vėl paleiskite freemapper: { $tiles }. Sąrašas taip pat yra { $file }
 error-project-candidates-outdated = išsaugoti OSM kandidatai neapima žemėlapio ploto; paleiskite `freemapper fetch`
 error-project-stored = { $path }: { $message }; dar kartą paleiskite `freemapper fetch`
 error-project-area-too-large = žemėlapio plotas su buferiu yra { $width } × { $height } m, daugiau nei { $limit } m vienoje pusėje; sumažinkite žemėlapio plotą arba buffer_m faile freemapper.toml
@@ -955,6 +956,8 @@ error-permits-stored = { $path }: { $message }; dar kartą atsisiųskite leidim�
 error-permits-nothing-read = nė vieno leidimų pastabų šaltinio perskaityti nepavyko ({ $missing }); pirmiausia atsisiųskite juos su tinklo ryšiu
 error-permits-missing-not-read = { $source }: neperskaityta
 
+cli-terrain-tiles-title = Atsisiųstinos reljefo plytelės
+cli-terrain-tiles-intro = Reljefo modelį { $source } galima atsisiųsti tik prisijungus, o freemapper už jus to nedaro. Prisijunkite kiekvienos toliau nurodytos plytelės puslapyje, atsisiųskite ją (apie { $size } MB) ir įdėkite į { $folder }. Tada vėl paleiskite freemapper.
 permits-title = Leidimų pastabos
 permits-disclaimer = Užuomina, o ne teisinė konsultacija. Sprendžia kompetentingos institucijos. Duomenų datą ir tikslumą rasite lentelėje po antrašte „Šaltiniai ir duomenų data“; plotų gali trūkti arba jie gali būti pasenę (BfN: sujungiama kartą per metus, „Nicht für Planungszwecke geeignet.“, t. y. netinka planavimui).
 permits-disclaimer-regional = Užuomina, o ne teisinė konsultacija. Sprendžia kompetentingos institucijos. Duomenų datą ir tikslumą rasite lentelėje po antrašte „Šaltiniai ir duomenų data“; plotų gali trūkti arba jie gali būti pasenę.
