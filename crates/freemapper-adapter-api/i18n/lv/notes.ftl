@@ -13,6 +13,7 @@ warning-tlbg-heights-unread = Tīringenes lejupielādes serveris atkal sniedz au
 warning-tlbg-heights-unreachable = Tīringenes lejupielādes serveris neatbild ({ $error }); tur kartei jebkurā gadījumā nav augstuma datu
 warning-terrain-area-uncovered = { $model } nav flīžu { $percent } % kartes apgabala; tur trūkst reljefa, tāpēc nav augstuma līniju, ēnojuma vai nogāzes
 warning-terrain-general-model = { $percent } % kartes apgabala nav LiDAR HD reljefa modeļa; augstumi tur ņemti no IGN vispārīgā augstumu modeļa, kas var būt rupjāks
+warning-terrain-coarse-source = Spānijas reljefa modeļa šūnas izmērs ir 5 m (IGN, no PNOA-LiDAR); horizontāles, reljefa ēnojums un slīpums ir rupjāki nekā no 1 m modeļa, un nelielas nogāzes, pauguri un bedres zūd
 warning-beyond-coverage = daļa kartes apgabala atrodas ārpus atbalstītajām federālajām zemēm. Tā atrodas ārzemēs, jūrā vai federālajā zemē, ko freemapper vēl neatbalsta, piemēram, Tīringenē. Tur zemēm nav datu, tāpēc ortofoto var būt balts un ALKIS nedod ēkas vai zemes izmantošanu
 # A warning whose text is an error.
 warning-error = { $error }

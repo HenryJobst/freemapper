@@ -6,6 +6,7 @@
 //!
 //! Terms follow `docs/glossary.md`.
 
+pub mod rasters;
 pub mod spain;
 
 pub use spain::{register, register_with_hosts};

@@ -2,8 +2,8 @@
 
 //! The adapter `spain`: mainland Spain and the Balearic Islands as one region. The outline and
 //! the OSM extracts are the 16 regional ones of Geofabrik, embedded as GeoJSON in WGS 84 and
-//! projected to EPSG:25833. Until the rasters and the cadastre are in, a map there is built from OSM
-//! alone ([`Coverage::OsmOnly`]).
+//! projected to EPSG:25833. Until the cadastre is in, the buildings and land use come from OSM
+//! ([`Coverage::Rasters`]); the terrain and the orthophoto are the IGN's.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -11,19 +11,25 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::error::Remedy;
+use freemapper_adapter_api::env::AdapterEnv;
+use freemapper_adapter_api::error::{AdapterError, Remedy};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
-    Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
+    Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
-use freemapper_adapter_api::policy::{Owner, UrlPolicy};
-use freemapper_adapter_api::rasters::RasterBackend;
+use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
+use freemapper_adapter_api::project::RasterProject;
+use freemapper_adapter_api::rasters::{
+    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
+};
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{Crs, LatLon};
+use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo::MapCoords;
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection, GeoJson};
+
+use crate::rasters::{IgnRasters, ORTHOPHOTO_LAYER, PROVIDER, WMS_URL};
 
 /// The id of the adapter.
 pub const SPAIN: &str = "spain";
@@ -67,6 +73,7 @@ pub struct Spain {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
+    rasters: GuardedRasters,
     boundary: MultiPolygon<f64>,
     extracts: Vec<MultiPolygon<f64>>,
 }
@@ -92,7 +99,7 @@ impl Spain {
         Self {
             info: RegionInfo {
                 id: AdapterId::built_in(SPAIN),
-                provider: AdapterId::built_in(SPAIN),
+                provider: AdapterId::built_in(PROVIDER),
                 names: Names {
                     en: "Spain".into(),
                     de: "Spanien".into(),
@@ -104,16 +111,27 @@ impl Spain {
                 // The zone of the capital; `crs_for` picks the one of an area.
                 crs: Crs::Utm30,
                 country: Country::Es,
-                coverage: Coverage::OsmOnly,
+                coverage: Coverage::Rasters,
                 object_id_prefix: None,
                 osm: extracts.features.iter().map(extract_info).collect(),
                 credit_short: None,
-                preview: None,
+                preview: Some(PreviewInfo {
+                    wms: WMS_URL.to_string(),
+                    layer: ORTHOPHOTO_LAYER.to_string(),
+                    format: "image/jpeg".into(),
+                    params: Vec::new(),
+                    attribution: "CC BY 4.0 scne.es".into(),
+                    agency: "IGN".into(),
+                }),
             },
             declared: Declared {
                 revision: 1,
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 7),
+            },
+            rasters: GuardedRasters {
+                inner: IgnRasters::new(),
+                policy: policy.clone(),
             },
             policy,
             boundary: projected(&outline),
@@ -156,17 +174,79 @@ impl RegionAdapter for Spain {
         true
     }
 
-    /// No raster is fetched yet, so no data source needs a credit line.
-    fn attribution(&self, _used: &UsedSources<'_>) -> Vec<CreditLine> {
-        Vec::new()
+    /// The licence asks for the form `Obra derivada de <product> CC BY 4.0 scne.es` (the service
+    /// names no product date), and the day the data were read.
+    fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
+        if !used.rasters_from(PROVIDER) {
+            return Vec::new();
+        }
+        [
+            used.terrain.map(|r| r.fetched),
+            used.orthophoto.map(|r| r.fetched),
+        ]
+        .into_iter()
+        .flatten()
+        .max()
+        .map(|day| {
+            CreditLine::new(format!(
+                "Obra derivada de PNOA y MDT, CC BY 4.0 scne.es, {day}"
+            ))
+        })
+        .into_iter()
+        .collect()
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {
-        None
+        Some(&self.rasters)
     }
 
-    fn estimate(&self, _area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        Vec::new()
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        self.rasters.estimate(area, env)
+    }
+}
+
+/// The rasters of the IGN with every request held to the hosts of the adapter's policy: the engine
+/// hands the backend a fetcher that knows no adapter.
+struct GuardedRasters {
+    inner: IgnRasters,
+    policy: UrlPolicy,
+}
+
+impl RasterBackend for GuardedRasters {
+    fn provider(&self) -> &ProviderInfo {
+        self.inner.provider()
+    }
+
+    fn fetch(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        project: &mut dyn RasterProject,
+        bbox: &BoundingBox,
+    ) -> Result<(), AdapterError> {
+        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let mut guarded = AdapterEnv {
+            fetcher: &fetcher,
+            regions: env.regions,
+            cache: env.cache,
+            mode: env.mode,
+            today: env.today,
+            skip_surface: env.skip_surface,
+            progress: &mut *env.progress,
+        };
+        self.inner.fetch(&mut guarded, project, bbox)
+    }
+
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        self.inner.estimate(area, env)
+    }
+
+    fn derive_inputs(
+        &self,
+        env: &DeriveEnv<'_>,
+        stored: &StoredRasters<'_>,
+        area: &RasterArea,
+    ) -> DeriveInputs {
+        self.inner.derive_inputs(env, stored, area)
     }
 }
 
@@ -287,8 +367,63 @@ mod tests {
         assert_eq!(Country::Es.code(), "es");
         assert_eq!(spain.info().names.de, "Spanien");
         assert_eq!(spain.info().names.en, "Spain");
-        assert_eq!(spain.info().coverage, Coverage::OsmOnly);
+        assert_eq!(spain.info().coverage, Coverage::Rasters);
         assert_eq!(spain.declared().unwrap().revision, 1);
         assert_eq!(spain.declared().unwrap().hosts.len(), 3);
+    }
+
+    #[test]
+    fn the_credit_names_the_licence_and_scne_and_the_day_the_data_were_read() {
+        use freemapper_adapter_api::credit::UsedSources;
+        use freemapper_adapter_api::records::{AdapterId, WcsRecord};
+        let spain = Spain::new(&[]);
+        assert!(spain.attribution(&UsedSources::default()).is_empty());
+        let record = WcsRecord {
+            source: None,
+            fetched: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            bbox: [0.0; 4],
+            date: None,
+        };
+        let used = UsedSources {
+            raster_provider: Some(AdapterId::built_in(crate::rasters::PROVIDER)),
+            terrain: Some(&record),
+            ..UsedSources::default()
+        };
+        let lines = spain.attribution(&used);
+        assert_eq!(lines.len(), 1);
+        assert_eq!(
+            lines[0].text,
+            "Obra derivada de PNOA y MDT, CC BY 4.0 scne.es, 2026-12-07"
+        );
+    }
+
+    #[test]
+    fn it_has_rasters_an_estimate_and_a_preview_of_the_orthophoto() {
+        use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+        let spain = Spain::new(&[]);
+        assert_eq!(spain.info().provider.as_str(), crate::rasters::PROVIDER);
+        assert_eq!(
+            spain.rasters().unwrap().provider().id.as_str(),
+            crate::rasters::PROVIDER
+        );
+        let preview = spain.info().preview.as_ref().unwrap();
+        assert_eq!(preview.layer, "OI.OrthoimageCoverage");
+        assert_eq!(preview.agency, "IGN");
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let bbox = freemapper_georef::crs::BoundingBox {
+            min_e: 0.0,
+            min_n: 0.0,
+            max_e: 1000.0,
+            max_n: 1000.0,
+        };
+        let area = EstimateArea {
+            bbox_25833: bbox,
+            map_bbox: bbox,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+        };
+        let items = spain.estimate(&area, &EstimateEnv { cache: &cache });
+        assert_eq!(items.len(), 2, "{items:?}");
     }
 }

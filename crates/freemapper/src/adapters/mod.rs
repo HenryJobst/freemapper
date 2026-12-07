@@ -377,16 +377,7 @@ mod tests {
                 "cs" => "Česko",
                 _ => "Czechia",
             };
-            // Spain has OSM only so far: it is no region with official geodata of its own.
-            let only_spain = names_of(lang, |info| {
-                info.country == freemapper_adapter_api::info::Country::Es
-            });
-            let without_spain: Vec<_> = all
-                .iter()
-                .filter(|n| !only_spain.contains(n))
-                .copied()
-                .collect();
-            assert_eq!(geodata, without_spain, "{lang}");
+            assert_eq!(geodata, all, "{lang}");
             assert!(geodata.contains(&czech), "{lang}");
             assert!(geodata.contains(&"Brandenburg"));
             let polish = match lang {
@@ -428,8 +419,7 @@ mod tests {
                 "it" => "Spagna",
                 _ => "Spain",
             };
-            assert!(!geodata.contains(&spanish), "{lang}");
-            assert!(all.contains(&spanish), "{lang}");
+            assert!(geodata.contains(&spanish), "{lang}");
         }
     }
     #[allow(unused_imports)]
@@ -835,7 +825,7 @@ mod tests {
             let coverage = match info.id.as_str() {
                 "austria" => Coverage::Rasters,
                 "greatbritain" => Coverage::Rasters,
-                "spain" => Coverage::OsmOnly,
+                "spain" => Coverage::Rasters,
                 _ => Coverage::Full,
             };
             assert_eq!(info.country, country, "{}", info.id);

@@ -1582,6 +1582,7 @@ version = "0.34.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
+ "freemapper-fs",
  "freemapper-georef",
  "freemapper-sources",
  "geo",

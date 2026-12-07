@@ -13,6 +13,7 @@ warning-tlbg-heights-unread = o servidor de transferência da Turíngia volta a 
 warning-tlbg-heights-unreachable = o servidor de transferência da Turíngia não responde ({ $error }); um mapa ali não tem, de qualquer modo, dados de altitude
 warning-terrain-area-uncovered = { $model } não tem mosaico para { $percent } % da área do mapa; lá falta o terreno, por isso não há curvas de nível, sombreamento nem declive
 warning-terrain-general-model = { $percent } % da área do mapa não tem modelo de terreno LiDAR HD; aí as altitudes vêm do modelo de elevação geral do IGN, que pode ser mais grosseiro
+warning-terrain-coarse-source = O modelo de terreno de Espanha tem uma célula de 5 m (IGN, de PNOA-LiDAR); as curvas de nível, o sombreado e o declive são mais grosseiros do que com um modelo de 1 m, e perdem-se pequenos taludes, montículos e covas
 warning-beyond-coverage = parte da área do mapa fica fora dos estados federados suportados. Fica no estrangeiro, no mar ou num estado federado que o freemapper ainda não suporta, como a Turíngia. Os estados federados não têm dados aí, por isso a ortofoto pode ficar branca e o ALKIS não dá edifícios nem uso do solo
 # A warning whose text is an error.
 warning-error = { $error }

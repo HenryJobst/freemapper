@@ -1,0 +1,867 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The rasters of Spain from the IGN: the terrain model of the WCS of the IDEE (the 5 m coverage
+//! of PNOA-LiDAR, as float ASCII) and the PNOA orthophoto by WMS (`docs/regions/spain-reference.md`).
+//! The terrain exists in EPSG:25830 only: a map in zone 29 or 31 asks it there and lays it on the 1 m
+//! grid of the map by bilinear interpolation. There is no surface model.
+
+use std::borrow::Cow;
+use std::collections::HashMap;
+
+use freemapper_adapter_api::env::AdapterEnv;
+use freemapper_adapter_api::error::{AdapterError, FetchError};
+use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+use freemapper_adapter_api::fetch::{FetchMode, Fetcher, get_with_retries, one_line};
+use freemapper_adapter_api::project::RasterProject;
+use freemapper_adapter_api::rasters::{
+    DeriveEnv, DeriveInputs, HeightInput, OrthophotoInput, ProviderInfo, RasterArea, RasterBackend,
+    RasterKind, StoredRasters,
+};
+use freemapper_adapter_api::records::{
+    AdapterId, EstimateItem, Part, Store, WcsRecord, stored_bbox,
+};
+use freemapper_adapter_api::{note, note::model};
+use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
+use freemapper_sources::float_tiff::{require_stored, write_float_raster};
+use freemapper_sources::raster::{GridSpec, Raster};
+use freemapper_sources::raster_fetch::{SURFACE_RELPATH, TERRAIN_RELPATH, fetch_wms_orthophoto};
+use freemapper_sources::warp::{Resample, sample};
+use freemapper_sources::wms::{OrthophotoSource, WmsService};
+
+/// The id of the provider.
+pub const PROVIDER: &str = "ignes";
+/// The WCS of the IDEE with the terrain models of the IGN.
+pub const WCS_URL: &str = "https://servicios.idee.es/wcs-inspire/mdt";
+/// The WMS of the PNOA orthophoto.
+pub const WMS_URL: &str = "https://www.ign.es/wms-inspire/pnoa-ma";
+/// The orthophoto layer.
+pub const ORTHOPHOTO_LAYER: &str = "OI.OrthoimageCoverage";
+
+/// The terrain model in the project folder.
+const TERRAIN_LABEL: &str = "terrain model (IGN MDT, PNOA-LiDAR)";
+/// The coverage of the 5 m terrain model in EPSG:25830.
+const COVERAGE_ID: &str = "Elevacion25830_5";
+/// The most cells of one piece of the map grid per side.
+const MAX_CELLS: u32 = 1000;
+/// What a request for a piece reaches beyond it, so that the interpolation at its edge has two
+/// cells on either side.
+const MARGIN_M: f64 = 10.0;
+/// The most pixels of one orthophoto request per side.
+const MAX_PX: u32 = 2000;
+/// Below this a height is no data (the service writes -9999).
+const NODATA_BELOW: f64 = -9000.0;
+/// MB of the terrain answer per km²: float ASCII, about 9 characters per 5 m cell.
+const TERRAIN_MB_PER_KM2: f64 = 0.4;
+/// MB of the orthophoto per km² at 0.2 m.
+const ORTHOPHOTO_MB_PER_KM2: f64 = 6.6;
+
+/// The request for the terrain of `piece` (a box in EPSG:25830), rounded outward to whole metres.
+pub fn terrain_url(piece_utm30: &BoundingBox) -> String {
+    let b = piece_utm30;
+    format!(
+        "{WCS_URL}?service=WCS&version=2.0.1&request=GetCoverage&coverageId={COVERAGE_ID}\
+         &format=application/asc&subset=x({},{})&subset=y({},{})",
+        b.min_e.floor(),
+        b.max_e.ceil(),
+        b.min_n.floor(),
+        b.max_n.ceil()
+    )
+}
+
+/// The text of an `ExceptionReport`, or the start of whatever else came.
+fn service_text(body: &str) -> String {
+    let named = body
+        .split_once("ExceptionText>")
+        .and_then(|(_, rest)| rest.split_once('<'))
+        .map(|(text, _)| text.trim())
+        .filter(|text| !text.is_empty());
+    match named {
+        Some(text) => one_line(text, 300),
+        None => one_line(body, 200),
+    }
+}
+
+/// The heights of a float ASCII answer in its MIME wrapper, no data as `NaN`. Rows run from the
+/// north.
+pub fn decode_asc(body: &[u8]) -> Result<Raster<f32>, String> {
+    let text = String::from_utf8_lossy(body);
+    if text.contains("ExceptionReport") || text.trim_start().starts_with('<') {
+        return Err(format!("the service answered: {}", service_text(&text)));
+    }
+    let mut header: HashMap<String, f64> = HashMap::new();
+    let mut rows: Vec<Vec<f32>> = Vec::new();
+    let mut in_grid = false;
+    for line in text.lines().map(str::trim) {
+        let first = line.split_whitespace().next().unwrap_or("");
+        if first.starts_with("--") {
+            if in_grid {
+                break;
+            }
+            continue;
+        }
+        let key = first.to_ascii_lowercase();
+        if key == "ncols" {
+            in_grid = true;
+        }
+        if !in_grid || line.is_empty() {
+            continue;
+        }
+        if first.starts_with(|c: char| c.is_ascii_alphabetic()) {
+            let value = line
+                .split_whitespace()
+                .nth(1)
+                .and_then(|v| v.parse::<f64>().ok())
+                .ok_or_else(|| format!("the header line `{line}` has no number"))?;
+            header.insert(key, value);
+        } else {
+            let row: Result<Vec<f32>, _> = line.split_whitespace().map(str::parse).collect();
+            rows.push(row.map_err(|e| format!("a height of the grid is no number: {e}"))?);
+        }
+    }
+    let get = |name: &str| {
+        header.get(name).copied().ok_or_else(|| {
+            let start = one_line(&text, 200);
+            format!("the answer has no `{name}` of a float ASCII grid: {start}")
+        })
+    };
+    let (cols, nrows) = (get("ncols")? as usize, get("nrows")? as usize);
+    let (west, south, cell) = (get("xllcorner")?, get("yllcorner")?, get("cellsize")?);
+    if rows.len() != nrows {
+        return Err(format!("{} rows of heights instead of {nrows}", rows.len()));
+    }
+    if let Some(row) = rows.iter().find(|r| r.len() != cols) {
+        return Err(format!("a row of {} heights instead of {cols}", row.len()));
+    }
+    let nodata = header.get("nodata_value").copied();
+    let grid = GridSpec {
+        west,
+        north: south + nrows as f64 * cell,
+        pixel_size: cell,
+        width: cols as u32,
+        height: nrows as u32,
+    };
+    let mut raster = Raster::filled(grid, f32::NAN);
+    for (value, z) in raster.data.iter_mut().zip(rows.iter().flatten()) {
+        let z = f64::from(*z);
+        if z.is_finite() && z > NODATA_BELOW && nodata.is_none_or(|n| (z - n).abs() > 1e-6) {
+            *value = z as f32;
+        }
+    }
+    Ok(raster)
+}
+
+/// The pieces of `grid`: sub-grids of at most [`MAX_CELLS`] cells a side that tile it.
+fn pieces_of(grid: &GridSpec) -> Vec<GridSpec> {
+    let mut out = Vec::new();
+    for top in (0..grid.height).step_by(MAX_CELLS as usize) {
+        for left in (0..grid.width).step_by(MAX_CELLS as usize) {
+            out.push(GridSpec {
+                west: grid.west + f64::from(left) * grid.pixel_size,
+                north: grid.north - f64::from(top) * grid.pixel_size,
+                pixel_size: grid.pixel_size,
+                width: MAX_CELLS.min(grid.width - left),
+                height: MAX_CELLS.min(grid.height - top),
+            });
+        }
+    }
+    out
+}
+
+/// The box in EPSG:25830 that holds `piece` of a map in `crs`, with the margin of the interpolation.
+fn native_box(piece: &GridSpec, crs: Crs) -> Option<BoundingBox> {
+    let b = piece.bounds();
+    let mut out: Option<BoundingBox> = None;
+    for (easting, northing) in [
+        (b.min_e, b.min_n),
+        (b.min_e, b.max_n),
+        (b.max_e, b.min_n),
+        (b.max_e, b.max_n),
+    ] {
+        let p = Crs::Utm30.reproject(crs, ProjectedPoint { easting, northing })?;
+        out = Some(match out {
+            None => BoundingBox {
+                min_e: p.easting,
+                min_n: p.northing,
+                max_e: p.easting,
+                max_n: p.northing,
+            },
+            Some(o) => BoundingBox {
+                min_e: o.min_e.min(p.easting),
+                min_n: o.min_n.min(p.northing),
+                max_e: o.max_e.max(p.easting),
+                max_n: o.max_n.max(p.northing),
+            },
+        });
+    }
+    out.map(|o| o.buffered(MARGIN_M))
+}
+
+/// `native` (in EPSG:25830) on `piece` of a map in `crs`, bilinear; the warp runs backwards.
+fn lay_on(native: &Raster<f32>, piece: GridSpec, crs: Crs) -> Raster<f32> {
+    let mut out = Raster::filled(piece, f32::NAN);
+    for y in 0..piece.height {
+        for x in 0..piece.width {
+            let at = ProjectedPoint {
+                easting: piece.west + (f64::from(x) + 0.5) * piece.pixel_size,
+                northing: piece.north - (f64::from(y) + 0.5) * piece.pixel_size,
+            };
+            if let Some(there) = Crs::Utm30.reproject(crs, at)
+                && let Some(z) = sample(native, there.easting, there.northing, Resample::Bilinear)
+            {
+                out.set(x, y, z);
+            }
+        }
+    }
+    out
+}
+
+/// The terrain over `bbox` (in `crs`) on the 1 m grid of the area, no data as `NaN`.
+pub fn read_terrain(
+    fetcher: &dyn Fetcher,
+    bbox: &BoundingBox,
+    crs: Crs,
+) -> Result<Raster<f32>, FetchError> {
+    let grid = GridSpec::covering(bbox, 1.0);
+    let mut whole = Raster::filled(grid, f32::NAN);
+    for piece in pieces_of(&grid) {
+        let wanted = native_box(&piece, crs).ok_or_else(|| FetchError::Http {
+            url: WCS_URL.to_string(),
+            message: "the map area has no position in zone 30".to_string(),
+        })?;
+        let url = terrain_url(&wanted);
+        let native = get_with_retries(fetcher, &url, |bytes| {
+            decode_asc(bytes).map_err(|message| FetchError::Http {
+                url: url.clone(),
+                message,
+            })
+        })?;
+        whole
+            .paste(&lay_on(&native, piece, crs))
+            .map_err(|e| FetchError::Http {
+                url: url.clone(),
+                message: e.to_string(),
+            })?;
+    }
+    if whole.data.iter().all(|z| !z.is_finite()) {
+        return Err(FetchError::Http {
+            url: WCS_URL.to_string(),
+            message: "the terrain model of the IGN holds no height inside the map area; \
+                      it covers Spain only (the mainland and the Balearic Islands)"
+                .to_string(),
+        });
+    }
+    Ok(whole)
+}
+
+/// The orthophoto layer in the zone of `crs` (the service takes 25829, 25830 and 25831).
+fn orthophoto(crs: Crs) -> WmsService {
+    WmsService {
+        url: Cow::Borrowed(WMS_URL),
+        layer: Cow::Borrowed(ORTHOPHOTO_LAYER),
+        crs,
+        extra: Cow::Borrowed(""),
+        max_px: MAX_PX,
+    }
+}
+
+/// The rasters of the IGN: requested for the area and stored in the project folder.
+pub struct IgnRasters {
+    info: ProviderInfo,
+}
+
+impl IgnRasters {
+    pub fn new() -> Self {
+        Self {
+            info: ProviderInfo {
+                id: AdapterId::built_in(PROVIDER),
+                cache_dir: None,
+                terrain_source: "ign-mdt-pnoa-lidar".to_string(),
+                kind: RasterKind::PerArea,
+            },
+        }
+    }
+}
+
+impl Default for IgnRasters {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl RasterBackend for IgnRasters {
+    fn provider(&self) -> &ProviderInfo {
+        &self.info
+    }
+
+    /// The orthophoto first, then the terrain model. There is no surface model.
+    fn fetch(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        project: &mut dyn RasterProject,
+        bbox: &BoundingBox,
+    ) -> Result<(), AdapterError> {
+        let (mode, crs) = (env.mode, project.crs());
+        project.records().tiles.clear();
+        project.records().ndsm_tiles.clear();
+        // The service names no flight date; a stored image is renewed after 30 days.
+        let flight = || None;
+        fetch_wms_orthophoto(
+            env,
+            project,
+            bbox,
+            (
+                &OrthophotoSource::Wms(orthophoto(crs)),
+                "IGN",
+                &flight,
+                None,
+            ),
+        )?;
+        let root = project.dir().to_path_buf();
+        let out = root.join(TERRAIN_RELPATH);
+        if mode == FetchMode::Offline {
+            if !project
+                .records()
+                .terrain
+                .as_ref()
+                .is_some_and(|r| r.covers(bbox))
+            {
+                return Err(AdapterError::TerrainNotFetched);
+            }
+            return Ok(require_stored(&out, bbox, TERRAIN_LABEL)?);
+        }
+        (env.progress)(note!("progress-model-read", model = model(TERRAIN_LABEL)));
+        let raster = read_terrain(env.fetcher, bbox, crs)?;
+        (env.progress)(note!("warning-terrain-coarse-source"));
+        write_float_raster(&raster, &root, &out, TERRAIN_LABEL)?;
+        let records = project.records();
+        *records.terrain = Some(WcsRecord {
+            source: Some(TERRAIN_LABEL.to_string()),
+            fetched: env.today,
+            bbox: stored_bbox(bbox),
+            date: None,
+        });
+        // Spain has no surface model: one of an earlier area must not meet this terrain.
+        *records.surface = None;
+        let surface = root.join(SURFACE_RELPATH);
+        for stale in [surface.clone(), surface.with_extension("tfw")] {
+            freemapper_fs::remove_inside(&root, &stale);
+        }
+        project.save()
+    }
+
+    fn estimate(&self, area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        let b = &area.map_bbox;
+        let km2 = (b.max_e - b.min_e) * (b.max_n - b.min_n) / 1.0e6;
+        let item = |what: &str, per_km2: f64, part: Part| EstimateItem {
+            what: what.to_string(),
+            megabytes: km2 * per_km2,
+            cached: false,
+            part,
+            store: Store::Project,
+        };
+        vec![
+            item("IGN terrain model (5 m)", TERRAIN_MB_PER_KM2, Part::Terrain),
+            item("IGN orthophoto", ORTHOPHOTO_MB_PER_KM2, Part::Orthophoto),
+        ]
+    }
+
+    /// The stored image and terrain; no surface model, so no nDSM and nothing to warn about.
+    fn derive_inputs(
+        &self,
+        _env: &DeriveEnv<'_>,
+        _stored: &StoredRasters<'_>,
+        _area: &RasterArea,
+    ) -> DeriveInputs {
+        DeriveInputs {
+            outdated: Vec::new(),
+            orthophoto: Ok(OrthophotoInput::Image),
+            dtm: Ok(HeightInput::Stored),
+            dsm: None,
+            ndsm: Vec::new(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::NaiveDate;
+    use freemapper_adapter_api::cache::CacheDir;
+    use freemapper_adapter_api::fetch::FetchMode;
+    use freemapper_adapter_api::note::Note;
+    use freemapper_adapter_api::project::RasterRecords;
+    use freemapper_adapter_api::rasters::{HeightInput, OrthophotoInput};
+    use freemapper_adapter_api::records::{NdsmRecord, Part, TileRecord, WcsRecord, WmsRecord};
+    use freemapper_adapter_api::registry::Registry;
+    use freemapper_georef::crs::{LatLon, ProjectedPoint};
+    use freemapper_sources::wms::{ORTHOPHOTO_PIXEL_M, WmsService, pieces};
+    use std::borrow::Cow;
+    use std::cell::RefCell;
+    use std::path::{Path, PathBuf};
+
+    /// A float ASCII answer of the WCS, in its MIME wrapper, rows from the north.
+    fn asc(
+        west: f64,
+        south: f64,
+        cols: usize,
+        rows: usize,
+        z: impl Fn(f64, f64) -> f64,
+    ) -> Vec<u8> {
+        let mut out = String::from(
+            "\r\n--wcs\r\nContent-Type: application/asc\r\nContent-ID: coverage/out.asc\r\n\r\n",
+        );
+        out += &format!(
+            "ncols {cols}\nnrows {rows}\nxllcorner {west}\nyllcorner {south}\ncellsize 5\nNODATA_value -9999\n"
+        );
+        for row in 0..rows {
+            let n = south + (rows - row) as f64 * 5.0 - 2.5;
+            let line: Vec<String> = (0..cols)
+                .map(|col| format!("{:.3}", z(west + col as f64 * 5.0 + 2.5, n)))
+                .collect();
+            out += &line.join(" ");
+            out += "\n";
+        }
+        out += "\r\n--wcs--\r\n";
+        out.into_bytes()
+    }
+
+    /// The numbers of `subset=x(a,b)` or `subset=y(a,b)` in a request.
+    fn subset(url: &str, axis: &str) -> (f64, f64) {
+        let start = url.find(&format!("subset={axis}(")).unwrap() + 9;
+        let inner = &url[start..url[start..].find(')').unwrap() + start];
+        let (a, b) = inner.split_once(',').unwrap();
+        (a.parse().unwrap(), b.parse().unwrap())
+    }
+
+    /// The WCS: answers every request with the heights `z(e, n)` of the area it names.
+    struct Wcs<F: Fn(f64, f64) -> f64> {
+        z: F,
+        log: RefCell<Vec<String>>,
+    }
+
+    impl<F: Fn(f64, f64) -> f64> Wcs<F> {
+        fn new(z: F) -> Self {
+            Self {
+                z,
+                log: RefCell::new(Vec::new()),
+            }
+        }
+    }
+
+    impl<F: Fn(f64, f64) -> f64> Fetcher for Wcs<F> {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            self.log.borrow_mut().push(url.to_string());
+            assert!(url.starts_with(WCS_URL), "{url}");
+            let (x0, x1) = subset(url, "x");
+            let (y0, y1) = subset(url, "y");
+            Ok(asc(
+                x0,
+                y0,
+                ((x1 - x0) / 5.0).ceil() as usize,
+                ((y1 - y0) / 5.0).ceil() as usize,
+                &self.z,
+            ))
+        }
+    }
+
+    fn ramp(e: f64, n: f64) -> f64 {
+        0.01 * (e - 400_000.0) + 0.02 * (n - 4_500_000.0)
+    }
+
+    /// Madrid, zone 30.
+    const E: f64 = 440_000.0;
+    const N: f64 = 4_474_000.0;
+
+    fn area() -> BoundingBox {
+        BoundingBox {
+            min_e: E,
+            min_n: N,
+            max_e: E + 40.0,
+            max_n: N + 40.0,
+        }
+    }
+
+    #[test]
+    fn the_request_names_the_5_m_coverage_the_ascii_format_and_the_box() {
+        let url = terrain_url(&BoundingBox {
+            min_e: 406_000.0,
+            min_n: 4_531_000.0,
+            max_e: 406_200.0,
+            max_n: 4_531_200.0,
+        });
+        assert_eq!(
+            url,
+            "https://servicios.idee.es/wcs-inspire/mdt?service=WCS&version=2.0.1\
+             &request=GetCoverage&coverageId=Elevacion25830_5&format=application/asc\
+             &subset=x(406000,406200)&subset=y(4531000,4531200)"
+        );
+        let odd = terrain_url(&BoundingBox {
+            min_e: 405_999.4,
+            min_n: 4_530_999.5,
+            max_e: 406_200.2,
+            max_n: 4_531_200.0,
+        });
+        assert!(
+            odd.contains("subset=x(405999,406201)&subset=y(4530999,4531200)"),
+            "{odd}"
+        );
+    }
+
+    #[test]
+    fn an_ascii_answer_loses_its_wrapper_and_reads_its_rows_from_the_north() {
+        let body = asc(1000.0, 2000.0, 3, 2, |e, n| e / 10.0 + n);
+        let raster = decode_asc(&body).unwrap();
+        assert_eq!((raster.grid.width, raster.grid.height), (3, 2));
+        assert_eq!(raster.grid.pixel_size, 5.0);
+        assert_eq!((raster.grid.west, raster.grid.north), (1000.0, 2010.0));
+        // The first row is the north one: its centre lies at 2007.5.
+        assert!((raster.get(0, 0) - (1002.5 / 10.0 + 2007.5)).abs() < 1e-3);
+        assert!((raster.get(2, 1) - (1012.5 / 10.0 + 2002.5)).abs() < 1e-3);
+    }
+
+    #[test]
+    fn the_no_data_value_becomes_nan() {
+        let mut text = String::from_utf8(asc(0.0, 0.0, 2, 1, |_, _| 7.0)).unwrap();
+        text = text.replace("7.000 7.000", "7.000 -9999");
+        let raster = decode_asc(text.as_bytes()).unwrap();
+        assert_eq!(raster.get(0, 0), 7.0);
+        assert!(raster.get(1, 0).is_nan());
+    }
+
+    #[test]
+    fn a_row_count_that_does_not_match_is_an_error() {
+        let body = String::from_utf8(asc(0.0, 0.0, 2, 3, |_, _| 7.0)).unwrap();
+        let short = body.replace("nrows 3", "nrows 4");
+        assert!(decode_asc(short.as_bytes()).unwrap_err().contains("rows"));
+        let narrow = body.replacen("7.000 7.000", "7.000", 1);
+        assert!(decode_asc(narrow.as_bytes()).is_err());
+    }
+
+    #[test]
+    fn an_exception_report_is_an_error_with_the_text_of_the_service() {
+        let xml = br#"<?xml version="1.0"?><ows:ExceptionReport xmlns:ows="http://www.opengis.net/ows/2.0"><ows:Exception exceptionCode="NoSuchCoverage"><ows:ExceptionText>Coverage Elevacion25830_7 not found</ows:ExceptionText></ows:Exception></ows:ExceptionReport>"#;
+        let error = decode_asc(xml).unwrap_err();
+        assert!(
+            error.contains("Coverage Elevacion25830_7 not found"),
+            "{error}"
+        );
+        let fetcher = Wcs::new(|_, _| 0.0);
+        let _ = fetcher;
+        let served = freemapper_adapter_api::testing::MapFetcher::default();
+        served.insert_prefix(WCS_URL, xml.to_vec());
+        let error = read_terrain(&served, &area(), Crs::Utm30)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("not found"), "{error}");
+    }
+
+    #[test]
+    fn the_terrain_lies_on_the_1_m_grid_of_the_map() {
+        let wcs = Wcs::new(ramp);
+        let heights = read_terrain(&wcs, &area(), Crs::Utm30).unwrap();
+        assert_eq!(heights.grid, GridSpec::covering(&area(), 1.0));
+        assert_eq!((heights.grid.width, heights.grid.height), (40, 40));
+        assert!(heights.data.iter().all(|z| z.is_finite()));
+        // A ramp stays a ramp, also between the 5 m cells: pixel (7, 3), centre (E+7.5, N+36.5).
+        let want = ramp(E + 7.5, N + 40.0 - 3.5);
+        assert!(
+            (f64::from(heights.get(7, 3)) - want).abs() < 0.01,
+            "{}",
+            heights.get(7, 3)
+        );
+        let want = ramp(E + 39.5, N + 0.5);
+        assert!((f64::from(heights.get(39, 39)) - want).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_map_in_zone_29_or_31_asks_the_25830_coverage_and_keeps_the_ramp_in_place() {
+        for (crs, lat, lon) in [(Crs::Utm29, 43.37, -8.40), (Crs::Utm31, 41.39, 2.17)] {
+            let origin = crs.forward(LatLon { lat, lon });
+            let bbox = BoundingBox {
+                min_e: origin.easting.floor(),
+                min_n: origin.northing.floor(),
+                max_e: origin.easting.floor() + 60.0,
+                max_n: origin.northing.floor() + 40.0,
+            };
+            let wcs = Wcs::new(ramp);
+            let heights = read_terrain(&wcs, &bbox, crs).unwrap();
+            assert!(!wcs.log.borrow().is_empty());
+            // The request lies in zone 30 coordinates, not in those of the map.
+            let (x0, _) = subset(&wcs.log.borrow()[0], "x");
+            assert!((x0 - bbox.min_e).abs() > 10_000.0, "{x0}");
+            for (x, y) in [(0u32, 0u32), (30, 20), (59, 39), (12, 33)] {
+                let at = ProjectedPoint {
+                    easting: bbox.min_e + f64::from(x) + 0.5,
+                    northing: bbox.max_n - f64::from(y) - 0.5,
+                };
+                let there = Crs::Utm30.reproject(crs, at).unwrap();
+                let want = ramp(there.easting, there.northing);
+                let got = f64::from(heights.get(x, y));
+                assert!((got - want).abs() < 0.02, "{crs:?} {x} {y}: {got} {want}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_wide_area_is_cut_into_pieces_of_at_most_1000_cells_a_side() {
+        let wide = BoundingBox {
+            min_e: E,
+            min_n: N,
+            max_e: E + 2500.0,
+            max_n: N + 1200.0,
+        };
+        let wcs = Wcs::new(ramp);
+        let heights = read_terrain(&wcs, &wide, Crs::Utm30).unwrap();
+        assert_eq!((heights.grid.width, heights.grid.height), (2500, 1200));
+        // 3 × 2 pieces; none asks for more than 1000 m plus the margin of the interpolation.
+        let log = wcs.log.borrow();
+        assert_eq!(log.len(), 6, "{log:?}");
+        for url in log.iter() {
+            let (x0, x1) = subset(url, "x");
+            let (y0, y1) = subset(url, "y");
+            assert!(x1 - x0 <= 1030.0 && y1 - y0 <= 1030.0, "{url}");
+        }
+        assert!(heights.data.iter().all(|z| z.is_finite()));
+        let want = ramp(E + 1500.5, N + 1200.0 - 700.5);
+        assert!((f64::from(heights.get(1500, 700)) - want).abs() < 0.01);
+    }
+
+    #[test]
+    fn an_area_without_any_height_is_refused_and_the_error_names_spain() {
+        let wcs = Wcs::new(|_, _| -9999.0);
+        let error = read_terrain(&wcs, &area(), Crs::Utm30)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("Spain"), "{error}");
+    }
+
+    struct TestProject {
+        dir: PathBuf,
+        tiles: Vec<TileRecord>,
+        ndsm_tiles: Vec<NdsmRecord>,
+        orthophoto: Option<WmsRecord>,
+        terrain: Option<WcsRecord>,
+        surface: Option<WcsRecord>,
+    }
+
+    impl RasterProject for TestProject {
+        fn records(&mut self) -> RasterRecords<'_> {
+            RasterRecords {
+                tiles: &mut self.tiles,
+                ndsm_tiles: &mut self.ndsm_tiles,
+                orthophoto: &mut self.orthophoto,
+                terrain: &mut self.terrain,
+                surface: &mut self.surface,
+            }
+        }
+        fn save(&mut self) -> Result<(), AdapterError> {
+            Ok(())
+        }
+        fn dir(&self) -> &Path {
+            &self.dir
+        }
+        fn region_bbox(&self) -> BoundingBox {
+            area()
+        }
+        fn crs(&self) -> Crs {
+            Crs::Utm30
+        }
+    }
+
+    fn fresh(dir: &Path) -> TestProject {
+        TestProject {
+            dir: dir.to_path_buf(),
+            tiles: Vec::new(),
+            ndsm_tiles: Vec::new(),
+            orthophoto: None,
+            terrain: None,
+            surface: None,
+        }
+    }
+
+    fn ortho_service(crs: Crs) -> WmsService {
+        WmsService {
+            url: Cow::Borrowed(WMS_URL),
+            layer: Cow::Borrowed(ORTHOPHOTO_LAYER),
+            crs,
+            extra: Cow::Borrowed(""),
+            max_px: 2000,
+        }
+    }
+
+    /// The WCS and the WMS in one: JPEGs for the orthophoto, heights for the terrain.
+    struct Ign {
+        wcs: Wcs<fn(f64, f64) -> f64>,
+        log: RefCell<Vec<String>>,
+    }
+
+    impl Ign {
+        fn new() -> Self {
+            Self {
+                wcs: Wcs::new(ramp),
+                log: RefCell::new(Vec::new()),
+            }
+        }
+    }
+
+    impl Fetcher for Ign {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            self.log.borrow_mut().push(url.to_string());
+            if url.starts_with(WCS_URL) {
+                return self.wcs.get(url);
+            }
+            assert!(url.starts_with(WMS_URL), "{url}");
+            let width: u32 = url
+                .split("WIDTH=")
+                .nth(1)
+                .unwrap()
+                .split('&')
+                .next()
+                .unwrap()
+                .parse()
+                .unwrap();
+            let height: u32 = url
+                .split("HEIGHT=")
+                .nth(1)
+                .unwrap()
+                .split('&')
+                .next()
+                .unwrap()
+                .parse()
+                .unwrap();
+            let mut jpeg = std::io::Cursor::new(Vec::new());
+            image::RgbImage::from_pixel(width, height, image::Rgb([255, 255, 255]))
+                .write_to(&mut jpeg, image::ImageFormat::Jpeg)
+                .unwrap();
+            Ok(jpeg.into_inner())
+        }
+    }
+
+    fn run(
+        fetcher: &dyn Fetcher,
+        project: &mut TestProject,
+        mode: FetchMode,
+    ) -> Result<Vec<Note>, AdapterError> {
+        let dir = project.dir.clone();
+        let regions = Registry::default();
+        let cache = CacheDir::new(dir.join("cache"));
+        let mut notes = Vec::new();
+        let mut progress = |note: Note| notes.push(note);
+        let mut env = AdapterEnv {
+            fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode,
+            today: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        IgnRasters::new().fetch(&mut env, project, &area())?;
+        Ok(notes)
+    }
+
+    #[test]
+    fn a_fetch_stores_the_terrain_and_the_orthophoto_and_warns_once_of_the_5_m_source() {
+        let ign = Ign::new();
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        let notes = run(&ign, &mut project, FetchMode::Online).unwrap();
+        assert!(scratch.path().join("data/dgm1.tif").is_file());
+        assert!(project.terrain.is_some() && project.orthophoto.is_some());
+        // No surface model: nothing stored, nothing said about it.
+        assert!(project.surface.is_none());
+        assert!(!scratch.path().join("data/dom1.tif").exists());
+        let warnings: Vec<&str> = notes
+            .iter()
+            .map(Note::id)
+            .filter(|k| k.starts_with("warning-"))
+            .collect();
+        assert_eq!(warnings, ["warning-terrain-coarse-source"], "{notes:?}");
+        // The orthophoto is asked in the zone of the map.
+        assert!(ign.log.borrow().iter().any(|u| u.starts_with(WMS_URL)
+            && u.contains("CRS=EPSG:25830&")
+            && u.contains("LAYERS=OI.OrthoimageCoverage&")),);
+    }
+
+    #[test]
+    fn the_orthophoto_is_asked_in_the_zone_of_the_map() {
+        let grid = GridSpec::covering(&area(), ORTHOPHOTO_PIXEL_M);
+        for (crs, code) in [
+            (Crs::Utm29, "25829"),
+            (Crs::Utm30, "25830"),
+            (Crs::Utm31, "25831"),
+        ] {
+            let (_, address) = pieces(&ortho_service(crs), &grid).remove(0);
+            assert!(address.contains(&format!("&CRS=EPSG:{code}&")), "{address}");
+        }
+    }
+
+    #[test]
+    fn offline_keeps_the_stored_files_and_asks_for_nothing() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        run(&Ign::new(), &mut project, FetchMode::Online).unwrap();
+        let offline = Ign::new();
+        let notes = run(&offline, &mut project, FetchMode::Offline).unwrap();
+        assert!(offline.log.borrow().is_empty());
+        assert!(project.terrain.is_some());
+        assert!(
+            notes.iter().all(|n| !n.id().starts_with("warning-")),
+            "{notes:?}"
+        );
+        // Without a stored model offline fails instead of asking.
+        let mut empty = fresh(tempfile::tempdir().unwrap().path());
+        assert!(run(&offline, &mut empty, FetchMode::Offline).is_err());
+    }
+
+    #[test]
+    fn the_estimate_lists_the_terrain_and_the_orthophoto_by_area() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let bbox = BoundingBox {
+            min_e: 400_000.0,
+            min_n: 4_400_000.0,
+            max_e: 402_000.0,
+            max_n: 4_403_000.0,
+        };
+        let asked = EstimateArea {
+            bbox_25833: bbox,
+            map_bbox: bbox,
+            today: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+        };
+        let items = IgnRasters::new().estimate(&asked, &EstimateEnv { cache: &cache });
+        let parts: Vec<Part> = items.iter().map(|i| i.part).collect();
+        assert_eq!(parts, [Part::Terrain, Part::Orthophoto]);
+        assert!((items[1].megabytes - 39.6).abs() < 1e-9, "{items:?}");
+        assert!(items[0].megabytes > 0.0 && items[0].megabytes < 10.0);
+    }
+
+    #[test]
+    fn derive_reads_the_stored_terrain_and_image_and_expects_no_surface() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let regions = Registry::default();
+        let stored = StoredRasters {
+            tiles: &[],
+            ndsm_tiles: &[],
+            orthophoto: None,
+            terrain: None,
+            surface: None,
+        };
+        let inputs = IgnRasters::new().derive_inputs(
+            &DeriveEnv {
+                regions: &regions,
+                cache: &cache,
+            },
+            &stored,
+            &RasterArea {
+                bbox: area(),
+                region_bbox: area(),
+            },
+        );
+        assert!(matches!(inputs.orthophoto, Ok(OrthophotoInput::Image)));
+        assert!(matches!(inputs.dtm, Ok(HeightInput::Stored)));
+        assert!(inputs.dsm.is_none());
+        assert_eq!(IgnRasters::new().provider().id.as_str(), PROVIDER);
+    }
+}

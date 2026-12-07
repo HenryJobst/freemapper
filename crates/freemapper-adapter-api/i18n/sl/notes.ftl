@@ -13,6 +13,7 @@ warning-tlbg-heights-unread = strežnik za prenos Turingije spet ponuja višinsk
 warning-tlbg-heights-unreachable = strežnik za prenos Turingije ne odgovarja ({ $error }); zemljevid tam v vsakem primeru nima višinskih podatkov
 warning-terrain-area-uncovered = { $model } nima ploščice za { $percent } % območja zemljevida; tam manjka teren, zato ni plastnic, senčenja ali naklona
 warning-terrain-general-model = { $percent } % območja zemljevida nima modela terena LiDAR HD; višine so tam iz splošnega višinskega modela IGN, ki je lahko bolj grob
+warning-terrain-coarse-source = Model reliefa Španije ima celico 5 m (IGN, iz PNOA-LiDAR); plastnice, senčenje in naklon so bolj grobi kot iz modela 1 m, majhne brežine, griči in jame pa se izgubijo
 warning-beyond-coverage = del območja karte leži zunaj podprtih zveznih dežel. Leži v tujini, na morju ali v zvezni deželi, ki je freemapper še ne podpira, na primer v Turingiji. Dežele tam nimajo podatkov, zato je ortofoto lahko bel, ALKIS pa ne da stavb ali rabe tal
 # A warning whose text is an error.
 warning-error = { $error }

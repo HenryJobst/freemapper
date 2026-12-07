@@ -13,6 +13,7 @@ warning-tlbg-heights-unread = de downloadserver van Thüringen levert de hoogteg
 warning-tlbg-heights-unreachable = de downloadserver van Thüringen antwoordt niet ({ $error }); een kaart daar heeft hoe dan ook geen hoogtegegevens
 warning-terrain-area-uncovered = { $model } heeft geen tegel voor { $percent } % van het kaartgebied; daar ontbreekt het terrein, dus zijn er geen hoogtelijnen, reliëfschaduw of helling
 warning-terrain-general-model = { $percent } % van het kaartgebied heeft geen terreinmodel uit LiDAR HD; de hoogten daar komen uit het algemene hoogtemodel van IGN, dat grover kan zijn
+warning-terrain-coarse-source = Het terreinmodel van Spanje heeft een celgrootte van 5 m (IGN, uit PNOA-LiDAR); hoogtelijnen, schaduwreliëf en helling zijn grover dan met een model van 1 m, en kleine taluds, heuveltjes en kuilen gaan verloren
 warning-beyond-coverage = een deel van het kaartgebied ligt buiten de ondersteunde deelstaten. Het ligt in het buitenland, op zee of in een deelstaat die freemapper nog niet ondersteunt, zoals Thüringen. De deelstaten hebben daar geen gegevens, dus de orthofoto kan wit zijn en ALKIS levert geen gebouwen of grondgebruik
 # A warning whose text is an error.
 warning-error = { $error }
