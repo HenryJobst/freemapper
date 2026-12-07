@@ -308,6 +308,8 @@ pub(crate) struct Draft {
     pub(crate) kind: MapKind,
     pub(crate) scale: u32,
     pub(crate) title: String,
+    /// The person confirmed the unusual scale of the draft.
+    pub(crate) accept_unusual_scale: bool,
 }
 
 /// What a save did besides writing.
@@ -442,6 +444,7 @@ impl Model {
                 kind: MapKind::Schoolyard,
                 scale: MapKind::Schoolyard.default_scale(),
                 title: String::new(),
+                accept_unusual_scale: false,
             },
             conflict: false,
             job_id: None,
@@ -484,6 +487,21 @@ impl Model {
     pub(crate) fn set_draft_kind(&mut self, kind: MapKind) {
         self.draft.kind = kind;
         self.draft.scale = kind.default_scale();
+    }
+
+    // Stubs of the test commit: the behaviour follows in the next one.
+    #[allow(dead_code)]
+    pub(crate) fn choose_draft_other(&mut self) {}
+
+    #[allow(dead_code)]
+    pub(crate) fn set_draft_other_text(&mut self, _text: &str) {}
+
+    #[allow(dead_code)]
+    pub(crate) fn choose_draft_scale(&mut self, _scale: u32) {}
+
+    #[allow(dead_code)]
+    pub(crate) fn draft_scale_ready(&self) -> bool {
+        false
     }
 
     pub(crate) fn draft_mut(&mut self) -> &mut Draft {
@@ -7426,6 +7444,114 @@ pub(crate) mod tests {
             ("Altstadt", "sprint", 4000)
         );
         assert!(matches!(window.summary, Ok(Some(_))), "the panel shows it");
+    }
+
+    /// The draft of a sprint map at an unusual scale: the area the tests save it around.
+    fn sprint_area() -> LonLatBox {
+        LonLatBox {
+            west: 13.30,
+            north: 52.52,
+            east: 13.32,
+            south: 52.50,
+        }
+    }
+
+    #[test]
+    fn an_unusual_draft_scale_stays_unconfirmed_until_the_box_is_set() {
+        let (root, mut window) = window_without_project();
+        let toml = root.path().join("new/freemapper.toml");
+        window.model.set_draft_kind(MapKind::Sprint);
+        assert!(window.model.draft_scale_ready(), "the default is usual");
+
+        window.model.choose_draft_other();
+        window.model.set_draft_other_text("2000");
+        assert_eq!(window.model.draft().scale, 2000);
+        assert!(!window.model.draft_scale_ready());
+        window.choose(sprint_area());
+        assert!(!window.can_save(), "the save waits for the confirmation");
+        // A save that does not go through the button (a run saves first) is refused as well, with
+        // the notice and without writing.
+        assert!(!window.save());
+        let Some(Err(refusal)) = window.area_notice() else {
+            panic!("no refusal: {:?}", window.area_notice());
+        };
+        assert!(
+            refusal.contains("1:500") && refusal.contains("1:8000"),
+            "{refusal}"
+        );
+        assert!(!toml.exists());
+
+        window.model.draft_mut().accept_unusual_scale = true;
+        assert!(window.model.draft_scale_ready());
+        assert!(window.can_save());
+        assert!(window.save());
+        let summary = window.model.project().unwrap().expect("a project now");
+        assert_eq!(summary.scale, 2000);
+        assert!(
+            std::fs::read_to_string(toml)
+                .unwrap()
+                .contains("scale_denominator = 2000")
+        );
+    }
+
+    #[test]
+    fn the_confirmation_belongs_to_one_scale_and_a_scale_outside_the_range_never_passes() {
+        let (_root, mut window) = window_without_project();
+        window.model.set_draft_kind(MapKind::Sprint);
+        window.model.choose_draft_other();
+        window.model.set_draft_other_text("2000");
+        window.model.draft_mut().accept_unusual_scale = true;
+        // Another number takes the confirmation back, and so does another kind.
+        window.model.set_draft_other_text("2500");
+        assert!(!window.model.draft().accept_unusual_scale);
+        window.model.draft_mut().accept_unusual_scale = true;
+        window.model.set_draft_kind(MapKind::Forest);
+        assert!(!window.model.draft().accept_unusual_scale);
+        assert!(
+            window.model.draft_scale_ready(),
+            "the usual default of forest"
+        );
+        // A scale of the range that is a usual one needs nothing; the others outside never pass.
+        window.model.set_draft_kind(MapKind::Sprint);
+        window.model.choose_draft_other();
+        for (text, ready) in [
+            ("4000", true),
+            ("8001", false),
+            ("499", false),
+            ("", false),
+            ("x", false),
+        ] {
+            window.model.set_draft_other_text(text);
+            window.model.draft_mut().accept_unusual_scale = true;
+            assert_eq!(window.model.draft_scale_ready(), ready, "{text}");
+        }
+        // A usual entry of the list leaves "other" and the confirmation.
+        window.model.choose_draft_scale(5000);
+        assert!(!window.model.draft().accept_unusual_scale);
+        assert_eq!(window.model.draft().scale, 5000);
+    }
+
+    #[test]
+    fn the_window_asks_for_the_confirmation_of_an_other_scale() {
+        let (_root, mut window) = window_without_project();
+        window.model.set_draft_kind(MapKind::Sprint);
+        window.model.choose_draft_other();
+        window.model.set_draft_other_text("2000");
+        let mut driven = Driven::new(window);
+        driven.frame();
+        let notice = TEXTS.text(
+            &driven.window.model.lang,
+            "page-scale-unusual-notice",
+            &[("min", v(500)), ("max", v(8000))],
+        );
+        assert!(driven.named(&notice).is_some(), "the notice");
+        let confirm = driven.window.text("page-scale-confirm");
+        assert!(driven.named(&confirm).is_some(), "the box");
+        // A usual scale shows neither.
+        driven.window.model.choose_draft_scale(4000);
+        driven.frame();
+        assert!(driven.named(&notice).is_none());
+        assert!(driven.named(&confirm).is_none());
     }
 
     #[test]
