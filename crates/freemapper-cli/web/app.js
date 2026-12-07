@@ -207,12 +207,14 @@ function notifyContent() {
 /** The enabled state of every control that a run locks. */
 function updateControls() {
   const unusable = !area || !preview || preview.too_large || preview.outside_coverage;
-  $("save").disabled = busy || unusable;
+  // A new project also waits for a scale of the range and, for an unusual one, the confirmation.
+  const scaleOk = (project && project.exists) || currentScaleChoice().canSave;
+  $("save").disabled = busy || unusable || !scaleOk;
   for (const id of ["draw-rectangle", "draw-polygon", "finish-polygon", "clear", "query", "done"]) {
     $(id).disabled = busy;
   }
   $("search").querySelector("button").disabled = busy;
-  for (const id of ["kind", "scale", "title"]) $(id).disabled = busy || (project && project.exists);
+  for (const id of ["kind", "scale", "title", "scale-other", "scale-confirm"]) $(id).disabled = busy || (project && project.exists);
   $("contour").disabled = busy;
   $("steep").disabled = busy;
   $("face").disabled = busy;
@@ -613,7 +615,7 @@ function frameCorners(lat, lon, widthM, heightM) {
 /** The corners of `frame` at the scale chosen on the page; null for a format the server lacks. */
 function cornersOf(frame) {
   const paper = ((project && project.paper_formats) || []).find((p) => p.name === frame.format);
-  const scale = Number($("scale").value);
+  const scale = currentScaleChoice().scale;
   if (!paper || !scale) return null;
   const [width, height] = frame.orientation === "landscape"
     ? [paper.height_mm, paper.width_mm]
@@ -759,15 +761,84 @@ $("paper-keep").addEventListener("click", () => {
 
 // --- Settings, save, done --------------------------------------------------------------------
 
+/**
+ * What the scale controls ask for. `range` is [min, max] of the kind (`scale_ranges`), `usual` the
+ * scales it suggests (`allowed_scales`), `picked` the value of the list ("other" or a number),
+ * `typed` the text of the number field and `confirmed` the state of the box. A scale of the range
+ * outside `usual` is unusual and needs the confirmation; one outside the range cannot be saved.
+ */
+function scaleChoice(range, usual, picked, typed, confirmed) {
+  const scale = picked === "other" ? Number(typed) : Number(picked);
+  const inRange = Boolean(range) && Number.isInteger(scale) && scale >= range[0] && scale <= range[1];
+  const unusual = inRange && !usual.includes(scale);
+  return { scale, inRange, unusual, canSave: inRange && (!unusual || confirmed) };
+}
+
+/** The choice the controls show now. */
+function currentScaleChoice() {
+  const kind = $("kind").value;
+  return scaleChoice(
+    ((project && project.scale_ranges) || {})[kind],
+    ((project && project.allowed_scales) || {})[kind] || [],
+    $("scale").value,
+    $("scale-other").value,
+    $("scale-confirm").checked,
+  );
+}
+
+/** Shows the number field, the notice and the box while the entry "other" is chosen. */
+function showScaleOther() {
+  const other = $("scale").value === "other";
+  const range = ((project && project.scale_ranges) || {})[$("kind").value];
+  const choice = currentScaleChoice();
+  $("scale-other-box").hidden = !other;
+  $("scale-other").min = range ? String(range[0]) : "";
+  $("scale-other").max = range ? String(range[1]) : "";
+  $("scale-notice").hidden = !other || !range;
+  if (range) {
+    $("scale-notice").textContent = t("page-scale-unusual-notice", { min: range[0], max: range[1] });
+  }
+  // Only a scale that is unusual asks; a stored project has been confirmed when it was made.
+  $("scale-confirm-box").hidden = !(other && choice.unusual) || Boolean(project && project.exists);
+  $("scale-other").disabled = Boolean(busy || (project && project.exists));
+  $("scale-confirm").disabled = busy;
+}
+
 // Fills the scale list for `kind` from the server's table (`allowed_scales`, ADR 0085) and selects
-// the kind's default (`default_scales`); a stored scale outside the table stays selectable.
+// the kind's default (`default_scales`). A kind with a wider range (`scale_ranges`) gets "Other
+// scale…"; a scale of the range outside the table (`select --scale 2000`) is shown there. The
+// scale of a stored project outside the table stays selectable as an entry of its own.
 function fillScales(kind, current) {
   const table = (project && project.allowed_scales) || {};
   const defaults = (project && project.default_scales) || {};
+  const range = ((project && project.scale_ranges) || {})[kind];
+  const usual = table[kind] || [];
   const list = [...(table[kind] || (current ? [current] : []))];
-  if (current && !list.includes(current)) list.push(current);
-  $("scale").replaceChildren(...list.map((s) => new Option(String(s), String(s))));
-  $("scale").value = String(current || defaults[kind] || list[0]);
+  const stored = Boolean(project && project.exists);
+  const typed = Boolean(current) && !usual.includes(current) && !stored && Boolean(range);
+  if (current && !list.includes(current) && !typed) list.push(current);
+  const options = list.map((s) => new Option(String(s), String(s)));
+  if (range && range[0] < range[1]) options.push(new Option(t("page-scale-other"), "other"));
+  $("scale").replaceChildren(...options);
+  $("scale-confirm").checked = false;
+  if (typed) {
+    $("scale").value = "other";
+    $("scale-other").value = String(current);
+  } else {
+    $("scale").value = String(current || defaults[kind] || list[0]);
+    $("scale-other").value = "";
+  }
+  showScaleOther();
+}
+
+for (const id of ["scale", "scale-other", "scale-confirm"]) {
+  $(id).addEventListener(id === "scale-other" ? "input" : "change", () => {
+    // The confirmation belongs to the scale it was given for.
+    if (id !== "scale-confirm") $("scale-confirm").checked = false;
+    showScaleOther();
+    showFrames();
+    updateControls();
+  });
 }
 
 // The contour intervals offered on the page (ADR 0116); a stored other one stays selectable.
@@ -838,6 +909,7 @@ $("face").addEventListener("change", () => {
 
 $("kind").addEventListener("change", () => {
   fillScales($("kind").value);
+  updateControls();
   showFrames();
   // The buffer depends on the map kind.
   updatePreview();
@@ -884,6 +956,12 @@ function showConflict(text) {
  */
 async function saveArea(explicit = false, framesOnly = false) {
   if (busy || (!framesOnly && !area)) return false;
+  // A run saves first and does not go through the button: the same rule holds here.
+  if (!framesOnly && !project.exists && !currentScaleChoice().canSave) {
+    const [min, max] = (project.scale_ranges || {})[$("kind").value] || [0, 0];
+    setMessage(t("page-scale-unusual-notice", { min, max }), "error");
+    return false;
+  }
   setMessage(t("page-saving"));
   clearBanner();
   $("save").disabled = true;
@@ -897,7 +975,9 @@ async function saveArea(explicit = false, framesOnly = false) {
       if (faceSlope !== (project.face_slope_deg ?? null)) body.face_slope_deg = faceSlope;
       if (!project.exists) {
         body.kind = $("kind").value;
-        body.scale = Number($("scale").value) || undefined;
+        const choice = currentScaleChoice();
+        body.scale = choice.scale || undefined;
+        if (choice.unusual) body.accept_unusual_scale = true;
         body.title = $("title").value.trim() || undefined;
       }
     }

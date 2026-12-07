@@ -491,13 +491,17 @@ fn other_scales_need_the_confirmation_on_the_page() {
     }
     // The save button waits for the confirmation, and a save that bypasses the button (the run
     // saves first) is refused by the same function.
-    assert!(function_body(&app, "updateControls").contains("scaleChoice("));
+    assert!(function_body(&app, "updateControls").contains("ScaleChoice("));
     let save = function_body(&app, "saveArea");
-    assert!(save.contains("scaleChoice("));
+    assert!(save.contains("ScaleChoice("));
     assert!(save.contains("body.accept_unusual_scale = true"));
     // A page opened with `--scale 2000` shows that scale as "other", not as a plain entry.
     assert!(function_body(&app, "fillScales").contains("\"other\""));
-    for id in ["page-scale-other", "page-scale-unusual-notice", "page-scale-confirm"] {
+    for id in [
+        "page-scale-other",
+        "page-scale-unusual-notice",
+        "page-scale-confirm",
+    ] {
         assert!(app.contains(id) || html.contains(id), "{id}");
         for code in ["de", "en"] {
             assert!(page_ids(code).contains(id), "{code} {id}");
