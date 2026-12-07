@@ -22,6 +22,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Manual, chapter 11 (OCAD): an opening sentence says what the chapter is for before the files of the folder `ocad/` follow. The website takes the start of a chapter as the description for search engines; so far that was the file list.
 - `AGENTS.md`: When the person describes only part of a place (the southern half of a city park, say), the agent writes the polygon itself and creates the project with `init --geojson` (MCP: `create_project` with `geojson`) instead of asking the person to draw it. New are the GeoJSON format, the limit of 4000 m per side and the hint to open the area page in the normal browser, not in a narrow preview pane. Claude Desktop in its Code view uses the command line; only plain chat uses the MCP server.
 - The OCAD base map `<name>.ocd` now holds every symbol of the standard (ISSprOM 2019, school set, ISOM 2017-2) as a placeholder, used or not. You can keep drawing at once without loading symbols first. Candidate files and training maps keep only the symbols they use.
 - Desktop app (`gui`): the mouse pointer follows the tool, as on the area page. With the rectangle or polygon tool the map shows a crosshair, and the four-way move pointer over the frame that can be moved. The closed hand shows only while the map is moved, no longer while a rectangle is dragged. The interface library (CPUI) is raised to 0.1.4; its text engine is a different one, so type may look a hair different.
