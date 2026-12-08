@@ -35,6 +35,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Northern Ireland is usable instead of a preview. Nothing more is to be had there for now: the LiDAR surveys are done and there is no open orthophoto. Where only the 50 m height model lies, every map still warns with the share of the area.
 - freemapper-core v0.41.0 instead of v0.40.0, for UTM zone 28 of the Canary Islands (EPSG:25828, OCAD grid 63001).
 - freemapper-core v0.40.0 instead of v0.39.0: the library brings the scale ranges of the map kinds and reads an `.ocd` below 1:4000 with enlarged symbols.
 - France is usable and no longer a preview; the README, the manual and AGENTS.md say so.

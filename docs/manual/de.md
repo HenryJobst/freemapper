@@ -2366,7 +2366,7 @@ Die [Quellenreferenz](../regions/great-britain-reference.md) nennt die Register.
 
 ### Nordirland
 
-Nordirland ist eine Vorschau für Schulhof-, Sprint- und Waldkarten. Gebäude, Wege und Landnutzung kommen aus
+Nordirland ist nutzbar für Schulhof-, Sprint- und Waldkarten. Gebäude, Wege und Landnutzung kommen aus
 OpenStreetMap, aus dem Geofabrik-Auszug für Irland und Nordirland (etwa 400 MB bei der ersten Karte). Das Gelände ist
 das OSNI Open Data 50 m DTM von Land & Property Services, offen unter der Open Government Licence v3.0 und ohne
 Schlüssel. Die erste Karte lädt es einmal herunter (37 MB) und legt es im Cache als Raster von etwa 41 MB ab. Eine

@@ -57,7 +57,7 @@ from the Office for National Statistics, Sites of Special Scientific Interest fr
 Wales and NatureScot, and Scheduled Monuments and Listed Buildings from Historic England, Cadw and Historic Environment Scotland. The
 [source reference](docs/regions/great-britain-reference.md) names their services.
 
-Northern Ireland is a preview for schoolyard, sprint and forest maps. Buildings, paths and land use come from the
+Northern Ireland is usable for schoolyard, sprint and forest maps. Buildings, paths and land use come from the
 Geofabrik extract of Ireland and Northern Ireland (about 400 MB on the first map). The terrain is the OSNI Open Data
 50 m DTM (one ZIP of 37 MB, downloaded once and kept in the cache as a grid of about 41 MB) and, where it was flown
 (along many rivers, Belfast, the shores of Lough Neagh), the 1 m LiDAR DTM and DSM of OpenDataNI: only the 1 km tiles

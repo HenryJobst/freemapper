@@ -2264,7 +2264,7 @@ stored data work offline. See the [source reference](../regions/great-britain-re
 
 ### Northern Ireland
 
-Northern Ireland is a preview for schoolyard, sprint and forest maps. Buildings, paths and land use come from
+Northern Ireland is usable for schoolyard, sprint and forest maps. Buildings, paths and land use come from
 OpenStreetMap, from the Geofabrik extract of Ireland and Northern Ireland (about 400 MB on the first map). The terrain
 is the OSNI Open Data 50 m DTM of Land & Property Services, open under the Open Government Licence v3.0 and without a
 key. The first map downloads it once (37 MB) and keeps it in the cache as a grid of about 41 MB. A map lies in ETRS89 /
