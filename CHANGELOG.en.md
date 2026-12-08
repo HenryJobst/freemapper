@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-08
+
 ### Security
 
 - `serde_json` 1.0.157 instead of 1.0.154 (RUSTSEC-2026-0649: a `RawValue` taken from a `Map` was not checked as JSON). freemapper reads `RawValue` only from JSON text and was not affected; the update keeps `cargo deny` green. For it, freemapper moves from freemapper-core v0.35.0 to v0.39.0. The version is younger than two weeks; ADR 0244 allows that for security fixes.
