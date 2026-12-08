@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- README: Deutschland steht in der Länderliste als „nutzbar“ wie die anderen Länder statt als „fertig“; die Einschränkung (Thüringen ohne Gelände) nennt die Fußnote. Im Changelog von 0.35.0 heißt Nordirland nutzbar, wie es veröffentlicht wurde, nicht Vorschau.
+
 ## [0.35.0] - 2026-12-08
 
 ### Sicherheit
@@ -20,7 +24,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
-- Nordirland als Vorschau (ADR 0248, Stufe 1): Schulhof-, Sprint- und Waldkarten mit Gebäuden, Wegen und Landnutzung aus OpenStreetMap und Gelände aus dem 50-m-Höhenmodell der OSNI. freemapper lädt das Modell einmal herunter (37 MB) und hält es im Cache. Die Höhen sind grob, und jede Karte warnt davor. Noch ohne Luftbild und Genehmigungshinweise.
+- Nordirland, nutzbar (ADR 0248, Stufe 1): Schulhof-, Sprint- und Waldkarten mit Gebäuden, Wegen und Landnutzung aus OpenStreetMap und Gelände aus dem 50-m-Höhenmodell der OSNI. freemapper lädt das Modell einmal herunter (37 MB) und hält es im Cache. Wo kein LiDAR liegt (Stufe 2), sind die Höhen grob, und die Karte warnt davor. Ein Luftbild gibt es nicht.
 - Nordirland: 1-m-LiDAR, wo es beflogen wurde (ADR 0248, Stufe 2). Ein mitgelieferter Index (`scripts/ni-lidar-index.py`) nennt jede 1-km-Kachel des River Basin LiDAR der OSNI (2004 bis 2014) und der Befliegungen Belfast (2006) und Lough Neagh (2017) des Department for Infrastructure. Eine Karte liest nur die Kacheln unter ihr per Range-Request und behält sie im Cache; wo sich Befliegungen überlagern, gilt die neueste. Das Oberflächenmodell derselben Befliegungen liefert das nDSM. Wo kein LiDAR liegt, kommen die Höhen weiter aus dem 50-m-Modell, und die Warnung nennt den Anteil des Kartengebiets, der nur diese groben Höhen hat. Die Schätzung nennt die Kacheln.
 - Nordirland: Beispielkarten und Quellenreferenz (ADR 0248, Stufe 4). Eine Sprintkarte von Armagh (1:4000) und eine Waldkarte von Belvoir Park Forest in Belfast (1:10 000), beide im LiDAR, mit Trainingskarte, Prüfausdruck, OCAD-Dateien und Ebenen-Seite. `docs/regions/northern-ireland-reference.md` nennt jede Quelle mit Host, Lizenz, Quellenvermerk, Aktualisierung und bekannten Lücken; Handbuch, README und AGENTS.md verweisen darauf. Eine Lücke im LiDAR von wenigen Pixeln meldet die Warnung jetzt als 0,1 % statt als 0,0 %.
 - Genehmigungshinweise für Nordirland (ADR 0248, Stufe 3): der Council aus den Grenzen des ONS; die ASSI, SAC und SPA der Northern Ireland Environment Agency aus den Diensten des DAERA; Ramsar-Gebiete und Naturschutzgebiete aus zwei Dateien von OpenDataNI (August 2020, 30 Tage im Cache); Flächen der Scheduled Monuments und Listed Buildings des Department for Communities, jedes Gebäude mit Link auf seinen Eintrag. Alle Quellen stehen unter der Open Government Licence v3.0 und brauchen keinen Schlüssel. Die Hinweise nennen die NIEA, die Historic Environment Division und, wenn das Kartengebiet Wald enthält, den Forest Service, dessen Flächen in keinen offenen Daten stehen. `freemapper permits` lehnt ein Gebiet in Nordirland nicht mehr ab.
@@ -36,7 +40,6 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Geändert
 
 - In der README tragen Länder mit Einschränkungen ein `*`; eine Fußnote unter der Tabelle nennt die Einschränkungen kurz.
-- Nordirland ist nutzbar statt Vorschau. Mehr ist dort vorerst nicht zu holen: Das LiDAR ist beflogen, ein offenes Luftbild gibt es nicht. Wo nur das 50-m-Höhenmodell liegt, warnt jede Karte weiter mit dem Flächenanteil.
 - freemapper-core v0.41.0 statt v0.40.0, für die UTM-Zone 28 der Kanarischen Inseln (EPSG:25828, OCAD-Gitter 63001).
 - freemapper-core v0.40.0 statt v0.39.0: Die Bibliothek bringt die Maßstabsbereiche der Kartenarten und liest eine `.ocd` unter 1:4000 mit vergrößerten Symbolen.
 - Frankreich ist nutzbar und keine Vorschau mehr; README, Handbuch und AGENTS.md sagen das.
