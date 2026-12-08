@@ -300,8 +300,7 @@ fn kept_file(
             write_cache_file(kept, &bytes)?;
             Ok(bytes)
         }
-        Err(e) if kept.exists() => read().map_err(|_| e),
-        Err(e) => Err(e),
+        Err(e) => read().map_err(|_| e),
     }
 }
 
@@ -733,6 +732,12 @@ mod tests {
         let later = clock::with_fixed(at(29), || cached(&fetcher, &cache)).unwrap();
         assert_eq!(later, vec![vec![old.clone()]]);
         assert_eq!(fetcher.calls.get(), calls);
+        // Exactly 30 days after it was written, it is fetched again.
+        let written = std::fs::metadata(&kept).unwrap().modified().unwrap();
+        let due = chrono::DateTime::<chrono::Utc>::from(written + KEEP_FOR).naive_utc();
+        let calls = fetcher.calls.get();
+        clock::with_fixed(due, || cached(&fetcher, &cache)).unwrap();
+        assert!(fetcher.calls.get() > calls);
         // 31 days on, the file is fetched again and replaces the copy.
         let renewed = clock::with_fixed(at(31), || cached(&fetcher, &cache)).unwrap();
         assert_eq!(renewed, vec![vec![new.clone()]]);
