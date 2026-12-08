@@ -1,0 +1,32 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-12-08"
+buffer_m = 100.0
+crs = 25830
+provider = "northernireland"
+title = "Belvoir Park Forest"
+tiles = []
+
+[map_area]
+coordinates = [[[-5.94089, 54.55305], [-5.92231, 54.55305], [-5.92231, 54.56115], [-5.94089, 54.56115], [-5.94089, 54.55305]]]
+type = "Polygon"
+
+[buildings]
+bbox = [309717.0, 6048884.0, 311157.0, 6050036.0]
+fetched = "2026-12-08"
+count = 270
+
+[osm]
+extract = "2026-12-06"
+area = [54.55215169, -5.9424391, 54.56204831, -5.9207609]
+count = 438
+
+[terrain]
+source = "OpenDataNI LiDAR DTM and OSNI 50 m DTM"
+fetched = "2026-12-08"
+bbox = [309717.515, 6048884.676, 311156.179, 6050035.693]
+
+[surface]
+source = "OpenDataNI LiDAR DSM"
+fetched = "2026-12-08"
+bbox = [309717.515, 6048884.676, 311156.179, 6050035.693]

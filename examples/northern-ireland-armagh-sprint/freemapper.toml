@@ -1,0 +1,27 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-08"
+buffer_m = 50.0
+crs = 25829
+provider = "northernireland"
+title = "Armagh"
+tiles = []
+
+[map_area]
+coordinates = [[[-6.65994, 54.3453], [-6.64606, 54.3453], [-6.64606, 54.3507], [-6.65994, 54.3507], [-6.65994, 54.3453]]]
+type = "Polygon"
+
+[buildings]
+bbox = [652034.0, 6024415.0, 653057.0, 6025147.0]
+fetched = "2026-12-08"
+count = 967
+
+[osm]
+extract = "2026-12-06"
+area = [54.34485084, -6.66071061, 54.35114916, -6.64528939]
+count = 370
+
+[terrain]
+source = "OpenDataNI LiDAR DTM"
+fetched = "2026-12-08"
+bbox = [652034.178, 6024415.451, 653056.163, 6025146.17]

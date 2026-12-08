@@ -69,7 +69,7 @@ Permit notes name the council (ONS boundaries), the ASSI, SAC and SPA of the NIE
 sites and nature reserves (two files of OpenDataNI from August 2020, 5.5 MB together, kept in the cache for 30 days)
 and the scheduled monument areas and listed buildings of the Department for Communities. No open source shows the land
 of the Forest Service, so the notes say to ask it when the map holds forest. The area must lie wholly in Northern
-Ireland.
+Ireland. The [source reference](docs/regions/northern-ireland-reference.md) names the services and their gaps.
 
 ## Install
 

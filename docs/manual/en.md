@@ -2287,7 +2287,8 @@ have no surface model as a grid (most of 2010), so there is no nDSM there.
 
 There is no orthophoto. The permit notes (chapter 12) name the council, the protected sites of the Northern Ireland
 Environment Agency and the monuments of the Department for Communities. The map area must lie wholly in Northern
-Ireland (ADR 0248).
+Ireland (ADR 0248). Example maps show [Armagh and Belvoir Park Forest](../../examples/international.en.md#northern-ireland);
+the [source reference](../regions/northern-ireland-reference.md) names the services, licences and known gaps.
 
 #### Permit notes in Northern Ireland
 

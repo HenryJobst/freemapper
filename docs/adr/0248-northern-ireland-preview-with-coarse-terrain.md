@@ -126,3 +126,13 @@ Decisions and what is left out:
   forest, and on scheduled monument consent of the Department for Communities when a monument lies on it.
 - All addresses are in `[permits]` of `crates/adapters/ni/data/sources.toml`, so `adapters probe` asks them: the six
   ArcGIS layers by their metadata (the ONS layer once for both adapters), the two files by a HEAD.
+
+## Addendum: stage 4 as built (2026-12-08)
+
+The source reference is `docs/regions/northern-ireland-reference.md`. The examples are a sprint map of Armagh (River
+Basin LiDAR 2010, terrain only: that survey has its surface model only as point clouds) and a forest map of Belvoir
+Park Forest in Belfast (Belfast City 2006 and East Belfast 2013, with nDSM). No forest park outside Belfast lies wholly
+in a survey with a surface grid: Gosford, Gortin Glen, Drum Manor, Castlewellan and Florence Court are off the LiDAR,
+Tollymore has a third of its area on the 2010 survey. Belvoir has a gap of a few pixels where the heights come from the
+50 m DTM; the warning printed it as 0.0 %, so a share above nothing is now written as at least 0.1 % (and one short of
+the whole as at most 99.9 %).

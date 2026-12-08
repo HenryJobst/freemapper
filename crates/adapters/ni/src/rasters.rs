@@ -400,9 +400,16 @@ impl RasterBackend for NorthernIrishTerrain {
     }
 }
 
-/// `part` of `total` in percent with one decimal.
+/// `part` of `total` in percent with one decimal. A share of a few pixels reads 0.1 % and not
+/// 0.0 %, and one short of the whole 99.9 % and not 100.0 %.
 fn percent(part: usize, total: usize) -> String {
-    format!("{:.1}", part as f64 * 100.0 / total as f64)
+    let share = part as f64 * 100.0 / total as f64;
+    let share = match part {
+        0 => 0.0,
+        _ if part == total => 100.0,
+        _ => share.clamp(0.1, 99.9),
+    };
+    format!("{share:.1}")
 }
 
 fn bad_data(url: &str, message: impl ToString) -> FetchError {
@@ -520,6 +527,15 @@ fn paint(raster: &mut Raster<f32>, positions: &Positions, sources: &[Raster<f32>
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_share_of_a_few_pixels_is_never_written_as_zero() {
+        assert_eq!(super::percent(1, 1_000_000), "0.1");
+        assert_eq!(super::percent(146, 1000), "14.6");
+        assert_eq!(super::percent(1000, 1000), "100.0");
+        assert_eq!(super::percent(0, 1000), "0.0");
+        assert_eq!(super::percent(999_999, 1_000_000), "99.9");
+    }
+
     use super::*;
     use crate::lidar::tests::{Ranges, grid, survey_zip};
     use chrono::NaiveDate;

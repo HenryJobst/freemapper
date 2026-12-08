@@ -1422,7 +1422,7 @@ fn record_state() {
 fn g5_examples_roundtrip() {
     let (mut german, mut polish, mut czech, mut swedish, mut swiss, mut austrian) =
         (0, 0, 0, 0, 0, 0);
-    let (mut french, mut spanish, mut portuguese) = (0, 0, 0);
+    let (mut french, mut spanish, mut portuguese, mut northern_irish) = (0, 0, 0, 0);
     let mut british = [[0; 2]; 3];
     for entry in std::fs::read_dir(examples_dir()).unwrap() {
         let example = entry.unwrap().path();
@@ -1456,6 +1456,17 @@ fn g5_examples_roundtrip() {
             spanish += 1;
         } else if name.starts_with("portugal-") {
             portuguese += 1;
+        } else if name.starts_with("northern-ireland-") {
+            // Both examples lie on the LiDAR (ADR 0248).
+            assert!(
+                project
+                    .terrain
+                    .as_ref()
+                    .and_then(|r| r.source.as_deref())
+                    .is_some_and(|s| s.starts_with("OpenDataNI LiDAR DTM")),
+                "{name}: the terrain is the LiDAR"
+            );
+            northern_irish += 1;
         } else if let Some((country, terrain)) = [
             ("england", "Environment Agency LiDAR DTM 1 m"),
             ("wales", "Welsh Government LiDAR DTM 1 m"),
@@ -1503,6 +1514,10 @@ fn g5_examples_roundtrip() {
     assert_eq!(
         portuguese, 2,
         "one sprint and one forest example of Portugal"
+    );
+    assert_eq!(
+        northern_irish, 2,
+        "one sprint and one forest example of Northern Ireland"
     );
     assert_eq!(
         british,

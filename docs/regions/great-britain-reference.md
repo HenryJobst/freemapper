@@ -2,7 +2,8 @@
 
 The adapter covers England, Wales and Scotland, including their islands. It uses regional
 Geofabrik OpenStreetMap extracts for buildings, paths and land use. The boundary comes from
-the Natural Earth 1:10m map subunits. Northern Ireland is outside the adapter.
+the Natural Earth 1:10m map subunits. Northern Ireland is outside the adapter; it has its own
+[source reference](northern-ireland-reference.md).
 
 ## Terrain
 
