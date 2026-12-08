@@ -6,6 +6,16 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- README: Germany is listed as "usable" like the other countries instead of "complete"; the footnote names the limit (Thuringia without terrain). In the changelog of 0.35.0 Northern Ireland is usable, as released, not a preview.
+
+### Added
+
+- Spain: buildings in Navarre, Araba/Álava, Gipuzkoa and Bizkaia come from the regional INSPIRE cadastres (ADR 0250). The map and project credit the cadastres used. If a required service is down, freemapper warns and uses OpenStreetMap buildings.
+
+## [0.35.0] - 2026-12-08
+
 ### Security
 
 - `serde_json` 1.0.157 instead of 1.0.154 (RUSTSEC-2026-0649: a `RawValue` taken from a `Map` was not checked as JSON). freemapper reads `RawValue` only from JSON text and was not affected; the update keeps `cargo deny` green. For it, freemapper moves from freemapper-core v0.35.0 to v0.39.0. The version is younger than two weeks; ADR 0244 allows that for security fixes.
@@ -18,8 +28,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
-- Spain: buildings in Navarre, Araba/Álava, Gipuzkoa and Bizkaia come from the regional INSPIRE cadastres (ADR 0250). The map and project credit the cadastres used. If a required service is down, freemapper warns and uses OpenStreetMap buildings.
-- Northern Ireland as a preview (ADR 0248, stage 1): schoolyard, sprint and forest maps with buildings, paths and land use from OpenStreetMap and terrain from the 50 m height model of OSNI. freemapper downloads the model once (37 MB) and keeps it in the cache. The heights are coarse, and every map warns about it. No aerial imagery or permit notes yet.
+- Northern Ireland, usable (ADR 0248, stage 1): schoolyard, sprint and forest maps with buildings, paths and land use from OpenStreetMap and terrain from the 50 m height model of OSNI. freemapper downloads the model once (37 MB) and keeps it in the cache. Where there is no LiDAR (stage 2), the heights are coarse and the map warns about it. There is no aerial imagery.
 - Northern Ireland: 1 m LiDAR where it was flown (ADR 0248, stage 2). An index that ships with freemapper (`scripts/ni-lidar-index.py`) names every 1 km tile of the River Basin LiDAR of OSNI (2004 to 2014) and of the Belfast (2006) and Lough Neagh (2017) surveys of the Department for Infrastructure. A map reads only the tiles under it by range requests and keeps them in the cache; the newest survey counts where they overlap. The surface model of the same surveys gives the nDSM. Where there is no LiDAR the heights still come from the 50 m model, and the warning names the share of the map area that has only these coarse heights. The estimate names the tiles.
 - Northern Ireland: example maps and source reference (ADR 0248, stage 4). A sprint map of Armagh (1:4000) and a forest map of Belvoir Park Forest in Belfast (1:10 000), both on the LiDAR, with training map, check print, OCAD files and layer page. `docs/regions/northern-ireland-reference.md` names every source with host, licence, credit, update and known gaps; the manual, the README and AGENTS.md link it. A gap of a few pixels in the LiDAR is now reported as 0.1 % instead of 0.0 %.
 - Permit notes for Northern Ireland (ADR 0248, stage 3): the council from the ONS boundaries; the ASSI, SAC and SPA of the Northern Ireland Environment Agency from the services of DAERA; Ramsar sites and nature reserves from two files of OpenDataNI (August 2020, kept in the cache for 30 days); scheduled monument areas and listed buildings of the Department for Communities, each building with a link to its entry. All sources are under the Open Government Licence v3.0 and need no key. The hints name the NIEA, the Historic Environment Division and, when the map holds forest, the Forest Service, whose land is in no open data. `freemapper permits` no longer refuses an area in Northern Ireland.
@@ -34,6 +43,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- In the README, countries with limitations carry a `*`; a footnote below the table names the limitations in short.
 - freemapper-core v0.41.0 instead of v0.40.0, for UTM zone 28 of the Canary Islands (EPSG:25828, OCAD grid 63001).
 - freemapper-core v0.40.0 instead of v0.39.0: the library brings the scale ranges of the map kinds and reads an `.ocd` below 1:4000 with enlarged symbols.
 - France is usable and no longer a preview; the README, the manual and AGENTS.md say so.
