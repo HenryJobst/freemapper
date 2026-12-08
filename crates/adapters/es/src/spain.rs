@@ -533,6 +533,38 @@ mod tests {
     }
 
     #[test]
+    fn national_and_regional_building_ids_give_their_own_credits() {
+        let spain = Spain::new(&[]);
+        let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 8).unwrap();
+        let regional = [
+            ("ES.RRTN.BU.1", "navarra", "Gobierno de Navarra"),
+            (
+                "BU.Building.ES.AFA.BU.1",
+                "araba",
+                "Diputación Foral de Álava",
+            ),
+            ("ES.GFA.BU.1", "gipuzkoa", "Diputación Foral de Gipuzkoa"),
+            ("ES.BFA.BU.1", "bizkaia", "Diputación Foral de Bizkaia"),
+        ];
+        for (oid, expected_dataset, provider) in regional {
+            let dataset = spain.alkis_dataset(oid).unwrap();
+            assert_eq!(dataset, expected_dataset);
+            let credits = spain.attribution(&UsedSources {
+                alkis_datasets: vec![
+                    (dataset, day),
+                    (spain.alkis_dataset("ES.SDGC.BU.1").unwrap(), day),
+                ],
+                ..UsedSources::default()
+            });
+            assert_eq!(credits.len(), 2);
+            assert!(credits[0].text.contains(provider));
+            assert!(credits[0].text.ends_with("2026-12-08"));
+            assert!(credits[1].text.contains("Dirección General del Catastro"));
+        }
+        assert_eq!(spain.alkis_dataset("osm/1"), None);
+    }
+
+    #[test]
     fn the_credit_names_the_catastro_when_the_buildings_are_its() {
         use freemapper_adapter_api::credit::{AlkisUse, UsedSources};
         use freemapper_adapter_api::records::AdapterId;

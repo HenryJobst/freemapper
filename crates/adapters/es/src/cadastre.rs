@@ -773,6 +773,20 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_blank_xlink_title_uses_the_industrial_code_from_the_link() {
+        let gml = include_str!("../tests/fixtures/gip.gml").replace(
+            "xlink:href=\"http://inspire.ec.europa.eu/codelist/CurrentUseValue/commerceAndServices\"",
+            "xlink:title=\"   \" xlink:href=\"http://inspire.ec.europa.eu/codelist/CurrentUseValue/industrial\"",
+        );
+        let found = parse_buildings(gml.as_bytes()).unwrap();
+        assert_eq!(found[0].current_use.as_deref(), Some("industrial"));
+        assert_eq!(
+            buildings(&found, Crs::Utm30).features[0]["properties"]["funktion"],
+            "Industriegebäude"
+        );
+    }
+
     fn bbox(width: f64, height: f64) -> BoundingBox {
         BoundingBox {
             min_e: 406_000.0,

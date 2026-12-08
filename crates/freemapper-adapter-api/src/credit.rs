@@ -155,6 +155,21 @@ mod tests {
     }
 
     #[test]
+    fn a_dataset_credit_uses_its_own_latest_fetch_day() {
+        let used = UsedSources {
+            alkis_datasets: vec![
+                ("navarra", day(2025)),
+                ("gipuzkoa", day(2026)),
+                ("navarra", day(2024)),
+            ],
+            ..UsedSources::default()
+        };
+        assert_eq!(used.alkis_dataset_date("navarra"), Some(day(2025)));
+        assert_eq!(used.alkis_dataset_date("gipuzkoa"), Some(day(2026)));
+        assert_eq!(used.alkis_dataset_date("bizkaia"), None);
+    }
+
+    #[test]
     fn the_year_is_that_of_the_newest_fetch_of_the_provider() {
         let (terrain, orthophoto) = (
             WcsRecord {
