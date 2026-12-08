@@ -295,7 +295,12 @@ pub(crate) const AUSTRIAN: &str = "at";
 /// The country code of the sources whose notes get the French hints (ADR 0241).
 pub(crate) const FRENCH: &str = "fr";
 
+/// The country code of the sources whose notes get the British hints.
 pub(crate) const BRITISH: &str = "gb";
+
+/// The country code of the sources whose notes get the British hints and those of Northern
+/// Ireland (ADR 0248).
+pub(crate) const NORTHERN_IRISH: &str = "gb-nir";
 
 /// What the hints need of the regional part of one adapter.
 #[derive(Debug, Default)]

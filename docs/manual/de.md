@@ -2388,8 +2388,31 @@ Höhen aus dem 50-m-Modell, und die Karte warnt mit dem Anteil der Fläche, der 
 ganz ohne LiDAR behält die Warnung zum 50-m-Modell. Manche Befliegungen haben kein Oberflächenmodell als Raster (das
 meiste von 2010); dort gibt es kein nDSM.
 
-Es gibt kein Luftbild und noch keine Genehmigungshinweise: `freemapper permits` lehnt ein Gebiet in Nordirland ab. Das
-Kartengebiet muss ganz in Nordirland liegen (ADR 0248).
+Es gibt kein Luftbild. Die Genehmigungshinweise (Kapitel 12) nennen den Council, die Schutzgebiete der Northern
+Ireland Environment Agency und die Denkmäler des Department for Communities. Das Kartengebiet muss ganz in Nordirland
+liegen (ADR 0248).
+
+#### Genehmigungshinweise in Nordirland
+
+Alle Quellen sind offen unter der Open Government Licence v3.0 und brauchen keinen Schlüssel:
+
+- **Council**: der Bezirk der Kommunalverwaltung aus den Grenzen des Office for National Statistics
+  (`services1.arcgis.com`, derselbe Dienst wie in Großbritannien), mit ONS-Code und Anteil am Kartengebiet.
+- **Schutzgebiete** der Northern Ireland Environment Agency (NIEA): Areas of Special Scientific Interest (ASSI),
+  Special Areas of Conservation (SAC) und Special Protection Areas (SPA) aus den ArcGIS-Diensten des DAERA
+  (`services-eu1.arcgis.com`). Ramsar-Gebiete und Naturschutzgebiete haben keinen Dienst; OpenDataNI
+  (`admin.opendatani.gov.uk`) hat sie als je eine Datei der Provinz vom August 2020 (1,2 und 4,3 MB). freemapper hält
+  beide im Cache und lädt sie nach 30 Tagen neu. Die örtlichen Naturschutzgebiete der Councils stehen in keinen offenen
+  Daten, und die Hinweise sagen das.
+- **Denkmäler** der Historic Environment Division des Department for Communities (`services2.arcgis.com`, monatlich
+  aktualisiert): Flächen der Scheduled Monuments und Listed Buildings der Grade A, B+, B1, B2 und B, jedes Gebäude mit
+  Link auf seinen Eintrag in der Buildings Database. Gebäude, die das Verzeichnis nur als „Record Only“ führt, fehlen.
+
+Die Hinweise nennen die NIEA für Schutzgebiete (die Ausweisung eines ASSI nennt die Handlungen, die ihre Zustimmung
+brauchen), die Historic Environment Division für Denkmäler (Scheduled Monument Consent) und den Council für seine
+Flächen. Viele Wälder gehören dem Forest Service des DAERA, der für Veranstaltungen darin Genehmigungen erteilt; seine
+Flächen stehen in keinen offenen Daten, daher sagen die Hinweise bei Wald im Kartengebiet, beim Forest Service oder
+beim Eigentümer zu fragen. Die Hinweise sind eine Orientierung, keine Rechtsberatung.
 
 ### Österreich
 

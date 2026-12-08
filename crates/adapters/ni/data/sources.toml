@@ -6,14 +6,30 @@ id = "northernireland"
 [net]
 # OpenDataNI answers the download with a redirect to its Cloudflare R2 bucket; the LiDAR of the
 # Department for Infrastructure (Belfast 2006, Lough Neagh 2017) lies in an Azure blob store.
+# The permit notes ask the ArcGIS Online services of the ONS (councils), of DAERA (protected
+# sites of the NIEA) and of the Department for Communities (historic designations).
 hosts = [
     "admin.opendatani.gov.uk",
     "83025b28472d6aa2bf5ae59f3724aa78.eu.r2.cloudflarestorage.com",
     "opendatani.blob.core.windows.net",
+    "services1.arcgis.com",
+    "services-eu1.arcgis.com",
+    "services2.arcgis.com",
 ]
 
 [terrain]
 dtm50 = "https://admin.opendatani.gov.uk/dataset/c7c2c3ea-4953-443f-9c3a-24136be6792e/resource/16bea203-d4e1-4cb6-80bd-fc8415853244/download/osni_opendata_50m_dtm.zip"
+
+[permits]
+ons_councils_arcgis = "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/Local_Authority_Districts_May_2026_Boundaries_UK_BFC/FeatureServer/0"
+niea_assi = "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/AreasOfSpecialScientificInterestRIchard/FeatureServer/0"
+niea_sac = "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/SAC/FeatureServer/0"
+niea_spa = "https://services-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/SPA/FeatureServer/0"
+# Ramsar sites and nature reserves have no service; OpenDataNI has them as files (August 2020).
+niea_ramsar = "https://admin.opendatani.gov.uk/dataset/56396b26-d99c-4349-9ca3-d3906ab89567/resource/8fe81f8f-091b-4ad8-ae1d-7ba7a6167f14/download/ramsarsites-updated-27aug2020.geojson"
+niea_nature_reserves = "https://admin.opendatani.gov.uk/dataset/bc53911b-6004-4534-a678-c738951fb305/resource/2bcbdb07-1896-4ff2-ace1-ba7d7e70a0dc/download/national-nature-reserves-updated-27aug2020.geojson"
+hed_scheduled = "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/10"
+hed_listed = "https://services2.arcgis.com/BdBkthNLO9mzGAMO/arcgis/rest/services/Historic_Environment_Division_GIS_Data/FeatureServer/1"
 
 [[osm.extract]]
 geofabrik = "europe/ireland-and-northern-ireland"

@@ -513,3 +513,127 @@ fn incomplete_british_designation_responses_are_rejected() {
         assert!(err.to_string().contains("truncated"), "{err}");
     }
 }
+
+/// A map in Belfast asks the eight sources of Northern Ireland (ADR 0248): the council of the
+/// ONS, the NIEA sites from their services and the two files of OpenDataNI, which stay in the
+/// cache, and the monuments of the Department for Communities; offline, nothing is asked.
+#[test]
+fn northern_irish_permit_notes_name_council_sites_and_monuments_and_work_offline() {
+    use freemapper::permits::{fetch::fetch_inputs, notes::assemble};
+
+    let root = tempfile::tempdir().unwrap();
+    let cache = Cache::new(root.path().join("cache"));
+    let date = "2026-12-07".parse().unwrap();
+    let (lon, lat) = (-5.93, 54.59);
+    let dir = root.path().join("belfast");
+    let area = area_at(lon, lat);
+    let project = init_project(&dir, &area, MapKind::Forest, None, false, date, None).unwrap();
+    let square = |west: f64, east: f64| {
+        serde_json::json!({"type": "Polygon", "coordinates": [[
+            [west, lat - 0.001], [east, lat - 0.001], [east, lat + 0.001],
+            [west, lat + 0.001], [west, lat - 0.001]
+        ]]})
+    };
+    let feature = |properties: serde_json::Value, shape: serde_json::Value| serde_json::json!({"type": "Feature", "properties": properties, "geometry": shape});
+    let collection = |features: Vec<serde_json::Value>| {
+        serde_json::to_vec(&serde_json::json!({"type": "FeatureCollection", "features": features}))
+            .unwrap()
+    };
+    let config: toml::Table = freemapper_adapters_ni::SOURCES_TOML.parse().unwrap();
+    let url = |key: &str| config["permits"][key].as_str().unwrap().to_owned();
+    let fetcher = MapFetcher::default();
+    let query = |key: &str| format!("{}/query?", url(key));
+    fetcher.insert_prefix(
+        &query("ons_councils_arcgis"),
+        collection(vec![feature(
+            serde_json::json!({"LAD26CD": "N09000003", "LAD26NM": "Belfast"}),
+            square(lon - 0.01, lon + 0.01),
+        )]),
+    );
+    fetcher.insert_prefix(
+        &query("niea_assi"),
+        collection(vec![feature(
+            serde_json::json!({"NAME": "Belvoir Park"}),
+            square(lon, lon + 0.001),
+        )]),
+    );
+    for key in ["niea_sac", "niea_spa", "hed_scheduled"] {
+        fetcher.insert_prefix(&query(key), collection(vec![]));
+    }
+    fetcher.insert_prefix(
+        &query("hed_listed"),
+        collection(vec![feature(
+            serde_json::json!({"CurrentGra": "B+", "MainID": 5853}),
+            serde_json::json!({"type": "Point", "coordinates": [lon, lat]}),
+        )]),
+    );
+    // The files hold the province: one reserve lies far away.
+    fetcher.insert(&url("niea_ramsar"), collection(vec![]));
+    fetcher.insert(
+        &url("niea_nature_reserves"),
+        collection(vec![feature(
+            serde_json::json!({"NAME": "Far away"}),
+            square(lon + 0.5, lon + 0.6),
+        )]),
+    );
+
+    let inputs = fetch_inputs(&project, &dir, &fetcher, &cache, false, &mut |_| {}).unwrap();
+    assert!(!inputs.national);
+    assert_eq!(fetcher.calls.get(), 8, "{:?}", fetcher.log.borrow());
+    let notes = assemble(&area, project.crs(), MapKind::Forest, &inputs, date);
+    let region = &notes.regional[0];
+    assert_eq!(region.adapter, "northernireland");
+    let units = region.admin_units.as_ref().unwrap();
+    assert_eq!(units.len(), 1);
+    assert_eq!(units[0].item.code, "N09000003");
+    let sites = region.protected_objects.as_ref().unwrap();
+    assert_eq!(sites.len(), 1);
+    assert_eq!(sites[0].name.as_deref(), Some("Belvoir Park"));
+    let monuments = region.monuments.as_ref().unwrap();
+    assert_eq!(monuments.total, 1);
+    assert_eq!(
+        monuments.groups[0].links,
+        ["https://apps.communities-ni.gov.uk/Buildings/buildview.aspx?id=5853"]
+    );
+    assert_eq!(
+        notes
+            .hints
+            .iter()
+            .map(|h| h.key.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "permits-hint-councils-gb",
+            "permits-hint-protected-sites-ni",
+            "permits-hint-forest-ni",
+            "permits-hint-monuments-ni",
+        ]
+    );
+    assert!(
+        root.path()
+            .join("cache/permits/northernireland-niea-ramsar.geojson")
+            .exists()
+    );
+
+    // A second map soon after reads the files from the cache.
+    let again = MapFetcher::default();
+    for key in [
+        "ons_councils_arcgis",
+        "niea_assi",
+        "niea_sac",
+        "niea_spa",
+        "hed_scheduled",
+        "hed_listed",
+    ] {
+        again.insert_prefix(&query(key), collection(vec![]));
+    }
+    fetch_inputs(&project, &dir, &again, &cache, false, &mut |_| {}).unwrap();
+    assert_eq!(again.calls.get(), 6, "{:?}", again.log.borrow());
+
+    let offline = MapFetcher::default();
+    let stored = fetch_inputs(&project, &dir, &offline, &cache, true, &mut |_| {}).unwrap();
+    assert_eq!(offline.calls.get(), 0);
+    assert_eq!(
+        assemble(&area, project.crs(), MapKind::Forest, &stored, date).regional[0].adapter,
+        "northernireland"
+    );
+}

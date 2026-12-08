@@ -25,7 +25,7 @@ use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
     AUSTRIAN, BRITISH, CZECH, DistrictOffices, FRENCH, ForestFunctionKind, HintFacts, Municipality,
-    RegionalInput, RegionalNotes, SWEDISH, SWISS, assemble_regional,
+    NORTHERN_IRISH, RegionalInput, RegionalNotes, SWEDISH, SWISS, assemble_regional,
 };
 use crate::project::MapKind;
 use freemapper_adapter_api::permits::inner_zone;
@@ -162,6 +162,15 @@ pub mod hint_key {
     pub const FOREST_FR: &str = "permits-hint-forest-fr";
     /// Arg `councils`: the local authority districts of the area, separated by commas.
     pub const COUNCILS_GB: &str = "permits-hint-councils-gb";
+    /// No args: protected sites of the NIEA (ASSI, SAC, SPA, Ramsar sites, nature reserves) lie
+    /// on the map in Northern Ireland (ADR 0248).
+    pub const PROTECTED_SITES_NI: &str = "permits-hint-protected-sites-ni";
+    /// No args: the map in Northern Ireland holds forest; no open source shows the land of the
+    /// Forest Service (ADR 0248).
+    pub const FOREST_NI: &str = "permits-hint-forest-ni";
+    /// No args: scheduled monuments or listed buildings lie on the map in Northern Ireland
+    /// (ADR 0248).
+    pub const MONUMENTS_NI: &str = "permits-hint-monuments-ni";
     /// No args: protected areas or inventory objects of the BAFU lie on the map in Switzerland
     /// (ADR 0221).
     pub const PROTECTED_AREAS_CH: &str = "permits-hint-protected-areas-ch";
@@ -1128,9 +1137,9 @@ fn once(hints: Vec<Hint>) -> Vec<Hint> {
 fn regional_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
     if regional
         .iter()
-        .any(|f| f.country.as_deref() == Some(BRITISH))
+        .any(|f| matches!(f.country.as_deref(), Some(BRITISH | NORTHERN_IRISH)))
     {
-        return british_hints(operated, regional);
+        return british_hints(forest, operated, regional);
     }
     if regional.iter().any(|f| f.country.as_deref() == Some(CZECH)) {
         return czech_hints(forest, operated, regional);
@@ -1378,8 +1387,9 @@ fn swiss_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -
     once(hints)
 }
 
-/// Council contacts and the operators OpenStreetMap names for Great Britain.
-fn british_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
+/// Council contacts and the operators OpenStreetMap names for Great Britain and Northern Ireland;
+/// in Northern Ireland also the protected sites, the forest and the monuments (ADR 0248).
+fn british_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
     let councils: BTreeSet<&str> = regional
         .iter()
         .flat_map(|facts| facts.authority_districts.iter().map(String::as_str))
@@ -1388,6 +1398,20 @@ fn british_hints(operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> 
     if !councils.is_empty() {
         let names = councils.into_iter().collect::<Vec<_>>().join(", ");
         hints.push(Hint::new(hint_key::COUNCILS_GB, &[("councils", &names)]));
+    }
+    for facts in regional
+        .iter()
+        .filter(|f| f.country.as_deref() == Some(NORTHERN_IRISH))
+    {
+        if facts.nature_objects {
+            hints.push(Hint::new(hint_key::PROTECTED_SITES_NI, &[]));
+        }
+        if forest {
+            hints.push(Hint::new(hint_key::FOREST_NI, &[]));
+        }
+        if facts.monuments > 0 {
+            hints.push(Hint::new(hint_key::MONUMENTS_NI, &[]));
+        }
     }
     let parks = ["leisure=park", "leisure=garden"];
     let schools = [
@@ -5047,6 +5071,85 @@ mod tests {
     }
 
     // Notes of a map area in France (ADR 0241).
+
+    fn british_input(country: &str, source: &str, findings: Vec<PermitFinding>) -> RegionalInput {
+        let section = match findings.first().map(|f| &f.kind) {
+            Some(FindingKind::Monument { .. }) => PermitSection::Monuments,
+            Some(FindingKind::AdminUnit { .. }) => PermitSection::AdminUnits,
+            _ => PermitSection::ProtectedObjects,
+        };
+        RegionalInput {
+            adapter: "uk".into(),
+            source: RegionalSource {
+                country: Some(country.into()),
+                ..regional_source(source, section)
+            },
+            findings: read(findings),
+        }
+    }
+
+    /// In Northern Ireland a protected site brings the hint on the NIEA, a monument the hint on
+    /// the Historic Environment Division and forest the hint on the Forest Service; Great
+    /// Britain gets none of them for the same findings (ADR 0248).
+    #[test]
+    fn northern_ireland_brings_its_hints_on_sites_forest_and_monuments() {
+        let site = || {
+            polish_object(
+                ProtectedObjectKind::AreaOfSpecialScientificInterest,
+                "Belvoir Park",
+                square(13.0, 52.0, 13.1, 52.1),
+            )
+        };
+        let monument = || {
+            area(
+                FindingKind::Monument {
+                    kind: "Scheduled monument".into(),
+                    link: None,
+                },
+                square(13.0, 52.0, 13.05, 52.05),
+            )
+        };
+        let both = |country: &str| {
+            vec![
+                british_input(country, "niea-assi", vec![site()]),
+                british_input(country, "hed-scheduled", vec![monument()]),
+            ]
+        };
+        let found = notes(MapKind::Forest, &polish(vec![], both("gb-nir")));
+        assert_eq!(
+            keys(&found),
+            [
+                hint_key::PROTECTED_SITES_NI,
+                hint_key::FOREST_NI,
+                hint_key::MONUMENTS_NI,
+            ]
+        );
+        assert!(found.hints.iter().all(|h| h.args.is_empty()));
+        assert!(keys(&notes(MapKind::Forest, &polish(vec![], both("gb")))).is_empty());
+        // A sprint map without forest, sites or monuments in OSM gets none of them.
+        let empty = vec![
+            british_input("gb-nir", "niea-assi", vec![]),
+            british_input("gb-nir", "hed-scheduled", vec![]),
+        ];
+        assert!(keys(&notes(MapKind::Sprint, &polish(vec![], empty))).is_empty());
+        // Each alone brings its own hint.
+        let found = notes(
+            MapKind::Sprint,
+            &polish(
+                vec![],
+                vec![british_input("gb-nir", "niea-assi", vec![site()])],
+            ),
+        );
+        assert_eq!(keys(&found), [hint_key::PROTECTED_SITES_NI]);
+        let found = notes(
+            MapKind::Sprint,
+            &polish(
+                vec![],
+                vec![british_input("gb-nir", "hed-scheduled", vec![monument()])],
+            ),
+        );
+        assert_eq!(keys(&found), [hint_key::MONUMENTS_NI]);
+    }
 
     fn french_input(source: &str, findings: Vec<PermitFinding>) -> RegionalInput {
         RegionalInput {
