@@ -34,7 +34,7 @@ takes close to 200 requests and several minutes, so give the run a long timeout.
 (`the Catastro buildings could not be read …`) and takes the buildings from OpenStreetMap. No point clouds and no
 permit notes yet (`permits` refuses an area in Spain), and the area must lie wholly in Spain.
 
-Portugal is a preview for the mainland (no Azores or Madeira), maps in UTM 29N: orthophoto (Ortos 2025, 25 cm) and
+Portugal is usable for the mainland (no Azores or Madeira), maps in UTM 29N: orthophoto (Ortos 2025, 25 cm) and
 land cover (COS 2025) from the DGT (open, no key), buildings and paths from the OpenStreetMap extract of the country
 (about 430 MB). The terrain is the DGT LiDAR 2024 MDT-2m in 1 km tiles of about 1 MB, which only a person can
 download, in the browser, after logging in with a free account at the DGT data centre. freemapper never asks for or
