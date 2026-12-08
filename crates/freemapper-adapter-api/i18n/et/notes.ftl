@@ -16,7 +16,7 @@ warning-terrain-general-model = { $percent } % kaardialast puudub LiDAR HD maast
 warning-terrain-coarse-source = Hispaania maastikumudeli rakusuurus on 5 m (IGN, PNOA-LiDAR-ist); isohüpsid, reljeefvarjutus ja kalle on jämedamad kui 1 m mudelil ning väikesed kallakud, künkad ja lohud lähevad kaduma
 warning-terrain-coarse-osni = Põhja-Iirimaa kõrgused pärinevad mudelist OSNI 50 m DTM, kus on üks kõrgus iga 50 m järel; isohüpsid, reljeefvarjutus ja kalle näitavad ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma
 warning-terrain-coarse-osni-share = { $percent } % kaardialast ei ole Põhja-Iirimaa LiDAR-i; kõrgused pärinevad seal mudelist OSNI 50 m DTM, kus on üks kõrgus iga 50 m järel, nii et isohüpsid, reljeefvarjutus ja kalle näitavad seal ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma
-warning-catastro-tiles-missing = Catastro ei vastanud { $percent } % kaardiala kohta; seal võivad hooned puududa
+warning-catastro-tiles-missing = { $cadastre } ei vastanud { $percent } % kaardiala kohta; seal võivad hooned puududa
 warning-beyond-coverage = osa kaardialast jääb toetatud liidumaadest välja. See asub välismaal, merel või liidumaal, mida freemapper veel ei toeta, näiteks Tüüringis. Liidumaadel pole seal andmeid, seetõttu võib ortofoto olla valge ning ALKIS ei anna hooneid ega maakasutust
 # A warning whose text is an error.
 warning-error = { $error }

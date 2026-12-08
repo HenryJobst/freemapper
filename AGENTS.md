@@ -25,13 +25,13 @@ elevation model; pass it on. Permit notes come from the INPN (protected areas), 
 wholly in France. IGN pixelates sensitive military sites in the orthophoto; that is the data, not a fault.
 
 Spain is usable for mainland Spain, the Balearic and the Canary Islands (no Ceuta or Melilla): terrain model
-and orthophoto (PNOA) from IGN (open, no key), buildings from the INSPIRE service of the Catastro, paths and land use
+and orthophoto (PNOA) from IGN (open, no key), buildings from the national or regional INSPIRE cadastre, paths and land use
 from the regional OpenStreetMap extract (15 to 275 MB; the Canary Islands 58 MB, maps there in UTM 28N). The terrain model has 5 m cells; every download says so in a
 `warning:` line (contours, hillshade and slope are coarser, small banks and knolls are lost); pass it on. There is
 no surface model, so no nDSM. The cadastre answers only 300 m squares at two requests a second: a 4 km × 4 km area
 takes close to 200 requests and several minutes, so give the run a long timeout. Squares without an answer give a
-`warning:` with their share. Navarre and the Basque Country have cadastres of their own: there the run warns once
-(`the Catastro buildings could not be read …`) and takes the buildings from OpenStreetMap. No point clouds and no
+`warning:` with their share. Buildings in Navarre, Araba/Álava, Gipuzkoa and Bizkaia come from their regional cadastres.
+If a required cadastre service cannot be read, the run warns and takes the buildings from OpenStreetMap. No point clouds and no
 permit notes yet (`permits` refuses an area in Spain), and the area must lie wholly in Spain.
 
 Portugal is usable for the mainland (no Azores or Madeira), maps in UTM 29N: orthophoto (Ortos 2025, 25 cm) and

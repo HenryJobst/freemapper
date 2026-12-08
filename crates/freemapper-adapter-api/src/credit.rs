@@ -72,6 +72,8 @@ pub struct UsedSources<'a> {
     pub terrain: Option<&'a WcsRecord>,
     /// The stored ALKIS objects (buildings, land use).
     pub alkis: Vec<AlkisUse>,
+    /// Dataset identifiers and fetch days when a region has several ALKIS sources.
+    pub alkis_datasets: Vec<(&'a str, NaiveDate)>,
     /// The stored extra layers: the name of each and how many features it holds.
     pub extra_layers: Vec<(&'a str, usize)>,
     /// The extra templates the project holds (the K5 map of Berlin: `k5`).
@@ -94,6 +96,14 @@ impl UsedSources<'_> {
             .iter()
             .filter(move |record| record.regions.iter().any(|id| id.as_str() == region))
             .map(|record| record.fetched)
+    }
+
+    /// The most recent fetch of an ALKIS dataset.
+    pub fn alkis_dataset_date(&self, dataset: &str) -> Option<NaiveDate> {
+        self.alkis_datasets
+            .iter()
+            .filter_map(|(id, day)| (*id == dataset).then_some(*day))
+            .max()
     }
 
     /// Whether the project holds ALKIS objects of `region`.

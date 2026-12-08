@@ -376,6 +376,7 @@ mod tests {
             orthophoto: None,
             terrain,
             alkis: Vec::new(),
+            alkis_datasets: Vec::new(),
             extra_layers: Vec::new(),
             extra_templates: Vec::new(),
             drawn_registers: &[],

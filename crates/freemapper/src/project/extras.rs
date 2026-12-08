@@ -731,6 +731,7 @@ fn store(
                 records.insert(
                     key.to_string(),
                     AlkisRecord {
+                        datasets: Vec::new(),
                         bbox: rounded,
                         fetched: crate::clock::today(),
                         latest_update,
@@ -822,6 +823,7 @@ mod tests {
 
     fn record(bbox: [f64; 4]) -> AlkisRecord {
         AlkisRecord {
+            datasets: Vec::new(),
             bbox,
             fetched: NaiveDate::from_ymd_opt(2026, 1, 2).unwrap(),
             latest_update: None,
@@ -1003,6 +1005,7 @@ mod tests {
                 (
                     "vegetation-linien".to_string(),
                     AlkisRecord {
+                        datasets: Vec::new(),
                         bbox: [390_000.0, 5_820_000.0, 390_301.0, 5_820_201.0],
                         fetched: crate::clock::today(),
                         latest_update: None,
