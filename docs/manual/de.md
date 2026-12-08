@@ -2390,7 +2390,8 @@ meiste von 2010); dort gibt es kein nDSM.
 
 Es gibt kein Luftbild. Die Genehmigungshinweise (Kapitel 12) nennen den Council, die Schutzgebiete der Northern
 Ireland Environment Agency und die Denkmäler des Department for Communities. Das Kartengebiet muss ganz in Nordirland
-liegen (ADR 0248).
+liegen (ADR 0248). Beispielkarten zeigen [Armagh und Belvoir Park Forest](../../examples/international.md#nordirland);
+die [Quellenreferenz](../regions/northern-ireland-reference.md) nennt Dienste, Lizenzen und bekannte Lücken.
 
 #### Genehmigungshinweise in Nordirland
 

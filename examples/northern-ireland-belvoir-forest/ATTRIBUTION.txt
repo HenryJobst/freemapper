@@ -1,0 +1,6 @@
+© OpenStreetMap contributors, ODbL
+Contains public sector information from the River Basin LiDAR of OSNI, © Land & Property Services, and the LiDAR of the Department for Infrastructure (Rivers), Northern Ireland
+Contains public sector information from the OSNI Open Data 50 m DTM, © Land & Property Services (Northern Ireland)
+Open Government Licence v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)
+
+Created with freemapper – https://github.com/HenryJobst/freemapper
