@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-08
+
 ### Security
 
 - `serde_json` 1.0.157 instead of 1.0.154 (RUSTSEC-2026-0649: a `RawValue` taken from a `Map` was not checked as JSON). freemapper reads `RawValue` only from JSON text and was not affected; the update keeps `cargo deny` green. For it, freemapper moves from freemapper-core v0.35.0 to v0.39.0. The version is younger than two weeks; ADR 0244 allows that for security fixes.
@@ -33,6 +35,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- In the README, countries with limitations carry a `*`; a footnote below the table names the limitations in short.
+- Northern Ireland is usable instead of a preview. Nothing more is to be had there for now: the LiDAR surveys are done and there is no open orthophoto. Where only the 50 m height model lies, every map still warns with the share of the area.
 - freemapper-core v0.41.0 instead of v0.40.0, for UTM zone 28 of the Canary Islands (EPSG:25828, OCAD grid 63001).
 - freemapper-core v0.40.0 instead of v0.39.0: the library brings the scale ranges of the map kinds and reads an `.ocd` below 1:4000 with enlarged symbols.
 - France is usable and no longer a preview; the README, the manual and AGENTS.md say so.

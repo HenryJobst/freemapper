@@ -66,17 +66,27 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 
 | Country | Status | Area |
 |---|---|---|
-| Germany | complete | 15 of 16 states; Thuringia is a preview without terrain ([table](#regions)) |
+| Germany\* | complete | 15 of 16 states; Thuringia is a preview without terrain ([table](#regions)) |
 | Poland | usable | sprint and forest maps for all of Poland: terrain model, orthophoto, buildings and land use from GUGiK (cadastre EGiB), permit notes; [examples](examples/international.en.md#poland) |
-| Sweden | preview | forest maps and maps without an orthophoto for all of Sweden: terrain model and laser point clouds from Lantmäteriet (free Geotorget account, no orthophoto yet); paths and buildings from OpenStreetMap; permit notes on protected areas (Naturvårdsverket) and monuments (Riksantikvarieämbetet); [examples](examples/international.en.md#sweden) |
+| Sweden\* | preview | forest maps and maps without an orthophoto for all of Sweden: terrain model and laser point clouds from Lantmäteriet (free Geotorget account, no orthophoto yet); paths and buildings from OpenStreetMap; permit notes on protected areas (Naturvårdsverket) and monuments (Riksantikvarieämbetet); [examples](examples/international.en.md#sweden) |
 | Czechia | usable | maps for all of Czechia: terrain model, surface model, orthophoto, buildings (RÚIAN) and land use (ZABAGED) from ČÚZK; permit notes (protected areas, administrative units, monuments); [examples](examples/international.en.md#czechia) |
 | Switzerland | usable | maps for all of Switzerland and Liechtenstein: terrain model, surface model and orthophoto from swisstopo (open, no key); land cover from swissTLM3D (rock, scree and boulder fields as map objects); laser point clouds for the vegetation of forest maps; buildings from swissTLM3D, paths from OpenStreetMap, permit notes on protected areas (BAFU), canton, municipality and cultural property; program texts also in French and Italian; [examples](examples/international.en.md#switzerland) |
-| Austria | usable | maps for all of Austria: terrain model and surface model from the BEV (open, no key), orthophoto from basemap.at; buildings in Tirol and Vienna from the services of the two, elsewhere from the BEV; paths and land use from OpenStreetMap; permit notes: protected areas (Umweltbundesamt), state, district and municipality (Statistik Austria) and a hint on monuments; [examples](examples/international.en.md#austria) |
-| Great Britain | usable | schoolyard, sprint and forest maps from regional OpenStreetMap extracts. Terrain from 1 m LiDAR in England and Wales and 0.5 m LiDAR where published in Scotland. OS Terrain 50 is used when the map area has no usable LiDAR samples. Permit notes list local authorities, Sites of Special Scientific Interest, Scheduled Monuments and Listed Buildings. No aerial imagery; [examples](examples/international.en.md#england) |
+| Austria\* | usable | maps for all of Austria: terrain model and surface model from the BEV (open, no key), orthophoto from basemap.at; buildings in Tirol and Vienna from the services of the two, elsewhere from the BEV; paths and land use from OpenStreetMap; permit notes: protected areas (Umweltbundesamt), state, district and municipality (Statistik Austria) and a hint on monuments; [examples](examples/international.en.md#austria) |
+| Great Britain\* | usable | schoolyard, sprint and forest maps from regional OpenStreetMap extracts. Terrain from 1 m LiDAR in England and Wales and 0.5 m LiDAR where published in Scotland. OS Terrain 50 is used when the map area has no usable LiDAR samples. Permit notes list local authorities, Sites of Special Scientific Interest, Scheduled Monuments and Listed Buildings. No aerial imagery; [examples](examples/international.en.md#england) |
 | France | usable | schoolyard, sprint and forest maps for metropolitan France and Corsica: terrain and surface model (LiDAR HD), orthophoto, buildings and land use from IGN (open, no key); laser point clouds for the vegetation of forest maps; paths from OpenStreetMap; permit notes on protected areas (INPN), state and communal forests (ONF), monuments and sites (Géoportail de l'Urbanisme) and the region, department and commune; [examples](examples/international.en.md#france) |
-| Spain | usable | schoolyard, sprint and forest maps for mainland Spain, the Balearic and the Canary Islands: terrain model (5 m) and orthophoto (PNOA) from IGN, buildings from the Catastro (open, no key); paths and land use from OpenStreetMap; no permit notes yet; [examples](examples/international.en.md#spain) |
-| Northern Ireland | preview | schoolyard, sprint and forest maps: terrain from the 1 m LiDAR of OpenDataNI where it was flown (along many rivers, Belfast, Lough Neagh), elsewhere from the 50 m height model of OSNI (open, no key), so coarse there; the map warns with the coarse share. Buildings, paths and land use from OpenStreetMap; no aerial imagery. Permit notes with the council, the protected sites of the NIEA and the monuments of the Historic Environment Division; [examples](examples/international.en.md#northern-ireland) |
-| Portugal | usable | schoolyard, sprint and forest maps for the mainland: orthophoto and land use from the DGT (open, no key); you download the 2 m terrain model of the DGT yourself after a free login; buildings and paths from OpenStreetMap; no permit notes yet; [examples](examples/international.en.md#portugal) |
+| Spain\* | usable | schoolyard, sprint and forest maps for mainland Spain, the Balearic and the Canary Islands: terrain model (5 m) and orthophoto (PNOA) from IGN, buildings from the Catastro (open, no key); paths and land use from OpenStreetMap; no permit notes yet; [examples](examples/international.en.md#spain) |
+| Northern Ireland\* | usable | schoolyard, sprint and forest maps: terrain from the 1 m LiDAR of OpenDataNI where it was flown (along many rivers, Belfast, Lough Neagh), elsewhere from the 50 m height model of OSNI (open, no key), so coarse there; the map warns with the coarse share. Buildings, paths and land use from OpenStreetMap; no aerial imagery. Permit notes with the council, the protected sites of the NIEA and the monuments of the Historic Environment Division; [examples](examples/international.en.md#northern-ireland) |
+| Portugal\* | usable | schoolyard, sprint and forest maps for the mainland: orthophoto and land use from the DGT (open, no key); you download the 2 m terrain model of the DGT yourself after a free login; buildings and paths from OpenStreetMap; no permit notes yet; [examples](examples/international.en.md#portugal) |
+
+\* Limitations:
+
+- Germany: Thuringia has no terrain model because the state's height server is offline.
+- Sweden: no aerial imagery, buildings only from OpenStreetMap; a free Geotorget account is needed.
+- Austria: monuments only as a general hint, without their position.
+- Great Britain: no aerial imagery, buildings only from OpenStreetMap; where LiDAR is missing, only coarse 50 m terrain.
+- Spain: terrain only at 5 m resolution, no surface model, no permit notes.
+- Northern Ireland: no aerial imagery, buildings only from OpenStreetMap; away from the LiDAR areas only coarse 50 m terrain.
+- Portugal: you download the terrain model yourself after logging in; no surface model, no permit notes.
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 
@@ -99,8 +109,8 @@ step by step, each pinned to a fixed version, instead of copying the code.
 
 ## Status
 
-The current version is [v0.34.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.34.0) of
-6 December 2026 (see the [changes](CHANGELOG.en.md) for what is new).
+The current version is [v0.35.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.35.0) of
+8 December 2026 (see the [changes](CHANGELOG.en.md) for what is new).
 
 freemapper is still under development.
 
