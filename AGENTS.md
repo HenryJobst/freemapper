@@ -24,7 +24,7 @@ HD), orthophoto, buildings and land use from IGN (open, no key), LiDAR HD point 
 elevation model; pass it on. Permit notes come from the INPN (protected areas), the ONF (public forests), the Géoportail de l'Urbanisme (monuments and sites, incomplete; Mérimée has no service with positions) and IGN (region, department, commune), all through `data.geopf.fr`, and the area must lie
 wholly in France. IGN pixelates sensitive military sites in the orthophoto; that is the data, not a fault.
 
-Spain is a preview for mainland Spain, the Balearic and the Canary Islands (no Ceuta or Melilla): terrain model
+Spain is usable for mainland Spain, the Balearic and the Canary Islands (no Ceuta or Melilla): terrain model
 and orthophoto (PNOA) from IGN (open, no key), buildings from the INSPIRE service of the Catastro, paths and land use
 from the regional OpenStreetMap extract (15 to 275 MB; the Canary Islands 58 MB, maps there in UTM 28N). The terrain model has 5 m cells; every download says so in a
 `warning:` line (contours, hillshade and slope are coarser, small banks and knolls are lost); pass it on. There is
@@ -34,7 +34,7 @@ takes close to 200 requests and several minutes, so give the run a long timeout.
 (`the Catastro buildings could not be read …`) and takes the buildings from OpenStreetMap. No point clouds and no
 permit notes yet (`permits` refuses an area in Spain), and the area must lie wholly in Spain.
 
-Portugal is a preview for the mainland (no Azores or Madeira), maps in UTM 29N: orthophoto (Ortos 2025, 25 cm) and
+Portugal is usable for the mainland (no Azores or Madeira), maps in UTM 29N: orthophoto (Ortos 2025, 25 cm) and
 land cover (COS 2025) from the DGT (open, no key), buildings and paths from the OpenStreetMap extract of the country
 (about 430 MB). The terrain is the DGT LiDAR 2024 MDT-2m in 1 km tiles of about 1 MB, which only a person can
 download, in the browser, after logging in with a free account at the DGT data centre. freemapper never asks for or
