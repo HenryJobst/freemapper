@@ -70,6 +70,7 @@ pub struct UsedSources<'a> {
     pub tiles: &'a [TileRecord],
     pub orthophoto: Option<&'a WmsRecord>,
     pub terrain: Option<&'a WcsRecord>,
+    pub surface: Option<&'a WcsRecord>,
     /// The stored ALKIS objects (buildings, land use).
     pub alkis: Vec<AlkisUse>,
     /// Dataset identifiers and fetch days when a region has several ALKIS sources.

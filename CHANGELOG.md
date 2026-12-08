@@ -16,6 +16,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Recherche zu offenen Geodaten mit einem [Verzeichnis von Quellenlisten](docs/research/geodaten-quellenlisten.md) und [Kandidaten nach Land](docs/research/geodaten-kandidaten-2026-12-08.md), darunter das spanische Oberflächenmodell, Nordirlands 10-m-Gelände und Luftbild von Newry, österreichische Denkmäler mit Grundstücksbezug sowie niederländische Höhen, Luftbilder und Gebäude.
 
 - Spanien: Gebäude in Navarra, Araba/Álava, Gipuzkoa und Bizkaia kommen aus den regionalen INSPIRE-Katastern (ADR 0250). Karte und Projekt nennen die verwendeten Kataster. Fällt ein benötigter Dienst aus, warnt freemapper und greift auf OpenStreetMap zurück.
+- Spanien: Für Festland und Balearen kann freemapper die 2-m-Höhendaten MDT02 und MDS02 des CNIG aus dem Cache lesen (ADR 0251). Fehlende Dateien stehen mit Größen, Links und Zielordnern in `terrain-tiles.md`. Sie laden sie bei Bedarf im Browser. Das 5-m-Modell steht weiterhin automatisch zur Verfügung.
 
 ## [0.35.0] - 2026-12-08
 

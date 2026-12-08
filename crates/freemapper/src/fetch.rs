@@ -74,6 +74,11 @@ impl Fetcher for CancelCheck<'_> {
         self.inner.get(url)
     }
 
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        self.check()?;
+        self.inner.post_form(url, fields)
+    }
+
     fn bound_to(&self, policy: &UrlPolicy) -> Option<Box<dyn Fetcher + '_>> {
         Some(Box::new(BoundCancelCheck {
             inner: self.inner.bound_to(policy)?,
@@ -121,6 +126,10 @@ impl BoundCancelCheck<'_> {
 impl Fetcher for BoundCancelCheck<'_> {
     fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
         self.checked().get(url)
+    }
+
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        self.checked().post_form(url, fields)
     }
 
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
@@ -796,6 +805,10 @@ impl Fetcher for Bound {
         self.0.get(url)
     }
 
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        self.0.post_form(url, fields)
+    }
+
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
         self.0.last_modified(url)
     }
@@ -916,6 +929,17 @@ impl Fetcher for HttpFetcher {
             .map(|time| time.date_naive()))
     }
 
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        let response = self.open(url, false, false, &|agent, target, auth| {
+            authorized(agent.post(target).header("User-Agent", USER_AGENT), auth)
+                .config()
+                .http_status_as_error(false)
+                .build()
+                .send_form(fields.iter().copied())
+        })?;
+        self.read_response(url, response)
+    }
+
     fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
         match self.get_once(url, false) {
             // A server that ends its gzip early (ADR 0144, issue #401) is asked once more
@@ -931,7 +955,7 @@ impl Fetcher for HttpFetcher {
 impl HttpFetcher {
     /// One try of [`Fetcher::get`]; with `identity` the answer is asked without compression.
     fn get_once(&self, url: &str, identity: bool) -> Result<Vec<u8>, FetchError> {
-        let mut response = self.open(url, false, false, &|agent, target, auth| {
+        let response = self.open(url, false, false, &|agent, target, auth| {
             let request = authorized(agent.get(target).header("User-Agent", USER_AGENT), auth);
             let request = if identity {
                 request.header("Accept-Encoding", "identity")
@@ -941,6 +965,10 @@ impl HttpFetcher {
             // An error answer is read for its exception report.
             request.config().http_status_as_error(false).build().call()
         })?;
+        self.read_response(url, response)
+    }
+
+    fn read_response(&self, url: &str, mut response: Response) -> Result<Vec<u8>, FetchError> {
         let status = response.status().as_u16();
         if status >= 400 {
             let mut body = Vec::new();

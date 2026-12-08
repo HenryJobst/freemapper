@@ -472,6 +472,10 @@ impl Fetcher for PolicyFetcher<'_> {
         self.through(url)?.get(url)
     }
 
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        self.through(url)?.post_form(url, fields)
+    }
+
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
         self.through(url)?.last_modified(url)
     }

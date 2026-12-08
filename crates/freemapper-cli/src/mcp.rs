@@ -11,7 +11,9 @@ use base64::Engine;
 use freemapper::area::MapArea;
 use freemapper::build::content::ContentSettings;
 use freemapper::fetch::{Cache, HttpFetcher};
-use freemapper::layers::{LayerRole, estimate_download, list_layers, preview_png};
+use freemapper::layers::{
+    LayerRole, estimate_download, list_layers, manual_raster_downloads, preview_png,
+};
 use freemapper::places::{find_places, place_area};
 use freemapper::project::{
     MapKind, ProjectFile, check_contour_interval, check_face_slope, check_steep_slope,
@@ -664,7 +666,7 @@ impl FreemapperServer {
         description = "What start_pipeline will download for a project: the tiles, each download \
                        with its size in MB, whether it is cached and whether it fits on the disk, \
                        the MB still to download, and under disk the free space of the cache and \
-                       project volumes with messages for what does not fit (tell the user)."
+                       project volumes with messages for what does not fit (tell the user).                        It also lists optional raster files the user can download manually."
     )]
     async fn estimate_download(
         &self,
@@ -675,7 +677,28 @@ impl FreemapperServer {
             let dir = project_dir(&req.dir)?;
             let today = chrono::Local::now().date_naive();
             let estimate = estimate_download(&dir, &cache, today).map_err(|e| describe(&e))?;
-            Ok(estimate_json(&estimate, &cache, &dir, &crate::text::lang()))
+            let mut answer = estimate_json(&estimate, &cache, &dir, &crate::text::lang());
+            let fetcher = HttpFetcher::with_timeout(std::time::Duration::from_secs(8));
+            match manual_raster_downloads(&dir, &cache, &fetcher) {
+                Ok(files) if !files.is_empty() => {
+                    let megabytes: f64 = files.iter().map(|file| file.megabytes).sum();
+                    let files: Vec<_> = files
+                        .into_iter()
+                        .map(|file| {
+                            json!({
+                                "name": file.name,
+                                "page": file.page,
+                                "folder": file.folder.to_string_lossy(),
+                                "megabytes": file.megabytes,
+                            })
+                        })
+                        .collect();
+                    answer["manual_rasters"] = json!({"files": files, "megabytes": megabytes});
+                }
+                Ok(_) => {}
+                Err(error) => answer["manual_raster_error"] = json!(describe(&error)),
+            }
+            Ok(answer)
         })
         .await;
         match estimate {

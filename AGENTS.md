@@ -26,9 +26,12 @@ wholly in France. IGN pixelates sensitive military sites in the orthophoto; that
 
 Spain is usable for mainland Spain, the Balearic and the Canary Islands (no Ceuta or Melilla): terrain model
 and orthophoto (PNOA) from IGN (open, no key), buildings from the national or regional INSPIRE cadastre, paths and land use
-from the regional OpenStreetMap extract (15 to 275 MB; the Canary Islands 58 MB, maps there in UTM 28N). The terrain model has 5 m cells; every download says so in a
+from the regional OpenStreetMap extract (15 to 275 MB; the Canary Islands 58 MB, maps there in UTM 28N). The automatic terrain model has 5 m cells; when it is used, the download says so in a
 `warning:` line (contours, hillshade and slope are coarser, small banks and knolls are lost); pass it on. There is
-no surface model, so no nDSM. The cadastre answers only 300 m squares at two requests a second: a 4 km × 4 km area
+an optional 2 m terrain model (MDT02) and surface model (MDS02) for mainland Spain and the Balearic Islands.
+The user downloads those files in the browser. The run lists the missing files, their sizes, links and cache
+folders in `terrain-tiles.md` and uses the 5 m terrain until the MDT02 files cover the map area. Pass on the
+optional list and let the user decide. The MCP `estimate_download` tool also lists the files. The cadastre answers only 300 m squares at two requests a second: a 4 km × 4 km area
 takes close to 200 requests and several minutes, so give the run a long timeout. Squares without an answer give a
 `warning:` with their share. Buildings in Navarre, Araba/Álava, Gipuzkoa and Bizkaia come from their regional cadastres.
 If a required cadastre service cannot be read, the run warns and takes the buildings from OpenStreetMap. No point clouds and no

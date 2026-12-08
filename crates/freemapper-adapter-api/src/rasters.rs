@@ -6,14 +6,14 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use freemapper_georef::crs::BoundingBox;
+use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_georef::tiles::TileId;
 
 use crate::cache::CacheDir;
 use crate::env::AdapterEnv;
-use crate::error::AdapterError;
+use crate::error::{AdapterError, FetchError};
 use crate::estimate::{EstimateArea, EstimateEnv};
-use crate::fetch::FetchedTile;
+use crate::fetch::{FetchedTile, Fetcher};
 use crate::project::RasterProject;
 use crate::records::{AdapterId, EstimateItem, NdsmRecord, TileRecord, WcsRecord, WmsRecord};
 use crate::registry::Registry;
@@ -173,6 +173,15 @@ impl DeriveInputs {
     }
 }
 
+/// An optional raster file that a person can download in a browser.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ManualRasterFile {
+    pub name: String,
+    pub page: String,
+    pub folder: PathBuf,
+    pub megabytes: f64,
+}
+
 /// The raster sources of a region.
 pub trait RasterBackend: Send + Sync {
     /// Who delivers the rasters, and how.
@@ -198,6 +207,17 @@ pub trait RasterBackend: Send + Sync {
     /// listed. The default lists none.
     fn estimate(&self, _area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         Vec::new()
+    }
+
+    /// Optional manual downloads missing for this map.
+    fn manual_downloads(
+        &self,
+        _fetcher: &dyn Fetcher,
+        _cache: &CacheDir,
+        _bbox: &BoundingBox,
+        _crs: Crs,
+    ) -> Result<Vec<ManualRasterFile>, FetchError> {
+        Ok(Vec::new())
     }
 
     /// Whether the region has a terrain model. `false`: `derive` writes no hillshade, slope,

@@ -18,6 +18,11 @@ use crate::records::{Product, TileCurrency};
 pub trait Fetcher {
     fn get(&self, url: &str) -> Result<Vec<u8>, FetchError>;
 
+    /// Queries a public catalogue requiring an HTML form.
+    fn post_form(&self, url: &str, _fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        Err(FetchError::NotFound(url.to_owned()))
+    }
+
     /// The `Last-Modified` date of `url`, if the server sends one.
     fn last_modified(&self, _url: &str) -> Result<Option<NaiveDate>, FetchError> {
         Ok(None)

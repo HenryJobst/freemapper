@@ -16,6 +16,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Open geodata research with a [directory of source lists](docs/research/geodaten-quellenlisten.md) and [candidates by country](docs/research/geodaten-kandidaten-2026-12-08.md), including Spain's surface model, Northern Ireland's 10 m terrain and Newry imagery, Austrian monuments linked to cadastral parcels, and Dutch elevation, imagery and buildings (in German).
 
 - Spain: buildings in Navarre, Araba/Álava, Gipuzkoa and Bizkaia come from the regional INSPIRE cadastres (ADR 0250). The map and project credit the cadastres used. If a required service is down, freemapper warns and uses OpenStreetMap buildings.
+- Spain: freemapper can use CNIG’s 2 m MDT02 and MDS02 tiles for mainland Spain and the Balearic Islands (ADR 0251). `terrain-tiles.md` lists the missing files, their sizes, links and cache folders for optional browser downloads. The 5 m model remains available automatically.
 
 ## [0.35.0] - 2026-12-08
 
