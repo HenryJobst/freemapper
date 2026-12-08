@@ -69,7 +69,7 @@ in OOM oder OCAD.
 
 | Land | Stand | Gebiet |
 |---|---|---|
-| Deutschland\* | fertig | 15 von 16 Bundesländern; Thüringen ist eine Vorschau ohne Gelände ([Tabelle](#regionen)) |
+| Deutschland\* | nutzbar | 15 von 16 Bundesländern; Thüringen ist eine Vorschau ohne Gelände ([Tabelle](#regionen)) |
 | Polen | nutzbar | Sprint- und Waldkarten für ganz Polen: Höhenmodell, Luftbild, Gebäude und Landnutzung von GUGiK (Kataster EGiB), Genehmigungshinweise; [Beispiele](examples/international.md#polen) |
 | Schweden\* | Vorschau | Waldkarten und Karten ohne Luftbild für ganz Schweden: Höhenmodell und Laserpunktwolken der Lantmäteriet (kostenloses Geotorget-Konto, noch kein Luftbild); Wege und Gebäude aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Naturvårdsverket) und Denkmälern (Riksantikvarieämbetet); [Beispiele](examples/international.md#schweden) |
 | Tschechien | nutzbar | Karten für ganz Tschechien: Höhenmodell, Oberflächenmodell, Luftbild, Gebäude (RÚIAN) und Landnutzung (ZABAGED) vom ČÚZK; Genehmigungshinweise (Schutzgebiete, Verwaltungseinheiten, Denkmäler); [Beispiele](examples/international.md#tschechien) |

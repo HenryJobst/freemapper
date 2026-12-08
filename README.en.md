@@ -66,7 +66,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 
 | Country | Status | Area |
 |---|---|---|
-| Germany\* | complete | 15 of 16 states; Thuringia is a preview without terrain ([table](#regions)) |
+| Germany\* | usable | 15 of 16 states; Thuringia is a preview without terrain ([table](#regions)) |
 | Poland | usable | sprint and forest maps for all of Poland: terrain model, orthophoto, buildings and land use from GUGiK (cadastre EGiB), permit notes; [examples](examples/international.en.md#poland) |
 | Sweden\* | preview | forest maps and maps without an orthophoto for all of Sweden: terrain model and laser point clouds from Lantmäteriet (free Geotorget account, no orthophoto yet); paths and buildings from OpenStreetMap; permit notes on protected areas (Naturvårdsverket) and monuments (Riksantikvarieämbetet); [examples](examples/international.en.md#sweden) |
 | Czechia | usable | maps for all of Czechia: terrain model, surface model, orthophoto, buildings (RÚIAN) and land use (ZABAGED) from ČÚZK; permit notes (protected areas, administrative units, monuments); [examples](examples/international.en.md#czechia) |
