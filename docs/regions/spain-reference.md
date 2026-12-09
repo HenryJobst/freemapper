@@ -34,8 +34,11 @@ No term read at the original pages restricts use or passing on of a map made fro
   and in the CNIG download centre (<https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt02-segunda-cobertura>,
   <https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-superficies-mds02-segunda-cobertura>). Their file
   listing can be queried by map bounds. The binary download action requires the portal's CAPTCHA flow; freemapper
-  writes the official per-file detail links to `second-coverage-tiles.md` and keeps the existing 5 m terrain model.
-  The second-coverage rasters are not yet incorporated into terrain or surface-model generation.
+  writes the official per-file detail links to `second-coverage-tiles.md`. Put downloaded MDT02 tiles in
+  `data/second-coverage/mdt02/` and MDS02 tiles in `data/second-coverage/mds02/` in the project, using their listed
+  filenames, then run `fetch` or `run` online again. Valid 2 m MDT02 cells replace the 5 m IGN terrain; the 5 m
+  model fills uncovered and no-data cells and the run reports its share. MDS02 tiles supply the surface model and
+  nDSM where they cover the map. This does not automate the CAPTCHA-gated binary download.
 
 ### Dirección General del Catastro (INSPIRE services)
 

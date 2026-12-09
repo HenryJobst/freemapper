@@ -400,3 +400,6 @@ warning-cnig-raster = Die lokalen CNIG-Dateien für { $product } konnten nicht g
 warning-cnig-manual-tiles = Feinere Höhendaten können Sie bei Bedarf im Browser herunterladen ({ $megabytes } MB). Dateien und Zielordner stehen in { $path }
 warning-spain-second-coverage-links = PNOA-Dateien der zweiten Abdeckung liegen im Kartengebiet; das IGN-Portal verlangt eine manuelle CAPTCHA-Bestätigung. Offizielle Links: { $path }
 warning-spain-second-coverage-search = PNOA-Dateien der zweiten Abdeckung konnten nicht aufgelistet werden; die bisherige Geländequelle wird weiterverwendet: { $error }
+warning-spain-second-coverage-file = PNOA-Datei der zweiten Abdeckung { $filename } konnte nicht gelesen werden: { $error }
+warning-spain-terrain-fallback = { $percent } % des Geländerasters verwenden das IGN-5-m-Ersatzmodell, weil dort keine gültige MDT02-Zelle vorlag
+progress-spain-second-coverage-used = lokale PNOA-MDT02-Daten aus { $count } Kachel(n) verwendet; das IGN-5-m-Modell füllt fehlende Höhen auf

@@ -140,7 +140,12 @@ type Key = (String, String, Option<String>);
 
 /// A recording key for a form request. Keep only a digest of the body in the key: portal search
 /// geometry is reproducible, while a form may also contain credentials in other adapters.
-fn post_key(url: &str, body: &str) -> String {
+fn post_key(url: &str, fields: &[(&str, &str)]) -> String {
+    let body = fields
+        .iter()
+        .map(|(key, value)| format!("{key}={value}"))
+        .collect::<Vec<_>>()
+        .join("&");
     format!("{url}#form-sha256={}", sha256_hex(body.as_bytes()))
 }
 
@@ -373,9 +378,9 @@ impl Fetcher for ReplayFetcher {
         self.body(self.answer(&logged, "GET", url, None)?)
     }
 
-    fn post_form(&self, url: &str, _referer: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
         let logged = format!("POST {url}");
-        self.body(self.answer(&logged, "POST", &post_key(url, body), None)?)
+        self.body(self.answer(&logged, "POST", &post_key(url, fields), None)?)
     }
 
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
@@ -503,10 +508,10 @@ impl<F: Fetcher> Fetcher for RecordingFetcher<F> {
         answer
     }
 
-    fn post_form(&self, url: &str, referer: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
         self.begin(format!("POST {url}"), url)?;
-        let answer = self.inner.post_form(url, referer, body);
-        let entry = Recorded::request("POST", &post_key(url, body), None);
+        let answer = self.inner.post_form(url, fields);
+        let entry = Recorded::request("POST", &post_key(url, fields), None);
         match &answer {
             Ok(bytes) => self.keep_body(entry, bytes)?,
             Err(error) => self.keep(entry.failed(error)),
@@ -580,7 +585,12 @@ mod tests {
             Err(FetchError::NotFound(url.to_string()))
         }
 
-        fn post_form(&self, _url: &str, _referer: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+        fn post_form(&self, _url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+            let body = fields
+                .iter()
+                .map(|(_, value)| *value)
+                .collect::<Vec<_>>()
+                .join(",");
             Ok(format!("answer to {body}").into_bytes())
         }
     }
@@ -592,33 +602,21 @@ mod tests {
         let recorder = RecordingFetcher::new(FormFetcher, &index, dir.path());
         assert_eq!(
             recorder
-                .post_form(
-                    "https://geo.example.org/search",
-                    "https://geo.example.org/page",
-                    "bbox=1,2"
-                )
+                .post_form("https://geo.example.org/search", &[("bbox", "1,2")])
                 .unwrap(),
-            b"answer to bbox=1,2"
+            b"answer to 1,2"
         );
         recorder.save().unwrap();
         let replay = ReplayFetcher::from_dir(dir.path()).unwrap();
         assert_eq!(
             replay
-                .post_form(
-                    "https://geo.example.org/search",
-                    "https://geo.example.org/page",
-                    "bbox=1,2"
-                )
+                .post_form("https://geo.example.org/search", &[("bbox", "1,2")])
                 .unwrap(),
-            b"answer to bbox=1,2"
+            b"answer to 1,2"
         );
         assert!(
             replay
-                .post_form(
-                    "https://geo.example.org/search",
-                    "https://geo.example.org/page",
-                    "bbox=3,4"
-                )
+                .post_form("https://geo.example.org/search", &[("bbox", "3,4")])
                 .is_err()
         );
     }

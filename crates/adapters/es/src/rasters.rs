@@ -9,6 +9,7 @@
 
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::env::AdapterEnv;
@@ -25,7 +26,7 @@ use freemapper_adapter_api::records::{
 };
 use freemapper_adapter_api::{note, note::model};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
-use freemapper_sources::float_tiff::{require_stored, write_float_raster};
+use freemapper_sources::float_tiff::{decode_float_tiff, require_stored, write_float_raster};
 use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::raster_fetch::{SURFACE_RELPATH, TERRAIN_RELPATH, fetch_wms_orthophoto};
 use freemapper_sources::warp::{Resample, sample};
@@ -71,19 +72,37 @@ const CELL_M: f64 = 5.0;
 const CNIG_LISTING: &str =
     "https://centrodedescargas.cnig.es/CentroDescargas/archivosTotalesSerieVisor";
 const SECOND_COVERAGE_LINKS_FILE: &str = "second-coverage-tiles.md";
+const SECOND_COVERAGE_DIR: &str = "data/second-coverage";
 
-fn form_encode(value: &str) -> String {
-    let mut out = String::new();
-    for byte in value.bytes() {
-        if byte.is_ascii_alphanumeric() || b"-_.*".contains(&byte) {
-            out.push(byte as char);
-        } else if byte == b' ' {
-            out.push('+');
-        } else {
-            out.push_str(&format!("%{byte:02X}"));
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct SecondCoverageLink {
+    series: String,
+    filename: String,
+    url: String,
+    crs: Crs,
+}
+
+fn tile_crs(filename: &str) -> Option<Crs> {
+    if filename.contains("REGCAN95") {
+        return Some(Crs::Utm28);
+    }
+    for zone in 28..=31 {
+        if filename.contains(&format!("-HU{zone}-")) || filename.contains(&format!("-H{zone}-")) {
+            return Crs::from_epsg(25_800 + zone);
         }
     }
-    out
+    None
+}
+
+fn safe_tile_filename(filename: &str) -> bool {
+    !filename.is_empty()
+        && filename.len() <= 180
+        && filename
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        && Path::new(filename)
+            .file_name()
+            .is_some_and(|base| base == filename)
 }
 
 fn cnig_search_fields<'a>(series: &'a str, polygon: &'a str) -> Vec<(&'static str, &'a str)> {
@@ -119,26 +138,38 @@ fn cnig_search_fields<'a>(series: &'a str, polygon: &'a str) -> Vec<(&'static st
 /// Extracts official CNIG detail-page links from the HTML result of a second-coverage search.
 /// The download controls themselves are JavaScript actions requiring CNIG's CAPTCHA flow; the
 /// detail pages are the stable, public links a person can open to download each file.
-fn second_coverage_links(html: &str, series: &str) -> Vec<(String, String)> {
+fn second_coverage_links(html: &str, series: &str) -> Vec<SecondCoverageLink> {
     let mut links = Vec::new();
     let mut rest = html;
     while let Some((before, after)) = rest.split_once("detalleArchivo?sec=") {
         let id: String = after.chars().take_while(char::is_ascii_digit).collect();
         let filename = before.rfind(series).and_then(|start| {
-            before[start..]
-                .find(".TIF")
-                .map(|end| &before[start..start + end + 4])
+            let name = &before[start..];
+            [".TIF", ".tif", ".ASC", ".asc"]
+                .into_iter()
+                .filter_map(|extension| {
+                    name.find(extension)
+                        .map(|end| &name[..end + extension.len()])
+                })
+                .min_by_key(|candidate| candidate.len())
         });
         if !id.is_empty()
             && let Some(filename) = filename
-            && !links.iter().any(|(known, _)| known == filename)
+            && safe_tile_filename(filename)
+            && let Some(crs) = tile_crs(filename)
+            && (filename.contains("ETRS89") || filename.contains("REGCAN95"))
+            && !links
+                .iter()
+                .any(|known: &SecondCoverageLink| known.filename == filename)
         {
-            links.push((
-                filename.to_string(),
-                format!(
+            links.push(SecondCoverageLink {
+                series: series.to_string(),
+                filename: filename.to_string(),
+                url: format!(
                     "https://centrodedescargas.cnig.es/CentroDescargas/detalleArchivo?sec={id}"
                 ),
-            ));
+                crs,
+            });
         }
         rest = after;
     }
@@ -172,12 +203,11 @@ fn cnig_polygon(bbox: &BoundingBox, crs: Crs) -> Option<String> {
 
 /// Queries the public CNIG file listing and writes official manual download links. Actual binary
 /// downloads are deliberately left to the portal's normal CAPTCHA-protected download action.
-fn write_second_coverage_links(
+fn query_second_coverage_links(
     fetcher: &dyn Fetcher,
-    root: &std::path::Path,
     bbox: &BoundingBox,
     crs: Crs,
-) -> Result<bool, String> {
+) -> Result<Vec<SecondCoverageLink>, String> {
     let polygon =
         cnig_polygon(bbox, crs).ok_or_else(|| "cannot transform map bounds".to_string())?;
     let mut links = Vec::new();
@@ -189,24 +219,36 @@ fn write_second_coverage_links(
         let html = String::from_utf8_lossy(&html);
         links.extend(second_coverage_links(&html, series));
     }
-    links.sort_by(|a, b| a.0.cmp(&b.0));
-    links.dedup_by(|a, b| a.0 == b.0);
-    if links.is_empty() {
-        return Ok(false);
-    }
+    links.sort_by(|a, b| a.filename.cmp(&b.filename));
+    links.dedup_by(|a, b| a.filename == b.filename);
+    Ok(links)
+}
+
+fn write_second_coverage_links(root: &Path, links: &[SecondCoverageLink]) -> Result<(), String> {
     let mut markdown = String::from(
         "# PNOA second-coverage elevation tiles\n\n\
          The IGN download portal requires its normal CAPTCHA confirmation for each binary download.\n\
-         Open a file's official detail page to download it. Automatic download is not available\n\
-         through the public service. The current Spain terrain in this project remains the 5 m MDT.\n\n",
+         Open a file's official detail page to download it, then place it at the project path shown.\n\
+         The next online fetch uses local 2 m tiles where present. Missing tiles keep the 5 m MDT fallback.\n\n",
     );
-    for (filename, url) in links {
-        markdown.push_str(&format!("- [{filename}]({url})\n"));
+    for link in links {
+        let folder = if link.series == "MDT02" {
+            "mdt02"
+        } else {
+            "mds02"
+        };
+        markdown.push_str(&format!(
+            "- [{}]({}) → `{SECOND_COVERAGE_DIR}/{folder}/{}`\n",
+            link.filename, link.url, link.filename
+        ));
+    }
+    if links.is_empty() {
+        markdown.push_str("No MDT02 or MDS02 files intersect this map area.\n");
     }
     let path = root.join(SECOND_COVERAGE_LINKS_FILE);
     freemapper_adapter_api::fetch::write_inside(root, &path, markdown.as_bytes())
         .map_err(|error| error.to_string())?;
-    Ok(true)
+    Ok(())
 }
 
 /// The zone the terrain of a map in `crs` is asked in, and its coverage: zone 28 (the Canary
@@ -337,9 +379,7 @@ fn pieces_of(grid: &GridSpec) -> Vec<GridSpec> {
 
 /// The box in the zone of the coverage ([`native`]) that holds `piece` of a map in `crs`, with the
 /// margin of the interpolation.
-fn native_box(piece: &GridSpec, crs: Crs) -> Option<BoundingBox> {
-    let zone = native(crs).0;
-    let b = piece.bounds();
+fn box_in_crs(b: &BoundingBox, crs: Crs, zone: Crs) -> Option<BoundingBox> {
     let mut out: Option<BoundingBox> = None;
     for (easting, northing) in [
         (b.min_e, b.min_n),
@@ -366,10 +406,23 @@ fn native_box(piece: &GridSpec, crs: Crs) -> Option<BoundingBox> {
     out.map(|o| o.buffered(MARGIN_M))
 }
 
+fn native_box(piece: &GridSpec, crs: Crs) -> Option<BoundingBox> {
+    box_in_crs(&piece.bounds(), crs, native(crs).0)
+}
+
 /// `heights` (in the zone of the coverage, [`native`]) on `piece` of a map in `crs`, bilinear; the
 /// warp runs backwards.
 fn lay_on(heights: &Raster<f32>, piece: GridSpec, crs: Crs) -> Raster<f32> {
-    let zone = native(crs).0;
+    lay_on_from(heights, piece, crs, native(crs).0)
+}
+
+/// `heights` in `source_crs` laid on `piece` in `map_crs`, bilinear; the warp runs backwards.
+fn lay_on_from(
+    heights: &Raster<f32>,
+    piece: GridSpec,
+    map_crs: Crs,
+    source_crs: Crs,
+) -> Raster<f32> {
     let mut out = Raster::filled(piece, f32::NAN);
     for y in 0..piece.height {
         for x in 0..piece.width {
@@ -377,7 +430,7 @@ fn lay_on(heights: &Raster<f32>, piece: GridSpec, crs: Crs) -> Raster<f32> {
                 easting: piece.west + (f64::from(x) + 0.5) * piece.pixel_size,
                 northing: piece.north - (f64::from(y) + 0.5) * piece.pixel_size,
             };
-            if let Some(there) = zone.reproject(crs, at)
+            if let Some(there) = source_crs.reproject(map_crs, at)
                 && let Some(z) = sample(heights, there.easting, there.northing, Resample::Bilinear)
             {
                 out.set(x, y, z);
@@ -385,6 +438,103 @@ fn lay_on(heights: &Raster<f32>, piece: GridSpec, crs: Crs) -> Raster<f32> {
         }
     }
     out
+}
+
+fn boxes_intersect(a: &BoundingBox, b: &BoundingBox) -> bool {
+    a.min_e < b.max_e && a.max_e > b.min_e && a.min_n < b.max_n && a.max_n > b.min_n
+}
+
+/// Fine MDT02/MDS02 cells replace only the 5 m fallback pixels they cover with valid heights.
+#[cfg(test)]
+fn prefer_fine(fallback: &Raster<f32>, tiles: &[(&Raster<f32>, Crs)], map_crs: Crs) -> Raster<f32> {
+    merge_fine(fallback, tiles, map_crs).0
+}
+
+fn merge_fine(
+    fallback: &Raster<f32>,
+    tiles: &[(&Raster<f32>, Crs)],
+    map_crs: Crs,
+) -> (Raster<f32>, usize) {
+    let mut out = fallback.clone();
+    let mut covered = vec![false; out.data.len()];
+    for (tile, source_crs) in tiles {
+        for piece in pieces_of(&out.grid) {
+            let Some(source_box) = box_in_crs(&piece.bounds(), map_crs, *source_crs) else {
+                continue;
+            };
+            if !boxes_intersect(&source_box, &tile.grid.bounds()) {
+                continue;
+            }
+            let laid = lay_on_from(tile, piece, map_crs, *source_crs);
+            let left = ((piece.west - out.grid.west) / out.grid.pixel_size).round() as u32;
+            let top = ((out.grid.north - piece.north) / out.grid.pixel_size).round() as u32;
+            for y in 0..piece.height {
+                for x in 0..piece.width {
+                    let src = laid.get(x, y);
+                    if src.is_finite() {
+                        let dx = left + x;
+                        let dy = top + y;
+                        out.set(dx, dy, src);
+                        covered[dy as usize * out.grid.width as usize + dx as usize] = true;
+                    }
+                }
+            }
+        }
+    }
+    (out, covered.into_iter().filter(|covered| *covered).count())
+}
+
+fn decode_second_coverage_file(path: &Path, series: &str) -> Result<Raster<f32>, String> {
+    let size = std::fs::metadata(path)
+        .map_err(|error| error.to_string())?
+        .len();
+    if size > 512 * 1024 * 1024 {
+        return Err(format!("file is too large ({size} bytes)"));
+    }
+    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    let asc = || decode_asc(&bytes);
+    let tiff = || decode_float_tiff(&bytes);
+    let raster = match series {
+        "MDT02" => asc().or_else(|asc_error| {
+            tiff().map_err(|tiff_error| format!("ASCII: {asc_error}; GeoTIFF: {tiff_error}"))
+        }),
+        "MDS02" => tiff().or_else(|tiff_error| {
+            asc().map_err(|asc_error| format!("GeoTIFF: {tiff_error}; ASCII: {asc_error}"))
+        }),
+        _ => return Err(format!("unknown PNOA series `{series}`")),
+    }?;
+    if (raster.grid.pixel_size - 2.0).abs() > 0.01 {
+        return Err(format!(
+            "{} m pixels instead of 2 m",
+            raster.grid.pixel_size
+        ));
+    }
+    Ok(raster)
+}
+
+/// Reads only the listed, map-intersecting files the person has placed in the documented folders.
+fn read_local_second_coverage(
+    root: &Path,
+    links: &[SecondCoverageLink],
+    series: &str,
+) -> (Vec<(String, Raster<f32>, Crs)>, Vec<(String, String)>) {
+    let folder = if series == "MDT02" { "mdt02" } else { "mds02" };
+    let mut rasters = Vec::new();
+    let mut errors = Vec::new();
+    for link in links.iter().filter(|link| link.series == series) {
+        let path: PathBuf = root
+            .join(SECOND_COVERAGE_DIR)
+            .join(folder)
+            .join(&link.filename);
+        if !path.is_file() {
+            continue;
+        }
+        match decode_second_coverage_file(&path, series) {
+            Ok(raster) => rasters.push((link.filename.clone(), raster, link.crs)),
+            Err(error) => errors.push((link.filename.clone(), error)),
+        }
+    }
+    (rasters, errors)
 }
 
 /// The terrain over `bbox` (in `crs`) on the 1 m grid of the area, no data as `NaN`.
@@ -548,19 +698,24 @@ impl RasterBackend for IgnRasters {
             }
             return Ok(require_stored(&out, bbox, TERRAIN_LABEL)?);
         }
-        match write_second_coverage_links(env.fetcher, &root, bbox, crs) {
-            Ok(true) => (env.progress)(note!(
-                "warning-spain-second-coverage-links",
-                path = root.join(SECOND_COVERAGE_LINKS_FILE).display().to_string()
-            )),
-            Ok(false) => {}
-            Err(error) => {
-                (env.progress)(note!("warning-spain-second-coverage-search", error = error))
+        let links = match query_second_coverage_links(env.fetcher, bbox, crs) {
+            Ok(links) => {
+                write_second_coverage_links(&root, &links).map_err(|error| {
+                    AdapterError::Io(
+                        root.join(SECOND_COVERAGE_LINKS_FILE),
+                        std::io::Error::other(error),
+                    )
+                })?;
+                links
             }
-        }
+            Err(error) => {
+                (env.progress)(note!("warning-spain-second-coverage-search", error = error));
+                Vec::new()
+            }
+        };
         let mut missing = Vec::new();
-        let fine_terrain = read_manual(env, bbox, crs, Product::Terrain, &mut missing)?;
-        let surface = if env.skip_surface {
+        let manual_terrain = read_manual(env, bbox, crs, Product::Terrain, &mut missing)?;
+        let manual_surface = if env.skip_surface {
             None
         } else {
             read_manual(env, bbox, crs, Product::Surface, &mut missing)?
@@ -574,20 +729,57 @@ impl RasterBackend for IgnRasters {
                 megabytes = format!("{megabytes:.1}")
             ));
         }
-        let terrain_label = if fine_terrain.is_some() {
+        let manual_terrain_used = manual_terrain.is_some();
+        if !manual_terrain_used && !links.is_empty() {
+            (env.progress)(note!(
+                "warning-spain-second-coverage-links",
+                path = root.join(SECOND_COVERAGE_LINKS_FILE).display().to_string()
+            ));
+        }
+        let terrain_base = match manual_terrain {
+            Some(terrain) => terrain,
+            None => {
+                (env.progress)(note!("progress-model-read", model = model(TERRAIN_LABEL)));
+                read_terrain(env.fetcher, bbox, crs)?
+            }
+        };
+        let (mdt_tiles, mdt_errors) = read_local_second_coverage(&root, &links, "MDT02");
+        for (filename, error) in mdt_errors {
+            (env.progress)(note!(
+                "warning-spain-second-coverage-file",
+                filename = filename,
+                error = error
+            ));
+        }
+        let mdt_refs: Vec<_> = mdt_tiles
+            .iter()
+            .map(|(_, raster, tile_crs)| (raster, *tile_crs))
+            .collect();
+        let (terrain, fine_cells) = merge_fine(&terrain_base, &mdt_refs, crs);
+        let total_cells = terrain.data.len();
+        let terrain_label = if fine_cells > 0 || manual_terrain_used {
             MDT02_LABEL
         } else {
             TERRAIN_LABEL
         };
-        (env.progress)(note!("progress-model-read", model = model(terrain_label)));
-        let terrain = match fine_terrain {
-            Some(terrain) => terrain,
-            None => {
-                let terrain = read_terrain(env.fetcher, bbox, crs)?;
-                (env.progress)(note!("warning-terrain-coarse-source"));
-                terrain
+        if fine_cells == 0 && terrain_label == TERRAIN_LABEL {
+            (env.progress)(note!("warning-terrain-coarse-source"));
+        } else if fine_cells > 0 {
+            (env.progress)(note!(
+                "progress-spain-second-coverage-used",
+                count = mdt_tiles.len()
+            ));
+            if fine_cells < total_cells && !manual_terrain_used {
+                let percent = format!(
+                    "{:.1}",
+                    (total_cells - fine_cells) as f64 * 100.0 / total_cells as f64
+                );
+                (env.progress)(note!("warning-spain-terrain-fallback", percent = percent));
             }
-        };
+        }
+        if manual_terrain_used && fine_cells == 0 {
+            (env.progress)(note!("progress-model-read", model = model(MDT02_LABEL)));
+        }
         write_float_raster(&terrain, &root, &out, terrain_label)?;
         let record = |source: &str| WcsRecord {
             source: Some(source.to_owned()),
@@ -608,7 +800,26 @@ impl RasterBackend for IgnRasters {
             return Ok(());
         }
         let surface_path = root.join(SURFACE_RELPATH);
-        if let Some(surface) = surface {
+        let (mds_tiles, mds_errors) = read_local_second_coverage(&root, &links, "MDS02");
+        for (filename, error) in mds_errors {
+            (env.progress)(note!(
+                "warning-spain-second-coverage-file",
+                filename = filename,
+                error = error
+            ));
+        }
+        let mds_refs: Vec<_> = mds_tiles
+            .iter()
+            .map(|(_, raster, tile_crs)| (raster, *tile_crs))
+            .collect();
+        let surface_from_second = if mds_refs.is_empty() {
+            None
+        } else {
+            let empty = Raster::filled(terrain.grid, f32::NAN);
+            let (raster, count) = merge_fine(&empty, &mds_refs, crs);
+            (count > 0).then_some(raster)
+        };
+        if let Some(surface) = manual_surface.or(surface_from_second) {
             write_float_raster(&surface, &root, &surface_path, MDS02_LABEL)?;
             *project.records().surface = Some(record(MDS02_LABEL));
         } else {
@@ -684,10 +895,74 @@ mod tests {
     use freemapper_adapter_api::records::{NdsmRecord, Part, TileRecord, WcsRecord, WmsRecord};
     use freemapper_adapter_api::registry::Registry;
     use freemapper_georef::crs::{LatLon, ProjectedPoint};
+    use freemapper_sources::float_tiff::{encode_float_geotiff, stored_grid};
     use freemapper_sources::wms::{ORTHOPHOTO_PIXEL_M, WmsService, pieces};
     use std::borrow::Cow;
     use std::cell::RefCell;
     use std::path::{Path, PathBuf};
+
+    #[test]
+    fn second_coverage_replaces_fallback_cells_and_keeps_fallback_under_nodata() {
+        let grid = GridSpec {
+            west: 0.0,
+            north: 4.0,
+            pixel_size: 1.0,
+            width: 4,
+            height: 4,
+        };
+        let fallback = Raster::filled(grid, 10.0);
+        let fine_grid = GridSpec {
+            west: 0.0,
+            north: 4.0,
+            pixel_size: 2.0,
+            width: 2,
+            height: 2,
+        };
+        let fine = Raster {
+            grid: fine_grid,
+            data: vec![20.0, 20.0, f32::NAN, 20.0],
+        };
+        let merged = prefer_fine(&fallback, &[(&fine, Crs::Utm30)], Crs::Utm30);
+        assert_eq!(merged.get(0, 0), 20.0);
+        assert_eq!(merged.get(3, 0), 20.0);
+        assert_eq!(merged.get(0, 3), 10.0);
+        assert_eq!(merged.get(3, 3), 20.0);
+    }
+
+    #[test]
+    fn cnig_listing_turns_each_second_coverage_file_into_a_manual_download_link() {
+        let html = r#"<div>MDT02-ETRS89-HU30-0276-2-COB2.TIF</div>
+            <a href="./detalleArchivo?sec=11587258" title="Ver detalles">details</a>
+            <a id="linkDescDir_11587258" title="Descargar"></a>"#;
+        assert_eq!(
+            second_coverage_links(html, "MDT02"),
+            vec![SecondCoverageLink {
+                series: "MDT02".to_string(),
+                filename: "MDT02-ETRS89-HU30-0276-2-COB2.TIF".to_string(),
+                url:
+                    "https://centrodedescargas.cnig.es/CentroDescargas/detalleArchivo?sec=11587258"
+                        .to_string(),
+                crs: Crs::Utm30,
+            }]
+        );
+    }
+
+    #[test]
+    fn mdt02_ascii_is_read_at_two_metres_and_canary_tiles_use_zone_28() {
+        let scratch = tempfile::tempdir().unwrap();
+        let path = scratch.path().join("MDT02-ETRS89-HU29-0001-1-COB2.TIF");
+        std::fs::write(
+            &path,
+            b"ncols 2\nnrows 2\nxllcorner 100\nyllcorner 200\ncellsize 2\nNODATA_value -9999\n1 2\n3 -9999\n",
+        )
+        .unwrap();
+        let raster = decode_second_coverage_file(&path, "MDT02").unwrap();
+        assert_eq!(raster.grid.pixel_size, 2.0);
+        assert_eq!(raster.grid.west, 100.0);
+        assert_eq!(raster.get(0, 0), 1.0);
+        assert!(raster.get(1, 1).is_nan());
+        assert_eq!(tile_crs("MDT02-REGCAN95-0276-2-COB2.ASC"), Some(Crs::Utm28));
+    }
 
     /// A float ASCII answer of the WCS, in its MIME wrapper, rows from the north.
     fn asc(
@@ -1225,6 +1500,23 @@ mod tests {
                 .unwrap();
             Ok(jpeg.into_inner())
         }
+        fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+            self.log.borrow_mut().push(format!("POST {url}"));
+            let product = fields
+                .iter()
+                .find(|field| field.0 == "codSerie")
+                .map(|field| field.1)
+                .unwrap_or("");
+            let (filename, sec) = match product {
+                "MDT02" => ("MDT02-ETRS89-HU30-0276-2-COB2.TIF", "11587258"),
+                "MDS02" => ("MDS02-ETRS89-HU30-0276-2-COB2.TIF", "11587259"),
+                _ => return Ok(Vec::new()),
+            };
+            Ok(
+                format!("<div>{filename}</div><a href=\"./detalleArchivo?sec={sec}\">details</a>")
+                    .into_bytes(),
+            )
+        }
     }
 
     fn run(
@@ -1320,7 +1612,14 @@ mod tests {
             .map(Note::id)
             .filter(|k| k.starts_with("warning-"))
             .collect();
-        assert_eq!(warnings, ["warning-terrain-coarse-source"], "{notes:?}");
+        assert_eq!(
+            warnings,
+            [
+                "warning-spain-second-coverage-links",
+                "warning-terrain-coarse-source"
+            ],
+            "{notes:?}"
+        );
         // The orthophoto is asked in the zone of the map.
         assert!(ign.log.borrow().iter().any(|u| u.starts_with(WMS_URL)
             && u.contains("CRS=EPSG:25830&")
@@ -1521,6 +1820,94 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(error.contains("expected 2 m pixels"), "{error}");
+    }
+
+    #[test]
+    fn local_mdt02_and_mds02_tiles_feed_terrain_and_surface_outputs() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        let tile_grid = GridSpec {
+            west: E - 20.0,
+            north: N + 60.0,
+            pixel_size: 2.0,
+            width: 40,
+            height: 40,
+        };
+        let second_coverage = project.dir.join(SECOND_COVERAGE_DIR);
+        for (folder, filename, height) in [
+            ("mdt02", "MDT02-ETRS89-HU30-0276-2-COB2.TIF", 50.0),
+            ("mds02", "MDS02-ETRS89-HU30-0276-2-COB2.TIF", 70.0),
+        ] {
+            let dir = second_coverage.join(folder);
+            std::fs::create_dir_all(&dir).unwrap();
+            let tile = Raster::filled(tile_grid, height);
+            std::fs::write(dir.join(filename), encode_float_geotiff(&tile).unwrap()).unwrap();
+        }
+
+        let notes = run(&Ign::new(), &mut project, FetchMode::Online).unwrap();
+        let terrain_path = project.dir.join(TERRAIN_RELPATH);
+        let surface_path = project.dir.join(SURFACE_RELPATH);
+        let expected_grid = GridSpec::covering(&area(), 1.0);
+        assert_eq!(stored_grid(&terrain_path).unwrap(), expected_grid);
+        assert_eq!(stored_grid(&surface_path).unwrap(), expected_grid);
+        let sample = |path: &Path| {
+            let file = std::fs::File::open(path).unwrap();
+            let mut decoder = tiff::decoder::Decoder::new(file).unwrap();
+            let (width, _) = decoder.dimensions().unwrap();
+            let tiff::decoder::DecodingResult::F32(values) = decoder.read_image().unwrap() else {
+                panic!("expected Float32 stored model");
+            };
+            values[10 * width as usize + 10]
+        };
+        assert_eq!(sample(&terrain_path), 50.0);
+        assert_eq!(sample(&surface_path), 70.0);
+        assert!(
+            project
+                .terrain
+                .as_ref()
+                .unwrap()
+                .source
+                .as_deref()
+                .unwrap()
+                .contains("MDT02")
+        );
+        assert!(project.surface.is_some());
+        assert!(
+            notes
+                .iter()
+                .any(|note| note.id() == "progress-spain-second-coverage-used")
+        );
+        assert!(
+            notes
+                .iter()
+                .all(|note| note.id() != "warning-terrain-coarse-source")
+        );
+        assert!(
+            notes
+                .iter()
+                .all(|note| note.id() != "warning-spain-terrain-fallback"),
+            "{notes:?}"
+        );
+        let regions = Registry::default();
+        let cache = CacheDir::new(project.dir.join("cache"));
+        let inputs = IgnRasters::new().derive_inputs(
+            &DeriveEnv {
+                regions: &regions,
+                cache: &cache,
+            },
+            &StoredRasters {
+                tiles: &[],
+                ndsm_tiles: &[],
+                orthophoto: None,
+                terrain: project.terrain.as_ref(),
+                surface: project.surface.as_ref(),
+            },
+            &RasterArea {
+                bbox: area(),
+                region_bbox: area(),
+            },
+        );
+        assert!(matches!(inputs.dsm, Some(Ok(HeightInput::Stored))));
     }
 
     #[test]
