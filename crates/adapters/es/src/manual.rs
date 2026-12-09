@@ -301,4 +301,46 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn the_catalogue_rejects_malformed_names_ids_and_sizes() {
+        let row = |name: &str, id: &str, size: &str| {
+            format!(
+                r#"<tr><td data-th="Nombre"><div>{name}</div></td><td data-th="Tamaño&nbsp;(MB)"><div>{size}</div></td><a href="./detalleArchivo?sec={id}">Details</a></tr>"#
+            )
+        };
+        let html = [
+            row("MDT02-ETRS89-HU30-0483-1.TIF", "123", "1,5"),
+            row("MDT02-ETRS89-HU30-0483-1.TIF?x", "123", "1.5"),
+            row("MDT02-ETRS89-HU30-0483-1.TIF", "12x", "1.5"),
+            row("MDT02-ETRS89-HU30-0483-1.TIF", "123", "0"),
+            row("MDT02-ETRS89-HU30-0483-1.TIF", "123", "NaN"),
+        ]
+        .join("\n");
+        assert_eq!(
+            parse_catalogue(&html, Product::Terrain),
+            [Tile {
+                name: "MDT02-ETRS89-HU30-0483-1.TIF".to_owned(),
+                page: format!("{DETAIL}123"),
+                megabytes: 1.5,
+            }]
+        );
+    }
+
+    #[test]
+    fn products_keep_separate_cache_folders_and_tile_names_select_their_utm_zone() {
+        assert_eq!(Product::Terrain.folder(), "mdt02");
+        assert_eq!(Product::Surface.folder(), "mds02");
+        for (name, expected) in [
+            ("MDT02-ETRS89-H29-0483.TIF", Some(Crs::Utm29)),
+            ("MDT02-ETRS89-HU29-0483.TIF", Some(Crs::Utm29)),
+            ("MDT02-ETRS89-H30-0483.TIF", Some(Crs::Utm30)),
+            ("MDT02-ETRS89-HU30-0483.TIF", Some(Crs::Utm30)),
+            ("MDT02-ETRS89-H31-0483.TIF", Some(Crs::Utm31)),
+            ("MDT02-ETRS89-HU31-0483.TIF", Some(Crs::Utm31)),
+            ("MDT02-ETRS89-HU32-0483.TIF", None),
+        ] {
+            assert_eq!(tile_crs(name), expected, "{name}");
+        }
+    }
 }

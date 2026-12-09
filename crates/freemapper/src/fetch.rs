@@ -4203,6 +4203,7 @@ mod tests {
             ("/a", Stubbed::Redirect("/b")),
             ("/b", Stubbed::Body(b"done")),
             ("/away", Stubbed::Redirect("https://evil.example.net/x")),
+            ("/catalogue", Stubbed::Body(b"form result")),
         ]);
         let mut plain = HttpFetcher::local();
         plain.stub = Some(base.trim_end_matches('/').to_string());
@@ -4233,12 +4234,35 @@ mod tests {
             .bound_to(&policy)
             .expect("the check hands the policy on");
         assert_eq!(not_allowed(bound.get("https://geo.example.org/away")), away);
+        assert_eq!(
+            bound
+                .post_form("https://geo.example.org/catalogue", &[("page", "1")])
+                .unwrap(),
+            b"form result"
+        );
         stop.set(true);
         assert!(matches!(
             bound.get("https://geo.example.org/a"),
             Err(FetchError::Cancelled)
         ));
-        assert_eq!(asked.lock().unwrap().len(), 6);
+        assert_eq!(asked.lock().unwrap().len(), 7);
+    }
+
+    #[test]
+    fn a_form_post_works_through_the_http_fetcher_and_its_policy_bound_copy() {
+        let (base, asked) = stub_server(vec![("/catalogue", Stubbed::Body(b"catalogue"))]);
+        let mut plain = HttpFetcher::local();
+        plain.stub = Some(base.trim_end_matches('/').to_string());
+        let url = "https://geo.example.org/catalogue";
+        let fields = [("codSerie", "MDT02"), ("numPagina", "1")];
+        assert_eq!(plain.post_form(url, &fields).unwrap(), b"catalogue");
+
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let bound = plain
+            .bound_to(&policy)
+            .expect("HTTP fetcher is policy-bound");
+        assert_eq!(bound.post_form(url, &fields).unwrap(), b"catalogue");
+        assert_eq!(*asked.lock().unwrap(), ["/catalogue", "/catalogue"]);
     }
 
     /// Geofabrik redirects its `-latest` files to `http` on its own host: the file is asked for

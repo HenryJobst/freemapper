@@ -524,6 +524,7 @@ impl RasterBackend for IgnRasters {
 mod tests {
     use super::*;
     use chrono::NaiveDate;
+    use freemapper_adapter_api::adapter::RegionAdapter;
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::fetch::FetchMode;
     use freemapper_adapter_api::note::Note;
@@ -1080,6 +1081,15 @@ mod tests {
         project: &mut TestProject,
         mode: FetchMode,
     ) -> Result<Vec<Note>, AdapterError> {
+        run_with_skip_surface(fetcher, project, mode, false)
+    }
+
+    fn run_with_skip_surface(
+        fetcher: &dyn Fetcher,
+        project: &mut TestProject,
+        mode: FetchMode,
+        skip_surface: bool,
+    ) -> Result<Vec<Note>, AdapterError> {
         let dir = project.dir.clone();
         let regions = Registry::default();
         let cache = CacheDir::new(dir.join("cache"));
@@ -1091,11 +1101,35 @@ mod tests {
             cache: &cache,
             mode,
             today: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
-            skip_surface: false,
+            skip_surface,
             progress: &mut progress,
         };
         IgnRasters::new().fetch(&mut env, project, &area())?;
         Ok(notes)
+    }
+
+    #[test]
+    fn a_surface_model_is_kept_when_the_caller_skips_it_and_the_record_covers_the_map() {
+        let ign = Ign::new();
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        project.surface = Some(WcsRecord {
+            source: Some("existing source".to_owned()),
+            fetched: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            bbox: stored_bbox(&area()),
+            date: None,
+        });
+        let surface_path = scratch.path().join(SURFACE_RELPATH);
+        std::fs::create_dir_all(surface_path.parent().unwrap()).unwrap();
+        std::fs::write(&surface_path, b"preserved surface").unwrap();
+
+        run_with_skip_surface(&ign, &mut project, FetchMode::Online, true).unwrap();
+
+        assert_eq!(
+            project.surface.as_ref().unwrap().source.as_deref(),
+            Some("existing source")
+        );
+        assert_eq!(std::fs::read(surface_path).unwrap(), b"preserved surface");
     }
 
     #[test]
@@ -1170,6 +1204,14 @@ mod tests {
             .manual_downloads(&service, &cache, &area(), Crs::Utm30)
             .unwrap();
         assert_eq!(manual.len(), 2);
+        let guarded_manual = crate::spain::Spain::new(&[])
+            .rasters()
+            .unwrap()
+            .manual_downloads(&service, &cache, &area(), Crs::Utm30)
+            .unwrap();
+        assert_eq!(guarded_manual.len(), 2);
+        assert_eq!(guarded_manual[0].folder.file_name().unwrap(), "mdt02");
+        assert_eq!(guarded_manual[1].folder.file_name().unwrap(), "mds02");
 
         let grid = GridSpec::covering(&area().buffered(4.0), 2.0);
         let terrain = Raster::filled(grid, 110.0_f32);
@@ -1233,6 +1275,46 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_manual_raster_samples_the_georeferenced_location_not_a_constant_value() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let bbox = area();
+        let source_grid = GridSpec::covering(&bbox.buffered(4.0), 2.0);
+        let mut source = Raster::filled(source_grid, 0.0_f32);
+        for row in 0..source.grid.height {
+            for col in 0..source.grid.width {
+                let easting = source.grid.west + (f64::from(col) + 0.5) * 2.0;
+                let northing = source.grid.north - (f64::from(row) + 0.5) * 2.0;
+                source.set(
+                    col,
+                    row,
+                    ((easting - source.grid.west) + (source.grid.north - northing)) as f32,
+                );
+            }
+        }
+        let folder = cache.provider_dir("spain").join(Product::Terrain.folder());
+        std::fs::create_dir_all(&folder).unwrap();
+        let tile = manual::Tile {
+            name: "MDT02-ETRS89-HU30-0483-1-COB2.TIF".to_owned(),
+            page: String::new(),
+            megabytes: 1.0,
+        };
+        std::fs::write(
+            folder.join(&tile.name),
+            freemapper_sources::float_tiff::encode_float_geotiff(&source).unwrap(),
+        )
+        .unwrap();
+
+        let output = manual::raster(&cache, Product::Terrain, &[tile], &bbox, Crs::Utm30)
+            .unwrap()
+            .expect("the source covers the map");
+        let northwest = output.get(0, 0);
+        let southeast = output.get(output.grid.width - 1, output.grid.height - 1);
+        assert!((8.0..10.0).contains(&northwest), "{northwest}");
+        assert!(southeast > northwest + 50.0, "{northwest}, {southeast}");
     }
 
     #[test]

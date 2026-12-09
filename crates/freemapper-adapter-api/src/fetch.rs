@@ -118,6 +118,29 @@ pub struct FetchedTile {
     pub zip: PathBuf,
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct GetOnly;
+
+    impl Fetcher for GetOnly {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            Err(FetchError::NotFound(url.to_owned()))
+        }
+    }
+
+    #[test]
+    fn form_posts_are_not_supported_by_default() {
+        let error = GetOnly
+            .post_form("https://example.org/catalogue", &[("page", "1")])
+            .unwrap_err();
+        assert!(
+            matches!(error, FetchError::NotFound(url) if url == "https://example.org/catalogue")
+        );
+    }
+}
+
 /// An answer of HTTP `status` (400 or more) with `body` as [`FetchError`]: 404 is
 /// [`FetchError::NotFound`], another 4xx [`FetchError::Refused`] with the text of an OGC
 /// exception report in `body` (MapServer answers a WCS request outside its coverage with a 400

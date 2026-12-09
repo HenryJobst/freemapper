@@ -337,4 +337,39 @@ mod terrain_tests {
         });
         assert!(backend.has_terrain());
     }
+
+    #[test]
+    fn a_raster_backend_has_no_manual_downloads_by_default() {
+        use crate::cache::CacheDir;
+        use crate::fetch::Fetcher;
+        use freemapper_georef::crs::BoundingBox;
+
+        struct NoNetwork;
+        impl Fetcher for NoNetwork {
+            fn get(&self, url: &str) -> Result<Vec<u8>, crate::error::FetchError> {
+                Err(crate::error::FetchError::NotFound(url.to_owned()))
+            }
+        }
+
+        let backend = Plain(ProviderInfo {
+            id: AdapterId::built_in("plain"),
+            cache_dir: None,
+            terrain_source: String::new(),
+            kind: RasterKind::PerArea,
+        });
+        let files = backend
+            .manual_downloads(
+                &NoNetwork,
+                &CacheDir::new(std::env::temp_dir()),
+                &BoundingBox {
+                    min_e: 0.0,
+                    min_n: 0.0,
+                    max_e: 1.0,
+                    max_n: 1.0,
+                },
+                Crs::Utm30,
+            )
+            .unwrap();
+        assert!(files.is_empty());
+    }
 }
