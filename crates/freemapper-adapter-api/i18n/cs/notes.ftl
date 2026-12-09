@@ -16,7 +16,7 @@ warning-terrain-general-model = { $percent } % území mapy nemá model terénu 
 warning-terrain-coarse-source = Model terénu Španělska má buňku 5 m (IGN, z PNOA-LiDAR); vrstevnice, stínování a sklon jsou hrubší než z modelu 1 m a drobné svahy, kupky a jámy se ztrácejí
 warning-terrain-coarse-osni = výšky Severního Irska pocházejí z OSNI 50 m DTM s jednou výškou každých 50 m; vrstevnice, stínování a sklon ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
 warning-terrain-coarse-osni-share = { $percent } % území mapy nemá LiDAR Severního Irska; výšky tam pocházejí z OSNI 50 m DTM s jednou výškou každých 50 m, takže vrstevnice, stínování a sklon tam ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
-warning-catastro-tiles-missing = Catastro neodpověděl pro { $percent } % území mapy; budovy tam mohou chybět
+warning-catastro-tiles-missing = { $cadastre } neodpověděl pro { $percent } % území mapy; budovy tam mohou chybět
 warning-beyond-coverage = část území mapy leží mimo podporované spolkové země. Leží v zahraničí, na moři nebo ve spolkové zemi, kterou freemapper zatím nepodporuje, například v Durynsku. Spolkové země tam nemají data, takže ortofoto může být bílé a ALKIS nedodá budovy ani využití pozemků
 # A warning whose text is an error.
 warning-error = { $error }

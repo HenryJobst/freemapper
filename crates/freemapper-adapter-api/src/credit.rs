@@ -72,6 +72,8 @@ pub struct UsedSources<'a> {
     pub terrain: Option<&'a WcsRecord>,
     /// The stored ALKIS objects (buildings, land use).
     pub alkis: Vec<AlkisUse>,
+    /// Dataset identifiers and fetch days when a region has several ALKIS sources.
+    pub alkis_datasets: Vec<(&'a str, NaiveDate)>,
     /// The stored extra layers: the name of each and how many features it holds.
     pub extra_layers: Vec<(&'a str, usize)>,
     /// The extra templates the project holds (the K5 map of Berlin: `k5`).
@@ -94,6 +96,14 @@ impl UsedSources<'_> {
             .iter()
             .filter(move |record| record.regions.iter().any(|id| id.as_str() == region))
             .map(|record| record.fetched)
+    }
+
+    /// The most recent fetch of an ALKIS dataset.
+    pub fn alkis_dataset_date(&self, dataset: &str) -> Option<NaiveDate> {
+        self.alkis_datasets
+            .iter()
+            .filter_map(|(id, day)| (*id == dataset).then_some(*day))
+            .max()
     }
 
     /// Whether the project holds ALKIS objects of `region`.
@@ -142,6 +152,21 @@ mod tests {
             ]
         );
         assert!(lines_with_licences(&[]).is_empty());
+    }
+
+    #[test]
+    fn a_dataset_credit_uses_its_own_latest_fetch_day() {
+        let used = UsedSources {
+            alkis_datasets: vec![
+                ("navarra", day(2025)),
+                ("gipuzkoa", day(2026)),
+                ("navarra", day(2024)),
+            ],
+            ..UsedSources::default()
+        };
+        assert_eq!(used.alkis_dataset_date("navarra"), Some(day(2025)));
+        assert_eq!(used.alkis_dataset_date("gipuzkoa"), Some(day(2026)));
+        assert_eq!(used.alkis_dataset_date("bizkaia"), None);
     }
 
     #[test]

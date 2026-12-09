@@ -2170,7 +2170,7 @@ names the services and layers (ADR 0235).
 
 Spain is usable: mainland Spain, the Balearic and the Canary Islands, without Ceuta and Melilla. The terrain
 model and the orthophoto (PNOA) come from the Instituto Geográfico Nacional (IGN), open under CC BY 4.0 and without a
-key. The buildings come from the INSPIRE service of the Dirección General del Catastro, also without a key. Paths and
+key. Buildings come from the national or regional INSPIRE cadastre, also without a key. Paths and
 land use come from OpenStreetMap; freemapper downloads the extract of the region (15 to 275 MB), not the one of the
 whole country. A map lies in ETRS89 / UTM 29N, 30N or 31N according to its centre, on the Canary Islands in UTM 28N.
 
@@ -2184,9 +2184,9 @@ Quirks of the data:
   asks each square again once when it fails. A map area of 4 km × 4 km takes close to 200 requests and several
   minutes. When squares stay without an answer, a warning names their share of the map area; the run goes on, and
   buildings may be missing there.
-- Navarre and the Basque Country keep cadastres of their own, which the national service does not hold. For an area
-  there the run warns once (`the Catastro buildings could not be read …`) and takes the buildings from
-  OpenStreetMap. The same happens when the service is down.
+- In Navarre, Araba/Álava, Gipuzkoa and Bizkaia, freemapper queries the local cadastre. Along a provincial boundary it
+  can query two services for the same square. If a required service fails for every square it was asked for,
+  freemapper warns and uses OpenStreetMap buildings for the project.
 - The cadastre licence allows only transformed data to be passed on. freemapper therefore keeps the buildings it
   drew, never the raw answers of the service.
 - On the Canary Islands the terrain model comes from a coverage of its own in REGCAN95. freemapper asks for the
@@ -2195,9 +2195,8 @@ Quirks of the data:
 - No point clouds and no permit notes yet: `freemapper permits` refuses an area in Spain.
 - Example maps show the [old town of Segovia and the forest above Cercedilla](../../examples/international.en.md#spain).
 
-The map area must lie wholly in Spain. Credits: “Obra derivada de PNOA y MDT, CC BY 4.0 scne.es” and “Edificios: ©
-Dirección General del Catastro”, each with the day the data were read, and “© OpenStreetMap contributors, ODbL”. The
-[source reference](../regions/spain-reference.md) names the services and the licence terms (ADR 0245).
+The map area must lie wholly in Spain. The credits name IGN, OpenStreetMap and each cadastre whose buildings were
+stored. The [source reference](../regions/spain-reference.md) gives the service addresses and licences.
 
 ### Portugal
 

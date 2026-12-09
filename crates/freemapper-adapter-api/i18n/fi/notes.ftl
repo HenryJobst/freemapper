@@ -16,7 +16,7 @@ warning-terrain-general-model = { $percent } %:lla karttaalueesta ei ole LiDAR H
 warning-terrain-coarse-source = Espanjan maastomallin ruutukoko on 5 m (IGN, PNOA-LiDAR-aineistosta); korkeuskäyrät, rinnevarjostus ja kaltevuus ovat karkeampia kuin 1 m:n mallista, ja pienet töyräät, kumpareet ja kuopat katoavat
 warning-terrain-coarse-osni = Pohjois-Irlannin korkeudet tulevat OSNI 50 m DTM -mallista, jossa on yksi korkeus 50 metrin välein; korkeuskäyrät, rinnevarjostus ja kaltevuus näyttävät vain maaston karkean muodon, ja töyräät, kumpareet, kuopat ja pienet mäet katoavat
 warning-terrain-coarse-osni-share = { $percent } % kartta-alueesta on ilman Pohjois-Irlannin LiDAR-aineistoa; korkeudet tulevat siellä OSNI 50 m DTM -mallista, jossa on yksi korkeus 50 metrin välein, joten korkeuskäyrät, rinnevarjostus ja kaltevuus näyttävät siellä vain maaston karkean muodon, ja töyräät, kumpareet, kuopat ja pienet mäet katoavat
-warning-catastro-tiles-missing = Catastro ei vastannut { $percent } %:lle kartta-alueesta; sieltä voi puuttua rakennuksia
+warning-catastro-tiles-missing = { $cadastre } ei vastannut { $percent } %:lle kartta-alueesta; sieltä voi puuttua rakennuksia
 warning-beyond-coverage = osa kartta-alueesta on tuettujen osavaltioiden ulkopuolella. Se on ulkomailla, merellä tai osavaltiossa, jota freemapper ei vielä tue, kuten Thüringenissä. Osavaltioilla ei ole siellä tietoja, joten ortokuva voi olla valkoinen eikä ALKIS anna rakennuksia tai maankäyttöä
 # A warning whose text is an error.
 warning-error = { $error }

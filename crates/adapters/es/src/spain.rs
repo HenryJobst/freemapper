@@ -3,8 +3,9 @@
 //! The adapter `spain`: mainland Spain, the Balearic and the Canary Islands as one region. The
 //! outline and the OSM extracts are the 17 regional ones of Geofabrik (16 under `europe/spain`, the
 //! Canary Islands under `africa`), embedded as GeoJSON in WGS 84 and projected to EPSG:25833. Maps
-//! on the Canary Islands lie in zone 28 (EPSG:25828), the others in zone 29, 30 or 31. The buildings are the Catastro's ([`EsCadastre`]), the land use comes
-//! from OSM ([`Coverage::Rasters`], as in Austria); the terrain and the orthophoto are the IGN's.
+//! on the Canary Islands lie in zone 28 (EPSG:25828), the others in zone 29, 30 or 31.
+//! The buildings come from the national and regional cadastres ([`EsCadastre`]), land use
+//! from OSM ([`Coverage::Rasters`]), and the terrain and orthophoto from IGN.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -36,9 +37,16 @@ use crate::rasters::{IgnRasters, ORTHOPHOTO_LAYER, PROVIDER, WMS_URL};
 /// The id of the adapter.
 pub const SPAIN: &str = "spain";
 
-/// The hosts of the data: the elevation services of the IDEE, the orthophoto of IGN and the
-/// INSPIRE services of the Catastro.
-pub const HOSTS: [&str; 3] = ["servicios.idee.es", "www.ign.es", "ovc.catastro.meh.es"];
+/// The hosts of the elevation service, orthophoto and building cadastres.
+pub const HOSTS: [&str; 7] = [
+    "servicios.idee.es",
+    "www.ign.es",
+    "ovc.catastro.meh.es",
+    "inspire.navarra.es",
+    "geo.araba.eus",
+    "b5m.gipuzkoa.eus",
+    "geo.bizkaia.eus",
+];
 
 /// The outline of the mainland and the Balearic Islands, and that of the Canary Islands, WGS 84
 /// (coarse: each holds the sea between its islands).
@@ -70,21 +78,22 @@ fn extract_info(feature: &Feature) -> OsmExtractInfo {
     }
 }
 
-/// The extracts of the regions that keep cadastres of their own, Navarre and the Basque Country,
-/// as one area in EPSG:25833.
-fn own_cadastres(extracts: &FeatureCollection) -> MultiPolygon<f64> {
-    MultiPolygon(
-        extracts
-            .features
-            .iter()
-            .filter(|f| {
-                f.property("id")
-                    .and_then(|id| id.as_str())
-                    .is_some_and(|id| ["navarra", "pais-vasco"].contains(&id))
-            })
-            .flat_map(|f| projected(f).0)
-            .collect(),
-    )
+/// Provincial outlines from Instituto Geográfico Nacional (CC BY 4.0 ign.es).
+fn regional_outlines() -> Vec<MultiPolygon<f64>> {
+    let provinces: FeatureCollection = include_str!("../data/cadastres.geojson")
+        .parse()
+        .expect("the provincial outlines are GeoJSON");
+    cadastre::REGIONAL_SERVICES
+        .iter()
+        .map(|service| {
+            let province = provinces
+                .features
+                .iter()
+                .find(|f| f.property("id").and_then(|id| id.as_str()) == Some(service.id))
+                .expect("each regional service has an embedded outline");
+            projected(province)
+        })
+        .collect()
 }
 
 /// Spain as one region.
@@ -146,15 +155,15 @@ impl Spain {
                 }),
             },
             declared: Declared {
-                revision: 1,
+                revision: 2,
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
-                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 7),
+                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 8),
             },
             rasters: GuardedRasters {
                 inner: IgnRasters::new(),
                 policy: policy.clone(),
             },
-            cadastre: EsCadastre::new(policy.clone(), own_cadastres(&extracts)),
+            cadastre: EsCadastre::new(policy.clone(), regional_outlines()),
             policy,
             boundary: projected(&outline),
             extracts: extracts.features.iter().map(projected).collect(),
@@ -193,38 +202,57 @@ impl RegionAdapter for Spain {
         Some(&self.cadastre)
     }
 
-    /// The OSM buildings stand in where the Catastro has none (Navarre and the Basque Country
-    /// keep cadastres of their own) and while its service is down.
     fn buildings_fall_back_to_osm(&self) -> bool {
         true
     }
 
-    /// The licence of IGN asks for the form `Obra derivada de <product> CC BY 4.0 scne.es` (the
-    /// service names no product date), with the day the data were read; the buildings of the
-    /// Catastro get a line of their own.
-    fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
-        let catastro = used
-            .alkis_fetches(SPAIN)
-            .max()
-            .map(|day| CreditLine::new(format!("{}, {day}", cadastre::CREDIT)));
-        if !used.rasters_from(PROVIDER) {
-            return catastro.into_iter().collect();
+    fn alkis_dataset(&self, oid: &str) -> Option<&'static str> {
+        if oid.starts_with(cadastre::OBJECT_ID_PREFIX) {
+            return Some(SPAIN);
         }
-        [
-            used.terrain.map(|r| r.fetched),
-            used.orthophoto.map(|r| r.fetched),
-        ]
-        .into_iter()
-        .flatten()
-        .max()
-        .map(|day| {
-            CreditLine::new(format!(
+        cadastre::REGIONAL_SERVICES
+            .iter()
+            .find(|service| oid.starts_with(service.id_prefix))
+            .map(|service| service.id)
+    }
+
+    fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
+        let mut lines = Vec::new();
+        if used.rasters_from(PROVIDER)
+            && let Some(day) = [
+                used.terrain.map(|r| r.fetched),
+                used.orthophoto.map(|r| r.fetched),
+            ]
+            .into_iter()
+            .flatten()
+            .max()
+        {
+            lines.push(CreditLine::new(format!(
                 "Obra derivada de PNOA y MDT, CC BY 4.0 scne.es, {day}"
-            ))
-        })
-        .into_iter()
-        .chain(catastro)
-        .collect()
+            )));
+        }
+        let mut has_regional = false;
+        for service in &cadastre::REGIONAL_SERVICES {
+            if let Some(day) = used.alkis_dataset_date(service.id) {
+                has_regional = true;
+                lines.push(CreditLine::with_licence(
+                    format!("{}, {day}", service.credit),
+                    "CC BY 4.0: https://creativecommons.org/licenses/by/4.0/".to_owned(),
+                ));
+            }
+        }
+        // Older project records only named the Spanish adapter. All their buildings were national.
+        let national = used.alkis_dataset_date(SPAIN).or_else(|| {
+            if has_regional {
+                None
+            } else {
+                used.alkis_fetches(SPAIN).max()
+            }
+        });
+        if let Some(day) = national {
+            lines.push(CreditLine::new(format!("{}, {day}", cadastre::CREDIT)));
+        }
+        lines
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {
@@ -236,13 +264,22 @@ impl RegionAdapter for Spain {
         let mut items = self.rasters.estimate(area, env);
         let b = &area.map_bbox;
         let km2 = (b.max_e - b.min_e) * (b.max_n - b.min_n) / 1.0e6;
-        items.push(EstimateItem {
-            what: "Catastro buildings".to_string(),
-            megabytes: (km2 * cadastre::MB_PER_KM2).max(0.1),
-            cached: false,
-            part: Part::MapData,
-            store: Store::Project,
-        });
+        let b = area.bbox_25833;
+        let rect = geo_types::Rect::new((b.min_e, b.min_n), (b.max_e, b.max_n));
+        let (national, regional) = self.cadastre.services_for(&rect);
+        items.extend(
+            national
+                .then_some(("Catastro", cadastre::MB_PER_KM2))
+                .into_iter()
+                .chain(regional.map(|service| (service.name, service.mb_per_km2)))
+                .map(|(name, mb_per_km2)| EstimateItem {
+                    what: format!("{name} buildings"),
+                    megabytes: (km2 * mb_per_km2).max(0.1),
+                    cached: false,
+                    part: Part::MapData,
+                    store: Store::Project,
+                }),
+        );
         items
     }
 }
@@ -438,14 +475,20 @@ mod tests {
     }
 
     #[test]
-    fn requests_go_to_the_three_hosts_and_to_allowed_hosts_only() {
+    fn requests_go_to_the_declared_hosts_and_to_allowed_hosts_only() {
         let spain = Spain::new(&[]);
         let policy = spain.policy().unwrap();
         for url in [
             "https://servicios.idee.es/wcs-inspire/mdt",
             "https://www.ign.es/wms-inspire/pnoa-ma",
             "https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx",
-        ] {
+        ]
+        .into_iter()
+        .chain(
+            cadastre::REGIONAL_SERVICES
+                .iter()
+                .map(|service| service.url),
+        ) {
             assert!(policy.check_url(url).is_ok(), "{url}");
         }
         assert!(policy.check_url("https://example.org/x").is_err());
@@ -472,12 +515,12 @@ mod tests {
         assert_eq!(spain.info().names.de, "Spanien");
         assert_eq!(spain.info().names.en, "Spain");
         assert_eq!(spain.info().coverage, Coverage::Rasters);
-        assert_eq!(spain.declared().unwrap().revision, 1);
-        assert_eq!(spain.declared().unwrap().hosts.len(), 3);
+        assert_eq!(spain.declared().unwrap().revision, 2);
+        assert_eq!(spain.declared().unwrap().hosts.len(), 7);
     }
 
     #[test]
-    fn the_buildings_come_from_the_catastro_and_from_osm_where_it_has_none() {
+    fn the_building_services_fall_back_to_osm_when_unavailable() {
         let spain = Spain::new(&[]);
         assert!(spain.alkis().is_some());
         assert!(!spain.buildings_from_osm());
@@ -487,6 +530,38 @@ mod tests {
             Some(crate::cadastre::OBJECT_ID_PREFIX)
         );
         assert_eq!(crate::cadastre::OBJECT_ID_PREFIX, "ES.SDGC.BU");
+    }
+
+    #[test]
+    fn national_and_regional_building_ids_give_their_own_credits() {
+        let spain = Spain::new(&[]);
+        let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 8).unwrap();
+        let regional = [
+            ("ES.RRTN.BU.1", "navarra", "Gobierno de Navarra"),
+            (
+                "BU.Building.ES.AFA.BU.1",
+                "araba",
+                "Diputación Foral de Álava",
+            ),
+            ("ES.GFA.BU.1", "gipuzkoa", "Diputación Foral de Gipuzkoa"),
+            ("ES.BFA.BU.1", "bizkaia", "Diputación Foral de Bizkaia"),
+        ];
+        for (oid, expected_dataset, provider) in regional {
+            let dataset = spain.alkis_dataset(oid).unwrap();
+            assert_eq!(dataset, expected_dataset);
+            let credits = spain.attribution(&UsedSources {
+                alkis_datasets: vec![
+                    (dataset, day),
+                    (spain.alkis_dataset("ES.SDGC.BU.1").unwrap(), day),
+                ],
+                ..UsedSources::default()
+            });
+            assert_eq!(credits.len(), 2);
+            assert!(credits[0].text.contains(provider));
+            assert!(credits[0].text.ends_with("2026-12-08"));
+            assert!(credits[1].text.contains("Dirección General del Catastro"));
+        }
+        assert_eq!(spain.alkis_dataset("osm/1"), None);
     }
 
     #[test]
@@ -541,98 +616,96 @@ mod tests {
         );
     }
 
-    /// The buildings the Catastro gives for a box of 600 m × 300 m whose south-west corner lies at
-    /// `lat`, `lon`, every tile answering an empty collection, with the notes of the fetch.
-    fn empty_catastro_at(
-        lat: f64,
-        lon: f64,
-    ) -> (
-        Result<freemapper_adapter_api::alkis::AlkisPart, AdapterError>,
-        Vec<freemapper_adapter_api::note::Note>,
-    ) {
+    #[test]
+    fn provincial_routes_select_the_local_service_and_keep_empty_answers() {
         use freemapper_adapter_api::alkis::FetchArea;
         use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::error::{AdapterError, FetchError};
         use freemapper_adapter_api::fetch::FetchMode;
         use freemapper_adapter_api::testing::MapFetcher;
-        let spain = Spain::new(&[]);
-        let corner = Crs::Utm33.forward(LatLon { lat, lon });
-        let region_bbox = BoundingBox {
-            min_e: corner.easting,
-            min_n: corner.northing,
-            max_e: corner.easting + 600.0,
-            max_n: corner.northing + 300.0,
-        };
-        let crs = spain.crs_for(LatLon { lat, lon });
-        let area = FetchArea::new(region_bbox, crs);
-        let fetcher = MapFetcher::default();
-        for tile in cadastre::tiles(&area.bbox) {
-            fetcher.insert(
-                &cadastre::tile_url(&tile, cadastre::request_epsg(crs)),
-                b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\
-                  <gml:FeatureCollection xmlns:gml=\"http://www.opengis.net/gml/3.2\"/>"
-                    .to_vec(),
-            );
-        }
-        let cadastre = EsCadastre {
-            sleep: |_| {},
-            ..EsCadastre::new(spain.policy.clone(), spain.cadastre.own_cadastres.clone())
-        };
-        let regions = Registry::default();
+
+        let mut spain = Spain::new(&[]);
+        spain.cadastre.sleep = |_| {};
+        let registry = Registry::default();
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().join("cache"));
-        let mut notes = Vec::new();
-        let mut progress = |n| notes.push(n);
-        let mut env = AdapterEnv {
-            fetcher: &fetcher,
-            regions: &regions,
-            cache: &cache,
-            mode: FetchMode::Online,
-            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
-            skip_surface: false,
-            progress: &mut progress,
-        };
-        let result = cadastre.buildings(&mut env, &area);
-        assert!(fetcher.calls.get() >= 2);
-        (result, notes)
-    }
 
-    /// A forest near Madrid has no building: that is no failure of the service.
-    #[test]
-    fn an_area_without_buildings_outside_navarre_and_the_basque_country_has_none_and_no_warning() {
-        let (part, notes) = empty_catastro_at(40.80, -4.05);
-        assert!(part.unwrap().features.is_empty());
-        assert!(notes.is_empty(), "{notes:?}");
-    }
-
-    /// Pamplona and Bilbao: the Catastro holds no building there, and the error makes the engine
-    /// take the buildings of OSM with one warning.
-    #[test]
-    fn an_area_without_buildings_in_navarre_or_the_basque_country_is_an_error() {
-        for (name, lat, lon) in [("Pamplona", 42.81, -1.65), ("Bilbao", 43.26, -2.94)] {
-            let (part, notes) = empty_catastro_at(lat, lon);
-            let error = part.unwrap_err();
-            assert!(
-                matches!(
-                    error,
-                    AdapterError::Fetch(freemapper_adapter_api::error::FetchError::Http { .. })
-                ),
-                "{name}: {error:?}"
+        for (lat, lon, service) in [
+            (42.81, -1.65, Some(&cadastre::REGIONAL_SERVICES[0])),
+            (42.85, -2.67, Some(&cadastre::REGIONAL_SERVICES[1])),
+            (43.32, -1.98, Some(&cadastre::REGIONAL_SERVICES[2])),
+            (43.26, -2.94, Some(&cadastre::REGIONAL_SERVICES[3])),
+            (40.80, -4.05, None),
+        ] {
+            let crs = Crs::Utm30;
+            let corner = crs.forward(LatLon { lat, lon });
+            let bbox = BoundingBox {
+                min_e: corner.easting,
+                min_n: corner.northing,
+                max_e: corner.easting + 120.0,
+                max_n: corner.northing + 100.0,
+            };
+            let area = FetchArea {
+                region_bbox: bbox,
+                crs,
+                bbox,
+            };
+            let fetcher = MapFetcher::default();
+            let url = service.map_or_else(
+                || cadastre::tile_url(&bbox, 25830),
+                |service| service.tile_url(&bbox, crs).unwrap(),
             );
-            assert!(error.to_string().contains("Navarre"), "{name}: {error}");
-            assert!(notes.is_empty(), "{name}: {notes:?}");
+            let mut notes = Vec::new();
+            let mut env = AdapterEnv {
+                fetcher: &fetcher,
+                regions: &registry,
+                cache: &cache,
+                mode: FetchMode::Online,
+                today: chrono::NaiveDate::from_ymd_opt(2026, 12, 8).unwrap(),
+                skip_surface: false,
+                progress: &mut |n| notes.push(n),
+            };
+            assert!(matches!(
+                spain.cadastre.buildings(&mut env, &area),
+                Err(AdapterError::Fetch(FetchError::NotFound(_)))
+            ));
+            fetcher.insert(
+                &url,
+                b"<wfs:FeatureCollection xmlns:wfs=\"http://www.opengis.net/wfs/2.0\"/>".to_vec(),
+            );
+            assert!(
+                spain
+                    .cadastre
+                    .buildings(&mut env, &area)
+                    .unwrap()
+                    .features
+                    .is_empty()
+            );
+            assert_eq!(fetcher.calls.get(), 2);
+            assert!(notes.is_empty());
         }
     }
 
     #[test]
-    fn the_own_cadastres_are_navarre_and_the_basque_country() {
-        use geo::Intersects;
+    fn buildings_at_a_provincial_boundary_can_be_asked_of_both_cadastres() {
         let spain = Spain::new(&[]);
-        let own = &spain.cadastre.own_cadastres;
-        assert!(own.intersects(&at(42.81, -1.65)), "Pamplona");
-        assert!(own.intersects(&at(43.26, -2.94)), "Bilbao");
-        for (name, lat, lon) in [("Madrid", 40.42, -3.70), ("Logroño", 42.45, -2.45)] {
-            assert!(!own.intersects(&at(lat, lon)), "{name}");
-        }
+        // The France–Navarra–Gipuzkoa tripoint is near the summit of Larrun, while
+        // this box crosses the Navarra–Gipuzkoa border farther south, near Leitzalarrea.
+        let sw = at(43.06, -1.97);
+        let ne = at(43.16, -1.85);
+        let rect = geo_types::Rect::new(sw.0, ne.0);
+        let (_, regional) = spain.cadastre.services_for(&rect);
+        let ids: Vec<_> = regional.map(|service| service.id).collect();
+        assert_eq!(ids, ["navarra", "gipuzkoa"]);
+
+        // The Ebro valley near the Navarra–Araba–La Rioja tripoint.
+        let rect = geo_types::Rect::new(at(42.46, -2.46).0, at(42.52, -2.36).0);
+        let (national, regional) = spain.cadastre.services_for(&rect);
+        assert!(national);
+        assert_eq!(
+            regional.map(|service| service.id).collect::<Vec<_>>(),
+            ["navarra", "araba"]
+        );
     }
 
     #[test]

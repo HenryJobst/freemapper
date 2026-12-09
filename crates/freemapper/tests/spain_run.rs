@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Maps in Madrid and in Santa Cruz de Tenerife from synthetic answers of the IGN and the
-//! Catastro: the WCS answers float ASCII grids of a slope, the WMS white JPEGs, the WFS of the
-//! Catastro one building, and the OSM extract is the empty one. On the Canary Islands the servers
-//! answer as the real ones did on 2026-12-07: the terrain only for the coverage in EPSG:4083, the
-//! buildings only for EPSG:32628. Nothing here is data of the IGN or the Catastro.
+//! Spain's national and regional building routes through fetch, derive and export, with
+//! synthetic IGN rasters, building footprints and an empty OSM extract.
 
 use std::cell::RefCell;
 
@@ -28,8 +25,11 @@ struct Place {
     extract: &'static str,
     /// The coverage of the terrain the WCS answers; it refuses any other.
     coverage: &'static str,
-    /// The CRS the WFS of the Catastro answers in; it finds nothing in any other.
-    catastro_srs: &'static str,
+    wfs: &'static str,
+    srs_parameter: &'static str,
+    oid: &'static str,
+    dataset: &'static str,
+    credit: &'static str,
 }
 
 /// The Puerta del Sol.
@@ -39,7 +39,11 @@ const MADRID: Place = Place {
     crs: Crs::Utm30,
     extract: "/madrid",
     coverage: "Elevacion25830_5",
-    catastro_srs: "EPSG::25830",
+    wfs: cadastre::WFS_URL,
+    srs_parameter: "srsname=EPSG::25830",
+    oid: "ES.SDGC.BU.1",
+    dataset: "spain",
+    credit: "Dirección General del Catastro",
 };
 
 /// The Plaza de España of Santa Cruz de Tenerife.
@@ -49,7 +53,24 @@ const TENERIFE: Place = Place {
     crs: Crs::Utm28,
     extract: "/canary-islands",
     coverage: "Elevacion4083_5",
-    catastro_srs: "EPSG::32628",
+    wfs: cadastre::WFS_URL,
+    srs_parameter: "srsname=EPSG::32628",
+    oid: "ES.SDGC.BU.1",
+    dataset: "spain",
+    credit: "Dirección General del Catastro",
+};
+
+const PAMPLONA: Place = Place {
+    lat: 42.817,
+    lon: -1.644,
+    crs: Crs::Utm30,
+    extract: "/navarra",
+    coverage: "Elevacion25830_5",
+    wfs: "https://inspire.navarra.es/services/BU/wfs",
+    srs_parameter: "srsName=urn:ogc:def:crs:EPSG::25830",
+    oid: "ES.RRTN.BU.1",
+    dataset: "navarra",
+    credit: "Servicio proporcionado por el Gobierno de Navarra.",
 };
 
 /// A square of about 300 m around the centre.
@@ -121,7 +142,7 @@ impl Spain {
              xmlns:wfs=\"http://www.opengis.net/wfs/2.0\" \
              xmlns:bu-core2d=\"http://inspire.jrc.ec.europa.eu/schemas/bu-core2d/2.0\" \
              xmlns:bu-ext2d=\"http://inspire.jrc.ec.europa.eu/schemas/bu-ext2d/2.0\">\
-             <wfs:member><bu-ext2d:Building gml:id=\"ES.SDGC.BU.1\">\
+             <wfs:member><bu-ext2d:Building gml:id=\"{}\">\
              <bu-core2d:conditionOfConstruction>functional</bu-core2d:conditionOfConstruction>\
              <bu-core2d:geometry><bu-core2d:BuildingGeometry><bu-core2d:geometry>\
              <gml:Surface gml:id=\"Surface_1\"><gml:patches><gml:PolygonPatch><gml:exterior>\
@@ -129,7 +150,8 @@ impl Spain {
              </gml:LinearRing></gml:exterior></gml:PolygonPatch></gml:patches></gml:Surface>\
              </bu-core2d:geometry></bu-core2d:BuildingGeometry></bu-core2d:geometry>\
              <bu-ext2d:currentUse>1_residential</bu-ext2d:currentUse>\
-             </bu-ext2d:Building></wfs:member></gml:FeatureCollection>"
+             </bu-ext2d:Building></wfs:member></gml:FeatureCollection>",
+            place.oid
         );
         Self {
             place,
@@ -191,8 +213,8 @@ impl Fetcher for Spain {
             Ok(Self::heights(url))
         } else if url.starts_with(WMS_URL) {
             Ok(Self::jpeg(url))
-        } else if url.starts_with(cadastre::WFS_URL) {
-            if value(url, "srsname=") != self.place.catastro_srs {
+        } else if url.starts_with(self.place.wfs) {
+            if !url.contains(self.place.srs_parameter) {
                 return Ok(exception("No records founded for BBOX and SRS provided"));
             }
             Ok(self.building.clone())
@@ -239,6 +261,22 @@ fn a_map_of_santa_cruz_de_tenerife_is_made_in_zone_28() {
     );
 }
 
+#[test]
+fn a_map_of_pamplona_draws_and_credits_the_regional_cadastre() {
+    let requests = make_map(PAMPLONA, "pamplona");
+    assert!(
+        !requests
+            .iter()
+            .any(|url| url.starts_with(cadastre::WFS_URL))
+    );
+    assert!(requests.iter().any(|url| {
+        url.starts_with(PAMPLONA.wfs)
+            && url.contains("typeNames=BU:Building")
+            && url.contains("&bbox=42.")
+            && url.ends_with(",urn:ogc:def:crs:EPSG::4326")
+    }));
+}
+
 /// Makes a sprint map at `place` in the folder `name` from the synthetic servers and checks what
 /// every map of Spain holds; returns the requests.
 fn make_map(place: Place, name: &str) -> Vec<String> {
@@ -258,7 +296,7 @@ fn make_map(place: Place, name: &str) -> Vec<String> {
     };
     fetch_project(&dir, &server, &cache, FetchMode::Online, &mut note).unwrap();
     let requests = server.requests.borrow().clone();
-    for service in [WCS_URL, WMS_URL, cadastre::WFS_URL] {
+    for service in [WCS_URL, WMS_URL, place.wfs] {
         assert!(
             requests.iter().any(|r| r.starts_with(service)),
             "{service}: {requests:?}"
@@ -266,10 +304,12 @@ fn make_map(place: Place, name: &str) -> Vec<String> {
     }
     // The building of the Catastro is stored, the answer of the WFS is not.
     let buildings = std::fs::read_to_string(dir.join("data/alkis-buildings.geojson")).unwrap();
-    assert!(buildings.contains("ES.SDGC.BU.1"), "{buildings}");
+    assert!(buildings.contains(place.oid), "{buildings}");
     assert!(!buildings.contains("posList"), "{buildings}");
     let loaded = ProjectFile::load(&dir).unwrap();
-    assert_eq!(loaded.buildings.as_ref().map(|b| b.count), Some(1));
+    let stored = loaded.buildings.unwrap();
+    assert_eq!(stored.count, 1);
+    assert_eq!(stored.datasets, [place.dataset]);
     assert!(
         !lines
             .borrow()
@@ -293,10 +333,13 @@ fn make_map(place: Place, name: &str) -> Vec<String> {
         );
     }
     let attribution = std::fs::read_to_string(dir.join("ATTRIBUTION.txt")).unwrap();
-    for named in ["PNOA", "scne.es", "Dirección General del Catastro"] {
+    for named in ["PNOA", "scne.es", place.credit] {
         assert!(attribution.contains(named), "{named}: {attribution}");
     }
-    // No file of the project holds a raw answer of the Catastro.
+    if place.dataset == "navarra" {
+        assert!(!attribution.contains("Dirección General del Catastro"));
+    }
+    // No file of the project holds a raw WFS answer.
     let mut stack = vec![dir.clone()];
     while let Some(folder) = stack.pop() {
         for entry in std::fs::read_dir(folder).unwrap().flatten() {

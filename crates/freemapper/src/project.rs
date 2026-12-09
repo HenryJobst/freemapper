@@ -606,6 +606,9 @@ pub struct AlkisRecord {
     /// The states whose services delivered objects (missing in projects fetched before Berlin).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub regions: Vec<AdapterId>,
+    /// The individual datasets when a region uses several building services.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub datasets: Vec<String>,
 }
 
 impl AlkisRecord {
@@ -1373,6 +1376,7 @@ fn store_osm_buildings(
     progress(note!("progress-osm-buildings", count = count));
     let bbox = &area.bbox;
     Ok(AlkisRecord {
+        datasets: Vec::new(),
         bbox: [
             bbox.min_e.floor(),
             bbox.min_n.floor(),
@@ -1394,7 +1398,7 @@ pub(crate) fn outside_germany(region_bbox: &BoundingBox) -> bool {
 }
 
 /// The name of the cadastre of the region of a map of `region_bbox`: ALKIS for the German
-/// states, EGiB for Poland, RÚIAN for Czechia, Lantmäteriet for Sweden, swisstopo for Switzerland, BEV for Austria, the Catastro for Spain, the DGT for Portugal. The progress lines and warnings of the cadastre
+/// states, EGiB for Poland, RÚIAN for Czechia, Lantmäteriet for Sweden, swisstopo for Switzerland, BEV for Austria, INSPIRE for Spain, the DGT for Portugal. The progress lines and warnings of the cadastre
 /// downloads name it.
 pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
     match raster_region_in(registry(), region_bbox).map(|adapter| adapter.info().country) {
@@ -1409,8 +1413,7 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         Some(Country::At) => "BEV/Tirol/Wien",
         Some(Country::Gb | Country::GbNir) => "OpenStreetMap",
         Some(Country::Fr) => "IGN",
-        // The buildings of the Catastro; the land use comes from OpenStreetMap.
-        Some(Country::Es) => "Catastro",
+        Some(Country::Es) => "INSPIRE",
         // The land cover COS of the DGT; the buildings come from OpenStreetMap.
         Some(Country::Pt) => "DGT",
         Some(Country::De) | None => "ALKIS",
@@ -2328,6 +2331,18 @@ fn fetch_buildings_into(
         ));
     }
     let record = AlkisRecord {
+        datasets: parsed
+            .buildings
+            .iter()
+            .filter_map(|b| {
+                registry()
+                    .adapters()
+                    .find_map(|adapter| adapter.alkis_dataset(&b.oid))
+            })
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
         bbox: [
             bbox.min_e.floor(),
             bbox.min_n.floor(),
@@ -2414,6 +2429,7 @@ fn fetch_land_use_into(
                 count = land_use.len()
             ));
             Some(Some(AlkisRecord {
+                datasets: Vec::new(),
                 bbox: [
                     bbox.min_e.floor(),
                     bbox.min_n.floor(),
@@ -3489,6 +3505,14 @@ fn used_sources<'a>(project: &'a ProjectFile, registers: &'a [&'a str]) -> UsedS
                 fetched: record.fetched,
             })
             .collect(),
+        alkis_datasets: alkis_records(project)
+            .flat_map(|record| {
+                record
+                    .datasets
+                    .iter()
+                    .map(|id| (id.as_str(), record.fetched))
+            })
+            .collect(),
         // The layers of every set: an adapter's credit asks for the names of its own.
         extra_layers: project
             .extra_sets
@@ -3624,6 +3648,7 @@ pub mod golden {
         };
         let bbox = [0.0, 0.0, 1.0, 1.0];
         let alkis = |regions: Vec<AdapterId>| AlkisRecord {
+            datasets: Vec::new(),
             bbox,
             fetched: date,
             latest_update: None,
@@ -6501,6 +6526,7 @@ mod tests {
                 published: NaiveDate::from_ymd_opt(2026, 1, 26).unwrap(),
             }],
             buildings: Some(AlkisRecord {
+                datasets: Vec::new(),
                 bbox: [421_490.0, 5_821_580.0, 421_737.0, 5_821_897.0],
                 fetched: NaiveDate::from_ymd_opt(2026, 11, 7).unwrap(),
                 latest_update: NaiveDate::from_ymd_opt(2023, 5, 4),
@@ -6508,6 +6534,7 @@ mod tests {
                 regions: vec![regions::BRANDENBURG],
             }),
             land_use: Some(AlkisRecord {
+                datasets: Vec::new(),
                 bbox: [421_490.0, 5_821_580.0, 421_737.0, 5_821_897.0],
                 fetched: NaiveDate::from_ymd_opt(2026, 11, 7).unwrap(),
                 latest_update: NaiveDate::from_ymd_opt(2025, 9, 30),
@@ -6518,6 +6545,7 @@ mod tests {
             nas_layers: BTreeMap::from([(
                 "sonstiges-bauwerk".to_string(),
                 AlkisRecord {
+                    datasets: Vec::new(),
                     bbox: [421_490.0, 5_821_580.0, 421_737.0, 5_821_897.0],
                     fetched: NaiveDate::from_ymd_opt(2026, 11, 9).unwrap(),
                     latest_update: NaiveDate::from_ymd_opt(2020, 11, 24),
@@ -6528,6 +6556,7 @@ mod tests {
             tree_layers: BTreeMap::from([(
                 "potsdam".to_string(),
                 AlkisRecord {
+                    datasets: Vec::new(),
                     bbox: [366_200.0, 5_807_100.0, 367_100.0, 5_807_700.0],
                     fetched: NaiveDate::from_ymd_opt(2026, 11, 9).unwrap(),
                     latest_update: NaiveDate::from_ymd_opt(2026, 3, 2),
@@ -7823,6 +7852,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         // The records of a fetch: every online fetch dates them anew.
         let day = NaiveDate::from_ymd_opt(2026, 11, 13).unwrap();
         let record = AlkisRecord {
+            datasets: Vec::new(),
             bbox: [0.0, 0.0, 1.0, 1.0],
             fetched: day,
             latest_update: None,
@@ -12690,6 +12720,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         project.nas_layers.insert(
             "sonstiges-bauwerk".to_string(),
             AlkisRecord {
+                datasets: Vec::new(),
                 bbox: [0.0, 0.0, 1e9, 1e9],
                 fetched: NaiveDate::from_ymd_opt(2026, 11, 9).unwrap(),
                 latest_update: None,
@@ -13300,6 +13331,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, b"{}").unwrap();
         let record = AlkisRecord {
+            datasets: Vec::new(),
             bbox: [0.0; 4],
             fetched: NaiveDate::from_ymd_opt(2026, 11, 8).unwrap(),
             latest_update: None,
@@ -13377,6 +13409,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
 
     fn some_layer_record() -> AlkisRecord {
         AlkisRecord {
+            datasets: Vec::new(),
             bbox: [0.0; 4],
             fetched: NaiveDate::from_ymd_opt(2026, 11, 8).unwrap(),
             latest_update: None,
@@ -13799,6 +13832,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         ];
         for (area, cadastre) in cases {
             let covering = AlkisRecord {
+                datasets: Vec::new(),
                 bbox: [
                     area.bbox.min_e.floor() - 10.0,
                     area.bbox.min_n.floor() - 10.0,
@@ -17828,6 +17862,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
 
     fn record() -> AlkisRecord {
         AlkisRecord {
+            datasets: Vec::new(),
             bbox: [0.0, 0.0, 1.0, 1.0],
             fetched: NaiveDate::from_ymd_opt(2026, 11, 15).unwrap(),
             latest_update: None,

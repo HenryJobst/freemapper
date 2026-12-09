@@ -160,9 +160,8 @@ polygons are the parts of one MultiPolygon in `spain.geojson`.
   map and moved into zone 29 or 31 where the map lies there; each download gives the warning
   `warning-terrain-coarse-source`. No surface model, so no nDSM.
 - Buildings: 300 m tiles, one request every 0.5 s, one retry per tile, duplicates removed by `gml:id`. Tiles that still
-  fail give `warning-catastro-tiles-missing` with their share. An area where every tile answers empty is an error only
-  where it meets Navarre or the Basque Country (the extract polygons of `navarra` and `pais-vasco`); the engine then
-  warns and keeps the OSM buildings. The raw GML is never written to the cache or the project.
+  fail give `warning-catastro-tiles-missing` with their share. This stage used OSM buildings in Navarre and the
+  Basque Country. ADR 0250 adds their regional services. The raw GML is never written to the cache or project.
 - The region is `Coverage::Rasters`: land use comes from OpenStreetMap.
 
 ## In freemapper (stage 2, the Canary Islands, ADR 0247)
@@ -174,6 +173,29 @@ polygons are the parts of one MultiPolygon in `spain.geojson`.
 - Orthophoto: the same WMS with `crs=EPSG:25828`.
 - Buildings: the same tiles, asked in `EPSG::32628`; the coordinates are taken as EPSG:25828.
 - OSM: the extract `africa/canary-islands`; its polygon is the outline of the islands.
+
+## Regional building cadastres (ADR 0250)
+
+| Area | WFS endpoint | Type name | Credit (followed by the fetch day) |
+|---|---|---|---|
+| Navarre | `https://inspire.navarra.es/services/BU/wfs` | `BU:Building` | Edificios: Servicio proporcionado por el Gobierno de Navarra. (CC BY 4.0) |
+| Araba/Álava | `https://geo.araba.eus/WFS_INSPIRE_BU` | `INSPIRE_BU:BU.Building` | Edificios: © Diputación Foral de Álava (CC BY 4.0) |
+| Gipuzkoa | `https://b5m.gipuzkoa.eus/inspire/wfs/gipuzkoa_wfs_bu` | `bu-ext2d:Building` | Edificios: © Diputación Foral de Gipuzkoa, https://b5m.gipuzkoa.eus (CC BY 4.0) |
+| Bizkaia | `https://geo.bizkaia.eus/arcgisserverinspire/rest/services/Catastro/Buildings/MapServer/exts/InspireFeatureDownload/service` | `bu-core2d:Building` | Edificios: © Diputación Foral de Bizkaia (CC BY 4.0) |
+
+The licence and service descriptions are published by the [Government of Navarre](https://geoportal.navarra.es/es/inspire),
+[GeoAraba](https://geo.araba.eus/es/servicios-web), [Gipuzkoa B5M](https://b5m.gipuzkoa.eus/web5000/es/informacion-legal)
+and the [INSPIRE catalogue for Bizkaia](https://datos.gob.es/en/catalogo/e0dat0002-download-service-wfs-buildings-of-bizkaia-spain).
+The provincial outlines are derived from [IGN administrative units](https://api-features.ign.es/collections/administrativeunit),
+CC BY 4.0 ign.es. The feature IDs in download order are `1174488`, `1174458`, `1174477` and `1174505`.
+Only those four outlines are embedded in `crates/adapters/es/data/cadastres.geojson`.
+
+The regional WFS requests use `version=2.0.0`, `srsName=urn:ogc:def:crs:EPSG::25830` and
+`bbox=minLat,minLon,maxLat,maxLon,urn:ogc:def:crs:EPSG::4326`. The output is GML 3.2 with points in
+easting, northing order. The 300 m city-centre probes on 2026-12-08 returned 307 buildings in Pamplona,
+192 in Vitoria-Gasteiz, 193 in Donostia and 94 in Bilbao, with no next-page link. The Araba/Álava and
+Gipuzkoa services reported the same number matched and returned. Navarre and Bizkaia reported
+`numberMatched="unknown"`. Gipuzkoa returned about 2.5 MB for that square.
 
 ## Live checks
 
@@ -197,6 +219,12 @@ held no Canary extract before Tenerife; Las Palmas read it from the cache.
 | Las Palmas de Gran Canaria, Triana | 28 | 59 s | 59 s | cached | 3.4 MB | 400 | 5 m terrain |
 
 Both maps lie in EPSG:25828, and their buildings match the orthophoto in place.
+
+
+On 2026-12-08, `freemapper run --pdf` fetched and exported two sprint maps from the regional
+cadastres. Pamplona (Plaza del Castillo) stored 493 buildings from Navarre. Donostia (Buen Pastor)
+stored 288 buildings from Gipuzkoa. Both maps credit the regional cadastre, and the footprints
+line up with the orthophoto. Both runs reported the 5 m terrain warning.
 
 ## Portugal (not in this stage)
 

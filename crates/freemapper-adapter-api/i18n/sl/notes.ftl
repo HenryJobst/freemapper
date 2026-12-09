@@ -16,7 +16,7 @@ warning-terrain-general-model = { $percent } % območja zemljevida nima modela t
 warning-terrain-coarse-source = Model reliefa Španije ima celico 5 m (IGN, iz PNOA-LiDAR); plastnice, senčenje in naklon so bolj grobi kot iz modela 1 m, majhne brežine, griči in jame pa se izgubijo
 warning-terrain-coarse-osni = višine Severne Irske izhajajo iz OSNI 50 m DTM z eno višino na vsakih 50 m; plastnice, senčenje in naklon kažejo le grobo obliko terena, brežine, griči, jame in majhni hribi pa se izgubijo
 warning-terrain-coarse-osni-share = { $percent } % območja karte nima LiDAR-ja Severne Irske; višine tam izhajajo iz OSNI 50 m DTM z eno višino na vsakih 50 m, zato plastnice, senčenje in naklon tam kažejo le grobo obliko terena, brežine, griči, jame in majhni hribi pa se izgubijo
-warning-catastro-tiles-missing = Catastro se ni odzval za { $percent } % območja zemljevida; tam lahko manjkajo stavbe
+warning-catastro-tiles-missing = { $cadastre } se ni odzval za { $percent } % območja zemljevida; tam lahko manjkajo stavbe
 warning-beyond-coverage = del območja karte leži zunaj podprtih zveznih dežel. Leži v tujini, na morju ali v zvezni deželi, ki je freemapper še ne podpira, na primer v Turingiji. Dežele tam nimajo podatkov, zato je ortofoto lahko bel, ALKIS pa ne da stavb ali rabe tal
 # A warning whose text is an error.
 warning-error = { $error }

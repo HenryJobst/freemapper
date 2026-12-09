@@ -10,6 +10,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 - README: Deutschland steht in der Länderliste als „nutzbar“ wie die anderen Länder statt als „fertig“; die Einschränkung (Thüringen ohne Gelände) nennt die Fußnote. Im Changelog von 0.35.0 heißt Nordirland nutzbar, wie es veröffentlicht wurde, nicht Vorschau.
 
+### Hinzugefügt
+
+- Spanien: Gebäude in Navarra, Araba/Álava, Gipuzkoa und Bizkaia kommen aus den regionalen INSPIRE-Katastern (ADR 0250). Karte und Projekt nennen die verwendeten Kataster. Fällt ein benötigter Dienst aus, warnt freemapper und greift auf OpenStreetMap zurück.
+
 ## [0.35.0] - 2026-12-08
 
 ### Sicherheit

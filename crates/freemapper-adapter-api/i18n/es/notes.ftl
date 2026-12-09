@@ -16,7 +16,7 @@ warning-terrain-general-model = { $percent } % del área del mapa no tiene model
 warning-terrain-coarse-source = El modelo de terreno de España tiene una celda de 5 m (IGN, de PNOA-LiDAR); las curvas de nivel, el sombreado y la pendiente son más toscos que con un modelo de 1 m, y se pierden los pequeños taludes, montículos y hoyos
 warning-terrain-coarse-osni = las alturas de Irlanda del Norte proceden del OSNI 50 m DTM, con una altura cada 50 m; las curvas de nivel, el sombreado y la pendiente solo muestran la forma general del terreno, y se pierden taludes, montículos, hoyos y colinas pequeñas
 warning-terrain-coarse-osni-share = el { $percent } % de la zona del mapa no tiene LiDAR de Irlanda del Norte; las alturas allí proceden del OSNI 50 m DTM, con una altura cada 50 m, así que las curvas de nivel, el sombreado y la pendiente solo muestran allí la forma general del terreno, y se pierden taludes, montículos, hoyos y colinas pequeñas
-warning-catastro-tiles-missing = el Catastro no respondió para el { $percent } % del área del mapa; allí pueden faltar edificios
+warning-catastro-tiles-missing = el { $cadastre } no respondió para el { $percent } % del área del mapa; allí pueden faltar edificios
 warning-beyond-coverage = una parte del área del mapa queda fuera de los estados federados admitidos. Está en el extranjero, en el mar o en un estado que freemapper aún no admite, como Turingia. Los estados no tienen datos allí, así que la ortofoto puede salir en blanco y ALKIS no da edificios ni usos del suelo
 # A warning whose text is an error.
 warning-error = { $error }

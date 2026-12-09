@@ -835,6 +835,7 @@ mod tests {
         project.tree_layers.insert(
             first.clone(),
             freemapper::project::AlkisRecord {
+                datasets: Vec::new(),
                 bbox: [0.0; 4],
                 fetched: today(),
                 latest_update: None,
