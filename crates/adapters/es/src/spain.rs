@@ -159,7 +159,7 @@ impl Spain {
                 }),
             },
             declared: Declared {
-                revision: 2,
+                revision: 3,
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 8),
             },
@@ -542,7 +542,7 @@ mod tests {
         assert_eq!(spain.info().names.de, "Spanien");
         assert_eq!(spain.info().names.en, "Spain");
         assert_eq!(spain.info().coverage, Coverage::Rasters);
-        assert_eq!(spain.declared().unwrap().revision, 2);
+        assert_eq!(spain.declared().unwrap().revision, 3);
         assert_eq!(spain.declared().unwrap().hosts.len(), 8);
     }
 

@@ -68,6 +68,147 @@ const ORTHOPHOTO_MB_PER_KM2: f64 = 6.6;
 /// The cell of the coverage in metres; its grid lies on whole multiples of it.
 const CELL_M: f64 = 5.0;
 
+const CNIG_LISTING: &str =
+    "https://centrodedescargas.cnig.es/CentroDescargas/archivosTotalesSerieVisor";
+const SECOND_COVERAGE_LINKS_FILE: &str = "second-coverage-tiles.md";
+
+fn form_encode(value: &str) -> String {
+    let mut out = String::new();
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.*".contains(&byte) {
+            out.push(byte as char);
+        } else if byte == b' ' {
+            out.push('+');
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+fn cnig_search_fields<'a>(series: &'a str, polygon: &'a str) -> Vec<(&'static str, &'a str)> {
+    vec![
+        ("numPagina", "1"),
+        ("codAgr", "MOMDT"),
+        ("codSerie", series),
+        ("coordenadas", polygon),
+        ("codComAutonoma", ""),
+        ("nomComAutonoma", ""),
+        ("codProvincia", ""),
+        ("nomProvincia", ""),
+        ("codIne", ""),
+        ("nomPoblacion", ""),
+        ("codTipoArchivo", ""),
+        ("codIdiomaInf", ""),
+        ("todaEspania", ""),
+        ("todoMundo", ""),
+        ("idProductor", ""),
+        ("rutaNombre", ""),
+        ("numHoja", ""),
+        ("numHoja25", ""),
+        ("totalArchivos", ""),
+        ("codSubSerie", ""),
+        ("contieneArc", ""),
+        ("keySearch", ""),
+        ("referCatastral", ""),
+        ("idProcShp", ""),
+        ("orderBy", ""),
+    ]
+}
+
+/// Extracts official CNIG detail-page links from the HTML result of a second-coverage search.
+/// The download controls themselves are JavaScript actions requiring CNIG's CAPTCHA flow; the
+/// detail pages are the stable, public links a person can open to download each file.
+fn second_coverage_links(html: &str, series: &str) -> Vec<(String, String)> {
+    let mut links = Vec::new();
+    let mut rest = html;
+    while let Some((before, after)) = rest.split_once("detalleArchivo?sec=") {
+        let id: String = after.chars().take_while(char::is_ascii_digit).collect();
+        let filename = before.rfind(series).and_then(|start| {
+            before[start..]
+                .find(".TIF")
+                .map(|end| &before[start..start + end + 4])
+        });
+        if !id.is_empty()
+            && let Some(filename) = filename
+            && !links.iter().any(|(known, _)| known == filename)
+        {
+            links.push((
+                filename.to_string(),
+                format!(
+                    "https://centrodedescargas.cnig.es/CentroDescargas/detalleArchivo?sec={id}"
+                ),
+            ));
+        }
+        rest = after;
+    }
+    links
+}
+
+/// A search polygon around the projected map area, transformed back to geographic coordinates.
+fn cnig_polygon(bbox: &BoundingBox, crs: Crs) -> Option<String> {
+    let points = [
+        (bbox.min_e, bbox.min_n),
+        (bbox.max_e, bbox.min_n),
+        (bbox.max_e, bbox.max_n),
+        (bbox.min_e, bbox.max_n),
+        (bbox.min_e, bbox.min_n),
+    ];
+    let ring: Option<Vec<[f64; 2]>> = points
+        .into_iter()
+        .map(|(easting, northing)| {
+            crs.inverse(ProjectedPoint { easting, northing })
+                .map(|p| [p.lon, p.lat])
+        })
+        .collect();
+    ring.map(|ring| {
+        serde_json::json!({
+            "type": "FeatureCollection",
+            "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [ring]}}]
+        })
+        .to_string()
+    })
+}
+
+/// Queries the public CNIG file listing and writes official manual download links. Actual binary
+/// downloads are deliberately left to the portal's normal CAPTCHA-protected download action.
+fn write_second_coverage_links(
+    fetcher: &dyn Fetcher,
+    root: &std::path::Path,
+    bbox: &BoundingBox,
+    crs: Crs,
+) -> Result<bool, String> {
+    let polygon =
+        cnig_polygon(bbox, crs).ok_or_else(|| "cannot transform map bounds".to_string())?;
+    let mut links = Vec::new();
+    for series in ["MDT02", "MDS02"] {
+        let fields = cnig_search_fields(series, &polygon);
+        let html = fetcher
+            .post_form(CNIG_LISTING, &fields)
+            .map_err(|error| error.to_string())?;
+        let html = String::from_utf8_lossy(&html);
+        links.extend(second_coverage_links(&html, series));
+    }
+    links.sort_by(|a, b| a.0.cmp(&b.0));
+    links.dedup_by(|a, b| a.0 == b.0);
+    if links.is_empty() {
+        return Ok(false);
+    }
+    let mut markdown = String::from(
+        "# PNOA second-coverage elevation tiles\n\n\
+         The IGN download portal requires its normal CAPTCHA confirmation for each binary download.\n\
+         Open a file's official detail page to download it. Automatic download is not available\n\
+         through the public service. The current Spain terrain in this project remains the 5 m MDT.\n\n",
+    );
+    for (filename, url) in links {
+        markdown.push_str(&format!("- [{filename}]({url})\n"));
+    }
+    let path = root.join(SECOND_COVERAGE_LINKS_FILE);
+    freemapper_adapter_api::fetch::write_inside(root, &path, markdown.as_bytes())
+        .map_err(|error| error.to_string())?;
+    Ok(true)
+}
+
 /// The zone the terrain of a map in `crs` is asked in, and its coverage: zone 28 (the Canary
 /// Islands) its own, every other zone that of zone 30.
 pub fn native(crs: Crs) -> (Crs, &'static str) {
@@ -406,6 +547,16 @@ impl RasterBackend for IgnRasters {
                 return Err(AdapterError::TerrainNotFetched);
             }
             return Ok(require_stored(&out, bbox, TERRAIN_LABEL)?);
+        }
+        match write_second_coverage_links(env.fetcher, &root, bbox, crs) {
+            Ok(true) => (env.progress)(note!(
+                "warning-spain-second-coverage-links",
+                path = root.join(SECOND_COVERAGE_LINKS_FILE).display().to_string()
+            )),
+            Ok(false) => {}
+            Err(error) => {
+                (env.progress)(note!("warning-spain-second-coverage-search", error = error))
+            }
         }
         let mut missing = Vec::new();
         let fine_terrain = read_manual(env, bbox, crs, Product::Terrain, &mut missing)?;

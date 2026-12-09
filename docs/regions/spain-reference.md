@@ -30,6 +30,12 @@ No term read at the original pages restricts use or passing on of a map made fro
 - Not settled by the pages: which row of the table names the 5 m coverage `Elevacion25830_5` and the dated flights
   behind the WMS `pnoa-ma` (a rolling "máxima actualidad" mosaic). The credit line must therefore use the service's
   own string `CC BY 4.0 scne.es` plus the product names, or the dates must be read from the service metadata.
+- The second-coverage products MDT02 and MDS02 are listed at <https://pnoa.ign.es/web/portal/pnoa-lidar/productos-a-descarga>
+  and in the CNIG download centre (<https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt02-segunda-cobertura>,
+  <https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-superficies-mds02-segunda-cobertura>). Their file
+  listing can be queried by map bounds. The binary download action requires the portal's CAPTCHA flow; freemapper
+  writes the official per-file detail links to `second-coverage-tiles.md` and keeps the existing 5 m terrain model.
+  The second-coverage rasters are not yet incorporated into terrain or surface-model generation.
 
 ### Dirección General del Catastro (INSPIRE services)
 
@@ -59,6 +65,7 @@ No term read at the original pages restricts use or passing on of a map made fro
 |---|---|---|
 | Terrain model | `servicios.idee.es` | WCS 2.0.1 `/wcs-inspire/mdt`, coverage `Elevacion25830_5` |
 | Orthophoto | `www.ign.es` | WMS 1.3.0 `/wms-inspire/pnoa-ma`, layer `OI.OrthoimageCoverage` |
+| Second-coverage MDT02/MDS02 listings | `centrodedescargas.cnig.es` | Public map-bounds search; detail links saved in `second-coverage-tiles.md`; binary downloads require CAPTCHA |
 | Buildings | `ovc.catastro.meh.es` | WFS 2.0 `/INSPIRE/wfsBU.aspx` |
 | OSM | `download.geofabrik.de` | regional extracts `europe/spain/<id>/<id>-latest.osm.pbf` |
 

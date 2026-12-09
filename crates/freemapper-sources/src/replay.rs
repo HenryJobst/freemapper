@@ -138,6 +138,12 @@ impl Recorded {
 /// Method, URL and range: what makes two requests the same.
 type Key = (String, String, Option<String>);
 
+/// A recording key for a form request. Keep only a digest of the body in the key: portal search
+/// geometry is reproducible, while a form may also contain credentials in other adapters.
+fn post_key(url: &str, body: &str) -> String {
+    format!("{url}#form-sha256={}", sha256_hex(body.as_bytes()))
+}
+
 /// The index of a recording.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -367,6 +373,11 @@ impl Fetcher for ReplayFetcher {
         self.body(self.answer(&logged, "GET", url, None)?)
     }
 
+    fn post_form(&self, url: &str, _referer: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+        let logged = format!("POST {url}");
+        self.body(self.answer(&logged, "POST", &post_key(url, body), None)?)
+    }
+
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
         let recorded = self.answer(&format!("HEAD {url}"), "HEAD", url, None)?;
         Ok(recorded.last_modified)
@@ -492,6 +503,17 @@ impl<F: Fetcher> Fetcher for RecordingFetcher<F> {
         answer
     }
 
+    fn post_form(&self, url: &str, referer: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+        self.begin(format!("POST {url}"), url)?;
+        let answer = self.inner.post_form(url, referer, body);
+        let entry = Recorded::request("POST", &post_key(url, body), None);
+        match &answer {
+            Ok(bytes) => self.keep_body(entry, bytes)?,
+            Err(error) => self.keep(entry.failed(error)),
+        }
+        answer
+    }
+
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
         self.begin(format!("HEAD {url}"), url)?;
         let answer = self.inner.last_modified(url);
@@ -550,6 +572,56 @@ mod tests {
     use freemapper_adapter_api::testing::MapFetcher;
 
     use super::*;
+
+    struct FormFetcher;
+
+    impl Fetcher for FormFetcher {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            Err(FetchError::NotFound(url.to_string()))
+        }
+
+        fn post_form(&self, _url: &str, _referer: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+            Ok(format!("answer to {body}").into_bytes())
+        }
+    }
+
+    #[test]
+    fn form_searches_are_recorded_and_replayed_by_body_digest() {
+        let dir = tempfile::tempdir().unwrap();
+        let index = dir.path().join(INDEX_FILE);
+        let recorder = RecordingFetcher::new(FormFetcher, &index, dir.path());
+        assert_eq!(
+            recorder
+                .post_form(
+                    "https://geo.example.org/search",
+                    "https://geo.example.org/page",
+                    "bbox=1,2"
+                )
+                .unwrap(),
+            b"answer to bbox=1,2"
+        );
+        recorder.save().unwrap();
+        let replay = ReplayFetcher::from_dir(dir.path()).unwrap();
+        assert_eq!(
+            replay
+                .post_form(
+                    "https://geo.example.org/search",
+                    "https://geo.example.org/page",
+                    "bbox=1,2"
+                )
+                .unwrap(),
+            b"answer to bbox=1,2"
+        );
+        assert!(
+            replay
+                .post_form(
+                    "https://geo.example.org/search",
+                    "https://geo.example.org/page",
+                    "bbox=3,4"
+                )
+                .is_err()
+        );
+    }
 
     /// Records two answers and an error through a recorder and returns the folder.
     fn recorded() -> tempfile::TempDir {
