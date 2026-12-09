@@ -666,7 +666,8 @@ impl FreemapperServer {
         description = "What start_pipeline will download for a project: the tiles, each download \
                        with its size in MB, whether it is cached and whether it fits on the disk, \
                        the MB still to download, and under disk the free space of the cache and \
-                       project volumes with messages for what does not fit (tell the user).                        It also lists optional raster files the user can download manually."
+                       project volumes with messages for what does not fit (tell the user). \
+                       It also lists optional raster files the user can download manually."
     )]
     async fn estimate_download(
         &self,
