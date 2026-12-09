@@ -1174,10 +1174,13 @@ mod tests {
         let grid = GridSpec::covering(&area().buffered(4.0), 2.0);
         let terrain = Raster::filled(grid, 110.0_f32);
         let surface = Raster::filled(grid, 114.0_f32);
-        for (file, raster) in manual.iter().zip([terrain, surface]) {
+        for ((file, raster), browser_name) in manual.iter().zip([terrain, surface]).zip([
+            "MDT02-ETRS89-HU30-0483-1-COB2.tif",
+            "MDS02_ETRS89_H30_PM-2_0483-1.tif",
+        ]) {
             std::fs::create_dir_all(&file.folder).unwrap();
             std::fs::write(
-                file.folder.join(&file.name),
+                file.folder.join(browser_name),
                 freemapper_sources::float_tiff::encode_float_geotiff(&raster).unwrap(),
             )
             .unwrap();

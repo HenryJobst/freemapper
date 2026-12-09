@@ -332,3 +332,7 @@ warning-map-preview-failed = a térkép elkészült, de az előnézete hiányzik
 warning-training-no-tree-cover = az edzéstérkép egyben tartja a parkok nyílt területeit: hiányzik a fedettség (data/tree-cover.tif); futtassa újra a `freemapper derive` parancsot
 warning-ocad-no-paper-frames = az OCAD-kiindulópontnak még nincsenek papírkeretei; a templates/paper-frame.omap fájlban vannak, amely egy OOM-sablon
 warning-paper-frames-left-out = a templates/paper-frame.omap fájlból kihagyott papírkeretek: { $count }; egy OOM-térképhez túl messze vannak a térképtől; húzza őket közelebb a térképterülethez a területoldalon
+
+warning-cnig-catalogue = Nem sikerült beolvasni a CNIG { $product } fájllistáját ({ $reason })
+warning-cnig-raster = A CNIG { $product } helyi fájljai nem használhatók ({ $reason })
+warning-cnig-manual-tiles = A részletesebb magassági adatok böngészőben tölthetők le ({ $megabytes } MB). A fájlok és a célmappák itt találhatók: { $path }

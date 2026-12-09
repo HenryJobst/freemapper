@@ -140,11 +140,33 @@ fn folder(cache: &CacheDir, product: Product) -> PathBuf {
     cache.provider_dir("spain").join(product.folder())
 }
 
+/// The catalogue and browser download can use different separators and letter case.
+fn tile_path(folder: &Path, name: &str) -> Option<PathBuf> {
+    let exact = folder.join(name);
+    if exact.is_file() {
+        return Some(exact);
+    }
+    let normalize = |name: &str| name.replace('_', "-").to_ascii_lowercase();
+    let expected = normalize(name);
+    std::fs::read_dir(folder)
+        .ok()?
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_str()
+                .is_some_and(|name| normalize(name) == expected)
+        })
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file())
+        .min()
+}
+
 pub(crate) fn missing(cache: &CacheDir, product: Product, tiles: &[Tile]) -> Vec<ManualRasterFile> {
     let folder = folder(cache, product);
     tiles
         .iter()
-        .filter(|tile| !folder.join(&tile.name).is_file())
+        .filter(|tile| tile_path(&folder, &tile.name).is_none())
         .map(|tile| ManualRasterFile {
             name: tile.name.clone(),
             page: tile.page.clone(),
@@ -173,13 +195,19 @@ pub(crate) fn raster(
     crs: Crs,
 ) -> Result<Option<Raster<f32>>, AdapterError> {
     let folder = folder(cache, product);
-    if tiles.is_empty() || tiles.iter().any(|tile| !folder.join(&tile.name).is_file()) {
+    let Some(paths) = tiles
+        .iter()
+        .map(|tile| tile_path(&folder, &tile.name))
+        .collect::<Option<Vec<_>>>()
+    else {
+        return Ok(None);
+    };
+    if paths.is_empty() {
         return Ok(None);
     }
     let grid = GridSpec::covering(bbox, 1.0);
     let mut result = Raster::filled(grid, f32::NAN);
-    for tile in tiles {
-        let path = folder.join(&tile.name);
+    for (tile, path) in tiles.iter().zip(paths) {
         let invalid = |message| {
             AdapterError::Io(
                 path.clone(),

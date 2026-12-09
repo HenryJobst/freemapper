@@ -215,6 +215,11 @@ Place the unchanged files in `<cache>/spain/mdt02/` and `<cache>/spain/mds02/`. 
 PNOA-LiDAR from IGN/CNIG under CC BY 4.0 scne.es. The 5 m WCS covers missing terrain; the nDSM is derived
 only where the MDS02 files cover the map. The optional lookup is available on the mainland and Balearic Islands.
 
+On 2026-12-09, Segovia exported with both CNIG files. Its nDSM and tree-cover raster were generated,
+and the download list was removed. At the same contour interval, the 5 m export held 61 contours
+with 2,701 vertices, while the 2 m export held 64 contours with 3,288 vertices. The browser served
+the MDS02 file as `MDS02_ETRS89_H30_PM-2_0483-1.tif`. The cache matches either spelling.
+
 ## Live checks
 
 `freemapper fetch` of a sprint map of 400 m × 300 m (500 m × 400 m with the buffer, four cadastre tiles) on
