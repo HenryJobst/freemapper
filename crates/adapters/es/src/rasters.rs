@@ -1133,6 +1133,27 @@ mod tests {
     }
 
     #[test]
+    fn a_surface_model_is_removed_when_the_caller_does_not_skip_it_and_no_surface_is_available() {
+        let ign = Ign::new();
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        project.surface = Some(WcsRecord {
+            source: Some("existing source".to_owned()),
+            fetched: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            bbox: stored_bbox(&area()),
+            date: None,
+        });
+        let surface_path = scratch.path().join(SURFACE_RELPATH);
+        std::fs::create_dir_all(surface_path.parent().unwrap()).unwrap();
+        std::fs::write(&surface_path, b"stale surface").unwrap();
+
+        run_with_skip_surface(&ign, &mut project, FetchMode::Online, false).unwrap();
+
+        assert!(project.surface.is_none());
+        assert!(!surface_path.exists());
+    }
+
+    #[test]
     fn a_fetch_stores_the_terrain_and_the_orthophoto_and_warns_once_of_the_5_m_source() {
         let ign = Ign::new();
         let scratch = tempfile::tempdir().unwrap();
@@ -1313,7 +1334,16 @@ mod tests {
             .expect("the source covers the map");
         let northwest = output.get(0, 0);
         let southeast = output.get(output.grid.width - 1, output.grid.height - 1);
-        assert!((8.0..10.0).contains(&northwest), "{northwest}");
+        let expected = |col: u32, row: u32| {
+            let easting = output.grid.west + (f64::from(col) + 0.5) * output.grid.pixel_size;
+            let northing = output.grid.north - (f64::from(row) + 0.5) * output.grid.pixel_size;
+            (easting - source.grid.west + source.grid.north - northing) as f32
+        };
+        assert!((northwest - expected(0, 0)).abs() < 0.1, "{northwest}");
+        assert!(
+            (southeast - expected(output.grid.width - 1, output.grid.height - 1)).abs() < 0.1,
+            "{southeast}"
+        );
         assert!(southeast > northwest + 50.0, "{northwest}, {southeast}");
     }
 

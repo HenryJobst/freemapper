@@ -4,6 +4,12 @@
 # estimate yet (ADR 0165).
 exclude_globs = ["crates/freemapper-adapter-api/src/testing.rs"]
 exclude_re = [
+    # The default deliberately returns no manual files, so replacing its empty vector with another
+    # empty vector is equivalent and cannot be distinguished by a test.
+    "RasterBackend::manual_downloads ->",
+    # `pixel_size` is an f64 near 2.0; no representable value differs from it by exactly 0.001,
+    # so `>` and `>=` at this tolerance have identical behavior.
+    "manual\\.rs.*replace > with >= in raster$",
     "<impl RegionAdapter for Polska>::(attribution|estimate)",
     # The arithmetic of Newton's method: a changed slope or step still converges to the same point
     # within the rounds, so no test can tell the mutant from the original (ADR 0173).

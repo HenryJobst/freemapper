@@ -81,6 +81,12 @@ fn save_green_thresholds(dir: &std::path::Path, asked: Option<&str>) -> Result<(
     Ok(())
 }
 
+fn add_manual_rasters(answer: &mut Value, files: Vec<Value>, megabytes: f64) {
+    if !files.is_empty() {
+        answer["manual_rasters"] = json!({"files": files, "megabytes": megabytes});
+    }
+}
+
 /// Saves the face slope a call asks for (`0`: the default); nothing without one.
 fn save_face_slope(dir: &std::path::Path, asked: Option<f64>) -> Result<(), String> {
     let Some(asked) = asked else {
@@ -681,7 +687,7 @@ impl FreemapperServer {
             let mut answer = estimate_json(&estimate, &cache, &dir, &crate::text::lang());
             let fetcher = HttpFetcher::with_timeout(std::time::Duration::from_secs(8));
             match manual_raster_downloads(&dir, &cache, &fetcher) {
-                Ok(files) if !files.is_empty() => {
+                Ok(files) => {
                     let megabytes: f64 = files.iter().map(|file| file.megabytes).sum();
                     let files: Vec<_> = files
                         .into_iter()
@@ -694,9 +700,8 @@ impl FreemapperServer {
                             })
                         })
                         .collect();
-                    answer["manual_rasters"] = json!({"files": files, "megabytes": megabytes});
+                    add_manual_rasters(&mut answer, files, megabytes);
                 }
-                Ok(_) => {}
                 Err(error) => answer["manual_raster_error"] = json!(describe(&error)),
             }
             Ok(answer)
@@ -1257,6 +1262,19 @@ mod tests {
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("freemapper.toml"), "").unwrap();
         assert_eq!(project_dir(project.to_str().unwrap()).unwrap(), project);
+    }
+
+    #[test]
+    fn empty_manual_raster_estimates_are_left_out_but_nonempty_ones_are_attached() {
+        let mut answer = json!({"estimate": []});
+        add_manual_rasters(&mut answer, Vec::new(), 0.0);
+        assert!(answer.get("manual_rasters").is_none());
+
+        add_manual_rasters(&mut answer, vec![json!({"name": "terrain.tif"})], 12.5);
+        assert_eq!(
+            answer["manual_rasters"],
+            json!({"files": [{"name": "terrain.tif"}], "megabytes": 12.5})
+        );
     }
 
     #[test]

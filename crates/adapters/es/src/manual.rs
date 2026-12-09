@@ -312,6 +312,7 @@ mod tests {
         let html = [
             row("MDT02-ETRS89-HU30-0483-1.TIF", "123", "1,5"),
             row("MDT02-ETRS89-HU30-0483-1.TIF?x", "123", "1.5"),
+            row("MDT02-ETRS89-HU30-0483-1?.TIF", "123", "1.5"),
             row("MDT02-ETRS89-HU30-0483-1.TIF", "12x", "1.5"),
             row("MDT02-ETRS89-HU30-0483-1.TIF", "123", "0"),
             row("MDT02-ETRS89-HU30-0483-1.TIF", "123", "NaN"),
