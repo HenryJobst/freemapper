@@ -3841,7 +3841,7 @@ mod tests {
         std::sync::Arc<std::sync::Mutex<Vec<String>>>,
         Authorizations,
     ) {
-        use std::io::{BufRead as _, BufReader, Write as _};
+        use std::io::{BufRead as _, BufReader, Read as _, Write as _};
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -3855,14 +3855,22 @@ mod tests {
                 let _ = reader.read_line(&mut request);
                 let mut line = String::new();
                 let mut authorization = None;
+                let mut content_length = 0;
                 while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
                     if let Some((name, value)) = line.split_once(':')
                         && name.eq_ignore_ascii_case("authorization")
                     {
                         authorization = Some(value.trim().to_string());
                     }
+                    if let Some((name, value)) = line.split_once(':')
+                        && name.eq_ignore_ascii_case("content-length")
+                    {
+                        content_length = value.trim().parse().unwrap_or(0);
+                    }
                     line.clear();
                 }
+                let mut body = vec![0; content_length];
+                let _ = reader.read_exact(&mut body);
                 let path = request.split(' ').nth(1).unwrap_or("").to_string();
                 log.lock().unwrap().push(path.clone());
                 auth_log.lock().unwrap().push(authorization);
