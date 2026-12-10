@@ -1348,6 +1348,31 @@ mod tests {
     }
 
     #[test]
+    fn a_manual_raster_rejects_pixels_that_are_not_two_metres() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let bbox = area();
+        let source = Raster::filled(GridSpec::covering(&bbox.buffered(4.0), 2.02), 100.0_f32);
+        let folder = cache.provider_dir("spain").join(Product::Terrain.folder());
+        std::fs::create_dir_all(&folder).unwrap();
+        let tile = manual::Tile {
+            name: "MDT02-ETRS89-HU30-0483-1-COB2.TIF".to_owned(),
+            page: String::new(),
+            megabytes: 1.0,
+        };
+        std::fs::write(
+            folder.join(&tile.name),
+            freemapper_sources::float_tiff::encode_float_geotiff(&source).unwrap(),
+        )
+        .unwrap();
+
+        let error = manual::raster(&cache, Product::Terrain, &[tile], &bbox, Crs::Utm30)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("expected 2 m pixels"), "{error}");
+    }
+
+    #[test]
     fn the_orthophoto_is_asked_in_the_zone_of_the_map() {
         let grid = GridSpec::covering(&area(), ORTHOPHOTO_PIXEL_M);
         for (crs, code) in [

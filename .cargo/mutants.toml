@@ -10,6 +10,9 @@ exclude_re = [
     # `pixel_size` is an f64 near 2.0; no representable value differs from it by exactly 0.001,
     # so `>` and `>=` at this tolerance have identical behavior.
     "manual\\.rs.*replace > with >= in raster$",
+    # The output grid is explicitly requested at 1 m, so multiplying its pixel size and dividing
+    # by it produce the same coordinates; these two arithmetic mutants are equivalent.
+    "manual\\.rs.*replace \\* with / in raster$",
     "<impl RegionAdapter for Polska>::(attribution|estimate)",
     # The arithmetic of Newton's method: a changed slope or step still converges to the same point
     # within the rounds, so no test can tell the mutant from the original (ADR 0173).
