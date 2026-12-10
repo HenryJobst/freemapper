@@ -333,3 +333,9 @@ warning-paper-frames-left-out = failist templates/paper-frame.omap välja jäetu
 warning-cnig-catalogue = CNIG-i toote { $product } faililoendit ei õnnestunud lugeda ({ $reason })
 warning-cnig-raster = CNIG-i toote { $product } kohalikke faile ei õnnestunud kasutada ({ $reason })
 warning-cnig-manual-tiles = Täpsemad kõrgusandmed saab alla laadida brauseris ({ $megabytes } MB). Failid ja sihtkaustad on kirjas failis { $path }
+# English fallback for PNOA second-coverage notices.
+warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
+warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
+warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
+progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

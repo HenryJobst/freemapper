@@ -82,6 +82,13 @@ struct SecondCoverageLink {
     crs: Crs,
 }
 
+type LocalSecondCoverageRaster = (String, Raster<f32>, Crs);
+type LocalSecondCoverageError = (String, String);
+type LocalSecondCoverageRead = (
+    Vec<LocalSecondCoverageRaster>,
+    Vec<LocalSecondCoverageError>,
+);
+
 fn tile_crs(filename: &str) -> Option<Crs> {
     if filename.contains("REGCAN95") {
         return Some(Crs::Utm28);
@@ -517,7 +524,7 @@ fn read_local_second_coverage(
     root: &Path,
     links: &[SecondCoverageLink],
     series: &str,
-) -> (Vec<(String, Raster<f32>, Crs)>, Vec<(String, String)>) {
+) -> LocalSecondCoverageRead {
     let folder = if series == "MDT02" { "mdt02" } else { "mds02" };
     let mut rasters = Vec::new();
     let mut errors = Vec::new();
