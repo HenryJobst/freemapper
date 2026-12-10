@@ -735,6 +735,44 @@ mod tests {
     }
 
     #[test]
+    fn a_policy_fetcher_checks_the_form_host_and_forwards_its_fields() {
+        struct FormFetcher<'a> {
+            asked: &'a RefCell<Vec<String>>,
+        }
+        impl Fetcher for FormFetcher<'_> {
+            fn get(&self, _url: &str) -> Result<Vec<u8>, FetchError> {
+                Ok(Vec::new())
+            }
+            fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+                let body = fields
+                    .iter()
+                    .map(|(key, value)| format!("{key}={value}"))
+                    .collect::<Vec<_>>()
+                    .join("&");
+                self.asked.borrow_mut().push(format!("{url}|{body}"));
+                Ok(body.into_bytes())
+            }
+        }
+
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let asked = RefCell::new(Vec::new());
+        let plain = FormFetcher { asked: &asked };
+        let fetcher = PolicyFetcher::new(&plain, &policy);
+        let answer = fetcher
+            .post_form("https://geo.example.org/listing", &[("codSerie", "MDT02")])
+            .unwrap();
+        assert_eq!(answer, b"codSerie=MDT02");
+        assert!(matches!(
+            fetcher.post_form("https://evil.example.net/listing", &[("x", "y")]),
+            Err(FetchError::NotAllowed { .. })
+        ));
+        assert_eq!(
+            *asked.borrow(),
+            ["https://geo.example.org/listing|codSerie=MDT02"]
+        );
+    }
+
+    #[test]
     fn urls_are_https_on_443_with_a_dns_name() {
         for (url, host) in [
             ("https://geodienste.hamburg.de/wms", "geodienste.hamburg.de"),

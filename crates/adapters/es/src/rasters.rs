@@ -930,10 +930,185 @@ mod tests {
             data: vec![20.0, 20.0, f32::NAN, 20.0],
         };
         let merged = prefer_fine(&fallback, &[(&fine, Crs::Utm30)], Crs::Utm30);
+        let (_, fine_cells) = merge_fine(&fallback, &[(&fine, Crs::Utm30)], Crs::Utm30);
+        assert_eq!(fine_cells, 12);
         assert_eq!(merged.get(0, 0), 20.0);
         assert_eq!(merged.get(3, 0), 20.0);
         assert_eq!(merged.get(0, 3), 10.0);
         assert_eq!(merged.get(3, 3), 20.0);
+    }
+
+    #[test]
+    fn boxes_intersect_only_when_their_areas_overlap() {
+        let a = BoundingBox {
+            min_e: 0.0,
+            min_n: 0.0,
+            max_e: 10.0,
+            max_n: 10.0,
+        };
+        let overlap = BoundingBox {
+            min_e: 9.0,
+            min_n: 9.0,
+            max_e: 11.0,
+            max_n: 11.0,
+        };
+        let touches = BoundingBox {
+            min_e: 10.0,
+            min_n: 2.0,
+            max_e: 12.0,
+            max_n: 8.0,
+        };
+        let east = BoundingBox {
+            min_e: 11.0,
+            min_n: 2.0,
+            max_e: 12.0,
+            max_n: 8.0,
+        };
+        let north = BoundingBox {
+            min_e: 2.0,
+            min_n: 11.0,
+            max_e: 8.0,
+            max_n: 12.0,
+        };
+
+        assert!(boxes_intersect(&a, &overlap));
+        assert!(!boxes_intersect(&a, &touches));
+        assert!(!boxes_intersect(&a, &east));
+        assert!(!boxes_intersect(&a, &north));
+    }
+
+    #[test]
+    fn fine_tiles_are_placed_in_later_grid_pieces() {
+        let map = Raster::filled(
+            GridSpec {
+                west: 0.0,
+                north: 1.0,
+                pixel_size: 1.0,
+                width: 1001,
+                height: 1,
+            },
+            5.0,
+        );
+        let fine = Raster::filled(
+            GridSpec {
+                west: 0.0,
+                north: 1.0,
+                pixel_size: 2.0,
+                width: 501,
+                height: 1,
+            },
+            20.0,
+        );
+
+        let (merged, fine_cells) = merge_fine(&map, &[(&fine, Crs::Utm30)], Crs::Utm30);
+
+        assert_eq!(merged.get(1000, 0), 20.0);
+        assert_eq!(fine_cells, 1001);
+
+        let tall_map = Raster::filled(
+            GridSpec {
+                west: 0.0,
+                north: 1001.0,
+                pixel_size: 1.0,
+                width: 1,
+                height: 1001,
+            },
+            5.0,
+        );
+        let tall_fine = Raster::filled(
+            GridSpec {
+                west: 0.0,
+                north: 1001.0,
+                pixel_size: 2.0,
+                width: 1,
+                height: 501,
+            },
+            20.0,
+        );
+        let (merged, fine_cells) = merge_fine(&tall_map, &[(&tall_fine, Crs::Utm30)], Crs::Utm30);
+        assert_eq!(merged.get(0, 1000), 20.0);
+        assert_eq!(fine_cells, 1001);
+    }
+
+    #[test]
+    fn second_coverage_filename_checks_reject_unsafe_names() {
+        assert!(safe_tile_filename("MDT02-ETRS89-HU30-0276-2-COB2.TIF"));
+        assert!(!safe_tile_filename(""));
+        assert!(!safe_tile_filename(&"a".repeat(181)));
+        assert!(!safe_tile_filename("../tile.TIF"));
+        assert!(!safe_tile_filename("tile/name.TIF"));
+        assert!(!safe_tile_filename("tile name.TIF"));
+    }
+
+    #[test]
+    fn form_fields_encode_spaces_and_reserved_bytes() {
+        assert_eq!(form_encode("MDT02 tile+1%"), "MDT02+tile%2B1%25");
+    }
+
+    #[test]
+    fn the_cnig_search_polygon_is_a_closed_geojson_ring() {
+        let polygon = cnig_polygon(&area(), Crs::Utm30).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&polygon).unwrap();
+        let ring = value["features"][0]["geometry"]["coordinates"][0]
+            .as_array()
+            .unwrap();
+        assert_eq!(ring.len(), 5);
+        assert_eq!(ring.first(), ring.last());
+        assert_ne!(ring[0], serde_json::Value::Null);
+        assert_ne!(polygon, "");
+    }
+
+    #[test]
+    fn writing_second_coverage_links_names_each_series_and_reports_write_errors() {
+        let scratch = tempfile::tempdir().unwrap();
+        let links = ["MDT02", "MDS02"].map(|series| SecondCoverageLink {
+            series: series.to_owned(),
+            filename: format!("{series}-ETRS89-HU30-0276-2-COB2.TIF"),
+            url: format!("https://example.org/{series}"),
+            crs: Crs::Utm30,
+        });
+        write_second_coverage_links(scratch.path(), &links).unwrap();
+        let written =
+            std::fs::read_to_string(scratch.path().join(SECOND_COVERAGE_LINKS_FILE)).unwrap();
+        assert!(written.contains("data/second-coverage/mdt02/MDT02-"));
+        assert!(written.contains("data/second-coverage/mds02/MDS02-"));
+
+        let blocked = scratch.path().join("blocked");
+        std::fs::create_dir(&blocked).unwrap();
+        std::fs::create_dir(blocked.join(SECOND_COVERAGE_LINKS_FILE)).unwrap();
+        assert!(write_second_coverage_links(&blocked, &links).is_err());
+    }
+
+    #[test]
+    fn second_coverage_catalogue_deduplicates_a_repeated_filename() {
+        let html = r#"<div>MDT02-ETRS89-HU30-0276-2-COB2.TIF</div>
+            <a href="./detalleArchivo?sec=1">first</a>
+            <div>MDT02-ETRS89-HU30-0276-2-COB2.TIF</div>
+            <a href="./detalleArchivo?sec=2">duplicate</a>"#;
+        let links = second_coverage_links(html, "MDT02");
+        assert_eq!(links.len(), 1);
+        assert!(links[0].url.ends_with("sec=1"));
+    }
+
+    #[test]
+    fn second_coverage_files_reject_wrong_cell_size_and_check_the_size_limit_first() {
+        let scratch = tempfile::tempdir().unwrap();
+        let wrong_grid = scratch.path().join("wrong.asc");
+        std::fs::write(
+            &wrong_grid,
+            b"ncols 2\nnrows 2\nxllcorner 100\nyllcorner 200\ncellsize 2.02\nNODATA_value -9999\n1 2\n3 4\n",
+        )
+        .unwrap();
+        let error = decode_second_coverage_file(&wrong_grid, "MDT02").unwrap_err();
+        assert!(error.contains("instead of 2 m"), "{error}");
+
+        let large = scratch.path().join("sparse.asc");
+        std::fs::File::create(&large)
+            .unwrap()
+            .set_len(2 * 1024 * 1024)
+            .unwrap();
+        let error = decode_second_coverage_file(&large, "MDT02").unwrap_err();
+        assert!(!error.contains("file is too large"), "{error}");
     }
 
     #[test]
@@ -1915,6 +2090,45 @@ mod tests {
             },
         );
         assert!(matches!(inputs.dsm, Some(Ok(HeightInput::Stored))));
+    }
+
+    #[test]
+    fn a_partial_second_coverage_reports_the_share_still_using_five_metre_heights() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        let directory = project.dir.join(SECOND_COVERAGE_DIR).join("mdt02");
+        std::fs::create_dir_all(&directory).unwrap();
+        let tile = Raster::filled(
+            GridSpec {
+                west: E - 20.0,
+                north: N + 60.0,
+                pixel_size: 2.0,
+                width: 20,
+                height: 40,
+            },
+            50.0,
+        );
+        std::fs::write(
+            directory.join("MDT02-ETRS89-HU30-0276-2-COB2.TIF"),
+            encode_float_geotiff(&tile).unwrap(),
+        )
+        .unwrap();
+
+        let notes = run(&Ign::new(), &mut project, FetchMode::Online).unwrap();
+        assert!(
+            notes
+                .iter()
+                .any(|note| note.id() == "warning-spain-terrain-fallback"),
+            "{notes:?}"
+        );
+        assert!(
+            project
+                .terrain
+                .unwrap()
+                .source
+                .unwrap()
+                .contains("fallback")
+        );
     }
 
     #[test]

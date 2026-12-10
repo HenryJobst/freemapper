@@ -4521,6 +4521,43 @@ mod tests {
     }
 
     #[test]
+    fn public_form_search_posts_to_the_declared_host() {
+        let (base, asked) = stub_server(vec![("/listing", Stubbed::Body(b"file listing"))]);
+        let fetcher = HttpFetcher::stubbed(declared(), &base);
+        let answer = fetcher
+            .post_form("https://geo.example.org/listing", &[("codSerie", "MDT02")])
+            .unwrap_or_else(|error| panic!("{error}; requests were {:?}", asked.lock().unwrap()));
+        assert_eq!(answer, b"file listing");
+        assert_eq!(*asked.lock().unwrap(), ["/listing"]);
+    }
+
+    #[test]
+    fn a_cancel_checked_policy_binding_forwards_form_posts_and_stops_before_the_next_one() {
+        let (base, asked) = stub_server(vec![("/listing", Stubbed::Body(b"file listing"))]);
+        let fetcher = HttpFetcher::stubbed(declared(), &base);
+        let stopped = Cell::new(false);
+        let cancelled = || stopped.get();
+        let cancel_check = CancelCheck {
+            inner: &fetcher,
+            cancelled: &cancelled,
+        };
+        let bound = cancel_check.bound_to(&declared()).unwrap();
+
+        assert_eq!(
+            bound
+                .post_form("https://geo.example.org/listing", &[("codSerie", "MDT02")])
+                .unwrap(),
+            b"file listing"
+        );
+        stopped.set(true);
+        assert!(matches!(
+            bound.post_form("https://geo.example.org/listing", &[("codSerie", "MDS02")]),
+            Err(FetchError::Cancelled)
+        ));
+        assert_eq!(*asked.lock().unwrap(), ["/listing"]);
+    }
+
+    #[test]
     fn redirect_to_undeclared_host_is_refused() {
         let (base, asked) = stub_server(vec![
             (
