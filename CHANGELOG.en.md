@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- freemapper-core moves to v0.41.1 and serde to 1.0.230, because serde 1.0.229 was yanked.
 - README: Germany is listed as "usable" like the other countries instead of "complete"; the footnote names the limit (Thuringia without terrain). In the changelog of 0.35.0 Northern Ireland is usable, as released, not a preview.
 
 ### Added

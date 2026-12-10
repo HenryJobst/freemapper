@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- freemapper-core wechselt auf v0.41.1 und serde auf 1.0.230, weil serde 1.0.229 zurückgezogen wurde.
 - README: Deutschland steht in der Länderliste als „nutzbar“ wie die anderen Länder statt als „fertig“; die Einschränkung (Thüringen ohne Gelände) nennt die Fußnote. Im Changelog von 0.35.0 heißt Nordirland nutzbar, wie es veröffentlicht wurde, nicht Vorschau.
 
 ### Hinzugefügt
