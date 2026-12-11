@@ -2186,6 +2186,15 @@ Quirks of the data:
   terrain while those files are missing. Run freemapper again after adding the files. A fine model is used when
   its files cover the buffered map area. To replace a map you already exported, use `run --force`. This keeps
   a backup of the old map. The Canary Islands use the automatic 5 m source.
+- IGN lists 2 m second-coverage LiDAR products: MDT02 for terrain and MDS02 for the surface. The project file
+  `second-coverage-tiles.md` lists official download links and target folders. The portal requires manual CAPTCHA
+  confirmation for each binary file. Put MDT02 files, with their listed filenames, in
+  `data/second-coverage/mdt02/` and MDS02 files in `data/second-coverage/mds02/`, then run `fetch` or `run` online
+  again. Valid MDT02 cells replace the 5 m model where they cover it. Missing tiles and no-data cells keep the 5 m
+  fallback; a warning reports its share. The 5 m model is interpolated to the map's 1 m grid, so contours, hillshade
+  and slope remain coarser and small banks, knolls and pits are lost. Contour intervals of 5 m and more fit the data.
+- Loaded MDS02 tiles provide the surface model and therefore an nDSM where they cover the map. Without matching MDS02
+  tiles there is no surface model or nDSM.
 - The cadastre service answers only small pieces. freemapper asks it in squares of 300 m, two requests a second, and
   asks each square again once when it fails. A map area of 4 km × 4 km takes close to 200 requests and several
   minutes. When squares stay without an answer, a warning names their share of the map area; the run goes on, and

@@ -336,3 +336,9 @@ warning-paper-frames-left-out = papirni okvirji, izpuščeni iz templates/paper-
 warning-cnig-catalogue = Seznama datotek CNIG za { $product } ni bilo mogoče prebrati ({ $reason })
 warning-cnig-raster = Lokalnih datotek CNIG za { $product } ni bilo mogoče uporabiti ({ $reason })
 warning-cnig-manual-tiles = Podrobnejše višinske podatke lahko prenesete v brskalniku ({ $megabytes } MB). Datoteke in ciljne mape so navedene v { $path }
+# English fallback for PNOA second-coverage notices.
+warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
+warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
+warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
+progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

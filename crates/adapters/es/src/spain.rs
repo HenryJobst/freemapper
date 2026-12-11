@@ -159,7 +159,7 @@ impl Spain {
                 }),
             },
             declared: Declared {
-                revision: 2,
+                revision: 3,
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 8),
             },
@@ -515,7 +515,10 @@ mod tests {
             cadastre::REGIONAL_SERVICES
                 .iter()
                 .map(|service| service.url),
-        ) {
+        )
+        .chain(std::iter::once(
+            "https://centrodedescargas.cnig.es/CentroDescargas/archivosTotalesSerieVisor",
+        )) {
             assert!(policy.check_url(url).is_ok(), "{url}");
         }
         assert!(policy.check_url("https://example.org/x").is_err());
@@ -542,7 +545,7 @@ mod tests {
         assert_eq!(spain.info().names.de, "Spanien");
         assert_eq!(spain.info().names.en, "Spain");
         assert_eq!(spain.info().coverage, Coverage::Rasters);
-        assert_eq!(spain.declared().unwrap().revision, 2);
+        assert_eq!(spain.declared().unwrap().revision, 3);
         assert_eq!(spain.declared().unwrap().hosts.len(), 8);
     }
 

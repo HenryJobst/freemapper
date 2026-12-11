@@ -32,6 +32,12 @@ an optional 2 m terrain model (MDT02) and surface model (MDS02) for mainland Spa
 The user downloads those files in the browser. The run lists the missing files, their sizes, links and cache
 folders in `terrain-tiles.md` and uses the 5 m terrain until the MDT02 files cover the map area. Pass on the
 optional list and let the user decide. The MCP `estimate_download` tool also lists the files. The cadastre answers only 300 m squares at two requests a second: a 4 km × 4 km area
+from the regional OpenStreetMap extract (15 to 275 MB; the Canary Islands 58 MB, maps there in UTM 28N). The terrain
+uses local MDT02 second-coverage tiles where manually downloaded into `data/second-coverage/mdt02/`, with the 5 m
+IGN model filling gaps; the run warns about the share that remains at 5 m. The fetch writes official download links to
+`second-coverage-tiles.md`; binary downloads still need the IGN portal's manual CAPTCHA. Local MDS02 tiles in
+`data/second-coverage/mds02/` add the surface model and nDSM. Contours, hillshade and slope use the 5 m fallback and
+small banks and knolls may be lost. The cadastre answers only 300 m squares at two requests a second: a 4 km × 4 km area
 takes close to 200 requests and several minutes, so give the run a long timeout. Squares without an answer give a
 `warning:` with their share. Buildings in Navarre, Araba/Álava, Gipuzkoa and Bizkaia come from their regional cadastres.
 If a required cadastre service cannot be read, the run warns and takes the buildings from OpenStreetMap. No point clouds and no

@@ -222,6 +222,27 @@ impl Fetcher for Spain {
             Err(FetchError::NotFound(url.to_string()))
         }
     }
+
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        let body = fields
+            .iter()
+            .map(|(key, value)| format!("{key}={value}"))
+            .collect::<Vec<_>>()
+            .join("&");
+        self.requests
+            .borrow_mut()
+            .push(format!("POST {url} {body}"));
+        assert!(url.contains("archivosTotalesSerieVisor"));
+        let (filename, sec) = if fields.contains(&("codSerie", "MDT02")) {
+            ("MDT02-ETRS89-HU30-0276-2-COB2.TIF", "11587258")
+        } else {
+            ("MDS02-ETRS89-HU30-0276-2-COB2.TIF", "11587259")
+        };
+        Ok(
+            format!("<div>{filename}</div><a href=\"./detalleArchivo?sec={sec}\">details</a>")
+                .into_bytes(),
+        )
+    }
 }
 
 #[test]
@@ -296,6 +317,10 @@ fn make_map(place: Place, name: &str) -> Vec<String> {
     };
     fetch_project(&dir, &server, &cache, FetchMode::Online, &mut note).unwrap();
     let requests = server.requests.borrow().clone();
+    let manual_tiles = std::fs::read_to_string(dir.join("second-coverage-tiles.md")).unwrap();
+    assert!(manual_tiles.contains("MDT02-ETRS89-HU30-0276-2-COB2.TIF"));
+    assert!(manual_tiles.contains("MDS02-ETRS89-HU30-0276-2-COB2.TIF"));
+    assert!(manual_tiles.contains("detalleArchivo?sec=11587258"));
     for service in [WCS_URL, WMS_URL, place.wfs] {
         assert!(
             requests.iter().any(|r| r.starts_with(service)),
