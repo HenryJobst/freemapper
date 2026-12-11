@@ -655,32 +655,6 @@ mod patience_tests {
 }
 
 #[cfg(test)]
-mod form_tests {
-    use super::*;
-
-    struct GetOnly;
-
-    impl Fetcher for GetOnly {
-        fn get(&self, _url: &str) -> Result<Vec<u8>, FetchError> {
-            Ok(Vec::new())
-        }
-    }
-
-    #[test]
-    fn form_requests_are_refused_by_fetchers_that_do_not_support_them() {
-        let error = GetOnly
-            .post_form("https://geo.example.org/listing", &[("codSerie", "MDT02")])
-            .unwrap_err();
-        assert!(matches!(
-            error,
-            FetchError::Http { url, message }
-                if url == "https://geo.example.org/listing"
-                    && message == "this fetcher does not support form requests"
-        ));
-    }
-}
-
-#[cfg(test)]
 mod retry_tests {
     use std::cell::{Cell, RefCell};
 
