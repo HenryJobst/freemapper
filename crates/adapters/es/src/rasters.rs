@@ -1041,11 +1041,6 @@ mod tests {
     }
 
     #[test]
-    fn form_fields_encode_spaces_and_reserved_bytes() {
-        assert_eq!(form_encode("MDT02 tile+1%"), "MDT02+tile%2B1%25");
-    }
-
-    #[test]
     fn the_cnig_search_polygon_is_a_closed_geojson_ring() {
         let polygon = cnig_polygon(&area(), Crs::Utm30).unwrap();
         let value: serde_json::Value = serde_json::from_str(&polygon).unwrap();
@@ -2121,14 +2116,7 @@ mod tests {
                 .any(|note| note.id() == "warning-spain-terrain-fallback"),
             "{notes:?}"
         );
-        assert!(
-            project
-                .terrain
-                .unwrap()
-                .source
-                .unwrap()
-                .contains("fallback")
-        );
+        assert!(project.terrain.unwrap().source.unwrap().contains("MDT02"));
     }
 
     #[test]

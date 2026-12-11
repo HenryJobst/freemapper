@@ -223,12 +223,17 @@ impl Fetcher for Spain {
         }
     }
 
-    fn post_form(&self, url: &str, _referer: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        let body = fields
+            .iter()
+            .map(|(key, value)| format!("{key}={value}"))
+            .collect::<Vec<_>>()
+            .join("&");
         self.requests
             .borrow_mut()
             .push(format!("POST {url} {body}"));
         assert!(url.contains("archivosTotalesSerieVisor"));
-        let (filename, sec) = if body.contains("codSerie=MDT02") {
+        let (filename, sec) = if fields.contains(&("codSerie", "MDT02")) {
             ("MDT02-ETRS89-HU30-0276-2-COB2.TIF", "11587258")
         } else {
             ("MDS02-ETRS89-HU30-0276-2-COB2.TIF", "11587259")
