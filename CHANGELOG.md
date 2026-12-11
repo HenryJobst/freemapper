@@ -18,6 +18,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Spanien: Gebäude in Navarra, Araba/Álava, Gipuzkoa und Bizkaia kommen aus den regionalen INSPIRE-Katastern (ADR 0250). Karte und Projekt nennen die verwendeten Kataster. Fällt ein benötigter Dienst aus, warnt freemapper und greift auf OpenStreetMap zurück.
 - Spanien: Für Festland und Balearen kann freemapper die 2-m-Höhendaten MDT02 und MDS02 des CNIG aus dem Cache lesen (ADR 0251). Fehlende Dateien stehen mit Größen, Links und Zielordnern in `terrain-tiles.md`. Sie laden sie bei Bedarf im Browser. Das 5-m-Modell steht weiterhin automatisch zur Verfügung.
 
+### Behoben
+
+- Native Gebietsansicht: Regressionstests sichern die halb offene Behandlung von Polygonkanten und die Startzeile der Kantenprüfung.
+
 ## [0.35.0] - 2026-12-08
 
 ### Sicherheit

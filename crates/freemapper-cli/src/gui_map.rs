@@ -612,13 +612,13 @@ pub(crate) fn spans(rings: &[Vec<(f32, f32)>], map: Rect, row: f32, inside: bool
     for ring in rings {
         for (&(ax, ay), &(bx, by)) in ring.iter().zip(ring.iter().cycle().skip(1)) {
             // The rows whose middle the edge passes.
-            let first = ((ay.min(by) - map.y) / row - 0.5).ceil().max(0.0) as usize;
+            let first = first_row_at_or_after(map.y, row, ay.min(by));
             for (i, crossing) in crossings.iter_mut().enumerate().skip(first) {
                 let y = middle(i);
                 if y >= ay.max(by) {
                     break;
                 }
-                if (ay > y) != (by > y) {
+                if edge_crosses_row(ay, by, y) {
                     crossing.push(ax + (y - ay) / (by - ay) * (bx - ax));
                 }
             }
@@ -642,6 +642,16 @@ pub(crate) fn spans(rings: &[Vec<(f32, f32)>], map: Rect, row: f32, inside: bool
         }
     }
     out
+}
+
+/// First row whose middle is not above `edge_y`; used to avoid scanning earlier rows.
+fn first_row_at_or_after(map_y: f32, row: f32, edge_y: f32) -> usize {
+    ((edge_y - map_y) / row - 0.5).ceil().max(0.0) as usize
+}
+
+/// Whether an edge crosses a row's middle under the even-odd rule's half-open boundary convention.
+fn edge_crosses_row(ay: f32, by: f32, row_y: f32) -> bool {
+    (ay > row_y) != (by > row_y)
 }
 
 #[cfg(test)]
@@ -680,6 +690,26 @@ mod tests {
         assert_eq!(
             spans(&rings, map, 2.0, true),
             [Rect::new(12.0, 106.0, 6.0, 2.0)]
+        );
+    }
+
+    #[test]
+    fn spans_skip_rows_before_each_edge() {
+        assert_eq!(first_row_at_or_after(100.0, 2.0, 106.0), 3);
+    }
+
+    #[test]
+    fn spans_use_half_open_edges_when_a_row_middle_lies_on_a_boundary() {
+        let rings = [vec![(2.0, 1.5), (8.0, 1.5), (8.0, 4.5), (2.0, 4.5)]];
+        let map = Rect::new(0.0, 0.0, 10.0, 6.0);
+
+        assert_eq!(
+            spans(&rings, map, 1.0, true),
+            [
+                Rect::new(2.0, 1.0, 6.0, 1.0),
+                Rect::new(2.0, 2.0, 6.0, 1.0),
+                Rect::new(2.0, 3.0, 6.0, 1.0),
+            ]
         );
     }
 
