@@ -333,3 +333,7 @@ warning-map-preview-failed = o mapa foi escrito, mas falta a sua pré-visualiza�
 warning-training-no-tree-cover = o mapa de treino mantém inteiras as zonas abertas dos parques: falta a cobertura arbórea (data/tree-cover.tif); executa `freemapper derive` de novo
 warning-ocad-no-paper-frames = o ponto de partida OCAD ainda não tem molduras de papel; estão em templates/paper-frame.omap, um modelo para o OOM
 warning-paper-frames-left-out = molduras de papel deixadas fora de templates/paper-frame.omap: { $count }; estão demasiado longe do mapa para um mapa do OOM; aproxima-as da área do mapa na página da área
+
+warning-cnig-catalogue = Não foi possível ler a lista de ficheiros do CNIG para { $product } ({ $reason })
+warning-cnig-raster = Não foi possível usar os ficheiros locais do CNIG para { $product } ({ $reason })
+warning-cnig-manual-tiles = Os dados de elevação mais detalhados podem ser descarregados no navegador ({ $megabytes } MB). Os ficheiros e as pastas de destino constam de { $path }

@@ -406,3 +406,7 @@ warning-map-preview-failed = žemėlapis įrašytas, bet jo peržiūros nėra: {
 warning-training-no-tree-cover = treniruočių žemėlapis parkų atviras vietas palieka sveikas: trūksta medžių dangos (data/tree-cover.tif); dar kartą paleiskite `freemapper derive`
 warning-ocad-no-paper-frames = OCAD pradinis projektas dar neturi popieriaus rėmelių; jie yra OOM šablone templates/paper-frame.omap
 warning-paper-frames-left-out = iš templates/paper-frame.omap praleisti popieriaus rėmeliai: { $count }; OOM žemėlapiui jie yra per toli nuo žemėlapio; ploto puslapyje patraukite juos arčiau žemėlapio ploto
+
+warning-cnig-catalogue = Nepavyko perskaityti CNIG produkto { $product } failų sąrašo ({ $reason })
+warning-cnig-raster = Nepavyko panaudoti vietinių CNIG produkto { $product } failų ({ $reason })
+warning-cnig-manual-tiles = Tikslesnius aukščio duomenis galima atsisiųsti naršyklėje ({ $megabytes } MB). Failai ir paskirties aplankai nurodyti { $path }

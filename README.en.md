@@ -84,7 +84,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Sweden: no aerial imagery, buildings only from OpenStreetMap; a free Geotorget account is needed.
 - Austria: monuments only as a general hint, without their position.
 - Great Britain: no aerial imagery, buildings only from OpenStreetMap; where LiDAR is missing, only coarse 50 m terrain.
-- Spain: terrain only at 5 m resolution, no surface model, no permit notes.
+- Spain: automatic terrain at 5 m. Optional 2 m terrain and surface files are available for manual download for the mainland and Balearic Islands. No permit notes.
 - Northern Ireland: no aerial imagery, buildings only from OpenStreetMap; away from the LiDAR areas only coarse 50 m terrain.
 - Portugal: you download the terrain model yourself after logging in; no surface model, no permit notes.
 

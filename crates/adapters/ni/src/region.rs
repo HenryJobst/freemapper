@@ -388,6 +388,7 @@ mod tests {
             tiles: &[],
             orthophoto: None,
             terrain,
+            surface: None,
             alkis: Vec::new(),
             alkis_datasets: Vec::new(),
             extra_layers: Vec::new(),

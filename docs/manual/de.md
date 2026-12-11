@@ -2278,7 +2278,13 @@ Besonderheiten der Daten:
   Karte, doch Höhenlinien, Schummerung und Hangneigung bleiben gröber als in den anderen Ländern, und kleine
   Böschungen, Kuppen und Gruben gehen verloren. Beim Laden sagt das eine Warnung. Zu den Daten passen
   Äquidistanzen ab 5 m.
-- Es gibt kein Oberflächenmodell, also hat eine Karte in Spanien kein nDSM und keine Baumbedeckung.
+- Für das Festland und die Balearen sind feinere Höhendaten des CNIG verfügbar. MDT02 ist das 2-m-Geländemodell,
+  MDS02 das 2-m-Oberflächenmodell für das nDSM. Sie laden die Dateien bei Bedarf selbst im Browser herunter.
+  `terrain-tiles.md` im Projekt nennt Dateinamen, Größen, Links und Zielordner (`spain/mdt02/` und `spain/mds02/`
+  im Zwischenspeicher). Bis dahin ist die Karte mit dem 5-m-Modell nutzbar. Starten Sie freemapper erneut, sobald
+  die Dateien im Ordner liegen. Das feinere Modell wird verwendet, wenn die Dateien das Kartengebiet samt Rand
+  abdecken. Um eine bereits exportierte Karte zu ersetzen, verwenden Sie `run --force`. Das behält eine
+  Sicherung der alten Karte. Auf den Kanarischen Inseln kommt das Gelände aus der automatischen 5-m-Quelle.
 - Der Katasterdienst liefert nur kleine Ausschnitte. freemapper fragt ihn in Quadraten von 300 m ab, zwei Anfragen in
   der Sekunde, und fragt ein Quadrat, das scheitert, einmal neu. Ein Kartengebiet von 4 km × 4 km braucht knapp 200
   Anfragen und mehrere Minuten. Bleiben Quadrate ohne Antwort, nennt eine Warnung ihren Anteil am Kartengebiet; der

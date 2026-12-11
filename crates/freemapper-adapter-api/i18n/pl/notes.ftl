@@ -337,3 +337,7 @@ warning-map-preview-failed = mapa jest zapisana, ale brakuje jej podglądu: { $e
 warning-training-no-tree-cover = mapa treningowa zachowuje otwarte tereny parków w całości: brakuje pokrycia drzewami (data/tree-cover.tif); uruchom `freemapper derive` ponownie
 warning-ocad-no-paper-frames = projekt startowy OCAD nie ma jeszcze ramek papieru; są w templates/paper-frame.omap, szablonie dla OOM
 warning-paper-frames-left-out = ramki papieru pominięte w templates/paper-frame.omap: { $count }; leżą za daleko od mapy dla mapy OOM; przesuń je na stronie obszaru bliżej obszaru mapy
+
+warning-cnig-catalogue = Nie udało się odczytać listy plików CNIG dla { $product } ({ $reason })
+warning-cnig-raster = Nie udało się użyć lokalnych plików CNIG dla { $product } ({ $reason })
+warning-cnig-manual-tiles = Dokładniejsze dane wysokościowe można pobrać w przeglądarce ({ $megabytes } MB). Lista plików i folderów docelowych jest w { $path }

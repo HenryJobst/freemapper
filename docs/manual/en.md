@@ -2179,7 +2179,13 @@ Quirks of the data:
 - The finest terrain model the IGN serves has a cell size of 5 m. freemapper interpolates it to the 1 m grid of the
   map, but contours, hillshade and slope stay coarser than in the other countries, and small banks, knolls and pits
   are lost. The download says so in a warning. Contour intervals of 5 m and more fit the data.
-- There is no surface model, so a map in Spain has no nDSM and no tree cover.
+- For mainland Spain and the Balearic Islands, the optional CNIG files give finer terrain (MDT02, 2 m) and an
+  optional surface model (MDS02, 2 m) for the nDSM. The download centre requires a browser interaction, so you
+  download the files yourself. On the first run, open `terrain-tiles.md` in the project for the file names, sizes,
+  links and target folders (`spain/mdt02/` and `spain/mds02/` under the cache). The map is usable with the 5 m
+  terrain while those files are missing. Run freemapper again after adding the files. A fine model is used when
+  its files cover the buffered map area. To replace a map you already exported, use `run --force`. This keeps
+  a backup of the old map. The Canary Islands use the automatic 5 m source.
 - The cadastre service answers only small pieces. freemapper asks it in squares of 300 m, two requests a second, and
   asks each square again once when it fails. A map area of 4 km × 4 km takes close to 200 requests and several
   minutes. When squares stay without an answer, a warning names their share of the map area; the run goes on, and

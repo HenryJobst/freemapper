@@ -87,7 +87,7 @@ in OOM oder OCAD.
 - Schweden: kein Luftbild, Gebäude nur aus OpenStreetMap; nötig ist ein kostenloses Geotorget-Konto.
 - Österreich: Denkmäler nur als allgemeiner Hinweis, ohne ihre Lage.
 - Großbritannien: kein Luftbild, Gebäude nur aus OpenStreetMap; wo LiDAR fehlt, nur grobes 50-m-Gelände.
-- Spanien: Gelände nur mit 5 m Auflösung, kein Oberflächenmodell, keine Genehmigungshinweise.
+- Spanien: automatisch 5-m-Gelände. Auf dem Festland und den Balearen gibt es optionale 2-m-Gelände- und Oberflächendaten zum manuellen Download. Keine Genehmigungshinweise.
 - Nordirland: kein Luftbild, Gebäude nur aus OpenStreetMap; abseits der LiDAR-Gebiete nur grobes 50-m-Gelände.
 - Portugal: das Geländemodell lädt man nach einer Anmeldung selbst herunter; kein Oberflächenmodell, keine Genehmigungshinweise.
 

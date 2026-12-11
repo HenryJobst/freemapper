@@ -394,3 +394,7 @@ warning-paper-frames-left-out = { $count ->
         [one] ihn
        *[other] sie
     } auf der Gebietsseite näher an das Kartengebiet
+
+warning-cnig-catalogue = Die CNIG-Dateiliste für { $product } konnte nicht gelesen werden ({ $reason })
+warning-cnig-raster = Die lokalen CNIG-Dateien für { $product } konnten nicht gelesen werden ({ $reason })
+warning-cnig-manual-tiles = Feinere Höhendaten können Sie bei Bedarf im Browser herunterladen ({ $megabytes } MB). Dateien und Zielordner stehen in { $path }

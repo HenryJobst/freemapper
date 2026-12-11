@@ -5,19 +5,20 @@
 //! On the mainland and the Balearic Islands the terrain exists in EPSG:25830 only: a map in zone 29
 //! or 31 asks it there and lays it on the 1 m grid of the map by bilinear interpolation. The Canary
 //! Islands have a coverage of their own in REGCAN95 / UTM 28 (EPSG:4083), whose metres a map in
-//! EPSG:25828 takes as they are. There is no surface model.
+//! EPSG:25828 takes as they are. Optional CNIG files provide a 2 m terrain and surface model.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
 
+use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, FetchError};
+use freemapper_adapter_api::error::{AdapterError, FetchError, TERRAIN_TILES_MD};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::fetch::{FetchMode, Fetcher, get_with_retries, one_line};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, HeightInput, OrthophotoInput, ProviderInfo, RasterArea, RasterBackend,
-    RasterKind, StoredRasters,
+    DeriveEnv, DeriveInputs, HeightInput, ManualRasterFile, OrthophotoInput, ProviderInfo,
+    RasterArea, RasterBackend, RasterKind, StoredRasters,
 };
 use freemapper_adapter_api::records::{
     AdapterId, EstimateItem, Part, Store, WcsRecord, stored_bbox,
@@ -30,6 +31,8 @@ use freemapper_sources::raster_fetch::{SURFACE_RELPATH, TERRAIN_RELPATH, fetch_w
 use freemapper_sources::warp::{Resample, sample};
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
 
+use crate::manual::{self, Product};
+
 /// The id of the provider.
 pub const PROVIDER: &str = "ignes";
 /// The WCS of the IDEE with the terrain models of the IGN.
@@ -41,6 +44,8 @@ pub const ORTHOPHOTO_LAYER: &str = "OI.OrthoimageCoverage";
 
 /// The terrain model in the project folder.
 const TERRAIN_LABEL: &str = "terrain model (IGN MDT, PNOA-LiDAR)";
+pub(crate) const MDT02_LABEL: &str = "terrain model (CNIG MDT02, PNOA-LiDAR)";
+pub(crate) const MDS02_LABEL: &str = "surface model (CNIG MDS02, PNOA-LiDAR)";
 /// The coverage of the 5 m terrain model in EPSG:25830, the mainland and the Balearic Islands.
 const COVERAGE_ID: &str = "Elevacion25830_5";
 /// The coverage of the 5 m terrain model of the Canary Islands in EPSG:4083 (REGCAN95 / UTM 28),
@@ -293,6 +298,50 @@ fn orthophoto(crs: Crs) -> WmsService {
     }
 }
 
+fn read_manual(
+    env: &mut AdapterEnv<'_>,
+    bbox: &BoundingBox,
+    crs: Crs,
+    product: Product,
+    missing: &mut Vec<ManualRasterFile>,
+) -> Result<Option<Raster<f32>>, AdapterError> {
+    let tiles = match manual::catalogue(env.fetcher, bbox, crs, product) {
+        Ok(tiles) => tiles,
+        Err(FetchError::NotFound(_)) => return Ok(None),
+        Err(
+            error @ (FetchError::Cancelled
+            | FetchError::NotAllowed { .. }
+            | FetchError::HostNotNamed(_)),
+        ) => {
+            return Err(error.into());
+        }
+        Err(error) => {
+            (env.progress)(note!(
+                "warning-cnig-catalogue",
+                product = product.code(),
+                reason = error.to_string()
+            ));
+            return Ok(None);
+        }
+    };
+    let files = manual::missing(env.cache, product, &tiles);
+    if tiles.is_empty() || !files.is_empty() {
+        missing.extend(files);
+        return Ok(None);
+    }
+    let failure = match manual::raster(env.cache, product, &tiles, bbox, crs) {
+        Ok(Some(raster)) => return Ok(Some(raster)),
+        Ok(None) => "the files leave part of the map area uncovered".to_owned(),
+        Err(error) => error.to_string(),
+    };
+    (env.progress)(note!(
+        "warning-cnig-raster",
+        product = product.code(),
+        reason = failure
+    ));
+    Ok(None)
+}
+
 /// The rasters of the IGN: requested for the area and stored in the project folder.
 pub struct IgnRasters {
     info: ProviderInfo,
@@ -322,7 +371,7 @@ impl RasterBackend for IgnRasters {
         &self.info
     }
 
-    /// The orthophoto first, then the terrain model. There is no surface model.
+    /// The orthophoto first, then the terrain and any available surface model.
     fn fetch(
         &self,
         env: &mut AdapterEnv<'_>,
@@ -358,24 +407,81 @@ impl RasterBackend for IgnRasters {
             }
             return Ok(require_stored(&out, bbox, TERRAIN_LABEL)?);
         }
-        (env.progress)(note!("progress-model-read", model = model(TERRAIN_LABEL)));
-        let raster = read_terrain(env.fetcher, bbox, crs)?;
-        (env.progress)(note!("warning-terrain-coarse-source"));
-        write_float_raster(&raster, &root, &out, TERRAIN_LABEL)?;
-        let records = project.records();
-        *records.terrain = Some(WcsRecord {
-            source: Some(TERRAIN_LABEL.to_string()),
+        let mut missing = Vec::new();
+        let fine_terrain = read_manual(env, bbox, crs, Product::Terrain, &mut missing)?;
+        let surface = if env.skip_surface {
+            None
+        } else {
+            read_manual(env, bbox, crs, Product::Surface, &mut missing)?
+        };
+        manual::write_list(&root, &missing)?;
+        if !missing.is_empty() {
+            let megabytes: f64 = missing.iter().map(|file| file.megabytes).sum();
+            (env.progress)(note!(
+                "warning-cnig-manual-tiles",
+                path = root.join(TERRAIN_TILES_MD).display().to_string(),
+                megabytes = format!("{megabytes:.1}")
+            ));
+        }
+        let terrain_label = if fine_terrain.is_some() {
+            MDT02_LABEL
+        } else {
+            TERRAIN_LABEL
+        };
+        (env.progress)(note!("progress-model-read", model = model(terrain_label)));
+        let terrain = match fine_terrain {
+            Some(terrain) => terrain,
+            None => {
+                let terrain = read_terrain(env.fetcher, bbox, crs)?;
+                (env.progress)(note!("warning-terrain-coarse-source"));
+                terrain
+            }
+        };
+        write_float_raster(&terrain, &root, &out, terrain_label)?;
+        let record = |source: &str| WcsRecord {
+            source: Some(source.to_owned()),
             fetched: env.today,
             bbox: stored_bbox(bbox),
             date: None,
-        });
-        // Spain has no surface model: one of an earlier area must not meet this terrain.
-        *records.surface = None;
-        let surface = root.join(SURFACE_RELPATH);
-        for stale in [surface.clone(), surface.with_extension("tfw")] {
-            freemapper_fs::remove_inside(&root, &stale);
+        };
+        *project.records().terrain = Some(record(terrain_label));
+        project.save()?;
+
+        if env.skip_surface
+            && project
+                .records()
+                .surface
+                .as_ref()
+                .is_some_and(|r| r.covers(bbox))
+        {
+            return Ok(());
+        }
+        let surface_path = root.join(SURFACE_RELPATH);
+        if let Some(surface) = surface {
+            write_float_raster(&surface, &root, &surface_path, MDS02_LABEL)?;
+            *project.records().surface = Some(record(MDS02_LABEL));
+        } else {
+            *project.records().surface = None;
+            for stale in [surface_path.clone(), surface_path.with_extension("tfw")] {
+                freemapper_fs::remove_inside(&root, &stale);
+            }
         }
         project.save()
+    }
+
+    fn manual_downloads(
+        &self,
+        fetcher: &dyn Fetcher,
+        cache: &CacheDir,
+        bbox: &BoundingBox,
+        crs: Crs,
+    ) -> Result<Vec<ManualRasterFile>, FetchError> {
+        let mut files = Vec::new();
+        for product in [Product::Terrain, Product::Surface] {
+            let tiles = manual::catalogue(fetcher, bbox, crs, product)?;
+            files.extend(manual::missing(cache, product, &tiles));
+        }
+        Ok(files)
     }
 
     fn estimate(&self, area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
@@ -394,18 +500,21 @@ impl RasterBackend for IgnRasters {
         ]
     }
 
-    /// The stored image and terrain; no surface model, so no nDSM and nothing to warn about.
+    /// Use the stored surface model when it covers the area.
     fn derive_inputs(
         &self,
         _env: &DeriveEnv<'_>,
-        _stored: &StoredRasters<'_>,
-        _area: &RasterArea,
+        stored: &StoredRasters<'_>,
+        area: &RasterArea,
     ) -> DeriveInputs {
         DeriveInputs {
             outdated: Vec::new(),
             orthophoto: Ok(OrthophotoInput::Image),
             dtm: Ok(HeightInput::Stored),
-            dsm: None,
+            dsm: stored
+                .surface
+                .filter(|record| record.covers(&area.bbox))
+                .map(|_| Ok(HeightInput::Stored)),
             ndsm: Vec::new(),
         }
     }
@@ -415,6 +524,7 @@ impl RasterBackend for IgnRasters {
 mod tests {
     use super::*;
     use chrono::NaiveDate;
+    use freemapper_adapter_api::adapter::RegionAdapter;
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::fetch::FetchMode;
     use freemapper_adapter_api::note::Note;
@@ -971,6 +1081,15 @@ mod tests {
         project: &mut TestProject,
         mode: FetchMode,
     ) -> Result<Vec<Note>, AdapterError> {
+        run_with_skip_surface(fetcher, project, mode, false)
+    }
+
+    fn run_with_skip_surface(
+        fetcher: &dyn Fetcher,
+        project: &mut TestProject,
+        mode: FetchMode,
+        skip_surface: bool,
+    ) -> Result<Vec<Note>, AdapterError> {
         let dir = project.dir.clone();
         let regions = Registry::default();
         let cache = CacheDir::new(dir.join("cache"));
@@ -982,11 +1101,56 @@ mod tests {
             cache: &cache,
             mode,
             today: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
-            skip_surface: false,
+            skip_surface,
             progress: &mut progress,
         };
         IgnRasters::new().fetch(&mut env, project, &area())?;
         Ok(notes)
+    }
+
+    #[test]
+    fn a_surface_model_is_kept_when_the_caller_skips_it_and_the_record_covers_the_map() {
+        let ign = Ign::new();
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        project.surface = Some(WcsRecord {
+            source: Some("existing source".to_owned()),
+            fetched: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            bbox: stored_bbox(&area()),
+            date: None,
+        });
+        let surface_path = scratch.path().join(SURFACE_RELPATH);
+        std::fs::create_dir_all(surface_path.parent().unwrap()).unwrap();
+        std::fs::write(&surface_path, b"preserved surface").unwrap();
+
+        run_with_skip_surface(&ign, &mut project, FetchMode::Online, true).unwrap();
+
+        assert_eq!(
+            project.surface.as_ref().unwrap().source.as_deref(),
+            Some("existing source")
+        );
+        assert_eq!(std::fs::read(surface_path).unwrap(), b"preserved surface");
+    }
+
+    #[test]
+    fn a_surface_model_is_removed_when_the_caller_does_not_skip_it_and_no_surface_is_available() {
+        let ign = Ign::new();
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        project.surface = Some(WcsRecord {
+            source: Some("existing source".to_owned()),
+            fetched: NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
+            bbox: stored_bbox(&area()),
+            date: None,
+        });
+        let surface_path = scratch.path().join(SURFACE_RELPATH);
+        std::fs::create_dir_all(surface_path.parent().unwrap()).unwrap();
+        std::fs::write(&surface_path, b"stale surface").unwrap();
+
+        run_with_skip_surface(&ign, &mut project, FetchMode::Online, false).unwrap();
+
+        assert!(project.surface.is_none());
+        assert!(!surface_path.exists());
     }
 
     #[test]
@@ -1010,6 +1174,202 @@ mod tests {
         assert!(ign.log.borrow().iter().any(|u| u.starts_with(WMS_URL)
             && u.contains("CRS=EPSG:25830&")
             && u.contains("LAYERS=OI.OrthoimageCoverage&")),);
+    }
+
+    #[test]
+    fn a_map_uses_coarse_terrain_until_the_cnig_files_cover_its_area() {
+        struct Catalogue(Ign);
+
+        impl Fetcher for Catalogue {
+            fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+                self.0.get(url)
+            }
+
+            fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+                assert!(url.ends_with("/archivosTotalesSerieVisor"));
+                let product = fields.iter().find(|field| field.0 == "codSerie").unwrap().1;
+                let geometry = fields
+                    .iter()
+                    .find(|field| field.0 == "coordenadas")
+                    .unwrap()
+                    .1;
+                let value: serde_json::Value = serde_json::from_str(geometry).unwrap();
+                assert_eq!(value["features"][0]["geometry"]["type"], "Polygon");
+                Ok(match product {
+                    "MDT02" => include_bytes!("../tests/fixtures/mdt02-catalogue.html").to_vec(),
+                    "MDS02" => include_bytes!("../tests/fixtures/mds02-catalogue.html").to_vec(),
+                    _ => panic!("unexpected product {product}"),
+                })
+            }
+        }
+
+        let service = Catalogue(Ign::new());
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let list = scratch.path().join(TERRAIN_TILES_MD);
+        let notes = run(&service, &mut project, FetchMode::Online).unwrap();
+        assert!(
+            notes
+                .iter()
+                .any(|note| note.id() == "warning-terrain-coarse-source")
+        );
+        assert!(
+            notes
+                .iter()
+                .any(|note| note.id() == "warning-cnig-manual-tiles")
+        );
+        let instructions = std::fs::read_to_string(&list).unwrap();
+        assert!(instructions.contains("156.8 MB") && instructions.contains("sec=10409926"));
+        let manual = IgnRasters::new()
+            .manual_downloads(&service, &cache, &area(), Crs::Utm30)
+            .unwrap();
+        assert_eq!(manual.len(), 2);
+        let guarded_manual = crate::spain::Spain::new(&[])
+            .rasters()
+            .unwrap()
+            .manual_downloads(&service, &cache, &area(), Crs::Utm30)
+            .unwrap();
+        assert_eq!(guarded_manual.len(), 2);
+        assert_eq!(guarded_manual[0].folder.file_name().unwrap(), "mdt02");
+        assert_eq!(guarded_manual[1].folder.file_name().unwrap(), "mds02");
+
+        let grid = GridSpec::covering(&area().buffered(4.0), 2.0);
+        let terrain = Raster::filled(grid, 110.0_f32);
+        let surface = Raster::filled(grid, 114.0_f32);
+        for ((file, raster), browser_name) in manual.iter().zip([terrain, surface]).zip([
+            "MDT02-ETRS89-HU30-0483-1-COB2.tif",
+            "MDS02_ETRS89_H30_PM-2_0483-1.tif",
+        ]) {
+            std::fs::create_dir_all(&file.folder).unwrap();
+            std::fs::write(
+                file.folder.join(browser_name),
+                freemapper_sources::float_tiff::encode_float_geotiff(&raster).unwrap(),
+            )
+            .unwrap();
+        }
+
+        service.0.wcs.log.borrow_mut().clear();
+        let notes = run(&service, &mut project, FetchMode::Online).unwrap();
+        assert!(service.0.wcs.log.borrow().is_empty());
+        assert!(!list.exists());
+        assert!(notes.iter().all(|note| !note.id().starts_with("warning-")));
+        assert_eq!(
+            project.terrain.as_ref().unwrap().source.as_deref(),
+            Some(MDT02_LABEL)
+        );
+        assert_eq!(
+            project.surface.as_ref().unwrap().source.as_deref(),
+            Some(MDS02_LABEL)
+        );
+        for (relative, value) in [(TERRAIN_RELPATH, 110.0), (SURFACE_RELPATH, 114.0)] {
+            let expected_path = scratch.path().join("expected.tif");
+            let expected = Raster::filled(GridSpec::covering(&area(), 1.0), value);
+            write_float_raster(&expected, scratch.path(), &expected_path, "test").unwrap();
+            assert_eq!(
+                std::fs::read(scratch.path().join(relative)).unwrap(),
+                std::fs::read(expected_path).unwrap()
+            );
+        }
+        let stored = StoredRasters {
+            tiles: &[],
+            ndsm_tiles: &[],
+            orthophoto: project.orthophoto.as_ref(),
+            terrain: project.terrain.as_ref(),
+            surface: project.surface.as_ref(),
+        };
+        let inputs = IgnRasters::new().derive_inputs(
+            &DeriveEnv {
+                regions: &Registry::default(),
+                cache: &cache,
+            },
+            &stored,
+            &RasterArea {
+                bbox: area(),
+                region_bbox: area(),
+            },
+        );
+        assert!(matches!(inputs.dsm, Some(Ok(HeightInput::Stored))));
+        assert!(
+            IgnRasters::new()
+                .manual_downloads(&service, &cache, &area(), Crs::Utm30)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_manual_raster_samples_the_georeferenced_location_not_a_constant_value() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let bbox = area();
+        let source_grid = GridSpec::covering(&bbox.buffered(4.0), 2.0);
+        let mut source = Raster::filled(source_grid, 0.0_f32);
+        for row in 0..source.grid.height {
+            for col in 0..source.grid.width {
+                let easting = source.grid.west + (f64::from(col) + 0.5) * 2.0;
+                let northing = source.grid.north - (f64::from(row) + 0.5) * 2.0;
+                source.set(
+                    col,
+                    row,
+                    ((easting - source.grid.west) + (source.grid.north - northing)) as f32,
+                );
+            }
+        }
+        let folder = cache.provider_dir("spain").join(Product::Terrain.folder());
+        std::fs::create_dir_all(&folder).unwrap();
+        let tile = manual::Tile {
+            name: "MDT02-ETRS89-HU30-0483-1-COB2.TIF".to_owned(),
+            page: String::new(),
+            megabytes: 1.0,
+        };
+        std::fs::write(
+            folder.join(&tile.name),
+            freemapper_sources::float_tiff::encode_float_geotiff(&source).unwrap(),
+        )
+        .unwrap();
+
+        let output = manual::raster(&cache, Product::Terrain, &[tile], &bbox, Crs::Utm30)
+            .unwrap()
+            .expect("the source covers the map");
+        let northwest = output.get(0, 0);
+        let southeast = output.get(output.grid.width - 1, output.grid.height - 1);
+        let expected = |col: u32, row: u32| {
+            let easting = output.grid.west + (f64::from(col) + 0.5) * output.grid.pixel_size;
+            let northing = output.grid.north - (f64::from(row) + 0.5) * output.grid.pixel_size;
+            (easting - source.grid.west + source.grid.north - northing) as f32
+        };
+        assert!((northwest - expected(0, 0)).abs() < 0.1, "{northwest}");
+        assert!(
+            (southeast - expected(output.grid.width - 1, output.grid.height - 1)).abs() < 0.1,
+            "{southeast}"
+        );
+        assert!(southeast > northwest + 50.0, "{northwest}, {southeast}");
+    }
+
+    #[test]
+    fn a_manual_raster_rejects_pixels_that_are_not_two_metres() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let bbox = area();
+        let source = Raster::filled(GridSpec::covering(&bbox.buffered(4.0), 2.02), 100.0_f32);
+        let folder = cache.provider_dir("spain").join(Product::Terrain.folder());
+        std::fs::create_dir_all(&folder).unwrap();
+        let tile = manual::Tile {
+            name: "MDT02-ETRS89-HU30-0483-1-COB2.TIF".to_owned(),
+            page: String::new(),
+            megabytes: 1.0,
+        };
+        std::fs::write(
+            folder.join(&tile.name),
+            freemapper_sources::float_tiff::encode_float_geotiff(&source).unwrap(),
+        )
+        .unwrap();
+
+        let error = manual::raster(&cache, Product::Terrain, &[tile], &bbox, Crs::Utm30)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("expected 2 m pixels"), "{error}");
     }
 
     #[test]

@@ -196,6 +196,29 @@ easting, northing order. The 300 m city-centre probes on 2026-12-08 returned 307
 192 in Vitoria-Gasteiz, 193 in Donostia and 94 in Bilbao, with no next-page link. The Araba/Álava and
 Gipuzkoa services reported the same number matched and returned. Navarre and Bizkaia reported
 `numberMatched="unknown"`. Gipuzkoa returned about 2.5 MB for that square.
+## Optional elevation files (ADR 0251)
+
+The [CNIG download centre](https://centrodedescargas.cnig.es/CentroDescargas/modelos-digitales-elevaciones)
+has the 2 m terrain model MDT02 and surface model MDS02 from the second PNOA LiDAR survey. Their COG files
+are indexed by MTN25 sheet and offered as UTM GeoTIFFs in ETRS89 or WGS 84. freemapper lists the ETRS89
+copies under the map. The download centre's file detail page opens in the browser, where the user completes
+the download.
+
+The public file list accepts a form POST to `/CentroDescargas/archivosTotalesSerieVisor` with
+`codAgr=MOMDT`, `codSerie=MDT02` or `MDS02`, and the EPSG:4326 GeoJSON search polygon in `coordenadas`.
+The HTML table gives the file name, size in MB and link to `detalleArchivo?sec=…`. Near Segovia, file
+`MDT02-ETRS89-HU30-0483-1-COB2.TIF` is 79.93 MB (ID 10409926) and
+`MDS02-ETRS89-H30-PM-2-0483-1.TIF` is 76.85 MB (ID 11610332). These are two whole sheets, even for
+a small map.
+
+Place the unchanged files in `<cache>/spain/mdt02/` and `<cache>/spain/mds02/`. The licensed source is
+PNOA-LiDAR from IGN/CNIG under CC BY 4.0 scne.es. The 5 m WCS covers missing terrain; the nDSM is derived
+only where the MDS02 files cover the map. The optional lookup is available on the mainland and Balearic Islands.
+
+On 2026-12-09, Segovia exported with both CNIG files. Its nDSM and tree-cover raster were generated,
+and the download list was removed. At the same contour interval, the 5 m export held 61 contours
+with 2,701 vertices, while the 2 m export held 64 contours with 3,288 vertices. The browser served
+the MDS02 file as `MDS02_ETRS89_H30_PM-2_0483-1.tif`. The cache matches either spelling.
 
 ## Live checks
 

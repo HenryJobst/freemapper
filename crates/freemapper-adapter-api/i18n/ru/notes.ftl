@@ -340,3 +340,7 @@ warning-map-preview-failed = карта записана, но её предпр
 warning-training-no-tree-cover = тренировочная карта оставляет открытые участки парков целыми: отсутствует покрытие деревьями (data/tree-cover.tif); выполни `freemapper derive` снова
 warning-ocad-no-paper-frames = у стартового проекта OCAD пока нет бумажных рамок; они в templates/paper-frame.omap, подложке для OOM
 warning-paper-frames-left-out = пропущено бумажных рамок в templates/paper-frame.omap: { $count }; для карты OOM они лежат слишком далеко от карты; перетащи их на странице области ближе к области карты
+
+warning-cnig-catalogue = Не удалось прочитать список файлов CNIG для { $product } ({ $reason })
+warning-cnig-raster = Не удалось использовать локальные файлы CNIG для { $product } ({ $reason })
+warning-cnig-manual-tiles = Более подробные данные о высотах можно скачать в браузере ({ $megabytes } МБ). Файлы и папки назначения указаны в { $path }

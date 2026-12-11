@@ -336,3 +336,7 @@ warning-map-preview-failed = kartta on kirjoitettu, mutta sen esikatselu puuttuu
 warning-training-no-tree-cover = harjoituskartta säilyttää puistojen avoimen maan kokonaisena: puuston peitto (data/tree-cover.tif) puuttuu; aja `freemapper derive` uudelleen
 warning-ocad-no-paper-frames = OCAD-lähtöprojektissa ei vielä ole paperikehyksiä; ne ovat tiedostossa templates/paper-frame.omap, joka on pohja OOM:lle
 warning-paper-frames-left-out = tiedostosta templates/paper-frame.omap pois jätetyt paperikehykset: { $count }; ne ovat OOM-kartalle liian kaukana kartasta; siirrä ne aluesivulla lähemmäs kartta-aluetta
+
+warning-cnig-catalogue = CNIG:n tuotteen { $product } tiedostoluetteloa ei voitu lukea ({ $reason })
+warning-cnig-raster = CNIG:n tuotteen { $product } paikallisia tiedostoja ei voitu käyttää ({ $reason })
+warning-cnig-manual-tiles = Tarkemmat korkeustiedot voi ladata selaimessa ({ $megabytes } Mt). Tiedostot ja kohdekansiot on lueteltu tiedostossa { $path }

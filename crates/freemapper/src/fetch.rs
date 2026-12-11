@@ -74,6 +74,11 @@ impl Fetcher for CancelCheck<'_> {
         self.inner.get(url)
     }
 
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        self.check()?;
+        self.inner.post_form(url, fields)
+    }
+
     fn bound_to(&self, policy: &UrlPolicy) -> Option<Box<dyn Fetcher + '_>> {
         Some(Box::new(BoundCancelCheck {
             inner: self.inner.bound_to(policy)?,
@@ -121,6 +126,10 @@ impl BoundCancelCheck<'_> {
 impl Fetcher for BoundCancelCheck<'_> {
     fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
         self.checked().get(url)
+    }
+
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        self.checked().post_form(url, fields)
     }
 
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
@@ -796,6 +805,10 @@ impl Fetcher for Bound {
         self.0.get(url)
     }
 
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        self.0.post_form(url, fields)
+    }
+
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
         self.0.last_modified(url)
     }
@@ -916,6 +929,17 @@ impl Fetcher for HttpFetcher {
             .map(|time| time.date_naive()))
     }
 
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        let response = self.open(url, false, false, &|agent, target, auth| {
+            authorized(agent.post(target).header("User-Agent", USER_AGENT), auth)
+                .config()
+                .http_status_as_error(false)
+                .build()
+                .send_form(fields.iter().copied())
+        })?;
+        self.read_response(url, response)
+    }
+
     fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
         match self.get_once(url, false) {
             // A server that ends its gzip early (ADR 0144, issue #401) is asked once more
@@ -931,7 +955,7 @@ impl Fetcher for HttpFetcher {
 impl HttpFetcher {
     /// One try of [`Fetcher::get`]; with `identity` the answer is asked without compression.
     fn get_once(&self, url: &str, identity: bool) -> Result<Vec<u8>, FetchError> {
-        let mut response = self.open(url, false, false, &|agent, target, auth| {
+        let response = self.open(url, false, false, &|agent, target, auth| {
             let request = authorized(agent.get(target).header("User-Agent", USER_AGENT), auth);
             let request = if identity {
                 request.header("Accept-Encoding", "identity")
@@ -941,6 +965,10 @@ impl HttpFetcher {
             // An error answer is read for its exception report.
             request.config().http_status_as_error(false).build().call()
         })?;
+        self.read_response(url, response)
+    }
+
+    fn read_response(&self, url: &str, mut response: Response) -> Result<Vec<u8>, FetchError> {
         let status = response.status().as_u16();
         if status >= 400 {
             let mut body = Vec::new();
@@ -3813,7 +3841,7 @@ mod tests {
         std::sync::Arc<std::sync::Mutex<Vec<String>>>,
         Authorizations,
     ) {
-        use std::io::{BufRead as _, BufReader, Write as _};
+        use std::io::{BufRead as _, BufReader, Read as _, Write as _};
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -3827,14 +3855,22 @@ mod tests {
                 let _ = reader.read_line(&mut request);
                 let mut line = String::new();
                 let mut authorization = None;
+                let mut content_length = 0;
                 while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
                     if let Some((name, value)) = line.split_once(':')
                         && name.eq_ignore_ascii_case("authorization")
                     {
                         authorization = Some(value.trim().to_string());
                     }
+                    if let Some((name, value)) = line.split_once(':')
+                        && name.eq_ignore_ascii_case("content-length")
+                    {
+                        content_length = value.trim().parse().unwrap_or(0);
+                    }
                     line.clear();
                 }
+                let mut body = vec![0; content_length];
+                let _ = reader.read_exact(&mut body);
                 let path = request.split(' ').nth(1).unwrap_or("").to_string();
                 log.lock().unwrap().push(path.clone());
                 auth_log.lock().unwrap().push(authorization);
@@ -4175,6 +4211,7 @@ mod tests {
             ("/a", Stubbed::Redirect("/b")),
             ("/b", Stubbed::Body(b"done")),
             ("/away", Stubbed::Redirect("https://evil.example.net/x")),
+            ("/catalogue", Stubbed::Body(b"form result")),
         ]);
         let mut plain = HttpFetcher::local();
         plain.stub = Some(base.trim_end_matches('/').to_string());
@@ -4205,12 +4242,35 @@ mod tests {
             .bound_to(&policy)
             .expect("the check hands the policy on");
         assert_eq!(not_allowed(bound.get("https://geo.example.org/away")), away);
+        assert_eq!(
+            bound
+                .post_form("https://geo.example.org/catalogue", &[("page", "1")])
+                .unwrap(),
+            b"form result"
+        );
         stop.set(true);
         assert!(matches!(
             bound.get("https://geo.example.org/a"),
             Err(FetchError::Cancelled)
         ));
-        assert_eq!(asked.lock().unwrap().len(), 6);
+        assert_eq!(asked.lock().unwrap().len(), 7);
+    }
+
+    #[test]
+    fn a_form_post_works_through_the_http_fetcher_and_its_policy_bound_copy() {
+        let (base, asked) = stub_server(vec![("/catalogue", Stubbed::Body(b"catalogue"))]);
+        let mut plain = HttpFetcher::local();
+        plain.stub = Some(base.trim_end_matches('/').to_string());
+        let url = "https://geo.example.org/catalogue";
+        let fields = [("codSerie", "MDT02"), ("numPagina", "1")];
+        assert_eq!(plain.post_form(url, &fields).unwrap(), b"catalogue");
+
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let bound = plain
+            .bound_to(&policy)
+            .expect("HTTP fetcher is policy-bound");
+        assert_eq!(bound.post_form(url, &fields).unwrap(), b"catalogue");
+        assert_eq!(*asked.lock().unwrap(), ["/catalogue", "/catalogue"]);
     }
 
     /// Geofabrik redirects its `-latest` files to `http` on its own host: the file is asked for

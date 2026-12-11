@@ -332,3 +332,7 @@ warning-map-preview-failed = karta je zapisana, njen predogled pa manjka: { $err
 warning-training-no-tree-cover = vadbena karta ohrani odprte površine parkov cele: pokritost z drevesi (data/tree-cover.tif) manjka; znova zaženi `freemapper derive`
 warning-ocad-no-paper-frames = začetni projekt OCAD še nima papirnih okvirjev; so v templates/paper-frame.omap, predlogi za OOM
 warning-paper-frames-left-out = papirni okvirji, izpuščeni iz templates/paper-frame.omap: { $count }; za karto OOM ležijo predaleč od karte; na strani območja jih povleci bližje območju karte
+
+warning-cnig-catalogue = Seznama datotek CNIG za { $product } ni bilo mogoče prebrati ({ $reason })
+warning-cnig-raster = Lokalnih datotek CNIG za { $product } ni bilo mogoče uporabiti ({ $reason })
+warning-cnig-manual-tiles = Podrobnejše višinske podatke lahko prenesete v brskalniku ({ $megabytes } MB). Datoteke in ciljne mape so navedene v { $path }

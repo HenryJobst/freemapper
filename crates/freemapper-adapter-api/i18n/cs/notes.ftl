@@ -333,3 +333,7 @@ warning-map-preview-failed = mapa je zapsána, ale chybí její náhled: { $erro
 warning-training-no-tree-cover = tréninková mapa zachovává otevřenou krajinu parků vcelku: chybí pokryv stromů (data/tree-cover.tif); spusťte `freemapper derive` znovu
 warning-ocad-no-paper-frames = výchozí projekt OCAD zatím nemá papírové rámy; jsou v templates/paper-frame.omap, podkladu pro OOM
 warning-paper-frames-left-out = papírové rámy vynechané v templates/paper-frame.omap: { $count }; pro mapu OOM leží příliš daleko od mapy; přesuňte je na stránce území blíže k mapovému území
+
+warning-cnig-catalogue = Seznam souborů CNIG pro { $product } se nepodařilo načíst ({ $reason })
+warning-cnig-raster = Místní soubory CNIG pro { $product } se nepodařilo použít ({ $reason })
+warning-cnig-manual-tiles = Podrobnější výšková data lze stáhnout v prohlížeči ({ $megabytes } MB). Soubory a cílové složky najdete v { $path }

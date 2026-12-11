@@ -329,3 +329,7 @@ warning-map-preview-failed = kaart on kirjutatud, kuid selle eelvaade puudub: { 
 warning-training-no-tree-cover = treeningkaart jätab parkide lage maa tervikuks: puude katvus (data/tree-cover.tif) puudub; tuleb käivitada `freemapper derive` uuesti
 warning-ocad-no-paper-frames = OCAD-i lähteprojektil pole veel paberraame; need on failis templates/paper-frame.omap, mis on mall OOM-i jaoks
 warning-paper-frames-left-out = failist templates/paper-frame.omap välja jäetud paberraame: { $count }; need asuvad OOM-i kaardi jaoks kaardist liiga kaugel; nihuta need alalehel kaardialale lähemale
+
+warning-cnig-catalogue = CNIG-i toote { $product } faililoendit ei õnnestunud lugeda ({ $reason })
+warning-cnig-raster = CNIG-i toote { $product } kohalikke faile ei õnnestunud kasutada ({ $reason })
+warning-cnig-manual-tiles = Täpsemad kõrgusandmed saab alla laadida brauseris ({ $megabytes } MB). Failid ja sihtkaustad on kirjas failis { $path }

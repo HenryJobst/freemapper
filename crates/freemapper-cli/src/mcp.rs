@@ -11,7 +11,9 @@ use base64::Engine;
 use freemapper::area::MapArea;
 use freemapper::build::content::ContentSettings;
 use freemapper::fetch::{Cache, HttpFetcher};
-use freemapper::layers::{LayerRole, estimate_download, list_layers, preview_png};
+use freemapper::layers::{
+    LayerRole, estimate_download, list_layers, manual_raster_downloads, preview_png,
+};
 use freemapper::places::{find_places, place_area};
 use freemapper::project::{
     MapKind, ProjectFile, check_contour_interval, check_face_slope, check_steep_slope,
@@ -77,6 +79,12 @@ fn save_green_thresholds(dir: &std::path::Path, asked: Option<&str>) -> Result<(
     let percent = parse_green_thresholds(asked).map_err(|e| describe(&e))?;
     set_green_thresholds(dir, percent).map_err(|e| describe(&e))?;
     Ok(())
+}
+
+fn add_manual_rasters(answer: &mut Value, files: Vec<Value>, megabytes: f64) {
+    if !files.is_empty() {
+        answer["manual_rasters"] = json!({"files": files, "megabytes": megabytes});
+    }
 }
 
 /// Saves the face slope a call asks for (`0`: the default); nothing without one.
@@ -664,7 +672,8 @@ impl FreemapperServer {
         description = "What start_pipeline will download for a project: the tiles, each download \
                        with its size in MB, whether it is cached and whether it fits on the disk, \
                        the MB still to download, and under disk the free space of the cache and \
-                       project volumes with messages for what does not fit (tell the user)."
+                       project volumes with messages for what does not fit (tell the user). \
+                       It also lists optional raster files the user can download manually."
     )]
     async fn estimate_download(
         &self,
@@ -675,7 +684,27 @@ impl FreemapperServer {
             let dir = project_dir(&req.dir)?;
             let today = chrono::Local::now().date_naive();
             let estimate = estimate_download(&dir, &cache, today).map_err(|e| describe(&e))?;
-            Ok(estimate_json(&estimate, &cache, &dir, &crate::text::lang()))
+            let mut answer = estimate_json(&estimate, &cache, &dir, &crate::text::lang());
+            let fetcher = HttpFetcher::with_timeout(std::time::Duration::from_secs(8));
+            match manual_raster_downloads(&dir, &cache, &fetcher) {
+                Ok(files) => {
+                    let megabytes: f64 = files.iter().map(|file| file.megabytes).sum();
+                    let files: Vec<_> = files
+                        .into_iter()
+                        .map(|file| {
+                            json!({
+                                "name": file.name,
+                                "page": file.page,
+                                "folder": file.folder.to_string_lossy(),
+                                "megabytes": file.megabytes,
+                            })
+                        })
+                        .collect();
+                    add_manual_rasters(&mut answer, files, megabytes);
+                }
+                Err(error) => answer["manual_raster_error"] = json!(describe(&error)),
+            }
+            Ok(answer)
         })
         .await;
         match estimate {
@@ -1233,6 +1262,19 @@ mod tests {
         std::fs::create_dir(&project).unwrap();
         std::fs::write(project.join("freemapper.toml"), "").unwrap();
         assert_eq!(project_dir(project.to_str().unwrap()).unwrap(), project);
+    }
+
+    #[test]
+    fn empty_manual_raster_estimates_are_left_out_but_nonempty_ones_are_attached() {
+        let mut answer = json!({"estimate": []});
+        add_manual_rasters(&mut answer, Vec::new(), 0.0);
+        assert!(answer.get("manual_rasters").is_none());
+
+        add_manual_rasters(&mut answer, vec![json!({"name": "terrain.tif"})], 12.5);
+        assert_eq!(
+            answer["manual_rasters"],
+            json!({"files": [{"name": "terrain.tif"}], "megabytes": 12.5})
+        );
     }
 
     #[test]

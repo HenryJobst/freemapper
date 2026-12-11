@@ -329,3 +329,7 @@ warning-map-preview-failed = de kaart is geschreven, maar de voorvertoning ontbr
 warning-training-no-tree-cover = de trainingskaart houdt het open terrein van parken heel: de boombedekking (data/tree-cover.tif) ontbreekt; voer `freemapper derive` opnieuw uit
 warning-ocad-no-paper-frames = het OCAD-startpunt heeft nog geen papierkaders; ze staan in templates/paper-frame.omap, een template voor OOM
 warning-paper-frames-left-out = papierkaders weggelaten uit templates/paper-frame.omap: { $count }; ze liggen te ver van de kaart voor een OOM-kaart; schuif ze op de gebiedspagina dichter naar het kaartgebied
+
+warning-cnig-catalogue = Kon de CNIG-bestandslijst voor { $product } niet lezen ({ $reason })
+warning-cnig-raster = Kon de lokale CNIG-bestanden voor { $product } niet gebruiken ({ $reason })
+warning-cnig-manual-tiles = Nauwkeuriger hoogtegegevens zijn te downloaden in de browser ({ $megabytes } MB). De bestanden en doelmappen staan in { $path }

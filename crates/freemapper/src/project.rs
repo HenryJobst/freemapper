@@ -3499,6 +3499,7 @@ fn used_sources<'a>(project: &'a ProjectFile, registers: &'a [&'a str]) -> UsedS
         tiles: &project.tiles,
         orthophoto: project.orthophoto.as_ref(),
         terrain: project.terrain.as_ref(),
+        surface: project.surface.as_ref(),
         alkis: alkis_records(project)
             .map(|record| AlkisUse {
                 regions: record.regions.clone(),

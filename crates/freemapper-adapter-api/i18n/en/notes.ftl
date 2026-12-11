@@ -338,3 +338,7 @@ warning-paper-frames-left-out = { $count ->
         [one] it
        *[other] them
     } closer to the map area on the area page
+
+warning-cnig-catalogue = Could not read the CNIG file list for { $product } ({ $reason })
+warning-cnig-raster = Could not use the local CNIG { $product } files ({ $reason })
+warning-cnig-manual-tiles = Optional finer elevation data can be downloaded in your browser ({ $megabytes } MB). See { $path } for the files and where to put them

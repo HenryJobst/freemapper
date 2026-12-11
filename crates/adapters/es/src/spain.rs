@@ -12,17 +12,20 @@ use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
+use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::{AdapterError, FetchError, Remedy};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+use freemapper_adapter_api::fetch::Fetcher;
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
+    DeriveEnv, DeriveInputs, ManualRasterFile, ProviderInfo, RasterArea, RasterBackend,
+    StoredRasters,
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
@@ -37,8 +40,8 @@ use crate::rasters::{IgnRasters, ORTHOPHOTO_LAYER, PROVIDER, WMS_URL};
 /// The id of the adapter.
 pub const SPAIN: &str = "spain";
 
-/// The hosts of the elevation service, orthophoto and building cadastres.
-pub const HOSTS: [&str; 7] = [
+/// The hosts of the elevation service, orthophoto, building cadastres and manual elevation files.
+pub const HOSTS: [&str; 8] = [
     "servicios.idee.es",
     "www.ign.es",
     "ovc.catastro.meh.es",
@@ -46,6 +49,7 @@ pub const HOSTS: [&str; 7] = [
     "geo.araba.eus",
     "b5m.gipuzkoa.eus",
     "geo.bizkaia.eus",
+    crate::manual::HOST,
 ];
 
 /// The outline of the mainland and the Balearic Islands, and that of the Canary Islands, WGS 84
@@ -222,13 +226,26 @@ impl RegionAdapter for Spain {
             && let Some(day) = [
                 used.terrain.map(|r| r.fetched),
                 used.orthophoto.map(|r| r.fetched),
+                used.surface.map(|r| r.fetched),
             ]
             .into_iter()
             .flatten()
             .max()
         {
+            let from = |record: Option<&freemapper_adapter_api::records::WcsRecord>, label| {
+                record.and_then(|r| r.source.as_deref()) == Some(label)
+            };
+            let products = match (
+                from(used.terrain, crate::rasters::MDT02_LABEL),
+                from(used.surface, crate::rasters::MDS02_LABEL),
+            ) {
+                (true, true) => "PNOA, MDT02 y MDS02",
+                (true, false) => "PNOA y MDT02",
+                (false, true) => "PNOA, MDT y MDS02",
+                (false, false) => "PNOA y MDT",
+            };
             lines.push(CreditLine::new(format!(
-                "Obra derivada de PNOA y MDT, CC BY 4.0 scne.es, {day}"
+                "Obra derivada de {products}, CC BY 4.0 scne.es, {day}"
             )));
         }
         let mut has_regional = false;
@@ -241,7 +258,6 @@ impl RegionAdapter for Spain {
                 ));
             }
         }
-        // Older project records only named the Spanish adapter. All their buildings were national.
         let national = used.alkis_dataset_date(SPAIN).or_else(|| {
             if has_regional {
                 None
@@ -313,6 +329,17 @@ impl RasterBackend for GuardedRasters {
             progress: &mut *env.progress,
         };
         self.inner.fetch(&mut guarded, project, bbox)
+    }
+
+    fn manual_downloads(
+        &self,
+        fetcher: &dyn Fetcher,
+        cache: &CacheDir,
+        bbox: &BoundingBox,
+        crs: Crs,
+    ) -> Result<Vec<ManualRasterFile>, FetchError> {
+        self.inner
+            .manual_downloads(&PolicyFetcher::new(fetcher, &self.policy), cache, bbox, crs)
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
@@ -516,7 +543,7 @@ mod tests {
         assert_eq!(spain.info().names.en, "Spain");
         assert_eq!(spain.info().coverage, Coverage::Rasters);
         assert_eq!(spain.declared().unwrap().revision, 2);
-        assert_eq!(spain.declared().unwrap().hosts.len(), 7);
+        assert_eq!(spain.declared().unwrap().hosts.len(), 8);
     }
 
     #[test]

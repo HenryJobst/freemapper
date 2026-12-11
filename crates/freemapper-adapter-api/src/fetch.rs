@@ -18,6 +18,11 @@ use crate::records::{Product, TileCurrency};
 pub trait Fetcher {
     fn get(&self, url: &str) -> Result<Vec<u8>, FetchError>;
 
+    /// Queries a public catalogue requiring an HTML form.
+    fn post_form(&self, url: &str, _fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        Err(FetchError::NotFound(url.to_owned()))
+    }
+
     /// The `Last-Modified` date of `url`, if the server sends one.
     fn last_modified(&self, _url: &str) -> Result<Option<NaiveDate>, FetchError> {
         Ok(None)
@@ -111,6 +116,29 @@ pub struct FetchedTile {
     pub url: String,
     pub currency: TileCurrency,
     pub zip: PathBuf,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct GetOnly;
+
+    impl Fetcher for GetOnly {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            Err(FetchError::NotFound(url.to_owned()))
+        }
+    }
+
+    #[test]
+    fn form_posts_are_not_supported_by_default() {
+        let error = GetOnly
+            .post_form("https://example.org/catalogue", &[("page", "1")])
+            .unwrap_err();
+        assert!(
+            matches!(error, FetchError::NotFound(url) if url == "https://example.org/catalogue")
+        );
+    }
 }
 
 /// An answer of HTTP `status` (400 or more) with `body` as [`FetchError`]: 404 is
