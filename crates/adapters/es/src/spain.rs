@@ -515,7 +515,10 @@ mod tests {
             cadastre::REGIONAL_SERVICES
                 .iter()
                 .map(|service| service.url),
-        ) {
+        )
+        .chain(std::iter::once(
+            "https://centrodedescargas.cnig.es/CentroDescargas/archivosTotalesSerieVisor",
+        )) {
             assert!(policy.check_url(url).is_ok(), "{url}");
         }
         assert!(policy.check_url("https://example.org/x").is_err());
