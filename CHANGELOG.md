@@ -18,6 +18,11 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Spanien: Gebäude in Navarra, Araba/Álava, Gipuzkoa und Bizkaia kommen aus den regionalen INSPIRE-Katastern (ADR 0250). Karte und Projekt nennen die verwendeten Kataster. Fällt ein benötigter Dienst aus, warnt freemapper und greift auf OpenStreetMap zurück.
 - Spanien: Für Festland und Balearen kann freemapper die 2-m-Höhendaten MDT02 und MDS02 des CNIG aus dem Cache lesen (ADR 0251). Fehlende Dateien stehen mit Größen, Links und Zielordnern in `terrain-tiles.md`. Sie laden sie bei Bedarf im Browser. Das 5-m-Modell steht weiterhin automatisch zur Verfügung.
 
+### Behoben
+
+- Große Gebiete: `FREEMAPPER_MAX_AREA_SIDE_M` hebt die längste Seite von Kartengebiet plus Puffer an (Standard 4000 m, etwa für eine Ultralang-Strecke). Das Handbuch nennt beide Variablen im Abschnitt „Große Gebiete“, auch den Speicherbedarf, der mit dem Quadrat der Seite wächst (#525).
+- Große Luftbilder: Das 512-MB-Limit der `image`-Bibliothek beim Dekodieren des Orthofotos (etwa 7 km² bei 0,2 m) bricht den Lauf nicht mehr ab. Die Grenze ist jetzt 4096 MiB und lässt sich mit `FREEMAPPER_MAX_IMAGE_MIB` ändern (`0`: keine). Ist das Bild größer, meldet derive das sofort aus dem Dateikopf und nennt die Variable (#525).
+
 ## [0.35.0] - 2026-12-08
 
 ### Sicherheit
@@ -26,8 +31,6 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
-- Große Gebiete: `FREEMAPPER_MAX_AREA_SIDE_M` hebt die längste Seite von Kartengebiet plus Puffer an (Standard 4000 m, etwa für eine Ultralang-Strecke). Das Handbuch nennt beide Variablen im Abschnitt „Große Gebiete“, auch den Speicherbedarf, der mit dem Quadrat der Seite wächst (#525).
-- Große Luftbilder: Das 512-MB-Limit der `image`-Bibliothek beim Dekodieren des Orthofotos (etwa 7 km² bei 0,2 m) bricht den Lauf nicht mehr ab. Die Grenze ist jetzt 4096 MiB und lässt sich mit `FREEMAPPER_MAX_IMAGE_MIB` ändern (`0`: keine). Ist das Bild größer, meldet derive das sofort aus dem Dateikopf und nennt die Variable (#525).
 - Der Test der Kachelliste von Portugal lief unter Windows nicht durch, weil er den Pfad der Liste mit `/` erwartete.
 
 - Gebietsseite: Ein Maßstab, der keine positive ganze Zahl ist (etwa `2000.5`, `"2000"` oder `-1`), legt das Projekt nicht mehr still im Standardmaßstab an, sondern wird mit „ungültiger Maßstab“ abgelehnt.
