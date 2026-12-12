@@ -501,11 +501,11 @@ pub fn preview_png(dir: &Path, layer: &str, max_px: u32) -> Result<Vec<u8>, Proj
             step = step
         )));
     }
-    let image = image::open(&path).map_err(|e| {
+    let image = crate::derive::orthophoto::open_large_image(&path).map_err(|e| {
         ProjectError::Layer(note!(
             "error-layer-file",
             path = path.display().to_string(),
-            detail = e.to_string()
+            detail = e
         ))
     })?;
     small_png(&image, max_px)

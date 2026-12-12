@@ -169,7 +169,7 @@ freemapper run <dir> --pdf
 | Command | Purpose |
 |---|---|
 | `find <query>` | Lists up to 5 OpenStreetMap places for a name, areas first, one per line with its id (`way/<id>`, `relation/<id>`), and ends with the `init --osm` command for the first area. A place marked `no area` cannot be a map area. `--json` prints the array of MCP `find_place` instead. Nothing found exits with 1, but with `--json` it prints `[]` and exits with 0. |
-| `init <dir>` with `--geojson <file>`, `--osm way/<id>` (plus `--part <n>`) or `--place <name>` | Creates the project. `--kind schoolyard\|sprint\|forest`, `--scale`, `--accept-unusual-scale` (confirms a scale in the range of the kind that is not a usual one), `--title`. The GeoJSON file holds one polygon in EPSG:4326, coordinates as `[longitude, latitude]`: a bare geometry, a feature or a feature collection (the first polygon counts). Map area plus buffer may be at most 4000 m on each side. |
+| `init <dir>` with `--geojson <file>`, `--osm way/<id>` (plus `--part <n>`) or `--place <name>` | Creates the project. `--kind schoolyard\|sprint\|forest`, `--scale`, `--accept-unusual-scale` (confirms a scale in the range of the kind that is not a usual one), `--title`. The GeoJSON file holds one polygon in EPSG:4326, coordinates as `[longitude, latitude]`: a bare geometry, a feature or a feature collection (the first polygon counts). Map area plus buffer may be at most 4000 m on each side by default; `FREEMAPPER_MAX_AREA_SIDE_M` (metres) raises it and `FREEMAPPER_MAX_IMAGE_MIB` (default 4096, `0`: no cap) is the memory the orthophoto may take to decode. Memory grows with the square of the side (7 km × 7 km: about 3.5 GB for the orthophoto alone), so raise both together and only on a computer with the memory, and tell the person before a run. |
 | `select <dir>` | Opens the area page in the browser for the user. When a newer release exists, the page asks the person in a dialog whether to update; the program then starts again with the same arguments and a new address. `--no-browser` only prints the address. `--training` ticks the box "Training map" on the page. Only a person can draw on this page. When the person described the area in words (streets, a part of a park), you do not need it: write the polygon yourself and use `init --geojson` (see Workflow, step 2). |
 | `run <dir>` | `fetch`, `derive` and `export` in one go. |
 | `fetch <dir>` | Downloads into the shared cache. `--offline` uses the cache only. |
@@ -350,7 +350,7 @@ states such as `running` or `finished` are the same in both languages. This file
    or the user wants to draw the area, call `open_area_selector`, give the user the address and wait until they
    say they saved; saving creates the project. When the user described the area in words (a part of a park south
    of a street), write a closed polygon yourself as a GeoJSON file (EPSG:4326, `[longitude, latitude]`, at most
-   4000 m per side including the buffer), take the corners from `find_place` or Nominatim, let the user confirm
+   4000 m per side including the buffer by default, see `FREEMAPPER_MAX_AREA_SIDE_M` above), take the corners from `find_place` or Nominatim, let the user confirm
    them and call `create_project` with `geojson` set to that file's absolute path. `find_place` returns no
    coordinates; use Nominatim for the corners.
 3. `estimate_download` and tell the user the size. The first project in a state downloads the state's OSM extract

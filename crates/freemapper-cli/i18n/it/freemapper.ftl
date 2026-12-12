@@ -538,6 +538,7 @@ error-project-tiles-to-download = il modello del terreno { $source } si scarica 
 error-project-candidates-outdated = i candidati OSM salvati non coprono l'area della carta; esegui `freemapper fetch`
 error-project-stored = { $path }: { $message }; esegui di nuovo `freemapper fetch`
 error-project-area-too-large = l'area della carta più il margine è { $width } × { $height } m, più di { $limit } m per lato; riduci l'area della carta o buffer_m in freemapper.toml
+error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
 error-project-area-crosses-country = l'area della carta si trova su entrambi i lati di un confine di stato; le carte a cavallo di un confine non sono ancora supportate, quindi disegna l'area all'interno di un solo paese
 error-project-permits-not-for-region = le note sui permessi non sono ancora disponibili per questa regione: interrogano servizi tedeschi e nominano autorità tedesche
 error-project-outside-coverage = l'area della carta si trova fuori dai Land supportati ({ $states }); finora freemapper ha fonti di dati solo per quelli
