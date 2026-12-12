@@ -16,7 +16,7 @@ warning-terrain-general-model = { $percent } % území mapy nemá model terénu 
 warning-terrain-coarse-source = Model terénu Španělska má buňku 5 m (IGN, z PNOA-LiDAR); vrstevnice, stínování a sklon jsou hrubší než z modelu 1 m a drobné svahy, kupky a jámy se ztrácejí
 warning-terrain-coarse-osni = výšky Severního Irska pocházejí z OSNI 50 m DTM s jednou výškou každých 50 m; vrstevnice, stínování a sklon ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
 warning-terrain-coarse-osni-share = { $percent } % území mapy nemá LiDAR Severního Irska; výšky tam pocházejí z OSNI 50 m DTM s jednou výškou každých 50 m, takže vrstevnice, stínování a sklon tam ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
-warning-catastro-tiles-missing = Catastro neodpověděl pro { $percent } % území mapy; budovy tam mohou chybět
+warning-catastro-tiles-missing = { $cadastre } neodpověděl pro { $percent } % území mapy; budovy tam mohou chybět
 warning-beyond-coverage = část území mapy leží mimo podporované spolkové země. Leží v zahraničí, na moři nebo ve spolkové zemi, kterou freemapper zatím nepodporuje, například v Durynsku. Spolkové země tam nemají data, takže ortofoto může být bílé a ALKIS nedodá budovy ani využití pozemků
 # A warning whose text is an error.
 warning-error = { $error }
@@ -333,3 +333,13 @@ warning-map-preview-failed = mapa je zapsána, ale chybí její náhled: { $erro
 warning-training-no-tree-cover = tréninková mapa zachovává otevřenou krajinu parků vcelku: chybí pokryv stromů (data/tree-cover.tif); spusťte `freemapper derive` znovu
 warning-ocad-no-paper-frames = výchozí projekt OCAD zatím nemá papírové rámy; jsou v templates/paper-frame.omap, podkladu pro OOM
 warning-paper-frames-left-out = papírové rámy vynechané v templates/paper-frame.omap: { $count }; pro mapu OOM leží příliš daleko od mapy; přesuňte je na stránce území blíže k mapovému území
+
+warning-cnig-catalogue = Seznam souborů CNIG pro { $product } se nepodařilo načíst ({ $reason })
+warning-cnig-raster = Místní soubory CNIG pro { $product } se nepodařilo použít ({ $reason })
+warning-cnig-manual-tiles = Podrobnější výšková data lze stáhnout v prohlížeči ({ $megabytes } MB). Soubory a cílové složky najdete v { $path }
+# English fallback for PNOA second-coverage notices.
+warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
+warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
+warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
+progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

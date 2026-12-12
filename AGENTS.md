@@ -25,13 +25,22 @@ elevation model; pass it on. Permit notes come from the INPN (protected areas), 
 wholly in France. IGN pixelates sensitive military sites in the orthophoto; that is the data, not a fault.
 
 Spain is usable for mainland Spain, the Balearic and the Canary Islands (no Ceuta or Melilla): terrain model
-and orthophoto (PNOA) from IGN (open, no key), buildings from the INSPIRE service of the Catastro, paths and land use
-from the regional OpenStreetMap extract (15 to 275 MB; the Canary Islands 58 MB, maps there in UTM 28N). The terrain model has 5 m cells; every download says so in a
+and orthophoto (PNOA) from IGN (open, no key), buildings from the national or regional INSPIRE cadastre, paths and land use
+from the regional OpenStreetMap extract (15 to 275 MB; the Canary Islands 58 MB, maps there in UTM 28N). The automatic terrain model has 5 m cells; when it is used, the download says so in a
 `warning:` line (contours, hillshade and slope are coarser, small banks and knolls are lost); pass it on. There is
-no surface model, so no nDSM. The cadastre answers only 300 m squares at two requests a second: a 4 km × 4 km area
+an optional 2 m terrain model (MDT02) and surface model (MDS02) for mainland Spain and the Balearic Islands.
+The user downloads those files in the browser. The run lists the missing files, their sizes, links and cache
+folders in `terrain-tiles.md` and uses the 5 m terrain until the MDT02 files cover the map area. Pass on the
+optional list and let the user decide. The MCP `estimate_download` tool also lists the files. The cadastre answers only 300 m squares at two requests a second: a 4 km × 4 km area
+from the regional OpenStreetMap extract (15 to 275 MB; the Canary Islands 58 MB, maps there in UTM 28N). The terrain
+uses local MDT02 second-coverage tiles where manually downloaded into `data/second-coverage/mdt02/`, with the 5 m
+IGN model filling gaps; the run warns about the share that remains at 5 m. The fetch writes official download links to
+`second-coverage-tiles.md`; binary downloads still need the IGN portal's manual CAPTCHA. Local MDS02 tiles in
+`data/second-coverage/mds02/` add the surface model and nDSM. Contours, hillshade and slope use the 5 m fallback and
+small banks and knolls may be lost. The cadastre answers only 300 m squares at two requests a second: a 4 km × 4 km area
 takes close to 200 requests and several minutes, so give the run a long timeout. Squares without an answer give a
-`warning:` with their share. Navarre and the Basque Country have cadastres of their own: there the run warns once
-(`the Catastro buildings could not be read …`) and takes the buildings from OpenStreetMap. No point clouds and no
+`warning:` with their share. Buildings in Navarre, Araba/Álava, Gipuzkoa and Bizkaia come from their regional cadastres.
+If a required cadastre service cannot be read, the run warns and takes the buildings from OpenStreetMap. No point clouds and no
 permit notes yet (`permits` refuses an area in Spain), and the area must lie wholly in Spain.
 
 Portugal is usable for the mainland (no Azores or Madeira), maps in UTM 29N: orthophoto (Ortos 2025, 25 cm) and
@@ -57,7 +66,7 @@ from the Office for National Statistics, Sites of Special Scientific Interest fr
 Wales and NatureScot, and Scheduled Monuments and Listed Buildings from Historic England, Cadw and Historic Environment Scotland. The
 [source reference](docs/regions/great-britain-reference.md) names their services.
 
-Northern Ireland is a preview for schoolyard, sprint and forest maps. Buildings, paths and land use come from the
+Northern Ireland is usable for schoolyard, sprint and forest maps. Buildings, paths and land use come from the
 Geofabrik extract of Ireland and Northern Ireland (about 400 MB on the first map). The terrain is the OSNI Open Data
 50 m DTM (one ZIP of 37 MB, downloaded once and kept in the cache as a grid of about 41 MB) and, where it was flown
 (along many rivers, Belfast, the shores of Lough Neagh), the 1 m LiDAR DTM and DSM of OpenDataNI: only the 1 km tiles
@@ -77,7 +86,7 @@ freemapper is one executable without an installer and without dependencies. Do n
 the user asks; the release archives are ready to run.
 
 1. Find the newest version: `https://api.github.com/repos/HenryJobst/freemapper/releases/latest` returns JSON with
-   `tag_name`, for example `v0.34.0`. The release page is
+   `tag_name`, for example `v0.35.0`. The release page is
    <https://github.com/HenryJobst/freemapper/releases/latest>.
 2. Pick the archive for the system. The name is `freemapper-<tag>-<platform>` plus the extension:
 
@@ -95,7 +104,7 @@ the user asks; the release archives are ready to run.
 3. Download, check and unpack. macOS and Linux, for example in `~/Applications` or `~/opt`:
 
    ```sh
-   tag=v0.34.0; platform=macos-arm64
+   tag=v0.35.0; platform=macos-arm64
    base="https://github.com/HenryJobst/freemapper/releases/download/$tag"
    curl -fLO "$base/freemapper-$tag-$platform.tar.gz"
    curl -fLO "$base/freemapper-$tag-$platform.tar.gz.sha256"
@@ -106,7 +115,7 @@ the user asks; the release archives are ready to run.
    Windows (PowerShell):
 
    ```powershell
-   $tag = "v0.34.0"; $name = "freemapper-$tag-windows-x86_64.zip"
+   $tag = "v0.35.0"; $name = "freemapper-$tag-windows-x86_64.zip"
    $base = "https://github.com/HenryJobst/freemapper/releases/download/$tag"
    Invoke-WebRequest "$base/$name" -OutFile $name
    Invoke-WebRequest "$base/$name.sha256" -OutFile "$name.sha256"
@@ -253,7 +262,7 @@ exists, also one that must be installed by hand, and with 0 when this one is cur
 
 At most once a day, `find`, `init`, `select`, `fetch`, `run` and `permits` also check for a newer release. When they find one, a
 last line follows the command's output on stderr, also after an `error:` line:
-`freemapper 0.34.0 is available (you have 0.33.0). Update with: freemapper update`. It does not change the exit
+`freemapper 0.35.0 is available (you have 0.34.0). Update with: freemapper update`. It does not change the exit
 code. Pass it on and ask the person before you run `freemapper update --yes`. With `--offline`, with `CI` set or
 after `freemapper update --mode off` there is no check. If the person chose mode `install`, freemapper installs
 the update itself after a successful command and says so on stdout.
@@ -374,7 +383,7 @@ Rules:
   the person deletes `<name>-training.omap` (with `ocad` also `ocad/<name>-training.ocd`) and you start the pipeline
   again without `force`.
 - The server checks for a newer release once a day. When it knows one, the next tool result carries one extra
-  text block at its end, the note `Note for the person: freemapper 0.34.0 is available (this is 0.33.0). Ask them
+  text block at its end, the note `Note for the person: freemapper 0.35.0 is available (this is 0.34.0). Ask them
   before calling install_update.` It comes once per server process. Calling `check_update` or `install_update`
   takes its place: after a successful call of either the note does not come; after a failed one it still can.
   Pass the note on to the person.

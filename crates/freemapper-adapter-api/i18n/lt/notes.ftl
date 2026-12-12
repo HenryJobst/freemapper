@@ -16,7 +16,7 @@ warning-terrain-general-model = { $percent } % žemėlapio ploto neturi LiDAR HD
 warning-terrain-coarse-source = Ispanijos reljefo modelio langelio dydis yra 5 m (IGN, iš PNOA-LiDAR); izolinijos, šešėliuotas reljefas ir nuolydis yra grubesni nei iš 1 m modelio, o maži šlaitai, kauburėliai ir duobės dingsta
 warning-terrain-coarse-osni = Šiaurės Airijos aukščiai paimti iš OSNI 50 m DTM, kuriame yra vienas aukštis kas 50 m; izolinijos, šešėliuotas reljefas ir nuolydis rodo tik bendrą reljefo formą, o šlaitai, kauburėliai, duobės ir nedideli kalneliai prarandami
 warning-terrain-coarse-osni-share = { $percent } % žemėlapio ploto neturi Šiaurės Airijos LiDAR duomenų; aukščiai ten paimti iš OSNI 50 m DTM, kuriame yra vienas aukštis kas 50 m, todėl izolinijos, šešėliuotas reljefas ir nuolydis ten rodo tik bendrą reljefo formą, o šlaitai, kauburėliai, duobės ir nedideli kalneliai prarandami
-warning-catastro-tiles-missing = Catastro neatsakė dėl { $percent } % žemėlapio ploto; ten gali trūkti pastatų
+warning-catastro-tiles-missing = { $cadastre } neatsakė dėl { $percent } % žemėlapio ploto; ten gali trūkti pastatų
 warning-beyond-coverage = dalis žemėlapio ploto yra už palaikomų federalinių žemių ribų: užsienyje, jūroje arba federalinėje žemėje, kurios freemapper dar nepalaiko, pavyzdžiui, Tiuringijoje. Ten federalinės žemės duomenų neturi, todėl ortofoto gali būti baltas, o ALKIS nepateikia nei pastatų, nei žemės naudojimo
 # A warning whose text is an error.
 warning-error = { $error }
@@ -406,3 +406,13 @@ warning-map-preview-failed = žemėlapis įrašytas, bet jo peržiūros nėra: {
 warning-training-no-tree-cover = treniruočių žemėlapis parkų atviras vietas palieka sveikas: trūksta medžių dangos (data/tree-cover.tif); dar kartą paleiskite `freemapper derive`
 warning-ocad-no-paper-frames = OCAD pradinis projektas dar neturi popieriaus rėmelių; jie yra OOM šablone templates/paper-frame.omap
 warning-paper-frames-left-out = iš templates/paper-frame.omap praleisti popieriaus rėmeliai: { $count }; OOM žemėlapiui jie yra per toli nuo žemėlapio; ploto puslapyje patraukite juos arčiau žemėlapio ploto
+
+warning-cnig-catalogue = Nepavyko perskaityti CNIG produkto { $product } failų sąrašo ({ $reason })
+warning-cnig-raster = Nepavyko panaudoti vietinių CNIG produkto { $product } failų ({ $reason })
+warning-cnig-manual-tiles = Tikslesnius aukščio duomenis galima atsisiųsti naršyklėje ({ $megabytes } MB). Failai ir paskirties aplankai nurodyti { $path }
+# English fallback for PNOA second-coverage notices.
+warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
+warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
+warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
+progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

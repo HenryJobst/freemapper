@@ -16,7 +16,7 @@ warning-terrain-general-model = { $percent } % da área do mapa não tem modelo 
 warning-terrain-coarse-source = O modelo de terreno de Espanha tem uma célula de 5 m (IGN, de PNOA-LiDAR); as curvas de nível, o sombreado e o declive são mais grosseiros do que com um modelo de 1 m, e perdem-se pequenos taludes, montículos e covas
 warning-terrain-coarse-osni = as altitudes da Irlanda do Norte vêm do OSNI 50 m DTM, com uma altitude a cada 50 m; as curvas de nível, o sombreado e o declive mostram apenas a forma geral do terreno, e taludes, montículos, covas e pequenas colinas perdem-se
 warning-terrain-coarse-osni-share = { $percent } % da área do mapa não tem LiDAR da Irlanda do Norte; as altitudes aí vêm do OSNI 50 m DTM, com uma altitude a cada 50 m, por isso as curvas de nível, o sombreado e o declive mostram aí apenas a forma geral do terreno, e taludes, montículos, covas e pequenas colinas perdem-se
-warning-catastro-tiles-missing = o Catastro não respondeu para { $percent } % da área do mapa; lá podem faltar edifícios
+warning-catastro-tiles-missing = o { $cadastre } não respondeu para { $percent } % da área do mapa; lá podem faltar edifícios
 warning-beyond-coverage = parte da área do mapa fica fora dos estados federados suportados. Fica no estrangeiro, no mar ou num estado federado que o freemapper ainda não suporta, como a Turíngia. Os estados federados não têm dados aí, por isso a ortofoto pode ficar branca e o ALKIS não dá edifícios nem uso do solo
 # A warning whose text is an error.
 warning-error = { $error }
@@ -333,3 +333,13 @@ warning-map-preview-failed = o mapa foi escrito, mas falta a sua pré-visualiza�
 warning-training-no-tree-cover = o mapa de treino mantém inteiras as zonas abertas dos parques: falta a cobertura arbórea (data/tree-cover.tif); executa `freemapper derive` de novo
 warning-ocad-no-paper-frames = o ponto de partida OCAD ainda não tem molduras de papel; estão em templates/paper-frame.omap, um modelo para o OOM
 warning-paper-frames-left-out = molduras de papel deixadas fora de templates/paper-frame.omap: { $count }; estão demasiado longe do mapa para um mapa do OOM; aproxima-as da área do mapa na página da área
+
+warning-cnig-catalogue = Não foi possível ler a lista de ficheiros do CNIG para { $product } ({ $reason })
+warning-cnig-raster = Não foi possível usar os ficheiros locais do CNIG para { $product } ({ $reason })
+warning-cnig-manual-tiles = Os dados de elevação mais detalhados podem ser descarregados no navegador ({ $megabytes } MB). Os ficheiros e as pastas de destino constam de { $path }
+# English fallback for PNOA second-coverage notices.
+warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
+warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
+warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
+progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

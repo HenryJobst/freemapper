@@ -62,7 +62,7 @@ Auf Wunsch erzeugt freemapper zusätzlich die **druckfertige Karte als PDF**, ei
     wenn schon ein älterer OSM-Auszug da ist, auch dessen Aktualisierung. Für jeden ausgelassenen Teil
     warnt es. Kartendaten, Geländemodell und Luftbild braucht jede Karte. Passen sie nicht, bricht
     freemapper ab, bevor es etwas lädt.
-- Ein Gebiet in **Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg, Bremen oder Bayern**. Thüringen ist eine Vorschau ohne Gelände: Kataster und Luftbild laufen, doch der Server des Landes für die Höhendaten zeigt nur eine Wartungsseite. Die Karte hat deshalb keine Höhenlinien, keine Schummerung, keine Hangneigung und keine Geländekandidaten, die Randangaben nennen keine Äquidistanz, und ein Lauf sagt das einmal; eine Waldkarte ist dort nicht möglich (ADR 0226, 0227). Schweden ist eine Vorschau: Geländemodell und Laserpunktwolken der Lantmäteriet, kein Luftbild, mit einem kostenlosen Geotorget-Konto ([Schweden](#schweden)). Die Schweiz ist nutzbar: Geländemodell, Oberflächenmodell und Luftbild der swisstopo, ohne Schlüssel ([Schweiz](#schweiz)). Österreich ist nutzbar: Geländemodell und Oberflächenmodell des BEV, ohne Schlüssel, und das Luftbild von basemap.at ([Österreich](#österreich)). Frankreich ist nutzbar: Gelände, Luftbild, Gebäude und Landnutzung vom IGN, ohne Schlüssel ([Frankreich](#frankreich)). Spanien ist nutzbar: Geländemodell (5 m) und Luftbild vom IGN und Gebäude vom Catastro, ohne Schlüssel ([Spanien](#spanien)). Portugal ist nutzbar: Luftbild und Landbedeckung der DGT ohne Konto, das 2-m-Geländemodell laden Sie nach einer kostenlosen Anmeldung selbst herunter ([Portugal](#portugal)). Polen ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit dem Kataster EGiB, Orthofoto und Gelände von GUGiK, und das Gebiet muss ganz in Polen liegen. Gebäude und Landnutzung kommen in Polen aus dem Kataster EGiB; wo er nichts liefert (Gemeinden ohne Katasterdienst, Städte mit leeren Nutzungsklassen), füllt BDOT10k auf, wofür das GML-Archiv des Powiats (7 bis 89 MB) in den Cache geladen wird. Eine Waldkarte in Polen übernimmt außerdem die Straßen und Wege aus BDOT10k als Kandidaten, wo OpenStreetMap im Umkreis von 10 m keinen hat; dafür liest freemapper nur zwei Dateien des Archivs (etwa 2 MB). Tschechien ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit Gelände-, Oberflächenmodell und Luftbild des ČÚZK, den Gebäuden aus dem Register RÚIAN und der Landnutzung aus ZABAGED; das Gebiet muss ganz in Tschechien liegen, und der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen. Alle Dienste sind offen unter CC BY 4.0 und brauchen keinen Schlüssel. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein interpolierter Erdboden ist; die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die Hinweise zu Genehmigungen kommen von AOPK, RÚIAN und NPÚ (ADR 0201).
+- Ein Gebiet in **Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg, Bremen oder Bayern**. Thüringen ist eine Vorschau ohne Gelände: Kataster und Luftbild laufen, doch der Server des Landes für die Höhendaten zeigt nur eine Wartungsseite. Die Karte hat deshalb keine Höhenlinien, keine Schummerung, keine Hangneigung und keine Geländekandidaten, die Randangaben nennen keine Äquidistanz, und ein Lauf sagt das einmal; eine Waldkarte ist dort nicht möglich (ADR 0226, 0227). Schweden ist eine Vorschau: Geländemodell und Laserpunktwolken der Lantmäteriet, kein Luftbild, mit einem kostenlosen Geotorget-Konto ([Schweden](#schweden)). Die Schweiz ist nutzbar: Geländemodell, Oberflächenmodell und Luftbild der swisstopo, ohne Schlüssel ([Schweiz](#schweiz)). Österreich ist nutzbar: Geländemodell und Oberflächenmodell des BEV, ohne Schlüssel, und das Luftbild von basemap.at ([Österreich](#österreich)). Frankreich ist nutzbar: Gelände, Luftbild, Gebäude und Landnutzung vom IGN, ohne Schlüssel ([Frankreich](#frankreich)). Spanien ist nutzbar: Geländemodell (5 m) und Luftbild vom IGN und Gebäude aus den Katastern, ohne Schlüssel ([Spanien](#spanien)). Portugal ist nutzbar: Luftbild und Landbedeckung der DGT ohne Konto, das 2-m-Geländemodell laden Sie nach einer kostenlosen Anmeldung selbst herunter ([Portugal](#portugal)). Polen ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit dem Kataster EGiB, Orthofoto und Gelände von GUGiK, und das Gebiet muss ganz in Polen liegen. Gebäude und Landnutzung kommen in Polen aus dem Kataster EGiB; wo er nichts liefert (Gemeinden ohne Katasterdienst, Städte mit leeren Nutzungsklassen), füllt BDOT10k auf, wofür das GML-Archiv des Powiats (7 bis 89 MB) in den Cache geladen wird. Eine Waldkarte in Polen übernimmt außerdem die Straßen und Wege aus BDOT10k als Kandidaten, wo OpenStreetMap im Umkreis von 10 m keinen hat; dafür liest freemapper nur zwei Dateien des Archivs (etwa 2 MB). Tschechien ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit Gelände-, Oberflächenmodell und Luftbild des ČÚZK, den Gebäuden aus dem Register RÚIAN und der Landnutzung aus ZABAGED; das Gebiet muss ganz in Tschechien liegen, und der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen. Alle Dienste sind offen unter CC BY 4.0 und brauchen keinen Schlüssel. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein interpolierter Erdboden ist; die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die Hinweise zu Genehmigungen kommen von AOPK, RÚIAN und NPÚ (ADR 0201).
 - Optional einen KI-Assistenten, z. B. Claude. Dann müssen Sie keine Befehle tippen.
 
 ## 3. Installation
@@ -2268,7 +2268,7 @@ Ouverte 2.0)“, mit Gebäuden und Landnutzung „© IGN, ASP (Licence Ouverte 2
 
 Spanien ist nutzbar: das Festland, die Balearen und die Kanarischen Inseln, ohne Ceuta und Melilla. Geländemodell
 und Luftbild (PNOA) kommen vom Instituto Geográfico Nacional (IGN), offen unter CC BY 4.0 und ohne Schlüssel. Die
-Gebäude kommen aus dem INSPIRE-Dienst der Dirección General del Catastro, ebenfalls ohne Schlüssel. Wege und
+Gebäude kommen aus dem staatlichen oder regionalen INSPIRE-Kataster, ebenfalls ohne Schlüssel. Wege und
 Landnutzung kommen aus OpenStreetMap; geladen wird der Auszug der Region (15 bis 275 MB), nicht der des ganzen Landes.
 Die Karte liegt je nach Mitte in ETRS89 / UTM 29N, 30N oder 31N, auf den Kanarischen Inseln in UTM 28N.
 
@@ -2278,14 +2278,30 @@ Besonderheiten der Daten:
   Karte, doch Höhenlinien, Schummerung und Hangneigung bleiben gröber als in den anderen Ländern, und kleine
   Böschungen, Kuppen und Gruben gehen verloren. Beim Laden sagt das eine Warnung. Zu den Daten passen
   Äquidistanzen ab 5 m.
-- Es gibt kein Oberflächenmodell, also hat eine Karte in Spanien kein nDSM und keine Baumbedeckung.
+- Für das Festland und die Balearen sind feinere Höhendaten des CNIG verfügbar. MDT02 ist das 2-m-Geländemodell,
+  MDS02 das 2-m-Oberflächenmodell für das nDSM. Sie laden die Dateien bei Bedarf selbst im Browser herunter.
+  `terrain-tiles.md` im Projekt nennt Dateinamen, Größen, Links und Zielordner (`spain/mdt02/` und `spain/mds02/`
+  im Zwischenspeicher). Bis dahin ist die Karte mit dem 5-m-Modell nutzbar. Starten Sie freemapper erneut, sobald
+  die Dateien im Ordner liegen. Das feinere Modell wird verwendet, wenn die Dateien das Kartengebiet samt Rand
+  abdecken. Um eine bereits exportierte Karte zu ersetzen, verwenden Sie `run --force`. Das behält eine
+  Sicherung der alten Karte. Auf den Kanarischen Inseln kommt das Gelände aus der automatischen 5-m-Quelle.
+- Das IGN listet LiDAR-Produkte der zweiten Abdeckung mit 2 m Zellgröße (MDT02 für das Gelände, MDS02 für die
+  Oberfläche). Die Kartenvorlage enthält `second-coverage-tiles.md` mit den amtlichen Download-Links und den
+  Zielordnern. Das Portal verlangt für jede Binärdatei eine manuelle CAPTCHA-Bestätigung. Lege MDT02-Dateien mit
+  ihrem aufgeführten Namen in `data/second-coverage/mdt02/` und MDS02-Dateien in
+  `data/second-coverage/mds02/` ab; danach `fetch` oder `run` erneut online starten. Gültige MDT02-Zellen ersetzen
+  dort das 5-m-Modell. Wo eine Kachel fehlt oder NoData enthält, bleibt das 5-m-Modell als Ersatz; eine Warnung
+  nennt dessen Anteil. Das 5-m-Modell wird auf das 1-m-Raster interpoliert; Höhenlinien, Schummerung und Hangneigung
+  bleiben deshalb gröber, kleine Böschungen, Kuppen und Gruben gehen verloren. Zu den Daten passen Äquidistanzen ab 5 m.
+- Geladene MDS02-Kacheln liefern das Oberflächenmodell und damit ein nDSM in ihrer Abdeckung. Ohne passende MDS02-
+  Kacheln gibt es kein Oberflächenmodell und kein nDSM.
 - Der Katasterdienst liefert nur kleine Ausschnitte. freemapper fragt ihn in Quadraten von 300 m ab, zwei Anfragen in
   der Sekunde, und fragt ein Quadrat, das scheitert, einmal neu. Ein Kartengebiet von 4 km × 4 km braucht knapp 200
   Anfragen und mehrere Minuten. Bleiben Quadrate ohne Antwort, nennt eine Warnung ihren Anteil am Kartengebiet; der
   Lauf geht weiter, und dort können Gebäude fehlen.
-- Navarra und das Baskenland führen eigene Kataster, die der staatliche Dienst nicht enthält. Für ein Gebiet dort
-  warnt der Lauf einmal (`Die Catastro-Gebäude konnten nicht gelesen werden …`) und nimmt die Gebäude aus
-  OpenStreetMap. Dasselbe geschieht, wenn der Dienst ausfällt.
+- In Navarra, Araba/Álava, Gipuzkoa und Bizkaia fragt freemapper das jeweilige regionale Kataster ab. An einer
+  Provinzgrenze kann es zwei Dienste für dasselbe Quadrat abfragen. Scheitern bei einem benötigten Dienst alle
+  Anfragen, warnt freemapper und übernimmt die Gebäude für das Projekt aus OpenStreetMap.
 - Die Lizenz des Katasters erlaubt die Weitergabe nur umgewandelter Daten. freemapper behält deshalb die gezeichneten
   Gebäude, nie die Rohantworten des Dienstes.
 - Auf den Kanarischen Inseln kommt das Geländemodell aus einer eigenen Abdeckung in REGCAN95. Die Gebäude fragt
@@ -2294,9 +2310,9 @@ Besonderheiten der Daten:
 - Noch keine Punktwolken und keine Genehmigungshinweise: `freemapper permits` lehnt ein Gebiet in Spanien ab.
 - Beispielkarten zeigen die [Altstadt von Segovia und den Wald über Cercedilla](../../examples/international.md#spanien).
 
-Das Kartengebiet muss vollständig in Spanien liegen. Quellenangabe: „Obra derivada de PNOA y MDT, CC BY 4.0 scne.es“
-und „Edificios: © Dirección General del Catastro“, jeweils mit dem Tag des Abrufs, und „© OpenStreetMap contributors,
-ODbL“. Die [Quellenreferenz](../regions/spain-reference.md) nennt Dienste und Lizenzbedingungen (ADR 0245).
+Das Kartengebiet muss vollständig in Spanien liegen. Die Quellenangaben nennen das IGN, OpenStreetMap und jedes
+Kataster, aus dem Gebäude gespeichert wurden. Die [Quellenreferenz](../regions/spain-reference.md) nennt Adressen und
+Lizenzen der Dienste.
 
 ### Portugal
 
@@ -2366,7 +2382,7 @@ Die [Quellenreferenz](../regions/great-britain-reference.md) nennt die Register.
 
 ### Nordirland
 
-Nordirland ist eine Vorschau für Schulhof-, Sprint- und Waldkarten. Gebäude, Wege und Landnutzung kommen aus
+Nordirland ist nutzbar für Schulhof-, Sprint- und Waldkarten. Gebäude, Wege und Landnutzung kommen aus
 OpenStreetMap, aus dem Geofabrik-Auszug für Irland und Nordirland (etwa 400 MB bei der ersten Karte). Das Gelände ist
 das OSNI Open Data 50 m DTM von Land & Property Services, offen unter der Open Government Licence v3.0 und ohne
 Schlüssel. Die erste Karte lädt es einmal herunter (37 MB) und legt es im Cache als Raster von etwa 41 MB ab. Eine

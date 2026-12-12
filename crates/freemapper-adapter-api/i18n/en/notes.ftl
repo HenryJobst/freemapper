@@ -16,7 +16,7 @@ warning-terrain-general-model = { $percent } % of the map area has no LiDAR HD t
 warning-terrain-coarse-source = The terrain model of Spain has a cell size of 5 m (IGN, from PNOA-LiDAR); contours, hillshade and slope are coarser than from a 1 m model, and small banks, knolls and pits are lost
 warning-terrain-coarse-osni = the heights of Northern Ireland come from the OSNI 50 m DTM, with one height every 50 m; contours, hillshade and slope show only the broad shape of the ground, and banks, knolls, pits and small hills are lost
 warning-terrain-coarse-osni-share = { $percent } % of the map area has no LiDAR of Northern Ireland; the heights there come from the OSNI 50 m DTM, with one height every 50 m, so contours, hillshade and slope show only the broad shape of the ground there, and banks, knolls, pits and small hills are lost
-warning-catastro-tiles-missing = the Catastro did not answer for { $percent } % of the map area; buildings may be missing there
+warning-catastro-tiles-missing = the { $cadastre } building service did not answer for { $percent } % of the map area; buildings may be missing there
 warning-beyond-coverage = part of the map area lies outside the supported states. It lies abroad, at sea or in a state freemapper does not support yet, such as Thuringia. The states have no data there, so the orthophoto can be white and ALKIS gives no buildings or land use
 # A warning whose text is an error.
 warning-error = { $error }
@@ -325,6 +325,11 @@ error-layer-not-made = { $layer } is not made yet; run { $step ->
        *[derive] freemapper derive or run (MCP: start_pipeline)
     }
 warning-ocad-no-background = { $error }; the OCAD map gets no background from it
+warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
+warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
+warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
+progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback
 warning-map-preview-failed = the map is written, but its preview is missing: { $error }
 warning-training-no-tree-cover = the training map keeps the open land of parks whole: the tree cover (data/tree-cover.tif) is missing; run `freemapper derive` again
 warning-ocad-no-paper-frames = the OCAD starting point has no paper frames yet; they are in templates/paper-frame.omap, a template for OOM
@@ -338,3 +343,7 @@ warning-paper-frames-left-out = { $count ->
         [one] it
        *[other] them
     } closer to the map area on the area page
+
+warning-cnig-catalogue = Could not read the CNIG file list for { $product } ({ $reason })
+warning-cnig-raster = Could not use the local CNIG { $product } files ({ $reason })
+warning-cnig-manual-tiles = Optional finer elevation data can be downloaded in your browser ({ $megabytes } MB). See { $path } for the files and where to put them

@@ -126,6 +126,11 @@ pub trait RegionAdapter: Send + Sync {
         false
     }
 
+    /// The dataset of an ALKIS object within a region that credits several datasets.
+    fn alkis_dataset(&self, _oid: &str) -> Option<&'static str> {
+        None
+    }
+
     /// The raster templates the adapter fetches with code of its own; empty for most.
     fn templates(&self) -> &[Box<dyn RasterTemplate>] {
         &[]

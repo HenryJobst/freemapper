@@ -16,7 +16,7 @@ warning-terrain-general-model = { $percent } %:lla karttaalueesta ei ole LiDAR H
 warning-terrain-coarse-source = Espanjan maastomallin ruutukoko on 5 m (IGN, PNOA-LiDAR-aineistosta); korkeuskäyrät, rinnevarjostus ja kaltevuus ovat karkeampia kuin 1 m:n mallista, ja pienet töyräät, kumpareet ja kuopat katoavat
 warning-terrain-coarse-osni = Pohjois-Irlannin korkeudet tulevat OSNI 50 m DTM -mallista, jossa on yksi korkeus 50 metrin välein; korkeuskäyrät, rinnevarjostus ja kaltevuus näyttävät vain maaston karkean muodon, ja töyräät, kumpareet, kuopat ja pienet mäet katoavat
 warning-terrain-coarse-osni-share = { $percent } % kartta-alueesta on ilman Pohjois-Irlannin LiDAR-aineistoa; korkeudet tulevat siellä OSNI 50 m DTM -mallista, jossa on yksi korkeus 50 metrin välein, joten korkeuskäyrät, rinnevarjostus ja kaltevuus näyttävät siellä vain maaston karkean muodon, ja töyräät, kumpareet, kuopat ja pienet mäet katoavat
-warning-catastro-tiles-missing = Catastro ei vastannut { $percent } %:lle kartta-alueesta; sieltä voi puuttua rakennuksia
+warning-catastro-tiles-missing = { $cadastre } ei vastannut { $percent } %:lle kartta-alueesta; sieltä voi puuttua rakennuksia
 warning-beyond-coverage = osa kartta-alueesta on tuettujen osavaltioiden ulkopuolella. Se on ulkomailla, merellä tai osavaltiossa, jota freemapper ei vielä tue, kuten Thüringenissä. Osavaltioilla ei ole siellä tietoja, joten ortokuva voi olla valkoinen eikä ALKIS anna rakennuksia tai maankäyttöä
 # A warning whose text is an error.
 warning-error = { $error }
@@ -336,3 +336,13 @@ warning-map-preview-failed = kartta on kirjoitettu, mutta sen esikatselu puuttuu
 warning-training-no-tree-cover = harjoituskartta säilyttää puistojen avoimen maan kokonaisena: puuston peitto (data/tree-cover.tif) puuttuu; aja `freemapper derive` uudelleen
 warning-ocad-no-paper-frames = OCAD-lähtöprojektissa ei vielä ole paperikehyksiä; ne ovat tiedostossa templates/paper-frame.omap, joka on pohja OOM:lle
 warning-paper-frames-left-out = tiedostosta templates/paper-frame.omap pois jätetyt paperikehykset: { $count }; ne ovat OOM-kartalle liian kaukana kartasta; siirrä ne aluesivulla lähemmäs kartta-aluetta
+
+warning-cnig-catalogue = CNIG:n tuotteen { $product } tiedostoluetteloa ei voitu lukea ({ $reason })
+warning-cnig-raster = CNIG:n tuotteen { $product } paikallisia tiedostoja ei voitu käyttää ({ $reason })
+warning-cnig-manual-tiles = Tarkemmat korkeustiedot voi ladata selaimessa ({ $megabytes } Mt). Tiedostot ja kohdekansiot on lueteltu tiedostossa { $path }
+# English fallback for PNOA second-coverage notices.
+warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
+warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
+warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
+progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

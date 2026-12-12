@@ -16,7 +16,7 @@ warning-terrain-general-model = { $percent } % av kartområdet saknar terrängmo
 warning-terrain-coarse-source = Terrängmodellen för Spanien har en cellstorlek på 5 m (IGN, från PNOA-LiDAR); höjdkurvor, skuggning och lutning är grövre än från en 1 m-modell, och små slänter, kullar och gropar går förlorade
 warning-terrain-coarse-osni = höjderna i Nordirland kommer från OSNI 50 m DTM med en höjd var 50:e meter; höjdkurvor, skuggning och lutning visar bara terrängens grova form, och slänter, kullar, gropar och små höjder går förlorade
 warning-terrain-coarse-osni-share = { $percent } % av kartområdet saknar LiDAR från Nordirland; höjderna där kommer från OSNI 50 m DTM med en höjd var 50:e meter, så höjdkurvor, skuggning och lutning visar bara terrängens grova form där, och slänter, kullar, gropar och små höjder går förlorade
-warning-catastro-tiles-missing = Catastro svarade inte för { $percent } % av kartområdet; där kan byggnader saknas
+warning-catastro-tiles-missing = { $cadastre } svarade inte för { $percent } % av kartområdet; där kan byggnader saknas
 warning-beyond-coverage = en del av kartområdet ligger utanför de delstater som stöds. Den ligger utomlands, till havs eller i en delstat som freemapper ännu inte stöder, till exempel Thüringen. Delstaterna har inga data där, så ortofotot kan vara vitt och ALKIS ger varken byggnader eller markanvändning
 # A warning whose text is an error.
 warning-error = { $error }
@@ -336,3 +336,13 @@ warning-map-preview-failed = kartan är skriven, men dess förhandsvisning sakna
 warning-training-no-tree-cover = träningskartan behåller parkernas öppna mark hel: trädtäckningen (data/tree-cover.tif) saknas; kör `freemapper derive` igen
 warning-ocad-no-paper-frames = OCAD-startpunkten har ännu inga pappersramar; de finns i templates/paper-frame.omap, en mall för OOM
 warning-paper-frames-left-out = pappersramar utelämnade ur templates/paper-frame.omap: { $count }; de ligger för långt från kartan för en OOM-karta; flytta dem närmare kartområdet på områdessidan
+
+warning-cnig-catalogue = Det gick inte att läsa CNIG:s fillista för { $product } ({ $reason })
+warning-cnig-raster = Det gick inte att använda de lokala CNIG-filerna för { $product } ({ $reason })
+warning-cnig-manual-tiles = Mer detaljerade höjddata kan laddas ned i webbläsaren ({ $megabytes } MB). Filer och målmappar anges i { $path }
+# English fallback for PNOA second-coverage notices.
+warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
+warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
+warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
+progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

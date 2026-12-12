@@ -6,13 +6,13 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-4800%2B-blue)](docs/tests.json) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-4800%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-250k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-240%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-250%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
-[![KI-Aufwand (Claude API): 4.706 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-4.706%20%24-8A2BE2)](docs/ai-cost/history.csv)
+[![KI-Aufwand (Claude API): 4.756 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-4.756%20%24-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Trainingskarte Viktoriapark, Berlin-Kreuzberg, von freemapper erzeugt" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (Sprint 1:4000), von freemapper aus offenen Daten erzeugt. Das Bild ist die Trainingskarte, die man so drucken und laufen kann; ein Klick zeigt sie in voller Größe, als <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> zum Drucken. Der <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">Prüfausdruck</a> zeigt alle Kandidaten lagetreu; mehr unter <a href="examples/README.md">Beispiele</a>.</sub></p>
@@ -69,17 +69,27 @@ in OOM oder OCAD.
 
 | Land | Stand | Gebiet |
 |---|---|---|
-| Deutschland | fertig | 15 von 16 Bundesländern; Thüringen ist eine Vorschau ohne Gelände ([Tabelle](#regionen)) |
+| Deutschland\* | nutzbar | 15 von 16 Bundesländern; Thüringen ist eine Vorschau ohne Gelände ([Tabelle](#regionen)) |
 | Polen | nutzbar | Sprint- und Waldkarten für ganz Polen: Höhenmodell, Luftbild, Gebäude und Landnutzung von GUGiK (Kataster EGiB), Genehmigungshinweise; [Beispiele](examples/international.md#polen) |
-| Schweden | Vorschau | Waldkarten und Karten ohne Luftbild für ganz Schweden: Höhenmodell und Laserpunktwolken der Lantmäteriet (kostenloses Geotorget-Konto, noch kein Luftbild); Wege und Gebäude aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Naturvårdsverket) und Denkmälern (Riksantikvarieämbetet); [Beispiele](examples/international.md#schweden) |
+| Schweden\* | Vorschau | Waldkarten und Karten ohne Luftbild für ganz Schweden: Höhenmodell und Laserpunktwolken der Lantmäteriet (kostenloses Geotorget-Konto, noch kein Luftbild); Wege und Gebäude aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Naturvårdsverket) und Denkmälern (Riksantikvarieämbetet); [Beispiele](examples/international.md#schweden) |
 | Tschechien | nutzbar | Karten für ganz Tschechien: Höhenmodell, Oberflächenmodell, Luftbild, Gebäude (RÚIAN) und Landnutzung (ZABAGED) vom ČÚZK; Genehmigungshinweise (Schutzgebiete, Verwaltungseinheiten, Denkmäler); [Beispiele](examples/international.md#tschechien) |
 | Schweiz | nutzbar | Karten für die ganze Schweiz und Liechtenstein: Geländemodell, Oberflächenmodell und Luftbild der swisstopo (offen, ohne Schlüssel); Bodenbedeckung aus swissTLM3D (Fels, Geröll und Blockfelder als Kartenobjekte); Laser-Punktwolken für die Vegetation von Waldkarten; Gebäude aus swissTLM3D, Wege aus OpenStreetMap, Genehmigungshinweise zu Schutzgebieten (BAFU), Kanton und Gemeinde sowie Kulturgütern; Programmtexte auch auf Französisch und Italienisch; [Beispiele](examples/international.md#schweiz) |
-| Österreich | nutzbar | Karten für ganz Österreich: Geländemodell und Oberflächenmodell des BEV (offen, ohne Schlüssel), Luftbild von basemap.at; Gebäude in Tirol und Wien von den Landesdiensten, sonst vom BEV; Wege und Landnutzung aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Umweltbundesamt), Bundesland, Bezirk und Gemeinde (Statistik Austria) und ein Hinweis zu Denkmälern; [Beispiele](examples/international.md#österreich) |
-| Großbritannien | nutzbar | Schulhof-, Sprint- und Waldkarten aus regionalen OpenStreetMap-Auszügen. Gelände aus 1-m-LiDAR in England und Wales sowie verfügbaren 0,5-m-Kacheln in Schottland. Wo LiDAR fehlt, greift freemapper auf OS Terrain 50 zurück. Genehmigungshinweise nennen örtliche Verwaltungen, SSSI-Schutzgebiete, Scheduled Monuments und Listed Buildings. Kein Luftbild; [Beispiele](examples/international.md#england) |
+| Österreich\* | nutzbar | Karten für ganz Österreich: Geländemodell und Oberflächenmodell des BEV (offen, ohne Schlüssel), Luftbild von basemap.at; Gebäude in Tirol und Wien von den Landesdiensten, sonst vom BEV; Wege und Landnutzung aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Umweltbundesamt), Bundesland, Bezirk und Gemeinde (Statistik Austria) und ein Hinweis zu Denkmälern; [Beispiele](examples/international.md#österreich) |
+| Großbritannien\* | nutzbar | Schulhof-, Sprint- und Waldkarten aus regionalen OpenStreetMap-Auszügen. Gelände aus 1-m-LiDAR in England und Wales sowie verfügbaren 0,5-m-Kacheln in Schottland. Wo LiDAR fehlt, greift freemapper auf OS Terrain 50 zurück. Genehmigungshinweise nennen örtliche Verwaltungen, SSSI-Schutzgebiete, Scheduled Monuments und Listed Buildings. Kein Luftbild; [Beispiele](examples/international.md#england) |
 | Frankreich | nutzbar | Schulhof-, Sprint- und Waldkarten für das Mutterland und Korsika: Gelände- und Oberflächenmodell (LiDAR HD), Luftbild, Gebäude und Landnutzung vom IGN (offen, ohne Schlüssel); Punktwolken für die Vegetation von Waldkarten; Wege aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (INPN), Staats- und Gemeindewäldern (ONF), Denkmälern und Stätten (Géoportail de l'Urbanisme) sowie Region, Département und Gemeinde; [Beispiele](examples/international.md#frankreich) |
-| Spanien | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland, die Balearen und die Kanarischen Inseln: Geländemodell (5 m) und Luftbild (PNOA) vom IGN, Gebäude vom Catastro (offen, ohne Schlüssel); Wege und Landnutzung aus OpenStreetMap; noch ohne Genehmigungshinweise; [Beispiele](examples/international.md#spanien) |
-| Nordirland | Vorschau | Schulhof-, Sprint- und Waldkarten: Gelände aus dem 1-m-LiDAR von OpenDataNI, wo es beflogen wurde (entlang vieler Flüsse, Belfast, Lough Neagh), sonst aus dem 50-m-Höhenmodell der OSNI (offen, ohne Schlüssel) und damit grob; die Karte warnt mit dem groben Anteil. Gebäude, Wege und Landnutzung aus OpenStreetMap; kein Luftbild. Genehmigungshinweise mit Council, Schutzgebieten der NIEA und Denkmälern der Historic Environment Division; [Beispiele](examples/international.md#nordirland) |
-| Portugal | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland: Luftbild und Landnutzung von der DGT (offen, ohne Schlüssel); das 2-m-Geländemodell der DGT laden Sie nach einer kostenlosen Anmeldung selbst herunter; Gebäude und Wege aus OpenStreetMap; noch ohne Genehmigungshinweise; [Beispiele](examples/international.md#portugal) |
+| Spanien* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland, die Balearen und die Kanarischen Inseln: IGN-PNOA mit MDT02-Höhendaten (manueller Download) und 5-m-Ersatzmodell; MDS02 für Oberflächenmodell/nDSM (manueller Download); Gebäude aus dem staatlichen oder regionalen Kataster; Wege und Landnutzung aus OpenStreetMap; noch ohne Genehmigungshinweise; [Beispiele](examples/international.md#spanien) |
+| Nordirland* | nutzbar | Schulhof-, Sprint- und Waldkarten: Gelände aus dem 1-m-LiDAR von OpenDataNI, wo es beflogen wurde (entlang vieler Flüsse, Belfast, Lough Neagh), sonst aus dem 50-m-Höhenmodell der OSNI (offen, ohne Schlüssel) und damit grob; die Karte warnt mit dem groben Anteil. Gebäude, Wege und Landnutzung aus OpenStreetMap; kein Luftbild. Genehmigungshinweise mit Council, Schutzgebieten der NIEA und Denkmälern der Historic Environment Division; [Beispiele](examples/international.md#nordirland) |
+| Portugal* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland: Luftbild und Landnutzung von der DGT (offen, ohne Schlüssel); das 2-m-Geländemodell der DGT laden Sie nach einer kostenlosen Anmeldung selbst herunter; Gebäude und Wege aus OpenStreetMap; noch ohne Genehmigungshinweise; [Beispiele](examples/international.md#portugal) |
+
+* Einschränkungen:
+
+- Deutschland: Thüringen ohne Geländemodell, weil der Höhenserver des Landes offline ist.
+- Schweden: kein Luftbild, Gebäude nur aus OpenStreetMap; nötig ist ein kostenloses Geotorget-Konto.
+- Österreich: Denkmäler nur als allgemeiner Hinweis, ohne ihre Lage.
+- Großbritannien: kein Luftbild, Gebäude nur aus OpenStreetMap; wo LiDAR fehlt, nur grobes 50-m-Gelände.
+- Spanien: Das 5-m-Gelände dient als Ersatz. Optionale 2-m-MDT02- und MDS02-Dateien können für Festland und Balearen manuell geladen werden; Kacheln der zweiten Abdeckung füllen nicht abgedeckte Kartenbereiche. Keine Genehmigungshinweise.
+- Nordirland: kein Luftbild, Gebäude nur aus OpenStreetMap; abseits der LiDAR-Gebiete nur grobes 50-m-Gelände.
+- Portugal: das Geländemodell lädt man nach einer Anmeldung selbst herunter; kein Oberflächenmodell, keine Genehmigungshinweise.
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 
@@ -102,8 +112,8 @@ nach in einer festen Version ein, statt den Code zu kopieren.
 
 ## Status
 
-Aktuelle Version ist [v0.34.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.34.0) vom
-6. Dezember 2026 (was sich geändert hat, steht in den [Änderungen](CHANGELOG.md)).
+Aktuelle Version ist [v0.35.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.35.0) vom
+8. Dezember 2026 (was sich geändert hat, steht in den [Änderungen](CHANGELOG.md)).
 
 freemapper ist noch in Entwicklung.
 

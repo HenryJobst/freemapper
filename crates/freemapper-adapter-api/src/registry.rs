@@ -450,6 +450,7 @@ mod tests {
     #[test]
     fn an_adapter_takes_its_buildings_from_its_register_unless_it_says_otherwise() {
         assert!(!plain("anywhere").buildings_from_osm());
+        assert_eq!(plain("anywhere").alkis_dataset("DEXX_BU_1"), None);
         // A region that says nothing more answers the same for every area.
         let anywhere = freemapper_georef::crs::BoundingBox {
             min_e: 0.0,

@@ -118,6 +118,7 @@ pub fn region_of_object_id(oid: &str) -> Option<AdapterId> {
                 .object_id_prefix
                 .as_deref()
                 .is_some_and(|prefix| oid.starts_with(prefix))
+                || adapter.alkis_dataset(oid).is_some()
         })
         .map(|adapter| adapter.info().id.clone())
 }

@@ -1,18 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The buildings of Spain from the INSPIRE WFS of the Dirección General del Catastro
-//! (`docs/regions/spain-reference.md`). The service answers a box of about 300 m at a time, so
-//! the map area is asked tile by tile, at most two requests a second. The answer is GML 3.2 in
-//! ISO-8859-1 with the footprints as `gml:posList` rings; only the footprints and their use are
-//! kept, in the schema the engine reads (ALKIS "vereinfacht": `oid`, `gebnutzbez`, `funktion`).
-//! The licence of the Catastro forbids passing the raw answers on, so they are neither stored
-//! nor cached: the project keeps only the buildings made from them.
-//!
-//! Navarre and the Basque Country keep cadastres of their own, and the service answers empty
-//! collections there; an area in them without any building of the Catastro is an error the
-//! engine turns into one warning and the buildings of OpenStreetMap
-//! ([`RegionAdapter::buildings_fall_back_to_osm`](freemapper_adapter_api::adapter::RegionAdapter::buildings_fall_back_to_osm)).
-//! Elsewhere such an area (a forest, a field) simply has no building.
+//! Spain's national and regional INSPIRE building WFSes. Fetches use squares of up to 300 m
+//! at two requests a second. Only footprints and their use are kept, in the schema the engine
+//! reads (ALKIS "vereinfacht"). The raw GML is never stored, as the national Catastro licence
+//! forbids redistributing it.
 
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
@@ -23,9 +14,10 @@ use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_attempts, one_line};
 use freemapper_adapter_api::note;
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
-use freemapper_georef::crs::{BoundingBox, Crs};
-use geo::Intersects;
-use geo_types::{LineString, MultiPolygon, Polygon};
+use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
+use freemapper_sources::ogc_api::reproject_feature;
+use geo::{Contains, Intersects};
+use geo_types::{LineString, MultiPolygon, Polygon, Rect};
 use serde_json::json;
 
 /// The WFS of the buildings of the Catastro.
@@ -107,7 +99,7 @@ pub fn tile_url(tile: &BoundingBox, crs_epsg: u32) -> String {
     )
 }
 
-/// A building of the Catastro: its `gml:id`, its footprint, and its use and condition as the
+/// An INSPIRE building: its identifier, footprint, and use and condition as the
 /// INSPIRE code lists name them (`1_residential`, `functional`, `ruin`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Building {
@@ -139,9 +131,21 @@ struct Reading {
     polygons: Vec<Vec<Vec<(f64, f64)>>>,
     current_use: Option<String>,
     condition: Option<String>,
+    bizkaia_id: Option<String>,
 }
 
 impl Reading {
+    fn set_code(&mut self, field: &str, value: &str) {
+        let target = match field {
+            "currentUse" => &mut self.current_use,
+            "conditionOfConstruction" => &mut self.condition,
+            _ => return,
+        };
+        if target.is_none() && !value.trim().is_empty() {
+            *target = Some(value.trim().to_owned());
+        }
+    }
+
     fn finish(self) -> Option<Building> {
         let polygons: Vec<Polygon<f64>> = self
             .polygons
@@ -156,7 +160,7 @@ impl Reading {
             })
             .collect();
         (!polygons.is_empty()).then_some(Building {
-            id: self.id,
+            id: self.bizkaia_id.unwrap_or(self.id),
             footprint: MultiPolygon(polygons),
             current_use: self.current_use,
             condition: self.condition,
@@ -176,16 +180,18 @@ pub fn parse_buildings(gml: &[u8]) -> Result<Vec<Building>, String> {
             .and_then(|rest| rest.split("</").next())
             .unwrap_or(&text);
         return Err(format!(
-            "the Catastro refused the request: {}",
+            "the building service refused the request: {}",
             one_line(detail.trim(), 200)
         ));
     }
     if text.contains("Area of extension out of limits") {
-        return Err("the Catastro refused the request: Area of extension out of limits".into());
+        return Err(
+            "the building service refused the request: Area of extension out of limits".into(),
+        );
     }
     let refused = || {
         format!(
-            "the answer of the Catastro is not a feature collection: {}",
+            "the building service answer is not a feature collection: {}",
             one_line(text.trim_start(), 80)
         )
     };
@@ -204,6 +210,20 @@ pub fn parse_buildings(gml: &[u8]) -> Result<Vec<Building>, String> {
             Event::Start(e) | Event::Empty(e) if !root_seen => {
                 if local(e.name().as_ref()) != "FeatureCollection" {
                     return Err(refused());
+                }
+                let mut matched = None;
+                let mut returned = None;
+                let mut has_next = false;
+                for attr in e.attributes().flatten() {
+                    match attr.key.as_ref() {
+                        "numberMatched" => matched = attr.value.parse::<usize>().ok(),
+                        "numberReturned" => returned = attr.value.parse::<usize>().ok(),
+                        "next" => has_next = !attr.value.trim().is_empty(),
+                        _ => {}
+                    }
+                }
+                if has_next || matches!((matched, returned), (Some(m), Some(r)) if m > r) {
+                    return Err("the building service returned an incomplete tile".into());
                 }
                 root_seen = true;
                 path.push("FeatureCollection".into());
@@ -249,6 +269,30 @@ pub fn parse_buildings(gml: &[u8]) -> Result<Vec<Building>, String> {
                 buf.clear();
                 path.push(name);
             }
+            Event::Empty(e) => {
+                let name = local(e.name().as_ref());
+                if let Some(reading) = current.as_mut()
+                    && matches!(name.as_str(), "currentUse" | "conditionOfConstruction")
+                {
+                    let mut title = None;
+                    let mut href = None;
+                    for attribute in e.attributes().flatten() {
+                        match attribute.key.as_ref() {
+                            "xlink:title" if !attribute.value.trim().is_empty() => {
+                                title = Some(attribute.value)
+                            }
+                            "xlink:href" => href = Some(attribute.value),
+                            _ => {}
+                        }
+                    }
+                    if let Some(code) = title
+                        .as_deref()
+                        .or_else(|| href.as_deref()?.trim_end_matches('/').rsplit('/').next())
+                    {
+                        reading.set_code(&name, code);
+                    }
+                }
+            }
             Event::Text(t) => buf.push_str(t.as_ref()),
             Event::CData(t) => buf.push_str(&t.into_inner()),
             Event::End(_) => {
@@ -268,11 +312,15 @@ pub fn parse_buildings(gml: &[u8]) -> Result<Vec<Building>, String> {
                                 );
                             }
                         }
-                        "currentUse" if !buf.trim().is_empty() => {
-                            reading.current_use = Some(buf.trim().to_string());
+                        "currentUse" | "conditionOfConstruction" => {
+                            reading.set_code(&name, &buf);
                         }
-                        "conditionOfConstruction" if !buf.trim().is_empty() => {
-                            reading.condition = Some(buf.trim().to_string());
+                        "localId"
+                            if reading.id.starts_with("BuildingS.")
+                                && path.last().is_some_and(|p| p == "Identifier")
+                                && !buf.trim().is_empty() =>
+                        {
+                            reading.bizkaia_id = Some(format!("ES.BFA.BU.{}", buf.trim()));
                         }
                         _ => {}
                     }
@@ -292,9 +340,25 @@ pub fn parse_buildings(gml: &[u8]) -> Result<Vec<Building>, String> {
     Ok(out)
 }
 
-/// The function of a building as ALKIS words it, from its use in the Catastro.
+/// The function of a building as ALKIS words it, from its INSPIRE use code.
 fn function(current_use: Option<&str>) -> &'static str {
     match current_use {
+        Some(
+            "residential"
+            | "individualResidence"
+            | "collectiveResidence"
+            | "individual residence"
+            | "collective residence",
+        ) => "Wohngebäude",
+        Some("industrial") => "Industriegebäude",
+        Some(
+            "agriculture"
+            | "commerceAndServices"
+            | "commerce and services"
+            | "office"
+            | "trade"
+            | "retail",
+        ) => "Gebäude für Wirtschaft und Gewerbe",
         Some(u) if u.starts_with("1_") => "Wohngebäude",
         Some(u) if u.starts_with("3_") => "Industriegebäude",
         Some(u) if u.starts_with("2_") || u.starts_with("4_") => {
@@ -378,13 +442,29 @@ pub fn fetch_buildings(
     pacer: &mut Pacer<'_>,
     progress: &mut dyn FnMut(freemapper_adapter_api::note::Note),
 ) -> Result<Vec<Building>, FetchError> {
-    let tiles = tiles(bbox);
+    fetch_tiles(
+        fetcher,
+        tiles(bbox).iter().map(|tile| tile_url(tile, epsg)),
+        "Catastro",
+        pacer,
+        progress,
+    )
+}
+
+fn fetch_tiles(
+    fetcher: &dyn Fetcher,
+    urls: impl IntoIterator<Item = String>,
+    cadastre: &str,
+    pacer: &mut Pacer<'_>,
+    progress: &mut dyn FnMut(note::Note),
+) -> Result<Vec<Building>, FetchError> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
+    let mut total = 0_usize;
     let mut failed = 0;
     let mut last_error = None;
-    for tile in &tiles {
-        let url = tile_url(tile, epsg);
+    for url in urls {
+        total += 1;
         pacer.wait();
         let answer = get_with_attempts(fetcher, &url, ATTEMPTS, |body| {
             parse_buildings(body).map_err(|message| FetchError::Http {
@@ -401,34 +481,172 @@ pub fn fetch_buildings(
             Err(error) => return Err(error),
         }
     }
-    if failed == tiles.len()
+    if failed == total
         && let Some(error) = last_error
     {
         return Err(error);
     }
     if failed > 0 {
-        let percent = (failed * 100).div_ceil(tiles.len());
-        progress(note!("warning-catastro-tiles-missing", percent = percent));
+        let percent = (failed * 100).div_ceil(total);
+        progress(note!(
+            "warning-catastro-tiles-missing",
+            percent = percent,
+            cadastre = cadastre
+        ));
     }
     Ok(out)
 }
 
-/// The buildings of the Catastro with every request held to the hosts of the adapter's policy.
+/// A regional INSPIRE building dataset and its WFS.
+pub(crate) struct RegionalService {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub url: &'static str,
+    pub typename: &'static str,
+    pub id_prefix: &'static str,
+    pub credit: &'static str,
+    pub mb_per_km2: f64,
+}
+
+pub(crate) const REGIONAL_SERVICES: [RegionalService; 4] = [
+    RegionalService {
+        id: "navarra",
+        name: "Navarra",
+        url: "https://inspire.navarra.es/services/BU/wfs",
+        typename: "BU:Building",
+        id_prefix: "ES.RRTN.BU.",
+        credit: "Edificios: Servicio proporcionado por el Gobierno de Navarra. (CC BY 4.0)",
+        mb_per_km2: 15.0,
+    },
+    RegionalService {
+        id: "araba",
+        name: "Araba/Álava",
+        url: "https://geo.araba.eus/WFS_INSPIRE_BU",
+        typename: "INSPIRE_BU:BU.Building",
+        id_prefix: "BU.Building.ES.AFA.BU.",
+        credit: "Edificios: © Diputación Foral de Álava (CC BY 4.0)",
+        mb_per_km2: 10.0,
+    },
+    RegionalService {
+        id: "gipuzkoa",
+        name: "Gipuzkoa",
+        url: "https://b5m.gipuzkoa.eus/inspire/wfs/gipuzkoa_wfs_bu",
+        typename: "bu-ext2d:Building",
+        id_prefix: "ES.GFA.BU.",
+        credit: "Edificios: © Diputación Foral de Gipuzkoa, https://b5m.gipuzkoa.eus (CC BY 4.0)",
+        mb_per_km2: 32.0,
+    },
+    RegionalService {
+        id: "bizkaia",
+        name: "Bizkaia",
+        url: "https://geo.bizkaia.eus/arcgisserverinspire/rest/services/Catastro/Buildings/MapServer/exts/InspireFeatureDownload/service",
+        typename: "bu-core2d:Building",
+        id_prefix: "ES.BFA.BU.",
+        credit: "Edificios: © Diputación Foral de Bizkaia (CC BY 4.0)",
+        mb_per_km2: 10.0,
+    },
+];
+
+impl RegionalService {
+    pub(crate) fn tile_url(&self, tile: &BoundingBox, crs: Crs) -> Result<String, FetchError> {
+        let mut min_lat = f64::INFINITY;
+        let mut min_lon = f64::INFINITY;
+        let mut max_lat = f64::NEG_INFINITY;
+        let mut max_lon = f64::NEG_INFINITY;
+        for easting in [tile.min_e, tile.max_e] {
+            for northing in [tile.min_n, tile.max_n] {
+                let p = crs
+                    .inverse(ProjectedPoint { easting, northing })
+                    .ok_or_else(|| FetchError::Http {
+                        url: self.url.to_owned(),
+                        message: "unable to convert the tile to EPSG:4326".to_owned(),
+                    })?;
+                min_lat = min_lat.min(p.lat);
+                min_lon = min_lon.min(p.lon);
+                max_lat = max_lat.max(p.lat);
+                max_lon = max_lon.max(p.lon);
+            }
+        }
+        Ok(format!(
+            "{}?service=WFS&version=2.0.0&request=GetFeature&typeNames={}\
+             &srsName=urn:ogc:def:crs:EPSG::25830&bbox={},{},{},{},urn:ogc:def:crs:EPSG::4326",
+            self.url,
+            self.typename,
+            (min_lat * 1e7).floor() / 1e7,
+            (min_lon * 1e7).floor() / 1e7,
+            (max_lat * 1e7).ceil() / 1e7,
+            (max_lon * 1e7).ceil() / 1e7,
+        ))
+    }
+}
+
+fn routing_rect(tile: &BoundingBox, crs: Crs) -> Rect<f64> {
+    let tile = if crs == Crs::Utm33 {
+        *tile
+    } else {
+        let corners = [
+            (tile.min_e, tile.min_n),
+            (tile.min_e, tile.max_n),
+            (tile.max_e, tile.min_n),
+            (tile.max_e, tile.max_n),
+        ];
+        let mut projected = corners.into_iter().filter_map(|(easting, northing)| {
+            Crs::Utm33.reproject(crs, ProjectedPoint { easting, northing })
+        });
+        let Some(first) = projected.next() else {
+            return Rect::new((tile.min_e, tile.min_n), (tile.max_e, tile.max_n));
+        };
+        projected.fold(
+            BoundingBox {
+                min_e: first.easting,
+                max_e: first.easting,
+                min_n: first.northing,
+                max_n: first.northing,
+            },
+            |b, p| BoundingBox {
+                min_e: b.min_e.min(p.easting),
+                min_n: b.min_n.min(p.northing),
+                max_e: b.max_e.max(p.easting),
+                max_n: b.max_n.max(p.northing),
+            },
+        )
+    };
+    // Allow for simplification of the embedded provincial outlines.
+    let tile = tile.buffered(4.0);
+    Rect::new((tile.min_e, tile.min_n), (tile.max_e, tile.max_n))
+}
+
+/// The Spanish building services, restricted to the hosts the adapter declares.
 pub struct EsCadastre {
     pub policy: UrlPolicy,
     /// How a pause between two requests is waited out (a sleep; a no-op in tests).
     pub sleep: fn(Duration),
-    /// Navarre and the Basque Country (EPSG:25833), whose buildings the Catastro does not hold.
-    pub own_cadastres: MultiPolygon<f64>,
+    /// Provincial outlines in EPSG:25833, in the same order as the services.
+    pub(crate) regional_outlines: Vec<MultiPolygon<f64>>,
+    foral_area: MultiPolygon<f64>,
 }
 
 impl EsCadastre {
-    pub fn new(policy: UrlPolicy, own_cadastres: MultiPolygon<f64>) -> Self {
+    pub(crate) fn new(policy: UrlPolicy, regional_outlines: Vec<MultiPolygon<f64>>) -> Self {
         Self {
             policy,
             sleep: std::thread::sleep,
-            own_cadastres,
+            foral_area: geo::algorithm::unary_union(&regional_outlines),
+            regional_outlines,
         }
+    }
+
+    pub(crate) fn services_for<'a>(
+        &'a self,
+        rect: &'a Rect<f64>,
+    ) -> (bool, impl Iterator<Item = &'a RegionalService>) {
+        let national = !self.foral_area.contains(&rect.to_polygon());
+        let regional = self
+            .regional_outlines
+            .iter()
+            .zip(&REGIONAL_SERVICES)
+            .filter_map(move |(area, service)| area.intersects(rect).then_some(service));
+        (national, regional)
     }
 }
 
@@ -441,27 +659,44 @@ impl AlkisSource for EsCadastre {
         let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
         let mut sleep = self.sleep;
         let mut pacer = Pacer::new(&mut sleep);
-        let found = fetch_buildings(
+        let mut national = Vec::new();
+        let mut regional = std::collections::BTreeMap::<&str, Vec<String>>::new();
+        for tile in tiles(&area.bbox) {
+            let rect = routing_rect(&tile, area.crs);
+            let (ask_national, services) = self.services_for(&rect);
+            if ask_national {
+                national.push(tile);
+            }
+            for service in services {
+                regional
+                    .entry(service.id)
+                    .or_default()
+                    .push(service.tile_url(&tile, area.crs)?);
+            }
+        }
+        let national = fetch_tiles(
             &fetcher,
-            &area.bbox,
-            request_epsg(area.crs),
+            national
+                .iter()
+                .map(|tile| tile_url(tile, request_epsg(area.crs))),
+            "Catastro",
             &mut pacer,
             &mut *env.progress,
         )?;
-        let region = geo_types::Rect::new(
-            (area.region_bbox.min_e, area.region_bbox.min_n),
-            (area.region_bbox.max_e, area.region_bbox.max_n),
-        );
-        if found.is_empty() && self.own_cadastres.intersects(&region) {
-            return Err(FetchError::Http {
-                url: WFS_URL.to_string(),
-                message: "the Catastro has no buildings in the map area (Navarre and the Basque \
-                          Country keep cadastres of their own)"
-                    .to_string(),
+        let mut part = buildings(&national, area.crs);
+        for service in &REGIONAL_SERVICES {
+            if let Some(urls) = regional.remove(service.id) {
+                let found =
+                    fetch_tiles(&fetcher, urls, service.name, &mut pacer, &mut *env.progress)?;
+                part.features.extend(
+                    buildings(&found, Crs::Utm30)
+                        .features
+                        .into_iter()
+                        .map(|feature| reproject_feature(feature, Crs::Utm30, area.crs)),
+                );
             }
-            .into());
         }
-        Ok(buildings(&found, area.crs))
+        Ok(part)
     }
 
     /// The land use comes from OpenStreetMap: the cadastre has none in this stage.
@@ -486,6 +721,71 @@ mod tests {
     use freemapper_adapter_api::registry::Registry;
     use freemapper_adapter_api::testing::MapFetcher;
     use geo::Area;
+
+    #[test]
+    fn a_collection_that_reports_more_features_is_not_a_complete_tile() {
+        for attributes in [r#"numberMatched="2" numberReturned="1""#, r#"next="more""#] {
+            let gml = format!("<FeatureCollection {attributes}/>");
+            assert!(
+                parse_buildings(gml.as_bytes())
+                    .unwrap_err()
+                    .contains("incomplete tile")
+            );
+        }
+    }
+
+    #[test]
+    fn regional_cadastres_supply_footprints_ids_and_uses() {
+        for (gml, id, usage, function_name) in [
+            (
+                include_bytes!("../tests/fixtures/nav.gml").as_slice(),
+                "ES.RRTN.BU.201010509A",
+                "collective residence",
+                "Wohngebäude",
+            ),
+            (
+                include_bytes!("../tests/fixtures/ala.gml").as_slice(),
+                "BU.Building.ES.AFA.BU.596007960B0008",
+                "residential",
+                "Wohngebäude",
+            ),
+            (
+                include_bytes!("../tests/fixtures/gip.gml").as_slice(),
+                "ES.GFA.BU.572606",
+                "commerceAndServices",
+                "Gebäude für Wirtschaft und Gewerbe",
+            ),
+            (
+                include_bytes!("../tests/fixtures/biz.gml").as_slice(),
+                "ES.BFA.BU.48.020.1617.03002.01.001",
+                "office",
+                "Gebäude für Wirtschaft und Gewerbe",
+            ),
+        ] {
+            let found = parse_buildings(gml).unwrap();
+            assert_eq!(found.len(), 1, "{id}");
+            assert_eq!(found[0].id, id);
+            assert_eq!(found[0].current_use.as_deref(), Some(usage));
+            assert_eq!(found[0].condition.as_deref(), Some("functional"));
+            assert!(found[0].footprint.unsigned_area() > 0.0);
+            let part = buildings(&found, Crs::Utm30);
+            assert_eq!(part.features[0]["properties"]["funktion"], function_name);
+        }
+    }
+
+    #[test]
+    fn a_blank_xlink_title_uses_the_industrial_code_from_the_link() {
+        let gml = include_str!("../tests/fixtures/gip.gml").replace(
+            "xlink:href=\"http://inspire.ec.europa.eu/codelist/CurrentUseValue/commerceAndServices\"",
+            "xlink:title=\"   \" xlink:href=\"http://inspire.ec.europa.eu/codelist/CurrentUseValue/industrial\"",
+        );
+        let found = parse_buildings(gml.as_bytes()).unwrap();
+        assert_eq!(found[0].current_use.as_deref(), Some("industrial"));
+        assert_eq!(
+            buildings(&found, Crs::Utm30).features[0]["properties"]["funktion"],
+            "Industriegebäude"
+        );
+    }
 
     fn bbox(width: f64, height: f64) -> BoundingBox {
         BoundingBox {
@@ -655,9 +955,8 @@ mod tests {
             );
         }
         let source = EsCadastre {
-            policy: UrlPolicy::new(["ovc.catastro.meh.es"]).unwrap(),
             sleep: |_| {},
-            own_cadastres: MultiPolygon(Vec::new()),
+            ..EsCadastre::new(UrlPolicy::new(["ovc.catastro.meh.es"]).unwrap(), Vec::new())
         };
         let regions = Registry::default();
         let scratch = tempfile::tempdir().unwrap();
@@ -990,9 +1289,8 @@ mod tests {
         }
         let policy = UrlPolicy::new(["ovc.catastro.meh.es"]).unwrap();
         let source = EsCadastre {
-            policy,
             sleep: |_| {},
-            own_cadastres: MultiPolygon(Vec::new()),
+            ..EsCadastre::new(policy, Vec::new())
         };
         let regions = Registry::default();
         let scratch = tempfile::tempdir().unwrap();

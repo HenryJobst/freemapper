@@ -16,7 +16,7 @@ warning-terrain-general-model = A térképterület { $percent } %-án nincs LiDA
 warning-terrain-coarse-source = Spanyolország terepmodelljének cellamérete 5 m (IGN, PNOA-LiDAR-ból); a szintvonalak, a domborzatárnyékolás és a lejtés durvábbak, mint egy 1 m-es modellből, és az apró rézsűk, dombok és gödrök elvesznek
 warning-terrain-coarse-osni = Észak-Írország magasságai az OSNI 50 m DTM-ből származnak, 50 méterenként egy magassággal; a szintvonalak, a domborzatárnyékolás és a lejtés csak a terep durva formáját mutatják, a rézsűk, dombocskák, gödrök és kis dombok elvesznek
 warning-terrain-coarse-osni-share = a térképterület { $percent } %-án nincs észak-írországi LiDAR; a magasságok ott az OSNI 50 m DTM-ből származnak, 50 méterenként egy magassággal, ezért a szintvonalak, a domborzatárnyékolás és a lejtés ott csak a terep durva formáját mutatják, a rézsűk, dombocskák, gödrök és kis dombok elvesznek
-warning-catastro-tiles-missing = a Catastro a térképterület { $percent } %-ára nem válaszolt; ott épületek hiányozhatnak
+warning-catastro-tiles-missing = a { $cadastre } a térképterület { $percent } %-ára nem válaszolt; ott épületek hiányozhatnak
 warning-beyond-coverage = a térképterület egy része a támogatott tartományokon kívül esik. Külföldön, a tengeren vagy olyan tartományban van, amelyet a freemapper még nem támogat, például Türingiában. Ott a tartományoknak nincs adatuk, ezért az ortofotó lehet fehér, az ALKIS pedig nem ad épületeket és földhasználatot
 # A warning whose text is an error.
 warning-error = { $error }
@@ -332,3 +332,13 @@ warning-map-preview-failed = a térkép elkészült, de az előnézete hiányzik
 warning-training-no-tree-cover = az edzéstérkép egyben tartja a parkok nyílt területeit: hiányzik a fedettség (data/tree-cover.tif); futtassa újra a `freemapper derive` parancsot
 warning-ocad-no-paper-frames = az OCAD-kiindulópontnak még nincsenek papírkeretei; a templates/paper-frame.omap fájlban vannak, amely egy OOM-sablon
 warning-paper-frames-left-out = a templates/paper-frame.omap fájlból kihagyott papírkeretek: { $count }; egy OOM-térképhez túl messze vannak a térképtől; húzza őket közelebb a térképterülethez a területoldalon
+
+warning-cnig-catalogue = Nem sikerült beolvasni a CNIG { $product } fájllistáját ({ $reason })
+warning-cnig-raster = A CNIG { $product } helyi fájljai nem használhatók ({ $reason })
+warning-cnig-manual-tiles = A részletesebb magassági adatok böngészőben tölthetők le ({ $megabytes } MB). A fájlok és a célmappák itt találhatók: { $path }
+# English fallback for PNOA second-coverage notices.
+warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
+warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
+warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
+progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

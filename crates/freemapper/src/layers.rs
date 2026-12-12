@@ -9,14 +9,14 @@ use std::path::Path;
 use chrono::NaiveDate;
 
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv, per_km2_item};
-use freemapper_adapter_api::rasters::{ProviderInfo, RasterKind};
+use freemapper_adapter_api::rasters::{ManualRasterFile, ProviderInfo, RasterKind};
 
 use crate::adapters::registry;
 use crate::area::MapArea;
 use crate::build::candidate_layers::CandidateLayer;
 use crate::crs::{BoundingBox, LatLon, ProjectedPoint, utm33_inverse};
-use crate::fetch::Cache;
 use crate::fetch::Product;
+use crate::fetch::{Cache, Fetcher};
 use crate::project::{
     BUILDINGS_RELPATH, HILLSHADE_RELPATH, K5_RELPATH, LAND_USE_RELPATH, NDSM_RELPATH,
     ORTHOPHOTO_RELPATH, ProjectError, ProjectFile, RELIEF_RELPATH, SLOPE_RELPATH, check_area,
@@ -85,6 +85,23 @@ pub fn estimate_download(
     );
     crate::project::mark_stored(&mut estimate, dir, &project, &map_bbox);
     Ok(estimate)
+}
+
+/// Optional manual raster downloads for a project. This can query the provider's public catalogue.
+pub fn manual_raster_downloads(
+    dir: &Path,
+    cache: &Cache,
+    fetcher: &dyn Fetcher,
+) -> Result<Vec<ManualRasterFile>, ProjectError> {
+    let project = ProjectFile::load(dir)?;
+    let region_bbox = project.region_bbox()?;
+    check_area(&region_bbox)?;
+    let Some(backend) =
+        raster_region_in(registry(), &region_bbox).and_then(|adapter| adapter.rasters())
+    else {
+        return Ok(Vec::new());
+    };
+    Ok(backend.manual_downloads(fetcher, cache, &project.bbox()?, project.crs())?)
 }
 
 /// The tiles a map of `bbox` uses, on the grid of its raster region, and the grid size in km.

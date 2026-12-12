@@ -11,3 +11,5 @@ pub mod rasters;
 pub mod spain;
 
 pub use spain::{register, register_with_hosts};
+
+mod manual;

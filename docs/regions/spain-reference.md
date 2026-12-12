@@ -30,6 +30,15 @@ No term read at the original pages restricts use or passing on of a map made fro
 - Not settled by the pages: which row of the table names the 5 m coverage `Elevacion25830_5` and the dated flights
   behind the WMS `pnoa-ma` (a rolling "máxima actualidad" mosaic). The credit line must therefore use the service's
   own string `CC BY 4.0 scne.es` plus the product names, or the dates must be read from the service metadata.
+- The second-coverage products MDT02 and MDS02 are listed at <https://pnoa.ign.es/web/portal/pnoa-lidar/productos-a-descarga>
+  and in the CNIG download centre (<https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt02-segunda-cobertura>,
+  <https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-superficies-mds02-segunda-cobertura>). Their file
+  listing can be queried by map bounds. The binary download action requires the portal's CAPTCHA flow; freemapper
+  writes the official per-file detail links to `second-coverage-tiles.md`. Put downloaded MDT02 tiles in
+  `data/second-coverage/mdt02/` and MDS02 tiles in `data/second-coverage/mds02/` in the project, using their listed
+  filenames, then run `fetch` or `run` online again. Valid 2 m MDT02 cells replace the 5 m IGN terrain; the 5 m
+  model fills uncovered and no-data cells and the run reports its share. MDS02 tiles supply the surface model and
+  nDSM where they cover the map. This does not automate the CAPTCHA-gated binary download.
 
 ### Dirección General del Catastro (INSPIRE services)
 
@@ -59,6 +68,7 @@ No term read at the original pages restricts use or passing on of a map made fro
 |---|---|---|
 | Terrain model | `servicios.idee.es` | WCS 2.0.1 `/wcs-inspire/mdt`, coverage `Elevacion25830_5` |
 | Orthophoto | `www.ign.es` | WMS 1.3.0 `/wms-inspire/pnoa-ma`, layer `OI.OrthoimageCoverage` |
+| Second-coverage MDT02/MDS02 listings | `centrodedescargas.cnig.es` | Public map-bounds search; detail links saved in `second-coverage-tiles.md`; binary downloads require CAPTCHA |
 | Buildings | `ovc.catastro.meh.es` | WFS 2.0 `/INSPIRE/wfsBU.aspx` |
 | OSM | `download.geofabrik.de` | regional extracts `europe/spain/<id>/<id>-latest.osm.pbf` |
 
@@ -160,9 +170,8 @@ polygons are the parts of one MultiPolygon in `spain.geojson`.
   map and moved into zone 29 or 31 where the map lies there; each download gives the warning
   `warning-terrain-coarse-source`. No surface model, so no nDSM.
 - Buildings: 300 m tiles, one request every 0.5 s, one retry per tile, duplicates removed by `gml:id`. Tiles that still
-  fail give `warning-catastro-tiles-missing` with their share. An area where every tile answers empty is an error only
-  where it meets Navarre or the Basque Country (the extract polygons of `navarra` and `pais-vasco`); the engine then
-  warns and keeps the OSM buildings. The raw GML is never written to the cache or the project.
+  fail give `warning-catastro-tiles-missing` with their share. This stage used OSM buildings in Navarre and the
+  Basque Country. ADR 0250 adds their regional services. The raw GML is never written to the cache or project.
 - The region is `Coverage::Rasters`: land use comes from OpenStreetMap.
 
 ## In freemapper (stage 2, the Canary Islands, ADR 0247)
@@ -174,6 +183,52 @@ polygons are the parts of one MultiPolygon in `spain.geojson`.
 - Orthophoto: the same WMS with `crs=EPSG:25828`.
 - Buildings: the same tiles, asked in `EPSG::32628`; the coordinates are taken as EPSG:25828.
 - OSM: the extract `africa/canary-islands`; its polygon is the outline of the islands.
+
+## Regional building cadastres (ADR 0250)
+
+| Area | WFS endpoint | Type name | Credit (followed by the fetch day) |
+|---|---|---|---|
+| Navarre | `https://inspire.navarra.es/services/BU/wfs` | `BU:Building` | Edificios: Servicio proporcionado por el Gobierno de Navarra. (CC BY 4.0) |
+| Araba/Álava | `https://geo.araba.eus/WFS_INSPIRE_BU` | `INSPIRE_BU:BU.Building` | Edificios: © Diputación Foral de Álava (CC BY 4.0) |
+| Gipuzkoa | `https://b5m.gipuzkoa.eus/inspire/wfs/gipuzkoa_wfs_bu` | `bu-ext2d:Building` | Edificios: © Diputación Foral de Gipuzkoa, https://b5m.gipuzkoa.eus (CC BY 4.0) |
+| Bizkaia | `https://geo.bizkaia.eus/arcgisserverinspire/rest/services/Catastro/Buildings/MapServer/exts/InspireFeatureDownload/service` | `bu-core2d:Building` | Edificios: © Diputación Foral de Bizkaia (CC BY 4.0) |
+
+The licence and service descriptions are published by the [Government of Navarre](https://geoportal.navarra.es/es/inspire),
+[GeoAraba](https://geo.araba.eus/es/servicios-web), [Gipuzkoa B5M](https://b5m.gipuzkoa.eus/web5000/es/informacion-legal)
+and the [INSPIRE catalogue for Bizkaia](https://datos.gob.es/en/catalogo/e0dat0002-download-service-wfs-buildings-of-bizkaia-spain).
+The provincial outlines are derived from [IGN administrative units](https://api-features.ign.es/collections/administrativeunit),
+CC BY 4.0 ign.es. The feature IDs in download order are `1174488`, `1174458`, `1174477` and `1174505`.
+Only those four outlines are embedded in `crates/adapters/es/data/cadastres.geojson`.
+
+The regional WFS requests use `version=2.0.0`, `srsName=urn:ogc:def:crs:EPSG::25830` and
+`bbox=minLat,minLon,maxLat,maxLon,urn:ogc:def:crs:EPSG::4326`. The output is GML 3.2 with points in
+easting, northing order. The 300 m city-centre probes on 2026-12-08 returned 307 buildings in Pamplona,
+192 in Vitoria-Gasteiz, 193 in Donostia and 94 in Bilbao, with no next-page link. The Araba/Álava and
+Gipuzkoa services reported the same number matched and returned. Navarre and Bizkaia reported
+`numberMatched="unknown"`. Gipuzkoa returned about 2.5 MB for that square.
+## Optional elevation files (ADR 0251)
+
+The [CNIG download centre](https://centrodedescargas.cnig.es/CentroDescargas/modelos-digitales-elevaciones)
+has the 2 m terrain model MDT02 and surface model MDS02 from the second PNOA LiDAR survey. Their COG files
+are indexed by MTN25 sheet and offered as UTM GeoTIFFs in ETRS89 or WGS 84. freemapper lists the ETRS89
+copies under the map. The download centre's file detail page opens in the browser, where the user completes
+the download.
+
+The public file list accepts a form POST to `/CentroDescargas/archivosTotalesSerieVisor` with
+`codAgr=MOMDT`, `codSerie=MDT02` or `MDS02`, and the EPSG:4326 GeoJSON search polygon in `coordenadas`.
+The HTML table gives the file name, size in MB and link to `detalleArchivo?sec=…`. Near Segovia, file
+`MDT02-ETRS89-HU30-0483-1-COB2.TIF` is 79.93 MB (ID 10409926) and
+`MDS02-ETRS89-H30-PM-2-0483-1.TIF` is 76.85 MB (ID 11610332). These are two whole sheets, even for
+a small map.
+
+Place the unchanged files in `<cache>/spain/mdt02/` and `<cache>/spain/mds02/`. The licensed source is
+PNOA-LiDAR from IGN/CNIG under CC BY 4.0 scne.es. The 5 m WCS covers missing terrain; the nDSM is derived
+only where the MDS02 files cover the map. The optional lookup is available on the mainland and Balearic Islands.
+
+On 2026-12-09, Segovia exported with both CNIG files. Its nDSM and tree-cover raster were generated,
+and the download list was removed. At the same contour interval, the 5 m export held 61 contours
+with 2,701 vertices, while the 2 m export held 64 contours with 3,288 vertices. The browser served
+the MDS02 file as `MDS02_ETRS89_H30_PM-2_0483-1.tif`. The cache matches either spelling.
 
 ## Live checks
 
@@ -197,6 +252,12 @@ held no Canary extract before Tenerife; Las Palmas read it from the cache.
 | Las Palmas de Gran Canaria, Triana | 28 | 59 s | 59 s | cached | 3.4 MB | 400 | 5 m terrain |
 
 Both maps lie in EPSG:25828, and their buildings match the orthophoto in place.
+
+
+On 2026-12-08, `freemapper run --pdf` fetched and exported two sprint maps from the regional
+cadastres. Pamplona (Plaza del Castillo) stored 493 buildings from Navarre. Donostia (Buen Pastor)
+stored 288 buildings from Gipuzkoa. Both maps credit the regional cadastre, and the footprints
+line up with the orthophoto. Both runs reported the 5 m terrain warning.
 
 ## Portugal (not in this stage)
 

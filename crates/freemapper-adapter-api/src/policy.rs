@@ -472,6 +472,10 @@ impl Fetcher for PolicyFetcher<'_> {
         self.through(url)?.get(url)
     }
 
+    fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+        self.through(url)?.post_form(url, fields)
+    }
+
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
         self.through(url)?.last_modified(url)
     }
@@ -572,6 +576,13 @@ mod tests {
             Ok(Vec::new())
         }
 
+        fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+            self.log
+                .borrow_mut()
+                .push(format!("{}POST {url} {fields:?}", self.prefix));
+            Ok(b"catalogue".to_vec())
+        }
+
         fn bound_to(&self, _policy: &UrlPolicy) -> Option<Box<dyn Fetcher + '_>> {
             self.binds.then(|| {
                 Box::new(Logging {
@@ -595,6 +606,12 @@ mod tests {
         };
         let fetcher = PolicyFetcher::new(&plain, &policy);
         assert!(fetcher.get("https://geo.example.org/items?page=2").is_ok());
+        assert_eq!(
+            fetcher
+                .post_form("https://geo.example.org/catalogue", &[("page", "1")])
+                .unwrap(),
+            b"catalogue"
+        );
         let evil = "https://evil.example.net/items?token=abc";
         let Err(FetchError::NotAllowed { url, reason }) = fetcher.get(evil) else {
             panic!("the request went out");
@@ -613,7 +630,13 @@ mod tests {
             fetcher.download_to(evil, Path::new("nowhere"), 10, &mut |_| {}),
             Err(FetchError::NotAllowed { .. })
         ));
-        assert_eq!(*log.borrow(), ["https://geo.example.org/items?page=2"]);
+        assert_eq!(
+            *log.borrow(),
+            [
+                "https://geo.example.org/items?page=2",
+                "POST https://geo.example.org/catalogue [(\"page\", \"1\")]"
+            ]
+        );
     }
 
     /// The policy of an adapter refuses a host the adapter does not name with what the
@@ -694,13 +717,58 @@ mod tests {
         fetcher
             .get_range("https://geo.example.org/b", ByteRange::Last(4))
             .unwrap();
+        assert_eq!(
+            fetcher
+                .post_form("https://geo.example.org/catalogue", &[("page", "2")])
+                .unwrap(),
+            b"catalogue"
+        );
         assert!(fetcher.get("https://evil.example.net/x").is_err());
         assert_eq!(
             *log.borrow(),
             [
                 "bound:https://geo.example.org/a",
-                "bound:https://geo.example.org/b"
+                "bound:https://geo.example.org/b",
+                "bound:POST https://geo.example.org/catalogue [(\"page\", \"2\")]"
             ]
+        );
+    }
+
+    #[test]
+    fn a_policy_fetcher_checks_the_form_host_and_forwards_its_fields() {
+        struct FormFetcher<'a> {
+            asked: &'a RefCell<Vec<String>>,
+        }
+        impl Fetcher for FormFetcher<'_> {
+            fn get(&self, _url: &str) -> Result<Vec<u8>, FetchError> {
+                Ok(Vec::new())
+            }
+            fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+                let body = fields
+                    .iter()
+                    .map(|(key, value)| format!("{key}={value}"))
+                    .collect::<Vec<_>>()
+                    .join("&");
+                self.asked.borrow_mut().push(format!("{url}|{body}"));
+                Ok(body.into_bytes())
+            }
+        }
+
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let asked = RefCell::new(Vec::new());
+        let plain = FormFetcher { asked: &asked };
+        let fetcher = PolicyFetcher::new(&plain, &policy);
+        let answer = fetcher
+            .post_form("https://geo.example.org/listing", &[("codSerie", "MDT02")])
+            .unwrap();
+        assert_eq!(answer, b"codSerie=MDT02");
+        assert!(matches!(
+            fetcher.post_form("https://evil.example.net/listing", &[("x", "y")]),
+            Err(FetchError::NotAllowed { .. })
+        ));
+        assert_eq!(
+            *asked.borrow(),
+            ["https://geo.example.org/listing|codSerie=MDT02"]
         );
     }
 

@@ -16,7 +16,7 @@ warning-terrain-general-model = Для { $percent } % області мапи н
 warning-terrain-coarse-source = Модель рельєфу Іспанії має комірку 5 м (IGN, з PNOA-LiDAR); горизонталі, відмивка рельєфу й нахил грубіші, ніж за моделлю 1 м, а невеликі уступи, горби та ями втрачаються
 warning-terrain-coarse-osni = висоти Північної Ірландії взято з OSNI 50 m DTM, де одна висота припадає на кожні 50 м; горизонталі, відмивка рельєфу й нахил показують лише загальну форму місцевості, а уступи, горби, ями та невеликі пагорби втрачаються
 warning-terrain-coarse-osni-share = { $percent } % території карти не має лідарної зйомки Північної Ірландії; висоти там взято з OSNI 50 m DTM, де одна висота припадає на кожні 50 м, тому горизонталі, відмивка рельєфу й нахил показують там лише загальну форму місцевості, а уступи, горби, ями та невеликі пагорби втрачаються
-warning-catastro-tiles-missing = Catastro не відповів для { $percent } % області мапи; там можуть бути відсутні будівлі
+warning-catastro-tiles-missing = { $cadastre } не відповів для { $percent } % області мапи; там можуть бути відсутні будівлі
 warning-beyond-coverage = частина території карти лежить за межами підтримуваних федеральних земель: за кордоном, у морі або у федеральній землі, яку freemapper ще не підтримує, наприклад у Тюрингії. Там немає даних, тому ортофото може бути білим, а ALKIS не дає ні будівель, ні землекористування
 # A warning whose text is an error.
 warning-error = { $error }
@@ -344,3 +344,13 @@ warning-map-preview-failed = карту записано, але її попер
 warning-training-no-tree-cover = тренувальна карта зберігає відкриті ділянки парків цілими: немає покриву деревами (data/tree-cover.tif); знову запустіть `freemapper derive`
 warning-ocad-no-paper-frames = стартовий проєкт OCAD ще не має паперових рамок; вони в templates/paper-frame.omap, шаблоні для OOM
 warning-paper-frames-left-out = пропущено паперових рамок у templates/paper-frame.omap: { $count }; для карти OOM вони лежать задалеко від карти; перетягніть їх на сторінці території ближче до області карти
+
+warning-cnig-catalogue = Не вдалося прочитати список файлів CNIG для { $product } ({ $reason })
+warning-cnig-raster = Не вдалося використати локальні файли CNIG для { $product } ({ $reason })
+warning-cnig-manual-tiles = Докладніші дані про висоти можна завантажити в браузері ({ $megabytes } МБ). Файли й папки призначення вказані в { $path }
+# English fallback for PNOA second-coverage notices.
+warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
+warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
+warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
+progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

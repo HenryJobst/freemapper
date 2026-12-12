@@ -27,3 +27,4 @@ freemapper-adapter-api = { workspace = true, features = ["testing"] }
 freemapper-sources = { workspace = true, features = ["testing"] }
 image.workspace = true
 tempfile.workspace = true
+tiff.workspace = true
