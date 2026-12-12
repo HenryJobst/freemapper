@@ -148,6 +148,16 @@ fn write_mosaic(
 #[cfg(test)]
 mod tests {
     #[test]
+    fn open_image_capped_allows_exactly_the_cap() {
+        // 1024 × 1024 pixels of 3 bytes are exactly 3 MiB.
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("edge.png");
+        image::RgbImage::new(1024, 1024).save(&path).unwrap();
+        assert!(super::open_image_capped(&path, 3).is_ok());
+        assert!(super::open_image_capped(&path, 2).is_err());
+    }
+
+    #[test]
     fn open_large_image_refuses_an_image_over_the_cap() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("big.png");

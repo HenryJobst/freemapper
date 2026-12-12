@@ -64,8 +64,17 @@ pub(crate) fn template_grid(
     bbox: &crate::crs::BoundingBox,
     pixel_size: f64,
 ) -> Result<crate::raster::GridSpec, DeriveError> {
+    template_grid_within(bbox, pixel_size, max_raster_side_px())
+}
+
+/// [`template_grid`] with the largest side in pixels given.
+fn template_grid_within(
+    bbox: &crate::crs::BoundingBox,
+    pixel_size: f64,
+    max_px: u32,
+) -> Result<crate::raster::GridSpec, DeriveError> {
     let grid = crate::raster::GridSpec::covering(bbox, pixel_size);
-    if grid.width > max_raster_side_px() || grid.height > max_raster_side_px() {
+    if grid.width > max_px || grid.height > max_px {
         return Err(DeriveError::AreaTooLarge {
             width: grid.width,
             height: grid.height,
@@ -108,6 +117,28 @@ pub(crate) fn read_member(zip: &std::path::Path, member: &str) -> Result<Vec<u8>
 
 #[cfg(test)]
 mod area_side_tests {
+    fn bbox(w: f64, h: f64) -> crate::crs::BoundingBox {
+        crate::crs::BoundingBox {
+            min_e: 0.0,
+            min_n: 0.0,
+            max_e: w,
+            max_n: h,
+        }
+    }
+
+    #[test]
+    fn a_template_side_is_refused_one_pixel_over_the_limit_on_either_axis() {
+        assert!(super::template_grid_within(&bbox(10.0, 5.0), 1.0, 10).is_ok());
+        assert!(super::template_grid_within(&bbox(5.0, 10.0), 1.0, 10).is_ok());
+        for (w, h) in [(11.0, 5.0), (5.0, 11.0)] {
+            let err = super::template_grid_within(&bbox(w, h), 1.0, 10).unwrap_err();
+            assert!(
+                matches!(err, super::DeriveError::AreaTooLarge { .. }),
+                "{err:?}"
+            );
+        }
+    }
+
     #[test]
     fn the_area_side_follows_the_variable_and_falls_back() {
         assert_eq!(super::area_side_from(None), 4000.0);
