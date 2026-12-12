@@ -658,41 +658,6 @@ fn save_refuses_a_scale_outside_the_range() {
 }
 
 #[test]
-fn mtbo_save_accepts_only_the_listed_scales() {
-    let dir = tempfile::tempdir().unwrap();
-    let cache = tempfile::tempdir().unwrap();
-    let project = dir.path().join("mtbo");
-    let selector = Selector::start(&project, cache.path(), &["--kind", "mtbo"]);
-    let defaults = selector.project();
-    assert_eq!(
-        defaults["allowed_scales"]["mtbo"],
-        json!([7500, 10000, 15000])
-    );
-    assert_eq!(defaults["scale"], 15000);
-    let (status, error) = selector.post(
-        "api/save",
-        json!({ "area": school_area(), "kind": "mtbo", "scale": 12000, "accept_unusual_scale": true }),
-    );
-    assert_eq!(status, 400, "{error}");
-    assert!(
-        error["error"]
-            .as_str()
-            .unwrap()
-            .contains("1:7500, 1:10000, 1:15000")
-    );
-    assert!(!project.join("freemapper.toml").exists());
-
-    let (status, saved) = selector.post(
-        "api/save",
-        json!({ "area": school_area(), "kind": "mtbo", "scale": 7500 }),
-    );
-    assert_eq!(status, 200, "{saved}");
-    let saved = selector.project();
-    assert_eq!(saved["kind"], "mtbo");
-    assert_eq!(saved["scale"], 7500);
-}
-
-#[test]
 fn first_save_needs_no_revision() {
     let dir = tempfile::tempdir().unwrap();
     let cache = tempfile::tempdir().unwrap();
@@ -1128,7 +1093,7 @@ fn refusals_come_in_the_language_of_the_page() {
         (status, german.as_str()),
         (
             400,
-            "Unbekannte Kartenart „gym“. Möglich sind schoolyard, sprint, forest und mtbo."
+            "Unbekannte Kartenart „gym“. Möglich sind schoolyard, sprint und forest."
         )
     );
 }

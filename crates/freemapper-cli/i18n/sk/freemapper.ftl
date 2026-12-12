@@ -57,7 +57,6 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Z mapy OCAD vynechané: { $skipped } objektov (pre OCAD bez symbolu, bez plochy alebo mimo kresliacej oblasti OCAD ±2 m) a { $dropped } degenerovaných častí čiar alebo otvorov.
 cli-ocad-load-symbols = V OCAD zvoľ Symbol > Load Colors and Symbols From… a vyber oficiálnu sadu symbolov{ $kind ->
         [forest] {" "}ISOM 2017-2
-        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , školskú sadu IOF 2019
        *[other] {" "}ISSprOM 2019
     }; nahradí zástupné symboly freemapperu podľa čísla.
@@ -191,7 +190,7 @@ cli-open-folder-no-opener = Tento počítač nemá program na otváranie prieči
 cli-open-folder-missing = Priečinok projektu zatiaľ neexistuje. Najprv ulož oblasť.
 cli-open-folder-refused = Názov priečinka nie je bezpečné odovzdať správcovi súborov.
 cli-save-running = Pre tento projekt prebieha beh. Ulož znova, keď skončí.
-cli-save-unknown-kind = Neznámy druh mapy "{ $kind }". Použi schoolyard, sprint, forest alebo mtbo.
+cli-save-unknown-kind = Neznámy druh mapy "{ $kind }". Použi schoolyard, sprint alebo forest.
 cli-save-scale-too-large = Mierka { $scale } je príliš veľká.
 cli-save-bad-content = Nastavenia obsahu nie sú platné. Nič sa neuložilo.
 cli-save-bad-paper-frames = Papierové rámy nie sú platné. Nič sa neuložilo.
@@ -262,7 +261,6 @@ page-kind = Druh mapy
 page-schoolyard = Mapa školského dvora (1:1000)
 page-sprint = Šprintová mapa (1:4000)
 page-forest = Lesná mapa (1:15000)
-page-mtbo = Mapa MTBO (1:15000)
 page-scale = Mierka 1:
 page-scale-other = Iná mierka…
 page-scale-unusual-notice = Neobvyklá mierka. Pre tento druh mapy sú obvyklé mierky { $usual }; freemapper ho kreslí od 1:{ $min } do 1:{ $max }. Súbory v tejto mierke môžu byť mimo normy IOF. Potvrďte, prosím, mierku.
@@ -523,7 +521,6 @@ error-project-unusual-scale-unconfirmed = mierka 1:{ $scale } nie je pre { $kind
 word-kind-schoolyard = školské
 word-kind-sprint = šprintové
 word-kind-forest = lesné
-word-kind-mtbo = MTBO
 word-scale-range = 1:{ $min } do 1:{ $max }
 error-project-toml = neplatný súbor projektu: { $message }
 error-project-unknown-adapter = súbor projektu uvádza adaptér "{ $adapter }", ktorý tento freemapper nemá; môže ho priniesť novší freemapper (`freemapper update`), alebo pochádza z tvojho priečinka adaptérov (zobrazí ho `freemapper adapters list`) či, s --adapters-from-project na príkazovom riadku, z priečinka `adapters` projektu (iba pre projekt, ktorému dôveruješ)
@@ -536,7 +533,6 @@ error-project-buildings-not-fetched = pre túto oblasť mapy nie sú uložené b
 error-project-orthophoto-not-fetched = pre túto oblasť mapy nie je uložené ortofoto; najprv spusti `freemapper fetch` online
 error-project-terrain-not-fetched = pre túto oblasť mapy nie je uložený model terénu; najprv spusti `freemapper fetch` online
 error-project-terrain-required = mapa lesa potrebuje model terénu a tento región zatiaľ žiadny nemá; vytvorte tam šprintovú alebo školskú mapu, alebo počkajte, kým krajina zverejní výškové údaje
-error-project-mtbo-terrain-required = Mapa MTBO potrebuje model terénu. Pre túto oblasť zatiaľ nie je dostupný.
 error-project-credentials-missing = údaje pre { $name } vyžadujú prihlásenie: nastavte premenné prostredia { $user_env } (používateľské meno) a { $password_env } (heslo); účet musí mať objednané: { $products }
 error-project-tiles-to-download = model terénu { $source } sa dá stiahnuť len po prihlásení. Chýbajúce dlaždice: { $count }. Prihláste sa na stránke každej dlaždice, stiahnite ju (asi { $size } MB), uložte ju do { $folder } a spustite freemapper znova: { $tiles }. Zoznam je aj v { $file }
 error-project-candidates-outdated = uložení kandidáti z OSM nepokrývajú oblasť mapy; spusti `freemapper fetch`
@@ -668,9 +664,9 @@ help-init-osm = Objekt OSM oblasti mapy, napr. way/992423119
 help-init-place = Názov miesta, napr. "Clara-Zetkin-Schule Strausberg"; freemapper použije najlepšiu zhodu s plochou
 help-init-part = Ktorú časť oblasti OSM z viacerých oddelených častí použiť (1 je najväčšia)
 help-init-kind = Druh mapy
-help-init-scale = Menovateľ mierky nového projektu: schoolyard 1000; sprint 500–8000 (obvyklé 3000, 4000, 5000; predvolene 4000); forest 5000–25000 (obvyklé 7500, 10000, 15000; predvolene 15000); iné mierky vyžadujú --accept-unusual-scale. MTBO 7500 / 10000 / 15000.
+help-init-scale = Menovateľ mierky nového projektu: schoolyard 1000; sprint 500–8000 (obvyklé 3000, 4000, 5000; predvolene 4000); forest 5000–25000 (obvyklé 7500, 10000, 15000; predvolene 15000); iné mierky vyžadujú --accept-unusual-scale
 help-init-accept-unusual-scale = Potvrdí mierku, ktorá nie je pre tento druh mapy obvyklá (súbory v tejto mierke môžu byť mimo normy IOF)
-help-select-scale = Menovateľ mierky nového projektu: schoolyard 1000; sprint 500–8000 (obvyklé 3000, 4000, 5000; predvolene 4000); forest 5000–25000 (obvyklé 7500, 10000, 15000; predvolene 15000); stránka požiada o potvrdenie akejkoľvek inej mierky. MTBO 7500 / 10000 / 15000.
+help-select-scale = Menovateľ mierky nového projektu: schoolyard 1000; sprint 500–8000 (obvyklé 3000, 4000, 5000; predvolene 4000); forest 5000–25000 (obvyklé 7500, 10000, 15000; predvolene 15000); stránka požiada o potvrdenie akejkoľvek inej mierky
 help-init-title = Názov mapy pre okrajové údaje (predvolene: názov priečinka)
 help-export = Zapísať štartovací projekt (mapa OOM, podklady, uvedenie zdrojov) do priečinka projektu
 help-export-dir = Priečinok projektu
@@ -818,7 +814,6 @@ cli-summary-ocad-old-candidates = Mapa OCAD stále uvádza { $path } ako podklad
 cli-summary-ocad-left-out = Z mapy OCAD vynechané: { $skipped } objektov a { $dropped } degenerovaných častí
 cli-summary-ocad-symbols = V OCAD zvoľ Symbol > Load Colors and Symbols From… a vyber oficiálnu sadu symbolov{ $kind ->
         [forest] {" "}ISOM 2017-2
-        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , školskú sadu IOF 2019
        *[other] {" "}ISSprOM 2019
     }; nahradí zástupné symboly podľa čísla.
@@ -837,7 +832,7 @@ mcp-error-no-home = tento systém nemá domovský priečinok; použi absolútnu 
 mcp-error-relative-path = { $path } je relatívna cesta; použi absolútnu cestu alebo cestu začínajúcu ~
 mcp-error-home-folder = { $path } je samotný domovský priečinok; použi priečinok v ňom, napr. ~/maps/school
 mcp-error-no-project = v { $path } nie je projekt freemapperu; najprv použi create_project
-mcp-error-unknown-kind = neznámy druh { $kind }; použi "schoolyard", "sprint", "forest" alebo "mtbo"
+mcp-error-unknown-kind = neznámy druh { $kind }; použi "schoolyard", "sprint" alebo "forest"
 mcp-error-reading = načítava sa { $path }: { $error }
 mcp-error-one-area-source = zadaj práve jedno z osm_id (z find_place) alebo geojson
 mcp-error-page-open = stránka výberu oblasti pre tento projekt je ešte otvorená; popros používateľa, aby oblasť uložil a na stránke stlačil Hotovo, potom spusti pipeline
@@ -851,13 +846,13 @@ mcp-page-next = Popros používateľa, aby na stránke vybral oblasť, stlačil 
 mcp-preview-of = Náhľad vrstvy { $layer }
 mcp-permits-next = Poznámky k povoleniam sa pripravujú. Pýtaj sa project_status s týmto job_id; keď skončí, permits_md obsahuje text permits.md. Odovzdaj ho ďalej ako orientačnú pomôcku, nie právnu radu.
 mcp-tool-check-update = Či existuje novšie vydanie freemapperu: jeho verzia, dátum vydania, poznámky k vydaniu a veľkosť sťahovania, alebo že táto verzia je aktuálna. Nič neinštaluje.
-mcp-tool-create-project = Vytvoriť priečinok projektu pre oblasť mapy. Zadaj osm_id (z find_place) alebo súbor GeoJSON. kind je schoolyard (1:1000, predvolené), sprint (1:4000), forest (1:15000) alebo mtbo (1:15000).
+mcp-tool-create-project = Vytvoriť priečinok projektu pre oblasť mapy. Zadaj osm_id (z find_place) alebo súbor GeoJSON. kind je schoolyard (1:1000, predvolené), sprint (1:4000) alebo forest (1:15000).
 mcp-param-create-project-dir = Nový priečinok projektu (absolútna cesta alebo začínajúca ~).
 mcp-param-create-project-geojson = Namiesto osm_id: súbor GeoJSON s mnohouholníkom oblasti mapy (EPSG:4326).
-mcp-param-create-project-kind = "schoolyard" (predvolené, 1:1000), "sprint" (1:4000), "forest" (1:15000) alebo "mtbo" (1:15000).
+mcp-param-create-project-kind = "schoolyard" (predvolené, 1:1000), "sprint" (1:4000) alebo "forest" (1:15000).
 mcp-param-create-project-osm-id = Objekt OSM oblasti mapy z find_place, napr. "way/992423119".
 mcp-param-create-project-part = S osm_id: ktorú časť oblasti z viacerých oddelených častí použiť (1 je najväčšia).
-mcp-param-create-project-scale = Menovateľ mierky: schoolyard 1000; sprint 500–8000 (obvyklé 3000, 4000, 5000; predvolene 4000); forest 5000–25000 (obvyklé 7500, 10000, 15000; predvolene 15000). Iná mierka z rozsahu sa odmietne, ak accept_unusual_scale nie je true. MTBO 7500 / 10000 / 15000.
+mcp-param-create-project-scale = Menovateľ mierky: schoolyard 1000; sprint 500–8000 (obvyklé 3000, 4000, 5000; predvolene 4000); forest 5000–25000 (obvyklé 7500, 10000, 15000; predvolene 15000). Iná mierka z rozsahu sa odmietne, ak accept_unusual_scale nie je true.
 mcp-param-create-project-accept-unusual-scale = Potvrdí mierku, ktorá nie je pre tento druh mapy obvyklá (súbory v tejto mierke môžu byť mimo normy IOF). Bez potvrdenia sa taká mierka odmietne s chybou. Predvolene false.
 mcp-param-create-project-title = Názov mapy pre okrajové údaje (predvolene: názov priečinka).
 mcp-tool-estimate-download = Čo start_pipeline stiahne pre projekt: dlaždice, každé sťahovanie s veľkosťou v MB, či je vo vyrovnávacej pamäti a či sa zmestí na disk, ešte nestiahnuté MB a pod disk voľné miesto zväzkov vyrovnávacej pamäte a projektu so správami o tom, čo sa nezmestí (povedz to používateľovi).
@@ -870,7 +865,7 @@ mcp-tool-list-layers = Vrstvy projektu: mapa, osem vrstiev kandidátov, papierov
 mcp-param-list-layers-dir = Priečinok projektu (absolútna cesta alebo začínajúca ~).
 mcp-tool-open-area-selector = Otvoriť v prehliadači stránku, kde používateľ nakreslí oblasť mapy (obdĺžnik alebo mnohouholník) alebo vyberie miesto, uvidí dlaždice a veľkosť sťahovania a uloží ju; uloženie vytvorí priečinok projektu alebo zmení jeho oblasť. Vráti URL, ktorú dáš používateľovi. Stránka beží, kým používateľ nestlačí Hotovo; opakované volanie pre ten istý priečinok vráti tú istú URL.
 mcp-param-open-area-selector-dir = Priečinok projektu (absolútna cesta alebo začínajúca ~); vytvorí sa, keď používateľ uloží.
-mcp-param-open-area-selector-kind = Druh mapy nového projektu: "schoolyard" (predvolené, 1:1000), "sprint" (1:4000), "forest" (1:15000) alebo "mtbo" (1:15000).
+mcp-param-open-area-selector-kind = Druh mapy nového projektu: "schoolyard" (predvolené, 1:1000), "sprint" (1:4000) alebo "forest" (1:15000).
 mcp-param-open-area-selector-ocad = Panel behu sa spustí so zaškrtnutým štartovacím projektom OCAD. Predvolene false.
 mcp-param-open-area-selector-offline = Panel behu sa spustí so zaškrtnutým "Iba vyrovnávacia pamäť, bez siete". Predvolene false.
 mcp-param-open-area-selector-open-browser = Otvoriť stránku aj v predvolenom prehliadači tohto počítača. Predvolene true.
@@ -879,7 +874,7 @@ mcp-param-open-area-selector-pdf-candidates = Panel behu sa spustí so zaškrtnu
 mcp-param-open-area-selector-pdf-scale-bar = Panel behu sa spustí so zaškrtnutou grafickou mierkou na PDF. Predvolene false.
 mcp-param-open-area-selector-pdf-sources = Riadky so zdrojmi na PDF, s ktorými sa panel spustí: "auto" (predvolené), "full" alebo "credit-only", ako pri start_pipeline.
 mcp-param-open-area-selector-permits = Panel behu sa spustí so zaškrtnutými poznámkami k povoleniam. Predvolene false.
-mcp-param-open-area-selector-scale = Menovateľ mierky nového projektu: schoolyard 1000; sprint 500–8000 (obvyklé 3000, 4000, 5000; predvolene 4000); forest 5000–25000 (obvyklé 7500, 10000, 15000; predvolene 15000); stránka požiada používateľa o potvrdenie akejkoľvek inej mierky. MTBO 7500 / 10000 / 15000.
+mcp-param-open-area-selector-scale = Menovateľ mierky nového projektu: schoolyard 1000; sprint 500–8000 (obvyklé 3000, 4000, 5000; predvolene 4000); forest 5000–25000 (obvyklé 7500, 10000, 15000; predvolene 15000); stránka požiada používateľa o potvrdenie akejkoľvek inej mierky.
 mcp-param-open-area-selector-title = Názov mapy nového projektu.
 mcp-param-open-area-selector-training = Panel behu sa spustí so zaškrtnutou tréningovou mapou. Predvolene false.
 mcp-tool-preview-layer = Náhľad PNG (najviac 800 px) vrstvy: map (obrázok objektov mapy, ktorý zapísal posledný beh, bez kandidátov) alebo rastrový podklad: orthophoto, hillshade, slope, relief, ndsm, alebo k5 v Berlíne.
@@ -902,7 +897,7 @@ mcp-param-start-pipeline-pdf-sources = Riadky so zdrojmi na PDF: "auto" (predvol
 mcp-param-start-pipeline-permits = Zapísať aj poznámky k povoleniam (permits.md a permits.json) po mape: správne celky, chránené územia a kto spravuje pozemky. Zlyhanie tam je upozornenie, nie zlyhaná úloha. Predvolene false.
 mcp-param-start-pipeline-training = Zapísať aj tréningovú mapu <name>-training.omap a jej PDF <name>-training.pdf: mapu a všetkých kandidátov, upravené tak, aby sa dali tlačiť ako sú; s ocad aj ocad/<name>-training.ocd. Existujúca tréningová mapa zostane, ak force nie je true. Predvolene false.
 mcp-param-start-pipeline-training-views = S training: zapísať aj tréningovú mapu bez toho, čo pohľad vynecháva, jednu sadu súborov na záznam: "no-paths", "brown-only", "no-north-lines" alebo zoznam ako "no:505,506" či "only:101,102", spájaný cez +. Súbory sú <name>-training-<view>.omap a jeho PDF.
-mcp-instructions = freemapper vytvára štartovacie projekty OpenOrienteering Mapper pre orientačné mapy (školský dvor 1:1000, šprint 1:4000, les 1:15000, MTBO 1:15000) z oficiálnych geodát { $states } a z OSM. Postup: find_place (vyhľadaj školu alebo oblasť podľa názvu; vyber výsledok s has_area) → create_project (nový priečinok, absolútna cesta, s osm_id) → estimate_download (povedz používateľovi, koľko sa stiahne) → start_pipeline (vráti id úlohy; sťahovanie môže trvať minúty) → project_status (pýtaj sa každých pár sekúnd, kým stav nie je finished alebo failed) → list_layers a preview_layer (ukáž používateľovi podklady). Používateľ potom otvorí súbor mapy v OpenOrienteering Mapper. Keď nevyhovuje žiadne miesto alebo chce používateľ oblasť nakresliť, open_area_selector otvorí v prehliadači stránku, kde používateľ oblasť nakreslí alebo vyberie a uloží (tým sa vytvorí projekt); pokračuj s estimate_download, keď používateľ povie, že je uložená. Cesty musia byť absolútne alebo začínať ~. Beží vždy len jedna pipeline. permits_for_area pripraví poznámky k povoleniam projektu (správne celky, chránené územia, kto spravuje pozemky; orientačná pomôcka, nie právna rada) ako úlohu ako start_pipeline. check_update povie, či existuje novší freemapper; install_update ho nainštaluje, len s confirm: true po súhlase osoby, a asistent potom znova spustí server freemapperu.
+mcp-instructions = freemapper vytvára štartovacie projekty OpenOrienteering Mapper pre orientačné mapy (školský dvor 1:1000, šprint 1:4000, les 1:15000) z oficiálnych geodát { $states } a z OSM. Postup: find_place (vyhľadaj školu alebo oblasť podľa názvu; vyber výsledok s has_area) → create_project (nový priečinok, absolútna cesta, s osm_id) → estimate_download (povedz používateľovi, koľko sa stiahne) → start_pipeline (vráti id úlohy; sťahovanie môže trvať minúty) → project_status (pýtaj sa každých pár sekúnd, kým stav nie je finished alebo failed) → list_layers a preview_layer (ukáž používateľovi podklady). Používateľ potom otvorí súbor mapy v OpenOrienteering Mapper. Keď nevyhovuje žiadne miesto alebo chce používateľ oblasť nakresliť, open_area_selector otvorí v prehliadači stránku, kde používateľ oblasť nakreslí alebo vyberie a uloží (tým sa vytvorí projekt); pokračuj s estimate_download, keď používateľ povie, že je uložená. Cesty musia byť absolútne alebo začínať ~. Beží vždy len jedna pipeline. permits_for_area pripraví poznámky k povoleniam projektu (správne celky, chránené územia, kto spravuje pozemky; orientačná pomôcka, nie právna rada) ako úlohu ako start_pipeline. check_update povie, či existuje novší freemapper; install_update ho nainštaluje, len s confirm: true po súhlase osoby, a asistent potom znova spustí server freemapperu.
 
 cli-contour-interval-saved = Interval vrstevníc uložený vo freemapper.toml: { $interval } m; derive vedie vrstevnice podľa neho
 cli-contour-interval-auto = Interval vrstevníc vo freemapper.toml: automaticky (podľa druhu mapy; lesná mapa má 2,5 m v rovine a 10 m v strmom teréne)
@@ -961,7 +956,6 @@ permits-bfn-merge = BfN zlučuje dáta spolkových krajín raz ročne a označuj
 permits-created = Vytvorené { $date } pre oblasť { $kind ->
         [schoolyard] mapy školského dvora
         [forest] lesnej mapy
-        [mtbo] MTBO
        *[other] šprintovej mapy
     } ({ $area } ha).
 permits-section-admin = Správne celky
@@ -1333,6 +1327,3 @@ permits-hint-state-forest = { $office ->
         [none] Podľa otvorených dát spolkovej krajiny je { $share } oblasti mapy štátny les vlastníka "{ $owner }".
        *[other] Podľa otvorených dát spolkovej krajiny je { $share } oblasti mapy štátny les vlastníka "{ $owner }". Príslušný: { $office }.
     }
-
-warning-training-mtbo-building-gaps = MTBO – { $count } medzier medzi budovami pod minimom ISMTBOM.
-warning-training-mtbo-way-gaps = MTBO – { $length } mm prekrývania alebo príliš malých medzier v sieti ciest.

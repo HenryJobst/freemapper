@@ -123,14 +123,6 @@ const MIN_AREA_CODES: [&str; 9] = [
     "401", "402", "403", "405", "406", "407", "408", "409", "410",
 ];
 
-/// ISMTBOM 2022 Rev. 4, minimum width in mm and minimum area in mm² at 1:15000.
-const MTBO_AREA_MINIMA: [(&str, f64, f64); 4] = [
-    ("401", 0.6, 2.0),
-    ("402", 1.5, 4.0),
-    ("403", 0.6, 2.0),
-    ("521", 1.0, 1.0),
-];
-
 /// What the training level did, for the summary line and the ADR.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct TrainingReport {
@@ -174,8 +166,6 @@ pub struct TrainingReport {
     /// did not settle (lines of different classes side by side, stretches below the minimum).
     pub overlap_left: f64,
     pub gap_left: f64,
-    /// MTBO building pairs whose passage is too narrow to show clearly.
-    pub mtbo_building_gaps: usize,
     /// Conflict length of the pairs that keep apart left, mm on paper: 0 unless the give-way
     /// step stopped at its last round.
     pub apart_left: f64,
@@ -257,10 +247,6 @@ pub fn train(
 ) -> (Vec<MapObject>, TrainingReport) {
     let classes = Classes::of(symbol_set);
     let mut objects = objects;
-    if kind == MapKind::Mtbo {
-        let uncertain = symbol_set.id_for_code(crate::build::mtbo::UNCERTAIN_PATH);
-        objects.retain(|object| Some(object.symbol_id) != uncertain);
-    }
     let mut report = TrainingReport {
         joined: join(&mut objects, &classes, georef, None).0,
         ..TrainingReport::default()
@@ -339,13 +325,6 @@ pub fn train(
     report.free_ends = free;
     (report.overlap_left, report.gap_left, report.apart_left) =
         left(&objects, kind, georef, symbol_set);
-    if kind == MapKind::Mtbo {
-        let scale = SymbolScale::drawn_with(symbol_set, georef.scale_denominator);
-        let refs: Vec<_> = objects.iter().collect();
-        let buildings = Footprints::of_only(&refs, symbol_set, &[Class::Building]);
-        report.mtbo_building_gaps =
-            crate::build::conflicts::mtbo_building_gaps(&buildings, SymbolMm(1.0).on_paper(scale));
-    }
     junctions::forget(&mut objects);
     debug_assert!(
         objects.iter().all(|o| o
@@ -887,13 +866,6 @@ fn min_areas(kind: MapKind, symbol_set: &SymbolSet, scale: SymbolScale) -> BTree
             areas.entry(id).or_insert(min);
         }
     }
-    if kind == MapKind::Mtbo {
-        for (code, _, minimum) in MTBO_AREA_MINIMA {
-            if let Some(id) = symbol_set.id_for_code(code) {
-                areas.insert(id, SymbolMm2(minimum).square_metres(scale));
-            }
-        }
-    }
     areas
 }
 
@@ -981,17 +953,6 @@ pub(crate) fn too_small(
     let scale_denominator = georef.scale_denominator;
     let scale = SymbolScale::drawn_with(symbol_set, scale_denominator);
     let areas = min_areas(kind, symbol_set, scale);
-    let widths: BTreeMap<u32, PaperMm> = if kind == MapKind::Mtbo {
-        MTBO_AREA_MINIMA
-            .into_iter()
-            .filter_map(|(code, width, _)| {
-                let id = symbol_set.id_for_code(code)?;
-                Some((id, SymbolMm(width).on_paper(scale)))
-            })
-            .collect()
-    } else {
-        BTreeMap::new()
-    };
     let is_line = |o: &MapObject| {
         matches!(o.kind, MapObjectKind::Path) && o.coords.len() >= 2 && classes.is_line(o.symbol_id)
     };
@@ -1143,10 +1104,6 @@ pub(crate) fn too_small(
             // Tolerant on the side of the smallest square.
             let side = (min_m2.sqrt() - tolerance_m).max(0.0);
             area_m2 < side * side
-                || widths.get(&object.symbol_id).is_some_and(|width| {
-                    let inset = PaperMm((width.0 - TOLERANCE_MM) / 2.0).map_units();
-                    polygon.buffer(-inset).0.is_empty()
-                })
         })
         .collect();
     TooSmall {
@@ -1290,26 +1247,6 @@ pub(crate) mod tests {
             })
             .unwrap();
         Georeferencing::new(centre, scale, "2026-11-08".parse().unwrap()).unwrap()
-    }
-
-    #[test]
-    fn mtbo_training_checks_paths_and_buildings_at_the_enlarged_scale() {
-        let kind = MapKind::Mtbo;
-        let set = kind.symbol_set(SCALE);
-        let objects = vec![
-            line(&set, "815", &[(0.0, 0.0), (15.0, 0.0)]),
-            line(&set, "815", &[(0.0, 1.45), (15.0, 1.45)]),
-            line(&set, "817", &[(0.0, 5.0), (7.0, 5.0)]),
-            area(&set, "521", (0.0, 9.0), (2.0, 11.0)),
-            area(&set, "521", (3.2, 9.0), (5.2, 11.0)),
-            area(&set, "521", (8.0, 9.0), (9.0, 13.0)),
-        ];
-        let (trained, report) = train(objects, None, kind, &georef_at(SCALE), &set);
-        assert_eq!(trained.len(), 4, "{report:?}");
-        assert_eq!(report.too_small, 2);
-        assert_eq!(report.merged, 0);
-        assert!(report.gap_left > 0.0, "{report:?}");
-        assert_eq!(report.mtbo_building_gaps, 1);
     }
 
     fn at((x, y): (f64, f64)) -> MapCoord {

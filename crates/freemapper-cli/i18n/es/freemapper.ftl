@@ -57,7 +57,6 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Omitidos en el mapa OCAD: { $skipped } objetos (sin símbolo para OCAD, sin superficie o fuera del área de dibujo de OCAD de ±2 m) y { $dropped } partes de línea o huecos degenerados.
 cli-ocad-load-symbols = En OCAD, elige Símbolo > Cargar colores y símbolos desde… y selecciona el conjunto de símbolos oficial{ $kind ->
         [forest] {" "}ISOM 2017-2
-        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , el conjunto escolar de la IOF 2019
        *[other] {" "}ISSprOM 2019
     }; sustituye por número los símbolos provisionales de freemapper.
@@ -191,7 +190,7 @@ cli-open-folder-no-opener = Este ordenador no tiene ningún programa para abrir 
 cli-open-folder-missing = La carpeta del proyecto aún no existe. Guarda primero el área.
 cli-open-folder-refused = El nombre de la carpeta no es seguro para pasarlo al gestor de archivos.
 cli-save-running = Hay una ejecución en marcha para este proyecto. Guarda de nuevo cuando termine.
-cli-save-unknown-kind = Tipo de mapa desconocido "{ $kind }". Usa schoolyard, sprint, forest o mtbo.
+cli-save-unknown-kind = Tipo de mapa desconocido "{ $kind }". Usa schoolyard, sprint o forest.
 cli-save-scale-too-large = La escala { $scale } es demasiado grande.
 cli-save-bad-content = Los ajustes de contenido no son válidos. No se guardó nada.
 cli-save-bad-paper-frames = Los marcos de papel no son válidos. No se guardó nada.
@@ -262,7 +261,6 @@ page-kind = Tipo de mapa
 page-schoolyard = Mapa de patio escolar (1:1000)
 page-sprint = Mapa de sprint (1:4000)
 page-forest = Mapa de bosque (1:15000)
-page-mtbo = Mapa MTBO (1:15000)
 page-scale = Escala 1:
 page-scale-other = Otra escala…
 page-scale-unusual-notice = Escala poco habitual. Para este tipo de mapa, las habituales son { $usual }; freemapper lo dibuja de 1:{ $min } a 1:{ $max }. Los archivos a esta escala pueden quedar fuera de la norma IOF. Confirma la escala.
@@ -524,7 +522,6 @@ error-project-unusual-scale-unconfirmed = la escala 1:{ $scale } no es habitual 
 word-kind-schoolyard = patio escolar
 word-kind-sprint = sprint
 word-kind-forest = bosque
-word-kind-mtbo = MTBO
 word-scale-range = 1:{ $min } a 1:{ $max }
 error-project-toml = archivo de proyecto no válido: { $message }
 error-project-unknown-adapter = el archivo de proyecto nombra el adaptador "{ $adapter }", que este freemapper no tiene; quizá lo traiga un freemapper más nuevo (`freemapper update`), o viene de tu carpeta de adaptadores (`freemapper adapters list` lo muestra) o, con --adapters-from-project en la línea de comandos, de la carpeta `adapters` del proyecto (solo para un proyecto de confianza)
@@ -537,7 +534,6 @@ error-project-buildings-not-fetched = no hay edificios de ALKIS guardados para e
 error-project-orthophoto-not-fetched = no hay ortofoto guardada para esta área del mapa; ejecuta primero `freemapper fetch` con conexión
 error-project-terrain-not-fetched = no hay modelo del terreno guardado para esta área del mapa; ejecuta primero `freemapper fetch` con conexión
 error-project-terrain-required = un mapa de bosque necesita un modelo del terreno y esta región aún no tiene ninguno; haga allí un mapa de sprint o de patio escolar, o espere a que el estado publique las alturas
-error-project-mtbo-terrain-required = Un mapa MTBO requiere un modelo del terreno. Esta zona aún no dispone de uno.
 error-project-credentials-missing = los datos de { $name } requieren iniciar sesión: defina las variables de entorno { $user_env } (el nombre de usuario) y { $password_env } (la contraseña); la cuenta debe haber pedido: { $products }
 error-project-tiles-to-download = el modelo del terreno { $source } requiere iniciar sesión para descargarlo. Teselas que faltan: { $count }. Inicie sesión en la página de cada una, descárguela (unos { $size } MB), colóquela en { $folder } y vuelva a ejecutar freemapper: { $tiles }. La lista también está en { $file }
 error-project-candidates-outdated = los candidatos de OSM guardados no cubren el área del mapa; ejecuta `freemapper fetch`
@@ -669,9 +665,9 @@ help-init-osm = Objeto de OSM del área del mapa, p. ej. way/992423119
 help-init-place = Nombre del lugar, p. ej. "Clara-Zetkin-Schule Strausberg"; freemapper usa la mejor coincidencia que tenga área
 help-init-part = Qué parte usar de un área de OSM de varias partes separadas (1 es la mayor)
 help-init-kind = Tipo de mapa
-help-init-scale = Denominador de la escala de un proyecto nuevo: schoolyard 1000; sprint 500–8000 (habituales 3000, 4000, 5000; predeterminado 4000); forest 5000–25000 (habituales 7500, 10000, 15000; predeterminado 15000); otras escalas requieren --accept-unusual-scale. MTBO 7500 / 10000 / 15000.
+help-init-scale = Denominador de la escala de un proyecto nuevo: schoolyard 1000; sprint 500–8000 (habituales 3000, 4000, 5000; predeterminado 4000); forest 5000–25000 (habituales 7500, 10000, 15000; predeterminado 15000); otras escalas requieren --accept-unusual-scale
 help-init-accept-unusual-scale = Confirma una escala que no es habitual para el tipo de mapa (los archivos a esa escala pueden quedar fuera de la norma IOF)
-help-select-scale = Denominador de la escala de un proyecto nuevo: schoolyard 1000; sprint 500–8000 (habituales 3000, 4000, 5000; predeterminado 4000); forest 5000–25000 (habituales 7500, 10000, 15000; predeterminado 15000); la página te pide confirmar cualquier otra escala. MTBO 7500 / 10000 / 15000.
+help-select-scale = Denominador de la escala de un proyecto nuevo: schoolyard 1000; sprint 500–8000 (habituales 3000, 4000, 5000; predeterminado 4000); forest 5000–25000 (habituales 7500, 10000, 15000; predeterminado 15000); la página te pide confirmar cualquier otra escala
 help-init-title = Título del mapa para la información periférica (predeterminado: el nombre de la carpeta)
 help-export = Escribe el proyecto inicial (mapa OOM, plantillas, atribución) en una carpeta de proyecto
 help-export-dir = Carpeta del proyecto
@@ -819,7 +815,6 @@ cli-summary-ocad-old-candidates = El mapa OCAD aún nombra { $path } como mapa d
 cli-summary-ocad-left-out = Omitidos en el mapa OCAD: { $skipped } objetos y { $dropped } partes degeneradas
 cli-summary-ocad-symbols = En OCAD, elige Símbolo > Cargar colores y símbolos desde… y selecciona el conjunto de símbolos oficial{ $kind ->
         [forest] {" "}ISOM 2017-2
-        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , el conjunto escolar de la IOF 2019
        *[other] {" "}ISSprOM 2019
     }; sustituye por número los símbolos provisionales.
@@ -839,7 +834,7 @@ mcp-error-no-home = este sistema no tiene carpeta personal; usa una ruta absolut
 mcp-error-relative-path = { $path } es una ruta relativa; usa una ruta absoluta o una que empiece por ~
 mcp-error-home-folder = { $path } es la propia carpeta personal; usa una carpeta dentro de ella, p. ej. ~/maps/school
 mcp-error-no-project = no hay ningún proyecto de freemapper en { $path }; usa primero create_project
-mcp-error-unknown-kind = tipo desconocido { $kind }; usa "schoolyard", "sprint", "forest" o "mtbo"
+mcp-error-unknown-kind = tipo desconocido { $kind }; usa "schoolyard", "sprint" o "forest"
 mcp-error-reading = leyendo { $path }: { $error }
 mcp-error-one-area-source = indica exactamente uno de osm_id (de find_place) o geojson
 mcp-error-page-open = la página de selección de área de este proyecto sigue abierta; pide a la persona que guarde el área y pulse Listo en la página, y luego inicia el proceso
@@ -853,13 +848,13 @@ mcp-page-next = Pide a la persona que elija el área en la página, pulse Guarda
 mcp-preview-of = Vista previa de { $layer }
 mcp-permits-next = Se están haciendo las notas de permisos. Consulta project_status con este job_id; cuando termine, permits_md contiene el texto de permits.md. Transmítelo como orientación, no como asesoramiento jurídico.
 mcp-tool-check-update = Si existe una versión más nueva de freemapper: su versión, fecha de publicación, notas de la versión y tamaño de descarga, o que esta está actualizada. No instala nada.
-mcp-tool-create-project = Crea una carpeta de proyecto para un área de mapa. Indica osm_id (de find_place) o un archivo GeoJSON. kind es schoolyard (1:1000, predeterminado), sprint (1:4000), forest (1:15000) o mtbo (1:15000).
+mcp-tool-create-project = Crea una carpeta de proyecto para un área de mapa. Indica osm_id (de find_place) o un archivo GeoJSON. kind es schoolyard (1:1000, predeterminado), sprint (1:4000) o forest (1:15000).
 mcp-param-create-project-dir = Carpeta de proyecto nueva (ruta absoluta o que empiece por ~).
 mcp-param-create-project-geojson = En lugar de osm_id: un archivo GeoJSON con el polígono del área del mapa (EPSG:4326).
-mcp-param-create-project-kind = "schoolyard" (predeterminado, 1:1000), "sprint" (1:4000), "forest" (1:15000) o "mtbo" (1:15000).
+mcp-param-create-project-kind = "schoolyard" (predeterminado, 1:1000), "sprint" (1:4000) o "forest" (1:15000).
 mcp-param-create-project-osm-id = Objeto de OSM del área del mapa de find_place, p. ej. "way/992423119".
 mcp-param-create-project-part = Con osm_id: qué parte usar de un área de varias partes separadas (1 es la mayor).
-mcp-param-create-project-scale = Denominador de la escala: schoolyard 1000; sprint 500–8000 (habituales 3000, 4000, 5000; predeterminado 4000); forest 5000–25000 (habituales 7500, 10000, 15000; predeterminado 15000). Cualquier otra escala del rango se rechaza salvo que accept_unusual_scale sea true. MTBO 7500 / 10000 / 15000.
+mcp-param-create-project-scale = Denominador de la escala: schoolyard 1000; sprint 500–8000 (habituales 3000, 4000, 5000; predeterminado 4000); forest 5000–25000 (habituales 7500, 10000, 15000; predeterminado 15000). Cualquier otra escala del rango se rechaza salvo que accept_unusual_scale sea true.
 mcp-param-create-project-accept-unusual-scale = Confirma una escala que no es habitual para el tipo de mapa (los archivos a esa escala pueden quedar fuera de la norma IOF). Sin confirmación, esa escala se rechaza con un error. Predeterminado false.
 mcp-param-create-project-title = Título del mapa para la información periférica (predeterminado: el nombre de la carpeta).
 mcp-tool-estimate-download = Qué descargará start_pipeline para un proyecto: las teselas, cada descarga con su tamaño en MB, si está en caché y si cabe en el disco, los MB que aún faltan por descargar y, en disk, el espacio libre de los volúmenes de la caché y del proyecto con mensajes sobre lo que no cabe (díselo a la persona).
@@ -872,7 +867,7 @@ mcp-tool-list-layers = Las capas de un proyecto: el mapa, las ocho capas de cand
 mcp-param-list-layers-dir = Carpeta del proyecto (ruta absoluta o que empiece por ~).
 mcp-tool-open-area-selector = Abre en el navegador una página donde la persona dibuja el área del mapa (rectángulo o polígono) o elige un lugar, ve las teselas y el tamaño de la descarga, y la guarda; al guardar se crea la carpeta del proyecto o se cambia su área. Devuelve la URL que hay que dar a la persona. La página sigue activa hasta que la persona pulsa Listo; llamar de nuevo para la misma carpeta devuelve la misma URL.
 mcp-param-open-area-selector-dir = Carpeta del proyecto (ruta absoluta o que empiece por ~); se crea cuando la persona guarda.
-mcp-param-open-area-selector-kind = Tipo de mapa de un proyecto nuevo: "schoolyard" (predeterminado, 1:1000), "sprint" (1:4000), "forest" (1:15000) o "mtbo" (1:15000).
+mcp-param-open-area-selector-kind = Tipo de mapa de un proyecto nuevo: "schoolyard" (predeterminado, 1:1000), "sprint" (1:4000) o "forest" (1:15000).
 mcp-param-open-area-selector-ocad = El panel de ejecución empieza con el proyecto inicial para OCAD marcado. Por defecto false.
 mcp-param-open-area-selector-offline = El panel de ejecución empieza con "solo caché, sin red" marcado. Por defecto false.
 mcp-param-open-area-selector-open-browser = Abre también la página en el navegador predeterminado de este ordenador. Por defecto true.
@@ -881,7 +876,7 @@ mcp-param-open-area-selector-pdf-candidates = El panel de ejecución empieza con
 mcp-param-open-area-selector-pdf-scale-bar = El panel de ejecución empieza con la barra de escala en los PDF marcada. Por defecto false.
 mcp-param-open-area-selector-pdf-sources = Líneas de fuentes en los PDF con las que empieza el panel: "auto" (predeterminado), "full" o "credit-only", como en start_pipeline.
 mcp-param-open-area-selector-permits = El panel de ejecución empieza con las notas de permisos marcadas. Por defecto false.
-mcp-param-open-area-selector-scale = Denominador de la escala de un proyecto nuevo: schoolyard 1000; sprint 500–8000 (habituales 3000, 4000, 5000; predeterminado 4000); forest 5000–25000 (habituales 7500, 10000, 15000; predeterminado 15000); la página pide al usuario que confirme cualquier otra escala. MTBO 7500 / 10000 / 15000.
+mcp-param-open-area-selector-scale = Denominador de la escala de un proyecto nuevo: schoolyard 1000; sprint 500–8000 (habituales 3000, 4000, 5000; predeterminado 4000); forest 5000–25000 (habituales 7500, 10000, 15000; predeterminado 15000); la página pide al usuario que confirme cualquier otra escala.
 mcp-param-open-area-selector-title = Título del mapa de un proyecto nuevo.
 mcp-param-open-area-selector-training = El panel de ejecución empieza con el mapa de entrenamiento marcado. Por defecto false.
 mcp-tool-preview-layer = Una vista previa PNG (de 800 px como máximo) de una capa: map (la imagen de los objetos del mapa que escribió la última ejecución, sin los candidatos), o una plantilla ráster: orthophoto, hillshade, slope, relief, ndsm, o k5 en Berlín.
@@ -904,7 +899,7 @@ mcp-param-start-pipeline-pdf-sources = Líneas de fuentes en los PDF: "auto" (pr
 mcp-param-start-pipeline-permits = Escribe también las notas de permisos (permits.md y permits.json) después del mapa: unidades administrativas, áreas protegidas y quién gestiona el terreno. Un fallo ahí es un aviso, no un trabajo fallido. Por defecto false.
 mcp-param-start-pipeline-training = Escribe también el mapa de entrenamiento <name>-training.omap y su PDF <name>-training.pdf: el mapa y todos los candidatos, limpiados para imprimirlos tal cual; con ocad también ocad/<name>-training.ocd. Un mapa de entrenamiento existente se conserva a menos que force sea true. Por defecto false.
 mcp-param-start-pipeline-training-views = Con training: escribe también el mapa de entrenamiento sin lo que omite una vista, un juego de archivos por entrada: "no-paths", "brown-only", "no-north-lines", o una lista como "no:505,506" o "only:101,102", combinadas con +. Los archivos son <name>-training-<view>.omap y su PDF.
-mcp-instructions = freemapper crea proyectos iniciales de OpenOrienteering Mapper para mapas de orientación (patio escolar 1:1000, sprint 1:4000, bosque 1:15000, MTBO 1:15000) a partir de geodatos oficiales de { $states } y de OSM. Flujo de trabajo: find_place (busca la escuela o el área por nombre; elige un resultado con has_area) → create_project (una carpeta nueva, ruta absoluta, con el osm_id) → estimate_download (di a la persona cuánto se descargará) → start_pipeline (devuelve un id de trabajo; la descarga puede tardar minutos) → project_status (consulta cada pocos segundos hasta que el estado sea finished o failed) → list_layers y preview_layer (muestra las plantillas a la persona). Después la persona abre el archivo del mapa en OpenOrienteering Mapper. Cuando ningún lugar encaja o la persona quiere dibujar el área, open_area_selector abre en el navegador una página donde la persona dibuja o elige el área y la guarda (esto crea el proyecto); continúa con estimate_download cuando la persona diga que está guardada. Las rutas deben ser absolutas o empezar por ~. Solo se ejecuta un proceso a la vez. permits_for_area crea las notas de permisos de un proyecto (unidades administrativas, áreas protegidas, quién gestiona el terreno; una orientación, no asesoramiento jurídico) como un trabajo igual que start_pipeline. check_update dice si existe un freemapper más nuevo; install_update lo instala, solo con confirm: true después de que la persona haya aceptado, y luego el asistente reinicia el servidor de freemapper.
+mcp-instructions = freemapper crea proyectos iniciales de OpenOrienteering Mapper para mapas de orientación (patio escolar 1:1000, sprint 1:4000, bosque 1:15000) a partir de geodatos oficiales de { $states } y de OSM. Flujo de trabajo: find_place (busca la escuela o el área por nombre; elige un resultado con has_area) → create_project (una carpeta nueva, ruta absoluta, con el osm_id) → estimate_download (di a la persona cuánto se descargará) → start_pipeline (devuelve un id de trabajo; la descarga puede tardar minutos) → project_status (consulta cada pocos segundos hasta que el estado sea finished o failed) → list_layers y preview_layer (muestra las plantillas a la persona). Después la persona abre el archivo del mapa en OpenOrienteering Mapper. Cuando ningún lugar encaja o la persona quiere dibujar el área, open_area_selector abre en el navegador una página donde la persona dibuja o elige el área y la guarda (esto crea el proyecto); continúa con estimate_download cuando la persona diga que está guardada. Las rutas deben ser absolutas o empezar por ~. Solo se ejecuta un proceso a la vez. permits_for_area crea las notas de permisos de un proyecto (unidades administrativas, áreas protegidas, quién gestiona el terreno; una orientación, no asesoramiento jurídico) como un trabajo igual que start_pipeline. check_update dice si existe un freemapper más nuevo; install_update lo instala, solo con confirm: true después de que la persona haya aceptado, y luego el asistente reinicia el servidor de freemapper.
 
 cli-contour-interval-saved = Equidistancia de las curvas de nivel guardada en freemapper.toml: { $interval } m; derive traza las curvas de nivel con ella
 cli-contour-interval-auto = Equidistancia de las curvas de nivel en freemapper.toml: automática (la del tipo de mapa; un mapa de bosque recibe 2,5 m en terreno llano y 10 m en terreno empinado)
@@ -963,7 +958,6 @@ permits-bfn-merge = El BfN fusiona una vez al año los datos de los estados fede
 permits-created = Creadas el { $date } para el área del mapa de un { $kind ->
         [schoolyard] mapa de patio escolar
         [forest] mapa de bosque
-        [mtbo] MTBO
        *[other] mapa de sprint
     } ({ $area } ha).
 permits-section-admin = Unidades administrativas
@@ -1335,6 +1329,3 @@ permits-hint-state-forest = { $office ->
         [none] Según los datos abiertos del estado, { $share } del área del mapa es bosque del estado del propietario "{ $owner }".
        *[other] Según los datos abiertos del estado, { $share } del área del mapa es bosque del estado del propietario "{ $owner }". Competente: { $office }.
     }
-
-warning-training-mtbo-building-gaps = MTBO – { $count } separaciones entre edificios inferiores al mínimo ISMTBOM.
-warning-training-mtbo-way-gaps = MTBO – { $length } mm con solapamientos o separaciones insuficientes entre caminos.

@@ -250,7 +250,7 @@ pub struct AreaTerrain {
 /// otherwise and without heights. `NaN` cells are skipped.
 pub fn contour_interval_for(kind: MapKind, terrain: &AreaTerrain, scale: SymbolScale) -> f64 {
     let default = kind.contour_interval_m();
-    if !kind.uses_forest_terrain() {
+    if kind != MapKind::Forest {
         return default;
     }
     let mut heights: Vec<f32> = terrain

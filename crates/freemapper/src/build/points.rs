@@ -947,9 +947,7 @@ pub fn generalize_points(
     // trees at its wall, and a group of them is cut at the building later. Map points and the
     // schoolyard map keep theirs.
     let candidates: Vec<MapObject> =
-        if matches!(kind, MapKind::Sprint | MapKind::Forest | MapKind::Mtbo)
-            && !footprints.is_empty()
-        {
+        if matches!(kind, MapKind::Sprint | MapKind::Forest) && !footprints.is_empty() {
             let buildings = Indexed::new(footprints.to_vec(), GRID_CELL_M);
             candidates
                 .into_iter()
@@ -971,7 +969,7 @@ pub fn generalize_points(
     // Control sites (ADR 0074, 0077): the ones of OSM, the street survey and the lighting
     // cadastre are thinned together, once the duplicates of the sources are gone and the sites
     // in buildings with them, so a site in a building does not take a neighbour out.
-    let candidates = if matches!(kind, MapKind::Sprint | MapKind::Forest | MapKind::Mtbo) {
+    let candidates = if matches!(kind, MapKind::Sprint | MapKind::Forest) {
         drop_ambiguous_control_sites(candidates, georef.scale_denominator)
     } else {
         candidates

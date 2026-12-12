@@ -592,7 +592,7 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
         .collect::<serde_json::Map<_, _>>()
         .into();
     // The range a kind may be drawn at, ends included; any scale in it outside `allowed_scales`
-    // is unusual where the kind supports custom scales. The page asks for a confirmation (`accept_unusual_scale` in the save body).
+    // is unusual and the page asks for a confirmation (`accept_unusual_scale` in the save body).
     answer["scale_ranges"] = MapKind::ALL
         .into_iter()
         .map(|kind| {
@@ -601,13 +601,6 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
         })
         .collect::<serde_json::Map<_, _>>()
         .into();
-    answer["custom_scale_kinds"] = json!(
-        MapKind::ALL
-            .into_iter()
-            .filter(|kind| kind.accepts_unusual_scales())
-            .map(MapKind::name)
-            .collect::<Vec<_>>()
-    );
     answer["default_scales"] = MapKind::ALL
         .into_iter()
         .map(|kind| (kind.name().to_string(), json!(kind.default_scale())))
@@ -1826,13 +1819,12 @@ pub(crate) mod tests {
                 "schoolyard": MapKind::Schoolyard.allowed_scales(),
                 "sprint": MapKind::Sprint.allowed_scales(),
                 "forest": MapKind::Forest.allowed_scales(),
-                "mtbo": MapKind::Mtbo.allowed_scales(),
             })
         );
         // The page selects the default, which is not the first entry for every kind.
         assert_eq!(
             answer["default_scales"],
-            json!({ "schoolyard": 1000, "sprint": 4000, "forest": 15000, "mtbo": 15000 })
+            json!({ "schoolyard": 1000, "sprint": 4000, "forest": 15000 })
         );
     }
 
@@ -1847,11 +1839,9 @@ pub(crate) mod tests {
                 "schoolyard": range(MapKind::Schoolyard),
                 "sprint": range(MapKind::Sprint),
                 "forest": range(MapKind::Forest),
-                "mtbo": range(MapKind::Mtbo),
             })
         );
         assert_eq!(answer["scale_ranges"]["sprint"], json!([500, 8000]));
-        assert_eq!(answer["custom_scale_kinds"], json!(["sprint", "forest"]));
     }
 
     #[tokio::test(flavor = "multi_thread")]

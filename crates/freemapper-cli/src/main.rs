@@ -1017,7 +1017,6 @@ enum Kind {
     Schoolyard,
     Sprint,
     Forest,
-    Mtbo,
 }
 
 impl From<Kind> for MapKind {
@@ -1026,7 +1025,6 @@ impl From<Kind> for MapKind {
             Kind::Schoolyard => MapKind::Schoolyard,
             Kind::Sprint => MapKind::Sprint,
             Kind::Forest => MapKind::Forest,
-            Kind::Mtbo => MapKind::Mtbo,
         }
     }
 }
@@ -1542,15 +1540,9 @@ fn run(
             pdf_sources,
             cache,
         } => {
-            let kind = MapKind::from(kind);
-            if kind == MapKind::Mtbo
-                && let Some(scale) = scale
-            {
-                kind.check_scale(scale)?;
-            }
             let cache = cache.cache()?;
             let defaults = select::Defaults {
-                kind,
+                kind: kind.into(),
                 scale,
                 title,
                 from_agent: false,

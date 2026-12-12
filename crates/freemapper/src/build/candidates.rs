@@ -128,24 +128,21 @@ impl Rule {
         match kind {
             MapKind::Schoolyard => self.schoolyard.as_ref(),
             MapKind::Sprint => self.sprint.as_ref(),
-            MapKind::Forest | MapKind::Mtbo => self.forest.as_ref().or(self.sprint.as_ref()),
+            MapKind::Forest => self.forest.as_ref().or(self.sprint.as_ref()),
         }
     }
 }
 
 /// Candidate rules: OSM tags → symbol codes per map kind.
 #[derive(Debug, Clone)]
-pub struct Rules {
-    rules: Vec<Rule>,
-    osm: bool,
-}
+pub struct Rules(Vec<Rule>);
 
-pub(super) fn value<'a>(tags: &'a Tags, key: &str) -> Option<&'a str> {
+fn value<'a>(tags: &'a Tags, key: &str) -> Option<&'a str> {
     tags.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
 }
 
 /// A tag value as a positive number: `1.2`, `1,2`, `1.2 m`.
-pub(super) fn number(value: &str) -> Option<f64> {
+fn number(value: &str) -> Option<f64> {
     let value = value.trim();
     let value = value.strip_suffix('m').unwrap_or(value).trim_end();
     let n: f64 = value.replace(',', ".").parse().ok()?;
@@ -172,10 +169,7 @@ impl Condition {
 impl Rules {
     /// The rules shipped with freemapper (`assets/rules/osm-candidates.toml`).
     pub fn embedded() -> Self {
-        Self {
-            osm: true,
-            ..Self::from_toml(EMBEDDED_RULES).expect("embedded candidate rules are valid")
-        }
+        Self::from_toml(EMBEDDED_RULES).expect("embedded candidate rules are valid")
     }
 
     /// The Geoportal Berlin rules, which Berlin's set brings (ADR 0149): `berlin:*` tags only.
@@ -292,13 +286,13 @@ impl Rules {
                 })
             })
             .collect::<Result<_, _>>()
-            .map(|rules| Self { rules, osm: false })
+            .map(Rules)
     }
 
     /// The symbol codes the rules draw on a map of `kind`.
     #[cfg(test)]
     pub(crate) fn codes(&self, kind: MapKind) -> Vec<String> {
-        self.rules
+        self.0
             .iter()
             .filter_map(|r| r.code_for(kind).cloned())
             .filter(|code| code != SKIP)
@@ -308,7 +302,7 @@ impl Rules {
     /// The symbol codes of the rules drawn as points, both map kinds.
     #[cfg(test)]
     pub(crate) fn point_codes(&self) -> Vec<String> {
-        self.rules
+        self.0
             .iter()
             .filter(|r| r.draw == DrawKind::Point)
             .flat_map(|r| [r.schoolyard.clone(), r.sprint.clone(), r.forest.clone()])
@@ -320,10 +314,7 @@ impl Rules {
     /// Whether a rule with a symbol for `kind` holds for `tags` (used to filter the extract).
     pub fn wants(&self, tags: &[(String, String)], kind: MapKind) -> bool {
         let tags = tags.to_vec();
-        if self.osm && kind == MapKind::Mtbo && super::mtbo::highway(&tags).is_some() {
-            return true;
-        }
-        self.rules
+        self.0
             .iter()
             .filter(|r| r.code_for(kind).is_some())
             .any(|r| r.when.iter().all(|c| c.holds(&tags)))
@@ -334,24 +325,7 @@ impl Rules {
     pub fn symbol_for(&self, tags: &Tags, geometry: &OsmGeometry, kind: MapKind) -> Option<Match> {
         let closed =
             matches!(geometry, OsmGeometry::Line(p) if p.len() > 3 && p.first() == p.last());
-        if self.osm
-            && kind == MapKind::Mtbo
-            && matches!(geometry, OsmGeometry::Line(_))
-            && let Some(highway) = super::mtbo::highway(tags)
-        {
-            let code = super::mtbo::way_symbol(tags, highway);
-            return Some(Match {
-                code: code.unwrap_or(super::mtbo::UNCERTAIN_PATH).to_string(),
-                draw: Draw::Line,
-                target: if code.is_some() {
-                    Target::Map
-                } else {
-                    Target::Candidates
-                },
-                matched: super::mtbo::way_tags(tags),
-            });
-        }
-        let rule = self.rules.iter().find_map(|rule| {
+        let rule = self.0.iter().find_map(|rule| {
             // A rule without a symbol for this map kind does not take part (as in `wants`).
             if rule.code_for(kind).is_none() || !rule.when.iter().all(|c| c.holds(tags)) {
                 return None;
@@ -379,22 +353,10 @@ impl Rules {
             .filter_map(|c| Some(format!("{}={}", c.key, value(tags, &c.key)?)))
             .collect::<Vec<_>>()
             .join("; ");
-        // Other datasets describe foot or motor access. Keep those lines available for survey.
-        let uncertain = kind == MapKind::Mtbo
-            && matches!(draw, Draw::Line)
-            && super::content::PATH_CODES.contains(&code.as_str());
         Some(Match {
-            code: if uncertain {
-                super::mtbo::UNCERTAIN_PATH.into()
-            } else {
-                code
-            },
+            code,
             draw,
-            target: if uncertain {
-                Target::Candidates
-            } else {
-                rule.target
-            },
+            target: rule.target,
             matched,
         })
     }
@@ -622,9 +584,6 @@ pub fn osm_objects(
         ];
         if source == "osm" {
             tags.push(("freemapper:osm".to_string(), found.matched));
-        }
-        if found.code == super::mtbo::UNCERTAIN_PATH {
-            tags.push((super::content::CANDIDATE_ONLY_KEY.into(), "yes".into()));
         }
         // A feature with a date of its own (Straßenbefahrung) is as old as that.
         tags.push((
@@ -1244,10 +1203,10 @@ mod tests {
     fn every_code_freemapper_draws_has_an_isom_answer() {
         let isom = MapKind::Forest.symbol_set(15000);
         for rule in Rules::embedded()
-            .rules
+            .0
             .iter()
-            .chain(&Rules::berlin().rules)
-            .chain(&Rules::states().rules)
+            .chain(&Rules::berlin().0)
+            .chain(&Rules::states().0)
         {
             if let Some(code) = &rule.sprint {
                 assert!(
@@ -1261,11 +1220,11 @@ mod tests {
     #[test]
     fn embedded_rule_codes_exist_in_the_symbol_sets() {
         for rule in Rules::embedded()
-            .rules
+            .0
             .iter()
-            .chain(&Rules::berlin().rules)
-            .chain(&Rules::states().rules)
-            .chain(&Rules::bdot().rules)
+            .chain(&Rules::berlin().0)
+            .chain(&Rules::states().0)
+            .chain(&Rules::bdot().0)
         {
             for (code, kind) in [
                 (&rule.schoolyard, MapKind::Schoolyard),
@@ -2619,10 +2578,10 @@ mod tests {
     #[test]
     fn embedded_rule_symbols_fit_their_draw_kind() {
         for rule in Rules::embedded()
-            .rules
+            .0
             .iter()
-            .chain(&Rules::berlin().rules)
-            .chain(&Rules::states().rules)
+            .chain(&Rules::berlin().0)
+            .chain(&Rules::states().0)
         {
             for (code, kind) in [
                 (rule.schoolyard.as_ref(), MapKind::Schoolyard),

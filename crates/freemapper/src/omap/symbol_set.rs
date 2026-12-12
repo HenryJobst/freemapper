@@ -59,8 +59,6 @@ const ISSPROM_2019_4000: &str =
     include_str!("../../../../assets/symbol-sets/ISSprOM 2019_4000.omap");
 const ISOM_2017_2_15000: &str =
     include_str!("../../../../assets/symbol-sets/ISOM 2017-2_15000.omap");
-const ISMTBOM_ADDITIONS: &str =
-    include_str!("../../../../assets/symbol-sets/ismtbom-additions.xml");
 const ISOM_ALIASES: &str = include_str!("../../../../assets/symbol-sets/isom-aliases.toml");
 
 /// `isom-aliases.toml`.
@@ -202,37 +200,6 @@ impl SymbolSet {
             enlargement,
             ..Self::from_omap_xml(&map).expect("generated ISOM 2017-2 symbol set is valid")
         }
-    }
-
-    /// MTBO starter set with ISOM background symbols and ISMTBOM 2022 riding symbols.
-    pub fn ismtbom_2022(scale: u32, enlargement: f64) -> Self {
-        let mut base = Self::isom_2017_2(enlargement);
-        let scaled_road = |width: f64, shift: f64| {
-            format!(
-                r#"<border color="14" width="{:.0}" shift="{:.0}"/>"#,
-                width * enlargement,
-                shift * enlargement
-            )
-        };
-        base.symbols_xml =
-            base.symbols_xml
-                .replacen(&scaled_road(140.0, 70.0), &scaled_road(180.0, 90.0), 1);
-        base.symbols_xml =
-            base.symbols_xml
-                .replacen(r#"id="ISOM 2017-2""#, r#"id="ISMTBOM 2022""#, 1);
-        // Rev. 4 uses a blue 0.12 mm north line at the base scale.
-        base.symbols_xml =
-            replace_first_attribute_after(&base.symbols_xml, r#" code="601.1""#, "color", "5");
-        base.symbols_xml = replace_first_attribute_after(
-            &base.symbols_xml,
-            r#" code="601.1""#,
-            "line_width",
-            &(120.0 * enlargement).round().to_string(),
-        );
-        base.scale_denominator = scale;
-        let additions = enlarge_symbols(ISMTBOM_ADDITIONS, enlargement)
-            .expect("embedded MTBO symbols are valid XML");
-        base.with_additions(&additions)
     }
 
     /// IOF symbol set for school orienteering maps 2019 at 1:1000.

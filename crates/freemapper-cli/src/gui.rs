@@ -2614,7 +2614,6 @@ impl Window {
             (MapKind::Schoolyard, self.text("page-schoolyard")),
             (MapKind::Sprint, self.text("page-sprint")),
             (MapKind::Forest, self.text("page-forest")),
-            (MapKind::Mtbo, self.text("page-mtbo")),
         ];
         ui.text(self.text("page-kind")).muted();
         let mut kind = self.model.draft().kind;
@@ -2632,7 +2631,7 @@ impl Window {
             .iter()
             .map(|&s| (s, s.to_string()))
             .collect();
-        if kind.accepts_unusual_scales() {
+        if range.start() < range.end() {
             scales.push((OTHER, self.text("page-scale-other")));
         }
         let draft = self.model.draft();

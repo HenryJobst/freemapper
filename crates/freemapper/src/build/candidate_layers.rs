@@ -124,7 +124,7 @@ impl CandidateLayer {
             100..=299 => CandidateLayer::Terrain,
             300..=399 => CandidateLayer::Water,
             400..=499 => CandidateLayer::Vegetation,
-            501..=509 | 512 | 532 | 815..=822 | 996 => CandidateLayer::Paths,
+            501..=509 | 512 | 532 => CandidateLayer::Paths,
             513..=519 => CandidateLayer::Barriers,
             520 | 709 => CandidateLayer::OutOfBounds,
             500..=999 => CandidateLayer::Features,
@@ -222,7 +222,6 @@ mod tests {
             (MapKind::Schoolyard, &[1000][..]),
             (MapKind::Sprint, &[4000, 5000][..]),
             (MapKind::Forest, &[15000, 10000, 7500][..]),
-            (MapKind::Mtbo, MapKind::Mtbo.allowed_scales()),
         ] {
             for &scale in scales {
                 let set = kind.symbol_set(scale);

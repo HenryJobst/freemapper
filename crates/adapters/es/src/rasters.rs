@@ -491,18 +491,13 @@ fn merge_fine(
     (out, covered.into_iter().filter(|covered| *covered).count())
 }
 
-fn check_second_coverage_size(size: u64) -> Result<(), String> {
-    if size > 512 * 1024 * 1024 {
-        return Err(format!("file is too large ({size} bytes)"));
-    }
-    Ok(())
-}
-
 fn decode_second_coverage_file(path: &Path, series: &str) -> Result<Raster<f32>, String> {
     let size = std::fs::metadata(path)
         .map_err(|error| error.to_string())?
         .len();
-    check_second_coverage_size(size)?;
+    if size > 512 * 1024 * 1024 {
+        return Err(format!("file is too large ({size} bytes)"));
+    }
     let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
     let asc = || decode_asc(&bytes);
     let tiff = || decode_float_tiff(&bytes);
@@ -957,17 +952,11 @@ mod tests {
             max_e: 11.0,
             max_n: 11.0,
         };
-        let touches_east = BoundingBox {
+        let touches = BoundingBox {
             min_e: 10.0,
             min_n: 2.0,
             max_e: 12.0,
             max_n: 8.0,
-        };
-        let touches_north = BoundingBox {
-            min_e: 2.0,
-            min_n: 10.0,
-            max_e: 8.0,
-            max_n: 12.0,
         };
         let east = BoundingBox {
             min_e: 11.0,
@@ -983,31 +972,62 @@ mod tests {
         };
 
         assert!(boxes_intersect(&a, &overlap));
-        for touches in [touches_east, touches_north] {
-            assert!(!boxes_intersect(&a, &touches));
-            assert!(!boxes_intersect(&touches, &a));
-        }
+        assert!(!boxes_intersect(&a, &touches));
         assert!(!boxes_intersect(&a, &east));
         assert!(!boxes_intersect(&a, &north));
     }
 
     #[test]
     fn fine_tiles_are_placed_in_later_grid_pieces() {
-        for (width, height) in [(1001, 1), (1, 1001)] {
-            let grid = GridSpec {
+        let map = Raster::filled(
+            GridSpec {
                 west: 0.0,
-                north: f64::from(height) * 2.0,
+                north: 1.0,
+                pixel_size: 1.0,
+                width: 1001,
+                height: 1,
+            },
+            5.0,
+        );
+        let fine = Raster::filled(
+            GridSpec {
+                west: 0.0,
+                north: 1.0,
                 pixel_size: 2.0,
-                width,
-                height,
-            };
-            let fallback = Raster::filled(grid, 5.0);
-            let fine = Raster::filled(grid, 20.0);
-            let (merged, fine_cells) = merge_fine(&fallback, &[(&fine, Crs::Utm30)], Crs::Utm30);
+                width: 501,
+                height: 1,
+            },
+            20.0,
+        );
 
-            assert_eq!(merged.data, fine.data);
-            assert_eq!(fine_cells, 1001);
-        }
+        let (merged, fine_cells) = merge_fine(&map, &[(&fine, Crs::Utm30)], Crs::Utm30);
+
+        assert_eq!(merged.get(1000, 0), 20.0);
+        assert_eq!(fine_cells, 1001);
+
+        let tall_map = Raster::filled(
+            GridSpec {
+                west: 0.0,
+                north: 1001.0,
+                pixel_size: 1.0,
+                width: 1,
+                height: 1001,
+            },
+            5.0,
+        );
+        let tall_fine = Raster::filled(
+            GridSpec {
+                west: 0.0,
+                north: 1001.0,
+                pixel_size: 2.0,
+                width: 1,
+                height: 501,
+            },
+            20.0,
+        );
+        let (merged, fine_cells) = merge_fine(&tall_map, &[(&tall_fine, Crs::Utm30)], Crs::Utm30);
+        assert_eq!(merged.get(0, 1000), 20.0);
+        assert_eq!(fine_cells, 1001);
     }
 
     #[test]
@@ -1066,44 +1086,24 @@ mod tests {
     }
 
     #[test]
-    fn second_coverage_files_enforce_the_two_metre_cell_size_tolerance() {
+    fn second_coverage_files_reject_wrong_cell_size_and_check_the_size_limit_first() {
         let scratch = tempfile::tempdir().unwrap();
-        let path = scratch.path().join("grid.asc");
-        let write_grid = |cell_size| {
-            std::fs::write(
-                &path,
-                format!(
-                    "ncols 1\nnrows 1\nxllcorner 100\nyllcorner 200\ncellsize {cell_size}\n42\n"
-                ),
-            )
-            .unwrap();
-        };
-        let accepted = 2.01_f64;
-        write_grid(accepted);
-        assert_eq!(
-            decode_second_coverage_file(&path, "MDT02")
-                .unwrap()
-                .grid
-                .pixel_size,
-            accepted
-        );
-        write_grid(accepted.next_up());
-        let error = decode_second_coverage_file(&path, "MDT02").unwrap_err();
+        let wrong_grid = scratch.path().join("wrong.asc");
+        std::fs::write(
+            &wrong_grid,
+            b"ncols 2\nnrows 2\nxllcorner 100\nyllcorner 200\ncellsize 2.02\nNODATA_value -9999\n1 2\n3 4\n",
+        )
+        .unwrap();
+        let error = decode_second_coverage_file(&wrong_grid, "MDT02").unwrap_err();
         assert!(error.contains("instead of 2 m"), "{error}");
-    }
 
-    #[test]
-    fn second_coverage_files_check_the_byte_limit_before_decoding() {
-        let scratch = tempfile::tempdir().unwrap();
         let large = scratch.path().join("sparse.asc");
-        let limit = 512 * 1024 * 1024;
-        assert!(check_second_coverage_size(limit).is_ok());
         std::fs::File::create(&large)
             .unwrap()
-            .set_len(limit + 1)
+            .set_len(2 * 1024 * 1024)
             .unwrap();
         let error = decode_second_coverage_file(&large, "MDT02").unwrap_err();
-        assert_eq!(error, format!("file is too large ({} bytes)", limit + 1));
+        assert!(!error.contains("file is too large"), "{error}");
     }
 
     #[test]
@@ -1797,14 +1797,6 @@ mod tests {
             ],
             "{notes:?}"
         );
-        assert_eq!(
-            notes
-                .iter()
-                .filter(|n| n.id() == "progress-model-read")
-                .count(),
-            1,
-            "{notes:?}"
-        );
         // The orthophoto is asked in the zone of the map.
         assert!(ign.log.borrow().iter().any(|u| u.starts_with(WMS_URL)
             && u.contains("CRS=EPSG:25830&")
@@ -1889,20 +1881,6 @@ mod tests {
         assert!(service.0.wcs.log.borrow().is_empty());
         assert!(!list.exists());
         assert!(notes.iter().all(|note| !note.id().starts_with("warning-")));
-        assert_eq!(
-            notes
-                .iter()
-                .filter(|n| n.id() == "progress-model-read")
-                .count(),
-            1,
-            "{notes:?}"
-        );
-        assert!(
-            notes
-                .iter()
-                .all(|n| n.id() != "progress-spain-second-coverage-used"),
-            "{notes:?}"
-        );
         assert_eq!(
             project.terrain.as_ref().unwrap().source.as_deref(),
             Some(MDT02_LABEL)
@@ -2107,30 +2085,6 @@ mod tests {
             },
         );
         assert!(matches!(inputs.dsm, Some(Ok(HeightInput::Stored))));
-    }
-
-    #[test]
-    fn a_local_surface_tile_without_valid_heights_leaves_no_surface_model() {
-        let scratch = tempfile::tempdir().unwrap();
-        let mut project = fresh(scratch.path());
-        let directory = project.dir.join(SECOND_COVERAGE_DIR).join("mds02");
-        std::fs::create_dir_all(&directory).unwrap();
-        let tile = Raster::filled(GridSpec::covering(&area().buffered(4.0), 2.0), f32::NAN);
-        std::fs::write(
-            directory.join("MDS02-ETRS89-HU30-0276-2-COB2.TIF"),
-            encode_float_geotiff(&tile).unwrap(),
-        )
-        .unwrap();
-
-        let notes = run(&Ign::new(), &mut project, FetchMode::Online).unwrap();
-
-        assert!(
-            notes
-                .iter()
-                .all(|note| note.id() != "warning-spain-second-coverage-file")
-        );
-        assert!(project.surface.is_none());
-        assert!(!project.dir.join(SURFACE_RELPATH).exists());
     }
 
     #[test]

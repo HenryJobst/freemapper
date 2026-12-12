@@ -13,7 +13,6 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
-- MTBO preview (#220, ADR 0252) at 1:15000, 1:10000 and 1:7500 with ISMTBOM riding classes, automatic contours and survey paths in `candidates-paths`.
 - Open geodata research with a [directory of source lists](docs/research/geodaten-quellenlisten.md) and [candidates by country](docs/research/geodaten-kandidaten-2026-12-08.md), including Spain's surface model, Northern Ireland's 10 m terrain and Newry imagery, Austrian monuments linked to cadastral parcels, and Dutch elevation, imagery and buildings (in German).
 
 - Spain: buildings in Navarre, Araba/Álava, Gipuzkoa and Bizkaia come from the regional INSPIRE cadastres (ADR 0250). The map and project credit the cadastres used. If a required service is down, freemapper warns and uses OpenStreetMap buildings.
@@ -21,7 +20,6 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
-- The message about an orthophoto that is too large (#525) is translated into the 19 languages that had it only in English. The texts are drafted by machine and no native speaker has read them.
 - Large areas: `FREEMAPPER_MAX_AREA_SIDE_M` raises the longest side of map area plus buffer (default 4000 m, for an ultra-long course, say). The manual names both variables under "Large areas", with the memory need that grows with the square of the side (#525).
 - Large aerial images: the 512 MB cap of the `image` library when decoding the orthophoto (about 7 km² at 0.2 m) no longer aborts the run. The cap is now 4096 MiB and can be changed with `FREEMAPPER_MAX_IMAGE_MIB` (`0`: none). A larger image is reported at once from the file header, naming the variable (#525).
 

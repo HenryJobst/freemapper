@@ -55,7 +55,6 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = OCAD-kartalta jätettiin pois: { $skipped } kohdetta (ei OCAD-symbolia, ei aluetta tai OCADin piirtoalueen ±2 m ulkopuolella) ja { $dropped } rappeutunutta viivan osaa tai reikää.
 cli-ocad-load-symbols = Valitse OCADissa Symbol > Load Colors and Symbols From… ja valitse virallinen symbolisarja{ $kind ->
         [forest] {" "}ISOM 2017-2
-        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] {" "}eli IOF:n koulukarttasarja 2019
        *[other] {" "}ISSprOM 2019
     }; se korvaa freemapperin paikkamerkkisymbolit numeron mukaan.
@@ -185,7 +184,7 @@ cli-open-folder-no-opener = Tällä tietokoneella ei ole ohjelmaa kansioiden ava
 cli-open-folder-missing = Projektikansiota ei ole vielä olemassa. Tallenna ensin alue.
 cli-open-folder-refused = Kansion nimeä ei voi turvallisesti välittää tiedostonhallinnalle.
 cli-save-running = Tälle projektille on käynnissä ajo. Tallenna uudelleen, kun se on valmis.
-cli-save-unknown-kind = Tuntematon karttatyyppi "{ $kind }". Käytä arvoa schoolyard, sprint, forest tai mtbo.
+cli-save-unknown-kind = Tuntematon karttatyyppi "{ $kind }". Käytä arvoa schoolyard, sprint tai forest.
 cli-save-scale-too-large = Mittakaava { $scale } on liian suuri.
 cli-save-bad-content = Sisältöasetukset eivät kelpaa. Mitään ei tallennettu.
 cli-save-bad-paper-frames = Paperikehykset eivät kelpaa. Mitään ei tallennettu.
@@ -256,7 +255,6 @@ page-kind = Karttatyyppi
 page-schoolyard = Koulunpihakartta (1:1000)
 page-sprint = Sprinttikartta (1:4000)
 page-forest = Metsäkartta (1:15000)
-page-mtbo = MTBO-kartta (1:15000)
 page-scale = Mittakaava 1:
 page-scale-other = Muu mittakaava…
 page-scale-unusual-notice = Epätavallinen mittakaava. Tämän karttalajin tavalliset mittakaavat ovat { $usual }; freemapper piirtää sen mittakaavoissa 1:{ $min }–1:{ $max }. Tämän mittakaavan tiedostot voivat jäädä IOF-normin ulkopuolelle. Vahvista mittakaava.
@@ -517,7 +515,6 @@ error-project-unusual-scale-unconfirmed = mittakaava 1:{ $scale } ei ole tavalli
 word-kind-schoolyard = koulunpiha
 word-kind-sprint = sprintti
 word-kind-forest = metsä
-word-kind-mtbo = MTBO
 word-scale-range = 1:{ $min }–1:{ $max }
 error-project-toml = virheellinen projektitiedosto: { $message }
 error-project-unknown-adapter = projektitiedosto nimeää sovittimen "{ $adapter }", jota tällä freemapperilla ei ole; uudempi freemapper voi tuoda sen (`freemapper update`), tai se tulee sovitinkansiostasi (`freemapper adapters list` näyttää sen) tai, komentorivin valitsimella --adapters-from-project, projektin kansiosta `adapters` (vain projektille, johon luotat)
@@ -530,7 +527,6 @@ error-project-buildings-not-fetched = tälle kartta-alueelle ei ole tallennettu 
 error-project-orthophoto-not-fetched = tälle kartta-alueelle ei ole tallennettu ortokuvaa; aja ensin `freemapper fetch` verkossa
 error-project-terrain-not-fetched = tälle kartta-alueelle ei ole tallennettu maastomallia; aja ensin `freemapper fetch` verkossa
 error-project-terrain-required = metsäkartta tarvitsee maastomallin, eikä tällä alueella ole sellaista vielä; tee siellä sprintti- tai koulunpihakartta tai odota, kunnes osavaltio julkaisee korkeustiedot
-error-project-mtbo-terrain-required = MTBO-kartta tarvitsee maastomallin. Alueelle ei ole vielä maastomallia.
 error-project-credentials-missing = { $name } aineisto vaatii kirjautumisen: aseta ympäristömuuttujat { $user_env } (käyttäjätunnus) ja { $password_env } (salasana); tilillä on oltava tilattuna: { $products }
 error-project-tiles-to-download = maastomallin { $source } lataaminen vaatii kirjautumisen. Puuttuvat ruudut: { $count }. Kirjaudu kunkin ruudun sivulla, lataa se (noin { $size } Mt), siirrä se kansioon { $folder } ja käynnistä freemapper uudelleen: { $tiles }. Luettelo on myös tiedostossa { $file }
 error-project-candidates-outdated = tallennetut OSM-ehdokkaat eivät kata kartta-aluetta; aja `freemapper fetch`
@@ -660,9 +656,9 @@ help-init-osm = Kartta-alueen OSM-kohde, esim. way/992423119
 help-init-place = Paikan nimi, esim. "Clara-Zetkin-Schule Strausberg"; freemapper käyttää parasta aluetta vastaavaa osumaa
 help-init-part = Mitä osaa käytetään, kun OSM-alue koostuu useista erillisistä osista (1 on suurin)
 help-init-kind = Karttatyyppi
-help-init-scale = Uuden projektin mittakaavan nimittäjä: koulunpiha 1000; sprintti 500–8000 (tavalliset 3000, 4000, 5000; oletus 4000); metsä 5000–25000 (tavalliset 7500, 10000, 15000; oletus 15000); muut mittakaavat vaativat valitsimen --accept-unusual-scale. MTBO 7500 / 10000 / 15000.
+help-init-scale = Uuden projektin mittakaavan nimittäjä: koulunpiha 1000; sprintti 500–8000 (tavalliset 3000, 4000, 5000; oletus 4000); metsä 5000–25000 (tavalliset 7500, 10000, 15000; oletus 15000); muut mittakaavat vaativat valitsimen --accept-unusual-scale
 help-init-accept-unusual-scale = Vahvistaa mittakaavan, joka ei ole tavallinen tälle karttatyypille (sen mittakaavan tiedostot voivat jäädä IOF-normin ulkopuolelle)
-help-select-scale = Uuden projektin mittakaavan nimittäjä: koulunpiha 1000; sprintti 500–8000 (tavalliset 3000, 4000, 5000; oletus 4000); metsä 5000–25000 (tavalliset 7500, 10000, 15000; oletus 15000); sivu pyytää vahvistamaan minkä tahansa muun mittakaavan. MTBO 7500 / 10000 / 15000.
+help-select-scale = Uuden projektin mittakaavan nimittäjä: koulunpiha 1000; sprintti 500–8000 (tavalliset 3000, 4000, 5000; oletus 4000); metsä 5000–25000 (tavalliset 7500, 10000, 15000; oletus 15000); sivu pyytää vahvistamaan minkä tahansa muun mittakaavan
 help-init-title = Kartan otsikko reunatietoja varten (oletus: kansion nimi)
 help-export = Kirjoita aloitusprojekti (OOM-kartta, pohjat, lähdemerkinnät) projektikansioon
 help-export-dir = Projektikansio
@@ -810,7 +806,6 @@ cli-summary-ocad-old-candidates = OCAD-kartta viittaa yhä tiedostoon { $path } 
 cli-summary-ocad-left-out = OCAD-kartalta jätettiin pois: { $skipped } kohdetta ja { $dropped } rappeutunutta osaa
 cli-summary-ocad-symbols = Valitse OCADissa Symbol > Load Colors and Symbols From… ja valitse virallinen symbolisarja{ $kind ->
         [forest] {" "}ISOM 2017-2
-        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] {" "}eli IOF:n koulukarttasarja 2019
        *[other] {" "}ISSprOM 2019
     }; se korvaa paikkamerkkisymbolit numeron mukaan.
@@ -829,7 +824,7 @@ mcp-error-no-home = tässä järjestelmässä ei ole kotikansiota; käytä absol
 mcp-error-relative-path = { $path } on suhteellinen polku; käytä absoluuttista polkua tai ~-merkillä alkavaa
 mcp-error-home-folder = { $path } on itse kotikansio; käytä sen sisällä olevaa kansiota, esim. ~/maps/school
 mcp-error-no-project = kansiossa { $path } ei ole freemapper-projektia; käytä ensin create_project
-mcp-error-unknown-kind = tuntematon karttatyyppi { $kind }; käytä arvoa "schoolyard", "sprint", "forest" tai "mtbo"
+mcp-error-unknown-kind = tuntematon karttatyyppi { $kind }; käytä arvoa "schoolyard", "sprint" tai "forest"
 mcp-error-reading = luetaan { $path }: { $error }
 mcp-error-one-area-source = anna täsmälleen yksi: osm_id (find_placesta) tai geojson
 mcp-error-page-open = tämän projektin alueenvalintasivu on yhä auki; pyydä käyttäjää tallentamaan alue ja painamaan sivulla Valmis, käynnistä sitten putki
@@ -843,13 +838,13 @@ mcp-page-next = Pyydä käyttäjää valitsemaan alue sivulla, painamaan Tallenn
 mcp-preview-of = Esikatselu: { $layer }
 mcp-permits-next = Lupahuomautuksia tehdään. Kysy tilaa komennolla project_status tällä job_id:llä; kun työ on valmis, permits_md sisältää tiedoston permits.md tekstin. Välitä se eteenpäin vihjeenä, ei oikeudellisena neuvontana.
 mcp-tool-check-update = Onko uudempi freemapper-julkaisu olemassa: sen versio, julkaisupäivä, julkaisutiedot ja latauskoko, tai että tämä on ajan tasalla. Ei asenna mitään.
-mcp-tool-create-project = Luo projektikansio kartta-alueelle. Anna osm_id (find_placesta) tai GeoJSON-tiedosto. kind on schoolyard (1:1000, oletus), sprint (1:4000), forest (1:15000) tai mtbo (1:15000).
+mcp-tool-create-project = Luo projektikansio kartta-alueelle. Anna osm_id (find_placesta) tai GeoJSON-tiedosto. kind on schoolyard (1:1000, oletus), sprint (1:4000) tai forest (1:15000).
 mcp-param-create-project-dir = Uusi projektikansio (absoluuttinen polku tai ~-merkillä alkava).
 mcp-param-create-project-geojson = osm_id:n sijaan: GeoJSON-tiedosto, jossa on kartta-alueen monikulmio (EPSG:4326).
-mcp-param-create-project-kind = "schoolyard" (oletus, 1:1000), "sprint" (1:4000), "forest" (1:15000) tai "mtbo" (1:15000).
+mcp-param-create-project-kind = "schoolyard" (oletus, 1:1000), "sprint" (1:4000) tai "forest" (1:15000).
 mcp-param-create-project-osm-id = Kartta-alueen OSM-kohde find_placesta, esim. "way/992423119".
 mcp-param-create-project-part = osm_id:n kanssa: mitä osaa käytetään, kun alue koostuu useista erillisistä osista (1 on suurin).
-mcp-param-create-project-scale = Mittakaavan nimittäjä: koulunpiha 1000; sprintti 500–8000 (tavalliset 3000, 4000, 5000; oletus 4000); metsä 5000–25000 (tavalliset 7500, 10000, 15000; oletus 15000). Muu alueella oleva mittakaava hylätään, ellei accept_unusual_scale ole true. MTBO 7500 / 10000 / 15000.
+mcp-param-create-project-scale = Mittakaavan nimittäjä: koulunpiha 1000; sprintti 500–8000 (tavalliset 3000, 4000, 5000; oletus 4000); metsä 5000–25000 (tavalliset 7500, 10000, 15000; oletus 15000). Muu alueella oleva mittakaava hylätään, ellei accept_unusual_scale ole true.
 mcp-param-create-project-accept-unusual-scale = Vahvistaa mittakaavan, joka ei ole tavallinen tälle karttatyypille (sen mittakaavan tiedostot voivat jäädä IOF-normin ulkopuolelle). Ilman vahvistusta tällainen mittakaava hylätään virheellä. Oletus false.
 mcp-param-create-project-title = Kartan otsikko reunatietoja varten (oletus: kansion nimi).
 mcp-tool-estimate-download = Mitä start_pipeline lataa projektille: ruudut, kukin lataus kokoineen megatavuina, onko se välimuistissa ja mahtuuko se levylle, vielä ladattavat megatavut, sekä kohdassa disk välimuistin ja projektikansion levyjen vapaa tila ja viestit siitä, mikä ei mahdu (kerro käyttäjälle).
@@ -862,7 +857,7 @@ mcp-tool-list-layers = Projektin tasot: kartta, kahdeksan ehdokastasoa, paperike
 mcp-param-list-layers-dir = Projektikansio (absoluuttinen polku tai ~-merkillä alkava).
 mcp-tool-open-area-selector = Avaa selaimessa sivu, jolla käyttäjä piirtää kartta-alueen (suorakulmio tai monikulmio) tai valitsee paikan, näkee ruudut ja latauksen koon ja tallentaa sen; tallennus luo projektikansion tai muuttaa sen aluetta. Palauttaa käyttäjälle annettavan URL-osoitteen. Sivu pysyy käynnissä, kunnes käyttäjä painaa Valmis; uusi kutsu samalle kansiolle palauttaa saman URL-osoitteen.
 mcp-param-open-area-selector-dir = Projektikansio (absoluuttinen polku tai ~-merkillä alkava); luodaan, kun käyttäjä tallentaa.
-mcp-param-open-area-selector-kind = Uuden projektin karttatyyppi: "schoolyard" (oletus, 1:1000), "sprint" (1:4000), "forest" (1:15000) tai "mtbo" (1:15000).
+mcp-param-open-area-selector-kind = Uuden projektin karttatyyppi: "schoolyard" (oletus, 1:1000), "sprint" (1:4000) tai "forest" (1:15000).
 mcp-param-open-area-selector-ocad = Ajopaneeli käynnistyy valinnalla OCAD-aloitusprojekti. Oletus false.
 mcp-param-open-area-selector-offline = Ajopaneeli käynnistyy valinnalla "Vain välimuisti, ei verkkoa". Oletus false.
 mcp-param-open-area-selector-open-browser = Avaa sivu myös tämän tietokoneen oletusselaimessa. Oletus true.
@@ -871,7 +866,7 @@ mcp-param-open-area-selector-pdf-candidates = Ajopaneeli käynnistyy valinnalla 
 mcp-param-open-area-selector-pdf-scale-bar = Ajopaneeli käynnistyy valinnalla mittakaavajana PDF-tiedostoihin. Oletus false.
 mcp-param-open-area-selector-pdf-sources = Lähderivit PDF-tiedostoissa, joilla paneeli käynnistyy: "auto" (oletus), "full" tai "credit-only", kuten start_pipelinessa.
 mcp-param-open-area-selector-permits = Ajopaneeli käynnistyy valinnalla lupahuomautukset. Oletus false.
-mcp-param-open-area-selector-scale = Uuden projektin mittakaavan nimittäjä: koulunpiha 1000; sprintti 500–8000 (tavalliset 3000, 4000, 5000; oletus 4000); metsä 5000–25000 (tavalliset 7500, 10000, 15000; oletus 15000); sivu pyytää käyttäjää vahvistamaan minkä tahansa muun mittakaavan. MTBO 7500 / 10000 / 15000.
+mcp-param-open-area-selector-scale = Uuden projektin mittakaavan nimittäjä: koulunpiha 1000; sprintti 500–8000 (tavalliset 3000, 4000, 5000; oletus 4000); metsä 5000–25000 (tavalliset 7500, 10000, 15000; oletus 15000); sivu pyytää käyttäjää vahvistamaan minkä tahansa muun mittakaavan.
 mcp-param-open-area-selector-title = Uuden projektin kartan otsikko.
 mcp-param-open-area-selector-training = Ajopaneeli käynnistyy valinnalla harjoituskartta. Oletus false.
 mcp-tool-preview-layer = Tason PNG-esikatselu (enintään 800 px): map (viimeisimmän ajon kirjoittama kuva karttakohteista, ilman ehdokkaita) tai rasteripohja: orthophoto, hillshade, slope, relief, ndsm, tai k5 Berliinissä.
@@ -894,7 +889,7 @@ mcp-param-start-pipeline-pdf-sources = Lähderivit PDF-tiedostoissa: "auto" (ole
 mcp-param-start-pipeline-permits = Kirjoita myös lupahuomautukset (permits.md ja permits.json) kartan jälkeen: hallinnolliset yksiköt, suojelualueet ja kuka maata hallinnoi. Epäonnistuminen siinä on varoitus, ei epäonnistunut työ. Oletus false.
 mcp-param-start-pipeline-training = Kirjoita myös harjoituskartta <name>-training.omap ja sen PDF <name>-training.pdf: kartta ja kaikki ehdokkaat siivottuna tulostettavaksi sellaisenaan; arvolla ocad myös ocad/<name>-training.ocd. Olemassa oleva harjoituskartta säilyy, ellei force ole true. Oletus false.
 mcp-param-start-pipeline-training-views = Arvon training kanssa: kirjoita myös harjoituskartta ilman sitä, minkä näkymä jättää pois, yksi tiedostojoukko kutakin merkintää kohden: "no-paths", "brown-only", "no-north-lines", tai luettelo, kuten "no:505,506" tai "only:101,102", yhdistettynä merkillä +. Tiedostot ovat <name>-training-<view>.omap ja sen PDF.
-mcp-instructions = freemapper tekee OpenOrienteering Mapper -aloitusprojekteja suunnistuskartoille (koulunpiha 1:1000, sprintti 1:4000, metsä 1:15000, MTBO 1:15000) alueen { $states } virallisista paikkatiedoista ja OSM:stä. Työnkulku: find_place (hae koulu tai alue nimellä; valitse osuma, jolla on has_area) → create_project (uusi kansio, absoluuttinen polku, osm_id:llä) → estimate_download (kerro käyttäjälle, kuinka paljon ladataan) → start_pipeline (palauttaa työtunnuksen; lataus voi kestää minuutteja) → project_status (kysy tilaa muutaman sekunnin välein, kunnes tila on finished tai failed) → list_layers ja preview_layer (näytä käyttäjälle pohjat). Käyttäjä avaa sitten karttatiedoston OpenOrienteering Mapperissa. Kun mikään paikka ei sovi tai käyttäjä haluaa piirtää alueen, open_area_selector avaa selaimessa sivun, jolla käyttäjä piirtää tai valitsee alueen ja tallentaa sen (tämä luo projektin); jatka komennolla estimate_download, kun käyttäjä kertoo sen olevan tallennettu. Polkujen on oltava absoluuttisia tai alettava merkillä ~. Kerrallaan ajetaan yksi putki. permits_for_area tekee projektin lupahuomautukset (hallinnolliset yksiköt, suojelualueet, kuka maata hallinnoi; vihje, ei oikeudellista neuvontaa) työnä kuten start_pipeline. check_update kertoo, onko uudempi freemapper olemassa; install_update asentaa sen, vain arvolla confirm: true henkilön suostuttua, ja avustaja käynnistää sitten freemapper-palvelimen uudelleen.
+mcp-instructions = freemapper tekee OpenOrienteering Mapper -aloitusprojekteja suunnistuskartoille (koulunpiha 1:1000, sprintti 1:4000, metsä 1:15000) alueen { $states } virallisista paikkatiedoista ja OSM:stä. Työnkulku: find_place (hae koulu tai alue nimellä; valitse osuma, jolla on has_area) → create_project (uusi kansio, absoluuttinen polku, osm_id:llä) → estimate_download (kerro käyttäjälle, kuinka paljon ladataan) → start_pipeline (palauttaa työtunnuksen; lataus voi kestää minuutteja) → project_status (kysy tilaa muutaman sekunnin välein, kunnes tila on finished tai failed) → list_layers ja preview_layer (näytä käyttäjälle pohjat). Käyttäjä avaa sitten karttatiedoston OpenOrienteering Mapperissa. Kun mikään paikka ei sovi tai käyttäjä haluaa piirtää alueen, open_area_selector avaa selaimessa sivun, jolla käyttäjä piirtää tai valitsee alueen ja tallentaa sen (tämä luo projektin); jatka komennolla estimate_download, kun käyttäjä kertoo sen olevan tallennettu. Polkujen on oltava absoluuttisia tai alettava merkillä ~. Kerrallaan ajetaan yksi putki. permits_for_area tekee projektin lupahuomautukset (hallinnolliset yksiköt, suojelualueet, kuka maata hallinnoi; vihje, ei oikeudellista neuvontaa) työnä kuten start_pipeline. check_update kertoo, onko uudempi freemapper olemassa; install_update asentaa sen, vain arvolla confirm: true henkilön suostuttua, ja avustaja käynnistää sitten freemapper-palvelimen uudelleen.
 
 cli-contour-interval-saved = Korkeuskäyrien väli tallennettu tiedostoon freemapper.toml: { $interval } m; derive jäljittää korkeuskäyrät sillä
 cli-contour-interval-auto = Korkeuskäyrien väli tiedostossa freemapper.toml: automaattinen (karttatyypin oma; metsäkartalla 2,5 m tasaisessa maastossa ja 10 m jyrkässä)
@@ -953,7 +948,6 @@ permits-bfn-merge = BfN yhdistää osavaltioiden tiedot kerran vuodessa ja merki
 permits-created = Laadittu { $date } { $kind ->
         [schoolyard] koulunpihakartan
         [forest] metsäkartan
-        [mtbo] MTBO
        *[other] sprinttikartan
     } kartta-alueelle ({ $area } ha).
 permits-section-admin = Hallinnolliset yksiköt
@@ -1325,6 +1319,3 @@ permits-hint-state-forest = { $office ->
         [none] Osavaltion avoimen datan mukaan { $share } kartta-alueesta on omistajan "{ $owner }" valtion metsää.
        *[other] Osavaltion avoimen datan mukaan { $share } kartta-alueesta on omistajan "{ $owner }" valtion metsää. Vastuussa: { $office }.
     }
-
-warning-training-mtbo-building-gaps = MTBO – { $count } rakennusten väliä alle ISMTBOM-vähimmäismitan.
-warning-training-mtbo-way-gaps = MTBO – { $length } mm päällekkäisiä tai liian lähekkäisiä väyliä.

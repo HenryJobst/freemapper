@@ -23,7 +23,7 @@ use freemapper::permits::regional::{
     RegisterMonuments, StateForestEntry, WaterProtectionEntry, Words,
 };
 use freemapper::permits::store::{PERMITS_JSON, PERMITS_MD, write_permit_notes};
-use freemapper::project::ProjectFile;
+use freemapper::project::{MapKind, ProjectFile};
 
 use crate::lock::{self, Who};
 use crate::text::{FluentValue, Lang, TEXTS};
@@ -1285,7 +1285,11 @@ fn regional_blocks(lang: &Lang, part: &RegionalNotes) -> Vec<String> {
 /// The notes as Markdown in `lang`. The disclaimer is the first paragraph after the title.
 pub fn render_markdown(notes: &PermitNotes, lang: &Lang) -> String {
     let heading = |id: &str| format!("## {}", t(lang, id, &[]));
-    let kind = notes.map_kind.name();
+    let kind = match notes.map_kind {
+        MapKind::Schoolyard => "schoolyard",
+        MapKind::Sprint => "sprint",
+        MapKind::Forest => "forest",
+    };
     // Notes of a region without the German national sources (Poland, ADR 0175) have no status
     // for VG250 and the BfN: they name neither, nor the German units, authorities and roads.
     let national = status(notes, "vg250").is_some();

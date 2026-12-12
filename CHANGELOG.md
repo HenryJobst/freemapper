@@ -13,7 +13,6 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
-- MTBO-Vorschau (#220, ADR 0252) in 1:15000, 1:10000 und 1:7500 mit ISMTBOM-Wegeklassen, automatischen Höhenlinien und Prüfwegen in `candidates-paths`.
 - Recherche zu offenen Geodaten mit einem [Verzeichnis von Quellenlisten](docs/research/geodaten-quellenlisten.md) und [Kandidaten nach Land](docs/research/geodaten-kandidaten-2026-12-08.md), darunter das spanische Oberflächenmodell, Nordirlands 10-m-Gelände und Luftbild von Newry, österreichische Denkmäler mit Grundstücksbezug sowie niederländische Höhen, Luftbilder und Gebäude.
 
 - Spanien: Gebäude in Navarra, Araba/Álava, Gipuzkoa und Bizkaia kommen aus den regionalen INSPIRE-Katastern (ADR 0250). Karte und Projekt nennen die verwendeten Kataster. Fällt ein benötigter Dienst aus, warnt freemapper und greift auf OpenStreetMap zurück.
@@ -21,7 +20,6 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
-- Die Meldung zum zu großen Luftbild (#525) ist in den 19 Sprachen übersetzt, die sie bisher nur englisch hatten. Die Texte sind maschinell entworfen und von keiner Muttersprachlerin gelesen.
 - Große Gebiete: `FREEMAPPER_MAX_AREA_SIDE_M` hebt die längste Seite von Kartengebiet plus Puffer an (Standard 4000 m, etwa für eine Ultralang-Strecke). Das Handbuch nennt beide Variablen im Abschnitt „Große Gebiete“, auch den Speicherbedarf, der mit dem Quadrat der Seite wächst (#525).
 - Große Luftbilder: Das 512-MB-Limit der `image`-Bibliothek beim Dekodieren des Orthofotos (etwa 7 km² bei 0,2 m) bricht den Lauf nicht mehr ab. Die Grenze ist jetzt 4096 MiB und lässt sich mit `FREEMAPPER_MAX_IMAGE_MIB` ändern (`0`: keine). Ist das Bild größer, meldet derive das sofort aus dem Dateikopf und nennt die Variable (#525).
 
