@@ -123,10 +123,10 @@ struct CreateProject {
     geojson: Option<String>,
     /// With osm_id: which part of an area of several separate parts to use (1 is the largest).
     part: Option<usize>,
-    /// "schoolyard" (default, 1:1000), "sprint" (1:4000) or "forest" (1:15000).
+    /// "schoolyard" (default, 1:1000), "sprint" (1:4000), "forest" (1:15000) or "mtbo" (1:15000).
     kind: Option<String>,
     /// Scale denominator: schoolyard 1000; sprint 500–8000 (usual 3000, 4000, 5000; default
-    /// 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000). Any other scale in the
+    /// 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000); MTBO exactly 7500, 10000 or 15000. Any other sprint or forest scale in the
     /// range is refused unless accept_unusual_scale is true.
     scale: Option<u32>,
     /// Confirms a scale that is not a usual one for the map kind (files at it may lie outside the
@@ -255,11 +255,10 @@ struct ProjectStatus {
 struct OpenAreaSelector {
     /// Project folder (absolute path or starting with ~); created when the user saves.
     dir: String,
-    /// Map kind of a new project: "schoolyard" (default, 1:1000), "sprint" (1:4000) or "forest"
-    /// (1:15000).
+    /// Map kind of a new project: "schoolyard" (default, 1:1000), "sprint" (1:4000), "forest" (1:15000) or "mtbo" (1:15000).
     kind: Option<String>,
     /// Scale denominator of a new project: schoolyard 1000; sprint 500–8000 (usual 3000, 4000,
-    /// 5000; default 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000); the page
+    /// 5000; default 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000); MTBO exactly 7500, 10000 or 15000; the page
     /// asks the user to confirm any other scale.
     scale: Option<u32>,
     /// Map title of a new project.
@@ -562,8 +561,7 @@ impl FreemapperServer {
 
     #[tool(
         description = "Create a project folder for a map area. Give osm_id (from find_place) or a \
-                       GeoJSON file. kind is schoolyard (1:1000, default), sprint (1:4000) or forest \
-                       (1:15000)."
+                       GeoJSON file. kind is schoolyard (1:1000, default), sprint (1:4000), forest (1:15000) or mtbo (1:15000)."
     )]
     async fn create_project(
         &self,
@@ -931,6 +929,12 @@ impl FreemapperServer {
             Ok(kind) => kind,
             Err(e) => return failure(e),
         };
+        if kind == MapKind::Mtbo
+            && let Some(scale) = req.scale
+            && let Err(error) = kind.check_scale(scale)
+        {
+            return failure(describe(&error));
+        }
         let run = match pipeline::parse(
             pipeline::RunRequest {
                 offline: req.offline,

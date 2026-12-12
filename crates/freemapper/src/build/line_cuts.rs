@@ -74,7 +74,7 @@ pub fn contour_cut_outs(
     }
     let ids: Vec<u32> = CONTOUR_CUT_OUT_CODES
         .iter()
-        .filter(|&&code| kind != MapKind::Forest || code != ISOM_EARTH_WALL_CODE)
+        .filter(|&&code| !kind.uses_forest_terrain() || code != ISOM_EARTH_WALL_CODE)
         .filter_map(|code| symbol_set.id_for_code(code))
         .collect();
     let landforms: Vec<&MapObject> = shown().filter(|o| ids.contains(&o.symbol_id)).collect();

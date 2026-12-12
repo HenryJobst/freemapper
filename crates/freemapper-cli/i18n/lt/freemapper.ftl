@@ -57,6 +57,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = OCAD žemėlapyje nėra: { $skipped } objektų (OCAD simbolio nėra, ploto nėra arba už OCAD piešimo ploto ±2 m) ir { $dropped } išsigimusių linijų dalių ar skylių.
 cli-ocad-load-symbols = OCAD pasirinkite Symbol > Load Colors and Symbols From… ir nurodykite oficialų simbolių rinkinį{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF mokyklų rinkinį 2019
        *[other] {" "}ISSprOM 2019
     }; jis pakeičia freemapper vietos rezervavimo simbolius pagal numerį.
@@ -190,7 +191,7 @@ cli-open-folder-no-opener = Šiame kompiuteryje nėra programos aplankams atidar
 cli-open-folder-missing = Projekto aplanko dar nėra. Pirmiausia išsaugokite plotą.
 cli-open-folder-refused = Aplanko vardas nesaugus perduoti failų tvarkyklei.
 cli-save-running = Šiam projektui vyksta paleidimas. Išsaugokite dar kartą, kai jis baigsis.
-cli-save-unknown-kind = Nežinoma žemėlapio rūšis "{ $kind }". Naudokite schoolyard, sprint arba forest.
+cli-save-unknown-kind = Nežinoma žemėlapio rūšis "{ $kind }". Naudokite schoolyard, sprint, forest arba mtbo.
 cli-save-scale-too-large = Mastelis { $scale } per didelis.
 cli-save-bad-content = Turinio nustatymai netinkami. Nieko neišsaugota.
 cli-save-bad-paper-frames = Popieriaus rėmeliai netinkami. Nieko neišsaugota.
@@ -261,6 +262,7 @@ page-kind = Žemėlapio rūšis
 page-schoolyard = Mokyklos kiemo žemėlapis (1:1000)
 page-sprint = Sprinto žemėlapis (1:4000)
 page-forest = Miško žemėlapis (1:15000)
+page-mtbo = MTBO žemėlapis (1:15000)
 page-scale = Mastelis 1:
 page-scale-other = Kitas mastelis…
 page-scale-unusual-notice = Neįprastas mastelis. Šios rūšies žemėlapiui įprasti masteliai yra { $usual }; freemapper jį braižo nuo 1:{ $min } iki 1:{ $max }. Šio mastelio failai gali neatitikti IOF normos. Patvirtinkite mastelį.
@@ -521,6 +523,7 @@ error-project-unusual-scale-unconfirmed = mastelis 1:{ $scale } nėra įprastas 
 word-kind-schoolyard = mokyklos kiemo
 word-kind-sprint = sprinto
 word-kind-forest = miško
+word-kind-mtbo = MTBO
 word-scale-range = 1:{ $min } iki 1:{ $max }
 error-project-toml = netinkamas projekto failas: { $message }
 error-project-unknown-adapter = projekto faile nurodytas adapteris "{ $adapter }", kurio šis freemapper neturi; jį gali atnešti naujesnis freemapper (`freemapper update`), arba jis yra jūsų adapterių aplanke (`freemapper adapters list` jį parodo), arba, su komandinės eilutės parinktimi --adapters-from-project, projekto aplanke `adapters` (tik jūsų pasitikimam projektui)
@@ -533,12 +536,13 @@ error-project-buildings-not-fetched = šiam žemėlapio plotui ALKIS pastatų ne
 error-project-orthophoto-not-fetched = šiam žemėlapio plotui ortofoto neišsaugota; pirmiausia paleiskite `freemapper fetch` su tinklo ryšiu
 error-project-terrain-not-fetched = šiam žemėlapio plotui reljefo modelio neišsaugota; pirmiausia paleiskite `freemapper fetch` su tinklo ryšiu
 error-project-terrain-required = miško žemėlapiui reikia reljefo modelio, o šis regionas jo dar neturi; sukurkite ten sprinto arba mokyklos kiemo žemėlapį arba palaukite, kol žemė paskelbs aukščio duomenis
+error-project-mtbo-terrain-required = MTBO žemėlapiui reikalingas reljefo modelis. Šiai vietovei jo dar nėra.
 error-project-credentials-missing = { $name } duomenims reikia prisijungimo: nustatykite aplinkos kintamuosius { $user_env } (naudotojo vardas) ir { $password_env } (slaptažodis); paskyra turi būti užsisakiusi: { $products }
 error-project-tiles-to-download = reljefo modelį { $source } galima atsisiųsti tik prisijungus. Trūkstamos plytelės: { $count }. Prisijunkite kiekvienos plytelės puslapyje, atsisiųskite ją (apie { $size } MB), įdėkite į { $folder } ir vėl paleiskite freemapper: { $tiles }. Sąrašas taip pat yra { $file }
 error-project-candidates-outdated = išsaugoti OSM kandidatai neapima žemėlapio ploto; paleiskite `freemapper fetch`
 error-project-stored = { $path }: { $message }; dar kartą paleiskite `freemapper fetch`
 error-project-area-too-large = žemėlapio plotas su buferiu yra { $width } × { $height } m, daugiau nei { $limit } m vienoje pusėje; sumažinkite žemėlapio plotą arba buffer_m faile freemapper.toml
-error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
+error-project-orthophoto-too-large = šio žemėlapio ploto ortofotografijai dekoduoti reikėtų apie { $needed } MiB (0,2 m vienam pikseliui), daugiau nei riba { $limit } MiB; padidinkite ją per FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: be ribos) arba sumažinkite žemėlapio plotą ar buffer_m faile freemapper.toml
 error-project-area-crosses-country = žemėlapio plotas yra abipus šalies sienos; žemėlapiai per sieną kol kas nepalaikomi, todėl braižykite plotą vienos šalies viduje
 error-project-permits-not-for-region = leidimų pastabų šiam regionui dar nėra: jos klausia Vokietijos paslaugų ir nurodo Vokietijos institucijas
 error-project-outside-coverage = žemėlapio plotas yra už palaikomų federalinių žemių ribų ({ $states }); kol kas freemapper duomenų šaltinių turi tik joms
@@ -666,9 +670,9 @@ help-init-osm = Žemėlapio ploto OSM objektas, pvz. way/992423119
 help-init-place = Vietos pavadinimas, pvz. "Clara-Zetkin-Schule Strausberg"; freemapper naudoja geriausią atitiktį su plotu
 help-init-part = Kurią kelių atskirų dalių OSM ploto dalį naudoti (1 yra didžiausia)
 help-init-kind = Žemėlapio rūšis
-help-init-scale = Naujo projekto mastelio vardiklis: mokyklos kiemas 1000; sprintas 500–8000 (įprasti 3000, 4000, 5000; numatyta 4000); miškas 5000–25000 (įprasti 7500, 10000, 15000; numatyta 15000); kitiems masteliams reikia --accept-unusual-scale
+help-init-scale = Naujo projekto mastelio vardiklis: mokyklos kiemas 1000; sprintas 500–8000 (įprasti 3000, 4000, 5000; numatyta 4000); miškas 5000–25000 (įprasti 7500, 10000, 15000; numatyta 15000); kitiems masteliams reikia --accept-unusual-scale. MTBO 7500 / 10000 / 15000.
 help-init-accept-unusual-scale = Patvirtina mastelį, kuris nėra įprastas šiai žemėlapio rūšiai (tokio mastelio failai gali neatitikti IOF normos)
-help-select-scale = Naujo projekto mastelio vardiklis: mokyklos kiemas 1000; sprintas 500–8000 (įprasti 3000, 4000, 5000; numatyta 4000); miškas 5000–25000 (įprasti 7500, 10000, 15000; numatyta 15000); puslapis prašo patvirtinti bet kurį kitą mastelį
+help-select-scale = Naujo projekto mastelio vardiklis: mokyklos kiemas 1000; sprintas 500–8000 (įprasti 3000, 4000, 5000; numatyta 4000); miškas 5000–25000 (įprasti 7500, 10000, 15000; numatyta 15000); puslapis prašo patvirtinti bet kurį kitą mastelį. MTBO 7500 / 10000 / 15000.
 help-init-title = Žemėlapio pavadinimas pakraščio informacijai (numatyta: aplanko vardas)
 help-export = Įrašyti pradinį projektą (OOM žemėlapį, šablonus, šaltinių nuorodas) į projekto aplanką
 help-export-dir = Projekto aplankas
@@ -816,6 +820,7 @@ cli-summary-ocad-old-candidates = OCAD žemėlapis vis dar nurodo { $path } kaip
 cli-summary-ocad-left-out = OCAD žemėlapyje nėra: { $skipped } objektų ir { $dropped } išsigimusių dalių
 cli-summary-ocad-symbols = OCAD pasirinkite Symbol > Load Colors and Symbols From… ir nurodykite oficialų simbolių rinkinį{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF mokyklų rinkinį 2019
        *[other] {" "}ISSprOM 2019
     }; jis pakeičia vietos rezervavimo simbolius pagal numerį.
@@ -834,7 +839,7 @@ mcp-error-no-home = šioje sistemoje nėra namų aplanko; naudokite absoliutų k
 mcp-error-relative-path = { $path } yra santykinis kelias; naudokite absoliutų kelią arba pradedantį ~
 mcp-error-home-folder = { $path } yra pats namų aplankas; naudokite jo viduje esantį aplanką, pvz. ~/maps/school
 mcp-error-no-project = aplanke { $path } freemapper projekto nėra; pirmiausia naudokite create_project
-mcp-error-unknown-kind = nežinoma rūšis { $kind }; naudokite "schoolyard", "sprint" arba "forest"
+mcp-error-unknown-kind = nežinoma rūšis { $kind }; naudokite "schoolyard", "sprint", "forest" arba "mtbo"
 mcp-error-reading = skaitoma { $path }: { $error }
 mcp-error-one-area-source = nurodykite lygiai vieną: osm_id (iš find_place) arba geojson
 mcp-error-page-open = šio projekto ploto pasirinkimo puslapis vis dar atidarytas; paprašykite naudotojo išsaugoti plotą ir puslapyje paspausti „Baigta“, tada paleiskite konvejerį
@@ -844,11 +849,13 @@ mcp-error-page-start = puslapio paleisti nepavyksta: { $error }
 mcp-created-project = Sukurtas projektas { $path } ({ $area }, { $kind ->
         [schoolyard] mokyklos kiemas
         [forest] miškas
+        [mtbo] MTBO
        *[sprint] sprintas
     }, 1:{ $scale }). Toliau: estimate_download, tada start_pipeline.
 mcp-created-project-given-area = Sukurtas projektas { $path } nurodytam plotui ({ $kind ->
         [schoolyard] mokyklos kiemas
         [forest] miškas
+        [mtbo] MTBO
        *[sprint] sprintas
     }, 1:{ $scale }). Toliau: estimate_download, tada start_pipeline.
 mcp-page-already-open = Šio aplanko puslapis jau atidarytas; jis išlaiko nustatymus, su kuriais buvo atidarytas.
@@ -856,13 +863,13 @@ mcp-page-next = Paprašykite naudotojo puslapyje pasirinkti plotą, paspausti �
 mcp-preview-of = { $layer } peržiūra
 mcp-permits-next = Leidimų pastabos kuriamos. Klauskite project_status su šiuo job_id; kai bus finished, permits_md turės permits.md tekstą. Perduokite jį kaip užuominą, o ne teisinę konsultaciją.
 mcp-tool-check-update = Ar yra naujesnė freemapper laida: jos versija, išleidimo data, laidos pastabos ir atsisiuntimo dydis, arba kad ši yra naujausia. Nieko neįdiegia.
-mcp-tool-create-project = Sukurti projekto aplanką žemėlapio plotui. Nurodykite osm_id (iš find_place) arba GeoJSON failą. kind yra schoolyard (1:1000, numatyta), sprint (1:4000) arba forest (1:15000).
+mcp-tool-create-project = Sukurti projekto aplanką žemėlapio plotui. Nurodykite osm_id (iš find_place) arba GeoJSON failą. kind yra schoolyard (1:1000, numatyta), sprint (1:4000), forest (1:15000) arba mtbo (1:15000).
 mcp-param-create-project-dir = Naujas projekto aplankas (absoliutus kelias arba pradedantis ~).
 mcp-param-create-project-geojson = Vietoj osm_id: GeoJSON failas su žemėlapio ploto poligonu (EPSG:4326).
-mcp-param-create-project-kind = "schoolyard" (numatyta, 1:1000), "sprint" (1:4000) arba "forest" (1:15000).
+mcp-param-create-project-kind = "schoolyard" (numatyta, 1:1000), "sprint" (1:4000), "forest" (1:15000) arba "mtbo" (1:15000).
 mcp-param-create-project-osm-id = Žemėlapio ploto OSM objektas iš find_place, pvz. "way/992423119".
 mcp-param-create-project-part = Su osm_id: kurią kelių atskirų dalių ploto dalį naudoti (1 yra didžiausia).
-mcp-param-create-project-scale = Mastelio vardiklis: mokyklos kiemas 1000; sprintas 500–8000 (įprasti 3000, 4000, 5000; numatyta 4000); miškas 5000–25000 (įprasti 7500, 10000, 15000; numatyta 15000). Bet kuris kitas intervalo mastelis atmetamas, nebent accept_unusual_scale yra true.
+mcp-param-create-project-scale = Mastelio vardiklis: mokyklos kiemas 1000; sprintas 500–8000 (įprasti 3000, 4000, 5000; numatyta 4000); miškas 5000–25000 (įprasti 7500, 10000, 15000; numatyta 15000). Bet kuris kitas intervalo mastelis atmetamas, nebent accept_unusual_scale yra true. MTBO 7500 / 10000 / 15000.
 mcp-param-create-project-accept-unusual-scale = Patvirtina mastelį, kuris nėra įprastas šiai žemėlapio rūšiai (tokio mastelio failai gali neatitikti IOF normos). Be patvirtinimo toks mastelis atmetamas su klaida. Numatyta false.
 mcp-param-create-project-title = Žemėlapio pavadinimas pakraščio informacijai (numatyta: aplanko vardas).
 mcp-tool-estimate-download = Ką start_pipeline atsisiųs projektui: plyteles, kiekvieną atsisiuntimą su dydžiu MB, ar jis talpykloje ir ar telpa diske, dar atsisiųstinus MB, o po disk talpyklos ir projekto tomų laisvą vietą su pranešimais apie tai, kas netelpa (pasakykite naudotojui).
@@ -875,7 +882,7 @@ mcp-tool-list-layers = Projekto sluoksniai: žemėlapis, aštuoni kandidatų slu
 mcp-param-list-layers-dir = Projekto aplankas (absoliutus kelias arba pradedantis ~).
 mcp-tool-open-area-selector = Atidaryti naršyklėje puslapį, kuriame naudotojas nubraižo žemėlapio plotą (stačiakampį ar daugiakampį) arba parenka vietą, mato plyteles ir atsisiuntimo dydį ir jį išsaugo; išsaugojus sukuriamas projekto aplankas arba pakeičiamas jo plotas. Grąžina URL, kurį reikia duoti naudotojui. Puslapis veikia, kol naudotojas paspaudžia „Baigta“; kvietus dar kartą tam pačiam aplankui, grąžinamas tas pats URL.
 mcp-param-open-area-selector-dir = Projekto aplankas (absoliutus kelias arba pradedantis ~); sukuriamas, kai naudotojas išsaugo.
-mcp-param-open-area-selector-kind = Naujo projekto žemėlapio rūšis: "schoolyard" (numatyta, 1:1000), "sprint" (1:4000) arba "forest" (1:15000).
+mcp-param-open-area-selector-kind = Naujo projekto žemėlapio rūšis: "schoolyard" (numatyta, 1:1000), "sprint" (1:4000), "forest" (1:15000) arba "mtbo" (1:15000).
 mcp-param-open-area-selector-ocad = Paleidimo skydelis prasideda su pažymėtu OCAD pradiniu projektu. Numatyta false.
 mcp-param-open-area-selector-offline = Paleidimo skydelis prasideda su pažymėta „tik talpykla, be tinklo“. Numatyta false.
 mcp-param-open-area-selector-open-browser = Taip pat atidaryti puslapį šio kompiuterio numatytojoje naršyklėje. Numatyta true.
@@ -884,7 +891,7 @@ mcp-param-open-area-selector-pdf-candidates = Paleidimo skydelis prasideda su pa
 mcp-param-open-area-selector-pdf-scale-bar = Paleidimo skydelis prasideda su pažymėta mastelio liniuote PDF failuose. Numatyta false.
 mcp-param-open-area-selector-pdf-sources = Šaltinių eilutės PDF failuose, su kuriomis prasideda skydelis: "auto" (numatyta), "full" arba "credit-only", kaip start_pipeline.
 mcp-param-open-area-selector-permits = Paleidimo skydelis prasideda su pažymėtomis leidimų pastabomis. Numatyta false.
-mcp-param-open-area-selector-scale = Naujo projekto mastelio vardiklis: mokyklos kiemas 1000; sprintas 500–8000 (įprasti 3000, 4000, 5000; numatyta 4000); miškas 5000–25000 (įprasti 7500, 10000, 15000; numatyta 15000); puslapis prašo naudotojo patvirtinti bet kurį kitą mastelį.
+mcp-param-open-area-selector-scale = Naujo projekto mastelio vardiklis: mokyklos kiemas 1000; sprintas 500–8000 (įprasti 3000, 4000, 5000; numatyta 4000); miškas 5000–25000 (įprasti 7500, 10000, 15000; numatyta 15000); puslapis prašo naudotojo patvirtinti bet kurį kitą mastelį. MTBO 7500 / 10000 / 15000.
 mcp-param-open-area-selector-title = Naujo projekto žemėlapio pavadinimas.
 mcp-param-open-area-selector-training = Paleidimo skydelis prasideda su pažymėtu treniruočių žemėlapiu. Numatyta false.
 mcp-tool-preview-layer = Sluoksnio PNG peržiūra (daugiausia 800 px): map (žemėlapio objektų vaizdas, kurį įrašė paskutinis paleidimas, be kandidatų) arba rasterio šablonas: orthophoto, hillshade, slope, relief, ndsm, arba k5 Berlyne.
@@ -907,7 +914,7 @@ mcp-param-start-pipeline-pdf-sources = Šaltinių eilutės PDF failuose: "auto" 
 mcp-param-start-pipeline-permits = Taip pat įrašyti leidimų pastabas (permits.md ir permits.json) po žemėlapio: administracinius vienetus, saugomas teritorijas ir kas valdo žemę. Nesėkmė čia yra įspėjimas, o ne nepavykusi užduotis. Numatyta false.
 mcp-param-start-pipeline-training = Taip pat įrašyti treniruočių žemėlapį <name>-training.omap ir jo PDF <name>-training.pdf: žemėlapį ir visus kandidatus, sutvarkytus taip, kad juos būtų galima spausdinti tokius, kokie yra; su ocad taip pat ocad/<name>-training.ocd. Esamas treniruočių žemėlapis paliekamas, nebent force yra true. Numatyta false.
 mcp-param-start-pipeline-training-views = Su training: taip pat įrašyti treniruočių žemėlapį be to, ką vaizdas praleidžia, po vieną failų rinkinį kiekvienam įrašui: "no-paths", "brown-only", "no-north-lines" arba sąrašas, pvz. "no:505,506" ar "only:101,102", sujungtas su +. Failai yra <name>-training-<view>.omap ir jo PDF.
-mcp-instructions = freemapper kuria OpenOrienteering Mapper pradinius projektus orientavimosi sporto žemėlapiams (mokyklos kiemas 1:1000, sprintas 1:4000, miškas 1:15000) iš oficialių geoduomenų: { $states }, ir iš OSM. Eiga: find_place (ieškoti mokyklos ar ploto pagal pavadinimą; pasirinkti rezultatą su has_area) → create_project (naujas aplankas, absoliutus kelias, su osm_id) → estimate_download (pasakyti naudotojui, kiek bus atsisiųsta) → start_pipeline (grąžina užduoties id; atsisiuntimas gali užtrukti minutes) → project_status (klausti kas kelias sekundes, kol būsena bus finished arba failed) → list_layers ir preview_layer (parodyti naudotojui šablonus). Tada naudotojas atidaro žemėlapio failą OpenOrienteering Mapper. Kai joks plotas netinka arba naudotojas nori nubraižyti plotą, open_area_selector naršyklėje atidaro puslapį, kuriame naudotojas nubraižo arba parenka plotą ir jį išsaugo (tai sukuria projektą); tęskite su estimate_download, kai naudotojas pasako, kad išsaugota. Keliai turi būti absoliutūs arba prasidėti ~. Vienu metu vyksta vienas konvejeris. permits_for_area sudaro projekto leidimų pastabas (administraciniai vienetai, saugomos teritorijos, kas valdo žemę; užuomina, o ne teisinė konsultacija) kaip užduotį, panašią į start_pipeline. check_update pasako, ar yra naujesnis freemapper; install_update jį įdiegia, tik su confirm: true, naudotojui sutikus, o asistentas tada paleidžia freemapper serverį iš naujo.
+mcp-instructions = freemapper kuria OpenOrienteering Mapper pradinius projektus orientavimosi sporto žemėlapiams (mokyklos kiemas 1:1000, sprintas 1:4000, miškas 1:15000, MTBO 1:15000) iš oficialių geoduomenų: { $states }, ir iš OSM. Eiga: find_place (ieškoti mokyklos ar ploto pagal pavadinimą; pasirinkti rezultatą su has_area) → create_project (naujas aplankas, absoliutus kelias, su osm_id) → estimate_download (pasakyti naudotojui, kiek bus atsisiųsta) → start_pipeline (grąžina užduoties id; atsisiuntimas gali užtrukti minutes) → project_status (klausti kas kelias sekundes, kol būsena bus finished arba failed) → list_layers ir preview_layer (parodyti naudotojui šablonus). Tada naudotojas atidaro žemėlapio failą OpenOrienteering Mapper. Kai joks plotas netinka arba naudotojas nori nubraižyti plotą, open_area_selector naršyklėje atidaro puslapį, kuriame naudotojas nubraižo arba parenka plotą ir jį išsaugo (tai sukuria projektą); tęskite su estimate_download, kai naudotojas pasako, kad išsaugota. Keliai turi būti absoliutūs arba prasidėti ~. Vienu metu vyksta vienas konvejeris. permits_for_area sudaro projekto leidimų pastabas (administraciniai vienetai, saugomos teritorijos, kas valdo žemę; užuomina, o ne teisinė konsultacija) kaip užduotį, panašią į start_pipeline. check_update pasako, ar yra naujesnis freemapper; install_update jį įdiegia, tik su confirm: true, naudotojui sutikus, o asistentas tada paleidžia freemapper serverį iš naujo.
 
 cli-contour-interval-saved = Horizontalių intervalas išsaugotas faile freemapper.toml: { $interval } m; derive horizontales braižo pagal jį
 cli-contour-interval-auto = Horizontalių intervalas faile freemapper.toml: automatinis (pagal žemėlapio rūšį; miško žemėlapis lygumoje gauna 2,5 m, stataus reljefo vietoje 10 m)
@@ -966,6 +973,7 @@ permits-bfn-merge = BfN kartą per metus sujungia federalinių žemių duomenis 
 permits-created = Sudaryta { $date } { $kind ->
         [schoolyard] mokyklos kiemo žemėlapio
         [forest] miško žemėlapio
+        [mtbo] MTBO
        *[other] sprinto žemėlapio
     } plotui ({ $area } ha).
 permits-section-admin = Administraciniai vienetai
@@ -1337,3 +1345,6 @@ permits-hint-state-forest = { $office ->
         [none] Pagal federalinės žemės atvirus duomenis { $share } žemėlapio ploto yra federalinės žemės miškas, savininkas "{ $owner }".
        *[other] Pagal federalinės žemės atvirus duomenis { $share } žemėlapio ploto yra federalinės žemės miškas, savininkas "{ $owner }". Atsakinga: { $office }.
     }
+
+warning-training-mtbo-building-gaps = MTBO – { $count } tarpų tarp pastatų, mažesnių už ISMTBOM minimumą.
+warning-training-mtbo-way-gaps = MTBO – { $length } mm persidengiančių arba per arti esančių takų.

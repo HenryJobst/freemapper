@@ -852,7 +852,7 @@ fn build_training(
     let input: Vec<&MapObject> = documents.training.objects().collect();
     // The rock of a forest or sprint map is generalized more than on the map (ADR 0126): the
     // training map is printed as it is and must stay readable; the candidates keep every cliff.
-    let objects = if matches!(kind, MapKind::Forest | MapKind::Sprint) {
+    let objects = if matches!(kind, MapKind::Forest | MapKind::Sprint | MapKind::Mtbo) {
         training_rock(dir, kind, &input, documents)
     } else {
         input.into_iter().cloned().collect()
@@ -864,6 +864,19 @@ fn build_training(
         warnings.push(note!("warning-training-no-tree-cover"));
     }
     let (trained, report) = train(objects, tree_cover.as_ref(), kind, georef, symbol_set);
+    let way_conflicts = report.overlap_left + report.gap_left;
+    if kind == MapKind::Mtbo && way_conflicts > 0.1 {
+        warnings.push(note!(
+            "warning-training-mtbo-way-gaps",
+            length = format!("{way_conflicts:.1}")
+        ));
+    }
+    if report.mtbo_building_gaps > 0 {
+        warnings.push(note!(
+            "warning-training-mtbo-building-gaps",
+            count = report.mtbo_building_gaps.to_string()
+        ));
+    }
     let part = |name: &'static str| documents.map.parts.iter().filter(move |p| p.name == name);
     let mut parts: Vec<MapPart> = part(BASE_PART).cloned().collect();
     parts.push(MapPart {
@@ -1745,7 +1758,7 @@ fn read_stored(dir: &Path, project: &ProjectFile, area: &MapArea) -> Result<Stor
     let land_use = stored_land_use(dir, project)?;
     let osm = stored_osm_features(dir, project, area)?;
     // Not read for a forest map, which draws no register trees.
-    let tree_layers = if project.map_kind != MapKind::Forest {
+    let tree_layers = if !project.map_kind.uses_forest_terrain() {
         stored_tree_layers(dir, project)?
     } else {
         Vec::new()
@@ -1783,9 +1796,12 @@ fn read_stored(dir: &Path, project: &ProjectFile, area: &MapArea) -> Result<Stor
         terrain: read_terrain(dir)
             .or_else(|| read_float_raster(&dir.join(TERRAIN_MOSAIC_RELPATH)).ok()),
         // Where the orthophoto shows rock: the cliffs it confirms go first (ADR 0126).
-        rock_seen: matches!(project.map_kind, MapKind::Forest | MapKind::Sprint)
-            .then(|| crate::derive::terrain::read_float_raster(&dir.join(ROCK_SEEN_RELPATH)).ok())
-            .flatten(),
+        rock_seen: matches!(
+            project.map_kind,
+            MapKind::Forest | MapKind::Sprint | MapKind::Mtbo
+        )
+        .then(|| crate::derive::terrain::read_float_raster(&dir.join(ROCK_SEEN_RELPATH)).ok())
+        .flatten(),
         contours: read_stored_contours(dir, project)?,
         landforms: read_stored_landforms(dir, project)?,
         vegetation: read_stored_vegetation(dir, project)?,

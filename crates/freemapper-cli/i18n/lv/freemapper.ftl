@@ -57,6 +57,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Izlaists no OCAD kartes: objekti { $skipped } (OCAD nav simbola, nav laukuma vai ārpus OCAD zīmēšanas apgabala ±2 m) un deģenerētas līniju daļas vai caurumi { $dropped }.
 cli-ocad-load-symbols = OCAD izvēlieties Symbol > Load Colors and Symbols From… un norādiet oficiālo simbolu kopu{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF skolu kopu 2019
        *[other] {" "}ISSprOM 2019
     }; tā aizstāj freemapper vietturu simbolus pēc numura.
@@ -190,7 +191,7 @@ cli-open-folder-no-opener = Šajā datorā nav programmas mapju atvēršanai ({ 
 cli-open-folder-missing = Projekta mape vēl nepastāv. Vispirms saglabājiet apgabalu.
 cli-open-folder-refused = Mapes nosaukums nav pietiekami drošs, lai to nodotu failu pārvaldniekam.
 cli-save-running = Šim projektam notiek palaišana. Saglabājiet vēlreiz, kad tā būs beigusies.
-cli-save-unknown-kind = Nezināms kartes veids „{ $kind }“. Lietojiet schoolyard, sprint vai forest.
+cli-save-unknown-kind = Nezināms kartes veids „{ $kind }“. Lietojiet schoolyard, sprint, forest vai mtbo.
 cli-save-scale-too-large = Mērogs { $scale } ir pārāk liels.
 cli-save-bad-content = Satura iestatījumi nav derīgi. Nekas netika saglabāts.
 cli-save-bad-paper-frames = Papīra rāmji nav derīgi. Nekas netika saglabāts.
@@ -261,6 +262,7 @@ page-kind = Kartes veids
 page-schoolyard = Skolas pagalma karte (1:1000)
 page-sprint = Sprinta karte (1:4000)
 page-forest = Meža karte (1:15000)
+page-mtbo = MTBO karte (1:15000)
 page-scale = Mērogs 1:
 page-scale-other = Cits mērogs…
 page-scale-unusual-notice = Neierasts mērogs. Šim kartes veidam parastie mērogi ir { $usual }; freemapper to zīmē no 1:{ $min } līdz 1:{ $max }. Faili šajā mērogā var neatbilst IOF normai. Lūdzu, apstipriniet mērogu.
@@ -522,6 +524,7 @@ error-project-unusual-scale-unconfirmed = mērogs 1:{ $scale } nav parasts { $ki
 word-kind-schoolyard = skolas pagalma
 word-kind-sprint = sprinta
 word-kind-forest = meža
+word-kind-mtbo = MTBO
 word-scale-range = 1:{ $min } līdz 1:{ $max }
 error-project-toml = nederīgs projekta fails: { $message }
 error-project-unknown-adapter = projekta fails nosauc adapteri „{ $adapter }“, kura šim freemapper nav; jaunāks freemapper to var nodrošināt (`freemapper update`), vai arī tas nāk no jūsu adapteru mapes (`freemapper adapters list` to parāda) vai, ar --adapters-from-project komandrindā, no projekta mapes `adapters` (tikai projektam, kuram uzticaties)
@@ -534,12 +537,13 @@ error-project-buildings-not-fetched = šim kartes apgabalam nav saglabātu ALKIS
 error-project-orthophoto-not-fetched = šim kartes apgabalam nav saglabāta ortofoto; vispirms palaidiet `freemapper fetch` tiešsaistē
 error-project-terrain-not-fetched = šim kartes apgabalam nav saglabāta reljefa modeļa; vispirms palaidiet `freemapper fetch` tiešsaistē
 error-project-terrain-required = meža kartei vajag reljefa modeli, un šim reģionam tā vēl nav; izveidojiet tur sprinta vai skolas pagalma karti vai gaidiet, līdz zeme publicē augstuma datus
+error-project-mtbo-terrain-required = MTBO kartei vajadzīgs reljefa modelis. Šai teritorijai tā vēl nav.
 error-project-credentials-missing = { $name } datiem nepieciešama pieteikšanās: iestatiet vides mainīgos { $user_env } (lietotājvārds) un { $password_env } (parole); kontam jābūt pasūtītam: { $products }
 error-project-tiles-to-download = reljefa modeli { $source } var lejupielādēt tikai pēc pieteikšanās. Trūkstošās flīzes: { $count }. Piesakieties katras flīzes lapā, lejupielādējiet to (ap { $size } MB), ievietojiet mapē { $folder } un palaidiet freemapper vēlreiz: { $tiles }. Saraksts ir arī failā { $file }
 error-project-candidates-outdated = saglabātie OSM kandidāti neaptver kartes apgabalu; palaidiet `freemapper fetch`
 error-project-stored = { $path }: { $message }; vēlreiz palaidiet `freemapper fetch`
 error-project-area-too-large = kartes apgabals plus buferis ir { $width } × { $height } m, vairāk nekā { $limit } m katrā malā; samaziniet kartes apgabalu vai buffer_m failā freemapper.toml
-error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
+error-project-orthophoto-too-large = šī kartes apgabala ortofoto atkodēšanai vajadzētu aptuveni { $needed } MiB (pie 0,2 m uz pikseli), vairāk nekā robeža { $limit } MiB; palieliniet to ar FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: bez robežas) vai samaziniet kartes apgabalu vai buffer_m failā freemapper.toml
 error-project-area-crosses-country = kartes apgabals atrodas abpus valsts robežai; kartes pāri robežai vēl netiek atbalstītas, tāpēc uzzīmējiet apgabalu vienas valsts iekšienē
 error-project-permits-not-for-region = atļauju piezīmes šim reģionam vēl nav pieejamas: tās vaicā Vācijas pakalpojumiem un nosauc Vācijas iestādes
 error-project-outside-coverage = kartes apgabals atrodas ārpus atbalstītajām federālajām zemēm ({ $states }); freemapper pagaidām ir datu avoti tikai tiem
@@ -663,9 +667,9 @@ help-init-osm = Kartes apgabala OSM objekts, piem., way/992423119
 help-init-place = Vietas nosaukums, piem., „Clara-Zetkin-Schule Strausberg“; freemapper izmanto labāko atbilstību ar apgabalu
 help-init-part = Kuru daļu izmantot OSM apgabalam no vairākām atsevišķām daļām (1 ir lielākā)
 help-init-kind = Kartes veids
-help-init-scale = Jauna projekta mēroga saucējs: skolas pagalms 1000; sprints 500–8000 (parastie 3000, 4000, 5000; noklusējums 4000); mežs 5000–25000 (parastie 7500, 10000, 15000; noklusējums 15000); citiem mērogiem vajag --accept-unusual-scale
+help-init-scale = Jauna projekta mēroga saucējs: skolas pagalms 1000; sprints 500–8000 (parastie 3000, 4000, 5000; noklusējums 4000); mežs 5000–25000 (parastie 7500, 10000, 15000; noklusējums 15000); citiem mērogiem vajag --accept-unusual-scale. MTBO 7500 / 10000 / 15000.
 help-init-accept-unusual-scale = Apstiprina mērogu, kas šim kartes veidam nav parasts (faili šajā mērogā var neatbilst IOF normai)
-help-select-scale = Jauna projekta mēroga saucējs: skolas pagalms 1000; sprints 500–8000 (parastie 3000, 4000, 5000; noklusējums 4000); mežs 5000–25000 (parastie 7500, 10000, 15000; noklusējums 15000); lapa prasa apstiprināt jebkuru citu mērogu
+help-select-scale = Jauna projekta mēroga saucējs: skolas pagalms 1000; sprints 500–8000 (parastie 3000, 4000, 5000; noklusējums 4000); mežs 5000–25000 (parastie 7500, 10000, 15000; noklusējums 15000); lapa prasa apstiprināt jebkuru citu mērogu. MTBO 7500 / 10000 / 15000.
 help-init-title = Kartes nosaukums malas informācijai (noklusējums: mapes nosaukums)
 help-export = Ierakstīt sākuma projektu (OOM karte, veidnes, avotu norādes) projekta mapē
 help-export-dir = Projekta mape
@@ -813,6 +817,7 @@ cli-summary-ocad-old-candidates = OCAD karte joprojām norāda { $path } kā fon
 cli-summary-ocad-left-out = Izlaists no OCAD kartes: objekti { $skipped } un deģenerētas daļas { $dropped }
 cli-summary-ocad-symbols = OCAD izvēlieties Symbol > Load Colors and Symbols From… un norādiet oficiālo simbolu kopu{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF skolu kopu 2019
        *[other] {" "}ISSprOM 2019
     }; tā aizstāj vietturu simbolus pēc numura.
@@ -831,7 +836,7 @@ mcp-error-no-home = šajā sistēmā nav mājas mapes; lietojiet absolūtu ceļu
 mcp-error-relative-path = { $path } ir relatīvs ceļš; lietojiet absolūtu ceļu vai tādu, kas sākas ar ~
 mcp-error-home-folder = { $path } ir pati mājas mape; lietojiet tajā esošu mapi, piem., ~/maps/school
 mcp-error-no-project = mapē { $path } nav freemapper projekta; vispirms lietojiet create_project
-mcp-error-unknown-kind = nezināms veids { $kind }; lietojiet "schoolyard", "sprint" vai "forest"
+mcp-error-unknown-kind = nezināms veids { $kind }; lietojiet "schoolyard", "sprint", "forest" vai "mtbo"
 mcp-error-reading = lasīšana { $path }: { $error }
 mcp-error-one-area-source = norādiet tieši vienu no osm_id (no find_place) vai geojson
 mcp-error-page-open = šī projekta apgabala izvēles lapa joprojām ir atvērta; palūdziet lietotājam saglabāt apgabalu un lapā nospiest „Gatavs“, tad sāciet konveijeru
@@ -845,13 +850,13 @@ mcp-page-next = Palūdziet lietotājam lapā izvēlēties apgabalu, nospiest „
 mcp-preview-of = { $layer } priekšskatījums
 mcp-permits-next = Atļauju piezīmes tiek veidotas. Aptaujājiet project_status ar šo job_id; kad darbs ir finished, permits_md satur permits.md tekstu. Nododiet to tālāk kā norādi, nevis juridisku padomu.
 mcp-tool-check-update = Vai pastāv jaunāks freemapper laidiens: tā versija, izdošanas datums, laidiena piezīmes un lejupielādes izmērs, vai ka šis ir aktuāls. Neko neinstalē.
-mcp-tool-create-project = Izveido projekta mapi kartes apgabalam. Norādiet osm_id (no find_place) vai GeoJSON failu. kind ir schoolyard (1:1000, noklusējums), sprint (1:4000) vai forest (1:15000).
+mcp-tool-create-project = Izveido projekta mapi kartes apgabalam. Norādiet osm_id (no find_place) vai GeoJSON failu. kind ir schoolyard (1:1000, noklusējums), sprint (1:4000), forest (1:15000) vai mtbo (1:15000).
 mcp-param-create-project-dir = Jaunā projekta mape (absolūts ceļš vai tāds, kas sākas ar ~).
 mcp-param-create-project-geojson = osm_id vietā: GeoJSON fails ar kartes apgabala daudzstūri (EPSG:4326).
-mcp-param-create-project-kind = "schoolyard" (noklusējums, 1:1000), "sprint" (1:4000) vai "forest" (1:15000).
+mcp-param-create-project-kind = "schoolyard" (noklusējums, 1:1000), "sprint" (1:4000), "forest" (1:15000) vai "mtbo" (1:15000).
 mcp-param-create-project-osm-id = Kartes apgabala OSM objekts no find_place, piem., "way/992423119".
 mcp-param-create-project-part = Ar osm_id: kuru daļu izmantot apgabalam no vairākām atsevišķām daļām (1 ir lielākā).
-mcp-param-create-project-scale = Mēroga saucējs: skolas pagalms 1000; sprints 500–8000 (parastie 3000, 4000, 5000; noklusējums 4000); mežs 5000–25000 (parastie 7500, 10000, 15000; noklusējums 15000). Jebkurš cits mērogs diapazonā tiek noraidīts, ja vien accept_unusual_scale nav true.
+mcp-param-create-project-scale = Mēroga saucējs: skolas pagalms 1000; sprints 500–8000 (parastie 3000, 4000, 5000; noklusējums 4000); mežs 5000–25000 (parastie 7500, 10000, 15000; noklusējums 15000). Jebkurš cits mērogs diapazonā tiek noraidīts, ja vien accept_unusual_scale nav true. MTBO 7500 / 10000 / 15000.
 mcp-param-create-project-accept-unusual-scale = Apstiprina mērogu, kas šim kartes veidam nav parasts (faili šajā mērogā var neatbilst IOF normai). Bez apstiprinājuma šāds mērogs tiek noraidīts ar kļūdu. Noklusējums false.
 mcp-param-create-project-title = Kartes nosaukums malas informācijai (noklusējums: mapes nosaukums).
 mcp-tool-estimate-download = Ko start_pipeline lejupielādēs projektam: flīzes, katra lejupielāde ar izmēru MB, vai tā ir kešatmiņā un vai ietilpst diskā, vēl lejupielādējamie MB, un zem disk brīvā vieta kešatmiņas un projekta diskos ar ziņojumiem par to, kas neietilpst (pastāstiet to lietotājam).
@@ -864,7 +869,7 @@ mcp-tool-list-layers = Projekta slāņi: karte, astoņi kandidātu slāņi, pap�
 mcp-param-list-layers-dir = Projekta mape (absolūts ceļš vai tāds, kas sākas ar ~).
 mcp-tool-open-area-selector = Atver pārlūkā lapu, kurā lietotājs uzzīmē kartes apgabalu (taisnstūri vai daudzstūri) vai izvēlas vietu, redz flīzes un lejupielādes izmēru un to saglabā; saglabājot tiek izveidota projekta mape vai mainīts tās apgabals. Atgriež URL, ko dot lietotājam. Lapa darbojas, līdz lietotājs nospiež „Gatavs“; atkārtots izsaukums tai pašai mapei atgriež to pašu URL.
 mcp-param-open-area-selector-dir = Projekta mape (absolūts ceļš vai tāds, kas sākas ar ~); tiek izveidota, kad lietotājs saglabā.
-mcp-param-open-area-selector-kind = Jauna projekta kartes veids: "schoolyard" (noklusējums, 1:1000), "sprint" (1:4000) vai "forest" (1:15000).
+mcp-param-open-area-selector-kind = Jauna projekta kartes veids: "schoolyard" (noklusējums, 1:1000), "sprint" (1:4000), "forest" (1:15000) vai "mtbo" (1:15000).
 mcp-param-open-area-selector-ocad = Palaišanas panelis sākas ar atzīmētu OCAD sākuma projektu. Noklusējums false.
 mcp-param-open-area-selector-offline = Palaišanas panelis sākas ar atzīmētu „Tikai kešatmiņa, bez tīkla“. Noklusējums false.
 mcp-param-open-area-selector-open-browser = Atvērt lapu arī šī datora noklusējuma pārlūkā. Noklusējums true.
@@ -873,7 +878,7 @@ mcp-param-open-area-selector-pdf-candidates = Palaišanas panelis sākas ar atz�
 mcp-param-open-area-selector-pdf-scale-bar = Palaišanas panelis sākas ar atzīmētu mēroga līniju PDF failos. Noklusējums false.
 mcp-param-open-area-selector-pdf-sources = Avotu rindas PDF failos, ar kurām panelis sākas: "auto" (noklusējums), "full" vai "credit-only", kā start_pipeline.
 mcp-param-open-area-selector-permits = Palaišanas panelis sākas ar atzīmētām atļauju piezīmēm. Noklusējums false.
-mcp-param-open-area-selector-scale = Jauna projekta mēroga saucējs: skolas pagalms 1000; sprints 500–8000 (parastie 3000, 4000, 5000; noklusējums 4000); mežs 5000–25000 (parastie 7500, 10000, 15000; noklusējums 15000); lapa prasa lietotājam apstiprināt jebkuru citu mērogu.
+mcp-param-open-area-selector-scale = Jauna projekta mēroga saucējs: skolas pagalms 1000; sprints 500–8000 (parastie 3000, 4000, 5000; noklusējums 4000); mežs 5000–25000 (parastie 7500, 10000, 15000; noklusējums 15000); lapa prasa lietotājam apstiprināt jebkuru citu mērogu. MTBO 7500 / 10000 / 15000.
 mcp-param-open-area-selector-title = Jauna projekta kartes nosaukums.
 mcp-param-open-area-selector-training = Palaišanas panelis sākas ar atzīmētu treniņu karti. Noklusējums false.
 mcp-tool-preview-layer = PNG priekšskatījums (ne vairāk kā 800 px) slānim: map (kartes objektu attēls, ko ierakstīja pēdējā palaišana, bez kandidātiem) vai rastra veidne: orthophoto, hillshade, slope, relief, ndsm vai k5 Berlīnē.
@@ -896,7 +901,7 @@ mcp-param-start-pipeline-pdf-sources = Avotu rindas PDF failos: "auto" (noklusē
 mcp-param-start-pipeline-permits = Ierakstīt arī atļauju piezīmes (permits.md un permits.json) pēc kartes: administratīvās vienības, aizsargājamās teritorijas un kas apsaimnieko zemi. Kļūme tur ir brīdinājums, nevis neizdevies darbs. Noklusējums false.
 mcp-param-start-pipeline-training = Ierakstīt arī treniņu karti <name>-training.omap un tās PDF <name>-training.pdf: karte un visi kandidāti, sakopti, lai tos drukātu tādus, kādi tie ir; ar ocad arī ocad/<name>-training.ocd. Esoša treniņu karte tiek atstāta, ja force nav true. Noklusējums false.
 mcp-param-start-pipeline-training-views = Ar training: ierakstīt arī treniņu karti bez tā, ko skats izlaiž, viens failu kopums katram ierakstam: "no-paths", "brown-only", "no-north-lines" vai saraksts, piemēram, "no:505,506" vai "only:101,102", apvienots ar +. Faili ir <name>-training-<view>.omap un tā PDF.
-mcp-instructions = freemapper veido OpenOrienteering Mapper sākuma projektus orientēšanās kartēm (skolas pagalms 1:1000, sprints 1:4000, mežs 1:15000) no oficiālajiem ģeodatiem: { $states }, un no OSM. Darbplūsma: find_place (meklēt skolu vai apgabalu pēc nosaukuma; izvēlēties rezultātu ar has_area) → create_project (jauna mape, absolūts ceļš, ar osm_id) → estimate_download (pastāstīt lietotājam, cik daudz tiks lejupielādēts) → start_pipeline (atgriež darba id; lejupielāde var ilgt minūtes) → project_status (aptaujāt ik pēc dažām sekundēm, līdz stāvoklis ir finished vai failed) → list_layers un preview_layer (parādīt lietotājam veidnes). Tad lietotājs atver kartes failu programmā OpenOrienteering Mapper. Ja neviena vieta nederēja vai lietotājs vēlas apgabalu uzzīmēt, open_area_selector atver pārlūkā lapu, kurā lietotājs uzzīmē vai izvēlas apgabalu un to saglabā (tas izveido projektu); turpiniet ar estimate_download, kad lietotājs pasaka, ka saglabāts. Ceļiem jābūt absolūtiem vai jāsākas ar ~. Vienlaikus darbojas viens konveijers. permits_for_area izveido projekta atļauju piezīmes (administratīvās vienības, aizsargājamās teritorijas, kas apsaimnieko zemi; norāde, nevis juridisks padoms) kā darbu, tāpat kā start_pipeline. check_update pasaka, vai pastāv jaunāks freemapper; install_update to instalē, tikai ar confirm: true pēc personas piekrišanas, un asistents tad atkārtoti palaiž freemapper serveri.
+mcp-instructions = freemapper veido OpenOrienteering Mapper sākuma projektus orientēšanās kartēm (skolas pagalms 1:1000, sprints 1:4000, mežs 1:15000, MTBO 1:15000) no oficiālajiem ģeodatiem: { $states }, un no OSM. Darbplūsma: find_place (meklēt skolu vai apgabalu pēc nosaukuma; izvēlēties rezultātu ar has_area) → create_project (jauna mape, absolūts ceļš, ar osm_id) → estimate_download (pastāstīt lietotājam, cik daudz tiks lejupielādēts) → start_pipeline (atgriež darba id; lejupielāde var ilgt minūtes) → project_status (aptaujāt ik pēc dažām sekundēm, līdz stāvoklis ir finished vai failed) → list_layers un preview_layer (parādīt lietotājam veidnes). Tad lietotājs atver kartes failu programmā OpenOrienteering Mapper. Ja neviena vieta nederēja vai lietotājs vēlas apgabalu uzzīmēt, open_area_selector atver pārlūkā lapu, kurā lietotājs uzzīmē vai izvēlas apgabalu un to saglabā (tas izveido projektu); turpiniet ar estimate_download, kad lietotājs pasaka, ka saglabāts. Ceļiem jābūt absolūtiem vai jāsākas ar ~. Vienlaikus darbojas viens konveijers. permits_for_area izveido projekta atļauju piezīmes (administratīvās vienības, aizsargājamās teritorijas, kas apsaimnieko zemi; norāde, nevis juridisks padoms) kā darbu, tāpat kā start_pipeline. check_update pasaka, vai pastāv jaunāks freemapper; install_update to instalē, tikai ar confirm: true pēc personas piekrišanas, un asistents tad atkārtoti palaiž freemapper serveri.
 
 cli-contour-interval-saved = Horizontāļu intervāls saglabāts failā freemapper.toml: { $interval } m; derive velk horizontāles ar to
 cli-contour-interval-auto = Horizontāļu intervāls failā freemapper.toml: automātisks (kartes veida noklusējums; meža karte iegūst 2,5 m līdzenumā un 10 m stāvā apvidū)
@@ -955,6 +960,7 @@ permits-bfn-merge = BfN reizi gadā apvieno federālo zemju datus un atzīmē to
 permits-created = Sastādīts { $date } kartes apgabalam: { $kind ->
         [schoolyard] skolas pagalma karte
         [forest] meža karte
+        [mtbo] MTBO
        *[other] sprinta karte
     } ({ $area } ha).
 permits-section-admin = Administratīvās vienības
@@ -1326,3 +1332,6 @@ permits-hint-state-forest = { $office ->
         [none] Pēc federālās zemes atvērtajiem datiem { $share } kartes apgabala ir valsts mežs ar īpašnieku „{ $owner }“.
        *[other] Pēc federālās zemes atvērtajiem datiem { $share } kartes apgabala ir valsts mežs ar īpašnieku „{ $owner }“. Atbildīga: { $office }.
     }
+
+warning-training-mtbo-building-gaps = MTBO – { $count } atstarpes starp ēkām ir mazākas par ISMTBOM minimumu.
+warning-training-mtbo-way-gaps = MTBO – { $length } mm ceļu pārklāšanās vai nepietiekamas atstarpes.

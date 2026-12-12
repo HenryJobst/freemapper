@@ -55,6 +55,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Nicht in der OCAD-Karte: { $skipped } Objekte (kein Symbol für OCAD, keine Fläche oder außerhalb der Zeichenfläche von OCAD von ±2 m) und { $dropped } entartete Linienteile oder Löcher.
 cli-ocad-load-symbols = Wählen Sie in OCAD Symbol > Farben und Symbole laden von … und nehmen Sie den offiziellen Symbolsatz{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , den IOF-Schulsatz 2019
        *[other] {" "}ISSprOM 2019
     }; er ersetzt die Platzhaltersymbole von freemapper anhand der Nummern.
@@ -184,7 +185,7 @@ cli-open-folder-no-opener = Dieser Rechner hat kein Programm zum Öffnen von Ord
 cli-open-folder-missing = Der Projektordner existiert noch nicht. Speichern Sie zuerst das Gebiet.
 cli-open-folder-refused = Der Ordnername ist nicht sicher genug, um ihn an den Dateimanager weiterzugeben.
 cli-save-running = Für dieses Projekt läuft gerade ein Lauf. Speichern Sie noch einmal, wenn er fertig ist.
-cli-save-unknown-kind = Unbekannte Kartenart „{ $kind }“. Möglich sind schoolyard, sprint und forest.
+cli-save-unknown-kind = Unbekannte Kartenart „{ $kind }“. Möglich sind schoolyard, sprint, forest und mtbo.
 cli-save-scale-too-large = Der Maßstab { $scale } ist zu groß.
 cli-save-bad-content = Die Inhaltseinstellungen sind ungültig. Es wurde nichts gespeichert.
 cli-save-bad-paper-frames = Die Papierrahmen sind ungültig. Es wurde nichts gespeichert.
@@ -255,6 +256,7 @@ page-kind = Kartenart
 page-schoolyard = Schulhofkarte (1:1000)
 page-sprint = Sprintkarte (1:4000)
 page-forest = Waldkarte (1:15000)
+page-mtbo = MTBO-Karte (Vorschau, 1:15000)
 page-scale = Maßstab 1:
 page-scale-other = Anderer Maßstab…
 page-scale-unusual-notice = Kein üblicher Maßstab. Für diese Kartenart üblich sind { $usual }; freemapper zeichnet sie von 1:{ $min } bis 1:{ $max }. Dateien in diesem Maßstab liegen womöglich außerhalb der IOF-Norm. Bitte bestätigen Sie den Maßstab.
@@ -515,6 +517,7 @@ error-project-unusual-scale-unconfirmed = Der Maßstab 1:{ $scale } ist für { $
 word-kind-schoolyard = Schulhofkarten
 word-kind-sprint = Sprintkarten
 word-kind-forest = Waldkarten
+word-kind-mtbo = MTBO-Karten
 word-scale-range = 1:{ $min } bis 1:{ $max }
 error-project-toml = ungültige Projektdatei: { $message }
 error-project-unknown-adapter = Die Projektdatei nennt den Adapter „{ $adapter }“, den dieses freemapper nicht hat; ein neueres freemapper bringt ihn vielleicht mit (`freemapper update`), oder er kommt aus Ihrem Adapterordner (`freemapper adapters list` zeigt ihn) oder, mit --adapters-from-project auf der Kommandozeile, aus dem Ordner `adapters` des Projekts (nur für ein Projekt, dem Sie vertrauen)
@@ -527,6 +530,7 @@ error-project-buildings-not-fetched = Für dieses Kartengebiet sind keine ALKIS-
 error-project-orthophoto-not-fetched = Für dieses Kartengebiet ist kein Orthophoto gespeichert; rufen Sie zuerst `freemapper fetch` mit Netzverbindung auf
 error-project-terrain-not-fetched = Für dieses Kartengebiet ist kein Geländemodell gespeichert; rufen Sie zuerst `freemapper fetch` mit Netzverbindung auf
 error-project-terrain-required = Eine Waldkarte braucht ein Geländemodell, und diese Region hat noch keines; legen Sie dort eine Sprint- oder Schulhofkarte an oder warten Sie, bis das Land Höhendaten veröffentlicht
+error-project-mtbo-terrain-required = Eine MTBO-Karte braucht ein Geländemodell. Für dieses Gebiet gibt es noch keines.
 error-project-credentials-missing = Die Daten von { $name } brauchen eine Anmeldung: Setzen Sie die Umgebungsvariablen { $user_env } (der Benutzername) und { $password_env } (das Passwort); das Konto muss bestellt haben: { $products }
 error-project-tiles-to-download = das Geländemodell { $source } lässt sich nur nach einer Anmeldung herunterladen. Fehlende Kacheln: { $count }. Melden Sie sich auf der Seite jeder Kachel an, laden Sie sie herunter (etwa { $size } MB), legen Sie sie in { $folder } und starten Sie freemapper erneut: { $tiles }. Die Liste steht auch in { $file }
 error-project-candidates-outdated = Die gespeicherten OSM-Kandidaten decken das Kartengebiet nicht ab; rufen Sie `freemapper fetch` auf
@@ -656,9 +660,9 @@ help-init-osm = OSM-Objekt des Kartengebiets, z. B. way/992423119
 help-init-place = Name des Ortes, z. B. "Clara-Zetkin-Schule Strausberg"; freemapper nimmt den besten Treffer mit einer Fläche
 help-init-part = Welcher Teil einer OSM-Fläche aus mehreren getrennten Teilen verwendet wird (1 ist der größte)
 help-init-kind = Kartenart
-help-init-scale = Maßstabszahl eines neuen Projekts: Schulhof 1000; Sprint 500–8000 (üblich 3000, 4000, 5000; Standard 4000); Wald 5000–25000 (üblich 7500, 10000, 15000; Standard 15000); andere Maßstäbe brauchen --accept-unusual-scale
+help-init-scale = Maßstabszahl eines neuen Projekts: Schulhof 1000; Sprint 500–8000 (üblich 3000, 4000, 5000; Standard 4000); Wald 5000–25000 (üblich 7500, 10000, 15000; Standard 15000); andere Maßstäbe brauchen --accept-unusual-scale. MTBO nur 7500, 10000 oder 15000 (Standard 15000).
 help-init-accept-unusual-scale = Bestätigt einen Maßstab, der für die Kartenart nicht üblich ist (Dateien in diesem Maßstab liegen womöglich außerhalb der IOF-Norm)
-help-select-scale = Maßstabszahl eines neuen Projekts: Schulhof 1000; Sprint 500–8000 (üblich 3000, 4000, 5000; Standard 4000); Wald 5000–25000 (üblich 7500, 10000, 15000; Standard 15000); die Seite bittet um die Bestätigung jedes anderen Maßstabs
+help-select-scale = Maßstabszahl eines neuen Projekts: Schulhof 1000; Sprint 500–8000 (üblich 3000, 4000, 5000; Standard 4000); Wald 5000–25000 (üblich 7500, 10000, 15000; Standard 15000); die Seite bittet um die Bestätigung jedes anderen Maßstabs. MTBO nur 7500, 10000 oder 15000 (Standard 15000).
 help-init-title = Kartentitel für die Randangaben (Standard: der Ordnername)
 help-export = Das Startprojekt (OOM-Karte, Kartenvorlagen, Namensnennung) in einen Projektordner schreiben
 help-export-dir = Projektordner
@@ -815,6 +819,7 @@ cli-summary-ocad-left-out = In der OCAD-Karte fehlen: { $skipped ->
     }
 cli-summary-ocad-symbols = Wählen Sie in OCAD Symbol > Farben und Symbole laden von … und nehmen Sie den offiziellen Symbolsatz{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , den IOF-Schulsatz 2019
        *[other] {" "}ISSprOM 2019
     }; er ersetzt die Platzhaltersymbole nach ihrer Nummer.
@@ -833,7 +838,7 @@ mcp-error-no-home = Dieses System hat keinen Home-Ordner; geben Sie einen absolu
 mcp-error-relative-path = { $path } ist ein relativer Pfad; geben Sie einen absoluten Pfad an oder einen, der mit ~ beginnt
 mcp-error-home-folder = { $path } ist der Home-Ordner selbst; nehmen Sie einen Ordner darin, z. B. ~/maps/school
 mcp-error-no-project = In { $path } liegt kein freemapper-Projekt; rufen Sie zuerst create_project auf
-mcp-error-unknown-kind = Unbekannte Kartenart { $kind }; möglich sind "schoolyard", "sprint" und "forest"
+mcp-error-unknown-kind = Unbekannte Kartenart { $kind }; möglich sind "schoolyard", "sprint", "forest" und "mtbo"
 mcp-error-reading = { $path } lässt sich nicht lesen: { $error }
 mcp-error-one-area-source = Geben Sie genau eines an: osm_id (aus find_place) oder geojson
 mcp-error-page-open = Die Seite zur Gebietsauswahl für dieses Projekt ist noch offen; bitten Sie die Nutzerin oder den Nutzer, das Gebiet zu speichern und auf der Seite „Fertig“ zu drücken, und starten Sie dann die Pipeline
@@ -843,26 +848,28 @@ mcp-error-page-start = Die Seite lässt sich nicht starten: { $error }
 mcp-created-project = Projekt { $path } für { $area } angelegt ({ $kind ->
         [schoolyard] Schulhof
         [forest] Wald
+        [mtbo] MTBO
        *[sprint] Sprint
     }, 1:{ $scale }). Als Nächstes: estimate_download, dann start_pipeline.
 mcp-created-project-given-area = Projekt { $path } für das angegebene Gebiet angelegt ({ $kind ->
         [schoolyard] Schulhof
         [forest] Wald
+        [mtbo] MTBO
        *[sprint] Sprint
     }, 1:{ $scale }). Als Nächstes: estimate_download, dann start_pipeline.
 mcp-page-already-open = Die Seite für diesen Ordner ist schon offen; sie behält die Einstellungen, mit denen sie geöffnet wurde.
 mcp-page-next = Bitten Sie die Nutzerin oder den Nutzer, das Gebiet auf der Seite zu wählen und dann „Speichern“ und „Fertig“ zu drücken.
 mcp-preview-of = Vorschau von { $layer }
 mcp-permits-next = Die Genehmigungshinweise werden erstellt. Fragen Sie project_status mit dieser job_id ab; ist der Job fertig, enthält permits_md den Text von permits.md. Geben Sie ihn als Hinweis weiter, nicht als Rechtsauskunft.
-mcp-instructions = freemapper erzeugt Startprojekte für OpenOrienteering Mapper für Orientierungslaufkarten (Schulhof 1:1000, Sprint 1:4000, Wald 1:15000) aus amtlichen Geodaten von { $states } sowie aus OSM. Ablauf: find_place (die Schule oder das Gebiet nach Namen suchen; ein Ergebnis mit has_area wählen) → create_project (ein neuer Ordner, absoluter Pfad, mit der osm_id) → estimate_download (der Nutzerin oder dem Nutzer sagen, wie viel geladen wird) → start_pipeline (gibt eine Job-ID zurück; das Laden kann Minuten dauern) → project_status (alle paar Sekunden abfragen, bis der Zustand finished oder failed ist) → list_layers und preview_layer (die Kartenvorlagen zeigen). Danach öffnet die Nutzerin oder der Nutzer die Kartendatei in OpenOrienteering Mapper. Passt kein Ort oder soll das Gebiet gezeichnet werden, öffnet open_area_selector eine Seite im Browser, auf der das Gebiet gezeichnet oder gewählt und gespeichert wird (das legt das Projekt an); weiter mit estimate_download, sobald es gespeichert ist. Pfade müssen absolut sein oder mit ~ beginnen. Es läuft immer nur eine Pipeline. permits_for_area erstellt die Genehmigungshinweise eines Projekts (Verwaltungseinheiten, Schutzgebiete, wer die Flächen betreibt; ein Hinweis, keine Rechtsauskunft) als Job wie start_pipeline. check_update sagt, ob es eine neuere Version von freemapper gibt; install_update installiert sie, nur mit confirm: true nach Zustimmung der Nutzerin oder des Nutzers, und danach startet der Assistent den freemapper-Server neu.
+mcp-instructions = freemapper erzeugt Startprojekte für OpenOrienteering Mapper für Orientierungslaufkarten (Schulhof 1:1000, Sprint 1:4000, Wald 1:15000, MTBO 1:15000) aus amtlichen Geodaten von { $states } sowie aus OSM. Ablauf: find_place (die Schule oder das Gebiet nach Namen suchen; ein Ergebnis mit has_area wählen) → create_project (ein neuer Ordner, absoluter Pfad, mit der osm_id) → estimate_download (der Nutzerin oder dem Nutzer sagen, wie viel geladen wird) → start_pipeline (gibt eine Job-ID zurück; das Laden kann Minuten dauern) → project_status (alle paar Sekunden abfragen, bis der Zustand finished oder failed ist) → list_layers und preview_layer (die Kartenvorlagen zeigen). Danach öffnet die Nutzerin oder der Nutzer die Kartendatei in OpenOrienteering Mapper. Passt kein Ort oder soll das Gebiet gezeichnet werden, öffnet open_area_selector eine Seite im Browser, auf der das Gebiet gezeichnet oder gewählt und gespeichert wird (das legt das Projekt an); weiter mit estimate_download, sobald es gespeichert ist. Pfade müssen absolut sein oder mit ~ beginnen. Es läuft immer nur eine Pipeline. permits_for_area erstellt die Genehmigungshinweise eines Projekts (Verwaltungseinheiten, Schutzgebiete, wer die Flächen betreibt; ein Hinweis, keine Rechtsauskunft) als Job wie start_pipeline. check_update sagt, ob es eine neuere Version von freemapper gibt; install_update installiert sie, nur mit confirm: true nach Zustimmung der Nutzerin oder des Nutzers, und danach startet der Assistent den freemapper-Server neu.
 mcp-tool-check-update = Ob es eine neuere Version von freemapper gibt: ihre Versionsnummer, ihr Erscheinungsdatum, die Versionshinweise und die Downloadgröße, oder dass diese Version aktuell ist. Installiert nichts.
-mcp-tool-create-project = Legt einen Projektordner für ein Kartengebiet an. Geben Sie osm_id (aus find_place) oder eine GeoJSON-Datei an. kind ist schoolyard (1:1000, Standard), sprint (1:4000) oder forest (1:15000).
+mcp-tool-create-project = Legt einen Projektordner für ein Kartengebiet an. Geben Sie osm_id (aus find_place) oder eine GeoJSON-Datei an. kind ist schoolyard (1:1000, Standard), sprint (1:4000), forest (1:15000) oder mtbo (1:15000).
 mcp-param-create-project-dir = Neuer Projektordner (absoluter Pfad oder mit ~ beginnend).
 mcp-param-create-project-geojson = Statt osm_id: eine GeoJSON-Datei mit dem Polygon des Kartengebiets (EPSG:4326).
-mcp-param-create-project-kind = "schoolyard" (Standard, 1:1000), "sprint" (1:4000) oder "forest" (1:15000).
+mcp-param-create-project-kind = "schoolyard" (Standard, 1:1000), "sprint" (1:4000), "forest" (1:15000) oder "mtbo" (1:15000).
 mcp-param-create-project-osm-id = OSM-Objekt des Kartengebiets aus find_place, z. B. "way/992423119".
 mcp-param-create-project-part = Mit osm_id: welcher Teil einer Fläche aus mehreren getrennten Teilen verwendet wird (1 ist der größte).
-mcp-param-create-project-scale = Maßstabszahl: Schulhof 1000; Sprint 500–8000 (üblich 3000, 4000, 5000; Standard 4000); Wald 5000–25000 (üblich 7500, 10000, 15000; Standard 15000). Jeder andere Maßstab im Bereich wird abgelehnt, solange accept_unusual_scale nicht true ist.
+mcp-param-create-project-scale = Maßstabszahl: Schulhof 1000; Sprint 500–8000 (üblich 3000, 4000, 5000; Standard 4000); Wald 5000–25000 (üblich 7500, 10000, 15000; Standard 15000). Jeder andere Maßstab im Bereich wird abgelehnt, solange accept_unusual_scale nicht true ist. MTBO nur 7500, 10000 oder 15000 (Standard 15000).
 mcp-param-create-project-accept-unusual-scale = Bestätigt einen Maßstab, der für die Kartenart nicht üblich ist (Dateien in diesem Maßstab liegen womöglich außerhalb der IOF-Norm). Ohne Bestätigung wird ein solcher Maßstab mit einem Fehler abgelehnt. Standard false.
 mcp-param-create-project-title = Kartentitel für die Randangaben (Standard: der Ordnername).
 mcp-tool-estimate-download = Was start_pipeline für ein Projekt laden wird: die Kacheln, jeder Download mit seiner Größe in MB, ob er im Zwischenspeicher liegt und ob er auf den Datenträger passt, die noch zu ladenden MB und unter disk der freie Platz der Datenträger von Zwischenspeicher und Projekt mit Meldungen zu dem, was nicht passt (sagen Sie es der Nutzerin oder dem Nutzer).
@@ -875,7 +882,7 @@ mcp-tool-list-layers = Die Ebenen eines Projekts: die Karte, die acht Kandidaten
 mcp-param-list-layers-dir = Projektordner (absoluter Pfad oder mit ~ beginnend).
 mcp-tool-open-area-selector = Öffnet eine Seite im Browser, auf der die Nutzerin oder der Nutzer das Kartengebiet zeichnet (Rechteck oder Polygon) oder einen Ort wählt, die Kacheln und die Downloadgröße sieht und speichert; das Speichern legt den Projektordner an oder ändert sein Gebiet. Liefert die URL für die Nutzerin oder den Nutzer. Die Seite läuft, bis „Fertig“ gedrückt wird; ein weiterer Aufruf für denselben Ordner liefert dieselbe URL.
 mcp-param-open-area-selector-dir = Projektordner (absoluter Pfad oder mit ~ beginnend); wird beim Speichern angelegt.
-mcp-param-open-area-selector-kind = Kartenart eines neuen Projekts: "schoolyard" (Standard, 1:1000), "sprint" (1:4000) oder "forest" (1:15000).
+mcp-param-open-area-selector-kind = Kartenart eines neuen Projekts: "schoolyard" (Standard, 1:1000), "sprint" (1:4000), "forest" (1:15000) oder "mtbo" (1:15000).
 mcp-param-open-area-selector-ocad = Im Lauf-Block ist das OCAD-Startprojekt vorgewählt. Standard false.
 mcp-param-open-area-selector-offline = Im Lauf-Block ist „Nur Zwischenspeicher“ vorgewählt. Standard false.
 mcp-param-open-area-selector-open-browser = Die Seite auch im Standardbrowser dieses Rechners öffnen. Standard true.
@@ -884,7 +891,7 @@ mcp-param-open-area-selector-pdf-candidates = Im Lauf-Block ist der Prüfausdruc
 mcp-param-open-area-selector-pdf-scale-bar = Im Lauf-Block ist die Maßstabsleiste auf den PDFs vorgewählt. Standard false.
 mcp-param-open-area-selector-pdf-sources = Quellenzeilen auf den PDFs, mit denen der Block startet: "auto" (Standard), "full" oder "credit-only", wie bei start_pipeline.
 mcp-param-open-area-selector-permits = Im Lauf-Block sind die Hinweise zu Genehmigungen vorgewählt. Standard false.
-mcp-param-open-area-selector-scale = Maßstabszahl eines neuen Projekts: Schulhof 1000; Sprint 500–8000 (üblich 3000, 4000, 5000; Standard 4000); Wald 5000–25000 (üblich 7500, 10000, 15000; Standard 15000); die Seite bittet den Nutzer um die Bestätigung jedes anderen Maßstabs.
+mcp-param-open-area-selector-scale = Maßstabszahl eines neuen Projekts: Schulhof 1000; Sprint 500–8000 (üblich 3000, 4000, 5000; Standard 4000); Wald 5000–25000 (üblich 7500, 10000, 15000; Standard 15000); die Seite bittet den Nutzer um die Bestätigung jedes anderen Maßstabs. MTBO nur 7500, 10000 oder 15000 (Standard 15000).
 mcp-param-open-area-selector-title = Kartentitel eines neuen Projekts.
 mcp-param-open-area-selector-training = Im Lauf-Block ist die Trainingskarte vorgewählt. Standard false.
 mcp-tool-preview-layer = Eine PNG-Vorschau (höchstens 800 px) einer Ebene: map (das Bild der Kartenobjekte, das der letzte Lauf geschrieben hat, ohne die Kandidaten) oder eine Rastervorlage: orthophoto, hillshade, slope, relief, ndsm, in Berlin auch k5.
@@ -965,6 +972,7 @@ permits-bfn-merge = Das BfN führt die Daten der Bundesländer einmal im Jahr zu
 permits-created = Erstellt am { $date } für das Kartengebiet einer { $kind ->
         [schoolyard] Schulhofkarte
         [forest] Waldkarte
+        [mtbo] MTBO-Karte
        *[other] Sprintkarte
     } ({ $area } ha).
 permits-section-admin = Verwaltung
@@ -1336,3 +1344,6 @@ permits-hint-state-forest = { $office ->
         [none] Laut den offenen Daten des Bundeslandes sind { $share } des Kartengebiets Staatswald des Eigentümers „{ $owner }“.
        *[other] Laut den offenen Daten des Bundeslandes sind { $share } des Kartengebiets Staatswald des Eigentümers „{ $owner }“. Zuständig: { $office }.
     }
+
+warning-training-mtbo-building-gaps = MTBO-Trainingskarte: { $count } Gebäudeabstände unterschreiten das ISMTBOM-Mindestmaß für Durchgänge. Bitte in Mapper prüfen.
+warning-training-mtbo-way-gaps = MTBO-Trainingskarte: Auf { $length } mm Kartenlänge überlagern sich Linien des Wegenetzes oder unterschreiten den ISMTBOM-Mindestabstand. Bitte in Mapper prüfen.

@@ -402,7 +402,7 @@ pub fn assemble(
     // Forest hints and the forest offices belong to a map area with forest: a forest map, an
     // area with forest in OSM, or one where OSM could not tell (ADR 0127). A Revier also covers
     // towns, so a town without forest gets neither.
-    let forest = kind == MapKind::Forest
+    let forest = kind.uses_forest_terrain()
         || !matches!(inputs.osm, SourceInput::Read { .. })
         || osm.iter().any(|(f, _, share)| {
             *share > 0.0 && crate::permits::osm::FOREST_OBJECTS.contains(&f.object.as_str())

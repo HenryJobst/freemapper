@@ -684,6 +684,24 @@ mod tests {
     }
 
     #[test]
+    fn spans_include_the_top_edge_at_a_row_midpoint_and_exclude_the_bottom_edge() {
+        let rings = [vec![
+            (12.0, 105.0),
+            (18.0, 105.0),
+            (18.0, 125.0),
+            (12.0, 125.0),
+        ]];
+        let map = Rect::new(10.0, 100.0, 10.0, 30.0);
+        assert_eq!(
+            spans(&rings, map, 10.0, true),
+            [
+                Rect::new(12.0, 100.0, 6.0, 10.0),
+                Rect::new(12.0, 110.0, 6.0, 10.0),
+            ]
+        );
+    }
+
+    #[test]
     fn spans_follow_a_slanted_edge() {
         // The edge from the top left to the bottom right corner runs at x = y.
         let rings = [vec![(0.0, 0.0), (10.0, 10.0), (0.0, 10.0)]];

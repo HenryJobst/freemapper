@@ -111,7 +111,7 @@ impl Norm {
     /// The norm of `kind`; the schoolyard keeps its cliffs as they are.
     fn of(kind: MapKind) -> Option<Norm> {
         match kind {
-            MapKind::Forest => Some(Norm::ISOM),
+            MapKind::Forest | MapKind::Mtbo => Some(Norm::ISOM),
             MapKind::Sprint => Some(Norm::ISSPROM),
             MapKind::Schoolyard => None,
         }

@@ -151,7 +151,9 @@ pub fn open_land_objects(
         rock_faces,
     } = cover;
     let faces = geo::unary_union(rock_faces);
-    let forest = (kind == MapKind::Forest).then(|| forest_cover(land_use, osm_forest, clip));
+    let forest = kind
+        .uses_forest_terrain()
+        .then(|| forest_cover(land_use, osm_forest, clip));
     let clip = LandClip::new(
         clip,
         SymbolScale::drawn_with(symbol_set, georef.scale_denominator),

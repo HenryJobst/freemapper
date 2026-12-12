@@ -59,6 +59,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Izpuščeno iz karte OCAD: objektov { $skipped } (brez simbola za OCAD, brez območja ali zunaj risalnega območja OCAD ±2 m) in izrojenih delov črt ali lukenj { $dropped }.
 cli-ocad-load-symbols = V OCAD odpri Symbol > Load Colors and Symbols From… in izberi uradni nabor simbolov{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , šolski nabor IOF 2019
        *[other] {" "}ISSprOM 2019
     }; ta po številki nadomesti začasne simbole freemapperja.
@@ -196,7 +197,7 @@ cli-open-folder-no-opener = Ta računalnik nima programa za odpiranje map ({ $pr
 cli-open-folder-missing = Mape projekta še ni. Najprej shrani območje.
 cli-open-folder-refused = Ime mape ni varno za predajo upravljalniku datotek.
 cli-save-running = Za ta projekt poteka zagon. Shrani znova, ko bo končan.
-cli-save-unknown-kind = Neznana vrsta karte „{ $kind }“. Uporabi schoolyard, sprint ali forest.
+cli-save-unknown-kind = Neznana vrsta karte „{ $kind }“. Uporabi schoolyard, sprint, forest ali mtbo.
 cli-save-scale-too-large = Merilo { $scale } je preveliko.
 cli-save-bad-content = Nastavitve vsebine niso veljavne. Nič ni bilo shranjeno.
 cli-save-bad-paper-frames = Papirni okvirji niso veljavni. Nič ni bilo shranjeno.
@@ -267,6 +268,7 @@ page-kind = Vrsta karte
 page-schoolyard = Karta šolskega dvorišča (1:1000)
 page-sprint = Sprint karta (1:4000)
 page-forest = Gozdna karta (1:15000)
+page-mtbo = Karta MTBO (1:15000)
 page-scale = Merilo 1:
 page-scale-other = Drugo merilo…
 page-scale-unusual-notice = Neobičajno merilo. Za ta tip zemljevida so običajna merila { $usual }; freemapper ga nariše od 1:{ $min } do 1:{ $max }. Datoteke v tem merilu so lahko zunaj norme IOF. Potrdi merilo.
@@ -527,6 +529,7 @@ error-project-unusual-scale-unconfirmed = merilo 1:{ $scale } ni običajno za { 
 word-kind-schoolyard = šolsko dvorišče
 word-kind-sprint = sprint
 word-kind-forest = gozd
+word-kind-mtbo = MTBO
 word-scale-range = 1:{ $min } do 1:{ $max }
 error-project-toml = neveljavna datoteka projekta: { $message }
 error-project-unknown-adapter = datoteka projekta navaja adapter „{ $adapter }“, ki ga ta freemapper nima; novejši freemapper ga morda prinese (`freemapper update`), ali pa prihaja iz tvoje mape z adapterji (prikaže ga `freemapper adapters list`) ali, z --adapters-from-project v ukazni vrstici, iz mape `adapters` projekta (samo za projekt, ki mu zaupaš)
@@ -539,12 +542,13 @@ error-project-buildings-not-fetched = za to območje karte ni shranjenih stavb i
 error-project-orthophoto-not-fetched = za to območje karte ni shranjenega ortofota; najprej zaženi `freemapper fetch` z omrežjem
 error-project-terrain-not-fetched = za to območje karte ni shranjenega modela reliefa; najprej zaženi `freemapper fetch` z omrežjem
 error-project-terrain-required = gozdni zemljevid potrebuje model terena, ta regija pa ga še nima; tam naredite sprinterski ali šolski zemljevid ali počakajte, da dežela objavi višinske podatke
+error-project-mtbo-terrain-required = Karta MTBO potrebuje model reliefa. Za to območje še ni na voljo.
 error-project-credentials-missing = podatki za { $name } zahtevajo prijavo: nastavite okoljski spremenljivki { $user_env } (uporabniško ime) in { $password_env } (geslo); račun mora imeti naročeno: { $products }
 error-project-tiles-to-download = model reliefa { $source } je mogoče prenesti le po prijavi. Manjkajoče ploščice: { $count }. Prijavite se na strani vsake ploščice, jo prenesite (približno { $size } MB), jo shranite v { $folder } in znova zaženite freemapper: { $tiles }. Seznam je tudi v { $file }
 error-project-candidates-outdated = shranjeni kandidati OSM ne pokrivajo območja karte; zaženi `freemapper fetch`
 error-project-stored = { $path }: { $message }; znova zaženi `freemapper fetch`
 error-project-area-too-large = območje karte z robom meri { $width } × { $height } m, kar je več kot { $limit } m na stran; zmanjšaj območje karte ali buffer_m v freemapper.toml
-error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
+error-project-orthophoto-too-large = ortofoto tega območja karte bi za dekodiranje potreboval približno { $needed } MiB (pri 0,2 m na piksel), kar je več kot meja { $limit } MiB; povišajte jo s FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: brez meje) ali zmanjšajte območje karte ali buffer_m v freemapper.toml
 error-project-area-crosses-country = območje karte leži na obeh straneh državne meje; karte čez mejo še niso podprte, zato nariši območje znotraj ene države
 error-project-permits-not-for-region = napotki za dovoljenja za to regijo še niso na voljo: sprašujejo nemške storitve in navajajo nemške organe
 error-project-outside-coverage = območje karte leži zunaj podprtih zveznih dežel ({ $states }); freemapper ima za zdaj vire podatkov samo zanje
@@ -670,9 +674,9 @@ help-init-osm = Objekt OSM območja karte, npr. way/992423119
 help-init-place = Ime kraja, npr. "Clara-Zetkin-Schule Strausberg"; freemapper uporabi najboljši zadetek z območjem
 help-init-part = Kateri del območja OSM iz več ločenih delov se uporabi (1 je največji)
 help-init-kind = Vrsta karte
-help-init-scale = Imenovalec merila novega projekta: schoolyard 1000; sprint 500–8000 (običajna 3000, 4000, 5000; privzeto 4000); forest 5000–25000 (običajna 7500, 10000, 15000; privzeto 15000); druga merila zahtevajo --accept-unusual-scale
+help-init-scale = Imenovalec merila novega projekta: schoolyard 1000; sprint 500–8000 (običajna 3000, 4000, 5000; privzeto 4000); forest 5000–25000 (običajna 7500, 10000, 15000; privzeto 15000); druga merila zahtevajo --accept-unusual-scale. MTBO 7500 / 10000 / 15000.
 help-init-accept-unusual-scale = Potrdi merilo, ki za to vrsto karte ni običajno (datoteke v tem merilu so lahko zunaj norme IOF)
-help-select-scale = Imenovalec merila novega projekta: schoolyard 1000; sprint 500–8000 (običajna 3000, 4000, 5000; privzeto 4000); forest 5000–25000 (običajna 7500, 10000, 15000; privzeto 15000); stran zahteva potrditev vsakega drugega merila
+help-select-scale = Imenovalec merila novega projekta: schoolyard 1000; sprint 500–8000 (običajna 3000, 4000, 5000; privzeto 4000); forest 5000–25000 (običajna 7500, 10000, 15000; privzeto 15000); stran zahteva potrditev vsakega drugega merila. MTBO 7500 / 10000 / 15000.
 help-init-title = Naslov karte za obrobne podatke (privzeto: ime mape)
 help-export = Zapiše začetni projekt (karta OOM, predloge, navedba virov) v mapo projekta
 help-export-dir = Mapa projekta
@@ -820,6 +824,7 @@ cli-summary-ocad-old-candidates = Karta OCAD še vedno navaja { $path } kot kart
 cli-summary-ocad-left-out = Izpuščeno iz karte OCAD: objektov { $skipped } in izrojenih delov { $dropped }
 cli-summary-ocad-symbols = V OCAD odpri Symbol > Load Colors and Symbols From… in izberi uradni nabor simbolov{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , šolski nabor IOF 2019
        *[other] {" "}ISSprOM 2019
     }; ta po številki nadomesti začasne simbole.
@@ -838,7 +843,7 @@ mcp-error-no-home = v tem sistemu ni domače mape; uporabi absolutno pot
 mcp-error-relative-path = { $path } je relativna pot; uporabi absolutno pot ali pot, ki se začne z ~
 mcp-error-home-folder = { $path } je sama domača mapa; uporabi mapo v njej, npr. ~/maps/school
 mcp-error-no-project = v { $path } ni projekta freemapper; najprej uporabi create_project
-mcp-error-unknown-kind = neznana vrsta { $kind }; uporabi "schoolyard", "sprint" ali "forest"
+mcp-error-unknown-kind = neznana vrsta { $kind }; uporabi "schoolyard", "sprint", "forest" ali "mtbo"
 mcp-error-reading = berem { $path }: { $error }
 mcp-error-one-area-source = podaj natanko enega od osm_id (iz find_place) ali geojson
 mcp-error-page-open = stran za izbiro območja tega projekta je še odprta; prosi uporabnika, naj shrani območje in na strani pritisne Končano, nato zaženi cevovod
@@ -852,13 +857,13 @@ mcp-page-next = Prosi uporabnika, naj na strani izbere območje, pritisne Shrani
 mcp-preview-of = Predogled sloja { $layer }
 mcp-permits-next = Napotki za dovoljenja se izdelujejo. Poizveduj po project_status z id-jem tega opravila (job_id); ko je finished, permits_md vsebuje besedilo permits.md. Posreduj ga kot namig, ne kot pravni nasvet.
 mcp-tool-check-update = Ali obstaja novejša izdaja freemapperja: njena različica, datum izdaje, opombe ob izdaji in velikost prenosa, ali da je ta trenutna. Ničesar ne namesti.
-mcp-tool-create-project = Ustvari mapo projekta za območje karte. Podaj osm_id (iz find_place) ali datoteko GeoJSON. kind je schoolyard (1:1000, privzeto), sprint (1:4000) ali forest (1:15000).
+mcp-tool-create-project = Ustvari mapo projekta za območje karte. Podaj osm_id (iz find_place) ali datoteko GeoJSON. kind je schoolyard (1:1000, privzeto), sprint (1:4000), forest (1:15000) ali mtbo (1:15000).
 mcp-param-create-project-dir = Nova mapa projekta (absolutna pot ali pot, ki se začne z ~).
 mcp-param-create-project-geojson = Namesto osm_id: datoteka GeoJSON z mnogokotnikom območja karte (EPSG:4326).
-mcp-param-create-project-kind = "schoolyard" (privzeto, 1:1000), "sprint" (1:4000) ali "forest" (1:15000).
+mcp-param-create-project-kind = "schoolyard" (privzeto, 1:1000), "sprint" (1:4000), "forest" (1:15000) ali "mtbo" (1:15000).
 mcp-param-create-project-osm-id = Objekt OSM območja karte iz find_place, npr. "way/992423119".
 mcp-param-create-project-part = Z osm_id: kateri del območja iz več ločenih delov se uporabi (1 je največji).
-mcp-param-create-project-scale = Imenovalec merila: schoolyard 1000; sprint 500–8000 (običajna 3000, 4000, 5000; privzeto 4000); forest 5000–25000 (običajna 7500, 10000, 15000; privzeto 15000). Vsako drugo merilo v obsegu je zavrnjeno, razen če je accept_unusual_scale true.
+mcp-param-create-project-scale = Imenovalec merila: schoolyard 1000; sprint 500–8000 (običajna 3000, 4000, 5000; privzeto 4000); forest 5000–25000 (običajna 7500, 10000, 15000; privzeto 15000). Vsako drugo merilo v obsegu je zavrnjeno, razen če je accept_unusual_scale true. MTBO 7500 / 10000 / 15000.
 mcp-param-create-project-accept-unusual-scale = Potrdi merilo, ki za to vrsto karte ni običajno (datoteke v tem merilu so lahko zunaj norme IOF). Brez potrditve je tako merilo zavrnjeno z napako. Privzeto false.
 mcp-param-create-project-title = Naslov karte za obrobne podatke (privzeto: ime mape).
 mcp-tool-estimate-download = Kaj bo start_pipeline prenesel za projekt: ploščice, vsak prenos z velikostjo v MB, ali je v predpomnilniku in ali gre na disk, še neprenesene MB, ter pod disk prosti prostor na nosilcih predpomnilnika in projekta, s sporočili za to, kar ne gre (povej uporabniku).
@@ -871,7 +876,7 @@ mcp-tool-list-layers = Sloji projekta: karta, osem slojev kandidatov, papirni ok
 mcp-param-list-layers-dir = Mapa projekta (absolutna pot ali pot, ki se začne z ~).
 mcp-tool-open-area-selector = Odpre stran v brskalniku, kjer uporabnik nariše območje karte (pravokotnik ali mnogokotnik) ali izbere kraj, vidi ploščice in velikost prenosa ter ga shrani; shranjevanje ustvari mapo projekta ali spremeni njeno območje. Vrne URL, ki ga je treba dati uporabniku. Stran teče, dokler uporabnik ne pritisne Končano; ponoven klic za isto mapo vrne isti URL.
 mcp-param-open-area-selector-dir = Mapa projekta (absolutna pot ali pot, ki se začne z ~); ustvari se, ko uporabnik shrani.
-mcp-param-open-area-selector-kind = Vrsta karte novega projekta: "schoolyard" (privzeto, 1:1000), "sprint" (1:4000) ali "forest" (1:15000).
+mcp-param-open-area-selector-kind = Vrsta karte novega projekta: "schoolyard" (privzeto, 1:1000), "sprint" (1:4000), "forest" (1:15000) ali "mtbo" (1:15000).
 mcp-param-open-area-selector-ocad = Plošča zagona se začne z označenim začetnim projektom za OCAD. Privzeto false.
 mcp-param-open-area-selector-offline = Plošča zagona se začne z označeno možnostjo „Samo predpomnilnik, brez omrežja“. Privzeto false.
 mcp-param-open-area-selector-open-browser = Stran odpre tudi v privzetem brskalniku tega računalnika. Privzeto true.
@@ -880,7 +885,7 @@ mcp-param-open-area-selector-pdf-candidates = Plošča zagona se začne z označ
 mcp-param-open-area-selector-pdf-scale-bar = Plošča zagona se začne z označenim grafičnim merilom na PDF-jih. Privzeto false.
 mcp-param-open-area-selector-pdf-sources = Vrstice z viri na PDF-jih, s katerimi se plošča začne: "auto" (privzeto), "full" ali "credit-only", kot pri start_pipeline.
 mcp-param-open-area-selector-permits = Plošča zagona se začne z označenimi napotki za dovoljenja. Privzeto false.
-mcp-param-open-area-selector-scale = Imenovalec merila novega projekta: schoolyard 1000; sprint 500–8000 (običajna 3000, 4000, 5000; privzeto 4000); forest 5000–25000 (običajna 7500, 10000, 15000; privzeto 15000); stran zahteva, da uporabnik potrdi vsako drugo merilo.
+mcp-param-open-area-selector-scale = Imenovalec merila novega projekta: schoolyard 1000; sprint 500–8000 (običajna 3000, 4000, 5000; privzeto 4000); forest 5000–25000 (običajna 7500, 10000, 15000; privzeto 15000); stran zahteva, da uporabnik potrdi vsako drugo merilo. MTBO 7500 / 10000 / 15000.
 mcp-param-open-area-selector-title = Naslov karte novega projekta.
 mcp-param-open-area-selector-training = Plošča zagona se začne z označeno vadbeno karto. Privzeto false.
 mcp-tool-preview-layer = Predogled PNG (največ 800 px) sloja: map (slika objektov karte, ki jo je zapisal zadnji zagon, brez kandidatov) ali rastrska predloga: orthophoto, hillshade, slope, relief, ndsm, ali k5 v Berlinu.
@@ -903,7 +908,7 @@ mcp-param-start-pipeline-pdf-sources = Vrstice z viri na PDF-jih: "auto" (privze
 mcp-param-start-pipeline-permits = Po karti zapiše tudi napotke za dovoljenja (permits.md in permits.json): upravne enote, zavarovana območja in kdo upravlja zemljišče. Napaka pri tem je opozorilo, ne neuspešno opravilo. Privzeto false.
 mcp-param-start-pipeline-training = Zapiše tudi vadbeno karto <name>-training.omap in njen PDF <name>-training.pdf: karto in vse kandidate, očiščene za tisk takšne, kot so; z ocad tudi ocad/<name>-training.ocd. Obstoječa vadbena karta se ohrani, razen če je force true. Privzeto false.
 mcp-param-start-pipeline-training-views = S training: zapiše tudi vadbeno karto brez tistega, kar pogled izpusti, en komplet datotek na vnos: "no-paths", "brown-only", "no-north-lines" ali seznam, kot je "no:505,506" ali "only:101,102", združen s +. Datoteke so <name>-training-<view>.omap in njen PDF.
-mcp-instructions = freemapper izdeluje začetne projekte OpenOrienteering Mapper za orientacijske karte (šolsko dvorišče 1:1000, sprint 1:4000, gozd 1:15000) iz uradnih geopodatkov { $states } in iz OSM. Potek: find_place (poišči šolo ali območje po imenu; izberi zadetek z has_area) → create_project (nova mapa, absolutna pot, z osm_id) → estimate_download (povej uporabniku, koliko se bo preneslo) → start_pipeline (vrne id opravila; prenos lahko traja minute) → project_status (poizveduj vsakih nekaj sekund, dokler stanje ni finished ali failed) → list_layers in preview_layer (pokaži uporabniku predloge). Uporabnik nato odpre datoteko karte v OpenOrienteering Mapper. Kadar noben kraj ne ustreza ali uporabnik želi narisati območje, open_area_selector odpre stran v brskalniku, kjer uporabnik nariše ali izbere območje in ga shrani (to ustvari projekt); nadaljuj z estimate_download, ko uporabnik pove, da je shranjeno. Poti morajo biti absolutne ali se začeti z ~. Naenkrat teče en cevovod. permits_for_area izdela napotke za dovoljenja projekta (upravne enote, zavarovana območja, kdo upravlja zemljišče; namig, ne pravni nasvet) kot opravilo, podobno start_pipeline. check_update pove, ali obstaja novejši freemapper; install_update ga namesti, samo s confirm: true, ko se je oseba strinjala, pomočnik pa nato znova zažene strežnik freemapper.
+mcp-instructions = freemapper izdeluje začetne projekte OpenOrienteering Mapper za orientacijske karte (šolsko dvorišče 1:1000, sprint 1:4000, gozd 1:15000, MTBO 1:15000) iz uradnih geopodatkov { $states } in iz OSM. Potek: find_place (poišči šolo ali območje po imenu; izberi zadetek z has_area) → create_project (nova mapa, absolutna pot, z osm_id) → estimate_download (povej uporabniku, koliko se bo preneslo) → start_pipeline (vrne id opravila; prenos lahko traja minute) → project_status (poizveduj vsakih nekaj sekund, dokler stanje ni finished ali failed) → list_layers in preview_layer (pokaži uporabniku predloge). Uporabnik nato odpre datoteko karte v OpenOrienteering Mapper. Kadar noben kraj ne ustreza ali uporabnik želi narisati območje, open_area_selector odpre stran v brskalniku, kjer uporabnik nariše ali izbere območje in ga shrani (to ustvari projekt); nadaljuj z estimate_download, ko uporabnik pove, da je shranjeno. Poti morajo biti absolutne ali se začeti z ~. Naenkrat teče en cevovod. permits_for_area izdela napotke za dovoljenja projekta (upravne enote, zavarovana območja, kdo upravlja zemljišče; namig, ne pravni nasvet) kot opravilo, podobno start_pipeline. check_update pove, ali obstaja novejši freemapper; install_update ga namesti, samo s confirm: true, ko se je oseba strinjala, pomočnik pa nato znova zažene strežnik freemapper.
 
 cli-contour-interval-saved = Ekvidistanca plastnic shranjena v freemapper.toml: { $interval } m; derive izriše plastnice z njo
 cli-contour-interval-auto = Ekvidistanca plastnic v freemapper.toml: samodejno (po vrsti karte; gozdna karta dobi 2,5 m v ravnini in 10 m v strmem svetu)
@@ -962,6 +967,7 @@ permits-bfn-merge = BfN enkrat na leto združi podatke zveznih dežel in jih ozn
 permits-created = Izdelano { $date } za območje { $kind ->
         [schoolyard] karte šolskega dvorišča
         [forest] gozdne karte
+        [mtbo] MTBO
        *[other] sprint karte
     } ({ $area } ha).
 permits-section-admin = Upravne enote
@@ -1333,3 +1339,6 @@ permits-hint-state-forest = { $office ->
         [none] Po odprtih podatkih zvezne dežele je { $share } območja karte državni gozd lastnika „{ $owner }“.
        *[other] Po odprtih podatkih zvezne dežele je { $share } območja karte državni gozd lastnika „{ $owner }“. Pristojen: { $office }.
     }
+
+warning-training-mtbo-building-gaps = MTBO – { $count } razmikov med stavbami pod minimumom ISMTBOM.
+warning-training-mtbo-way-gaps = MTBO – { $length } mm prekrivanja ali premajhnih razmikov v omrežju poti.

@@ -113,6 +113,7 @@ fn kind_word(lang: &Lang, kind: &str) -> String {
         "schoolyard" => text(lang, "word-kind-schoolyard", &[]),
         "sprint" => text(lang, "word-kind-sprint", &[]),
         "forest" => text(lang, "word-kind-forest", &[]),
+        "mtbo" => text(lang, "word-kind-mtbo", &[]),
         other => other.to_owned(),
     }
 }
@@ -160,7 +161,9 @@ impl Localize for ProjectError {
                 max,
             } => {
                 // A kind of one scale names that scale, not a range.
-                let allowed = if min == max {
+                let allowed = if *kind == "mtbo" {
+                    freemapper::project::usual_scales_text(kind)
+                } else if min == max {
                     format!("1:{min}")
                 } else {
                     text(
@@ -228,6 +231,9 @@ impl Localize for ProjectError {
             }
             ProjectError::TerrainNotFetched => text(lang, "error-project-terrain-not-fetched", &[]),
             ProjectError::TerrainRequired => text(lang, "error-project-terrain-required", &[]),
+            ProjectError::MtboTerrainRequired => {
+                text(lang, "error-project-mtbo-terrain-required", &[])
+            }
             ProjectError::CredentialsMissing {
                 name,
                 user_env,

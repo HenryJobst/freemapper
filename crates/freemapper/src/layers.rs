@@ -583,6 +583,72 @@ mod tests {
     }
 
     #[test]
+    fn manual_raster_downloads_lists_the_files_missing_for_a_spanish_project() {
+        struct Catalogue;
+
+        impl Fetcher for Catalogue {
+            fn get(&self, url: &str) -> Result<Vec<u8>, crate::fetch::FetchError> {
+                panic!("unexpected GET {url}");
+            }
+
+            fn post_form(
+                &self,
+                url: &str,
+                fields: &[(&str, &str)],
+            ) -> Result<Vec<u8>, crate::fetch::FetchError> {
+                assert!(url.ends_with("/archivosTotalesSerieVisor"));
+                if fields.contains(&("codSerie", "MDS02")) {
+                    return Ok(Vec::new());
+                }
+                assert!(fields.contains(&("codSerie", "MDT02")));
+                Ok(r#"<tr>
+                    <td data-th="Nombre"><div>MDT02-ETRS89-HU30-0483-1-COB2.TIF</div></td>
+                    <td data-th="Tamaño&nbsp;(MB)"><div>156,8</div></td>
+                    <td><a href="./detalleArchivo?sec=10409926">details</a></td>
+                </tr>"#
+                    .as_bytes()
+                    .to_vec())
+            }
+        }
+
+        let scratch = tempfile::tempdir().unwrap();
+        let dir = scratch.path();
+        let cache = Cache::new(dir.join("cache"));
+        let madrid = square(-3.7, 40.4, 0.001);
+        init_project(
+            dir,
+            &madrid,
+            MapKind::Schoolyard,
+            None,
+            false,
+            today(),
+            None,
+        )
+        .unwrap();
+
+        let folder = cache.provider_dir("spain").join("mdt02");
+        let name = "MDT02-ETRS89-HU30-0483-1-COB2.TIF";
+        assert_eq!(
+            manual_raster_downloads(dir, &cache, &Catalogue).unwrap(),
+            [ManualRasterFile {
+                name: name.to_owned(),
+                page:
+                    "https://centrodedescargas.cnig.es/CentroDescargas/detalleArchivo?sec=10409926"
+                        .to_owned(),
+                folder: folder.clone(),
+                megabytes: 156.8,
+            }]
+        );
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::File::create(folder.join(name)).unwrap();
+        assert!(
+            manual_raster_downloads(dir, &cache, &Catalogue)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
     fn saxony_estimate() {
         let cache_dir = tempfile::tempdir().unwrap();
         let cache = Cache::new(cache_dir.path().to_path_buf());

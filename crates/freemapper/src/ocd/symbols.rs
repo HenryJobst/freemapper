@@ -37,7 +37,7 @@ pub fn ocad_number(code: &str, kind: MapKind) -> Option<i32> {
     if code == "410.1" && kind == MapKind::Schoolyard {
         return Some(410_002);
     }
-    if kind != MapKind::Forest
+    if !kind.uses_forest_terrain()
         && let Some(&(_, number)) = NUMBERS.iter().find(|(c, _)| *c == code)
     {
         return Some(number);

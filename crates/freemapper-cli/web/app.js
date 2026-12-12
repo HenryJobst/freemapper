@@ -884,14 +884,14 @@ function showScaleOther() {
 function fillScales(kind, current) {
   const table = (project && project.allowed_scales) || {};
   const defaults = (project && project.default_scales) || {};
-  const range = ((project && project.scale_ranges) || {})[kind];
   const usual = table[kind] || [];
   const list = [...(table[kind] || (current ? [current] : []))];
   const stored = Boolean(project && project.exists);
-  const typed = Boolean(current) && !usual.includes(current) && !stored && Boolean(range);
+  const custom = ((project && project.custom_scale_kinds) || []).includes(kind);
+  const typed = Boolean(current) && !usual.includes(current) && !stored && custom;
   if (current && !list.includes(current) && !typed) list.push(current);
   const options = list.map((s) => new Option(String(s), String(s)));
-  if (range && range[0] < range[1]) options.push(new Option(t("page-scale-other"), "other"));
+  if (custom) options.push(new Option(t("page-scale-other"), "other"));
   $("scale").replaceChildren(...options);
   $("scale-confirm").checked = false;
   if (typed) {
