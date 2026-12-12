@@ -1471,7 +1471,16 @@ fn beside_another_country(region_bbox: &BoundingBox) -> bool {
 /// in the map's CRS, so this is checked there too: the two UTM grids are rotated against each
 /// other, and a box that fits in one may not fit in the other.
 pub(crate) fn check_size(bbox: &BoundingBox) -> Result<(), ProjectError> {
-    if bbox.width() > max_area_side_m() || bbox.height() > max_area_side_m() {
+    check_size_within(
+        bbox,
+        max_area_side_m(),
+        crate::derive::orthophoto::image_limit_mib(),
+    )
+}
+
+/// [`check_size`] with the longest side in metres and the decoding cap in MiB (`0`: none) given.
+fn check_size_within(bbox: &BoundingBox, side_m: f64, limit_mib: u64) -> Result<(), ProjectError> {
+    if bbox.width() > side_m || bbox.height() > side_m {
         return Err(ProjectError::AreaTooLarge {
             width_m: bbox.width(),
             height_m: bbox.height(),
@@ -1479,7 +1488,6 @@ pub(crate) fn check_size(bbox: &BoundingBox) -> Result<(), ProjectError> {
     }
     // At 0.2 m per pixel, 3 bytes each: the least an orthophoto needs, so a run fails here and
     // not after the download (#525).
-    let limit_mib = crate::derive::orthophoto::image_limit_mib();
     let need_mib = (bbox.width() * bbox.height() / (0.2 * 0.2) * 3.0 / (1024.0 * 1024.0)) as u64;
     if limit_mib > 0 && need_mib > limit_mib {
         return Err(ProjectError::OrthophotoTooLarge {
@@ -3720,6 +3728,44 @@ pub mod golden {
 
 #[cfg(test)]
 mod tests {
+    fn square(w: f64, h: f64) -> BoundingBox {
+        BoundingBox {
+            min_e: 0.0,
+            min_n: 0.0,
+            max_e: w,
+            max_n: h,
+        }
+    }
+
+    #[test]
+    fn the_side_limit_holds_at_the_edge_for_both_sides() {
+        assert!(check_size_within(&square(4000.0, 100.0), 4000.0, 0).is_ok());
+        assert!(check_size_within(&square(100.0, 4000.0), 4000.0, 0).is_ok());
+        for (w, h) in [(4000.5, 100.0), (100.0, 4000.5)] {
+            let err = check_size_within(&square(w, h), 4000.0, 0).unwrap_err();
+            assert!(matches!(err, ProjectError::AreaTooLarge { .. }), "{err:?}");
+        }
+    }
+
+    #[test]
+    fn the_orthophoto_cap_holds_at_the_edge_and_zero_means_none() {
+        // 1 km × 1 km at 0.2 m is 25 million pixels, 71 MiB.
+        let area = square(1000.0, 1000.0);
+        assert!(check_size_within(&area, 10_000.0, 71).is_ok());
+        assert!(check_size_within(&area, 10_000.0, 0).is_ok());
+        let err = check_size_within(&area, 10_000.0, 70).unwrap_err();
+        assert!(
+            matches!(
+                err,
+                ProjectError::OrthophotoTooLarge {
+                    need_mib: 71,
+                    limit_mib: 70
+                }
+            ),
+            "{err:?}"
+        );
+    }
+
     const BEYOND_COVERAGE_WARNING: &str = "warning: part of the map area lies outside the supported states. It lies abroad, at sea or in a state freemapper does not support yet, such as Thuringia. The states have no data there, so the orthophoto can be white and ALKIS gives no buildings or land use";
 
     use super::*;
