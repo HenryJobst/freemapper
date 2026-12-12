@@ -14,6 +14,49 @@ use crate::raster::{GridSpec, Raster};
 const JPEG_QUALITY: u8 = 90;
 /// Background where no tile covers the map area.
 const WHITE: [u8; 3] = [255, 255, 255];
+/// Default cap of memory for decoding one large image, in MiB (the `image` crate stops at 512).
+const DEFAULT_IMAGE_LIMIT_MIB: u64 = 4096;
+/// Environment variable that sets the cap in MiB, `0` for none.
+pub const IMAGE_LIMIT_ENV: &str = "FREEMAPPER_MAX_IMAGE_MIB";
+
+/// Opens a large image such as the orthophoto template. Unlike `image::open` it allows more than
+/// the 512 MiB of the `image` crate (a map of 7 km² at 0.2 m needs about 525 MB) up to
+/// `FREEMAPPER_MAX_IMAGE_MIB` (default 4096, `0` for no cap), and it names that variable in the
+/// error. The size is read from the header first, so a too large image fails at once.
+pub fn open_large_image(path: &Path) -> Result<image::DynamicImage, String> {
+    let limit_mib = std::env::var(IMAGE_LIMIT_ENV)
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .unwrap_or(DEFAULT_IMAGE_LIMIT_MIB);
+    open_image_capped(path, limit_mib)
+}
+
+/// `open_large_image` with the cap given in MiB (`0`: none).
+fn open_image_capped(path: &Path, limit_mib: u64) -> Result<image::DynamicImage, String> {
+    let reader = image::ImageReader::open(path)
+        .and_then(image::ImageReader::with_guessed_format)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    if limit_mib > 0 {
+        let (width, height) = reader
+            .into_dimensions()
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let need_mib = u64::from(width) * u64::from(height) * 3 / (1024 * 1024);
+        if need_mib > limit_mib {
+            return Err(format!(
+                "{}: the image of {width} x {height} pixels needs about {need_mib} MiB to decode, \
+                 more than the cap of {limit_mib} MiB; raise it with {IMAGE_LIMIT_ENV}=<MiB> (0: no cap)",
+                path.display()
+            ));
+        }
+    }
+    let mut reader = image::ImageReader::open(path)
+        .and_then(image::ImageReader::with_guessed_format)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    reader.no_limits();
+    reader
+        .decode()
+        .map_err(|e| format!("{}: {e}", path.display()))
+}
 
 /// The orthophoto template over `bbox` from one georeferenced JPEG (`.jpg` + `.jgw`), such as
 /// the stitched GeoSN WMS image.
@@ -100,6 +143,23 @@ fn write_mosaic(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn open_large_image_refuses_an_image_over_the_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("big.png");
+        image::RgbImage::new(1200, 1000).save(&path).unwrap();
+        let err = super::open_image_capped(&path, 1).unwrap_err();
+        assert!(err.contains("FREEMAPPER_MAX_IMAGE_MIB"), "{err}");
+    }
+
+    #[test]
+    fn open_large_image_reads_a_jpeg_and_names_the_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.jpg");
+        image::RgbImage::new(64, 64).save(&path).unwrap();
+        assert_eq!(super::open_large_image(&path).unwrap().width(), 64);
+    }
+
     use super::*;
     use crate::fetch::test_support::{red_jpeg, solid_jpeg, tile_zip};
     use crate::tiles::TileId;

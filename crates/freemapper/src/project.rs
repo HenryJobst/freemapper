@@ -2885,8 +2885,8 @@ pub fn derive_project_cancellable(
         progress(note!("progress-writing", path = ROCK_SEEN_RELPATH));
         let world = std::fs::read_to_string(orthophoto.with_extension("jgw"))
             .map_err(|e| ProjectError::Io(orthophoto.with_extension("jgw"), e))?;
-        let image = image::open(&orthophoto)
-            .map_err(|e| DeriveError::Image(e.to_string()))?
+        let image = crate::derive::orthophoto::open_large_image(&orthophoto)
+            .map_err(DeriveError::Image)?
             .to_rgb8();
         let grid = GridSpec::from_world_file(&world, image.width(), image.height())
             .map_err(DeriveError::from)?;

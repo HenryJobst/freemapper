@@ -11,6 +11,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - `serde_json` 1.0.157 statt 1.0.154 (RUSTSEC-2026-0649: ein `RawValue` aus einer `Map` wurde nicht als JSON geprüft). freemapper liest `RawValue` nur aus JSON-Text und war nicht betroffen; das Update hält `cargo deny` grün. Dafür steigt freemapper von freemapper-core v0.35.0 auf v0.39.0. Die Version ist jünger als zwei Wochen; ADR 0244 erlaubt das für Sicherheitsfixes.
 
 ### Behoben
+
+- Große Luftbilder: Das 512-MB-Limit der `image`-Bibliothek beim Dekodieren des Orthofotos (etwa 7 km² bei 0,2 m) bricht den Lauf nicht mehr ab. Die Grenze ist jetzt 4096 MiB und lässt sich mit `FREEMAPPER_MAX_IMAGE_MIB` ändern (`0`: keine). Ist das Bild größer, meldet derive das sofort aus dem Dateikopf und nennt die Variable (#525).
 - Der Test der Kachelliste von Portugal lief unter Windows nicht durch, weil er den Pfad der Liste mit `/` erwartete.
 
 - Gebietsseite: Ein Maßstab, der keine positive ganze Zahl ist (etwa `2000.5`, `"2000"` oder `-1`), legt das Projekt nicht mehr still im Standardmaßstab an, sondern wird mit „ungültiger Maßstab“ abgelehnt.
