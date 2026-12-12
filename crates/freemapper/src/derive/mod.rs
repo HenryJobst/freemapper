@@ -28,7 +28,8 @@ pub enum DeriveError {
     #[error("no tiles to derive from")]
     NoTiles,
     #[error(
-        "map area too large for one template: {width} × {height} pixels (at most {MAX_RASTER_SIDE_PX} per side); reduce the map area or buffer_m in freemapper.toml"
+        "map area too large for one template: {width} × {height} pixels (at most {} per side); reduce the map area or buffer_m in freemapper.toml",
+        max_raster_side_px()
     )]
     AreaTooLarge { width: u32, height: u32 },
 }
@@ -36,13 +37,35 @@ pub enum DeriveError {
 /// Largest template side in pixels: 4 km of orthophoto at 0.2 m.
 pub const MAX_RASTER_SIDE_PX: u32 = 20_000;
 
+/// Environment variable that sets the largest side of map area plus buffer in metres.
+pub const MAX_AREA_SIDE_ENV: &str = "FREEMAPPER_MAX_AREA_SIDE_M";
+
+/// Largest side of map area plus buffer in metres: from `FREEMAPPER_MAX_AREA_SIDE_M` (a positive
+/// number), else [`MAX_RASTER_SIDE_PX`] orthophoto pixels of 0.2 m (4000 m). A larger area needs
+/// memory in proportion to its size, so the default stays low (#525).
+pub fn max_area_side_m() -> f64 {
+    area_side_from(std::env::var(MAX_AREA_SIDE_ENV).ok().as_deref())
+}
+
+fn area_side_from(value: Option<&str>) -> f64 {
+    value
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|m| m.is_finite() && *m > 0.0)
+        .unwrap_or(f64::from(MAX_RASTER_SIDE_PX) * 0.2)
+}
+
+/// Largest template side in pixels now in force: [`max_area_side_m`] at 0.2 m.
+pub fn max_raster_side_px() -> u32 {
+    (max_area_side_m() / 0.2).round().min(f64::from(u32::MAX)) as u32
+}
+
 /// The pixel grid of a template covering `bbox`, refused when it exceeds [`MAX_RASTER_SIDE_PX`].
 pub(crate) fn template_grid(
     bbox: &crate::crs::BoundingBox,
     pixel_size: f64,
 ) -> Result<crate::raster::GridSpec, DeriveError> {
     let grid = crate::raster::GridSpec::covering(bbox, pixel_size);
-    if grid.width > MAX_RASTER_SIDE_PX || grid.height > MAX_RASTER_SIDE_PX {
+    if grid.width > max_raster_side_px() || grid.height > max_raster_side_px() {
         return Err(DeriveError::AreaTooLarge {
             width: grid.width,
             height: grid.height,
@@ -81,4 +104,16 @@ pub(crate) fn read_member(zip: &std::path::Path, member: &str) -> Result<Vec<u8>
         .read_to_end(&mut bytes)
         .map_err(|e| DeriveError::Io(zip.to_path_buf(), e))?;
     Ok(bytes)
+}
+
+#[cfg(test)]
+mod area_side_tests {
+    #[test]
+    fn the_area_side_follows_the_variable_and_falls_back() {
+        assert_eq!(super::area_side_from(None), 4000.0);
+        assert_eq!(super::area_side_from(Some(" 7000 ")), 7000.0);
+        for bad in ["0", "-5", "abc", "NaN", "inf", ""] {
+            assert_eq!(super::area_side_from(Some(bad)), 4000.0, "{bad}");
+        }
+    }
 }

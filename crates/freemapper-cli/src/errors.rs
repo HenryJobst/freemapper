@@ -19,7 +19,7 @@ use freemapper::ocd::file::OcdBuildError;
 use freemapper::omap::OmapError;
 use freemapper::permits::PermitsError;
 use freemapper::places::PlaceError;
-use freemapper::project::{MAX_AREA_SIDE_M, ProjectError, usual_scales_text};
+use freemapper::project::{ProjectError, usual_scales_text};
 use freemapper::raster::RasterError;
 use freemapper::sources::alkis::AlkisError;
 use freemapper::sources::osm::OsmError;
@@ -298,7 +298,10 @@ impl Localize for ProjectError {
                 &[
                     ("width", v(format!("{width_m:.0}"))),
                     ("height", v(format!("{height_m:.0}"))),
-                    ("limit", v(format!("{MAX_AREA_SIDE_M:.0}"))),
+                    (
+                        "limit",
+                        v(format!("{:.0}", freemapper::derive::max_area_side_m())),
+                    ),
                 ],
             ),
             ProjectError::OutsideCoverage => text(
@@ -641,7 +644,7 @@ impl Localize for DeriveError {
                 &[
                     ("width", v(width)),
                     ("height", v(height)),
-                    ("limit", v(freemapper::derive::MAX_RASTER_SIDE_PX)),
+                    ("limit", v(freemapper::derive::max_raster_side_px())),
                 ],
             ),
         }

@@ -366,7 +366,7 @@ contributors.*
 - Set **map kind, scale and title**, then click *Save*. After that you can create the map right on the
   page (next section), or close it with *Done* and start `freemapper run` in a terminal.
 
-The page runs only on your computer. With its buffer, an area may be at most 4 km × 4 km.
+The page runs only on your computer. With its buffer, an area may be at most 4 km × 4 km by default; see "Large areas" in chapter 15 for a larger one.
 
 ### Paper frames
 
@@ -2573,7 +2573,8 @@ language. The most important messages, in their English wording:
 |---|---|---|
 | `the map area lies outside the supported states` | The area is not in Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg or Bremen. | Choose another area; more states will follow. |
 | `another freemapper run is using this folder (since …` | A second freemapper (a terminal, an AI assistant or the area page) works in this project folder. The file `.freemapper-run.lock` in the folder shows it. | Wait until the other run is done, or stop it. A run that was killed leaves the file behind; after a minute without a sign of life it is replaced automatically. |
-| `map area plus buffer is … more than 4000 m per side` | The area is too large. | Draw it smaller or split it into several maps. |
+| `map area plus buffer is … more than 4000 m per side` | The area is too large. | Draw it smaller or split it into several maps, or raise the limit (see "Large areas" below). |
+| `the orthophoto of this map area would need about … MiB to decode` | The area is below the side limit, but its orthophoto (0.2 m per pixel) is larger than the decoding cap. The run stops before the download. | Raise the cap with `FREEMAPPER_MAX_IMAGE_MIB`, or reduce the area. |
 | `the terrain model MDT-2m (DGT) needs a login to download` | A map in Portugal lacks terrain tiles in the tile folder. The message names each tile with its link, and the folder; the same list is in `terrain-tiles.md` in the project folder. | Download the tiles after logging in, put them into the named folder and run freemapper again ([Portugal](#portugal)). |
 | `no area found for …` | The place was not found, or its grounds are several parts in OSM. | Spell it differently, draw the area in the browser, or pick a part with `--osm <id> --part <n>`. |
 | `… is an area of … separate parts (…)` | The OSM object is several separate areas. The brackets give their sizes, largest first. | Pick one with `--part <n>` (1 is the largest), or with `part` over MCP. Or save the outline as GeoJSON and use `--geojson`. |
@@ -2694,6 +2695,22 @@ language. The most important messages, in their English wording:
 | `no source of the permit notes could be read (…)` | `freemapper permits` got data neither from VG250 nor from the BfN nor from OSM. With `--offline` there are no stored data yet, or they belong to another map area. | Run it again without `--offline` and with network. Without an OSM extract, run `freemapper fetch` first. |
 | `warning: … could not be read, so the permit notes leave it out: …` / `warning: the permit notes leave out …: …` | A federal service could not be reached, or no OSM extract was in the cache. The file is written all the same and names the missing source. | Run `freemapper permits` again later. For OSM, run `freemapper fetch` first. |
 | `warning: the permit notes could not be written: …` | With `run --permits` the notes failed. The map is written and the run counts as a success. | Read the reason after the colon and run `freemapper permits` on its own later. |
+
+### Large areas
+
+Two environment variables raise the limits for large areas, such as an ultra-long orienteering course. Both are
+read at the start of each command; they are not saved in `freemapper.toml`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FREEMAPPER_MAX_AREA_SIDE_M` | `4000` | The longest side of map area plus buffer, in metres. A positive number; anything else is ignored. The area page shows the value in force. |
+| `FREEMAPPER_MAX_IMAGE_MIB` | `4096` | The memory in MiB that decoding one large image (the orthophoto) may take. `0` switches the cap off. A run checks the size before the download and stops at once when the area needs more. |
+
+The area counts squared: at 0.2 m per pixel an area of 7 km × 7 km has about 1.2 billion pixels, the orthophoto alone
+needs about 3.5 GB, and the whole derive step several times that. Raise the side only as far as the memory of your
+computer allows, and raise both variables together. Example (macOS and Linux):
+`FREEMAPPER_MAX_AREA_SIDE_M=6000 FREEMAPPER_MAX_IMAGE_MIB=8192 freemapper run <dir>`; in PowerShell set
+`$env:FREEMAPPER_MAX_AREA_SIDE_M = "6000"` first. The download grows with the area too.
 
 ## 16. Attribution
 

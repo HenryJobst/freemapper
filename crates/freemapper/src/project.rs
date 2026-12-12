@@ -45,7 +45,7 @@ use crate::derive::vegetation::{
     BuildingMask, CELL_M as VEGETATION_CELL_M, CellCounts, DEFAULT_THRESHOLDS_PCT, Thresholds,
     vegetation_areas, vegetation_to_geojson,
 };
-use crate::derive::{DeriveError, MAX_RASTER_SIDE_PX};
+use crate::derive::{DeriveError, MAX_RASTER_SIDE_PX, max_area_side_m};
 use crate::fetch::Product;
 use crate::fetch::{Cache, FetchError, FetchMode, Fetcher, write_inside};
 use crate::georef::{GeorefError, Georeferencing};
@@ -192,7 +192,8 @@ pub enum ProjectError {
     #[error(transparent)]
     Osm(#[from] crate::sources::osm::OsmError),
     #[error(
-        "map area plus buffer is {width_m:.0} × {height_m:.0} m, more than {MAX_AREA_SIDE_M:.0} m per side; reduce the map area or buffer_m in freemapper.toml"
+        "map area plus buffer is {width_m:.0} × {height_m:.0} m, more than {:.0} m per side; reduce the map area or buffer_m in freemapper.toml",
+        max_area_side_m()
     )]
     AreaTooLarge { width_m: f64, height_m: f64 },
     #[error(
@@ -953,7 +954,8 @@ use crate::fetch::tile_names;
 /// Partial template files older than this are left over from interrupted runs.
 const STALE_TEMPLATE_PART_AGE: std::time::Duration = std::time::Duration::from_secs(3600);
 
-/// Largest side of map area plus buffer: [`MAX_RASTER_SIDE_PX`] orthophoto pixels of 0.2 m.
+/// Default largest side of map area plus buffer: [`MAX_RASTER_SIDE_PX`] orthophoto pixels of
+/// 0.2 m. `FREEMAPPER_MAX_AREA_SIDE_M` changes it; see [`max_area_side_m`].
 pub const MAX_AREA_SIDE_M: f64 = MAX_RASTER_SIDE_PX as f64 * 0.2;
 
 /// Products fetched for every project, in this order.
@@ -1466,7 +1468,7 @@ fn beside_another_country(region_bbox: &BoundingBox) -> bool {
 /// in the map's CRS, so this is checked there too: the two UTM grids are rotated against each
 /// other, and a box that fits in one may not fit in the other.
 pub(crate) fn check_size(bbox: &BoundingBox) -> Result<(), ProjectError> {
-    if bbox.width() > MAX_AREA_SIDE_M || bbox.height() > MAX_AREA_SIDE_M {
+    if bbox.width() > max_area_side_m() || bbox.height() > max_area_side_m() {
         return Err(ProjectError::AreaTooLarge {
             width_m: bbox.width(),
             height_m: bbox.height(),
