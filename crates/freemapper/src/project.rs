@@ -45,7 +45,7 @@ use crate::derive::vegetation::{
     BuildingMask, CELL_M as VEGETATION_CELL_M, CellCounts, DEFAULT_THRESHOLDS_PCT, Thresholds,
     vegetation_areas, vegetation_to_geojson,
 };
-use crate::derive::{DeriveError, MAX_RASTER_SIDE_PX};
+use crate::derive::{DeriveError, MAX_RASTER_SIDE_PX, max_area_side_m};
 use crate::fetch::Product;
 use crate::fetch::{Cache, FetchError, FetchMode, Fetcher, write_inside};
 use crate::georef::{GeorefError, Georeferencing};
@@ -192,9 +192,14 @@ pub enum ProjectError {
     #[error(transparent)]
     Osm(#[from] crate::sources::osm::OsmError),
     #[error(
-        "map area plus buffer is {width_m:.0} × {height_m:.0} m, more than {MAX_AREA_SIDE_M:.0} m per side; reduce the map area or buffer_m in freemapper.toml"
+        "map area plus buffer is {width_m:.0} × {height_m:.0} m, more than {:.0} m per side; reduce the map area or buffer_m in freemapper.toml",
+        max_area_side_m()
     )]
     AreaTooLarge { width_m: f64, height_m: f64 },
+    #[error(
+        "the orthophoto of this map area would need about {need_mib} MiB to decode (at 0.2 m per pixel), more than the cap of {limit_mib} MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml"
+    )]
+    OrthophotoTooLarge { need_mib: u64, limit_mib: u64 },
     #[error(
         "the map area lies outside the supported states ({}); freemapper has data sources for those only so far",
         crate::adapters::region_names("en").join(", ")
@@ -952,7 +957,8 @@ use crate::fetch::tile_names;
 /// Partial template files older than this are left over from interrupted runs.
 const STALE_TEMPLATE_PART_AGE: std::time::Duration = std::time::Duration::from_secs(3600);
 
-/// Largest side of map area plus buffer: [`MAX_RASTER_SIDE_PX`] orthophoto pixels of 0.2 m.
+/// Default largest side of map area plus buffer: [`MAX_RASTER_SIDE_PX`] orthophoto pixels of
+/// 0.2 m. `FREEMAPPER_MAX_AREA_SIDE_M` changes it; see [`max_area_side_m`].
 pub const MAX_AREA_SIDE_M: f64 = MAX_RASTER_SIDE_PX as f64 * 0.2;
 
 /// Products fetched for every project, in this order.
@@ -1465,10 +1471,28 @@ fn beside_another_country(region_bbox: &BoundingBox) -> bool {
 /// in the map's CRS, so this is checked there too: the two UTM grids are rotated against each
 /// other, and a box that fits in one may not fit in the other.
 pub(crate) fn check_size(bbox: &BoundingBox) -> Result<(), ProjectError> {
-    if bbox.width() > MAX_AREA_SIDE_M || bbox.height() > MAX_AREA_SIDE_M {
+    check_size_within(
+        bbox,
+        max_area_side_m(),
+        crate::derive::orthophoto::image_limit_mib(),
+    )
+}
+
+/// [`check_size`] with the longest side in metres and the decoding cap in MiB (`0`: none) given.
+fn check_size_within(bbox: &BoundingBox, side_m: f64, limit_mib: u64) -> Result<(), ProjectError> {
+    if bbox.width() > side_m || bbox.height() > side_m {
         return Err(ProjectError::AreaTooLarge {
             width_m: bbox.width(),
             height_m: bbox.height(),
+        });
+    }
+    // At 0.2 m per pixel, 3 bytes each: the least an orthophoto needs, so a run fails here and
+    // not after the download (#525).
+    let need_mib = (bbox.width() * bbox.height() / (0.2 * 0.2) * 3.0 / (1024.0 * 1024.0)) as u64;
+    if limit_mib > 0 && need_mib > limit_mib {
+        return Err(ProjectError::OrthophotoTooLarge {
+            need_mib,
+            limit_mib,
         });
     }
     Ok(())
@@ -2901,8 +2925,8 @@ pub fn derive_project_cancellable(
         progress(note!("progress-writing", path = ROCK_SEEN_RELPATH));
         let world = std::fs::read_to_string(orthophoto.with_extension("jgw"))
             .map_err(|e| ProjectError::Io(orthophoto.with_extension("jgw"), e))?;
-        let image = image::open(&orthophoto)
-            .map_err(|e| DeriveError::Image(e.to_string()))?
+        let image = crate::derive::orthophoto::open_large_image(&orthophoto)
+            .map_err(DeriveError::Image)?
             .to_rgb8();
         let grid = GridSpec::from_world_file(&world, image.width(), image.height())
             .map_err(DeriveError::from)?;
@@ -3704,6 +3728,44 @@ pub mod golden {
 
 #[cfg(test)]
 mod tests {
+    fn square(w: f64, h: f64) -> BoundingBox {
+        BoundingBox {
+            min_e: 0.0,
+            min_n: 0.0,
+            max_e: w,
+            max_n: h,
+        }
+    }
+
+    #[test]
+    fn the_side_limit_holds_at_the_edge_for_both_sides() {
+        assert!(check_size_within(&square(4000.0, 100.0), 4000.0, 0).is_ok());
+        assert!(check_size_within(&square(100.0, 4000.0), 4000.0, 0).is_ok());
+        for (w, h) in [(4000.5, 100.0), (100.0, 4000.5)] {
+            let err = check_size_within(&square(w, h), 4000.0, 0).unwrap_err();
+            assert!(matches!(err, ProjectError::AreaTooLarge { .. }), "{err:?}");
+        }
+    }
+
+    #[test]
+    fn the_orthophoto_cap_holds_at_the_edge_and_zero_means_none() {
+        // 1 km × 1 km at 0.2 m is 25 million pixels, 71 MiB.
+        let area = square(1000.0, 1000.0);
+        assert!(check_size_within(&area, 10_000.0, 71).is_ok());
+        assert!(check_size_within(&area, 10_000.0, 0).is_ok());
+        let err = check_size_within(&area, 10_000.0, 70).unwrap_err();
+        assert!(
+            matches!(
+                err,
+                ProjectError::OrthophotoTooLarge {
+                    need_mib: 71,
+                    limit_mib: 70
+                }
+            ),
+            "{err:?}"
+        );
+    }
+
     const BEYOND_COVERAGE_WARNING: &str = "warning: part of the map area lies outside the supported states. It lies abroad, at sea or in a state freemapper does not support yet, such as Thuringia. The states have no data there, so the orthophoto can be white and ALKIS gives no buildings or land use";
 
     use super::*;

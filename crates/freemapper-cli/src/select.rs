@@ -33,10 +33,9 @@ use freemapper::layers::{AreaPreview, preview_area};
 use freemapper::paper::{Orientation, PaperFormat, size_mm};
 use freemapper::places::{find_places, lookup_url, place_area};
 use freemapper::project::{
-    MAX_AREA_SIDE_M, MapKind, PaperFrame, ProjectFile, check_contour_interval, check_face_slope,
-    check_paper_frames, check_steep_slope, init_project_with_content, map_path,
-    set_contour_interval, set_face_slope, set_map_area_with_content, set_paper_frames,
-    set_steep_slope,
+    MapKind, PaperFrame, ProjectFile, check_contour_interval, check_face_slope, check_paper_frames,
+    check_steep_slope, init_project_with_content, map_path, set_contour_interval, set_face_slope,
+    set_map_area_with_content, set_paper_frames, set_steep_slope,
 };
 pub use freemapper_web::open_browser;
 use freemapper_web::{LocalServer, ServeOptions, embedded};
@@ -556,7 +555,7 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
             "area": project.map_area,
             "source_id": project.map_area_source_id,
             "has_map": map_path(&state.dir).exists(),
-            "max_side_m": MAX_AREA_SIDE_M,
+            "max_side_m": freemapper::derive::max_area_side_m(),
             "from_agent": state.defaults.from_agent,
             "content": content_json(project.content.as_ref()),
             "contour_interval_m": project.contour_interval_m,
@@ -574,7 +573,7 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
             "area": null,
             "source_id": null,
             "has_map": false,
-            "max_side_m": MAX_AREA_SIDE_M,
+            "max_side_m": freemapper::derive::max_area_side_m(),
             "from_agent": state.defaults.from_agent,
             "content": null,
             "contour_interval_m": null,
@@ -726,7 +725,7 @@ fn preview_json(preview: &AreaPreview, cache: &Cache, dir: &Path, lang: &Lang) -
         "height_m": preview.height_m,
         "too_large": preview.too_large,
         "outside_coverage": preview.outside_coverage,
-        "max_side_m": MAX_AREA_SIDE_M,
+        "max_side_m": freemapper::derive::max_area_side_m(),
         "estimate": estimate_json(&preview.estimate, cache, dir, lang),
     })
 }

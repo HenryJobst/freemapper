@@ -18,6 +18,11 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Spain: buildings in Navarre, Araba/Álava, Gipuzkoa and Bizkaia come from the regional INSPIRE cadastres (ADR 0250). The map and project credit the cadastres used. If a required service is down, freemapper warns and uses OpenStreetMap buildings.
 - Spain: freemapper can use CNIG’s 2 m MDT02 and MDS02 tiles for mainland Spain and the Balearic Islands (ADR 0251). `terrain-tiles.md` lists the missing files, their sizes, links and cache folders for optional browser downloads. The 5 m model remains available automatically.
 
+### Fixed
+
+- Large areas: `FREEMAPPER_MAX_AREA_SIDE_M` raises the longest side of map area plus buffer (default 4000 m, for an ultra-long course, say). The manual names both variables under "Large areas", with the memory need that grows with the square of the side (#525).
+- Large aerial images: the 512 MB cap of the `image` library when decoding the orthophoto (about 7 km² at 0.2 m) no longer aborts the run. The cap is now 4096 MiB and can be changed with `FREEMAPPER_MAX_IMAGE_MIB` (`0`: none). A larger image is reported at once from the file header, naming the variable (#525).
+
 ## [0.35.0] - 2026-12-08
 
 ### Security
@@ -25,6 +30,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - `serde_json` 1.0.157 instead of 1.0.154 (RUSTSEC-2026-0649: a `RawValue` taken from a `Map` was not checked as JSON). freemapper reads `RawValue` only from JSON text and was not affected; the update keeps `cargo deny` green. For it, freemapper moves from freemapper-core v0.35.0 to v0.39.0. The version is younger than two weeks; ADR 0244 allows that for security fixes.
 
 ### Fixed
+
 - The test of the Portugal tile list failed on Windows because it expected the path of the list with `/`.
 
 - Area page: a scale that is no positive whole number (such as `2000.5`, `"2000"` or `-1`) no longer creates the project at the default scale without a word; it is refused with "invalid scale".

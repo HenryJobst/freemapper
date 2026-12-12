@@ -538,6 +538,7 @@ error-project-tiles-to-download = reljefo modelį { $source } galima atsisiųsti
 error-project-candidates-outdated = išsaugoti OSM kandidatai neapima žemėlapio ploto; paleiskite `freemapper fetch`
 error-project-stored = { $path }: { $message }; dar kartą paleiskite `freemapper fetch`
 error-project-area-too-large = žemėlapio plotas su buferiu yra { $width } × { $height } m, daugiau nei { $limit } m vienoje pusėje; sumažinkite žemėlapio plotą arba buffer_m faile freemapper.toml
+error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
 error-project-area-crosses-country = žemėlapio plotas yra abipus šalies sienos; žemėlapiai per sieną kol kas nepalaikomi, todėl braižykite plotą vienos šalies viduje
 error-project-permits-not-for-region = leidimų pastabų šiam regionui dar nėra: jos klausia Vokietijos paslaugų ir nurodo Vokietijos institucijas
 error-project-outside-coverage = žemėlapio plotas yra už palaikomų federalinių žemių ribų ({ $states }); kol kas freemapper duomenų šaltinių turi tik joms

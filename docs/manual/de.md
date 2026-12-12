@@ -376,7 +376,7 @@ Das Gebiet wählen Sie auf einer Seite im Browser (`freemapper select`), wie hie
   der Seite erzeugen (nächster Abschnitt) oder mit *Fertig* schließen und `freemapper run` im Terminal
   starten.
 
-Die Seite läuft nur auf Ihrem Rechner. Ein Gebiet darf mit Puffer höchstens 4 km × 4 km groß sein.
+Die Seite läuft nur auf Ihrem Rechner. Ein Gebiet darf mit Puffer standardmäßig höchstens 4 km × 4 km groß sein; für ein größeres siehe „Große Gebiete“ in Kapitel 15.
 
 ### Papierrahmen
 
@@ -2707,7 +2707,8 @@ Sprachen so: Das sind Einzelheiten zu Servern und Dateiformaten. Die wichtigsten
 |---|---|---|
 | `Das Kartengebiet liegt außerhalb der unterstützten Bundesländer` (englisch: `the map area lies outside the supported states`) | Das Gebiet liegt nicht in Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg oder Bremen. | Ein anderes Gebiet wählen; weitere Bundesländer folgen. |
 | `Ein anderer freemapper-Lauf verwendet diesen Ordner (seit …` (englisch: `another freemapper run is using this folder`) | Ein zweites freemapper (ein Terminal, ein KI-Assistent oder die Gebietsseite) arbeitet in diesem Projektordner. Die Datei `.freemapper-run.lock` im Ordner zeigt es an. | Warten Sie, bis der andere Lauf fertig ist, oder beenden Sie ihn. Ein abgebrochener Lauf lässt die Datei zurück; nach einer Minute ohne Lebenszeichen wird sie von selbst ersetzt. |
-| `Das Kartengebiet mit Puffer misst … m, mehr als 4000 m je Seite` (englisch: `map area plus buffer is … more than 4000 m per side`) | Das Gebiet ist zu groß. | Kleiner zeichnen oder in mehrere Karten teilen. |
+| `Das Kartengebiet mit Puffer misst … m, mehr als 4000 m je Seite` (englisch: `map area plus buffer is … more than 4000 m per side`) | Das Gebiet ist zu groß. | Kleiner zeichnen oder in mehrere Karten teilen, oder die Grenze erhöhen (siehe „Große Gebiete“ unten). |
+| `Das Luftbild dieses Kartengebiets bräuchte etwa … MiB zum Dekodieren` (englisch: `the orthophoto of this map area would need about … MiB to decode`) | Das Gebiet liegt unter der Seitengrenze, sein Luftbild (0,2 m je Pixel) ist aber größer als die Grenze zum Dekodieren. Der Lauf endet vor dem Download. | Die Grenze mit `FREEMAPPER_MAX_IMAGE_MIB` erhöhen oder das Gebiet verkleinern. |
 | `das Geländemodell MDT-2m (DGT) lässt sich nur nach einer Anmeldung herunterladen` (englisch: `the terrain model MDT-2m (DGT) needs a login to download`) | Für eine Karte in Portugal fehlen Geländekacheln im Kachelordner. Die Meldung nennt jede Kachel mit Link und den Ordner; dieselbe Liste steht in `terrain-tiles.md` im Projektordner. | Die Kacheln nach der Anmeldung herunterladen, in den genannten Ordner legen und freemapper erneut starten ([Portugal](#portugal)). |
 | `Zu „…“ gibt es kein Gebiet` (englisch: `no area found for …`) | Der Ort wurde nicht gefunden, oder das Gelände besteht in OSM aus mehreren Teilen. | Anders schreiben, das Gebiet im Browser zeichnen, oder mit `--osm <id> --part <n>` einen Teil wählen. |
 | `… ist eine Fläche aus … getrennten Teilen (…)` (englisch: `… is an area of … separate parts (…)`) | Das OSM-Objekt besteht aus mehreren getrennten Flächen. In Klammern stehen ihre Größen, die größte zuerst. | Mit `--part <n>` einen Teil wählen (1 ist der größte), im MCP mit `part`. Oder den Umriss als GeoJSON speichern und `--geojson` nutzen. |
@@ -2828,6 +2829,22 @@ Sprachen so: Das sind Einzelheiten zu Servern und Dateiformaten. Die wichtigsten
 | `Keine Quelle der Genehmigungshinweise ließ sich lesen (…)` (englisch: `no source of the permit notes could be read (…)`) | `freemapper permits` bekam weder von VG250 noch vom BfN noch aus OSM Daten. Mit `--offline` gibt es noch keine gespeicherten Daten, oder sie gehören zu einem anderen Kartengebiet. | Ohne `--offline` und mit Netz erneut aufrufen. Fehlt der OSM-Auszug, zuerst `freemapper fetch`. |
 | `Warnung: … ließ sich nicht lesen, die Genehmigungshinweise lassen die Quelle aus: …` / `Warnung: Die Genehmigungshinweise lassen … aus: …` (englisch: `warning: … could not be read, so the permit notes leave it out: …` / `warning: the permit notes leave out …: …`) | Ein Dienst des Bundes war nicht erreichbar, oder es lag kein OSM-Auszug im Zwischenspeicher. Die Datei ist trotzdem geschrieben und nennt die fehlende Quelle. | Später erneut `freemapper permits` aufrufen. Für OSM zuerst `freemapper fetch`. |
 | `Warnung: Die Genehmigungshinweise ließen sich nicht schreiben: …` (englisch: `warning: the permit notes could not be written: …`) | Bei `run --permits` scheiterten die Hinweise. Die Karte ist geschrieben, der Lauf gilt als gelungen. | Den Grund nach dem Doppelpunkt lesen und `freemapper permits` später allein aufrufen. |
+
+### Große Gebiete
+
+Zwei Umgebungsvariablen erhöhen die Grenzen für große Gebiete, etwa für eine Ultralang-Strecke. Beide werden bei jedem
+Befehl neu gelesen und stehen nicht in `freemapper.toml`.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `FREEMAPPER_MAX_AREA_SIDE_M` | `4000` | Die längste Seite von Kartengebiet plus Puffer in Metern. Eine positive Zahl; alles andere wird ignoriert. Die Gebietsseite zeigt den geltenden Wert. |
+| `FREEMAPPER_MAX_IMAGE_MIB` | `4096` | Der Speicher in MiB, den das Dekodieren eines großen Bildes (des Luftbilds) belegen darf. `0` schaltet die Grenze ab. Ein Lauf prüft die Größe vor dem Download und endet sofort, wenn das Gebiet mehr braucht. |
+
+Die Fläche wächst im Quadrat: Bei 0,2 m je Pixel hat ein Gebiet von 7 km × 7 km rund 1,2 Milliarden Pixel, allein das
+Luftbild braucht etwa 3,5 GB, der ganze Schritt `derive` ein Mehrfaches davon. Erhöhen Sie die Seite nur so weit, wie der
+Speicher Ihres Rechners es erlaubt, und beide Variablen gemeinsam. Beispiel (macOS und Linux):
+`FREEMAPPER_MAX_AREA_SIDE_M=6000 FREEMAPPER_MAX_IMAGE_MIB=8192 freemapper run <dir>`; in PowerShell zuerst
+`$env:FREEMAPPER_MAX_AREA_SIDE_M = "6000"` setzen. Auch der Download wächst mit der Fläche.
 
 ## 16. Namensnennung
 
