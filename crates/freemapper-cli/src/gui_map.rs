@@ -699,6 +699,17 @@ mod tests {
     }
 
     #[test]
+    fn an_edge_crosses_only_rows_in_its_half_open_y_range() {
+        for (start, end) in [(2.0, 5.0), (5.0, 2.0)] {
+            assert!(!edge_crosses_row(start, end, 1.5));
+            assert!(edge_crosses_row(start, end, 2.0));
+            assert!(edge_crosses_row(start, end, 3.5));
+            assert!(!edge_crosses_row(start, end, 5.0));
+        }
+        assert!(!edge_crosses_row(3.0, 3.0, 3.0));
+    }
+
+    #[test]
     fn spans_use_half_open_edges_when_a_row_middle_lies_on_a_boundary() {
         let rings = [vec![(2.0, 1.5), (8.0, 1.5), (8.0, 4.5), (2.0, 4.5)]];
         let map = Rect::new(0.0, 0.0, 10.0, 6.0);
