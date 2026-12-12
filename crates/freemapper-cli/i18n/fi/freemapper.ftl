@@ -532,6 +532,7 @@ error-project-tiles-to-download = maastomallin { $source } lataaminen vaatii kir
 error-project-candidates-outdated = tallennetut OSM-ehdokkaat eivät kata kartta-aluetta; aja `freemapper fetch`
 error-project-stored = { $path }: { $message }; aja `freemapper fetch` uudelleen
 error-project-area-too-large = kartta-alue puskureineen on { $width } × { $height } m, yli { $limit } m sivua kohden; pienennä kartta-aluetta tai arvoa buffer_m tiedostossa freemapper.toml
+error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
 error-project-area-crosses-country = kartta-alue on maan rajan molemmin puolin; rajan yli ulottuvia karttoja ei vielä tueta, joten piirrä alue yhden maan sisään
 error-project-permits-not-for-region = lupahuomautukset eivät ole vielä saatavilla tälle alueelle: ne kysyvät saksalaisilta palveluilta ja nimeävät saksalaisia viranomaisia
 error-project-outside-coverage = kartta-alue on tuettujen osavaltioiden ({ $states }) ulkopuolella; freemapperilla on toistaiseksi tietolähteet vain niille

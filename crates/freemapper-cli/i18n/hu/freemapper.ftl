@@ -532,6 +532,7 @@ error-project-tiles-to-download = a(z) { $source } terepmodell letöltéséhez b
 error-project-candidates-outdated = a tárolt OSM-jelöltek nem fedik le a térképterületet; futtassa a `freemapper fetch` parancsot
 error-project-stored = { $path }: { $message }; futtassa újra a `freemapper fetch` parancsot
 error-project-area-too-large = a térképterület és a ráhagyás { $width } × { $height } m, oldalanként több, mint { $limit } m; csökkentse a térképterületet vagy a buffer_m értékét a freemapper.toml fájlban
+error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
 error-project-area-crosses-country = a térképterület országhatár mindkét oldalán fekszik; a határon átnyúló térképek még nem támogatottak, ezért egy országon belül rajzolja meg a területet
 error-project-permits-not-for-region = az engedélyezési tudnivalók ehhez a régióhoz még nem érhetők el: német szolgáltatásokat kérdeznek, és német hatóságokat neveznek meg
 error-project-outside-coverage = a térképterület a támogatott tartományokon ({ $states }) kívül esik; a freemappernek egyelőre csak ezekhez vannak adatforrásai

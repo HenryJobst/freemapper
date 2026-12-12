@@ -284,6 +284,14 @@ impl Localize for ProjectError {
                 &[path(file), ("message", v(message))],
             ),
             ProjectError::Osm(e) => e.localize(lang),
+            ProjectError::OrthophotoTooLarge {
+                need_mib,
+                limit_mib,
+            } => text(
+                lang,
+                "error-project-orthophoto-too-large",
+                &[("needed", v(need_mib)), ("limit", v(limit_mib))],
+            ),
             ProjectError::AreaTooLarge { width_m, height_m } => text(
                 lang,
                 "error-project-area-too-large",
@@ -997,6 +1005,10 @@ mod tests {
             ProjectError::Osm(OsmError {
                 message: "bad block".into(),
             }),
+            ProjectError::OrthophotoTooLarge {
+                need_mib: 5000,
+                limit_mib: 4096,
+            },
             ProjectError::AreaTooLarge {
                 width_m: 4100.4,
                 height_m: 120.6,

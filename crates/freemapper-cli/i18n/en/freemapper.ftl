@@ -532,6 +532,7 @@ error-project-tiles-to-download = the terrain model { $source } needs a login to
 error-project-candidates-outdated = the stored OSM candidates do not cover the map area; run `freemapper fetch`
 error-project-stored = { $path }: { $message }; run `freemapper fetch` again
 error-project-area-too-large = map area plus buffer is { $width } × { $height } m, more than { $limit } m per side; reduce the map area or buffer_m in freemapper.toml
+error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
 error-project-area-crosses-country = the map area lies on both sides of a country border; maps across a border are not supported yet, so draw the area inside one country
 error-project-permits-not-for-region = the permit notes are not available for this region yet: they ask German services and name German authorities
 error-project-outside-coverage = the map area lies outside the supported states ({ $states }); freemapper has data sources for those only so far

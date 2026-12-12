@@ -24,11 +24,15 @@ pub const IMAGE_LIMIT_ENV: &str = "FREEMAPPER_MAX_IMAGE_MIB";
 /// `FREEMAPPER_MAX_IMAGE_MIB` (default 4096, `0` for no cap), and it names that variable in the
 /// error. The size is read from the header first, so a too large image fails at once.
 pub fn open_large_image(path: &Path) -> Result<image::DynamicImage, String> {
-    let limit_mib = std::env::var(IMAGE_LIMIT_ENV)
+    open_image_capped(path, image_limit_mib())
+}
+
+/// The cap for decoding one large image in MiB (`0`: none), from `FREEMAPPER_MAX_IMAGE_MIB`.
+pub fn image_limit_mib() -> u64 {
+    std::env::var(IMAGE_LIMIT_ENV)
         .ok()
         .and_then(|v| v.trim().parse::<u64>().ok())
-        .unwrap_or(DEFAULT_IMAGE_LIMIT_MIB);
-    open_image_capped(path, limit_mib)
+        .unwrap_or(DEFAULT_IMAGE_LIMIT_MIB)
 }
 
 /// `open_large_image` with the cap given in MiB (`0`: none).

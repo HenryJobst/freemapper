@@ -539,6 +539,7 @@ error-project-tiles-to-download = reljefa modeli { $source } var lejupielādēt 
 error-project-candidates-outdated = saglabātie OSM kandidāti neaptver kartes apgabalu; palaidiet `freemapper fetch`
 error-project-stored = { $path }: { $message }; vēlreiz palaidiet `freemapper fetch`
 error-project-area-too-large = kartes apgabals plus buferis ir { $width } × { $height } m, vairāk nekā { $limit } m katrā malā; samaziniet kartes apgabalu vai buffer_m failā freemapper.toml
+error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
 error-project-area-crosses-country = kartes apgabals atrodas abpus valsts robežai; kartes pāri robežai vēl netiek atbalstītas, tāpēc uzzīmējiet apgabalu vienas valsts iekšienē
 error-project-permits-not-for-region = atļauju piezīmes šim reģionam vēl nav pieejamas: tās vaicā Vācijas pakalpojumiem un nosauc Vācijas iestādes
 error-project-outside-coverage = kartes apgabals atrodas ārpus atbalstītajām federālajām zemēm ({ $states }); freemapper pagaidām ir datu avoti tikai tiem

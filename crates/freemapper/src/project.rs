@@ -196,6 +196,10 @@ pub enum ProjectError {
     )]
     AreaTooLarge { width_m: f64, height_m: f64 },
     #[error(
+        "the orthophoto of this map area would need about {need_mib} MiB to decode (at 0.2 m per pixel), more than the cap of {limit_mib} MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml"
+    )]
+    OrthophotoTooLarge { need_mib: u64, limit_mib: u64 },
+    #[error(
         "the map area lies outside the supported states ({}); freemapper has data sources for those only so far",
         crate::adapters::region_names("en").join(", ")
     )]
@@ -1466,6 +1470,16 @@ pub(crate) fn check_size(bbox: &BoundingBox) -> Result<(), ProjectError> {
         return Err(ProjectError::AreaTooLarge {
             width_m: bbox.width(),
             height_m: bbox.height(),
+        });
+    }
+    // At 0.2 m per pixel, 3 bytes each: the least an orthophoto needs, so a run fails here and
+    // not after the download (#525).
+    let limit_mib = crate::derive::orthophoto::image_limit_mib();
+    let need_mib = (bbox.width() * bbox.height() / (0.2 * 0.2) * 3.0 / (1024.0 * 1024.0)) as u64;
+    if limit_mib > 0 && need_mib > limit_mib {
+        return Err(ProjectError::OrthophotoTooLarge {
+            need_mib,
+            limit_mib,
         });
     }
     Ok(())
