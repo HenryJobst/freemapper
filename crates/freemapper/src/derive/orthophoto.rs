@@ -155,6 +155,8 @@ mod tests {
         image::RgbImage::new(1024, 1024).save(&path).unwrap();
         assert!(super::open_image_capped(&path, 3).is_ok());
         assert!(super::open_image_capped(&path, 2).is_err());
+        // 0 switches the cap off.
+        assert!(super::open_image_capped(&path, 0).is_ok());
     }
 
     #[test]
