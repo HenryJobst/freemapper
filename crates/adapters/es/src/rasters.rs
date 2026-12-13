@@ -491,11 +491,25 @@ fn merge_fine(
     (out, covered.into_iter().filter(|covered| *covered).count())
 }
 
+/// The largest file read into memory: 512 MiB.
+const MAX_SECOND_COVERAGE_BYTES: u64 = 512 * 1024 * 1024;
+
+/// A power of two, so that a size exactly at the tolerance is exact in a float.
+const CELL_TOLERANCE_M: f64 = 1.0 / 64.0;
+
+fn too_large_for_second_coverage(size: u64) -> bool {
+    size > MAX_SECOND_COVERAGE_BYTES
+}
+
+fn is_two_metre_cell(pixel_size: f64) -> bool {
+    (pixel_size - 2.0).abs() <= CELL_TOLERANCE_M
+}
+
 fn decode_second_coverage_file(path: &Path, series: &str) -> Result<Raster<f32>, String> {
     let size = std::fs::metadata(path)
         .map_err(|error| error.to_string())?
         .len();
-    if size > 512 * 1024 * 1024 {
+    if too_large_for_second_coverage(size) {
         return Err(format!("file is too large ({size} bytes)"));
     }
     let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
@@ -510,7 +524,7 @@ fn decode_second_coverage_file(path: &Path, series: &str) -> Result<Raster<f32>,
         }),
         _ => return Err(format!("unknown PNOA series `{series}`")),
     }?;
-    if (raster.grid.pixel_size - 2.0).abs() > 0.01 {
+    if !is_two_metre_cell(raster.grid.pixel_size) {
         return Err(format!(
             "{} m pixels instead of 2 m",
             raster.grid.pixel_size
@@ -975,6 +989,73 @@ mod tests {
         assert!(!boxes_intersect(&a, &touches));
         assert!(!boxes_intersect(&a, &east));
         assert!(!boxes_intersect(&a, &north));
+    }
+
+    #[test]
+    fn boxes_that_touch_on_the_west_or_south_side_do_not_intersect() {
+        let a = BoundingBox {
+            min_e: 10.0,
+            min_n: 10.0,
+            max_e: 20.0,
+            max_n: 20.0,
+        };
+        let west = BoundingBox {
+            min_e: 0.0,
+            min_n: 12.0,
+            max_e: 10.0,
+            max_n: 18.0,
+        };
+        let south = BoundingBox {
+            min_e: 12.0,
+            min_n: 0.0,
+            max_e: 18.0,
+            max_n: 10.0,
+        };
+        let north = BoundingBox {
+            min_e: 12.0,
+            min_n: 20.0,
+            max_e: 18.0,
+            max_n: 30.0,
+        };
+        assert!(!boxes_intersect(&a, &west));
+        assert!(!boxes_intersect(&a, &south));
+        assert!(!boxes_intersect(&a, &north));
+    }
+
+    #[test]
+    fn fine_tiles_of_coarser_maps_land_on_the_right_cells_of_later_pieces() {
+        let wide = |pixel_size: f64, width: u32, height: u32| GridSpec {
+            west: 0.0,
+            north: f64::from(height) * pixel_size,
+            pixel_size,
+            width,
+            height,
+        };
+        let map = Raster::filled(wide(2.0, 1001, 1), 5.0);
+        let fine = Raster::filled(wide(4.0, 501, 1), 20.0);
+        let (merged, fine_cells) = merge_fine(&map, &[(&fine, Crs::Utm30)], Crs::Utm30);
+        assert_eq!(merged.get(1000, 0), 20.0);
+        assert_eq!(fine_cells, 1001);
+
+        let tall_map = Raster::filled(wide(2.0, 1, 1001), 5.0);
+        let tall_fine = Raster::filled(wide(4.0, 1, 501), 20.0);
+        let (merged, fine_cells) = merge_fine(&tall_map, &[(&tall_fine, Crs::Utm30)], Crs::Utm30);
+        assert_eq!(merged.get(0, 1000), 20.0);
+        assert_eq!(fine_cells, 1001);
+    }
+
+    #[test]
+    fn the_file_size_and_cell_size_limits_hold_at_their_edge() {
+        assert!(!too_large_for_second_coverage(
+            MAX_SECOND_COVERAGE_BYTES - 1
+        ));
+        assert!(!too_large_for_second_coverage(MAX_SECOND_COVERAGE_BYTES));
+        assert!(too_large_for_second_coverage(MAX_SECOND_COVERAGE_BYTES + 1));
+        assert!(is_two_metre_cell(2.0));
+        assert!(is_two_metre_cell(2.0 + CELL_TOLERANCE_M));
+        assert!(is_two_metre_cell(2.0 - CELL_TOLERANCE_M));
+        assert!(!is_two_metre_cell(2.0 + 2.0 * CELL_TOLERANCE_M));
+        assert!(!is_two_metre_cell(2.0 - 2.0 * CELL_TOLERANCE_M));
     }
 
     #[test]
@@ -1846,6 +1927,12 @@ mod tests {
                 .iter()
                 .any(|note| note.id() == "warning-cnig-manual-tiles")
         );
+        // The coarse run reads the 5 m model and says nothing of MDT02.
+        assert!(
+            notes.iter().all(|note| !(note.id() == "progress-model-read"
+                && format!("{note:?}").contains("CNIG MDT02"))),
+            "{notes:?}"
+        );
         let instructions = std::fs::read_to_string(&list).unwrap();
         assert!(instructions.contains("156.8 MB") && instructions.contains("sec=10409926"));
         let manual = IgnRasters::new()
@@ -1881,6 +1968,18 @@ mod tests {
         assert!(service.0.wcs.log.borrow().is_empty());
         assert!(!list.exists());
         assert!(notes.iter().all(|note| !note.id().starts_with("warning-")));
+        // Manual heights alone are no second coverage tile under the map, and they are announced.
+        assert!(
+            notes
+                .iter()
+                .all(|note| note.id() != "progress-spain-second-coverage-used"),
+            "{notes:?}"
+        );
+        assert!(
+            notes.iter().any(|note| note.id() == "progress-model-read"
+                && format!("{note:?}").contains("CNIG MDT02")),
+            "{notes:?}"
+        );
         assert_eq!(
             project.terrain.as_ref().unwrap().source.as_deref(),
             Some(MDT02_LABEL)
