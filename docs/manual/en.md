@@ -865,9 +865,10 @@ maps use 1:1000.
 The preview draws the eight riding classes 815–822 of ISMTBOM 2022 Revision 4. For mapped paths, width
 or the OSM highway class distinguishes wide tracks from narrow paths. The slowest indication from
 `mtb:scale`, `tracktype`, `surface` and `smoothness` determines the speed class. Suitable paved roads
-with a known surface use 502. Access restrictions, one-way information and missing or insufficient
-evidence send the way to `templates/candidates-paths.omap` with its source tags. Background features use the
-symbols of the selected map kind.
+with a known surface use 502. Access restrictions, one-way travel and missing or insufficient
+evidence send the way to `templates/candidates-paths.omap` with its source tags. For basic access,
+`bicycle` takes precedence over `vehicle`, then `access`. Restrictions that depend on the direction,
+lane or conditions stay for survey. Background features use the symbols of the selected map kind.
 
 `--training` leaves those survey lines out, checks isolated dashed ways against their minimum lengths,
 and reports tight gaps in the network and between buildings. Check access, riding speed, junctions

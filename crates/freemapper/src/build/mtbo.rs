@@ -39,35 +39,63 @@ pub(super) fn highway(tags: &Tags) -> Option<&str> {
     .then_some(highway)
 }
 
+fn open_access(value: &str) -> bool {
+    matches!(value, "yes" | "designated" | "permissive")
+}
+
+fn direction_needs_survey(tags: &Tags) -> bool {
+    for (key, conditional) in [
+        ("oneway:bicycle", "oneway:bicycle:conditional"),
+        ("oneway:vehicle", "oneway:vehicle:conditional"),
+        ("oneway", "oneway:conditional"),
+    ] {
+        if value(tags, conditional).is_some() {
+            return true;
+        }
+        if let Some(direction) = value(tags, key) {
+            return direction != "no";
+        }
+    }
+    matches!(value(tags, "junction"), Some("roundabout" | "circular"))
+}
+
 fn access_allows_inference(tags: &Tags, highway: &str) -> bool {
     let tag = |key| value(tags, key);
-    let known_bicycle_access = matches!(tag("bicycle"), Some("yes" | "designated" | "permissive"));
+    let known_bicycle_access = tag("bicycle").is_some_and(open_access);
+    let access = ["bicycle", "vehicle", "access"].into_iter().find_map(tag);
     let restricted = tag("area") == Some("yes")
         || matches!(
             highway,
             "motorway" | "motorway_link" | "trunk" | "trunk_link" | "steps" | "road"
         )
         || tag("motorroad") == Some("yes")
-        || (matches!(tag("junction"), Some("roundabout" | "circular"))
-            && tag("oneway") != Some("no")
-            && tag("oneway:bicycle") != Some("no"))
+        || direction_needs_survey(tags)
         || (matches!(tag("service"), Some("driveway" | "parking_aisle")) && !known_bicycle_access)
         || (matches!(highway, "footway" | "bridleway" | "pedestrian") && !known_bicycle_access)
-        || (tag("bicycle").is_some() && !known_bicycle_access)
-        || (tag("bicycle").is_none()
-            && matches!(tag("access"), Some(access) if !matches!(access, "yes" | "designated" | "permissive")))
+        || access.is_some_and(|access| !open_access(access))
+        // The mtb tag can describe suitability as well as legal access. It cannot grant access.
+        || tag("mtb").is_some_and(|access| !open_access(access))
+        || tag("bicycle:physical").is_some_and(|physical| physical != "yes")
         || tags.iter().any(|(key, val)| match key.as_str() {
-            "oneway" => tag("oneway:bicycle").is_none() && val != "no",
-            "oneway:bicycle" => val != "no",
-            "access:conditional"
-            | "bicycle:conditional"
-            | "bicycle:forward"
-            | "bicycle:backward"
-            | "mtb:scale:uphill"
-            | "construction"
-            | "seasonal"
-            | "ford" => val != "no",
-            _ => false,
+            "mtb:scale:uphill" | "construction" | "seasonal" | "ford" => val != "no",
+            // These tags need a survey decision before the way can be drawn for both directions.
+            _ => matches!(
+                key.split_once(':'),
+                Some((
+                    "access" | "vehicle" | "bicycle" | "mtb",
+                    "forward"
+                        | "backward"
+                        | "conditional"
+                        | "forward:conditional"
+                        | "backward:conditional"
+                        | "lanes"
+                        | "lanes:forward"
+                        | "lanes:backward"
+                        | "lanes:conditional"
+                        | "lanes:forward:conditional"
+                        | "lanes:backward:conditional"
+                ))
+            ),
         });
     !restricted
 }
@@ -190,7 +218,10 @@ pub(super) fn way_tags(tags: &Tags) -> String {
                     | "ford"
                     | "construction"
                     | "oneway"
+                    | "mtb"
+                    | "vehicle"
             ) || key.starts_with("mtb:")
+                || key.starts_with("vehicle:")
                 || key.starts_with("bicycle")
                 || key.starts_with("access")
                 || key.starts_with("oneway:")
@@ -256,6 +287,60 @@ mod tests {
                 .map(|(key, value)| ((*key).into(), (*value).into()))
                 .collect();
             assert_eq!(way_symbol(&osm, way), *expected, "{way} {tags:?}");
+        }
+    }
+
+    #[test]
+    fn mtbo_only_draws_ways_with_no_applicable_access_warning() {
+        type AccessCase<'a> = (&'a [(&'a str, &'a str)], bool);
+        let cases: &[AccessCase<'_>] = &[
+            (&[("vehicle", "private")], false),
+            (&[("access", "no"), ("vehicle", "yes")], true),
+            (&[("vehicle", "no"), ("bicycle", "designated")], true),
+            (&[("vehicle", "yes"), ("bicycle", "dismount")], false),
+            (&[("motor_vehicle", "no")], true),
+            (&[("access", "no"), ("mtb", "yes")], false),
+            (&[("bicycle", "yes"), ("mtb", "no")], false),
+            (&[("bicycle", "yes"), ("bicycle:physical", "no")], false),
+            (&[("bicycle:forward", "no")], false),
+            (&[("vehicle:backward", "no")], false),
+            (&[("access:forward", "private")], false),
+            (&[("vehicle:conditional", "no @ (wet)")], false),
+            (&[("bicycle:backward:conditional", "no @ (wet)")], false),
+            (&[("bicycle:lanes:forward", "no|yes")], false),
+            (&[("oneway", "-1")], false),
+            (&[("oneway:vehicle", "yes")], false),
+            (&[("oneway:vehicle:conditional", "yes @ Su")], false),
+            (&[("oneway:conditional", "yes @ Su")], false),
+            (
+                &[("oneway:conditional", "yes @ Su"), ("oneway:bicycle", "no")],
+                true,
+            ),
+            (
+                &[
+                    ("oneway:bicycle:conditional", "yes @ Su"),
+                    ("oneway:bicycle", "no"),
+                ],
+                false,
+            ),
+            (&[("junction", "roundabout")], false),
+            (
+                &[("junction", "roundabout"), ("oneway:bicycle", "no")],
+                true,
+            ),
+        ];
+        for &(restrictions, mapped) in cases {
+            let tags = restrictions
+                .iter()
+                .copied()
+                .chain([("surface", "compacted")])
+                .map(|(key, value)| (key.into(), value.into()))
+                .collect();
+            assert_eq!(
+                way_symbol(&tags, "track"),
+                mapped.then_some("815"),
+                "{tags:?}"
+            );
         }
     }
 }
