@@ -905,9 +905,10 @@ ignoriert. Beim Schulhof ist 1:1000 fest vorgegeben.
 Die Vorschau zeichnet die acht Fahrklassen 815–822 nach ISMTBOM 2022 Revision 4. Die angegebene Breite
 oder die OSM-Wegeklasse entscheidet, ob ein Weg breit oder schmal gezeichnet wird. Für die Geschwindigkeit
 zählt die langsamste Einstufung aus `mtb:scale`, `tracktype`, `surface` und `smoothness`. Geeignete
-befestigte Straßen mit bekanntem Belag erhalten 502. Wege mit Zugangsbeschränkungen, Einbahnangaben
-oder unzureichenden Daten landen samt Quell-Tags in `templates/candidates-paths.omap`. Der Kartenhintergrund verwendet
-die Symbole des gewählten Kartentyps.
+befestigte Straßen mit bekanntem Belag erhalten 502. Wege mit Zugangsbeschränkungen, Einbahnregelungen
+oder unzureichenden Daten landen samt Quell-Tags in `templates/candidates-paths.omap`. Beim allgemeinen
+Zugang hat `bicycle` Vorrang vor `vehicle` und `access`. Regeln, die von Fahrtrichtung, Fahrspur oder
+Bedingungen abhängen, bleiben zur Prüfung. Der Kartenhintergrund verwendet die Symbole des gewählten Kartentyps.
 
 `--training` lässt diese Prüfwege weg, prüft isolierte gestrichelte Wege auf ihre Mindestlänge und meldet
 zu enge Abstände im Wegenetz und zwischen Gebäuden. Prüfe Zugang, Fahrgeschwindigkeit, Anschlüsse und

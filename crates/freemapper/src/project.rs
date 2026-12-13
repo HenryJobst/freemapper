@@ -15815,6 +15815,22 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                         &[("highway", "track"), ("tracktype", "grade1")],
                     ),
                     ("way/220002", &[("highway", "path")]),
+                    (
+                        "way/220003",
+                        &[
+                            ("highway", "track"),
+                            ("surface", "compacted"),
+                            ("vehicle", "no"),
+                        ],
+                    ),
+                    (
+                        "way/220004",
+                        &[
+                            ("highway", "track"),
+                            ("surface", "compacted"),
+                            ("bicycle:forward", "no"),
+                        ],
+                    ),
                 ],
             );
             let mut project = ProjectFile::load(dir.path()).unwrap();
@@ -15830,15 +15846,19 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 .unwrap();
             assert!(map.contains(r#"id="ISMTBOM 2022""#));
             assert!(map.contains("way/220001"));
-            assert!(!map.contains("way/220002"));
             let paths = std::fs::read_to_string(dir.path().join("templates/candidates-paths.omap"))
                 .unwrap();
-            assert!(paths.contains("way/220002"));
             let training =
                 export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
             let training_map = std::fs::read_to_string(training.map).unwrap();
             assert!(training_map.contains("way/220001"));
-            assert!(!training_map.contains("way/220002"));
+            for id in ["way/220002", "way/220003", "way/220004"] {
+                assert!(!map.contains(id), "{id} in the base map");
+                assert!(paths.contains(id), "{id} missing from the paths candidates");
+                assert!(!training_map.contains(id), "{id} in the training map");
+            }
+            assert!(paths.contains("vehicle=no"));
+            assert!(paths.contains("bicycle:forward=no"));
             assert!(std::fs::read(training.pdf).unwrap().starts_with(b"%PDF-"));
         }
     }

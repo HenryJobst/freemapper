@@ -18,6 +18,10 @@ OSM records riding difficulty, surface, width and access. Riding speed and off-t
   class. Use the least favourable supported indication from `mtb:scale`, `tracktype`, `surface`
   and `smoothness`. A supported paved road can use 502. Missing evidence, access restrictions, one-way information
   and paths from other registers use the survey symbol 996 in the paths candidates. Off-track access requires a survey.
+- For basic access, use the most specific of `bicycle`, `vehicle` and `access`. Restrictions by direction, lane or
+  condition require a survey decision. An explicit `oneway:bicycle=no` can override a general one-way restriction.
+  Keep the original tags on the candidate. [OSM access hierarchy](https://wiki.openstreetmap.org/wiki/Key:access#Transport_mode_restrictions) ·
+  [OSM conditional restrictions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions)
 - Exclude symbol 996 from training maps. Isolated dashed ways use the symbol minima. Close
   parallel ways keep their separate geometry and can trigger a warning for the 0.5 mm gap at
   the base scale. Building passages narrower than 1 mm at the base scale trigger a warning.
@@ -26,5 +30,6 @@ OSM records riding difficulty, surface, width and access. Riding speed and off-t
 ## Consequences
 
 The preview supports survey and editing. Full ISMTBOM symbols, topology, directional and conditional access,
-and checks of all graphical minimum widths require further work. The core suite needs its own MTBO kind.
+and checks of all graphical minimum widths require further work. The shared contract still needs to carry
+the sport alongside the map kind.
 The bundled example uses synthetic geometry.
