@@ -20,6 +20,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Native Gebietsansicht: Regressionstests sichern die halb offene Behandlung von Polygonkanten und die Startzeile der Kantenprüfung.
 - Große Gebiete: `FREEMAPPER_MAX_AREA_SIDE_M` hebt die längste Seite von Kartengebiet plus Puffer an (Standard 4000 m, etwa für eine Ultralang-Strecke). Das Handbuch nennt beide Variablen im Abschnitt „Große Gebiete“, auch den Speicherbedarf, der mit dem Quadrat der Seite wächst (#525).
 - Große Luftbilder: Das 512-MB-Limit der `image`-Bibliothek beim Dekodieren des Orthofotos (etwa 7 km² bei 0,2 m) bricht den Lauf nicht mehr ab. Die Grenze ist jetzt 4096 MiB und lässt sich mit `FREEMAPPER_MAX_IMAGE_MIB` ändern (`0`: keine). Ist das Bild größer, meldet derive das sofort aus dem Dateikopf und nennt die Variable (#525).
 
