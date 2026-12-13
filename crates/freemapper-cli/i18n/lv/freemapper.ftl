@@ -1335,7 +1335,5 @@ permits-hint-state-forest = { $office ->
 
 
 error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
-help-init-sport = Orienteering sport for the new project
-help-select-sport = Orienteering sport for the new project
-mcp-param-create-project-sport = "foot" (default) or "mtbo".
-mcp-param-open-area-selector-sport = "foot" (default) or "mtbo".
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".

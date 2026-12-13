@@ -1345,7 +1345,5 @@ permits-hint-state-forest = { $office ->
 
 
 error-project-unknown-sport = Unbekannte Sportart { $sport }. Möglich sind foot und mtbo.
-help-init-sport = Sportart für das neue Projekt
-help-select-sport = Sportart für das neue Projekt
-mcp-param-create-project-sport = "foot" (Standard) oder "mtbo".
-mcp-param-open-area-selector-sport = "foot" (Standard) oder "mtbo".
+help-arg-sport = Sportart für das neue Projekt
+mcp-param-sport = "foot" (Standard) oder "mtbo".
