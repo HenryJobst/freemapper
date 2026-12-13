@@ -2187,6 +2187,31 @@ mod tests {
     }
 
     #[test]
+    fn a_local_surface_tile_without_valid_heights_leaves_no_surface_model() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        let directory = project.dir.join(SECOND_COVERAGE_DIR).join("mds02");
+        std::fs::create_dir_all(&directory).unwrap();
+        let tile = Raster::filled(GridSpec::covering(&area().buffered(4.0), 2.0), f32::NAN);
+        std::fs::write(
+            directory.join("MDS02-ETRS89-HU30-0276-2-COB2.TIF"),
+            encode_float_geotiff(&tile).unwrap(),
+        )
+        .unwrap();
+
+        let notes = run(&Ign::new(), &mut project, FetchMode::Online).unwrap();
+
+        assert!(
+            notes
+                .iter()
+                .all(|note| note.id() != "warning-spain-second-coverage-file"),
+            "{notes:?}"
+        );
+        assert!(project.surface.is_none());
+        assert!(!project.dir.join(SURFACE_RELPATH).exists());
+    }
+
+    #[test]
     fn a_partial_second_coverage_reports_the_share_still_using_five_metre_heights() {
         let scratch = tempfile::tempdir().unwrap();
         let mut project = fresh(scratch.path());
