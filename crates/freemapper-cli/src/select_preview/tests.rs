@@ -50,6 +50,7 @@ fn project_in(dir: &Path, exported: bool) -> PathBuf {
 async fn page_on(project: PathBuf, hub: Option<Arc<JobHub>>) -> Selector {
     let defaults = Defaults {
         kind: MapKind::Schoolyard,
+        sport: freemapper::project::Sport::Foot,
         scale: None,
         title: None,
         from_agent: false,

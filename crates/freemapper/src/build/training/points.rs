@@ -11,7 +11,9 @@ use geo_types::{Coord, MultiPolygon, Point, Rect};
 
 use super::olive::{OLIVE_CODE, in_mm};
 use crate::build::barrier_gaps::MOVED_KEY;
-use crate::build::conflicts::{Class, Classes, Footprints, Relation, TOLERANCE_MM, gap, relation};
+use crate::build::conflicts::{
+    Class, Classes, Footprints, Relation, TOLERANCE_MM, gap_for, relation,
+};
 use crate::build::geometry::object_polygon;
 use crate::georef::Georeferencing;
 use crate::measure::PaperMm;
@@ -140,7 +142,7 @@ pub(super) fn move_points(
         .filter_map(|p| Some((p.bounding_rect()?, MultiPolygon(vec![p]))))
         .collect();
     let obstacles = Obstacles { walls, olive };
-    let gap = gap(kind, georef.scale_denominator).0;
+    let gap = gap_for(symbol_set, kind, georef.scale_denominator).0;
     let mut placed: Vec<Disc> = Vec::new();
     let mut shifts: Vec<(usize, (i32, i32))> = Vec::new();
     for (_, i, k) in order {
@@ -392,6 +394,7 @@ fn unit(v: Coord<f64>) -> Option<Coord<f64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::build::conflicts::gap;
     use crate::build::conflicts::{Relation, conflicts, relation};
     use crate::build::training::tests::{SCALE, area, georef_at, isom, line, of_code, point};
     use crate::build::training::{TrainingReport, train};

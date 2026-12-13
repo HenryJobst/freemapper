@@ -235,6 +235,26 @@ impl SymbolSet {
         base.with_additions(&additions)
     }
 
+    /// Adds ISMTBOM route symbols to a sprint or schoolyard symbol set. These share the
+    /// ISSprOM colour table, including its black and road casing colours.
+    pub(crate) fn with_mtbo_routes(mut self, scale: u32, enlargement: f64) -> Self {
+        const ROAD: &str = r#"<symbol type="2" id="@" code="502" name="Paved road"><line_symbol color="13" line_width="300" minimum_length="0" join_style="1" cap_style="0"><borders><border color="2" width="180" shift="90"/></borders></line_symbol></symbol>"#;
+        self.symbols_xml =
+            self.symbols_xml
+                .replacen(&format!(r#"id="{}""#, self.name), r#"id="ISMTBOM 2022""#, 1);
+        self.scale_denominator = scale;
+        self.enlargement = enlargement;
+        let routes = ISMTBOM_ADDITIONS.replace(r#"color="8""#, r#"color="2""#);
+        let additions = enlarge_symbols(&format!("{ROAD}\n{routes}"), enlargement)
+            .expect("embedded MTBO symbols are valid XML");
+        self.with_additions(&additions)
+    }
+
+    /// Whether this set carries the MTBO riding symbols.
+    pub fn is_mtbo(&self) -> bool {
+        self.name == "ISMTBOM 2022"
+    }
+
     /// IOF symbol set for school orienteering maps 2019 at 1:1000.
     ///
     /// All ISSprOM 2019 symbols enlarged to 125 %, the border of paved areas (501, 501.10) as

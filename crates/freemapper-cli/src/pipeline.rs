@@ -898,7 +898,14 @@ fn ocad_summary(outcome: &OcadOutcome) -> String {
     );
     lines.push(text(
         "cli-summary-ocad-symbols",
-        &[("kind", v(outcome.map_kind.name()))],
+        &[(
+            "kind",
+            v(if outcome.sport == freemapper::project::Sport::Mtbo {
+                outcome.sport.name()
+            } else {
+                outcome.map_kind.name()
+            }),
+        )],
     ));
     lines.iter().map(|line| format!("\n{line}")).collect()
 }
@@ -1139,6 +1146,7 @@ mod tests {
                     .with("error", "no hillshade"),
             ],
             map_kind: MapKind::Sprint,
+            sport: freemapper::project::Sport::Foot,
         };
         assert_eq!(
             ocad_summary(&ocad),
@@ -1162,6 +1170,7 @@ mod tests {
             dropped_parts: 0,
             warnings: Vec::new(),
             map_kind: MapKind::Sprint,
+            sport: freemapper::project::Sport::Foot,
         };
         let text = ocad_summary(&outcome(true));
         let old = old_ocad_candidates(&outcome(true));
@@ -1188,6 +1197,7 @@ mod tests {
                 dropped_parts: 0,
                 warnings: Vec::new(),
                 map_kind,
+                sport: freemapper::project::Sport::Foot,
             })
         };
         let forest = summary(MapKind::Forest);

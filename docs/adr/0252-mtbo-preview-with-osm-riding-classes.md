@@ -8,12 +8,12 @@ OSM records riding difficulty, surface, width and access. Riding speed and off-t
 
 ## Decision
 
-- Add `mtbo` at exactly 1:7500, 1:10000 and 1:15000, with 1:15000 as the default. Use the
-  150% enlargement of [ISMTBOM 2022 Revision 4](https://www.orienteeringaustria.at/wp-content/uploads/2025/04/ISMTBOM-2022-Revision-4-January-2025.pdf)
-  at the two larger scales. The current suite contract selects the forest datasets for MTBO.
-- Use the forest terrain pipeline and its automatic contour intervals. Reuse the GPL-licensed ISOM background.
-  Implement 815–822 from the IOF dimensions in AGPL-licensed XML and adjust the paved-road casing and blue north lines.
-  The IOF PDF uses CC BY-ND 4.0. The [Mapper ticket](https://github.com/OpenOrienteering/mapper/issues/1107) for an updated MTBO set is open.
+- Add `sport = "mtbo"` alongside the existing map kinds. Foot orienteering is the default.
+  Each sport and kind can override its initial scale via `FREEMAPPER_DEFAULT_SCALE_<SPORT>_<KIND>`.
+  The kind still sets its allowed scales, terrain processing and base symbols.
+- Overlay the ISMTBOM 2022 Revision 4 route symbols on the selected map kind. The [IOF PDF](https://www.orienteeringaustria.at/wp-content/uploads/2025/04/ISMTBOM-2022-Revision-4-January-2025.pdf)
+  uses CC BY-ND 4.0. The [Mapper ticket](https://github.com/OpenOrienteering/mapper/issues/1107) for a new set is open.
+  Implement 815–822 from the IOF dimensions in AGPL-licensed XML.
 - Classify width from OSM `width` with the revision's 1.8 m threshold, falling back to highway
   class. Use the least favourable supported indication from `mtb:scale`, `tracktype`, `surface`
   and `smoothness`. A supported paved road can use 502. Missing evidence, access restrictions, one-way information

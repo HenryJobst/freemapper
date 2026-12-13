@@ -160,6 +160,7 @@ pub struct Classes {
     classes: HashMap<u32, Class>,
     /// The OOM type of every top-level symbol.
     types: HashMap<u32, u32>,
+    mtbo_gap: Option<PaperMm>,
 }
 
 impl Classes {
@@ -180,7 +181,11 @@ impl Classes {
                 _ => Class::Other,
             });
         }
-        Self { classes, types }
+        Self {
+            classes,
+            types,
+            mtbo_gap: mtbo_gap(symbol_set),
+        }
     }
 
     pub fn class(&self, symbol_id: u32) -> Class {
@@ -237,6 +242,7 @@ struct Footprint {
 #[derive(Clone)]
 pub struct Footprints {
     items: Vec<Arc<Footprint>>,
+    mtbo_gap: Option<PaperMm>,
 }
 
 impl Footprints {
@@ -253,7 +259,10 @@ impl Footprints {
             .iter()
             .map(|object| Arc::new(footprint(object, symbols, classes)))
             .collect();
-        Self { items }
+        Self {
+            items,
+            mtbo_gap: classes.mtbo_gap,
+        }
     }
 
     /// As [`of`](Self::of) for the objects of the classes `only`; every other object is left
@@ -281,13 +290,17 @@ impl Footprints {
                 }
             })
             .collect();
-        Self { items }
+        Self {
+            items,
+            mtbo_gap: classes.mtbo_gap,
+        }
     }
 
     /// The footprints of the objects `indices` of this set, in that order, as
     /// [`with`](Self::with) builds them for those objects: nothing is drawn again.
     pub fn pick(&self, indices: &[usize]) -> Self {
         Self {
+            mtbo_gap: self.mtbo_gap,
             items: indices
                 .iter()
                 .map(|&i| Arc::clone(&self.items[i]))
@@ -333,6 +346,10 @@ impl Footprints {
     /// The object `i` takes the footprint of the object `j` of `other`.
     pub fn adopt(&mut self, i: usize, other: &Footprints, j: usize) {
         self.items[i] = Arc::clone(&other.items[j]);
+    }
+
+    fn gap(&self, kind: MapKind, scale: u32) -> PaperMm {
+        self.mtbo_gap.unwrap_or_else(|| gap(kind, scale))
     }
 
     pub fn class(&self, i: usize) -> Class {
@@ -509,12 +526,17 @@ pub fn relation(a: Class, b: Class) -> Relation {
 
 /// The gap between two line symbols on the sheet of a map of `kind` at `scale_denominator`.
 pub fn gap(kind: MapKind, scale_denominator: u32) -> PaperMm {
-    let minimum = if kind == MapKind::Mtbo {
-        crate::measure::SymbolMm(0.5)
-    } else {
-        LINE_GAP_MM
-    };
-    minimum.on_paper(SymbolScale::new(kind, scale_denominator))
+    LINE_GAP_MM.on_paper(SymbolScale::new(kind, scale_denominator))
+}
+
+fn mtbo_gap(symbols: &SymbolSet) -> Option<PaperMm> {
+    symbols
+        .is_mtbo()
+        .then(|| PaperMm(0.5 * symbols.enlargement()))
+}
+
+pub(super) fn gap_for(symbols: &SymbolSet, kind: MapKind, scale: u32) -> PaperMm {
+    mtbo_gap(symbols).unwrap_or_else(|| gap(kind, scale))
 }
 
 /// Where the drawn symbols of `footprints` come too close: at most one [`Conflict`] per pair, in
@@ -531,7 +553,7 @@ pub fn conflicts_where(
     scale_denominator: u32,
     keep: impl Fn(Relation) -> bool,
 ) -> Vec<Conflict> {
-    let gap = gap(kind, scale_denominator).0;
+    let gap = footprints.gap(kind, scale_denominator).0;
     let items = &footprints.items;
     pairs(items, gap)
         .into_iter()
@@ -606,7 +628,7 @@ impl PairMemo {
         scale_denominator: u32,
         keep: impl Fn(Relation) -> bool,
     ) -> Vec<Conflict> {
-        let gap = gap(kind, scale_denominator).0;
+        let gap = footprints.gap(kind, scale_denominator).0;
         let items = &footprints.items;
         pairs(items, gap)
             .into_iter()
@@ -637,7 +659,7 @@ pub fn conflicts_of(
     kind: MapKind,
     scale_denominator: u32,
 ) -> Vec<Conflict> {
-    let gap = gap(kind, scale_denominator).0;
+    let gap = footprints.gap(kind, scale_denominator).0;
     let items = &footprints.items;
     if matches!(items[i].class, Class::OtherArea | Class::Other) {
         return Vec::new();
@@ -658,7 +680,7 @@ pub fn conflict_of_first(
     kind: MapKind,
     scale_denominator: u32,
 ) -> Option<Conflict> {
-    let gap = gap(kind, scale_denominator).0;
+    let gap = footprints.gap(kind, scale_denominator).0;
     let items = [
         Arc::clone(&footprints.items[i]),
         Arc::clone(&footprints.items[j]),
@@ -777,7 +799,7 @@ pub fn length_in_zones(
     kind: MapKind,
     scale_denominator: u32,
 ) -> f64 {
-    let gap = gap(kind, scale_denominator).0;
+    let gap = footprints.gap(kind, scale_denominator).0;
     let items = &footprints.items;
     let lose = &items[loser];
     if lose.centre.0.is_empty() || lose.length <= 0.0 {

@@ -850,16 +850,24 @@ other map kinds.
 
 ### MTBO maps
 
-Choose `mtbo` in the area selector, or use `freemapper init map --geojson area.geojson --kind mtbo --scale 10000`.
-The available scales are 1:15000 (default), 1:10000 and 1:7500. At both larger scales the symbols are
-enlarged to 150%. The terrain and automatic contour interval work as on a forest map and require a terrain model.
+Choose MTBO under **Sport** when creating a project in either the browser or desktop app. Pick the
+**Map kind** independently. For example, run
+`freemapper init map --geojson area.geojson --kind schoolyard --sport mtbo`. MCP uses the
+`sport` parameter. The map kind controls its scale range and terrain processing. MTBO requires
+a terrain model.
+
+Set the suggested scale for any combination through `FREEMAPPER_DEFAULT_SCALE_<SPORT>_<KIND>`.
+For example, `FREEMAPPER_DEFAULT_SCALE_MTBO_FOREST=10000` defaults MTBO forest maps to 1:10000.
+Use `FOOT` for foot orienteering. This applies to new projects in the CLI, MCP and both apps.
+An explicitly selected scale takes precedence. Out-of-range defaults are ignored. Schoolyard
+maps use 1:1000.
 
 The preview draws the eight riding classes 815–822 of ISMTBOM 2022 Revision 4. For mapped paths, width
 or the OSM highway class distinguishes wide tracks from narrow paths. The slowest indication from
 `mtb:scale`, `tracktype`, `surface` and `smoothness` determines the speed class. Suitable paved roads
 with a known surface use 502. Access restrictions, one-way information and missing or insufficient
-evidence send the way to `templates/candidates-paths.omap` with its source tags. Background features
-currently reuse ISOM symbols.
+evidence send the way to `templates/candidates-paths.omap` with its source tags. Background features use the
+symbols of the selected map kind.
 
 `--training` leaves those survey lines out, checks isolated dashed ways against their minimum lengths,
 and reports tight gaps in the network and between buildings. Check access, riding speed, junctions

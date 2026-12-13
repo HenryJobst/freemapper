@@ -13,7 +13,7 @@ use crate::crs::{LatLon, ProjectedPoint};
 use crate::georef::{GeorefError, Georeferencing};
 use crate::measure::{PaperMm, SymbolMm, SymbolScale};
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
-use crate::project::MapKind;
+use crate::project::{MapKind, Sport};
 use crate::sources::osm::{OsmFeature, OsmGeometry, OsmPolygon, Tags};
 
 const EMBEDDED_RULES: &str = include_str!("../../../../assets/rules/osm-candidates.toml");
@@ -128,7 +128,7 @@ impl Rule {
         match kind {
             MapKind::Schoolyard => self.schoolyard.as_ref(),
             MapKind::Sprint => self.sprint.as_ref(),
-            MapKind::Forest | MapKind::Mtbo => self.forest.as_ref().or(self.sprint.as_ref()),
+            MapKind::Forest => self.forest.as_ref().or(self.sprint.as_ref()),
         }
     }
 }
@@ -138,6 +138,7 @@ impl Rule {
 pub struct Rules {
     rules: Vec<Rule>,
     osm: bool,
+    sport: Sport,
 }
 
 pub(super) fn value<'a>(tags: &'a Tags, key: &str) -> Option<&'a str> {
@@ -292,7 +293,7 @@ impl Rules {
                 })
             })
             .collect::<Result<_, _>>()
-            .map(|rules| Self { rules, osm: false })
+            .map(|rules| Self { rules, osm: false, sport: Sport::Foot })
     }
 
     /// The symbol codes the rules draw on a map of `kind`.
@@ -317,10 +318,15 @@ impl Rules {
             .collect()
     }
 
+    pub(crate) fn with_sport(mut self, sport: Sport) -> Self {
+        self.sport = sport;
+        self
+    }
+
     /// Whether a rule with a symbol for `kind` holds for `tags` (used to filter the extract).
     pub fn wants(&self, tags: &[(String, String)], kind: MapKind) -> bool {
         let tags = tags.to_vec();
-        if self.osm && kind == MapKind::Mtbo && super::mtbo::highway(&tags).is_some() {
+        if self.osm && self.sport == Sport::Mtbo && super::mtbo::highway(&tags).is_some() {
             return true;
         }
         self.rules
@@ -332,10 +338,20 @@ impl Rules {
     /// The symbol of the first rule with a symbol for `kind` whose conditions and geometry match;
     /// `None` when no rule matches.
     pub fn symbol_for(&self, tags: &Tags, geometry: &OsmGeometry, kind: MapKind) -> Option<Match> {
+        self.symbol_for_sport(tags, geometry, kind, self.sport)
+    }
+
+    fn symbol_for_sport(
+        &self,
+        tags: &Tags,
+        geometry: &OsmGeometry,
+        kind: MapKind,
+        sport: Sport,
+    ) -> Option<Match> {
         let closed =
             matches!(geometry, OsmGeometry::Line(p) if p.len() > 3 && p.first() == p.last());
         if self.osm
-            && kind == MapKind::Mtbo
+            && sport == Sport::Mtbo
             && matches!(geometry, OsmGeometry::Line(_))
             && let Some(highway) = super::mtbo::highway(tags)
         {
@@ -380,7 +396,7 @@ impl Rules {
             .collect::<Vec<_>>()
             .join("; ");
         // Other datasets describe foot or motor access. Keep those lines available for survey.
-        let uncertain = kind == MapKind::Mtbo
+        let uncertain = sport == Sport::Mtbo
             && matches!(draw, Draw::Line)
             && super::content::PATH_CODES.contains(&code.as_str());
         Some(Match {
@@ -397,6 +413,14 @@ impl Rules {
             },
             matched,
         })
+    }
+}
+
+fn symbol_sport(set: &SymbolSet) -> Sport {
+    if set.is_mtbo() {
+        Sport::Mtbo
+    } else {
+        Sport::Foot
     }
 }
 
@@ -449,9 +473,10 @@ pub fn osm_objects(
         joined = join_touching_lines(features, rules, target, kind, symbol_set, georef, source);
         &joined
     };
+    let sport = symbol_sport(symbol_set);
     for feature in features {
         let Some(found) = rules
-            .symbol_for(&feature.tags, &feature.geometry, kind)
+            .symbol_for_sport(&feature.tags, &feature.geometry, kind, sport)
             .filter(|found| found.target == target)
         else {
             continue;
@@ -841,7 +866,7 @@ fn join_touching_lines(
                 return (None, None);
             }
             let Some(found) = rules
-                .symbol_for(&f.tags, &f.geometry, kind)
+                .symbol_for_sport(&f.tags, &f.geometry, kind, symbol_sport(symbol_set))
                 .filter(|m| m.target == target && matches!(m.draw, Draw::Line))
             else {
                 return (None, None);

@@ -326,6 +326,8 @@ error-layer-not-made = { $layer } er ikke lavet endnu; kør { $step ->
     }
 warning-ocad-no-background = { $error }; OCAD-kortet får ingen baggrund fra den
 warning-map-preview-failed = kortet er skrevet, men dets forhåndsvisning mangler: { $error }
+warning-training-mtbo-building-gaps = MTBO – { $count } afstande mellem bygninger under ISMTBOM-kravet.
+warning-training-mtbo-way-gaps = MTBO – { $length } mm med overlap eller for lille afstand mellem veje og stier.
 warning-training-no-tree-cover = træningskortet beholder parkernes åbne land helt: trædækket (data/tree-cover.tif) mangler; kør `freemapper derive` igen
 warning-ocad-no-paper-frames = OCAD-startpunktet har endnu ingen papirrammer; de ligger i templates/paper-frame.omap, en skabelon til OOM
 warning-paper-frames-left-out = papirrammer udeladt af templates/paper-frame.omap: { $count }; de ligger for langt fra kortet til et OOM-kort; flyt dem tættere på kortområdet på områdesiden

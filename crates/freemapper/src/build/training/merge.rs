@@ -99,7 +99,7 @@ pub(super) fn merge(
 ) -> Merged {
     let mut merged = Merged::default();
     // Close parallel trails are separate route choices. Preserve both and report the gap.
-    if kind == MapKind::Mtbo {
+    if symbol_set.is_mtbo() {
         return merged;
     }
     if kind == MapKind::Forest {

@@ -51,7 +51,7 @@ use geo_types::{Coord, MultiPolygon, Point, Polygon, Rect};
 use crate::build::candidates::MIN_LINE_MM;
 use crate::build::conflicts::{
     Class, Classes, Conflict, Footprints, Grade, Relation, TOLERANCE_MM, conflicts,
-    conflicts_where, gap, length_in_zones, meeting_points, rank, relation,
+    conflicts_where, gap_for, length_in_zones, meeting_points, rank, relation,
 };
 use crate::build::dedup::tag_holds;
 use crate::build::geometry::{distance_to_segment, object_polygon, xy};
@@ -257,7 +257,7 @@ pub fn train(
 ) -> (Vec<MapObject>, TrainingReport) {
     let classes = Classes::of(symbol_set);
     let mut objects = objects;
-    if kind == MapKind::Mtbo {
+    if symbol_set.is_mtbo() {
         let uncertain = symbol_set.id_for_code(crate::build::mtbo::UNCERTAIN_PATH);
         objects.retain(|object| Some(object.symbol_id) != uncertain);
     }
@@ -278,7 +278,7 @@ pub fn train(
     let mut junctions = Junctions::record(&mut objects, &classes, georef);
     let merged = merge(&mut objects, &classes, kind, georef, symbol_set);
     junctions.attach(&merged.attached, &objects);
-    let reach = MAX_SHIFT_MM.0 + gap(kind, georef.scale_denominator).0;
+    let reach = MAX_SHIFT_MM.0 + gap_for(symbol_set, kind, georef.scale_denominator).0;
     // What is still free here is counted by the last repair below, which sees these ends again.
     (report.junctions_repaired, _) =
         junctions.repair(&mut objects, &merged.replaced_by, reach, georef);
@@ -339,7 +339,7 @@ pub fn train(
     report.free_ends = free;
     (report.overlap_left, report.gap_left, report.apart_left) =
         left(&objects, kind, georef, symbol_set);
-    if kind == MapKind::Mtbo {
+    if symbol_set.is_mtbo() {
         let scale = SymbolScale::drawn_with(symbol_set, georef.scale_denominator);
         let refs: Vec<_> = objects.iter().collect();
         let buildings = Footprints::of_only(&refs, symbol_set, &[Class::Building]);
@@ -628,7 +628,7 @@ fn give_way(
 ) {
     let scale_denominator = georef.scale_denominator;
     let scale = SymbolScale::drawn_with(symbol_set, scale_denominator);
-    let gap = gap(kind, scale_denominator).0;
+    let gap = gap_for(symbol_set, kind, scale_denominator).0;
     let (mut dropped, mut cut) = (0, 0);
     let mut cut_for: BTreeMap<junctions::Key, BTreeSet<junctions::Key>> = BTreeMap::new();
     for _ in 0..MAX_ROUNDS {
@@ -887,7 +887,7 @@ fn min_areas(kind: MapKind, symbol_set: &SymbolSet, scale: SymbolScale) -> BTree
             areas.entry(id).or_insert(min);
         }
     }
-    if kind == MapKind::Mtbo {
+    if symbol_set.is_mtbo() {
         for (code, _, minimum) in MTBO_AREA_MINIMA {
             if let Some(id) = symbol_set.id_for_code(code) {
                 areas.insert(id, SymbolMm2(minimum).square_metres(scale));
@@ -981,7 +981,7 @@ pub(crate) fn too_small(
     let scale_denominator = georef.scale_denominator;
     let scale = SymbolScale::drawn_with(symbol_set, scale_denominator);
     let areas = min_areas(kind, symbol_set, scale);
-    let widths: BTreeMap<u32, PaperMm> = if kind == MapKind::Mtbo {
+    let widths: BTreeMap<u32, PaperMm> = if symbol_set.is_mtbo() {
         MTBO_AREA_MINIMA
             .into_iter()
             .filter_map(|(code, width, _)| {
@@ -1272,6 +1272,7 @@ fn left(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::build::conflicts::gap;
     use crate::crs::{Crs, ProjectedPoint};
     use crate::omap::{MapCoord, closed_ring};
 
@@ -1294,8 +1295,8 @@ pub(crate) mod tests {
 
     #[test]
     fn mtbo_training_checks_paths_and_buildings_at_the_enlarged_scale() {
-        let kind = MapKind::Mtbo;
-        let set = kind.symbol_set(SCALE);
+        let kind = MapKind::Forest;
+        let set = kind.symbol_set_for(crate::project::Sport::Mtbo, SCALE);
         let objects = vec![
             line(&set, "815", &[(0.0, 0.0), (15.0, 0.0)]),
             line(&set, "815", &[(0.0, 1.45), (15.0, 1.45)]),

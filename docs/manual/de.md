@@ -889,17 +889,25 @@ Für ein schnelles Training nehmen Sie die Trainingskarte (`--training`, Kapitel
 
 ### MTBO-Karten
 
-Wähle im Gebietsdialog `mtbo` oder verwende `freemapper init karte --geojson gebiet.geojson --kind mtbo --scale 10000`.
-Zur Wahl stehen 1:15000 (Standard), 1:10000 und 1:7500. In den beiden größeren Maßstäben sind die
-Symbole auf 150 % vergrößert. Gelände und automatische Äquidistanz funktionieren wie bei der Waldkarte.
-Dafür muss ein Geländemodell vorliegen.
+Wähle beim Anlegen eines Projekts in der Browser- oder Desktop-App unter **Sportart** MTBO. Den
+**Kartentyp** wählst du unabhängig davon. Auf der Kommandozeile geht das zum Beispiel mit
+`freemapper init karte --geojson gebiet.geojson --kind schoolyard --sport mtbo`. In MCP heißt
+das Feld `sport`. Der Kartentyp bestimmt den Maßstabsbereich und die Geländeverarbeitung.
+MTBO braucht ein Geländemodell.
+
+Den vorgeschlagenen Maßstab je Kombination setzt du über eine Umgebungsvariable
+`FREEMAPPER_DEFAULT_SCALE_<SPORT>_<KIND>`. Zum Beispiel setzt
+`FREEMAPPER_DEFAULT_SCALE_MTBO_FOREST=10000` den Standard für MTBO-Waldkarten auf 1:10000.
+Für Fuß-OL lautet der Sportname `FOOT`. Die Einstellung gilt für neue Projekte in CLI, MCP und
+beiden Apps. Ein ausdrücklich gewählter Maßstab hat Vorrang. Unzulässige Vorgaben werden
+ignoriert. Beim Schulhof ist 1:1000 fest vorgegeben.
 
 Die Vorschau zeichnet die acht Fahrklassen 815–822 nach ISMTBOM 2022 Revision 4. Die angegebene Breite
 oder die OSM-Wegeklasse entscheidet, ob ein Weg breit oder schmal gezeichnet wird. Für die Geschwindigkeit
 zählt die langsamste Einstufung aus `mtb:scale`, `tracktype`, `surface` und `smoothness`. Geeignete
 befestigte Straßen mit bekanntem Belag erhalten 502. Wege mit Zugangsbeschränkungen, Einbahnangaben
-oder unzureichenden Daten landen samt Quell-Tags in `templates/candidates-paths.omap`. Für den
-Kartenhintergrund verwendet die Vorschau derzeit ISOM-Symbole.
+oder unzureichenden Daten landen samt Quell-Tags in `templates/candidates-paths.omap`. Der Kartenhintergrund verwendet
+die Symbole des gewählten Kartentyps.
 
 `--training` lässt diese Prüfwege weg, prüft isolierte gestrichelte Wege auf ihre Mindestlänge und meldet
 zu enge Abstände im Wegenetz und zwischen Gebäuden. Prüfe Zugang, Fahrgeschwindigkeit, Anschlüsse und

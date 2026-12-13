@@ -52,8 +52,8 @@ SHA-256 of the changed file: `fc22868d9b02f8ef293dd1c9bcafc01ddaca5eb83840faf0b2
 
 ## MTBO preview
 
-The starter set reuses the licensed ISOM background. It uses our own Mapper XML for the riding symbols
-815–822, a 0.18 mm casing for paved road 502 and a 0.12 mm blue north line. The scale and dimensions
+The starter set reuses the licensed background of the selected kind. It uses our own Mapper XML for
+the riding symbols 815–822, a 0.18 mm casing for paved road 502 and a 0.12 mm blue north line for forest maps. The scale and dimensions
 come from sections 3.1, 4.1 and 4.8 of [ISMTBOM 2022 Revision 4](https://www.orienteeringaustria.at/wp-content/uploads/2025/04/ISMTBOM-2022-Revision-4-January-2025.pdf).
 The IOF document carries CC BY-ND 4.0. The distributed XML expresses the measurements and contains
 no imported PDF graphics or OCAD symbol files. Symbol 996 is a freemapper survey aid.

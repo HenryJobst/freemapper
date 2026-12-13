@@ -278,7 +278,7 @@ function updateControls() {
     $(id).disabled = busy;
   }
   $("search").querySelector("button").disabled = busy;
-  for (const id of ["kind", "scale", "title", "scale-other", "scale-confirm"]) $(id).disabled = busy || (project && project.exists);
+  for (const id of ["kind", "sport", "scale", "title", "scale-other", "scale-confirm"]) $(id).disabled = busy || (project && project.exists);
   $("contour").disabled = busy;
   $("steep").disabled = busy;
   $("face").disabled = busy;
@@ -838,6 +838,10 @@ function scaleChoice(range, usual, picked, typed, confirmed) {
   return { scale, inRange, unusual, canSave: inRange && (!unusual || confirmed) };
 }
 
+function defaultScaleFor(kind) {
+  return project?.default_scales?.[$("sport").value]?.[kind];
+}
+
 /** The choice the controls show now. */
 function currentScaleChoice() {
   const kind = $("kind").value;
@@ -846,7 +850,7 @@ function currentScaleChoice() {
     ((project && project.allowed_scales) || {})[kind] || [],
     $("scale").value,
     $("scale-other").value,
-    $("scale-confirm").checked,
+    $("scale-confirm").checked || Number($("scale").value) === defaultScaleFor(kind),
   );
 }
 
@@ -883,12 +887,12 @@ function showScaleOther() {
 // scale of a stored project outside the table stays selectable as an entry of its own.
 function fillScales(kind, current) {
   const table = (project && project.allowed_scales) || {};
-  const defaults = (project && project.default_scales) || {};
-  const usual = table[kind] || [];
+  const defaultScale = defaultScaleFor(kind);
   const list = [...(table[kind] || (current ? [current] : []))];
+  if (defaultScale && !list.includes(defaultScale)) list.push(defaultScale);
   const stored = Boolean(project && project.exists);
   const custom = ((project && project.custom_scale_kinds) || []).includes(kind);
-  const typed = Boolean(current) && !usual.includes(current) && !stored && custom;
+  const typed = Boolean(current) && !list.includes(current) && !stored && custom;
   if (current && !list.includes(current) && !typed) list.push(current);
   const options = list.map((s) => new Option(String(s), String(s)));
   if (custom) options.push(new Option(t("page-scale-other"), "other"));
@@ -898,7 +902,7 @@ function fillScales(kind, current) {
     $("scale").value = "other";
     $("scale-other").value = String(current);
   } else {
-    $("scale").value = String(current || defaults[kind] || list[0]);
+    $("scale").value = String(current || defaultScale || list[0]);
     $("scale-other").value = "";
   }
   showScaleOther();
@@ -989,6 +993,12 @@ $("kind").addEventListener("change", () => {
   notifyRun();
 });
 
+$("sport").addEventListener("change", () => {
+  fillScales($("kind").value);
+  updateControls();
+  showFrames();
+});
+
 $("save").addEventListener("click", () => saveArea(true));
 
 /**
@@ -1048,6 +1058,7 @@ async function saveArea(explicit = false, framesOnly = false) {
       if (faceSlope !== (project.face_slope_deg ?? null)) body.face_slope_deg = faceSlope;
       if (!project.exists) {
         body.kind = $("kind").value;
+        body.sport = $("sport").value;
         const choice = currentScaleChoice();
         body.scale = choice.scale || undefined;
         if (choice.unusual) body.accept_unusual_scale = true;
@@ -1151,6 +1162,7 @@ $("done").addEventListener("click", async () => {
 
 function showSettings() {
   $("kind").value = project.kind;
+  $("sport").value = project.sport;
   fillScales(project.kind, project.scale);
   $("title").value = project.title || "";
   fillContours(project.contour_interval_m ?? null);

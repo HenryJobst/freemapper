@@ -31,7 +31,7 @@ use geo_types::{Coord, Line, Point, Polygon, Rect};
 
 use crate::build::conflicts::{
     Class, Classes, Conflict, Footprints, Grade, MIN_CONFLICT, PairMemo, Relation, TOLERANCE_MM,
-    gap, rank,
+    gap_for, rank,
 };
 use crate::build::line_join::join_lines_by;
 use crate::build::training::{
@@ -152,7 +152,7 @@ fn give_way(
 ) -> (usize, usize) {
     let scale_denominator = georef.scale_denominator;
     let scale = SymbolScale::drawn_with(symbol_set, scale_denominator);
-    let gap = gap(kind, scale_denominator).0;
+    let gap = gap_for(symbol_set, kind, scale_denominator).0;
     let symbols = RenderSymbols::from_set(symbol_set);
     let (mut whole, mut cut) = (0, 0);
     let mut slots: Vec<Option<MapObject>> = std::mem::take(map).into_iter().map(Some).collect();
@@ -597,6 +597,7 @@ mod tests {
     use super::*;
     use crate::build::candidate_layers::{CandidateLayer, split as layers};
     use crate::build::conflicts::conflicts;
+    use crate::build::conflicts::gap;
     use crate::build::points::HIDDEN_KEY;
     use crate::build::training::tests::{
         SCALE, area, georef_at, half_width, isom, length_mm, line, of_code, point,

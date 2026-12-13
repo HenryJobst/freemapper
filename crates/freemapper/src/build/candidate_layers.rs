@@ -222,7 +222,6 @@ mod tests {
             (MapKind::Schoolyard, &[1000][..]),
             (MapKind::Sprint, &[4000, 5000][..]),
             (MapKind::Forest, &[15000, 10000, 7500][..]),
-            (MapKind::Mtbo, MapKind::Mtbo.allowed_scales()),
         ] {
             for &scale in scales {
                 let set = kind.symbol_set(scale);

@@ -233,6 +233,7 @@ mod tests {
             ("attempts", n(3)),
             ("scale", v(4000)),
             ("kind", v("k")),
+            ("sport", v("s")),
             ("allowed", v("1:4000")),
             ("min", v(500)),
             ("tiles", v("33421-5821")),

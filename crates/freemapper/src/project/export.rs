@@ -230,7 +230,7 @@ pub(super) fn map_lacks_buildings(dir: &Path, map_text: &str) -> Result<bool, Pr
         project.scale_denominator,
         project.declination_date,
     )?;
-    let symbol_set = project.map_kind.symbol_set(project.scale_denominator);
+    let symbol_set = project.symbol_set();
     let Some(stored) = read_stored_buildings(dir)? else {
         return Ok(false);
     };
@@ -270,7 +270,7 @@ pub(super) fn map_lacks_canopies(dir: &Path, map_text: &str) -> Result<bool, Pro
         project.scale_denominator,
         project.declination_date,
     )?;
-    let symbol_set = project.map_kind.symbol_set(project.scale_denominator);
+    let symbol_set = project.symbol_set();
     let stored = read_stored_buildings(dir)?;
     let footprints = stored.as_ref().map_or_else(Vec::new, |b| b.footprints());
     let map_area = area.projected_polygon_in(project.crs());
@@ -466,6 +466,7 @@ pub struct OcadOutcome {
     pub warnings: Vec<Note>,
     /// The kind of the map, which names the official symbol set to load in OCAD.
     pub map_kind: MapKind,
+    pub sport: super::Sport,
 }
 
 /// The world file next to an image: `.jpg` → `.jgw`, `.png` → `.pgw`.
@@ -549,6 +550,7 @@ pub fn export_ocad_from(
         dropped_parts: report.dropped_parts,
         warnings,
         map_kind: project.map_kind,
+        sport: project.sport,
     })
 }
 
@@ -852,7 +854,7 @@ fn build_training(
     let input: Vec<&MapObject> = documents.training.objects().collect();
     // The rock of a forest or sprint map is generalized more than on the map (ADR 0126): the
     // training map is printed as it is and must stay readable; the candidates keep every cliff.
-    let objects = if matches!(kind, MapKind::Forest | MapKind::Sprint | MapKind::Mtbo) {
+    let objects = if matches!(kind, MapKind::Forest | MapKind::Sprint) {
         training_rock(dir, kind, &input, documents)
     } else {
         input.into_iter().cloned().collect()
@@ -865,7 +867,7 @@ fn build_training(
     }
     let (trained, report) = train(objects, tree_cover.as_ref(), kind, georef, symbol_set);
     let way_conflicts = report.overlap_left + report.gap_left;
-    if kind == MapKind::Mtbo && way_conflicts > 0.1 {
+    if symbol_set.is_mtbo() && way_conflicts > 0.1 {
         warnings.push(note!(
             "warning-training-mtbo-way-gaps",
             length = format!("{way_conflicts:.1}")
@@ -1310,6 +1312,8 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
     #[derive(Serialize)]
     struct Counted<'a> {
         map_kind: &'a MapKind,
+        #[serde(skip_serializing_if = "super::is_foot")]
+        sport: &'a super::Sport,
         scale_denominator: u32,
         declination_date: &'a chrono::NaiveDate,
         buffer_m: f64,
@@ -1328,6 +1332,7 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
     }
     let ProjectFile {
         map_kind,
+        sport,
         scale_denominator,
         declination_date,
         buffer_m,
@@ -1359,6 +1364,7 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
     } = project;
     let counted = Counted {
         map_kind,
+        sport,
         scale_denominator: *scale_denominator,
         declination_date,
         buffer_m: *buffer_m,
@@ -1613,7 +1619,7 @@ pub fn build_project(dir: &Path) -> Result<BuiltProject, ProjectError> {
         project.scale_denominator,
         project.declination_date,
     )?;
-    let symbol_set = project.map_kind.symbol_set(project.scale_denominator);
+    let symbol_set = project.symbol_set();
     let stored = read_stored(dir, &project, &area)?;
     // The interval of the sheet: that of the stored contours; without lines it is the one the
     // next derive takes.
@@ -1796,12 +1802,9 @@ fn read_stored(dir: &Path, project: &ProjectFile, area: &MapArea) -> Result<Stor
         terrain: read_terrain(dir)
             .or_else(|| read_float_raster(&dir.join(TERRAIN_MOSAIC_RELPATH)).ok()),
         // Where the orthophoto shows rock: the cliffs it confirms go first (ADR 0126).
-        rock_seen: matches!(
-            project.map_kind,
-            MapKind::Forest | MapKind::Sprint | MapKind::Mtbo
-        )
-        .then(|| crate::derive::terrain::read_float_raster(&dir.join(ROCK_SEEN_RELPATH)).ok())
-        .flatten(),
+        rock_seen: matches!(project.map_kind, MapKind::Forest | MapKind::Sprint)
+            .then(|| crate::derive::terrain::read_float_raster(&dir.join(ROCK_SEEN_RELPATH)).ok())
+            .flatten(),
         contours: read_stored_contours(dir, project)?,
         landforms: read_stored_landforms(dir, project)?,
         vegetation: read_stored_vegetation(dir, project)?,

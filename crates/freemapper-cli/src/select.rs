@@ -33,9 +33,9 @@ use freemapper::layers::{AreaPreview, preview_area};
 use freemapper::paper::{Orientation, PaperFormat, size_mm};
 use freemapper::places::{find_places, lookup_url, place_area};
 use freemapper::project::{
-    MapKind, PaperFrame, ProjectFile, check_contour_interval, check_face_slope, check_paper_frames,
-    check_steep_slope, init_project_with_content, map_path, set_contour_interval, set_face_slope,
-    set_map_area_with_content, set_paper_frames, set_steep_slope,
+    MapKind, PaperFrame, ProjectFile, Sport, check_contour_interval, check_face_slope,
+    check_paper_frames, check_steep_slope, init_project_for_sport, map_path, set_contour_interval,
+    set_face_slope, set_map_area_with_content, set_paper_frames, set_steep_slope,
 };
 pub use freemapper_web::open_browser;
 use freemapper_web::{LocalServer, ServeOptions, embedded};
@@ -158,6 +158,7 @@ async fn coverage() -> Response {
 #[derive(Debug, Clone)]
 pub struct Defaults {
     pub kind: MapKind,
+    pub sport: Sport,
     pub scale: Option<u32>,
     pub title: Option<String>,
     /// The page was opened by an AI agent: after "done" the user goes back to the agent.
@@ -549,6 +550,7 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
             "exists": true,
             "dir": state.dir,
             "kind": kind_name(project.map_kind),
+            "sport": project.sport.name(),
             "scale": project.scale_denominator,
             "title": project.title,
             "buffer_m": project.buffer_m,
@@ -567,7 +569,8 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
             "exists": false,
             "dir": state.dir,
             "kind": kind_name(state.defaults.kind),
-            "scale": state.defaults.scale.unwrap_or(state.defaults.kind.default_scale()),
+            "sport": state.defaults.sport.name(),
+            "scale": state.defaults.scale.unwrap_or_else(|| state.defaults.sport.default_scale(state.defaults.kind)),
             "title": state.defaults.title,
             "buffer_m": state.defaults.kind.default_buffer_m(),
             "area": null,
@@ -608,9 +611,15 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
             .map(MapKind::name)
             .collect::<Vec<_>>()
     );
-    answer["default_scales"] = MapKind::ALL
+    answer["default_scales"] = Sport::ALL
         .into_iter()
-        .map(|kind| (kind.name().to_string(), json!(kind.default_scale())))
+        .map(|sport| {
+            let scales = MapKind::ALL
+                .into_iter()
+                .map(|kind| (kind.name().to_string(), json!(sport.default_scale(kind))))
+                .collect::<serde_json::Map<_, _>>();
+            (sport.name().to_string(), Value::Object(scales))
+        })
         .collect::<serde_json::Map<_, _>>()
         .into();
     answer["running"] = crate::select_run::running_json(&state);
@@ -919,6 +928,12 @@ async fn save(
                 Some(kind) => parse_kind(kind, &lang)?,
                 None => state.defaults.kind,
             };
+            let sport = match &body["sport"] {
+                Value::Null => state.defaults.sport,
+                value => value.as_str().and_then(Sport::from_name).ok_or_else(|| {
+                    TEXTS.text(&lang, "error-project-unknown-sport", &[("sport", v(value))])
+                })?,
+            };
             // A scale that is there must be a whole number above 0; anything else is refused instead of
             // falling back to the default scale.
             let scale = match &body["scale"] {
@@ -935,7 +950,10 @@ async fn save(
                     })?)
                 }
             }
-            .or(state.defaults.scale);
+            .or(state
+                .defaults
+                .scale
+                .filter(|_| kind == state.defaults.kind && sport == state.defaults.sport));
             let title = body["title"]
                 .as_str()
                 .map(str::to_string)
@@ -943,10 +961,11 @@ async fn save(
             let today = chrono::Local::now().date_naive();
             // The page asks for the confirmation of an unusual scale and sends it in the body.
             let accept_unusual_scale = body["accept_unusual_scale"].as_bool().unwrap_or(false);
-            init_project_with_content(
+            init_project_for_sport(
                 dir,
                 &area,
                 kind,
+                sport,
                 scale,
                 accept_unusual_scale,
                 today,
@@ -1051,6 +1070,7 @@ pub(crate) mod tests {
         hub.register(&dir.path().join("p")).unwrap();
         let defaults = Defaults {
             kind: MapKind::Schoolyard,
+            sport: Sport::Foot,
             scale: None,
             title: None,
             from_agent: true,
@@ -1121,6 +1141,7 @@ pub(crate) mod tests {
         let held = crate::lock::acquire(&project, crate::lock::Who::Cli).unwrap();
         let defaults = Defaults {
             kind: MapKind::Schoolyard,
+            sport: Sport::Foot,
             scale: None,
             title: None,
             from_agent: false,
@@ -1228,6 +1249,7 @@ pub(crate) mod tests {
         let dir = tempfile::tempdir().unwrap();
         let defaults = Defaults {
             kind: MapKind::Schoolyard,
+            sport: Sport::Foot,
             scale: None,
             title: None,
             from_agent: false,
@@ -1742,6 +1764,7 @@ pub(crate) mod tests {
     fn plain_defaults() -> Defaults {
         Defaults {
             kind: MapKind::Schoolyard,
+            sport: Sport::Foot,
             scale: None,
             title: None,
             from_agent: false,
@@ -1826,13 +1849,15 @@ pub(crate) mod tests {
                 "schoolyard": MapKind::Schoolyard.allowed_scales(),
                 "sprint": MapKind::Sprint.allowed_scales(),
                 "forest": MapKind::Forest.allowed_scales(),
-                "mtbo": MapKind::Mtbo.allowed_scales(),
             })
         );
         // The page selects the default, which is not the first entry for every kind.
         assert_eq!(
             answer["default_scales"],
-            json!({ "schoolyard": 1000, "sprint": 4000, "forest": 15000, "mtbo": 15000 })
+            json!({
+                "foot": { "schoolyard": 1000, "sprint": 4000, "forest": 15000 },
+                "mtbo": { "schoolyard": 1000, "sprint": 4000, "forest": 15000 }
+            })
         );
     }
 
@@ -1847,7 +1872,6 @@ pub(crate) mod tests {
                 "schoolyard": range(MapKind::Schoolyard),
                 "sprint": range(MapKind::Sprint),
                 "forest": range(MapKind::Forest),
-                "mtbo": range(MapKind::Mtbo),
             })
         );
         assert_eq!(answer["scale_ranges"]["sprint"], json!([500, 8000]));

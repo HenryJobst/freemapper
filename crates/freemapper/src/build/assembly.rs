@@ -150,7 +150,7 @@ const OUTLINE_FALLBACK_CODE: &str = "994";
 fn north_line_spacing(kind: MapKind) -> SymbolMm {
     match kind {
         MapKind::Schoolyard | MapKind::Sprint => SymbolMm(30.0),
-        MapKind::Forest | MapKind::Mtbo => SymbolMm(20.0),
+        MapKind::Forest => SymbolMm(20.0),
     }
 }
 
@@ -537,9 +537,7 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
     let cadastre = cadastre_candidates(&stored, &map_area, &frame)?;
     // Parks, meadows and woods of the land use: 401, 403 and 405 (`build/open_land.rs`).
     let osm_forest = match (&stored.osm, frame.map_kind) {
-        (Some((features, _)), MapKind::Forest | MapKind::Mtbo) => {
-            osm_forest_polygons(features, frame.georef.crs())
-        }
+        (Some((features, _)), MapKind::Forest) => osm_forest_polygons(features, frame.georef.crs()),
         _ => Vec::new(),
     };
     let open_land = open_land_objects(
@@ -655,7 +653,7 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
     let content = PaperRect::of_bbox(clip, georef)?;
     // North lines first: within their black they lie under walls and fences.
     let scale = georef.scale_denominator;
-    let spacing = if map_kind == MapKind::Mtbo {
+    let spacing = if map_kind == MapKind::Forest && symbol_set.is_mtbo() {
         // ISMTBOM 2022 Rev. 4 §4.8 specifies ground distance.
         let metres = if scale == 7500 { 500.0 } else { 1000.0 };
         PaperMm(metres * 1000.0 / f64::from(scale))

@@ -10,9 +10,10 @@ reliable objects already drawn, templates (orthophoto, hillshade, slope, local r
 to check, and on request an OCAD starting point, printable PDFs, a training map to print and run on as it is, and permit
 notes (who is in charge of the area, a hint, not legal advice). Map kinds: `schoolyard` (1:1000), `sprint` (ISSprOM
 2019, any scale from 1:500 to 1:8000, usually 1:4000) and `forest` (ISOM 2017-2, any scale from 1:5000 to 1:25000, usually 1:15000; the OSM paths on the map, for a quick
-training in a small forest). The `mtbo` preview uses ISMTBOM 2022 riding symbols at 1:15000 (default),
-1:10000 and 1:7500, requires terrain, and puts ways with uncertain riding or access in
-`templates/candidates-paths.omap`. See [MTBO maps](docs/manual/en.md#mtbo-maps).
+training in a small forest). Every kind offers foot orienteering (default) or `--sport mtbo`.
+MTBO uses ISMTBOM 2022 riding symbols, requires terrain and puts ways with uncertain riding or
+access in `templates/candidates-paths.omap`. Each sport and kind has an independent default scale
+override. See [MTBO maps](docs/manual/en.md#mtbo-maps).
 
 Supported states: Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein,
 Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate,
@@ -171,7 +172,7 @@ freemapper run <dir> --pdf
 | Command | Purpose |
 |---|---|
 | `find <query>` | Lists up to 5 OpenStreetMap places for a name, areas first, one per line with its id (`way/<id>`, `relation/<id>`), and ends with the `init --osm` command for the first area. A place marked `no area` cannot be a map area. `--json` prints the array of MCP `find_place` instead. Nothing found exits with 1, but with `--json` it prints `[]` and exits with 0. |
-| `init <dir>` with `--geojson <file>`, `--osm way/<id>` (plus `--part <n>`) or `--place <name>` | Creates the project. `--kind schoolyard\|sprint\|forest\|mtbo`, `--scale`, `--accept-unusual-scale` (confirms a scale in the range of the kind that is not a usual one), `--title`. The GeoJSON file holds one polygon in EPSG:4326, coordinates as `[longitude, latitude]`: a bare geometry, a feature or a feature collection (the first polygon counts). Map area plus buffer may be at most 4000 m on each side by default; `FREEMAPPER_MAX_AREA_SIDE_M` (metres) raises it and `FREEMAPPER_MAX_IMAGE_MIB` (default 4096, `0`: no cap) is the memory the orthophoto may take to decode. Memory grows with the square of the side (7 km × 7 km: about 3.5 GB for the orthophoto alone), so raise both together and only on a computer with the memory, and tell the person before a run. |
+| `init <dir>` with `--geojson <file>`, `--osm way/<id>` (plus `--part <n>`) or `--place <name>` | Creates the project. `--kind schoolyard\|sprint\|forest`, `--sport foot\|mtbo`, `--scale`, `--accept-unusual-scale` (confirms a scale in the range of the kind that is not a usual one), `--title`. The GeoJSON file holds one polygon in EPSG:4326, coordinates as `[longitude, latitude]`: a bare geometry, a feature or a feature collection (the first polygon counts). Map area plus buffer may be at most 4000 m on each side by default; `FREEMAPPER_MAX_AREA_SIDE_M` (metres) raises it and `FREEMAPPER_MAX_IMAGE_MIB` (default 4096, `0`: no cap) is the memory the orthophoto may take to decode. Memory grows with the square of the side (7 km × 7 km: about 3.5 GB for the orthophoto alone), so raise both together and only on a computer with the memory, and tell the person before a run. |
 | `select <dir>` | Opens the area page in the browser for the user. When a newer release exists, the page asks the person in a dialog whether to update; the program then starts again with the same arguments and a new address. `--no-browser` only prints the address. `--training` ticks the box "Training map" on the page. Only a person can draw on this page. When the person described the area in words (streets, a part of a park), you do not need it: write the polygon yourself and use `init --geojson` (see Workflow, step 2). |
 | `run <dir>` | `fetch`, `derive` and `export` in one go. |
 | `fetch <dir>` | Downloads into the shared cache. `--offline` uses the cache only. |
