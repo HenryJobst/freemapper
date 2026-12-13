@@ -21,6 +21,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Spain: tests cover the edges when the 2 m heights are merged (touching rasters, position in later grid pieces, file size, cell size) and the messages for height models read by hand. The cell size tolerance is now 1/64 m instead of 0.01 m (#523).
 - Native area view: regression tests cover the half-open handling of polygon edges and the starting row of edge scans.
 - Large areas: `FREEMAPPER_MAX_AREA_SIDE_M` raises the longest side of map area plus buffer (default 4000 m, for an ultra-long course, say). The manual names both variables under "Large areas", with the memory need that grows with the square of the side (#525).
 - Large aerial images: the 512 MB cap of the `image` library when decoding the orthophoto (about 7 km² at 0.2 m) no longer aborts the run. The cap is now 4096 MiB and can be changed with `FREEMAPPER_MAX_IMAGE_MIB` (`0`: none). A larger image is reported at once from the file header, naming the variable (#525). The size warning is available in all supported languages.

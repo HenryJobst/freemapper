@@ -383,3 +383,43 @@ fn make_map(place: Place, name: &str) -> Vec<String> {
     }
     requests
 }
+
+/// The optional CNIG files of a project are listed from the catalogue of the provider: the list
+/// is empty for a region without such files and not for Spain.
+#[test]
+fn the_manual_downloads_of_a_map_in_spain_name_the_cnig_files() {
+    struct Catalogue(Spain);
+
+    impl Fetcher for Catalogue {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            self.0.get(url)
+        }
+
+        fn post_form(&self, _: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
+            Ok(if fields.contains(&("codSerie", "MDT02")) {
+                include_bytes!("../../adapters/es/tests/fixtures/mdt02-catalogue.html").to_vec()
+            } else {
+                include_bytes!("../../adapters/es/tests/fixtures/mds02-catalogue.html").to_vec()
+            })
+        }
+    }
+
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path().join("madrid");
+    let date = chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap();
+    init_project(
+        &dir,
+        &area(MADRID),
+        MapKind::Sprint,
+        None,
+        false,
+        date,
+        None,
+    )
+    .unwrap();
+    let cache = Cache::new(root.path().join("cache"));
+    let files =
+        freemapper::layers::manual_raster_downloads(&dir, &cache, &Catalogue(Spain::new(MADRID)))
+            .unwrap();
+    assert!(!files.is_empty());
+}

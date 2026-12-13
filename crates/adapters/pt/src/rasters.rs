@@ -766,6 +766,17 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn an_area_in_the_first_positive_kilometre_has_one_tile_code() {
+        let area = BoundingBox {
+            min_e: 25.0,
+            min_n: 50.0,
+            max_e: 125.0,
+            max_n: 150.0,
+        };
+        assert_eq!(codes_under(&area), ["200301"]);
+    }
+
+    #[test]
     fn the_mosaic_lays_each_tile_on_the_kilometres_of_its_item() {
         let scene = scene(&[]);
         let folder = tile_folder(&scene.cache);
