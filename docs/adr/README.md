@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0253](0253-indoor-maps-with-local-floor-plans.md) | Indoor maps with local floor plans | Proposed | 2026-12-13 |
 | [0250](0250-spain-regional-building-cadastres.md) | Spain: regional building cadastres | Accepted, extends ADR 0245 | 2026-12-08 |
 | [0251](0251-spain-manual-cnig-elevation.md) | Spain: optional CNIG elevation files | Accepted, extends ADR 0245 | 2026-12-08 |
 | [0249](0249-portugal-terrain-tiles-the-person-downloads.md) | Portugal: terrain tiles the person downloads | Accepted | 2026-12-07 |
