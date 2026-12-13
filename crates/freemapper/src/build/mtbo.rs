@@ -302,6 +302,8 @@ mod tests {
             (&[("access", "no"), ("mtb", "yes")], false),
             (&[("bicycle", "yes"), ("mtb", "no")], false),
             (&[("bicycle", "yes"), ("bicycle:physical", "no")], false),
+            (&[("motorroad", "yes")], false),
+            (&[("motorroad", "no")], true),
             (&[("mtb:scale:uphill", "2")], false),
             (&[("construction", "yes")], false),
             (&[("seasonal", "yes")], false),
