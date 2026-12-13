@@ -324,6 +324,8 @@ Map kinds: `schoolyard` (schoolyard map, 1:1000), `sprint` (sprint map, ISSprOM 
 (forest map, ISOM 2017-2, 1:15 000, free from 1:5000 to 1:25 000). An unusual scale needs `--accept-unusual-scale`. The [manual](docs/manual/en.md#forest-maps) says what a
 forest map draws.
 
+The [MTBO preview](docs/manual/en.md#mtbo-maps) adds `mtbo` at 1:15000, 1:10000 and 1:7500.
+
 The sprint map also contains, as finished map objects:
 
 - the walkable area (990), one area in the lower brown of 501.5 under the whole sheet. It fills every gap

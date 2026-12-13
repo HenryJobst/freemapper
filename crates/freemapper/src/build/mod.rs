@@ -43,3 +43,5 @@ pub mod training;
 pub mod vegetation;
 pub mod walls;
 pub mod water;
+
+mod mtbo;

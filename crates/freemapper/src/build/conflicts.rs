@@ -509,7 +509,12 @@ pub fn relation(a: Class, b: Class) -> Relation {
 
 /// The gap between two line symbols on the sheet of a map of `kind` at `scale_denominator`.
 pub fn gap(kind: MapKind, scale_denominator: u32) -> PaperMm {
-    LINE_GAP_MM.on_paper(SymbolScale::new(kind, scale_denominator))
+    let minimum = if kind == MapKind::Mtbo {
+        crate::measure::SymbolMm(0.5)
+    } else {
+        LINE_GAP_MM
+    };
+    minimum.on_paper(SymbolScale::new(kind, scale_denominator))
 }
 
 /// Where the drawn symbols of `footprints` come too close: at most one [`Conflict`] per pair, in
@@ -533,6 +538,18 @@ pub fn conflicts_where(
         .filter(|&(a, b)| keep(relation(items[a].class, items[b].class)))
         .filter_map(|(a, b)| pair_conflict(items, a, b, gap))
         .collect()
+}
+
+/// Building pairs with a visible gap narrower than the 1 mm ISMTBOM passage minimum.
+pub(super) fn mtbo_building_gaps(footprints: &Footprints, minimum: PaperMm) -> usize {
+    let buildings = &footprints.items;
+    pairs(buildings, minimum.0)
+        .into_iter()
+        .filter(|&(a, b)| {
+            let distance = Euclidean.distance(&buildings[a].footprint, &buildings[b].footprint);
+            distance > TOLERANCE_MM && distance < minimum.0 - TOLERANCE_MM
+        })
+        .count()
 }
 
 /// The pairs `a` < `b` of `items` whose bounding boxes, grown by the gap, share a cell of a

@@ -1,0 +1,9 @@
+<symbol type="2" id="@" code="815" name="Wide track, fast"><line_symbol color="8" line_width="600" minimum_length="0" join_style="1" cap_style="0"/></symbol>
+<symbol type="2" id="@" code="816" name="Narrow path, fast"><line_symbol color="8" line_width="400" minimum_length="0" join_style="1" cap_style="0"/></symbol>
+<symbol type="2" id="@" code="817" name="Wide track, medium"><line_symbol color="8" line_width="600" minimum_length="6500" join_style="1" cap_style="0" dashed="true" dash_length="3000" break_length="500" dashes_in_group="1"/></symbol>
+<symbol type="2" id="@" code="818" name="Narrow path, medium"><line_symbol color="8" line_width="400" minimum_length="6500" join_style="1" cap_style="0" dashed="true" dash_length="3000" break_length="500" dashes_in_group="1"/></symbol>
+<symbol type="2" id="@" code="819" name="Wide track, slow"><line_symbol color="8" line_width="600" minimum_length="3400" join_style="1" cap_style="0" dashed="true" dash_length="1500" break_length="400" dashes_in_group="1"/></symbol>
+<symbol type="2" id="@" code="820" name="Narrow path, slow"><line_symbol color="8" line_width="400" minimum_length="3400" join_style="1" cap_style="0" dashed="true" dash_length="1500" break_length="400" dashes_in_group="1"/></symbol>
+<symbol type="2" id="@" code="821" name="Wide track, very slow"><line_symbol color="8" line_width="600" minimum_length="1900" join_style="1" cap_style="0" dashed="true" dash_length="800" break_length="300" dashes_in_group="1"/></symbol>
+<symbol type="2" id="@" code="822" name="Narrow path, very slow"><line_symbol color="8" line_width="400" minimum_length="1500" join_style="1" cap_style="0" dashed="true" dash_length="600" break_length="300" dashes_in_group="1"/></symbol>
+<symbol type="2" id="@" code="996" name="MTBO path to check"><line_symbol color="8" line_width="250" minimum_length="0" join_style="1" cap_style="0" dashed="true" dash_length="550" break_length="550" dashes_in_group="1"/></symbol>

@@ -334,6 +334,8 @@ Kartenarten: `schoolyard` (Schulhofkarte, 1:1000), `sprint` (Sprintkarte, ISSprO
 (Waldkarte, ISOM 2017-2, 1:15 000, frei von 1:5000 bis 1:25 000). Ein ungebräuchlicher Maßstab braucht `--accept-unusual-scale`. Was die Waldkarte zeichnet, steht im
 [Handbuch](docs/manual/de.md#waldkarten).
 
+Die [MTBO-Vorschau](docs/manual/de.md#mtbo-karten) ergänzt `mtbo` in 1:15000, 1:10000 und 1:7500.
+
 Die Sprintkarte enthält zusätzlich, als fertige Kartenobjekte:
 
 - die belaufbare Fläche (990), eine Fläche im unteren Braun von 501.5 unter dem ganzen Blatt. Sie füllt

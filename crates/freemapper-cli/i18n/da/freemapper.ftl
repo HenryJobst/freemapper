@@ -55,6 +55,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Udeladt fra OCAD-kortet: { $skipped } objekter (intet symbol til OCAD, intet areal eller uden for OCAD's tegneområde på ±2 m) og { $dropped } degenererede linjedele eller huller.
 cli-ocad-load-symbols = Vælg i OCAD Symbol > Load Colors and Symbols From… og vælg det officielle symbolsæt{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF-skolesættet 2019
        *[other] {" "}ISSprOM 2019
     }; det erstatter freemappers pladsholdersymboler efter nummer.
@@ -184,7 +185,7 @@ cli-open-folder-no-opener = Denne computer har intet program til at åbne mapper
 cli-open-folder-missing = Projektmappen findes endnu ikke. Gem området først.
 cli-open-folder-refused = Mappenavnet er ikke sikkert at give videre til filhåndteringen.
 cli-save-running = En kørsel er i gang for dette projekt. Gem igen, når den er færdig.
-cli-save-unknown-kind = Ukendt korttype "{ $kind }". Brug schoolyard, sprint eller forest.
+cli-save-unknown-kind = Ukendt korttype "{ $kind }". Brug schoolyard, sprint, forest eller mtbo.
 cli-save-scale-too-large = Målestokken { $scale } er for stor.
 cli-save-bad-content = Indholdsindstillingerne er ikke gyldige. Intet blev gemt.
 cli-save-bad-paper-frames = Papirrammerne er ikke gyldige. Intet blev gemt.
@@ -255,6 +256,7 @@ page-kind = Korttype
 page-schoolyard = Skolegårdskort (1:1000)
 page-sprint = Sprintkort (1:4000)
 page-forest = Skovkort (1:15000)
+page-mtbo = MTBO-kort (1:15000)
 page-scale = Målestok 1:
 page-scale-other = Anden målestok…
 page-scale-unusual-notice = Ikke en sædvanlig målestok. For denne korttype er de sædvanlige { $usual }; freemapper tegner den fra 1:{ $min } til 1:{ $max }. Filer i denne målestok kan ligge uden for IOF-normen. Bekræft målestokken.
@@ -515,6 +517,7 @@ error-project-unusual-scale-unconfirmed = målestok 1:{ $scale } er ikke sædvan
 word-kind-schoolyard = skolegård
 word-kind-sprint = sprint
 word-kind-forest = skov
+word-kind-mtbo = MTBO
 word-scale-range = 1:{ $min } til 1:{ $max }
 error-project-toml = ugyldig projektfil: { $message }
 error-project-unknown-adapter = projektfilen nævner adapteren "{ $adapter }", som denne freemapper ikke har; en nyere freemapper kan have den (`freemapper update`), eller den kommer fra din adaptermappe (`freemapper adapters list` viser den) eller, med --adapters-from-project på kommandolinjen, fra mappen `adapters` i projektet (kun for et projekt, du stoler på)
@@ -527,6 +530,7 @@ error-project-buildings-not-fetched = ingen ALKIS-bygninger gemt for dette korto
 error-project-orthophoto-not-fetched = intet ortofoto gemt for dette kortområde; kør først `freemapper fetch` online
 error-project-terrain-not-fetched = ingen terrænmodel gemt for dette kortområde; kør først `freemapper fetch` online
 error-project-terrain-required = et skovkort kræver en terrænmodel, og denne region har endnu ingen; lav et sprint- eller skolegårdskort der, eller vent til delstaten offentliggør højdedata
+error-project-mtbo-terrain-required = Et MTBO-kort kræver en terrænmodel. Der er endnu ingen for dette område.
 error-project-credentials-missing = data for { $name } kræver et login: sæt miljøvariablerne { $user_env } (brugernavnet) og { $password_env } (adgangskoden); kontoen skal have bestilt: { $products }
 error-project-tiles-to-download = terrænmodellen { $source } kræver et login for at downloade. Manglende fliser: { $count }. Log ind på siden for hver flise, download den (ca. { $size } MB), læg den i { $folder } og kør freemapper igen: { $tiles }. Listen står også i { $file }
 error-project-candidates-outdated = de gemte OSM-kandidater dækker ikke kortområdet; kør `freemapper fetch`
@@ -656,9 +660,9 @@ help-init-osm = OSM-objekt for kortområdet, fx way/992423119
 help-init-place = Stedets navn, fx "Clara-Zetkin-Schule Strausberg"; freemapper bruger det bedste match med et område
 help-init-part = Hvilken del af et OSM-område med flere adskilte dele der skal bruges (1 er den største)
 help-init-kind = Korttype
-help-init-scale = Målestoksnævner for et nyt projekt: skolegård 1000; sprint 500–8000 (sædvanlige 3000, 4000, 5000; standard 4000); skov 5000–25000 (sædvanlige 7500, 10000, 15000; standard 15000); andre målestokke kræver --accept-unusual-scale
+help-init-scale = Målestoksnævner for et nyt projekt: skolegård 1000; sprint 500–8000 (sædvanlige 3000, 4000, 5000; standard 4000); skov 5000–25000 (sædvanlige 7500, 10000, 15000; standard 15000); andre målestokke kræver --accept-unusual-scale. MTBO 7500 / 10000 / 15000.
 help-init-accept-unusual-scale = Bekræfter en målestok, der ikke er sædvanlig for korttypen (filer i den målestok kan ligge uden for IOF-normen)
-help-select-scale = Målestoksnævner for et nyt projekt: skolegård 1000; sprint 500–8000 (sædvanlige 3000, 4000, 5000; standard 4000); skov 5000–25000 (sædvanlige 7500, 10000, 15000; standard 15000); siden beder dig bekræfte enhver anden målestok
+help-select-scale = Målestoksnævner for et nyt projekt: skolegård 1000; sprint 500–8000 (sædvanlige 3000, 4000, 5000; standard 4000); skov 5000–25000 (sædvanlige 7500, 10000, 15000; standard 15000); siden beder dig bekræfte enhver anden målestok. MTBO 7500 / 10000 / 15000.
 help-init-title = Korttitel til randoplysningerne (standard: mappens navn)
 help-export = Skriv startprojektet (OOM-kort, skabeloner, kildeangivelse) ind i en projektmappe
 help-export-dir = Projektmappe
@@ -806,6 +810,7 @@ cli-summary-ocad-old-candidates = OCAD-kortet nævner stadig { $path } som baggr
 cli-summary-ocad-left-out = Udeladt fra OCAD-kortet: { $skipped } objekter og { $dropped } degenererede dele
 cli-summary-ocad-symbols = Vælg i OCAD Symbol > Load Colors and Symbols From… og vælg det officielle symbolsæt{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF-skolesættet 2019
        *[other] {" "}ISSprOM 2019
     }; det erstatter pladsholdersymbolerne efter nummer.
@@ -824,7 +829,7 @@ mcp-error-no-home = ingen hjemmemappe på dette system; brug en absolut sti
 mcp-error-relative-path = { $path } er en relativ sti; brug en absolut sti eller en, der begynder med ~
 mcp-error-home-folder = { $path } er selve hjemmemappen; brug en mappe inde i den, fx ~/maps/school
 mcp-error-no-project = intet freemapper-projekt i { $path }; brug først create_project
-mcp-error-unknown-kind = ukendt kind { $kind }; brug "schoolyard", "sprint" eller "forest"
+mcp-error-unknown-kind = ukendt kind { $kind }; brug "schoolyard", "sprint", "forest" eller "mtbo"
 mcp-error-reading = læser { $path }: { $error }
 mcp-error-one-area-source = angiv præcis en af osm_id (fra find_place) eller geojson
 mcp-error-page-open = områdevalgssiden for dette projekt er stadig åben; bed brugeren om at gemme området og trykke på Færdig på siden, og start derefter pipelinen
@@ -838,13 +843,13 @@ mcp-page-next = Bed brugeren om at vælge området på siden, trykke på Gem og 
 mcp-preview-of = Forhåndsvisning af { $layer }
 mcp-permits-next = Tilladelsesnoterne bliver lavet. Forespørg project_status med dette job_id; når det er finished, indeholder permits_md teksten i permits.md. Giv den videre som et fingerpeg, ikke som juridisk rådgivning.
 mcp-tool-check-update = Om der findes en nyere freemapper-udgivelse: dens version, udgivelsesdato, udgivelsesnoter og downloadstørrelse, eller at denne er aktuel. Installerer intet.
-mcp-tool-create-project = Opret en projektmappe til et kortområde. Angiv osm_id (fra find_place) eller en GeoJSON-fil. kind er schoolyard (1:1000, standard), sprint (1:4000) eller forest (1:15000).
+mcp-tool-create-project = Opret en projektmappe til et kortområde. Angiv osm_id (fra find_place) eller en GeoJSON-fil. kind er schoolyard (1:1000, standard), sprint (1:4000), forest (1:15000) eller mtbo (1:15000).
 mcp-param-create-project-dir = Ny projektmappe (absolut sti eller begyndende med ~).
 mcp-param-create-project-geojson = I stedet for osm_id: en GeoJSON-fil med kortområdets polygon (EPSG:4326).
-mcp-param-create-project-kind = "schoolyard" (standard, 1:1000), "sprint" (1:4000) eller "forest" (1:15000).
+mcp-param-create-project-kind = "schoolyard" (standard, 1:1000), "sprint" (1:4000), "forest" (1:15000) eller "mtbo" (1:15000).
 mcp-param-create-project-osm-id = OSM-objekt for kortområdet fra find_place, fx "way/992423119".
 mcp-param-create-project-part = Med osm_id: hvilken del af et område med flere adskilte dele der skal bruges (1 er den største).
-mcp-param-create-project-scale = Målestoksnævner: skolegård 1000; sprint 500–8000 (sædvanlige 3000, 4000, 5000; standard 4000); skov 5000–25000 (sædvanlige 7500, 10000, 15000; standard 15000). En anden målestok i intervallet afvises, medmindre accept_unusual_scale er true.
+mcp-param-create-project-scale = Målestoksnævner: skolegård 1000; sprint 500–8000 (sædvanlige 3000, 4000, 5000; standard 4000); skov 5000–25000 (sædvanlige 7500, 10000, 15000; standard 15000). En anden målestok i intervallet afvises, medmindre accept_unusual_scale er true. MTBO 7500 / 10000 / 15000.
 mcp-param-create-project-accept-unusual-scale = Bekræfter en målestok, der ikke er sædvanlig for korttypen (filer i den målestok kan ligge uden for IOF-normen). Uden bekræftelse afvises sådan en målestok med en fejl. Standard false.
 mcp-param-create-project-title = Korttitel til randoplysningerne (standard: mappens navn).
 mcp-tool-estimate-download = Hvad start_pipeline vil downloade for et projekt: fliserne, hver download med sin størrelse i MB, om den er i cachen, og om den passer på disken, de MB, der stadig skal downloades, og under disk den ledige plads på cache- og projektvolumenerne med meddelelser om det, der ikke passer (fortæl det til brugeren).
@@ -857,7 +862,7 @@ mcp-tool-list-layers = Et projekts lag: kortet, de otte kandidatlag, papirrammer
 mcp-param-list-layers-dir = Projektmappe (absolut sti eller begyndende med ~).
 mcp-tool-open-area-selector = Åbn en side i browseren, hvor brugeren tegner kortområdet (rektangel eller polygon) eller vælger et sted, ser fliserne og downloadstørrelsen og gemmer det; ved gem oprettes projektmappen, eller dens område ændres. Returnerer den URL, brugeren skal have. Siden kører, til brugeren trykker på Færdig; et nyt kald for samme mappe returnerer den samme URL.
 mcp-param-open-area-selector-dir = Projektmappe (absolut sti eller begyndende med ~); oprettes, når brugeren gemmer.
-mcp-param-open-area-selector-kind = Korttype for et nyt projekt: "schoolyard" (standard, 1:1000), "sprint" (1:4000) eller "forest" (1:15000).
+mcp-param-open-area-selector-kind = Korttype for et nyt projekt: "schoolyard" (standard, 1:1000), "sprint" (1:4000), "forest" (1:15000) eller "mtbo" (1:15000).
 mcp-param-open-area-selector-ocad = Kørselspanelet starter med OCAD-startprojektet afkrydset. Standard false.
 mcp-param-open-area-selector-offline = Kørselspanelet starter med "kun cache, intet netværk" afkrydset. Standard false.
 mcp-param-open-area-selector-open-browser = Åbn også siden i denne computers standardbrowser. Standard true.
@@ -866,7 +871,7 @@ mcp-param-open-area-selector-pdf-candidates = Kørselspanelet starter med kontro
 mcp-param-open-area-selector-pdf-scale-bar = Kørselspanelet starter med skalalinjen på PDF'erne afkrydset. Standard false.
 mcp-param-open-area-selector-pdf-sources = Kildelinjer på PDF'erne, som panelet starter med: "auto" (standard), "full" eller "credit-only", som for start_pipeline.
 mcp-param-open-area-selector-permits = Kørselspanelet starter med tilladelsesnoterne afkrydset. Standard false.
-mcp-param-open-area-selector-scale = Målestoksnævner for et nyt projekt: skolegård 1000; sprint 500–8000 (sædvanlige 3000, 4000, 5000; standard 4000); skov 5000–25000 (sædvanlige 7500, 10000, 15000; standard 15000); siden beder brugeren bekræfte enhver anden målestok.
+mcp-param-open-area-selector-scale = Målestoksnævner for et nyt projekt: skolegård 1000; sprint 500–8000 (sædvanlige 3000, 4000, 5000; standard 4000); skov 5000–25000 (sædvanlige 7500, 10000, 15000; standard 15000); siden beder brugeren bekræfte enhver anden målestok. MTBO 7500 / 10000 / 15000.
 mcp-param-open-area-selector-title = Korttitel for et nyt projekt.
 mcp-param-open-area-selector-training = Kørselspanelet starter med træningskortet afkrydset. Standard false.
 mcp-tool-preview-layer = En PNG-forhåndsvisning (højst 800 px) af et lag: map (billedet af kortobjekterne, som den sidste kørsel skrev, uden kandidaterne) eller en rasterskabelon: orthophoto, hillshade, slope, relief, ndsm eller k5 i Berlin.
@@ -889,7 +894,7 @@ mcp-param-start-pipeline-pdf-sources = Kildelinjer på PDF'erne: "auto" (standar
 mcp-param-start-pipeline-permits = Skriv også tilladelsesnoterne (permits.md og permits.json) efter kortet: administrative enheder, beskyttede områder og hvem der driver jorden. En fejl dér er en advarsel, ikke et mislykket job. Standard false.
 mcp-param-start-pipeline-training = Skriv også træningskortet <name>-training.omap og dets PDF <name>-training.pdf: kortet og alle kandidater, ryddet op, så det kan printes, som det er; med ocad også ocad/<name>-training.ocd. Et eksisterende træningskort beholdes, medmindre force er true. Standard false.
 mcp-param-start-pipeline-training-views = Med training: skriv også træningskortet uden det, en visning udelader, ét filsæt pr. indgang: "no-paths", "brown-only", "no-north-lines" eller en liste som "no:505,506" eller "only:101,102", kombineret med +. Filerne er <name>-training-<view>.omap og dens PDF.
-mcp-instructions = freemapper laver OpenOrienteering Mapper-startprojekter til orienteringskort (skolegård 1:1000, sprint 1:4000, skov 1:15000) ud fra officielle geodata fra { $states } og fra OSM. Arbejdsgang: find_place (søg efter skolen eller området via navn; vælg et resultat med has_area) → create_project (en ny mappe, absolut sti, med osm_id) → estimate_download (fortæl brugeren, hvor meget der downloades) → start_pipeline (returnerer et job-id; download kan tage minutter) → project_status (forespørg hvert par sekunder, til tilstanden er finished eller failed) → list_layers og preview_layer (vis brugeren skabelonerne). Brugeren åbner derefter kortfilen i OpenOrienteering Mapper. Når intet sted passer, eller brugeren vil tegne området, åbner open_area_selector en side i browseren, hvor brugeren tegner eller vælger området og gemmer det (det opretter projektet); fortsæt med estimate_download, når brugeren siger, at det er gemt. Stier skal være absolutte eller begynde med ~. Én pipeline kører ad gangen. permits_for_area laver et projekts tilladelsesnoter (administrative enheder, beskyttede områder, hvem der driver jorden; et fingerpeg, ikke juridisk rådgivning) som et job ligesom start_pipeline. check_update fortæller, om der findes en nyere freemapper; install_update installerer den, kun med confirm: true, efter at personen har sagt ja, og assistenten genstarter derefter freemapper-serveren.
+mcp-instructions = freemapper laver OpenOrienteering Mapper-startprojekter til orienteringskort (skolegård 1:1000, sprint 1:4000, skov 1:15000, MTBO 1:15000) ud fra officielle geodata fra { $states } og fra OSM. Arbejdsgang: find_place (søg efter skolen eller området via navn; vælg et resultat med has_area) → create_project (en ny mappe, absolut sti, med osm_id) → estimate_download (fortæl brugeren, hvor meget der downloades) → start_pipeline (returnerer et job-id; download kan tage minutter) → project_status (forespørg hvert par sekunder, til tilstanden er finished eller failed) → list_layers og preview_layer (vis brugeren skabelonerne). Brugeren åbner derefter kortfilen i OpenOrienteering Mapper. Når intet sted passer, eller brugeren vil tegne området, åbner open_area_selector en side i browseren, hvor brugeren tegner eller vælger området og gemmer det (det opretter projektet); fortsæt med estimate_download, når brugeren siger, at det er gemt. Stier skal være absolutte eller begynde med ~. Én pipeline kører ad gangen. permits_for_area laver et projekts tilladelsesnoter (administrative enheder, beskyttede områder, hvem der driver jorden; et fingerpeg, ikke juridisk rådgivning) som et job ligesom start_pipeline. check_update fortæller, om der findes en nyere freemapper; install_update installerer den, kun med confirm: true, efter at personen har sagt ja, og assistenten genstarter derefter freemapper-serveren.
 
 cli-contour-interval-saved = Ækvidistance gemt i freemapper.toml: { $interval } m; derive tegner højdekurverne med den
 cli-contour-interval-auto = Ækvidistance i freemapper.toml: automatisk (korttypens; et skovkort får 2,5 m i fladt land og 10 m i stejlt land)
@@ -948,6 +953,7 @@ permits-bfn-merge = BfN samler delstaternes data én gang om året og markerer d
 permits-created = Lavet den { $date } til kortområdet for et { $kind ->
         [schoolyard] skolegårdskort
         [forest] skovkort
+        [mtbo] MTBO
        *[other] sprintkort
     } ({ $area } ha).
 permits-section-admin = Administrative enheder
@@ -1319,3 +1325,6 @@ permits-hint-state-forest = { $office ->
         [none] Ifølge delstatens åbne data er { $share } af kortområdet delstatsskov tilhørende ejeren "{ $owner }".
        *[other] Ifølge delstatens åbne data er { $share } af kortområdet delstatsskov tilhørende ejeren "{ $owner }". Ansvarlig: { $office }.
     }
+
+warning-training-mtbo-building-gaps = MTBO – { $count } afstande mellem bygninger under ISMTBOM-kravet.
+warning-training-mtbo-way-gaps = MTBO – { $length } mm med overlap eller for lille afstand mellem veje og stier.

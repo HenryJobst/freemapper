@@ -848,6 +848,23 @@ freemapper run dammheide --training
 For a quick training take the training map (`--training`, chapter 10). For mapping you take the `.omap`, as for the
 other map kinds.
 
+### MTBO maps
+
+Choose `mtbo` in the area selector, or use `freemapper init map --geojson area.geojson --kind mtbo --scale 10000`.
+The available scales are 1:15000 (default), 1:10000 and 1:7500. At both larger scales the symbols are
+enlarged to 150%. The terrain and automatic contour interval work as on a forest map and require a terrain model.
+
+The preview draws the eight riding classes 815–822 of ISMTBOM 2022 Revision 4. For mapped paths, width
+or the OSM highway class distinguishes wide tracks from narrow paths. The slowest indication from
+`mtb:scale`, `tracktype`, `surface` and `smoothness` determines the speed class. Suitable paved roads
+with a known surface use 502. Access restrictions, one-way information and missing or insufficient
+evidence send the way to `templates/candidates-paths.omap` with its source tags. Background features
+currently reuse ISOM symbols.
+
+`--training` leaves those survey lines out, checks isolated dashed ways against their minimum lengths,
+and reports tight gaps in the network and between buildings. Check access, riding speed, junctions
+and off-track permissions in the field before using the map for training. See the [synthetic example](../../examples/mtbo-preview/README.md).
+
 ## 8. What the templates show
 
 The examples show the Kreuzgymnasium Dresden. Orthophoto, terrain and surface model: Quelle: GeoSN,

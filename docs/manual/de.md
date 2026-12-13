@@ -887,6 +887,25 @@ freemapper run dammheide --training
 Für ein schnelles Training nehmen Sie die Trainingskarte (`--training`, Kapitel 10). Zum Kartieren nehmen Sie die
 `.omap` wie bei den anderen Kartenarten.
 
+### MTBO-Karten
+
+Wähle im Gebietsdialog `mtbo` oder verwende `freemapper init karte --geojson gebiet.geojson --kind mtbo --scale 10000`.
+Zur Wahl stehen 1:15000 (Standard), 1:10000 und 1:7500. In den beiden größeren Maßstäben sind die
+Symbole auf 150 % vergrößert. Gelände und automatische Äquidistanz funktionieren wie bei der Waldkarte.
+Dafür muss ein Geländemodell vorliegen.
+
+Die Vorschau zeichnet die acht Fahrklassen 815–822 nach ISMTBOM 2022 Revision 4. Die angegebene Breite
+oder die OSM-Wegeklasse entscheidet, ob ein Weg breit oder schmal gezeichnet wird. Für die Geschwindigkeit
+zählt die langsamste Einstufung aus `mtb:scale`, `tracktype`, `surface` und `smoothness`. Geeignete
+befestigte Straßen mit bekanntem Belag erhalten 502. Wege mit Zugangsbeschränkungen, Einbahnangaben
+oder unzureichenden Daten landen samt Quell-Tags in `templates/candidates-paths.omap`. Für den
+Kartenhintergrund verwendet die Vorschau derzeit ISOM-Symbole.
+
+`--training` lässt diese Prüfwege weg, prüft isolierte gestrichelte Wege auf ihre Mindestlänge und meldet
+zu enge Abstände im Wegenetz und zwischen Gebäuden. Prüfe Zugang, Fahrgeschwindigkeit, Anschlüsse und
+die Erlaubnis zum Fahren abseits von Wegen im Gelände, bevor du die Karte zum Training nutzt. Das
+[synthetische Beispiel](../../examples/mtbo-preview/README.md) zeigt die Ausgabe.
+
 ## 8. Was die Vorlagen zeigen
 
 Die Beispiele zeigen das Kreuzgymnasium Dresden. Luftbild, Gelände- und Oberflächenmodell:

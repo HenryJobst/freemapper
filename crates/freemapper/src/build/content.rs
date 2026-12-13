@@ -136,8 +136,29 @@ pub enum Group {
 /// forest map, ISSprOM has none of them. Also what makes two lines of different sources the
 /// same path (`build/dedup.rs`).
 pub(crate) const PATH_CODES: &[&str] = &[
-    "501.6", "501.7", "501.8", "501.9", "505.1", "505.2", "506", "507", "509.1", "509.2", "502",
-    "503", "504", "505",
+    "501.6",
+    "501.7",
+    "501.8",
+    "501.9",
+    "505.1",
+    "505.2",
+    "506",
+    "507",
+    "509.1",
+    "509.2",
+    "502",
+    "503",
+    "504",
+    "505",
+    "815",
+    "816",
+    "817",
+    "818",
+    "819",
+    "820",
+    "821",
+    "822",
+    super::mtbo::UNCERTAIN_PATH,
 ];
 
 impl Group {
