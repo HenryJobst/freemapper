@@ -57,6 +57,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = OCAD žemėlapyje nėra: { $skipped } objektų (OCAD simbolio nėra, ploto nėra arba už OCAD piešimo ploto ±2 m) ir { $dropped } išsigimusių linijų dalių ar skylių.
 cli-ocad-load-symbols = OCAD pasirinkite Symbol > Load Colors and Symbols From… ir nurodykite oficialų simbolių rinkinį{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF mokyklų rinkinį 2019
        *[other] {" "}ISSprOM 2019
     }; jis pakeičia freemapper vietos rezervavimo simbolius pagal numerį.
@@ -261,6 +262,9 @@ page-kind = Žemėlapio rūšis
 page-schoolyard = Mokyklos kiemo žemėlapis (1:1000)
 page-sprint = Sprinto žemėlapis (1:4000)
 page-forest = Miško žemėlapis (1:15000)
+page-sport = Sportas
+page-foot = Orientavimasis pėsčiomis
+page-mtbo = MTBO
 page-scale = Mastelis 1:
 page-scale-other = Kitas mastelis…
 page-scale-unusual-notice = Neįprastas mastelis. Šios rūšies žemėlapiui įprasti masteliai yra { $usual }; freemapper jį braižo nuo 1:{ $min } iki 1:{ $max }. Šio mastelio failai gali neatitikti IOF normos. Patvirtinkite mastelį.
@@ -533,6 +537,7 @@ error-project-buildings-not-fetched = šiam žemėlapio plotui ALKIS pastatų ne
 error-project-orthophoto-not-fetched = šiam žemėlapio plotui ortofoto neišsaugota; pirmiausia paleiskite `freemapper fetch` su tinklo ryšiu
 error-project-terrain-not-fetched = šiam žemėlapio plotui reljefo modelio neišsaugota; pirmiausia paleiskite `freemapper fetch` su tinklo ryšiu
 error-project-terrain-required = miško žemėlapiui reikia reljefo modelio, o šis regionas jo dar neturi; sukurkite ten sprinto arba mokyklos kiemo žemėlapį arba palaukite, kol žemė paskelbs aukščio duomenis
+error-project-mtbo-terrain-required = MTBO žemėlapiui reikalingas reljefo modelis. Šiai vietovei jo dar nėra.
 error-project-credentials-missing = { $name } duomenims reikia prisijungimo: nustatykite aplinkos kintamuosius { $user_env } (naudotojo vardas) ir { $password_env } (slaptažodis); paskyra turi būti užsisakiusi: { $products }
 error-project-tiles-to-download = reljefo modelį { $source } galima atsisiųsti tik prisijungus. Trūkstamos plytelės: { $count }. Prisijunkite kiekvienos plytelės puslapyje, atsisiųskite ją (apie { $size } MB), įdėkite į { $folder } ir vėl paleiskite freemapper: { $tiles }. Sąrašas taip pat yra { $file }
 error-project-candidates-outdated = išsaugoti OSM kandidatai neapima žemėlapio ploto; paleiskite `freemapper fetch`
@@ -816,6 +821,7 @@ cli-summary-ocad-old-candidates = OCAD žemėlapis vis dar nurodo { $path } kaip
 cli-summary-ocad-left-out = OCAD žemėlapyje nėra: { $skipped } objektų ir { $dropped } išsigimusių dalių
 cli-summary-ocad-symbols = OCAD pasirinkite Symbol > Load Colors and Symbols From… ir nurodykite oficialų simbolių rinkinį{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF mokyklų rinkinį 2019
        *[other] {" "}ISSprOM 2019
     }; jis pakeičia vietos rezervavimo simbolius pagal numerį.
@@ -1337,3 +1343,8 @@ permits-hint-state-forest = { $office ->
         [none] Pagal federalinės žemės atvirus duomenis { $share } žemėlapio ploto yra federalinės žemės miškas, savininkas "{ $owner }".
        *[other] Pagal federalinės žemės atvirus duomenis { $share } žemėlapio ploto yra federalinės žemės miškas, savininkas "{ $owner }". Atsakinga: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".

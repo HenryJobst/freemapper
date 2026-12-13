@@ -57,6 +57,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Deixados fora do mapa OCAD: { $skipped } objetos (sem símbolo para o OCAD, sem área, ou fora da área de desenho do OCAD de ±2 m) e { $dropped } partes de linha ou buracos degenerados.
 cli-ocad-load-symbols = No OCAD, escolhe Symbol > Load Colors and Symbols From… e seleciona o conjunto de símbolos oficial{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , o conjunto escolar da IOF 2019
        *[other] {" "}ISSprOM 2019
     }; este substitui os símbolos provisórios do freemapper pelos de igual número.
@@ -261,6 +262,9 @@ page-kind = Tipo de mapa
 page-schoolyard = Mapa de recreio escolar (1:1000)
 page-sprint = Mapa de sprint (1:4000)
 page-forest = Mapa de floresta (1:15000)
+page-sport = Desporto
+page-foot = Orientação pedestre
+page-mtbo = MTBO
 page-scale = Escala 1:
 page-scale-other = Outra escala…
 page-scale-unusual-notice = Escala pouco habitual. Para este tipo de mapa, as habituais são { $usual }; o freemapper desenha-o de 1:{ $min } a 1:{ $max }. Os ficheiros nesta escala podem ficar fora da norma IOF. Confirma a escala.
@@ -533,6 +537,7 @@ error-project-buildings-not-fetched = nenhum edifício ALKIS guardado para esta 
 error-project-orthophoto-not-fetched = nenhuma ortofoto guardada para esta área do mapa; executa primeiro `freemapper fetch` com rede
 error-project-terrain-not-fetched = nenhum modelo de terreno guardado para esta área do mapa; executa primeiro `freemapper fetch` com rede
 error-project-terrain-required = um mapa de floresta precisa de um modelo do terreno e esta região ainda não tem nenhum; faça ali um mapa de sprint ou de pátio escolar, ou espere até o estado publicar as altitudes
+error-project-mtbo-terrain-required = Um mapa MTBO requer um modelo do terreno. Ainda não há um para esta zona.
 error-project-credentials-missing = os dados de { $name } exigem um login: defina as variáveis de ambiente { $user_env } (o nome de utilizador) e { $password_env } (a palavra-passe); a conta tem de ter encomendado: { $products }
 error-project-tiles-to-download = o modelo do terreno { $source } só pode ser descarregado depois de iniciar sessão. Mosaicos em falta: { $count }. Inicie sessão na página de cada mosaico, descarregue-o (cerca de { $size } MB), coloque-o em { $folder } e execute o freemapper de novo: { $tiles }. A lista também está em { $file }
 error-project-candidates-outdated = os candidatos OSM guardados não cobrem a área do mapa; executa `freemapper fetch`
@@ -814,6 +819,7 @@ cli-summary-ocad-old-candidates = O mapa OCAD ainda refere { $path } como mapa d
 cli-summary-ocad-left-out = Deixados fora do mapa OCAD: { $skipped } objetos e { $dropped } partes degeneradas
 cli-summary-ocad-symbols = No OCAD, escolhe Symbol > Load Colors and Symbols From… e seleciona o conjunto de símbolos oficial{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , o conjunto escolar da IOF 2019
        *[other] {" "}ISSprOM 2019
     }; este substitui os símbolos provisórios pelos de igual número.
@@ -1327,3 +1333,8 @@ permits-hint-state-forest = { $office ->
         [none] Segundo os dados abertos do estado federado, { $share } da área do mapa é floresta do estado federado do proprietário "{ $owner }".
        *[other] Segundo os dados abertos do estado federado, { $share } da área do mapa é floresta do estado federado do proprietário "{ $owner }". Competente: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".

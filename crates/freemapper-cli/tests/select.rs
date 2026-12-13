@@ -658,6 +658,48 @@ fn save_refuses_a_scale_outside_the_range() {
 }
 
 #[test]
+fn sport_and_map_kind_have_independent_defaults() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let project = dir.path().join("mtbo");
+    let selector = Selector::start_with_env(
+        &project,
+        cache.path(),
+        &["--kind", "sprint", "--sport", "mtbo"],
+        &[
+            ("FREEMAPPER_DEFAULT_SCALE_FOOT_SPRINT", "3000"),
+            ("FREEMAPPER_DEFAULT_SCALE_MTBO_SPRINT", "5500"),
+            ("FREEMAPPER_DEFAULT_SCALE_MTBO_FOREST", "10000"),
+        ],
+    );
+    let defaults = selector.project();
+    assert_eq!(defaults["kind"], "sprint");
+    assert_eq!(defaults["sport"], "mtbo");
+    assert_eq!(defaults["scale"], 5500);
+    assert_eq!(defaults["default_scales"]["foot"]["sprint"], 3000);
+    assert_eq!(defaults["default_scales"]["mtbo"]["forest"], 10000);
+
+    let (status, error) = selector.post(
+        "api/save",
+        json!({ "area": school_area(), "kind": "schoolyard", "sport": "mtbo", "scale": 7500,
+                "accept_unusual_scale": true }),
+    );
+    assert_eq!(status, 400, "{error}");
+    assert!(error["error"].as_str().unwrap().contains("1:1000"));
+    assert!(!project.join("freemapper.toml").exists());
+
+    let (status, saved) = selector.post(
+        "api/save",
+        json!({ "area": school_area(), "kind": "schoolyard", "sport": "mtbo" }),
+    );
+    assert_eq!(status, 200, "{saved}");
+    let saved = selector.project();
+    assert_eq!(saved["kind"], "schoolyard");
+    assert_eq!(saved["sport"], "mtbo");
+    assert_eq!(saved["scale"], 1000);
+}
+
+#[test]
 fn first_save_needs_no_revision() {
     let dir = tempfile::tempdir().unwrap();
     let cache = tempfile::tempdir().unwrap();

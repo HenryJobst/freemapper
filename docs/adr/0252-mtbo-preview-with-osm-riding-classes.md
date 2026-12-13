@@ -1,0 +1,30 @@
+# 0252. MTBO preview with OSM riding classes
+
+Date: 2026-12-13
+Status: Accepted
+
+[Issue #220](https://github.com/HenryJobst/freemapper/issues/220) asks for mountain bike orienteering starter maps.
+OSM records riding difficulty, surface, width and access. Riding speed and off-track permissions require a field survey.
+
+## Decision
+
+- Add `sport = "mtbo"` alongside the existing map kinds. Foot orienteering is the default.
+  Each sport and kind can override its initial scale via `FREEMAPPER_DEFAULT_SCALE_<SPORT>_<KIND>`.
+  The kind still sets its allowed scales, terrain processing and base symbols.
+- Overlay the ISMTBOM 2022 Revision 4 route symbols on the selected map kind. The [IOF PDF](https://www.orienteeringaustria.at/wp-content/uploads/2025/04/ISMTBOM-2022-Revision-4-January-2025.pdf)
+  uses CC BY-ND 4.0. The [Mapper ticket](https://github.com/OpenOrienteering/mapper/issues/1107) for a new set is open.
+  Implement 815–822 from the IOF dimensions in AGPL-licensed XML.
+- Classify width from OSM `width` with the revision's 1.8 m threshold, falling back to highway
+  class. Use the least favourable supported indication from `mtb:scale`, `tracktype`, `surface`
+  and `smoothness`. A supported paved road can use 502. Missing evidence, access restrictions, one-way information
+  and paths from other registers use the survey symbol 996 in the paths candidates. Off-track access requires a survey.
+- Exclude symbol 996 from training maps. Isolated dashed ways use the symbol minima. Close
+  parallel ways keep their separate geometry and can trigger a warning for the 0.5 mm gap at
+  the base scale. Building passages narrower than 1 mm at the base scale trigger a warning.
+  Apply minimum areas and widths to symbols 401, 402, 403 and 521.
+
+## Consequences
+
+The preview supports survey and editing. Full ISMTBOM symbols, topology, directional and conditional access,
+and checks of all graphical minimum widths require further work. The core suite needs its own MTBO kind.
+The bundled example uses synthetic geometry.

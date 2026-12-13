@@ -156,6 +156,7 @@ impl Page {
         });
         let defaults = Defaults {
             kind: MapKind::Schoolyard,
+            sport: freemapper::project::Sport::Foot,
             scale: None,
             title: None,
             from_agent: false,

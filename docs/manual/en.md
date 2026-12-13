@@ -848,6 +848,31 @@ freemapper run dammheide --training
 For a quick training take the training map (`--training`, chapter 10). For mapping you take the `.omap`, as for the
 other map kinds.
 
+### MTBO maps
+
+Choose MTBO under **Sport** when creating a project in either the browser or desktop app. Pick the
+**Map kind** independently. For example, run
+`freemapper init map --geojson area.geojson --kind schoolyard --sport mtbo`. MCP uses the
+`sport` parameter. The map kind controls its scale range and terrain processing. MTBO requires
+a terrain model.
+
+Set the suggested scale for any combination through `FREEMAPPER_DEFAULT_SCALE_<SPORT>_<KIND>`.
+For example, `FREEMAPPER_DEFAULT_SCALE_MTBO_FOREST=10000` defaults MTBO forest maps to 1:10000.
+Use `FOOT` for foot orienteering. This applies to new projects in the CLI, MCP and both apps.
+An explicitly selected scale takes precedence. Out-of-range defaults are ignored. Schoolyard
+maps use 1:1000.
+
+The preview draws the eight riding classes 815–822 of ISMTBOM 2022 Revision 4. For mapped paths, width
+or the OSM highway class distinguishes wide tracks from narrow paths. The slowest indication from
+`mtb:scale`, `tracktype`, `surface` and `smoothness` determines the speed class. Suitable paved roads
+with a known surface use 502. Access restrictions, one-way information and missing or insufficient
+evidence send the way to `templates/candidates-paths.omap` with its source tags. Background features use the
+symbols of the selected map kind.
+
+`--training` leaves those survey lines out, checks isolated dashed ways against their minimum lengths,
+and reports tight gaps in the network and between buildings. Check access, riding speed, junctions
+and off-track permissions in the field before using the map for training. See the [synthetic example](../../examples/mtbo-preview/README.md).
+
 ## 8. What the templates show
 
 The examples show the Kreuzgymnasium Dresden. Orthophoto, terrain and surface model: Quelle: GeoSN,

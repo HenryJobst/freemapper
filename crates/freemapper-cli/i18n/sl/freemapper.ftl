@@ -59,6 +59,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Izpuščeno iz karte OCAD: objektov { $skipped } (brez simbola za OCAD, brez območja ali zunaj risalnega območja OCAD ±2 m) in izrojenih delov črt ali lukenj { $dropped }.
 cli-ocad-load-symbols = V OCAD odpri Symbol > Load Colors and Symbols From… in izberi uradni nabor simbolov{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , šolski nabor IOF 2019
        *[other] {" "}ISSprOM 2019
     }; ta po številki nadomesti začasne simbole freemapperja.
@@ -267,6 +268,9 @@ page-kind = Vrsta karte
 page-schoolyard = Karta šolskega dvorišča (1:1000)
 page-sprint = Sprint karta (1:4000)
 page-forest = Gozdna karta (1:15000)
+page-sport = Šport
+page-foot = Orientacijski tek
+page-mtbo = MTBO
 page-scale = Merilo 1:
 page-scale-other = Drugo merilo…
 page-scale-unusual-notice = Neobičajno merilo. Za ta tip zemljevida so običajna merila { $usual }; freemapper ga nariše od 1:{ $min } do 1:{ $max }. Datoteke v tem merilu so lahko zunaj norme IOF. Potrdi merilo.
@@ -539,6 +543,7 @@ error-project-buildings-not-fetched = za to območje karte ni shranjenih stavb i
 error-project-orthophoto-not-fetched = za to območje karte ni shranjenega ortofota; najprej zaženi `freemapper fetch` z omrežjem
 error-project-terrain-not-fetched = za to območje karte ni shranjenega modela reliefa; najprej zaženi `freemapper fetch` z omrežjem
 error-project-terrain-required = gozdni zemljevid potrebuje model terena, ta regija pa ga še nima; tam naredite sprinterski ali šolski zemljevid ali počakajte, da dežela objavi višinske podatke
+error-project-mtbo-terrain-required = Karta MTBO potrebuje model reliefa. Za to območje še ni na voljo.
 error-project-credentials-missing = podatki za { $name } zahtevajo prijavo: nastavite okoljski spremenljivki { $user_env } (uporabniško ime) in { $password_env } (geslo); račun mora imeti naročeno: { $products }
 error-project-tiles-to-download = model reliefa { $source } je mogoče prenesti le po prijavi. Manjkajoče ploščice: { $count }. Prijavite se na strani vsake ploščice, jo prenesite (približno { $size } MB), jo shranite v { $folder } in znova zaženite freemapper: { $tiles }. Seznam je tudi v { $file }
 error-project-candidates-outdated = shranjeni kandidati OSM ne pokrivajo območja karte; zaženi `freemapper fetch`
@@ -820,6 +825,7 @@ cli-summary-ocad-old-candidates = Karta OCAD še vedno navaja { $path } kot kart
 cli-summary-ocad-left-out = Izpuščeno iz karte OCAD: objektov { $skipped } in izrojenih delov { $dropped }
 cli-summary-ocad-symbols = V OCAD odpri Symbol > Load Colors and Symbols From… in izberi uradni nabor simbolov{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , šolski nabor IOF 2019
        *[other] {" "}ISSprOM 2019
     }; ta po številki nadomesti začasne simbole.
@@ -1333,3 +1339,8 @@ permits-hint-state-forest = { $office ->
         [none] Po odprtih podatkih zvezne dežele je { $share } območja karte državni gozd lastnika „{ $owner }“.
        *[other] Po odprtih podatkih zvezne dežele je { $share } območja karte državni gozd lastnika „{ $owner }“. Pristojen: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".

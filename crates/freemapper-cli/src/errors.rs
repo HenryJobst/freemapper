@@ -228,6 +228,9 @@ impl Localize for ProjectError {
             }
             ProjectError::TerrainNotFetched => text(lang, "error-project-terrain-not-fetched", &[]),
             ProjectError::TerrainRequired => text(lang, "error-project-terrain-required", &[]),
+            ProjectError::MtboTerrainRequired => {
+                text(lang, "error-project-mtbo-terrain-required", &[])
+            }
             ProjectError::CredentialsMissing {
                 name,
                 user_env,

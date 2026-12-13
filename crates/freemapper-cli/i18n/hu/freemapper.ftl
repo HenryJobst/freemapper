@@ -55,6 +55,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Kihagyva az OCAD-térképből: { $skipped } objektum (nincs hozzá OCAD-jel, nincs területe, vagy az OCAD ±2 m-es rajzterületén kívül van) és { $dropped } elfajult vonalrész vagy lyuk.
 cli-ocad-load-symbols = Az OCAD-ban válassza a Symbol > Load Colors and Symbols From… menüpontot, és adja meg a hivatalos jelkulcsot{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] {" "}az IOF iskolai jelkulcs 2019
        *[other] {" "}ISSprOM 2019
     }; ez a freemapper helyettesítő jeleit szám szerint kicseréli.
@@ -255,6 +256,9 @@ page-kind = Térképfajta
 page-schoolyard = Iskolaudvari térkép (1:1000)
 page-sprint = Sprinttérkép (1:4000)
 page-forest = Erdei térkép (1:15000)
+page-sport = Sportág
+page-foot = Gyalogos tájfutás
+page-mtbo = MTBO
 page-scale = Méretarány 1:
 page-scale-other = Más méretarány…
 page-scale-unusual-notice = Szokatlan méretarány. Ennél a térképfajtánál a szokásos méretarányok: { $usual }; a freemapper 1:{ $min } és 1:{ $max } között rajzolja. Az ilyen méretarányú fájlok kívül eshetnek az IOF-normán. Kérjük, erősítse meg a méretarányt.
@@ -527,6 +531,7 @@ error-project-buildings-not-fetched = ehhez a térképterülethez nincs eltárol
 error-project-orthophoto-not-fetched = ehhez a térképterülethez nincs eltárolt ortofotó; előbb futtassa a `freemapper fetch` parancsot online
 error-project-terrain-not-fetched = ehhez a térképterülethez nincs eltárolt terepmodell; előbb futtassa a `freemapper fetch` parancsot online
 error-project-terrain-required = az erdőtérképhez domborzatmodell kell, ennek a területnek pedig még nincs; készítsen ott sprint- vagy iskolaudvar-térképet, vagy várjon, amíg a tartomány közzéteszi a magassági adatokat
+error-project-mtbo-terrain-required = Az MTBO-térképhez domborzatmodell kell. Ehhez a területhez még nincs ilyen modell.
 error-project-credentials-missing = { $name } adataihoz bejelentkezés kell: állítsa be a { $user_env } (felhasználónév) és { $password_env } (jelszó) környezeti változót; a fióknak meg kell rendelnie: { $products }
 error-project-tiles-to-download = a(z) { $source } terepmodell letöltéséhez bejelentkezés kell. Hiányzó csempék: { $count }. Jelentkezzen be minden csempe oldalán, töltse le (kb. { $size } MB), tegye a(z) { $folder } mappába, és futtassa újra a freemappert: { $tiles }. A lista a(z) { $file } fájlban is megvan
 error-project-candidates-outdated = a tárolt OSM-jelöltek nem fedik le a térképterületet; futtassa a `freemapper fetch` parancsot
@@ -806,6 +811,7 @@ cli-summary-ocad-old-candidates = Az OCAD-térkép még a(z) { $path } fájlt ne
 cli-summary-ocad-left-out = Kihagyva az OCAD-térképből: { $skipped } objektum és { $dropped } elfajult rész
 cli-summary-ocad-symbols = Az OCAD-ban válassza a Symbol > Load Colors and Symbols From… menüpontot, és adja meg a hivatalos jelkulcsot{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] {" "}az IOF iskolai jelkulcs 2019
        *[other] {" "}ISSprOM 2019
     }; ez a helyettesítő jeleket szám szerint kicseréli.
@@ -1319,3 +1325,8 @@ permits-hint-state-forest = { $office ->
         [none] A tartomány nyílt adatai szerint a térképterület { $share } része a(z) "{ $owner }" tulajdonos tartományi erdeje.
        *[other] A tartomány nyílt adatai szerint a térképterület { $share } része a(z) "{ $owner }" tulajdonos tartományi erdeje. Illetékes: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".

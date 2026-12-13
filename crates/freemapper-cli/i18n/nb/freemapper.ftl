@@ -55,6 +55,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Utelatt fra OCAD-kartet: { $skipped } objekter (ingen symbol for OCAD, ikke noe område, eller utenfor OCADs tegneområde på ±2 m) og { $dropped } degenererte linjedeler eller hull.
 cli-ocad-load-symbols = I OCAD velger du Symbol > Load Colors and Symbols From… og peker på det offisielle symbolsettet{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOFs skolesett 2019
        *[other] {" "}ISSprOM 2019
     }; det erstatter freemappers plassholdersymboler etter nummer.
@@ -255,6 +256,9 @@ page-kind = Karttype
 page-schoolyard = Skolegårdskart (1:1000)
 page-sprint = Sprintkart (1:4000)
 page-forest = Skogskart (1:15000)
+page-sport = Idrett
+page-foot = Orientering til fots
+page-mtbo = MTBO
 page-scale = Målestokk 1:
 page-scale-other = Annen målestokk…
 page-scale-unusual-notice = Ikke en vanlig målestokk. For denne korttypen er de vanlige { $usual }; freemapper tegner den fra 1:{ $min } til 1:{ $max }. Filer i denne målestokken kan havne utenfor IOF-normen. Bekreft målestokken.
@@ -527,6 +531,7 @@ error-project-buildings-not-fetched = ingen ALKIS-bygninger lagret for dette kar
 error-project-orthophoto-not-fetched = ikke noe ortofoto lagret for dette kartområdet; kjør `freemapper fetch` tilkoblet først
 error-project-terrain-not-fetched = ingen terrengmodell lagret for dette kartområdet; kjør `freemapper fetch` tilkoblet først
 error-project-terrain-required = et skogkart trenger en terrengmodell, og denne regionen har ingen ennå; lag et sprint- eller skolegårdskart der, eller vent til delstaten publiserer høydedata
+error-project-mtbo-terrain-required = Et MTBO-kart krever en terrengmodell. Området har ingen slik modell ennå.
 error-project-credentials-missing = dataene for { $name } krever innlogging: sett miljøvariablene { $user_env } (brukernavnet) og { $password_env } (passordet); kontoen må ha bestilt: { $products }
 error-project-tiles-to-download = terrengmodellen { $source } krever innlogging for nedlasting. Manglende fliser: { $count }. Logg inn på siden til hver flis, last den ned (ca. { $size } MB), legg den i { $folder } og kjør freemapper igjen: { $tiles }. Listen står også i { $file }
 error-project-candidates-outdated = de lagrede OSM-kandidatene dekker ikke kartområdet; kjør `freemapper fetch`
@@ -806,6 +811,7 @@ cli-summary-ocad-old-candidates = OCAD-kartet navngir fortsatt { $path } som bak
 cli-summary-ocad-left-out = Utelatt fra OCAD-kartet: { $skipped } objekter og { $dropped } degenererte deler
 cli-summary-ocad-symbols = I OCAD velger du Symbol > Load Colors and Symbols From… og peker på det offisielle symbolsettet{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOFs skolesett 2019
        *[other] {" "}ISSprOM 2019
     }; det erstatter plassholdersymbolene etter nummer.
@@ -1319,3 +1325,8 @@ permits-hint-state-forest = { $office ->
         [none] Ifølge delstatens åpne data er { $share } av kartområdet delstatsskog som eies av "{ $owner }".
        *[other] Ifølge delstatens åpne data er { $share } av kartområdet delstatsskog som eies av "{ $owner }". Ansvarlig: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".

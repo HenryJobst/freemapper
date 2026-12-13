@@ -59,6 +59,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Z mapy OCAD vynecháno: { $skipped } objektů (žádný symbol pro OCAD, žádná plocha nebo mimo kreslicí plochu OCAD ±2 m) a { $dropped } degenerovaných částí linií nebo děr.
 cli-ocad-load-symbols = V OCAD zvolte Symbol > Load Colors and Symbols From… a vyberte oficiální sadu symbolů{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , školní sadu IOF 2019
        *[other] {" "}ISSprOM 2019
     }; nahradí zástupné symboly freemapperu podle čísel.
@@ -265,6 +266,9 @@ page-kind = Typ mapy
 page-schoolyard = Mapa školního dvora (1:1000)
 page-sprint = Sprintová mapa (1:4000)
 page-forest = Lesní mapa (1:15000)
+page-sport = Disciplína
+page-foot = Pěší orientační běh
+page-mtbo = MTBO
 page-scale = Měřítko 1:
 page-scale-other = Jiné měřítko…
 page-scale-unusual-notice = Neobvyklé měřítko. Pro tento druh mapy jsou obvyklá měřítka { $usual }; freemapper jej kreslí od 1:{ $min } do 1:{ $max }. Soubory v tomto měřítku mohou být mimo normu IOF. Potvrďte prosím měřítko.
@@ -538,6 +542,7 @@ error-project-buildings-not-fetched = pro toto území mapy nejsou uloženy žá
 error-project-orthophoto-not-fetched = pro toto území mapy není uloženo žádné ortofoto; nejdřív spusťte online `freemapper fetch`
 error-project-terrain-not-fetched = pro toto území mapy není uložen žádný model terénu; nejdřív spusťte online `freemapper fetch`
 error-project-terrain-required = mapa lesa potřebuje model terénu a tato oblast zatím žádný nemá; vytvořte tam sprintovou nebo školní mapu, nebo počkejte, až země zveřejní výškové údaje
+error-project-mtbo-terrain-required = Mapa MTBO potřebuje model terénu. Pro tuto oblast zatím není k dispozici.
 error-project-credentials-missing = data pro { $name } vyžadují přihlášení: nastavte proměnné prostředí { $user_env } (uživatelské jméno) a { $password_env } (heslo); účet musí mít objednáno: { $products }
 error-project-tiles-to-download = model terénu { $source } lze stáhnout jen po přihlášení. Chybějící dlaždice: { $count }. Přihlaste se na stránce každé dlaždice, stáhněte ji (asi { $size } MB), uložte ji do { $folder } a spusťte freemapper znovu: { $tiles }. Seznam je také v { $file }
 error-project-candidates-outdated = uložení kandidáti OSM nepokrývají území mapy; spusťte `freemapper fetch`
@@ -817,6 +822,7 @@ cli-summary-ocad-old-candidates = Mapa OCAD stále uvádí { $path } jako mapu n
 cli-summary-ocad-left-out = Z mapy OCAD vynecháno: { $skipped } objektů a { $dropped } degenerovaných částí
 cli-summary-ocad-symbols = V OCAD zvolte Symbol > Load Colors and Symbols From… a vyberte oficiální sadu symbolů{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , školní sadu IOF 2019
        *[other] {" "}ISSprOM 2019
     }; nahradí zástupné symboly podle čísel.
@@ -1330,3 +1336,8 @@ permits-hint-state-forest = { $office ->
         [none] Podle otevřených dat spolkové země je { $share } území mapy les spolkové země vlastníka „{ $owner }“.
        *[other] Podle otevřených dat spolkové země je { $share } území mapy les spolkové země vlastníka „{ $owner }“. Příslušný úřad: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".

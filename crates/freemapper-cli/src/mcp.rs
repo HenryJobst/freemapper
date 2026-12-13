@@ -16,9 +16,9 @@ use freemapper::layers::{
 };
 use freemapper::places::{find_places, place_area};
 use freemapper::project::{
-    MapKind, ProjectFile, check_contour_interval, check_face_slope, check_steep_slope,
-    init_project, parse_green_thresholds, set_content, set_contour_interval, set_face_slope,
-    set_green_thresholds, set_steep_slope,
+    MapKind, ProjectFile, Sport, check_contour_interval, check_face_slope, check_steep_slope,
+    init_project_for_sport, parse_green_thresholds, set_content, set_contour_interval,
+    set_face_slope, set_green_thresholds, set_steep_slope,
 };
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -125,6 +125,8 @@ struct CreateProject {
     part: Option<usize>,
     /// "schoolyard" (default, 1:1000), "sprint" (1:4000) or "forest" (1:15000).
     kind: Option<String>,
+    /// Orienteering sport: "foot" (default) or "mtbo".
+    sport: Option<String>,
     /// Scale denominator: schoolyard 1000; sprint 500–8000 (usual 3000, 4000, 5000; default
     /// 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000). Any other scale in the
     /// range is refused unless accept_unusual_scale is true.
@@ -255,9 +257,10 @@ struct ProjectStatus {
 struct OpenAreaSelector {
     /// Project folder (absolute path or starting with ~); created when the user saves.
     dir: String,
-    /// Map kind of a new project: "schoolyard" (default, 1:1000), "sprint" (1:4000) or "forest"
-    /// (1:15000).
+    /// Map kind of a new project: "schoolyard" (default, 1:1000), "sprint" (1:4000) or "forest" (1:15000).
     kind: Option<String>,
+    /// Orienteering sport: "foot" (default) or "mtbo".
+    sport: Option<String>,
     /// Scale denominator of a new project: schoolyard 1000; sprint 500–8000 (usual 3000, 4000,
     /// 5000; default 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000); the page
     /// asks the user to confirm any other scale.
@@ -481,6 +484,14 @@ fn map_kind(kind: Option<&str>) -> Result<MapKind, String> {
     })
 }
 
+fn map_sport(sport: Option<&str>) -> Result<Sport, String> {
+    match sport {
+        None => Ok(Sport::Foot),
+        Some(name) => Sport::from_name(name)
+            .ok_or_else(|| t("error-project-unknown-sport", &[("sport", v(name))])),
+    }
+}
+
 fn role_name(role: LayerRole) -> &'static str {
     match role {
         LayerRole::Map => "map",
@@ -562,8 +573,7 @@ impl FreemapperServer {
 
     #[tool(
         description = "Create a project folder for a map area. Give osm_id (from find_place) or a \
-                       GeoJSON file. kind is schoolyard (1:1000, default), sprint (1:4000) or forest \
-                       (1:15000)."
+                       GeoJSON file. kind is schoolyard (1:1000, default), sprint (1:4000) or forest (1:15000). sport is foot (default) or mtbo."
     )]
     async fn create_project(
         &self,
@@ -576,6 +586,10 @@ impl FreemapperServer {
         let kind = match map_kind(req.kind.as_deref()) {
             Ok(kind) => kind,
             Err(e) => return failure(e),
+        };
+        let sport = match map_sport(req.sport.as_deref()) {
+            Ok(sport) => sport,
+            Err(error) => return failure(error),
         };
         let part = req.part;
         let area = match (req.osm_id, req.geojson) {
@@ -624,14 +638,16 @@ impl FreemapperServer {
             return failure(describe(&e));
         }
         let today = chrono::Local::now().date_naive();
-        match init_project(
+        match init_project_for_sport(
             &dir,
             &area,
             kind,
+            sport,
             req.scale,
             req.accept_unusual_scale.unwrap_or(false),
             today,
             req.title,
+            None,
         ) {
             Ok(project) => {
                 if let Err(e) = save_content(
@@ -931,6 +947,10 @@ impl FreemapperServer {
             Ok(kind) => kind,
             Err(e) => return failure(e),
         };
+        let sport = match map_sport(req.sport.as_deref()) {
+            Ok(sport) => sport,
+            Err(error) => return failure(error),
+        };
         let run = match pipeline::parse(
             pipeline::RunRequest {
                 offline: req.offline,
@@ -957,6 +977,7 @@ impl FreemapperServer {
             None => {
                 let defaults = Defaults {
                     kind,
+                    sport,
                     scale: req.scale,
                     title: req.title,
                     from_agent: true,

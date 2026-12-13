@@ -57,6 +57,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Izlaists no OCAD kartes: objekti { $skipped } (OCAD nav simbola, nav laukuma vai ārpus OCAD zīmēšanas apgabala ±2 m) un deģenerētas līniju daļas vai caurumi { $dropped }.
 cli-ocad-load-symbols = OCAD izvēlieties Symbol > Load Colors and Symbols From… un norādiet oficiālo simbolu kopu{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF skolu kopu 2019
        *[other] {" "}ISSprOM 2019
     }; tā aizstāj freemapper vietturu simbolus pēc numura.
@@ -261,6 +262,9 @@ page-kind = Kartes veids
 page-schoolyard = Skolas pagalma karte (1:1000)
 page-sprint = Sprinta karte (1:4000)
 page-forest = Meža karte (1:15000)
+page-sport = Sporta veids
+page-foot = Orientēšanās kājām
+page-mtbo = MTBO
 page-scale = Mērogs 1:
 page-scale-other = Cits mērogs…
 page-scale-unusual-notice = Neierasts mērogs. Šim kartes veidam parastie mērogi ir { $usual }; freemapper to zīmē no 1:{ $min } līdz 1:{ $max }. Faili šajā mērogā var neatbilst IOF normai. Lūdzu, apstipriniet mērogu.
@@ -534,6 +538,7 @@ error-project-buildings-not-fetched = šim kartes apgabalam nav saglabātu ALKIS
 error-project-orthophoto-not-fetched = šim kartes apgabalam nav saglabāta ortofoto; vispirms palaidiet `freemapper fetch` tiešsaistē
 error-project-terrain-not-fetched = šim kartes apgabalam nav saglabāta reljefa modeļa; vispirms palaidiet `freemapper fetch` tiešsaistē
 error-project-terrain-required = meža kartei vajag reljefa modeli, un šim reģionam tā vēl nav; izveidojiet tur sprinta vai skolas pagalma karti vai gaidiet, līdz zeme publicē augstuma datus
+error-project-mtbo-terrain-required = MTBO kartei vajadzīgs reljefa modelis. Šai teritorijai tā vēl nav.
 error-project-credentials-missing = { $name } datiem nepieciešama pieteikšanās: iestatiet vides mainīgos { $user_env } (lietotājvārds) un { $password_env } (parole); kontam jābūt pasūtītam: { $products }
 error-project-tiles-to-download = reljefa modeli { $source } var lejupielādēt tikai pēc pieteikšanās. Trūkstošās flīzes: { $count }. Piesakieties katras flīzes lapā, lejupielādējiet to (ap { $size } MB), ievietojiet mapē { $folder } un palaidiet freemapper vēlreiz: { $tiles }. Saraksts ir arī failā { $file }
 error-project-candidates-outdated = saglabātie OSM kandidāti neaptver kartes apgabalu; palaidiet `freemapper fetch`
@@ -813,6 +818,7 @@ cli-summary-ocad-old-candidates = OCAD karte joprojām norāda { $path } kā fon
 cli-summary-ocad-left-out = Izlaists no OCAD kartes: objekti { $skipped } un deģenerētas daļas { $dropped }
 cli-summary-ocad-symbols = OCAD izvēlieties Symbol > Load Colors and Symbols From… un norādiet oficiālo simbolu kopu{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF skolu kopu 2019
        *[other] {" "}ISSprOM 2019
     }; tā aizstāj vietturu simbolus pēc numura.
@@ -1326,3 +1332,8 @@ permits-hint-state-forest = { $office ->
         [none] Pēc federālās zemes atvērtajiem datiem { $share } kartes apgabala ir valsts mežs ar īpašnieku „{ $owner }“.
        *[other] Pēc federālās zemes atvērtajiem datiem { $share } kartes apgabala ir valsts mežs ar īpašnieku „{ $owner }“. Atbildīga: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".

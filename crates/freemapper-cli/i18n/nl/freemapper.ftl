@@ -55,6 +55,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Weggelaten uit de OCAD-kaart: { $skipped } objecten (geen symbool voor OCAD, geen vlak, of buiten het tekengebied van OCAD van ±2 m) en { $dropped } ontaarde lijndelen of gaten.
 cli-ocad-load-symbols = Kies in OCAD Symbol > Load Colors and Symbols From… en kies de officiële symboolset{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , de IOF-schoolset 2019
        *[other] {" "}ISSprOM 2019
     }; die vervangt de plaatsvervangende symbolen van freemapper op nummer.
@@ -255,6 +256,9 @@ page-kind = Kaarttype
 page-schoolyard = Schoolpleinkaart (1:1000)
 page-sprint = Sprintkaart (1:4000)
 page-forest = Boskaart (1:15000)
+page-sport = Sport
+page-foot = Oriëntatielopen te voet
+page-mtbo = MTBO
 page-scale = Schaal 1:
 page-scale-other = Andere schaal…
 page-scale-unusual-notice = Geen gebruikelijke schaal. Voor dit soort kaart zijn { $usual } gebruikelijk; freemapper tekent het van 1:{ $min } tot 1:{ $max }. Bestanden op deze schaal kunnen buiten de IOF-norm vallen. Bevestig de schaal.
@@ -527,6 +531,7 @@ error-project-buildings-not-fetched = geen ALKIS-gebouwen opgeslagen voor dit ka
 error-project-orthophoto-not-fetched = geen orthofoto opgeslagen voor dit kaartgebied; voer eerst `freemapper fetch` online uit
 error-project-terrain-not-fetched = geen terreinmodel opgeslagen voor dit kaartgebied; voer eerst `freemapper fetch` online uit
 error-project-terrain-required = een boskaart heeft een terreinmodel nodig en deze regio heeft er nog geen; maak daar een sprint- of schoolpleinkaart, of wacht tot de deelstaat hoogtegegevens publiceert
+error-project-mtbo-terrain-required = Een MTBO-kaart vereist een terreinmodel. Voor dit gebied is er nog geen beschikbaar.
 error-project-credentials-missing = de gegevens van { $name } vereisen een login: stel de omgevingsvariabelen { $user_env } (de gebruikersnaam) en { $password_env } (het wachtwoord) in; het account moet besteld hebben: { $products }
 error-project-tiles-to-download = het terreinmodel { $source } is alleen na inloggen te downloaden. Ontbrekende tegels: { $count }. Log in op de pagina van elke tegel, download hem (ongeveer { $size } MB), zet hem in { $folder } en start freemapper opnieuw: { $tiles }. De lijst staat ook in { $file }
 error-project-candidates-outdated = de opgeslagen OSM-kandidaten dekken het kaartgebied niet; voer `freemapper fetch` uit
@@ -806,6 +811,7 @@ cli-summary-ocad-old-candidates = De OCAD-kaart noemt { $path } nog als achtergr
 cli-summary-ocad-left-out = Weggelaten uit de OCAD-kaart: { $skipped } objecten en { $dropped } ontaarde delen
 cli-summary-ocad-symbols = Kies in OCAD Symbol > Load Colors and Symbols From… en kies de officiële symboolset{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , de IOF-schoolset 2019
        *[other] {" "}ISSprOM 2019
     }; die vervangt de plaatsvervangende symbolen op nummer.
@@ -1319,3 +1325,8 @@ permits-hint-state-forest = { $office ->
         [none] Volgens de open gegevens van de deelstaat is { $share } van het kaartgebied staatsbos van de eigenaar "{ $owner }".
        *[other] Volgens de open gegevens van de deelstaat is { $share } van het kaartgebied staatsbos van de eigenaar "{ $owner }". Verantwoordelijk: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".

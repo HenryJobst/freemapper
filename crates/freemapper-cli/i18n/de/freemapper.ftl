@@ -55,6 +55,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Nicht in der OCAD-Karte: { $skipped } Objekte (kein Symbol für OCAD, keine Fläche oder außerhalb der Zeichenfläche von OCAD von ±2 m) und { $dropped } entartete Linienteile oder Löcher.
 cli-ocad-load-symbols = Wählen Sie in OCAD Symbol > Farben und Symbole laden von … und nehmen Sie den offiziellen Symbolsatz{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , den IOF-Schulsatz 2019
        *[other] {" "}ISSprOM 2019
     }; er ersetzt die Platzhaltersymbole von freemapper anhand der Nummern.
@@ -255,6 +256,9 @@ page-kind = Kartenart
 page-schoolyard = Schulhofkarte (1:1000)
 page-sprint = Sprintkarte (1:4000)
 page-forest = Waldkarte (1:15000)
+page-sport = Sportart
+page-foot = Fuß-OL
+page-mtbo = MTBO
 page-scale = Maßstab 1:
 page-scale-other = Anderer Maßstab…
 page-scale-unusual-notice = Kein üblicher Maßstab. Für diese Kartenart üblich sind { $usual }; freemapper zeichnet sie von 1:{ $min } bis 1:{ $max }. Dateien in diesem Maßstab liegen womöglich außerhalb der IOF-Norm. Bitte bestätigen Sie den Maßstab.
@@ -527,6 +531,7 @@ error-project-buildings-not-fetched = Für dieses Kartengebiet sind keine ALKIS-
 error-project-orthophoto-not-fetched = Für dieses Kartengebiet ist kein Orthophoto gespeichert; rufen Sie zuerst `freemapper fetch` mit Netzverbindung auf
 error-project-terrain-not-fetched = Für dieses Kartengebiet ist kein Geländemodell gespeichert; rufen Sie zuerst `freemapper fetch` mit Netzverbindung auf
 error-project-terrain-required = Eine Waldkarte braucht ein Geländemodell, und diese Region hat noch keines; legen Sie dort eine Sprint- oder Schulhofkarte an oder warten Sie, bis das Land Höhendaten veröffentlicht
+error-project-mtbo-terrain-required = Eine MTBO-Karte braucht ein Geländemodell. Für dieses Gebiet gibt es noch keines.
 error-project-credentials-missing = Die Daten von { $name } brauchen eine Anmeldung: Setzen Sie die Umgebungsvariablen { $user_env } (der Benutzername) und { $password_env } (das Passwort); das Konto muss bestellt haben: { $products }
 error-project-tiles-to-download = das Geländemodell { $source } lässt sich nur nach einer Anmeldung herunterladen. Fehlende Kacheln: { $count }. Melden Sie sich auf der Seite jeder Kachel an, laden Sie sie herunter (etwa { $size } MB), legen Sie sie in { $folder } und starten Sie freemapper erneut: { $tiles }. Die Liste steht auch in { $file }
 error-project-candidates-outdated = Die gespeicherten OSM-Kandidaten decken das Kartengebiet nicht ab; rufen Sie `freemapper fetch` auf
@@ -815,6 +820,7 @@ cli-summary-ocad-left-out = In der OCAD-Karte fehlen: { $skipped ->
     }
 cli-summary-ocad-symbols = Wählen Sie in OCAD Symbol > Farben und Symbole laden von … und nehmen Sie den offiziellen Symbolsatz{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , den IOF-Schulsatz 2019
        *[other] {" "}ISSprOM 2019
     }; er ersetzt die Platzhaltersymbole nach ihrer Nummer.
@@ -1336,3 +1342,8 @@ permits-hint-state-forest = { $office ->
         [none] Laut den offenen Daten des Bundeslandes sind { $share } des Kartengebiets Staatswald des Eigentümers „{ $owner }“.
        *[other] Laut den offenen Daten des Bundeslandes sind { $share } des Kartengebiets Staatswald des Eigentümers „{ $owner }“. Zuständig: { $office }.
     }
+
+
+error-project-unknown-sport = Unbekannte Sportart { $sport }. Möglich sind foot und mtbo.
+help-arg-sport = Sportart für das neue Projekt
+mcp-param-sport = "foot" (Standard) oder "mtbo".

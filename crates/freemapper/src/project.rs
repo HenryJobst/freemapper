@@ -172,6 +172,8 @@ pub enum ProjectError {
         "a forest map needs a terrain model, and this region has none yet; make a sprint or schoolyard map there, or wait until the state publishes heights"
     )]
     TerrainRequired,
+    #[error("an MTBO map needs a terrain model, and this region has none yet")]
+    MtboTerrainRequired,
     #[error(
         "the data of {name} need a login: set the environment variables {user_env} (the user name) and {password_env} (the password); the account must have ordered: {}",
         .products.join(", ")
@@ -233,11 +235,7 @@ pub enum ScaleClass {
     Unusual,
 }
 
-/// Kind of orienteering map; selects norm, symbol set and default scale.
-///
-/// These are the kinds freemapper writes. The suite's definition is
-/// [`freemapper_contract::MapKind`] (ADR 0095): names and scales come from there, and the code
-/// here branches on the kinds it can build.
+/// Kind of orienteering map. The suite contract defines its scales (ADR 0095).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum MapKind {
@@ -247,8 +245,44 @@ pub enum MapKind {
     Forest,
 }
 
-/// `1:500 to 1:8000` for `min` 500 and `max` 8000 joined by `between`, or `1:1000` when both
-/// are 1000.
+/// The sport controls how routes are drawn, independently of the kind of map.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Sport {
+    #[default]
+    Foot,
+    Mtbo,
+}
+
+impl Sport {
+    pub const ALL: [Self; 2] = [Self::Foot, Self::Mtbo];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Foot => "foot",
+            Self::Mtbo => "mtbo",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|sport| sport.name() == name)
+    }
+
+    /// The default for one sport and kind can be overridden without changing either range.
+    pub fn default_scale(self, kind: MapKind) -> u32 {
+        let key = format!(
+            "FREEMAPPER_DEFAULT_SCALE_{}_{}",
+            self.name().to_ascii_uppercase(),
+            kind.name().to_ascii_uppercase(),
+        );
+        std::env::var(key)
+            .ok()
+            .and_then(|value| value.parse::<u32>().ok())
+            .filter(|&value| kind.check_scale(value).is_ok())
+            .unwrap_or_else(|| kind.default_scale())
+    }
+}
+
 /// The usual scales of the kind named `kind` as the texts list them, `1:3000, 1:4000, 1:5000`; empty for
 /// a name that is no kind.
 pub fn usual_scales_text(kind: &str) -> String {
@@ -273,9 +307,9 @@ fn scale_range_text(min: u32, max: u32, between: &str) -> String {
 
 impl MapKind {
     /// Every kind freemapper writes.
-    pub const ALL: [MapKind; 3] = [MapKind::Schoolyard, MapKind::Sprint, MapKind::Forest];
+    pub const ALL: [MapKind; 3] = [Self::Schoolyard, Self::Sprint, Self::Forest];
 
-    /// The same kind in the words of the suite contract.
+    /// The equivalent kind in the shared suite contract.
     pub fn contract(self) -> freemapper_contract::MapKind {
         match self {
             Self::Schoolyard => freemapper_contract::MapKind::Schoolyard,
@@ -293,15 +327,13 @@ impl MapKind {
         self.contract().base_scale()
     }
 
-    /// The usual map scales of this kind, the ones a UI lists: sprint 1:3000, 1:4000 and
-    /// 1:5000, forest 1:7500, 1:10000 and 1:15000, schoolyard 1:1000. Any other scale in
-    /// [`MapKind::scale_range`] is unusual: freemapper draws it, but only after a confirmation.
+    /// The map scales a UI lists. For schoolyard this is the only valid scale.
+    /// Sprint and forest also accept unusual scales after a confirmation.
     pub fn allowed_scales(self) -> &'static [u32] {
         self.contract().drawing_scales()
     }
 
-    /// The scales a map of this kind may be drawn at, ends included: sprint 1:500 to 1:8000,
-    /// forest 1:5000 to 1:25000, schoolyard 1:1000 only.
+    /// The lowest and highest denominators, both included.
     pub fn scale_range(self) -> RangeInclusive<u32> {
         self.contract().scale_range()
     }
@@ -309,6 +341,16 @@ impl MapKind {
     /// The lower-case name, as `freemapper.toml` and the command line write it.
     pub fn name(self) -> &'static str {
         self.contract().name()
+    }
+
+    /// Whether a scale between the listed scales can be entered.
+    pub fn accepts_unusual_scales(self) -> bool {
+        matches!(self, Self::Sprint | Self::Forest)
+    }
+
+    /// Whether this kind needs a terrain model and uses the automatic forest contour interval.
+    pub fn uses_forest_terrain(self) -> bool {
+        matches!(self, Self::Forest)
     }
 
     /// The range of the kind joined by `between`: `1:500 to 1:8000`, or `1:1000` for a kind of
@@ -327,7 +369,7 @@ impl MapKind {
         if self.allowed_scales().contains(&scale) {
             return Ok(ScaleClass::Usual);
         }
-        if self.scale_range().contains(&scale) {
+        if self.accepts_unusual_scales() && self.scale_range().contains(&scale) {
             return Ok(ScaleClass::Unusual);
         }
         let range = self.scale_range();
@@ -374,6 +416,18 @@ impl MapKind {
             Self::Forest => {
                 SymbolSet::isom_2017_2(self.symbol_enlargement(scale)).with_sheet_symbols()
             }
+        }
+    }
+
+    /// The base symbols of this map kind with the route symbols for the chosen sport.
+    pub fn symbol_set_for(self, sport: Sport, scale: u32) -> SymbolSet {
+        match (sport, self) {
+            (Sport::Foot, _) => self.symbol_set(scale),
+            (Sport::Mtbo, Self::Forest) => {
+                SymbolSet::ismtbom_2022(scale, if scale <= 10_000 { 1.5 } else { 1.0 })
+                    .with_sheet_symbols()
+            }
+            (Sport::Mtbo, _) => self.symbol_set(scale).with_mtbo_routes(scale, 1.5),
         }
     }
 
@@ -449,6 +503,8 @@ pub struct PaperFrame {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectFile {
     pub map_kind: MapKind,
+    #[serde(default, skip_serializing_if = "is_foot")]
+    pub sport: Sport,
     pub scale_denominator: u32,
     pub declination_date: NaiveDate,
     pub buffer_m: f64,
@@ -623,7 +679,27 @@ impl AlkisRecord {
     }
 }
 
+fn is_foot(sport: &Sport) -> bool {
+    *sport == Sport::Foot
+}
+
 impl ProjectFile {
+    pub fn symbol_set(&self) -> SymbolSet {
+        self.map_kind
+            .symbol_set_for(self.sport, self.scale_denominator)
+    }
+
+    fn needs_terrain(&self) -> bool {
+        self.map_kind.uses_forest_terrain() || self.sport == Sport::Mtbo
+    }
+
+    fn terrain_required(&self) -> ProjectError {
+        match self.sport {
+            Sport::Foot => ProjectError::TerrainRequired,
+            Sport::Mtbo => ProjectError::MtboTerrainRequired,
+        }
+    }
+
     /// The project file in `dir`, without the entries [`ProjectFile::load_reporting`] warns
     /// about.
     pub fn load(dir: &Path) -> Result<Self, ProjectError> {
@@ -639,8 +715,20 @@ impl ProjectFile {
     ) -> Result<Self, ProjectError> {
         let path = dir.join(PROJECT_FILE_NAME);
         let text = std::fs::read_to_string(&path).map_err(|e| ProjectError::Io(path, e))?;
-        let mut project: Self =
-            toml::from_str(&text).map_err(|e| ProjectError::Toml(e.to_string()))?;
+        let mut project: Self = toml::from_str(&text)
+            .or_else(|error| {
+                // Projects created with the first MTBO preview used a combined map kind.
+                let mut legacy: toml::Table = toml::from_str(&text).map_err(|_| error.clone())?;
+                if legacy.get("map_kind").and_then(toml::Value::as_str) != Some("mtbo")
+                    || legacy.contains_key("sport")
+                {
+                    return Err(error);
+                }
+                legacy.insert("map_kind".into(), toml::Value::String("forest".into()));
+                legacy.insert("sport".into(), toml::Value::String("mtbo".into()));
+                legacy.try_into()
+            })
+            .map_err(|e| ProjectError::Toml(e.to_string()))?;
         if let Some(interval) = project.contour_interval_m {
             check_contour_interval(interval)?;
         }
@@ -891,8 +979,38 @@ pub fn init_project_with_content(
     title: Option<String>,
     content: Option<ContentSettings>,
 ) -> Result<ProjectFile, ProjectError> {
-    let scale_denominator = scale_denominator.unwrap_or(map_kind.default_scale());
-    if map_kind.check_scale(scale_denominator)? == ScaleClass::Unusual && !accept_unusual_scale {
+    init_project_for_sport(
+        dir,
+        area,
+        map_kind,
+        Sport::Foot,
+        scale_denominator,
+        accept_unusual_scale,
+        declination_date,
+        title,
+        content,
+    )
+}
+
+/// Initializes a project with an independently selected map kind and sport.
+#[allow(clippy::too_many_arguments)]
+pub fn init_project_for_sport(
+    dir: &Path,
+    area: &MapArea,
+    map_kind: MapKind,
+    sport: Sport,
+    scale_denominator: Option<u32>,
+    accept_unusual_scale: bool,
+    declination_date: NaiveDate,
+    title: Option<String>,
+    content: Option<ContentSettings>,
+) -> Result<ProjectFile, ProjectError> {
+    let explicit = scale_denominator.is_some();
+    let scale_denominator = scale_denominator.unwrap_or_else(|| sport.default_scale(map_kind));
+    if map_kind.check_scale(scale_denominator)? == ScaleClass::Unusual
+        && explicit
+        && !accept_unusual_scale
+    {
         return Err(ProjectError::UnusualScaleNotConfirmed {
             kind: map_kind.name(),
             scale: scale_denominator,
@@ -915,6 +1033,7 @@ pub fn init_project_with_content(
     std::fs::create_dir_all(dir).map_err(|e| ProjectError::Io(dir.to_path_buf(), e))?;
     let project = ProjectFile {
         map_kind,
+        sport,
         scale_denominator,
         declination_date,
         buffer_m: map_kind.default_buffer_m(),
@@ -1677,10 +1796,10 @@ fn fetch_project_parts(
         progress(note!("warning-beyond-coverage"));
     }
     // A forest map is made of the terrain: refuse it before anything is downloaded (ADR 0227).
-    if project.map_kind == MapKind::Forest
+    if project.needs_terrain()
         && (osm_only(&region_bbox) || !raster_backend(&region_bbox)?.has_terrain())
     {
-        return Err(ProjectError::TerrainRequired);
+        return Err(project.terrain_required());
     }
     // Offline nothing is downloaded, so nothing needs room.
     let plan = match mode {
@@ -2200,7 +2319,7 @@ fn fetch_osm_into(
             Err(e) => return Err(e.into()),
         }
     }
-    let rules = Rules::embedded();
+    let rules = Rules::embedded().with_sport(project.sport);
     let mut parts = Vec::new();
     for (source, extract) in &extracts {
         progress(note!(
@@ -2601,7 +2720,7 @@ pub fn stored_nas_layers(
 
 /// Whether a map of `kind` uses the city tree cadastres; a forest map draws none of their trees.
 fn fetches_tree_registers(kind: MapKind) -> bool {
-    kind != MapKind::Forest
+    !kind.uses_forest_terrain()
 }
 
 /// Downloads the city tree cadastres for `area` to `TREE_LAYERS_DIR` and returns the records
@@ -2805,7 +2924,7 @@ fn derive_orthophoto(
 
 /// The derive of a map whose region has OSM only: no template, and no forest map.
 fn derive_without_rasters(kind: MapKind) -> Result<Vec<PathBuf>, ProjectError> {
-    if kind == MapKind::Forest {
+    if kind.uses_forest_terrain() {
         return Err(ProjectError::TerrainRequired);
     }
     Ok(Vec::new())
@@ -2876,6 +2995,9 @@ pub fn derive_project_cancellable(
     check_folders(dir, &WRITTEN_FOLDERS)?;
     // A region with OSM only has no raster to derive: the export draws the OSM objects.
     if osm_only(&project.region_bbox()?) {
+        if project.sport == Sport::Mtbo {
+            return Err(project.terrain_required());
+        }
         return derive_without_rasters(project.map_kind);
     }
     if project.tiles.is_empty() && project.terrain.is_none() && project.orthophoto.is_none() {
@@ -2884,8 +3006,8 @@ pub fn derive_project_cancellable(
     let bbox = project.bbox()?;
     let region_bbox = project.region_bbox()?;
     let has_terrain = raster_backend(&region_bbox)?.has_terrain();
-    if !has_terrain && project.map_kind == MapKind::Forest {
-        return Err(ProjectError::TerrainRequired);
+    if !has_terrain && project.needs_terrain() {
+        return Err(project.terrain_required());
     }
     let inputs = raster_backend(&region_bbox)?.derive_inputs(
         &DeriveEnv {
@@ -3010,7 +3132,7 @@ pub fn derive_project_cancellable(
     let interval = match project.contour_interval_m {
         Some(interval) => interval,
         None if coarse_terrain => 10.0,
-        None if project.map_kind == MapKind::Forest => {
+        None if project.map_kind.uses_forest_terrain() => {
             let map_area = project.area()?.projected_polygon_in(project.crs());
             contour_interval_for(
                 project.map_kind,
@@ -3641,6 +3763,7 @@ pub mod golden {
         ];
         let date = NaiveDate::from_ymd_opt(year, 6, 15).expect("valid date");
         let mut project = ProjectFile {
+            sport: Sport::Foot,
             map_kind: crate::project::MapKind::Sprint,
             scale_denominator: 4000,
             declination_date: date,
@@ -6563,6 +6686,7 @@ mod tests {
     fn project_file_roundtrip() {
         let dir = tempfile::tempdir().unwrap();
         let file = ProjectFile {
+            sport: Sport::Foot,
             map_kind: MapKind::Schoolyard,
             scale_denominator: 1000,
             declination_date: NaiveDate::from_ymd_opt(2026, 11, 7).unwrap(),
@@ -15680,6 +15804,91 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     #[test]
+    fn mtbo_project_routes_uncertain_ways_to_paths_and_keeps_them_out_of_training() {
+        for kind in MapKind::ALL {
+            let fetcher = MapFetcher::default();
+            let (dir, _cache_dir) = forest_with_ways(
+                &fetcher,
+                &[
+                    (
+                        "way/220001",
+                        &[("highway", "track"), ("tracktype", "grade1")],
+                    ),
+                    ("way/220002", &[("highway", "path")]),
+                ],
+            );
+            let mut project = ProjectFile::load(dir.path()).unwrap();
+            project.map_kind = kind;
+            project.scale_denominator = kind.default_scale();
+            project.sport = Sport::Mtbo;
+            project.content = Some(ContentSettings::with_profile(
+                crate::build::content::Profile::Full,
+            ));
+            project.save(dir.path()).unwrap();
+
+            let map = std::fs::read_to_string(export_starter_project(dir.path(), false).unwrap())
+                .unwrap();
+            assert!(map.contains(r#"id="ISMTBOM 2022""#));
+            assert!(map.contains("way/220001"));
+            assert!(!map.contains("way/220002"));
+            let paths = std::fs::read_to_string(dir.path().join("templates/candidates-paths.omap"))
+                .unwrap();
+            assert!(paths.contains("way/220002"));
+            let training =
+                export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
+            let training_map = std::fs::read_to_string(training.map).unwrap();
+            assert!(training_map.contains("way/220001"));
+            assert!(!training_map.contains("way/220002"));
+            assert!(std::fs::read(training.pdf).unwrap().starts_with(b"%PDF-"));
+        }
+    }
+
+    #[test]
+    fn legacy_mtbo_project_loads_as_a_forest_map_for_mtbo() {
+        let dir = tempfile::tempdir().unwrap();
+        let area = fixture_area();
+        init_project(
+            dir.path(),
+            &area,
+            MapKind::Forest,
+            Some(10000),
+            false,
+            "2026-12-13".parse().unwrap(),
+            None,
+        )
+        .unwrap();
+        let file = dir.path().join(PROJECT_FILE_NAME);
+        let text = std::fs::read_to_string(&file).unwrap().replacen(
+            "map_kind = \"forest\"",
+            "map_kind = \"mtbo\"",
+            1,
+        );
+        std::fs::write(&file, text).unwrap();
+        let project = ProjectFile::load(dir.path()).unwrap();
+        assert_eq!(project.map_kind, MapKind::Forest);
+        assert_eq!(project.sport, Sport::Mtbo);
+        assert_eq!(project.scale_denominator, 10000);
+    }
+
+    #[test]
+    fn mtbo_symbols_are_available_for_every_map_kind() {
+        for (kind, scale) in [
+            (MapKind::Schoolyard, 1000),
+            (MapKind::Sprint, 4000),
+            (MapKind::Forest, 15000),
+        ] {
+            assert_eq!(kind.check_scale(scale).unwrap(), ScaleClass::Usual);
+            let set = kind.symbol_set_for(Sport::Mtbo, scale);
+            assert!(set.is_mtbo());
+            assert_eq!(set.scale_denominator, scale);
+            for code in ["502", "601", "815", "822", "996"] {
+                assert!(set.id_for_code(code).is_some(), "{kind:?}: {code}");
+            }
+            assert!(!kind.symbol_set(scale).is_mtbo());
+        }
+    }
+
+    #[test]
     fn a_forest_map_without_paths_or_land_use_is_written() {
         let fetcher = MapFetcher::default();
         let (dir, _cache_dir) = forest_with_ways(&fetcher, &[]);
@@ -16923,7 +17132,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             project.declination_date,
         )
         .unwrap();
-        let symbol_set = project.map_kind.symbol_set(project.scale_denominator);
+        let symbol_set = project.symbol_set();
         let rect = |w: f64, s: f64, width: f64, height: f64| {
             Polygon::new(
                 LineString::from(vec![
@@ -17818,7 +18027,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let mut theirs = written.clone();
         theirs.sort();
         assert_eq!(ours, theirs);
-        for kind in MapKind::ALL {
+        for kind in MapKind::ALL.into_iter() {
             assert_eq!(MapKind::from_name(kind.name()), Some(kind));
             // What serde writes into freemapper.toml is the contract's name.
             let written = serde_json::to_value(kind).unwrap();
@@ -17851,7 +18060,9 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let (dir, _cache_dir) = match kind {
             MapKind::Schoolyard => derived_school(&fetcher),
             MapKind::Sprint => sprint_with_ways(&fetcher),
-            MapKind::Forest => unreachable!("core has no contract fixture of a forest map yet"),
+            MapKind::Forest => {
+                unreachable!("core has no contract fixture of this kind yet")
+            }
         };
         let mut project = ProjectFile::load(dir.path()).unwrap();
         project.title = Some("Clara-Zetkin-Schule".to_string());

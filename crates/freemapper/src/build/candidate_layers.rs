@@ -124,7 +124,7 @@ impl CandidateLayer {
             100..=299 => CandidateLayer::Terrain,
             300..=399 => CandidateLayer::Water,
             400..=499 => CandidateLayer::Vegetation,
-            501..=509 | 512 | 532 => CandidateLayer::Paths,
+            501..=509 | 512 | 532 | 815..=822 | 996 => CandidateLayer::Paths,
             513..=519 => CandidateLayer::Barriers,
             520 | 709 => CandidateLayer::OutOfBounds,
             500..=999 => CandidateLayer::Features,

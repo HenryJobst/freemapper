@@ -50,12 +50,13 @@ use freemapper::build::content::ContentSettings;
 use freemapper::fetch::{Cache, FetchMode, HttpFetcher};
 use freemapper::places::{find_places, place_area};
 use freemapper::project::{
-    MapKind, MapOutcome, OcadOutcome, PdfSources, ProjectFile, TrainingOutcome, derive_project,
-    export_candidates_pdf_from, export_map_preview_or_warn, export_ocad_from, export_pdf_from,
-    export_starter_project_from, export_training_from, export_training_views, fetch_project,
-    init_project, kept_map_lacks_paper_frames, map_path, parse_contour_interval, parse_face_slope,
-    parse_green_thresholds, parse_steep_slope, set_content, set_contour_interval, set_face_slope,
-    set_green_thresholds, set_steep_slope, starter_documents, write_paper_frame_template,
+    MapKind, MapOutcome, OcadOutcome, PdfSources, ProjectFile, Sport, TrainingOutcome,
+    derive_project, export_candidates_pdf_from, export_map_preview_or_warn, export_ocad_from,
+    export_pdf_from, export_starter_project_from, export_training_from, export_training_views,
+    fetch_project, init_project_for_sport, kept_map_lacks_paper_frames, map_path,
+    parse_contour_interval, parse_face_slope, parse_green_thresholds, parse_steep_slope,
+    set_content, set_contour_interval, set_face_slope, set_green_thresholds, set_steep_slope,
+    starter_documents, write_paper_frame_template,
 };
 
 use text::{n, text, v};
@@ -110,6 +111,9 @@ enum Commands {
         /// Map kind.
         #[arg(long, value_enum, default_value_t = Kind::Schoolyard)]
         kind: Kind,
+        /// Orienteering sport.
+        #[arg(long, value_enum, default_value_t = SportArg::Foot)]
+        sport: SportArg,
         /// Scale denominator of a new project: schoolyard 1000; sprint 500–8000 (usual 3000, 4000,
         /// 5000; default 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000); other
         /// scales need --accept-unusual-scale
@@ -279,6 +283,9 @@ enum Commands {
         /// Map kind of a new project.
         #[arg(long, value_enum, default_value_t = Kind::Schoolyard)]
         kind: Kind,
+        /// Orienteering sport.
+        #[arg(long, value_enum, default_value_t = SportArg::Foot)]
+        sport: SportArg,
         /// Scale denominator of a new project: schoolyard 1000; sprint 500–8000 (usual 3000, 4000,
         /// 5000; default 4000); forest 5000–25000 (usual 7500, 10000, 15000; default 15000); the
         /// page asks you to confirm any other scale
@@ -1029,6 +1036,21 @@ impl From<Kind> for MapKind {
     }
 }
 
+#[derive(Clone, Copy, ValueEnum)]
+enum SportArg {
+    Foot,
+    Mtbo,
+}
+
+impl From<SportArg> for Sport {
+    fn from(sport: SportArg) -> Self {
+        match sport {
+            SportArg::Foot => Sport::Foot,
+            SportArg::Mtbo => Sport::Mtbo,
+        }
+    }
+}
+
 /// Whether the program was most likely started by a double click in the file manager: without any
 /// argument, on a console. On Windows a bare `freemapper` typed in a terminal looks the same. On
 /// macOS the Finder has Terminal call the program by its full path from the home folder
@@ -1271,6 +1293,7 @@ fn run(
             area,
             part,
             kind,
+            sport,
             scale,
             accept_unusual_scale,
             title,
@@ -1293,14 +1316,16 @@ fn run(
                 parse_green_thresholds(asked)?;
             }
             let today = chrono::Local::now().date_naive();
-            let project = init_project(
+            let project = init_project_for_sport(
                 &dir,
                 &area,
                 kind.into(),
+                sport.into(),
                 scale,
                 accept_unusual_scale,
                 today,
                 title,
+                None,
             )?;
             println!(
                 "{}",
@@ -1527,6 +1552,7 @@ fn run(
         Commands::Select {
             dir,
             kind,
+            sport,
             scale,
             title,
             no_browser,
@@ -1543,6 +1569,7 @@ fn run(
             let cache = cache.cache()?;
             let defaults = select::Defaults {
                 kind: kind.into(),
+                sport: sport.into(),
                 scale,
                 title,
                 from_agent: false,

@@ -55,6 +55,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Left out of the OCAD map: { $skipped } objects (no symbol for OCAD, no area, or outside OCAD's drawing area of ±2 m) and { $dropped } degenerate line parts or holes.
 cli-ocad-load-symbols = In OCAD, choose Symbol > Load Colors and Symbols From… and pick the official symbol set{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , the IOF school set 2019
        *[other] {" "}ISSprOM 2019
     }; it replaces freemapper's placeholder symbols by number.
@@ -255,6 +256,9 @@ page-kind = Map kind
 page-schoolyard = Schoolyard map (1:1000)
 page-sprint = Sprint map (1:4000)
 page-forest = Forest map (1:15000)
+page-sport = Sport
+page-foot = Foot orienteering
+page-mtbo = MTBO
 page-scale = Scale 1:
 page-scale-other = Other scale…
 page-scale-unusual-notice = Not a usual scale. For this kind of map the usual ones are { $usual }; freemapper draws it from 1:{ $min } to 1:{ $max }. Files at this scale may lie outside the IOF norm. Please confirm the scale.
@@ -527,6 +531,7 @@ error-project-buildings-not-fetched = no ALKIS buildings stored for this map are
 error-project-orthophoto-not-fetched = no orthophoto stored for this map area; run `freemapper fetch` online first
 error-project-terrain-not-fetched = no terrain model stored for this map area; run `freemapper fetch` online first
 error-project-terrain-required = a forest map needs a terrain model, and this region has none yet; make a sprint or schoolyard map there, or wait until the state publishes heights
+error-project-mtbo-terrain-required = An MTBO map needs a terrain model, and this region has none yet.
 error-project-credentials-missing = the data of { $name } need a login: set the environment variables { $user_env } (the user name) and { $password_env } (the password); the account must have ordered: { $products }
 error-project-tiles-to-download = the terrain model { $source } needs a login to download. Missing tiles: { $count }. Log in at the page of each, download it (about { $size } MB), put it into { $folder } and run freemapper again: { $tiles }. The list is also in { $file }
 error-project-candidates-outdated = the stored OSM candidates do not cover the map area; run `freemapper fetch`
@@ -806,6 +811,7 @@ cli-summary-ocad-old-candidates = The OCAD map still names { $path } as a backgr
 cli-summary-ocad-left-out = Left out of the OCAD map: { $skipped } objects and { $dropped } degenerate parts
 cli-summary-ocad-symbols = In OCAD, choose Symbol > Load Colors and Symbols From… and pick the official symbol set{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , the IOF school set 2019
        *[other] {" "}ISSprOM 2019
     }; it replaces the placeholder symbols by number.
@@ -838,7 +844,7 @@ mcp-page-next = Ask the user to choose the area on the page, press Save and then
 mcp-preview-of = Preview of { $layer }
 mcp-permits-next = The permit notes are being made. Poll project_status with this job_id; when it is finished, permits_md holds the text of permits.md. Pass it on as a hint, not legal advice.
 mcp-tool-check-update = Whether a newer freemapper release exists: its version, release date, release notes and download size, or that this one is up to date. Installs nothing.
-mcp-tool-create-project = Create a project folder for a map area. Give osm_id (from find_place) or a GeoJSON file. kind is schoolyard (1:1000, default), sprint (1:4000) or forest (1:15000).
+mcp-tool-create-project = Create a project folder for a map area. Give osm_id (from find_place) or a GeoJSON file. kind is schoolyard (1:1000, default), sprint (1:4000) or forest (1:15000). sport is foot (default) or mtbo.
 mcp-param-create-project-dir = New project folder (absolute path or starting with ~).
 mcp-param-create-project-geojson = Instead of osm_id: a GeoJSON file with the map area polygon (EPSG:4326).
 mcp-param-create-project-kind = "schoolyard" (default, 1:1000), "sprint" (1:4000) or "forest" (1:15000).
@@ -1319,3 +1325,8 @@ permits-hint-state-forest = { $office ->
         [none] According to the open data of the state, { $share } of the map area is state forest of the owner "{ $owner }".
        *[other] According to the open data of the state, { $share } of the map area is state forest of the owner "{ $owner }". In charge: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport
+mcp-param-sport = Orienteering sport: "foot" (default) or "mtbo".

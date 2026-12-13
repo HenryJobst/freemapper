@@ -59,6 +59,8 @@ const ISSPROM_2019_4000: &str =
     include_str!("../../../../assets/symbol-sets/ISSprOM 2019_4000.omap");
 const ISOM_2017_2_15000: &str =
     include_str!("../../../../assets/symbol-sets/ISOM 2017-2_15000.omap");
+const ISMTBOM_ADDITIONS: &str =
+    include_str!("../../../../assets/symbol-sets/ismtbom-additions.xml");
 const ISOM_ALIASES: &str = include_str!("../../../../assets/symbol-sets/isom-aliases.toml");
 
 /// `isom-aliases.toml`.
@@ -200,6 +202,57 @@ impl SymbolSet {
             enlargement,
             ..Self::from_omap_xml(&map).expect("generated ISOM 2017-2 symbol set is valid")
         }
+    }
+
+    /// MTBO starter set with ISOM background symbols and ISMTBOM 2022 riding symbols.
+    pub fn ismtbom_2022(scale: u32, enlargement: f64) -> Self {
+        let mut base = Self::isom_2017_2(enlargement);
+        let scaled_road = |width: f64, shift: f64| {
+            format!(
+                r#"<border color="14" width="{:.0}" shift="{:.0}"/>"#,
+                width * enlargement,
+                shift * enlargement
+            )
+        };
+        base.symbols_xml =
+            base.symbols_xml
+                .replacen(&scaled_road(140.0, 70.0), &scaled_road(180.0, 90.0), 1);
+        base.symbols_xml =
+            base.symbols_xml
+                .replacen(r#"id="ISOM 2017-2""#, r#"id="ISMTBOM 2022""#, 1);
+        // Rev. 4 uses a blue 0.12 mm north line at the base scale.
+        base.symbols_xml =
+            replace_first_attribute_after(&base.symbols_xml, r#" code="601.1""#, "color", "5");
+        base.symbols_xml = replace_first_attribute_after(
+            &base.symbols_xml,
+            r#" code="601.1""#,
+            "line_width",
+            &(120.0 * enlargement).round().to_string(),
+        );
+        base.scale_denominator = scale;
+        let additions = enlarge_symbols(ISMTBOM_ADDITIONS, enlargement)
+            .expect("embedded MTBO symbols are valid XML");
+        base.with_additions(&additions)
+    }
+
+    /// Adds ISMTBOM route symbols to a sprint or schoolyard symbol set. These share the
+    /// ISSprOM colour table, including its black and road casing colours.
+    pub(crate) fn with_mtbo_routes(mut self, scale: u32, enlargement: f64) -> Self {
+        const ROAD: &str = r#"<symbol type="2" id="@" code="502" name="Paved road"><line_symbol color="13" line_width="300" minimum_length="0" join_style="1" cap_style="0"><borders><border color="2" width="180" shift="90"/></borders></line_symbol></symbol>"#;
+        self.symbols_xml =
+            self.symbols_xml
+                .replacen(&format!(r#"id="{}""#, self.name), r#"id="ISMTBOM 2022""#, 1);
+        self.scale_denominator = scale;
+        self.enlargement = enlargement;
+        let routes = ISMTBOM_ADDITIONS.replace(r#"color="8""#, r#"color="2""#);
+        let additions = enlarge_symbols(&format!("{ROAD}\n{routes}"), enlargement)
+            .expect("embedded MTBO symbols are valid XML");
+        self.with_additions(&additions)
+    }
+
+    /// Whether this set carries the MTBO riding symbols.
+    pub fn is_mtbo(&self) -> bool {
+        self.name == "ISMTBOM 2022"
     }
 
     /// IOF symbol set for school orienteering maps 2019 at 1:1000.

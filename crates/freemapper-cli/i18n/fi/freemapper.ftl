@@ -55,6 +55,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = OCAD-kartalta jätettiin pois: { $skipped } kohdetta (ei OCAD-symbolia, ei aluetta tai OCADin piirtoalueen ±2 m ulkopuolella) ja { $dropped } rappeutunutta viivan osaa tai reikää.
 cli-ocad-load-symbols = Valitse OCADissa Symbol > Load Colors and Symbols From… ja valitse virallinen symbolisarja{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] {" "}eli IOF:n koulukarttasarja 2019
        *[other] {" "}ISSprOM 2019
     }; se korvaa freemapperin paikkamerkkisymbolit numeron mukaan.
@@ -255,6 +256,9 @@ page-kind = Karttatyyppi
 page-schoolyard = Koulunpihakartta (1:1000)
 page-sprint = Sprinttikartta (1:4000)
 page-forest = Metsäkartta (1:15000)
+page-sport = Laji
+page-foot = Suunnistus jalan
+page-mtbo = MTBO
 page-scale = Mittakaava 1:
 page-scale-other = Muu mittakaava…
 page-scale-unusual-notice = Epätavallinen mittakaava. Tämän karttalajin tavalliset mittakaavat ovat { $usual }; freemapper piirtää sen mittakaavoissa 1:{ $min }–1:{ $max }. Tämän mittakaavan tiedostot voivat jäädä IOF-normin ulkopuolelle. Vahvista mittakaava.
@@ -527,6 +531,7 @@ error-project-buildings-not-fetched = tälle kartta-alueelle ei ole tallennettu 
 error-project-orthophoto-not-fetched = tälle kartta-alueelle ei ole tallennettu ortokuvaa; aja ensin `freemapper fetch` verkossa
 error-project-terrain-not-fetched = tälle kartta-alueelle ei ole tallennettu maastomallia; aja ensin `freemapper fetch` verkossa
 error-project-terrain-required = metsäkartta tarvitsee maastomallin, eikä tällä alueella ole sellaista vielä; tee siellä sprintti- tai koulunpihakartta tai odota, kunnes osavaltio julkaisee korkeustiedot
+error-project-mtbo-terrain-required = MTBO-kartta tarvitsee maastomallin. Alueelle ei ole vielä maastomallia.
 error-project-credentials-missing = { $name } aineisto vaatii kirjautumisen: aseta ympäristömuuttujat { $user_env } (käyttäjätunnus) ja { $password_env } (salasana); tilillä on oltava tilattuna: { $products }
 error-project-tiles-to-download = maastomallin { $source } lataaminen vaatii kirjautumisen. Puuttuvat ruudut: { $count }. Kirjaudu kunkin ruudun sivulla, lataa se (noin { $size } Mt), siirrä se kansioon { $folder } ja käynnistä freemapper uudelleen: { $tiles }. Luettelo on myös tiedostossa { $file }
 error-project-candidates-outdated = tallennetut OSM-ehdokkaat eivät kata kartta-aluetta; aja `freemapper fetch`
@@ -806,6 +811,7 @@ cli-summary-ocad-old-candidates = OCAD-kartta viittaa yhä tiedostoon { $path } 
 cli-summary-ocad-left-out = OCAD-kartalta jätettiin pois: { $skipped } kohdetta ja { $dropped } rappeutunutta osaa
 cli-summary-ocad-symbols = Valitse OCADissa Symbol > Load Colors and Symbols From… ja valitse virallinen symbolisarja{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] {" "}eli IOF:n koulukarttasarja 2019
        *[other] {" "}ISSprOM 2019
     }; se korvaa paikkamerkkisymbolit numeron mukaan.
@@ -1319,3 +1325,8 @@ permits-hint-state-forest = { $office ->
         [none] Osavaltion avoimen datan mukaan { $share } kartta-alueesta on omistajan "{ $owner }" valtion metsää.
        *[other] Osavaltion avoimen datan mukaan { $share } kartta-alueesta on omistajan "{ $owner }" valtion metsää. Vastuussa: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".

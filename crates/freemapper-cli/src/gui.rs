@@ -15,10 +15,10 @@ use freemapper::fetch::Cache;
 use freemapper::layers::preview_area;
 use freemapper::paper::{Orientation, PaperFormat, ground_size_m};
 use freemapper::project::{
-    MapKind, PaperFrame, PdfSources, ProjectError, ProjectFile, ScaleClass, check_contour_interval,
-    check_face_slope, check_paper_frames, check_steep_slope, init_project_with_content, map_path,
-    set_content, set_contour_interval, set_face_slope, set_map_area_with_content, set_paper_frames,
-    set_steep_slope, usual_scales_text,
+    MapKind, PaperFrame, PdfSources, ProjectError, ProjectFile, ScaleClass, Sport,
+    check_contour_interval, check_face_slope, check_paper_frames, check_steep_slope,
+    init_project_for_sport, map_path, set_content, set_contour_interval, set_face_slope,
+    set_map_area_with_content, set_paper_frames, set_steep_slope, usual_scales_text,
 };
 
 use crate::estimate::estimate_json;
@@ -307,6 +307,7 @@ fn disk_texts(disk: &serde_json::Value, lang: &Lang) -> (Option<String>, Option<
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Draft {
     pub(crate) kind: MapKind,
+    pub(crate) sport: Sport,
     pub(crate) scale: u32,
     pub(crate) title: String,
     /// The person confirmed the unusual scale of the draft.
@@ -447,7 +448,8 @@ impl Model {
             views: ViewChoice::default(),
             draft: Draft {
                 kind: MapKind::Schoolyard,
-                scale: MapKind::Schoolyard.default_scale(),
+                sport: Sport::Foot,
+                scale: Sport::Foot.default_scale(MapKind::Schoolyard),
                 title: String::new(),
                 accept_unusual_scale: false,
                 other: false,
@@ -493,7 +495,19 @@ impl Model {
     /// Chooses the map kind of a new project; its default scale comes with it.
     pub(crate) fn set_draft_kind(&mut self, kind: MapKind) {
         self.draft.kind = kind;
-        self.choose_draft_scale(kind.default_scale());
+        self.choose_draft_default();
+    }
+
+    fn set_draft_sport(&mut self, sport: Sport) {
+        self.draft.sport = sport;
+        self.choose_draft_default();
+    }
+
+    fn choose_draft_default(&mut self) {
+        let scale = self.draft.sport.default_scale(self.draft.kind);
+        self.choose_draft_scale(scale);
+        self.draft.accept_unusual_scale =
+            matches!(self.draft.kind.check_scale(scale), Ok(ScaleClass::Unusual));
     }
 
     /// Chooses a scale of the list; the usual ones need no confirmation.
@@ -572,10 +586,11 @@ impl Model {
         }
         let title = Some(draft.title.trim().to_string()).filter(|t| !t.is_empty());
         let today = chrono::Local::now().date_naive();
-        init_project_with_content(
+        init_project_for_sport(
             &self.dir,
             area,
             draft.kind,
+            draft.sport,
             Some(draft.scale),
             draft.accept_unusual_scale,
             today,
@@ -2622,6 +2637,17 @@ impl Window {
             self.model.set_draft_kind(kind);
             self.recheck();
         }
+        ui.text(self.text("page-sport")).muted();
+        let sports = [
+            (Sport::Foot, self.text("page-foot")),
+            (Sport::Mtbo, self.text("page-mtbo")),
+        ];
+        let mut sport = self.model.draft().sport;
+        ui.select(&mut sport, &sports);
+        if sport != self.model.draft().sport {
+            self.model.set_draft_sport(sport);
+            self.revision += 1;
+        }
         ui.text(self.text("page-scale")).muted();
         // The entry "other scale" is 0 in the list: no kind has that scale.
         const OTHER: u32 = 0;
@@ -2631,7 +2657,11 @@ impl Window {
             .iter()
             .map(|&s| (s, s.to_string()))
             .collect();
-        if range.start() < range.end() {
+        let default = sport.default_scale(kind);
+        if !kind.allowed_scales().contains(&default) {
+            scales.push((default, default.to_string()));
+        }
+        if kind.accepts_unusual_scales() {
             scales.push((OTHER, self.text("page-scale-other")));
         }
         let draft = self.model.draft();
@@ -2643,6 +2673,9 @@ impl Window {
                 self.model.choose_draft_other();
             } else {
                 self.model.choose_draft_scale(shown);
+                if shown == default && !kind.allowed_scales().contains(&default) {
+                    self.model.draft_mut().accept_unusual_scale = true;
+                }
             }
             self.revision += 1; // the frames on the map have another size
         }

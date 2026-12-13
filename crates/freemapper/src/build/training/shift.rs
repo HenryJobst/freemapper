@@ -18,7 +18,7 @@ use super::points::MAX_SHIFT_MM;
 use super::{MAX_ROUNDS, add_generalized, class_name};
 use crate::build::conflicts::{
     Class, Classes, Conflict, Footprints, Grade, MIN_CONFLICT, PairMemo, Relation, TOLERANCE_MM,
-    conflict_of_first, gap, meeting_points, rank, relation,
+    conflict_of_first, gap_for, meeting_points, rank, relation,
 };
 use crate::build::dedup::tag_holds;
 use crate::georef::Georeferencing;
@@ -77,7 +77,7 @@ pub(super) fn shift_lines(
         classes: Classes::of(symbol_set),
         kind,
         scale_denominator: georef.scale_denominator,
-        gap: gap(kind, georef.scale_denominator).0,
+        gap: gap_for(symbol_set, kind, georef.scale_denominator).0,
     };
     let mut moved: BTreeMap<usize, Ranges> = BTreeMap::new();
     let mut scene = Scene::new(objects, &shifter);
@@ -708,6 +708,7 @@ fn with_points(object: &MapObject, points: &[Coord<f64>]) -> MapObject {
 mod tests {
     use super::*;
     use crate::build::conflicts::conflicts;
+    use crate::build::conflicts::gap;
     use crate::build::line_join::TOUCH_M;
     use crate::build::training::tests::{SCALE, georef_at, isom, length_mm, line, of_code, point};
     use crate::build::training::{GENERALIZED_KEY, TrainingReport, train};

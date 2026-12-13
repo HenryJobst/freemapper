@@ -98,6 +98,10 @@ pub(super) fn merge(
     symbol_set: &SymbolSet,
 ) -> Merged {
     let mut merged = Merged::default();
+    // Close parallel trails are separate route choices. Preserve both and report the gap.
+    if symbol_set.is_mtbo() {
+        return merged;
+    }
     if kind == MapKind::Forest {
         inside_roads(objects, classes, kind, georef, symbol_set, &mut merged);
     }

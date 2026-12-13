@@ -59,6 +59,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = Пропущено на карті OCAD: об'єктів { $skipped } (немає знака для OCAD, немає площі або поза областю малювання OCAD ±2 м) і виродкових частин ліній чи отворів { $dropped }.
 cli-ocad-load-symbols = В OCAD виберіть Symbol > Load Colors and Symbols From… і вкажіть офіційний набір знаків{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , шкільний набір IOF 2019
        *[other] {" "}ISSprOM 2019
     }; він замінює умовні знаки freemapper за номером.
@@ -267,6 +268,9 @@ page-kind = Вид карти
 page-schoolyard = Карта шкільного подвір'я (1:1000)
 page-sprint = Спринтерська карта (1:4000)
 page-forest = Лісова карта (1:15000)
+page-sport = Вид спорту
+page-foot = Орієнтування бігом
+page-mtbo = MTBO
 page-scale = Масштаб 1:
 page-scale-other = Інший масштаб…
 page-scale-unusual-notice = Незвичний масштаб. Для карт цього виду звичні масштаби: { $usual }; freemapper малює їх у масштабах від 1:{ $min } до 1:{ $max }. Файли в такому масштабі можуть не відповідати нормі IOF. Підтвердьте масштаб.
@@ -539,6 +543,7 @@ error-project-buildings-not-fetched = для цієї території кар�
 error-project-orthophoto-not-fetched = для цієї території карти не збережено ортофото; спершу запустіть `freemapper fetch` з мережею
 error-project-terrain-not-fetched = для цієї території карти не збережено моделі рельєфу; спершу запустіть `freemapper fetch` з мережею
 error-project-terrain-required = для карти лісу потрібна модель рельєфу, а для цього регіону її ще немає; зробіть там спринтерську або шкільну карту чи зачекайте, поки земля опублікує дані про висоти
+error-project-mtbo-terrain-required = Для карти велоорієнтування потрібна модель рельєфу. Для цієї місцевості її ще немає.
 error-project-credentials-missing = дані для { $name } потребують входу: задайте змінні середовища { $user_env } (ім'я користувача) і { $password_env } (пароль); в обліковому записі мають бути замовлені: { $products }
 error-project-tiles-to-download = модель рельєфу { $source } можна завантажити лише після входу. Відсутні аркуші: { $count }. Увійдіть на сторінці кожного аркуша, завантажте його (близько { $size } МБ), покладіть у { $folder } і знову запустіть freemapper: { $tiles }. Список також є у { $file }
 error-project-candidates-outdated = збережені кандидати OSM не покривають територію карти; запустіть `freemapper fetch`
@@ -822,6 +827,7 @@ cli-summary-ocad-old-candidates = Карта OCAD ще називає { $path } 
 cli-summary-ocad-left-out = Пропущено на карті OCAD: об'єктів { $skipped } і виродкових частин { $dropped }
 cli-summary-ocad-symbols = В OCAD виберіть Symbol > Load Colors and Symbols From… і вкажіть офіційний набір знаків{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , шкільний набір IOF 2019
        *[other] {" "}ISSprOM 2019
     }; він замінює умовні знаки за номером.
@@ -1335,3 +1341,8 @@ permits-hint-state-forest = { $office ->
         [none] За відкритими даними федеральної землі, { $share } території карти є лісом федеральної землі власника «{ $owner }».
        *[other] За відкритими даними федеральної землі, { $share } території карти є лісом федеральної землі власника «{ $owner }». Відповідальний: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".

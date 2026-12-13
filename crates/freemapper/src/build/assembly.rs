@@ -66,7 +66,7 @@ use crate::crs::{BoundingBox, LatLon};
 use crate::derive::contours::MIN_LENGTH_MM as CONTOUR_MIN_LENGTH_MM;
 use crate::derive::landforms::LandformKind;
 use crate::georef::{GeorefError, Georeferencing};
-use crate::measure::{SymbolMm, SymbolScale};
+use crate::measure::{PaperMm, SymbolMm, SymbolScale};
 use crate::omap::{MapObject, MapObjectKind, SymbolSet, closed_ring};
 use crate::project::MapKind;
 use crate::raster::Raster;
@@ -395,7 +395,7 @@ fn cadastre_candidates(
         &nas, *map_kind, map_area, *buffer_m, georef, symbol_set,
     )?);
     // A forest map draws no register trees (spec 2026-11-13).
-    if *map_kind != MapKind::Forest {
+    if !map_kind.uses_forest_terrain() {
         let trees: Vec<TreeInput<'_>> = stored
             .trees
             .iter()
@@ -428,7 +428,7 @@ fn paved(
         clip,
         ..
     } = frame;
-    if *map_kind == MapKind::Forest {
+    if map_kind.uses_forest_terrain() {
         return Ok(PavedObjects::default());
     }
     let own_land: Vec<LandUse>;
@@ -652,8 +652,14 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
         .collect();
     let content = PaperRect::of_bbox(clip, georef)?;
     // North lines first: within their black they lie under walls and fences.
-    let spacing =
-        north_line_spacing(map_kind).on_paper(SymbolScale::new(map_kind, georef.scale_denominator));
+    let scale = georef.scale_denominator;
+    let spacing = if map_kind == MapKind::Forest && symbol_set.is_mtbo() {
+        // ISMTBOM 2022 Rev. 4 §4.8 specifies ground distance.
+        let metres = if scale == 7500 { 500.0 } else { 1000.0 };
+        PaperMm(metres * 1000.0 / f64::from(scale))
+    } else {
+        north_line_spacing(map_kind).on_paper(SymbolScale::new(map_kind, scale))
+    };
     let mut map_objects = north_lines(&content, spacing, symbol_set);
     map_objects.extend(building_objects);
     // Canopies after the buildings; their Black 20 % lies under the building fill anyway.

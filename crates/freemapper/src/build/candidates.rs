@@ -13,7 +13,7 @@ use crate::crs::{LatLon, ProjectedPoint};
 use crate::georef::{GeorefError, Georeferencing};
 use crate::measure::{PaperMm, SymbolMm, SymbolScale};
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
-use crate::project::MapKind;
+use crate::project::{MapKind, Sport};
 use crate::sources::osm::{OsmFeature, OsmGeometry, OsmPolygon, Tags};
 
 const EMBEDDED_RULES: &str = include_str!("../../../../assets/rules/osm-candidates.toml");
@@ -135,14 +135,18 @@ impl Rule {
 
 /// Candidate rules: OSM tags → symbol codes per map kind.
 #[derive(Debug, Clone)]
-pub struct Rules(Vec<Rule>);
+pub struct Rules {
+    rules: Vec<Rule>,
+    osm: bool,
+    sport: Sport,
+}
 
-fn value<'a>(tags: &'a Tags, key: &str) -> Option<&'a str> {
+pub(super) fn value<'a>(tags: &'a Tags, key: &str) -> Option<&'a str> {
     tags.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
 }
 
 /// A tag value as a positive number: `1.2`, `1,2`, `1.2 m`.
-fn number(value: &str) -> Option<f64> {
+pub(super) fn number(value: &str) -> Option<f64> {
     let value = value.trim();
     let value = value.strip_suffix('m').unwrap_or(value).trim_end();
     let n: f64 = value.replace(',', ".").parse().ok()?;
@@ -169,7 +173,10 @@ impl Condition {
 impl Rules {
     /// The rules shipped with freemapper (`assets/rules/osm-candidates.toml`).
     pub fn embedded() -> Self {
-        Self::from_toml(EMBEDDED_RULES).expect("embedded candidate rules are valid")
+        Self {
+            osm: true,
+            ..Self::from_toml(EMBEDDED_RULES).expect("embedded candidate rules are valid")
+        }
     }
 
     /// The Geoportal Berlin rules, which Berlin's set brings (ADR 0149): `berlin:*` tags only.
@@ -286,13 +293,13 @@ impl Rules {
                 })
             })
             .collect::<Result<_, _>>()
-            .map(Rules)
+            .map(|rules| Self { rules, osm: false, sport: Sport::Foot })
     }
 
     /// The symbol codes the rules draw on a map of `kind`.
     #[cfg(test)]
     pub(crate) fn codes(&self, kind: MapKind) -> Vec<String> {
-        self.0
+        self.rules
             .iter()
             .filter_map(|r| r.code_for(kind).cloned())
             .filter(|code| code != SKIP)
@@ -302,7 +309,7 @@ impl Rules {
     /// The symbol codes of the rules drawn as points, both map kinds.
     #[cfg(test)]
     pub(crate) fn point_codes(&self) -> Vec<String> {
-        self.0
+        self.rules
             .iter()
             .filter(|r| r.draw == DrawKind::Point)
             .flat_map(|r| [r.schoolyard.clone(), r.sprint.clone(), r.forest.clone()])
@@ -311,10 +318,18 @@ impl Rules {
             .collect()
     }
 
+    pub(crate) fn with_sport(mut self, sport: Sport) -> Self {
+        self.sport = sport;
+        self
+    }
+
     /// Whether a rule with a symbol for `kind` holds for `tags` (used to filter the extract).
     pub fn wants(&self, tags: &[(String, String)], kind: MapKind) -> bool {
         let tags = tags.to_vec();
-        self.0
+        if self.osm && self.sport == Sport::Mtbo && super::mtbo::highway(&tags).is_some() {
+            return true;
+        }
+        self.rules
             .iter()
             .filter(|r| r.code_for(kind).is_some())
             .any(|r| r.when.iter().all(|c| c.holds(&tags)))
@@ -323,9 +338,36 @@ impl Rules {
     /// The symbol of the first rule with a symbol for `kind` whose conditions and geometry match;
     /// `None` when no rule matches.
     pub fn symbol_for(&self, tags: &Tags, geometry: &OsmGeometry, kind: MapKind) -> Option<Match> {
+        self.symbol_for_sport(tags, geometry, kind, self.sport)
+    }
+
+    fn symbol_for_sport(
+        &self,
+        tags: &Tags,
+        geometry: &OsmGeometry,
+        kind: MapKind,
+        sport: Sport,
+    ) -> Option<Match> {
         let closed =
             matches!(geometry, OsmGeometry::Line(p) if p.len() > 3 && p.first() == p.last());
-        let rule = self.0.iter().find_map(|rule| {
+        if self.osm
+            && sport == Sport::Mtbo
+            && matches!(geometry, OsmGeometry::Line(_))
+            && let Some(highway) = super::mtbo::highway(tags)
+        {
+            let code = super::mtbo::way_symbol(tags, highway);
+            return Some(Match {
+                code: code.unwrap_or(super::mtbo::UNCERTAIN_PATH).to_string(),
+                draw: Draw::Line,
+                target: if code.is_some() {
+                    Target::Map
+                } else {
+                    Target::Candidates
+                },
+                matched: super::mtbo::way_tags(tags),
+            });
+        }
+        let rule = self.rules.iter().find_map(|rule| {
             // A rule without a symbol for this map kind does not take part (as in `wants`).
             if rule.code_for(kind).is_none() || !rule.when.iter().all(|c| c.holds(tags)) {
                 return None;
@@ -353,12 +395,32 @@ impl Rules {
             .filter_map(|c| Some(format!("{}={}", c.key, value(tags, &c.key)?)))
             .collect::<Vec<_>>()
             .join("; ");
+        // Other datasets describe foot or motor access. Keep those lines available for survey.
+        let uncertain = sport == Sport::Mtbo
+            && matches!(draw, Draw::Line)
+            && super::content::PATH_CODES.contains(&code.as_str());
         Some(Match {
-            code,
+            code: if uncertain {
+                super::mtbo::UNCERTAIN_PATH.into()
+            } else {
+                code
+            },
             draw,
-            target: rule.target,
+            target: if uncertain {
+                Target::Candidates
+            } else {
+                rule.target
+            },
             matched,
         })
+    }
+}
+
+fn symbol_sport(set: &SymbolSet) -> Sport {
+    if set.is_mtbo() {
+        Sport::Mtbo
+    } else {
+        Sport::Foot
     }
 }
 
@@ -411,9 +473,10 @@ pub fn osm_objects(
         joined = join_touching_lines(features, rules, target, kind, symbol_set, georef, source);
         &joined
     };
+    let sport = symbol_sport(symbol_set);
     for feature in features {
         let Some(found) = rules
-            .symbol_for(&feature.tags, &feature.geometry, kind)
+            .symbol_for_sport(&feature.tags, &feature.geometry, kind, sport)
             .filter(|found| found.target == target)
         else {
             continue;
@@ -584,6 +647,9 @@ pub fn osm_objects(
         ];
         if source == "osm" {
             tags.push(("freemapper:osm".to_string(), found.matched));
+        }
+        if found.code == super::mtbo::UNCERTAIN_PATH {
+            tags.push((super::content::CANDIDATE_ONLY_KEY.into(), "yes".into()));
         }
         // A feature with a date of its own (Straßenbefahrung) is as old as that.
         tags.push((
@@ -800,7 +866,7 @@ fn join_touching_lines(
                 return (None, None);
             }
             let Some(found) = rules
-                .symbol_for(&f.tags, &f.geometry, kind)
+                .symbol_for_sport(&f.tags, &f.geometry, kind, symbol_sport(symbol_set))
                 .filter(|m| m.target == target && matches!(m.draw, Draw::Line))
             else {
                 return (None, None);
@@ -1203,10 +1269,10 @@ mod tests {
     fn every_code_freemapper_draws_has_an_isom_answer() {
         let isom = MapKind::Forest.symbol_set(15000);
         for rule in Rules::embedded()
-            .0
+            .rules
             .iter()
-            .chain(&Rules::berlin().0)
-            .chain(&Rules::states().0)
+            .chain(&Rules::berlin().rules)
+            .chain(&Rules::states().rules)
         {
             if let Some(code) = &rule.sprint {
                 assert!(
@@ -1220,11 +1286,11 @@ mod tests {
     #[test]
     fn embedded_rule_codes_exist_in_the_symbol_sets() {
         for rule in Rules::embedded()
-            .0
+            .rules
             .iter()
-            .chain(&Rules::berlin().0)
-            .chain(&Rules::states().0)
-            .chain(&Rules::bdot().0)
+            .chain(&Rules::berlin().rules)
+            .chain(&Rules::states().rules)
+            .chain(&Rules::bdot().rules)
         {
             for (code, kind) in [
                 (&rule.schoolyard, MapKind::Schoolyard),
@@ -1364,6 +1430,30 @@ mod tests {
 
     fn way() -> OsmGeometry {
         OsmGeometry::Line(vec![at(0.0, 0.0), at(0.0005, 0.0005)])
+    }
+
+    #[test]
+    fn an_uncertain_mtbo_way_keeps_the_tags_needed_for_review() {
+        let tags = tags(&[
+            ("highway", "track"),
+            ("surface", "gravel"),
+            ("width", "2"),
+            ("access:conditional", "no @ (wet)"),
+            ("bicycle:forward", "yes"),
+            ("mtb:scale:uphill", "2"),
+            ("oneway:bicycle", "no"),
+            ("name", "Forest Track"),
+        ]);
+        let found = Rules::embedded()
+            .with_sport(Sport::Mtbo)
+            .symbol_for(&tags, &way(), MapKind::Forest)
+            .unwrap();
+
+        assert_eq!(found.target, Target::Candidates);
+        assert_eq!(
+            found.matched,
+            "access:conditional=no @ (wet); bicycle:forward=yes; highway=track; mtb:scale:uphill=2; oneway:bicycle=no; surface=gravel; width=2"
+        );
     }
 
     /// Code and layer of the forest symbol for a way, or a closed way, with these tags.
@@ -2578,10 +2668,10 @@ mod tests {
     #[test]
     fn embedded_rule_symbols_fit_their_draw_kind() {
         for rule in Rules::embedded()
-            .0
+            .rules
             .iter()
-            .chain(&Rules::berlin().0)
-            .chain(&Rules::states().0)
+            .chain(&Rules::berlin().rules)
+            .chain(&Rules::states().rules)
         {
             for (code, kind) in [
                 (rule.schoolyard.as_ref(), MapKind::Schoolyard),

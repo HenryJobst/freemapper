@@ -55,6 +55,7 @@ cli-ocad-wrote = { $count ->
 cli-ocad-left-out = OCAD-i kaardilt jäid välja: { $skipped } objekti (OCAD-i sümbolit pole, ala puudub või asub väljaspool OCAD-i joonistusala ±2 m) ja { $dropped } degenereerunud joonosa või auku.
 cli-ocad-load-symbols = OCAD-is tuleb valida Symbol > Load Colors and Symbols From… ja valida ametlik sümbolikomplekt{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF-i koolikomplekt 2019
        *[other] {" "}ISSprOM 2019
     }; see asendab freemapperi kohatäitesümbolid numbri järgi.
@@ -255,6 +256,9 @@ page-kind = Kaarditüüp
 page-schoolyard = Koolihoovikaart (1:1000)
 page-sprint = Sprindikaart (1:4000)
 page-forest = Metsakaart (1:15000)
+page-sport = Spordiala
+page-foot = Jalgsi orienteerumine
+page-mtbo = MTBO
 page-scale = Mõõtkava 1:
 page-scale-other = Muu mõõtkava…
 page-scale-unusual-notice = Ebatavaline mõõtkava. Selle kaardiliigi tavalised mõõtkavad on { $usual }; freemapper joonistab seda mõõtkavas 1:{ $min } kuni 1:{ $max }. Selle mõõtkava failid võivad jääda IOF-i normist välja. Kinnita mõõtkava.
@@ -527,6 +531,7 @@ error-project-buildings-not-fetched = sellele kaardialale pole ALKIS-i hooneid s
 error-project-orthophoto-not-fetched = sellele kaardialale pole ortofotot salvestatud; esmalt tuleb käivitada `freemapper fetch` võrguühendusega
 error-project-terrain-not-fetched = sellele kaardialale pole maastikumudelit salvestatud; esmalt tuleb käivitada `freemapper fetch` võrguühendusega
 error-project-terrain-required = metsakaart vajab maastikumudelit ja sellel piirkonnal seda veel pole; tehke seal sprindi- või koolihoovikaart või oodake, kuni liidumaa avaldab kõrgusandmed
+error-project-mtbo-terrain-required = MTBO-kaart vajab maastikumudelit. Selle ala kohta pole seda veel saadaval.
 error-project-credentials-missing = { $name } andmed vajavad sisselogimist: määrake keskkonnamuutujad { $user_env } (kasutajanimi) ja { $password_env } (parool); kontol peavad olema tellitud: { $products }
 error-project-tiles-to-download = maastikumudeli { $source } allalaadimiseks on vaja sisse logida. Puuduvad ruudud: { $count }. Logi iga ruudu lehel sisse, laadi see alla (umbes { $size } MB), pane kausta { $folder } ja käivita freemapper uuesti: { $tiles }. Loend on ka failis { $file }
 error-project-candidates-outdated = salvestatud OSM-i kandidaadid ei kata kaardiala; tuleb käivitada `freemapper fetch`
@@ -806,6 +811,7 @@ cli-summary-ocad-old-candidates = OCAD-i kaart nimetab endiselt faili { $path } 
 cli-summary-ocad-left-out = OCAD-i kaardilt jäid välja: { $skipped } objekti ja { $dropped } degenereerunud osa
 cli-summary-ocad-symbols = OCAD-is tuleb valida Symbol > Load Colors and Symbols From… ja valida ametlik sümbolikomplekt{ $kind ->
         [forest] {" "}ISOM 2017-2
+        [mtbo] {" "}ISMTBOM 2022
         [schoolyard] , IOF-i koolikomplekt 2019
        *[other] {" "}ISSprOM 2019
     }; see asendab kohatäitesümbolid numbri järgi.
@@ -1319,3 +1325,8 @@ permits-hint-state-forest = { $office ->
         [none] Liidumaa avaandmete järgi on { $share } kaardialast omaniku „{ $owner }“ riigimets.
        *[other] Liidumaa avaandmete järgi on { $share } kaardialast omaniku „{ $owner }“ riigimets. Vastutaja: { $office }.
     }
+
+
+error-project-unknown-sport = Unknown sport { $sport }. Use foot or mtbo.
+help-arg-sport = Orienteering sport for the new project
+mcp-param-sport = "foot" (default) or "mtbo".
