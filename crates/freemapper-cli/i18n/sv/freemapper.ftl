@@ -532,7 +532,7 @@ error-project-tiles-to-download = terrängmodellen { $source } kräver inloggnin
 error-project-candidates-outdated = de sparade OSM-kandidaterna täcker inte kartområdet; kör `freemapper fetch`
 error-project-stored = { $path }: { $message }; kör `freemapper fetch` igen
 error-project-area-too-large = kartområdet plus buffert är { $width } × { $height } m, mer än { $limit } m per sida; minska kartområdet eller buffer_m i freemapper.toml
-error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
+error-project-orthophoto-too-large = ortofotot för detta kartområde skulle behöva ungefär { $needed } MiB för att avkodas (vid 0,2 m per pixel), mer än gränsen på { $limit } MiB; höj den med FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: ingen gräns) eller minska kartområdet eller buffer_m i freemapper.toml
 error-project-area-crosses-country = kartområdet ligger på båda sidor om en landsgräns; kartor över en gräns stöds inte ännu, så rita området inom ett land
 error-project-permits-not-for-region = tillståndsnoteringarna är inte tillgängliga för den här regionen ännu: de frågar tyska tjänster och nämner tyska myndigheter
 error-project-outside-coverage = kartområdet ligger utanför de delstater som stöds ({ $states }); freemapper har hittills datakällor bara för dem

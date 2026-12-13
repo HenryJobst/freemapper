@@ -538,7 +538,7 @@ error-project-tiles-to-download = model terénu { $source } sa dá stiahnuť len
 error-project-candidates-outdated = uložení kandidáti z OSM nepokrývajú oblasť mapy; spusti `freemapper fetch`
 error-project-stored = { $path }: { $message }; spusti `freemapper fetch` znova
 error-project-area-too-large = oblasť mapy spolu s okrajom má { $width } × { $height } m, viac než { $limit } m na stranu; zmenši oblasť mapy alebo buffer_m vo freemapper.toml
-error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
+error-project-orthophoto-too-large = ortofotografia tejto oblasti mapy by na dekódovanie potrebovala asi { $needed } MiB (pri 0,2 m na pixel), viac než limit { $limit } MiB; zvýš ho cez FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: bez limitu) alebo zmenši oblasť mapy alebo buffer_m vo freemapper.toml
 error-project-area-crosses-country = oblasť mapy leží na oboch stranách štátnej hranice; mapy cez hranicu zatiaľ nie sú podporované, nakresli oblasť v rámci jedného štátu
 error-project-permits-not-for-region = poznámky k povoleniam zatiaľ nie sú pre tento región dostupné: pýtajú sa nemeckých služieb a uvádzajú nemecké úrady
 error-project-outside-coverage = oblasť mapy leží mimo podporovaných spolkových krajín ({ $states }); freemapper má zatiaľ zdroje dát iba pre ne

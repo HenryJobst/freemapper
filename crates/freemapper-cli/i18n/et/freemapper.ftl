@@ -532,7 +532,7 @@ error-project-tiles-to-download = maastikumudeli { $source } allalaadimiseks on 
 error-project-candidates-outdated = salvestatud OSM-i kandidaadid ei kata kaardiala; tuleb käivitada `freemapper fetch`
 error-project-stored = { $path }: { $message }; tuleb käivitada `freemapper fetch` uuesti
 error-project-area-too-large = kaardiala pluss puhver on { $width } × { $height } m, rohkem kui { $limit } m külje kohta; kaardiala või buffer_m failis freemapper.toml tuleb vähendada
-error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
+error-project-orthophoto-too-large = selle kaardiala ortofoto dekodeerimiseks oleks vaja umbes { $needed } MiB (0,2 m piksli kohta), rohkem kui piir { $limit } MiB; tõsta piiri muutujaga FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: piirita) või vähenda kaarti või buffer_m failis freemapper.toml
 error-project-area-crosses-country = kaardiala asub riigipiiri mõlemal küljel; piiriülesed kaardid pole veel toetatud, seetõttu tuleb ala joonistada ühe riigi sisse
 error-project-permits-not-for-region = loamärkmed pole selle piirkonna jaoks veel saadaval: need küsivad Saksa teenustelt ja nimetavad Saksa ametiasutusi
 error-project-outside-coverage = kaardiala asub toetatud liidumaadest ({ $states }) väljas; freemapperil on seni andmeallikad ainult nende jaoks

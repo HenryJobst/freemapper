@@ -544,7 +544,7 @@ error-project-tiles-to-download = модель рельефа { $source } мож
 error-project-candidates-outdated = сохранённые кандидаты OSM не покрывают область карты; выполни `freemapper fetch`
 error-project-stored = { $path }: { $message }; выполни `freemapper fetch` снова
 error-project-area-too-large = область карты с буфером составляет { $width } × { $height } м, больше { $limit } м по стороне; уменьши область карты или buffer_m в freemapper.toml
-error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
+error-project-orthophoto-too-large = для декодирования аэрофотоснимка этой области карты потребуется около { $needed } МиБ (при 0,2 м на пиксель), больше предела { $limit } МиБ; увеличь его через FREEMAPPER_MAX_IMAGE_MIB=<МиБ> (0: без предела) или уменьши область карты или buffer_m в freemapper.toml
 error-project-area-crosses-country = область карты лежит по обе стороны государственной границы; карты через границу пока не поддерживаются, поэтому нарисуй область внутри одной страны
 error-project-permits-not-for-region = заметки о разрешениях для этого региона пока недоступны: они обращаются к немецким сервисам и называют немецкие ведомства
 error-project-outside-coverage = область карты лежит за пределами поддерживаемых федеральных земель ({ $states }); пока у freemapper есть источники данных только для них

@@ -544,7 +544,7 @@ error-project-tiles-to-download = model reliefa { $source } je mogoče prenesti 
 error-project-candidates-outdated = shranjeni kandidati OSM ne pokrivajo območja karte; zaženi `freemapper fetch`
 error-project-stored = { $path }: { $message }; znova zaženi `freemapper fetch`
 error-project-area-too-large = območje karte z robom meri { $width } × { $height } m, kar je več kot { $limit } m na stran; zmanjšaj območje karte ali buffer_m v freemapper.toml
-error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
+error-project-orthophoto-too-large = ortofoto tega območja karte bi za dekodiranje potreboval približno { $needed } MiB (pri 0,2 m na piksel), kar je več kot meja { $limit } MiB; povišajte jo s FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: brez meje) ali zmanjšajte območje karte ali buffer_m v freemapper.toml
 error-project-area-crosses-country = območje karte leži na obeh straneh državne meje; karte čez mejo še niso podprte, zato nariši območje znotraj ene države
 error-project-permits-not-for-region = napotki za dovoljenja za to regijo še niso na voljo: sprašujejo nemške storitve in navajajo nemške organe
 error-project-outside-coverage = območje karte leži zunaj podprtih zveznih dežel ({ $states }); freemapper ima za zdaj vire podatkov samo zanje

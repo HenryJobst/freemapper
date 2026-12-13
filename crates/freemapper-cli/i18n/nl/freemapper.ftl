@@ -532,7 +532,7 @@ error-project-tiles-to-download = het terreinmodel { $source } is alleen na inlo
 error-project-candidates-outdated = de opgeslagen OSM-kandidaten dekken het kaartgebied niet; voer `freemapper fetch` uit
 error-project-stored = { $path }: { $message }; voer `freemapper fetch` opnieuw uit
 error-project-area-too-large = kaartgebied plus buffer is { $width } × { $height } m, meer dan { $limit } m per zijde; verklein het kaartgebied of buffer_m in freemapper.toml
-error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
+error-project-orthophoto-too-large = het luchtfoto van dit kaartgebied zou ongeveer { $needed } MiB nodig hebben om te decoderen (bij 0,2 m per pixel), meer dan de grens van { $limit } MiB; verhoog die met FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: geen grens) of verklein het kaartgebied of buffer_m in freemapper.toml
 error-project-area-crosses-country = het kaartgebied ligt aan beide kanten van een landsgrens; kaarten over een grens heen worden nog niet ondersteund, dus teken het gebied binnen één land
 error-project-permits-not-for-region = de vergunningsnotities zijn voor deze regio nog niet beschikbaar: ze vragen Duitse services op en noemen Duitse instanties
 error-project-outside-coverage = het kaartgebied ligt buiten de ondersteunde deelstaten ({ $states }); freemapper heeft tot nu toe alleen daarvoor gegevensbronnen

@@ -545,7 +545,7 @@ error-project-tiles-to-download = model terenu { $source } można pobrać tylko 
 error-project-candidates-outdated = zapisani kandydaci z OSM nie obejmują obszaru mapy; uruchom `freemapper fetch`
 error-project-stored = { $path }: { $message }; uruchom `freemapper fetch` ponownie
 error-project-area-too-large = obszar mapy wraz z buforem ma { $width } × { $height } m, więcej niż { $limit } m na bok; zmniejsz obszar mapy lub buffer_m w freemapper.toml
-error-project-orthophoto-too-large = the orthophoto of this map area would need about { $needed } MiB to decode (at 0.2 m per pixel), more than the cap of { $limit } MiB; raise it with FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: no cap) or reduce the map area or buffer_m in freemapper.toml
+error-project-orthophoto-too-large = ortofotomapa tego obszaru wymagałaby około { $needed } MiB do zdekodowania (przy 0,2 m na piksel), więcej niż limit { $limit } MiB; zwiększ go przez FREEMAPPER_MAX_IMAGE_MIB=<MiB> (0: bez limitu) albo zmniejsz obszar mapy lub buffer_m w freemapper.toml
 error-project-area-crosses-country = obszar mapy leży po obu stronach granicy państwa; mapy przez granicę nie są jeszcze obsługiwane, więc narysuj obszar w obrębie jednego państwa
 error-project-permits-not-for-region = wskazówki dotyczące zgód nie są jeszcze dostępne dla tego regionu: korzystają z niemieckich usług i wskazują niemieckie urzędy
 error-project-outside-coverage = obszar mapy leży poza obsługiwanymi obszarami ({ $states }); freemapper ma na razie źródła danych tylko dla nich
