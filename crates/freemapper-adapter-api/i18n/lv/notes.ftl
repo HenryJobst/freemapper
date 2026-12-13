@@ -328,6 +328,7 @@ error-layer-not-made = { $layer } vēl nav izveidots; palaidiet { $step ->
 warning-ocad-no-background = { $error }; OCAD karte no tā nesaņem fonu
 warning-map-preview-failed = karte ir ierakstīta, bet tās priekšskatījuma nav: { $error }
 warning-training-mtbo-building-gaps = MTBO – { $count } atstarpes starp ēkām ir mazākas par ISMTBOM minimumu.
+warning-training-mtbo-short-ways = Pārbaudi programmā Mapper īsos, ar pārtrauktu līniju attēlotos ceļus MTBO treniņu kartē. Par ISMTBOM minimālo garumu īsāku posmu skaits ir { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm ceļu pārklāšanās vai nepietiekamas atstarpes.
 warning-training-no-tree-cover = treniņu karte patur parku atklātās zemes veselas: trūkst koku seguma (data/tree-cover.tif); vēlreiz palaidiet `freemapper derive`
 warning-ocad-no-paper-frames = OCAD sākumprojektam vēl nav papīra rāmju; tie ir OOM veidnē templates/paper-frame.omap

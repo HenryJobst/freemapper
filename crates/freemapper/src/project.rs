@@ -15850,6 +15850,12 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 .unwrap();
             let training =
                 export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
+            assert!(
+                training
+                    .warnings
+                    .iter()
+                    .all(|note| note.id() != "warning-training-mtbo-short-ways")
+            );
             let training_map = std::fs::read_to_string(training.map).unwrap();
             assert!(training_map.contains("way/220001"));
             for id in ["way/220002", "way/220003", "way/220004"] {
@@ -15861,6 +15867,56 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             assert!(paths.contains("bicycle:forward=no"));
             assert!(std::fs::read(training.pdf).unwrap().starts_with(b"%PDF-"));
         }
+    }
+
+    #[test]
+    fn mtbo_export_warns_about_a_short_dashed_way_kept_at_a_junction() {
+        use crate::sources::osm::{OsmFeature, OsmGeometry, features_to_geojson};
+
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = forest_with_ways(&fetcher, &[]);
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.sport = Sport::Mtbo;
+        project.save(dir.path()).unwrap();
+
+        let junction = fixture_area().centroid();
+        let way = |id: &str, surface: &str, start: LatLon, end: LatLon| OsmFeature {
+            id: id.into(),
+            tags: vec![
+                ("highway".into(), "track".into()),
+                ("surface".into(), surface.into()),
+            ],
+            geometry: OsmGeometry::Line(vec![start, end]),
+        };
+        let east = |point: LatLon| LatLon {
+            lon: point.lon + 0.00015,
+            ..point
+        };
+        let north = LatLon {
+            lat: junction.lat + 0.00030,
+            ..junction
+        };
+        std::fs::write(
+            dir.path().join(OSM_CANDIDATES_RELPATH),
+            features_to_geojson(&[
+                way("way/220001", "compacted", junction, north),
+                way("way/220002", "gravel", junction, east(junction)),
+                way("way/220003", "gravel", east(north), east(east(north))),
+            ]),
+        )
+        .unwrap();
+
+        let training = export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
+        let map = std::fs::read_to_string(training.map).unwrap();
+        assert!(map.contains("way/220002"), "preserve the junction");
+        assert!(!map.contains("way/220003"), "omit the isolated short way");
+        assert!(
+            training
+                .warnings
+                .contains(&note!("warning-training-mtbo-short-ways", count = "1")),
+            "{:?}",
+            training.warnings
+        );
     }
 
     #[test]

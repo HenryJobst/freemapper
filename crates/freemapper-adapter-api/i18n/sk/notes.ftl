@@ -334,6 +334,7 @@ error-layer-not-made = { $layer } ešte nevznikol; spusti { $step ->
 warning-ocad-no-background = { $error }; mapa OCAD z neho nedostane podklad
 warning-map-preview-failed = mapa je zapísaná, ale jej náhľad chýba: { $error }
 warning-training-mtbo-building-gaps = MTBO – { $count } medzier medzi budovami pod minimom ISMTBOM.
+warning-training-mtbo-short-ways = Skontroluj v Mapperi krátke čiarkované cesty na tréningovej mape MTBO. Počet úsekov kratších ako minimum podľa ISMTBOM je { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm prekrývania alebo príliš malých medzier v sieti ciest.
 warning-training-no-tree-cover = tréningová mapa ponecháva otvorené plochy parkov celé: chýba pokrytie stromami (data/tree-cover.tif); spusti `freemapper derive` znova
 warning-ocad-no-paper-frames = východiskový projekt OCAD zatiaľ nemá papierové rámy; sú v templates/paper-frame.omap, podklade pre OOM

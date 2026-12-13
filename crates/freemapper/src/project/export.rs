@@ -879,6 +879,12 @@ fn build_training(
             count = report.mtbo_building_gaps.to_string()
         ));
     }
+    if report.mtbo_short_ways > 0 {
+        warnings.push(note!(
+            "warning-training-mtbo-short-ways",
+            count = report.mtbo_short_ways.to_string()
+        ));
+    }
     let part = |name: &'static str| documents.map.parts.iter().filter(move |p| p.name == name);
     let mut parts: Vec<MapPart> = part(BASE_PART).cloned().collect();
     parts.push(MapPart {

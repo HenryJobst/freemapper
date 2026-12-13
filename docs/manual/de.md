@@ -910,8 +910,9 @@ oder unzureichenden Daten landen samt Quell-Tags in `templates/candidates-paths.
 Zugang hat `bicycle` Vorrang vor `vehicle` und `access`. Regeln, die von Fahrtrichtung, Fahrspur oder
 Bedingungen abhängen, bleiben zur Prüfung. Der Kartenhintergrund verwendet die Symbole des gewählten Kartentyps.
 
-`--training` lässt diese Prüfwege weg, prüft isolierte gestrichelte Wege auf ihre Mindestlänge und meldet
-zu enge Abstände im Wegenetz und zwischen Gebäuden. Prüfe Zugang, Fahrgeschwindigkeit, Anschlüsse und
+`--training` lässt diese Prüfwege und isolierte gestrichelte Wege unter der Mindestlänge weg. Der Export
+meldet zu kurze gestrichelte Abschnitte, die in der Karte erhalten bleiben, sowie zu enge Abstände
+im Wegenetz und zwischen Gebäuden. Prüfe Zugang, Fahrgeschwindigkeit, Anschlüsse und
 die Erlaubnis zum Fahren abseits von Wegen im Gelände, bevor du die Karte zum Training nutzt. Das
 [synthetische Beispiel](../../examples/mtbo-preview/README.md) zeigt die Ausgabe.
 
