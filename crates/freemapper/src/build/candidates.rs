@@ -1432,6 +1432,30 @@ mod tests {
         OsmGeometry::Line(vec![at(0.0, 0.0), at(0.0005, 0.0005)])
     }
 
+    #[test]
+    fn an_uncertain_mtbo_way_keeps_the_tags_needed_for_review() {
+        let tags = tags(&[
+            ("highway", "track"),
+            ("surface", "gravel"),
+            ("width", "2"),
+            ("access:conditional", "no @ (wet)"),
+            ("bicycle:forward", "yes"),
+            ("mtb:scale:uphill", "2"),
+            ("oneway:bicycle", "no"),
+            ("name", "Forest Track"),
+        ]);
+        let found = Rules::embedded()
+            .with_sport(Sport::Mtbo)
+            .symbol_for(&tags, &way(), MapKind::Forest)
+            .unwrap();
+
+        assert_eq!(found.target, Target::Candidates);
+        assert_eq!(
+            found.matched,
+            "access:conditional=no @ (wet); bicycle:forward=yes; highway=track; mtb:scale:uphill=2; oneway:bicycle=no; surface=gravel; width=2"
+        );
+    }
+
     /// Code and layer of the forest symbol for a way, or a closed way, with these tags.
     fn forest_symbol(t: &[(&str, &str)], closed: bool) -> Option<(String, Target)> {
         let geometry = if closed {
