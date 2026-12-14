@@ -2,12 +2,113 @@
 
 //! Conservative translation of OpenStreetMap way tags into ISMTBOM 2022 riding classes.
 
-use crate::sources::osm::Tags;
+use std::collections::HashMap;
+
+use crate::sources::osm::{OsmFeature, Tags};
 
 use super::candidates::{number, value};
 
 /// A survey line with no inferred riding class. This symbol stays off the training map too.
 pub(super) const UNCERTAIN_PATH: &str = "996";
+
+/// PBF node evidence saved on a way for later export from the stored GeoJSON.
+pub(super) const BARRIER_NODES: &str = "freemapper:mtbo:barrier-nodes";
+
+/// Node barriers that could restrict cycling or require slowing down or dismounting.
+pub(crate) fn barrier_needs_survey(tags: &[(String, String)]) -> bool {
+    let Some(barrier) = value(tags, "barrier") else {
+        return false;
+    };
+    matches!(
+        barrier,
+        "block"
+            | "chain"
+            | "cycle_barrier"
+            | "full-height_turnstile"
+            | "gate"
+            | "kissing_gate"
+            | "lift_gate"
+            | "log"
+            | "motorcycle_barrier"
+            | "stile"
+            | "swing_gate"
+            | "turnstile"
+    ) || value(tags, "locked") == Some("yes")
+        || value(tags, "bicycle:physical").is_some_and(|physical| physical != "yes")
+        || ["bicycle", "vehicle", "access"]
+            .into_iter()
+            .find_map(|key| value(tags, key))
+            .is_some_and(|access| !open_access(access))
+        || [
+            "bicycle:conditional",
+            "vehicle:conditional",
+            "access:conditional",
+        ]
+        .into_iter()
+        .any(|key| value(tags, key).is_some())
+}
+
+/// Attach the relevant barrier tags to ways referencing the same OSM node id.
+pub(crate) fn mark_barrier_ways(features: &mut [OsmFeature], way_nodes: &HashMap<i64, Vec<i64>>) {
+    let barriers: HashMap<_, _> = features
+        .iter()
+        .filter_map(|feature| {
+            let id: i64 = feature.id.strip_prefix("node/")?.parse().ok()?;
+            if !barrier_needs_survey(&feature.tags) {
+                return None;
+            }
+            let tags = feature
+                .tags
+                .iter()
+                .filter(|(key, _)| {
+                    matches!(
+                        key.as_str(),
+                        "barrier"
+                            | "cycle_barrier"
+                            | "locked"
+                            | "maxwidth"
+                            | "maxwidth:physical"
+                            | "bicycle"
+                            | "bicycle:physical"
+                            | "bicycle:conditional"
+                            | "vehicle"
+                            | "vehicle:conditional"
+                            | "access"
+                            | "access:conditional"
+                    )
+                })
+                .map(|(key, value)| format!("{key}={value}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            Some((id, format!("node/{id}: {tags}")))
+        })
+        .collect();
+    for feature in features {
+        let Some(id) = feature
+            .id
+            .strip_prefix("way/")
+            .and_then(|id| id.parse().ok())
+        else {
+            continue;
+        };
+        let Some(refs) = way_nodes.get(&id) else {
+            continue;
+        };
+        if highway(&feature.tags).is_none() {
+            continue;
+        }
+        let mut linked: Vec<_> = refs
+            .iter()
+            .filter_map(|id| barriers.get(id).map(String::as_str))
+            .collect();
+        linked.sort_unstable();
+        linked.dedup();
+        if !linked.is_empty() {
+            feature.tags.push((BARRIER_NODES.into(), linked.join("; ")));
+            feature.tags.sort();
+        }
+    }
+}
 
 pub(super) fn highway(tags: &Tags) -> Option<&str> {
     let highway = value(tags, "highway")?;
@@ -63,7 +164,8 @@ fn access_allows_inference(tags: &Tags, highway: &str) -> bool {
     let tag = |key| value(tags, key);
     let known_bicycle_access = tag("bicycle").is_some_and(open_access);
     let access = ["bicycle", "vehicle", "access"].into_iter().find_map(tag);
-    let restricted = tag("area") == Some("yes")
+    let restricted = tag(BARRIER_NODES).is_some()
+        || tag("area") == Some("yes")
         || matches!(
             highway,
             "motorway" | "motorway_link" | "trunk" | "trunk_link" | "steps" | "road"
@@ -234,6 +336,45 @@ pub(super) fn way_tags(tags: &Tags) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mtbo_checks_barrier_types_and_node_access() {
+        type Case<'a> = (&'a [(&'a str, &'a str)], bool);
+        let cases: &[Case<'_>] = &[
+            (&[("bicycle", "no")], false),
+            (&[("barrier", "gate"), ("bicycle", "yes")], true),
+            (&[("barrier", "bollard")], false),
+            (&[("barrier", "bollard"), ("locked", "yes")], true),
+            (&[("barrier", "entrance"), ("bicycle:physical", "no")], true),
+            (
+                &[("barrier", "entrance"), ("bicycle:physical", "yes")],
+                false,
+            ),
+            (&[("barrier", "entrance"), ("bicycle", "dismount")], true),
+            (
+                &[
+                    ("barrier", "entrance"),
+                    ("access", "no"),
+                    ("bicycle", "yes"),
+                ],
+                false,
+            ),
+            (
+                &[
+                    ("barrier", "entrance"),
+                    ("access:conditional", "no @ (wet)"),
+                ],
+                true,
+            ),
+        ];
+        for &(tags, survey) in cases {
+            let tags: Tags = tags
+                .iter()
+                .map(|&(key, value)| (key.into(), value.into()))
+                .collect();
+            assert_eq!(barrier_needs_survey(&tags), survey, "{tags:?}");
+        }
+    }
 
     #[test]
     fn mtbo_speed_and_width_use_the_least_favourable_evidence() {

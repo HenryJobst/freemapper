@@ -910,6 +910,11 @@ oder unzureichenden Daten landen samt Quell-Tags in `templates/candidates-paths.
 Zugang hat `bicycle` Vorrang vor `vehicle` und `access`. Regeln, die von Fahrtrichtung, Fahrspur oder
 Bedingungen abhängen, bleiben zur Prüfung. Der Kartenhintergrund verwendet die Symbole des gewählten Kartentyps.
 
+Wege mit einem OSM-Hindernisknoten wie einer Schranke, einer Umlaufsperre oder einem Poller mit
+Fahrradzutrittsverbot kommen ebenfalls zu den Wegekandidaten. Dort stehen die Knoten-ID und die
+relevanten Tags am Weg.
+Lade die Daten mit `fetch` neu, um diese Angaben in einem älteren Projekt zu ergänzen.
+
 `--training` lässt diese Prüfwege und isolierte gestrichelte Wege unter der Mindestlänge weg. Der Export
 meldet zu kurze gestrichelte Abschnitte, die in der Karte erhalten bleiben, sowie zu enge Abstände
 im Wegenetz und zwischen Gebäuden. Prüfe Zugang, Fahrgeschwindigkeit, Anschlüsse und

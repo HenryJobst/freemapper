@@ -44,4 +44,4 @@ pub mod vegetation;
 pub mod walls;
 pub mod water;
 
-mod mtbo;
+pub(crate) mod mtbo;
