@@ -141,7 +141,7 @@ pub struct Rules {
     sport: Sport,
 }
 
-pub(super) fn value<'a>(tags: &'a Tags, key: &str) -> Option<&'a str> {
+pub(super) fn value<'a>(tags: &'a [(String, String)], key: &str) -> Option<&'a str> {
     tags.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
 }
 
@@ -650,6 +650,9 @@ pub fn osm_objects(
         }
         if found.code == super::mtbo::UNCERTAIN_PATH {
             tags.push((super::content::CANDIDATE_ONLY_KEY.into(), "yes".into()));
+            if let Some(barriers) = value(&feature.tags, super::mtbo::BARRIER_NODES) {
+                tags.push((super::mtbo::BARRIER_NODES.into(), barriers.into()));
+            }
         }
         // A feature with a date of its own (Straßenbefahrung) is as old as that.
         tags.push((

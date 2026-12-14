@@ -4,6 +4,7 @@
 //! district (Regierungsbezirk) in North Rhine-Westphalia.
 
 use crate::note::{Arg, Note, note};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use chrono::NaiveDate;
@@ -195,10 +196,28 @@ pub fn read_extract(
     area: &GeoBox,
     wanted: TagFilter<'_>,
 ) -> Result<Vec<OsmFeature>, OsmError> {
+    Ok(read_extract_with_way_nodes(path, area, wanted, None)?.features)
+}
+
+/// The selected features and, on request, their way-to-node references.
+pub(crate) struct SelectedExtract {
+    pub features: Vec<OsmFeature>,
+    pub way_nodes: HashMap<i64, Vec<i64>>,
+}
+
+/// With an extra node filter, also return the references of the selected ways.
+pub(crate) fn read_extract_with_way_nodes(
+    path: &Path,
+    area: &GeoBox,
+    wanted: TagFilter<'_>,
+    extra_nodes: Option<TagFilter<'_>>,
+) -> Result<SelectedExtract, OsmError> {
     use osmpbf::{Element, RelMemberType};
+    let node_wanted =
+        |tags: &[(String, String)]| wanted(tags) || extra_nodes.is_some_and(|filter| filter(tags));
     let node = |id: i64, lat: f64, lon: f64, tags: Tags| -> Option<(i64, OsmFeature)> {
         let p = LatLon { lat, lon };
-        (!tags.is_empty() && area.contains(p) && wanted(&tags)).then(|| {
+        (!tags.is_empty() && area.contains(p) && node_wanted(&tags)).then(|| {
             (
                 id,
                 OsmFeature {
@@ -307,28 +326,35 @@ pub fn read_extract(
     }
 
     let mut features: Vec<OsmFeature> = nodes.into_iter().map(|(_, f)| f).collect();
-    for (id, tags, refs) in &ways {
-        if tags.is_empty() || !wanted(tags) {
+    let mut way_nodes = HashMap::new();
+    for (id, tags, refs) in ways {
+        if tags.is_empty() || !wanted(&tags) {
             continue;
         }
         // The relation draws this outer way already when it repeats all the way's tags.
         if covered
-            .get(id)
+            .get(&id)
             .is_some_and(|rels| rels.iter().any(|rel| tags.iter().all(|t| rel.contains(t))))
         {
             continue;
         }
         let points: Option<Vec<LatLon>> = refs.iter().map(|r| coords.get(r).copied()).collect();
         if let Some(points) = points.filter(|p| touches(p, area)) {
+            if extra_nodes.is_some() {
+                way_nodes.insert(id, refs);
+            }
             features.push(OsmFeature {
                 id: format!("way/{id}"),
-                tags: tags.clone(),
+                tags,
                 geometry: OsmGeometry::Line(points),
             });
         }
     }
     features.extend(drawn);
-    Ok(features)
+    Ok(SelectedExtract {
+        features,
+        way_nodes,
+    })
 }
 
 /// Closed rings from way segments (node id and position): segments that share an end node are

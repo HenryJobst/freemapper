@@ -328,6 +328,7 @@ error-layer-not-made = { $layer } n'est pas encore créée ; lancez { $step ->
 warning-ocad-no-background = { $error } ; la carte OCAD n'en reçoit aucun fond
 warning-map-preview-failed = la carte est écrite, mais son aperçu manque : { $error }
 warning-training-mtbo-building-gaps = MTBO – { $count } passages entre bâtiments sous le minimum ISMTBOM.
+warning-training-mtbo-short-ways = Vérifiez dans Mapper les chemins courts en tirets de la carte d’entraînement MTBO. Le nombre de tronçons sous la longueur minimale ISMTBOM est de { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm de chevauchements ou d’espacements insuffisants dans le réseau de chemins.
 warning-training-no-tree-cover = la carte d'entraînement garde entiers les espaces ouverts des parcs : la couverture arborée (data/tree-cover.tif) est absente ; relancez `freemapper derive`
 warning-ocad-no-paper-frames = le point de départ OCAD n'a pas encore de cadres papier ; ils sont dans templates/paper-frame.omap, un modèle pour OOM

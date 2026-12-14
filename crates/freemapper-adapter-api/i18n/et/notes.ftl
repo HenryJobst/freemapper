@@ -327,6 +327,7 @@ error-layer-not-made = { $layer } pole veel tehtud; tuleb käivitada { $step ->
 warning-ocad-no-background = { $error }; OCAD-i kaart ei saa sellest taustakaarti
 warning-map-preview-failed = kaart on kirjutatud, kuid selle eelvaade puudub: { $error }
 warning-training-mtbo-building-gaps = MTBO – { $count } hoonete vahet alla ISMTBOM-i miinimumi.
+warning-training-mtbo-short-ways = Kontrolli Mapperis MTBO treeningkaardi lühikesi katkendjoonega teid. ISMTBOM-i miinimumpikkusest lühemaid lõike on { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm teede kattuvusi või liiga väikeseid vahesid.
 warning-training-no-tree-cover = treeningkaart jätab parkide lage maa tervikuks: puude katvus (data/tree-cover.tif) puudub; tuleb käivitada `freemapper derive` uuesti
 warning-ocad-no-paper-frames = OCAD-i lähteprojektil pole veel paberraame; need on failis templates/paper-frame.omap, mis on mall OOM-i jaoks

@@ -176,6 +176,8 @@ pub struct TrainingReport {
     pub gap_left: f64,
     /// MTBO building pairs whose passage is too narrow to show clearly.
     pub mtbo_building_gaps: usize,
+    /// Dashed MTBO way sections left on the map below their symbol's minimum length.
+    pub mtbo_short_ways: usize,
     /// Conflict length of the pairs that keep apart left, mm on paper: 0 unless the give-way
     /// step stopped at its last round.
     pub apart_left: f64,
@@ -341,6 +343,7 @@ pub fn train(
         left(&objects, kind, georef, symbol_set);
     if symbol_set.is_mtbo() {
         let scale = SymbolScale::drawn_with(symbol_set, georef.scale_denominator);
+        report.mtbo_short_ways = mtbo_short_dashed_sections(&objects, symbol_set);
         let refs: Vec<_> = objects.iter().collect();
         let buildings = Footprints::of_only(&refs, symbol_set, &[Class::Building]);
         report.mtbo_building_gaps =
@@ -865,6 +868,28 @@ pub(crate) fn min_length(
         .unwrap_or(MIN_LINE_MM)
 }
 
+/// Check the final geometry against the already enlarged minimum of each dashed riding symbol.
+/// The junction repair can leave short pieces. Keep their geometry and riding class for review.
+fn mtbo_short_dashed_sections(objects: &[MapObject], symbol_set: &SymbolSet) -> usize {
+    let minima: BTreeMap<_, _> = ["817", "818", "819", "820", "821", "822"]
+        .into_iter()
+        .filter_map(|code| {
+            let id = symbol_set.id_for_code(code)?;
+            Some((id, symbol_set.minimum_length(id)?))
+        })
+        .collect();
+    objects
+        .iter()
+        .filter_map(|object| minima.get(&object.symbol_id).map(|min| (object, min)))
+        .map(|(object, min)| {
+            parts(&object.coords)
+                .iter()
+                .filter(|part| length(&part.points) < min.0 - TOLERANCE_MM)
+                .count()
+        })
+        .sum()
+}
+
 /// The minimum areas (ground m²) of the area symbols of [`MIN_AREA_CODES`] by symbol id: the
 /// values the build uses where it has them (402 and 405 as the point generalization, the green
 /// shades as the vegetation areas), else the norm's of the map kind.
@@ -1311,6 +1336,29 @@ pub(crate) mod tests {
         assert_eq!(report.merged, 0);
         assert!(report.gap_left > 0.0, "{report:?}");
         assert_eq!(report.mtbo_building_gaps, 1);
+        assert_eq!(
+            report.mtbo_short_ways, 0,
+            "the isolated short way was dropped"
+        );
+    }
+
+    #[test]
+    fn mtbo_dashed_minimum_checks_each_section_at_its_printed_size() {
+        for (scale, want) in [(15_000, 0), (10_000, 2)] {
+            let set = MapKind::Forest.symbol_set_for(crate::project::Sport::Mtbo, scale);
+            let mut split = line(&set, "817", &[(0.0, 0.0), (8.0, 0.0)]);
+            split.coords[1].flags |= crate::omap::coord::FLAG_HOLE;
+            split.coords.extend([at((0.0, 5.0)), at((10.0, 5.0))]);
+            let objects = [
+                split,
+                // At the 2 μm tolerance of the 9.75 mm minimum at 1:10000.
+                line(&set, "818", &[(0.0, 10.0), (9.748, 10.0)]),
+                line(&set, "819", &[(0.0, 15.0), (5.2, 15.0)]),
+                line(&set, "821", &[(0.0, 20.0), (2.0, 20.0)]),
+                line(&set, "815", &[(0.0, 25.0), (1.0, 25.0)]),
+            ];
+            assert_eq!(mtbo_short_dashed_sections(&objects, &set), want, "{scale}");
+        }
     }
 
     fn at((x, y): (f64, f64)) -> MapCoord {

@@ -404,6 +404,7 @@ error-layer-not-made = { $layer } dar nesukurtas; paleiskite { $step ->
 warning-ocad-no-background = { $error }; OCAD žemėlapis iš to fono negauna
 warning-map-preview-failed = žemėlapis įrašytas, bet jo peržiūros nėra: { $error }
 warning-training-mtbo-building-gaps = MTBO – { $count } tarpų tarp pastatų, mažesnių už ISMTBOM minimumą.
+warning-training-mtbo-short-ways = Programoje „Mapper“ patikrinkite trumpus brūkšninėmis linijomis pažymėtus MTBO treniruočių žemėlapio takus. Už ISMTBOM minimalų ilgį trumpesnių ruožų skaičius yra { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm persidengiančių arba per arti esančių takų.
 warning-training-no-tree-cover = treniruočių žemėlapis parkų atviras vietas palieka sveikas: trūksta medžių dangos (data/tree-cover.tif); dar kartą paleiskite `freemapper derive`
 warning-ocad-no-paper-frames = OCAD pradinis projektas dar neturi popieriaus rėmelių; jie yra OOM šablone templates/paper-frame.omap

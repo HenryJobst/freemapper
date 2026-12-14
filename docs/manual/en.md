@@ -870,8 +870,13 @@ evidence send the way to `templates/candidates-paths.omap` with its source tags.
 `bicycle` takes precedence over `vehicle`, then `access`. Restrictions that depend on the direction,
 lane or conditions stay for survey. Background features use the symbols of the selected map kind.
 
-`--training` leaves those survey lines out, checks isolated dashed ways against their minimum lengths,
-and reports tight gaps in the network and between buildings. Check access, riding speed, junctions
+Ways that reference an OSM barrier node, such as a gate, cycle barrier or bollard tagged
+`bicycle=no`, also go to the paths candidates. The candidate carries the node ID and its relevant
+tags. Run `fetch` again to add this information to a project fetched with an older version.
+
+`--training` omits those survey lines and isolated dashed ways below their minimum lengths. The export
+reports short dashed sections that remain on the map, as well as tight gaps in the network and between
+buildings. Check access, riding speed, junctions
 and off-track permissions in the field before using the map for training. See the [synthetic example](../../examples/mtbo-preview/README.md).
 
 ## 8. What the templates show

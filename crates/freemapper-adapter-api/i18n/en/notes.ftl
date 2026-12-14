@@ -332,6 +332,7 @@ warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m 
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback
 warning-map-preview-failed = the map is written, but its preview is missing: { $error }
 warning-training-mtbo-building-gaps = MTBO training map: { $count } building gaps are narrower than the ISMTBOM passage minimum. Check them in Mapper.
+warning-training-mtbo-short-ways = Check the short dashed ways in the MTBO training map in Mapper. The number of sections below the ISMTBOM minimum length is { $count }.
 warning-training-mtbo-way-gaps = MTBO training map: { $length } mm on paper have overlapping network lines or gaps below the ISMTBOM minimum. Check them in Mapper.
 warning-training-no-tree-cover = the training map keeps the open land of parks whole: the tree cover (data/tree-cover.tif) is missing; run `freemapper derive` again
 warning-ocad-no-paper-frames = the OCAD starting point has no paper frames yet; they are in templates/paper-frame.omap, a template for OOM

@@ -60,8 +60,8 @@ use crate::sources::alkis::{FetchArea, LandUse, fetch_land_use_in, parse_land_us
 use crate::sources::alkis::{fetch_buildings_in, parse_building_features, parse_buildings};
 use crate::sources::alkis_nas;
 use crate::sources::osm::{
-    OsmFeature, cached_extract_date, extracts_for, features_from_geojson, features_to_geojson,
-    fetch_extract, read_extract,
+    OsmFeature, TagFilter, cached_extract_date, extracts_for, features_from_geojson,
+    features_to_geojson, fetch_extract, read_extract_with_way_nodes,
 };
 use crate::sources::osm_buildings::{self, is_building as is_osm_building};
 use crate::sources::region::{
@@ -2320,6 +2320,9 @@ fn fetch_osm_into(
         }
     }
     let rules = Rules::embedded().with_sport(project.sport);
+    let mtbo = project.sport == Sport::Mtbo;
+    let barrier_nodes: Option<TagFilter<'_>> =
+        mtbo.then_some(&crate::build::mtbo::barrier_needs_survey);
     let mut parts = Vec::new();
     for (source, extract) in &extracts {
         progress(note!(
@@ -2327,9 +2330,15 @@ fn fetch_osm_into(
             region = source.label(),
             date = extract.data_date.to_string()
         ));
-        parts.push(read_extract(&extract.path, &area, &|tags| {
+        let wanted = |tags: &[(String, String)]| {
             keeps_osm_element(&rules, tags, project.map_kind, buildings)
-        })?);
+        };
+        let mut selected =
+            read_extract_with_way_nodes(&extract.path, &area, &wanted, barrier_nodes)?;
+        if mtbo {
+            crate::build::mtbo::mark_barrier_ways(&mut selected.features, &selected.way_nodes);
+        }
+        parts.push(selected.features);
     }
     let features = merge_features(parts);
     let building_features = buildings.then(|| {
@@ -15850,6 +15859,12 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 .unwrap();
             let training =
                 export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
+            assert!(
+                training
+                    .warnings
+                    .iter()
+                    .all(|note| note.id() != "warning-training-mtbo-short-ways")
+            );
             let training_map = std::fs::read_to_string(training.map).unwrap();
             assert!(training_map.contains("way/220001"));
             for id in ["way/220002", "way/220003", "way/220004"] {
@@ -15861,6 +15876,132 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             assert!(paths.contains("bicycle:forward=no"));
             assert!(std::fs::read(training.pdf).unwrap().starts_with(b"%PDF-"));
         }
+    }
+
+    #[test]
+    fn mtbo_ways_with_barrier_nodes_go_to_survey() {
+        use crate::fetch::test_support::osm_pbf_with;
+        use crate::sources::osm::{EXTRACT_URL, STATE_URL};
+
+        let fetcher = MapFetcher::default();
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        school_project(dir.path());
+        serve_synthetic_tile(&fetcher, school_tile(), "2026-01-26");
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.sport = Sport::Mtbo;
+        project.content = Some(ContentSettings::with_profile(
+            crate::build::content::Profile::Full,
+        ));
+        project.save(dir.path()).unwrap();
+
+        let LatLon { lat, lon } = fixture_area().centroid();
+        let track = &[("highway", "track"), ("surface", "compacted")];
+        let pbf = osm_pbf_with(
+            &[
+                (1, lat - 0.00015, lon, &[]),
+                (
+                    2,
+                    lat,
+                    lon,
+                    &[("barrier", "cycle_barrier"), ("bicycle", "yes")],
+                ),
+                (3, lat + 0.00015, lon, &[]),
+                // This other way has a distinct node at the same position as the barrier.
+                (4, lat, lon, &[]),
+                (5, lat, lon + 0.0003, &[]),
+                (
+                    6,
+                    lat + 0.00015,
+                    lon + 0.0003,
+                    &[("barrier", "bollard"), ("bicycle", "no")],
+                ),
+                (
+                    7,
+                    lat - 0.00015,
+                    lon + 0.0003,
+                    &[("barrier", "entrance"), ("bicycle", "yes")],
+                ),
+            ],
+            &[
+                (220001, &[1, 2, 3], track),
+                (220002, &[4, 5, 7], track),
+                (220003, &[5, 6], track),
+            ],
+            &[],
+        );
+        fetcher.insert(STATE_URL, b"timestamp=2026-11-06T21\\:21\\:21Z\n".to_vec());
+        fetcher.insert(EXTRACT_URL, pbf);
+        fetch(dir.path(), &fetcher, &cache);
+
+        let map =
+            std::fs::read_to_string(export_starter_project(dir.path(), false).unwrap()).unwrap();
+        let paths =
+            std::fs::read_to_string(dir.path().join("templates/candidates-paths.omap")).unwrap();
+        let training = export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
+        let training_map = std::fs::read_to_string(training.map).unwrap();
+        for id in ["way/220001", "way/220003"] {
+            assert!(!map.contains(id), "{id} in the base map");
+            assert!(paths.contains(id), "{id} missing from the paths candidates");
+            assert!(!training_map.contains(id), "{id} in the training map");
+        }
+        assert!(paths.contains("node/2: barrier=cycle_barrier"));
+        assert!(paths.contains("node/6: barrier=bollard"));
+        assert!(paths.contains("bicycle=no"));
+        assert!(map.contains("way/220002"));
+        assert!(training_map.contains("way/220002"));
+        assert!(!paths.contains("way/220002"));
+    }
+
+    #[test]
+    fn mtbo_export_warns_about_a_short_dashed_way_kept_at_a_junction() {
+        use crate::sources::osm::{OsmFeature, OsmGeometry, features_to_geojson};
+
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = forest_with_ways(&fetcher, &[]);
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.sport = Sport::Mtbo;
+        project.save(dir.path()).unwrap();
+
+        let junction = fixture_area().centroid();
+        let way = |id: &str, surface: &str, start: LatLon, end: LatLon| OsmFeature {
+            id: id.into(),
+            tags: vec![
+                ("highway".into(), "track".into()),
+                ("surface".into(), surface.into()),
+            ],
+            geometry: OsmGeometry::Line(vec![start, end]),
+        };
+        let east = |point: LatLon| LatLon {
+            lon: point.lon + 0.00015,
+            ..point
+        };
+        let north = LatLon {
+            lat: junction.lat + 0.00030,
+            ..junction
+        };
+        std::fs::write(
+            dir.path().join(OSM_CANDIDATES_RELPATH),
+            features_to_geojson(&[
+                way("way/220001", "compacted", junction, north),
+                way("way/220002", "gravel", junction, east(junction)),
+                way("way/220003", "gravel", east(north), east(east(north))),
+            ]),
+        )
+        .unwrap();
+
+        let training = export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
+        let map = std::fs::read_to_string(training.map).unwrap();
+        assert!(map.contains("way/220002"), "preserve the junction");
+        assert!(!map.contains("way/220003"), "omit the isolated short way");
+        assert!(
+            training
+                .warnings
+                .contains(&note!("warning-training-mtbo-short-ways", count = "1")),
+            "{:?}",
+            training.warnings
+        );
     }
 
     #[test]

@@ -22,9 +22,14 @@ OSM records riding difficulty, surface, width and access. Riding speed and off-t
   condition require a survey decision. An explicit `oneway:bicycle=no` can override a general one-way restriction.
   Keep the original tags on the candidate. [OSM access hierarchy](https://wiki.openstreetmap.org/wiki/Key:access#Transport_mode_restrictions) ·
   [OSM conditional restrictions](https://wiki.openstreetmap.org/wiki/Conditional_restrictions)
+- While reading the OSM extract, use the way's node IDs to identify gates, cycle barriers and
+  other barrier nodes that require survey. Mark the way as 996 and keep the relevant node tags
+  with its ID for review. [OSM barrier nodes](https://wiki.openstreetmap.org/wiki/Key:barrier#How_to_map_barrier_nodes)
 - Exclude symbol 996 from training maps. Isolated dashed ways use the symbol minima. Close
   parallel ways keep their separate geometry and can trigger a warning for the 0.5 mm gap at
   the base scale. Building passages narrower than 1 mm at the base scale trigger a warning.
+  Check the length of the dashed sections of 817–822 after the final junction repair. Warn about
+  short sections left on the map so the mapper can review the junction and the riding class.
   Apply minimum areas and widths to symbols 401, 402, 403 and 521.
 
 ## Consequences
