@@ -18,7 +18,8 @@ last_verified = "2026-12-16"
 [net]
 hosts = ["api.lantmateriet.se", "dl1.lantmateriet.se", "geodata.naturvardsverket.se", "pub.raa.se"]
 
-# Natural Earth 1:10m, public domain; the land border to a few hundred metres.
+# Natural Earth 1:10m, public domain, with 30 km of sea (data/make_boundary.py); the land border
+# to a few hundred metres.
 [boundary]
 file = "boundary.geojson"
 crs = 4326

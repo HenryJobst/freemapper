@@ -33,6 +33,11 @@ numbers as EPSG:25833, so nothing is transformed.
   from the catalogue and sets the field to 3; no API and no German adapter changes.
 - The boundary is Natural Earth 1:10m (public domain), accurate to a few hundred metres; the Lantmäteriet boundary
   product needs an order of its own.
+  Changed 2026-12-16: that coast is too coarse to tell a quay or an island from the water, and an area there was
+  refused as lying across a border. The boundary now holds the sea up to 30 km off the coast, less the land of
+  every other country and 2 km of water off it (`crates/adapters/se/data/make_boundary.py`). The boundary of Great
+  Britain is made the same way, the sea going to the nearest of its three countries
+  (`crates/adapters/gb/data/make_boundary.py`).
 - Sweden is `Country::Se`; the permit notes, which are German, are not made there.
 
 ## Consequences

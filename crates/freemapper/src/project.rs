@@ -14272,6 +14272,49 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(check_area(&lon_lat_box(14.566, 52.346, 14.580, 52.352)).is_ok());
     }
 
+    /// The sea belongs to the Swedish boundary (ADR 0034): the coast of Natural Earth 1:10 m is
+    /// too coarse to tell a quay or an island from the water. The land borders stay where they are.
+    #[test]
+    fn check_area_accepts_the_swedish_coast() {
+        for (name, lon, lat) in [
+            ("Djurgården, on the water", 18.115, 59.326),
+            ("Vaxholm", 18.350, 59.402),
+            ("Sandhamn", 18.910, 59.288),
+            ("Styrsö", 11.790, 57.615),
+            ("Marstrand", 11.580, 57.886),
+            ("Karlskrona", 15.586, 56.161),
+            ("Luleå", 22.156, 65.584),
+        ] {
+            let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
+            check_area(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
+        // Halden in Norway and Tornio in Finland, a few kilometres behind the land border.
+        for (lon, lat) in [(11.385, 59.122), (24.150, 65.848)] {
+            let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
+            assert!(check_area(&bbox).is_err(), "{lon} {lat}");
+        }
+    }
+
+    /// The sea around Great Britain belongs to the nearest of its three countries: quays and
+    /// islands stay inside the coarse coast of Natural Earth.
+    #[test]
+    fn check_area_accepts_the_british_coast() {
+        for (name, lon, lat) in [
+            ("Brighton", -0.140, 50.820),
+            ("Penzance", -5.537, 50.117),
+            ("St Mary's, Scilly", -6.313, 49.915),
+            ("Tenby", -4.700, 51.672),
+            ("Stornoway", -6.388, 58.208),
+            // Northern Ireland and France keep their own ground across the water.
+            ("Bangor", -5.670, 54.664),
+            ("Rathlin", -6.195, 55.292),
+            ("Calais", 1.850, 50.962),
+        ] {
+            let bbox = lon_lat_box(lon, lat, lon + 0.004, lat + 0.002);
+            check_area(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
+    }
+
     /// Over the Olza at Cieszyn the box reaches into Czechia, which no adapter covers: refused,
     /// and so is the strip of Frankfurt (Oder) beside Słubice, which another country's adapter
     /// covers.
