@@ -23,6 +23,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Schweden und Großbritannien: Kartengebiete an der Küste und auf Inseln wurden abgelehnt, oft mit der Meldung, sie lägen auf beiden Seiten einer Landesgrenze, etwa in Karlskrona, Luleå, Brighton, Penzance oder Stornoway. Die Küstenlinie der Grenzdaten war dafür zu grob. Zur Landesfläche gehört jetzt auch das Meer bis 30 km vor der Küste; die Landgrenzen sind unverändert.
 - Spanien: Tests sichern die Kanten beim Zusammenfügen der 2-m-Höhendaten (Berührung von Rastern, Lage in späteren Gitterstücken, Dateigröße, Zellgröße) und die Meldungen bei manuell gelesenen Höhenmodellen. Die Toleranz der Zellgröße ist jetzt 1/64 m statt 0,01 m (#523).
 - MTBO (#220): OSM-Wege mit Beschränkungen für Fahrzeuge oder mit richtungs-, fahrspur- oder zeitabhängigem Zugang landen samt Quell-Tags bei den Wegekandidaten.
 - MTBO-Trainingskarten (#220) melden gestrichelte Wegeabschnitte, die nach der Aufbereitung kürzer als das ISMTBOM-Mindestmaß sind.
