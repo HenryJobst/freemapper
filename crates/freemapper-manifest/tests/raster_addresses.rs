@@ -232,7 +232,10 @@ fn the_backends_that_take_endpoints_and_the_names_they_ask() {
             ("laiv-mv", vec!["overview", "dop-wcs", "dgm-wcs", "dom-wcs"]),
             ("geobremen", vec!["wms", "files"]),
             ("lgb", vec!["data", "currency"]),
-            ("lantmateriet", vec!["stac-hojd", "stac-vektor"]),
+            (
+                "lantmateriet",
+                vec!["stac-hojd", "stac-vektor", "stac-bild"]
+            ),
             ("lgl-bw", vec!["flights", "files"]),
             ("lvgl", vec!["share"]),
             ("lvermgeo-rp", vec!["tile-list", "data"]),

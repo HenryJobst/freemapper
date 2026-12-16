@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0254](0254-sweden-orthophoto-and-buildings.md) | Sweden: orthophoto and buildings of Lantmäteriet | Accepted, replaces ADR 0202 and ADR 0206 for Sweden | 2026-12-16 |
 | [0253](0253-indoor-maps-with-local-floor-plans.md) | Indoor maps with local floor plans | Proposed | 2026-12-13 |
 | [0252](0252-mtbo-preview-with-osm-riding-classes.md) | MTBO preview with OSM riding classes | Accepted | 2026-12-13 |
 | [0250](0250-spain-regional-building-cadastres.md) | Spain: regional building cadastres | Accepted, extends ADR 0245 | 2026-12-08 |

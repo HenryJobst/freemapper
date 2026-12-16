@@ -139,7 +139,9 @@ impl RegionAdapter for SwedenAdapter {
         self.manifest.boundary()
     }
 
-    fn buildings_from_osm(&self) -> bool {
+    /// The buildings are those of Byggnad. An account that may not download them, or a
+    /// catalogue that does not answer, still gets a map, with the buildings of OpenStreetMap.
+    fn buildings_fall_back_to_osm(&self) -> bool {
         true
     }
 
@@ -302,7 +304,7 @@ mod tests {
         assert_eq!(spec.host, "dl1.lantmateriet.se");
         assert_eq!(spec.user_env, "FREEMAPPER_LM_USER");
         assert_eq!(spec.password_env, "FREEMAPPER_LM_PASSWORD");
-        assert_eq!(spec.products.len(), 3);
+        assert_eq!(spec.products.len(), 5);
     }
 
     #[test]
@@ -337,8 +339,9 @@ mod tests {
         assert_eq!(cloud.info().epsg, 25833);
         assert!(adapter.alkis().is_some());
         assert_eq!(adapter.no_buildings_warning(), None);
-        // There is no register of buildings in this stage: the buildings are those of OSM.
-        assert!(adapter.buildings_from_osm());
+        // The buildings are those of Byggnad, those of OSM when the account may not have them.
+        assert!(!adapter.buildings_from_osm());
+        assert!(adapter.buildings_fall_back_to_osm());
     }
 
     #[test]

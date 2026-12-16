@@ -219,11 +219,7 @@ pub fn decode_block(
         .filter(|_| u64::from(width) * u64::from(height) <= MAX_PIXELS)
         .ok_or_else(|| format!("a block of {width} x {height} px is too large"))?;
     let expected = row_bytes * height as usize;
-    let mut bytes = match compression {
-        5 => lzw_decode(compressed, expected)?,
-        8 | 32946 => deflate_decode(compressed, expected)?,
-        other => return Err(format!("compression {other}")),
-    };
+    let mut bytes = decompress(compressed, compression, expected)?;
     let mut values = Vec::with_capacity(width as usize * height as usize);
     for row in bytes.chunks_exact_mut(row_bytes) {
         values.extend(
@@ -233,6 +229,19 @@ pub fn decode_block(
         );
     }
     Ok(values)
+}
+
+/// A block with TIFF compression `compression` (LZW or Deflate) as exactly `expected` bytes.
+pub(crate) fn decompress(
+    input: &[u8],
+    compression: u16,
+    expected: usize,
+) -> Result<Vec<u8>, String> {
+    match compression {
+        5 => lzw_decode(input, expected),
+        8 | 32946 => deflate_decode(input, expected),
+        other => Err(format!("compression {other}")),
+    }
 }
 
 /// The zlib stream `input` (TIFF compression 8, Adobe Deflate) as exactly `expected` bytes.

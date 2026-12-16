@@ -731,6 +731,7 @@ mod tests {
             collection: TERRAIN_COLLECTION.to_string(),
             datetime: Some(datetime.to_string()),
             bbox_proj: None,
+            properties: serde_json::Value::Null,
             assets: std::collections::BTreeMap::from([
                 (
                     format!("{id}_0.5_2056_5728.tif"),

@@ -8,11 +8,12 @@
 use std::path::Path;
 
 use crate::account;
+use crate::orthophoto;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::fetch::{FetchMode, Fetcher};
-use freemapper_adapter_api::note::Note;
+use freemapper_adapter_api::note::{Arg, Note};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
     DeriveEnv, DeriveInputs, HeightInput, OrthophotoInput, ProviderInfo, RasterArea, RasterBackend,
@@ -23,7 +24,7 @@ use freemapper_georef::crs::{BoundingBox, ProjectedPoint, utm33_inverse};
 use freemapper_sources::float_tiff::write_float_raster;
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{TERRAIN_RELPATH, height_record};
+use freemapper_sources::raster_fetch::{TERRAIN_RELPATH, fetch_orthophoto_with, height_record};
 use freemapper_sources::stac;
 use freemapper_sources::tiff_range::{TiledTiff, read_blocks, read_layout};
 
@@ -44,19 +45,23 @@ const ORDER: &str = "Markhöjdmodell Nedladdning";
 /// reach beyond the area.
 const MB_PER_KM2: f64 = 3.0;
 
-/// The terrain model of Lantmäteriet: requested for the area from the 10 km tiles by range and
-/// stored in the project folder. Sweden has no orthophoto and no surface model here.
+/// The terrain model and the orthophoto of Lantmäteriet: requested for the area by range and
+/// stored in the project folder. There is no surface model here.
 pub struct LantmaterietBackend {
     info: ProviderInfo,
     /// The STAC API of the height products, from the manifest.
     stac_hojd: String,
+    /// The STAC API of the image products, from the manifest.
+    stac_bild: String,
 }
 
 impl LantmaterietBackend {
-    /// The backend of the manifest's `[terrain]`: it needs the endpoint `stac-hojd`.
+    /// The backend of the manifest's `[terrain]`: it needs the endpoints `stac-hojd` and
+    /// `stac-bild`.
     pub fn from_config(config: &RasterConfig) -> Result<Self, String> {
         Ok(Self {
             stac_hojd: config.require(PROVIDER, "stac-hojd")?,
+            stac_bild: config.require(PROVIDER, "stac-bild")?,
             info: ProviderInfo {
                 id: AdapterId::built_in(PROVIDER),
                 cache_dir: Some(PROVIDER.to_string()),
@@ -267,6 +272,60 @@ fn fetch_model(
     })
 }
 
+impl LantmaterietBackend {
+    /// The orthophoto of `bbox`, after the terrain model. An account that may not download it
+    /// (it has not ordered the product, or its download limit is reached) still gets a map: a
+    /// warning says why, and the map has no orthophoto template.
+    fn fetch_orthophoto(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        project: &mut dyn RasterProject,
+        bbox: &BoundingBox,
+    ) -> Result<(), AdapterError> {
+        let outcome = self.try_orthophoto(env, project, bbox);
+        match outcome {
+            Err(AdapterError::Fetch(error))
+                if account::is_not_ordered(&error) || account::is_cap(&error) =>
+            {
+                *project.records().orthophoto = None;
+                (env.progress)(freemapper_adapter_api::note!(
+                    "warning-error",
+                    error = Arg::error(error)
+                ));
+                Ok(())
+            }
+            other => other,
+        }
+    }
+
+    fn try_orthophoto(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        project: &mut dyn RasterProject,
+        bbox: &BoundingBox,
+    ) -> Result<(), AdapterError> {
+        let tiles = match env.mode {
+            FetchMode::Online => orthophoto::find(env.fetcher, &self.stac_bild, bbox)?,
+            // Offline the stored image is kept; an account without it has none to ask for.
+            FetchMode::Offline if project.records().orthophoto.is_none() => return Ok(()),
+            FetchMode::Offline => Vec::new(),
+        };
+        if env.mode == FetchMode::Online && tiles.is_empty() {
+            // No photo of this area: the map is made without one, and `derive` says so.
+            *project.records().orthophoto = None;
+            return Ok(());
+        }
+        let flight = || orthophoto::flight_date(&tiles, bbox);
+        fetch_orthophoto_with(
+            env,
+            project,
+            bbox,
+            ("STAC", "Lantmäteriet", &flight, None),
+            &|fetcher, bbox, root, out| orthophoto::download(fetcher, &tiles, bbox, root, out),
+        )
+    }
+}
+
 impl RasterBackend for LantmaterietBackend {
     fn provider(&self) -> &ProviderInfo {
         &self.info
@@ -282,7 +341,6 @@ impl RasterBackend for LantmaterietBackend {
         let records = project.records();
         records.tiles.clear();
         records.ndsm_tiles.clear();
-        *records.orthophoto = None;
         *records.surface = None;
         let out = dir.join(TERRAIN_RELPATH);
         match env.mode {
@@ -304,30 +362,45 @@ impl RasterBackend for LantmaterietBackend {
                 }
             }
         }
+        self.fetch_orthophoto(env, project, bbox)?;
         project.save()?;
         Ok(())
     }
 
     fn estimate(&self, area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         let b = &area.bbox_25833;
-        vec![EstimateItem {
-            what: "Lantmäteriet terrain model".to_string(),
-            megabytes: (b.width() * b.height() / 1e6 * MB_PER_KM2).max(0.1),
+        let photo = EstimateItem {
+            what: "Lantmäteriet orthophoto".to_string(),
+            megabytes: orthophoto::megabytes(b),
             cached: false,
-            part: Part::Terrain,
+            part: Part::Orthophoto,
             store: Store::Project,
-        }]
+        };
+        vec![
+            EstimateItem {
+                what: "Lantmäteriet terrain model".to_string(),
+                megabytes: (b.width() * b.height() / 1e6 * MB_PER_KM2).max(0.1),
+                cached: false,
+                part: Part::Terrain,
+                store: Store::Project,
+            },
+            photo,
+        ]
     }
 
     fn derive_inputs(
         &self,
         _env: &DeriveEnv<'_>,
-        _stored: &StoredRasters<'_>,
+        stored: &StoredRasters<'_>,
         _area: &RasterArea,
     ) -> DeriveInputs {
         DeriveInputs {
             outdated: Vec::new(),
-            orthophoto: Ok(OrthophotoInput::Absent),
+            // Without a record the account may not have the product; the fetch said so.
+            orthophoto: Ok(match stored.orthophoto {
+                Some(_) => OrthophotoInput::Image,
+                None => OrthophotoInput::Absent,
+            }),
             dtm: Ok(HeightInput::Stored),
             dsm: None,
             ndsm: Vec::new(),
@@ -449,6 +522,11 @@ mod tests {
             &format!("{STAC}/search?collections=dtm-cog"),
             search_answer(items),
         );
+        // No photo of the area: the fetch of the terrain is what these tests look at.
+        fetcher.insert_prefix(
+            "https://stac.example.org/stac-bild/v1/search",
+            search_answer(&[]),
+        );
         fetcher.insert("https://dl.example.org/617_38.tif", tile(389_000.0, None));
         fetcher.insert(
             "https://dl.example.org/617_39.tif",
@@ -531,6 +609,10 @@ mod tests {
         config
             .endpoints
             .insert("stac-hojd".to_string(), STAC.to_string());
+        config.endpoints.insert(
+            "stac-bild".to_string(),
+            "https://stac.example.org/stac-bild/v1".to_string(),
+        );
         LantmaterietBackend::from_config(&config).unwrap()
     }
 
@@ -867,8 +949,11 @@ mod tests {
             },
             &EstimateEnv { cache: &cache },
         );
-        assert_eq!(items.len(), 1);
+        assert_eq!(items.len(), 2);
         assert_eq!(items[0].part, Part::Terrain);
+        assert_eq!(items[1].part, Part::Orthophoto);
+        // 2 km²: the full images.
+        assert!((items[1].megabytes - 220.0).abs() < 1e-9);
         assert!(
             (items[0].megabytes - 6.0).abs() < 1e-9,
             "{}",
@@ -987,5 +1072,78 @@ mod tests {
             &mut project,
         );
         assert!(matches!(gone.unwrap_err(), AdapterError::TerrainNotFetched));
+    }
+
+    /// [`served`] with one photo in the catalogue of the images; its file is not there yet.
+    fn served_with_photo() -> MapFetcher {
+        let fetcher = served(&both());
+        let photo = r#"{"id":"o","collection":"orto","properties":{"spektraltyp":"rgbi",
+            "upplosning":0.16},"assets":{"data":{"href":"https://img.example.org/o.tif"}}}"#;
+        fetcher.insert_prefix(
+            "https://stac.example.org/stac-bild/v1/search?bbox=",
+            search_answer(&[photo.to_string()]),
+        );
+        fetcher
+    }
+
+    #[test]
+    fn a_photo_the_account_may_not_download_leaves_a_map_without_it() {
+        let inner = served_with_photo();
+        let fetcher = Unauthorised {
+            inner: &inner,
+            prefix: "https://img.example.org/",
+        };
+        let scratch = tempfile::tempdir().unwrap();
+        let (result, _, project) = run(&fetcher, scratch.path(), FetchMode::Online);
+        result.unwrap();
+        assert!(project.orthophoto.is_none());
+        assert!(project.terrain.is_some());
+    }
+
+    #[test]
+    fn a_photo_that_cannot_be_read_for_another_reason_fails_the_fetch() {
+        let scratch = tempfile::tempdir().unwrap();
+        let (result, _, _) = run(&served_with_photo(), scratch.path(), FetchMode::Online);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn a_stored_photo_is_kept_offline_and_missed_when_its_file_is_gone() {
+        let fetcher = served_with_photo();
+        let grid = GridSpec {
+            west: 389_900.0,
+            north: 6_176_000.0,
+            pixel_size: 0.5,
+            width: 400,
+            height: 200,
+        };
+        let pixels = vec![120; 400 * 200 * 3];
+        fetcher.insert(
+            "https://img.example.org/o.tif",
+            freemapper_sources::testing::tiled_colour_tiff(&grid, 3, 256, &[(400, 200, pixels)]),
+        );
+        let scratch = tempfile::tempdir().unwrap();
+        let (online, _, mut project) = run(&fetcher, scratch.path(), FetchMode::Online);
+        online.unwrap();
+        assert!(project.orthophoto.is_some());
+        let offline = |project: &mut TestProject| {
+            fetch_with(
+                &MapFetcher::default(),
+                scratch.path(),
+                FetchMode::Offline,
+                &area(),
+                project,
+            )
+            .0
+        };
+        offline(&mut project).unwrap();
+        assert!(project.orthophoto.is_some());
+        std::fs::remove_file(
+            project
+                .dir
+                .join(freemapper_sources::raster_fetch::WMS_ORTHOPHOTO_RELPATH),
+        )
+        .unwrap();
+        assert!(offline(&mut project).is_err());
     }
 }

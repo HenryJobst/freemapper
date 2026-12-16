@@ -68,6 +68,9 @@ Manifest und Wrapper weiter:
   mit `403`. Die Kacheln und das Zip je Gebiet lassen sich mit dem Konto laden.
 * Der Gebäude-Download (Byggnad) und das Orthofoto sind beantragt und noch nicht freigegeben. Gebäude kommen
   bis dahin aus OpenStreetMap (ADR 0206).
+* **Nachtrag 2026-12-16:** Beide sind freigeschaltet und eingebaut (ADR 0254). Die Orthofoto-COGs sind verlustfrei:
+  Deflate mit horizontalem Prädiktor, 512-px-Blöcke, 8 Bit RGBI, fünf Übersichtsstufen. Byggnad ist eine
+  GeoPackage je Gemeinde mit der Tabelle `byggnad` (Geometriespalte `geometri`, MultiPolygone).
 * Der OSM-Auszug von Schweden ist über 1 GB groß. Ihn für das ganze Land zu lesen, dauerte mit Gebäuden über
   6 Stunden bei 17 GB Speicherspitze; auf das Kartengebiet beschränkt sind es unter 4 Minuten bei 6 GB.
 

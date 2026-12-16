@@ -71,7 +71,7 @@ in OOM oder OCAD.
 |---|---|---|
 | Deutschland\* | nutzbar | 15 von 16 Bundesländern; Thüringen ist eine Vorschau ohne Gelände ([Tabelle](#regionen)) |
 | Polen | nutzbar | Sprint- und Waldkarten für ganz Polen: Höhenmodell, Luftbild, Gebäude und Landnutzung von GUGiK (Kataster EGiB), Genehmigungshinweise; [Beispiele](examples/international.md#polen) |
-| Schweden\* | Vorschau | Waldkarten und Karten ohne Luftbild für ganz Schweden: Höhenmodell und Laserpunktwolken der Lantmäteriet (kostenloses Geotorget-Konto, noch kein Luftbild); Wege und Gebäude aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Naturvårdsverket) und Denkmälern (Riksantikvarieämbetet); [Beispiele](examples/international.md#schweden) |
+| Schweden\* | nutzbar | Höhenmodell, Laserpunktwolken, Luftbild und Gebäude der Lantmäteriet (kostenloses Geotorget-Konto); Wege aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Naturvårdsverket) und Denkmälern (Riksantikvarieämbetet); [Beispiele](examples/international.md#schweden) |
 | Tschechien | nutzbar | Karten für ganz Tschechien: Höhenmodell, Oberflächenmodell, Luftbild, Gebäude (RÚIAN) und Landnutzung (ZABAGED) vom ČÚZK; Genehmigungshinweise (Schutzgebiete, Verwaltungseinheiten, Denkmäler); [Beispiele](examples/international.md#tschechien) |
 | Schweiz | nutzbar | Karten für die ganze Schweiz und Liechtenstein: Geländemodell, Oberflächenmodell und Luftbild der swisstopo (offen, ohne Schlüssel); Bodenbedeckung aus swissTLM3D (Fels, Geröll und Blockfelder als Kartenobjekte); Laser-Punktwolken für die Vegetation von Waldkarten; Gebäude aus swissTLM3D, Wege aus OpenStreetMap, Genehmigungshinweise zu Schutzgebieten (BAFU), Kanton und Gemeinde sowie Kulturgütern; Programmtexte auch auf Französisch und Italienisch; [Beispiele](examples/international.md#schweiz) |
 | Österreich\* | nutzbar | Karten für ganz Österreich: Geländemodell und Oberflächenmodell des BEV (offen, ohne Schlüssel), Luftbild von basemap.at; Gebäude in Tirol und Wien von den Landesdiensten, sonst vom BEV; Wege und Landnutzung aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Umweltbundesamt), Bundesland, Bezirk und Gemeinde (Statistik Austria) und ein Hinweis zu Denkmälern; [Beispiele](examples/international.md#österreich) |
@@ -84,7 +84,7 @@ in OOM oder OCAD.
 * Einschränkungen:
 
 - Deutschland: Thüringen ohne Geländemodell, weil der Höhenserver des Landes offline ist.
-- Schweden: kein Luftbild, Gebäude nur aus OpenStreetMap; nötig ist ein kostenloses Geotorget-Konto.
+- Schweden: nötig ist ein kostenloses Geotorget-Konto; kein Oberflächenmodell.
 - Österreich: Denkmäler nur als allgemeiner Hinweis, ohne ihre Lage.
 - Großbritannien: kein Luftbild, Gebäude nur aus OpenStreetMap; wo LiDAR fehlt, nur grobes 50-m-Gelände.
 - Spanien: Das 5-m-Gelände dient als Ersatz. Optionale 2-m-MDT02- und MDS02-Dateien können für Festland und Balearen manuell geladen werden; Kacheln der zweiten Abdeckung füllen nicht abgedeckte Kartenbereiche. Keine Genehmigungshinweise.

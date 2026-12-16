@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Tiled Float32 TIFFs read by range (ADR 0141): the layout from the IFD, then single blocks, so
-//! a large file is read only where an area needs it.
+//! Tiled TIFFs read by range (ADR 0141): the layout from the IFD, then single blocks, so a large
+//! file is read only where an area needs it. Float32 height models, and 8-bit colour images
+//! (RGB or RGB and infrared) with their overviews.
 
 use crate::fetch::{ByteRange, FetchError, Fetcher, get_range_with_retries};
-use crate::float_tiff::decode_block;
+use crate::float_tiff::{decode_block, decompress};
 use crate::raster::GridSpec;
 
 /// Most entries an IFD may have; a DOM20 tile has 20.
@@ -18,10 +19,12 @@ const MAX_ARRAY_BYTES: u64 = 8 << 20;
 const MAX_OFFSET: u64 = u64::MAX / 2;
 /// Largest block read (the `tiff` crate's limit for a chunk).
 const MAX_BLOCK_BYTES: u64 = 128 * 1024 * 1024;
+/// Most pixels of a block of a colour image.
+const MAX_COLOUR_PIXELS: u64 = 4096 * 4096;
 /// Largest range of blocks read at once.
 const MAX_RUN_BYTES: u64 = 16 * 1024 * 1024;
 
-/// What the IFD of a tiled Float32 TIFF says: its size, its blocks and where they lie, its grid
+/// What the IFD of a tiled TIFF says: its size, its blocks and where they lie, its grid
 /// and its GDAL metadata.
 #[derive(Debug, Clone)]
 pub struct TiledTiff {
@@ -38,6 +41,8 @@ pub struct TiledTiff {
     compression: u16,
     predictor: u16,
     little: bool,
+    /// Samples per pixel: 1 for a height model, 3 or 4 for a colour image.
+    samples: u16,
 }
 
 impl TiledTiff {
@@ -143,7 +148,30 @@ pub fn read_layout(
     fetcher: &dyn Fetcher,
     url: &str,
 ) -> Result<Result<TiledTiff, String>, FetchError> {
-    match layout(fetcher, url) {
+    answer(layout(fetcher, url, Wanted::Height))
+}
+
+/// [`read_layout`] for an 8-bit colour image of three or four samples (the fourth, infrared, is
+/// not read): the image itself at `level` 0, else its overview of that number, or the smallest
+/// one the file has. The grid of an overview is that of the image with cells as much larger as
+/// the overview is narrower.
+pub fn read_colour_layout(
+    fetcher: &dyn Fetcher,
+    url: &str,
+    level: u32,
+) -> Result<Result<TiledTiff, String>, FetchError> {
+    answer(layout(fetcher, url, Wanted::Colour { level }))
+}
+
+/// What a caller reads the file as.
+#[derive(Clone, Copy)]
+enum Wanted {
+    Height,
+    Colour { level: u32 },
+}
+
+fn answer(found: Result<TiledTiff, LayoutError>) -> Result<Result<TiledTiff, String>, FetchError> {
+    match found {
         Ok(layout) => Ok(Ok(layout)),
         Err(LayoutError::Format(message)) => Ok(Err(message)),
         Err(LayoutError::Fetch(e)) => Err(e),
@@ -163,7 +191,7 @@ impl From<FetchError> for LayoutError {
 }
 
 /// [`read_layout`] with one error type.
-fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
+fn layout(fetcher: &dyn Fetcher, url: &str, wanted: Wanted) -> Result<TiledTiff, LayoutError> {
     let wrong = LayoutError::Format;
     let header = get_range_with_retries(fetcher, url, ByteRange::From { start: 0, len: 8 })?;
     let (little, big) = match &header[..4] {
@@ -199,8 +227,7 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
         }
     };
     // The bytes of an entry that hold its value: four in a classic TIFF, eight in a BigTIFF.
-    let inline = if big { 8 } else { 4 };
-    let (ifd, count_len, entry_len) = if big {
+    let (first, count_len, entry_len) = if big {
         // The offset sits in the second half of the 16-byte header.
         if u16_at(&header, 4) != 8 {
             return Err(wrong("a BigTIFF with offsets of another size".into()));
@@ -210,6 +237,84 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
     } else {
         (u64::from(u32_at(&header, 4)), 2, 12)
     };
+    let form = Form {
+        little,
+        big,
+        count_len,
+        entry_len,
+    };
+    let (mut found, mut next) = directory(fetcher, url, &form, first, wanted, true)?;
+    if let Wanted::Colour { level } = wanted {
+        // The overviews follow the image; they carry no grid of their own.
+        let (west, north, pixel, width) = (found.west, found.north, found.pixel, found.width);
+        for _ in 0..level {
+            if next == 0 {
+                break;
+            }
+            let (overview, after) = directory(fetcher, url, &form, next, wanted, false)?;
+            found = TiledTiff {
+                west,
+                north,
+                pixel: pixel * f64::from(width) / f64::from(overview.width),
+                ..overview
+            };
+            next = after;
+        }
+    }
+    Ok(found)
+}
+
+/// How the numbers of a file are written.
+struct Form {
+    little: bool,
+    big: bool,
+    count_len: u64,
+    entry_len: usize,
+}
+
+/// The image directory at `ifd` and the offset of the one after it (0: none). Without `placed`
+/// the directory needs no grid (an overview); its grid is then left at zero.
+fn directory(
+    fetcher: &dyn Fetcher,
+    url: &str,
+    form: &Form,
+    ifd: u64,
+    wanted: Wanted,
+    placed: bool,
+) -> Result<(TiledTiff, u64), LayoutError> {
+    let wrong = LayoutError::Format;
+    let &Form {
+        little,
+        big,
+        count_len,
+        entry_len,
+    } = form;
+    let u16_at = |b: &[u8], at: usize| {
+        let pair = [b[at], b[at + 1]];
+        if little {
+            u16::from_le_bytes(pair)
+        } else {
+            u16::from_be_bytes(pair)
+        }
+    };
+    let u32_at = |b: &[u8], at: usize| {
+        let word = [b[at], b[at + 1], b[at + 2], b[at + 3]];
+        if little {
+            u32::from_le_bytes(word)
+        } else {
+            u32::from_be_bytes(word)
+        }
+    };
+    let u64_at = |b: &[u8], at: usize| {
+        let mut word = [0u8; 8];
+        word.copy_from_slice(&b[at..at + 8]);
+        if little {
+            u64::from_le_bytes(word)
+        } else {
+            u64::from_be_bytes(word)
+        }
+    };
+    let inline = if big { 8 } else { 4 };
     if ifd > MAX_OFFSET {
         return Err(wrong(format!("an IFD at byte {ifd}, beyond any file")));
     }
@@ -234,10 +339,18 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
         url,
         ByteRange::From {
             start: ifd + count_len,
-            len: entry_len as u64 * n,
+            len: entry_len as u64 * n + inline as u64,
         },
     )?;
-    let entries: Vec<Entry> = raw
+    let end = entry_len * n as usize;
+    let next = raw.get(end..end + inline).map_or(0, |pointer| {
+        if big {
+            u64_at(pointer, 0)
+        } else {
+            u64::from(u32_at(pointer, 0))
+        }
+    });
+    let entries: Vec<Entry> = raw[..end.min(raw.len())]
         .chunks_exact(entry_len)
         .map(|e| {
             let mut value = [0u8; 8];
@@ -275,15 +388,38 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
         ));
     }
     let (block_width, block_height) = (single(322, None)?, single(323, None)?);
-    let (samples, bits, format) = (
-        single(277, Some(1))?,
-        single(258, Some(1))?,
-        single(339, Some(1))?,
-    );
-    if (samples, bits, format) != (1, 32, 3) {
-        return Err(wrong(format!(
-            "{samples} samples of {bits} bit (format {format}), not one Float32"
-        )));
+    let samples = single(277, Some(1))?;
+    // BitsPerSample holds one value per sample; the first stands for all of them.
+    let bits = match find(258) {
+        // As many as fit into the entry: the first one stands there.
+        Some(e) if e.kind == 3 && e.count <= inline as u64 / 2 => u64::from(u16_at(&e.value, 0)),
+        Some(e) if e.kind == 3 => {
+            let at = if big {
+                u64_at(&e.value, 0)
+            } else {
+                u64::from(u32_at(&e.value, 0))
+            };
+            let range = ByteRange::From { start: at, len: 2 };
+            u64::from(u16_at(&get_range_with_retries(fetcher, url, range)?, 0))
+        }
+        _ => single(258, Some(1))?,
+    };
+    let format = match find(339) {
+        Some(e) if e.count > 1 => 1,
+        _ => single(339, Some(1))?,
+    };
+    match wanted {
+        Wanted::Height if (samples, bits, format) != (1, 32, 3) => {
+            return Err(wrong(format!(
+                "{samples} samples of {bits} bit (format {format}), not one Float32"
+            )));
+        }
+        Wanted::Colour { .. } if !(3..=4).contains(&samples) || bits != 8 || format != 1 => {
+            return Err(wrong(format!(
+                "{samples} samples of {bits} bit (format {format}), not three or four of 8 bit"
+            )));
+        }
+        _ => {}
     }
     let compression = single(259, Some(1))?;
     if !matches!(compression, 5 | 8 | 32946) {
@@ -295,7 +431,11 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
         return Err(wrong("planes stored apart".into()));
     }
     let predictor = single(317, Some(1))?;
-    if !(1..=3).contains(&predictor) {
+    let highest = match wanted {
+        Wanted::Height => 3,
+        Wanted::Colour { .. } => 2,
+    };
+    if !(1..=highest).contains(&predictor) {
         return Err(wrong(format!("predictor {predictor}")));
     }
     let too_large = |v: u64| v == 0 || v > u64::from(u32::MAX);
@@ -429,11 +569,16 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
             counts.len()
         )));
     }
-    let (scale, tiepoint) = (doubles(33550)?, doubles(33922)?);
-    let (Some(&pixel), Some(&west), Some(&north)) =
-        (scale.first(), tiepoint.get(3), tiepoint.get(4))
-    else {
-        return Err(wrong("a GeoTIFF without tiepoint or pixel scale".into()));
+    let (pixel, west, north) = if placed {
+        let (scale, tiepoint) = (doubles(33550)?, doubles(33922)?);
+        let (Some(&pixel), Some(&west), Some(&north)) =
+            (scale.first(), tiepoint.get(3), tiepoint.get(4))
+        else {
+            return Err(wrong("a GeoTIFF without tiepoint or pixel scale".into()));
+        };
+        (pixel, west, north)
+    } else {
+        (0.0, 0.0, 0.0)
     };
     // As `decode_float_tiff` does: tiepoints may carry float noise.
     let mm = |v: f64| (v * 1000.0).round() / 1000.0;
@@ -442,7 +587,7 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
             .trim_end_matches('\0')
             .to_string()
     });
-    Ok(TiledTiff {
+    let found = TiledTiff {
         width: width as u32,
         height: height as u32,
         block_width: block_width as u32,
@@ -456,7 +601,9 @@ fn layout(fetcher: &dyn Fetcher, url: &str) -> Result<TiledTiff, LayoutError> {
         compression: compression as u16,
         predictor: predictor as u16,
         little,
-    })
+        samples: samples as u16,
+    };
+    Ok((found, next))
 }
 
 /// The pixels of `blocks` of the TIFF at `url` (each `block_width` × `block_height`, padding
@@ -468,6 +615,63 @@ pub fn read_blocks(
     layout: &TiledTiff,
     blocks: &[usize],
 ) -> Result<Vec<(usize, Vec<f32>)>, FetchError> {
+    read_with(fetcher, url, layout, blocks, |chunk| {
+        decode_block(
+            chunk,
+            layout.compression,
+            layout.block_width,
+            layout.block_height,
+            layout.predictor,
+            layout.little,
+        )
+    })
+}
+
+/// [`read_blocks`] for a colour image of [`read_colour_layout`]: the pixels of each block as red,
+/// green and blue, three bytes a pixel.
+pub fn read_colour_blocks(
+    fetcher: &dyn Fetcher,
+    url: &str,
+    layout: &TiledTiff,
+    blocks: &[usize],
+) -> Result<Vec<(usize, Vec<u8>)>, FetchError> {
+    read_with(fetcher, url, layout, blocks, |chunk| {
+        decode_colour_block(chunk, layout)
+    })
+}
+
+/// One Deflate or LZW block of 8-bit samples as red, green and blue.
+fn decode_colour_block(compressed: &[u8], layout: &TiledTiff) -> Result<Vec<u8>, String> {
+    let (width, height) = (layout.block_width, layout.block_height);
+    let samples = usize::from(layout.samples);
+    if u64::from(width) * u64::from(height) > MAX_COLOUR_PIXELS {
+        return Err(format!("a block of {width} x {height} px is too large"));
+    }
+    let row_bytes = width as usize * samples;
+    let mut bytes = decompress(compressed, layout.compression, row_bytes * height as usize)?;
+    let mut rgb = Vec::with_capacity(width as usize * height as usize * 3);
+    for row in bytes.chunks_exact_mut(row_bytes) {
+        // The horizontal predictor: each sample holds the difference to the one a pixel before.
+        if layout.predictor == 2 {
+            for i in samples..row.len() {
+                row[i] = row[i].wrapping_add(row[i - samples]);
+            }
+        }
+        for pixel in row.chunks_exact(samples) {
+            rgb.extend_from_slice(&pixel[..3]);
+        }
+    }
+    Ok(rgb)
+}
+
+/// The blocks of `blocks`, read in runs and each decoded by `decode`.
+fn read_with<T>(
+    fetcher: &dyn Fetcher,
+    url: &str,
+    layout: &TiledTiff,
+    blocks: &[usize],
+    decode: impl Fn(&[u8]) -> Result<Vec<T>, String>,
+) -> Result<Vec<(usize, Vec<T>)>, FetchError> {
     let wrong = |message: String| FetchError::Http {
         url: url.to_string(),
         message,
@@ -520,15 +724,7 @@ pub fn read_blocks(
         for i in run {
             let from = (layout.offsets[i] - start) as usize;
             let chunk = &bytes[from..from + layout.counts[i] as usize];
-            let values = decode_block(
-                chunk,
-                layout.compression,
-                layout.block_width,
-                layout.block_height,
-                layout.predictor,
-                layout.little,
-            )
-            .map_err(|m| wrong(format!("block {i}: {m}")))?;
+            let values = decode(chunk).map_err(|m| wrong(format!("block {i}: {m}")))?;
             out.push((i, values));
         }
     }
@@ -539,9 +735,83 @@ pub fn read_blocks(
 mod tests {
     use super::*;
     use crate::fetch::test_support::MapFetcher;
+    use crate::testing::{tiled_colour_tiff, tiled_float_tiff};
     use std::cell::RefCell;
 
     const URL: &str = "https://files.example.org/dom/32655_5479_20_DOM.tif";
+
+    /// An image of `width` x `height` pixels of four samples that tell their place apart.
+    fn colour_pixels(width: u32, height: u32) -> Vec<u8> {
+        (0..height)
+            .flat_map(|y| (0..width).flat_map(move |x| [x as u8, y as u8, 7, 200]))
+            .collect()
+    }
+
+    fn colour_file() -> MapFetcher {
+        let grid = GridSpec {
+            west: 672_500.0,
+            north: 6_582_500.0,
+            pixel_size: 0.5,
+            width: 8,
+            height: 6,
+        };
+        let file = tiled_colour_tiff(
+            &grid,
+            4,
+            4,
+            &[(8, 6, colour_pixels(8, 6)), (4, 3, colour_pixels(4, 3))],
+        );
+        let fetcher = MapFetcher::default();
+        fetcher.insert(URL, file);
+        fetcher
+    }
+
+    #[test]
+    fn a_colour_block_gives_red_green_and_blue_without_the_infrared() {
+        let fetcher = colour_file();
+        let layout = read_colour_layout(&fetcher, URL, 0).unwrap().unwrap();
+        assert_eq!(
+            (layout.width, layout.height, layout.grid().pixel_size),
+            (8, 6, 0.5)
+        );
+        let blocks = read_colour_blocks(&fetcher, URL, &layout, &[1]).unwrap();
+        let (index, rgb) = &blocks[0];
+        assert_eq!(*index, 1);
+        assert_eq!(rgb.len(), 4 * 4 * 3);
+        // The first pixel of block 1 is column 4, row 0; the last of its first row column 7.
+        assert_eq!(&rgb[..3], &[4, 0, 7]);
+        assert_eq!(&rgb[9..12], &[7, 0, 7]);
+    }
+
+    #[test]
+    fn an_overview_takes_the_place_of_the_image_with_larger_cells() {
+        let fetcher = colour_file();
+        let layout = read_colour_layout(&fetcher, URL, 1).unwrap().unwrap();
+        let grid = layout.grid();
+        assert_eq!((grid.width, grid.height, grid.pixel_size), (4, 3, 1.0));
+        assert_eq!((grid.west, grid.north), (672_500.0, 6_582_500.0));
+        // A level the file does not have gives the smallest one it has.
+        let deepest = read_colour_layout(&fetcher, URL, 5).unwrap().unwrap();
+        assert_eq!(deepest.width, 4);
+    }
+
+    #[test]
+    fn a_colour_image_is_no_height_model_and_a_height_model_no_colour_image() {
+        let fetcher = colour_file();
+        let why = read_layout(&fetcher, URL).unwrap().unwrap_err();
+        assert!(why.contains("not one Float32"), "{why}");
+        let grid = GridSpec {
+            west: 0.0,
+            north: 4.0,
+            pixel_size: 1.0,
+            width: 4,
+            height: 4,
+        };
+        let heights = MapFetcher::default();
+        heights.insert(URL, tiled_float_tiff(&grid, &[1.0; 16], 4, 1, None));
+        let why = read_colour_layout(&heights, URL, 0).unwrap().unwrap_err();
+        assert!(why.contains("of 8 bit"), "{why}");
+    }
 
     /// Records every range asked for.
     struct Counting<'a> {
@@ -1457,5 +1727,113 @@ mod tests {
             layout.blocks_under(&area(654_000.0, 656_000.0, top - 100.0, top + 100.0)),
             [0, 1, 2, 3, 4, 5]
         );
+    }
+
+    /// The colour file with the entry of `tag` rewritten as `entry` (tag, type, count).
+    fn colour_entry(tag: u16, entry: (u16, u16, u32), value: Option<u32>) -> MapFetcher {
+        let mut bytes = colour_file().get(URL).unwrap();
+        let at = entry_at(&bytes, tag);
+        set_u16(&mut bytes, at, entry.0);
+        set_u16(&mut bytes, at + 2, entry.1);
+        set_u32(&mut bytes, at + 4, entry.2);
+        if let Some(value) = value {
+            set_u32(&mut bytes, at + 8, value);
+        }
+        let server = MapFetcher::default();
+        server.insert(URL, bytes);
+        server
+    }
+
+    #[test]
+    fn bits_per_sample_of_another_type_are_refused() {
+        let why = read_colour_layout(&colour_entry(258, (258, 4, 4), None), URL, 0)
+            .unwrap()
+            .unwrap_err();
+        assert!(why.contains("tag 258 of type 4"), "{why}");
+    }
+
+    #[test]
+    fn a_sample_format_for_each_sample_is_read_as_integers() {
+        // The entry of the planar configuration becomes a sample format with four values.
+        let layout = read_colour_layout(&colour_entry(284, (339, 3, 4), None), URL, 0)
+            .unwrap()
+            .map(|l| l.width);
+        assert_eq!(layout, Ok(8));
+    }
+
+    #[test]
+    fn a_colour_block_beyond_the_limit_is_refused_and_one_at_it_is_not() {
+        let fetcher = colour_file();
+        let mut layout = read_colour_layout(&fetcher, URL, 0).unwrap().unwrap();
+        let mut why = |width, height| {
+            (layout.block_width, layout.block_height) = (width, height);
+            decode_colour_block(&[], &layout).unwrap_err()
+        };
+        assert!(!why(4096, 4096).contains("too large"));
+        assert!(why(4096, 4097).contains("too large"));
+    }
+
+    #[test]
+    fn every_block_of_a_colour_image_holds_its_own_pixels() {
+        let fetcher = colour_file();
+        let layout = read_colour_layout(&fetcher, URL, 0).unwrap().unwrap();
+        for (index, rgb) in read_colour_blocks(&fetcher, URL, &layout, &[0, 1, 2, 3]).unwrap() {
+            let (bx, by) = (index % 2, index / 2);
+            for y in 0..4 {
+                for x in 0..4 {
+                    let (px, py) = (bx * 4 + x, by * 4 + y);
+                    let want = if py < 6 {
+                        [px as u8, py as u8, 7]
+                    } else {
+                        [0; 3]
+                    };
+                    let at = (y * 4 + x) * 3;
+                    assert_eq!(&rgb[at..at + 3], &want, "block {index} ({x}, {y})");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn colour_samples_of_another_number_size_or_format_are_refused() {
+        for (fetcher, what) in [
+            (colour_entry(277, (277, 3, 1), Some(5)), "5 samples"),
+            (colour_entry(258, (258, 3, 1), Some(16)), "16 bit"),
+            (colour_entry(284, (339, 3, 1), Some(3)), "format 3"),
+        ] {
+            let why = read_colour_layout(&fetcher, URL, 0).unwrap().unwrap_err();
+            assert!(why.contains(what), "{why}");
+        }
+    }
+
+    #[test]
+    fn an_image_of_three_samples_that_ends_inside_a_block_is_read_and_padded() {
+        let grid = GridSpec {
+            west: 0.0,
+            north: 5.0,
+            pixel_size: 1.0,
+            width: 6,
+            height: 5,
+        };
+        let pixels: Vec<u8> = (0..5u8)
+            .flat_map(|y| (0..6u8).flat_map(move |x| [x + 1, y + 1, 7]))
+            .collect();
+        let fetcher = MapFetcher::default();
+        fetcher.insert(URL, tiled_colour_tiff(&grid, 3, 4, &[(6, 5, pixels)]));
+        let layout = read_colour_layout(&fetcher, URL, 0).unwrap().unwrap();
+        for (index, rgb) in read_colour_blocks(&fetcher, URL, &layout, &[0, 1, 2, 3]).unwrap() {
+            for y in 0..4 {
+                for x in 0..4 {
+                    let (px, py) = (index % 2 * 4 + x, index / 2 * 4 + y);
+                    let want = if px < 6 && py < 5 {
+                        [px as u8 + 1, py as u8 + 1, 7]
+                    } else {
+                        [0; 3]
+                    };
+                    let at = (y * 4 + x) * 3;
+                    assert_eq!(&rgb[at..at + 3], &want, "block {index} ({x}, {y})");
+                }
+            }
+        }
     }
 }
