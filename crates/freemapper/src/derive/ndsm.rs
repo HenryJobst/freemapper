@@ -565,6 +565,31 @@ mod tests {
     }
 
     #[test]
+    fn point_heights_follow_the_cell_size_and_stop_at_every_edge() {
+        let dir = tempfile::tempdir().unwrap();
+        // The terrain reaches beyond the grid, so only the grid turns the outer returns away.
+        let dtm = surface(&metres(4.0).buffered(2.0), 1.0, |_, _| 10.0);
+        let tile = classified(
+            dir.path(),
+            &[
+                (421_000.5, 5_821_000.5, 13.0, 1),
+                (421_003.5, 5_821_003.5, 15.0, 1),
+                // West, north, east and south of the grid.
+                (420_999.5, 5_821_003.5, 99.0, 1),
+                (421_000.5, 5_821_004.5, 99.0, 1),
+                (421_004.5, 5_821_000.5, 99.0, 1),
+                (421_003.5, 5_820_999.5, 99.0, 1),
+            ],
+        );
+        let mut heights = Raster::filled(template_grid(&metres(4.0), 2.0).unwrap(), f32::NAN);
+        add_point_heights(&tile, &dtm, &[], &mut heights).unwrap();
+        assert!(heights.get(0, 0).is_nan(), "{}", heights.get(0, 0));
+        assert_eq!(heights.get(1, 0), 5.0);
+        assert_eq!(heights.get(0, 1), 3.0);
+        assert!(heights.get(1, 1).is_nan(), "{}", heights.get(1, 1));
+    }
+
+    #[test]
     fn an_empty_cell_takes_the_highest_of_its_neighbours() {
         let mut heights = Raster::filled(template_grid(&metres(5.0), 1.0).unwrap(), f32::NAN);
         heights.set(0, 0, 4.0);
