@@ -276,4 +276,16 @@ mod tests {
         assert!(error.to_string().contains("collection"), "{error}");
         assert_eq!(fetcher.calls.get(), 0);
     }
+
+    #[test]
+    fn a_search_of_all_collections_names_none() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            &format!("{BASE}/search?bbox=13.000000,55.600000,13.300000,55.800000&limit=7"),
+            page(&[&item("a")], None),
+        );
+        let items = search_all(&fetcher, BASE, BBOX, 7).unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].id, "a");
+    }
 }

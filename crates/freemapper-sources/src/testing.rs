@@ -417,9 +417,6 @@ pub fn tiled_colour_tiff(
             entries.push((33550, 12, 3, scale));
             entries.push((33922, 12, 6, tiepoint));
         }
-        if file.len() % 2 == 1 {
-            file.push(0);
-        }
         let ifd = file.len() as u32;
         file[link..link + 4].copy_from_slice(&ifd.to_le_bytes());
         file.extend((entries.len() as u16).to_le_bytes());

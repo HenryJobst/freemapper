@@ -1073,4 +1073,77 @@ mod tests {
         );
         assert!(matches!(gone.unwrap_err(), AdapterError::TerrainNotFetched));
     }
+
+    /// [`served`] with one photo in the catalogue of the images; its file is not there yet.
+    fn served_with_photo() -> MapFetcher {
+        let fetcher = served(&both());
+        let photo = r#"{"id":"o","collection":"orto","properties":{"spektraltyp":"rgbi",
+            "upplosning":0.16},"assets":{"data":{"href":"https://img.example.org/o.tif"}}}"#;
+        fetcher.insert_prefix(
+            "https://stac.example.org/stac-bild/v1/search?bbox=",
+            search_answer(&[photo.to_string()]),
+        );
+        fetcher
+    }
+
+    #[test]
+    fn a_photo_the_account_may_not_download_leaves_a_map_without_it() {
+        let inner = served_with_photo();
+        let fetcher = Unauthorised {
+            inner: &inner,
+            prefix: "https://img.example.org/",
+        };
+        let scratch = tempfile::tempdir().unwrap();
+        let (result, _, project) = run(&fetcher, scratch.path(), FetchMode::Online);
+        result.unwrap();
+        assert!(project.orthophoto.is_none());
+        assert!(project.terrain.is_some());
+    }
+
+    #[test]
+    fn a_photo_that_cannot_be_read_for_another_reason_fails_the_fetch() {
+        let scratch = tempfile::tempdir().unwrap();
+        let (result, _, _) = run(&served_with_photo(), scratch.path(), FetchMode::Online);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn a_stored_photo_is_kept_offline_and_missed_when_its_file_is_gone() {
+        let fetcher = served_with_photo();
+        let grid = GridSpec {
+            west: 389_900.0,
+            north: 6_176_000.0,
+            pixel_size: 0.5,
+            width: 400,
+            height: 200,
+        };
+        let pixels = vec![120; 400 * 200 * 3];
+        fetcher.insert(
+            "https://img.example.org/o.tif",
+            freemapper_sources::testing::tiled_colour_tiff(&grid, 3, 256, &[(400, 200, pixels)]),
+        );
+        let scratch = tempfile::tempdir().unwrap();
+        let (online, _, mut project) = run(&fetcher, scratch.path(), FetchMode::Online);
+        online.unwrap();
+        assert!(project.orthophoto.is_some());
+        let offline = |project: &mut TestProject| {
+            fetch_with(
+                &MapFetcher::default(),
+                scratch.path(),
+                FetchMode::Offline,
+                &area(),
+                project,
+            )
+            .0
+        };
+        offline(&mut project).unwrap();
+        assert!(project.orthophoto.is_some());
+        std::fs::remove_file(
+            project
+                .dir
+                .join(freemapper_sources::raster_fetch::WMS_ORTHOPHOTO_RELPATH),
+        )
+        .unwrap();
+        assert!(offline(&mut project).is_err());
+    }
 }

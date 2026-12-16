@@ -464,8 +464,169 @@ mod tests {
             max_n: side,
         };
         assert_eq!(level_for(&square(1_700.0)), 0);
+        // Three square kilometres are still read in full.
+        let at_the_limit = BoundingBox {
+            max_n: 3_000.0,
+            ..square(1_000.0)
+        };
+        assert_eq!(level_for(&at_the_limit), 0);
         assert_eq!(level_for(&square(1_800.0)), 1);
         assert!((megabytes(&square(1_000.0)) - 110.0).abs() < 1e-9);
         assert!((megabytes(&square(2_000.0)) - 112.0).abs() < 1e-9);
+    }
+
+    fn bounds(min_e: f64, min_n: f64, max_e: f64, max_n: f64) -> BoundingBox {
+        BoundingBox {
+            min_e,
+            min_n,
+            max_e,
+            max_n,
+        }
+    }
+
+    fn tile(date: &str, held: BoundingBox) -> Tile {
+        Tile {
+            url: date.to_string(),
+            date: date.to_string(),
+            bounds: Some(held),
+        }
+    }
+
+    #[test]
+    fn the_window_counts_from_the_north_west_corner_of_the_grid() {
+        let grid = GridSpec {
+            west: 100.0,
+            north: 200.0,
+            pixel_size: 0.5,
+            width: 20,
+            height: 20,
+        };
+        let (columns, rows) = window(&grid, &bounds(102.0, 193.0, 105.0, 198.0));
+        assert_eq!((columns, rows), (4..10, 4..14));
+    }
+
+    #[test]
+    fn a_canvas_wants_an_area_as_long_as_one_of_its_cells_is_empty() {
+        let grid = GridSpec {
+            west: 0.0,
+            north: 3.0,
+            pixel_size: 1.0,
+            width: 4,
+            height: 3,
+        };
+        // Each cell in turn is the only empty one.
+        for empty in 0..12 {
+            let mut canvas = Canvas::new(grid);
+            canvas.filled.fill(true);
+            canvas.filled[empty] = false;
+            for cell in 0..12 {
+                let (e, n) = ((cell % 4) as f64, 3.0 - (cell / 4) as f64);
+                let one = bounds(e, n - 1.0, e + 1.0, n);
+                assert_eq!(canvas.wants(&one), cell == empty, "{cell} of {empty}");
+            }
+        }
+    }
+
+    /// A canvas of 16 x 16 cells of 2 m painted from a block of 4 x 4 pixels of 4 m that
+    /// lies 8 m east and 8 m south of its corner. `colour` gives the pixel at a column and row.
+    fn painted(colour: impl Fn(u8, u8) -> [u8; 3]) -> Canvas {
+        let mut canvas = Canvas::new(GridSpec {
+            west: 1000.0,
+            north: 2024.0,
+            pixel_size: 2.0,
+            width: 16,
+            height: 16,
+        });
+        let rgb: Vec<u8> = (0..4u8)
+            .flat_map(|y| (0..4u8).map(move |x| (x, y)))
+            .flat_map(|(x, y)| colour(x, y))
+            .collect();
+        canvas.paint(&bounds(1008.0, 2000.0, 1024.0, 2016.0), 4.0, (4, 4), &rgb);
+        canvas
+    }
+
+    #[test]
+    fn a_block_is_painted_bilinearly_at_its_place() {
+        let canvas = painted(|x, y| [20 + 40 * x, 20 + 40 * y, 8]);
+        // The position of a cell of 4..12 among the four pixel centres, cut at the edges.
+        let source = |cell: u32| ((f64::from(cell) * 0.5) - 2.25).clamp(0.0, 3.0);
+        for y in 0..16 {
+            for x in 0..16 {
+                let inside = (4..12).contains(&x) && (4..12).contains(&y);
+                assert_eq!(canvas.filled[(y * 16 + x) as usize], inside, "({x}, {y})");
+                let want = if inside {
+                    let along = |cell| (20.0 + 40.0 * source(cell)) as u8;
+                    [along(x), along(y), 8]
+                } else {
+                    [0; 3]
+                };
+                assert_eq!(canvas.image.get_pixel(x, y).0, want, "({x}, {y})");
+            }
+        }
+        assert_eq!(canvas.missing, 256 - 64);
+    }
+
+    #[test]
+    fn a_pixel_without_photo_stays_empty_and_does_not_darken_its_neighbours() {
+        let canvas = painted(|x, y| if (x, y) == (1, 1) { [0; 3] } else { [90; 3] });
+        // Cells 6 and 7 are nearest to the black pixel in both directions.
+        for y in 4..12 {
+            for x in 4..12 {
+                let black = (6..8).contains(&x) && (6..8).contains(&y);
+                let want = if black { [0; 3] } else { [90; 3] };
+                assert_eq!(canvas.image.get_pixel(x, y).0, want, "({x}, {y})");
+            }
+        }
+        assert_eq!(canvas.missing, 256 - 60);
+    }
+
+    #[test]
+    fn a_block_lies_where_its_number_says() {
+        let grid = GridSpec {
+            west: 100.0,
+            north: 200.0,
+            pixel_size: 0.5,
+            width: 12,
+            height: 8,
+        };
+        let fetcher = MapFetcher::default();
+        let file = tiled_colour_tiff(&grid, 3, 4, &[(12, 8, vec![1; 12 * 8 * 3])]);
+        fetcher.insert("https://dl.example.org/blocks.tif", file);
+        let layout = read_colour_layout(&fetcher, "https://dl.example.org/blocks.tif", 0)
+            .unwrap()
+            .unwrap();
+        let block = block_bounds(&layout, 5);
+        assert_eq!(
+            (block.min_e, block.min_n, block.max_e, block.max_n),
+            (104.0, 196.0, 106.0, 198.0)
+        );
+    }
+
+    #[test]
+    fn the_flight_date_is_that_of_a_tile_that_holds_the_middle() {
+        // The middle is (50, 50); each of the first four misses it on one side.
+        let tiles = [
+            tile("2025-01-04", bounds(60.0, 0.0, 100.0, 100.0)),
+            tile("2025-01-03", bounds(0.0, 0.0, 40.0, 100.0)),
+            tile("2025-01-02", bounds(0.0, 60.0, 100.0, 100.0)),
+            tile("2025-01-01", bounds(0.0, 0.0, 100.0, 40.0)),
+            tile("2019-06-01", bounds(50.0, 50.0, 50.0, 50.0)),
+        ];
+        let middle = bounds(0.0, 0.0, 100.0, 100.0);
+        assert_eq!(flight_date(&tiles, &middle).as_deref(), Some("2019-06-01"));
+    }
+
+    #[test]
+    fn boxes_that_only_touch_share_no_ground() {
+        let a = bounds(0.0, 0.0, 10.0, 10.0);
+        assert!(canvas_overlaps(&a, &bounds(9.0, 9.0, 20.0, 20.0)));
+        for apart in [
+            bounds(10.0, 0.0, 20.0, 10.0),
+            bounds(-10.0, 0.0, 0.0, 10.0),
+            bounds(0.0, 10.0, 10.0, 20.0),
+            bounds(0.0, -10.0, 10.0, 0.0),
+        ] {
+            assert!(!canvas_overlaps(&a, &apart), "{apart:?}");
+        }
     }
 }

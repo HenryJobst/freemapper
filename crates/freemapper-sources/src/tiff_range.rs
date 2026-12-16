@@ -343,11 +343,13 @@ fn directory(
         },
     )?;
     let end = entry_len * n as usize;
-    let next = match raw.get(end..end + inline) {
-        Some(pointer) if big => u64_at(pointer, 0),
-        Some(pointer) => u64::from(u32_at(pointer, 0)),
-        None => 0,
-    };
+    let next = raw.get(end..end + inline).map_or(0, |pointer| {
+        if big {
+            u64_at(pointer, 0)
+        } else {
+            u64::from(u32_at(pointer, 0))
+        }
+    });
     let entries: Vec<Entry> = raw[..end.min(raw.len())]
         .chunks_exact(entry_len)
         .map(|e| {
@@ -389,18 +391,16 @@ fn directory(
     let samples = single(277, Some(1))?;
     // BitsPerSample holds one value per sample; the first stands for all of them.
     let bits = match find(258) {
-        Some(e) if e.count > 1 && e.kind == 3 => {
-            if e.count * 2 <= inline as u64 {
-                u64::from(u16_at(&e.value, 0))
+        // As many as fit into the entry: the first one stands there.
+        Some(e) if e.kind == 3 && e.count <= inline as u64 / 2 => u64::from(u16_at(&e.value, 0)),
+        Some(e) if e.kind == 3 => {
+            let at = if big {
+                u64_at(&e.value, 0)
             } else {
-                let at = if big {
-                    u64_at(&e.value, 0)
-                } else {
-                    u64::from(u32_at(&e.value, 0))
-                };
-                let range = ByteRange::From { start: at, len: 2 };
-                u64::from(u16_at(&get_range_with_retries(fetcher, url, range)?, 0))
-            }
+                u64::from(u32_at(&e.value, 0))
+            };
+            let range = ByteRange::From { start: at, len: 2 };
+            u64::from(u16_at(&get_range_with_retries(fetcher, url, range)?, 0))
         }
         _ => single(258, Some(1))?,
     };
@@ -1727,5 +1727,113 @@ mod tests {
             layout.blocks_under(&area(654_000.0, 656_000.0, top - 100.0, top + 100.0)),
             [0, 1, 2, 3, 4, 5]
         );
+    }
+
+    /// The colour file with the entry of `tag` rewritten as `entry` (tag, type, count).
+    fn colour_entry(tag: u16, entry: (u16, u16, u32), value: Option<u32>) -> MapFetcher {
+        let mut bytes = colour_file().get(URL).unwrap();
+        let at = entry_at(&bytes, tag);
+        set_u16(&mut bytes, at, entry.0);
+        set_u16(&mut bytes, at + 2, entry.1);
+        set_u32(&mut bytes, at + 4, entry.2);
+        if let Some(value) = value {
+            set_u32(&mut bytes, at + 8, value);
+        }
+        let server = MapFetcher::default();
+        server.insert(URL, bytes);
+        server
+    }
+
+    #[test]
+    fn bits_per_sample_of_another_type_are_refused() {
+        let why = read_colour_layout(&colour_entry(258, (258, 4, 4), None), URL, 0)
+            .unwrap()
+            .unwrap_err();
+        assert!(why.contains("tag 258 of type 4"), "{why}");
+    }
+
+    #[test]
+    fn a_sample_format_for_each_sample_is_read_as_integers() {
+        // The entry of the planar configuration becomes a sample format with four values.
+        let layout = read_colour_layout(&colour_entry(284, (339, 3, 4), None), URL, 0)
+            .unwrap()
+            .map(|l| l.width);
+        assert_eq!(layout, Ok(8));
+    }
+
+    #[test]
+    fn a_colour_block_beyond_the_limit_is_refused_and_one_at_it_is_not() {
+        let fetcher = colour_file();
+        let mut layout = read_colour_layout(&fetcher, URL, 0).unwrap().unwrap();
+        let mut why = |width, height| {
+            (layout.block_width, layout.block_height) = (width, height);
+            decode_colour_block(&[], &layout).unwrap_err()
+        };
+        assert!(!why(4096, 4096).contains("too large"));
+        assert!(why(4096, 4097).contains("too large"));
+    }
+
+    #[test]
+    fn every_block_of_a_colour_image_holds_its_own_pixels() {
+        let fetcher = colour_file();
+        let layout = read_colour_layout(&fetcher, URL, 0).unwrap().unwrap();
+        for (index, rgb) in read_colour_blocks(&fetcher, URL, &layout, &[0, 1, 2, 3]).unwrap() {
+            let (bx, by) = (index % 2, index / 2);
+            for y in 0..4 {
+                for x in 0..4 {
+                    let (px, py) = (bx * 4 + x, by * 4 + y);
+                    let want = if py < 6 {
+                        [px as u8, py as u8, 7]
+                    } else {
+                        [0; 3]
+                    };
+                    let at = (y * 4 + x) * 3;
+                    assert_eq!(&rgb[at..at + 3], &want, "block {index} ({x}, {y})");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn colour_samples_of_another_number_size_or_format_are_refused() {
+        for (fetcher, what) in [
+            (colour_entry(277, (277, 3, 1), Some(5)), "5 samples"),
+            (colour_entry(258, (258, 3, 1), Some(16)), "16 bit"),
+            (colour_entry(284, (339, 3, 1), Some(3)), "format 3"),
+        ] {
+            let why = read_colour_layout(&fetcher, URL, 0).unwrap().unwrap_err();
+            assert!(why.contains(what), "{why}");
+        }
+    }
+
+    #[test]
+    fn an_image_of_three_samples_that_ends_inside_a_block_is_read_and_padded() {
+        let grid = GridSpec {
+            west: 0.0,
+            north: 5.0,
+            pixel_size: 1.0,
+            width: 6,
+            height: 5,
+        };
+        let pixels: Vec<u8> = (0..5u8)
+            .flat_map(|y| (0..6u8).flat_map(move |x| [x + 1, y + 1, 7]))
+            .collect();
+        let fetcher = MapFetcher::default();
+        fetcher.insert(URL, tiled_colour_tiff(&grid, 3, 4, &[(6, 5, pixels)]));
+        let layout = read_colour_layout(&fetcher, URL, 0).unwrap().unwrap();
+        for (index, rgb) in read_colour_blocks(&fetcher, URL, &layout, &[0, 1, 2, 3]).unwrap() {
+            for y in 0..4 {
+                for x in 0..4 {
+                    let (px, py) = (index % 2 * 4 + x, index / 2 * 4 + y);
+                    let want = if px < 6 && py < 5 {
+                        [px as u8 + 1, py as u8 + 1, 7]
+                    } else {
+                        [0; 3]
+                    };
+                    let at = (y * 4 + x) * 3;
+                    assert_eq!(&rgb[at..at + 3], &want, "block {index} ({x}, {y})");
+                }
+            }
+        }
     }
 }
