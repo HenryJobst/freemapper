@@ -35,7 +35,10 @@ use crate::derive::landforms::{
     knolls_and_depressions, landforms_from_geojson, landforms_to_geojson, rock_faces,
     steep_gradient,
 };
-use crate::derive::ndsm::{fill_from_dsm, rasterize, tree_cover, write_ndsm_png};
+use crate::derive::ndsm::{
+    POINT_CELL_M, add_point_heights, fill_from_dsm, fill_from_heights, fill_holes, rasterize,
+    tree_cover, write_ndsm_png,
+};
 use crate::derive::orthophoto::{build_orthophoto, build_orthophoto_from_image};
 use crate::derive::relief::{RELIEF_SPAN_M, local_relief, relief_shade};
 use crate::derive::terrain::{
@@ -3247,6 +3250,7 @@ pub fn derive_project_cancellable(
     }
     let dsm_recorded = match &inputs.dsm {
         Some(Ok(HeightInput::Stored)) => stored_model(&project.surface, SURFACE_RELPATH),
+        Some(Ok(HeightInput::PointClouds)) => !point_clouds.is_empty(),
         Some(_) => true,
         None => false,
     };
@@ -3284,13 +3288,15 @@ pub fn derive_project_cancellable(
     let ndsm_path = dir.join(NDSM_RELPATH);
     let tree_cover_path = dir.join(TREE_COVER_RELPATH);
     stop_if(cancelled)?;
-    let dsm = if dsm_recorded {
+    let from_points = matches!(inputs.dsm, Some(Ok(HeightInput::PointClouds)));
+    let dsm = if dsm_recorded && !from_points {
         let model = match inputs.dsm {
             Some(Ok(HeightInput::Tiles(tiles))) => {
                 mosaic_dtm(&tiles, &bbox).map_err(ProjectError::from)
             }
             Some(Err(e)) => Err(ProjectError::from(e)),
-            Some(Ok(HeightInput::Stored)) | None => {
+            // `PointClouds` is read below, without a surface model.
+            Some(Ok(HeightInput::Stored | HeightInput::PointClouds)) | None => {
                 read_float_raster(&dir.join(SURFACE_RELPATH)).map_err(ProjectError::from)
             }
         };
@@ -3304,7 +3310,25 @@ pub fn derive_project_cancellable(
     } else {
         None
     };
-    if ndsm_files.is_empty() && dsm.is_none() {
+    let heights = if from_points && dsm_recorded {
+        let mut heights = Raster::filled(GridSpec::covering(&bbox, POINT_CELL_M), f32::NAN);
+        let left_out = left_out_classes(&project, &region_bbox);
+        for (tile, path) in &point_clouds {
+            stop_if(cancelled)?;
+            if let Err(e) = add_point_heights(path, &dtm, left_out, &mut heights) {
+                progress(note!(
+                    "warning-point-cloud-unreadable",
+                    tile = tile,
+                    error = Arg::error(e),
+                    path = path.display().to_string()
+                ));
+            }
+        }
+        Some(fill_holes(&heights))
+    } else {
+        None
+    };
+    if ndsm_files.is_empty() && dsm.is_none() && heights.is_none() {
         // An older nDSM template or tree cover would no longer match the map area: remove it.
         for stale in [
             ndsm_path.clone(),
@@ -3321,6 +3345,9 @@ pub fn derive_project_cancellable(
         // Consumed here: the 0.2 m surface model is as large as the nDSM itself.
         if let Some(dsm) = dsm {
             fill_from_dsm(&mut ndsm, &dsm, &dtm);
+        }
+        if let Some(heights) = heights {
+            fill_from_heights(&mut ndsm, &heights);
         }
         write_ndsm_png(&ndsm, dir, &ndsm_path)?;
         written.push(ndsm_path);

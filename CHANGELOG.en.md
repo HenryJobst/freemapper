@@ -13,6 +13,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Sweden: the nDSM template, computed from the free laser point clouds (ADR 0255); the paid surface model is not needed. The training map thereby knows the trees in parks too. Nothing more is downloaded.
 - MTBO preview (#220, ADR 0252) as a sport for schoolyard, sprint and forest maps with ISMTBOM riding classes, automatic contours and survey paths in `candidates-paths`.
 - Sweden: orthophoto and official buildings from Lantmäteriet (ADR 0254). freemapper reads the orthophoto (Ortofoto Nedladdning, 0.16 m) by range, only under the map area, and takes the buildings from Byggnad. You order both products in Geotorget. Without the order the map is made as before, with buildings from OpenStreetMap and no orthophoto, and a warning names the product. Sweden is now usable instead of a preview.
 

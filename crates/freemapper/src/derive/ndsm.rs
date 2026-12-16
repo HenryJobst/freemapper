@@ -90,6 +90,99 @@ pub fn fill_from_dsm(ndsm: &mut Raster<f32>, dsm: &Raster<f32>, dtm: &Raster<f32
     }
 }
 
+/// Cell of the heights read from a classified point cloud: Lantmäteriet's Laserdata Skog holds 3
+/// to 4 returns per m², measured in Stockholm (2 to 9 % of the cells of this size are empty).
+pub const POINT_CELL_M: f64 = 1.0;
+/// A chunk of points takes at most this much memory, whatever record length the header claims.
+const MAX_CHUNK_BYTES: u64 = 64 << 20;
+
+/// Raises each cell of `heights` to the highest return of `tile` in it, as a height above `dtm`
+/// and never below 0. Noise, synthetic and withheld points and the classes `left_out` of the
+/// provider do not count; buildings do, they are part of the surface.
+pub fn add_point_heights(
+    tile: &Path,
+    dtm: &Raster<f32>,
+    left_out: &[u8],
+    heights: &mut Raster<f32>,
+) -> Result<(), DeriveError> {
+    use las::point::Classification;
+    let las_error = |e: las::Error| DeriveError::Image(format!("{}: {e}", tile.display()));
+    let grid = heights.grid;
+    let mut reader = las::Reader::from_path(tile).map_err(las_error)?;
+    let mut points = las::PointDataBuilder::new()
+        .for_header(reader.header())
+        .build();
+    let record_len = u64::from(reader.header().point_format().len()).max(1);
+    let chunk = CHUNK_POINTS.min(MAX_CHUNK_BYTES / record_len).max(1);
+    while reader.fill_points(chunk, &mut points).map_err(las_error)? > 0 {
+        for point in points.points() {
+            let point = point.map_err(las_error)?;
+            let col = ((point.x - grid.west) / grid.pixel_size).floor();
+            let row = ((grid.north - point.y) / grid.pixel_size).floor();
+            if col < 0.0
+                || row < 0.0
+                || col >= f64::from(grid.width)
+                || row >= f64::from(grid.height)
+                || point.is_synthetic
+                || point.is_withheld
+                || matches!(
+                    point.classification,
+                    Classification::LowPoint | Classification::HighNoise
+                )
+                || left_out.contains(&u8::from(point.classification))
+            {
+                continue;
+            }
+            let Some(ground) = bilinear(dtm, point.x, point.y) else {
+                continue;
+            };
+            let height = (point.z as f32 - ground).max(0.0);
+            let (x, y) = (col as u32, row as u32);
+            // `max` takes the number over the `NaN` of a cell without returns.
+            heights.set(x, y, heights.get(x, y).max(height));
+        }
+    }
+    Ok(())
+}
+
+/// Gives every empty cell the highest of its neighbours: the single cells the pulses missed, not
+/// water or other ground without returns.
+pub fn fill_holes(heights: &Raster<f32>) -> Raster<f32> {
+    let grid = heights.grid;
+    let mut filled = Raster::filled(grid, f32::NAN);
+    for y in 0..grid.height {
+        for x in 0..grid.width {
+            let mut height = heights.get(x, y);
+            if height.is_nan() {
+                for near_y in y.saturating_sub(1)..=(y + 1).min(grid.height - 1) {
+                    for near_x in x.saturating_sub(1)..=(x + 1).min(grid.width - 1) {
+                        height = height.max(heights.get(near_x, near_y));
+                    }
+                }
+            }
+            filled.set(x, y, height);
+        }
+    }
+    filled
+}
+
+/// Fills the empty cells of `ndsm` with the heights read from the point clouds.
+pub fn fill_from_heights(ndsm: &mut Raster<f32>, heights: &Raster<f32>) {
+    let grid = ndsm.grid;
+    for y in 0..grid.height {
+        let n = grid.north - (f64::from(y) + 0.5) * grid.pixel_size;
+        for x in 0..grid.width {
+            if !ndsm.get(x, y).is_nan() {
+                continue;
+            }
+            let e = grid.west + (f64::from(x) + 0.5) * grid.pixel_size;
+            if let Some(height) = nearest(heights, e, n) {
+                ndsm.set(x, y, height);
+            }
+        }
+    }
+}
+
 /// The value of the cell containing (e, n), if it has one.
 fn nearest(r: &Raster<f32>, e: f64, n: f64) -> Option<f32> {
     let col = ((e - r.grid.west) / r.grid.pixel_size).floor();
@@ -400,5 +493,106 @@ mod tests {
         assert_eq!(ndsm.get(0, 0), 15.0);
         assert!(ndsm.get(0, 49).is_nan(), "no surface");
         assert!(ndsm.get(49, 0).is_nan(), "no ground");
+    }
+
+    /// A LAZ file with the given returns (x, y, z, ASPRS class).
+    fn classified(dir: &Path, points: &[(f64, f64, f64, u8)]) -> PathBuf {
+        let path = dir.join("classified.laz");
+        let mut builder = las::Builder::from((1, 2));
+        let transform = |offset| las::Transform {
+            scale: 0.01,
+            offset,
+        };
+        builder.transforms = las::Vector {
+            x: transform(400_000.0),
+            y: transform(5_800_000.0),
+            z: transform(0.0),
+        };
+        let mut writer = las::Writer::from_path(&path, builder.into_header().unwrap()).unwrap();
+        for &(x, y, z, class) in points {
+            writer
+                .write_point(las::Point {
+                    x,
+                    y,
+                    z,
+                    classification: las::point::Classification::new(class).unwrap(),
+                    ..Default::default()
+                })
+                .unwrap();
+        }
+        writer.close().unwrap();
+        path
+    }
+
+    fn metres(side: f64) -> BoundingBox {
+        BoundingBox {
+            min_e: 421_000.0,
+            min_n: 5_821_000.0,
+            max_e: 421_000.0 + side,
+            max_n: 5_821_000.0 + side,
+        }
+    }
+
+    #[test]
+    fn point_heights_are_the_highest_return_above_the_terrain_without_noise() {
+        let dir = tempfile::tempdir().unwrap();
+        // A terrain that rises 1 m per metre eastwards: 10 m at the west edge.
+        let dtm = surface(&metres(4.0), 1.0, |e, _| (10.0 + e - 421_000.0) as f32);
+        let tile = classified(
+            dir.path(),
+            &[
+                (421_001.25, 5_821_003.5, 20.0, 1),
+                (421_001.75, 5_821_003.5, 15.0, 5),
+                (421_001.5, 5_821_003.5, 90.0, 18),
+                (421_001.5, 5_821_003.5, 80.0, 7),
+                (421_001.5, 5_821_003.5, 70.0, 22),
+                // Below the ground.
+                (421_003.5, 5_821_000.5, 5.0, 2),
+                // Beside the grid.
+                (421_005.0, 5_821_000.5, 50.0, 1),
+            ],
+        );
+        let mut heights = Raster::filled(template_grid(&metres(4.0), 1.0).unwrap(), f32::NAN);
+        add_point_heights(&tile, &dtm, &[22], &mut heights).unwrap();
+        // 20 m at 1.25 m east, where the ground is 11.25 m.
+        assert!(
+            (heights.get(1, 0) - 8.75).abs() < 0.01,
+            "{}",
+            heights.get(1, 0)
+        );
+        assert_eq!(heights.get(3, 3), 0.0);
+        assert_eq!(heights.data.iter().filter(|h| !h.is_nan()).count(), 2);
+    }
+
+    #[test]
+    fn an_empty_cell_takes_the_highest_of_its_neighbours() {
+        let mut heights = Raster::filled(template_grid(&metres(5.0), 1.0).unwrap(), f32::NAN);
+        heights.set(0, 0, 4.0);
+        heights.set(2, 2, 9.0);
+        let filled = fill_holes(&heights);
+        assert_eq!(
+            filled.get(0, 0),
+            4.0,
+            "a cell with returns keeps its height"
+        );
+        assert_eq!(filled.get(1, 1), 9.0);
+        assert_eq!(filled.get(0, 1), 4.0);
+        assert_eq!(filled.get(3, 3), 9.0);
+        // Two cells from every return: still empty, the fill does not spread.
+        assert!(filled.get(4, 4).is_nan());
+    }
+
+    #[test]
+    fn point_heights_fill_only_the_empty_cells_of_the_ndsm() {
+        let mut heights = Raster::filled(template_grid(&bbox(), 1.0).unwrap(), 7.0);
+        let mut ndsm = Raster::filled(template_grid(&bbox(), 0.2).unwrap(), f32::NAN);
+        ndsm.set(0, 0, 1.0);
+        fill_from_heights(&mut ndsm, &heights);
+        assert_eq!(ndsm.get(0, 0), 1.0);
+        assert_eq!(ndsm.get(4, 4), 7.0);
+        heights.set(0, 0, f32::NAN);
+        let mut ndsm = Raster::filled(ndsm.grid, f32::NAN);
+        fill_from_heights(&mut ndsm, &heights);
+        assert!(ndsm.data.iter().all(|h| h.is_nan()));
     }
 }
