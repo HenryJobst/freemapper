@@ -8,7 +8,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
-- freemapper-core wechselt auf v0.41.1 und serde auf 1.0.230, weil serde 1.0.229 zurückgezogen wurde.
+- Die Gebietsseite hat den neuen Look der Suite: flache Farben, neue Bedienelemente, hell und dunkel (ADR 0256). Der Akzent ist das Orange der Suite.
+- freemapper-core wechselt auf v0.46.0 und serde auf 1.0.230, weil serde 1.0.229 zurückgezogen wurde.
 - README: Deutschland steht in der Länderliste als „nutzbar“ wie die anderen Länder statt als „fertig“; die Einschränkung (Thüringen ohne Gelände) nennt die Fußnote. Im Changelog von 0.35.0 heißt Nordirland nutzbar, wie es veröffentlicht wurde, nicht Vorschau.
 
 ### Hinzugefügt
@@ -24,6 +25,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Gebietsseite: Das zweite Feld „Maßstab“ und das Häkchen für einen unüblichen Maßstab erscheinen nur noch, wenn sie gebraucht werden. Lange Feldnamen werden nicht mehr vom Feld daneben überdeckt.
 - Schweden und Großbritannien: Kartengebiete an der Küste und auf Inseln wurden abgelehnt, oft mit der Meldung, sie lägen auf beiden Seiten einer Landesgrenze, etwa in Karlskrona, Luleå, Brighton, Penzance oder Stornoway. Die Küstenlinie der Grenzdaten war dafür zu grob. Zur Landesfläche gehört jetzt auch das Meer bis 30 km vor der Küste; die Landgrenzen sind unverändert.
 - Spanien: Tests sichern die Kanten beim Zusammenfügen der 2-m-Höhendaten (Berührung von Rastern, Lage in späteren Gitterstücken, Dateigröße, Zellgröße) und die Meldungen bei manuell gelesenen Höhenmodellen. Die Toleranz der Zellgröße ist jetzt 1/64 m statt 0,01 m (#523).
 - MTBO (#220): OSM-Wege mit Beschränkungen für Fahrzeuge oder mit richtungs-, fahrspur- oder zeitabhängigem Zugang landen samt Quell-Tags bei den Wegekandidaten.

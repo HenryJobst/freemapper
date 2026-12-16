@@ -731,3 +731,10 @@ fn a_save_sends_the_area_as_it_came_in() {
     let app = asset("app.js");
     assert!(app.contains("area: areaInput || area"));
 }
+
+/// A `display` rule in the page's CSS overrides the `hidden` attribute; this one rule wins it back.
+#[test]
+fn a_hidden_element_of_the_page_stays_hidden() {
+    let css = include_str!("../web/app.css");
+    assert!(css.contains("[hidden] {\n  display: none !important;\n}"));
+}
