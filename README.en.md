@@ -68,7 +68,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 |---|---|---|
 | Germany\* | usable | 15 of 16 states; Thuringia is a preview without terrain ([table](#regions)) |
 | Poland | usable | sprint and forest maps for all of Poland: terrain model, orthophoto, buildings and land use from GUGiK (cadastre EGiB), permit notes; [examples](examples/international.en.md#poland) |
-| Sweden\* | preview | forest maps and maps without an orthophoto for all of Sweden: terrain model and laser point clouds from Lantmäteriet (free Geotorget account, no orthophoto yet); paths and buildings from OpenStreetMap; permit notes on protected areas (Naturvårdsverket) and monuments (Riksantikvarieämbetet); [examples](examples/international.en.md#sweden) |
+| Sweden\* | usable | terrain model, laser point clouds, orthophoto and buildings from Lantmäteriet (free Geotorget account); paths from OpenStreetMap; permit notes on protected areas (Naturvårdsverket) and monuments (Riksantikvarieämbetet); [examples](examples/international.en.md#sweden) |
 | Czechia | usable | maps for all of Czechia: terrain model, surface model, orthophoto, buildings (RÚIAN) and land use (ZABAGED) from ČÚZK; permit notes (protected areas, administrative units, monuments); [examples](examples/international.en.md#czechia) |
 | Switzerland | usable | maps for all of Switzerland and Liechtenstein: terrain model, surface model and orthophoto from swisstopo (open, no key); land cover from swissTLM3D (rock, scree and boulder fields as map objects); laser point clouds for the vegetation of forest maps; buildings from swissTLM3D, paths from OpenStreetMap, permit notes on protected areas (BAFU), canton, municipality and cultural property; program texts also in French and Italian; [examples](examples/international.en.md#switzerland) |
 | Austria\* | usable | maps for all of Austria: terrain model and surface model from the BEV (open, no key), orthophoto from basemap.at; buildings in Tirol and Vienna from the services of the two, elsewhere from the BEV; paths and land use from OpenStreetMap; permit notes: protected areas (Umweltbundesamt), state, district and municipality (Statistik Austria) and a hint on monuments; [examples](examples/international.en.md#austria) |
@@ -81,7 +81,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 * Limitations:
 
 - Germany: Thuringia has no terrain model because the state's height server is offline.
-- Sweden: no aerial imagery, buildings only from OpenStreetMap; a free Geotorget account is needed.
+- Sweden: a free Geotorget account is needed; no surface model.
 - Austria: monuments only as a general hint, without their position.
 - Great Britain: no aerial imagery, buildings only from OpenStreetMap; where LiDAR is missing, only coarse 50 m terrain.
 - Spain: the 5 m terrain is the fallback. Optional 2 m MDT02 and MDS02 files can be downloaded manually for mainland Spain and the Balearic Islands; second-coverage tiles can fill uncovered map cells. No permit notes.

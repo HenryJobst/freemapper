@@ -34,6 +34,8 @@ pub struct StacItem {
     /// `properties["proj:bbox"]`, in the CRS of the item; not every collection has it.
     pub bbox_proj: Option<[f64; 4]>,
     pub assets: BTreeMap<String, StacAsset>,
+    /// `properties`, for what only one catalogue says (`Null` without them).
+    pub properties: Value,
 }
 
 fn http(url: &str, message: String) -> FetchError {
@@ -89,6 +91,7 @@ fn item_of(feature: &Value) -> Option<StacItem> {
             .map(str::to_string),
         bbox_proj: four(properties.and_then(|p| p.get("proj:bbox"))),
         assets,
+        properties: properties.cloned().unwrap_or_default(),
     })
 }
 
@@ -112,9 +115,32 @@ pub fn search(
             format!("`{collection}` is not the name of a collection"),
         ));
     }
+    let query = format!("collections={collection}&");
+    pages(fetcher, base, &query, collection, bbox_wgs84, limit)
+}
+
+/// [`search`] over every collection of the catalogue.
+pub fn search_all(
+    fetcher: &dyn Fetcher,
+    base: &str,
+    bbox_wgs84: [f64; 4],
+    limit: u32,
+) -> Result<Vec<StacItem>, FetchError> {
+    pages(fetcher, base, "", "all collections", bbox_wgs84, limit)
+}
+
+/// The items the search with `query` and the box finds, page by page.
+fn pages(
+    fetcher: &dyn Fetcher,
+    base: &str,
+    query: &str,
+    collection: &str,
+    bbox_wgs84: [f64; 4],
+    limit: u32,
+) -> Result<Vec<StacItem>, FetchError> {
     let [west, south, east, north] = bbox_wgs84;
     let mut url = format!(
-        "{base}/search?collections={collection}&bbox={west:.6},{south:.6},{east:.6},{north:.6}&limit={limit}"
+        "{base}/search?{query}bbox={west:.6},{south:.6},{east:.6},{north:.6}&limit={limit}"
     );
     let mut items = Vec::new();
     for _ in 0..MAX_PAGES {

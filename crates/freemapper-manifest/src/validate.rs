@@ -171,7 +171,7 @@ pub const TAKES_ENDPOINTS: [(&str, &[&str]); 15] = [
     ("laiv-mv", &["overview", "dop-wcs", "dgm-wcs", "dom-wcs"]),
     ("geobremen", &["wms", "files"]),
     ("lgb", &["data", "currency"]),
-    ("lantmateriet", &["stac-hojd", "stac-vektor"]),
+    ("lantmateriet", &["stac-hojd", "stac-vektor", "stac-bild"]),
     ("lgl-bw", &["flights", "files"]),
     ("lvgl", &["share"]),
     ("lvermgeo-rp", &["tile-list", "data"]),

@@ -2,7 +2,8 @@
 
 //! The land cover of Lantmäteriet (Marktäcke): one GeoPackage per municipality in a zip file,
 //! found through the STAC API of the vector products. The classes of the table `mark` become the
-//! land use classes (`nutzart`) the map already draws; it has no buildings.
+//! land use classes (`nutzart`) the map already draws. The buildings come the same way from the
+//! product Byggnad, one GeoPackage per municipality with the table `byggnad` (ADR 0254).
 
 use std::collections::{BTreeMap, HashSet};
 use std::io::Read as _;
@@ -33,6 +34,15 @@ const SRS: i32 = 3006;
 
 /// The product a person orders for the download, named when the server refuses it.
 const ORDER: &str = "Marktäcke";
+
+/// The product of the buildings, named when the server refuses it.
+const BUILDINGS_ORDER: &str = "Byggnad";
+
+/// The collection of the buildings in the vector catalogue, the folder of its cache and the table
+/// of the GeoPackage.
+const BUILDINGS: &str = "byggnader";
+const BUILDINGS_CACHE: &str = "byggnad";
+const BUILDINGS_TABLE: &str = "byggnad";
 
 /// The largest zip file taken, and the largest GeoPackage read out of it, in bytes: a big
 /// municipality is a few hundred MB, and the file is read whole.
@@ -99,6 +109,7 @@ pub(crate) fn is_name(id: &str) -> bool {
 fn zips(
     env: &mut AdapterEnv<'_>,
     source: &MarktackeSource,
+    (collection, order): (&str, &str),
     area: &FetchArea,
     dir: &Path,
 ) -> Result<Vec<PathBuf>, AdapterError> {
@@ -119,13 +130,7 @@ fn zips(
         url: source.stac_vektor.clone(),
         message: "the map area lies outside the coordinate system of Sweden".to_string(),
     })?;
-    let items = stac::search(
-        env.fetcher,
-        &source.stac_vektor,
-        &source.collection,
-        wgs84,
-        100,
-    )?;
+    let items = stac::search(env.fetcher, &source.stac_vektor, collection, wgs84, 100)?;
     let mut found = Vec::new();
     for item in items {
         let Some(asset) = item.assets.values().find(|a| a.href.ends_with(".zip")) else {
@@ -158,7 +163,7 @@ fn zips(
                 });
             if let Err(error) = result {
                 let _ = std::fs::remove_file(&part);
-                return Err(account::refusal(&asset.href, ORDER, error).into());
+                return Err(account::refusal(&asset.href, order, error).into());
             }
         }
         found.push(path);
@@ -205,6 +210,78 @@ fn geopackage_within(zip: &Path, limit: u64) -> Result<Vec<u8>, FetchError> {
         }
     }
     Err(corrupt("the zip file holds no GeoPackage".to_string()))
+}
+
+/// The buildings of the GeoPackage `bytes` that touch `clip`, as the build reads buildings of a
+/// cadastre: what stands there is not told apart, so every one is a building of unknown use.
+fn read_buildings(
+    bytes: &[u8],
+    zip_name: &str,
+    clip: &BoundingBox,
+    seen: &mut HashSet<String>,
+    out: &mut Vec<Json>,
+) -> Result<(), FetchError> {
+    let corrupt = |message: String| FetchError::CorruptArchive {
+        url: zip_name.to_string(),
+        message,
+    };
+    let package = GeoPackage::open(bytes).map_err(corrupt)?;
+    let columns = package.columns(BUILDINGS_TABLE).map_err(corrupt)?;
+    let at = |name: &str| columns.iter().position(|c| c == name);
+    let (Some(id), Some(geom)) = (at("objektidentitet"), at("geometri")) else {
+        return Err(corrupt(format!(
+            "the table `{BUILDINGS_TABLE}` lacks a column it needs"
+        )));
+    };
+    package
+        .rows(BUILDINGS_TABLE, &mut |_, row| {
+            let (Value::Text(oid), Value::Blob(blob)) = (&row[id], &row[geom]) else {
+                return Ok(());
+            };
+            if let Some(geometry) = area_of(blob, oid, clip, seen)? {
+                out.push(json!({
+                    "type": "Feature",
+                    "id": oid,
+                    "geometry": geometry,
+                    "properties": { "oid": oid, "gebnutzbez": "Gebäude", "funktion": "yes" },
+                }));
+            }
+            Ok(())
+        })
+        .map_err(corrupt)
+}
+
+/// The GeoJSON geometry of the object `oid` with the GeoPackage geometry `blob`, when it is an
+/// area in the CRS of the product that touches `clip` and was not taken before.
+fn area_of(
+    blob: &[u8],
+    oid: &str,
+    clip: &BoundingBox,
+    seen: &mut HashSet<String>,
+) -> Result<Option<Json>, String> {
+    let Some(found) = geometry(blob)? else {
+        return Ok(None);
+    };
+    let Shape::Polygons(polygons) = found.shape else {
+        return Ok(None);
+    };
+    if found.srs_id != SRS || seen.contains(oid) {
+        return Ok(None);
+    }
+    let touches = extent(&polygons).is_some_and(|b| {
+        b.min_e <= clip.max_e
+            && b.max_e >= clip.min_e
+            && b.min_n <= clip.max_n
+            && b.max_n >= clip.min_n
+    });
+    if !touches {
+        return Ok(None);
+    }
+    seen.insert(oid.to_string());
+    Ok(Some(match polygons.as_slice() {
+        [one] => json!({ "type": "Polygon", "coordinates": one }),
+        many => json!({ "type": "MultiPolygon", "coordinates": many }),
+    }))
 }
 
 /// The box around the rings of a polygon list.
@@ -281,28 +358,8 @@ fn read_table(
             }
             return Ok(());
         };
-        let Some(found) = geometry(blob)? else {
+        let Some(geometry) = area_of(blob, oid, clip, seen)? else {
             return Ok(());
-        };
-        let Shape::Polygons(polygons) = found.shape else {
-            return Ok(());
-        };
-        if found.srs_id != SRS || seen.contains(oid) {
-            return Ok(());
-        }
-        let touches = extent(&polygons).is_some_and(|b| {
-            b.min_e <= clip.max_e
-                && b.max_e >= clip.min_e
-                && b.min_n <= clip.max_n
-                && b.max_n >= clip.min_n
-        });
-        if !touches {
-            return Ok(());
-        }
-        seen.insert(oid.clone());
-        let geometry = match polygons.as_slice() {
-            [one] => json!({ "type": "Polygon", "coordinates": one }),
-            many => json!({ "type": "MultiPolygon", "coordinates": many }),
         };
         out.push(json!({
             "type": "Feature",
@@ -317,11 +374,22 @@ fn read_table(
 impl AlkisSource for MarktackeSource {
     fn buildings(
         &self,
-        _env: &mut AdapterEnv<'_>,
-        _area: &FetchArea,
+        env: &mut AdapterEnv<'_>,
+        area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
+        let dir = env.cache.provider_dir(PROVIDER).join(BUILDINGS_CACHE);
+        let clip = area.bbox_for(Crs::Utm33);
+        let (mut seen, mut features) = (HashSet::new(), Vec::new());
+        for zip in zips(env, self, (BUILDINGS, BUILDINGS_ORDER), area, &dir)? {
+            let name = zip
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let bytes = geopackage_of(&zip)?;
+            read_buildings(&bytes, &name, &clip, &mut seen, &mut features)?;
+        }
         Ok(AlkisPart {
-            features: Vec::new(),
+            features,
             crs: Crs::Utm33,
         })
     }
@@ -335,7 +403,7 @@ impl AlkisSource for MarktackeSource {
         let classes = classes();
         let clip = area.bbox_for(Crs::Utm33);
         let (mut seen, mut unknown, mut features) = (HashSet::new(), HashSet::new(), Vec::new());
-        for zip in zips(env, self, area, &dir)? {
+        for zip in zips(env, self, (&self.collection, ORDER), area, &dir)? {
             let name = zip
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
@@ -733,25 +801,63 @@ mod tests {
         assert!(by_oid(&offline, "id-forest").is_some());
     }
 
-    #[test]
-    fn the_buildings_are_none() {
-        let fetcher = served(&[("0183", ZIP_0183)]);
-        let scratch = tempfile::tempdir().unwrap();
-        let cache = CacheDir::new(scratch.path().join("cache"));
+    const ZIP_BUILDINGS: &str = "https://dl.example.org/byggnadsverk/byggnad_kn0183.zip";
+
+    fn buildings_served() -> MapFetcher {
+        let file = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/byggnad.gpkg"
+        ))
+        .unwrap();
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            &format!("{STAC}/search?collections=byggnader"),
+            answer(&[("0183", ZIP_BUILDINGS)]),
+        );
+        fetcher.insert(ZIP_BUILDINGS, zipped("byggnad_kn0183.gpkg", &file));
+        fetcher
+    }
+
+    fn buildings(fetcher: &dyn Fetcher, cache: &CacheDir) -> Result<AlkisPart, AdapterError> {
         let regions = Registry::new();
         let mut progress = |_| {};
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher,
             regions: &regions,
-            cache: &cache,
+            cache,
             mode: FetchMode::Online,
             today: NaiveDate::from_ymd_opt(2026, 11, 27).unwrap(),
             skip_surface: false,
             progress: &mut progress,
         };
-        let part = source().buildings(&mut env, &area()).unwrap();
-        assert!(part.features.is_empty());
+        source().buildings(&mut env, &area())
+    }
+
+    #[test]
+    fn the_buildings_of_the_area_come_from_byggnad() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let part = buildings(&buildings_served(), &cache).unwrap();
         assert_eq!(part.crs, Crs::Utm33);
+        let mut ids: Vec<&str> = part
+            .features
+            .iter()
+            .map(|f| f["id"].as_str().unwrap())
+            .collect();
+        ids.sort_unstable();
+        // The building far from the area is left out.
+        assert_eq!(ids, ["id-house", "id-shed"]);
+        assert_eq!(part.features[0]["properties"]["gebnutzbez"], "Gebäude");
+        assert_eq!(part.features[0]["geometry"]["type"], "Polygon");
+    }
+
+    #[test]
+    fn a_refused_building_download_names_the_order() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let served = buildings_served();
+        let error = buildings(&Unauthorised(&served), &cache).unwrap_err();
+        assert!(error.to_string().contains("\"Byggnad\""), "{error}");
     }
 
     /// Answers 401 for the zip files, as the download host does for an account without the order.

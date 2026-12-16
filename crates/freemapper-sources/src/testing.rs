@@ -338,3 +338,99 @@ pub fn to_bigtiff(classic: &[u8]) -> Vec<u8> {
     file[8..16].copy_from_slice(&ifd_at.to_le_bytes());
     file
 }
+
+/// A tiled 8-bit colour TIFF as Lantmäteriet writes its orthophoto: `samples` bytes a pixel,
+/// Deflate, the horizontal predictor. The first of `levels` is the image on `grid` (its pixels row
+/// by row), each further one an overview of the width and height it states.
+pub fn tiled_colour_tiff(
+    grid: &crate::raster::GridSpec,
+    samples: u16,
+    block: u32,
+    levels: &[(u32, u32, Vec<u8>)],
+) -> Vec<u8> {
+    let mut file = b"II*\0\0\0\0\0".to_vec();
+    // Where the pointer to the next directory is to be written.
+    let mut link = 4;
+    for (level, (width, height, pixels)) in levels.iter().enumerate() {
+        let spp = usize::from(samples);
+        assert_eq!(pixels.len(), (*width * *height) as usize * spp);
+        let (mut offsets, mut counts) = (Vec::new(), Vec::new());
+        for by in 0..height.div_ceil(block) {
+            for bx in 0..width.div_ceil(block) {
+                let mut raw = Vec::new();
+                for y in 0..block {
+                    let mut row = vec![0u8; block as usize * spp];
+                    for x in 0..block {
+                        let (px, py) = (bx * block + x, by * block + y);
+                        if px < *width && py < *height {
+                            let from = (py * width + px) as usize * spp;
+                            let to = x as usize * spp;
+                            row[to..to + spp].copy_from_slice(&pixels[from..from + spp]);
+                        }
+                    }
+                    for i in (spp..row.len()).rev() {
+                        row[i] = row[i].wrapping_sub(row[i - spp]);
+                    }
+                    raw.extend(row);
+                }
+                let compressed = miniz_oxide::deflate::compress_to_vec_zlib(&raw, 6);
+                offsets.push(file.len() as u32);
+                counts.push(compressed.len() as u32);
+                file.extend(compressed);
+            }
+        }
+        let mut long_array = |values: &[u32]| -> u32 {
+            if values.len() == 1 {
+                return values[0];
+            }
+            let at = file.len() as u32;
+            file.extend(values.iter().flat_map(|v| v.to_le_bytes()));
+            at
+        };
+        let n = offsets.len() as u32;
+        let (offsets_at, counts_at) = (long_array(&offsets), long_array(&counts));
+        let bits_at = file.len() as u32;
+        file.extend((0..samples).flat_map(|_| 8u16.to_le_bytes()));
+        // (tag, type, count, value or offset)
+        let mut entries: Vec<(u16, u16, u32, u32)> = vec![
+            (256, 4, 1, *width),
+            (257, 4, 1, *height),
+            (258, 3, u32::from(samples), bits_at),
+            (259, 3, 1, 8),
+            (262, 3, 1, 2),
+            (277, 3, 1, u32::from(samples)),
+            (284, 3, 1, 1),
+            (317, 3, 1, 2),
+            (322, 3, 1, block),
+            (323, 3, 1, block),
+            (324, 4, n, offsets_at),
+            (325, 4, n, counts_at),
+        ];
+        if level == 0 {
+            let mut double_array = |values: &[f64]| -> u32 {
+                let at = file.len() as u32;
+                file.extend(values.iter().flat_map(|v| v.to_le_bytes()));
+                at
+            };
+            let scale = double_array(&[grid.pixel_size, grid.pixel_size, 0.0]);
+            let tiepoint = double_array(&[0.0, 0.0, 0.0, grid.west, grid.north, 0.0]);
+            entries.push((33550, 12, 3, scale));
+            entries.push((33922, 12, 6, tiepoint));
+        }
+        if file.len() % 2 == 1 {
+            file.push(0);
+        }
+        let ifd = file.len() as u32;
+        file[link..link + 4].copy_from_slice(&ifd.to_le_bytes());
+        file.extend((entries.len() as u16).to_le_bytes());
+        for (tag, kind, count, value) in entries {
+            file.extend(tag.to_le_bytes());
+            file.extend(kind.to_le_bytes());
+            file.extend(count.to_le_bytes());
+            file.extend(value.to_le_bytes());
+        }
+        link = file.len();
+        file.extend(0u32.to_le_bytes());
+    }
+    file
+}

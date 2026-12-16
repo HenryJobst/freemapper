@@ -14,6 +14,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Hinzugefügt
 
 - MTBO-Vorschau (#220, ADR 0252) als Sportart für Schulhof-, Sprint- und Waldkarten mit ISMTBOM-Wegeklassen, automatischen Höhenlinien und Prüfwegen in `candidates-paths`.
+- Schweden: Luftbild und amtliche Gebäude der Lantmäteriet (ADR 0254). Das Luftbild (Ortofoto Nedladdning, 0,16 m) liest freemapper per Bereichsabruf nur unter dem Kartengebiet, die Gebäude kommen aus Byggnad. Beide Produkte bestellst du in Geotorget. Ohne Bestellung entsteht die Karte wie bisher, mit Gebäuden aus OpenStreetMap und ohne Luftbild, und eine Warnung nennt das Produkt. Schweden gilt damit als nutzbar statt als Vorschau.
+
 - Recherche zu offenen Geodaten mit einem [Verzeichnis von Quellenlisten](docs/research/geodaten-quellenlisten.md) und [Kandidaten nach Land](docs/research/geodaten-kandidaten-2026-12-08.md), darunter das spanische Oberflächenmodell, Nordirlands 10-m-Gelände und Luftbild von Newry, österreichische Denkmäler mit Grundstücksbezug sowie niederländische Höhen, Luftbilder und Gebäude.
 
 - Spanien: Gebäude in Navarra, Araba/Álava, Gipuzkoa und Bizkaia kommen aus den regionalen INSPIRE-Katastern (ADR 0250). Karte und Projekt nennen die verwendeten Kataster. Fällt ein benötigter Dienst aus, warnt freemapper und greift auf OpenStreetMap zurück.

@@ -12,6 +12,7 @@ mod account;
 pub mod copc;
 pub mod marktacke;
 pub mod monuments;
+mod orthophoto;
 pub mod permits;
 pub mod stac_terrain;
 pub mod sweden;
