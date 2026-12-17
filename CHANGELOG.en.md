@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-17
+
 ### Changed
 
 - The area page takes the new look of the suite: flat colours, new controls, light and dark (ADR 0256). The accent is the orange of the suite.

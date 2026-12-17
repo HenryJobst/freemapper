@@ -6,6 +6,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+## [0.36.0] - 2026-12-17
+
 ### Geändert
 
 - Die Gebietsseite hat den neuen Look der Suite: flache Farben, neue Bedienelemente, hell und dunkel (ADR 0256). Der Akzent ist das Orange der Suite.
