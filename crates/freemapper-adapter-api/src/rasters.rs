@@ -134,6 +134,9 @@ pub enum HeightInput {
     Tiles(Vec<FetchedTile>),
     /// The raster fetched for the area, stored in the project folder.
     Stored,
+    /// A surface model only: the highest returns of the point clouds the project records (Sweden,
+    /// whose surface model is not free).
+    PointClouds,
 }
 
 /// An nDSM point cloud the project records.

@@ -84,7 +84,7 @@ in OOM oder OCAD.
 * Einschränkungen:
 
 - Deutschland: Thüringen ohne Geländemodell, weil der Höhenserver des Landes offline ist.
-- Schweden: nötig ist ein kostenloses Geotorget-Konto; kein Oberflächenmodell.
+- Schweden: nötig ist ein kostenloses Geotorget-Konto; das nDSM entsteht aus den Laserpunkten.
 - Österreich: Denkmäler nur als allgemeiner Hinweis, ohne ihre Lage.
 - Großbritannien: kein Luftbild, Gebäude nur aus OpenStreetMap; wo LiDAR fehlt, nur grobes 50-m-Gelände.
 - Spanien: Das 5-m-Gelände dient als Ersatz. Optionale 2-m-MDT02- und MDS02-Dateien können für Festland und Balearen manuell geladen werden; Kacheln der zweiten Abdeckung füllen nicht abgedeckte Kartenbereiche. Keine Genehmigungshinweise.

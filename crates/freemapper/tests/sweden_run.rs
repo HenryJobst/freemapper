@@ -33,6 +33,40 @@ const TILE_URL: &str = "https://dl1.lantmateriet.se/hojd/data/grid/mhm/61_3/m617
 const ZIP_URL: &str = "https://dl1.lantmateriet.se/mark/marktacke/marktacke_kn0183.zip";
 const BUILDINGS_URL: &str = "https://dl1.lantmateriet.se/byggnadsverk/byggnad_kn0183.zip";
 const PHOTO_URL: &str = "https://dl1.lantmateriet.se/bild/data/orto/o.tif";
+const CLOUD_URL: &str = "https://dl1.lantmateriet.se/hojd/data/pointcloud/c.copc.laz";
+
+/// The laser data over the square of the orthophoto: one return every 2 m, all 150 m high, at least
+/// 20 m above the terrain at the map area.
+fn laser_tile() -> Vec<u8> {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("c.laz");
+    let mut builder = las::Builder::from((1, 2));
+    let transform = |offset| las::Transform {
+        scale: 0.01,
+        offset,
+    };
+    builder.transforms = las::Vector {
+        x: transform(384_000.0),
+        y: transform(6_177_000.0),
+        z: transform(0.0),
+    };
+    let mut writer = las::Writer::from_path(&path, builder.into_header().unwrap()).unwrap();
+    for row in 0..500 {
+        for col in 0..500 {
+            writer
+                .write_point(las::Point {
+                    x: 384_601.0 + f64::from(col) * 2.0,
+                    y: 6_177_101.0 + f64::from(row) * 2.0,
+                    z: 150.0,
+                    classification: las::point::Classification::Unclassified,
+                    ..Default::default()
+                })
+                .unwrap();
+        }
+    }
+    writer.close().unwrap();
+    std::fs::read(path).unwrap()
+}
 
 /// The terrain tile: 2 000 m square, west edge 384 000, north edge 6 178 500, 1 m cells, a slope.
 fn tile() -> Vec<u8> {
@@ -110,7 +144,9 @@ impl Sweden {
         } else if url.contains(dtm) {
             Ok(body(item("617_38", TILE_URL)))
         } else if url.contains(cloud) {
-            Ok(body(String::new()))
+            Ok(body(item("21a001-61775_3850_25", CLOUD_URL)))
+        } else if url == CLOUD_URL {
+            Ok(laser_tile())
         } else if url.contains(land) {
             Ok(body(item("0183", ZIP_URL)))
         } else if url == TILE_URL {
@@ -250,6 +286,17 @@ fn a_swedish_map_is_made_from_synthetic_lantmateriet_data(ordered: bool) {
     })
     .unwrap();
     assert!(project.join("templates/hillshade.png").exists());
+    // The nDSM comes from the highest returns of the laser data: everything here stands high,
+    // also the cells between the returns.
+    let ndsm = image::open(project.join("templates/ndsm.png"))
+        .unwrap_or_else(|e| panic!("{e}: {lines:?}"))
+        .to_rgba8();
+    let tall = ndsm
+        .pixels()
+        .filter(|p| p.0 == [0x1f, 0x6b, 0x3a, 255])
+        .count();
+    assert_eq!(tall, ndsm.pixels().count());
+    assert!(project.join("data/tree-cover.tif").exists());
     assert_eq!(project.join("templates/orthophoto.jpg").exists(), ordered);
     assert_eq!(
         lines.iter().any(|l| l.contains("has no orthophoto")),
@@ -303,6 +350,13 @@ fn a_swedish_map_is_made_from_synthetic_lantmateriet_data(ordered: bool) {
             .iter()
             .all(|l| !l.contains(PASSWORD) && !l.contains(USER))
     );
+    // Without laser data there is no nDSM, and the old one does not stay.
+    let mut without = ProjectFile::load(&project).unwrap();
+    without.point_clouds.clear();
+    without.save(&project).unwrap();
+    derive_project(&project, &cache, &mut |_| {}).unwrap();
+    assert!(!project.join("templates/ndsm.png").exists());
+    assert!(!project.join("data/tree-cover.tif").exists());
 }
 
 #[test]

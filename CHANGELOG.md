@@ -13,6 +13,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Schweden: die nDSM-Vorlage, berechnet aus den freien Laserpunktwolken (ADR 0255); das kostenpflichtige Oberflächenmodell ist nicht nötig. Die Trainingskarte kennt damit auch die Bäume in Parks. Es wird nichts zusätzlich geladen.
 - MTBO-Vorschau (#220, ADR 0252) als Sportart für Schulhof-, Sprint- und Waldkarten mit ISMTBOM-Wegeklassen, automatischen Höhenlinien und Prüfwegen in `candidates-paths`.
 - Schweden: Luftbild und amtliche Gebäude der Lantmäteriet (ADR 0254). Das Luftbild (Ortofoto Nedladdning, 0,16 m) liest freemapper per Bereichsabruf nur unter dem Kartengebiet, die Gebäude kommen aus Byggnad. Beide Produkte bestellst du in Geotorget. Ohne Bestellung entsteht die Karte wie bisher, mit Gebäuden aus OpenStreetMap und ohne Luftbild, und eine Warnung nennt das Produkt. Schweden gilt damit als nutzbar statt als Vorschau.
 

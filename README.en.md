@@ -81,7 +81,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 * Limitations:
 
 - Germany: Thuringia has no terrain model because the state's height server is offline.
-- Sweden: a free Geotorget account is needed; no surface model.
+- Sweden: a free Geotorget account is needed; the nDSM comes from the laser points.
 - Austria: monuments only as a general hint, without their position.
 - Great Britain: no aerial imagery, buildings only from OpenStreetMap; where LiDAR is missing, only coarse 50 m terrain.
 - Spain: the 5 m terrain is the fallback. Optional 2 m MDT02 and MDS02 files can be downloaded manually for mainland Spain and the Balearic Islands; second-coverage tiles can fill uncovered map cells. No permit notes.

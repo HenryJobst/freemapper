@@ -46,7 +46,7 @@ const ORDER: &str = "Markhöjdmodell Nedladdning";
 const MB_PER_KM2: f64 = 3.0;
 
 /// The terrain model and the orthophoto of Lantmäteriet: requested for the area by range and
-/// stored in the project folder. There is no surface model here.
+/// stored in the project folder. The surface comes from the laser data (ADR 0255).
 pub struct LantmaterietBackend {
     info: ProviderInfo,
     /// The STAC API of the height products, from the manifest.
@@ -402,7 +402,8 @@ impl RasterBackend for LantmaterietBackend {
                 None => OrthophotoInput::Absent,
             }),
             dtm: Ok(HeightInput::Stored),
-            dsm: None,
+            // Ythöjdmodell is not free: the highest returns of Laserdata Skog stand for it.
+            dsm: Some(Ok(HeightInput::PointClouds)),
             ndsm: Vec::new(),
         }
     }
@@ -411,7 +412,7 @@ impl RasterBackend for LantmaterietBackend {
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
     use chrono::NaiveDate;
     use freemapper_adapter_api::cache::CacheDir;
@@ -419,7 +420,9 @@ mod tests {
     use freemapper_adapter_api::error::{AdapterError, FetchError};
     use freemapper_adapter_api::fetch::{ByteRange, FetchMode, Fetcher};
     use freemapper_adapter_api::project::{RasterProject, RasterRecords};
-    use freemapper_adapter_api::rasters::{RasterBackend, RasterConfig, RasterKind};
+    use freemapper_adapter_api::rasters::{
+        DeriveEnv, HeightInput, RasterArea, RasterBackend, RasterConfig, RasterKind, StoredRasters,
+    };
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
     use freemapper_adapter_api::registry::Registry;
     use freemapper_adapter_api::testing::MapFetcher;
@@ -675,7 +678,31 @@ mod tests {
     }
 
     #[test]
-    fn the_backend_is_a_per_area_provider_without_a_surface_model() {
+    fn the_surface_model_of_derive_is_the_laser_data() {
+        let cache = CacheDir::new(PathBuf::from("cache"));
+        let regions = Registry::new();
+        let inputs = backend().derive_inputs(
+            &DeriveEnv {
+                regions: &regions,
+                cache: &cache,
+            },
+            &StoredRasters {
+                tiles: &[],
+                ndsm_tiles: &[],
+                orthophoto: None,
+                terrain: None,
+                surface: None,
+            },
+            &RasterArea {
+                bbox: area(),
+                region_bbox: area(),
+            },
+        );
+        assert!(matches!(inputs.dsm, Some(Ok(HeightInput::PointClouds))));
+    }
+
+    #[test]
+    fn the_backend_is_a_per_area_provider() {
         let info = backend().provider().clone();
         assert_eq!(info.id.as_str(), "lantmateriet");
         assert_eq!(info.terrain_source, "lantmateriet-mhm");
