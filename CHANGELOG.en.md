@@ -8,7 +8,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
-- freemapper-core moves to v0.41.1 and serde to 1.0.230, because serde 1.0.229 was yanked.
+- The area page takes the new look of the suite: flat colours, new controls, light and dark (ADR 0256). The accent is the orange of the suite.
+- freemapper-core moves to v0.46.0 and serde to 1.0.230, because serde 1.0.229 was yanked.
 - README: Germany is listed as "usable" like the other countries instead of "complete"; the footnote names the limit (Thuringia without terrain). In the changelog of 0.35.0 Northern Ireland is usable, as released, not a preview.
 
 ### Added
@@ -24,6 +25,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Area page: the second scale field and the box for an unusual scale show only when they are needed. Long field names are no longer covered by the field next to them.
 - Sweden and Great Britain: map areas on the coast and on islands were refused, often with the message that they lie on both sides of a country border, for example in Karlskrona, Luleå, Brighton, Penzance or Stornoway. The coastline of the boundary data was too coarse for this. The area of a country now includes the sea up to 30 km off its coast; the land borders are unchanged.
 - Spain: tests cover the edges when the 2 m heights are merged (touching rasters, position in later grid pieces, file size, cell size) and the messages for height models read by hand. The cell size tolerance is now 1/64 m instead of 0.01 m (#523).
 - MTBO (#220): OSM ways with vehicle access restrictions or direction-, lane- or time-dependent access go to the paths candidates with their source tags.

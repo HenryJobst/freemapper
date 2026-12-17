@@ -13,7 +13,9 @@
   }
 }
 
-body {
+/* The page takes the signage look of the suite (core ADR 0055) with its orange accent. It has no menu
+   or status bar, so the frame's grid becomes the row of map and panel again. */
+body.frame.signage {
   display: flex;
 }
 
@@ -72,6 +74,10 @@ button.active {
   border: 1px solid var(--accent);
 }
 
+.signage button.active:enabled:hover {
+  background: var(--accent);
+}
+
 button.primary {
   width: 100%;
   padding: 8px;
@@ -88,9 +94,20 @@ label {
   margin: 6px 0;
 }
 
+/* A long field name pushes its field along instead of running under it. */
 label > span {
   display: inline-block;
-  width: 80px;
+  min-width: 88px;
+  margin-right: 6px;
+}
+
+/* The `display` rules of this file and of the suite would otherwise show what the page hides. */
+[hidden] {
+  display: none !important;
+}
+
+.signage label.option, .signage label.group-row {
+  font-weight: normal;
 }
 
 #results {
@@ -146,7 +163,7 @@ footer {
 }
 
 footer a {
-  color: var(--accent);
+  color: var(--sev-hint);
 }
 
 #closed {
@@ -222,7 +239,7 @@ footer a {
 
 .leaflet-control-attribution a,
 .leaflet-control-layers a {
-  color: var(--accent);
+  color: var(--sev-hint);
 }
 
 .leaflet-control-layers-separator {
@@ -230,7 +247,7 @@ footer a {
 }
 
 @media (max-width: 700px) {
-  body {
+  body.frame.signage {
     flex-direction: column;
   }
 
@@ -257,7 +274,8 @@ label.option {
 }
 
 label.option > span {
-  width: auto;
+  min-width: 0;
+  margin-right: 0;
 }
 
 label.option.select {
@@ -347,7 +365,8 @@ label.group-row {
 }
 
 label.group-row > span {
-  width: auto;
+  min-width: 0;
+  margin-right: 0;
   flex: 1;
 }
 
