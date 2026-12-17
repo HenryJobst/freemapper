@@ -96,6 +96,11 @@ pub const POINT_CELL_M: f64 = 1.0;
 /// A chunk of points takes at most this much memory, whatever record length the header claims.
 const MAX_CHUNK_BYTES: u64 = 64 << 20;
 
+/// Points read at once from records of `record_len` bytes.
+fn chunk_points(record_len: u64) -> u64 {
+    CHUNK_POINTS.min(MAX_CHUNK_BYTES / record_len.max(1)).max(1)
+}
+
 /// Raises each cell of `heights` to the highest return of `tile` in it, as a height above `dtm`
 /// and never below 0. Noise, synthetic and withheld points and the classes `left_out` of the
 /// provider do not count; buildings do, they are part of the surface.
@@ -112,8 +117,7 @@ pub fn add_point_heights(
     let mut points = las::PointDataBuilder::new()
         .for_header(reader.header())
         .build();
-    let record_len = u64::from(reader.header().point_format().len()).max(1);
-    let chunk = CHUNK_POINTS.min(MAX_CHUNK_BYTES / record_len).max(1);
+    let chunk = chunk_points(u64::from(reader.header().point_format().len()));
     while reader.fill_points(chunk, &mut points).map_err(las_error)? > 0 {
         for point in points.points() {
             let point = point.map_err(las_error)?;
@@ -497,6 +501,18 @@ mod tests {
 
     /// A LAZ file with the given returns (x, y, z, ASPRS class).
     fn classified(dir: &Path, points: &[(f64, f64, f64, u8)]) -> PathBuf {
+        let returns = points.iter().map(|&(x, y, z, class)| las::Point {
+            x,
+            y,
+            z,
+            classification: las::point::Classification::new(class).unwrap(),
+            ..Default::default()
+        });
+        returns_file(dir, returns.collect())
+    }
+
+    /// A LAZ file with the given returns.
+    fn returns_file(dir: &Path, returns: Vec<las::Point>) -> PathBuf {
         let path = dir.join("classified.laz");
         let mut builder = las::Builder::from((1, 2));
         let transform = |offset| las::Transform {
@@ -509,16 +525,8 @@ mod tests {
             z: transform(0.0),
         };
         let mut writer = las::Writer::from_path(&path, builder.into_header().unwrap()).unwrap();
-        for &(x, y, z, class) in points {
-            writer
-                .write_point(las::Point {
-                    x,
-                    y,
-                    z,
-                    classification: las::point::Classification::new(class).unwrap(),
-                    ..Default::default()
-                })
-                .unwrap();
+        for point in returns {
+            writer.write_point(point).unwrap();
         }
         writer.close().unwrap();
         path
@@ -587,6 +595,59 @@ mod tests {
         assert_eq!(heights.get(1, 0), 5.0);
         assert_eq!(heights.get(0, 1), 3.0);
         assert!(heights.get(1, 1).is_nan(), "{}", heights.get(1, 1));
+    }
+
+    #[test]
+    fn synthetic_and_withheld_returns_do_not_count() {
+        let dir = tempfile::tempdir().unwrap();
+        let dtm = surface(&metres(2.0), 1.0, |_, _| 10.0);
+        let at = |x: f64, z: f64| las::Point {
+            x,
+            y: 5_821_001.5,
+            z,
+            ..Default::default()
+        };
+        let synthetic = las::Point {
+            is_synthetic: true,
+            ..at(421_000.5, 99.0)
+        };
+        let withheld = las::Point {
+            is_withheld: true,
+            ..at(421_001.5, 99.0)
+        };
+        let tile = returns_file(dir.path(), vec![at(421_000.5, 13.0), synthetic, withheld]);
+        let mut heights = Raster::filled(template_grid(&metres(2.0), 1.0).unwrap(), f32::NAN);
+        add_point_heights(&tile, &dtm, &[], &mut heights).unwrap();
+        assert_eq!(heights.get(0, 0), 3.0);
+        assert!(heights.get(1, 0).is_nan(), "{}", heights.get(1, 0));
+    }
+
+    #[test]
+    fn a_chunk_of_points_is_bounded_in_points_and_bytes() {
+        assert_eq!(chunk_points(34), CHUNK_POINTS);
+        // 64 MiB of records of 1 000 bytes.
+        assert_eq!(chunk_points(1_000), 67_108);
+        assert_eq!(chunk_points(0), CHUNK_POINTS);
+    }
+
+    #[test]
+    fn each_ndsm_cell_takes_the_height_of_the_metre_it_lies_in() {
+        let mut heights = Raster::filled(template_grid(&metres(2.0), 1.0).unwrap(), f32::NAN);
+        for (x, y, height) in [(0, 0, 1.0), (1, 0, 2.0), (0, 1, 3.0), (1, 1, 4.0)] {
+            heights.set(x, y, height);
+        }
+        let mut ndsm = Raster::filled(template_grid(&metres(2.0), 0.2).unwrap(), f32::NAN);
+        fill_from_heights(&mut ndsm, &heights);
+        for (x, y, height) in [
+            (0, 0, 1.0),
+            (4, 4, 1.0),
+            (5, 4, 2.0),
+            (4, 5, 3.0),
+            (5, 5, 4.0),
+            (9, 9, 4.0),
+        ] {
+            assert_eq!(ndsm.get(x, y), height, "({x}, {y})");
+        }
     }
 
     #[test]

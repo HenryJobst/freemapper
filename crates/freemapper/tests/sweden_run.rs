@@ -350,6 +350,13 @@ fn a_swedish_map_is_made_from_synthetic_lantmateriet_data(ordered: bool) {
             .iter()
             .all(|l| !l.contains(PASSWORD) && !l.contains(USER))
     );
+    // Without laser data there is no nDSM, and the old one does not stay.
+    let mut without = ProjectFile::load(&project).unwrap();
+    without.point_clouds.clear();
+    without.save(&project).unwrap();
+    derive_project(&project, &cache, &mut |_| {}).unwrap();
+    assert!(!project.join("templates/ndsm.png").exists());
+    assert!(!project.join("data/tree-cover.tif").exists());
 }
 
 #[test]
