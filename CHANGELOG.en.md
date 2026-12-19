@@ -8,6 +8,9 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- MTBO: one-way travel, restrictions by direction or lane (`bicycle:forward`, `bicycle:lanes:forward`) and conditional restrictions no longer send a rideable way to the survey candidates. The way is drawn with its riding class; a one-way way carries the note `mtbo-access=one direction only, along the OSM way`. A way with no open direction, a value that cannot be read or a condition without a rule stays for survey (#554, ADR 0257).
+- MTBO: the training map applies the minimum widths and areas of ISMTBOM 2022 Revision 4 to the area symbols 213, 214, 401 to 406, 501, 520 to 522 and 709 (before: 401, 402, 403, 521).
+
 - When a download fails because a service is temporarily down (5xx, 408, 429, timeout), the error message points to the known outages on <https://freemapper.de/> (#493, ADR 0180). The text is in all 21 languages.
 
 ## [0.36.0] - 2026-12-17

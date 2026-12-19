@@ -867,8 +867,13 @@ or the OSM highway class distinguishes wide tracks from narrow paths. The slowes
 `mtb:scale`, `tracktype`, `surface` and `smoothness` determines the speed class. Suitable paved roads
 with a known surface use 502. Access restrictions, one-way travel and missing or insufficient
 evidence send the way to `templates/candidates-paths.omap` with its source tags. For basic access,
-`bicycle` takes precedence over `vehicle`, then `access`. Restrictions that depend on the direction,
-lane or conditions stay for survey. Background features use the symbols of the selected map kind.
+`bicycle` takes precedence over `vehicle`, then `access`. A way that can be ridden in at least one
+direction is drawn with its riding class: one-way travel, `:forward`/`:backward` restrictions and lane
+lists close only the other direction, and a conditional restriction (`no @ (wet)`) stays in the tags
+of the object. A one-way way carries the note `mtbo-access=one direction only, along the OSM way` (or
+`against`); it names the direction of the OSM way, and `freemapper:source_id` names the way. A way with
+no open direction, a value that cannot be read or a condition without a rule stays for survey.
+Background features use the symbols of the selected map kind.
 
 Ways that reference an OSM barrier node, such as a gate, cycle barrier or bollard tagged
 `bicycle=no`, also go to the paths candidates. The candidate carries the node ID and its relevant

@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0257](0257-mtbo-access-by-direction-lane-and-condition.md) | MTBO access by direction, lane and condition | Accepted, extends ADR 0252 | 2026-12-19 |
 | [0256](0256-area-page-takes-the-signage-look.md) | The area page takes the signage look of the suite | Accepted | 2026-12-16 |
 | [0255](0255-sweden-ndsm-from-laser-points.md) | Sweden: the nDSM from the laser point clouds | Accepted | 2026-12-16 |
 | [0254](0254-sweden-orthophoto-and-buildings.md) | Sweden: orthophoto and buildings of Lantmäteriet | Accepted, replaces ADR 0202 and ADR 0206 for Sweden | 2026-12-16 |
