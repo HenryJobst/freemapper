@@ -10,6 +10,7 @@ rust-version.workspace = true
 [dependencies]
 freemapper-adapter-api.workspace = true
 freemapper-georef.workspace = true
+freemapper-sources.workspace = true
 serde_json.workspace = true
 
 [lints]
@@ -17,3 +18,4 @@ workspace = true
 
 [dev-dependencies]
 freemapper-adapter-api = { workspace = true, features = ["testing"] }
+freemapper-sources = { workspace = true, features = ["testing"] }

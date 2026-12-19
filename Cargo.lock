@@ -1664,6 +1664,7 @@ version = "0.36.0"
 dependencies = [
  "freemapper-adapter-api",
  "freemapper-georef",
+ "freemapper-sources",
  "serde_json",
 ]
 
