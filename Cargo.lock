@@ -1659,6 +1659,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "freemapper-adapters-nl"
+version = "0.36.0"
+dependencies = [
+ "freemapper-adapter-api",
+ "freemapper-georef",
+ "serde_json",
+]
+
+[[package]]
 name = "freemapper-adapters-pl"
 version = "0.36.0"
 dependencies = [

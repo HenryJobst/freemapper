@@ -1,0 +1,19 @@
+[package]
+name = "freemapper-adapters-nl"
+description = "The region adapter of the Netherlands: what freemapper needs to map the Netherlands"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+freemapper-adapter-api.workspace = true
+freemapper-georef.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+freemapper-adapter-api = { workspace = true, features = ["testing"] }
