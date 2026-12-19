@@ -744,5 +744,26 @@ mod tests {
         };
         assert_eq!(one_way_marks(&line(8_000), true).len(), 1);
         assert!(one_way_marks(&line(2_000), true).is_empty());
+        // Exactly 3 mm is still long enough for one.
+        assert_eq!(one_way_marks(&line(3_000), true).len(), 1);
+    }
+
+    #[test]
+    fn the_direction_of_a_one_way_follows_the_tags() {
+        let along: Tags = [("highway", "track"), ("oneway", "yes")]
+            .iter()
+            .map(|&(k, v)| (k.into(), v.into()))
+            .collect();
+        let against: Tags = [("highway", "track"), ("oneway", "-1")]
+            .iter()
+            .map(|&(k, v)| (k.into(), v.into()))
+            .collect();
+        let both: Tags = [("highway", "track")]
+            .iter()
+            .map(|&(k, v)| (k.into(), v.into()))
+            .collect();
+        assert_eq!(one_way_along(&along), Some(true));
+        assert_eq!(one_way_along(&against), Some(false));
+        assert_eq!(one_way_along(&both), None);
     }
 }
