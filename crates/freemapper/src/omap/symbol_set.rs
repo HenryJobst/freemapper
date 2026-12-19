@@ -236,6 +236,20 @@ impl SymbolSet {
             "line_width",
             &(120.0 * enlargement).round().to_string(),
         );
+        // 501: the thin black border of the paved area is 0.18 mm since the revision of
+        // 2023-02-01 (ISOM: 0.14 mm).
+        base.symbols_xml = replace_first_attribute_after(
+            &base.symbols_xml,
+            r#"name="Paved area, bounding line (below"#,
+            "line_width",
+            &(180.0 * enlargement).round().to_string(),
+        );
+        base.symbols_xml = replace_first_attribute_after(
+            &base.symbols_xml,
+            r#"name="Paved area, bounding line""#,
+            "line_width",
+            &(180.0 * enlargement).round().to_string(),
+        );
         base.scale_denominator = scale;
         let additions = enlarge_symbols(ISMTBOM_ADDITIONS, enlargement)
             .expect("embedded MTBO symbols are valid XML");
@@ -278,6 +292,19 @@ impl SymbolSet {
                 .replacen(&format!(r#"id="{}""#, self.name), r#"id="ISMTBOM 2022""#, 1);
         self.scale_denominator = scale;
         self.enlargement = enlargement;
+        // 501.1, the edge of a paved area: 0.18 mm since 2023-02-01, in the combined 501 and alone.
+        let width = (180.0 * enlargement).round().to_string();
+        let mut from = 0;
+        while let Some(at) = self.symbols_xml[from..].find(r#" code="501.1" name=" Step or edge"#) {
+            let anchor = from + at;
+            let xml = &self.symbols_xml[anchor..];
+            self.symbols_xml = format!(
+                "{}{}",
+                &self.symbols_xml[..anchor],
+                replace_first_attribute_after(xml, "", "line_width", &width)
+            );
+            from = anchor + 1;
+        }
         let routes = ISMTBOM_ADDITIONS.replace(r#"color="8""#, r#"color="2""#);
         let additions = enlarge_symbols(&format!("{ROAD}\n{routes}"), enlargement)
             .expect("embedded MTBO symbols are valid XML");
@@ -673,6 +700,50 @@ mod tests {
             assert_eq!(set.scale_denominator, scale);
             assert_eq!(width(&set), (width(&base) * enlargement).round());
         }
+    }
+
+    #[test]
+    fn the_mtbo_forest_set_has_the_paved_area_border_of_0_18_mm() {
+        let width = |set: &SymbolSet| -> f64 {
+            first_attr(
+                &set.symbols_xml,
+                r#"name="Paved area, bounding line (below"#,
+                "line_width",
+            )
+            .parse()
+            .unwrap()
+        };
+        assert_eq!(width(&SymbolSet::ismtbom_2022(15000, 1.0)), 180.0);
+        assert_eq!(width(&SymbolSet::ismtbom_2022(10000, 1.5)), 270.0);
+        // The bounding line alone (ISMTBOM 501.1) has it too.
+        let alone = SymbolSet::ismtbom_2022(15000, 1.0);
+        assert_eq!(
+            first_attr(
+                &alone.symbols_xml,
+                r#"name="Paved area, bounding line""#,
+                "line_width"
+            ),
+            "180"
+        );
+        // The plain ISOM set keeps its 0.14 mm.
+        assert_eq!(width(&SymbolSet::isom_2017_2(1.0)), 140.0);
+    }
+
+    #[test]
+    fn the_mtbo_sprint_set_has_the_edge_of_paved_areas_at_0_18_mm() {
+        let set = SymbolSet::issprom_2019().with_mtbo_routes(4000, 1.0);
+        let mut from = 0;
+        let mut seen = 0;
+        while let Some(at) = set.symbols_xml[from..].find(r#" code="501.1" name=" Step or edge"#) {
+            let anchor = from + at;
+            assert_eq!(
+                first_attr(&set.symbols_xml[anchor..], "", "line_width"),
+                "180"
+            );
+            from = anchor + 1;
+            seen += 1;
+        }
+        assert_eq!(seen, 3);
     }
 
     #[test]
