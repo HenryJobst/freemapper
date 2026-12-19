@@ -50,10 +50,11 @@ Waldkarten (ISOM 2017-2) im Maßstab 1:10 000 für ein schnelles Training im Wal
 
 ## MTBO-Karten
 
-Die MTBO-Vorschau (ISMTBOM 2022, Maßstab 1:10 000, `--sport mtbo`) ist ein synthetisches Beispiel mit erfundener Geometrie, keine Karte eines echten Gebiets.
+MTBO-Karten (ISMTBOM 2022, Maßstab 1:10 000, `--sport mtbo`): die erste Zeile zeigt echte Daten, die zweite, die MTBO-Vorschau, ist ein synthetisches Beispiel mit erfundener Geometrie, das alle acht Fahrklassen zeigt.
 
 | Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|
+| <a href="mtbo-rauener-berge/preview.webp"><img src="mtbo-rauener-berge/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="mtbo-rauener-berge/mtbo-rauener-berge-training.pdf">PDF</a> · <a href="mtbo-rauener-berge/mtbo-rauener-berge-candidates.pdf">Prüfausdruck</a> | Wald (MTBO) | [Rauener Berge und Markgrafensteine, MTBO](mtbo-rauener-berge/): dasselbe Gebiet wie die Waldkarte in Brandenburg, mit den Fahrklassen 815–822 aus den OSM-Wegen | 220 | 681 |       38 |
 | <a href="mtbo-preview/mtbo-preview-training.pdf">PDF</a> · <a href="mtbo-preview/mtbo-preview-candidates.pdf">Prüfausdruck</a> | Wald (MTBO) | [MTBO-Vorschau](mtbo-preview/): die acht Fahrklassen 815–822, breit links und schmal rechts, dazu Straße, Nordlinie und Höhenlinien | 106 | 76 | 31 |
 
 ## Mehr
