@@ -394,6 +394,15 @@ pub(super) fn one_way_along(tags: &Tags) -> Option<bool> {
     }
 }
 
+/// The direction of a one-way MTBO way drawn with `code` on the map: `None` for a way left for
+/// survey, one without a riding highway, or one open both ways.
+pub(super) fn one_way_ride(tags: &Tags, code: &str) -> Option<bool> {
+    if code == UNCERTAIN_PATH || highway(tags).is_none() {
+        return None;
+    }
+    one_way_along(tags)
+}
+
 /// The chevrons of a one-way way: one near each end (OSM splits ways at junctions, so these
 /// are the places after a junction and before the next), one in the middle where the way is
 /// too short for two. Each is a point with its rotation in radians, the chevron pointing the
@@ -765,5 +774,31 @@ mod tests {
         assert_eq!(one_way_along(&along), Some(true));
         assert_eq!(one_way_along(&against), Some(false));
         assert_eq!(one_way_along(&both), None);
+    }
+
+    #[test]
+    fn only_a_rideable_mtbo_way_gets_a_one_way_direction() {
+        let tags = |pairs: &[(&str, &str)]| -> Tags {
+            pairs.iter().map(|&(k, v)| (k.into(), v.into())).collect()
+        };
+        let track = tags(&[("highway", "track"), ("oneway", "yes")]);
+        assert_eq!(one_way_ride(&track, "818"), Some(true));
+        assert_eq!(one_way_ride(&track, UNCERTAIN_PATH), None);
+        let fence = tags(&[("barrier", "fence"), ("oneway", "yes")]);
+        assert_eq!(one_way_ride(&fence, "818"), None);
+    }
+
+    #[test]
+    fn chevrons_follow_a_bent_way_that_does_not_start_at_the_origin() {
+        let line = [
+            crate::omap::MapCoord::new(1_000, 500),
+            crate::omap::MapCoord::new(11_000, 500),
+            crate::omap::MapCoord::new(11_000, 10_500),
+        ];
+        let marks = one_way_marks(&line, true);
+        assert_eq!(marks.len(), 2);
+        assert_eq!((marks[0].0.x, marks[0].0.y), (4_000, 500));
+        // 17 mm in: 10 mm along the first leg, 7 mm up the second.
+        assert_eq!((marks[1].0.x, marks[1].0.y), (11_000, 7_500));
     }
 }
