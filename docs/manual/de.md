@@ -913,7 +913,9 @@ Fahrspurlisten sperren nur die andere Richtung, eine Bedingung (`no @ (wet)`) bl
 Objekts. Ein Einbahnweg trägt die Notiz `mtbo-access=one direction only, along the OSM way` (oder
 `against`); sie nennt die Richtung des OSM-Wegs, `freemapper:source_id` den Weg. Ein Weg ohne offene
 Richtung, ein nicht lesbarer Wert oder eine Bedingung ohne Regel bleibt zur Prüfung. Der Kartenhintergrund
-verwendet die Symbole des gewählten Kartentyps.
+verwendet die Symbole des gewählten Kartentyps. Der Symbolsatz enthält außerdem 502.1 (unbefestigte Straße),
+823 (Wegende), 824 bis 826 (Flächen mit erlaubter Fahrt abseits der Wege), 827 bis 830 (schmale Schneisen)
+und 841 (Einbahn-Pfeil), die du in Mapper selbst setzt; der Kartenbau zeichnet sie nicht.
 
 Wege mit einem OSM-Hindernisknoten wie einer Schranke, einer Umlaufsperre oder einem Poller mit
 Fahrradzutrittsverbot kommen ebenfalls zu den Wegekandidaten. Dort stehen die Knoten-ID und die

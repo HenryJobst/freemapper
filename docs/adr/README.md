@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0258](0258-ismtbom-riding-symbols-from-the-published-dimensions.md) | ISMTBOM riding symbols from the published dimensions | Accepted, extends ADR 0252 | 2026-12-19 |
 | [0257](0257-mtbo-access-by-direction-lane-and-condition.md) | MTBO access by direction, lane and condition | Accepted, extends ADR 0252 | 2026-12-19 |
 | [0256](0256-area-page-takes-the-signage-look.md) | The area page takes the signage look of the suite | Accepted | 2026-12-16 |
 | [0255](0255-sweden-ndsm-from-laser-points.md) | Sweden: the nDSM from the laser point clouds | Accepted | 2026-12-16 |

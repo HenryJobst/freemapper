@@ -873,7 +873,9 @@ lists close only the other direction, and a conditional restriction (`no @ (wet)
 of the object. A one-way way carries the note `mtbo-access=one direction only, along the OSM way` (or
 `against`); it names the direction of the OSM way, and `freemapper:source_id` names the way. A way with
 no open direction, a value that cannot be read or a condition without a rule stays for survey.
-Background features use the symbols of the selected map kind.
+Background features use the symbols of the selected map kind. The symbol set also holds 502.1 (unpaved road),
+823 (track end point), 824 to 826 (areas where off-track riding is permitted), 827 to 830 (narrow rides) and
+841 (one-way chevron) for you to place in Mapper; the map build does not draw them.
 
 Ways that reference an OSM barrier node, such as a gate, cycle barrier or bollard tagged
 `bicycle=no`, also go to the paths candidates. The candidate carries the node ID and its relevant
