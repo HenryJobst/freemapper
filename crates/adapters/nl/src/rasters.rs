@@ -374,7 +374,7 @@ impl RasterBackend for PdokRasters {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use freemapper_adapter_api::testing::MapFetcher;
     use freemapper_georef::crs::BoundingBox;
@@ -403,7 +403,7 @@ mod tests {
         }
     }
 
-    fn grid(side: u32) -> GridSpec {
+    pub(crate) fn grid(side: u32) -> GridSpec {
         GridSpec {
             west: 640_600.0,
             north: 5_772_800.0,
@@ -637,14 +637,14 @@ mod tests {
         fetcher
     }
 
-    struct TestProject {
-        dir: PathBuf,
-        tiles: Vec<TileRecord>,
-        ndsm_tiles: Vec<NdsmRecord>,
-        orthophoto: Option<WmsRecord>,
-        terrain: Option<WcsRecord>,
-        surface: Option<WcsRecord>,
-        side: u32,
+    pub(crate) struct TestProject {
+        pub(crate) dir: PathBuf,
+        pub(crate) tiles: Vec<TileRecord>,
+        pub(crate) ndsm_tiles: Vec<NdsmRecord>,
+        pub(crate) orthophoto: Option<WmsRecord>,
+        pub(crate) terrain: Option<WcsRecord>,
+        pub(crate) surface: Option<WcsRecord>,
+        pub(crate) side: u32,
     }
 
     impl RasterProject for TestProject {
