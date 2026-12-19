@@ -55,10 +55,10 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
   area and create the map with all options (see [Choosing the area in the browser](#choosing-the-area-in-the-browser)
   and [Choosing the area in the desktop app](#choosing-the-area-in-the-desktop-app)), or through AI agents
   (MCP server).
-- Regions: Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen and Bavaria (open data from LGB,
-  Geoportal Berlin, GeoSN, LVermGeo, LGV, HVBG, LVermGeo SH, LAiV M-V, Geobasis NRW, LGLN, LVermGeo RP, LVGL, LGL,
-  the Landesamt GeoInformation Bremen and the Bayerische Vermessungsverwaltung);
-  schoolyard maps 1:1000, sprint maps 1:500 to 1:8000 (usual 1:3000, 1:4000, 1:5000; 1:5000 is not in the norm, and freemapper-print warns there) and forest maps 1:5000 to 1:25 000 (usual 1:7500, 1:10 000, 1:15 000).
+- Regions: the 15 usable German states and further countries, see [Supported countries](#supported-countries).
+  The data sources per state are under [Regions](#regions).
+- Map kinds: schoolyard maps 1:1000, sprint maps 1:500 to 1:8000 (usual 1:3000, 1:4000, 1:5000; 1:5000 is not in the
+  norm, and freemapper-print warns there) and forest maps 1:5000 to 1:25 000 (usual 1:7500, 1:10 000, 1:15 000).
 - Examples: one finished project per state with the OOM map, the OCAD starting point and the PDF, see
   [Examples](#examples).
 
@@ -74,11 +74,11 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Austria\* | usable | maps for all of Austria: terrain model and surface model from the BEV (open, no key), orthophoto from basemap.at; buildings in Tirol and Vienna from the services of the two, elsewhere from the BEV; paths and land use from OpenStreetMap; permit notes: protected areas (Umweltbundesamt), state, district and municipality (Statistik Austria) and a hint on monuments; [examples](examples/international.en.md#austria) |
 | Great Britain\* | usable | schoolyard, sprint and forest maps from regional OpenStreetMap extracts. Terrain from 1 m LiDAR in England and Wales and 0.5 m LiDAR where published in Scotland. OS Terrain 50 is used when the map area has no usable LiDAR samples. Permit notes list local authorities, Sites of Special Scientific Interest, Scheduled Monuments and Listed Buildings. No aerial imagery; [examples](examples/international.en.md#england) |
 | France | usable | schoolyard, sprint and forest maps for metropolitan France and Corsica: terrain and surface model (LiDAR HD), orthophoto, buildings and land use from IGN (open, no key); laser point clouds for the vegetation of forest maps; paths from OpenStreetMap; permit notes on protected areas (INPN), state and communal forests (ONF), monuments and sites (Géoportail de l'Urbanisme) and the region, department and commune; [examples](examples/international.en.md#france) |
-| Spain* | usable | schoolyard, sprint and forest maps for mainland Spain, the Balearic and the Canary Islands: IGN PNOA MDT02 terrain tiles (manual download) with 5 m fallback; MDS02 surface model/nDSM tiles (manual download); buildings from the national or regional cadastre; paths and land use from OpenStreetMap; no permit notes yet; [examples](examples/international.en.md#spain) |
-| Northern Ireland* | usable | schoolyard, sprint and forest maps: terrain from the 1 m LiDAR of OpenDataNI where it was flown (along many rivers, Belfast, Lough Neagh), elsewhere from the 50 m height model of OSNI (open, no key), so coarse there; the map warns with the coarse share. Buildings, paths and land use from OpenStreetMap; no aerial imagery. Permit notes with the council, the protected sites of the NIEA and the monuments of the Historic Environment Division; [examples](examples/international.en.md#northern-ireland) |
-| Portugal* | usable | schoolyard, sprint and forest maps for the mainland: orthophoto and land use from the DGT (open, no key); you download the 2 m terrain model of the DGT yourself after a free login; buildings and paths from OpenStreetMap; no permit notes yet; [examples](examples/international.en.md#portugal) |
+| Spain\* | usable | schoolyard, sprint and forest maps for mainland Spain, the Balearic and the Canary Islands: IGN PNOA MDT02 terrain tiles (manual download) with 5 m fallback; MDS02 surface model/nDSM tiles (manual download); buildings from the national or regional cadastre; paths and land use from OpenStreetMap; no permit notes yet; [examples](examples/international.en.md#spain) |
+| Northern Ireland\* | usable | schoolyard, sprint and forest maps: terrain from the 1 m LiDAR of OpenDataNI where it was flown (along many rivers, Belfast, Lough Neagh), elsewhere from the 50 m height model of OSNI (open, no key), so coarse there; the map warns with the coarse share. Buildings, paths and land use from OpenStreetMap; no aerial imagery. Permit notes with the council, the protected sites of the NIEA and the monuments of the Historic Environment Division; [examples](examples/international.en.md#northern-ireland) |
+| Portugal\* | usable | schoolyard, sprint and forest maps for the mainland: orthophoto and land use from the DGT (open, no key); you download the 2 m terrain model of the DGT yourself after a free login; buildings and paths from OpenStreetMap; no permit notes yet; [examples](examples/international.en.md#portugal) |
 
-* Limitations:
+\* Limitations:
 
 - Germany: Thuringia has no terrain model because the state's height server is offline.
 - Sweden: a free Geotorget account is needed; the nDSM comes from the laser points.
@@ -92,15 +92,15 @@ More countries are planned; the list and progress are in [issue 227](https://git
 
 ## The freemapper suite
 
-freemapper is the first step of a tool chain for orienteering maps. Two follow-up projects are under
-development:
+freemapper is the first step of a tool chain for orienteering maps. The last two steps are projects of their own and
+still under development:
 
-- freemapper makes the starting point of the map,
-- the map is drawn in OOM,
-- [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan) sets the courses in an
-  editor in the browser and checks them against the competition rules,
-- [freemapper-print](https://github.com/HenryJobst/freemapper-print) prints the map sheets, one sheet per
-  course, with the course overprint and control descriptions.
+1. freemapper makes the starting point of the map.
+2. The map is drawn in OOM.
+3. [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan) sets the courses in an
+   editor in the browser and checks them against the competition rules.
+4. [freemapper-print](https://github.com/HenryJobst/freemapper-print) prints the map sheets, one sheet per
+   course, with the course overprint and control descriptions.
 
 Code that several of these programs need lives in a shared library:
 [freemapper-core](https://github.com/HenryJobst/freemapper-core). It is a set of small Rust crates, for
@@ -166,7 +166,9 @@ freemapper select my-schoolyard --kind schoolyard
 On the page you search a place or draw a rectangle or polygon. The background is OpenStreetMap or the
 orthophoto of the state. The page shows the size with buffer and the estimated download. A paper frame from A6
 to A2 shows how much ground a sheet covers at the chosen scale; the next run writes kept frames to a hidden
-template map next to the map, and a newly written map lists it ([user manual, chapter 6](docs/manual/en.md#paper-frames)). "Save" creates the
+template map next to the map, and a newly written map lists it ([user manual, chapter 6](docs/manual/en.md#paper-frames)).
+
+"Save" creates the
 project. Below it, "Create map" makes the map with the options OCAD, PDF, check print, training map, scale bar, source
 lines and "cache only", shows the progress, can be cancelled and opens the folder at the end. No terminal is
 needed for that. The page runs on this computer only (127.0.0.1). More in the

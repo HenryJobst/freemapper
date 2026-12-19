@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Vorschau und PDF jedes Beispiels zeigen die Trainingskarte, die man so drucken und laufen kann. **Kartenobjekte** stehen in der OOM-Karte, **Kandidaten** sind, was unsicher bleibt, **Symbole** zählt die verschiedenen Symbole.
+Vorschau und PDF jedes Beispiels zeigen die Trainingskarte, die man so drucken und laufen kann. Kartenobjekte stehen in der OOM-Karte, Kandidaten sind, was unsicher bleibt, Symbole zählt die verschiedenen Symbole.
 
 ## Sprintkarten
 
