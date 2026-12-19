@@ -6,11 +6,42 @@
 //! told, so a request for a box of whole metres with that many pixels gives the 1 m grid of the
 //! area; nothing is warped here.
 
-use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
+use std::borrow::Cow;
+use std::path::Path;
+
+use freemapper_adapter_api::env::AdapterEnv;
+use freemapper_adapter_api::error::{AdapterError, FetchError};
+use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+use freemapper_adapter_api::fetch::{FetchMode, Fetcher, get_with_retries, one_line};
+use freemapper_adapter_api::note::Note;
+use freemapper_adapter_api::project::RasterProject;
+use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterKind};
+use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
-use freemapper_sources::float_tiff::decode_float_tiff;
+use freemapper_sources::float_tiff::{decode_float_tiff, require_stored, write_float_raster};
+use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
+use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto};
+use freemapper_sources::wms::{OrthophotoSource, WmsService};
+
+/// The id of the provider.
+pub const PROVIDER: &str = "pdok";
+
+/// The WMS of the aerial photographs of Beeldmateriaal Nederland at PDOK: the current national
+/// mosaic at 8 cm, asked for in the CRS of the map, at most 2500 px a side.
+pub const WMS: WmsService = WmsService {
+    url: Cow::Borrowed("https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0"),
+    layer: Cow::Borrowed("Actueel_orthoHR"),
+    crs: Crs::Utm31,
+    extra: Cow::Borrowed(""),
+    max_px: 2500,
+};
+
+/// MB of a height model per km² at 1 m: a Float32 raster, deflated, measured on 100 m of Utrecht
+/// (27 kB, a fifth of it empty under buildings, so 2.7 MB), rounded up.
+const HEIGHT_MB_PER_KM2: f64 = 3.0;
+/// MB of the orthophoto per km² at 0.2 m, measured on a 1000 px JPEG of 0.04 km² (271 kB).
+pub const ORTHOPHOTO_MB_PER_KM2: f64 = 6.8;
 
 /// The WCS of the AHN at PDOK.
 pub const AHN_WCS: &str = "https://service.pdok.nl/rws/ahn/wcs/v1_0";
@@ -37,6 +68,14 @@ impl Model {
         match self {
             Self::Dtm => "terrain model (AHN DTM)",
             Self::Dsm => "surface model (AHN DSM)",
+        }
+    }
+
+    /// The model as the record names its source.
+    pub fn source(self) -> &'static str {
+        match self {
+            Self::Dtm => "AHN DTM",
+            Self::Dsm => "AHN DSM",
         }
     }
 
@@ -216,6 +255,122 @@ pub fn read_model(
     }
     fill_voids(&mut all, FILL_REACH_M);
     Ok(all)
+}
+
+/// [`read_model`] written as a Float32 GeoTIFF `out` with its world file. Offline, the model
+/// stored at `out` is kept when it covers the area.
+pub fn fetch_model(
+    fetcher: &dyn Fetcher,
+    mode: FetchMode,
+    model: Model,
+    bbox: &BoundingBox,
+    root: &Path,
+    out: &Path,
+) -> Result<HeightModel, FetchError> {
+    if mode == FetchMode::Offline {
+        let area = GridSpec::covering(bbox, 1.0).bounds();
+        require_stored(out, &area, model.label())?;
+        return Ok(HeightModel::default());
+    }
+    write_float_raster(
+        &read_model(fetcher, model, bbox)?,
+        root,
+        out,
+        model.source(),
+    )?;
+    Ok(HeightModel::default())
+}
+
+/// The rasters of PDOK: requested for the area and stored in the project folder.
+pub struct PdokRasters {
+    info: ProviderInfo,
+}
+
+impl PdokRasters {
+    pub fn new() -> Self {
+        Self {
+            info: ProviderInfo {
+                id: AdapterId::built_in(PROVIDER),
+                cache_dir: Some(PROVIDER.to_string()),
+                terrain_source: "pdok-ahn".to_string(),
+                kind: RasterKind::PerArea,
+            },
+        }
+    }
+}
+
+impl Default for PdokRasters {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl RasterBackend for PdokRasters {
+    fn provider(&self) -> &ProviderInfo {
+        &self.info
+    }
+
+    /// The orthophoto first, then the terrain model (required) and the surface model (a
+    /// template: a failure costs a warning and a stored one stays while it covers the area).
+    fn fetch(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        project: &mut dyn RasterProject,
+        bbox: &BoundingBox,
+    ) -> Result<(), AdapterError> {
+        let (fetcher, mode) = (env.fetcher, env.mode);
+        project.records().tiles.clear();
+        project.records().ndsm_tiles.clear();
+        // The service names no flight date; a stored image is renewed after 30 days.
+        let flight = || None;
+        fetch_wms_orthophoto(
+            env,
+            project,
+            bbox,
+            (&OrthophotoSource::Wms(WMS), "PDOK", &flight, None),
+        )?;
+        let root = project.dir().to_path_buf();
+        fetch_area_heights(
+            env,
+            project,
+            bbox,
+            "netherlands",
+            (Model::Dtm.label(), Model::Dsm.label()),
+            &mut |surface, out: &Path, _progress: &mut dyn FnMut(Note)| {
+                let model = if surface { Model::Dsm } else { Model::Dtm };
+                fetch_model(fetcher, mode, model, bbox, &root, out)
+            },
+            &mut |_, _, _, _| {},
+        )?;
+        Ok(())
+    }
+
+    /// The area at the sizes the services answer: heights at 1 m as Float32, the orthophoto as
+    /// JPEG at 0.2 m. All three are stored in the project folder.
+    fn estimate(&self, area: &EstimateArea, _env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        let b = &area.bbox_25833;
+        let km2 = (b.max_e - b.min_e) * (b.max_n - b.min_n) / 1.0e6;
+        let item = |what: &str, per_km2: f64, part: Part| EstimateItem {
+            what: what.to_string(),
+            megabytes: km2 * per_km2,
+            cached: false,
+            part,
+            store: Store::Project,
+        };
+        vec![
+            item(
+                "PDOK terrain model (AHN DTM)",
+                HEIGHT_MB_PER_KM2,
+                Part::Terrain,
+            ),
+            item("PDOK orthophoto", ORTHOPHOTO_MB_PER_KM2, Part::Orthophoto),
+            item(
+                "PDOK surface model (AHN DSM)",
+                HEIGHT_MB_PER_KM2,
+                Part::Surface,
+            ),
+        ]
+    }
 }
 
 #[cfg(test)]
@@ -452,5 +607,184 @@ mod tests {
         let raster = read_model(&fetcher, Model::Dtm, &area()).unwrap();
         assert!(raster.data.iter().all(|z| z.is_finite()));
         assert!(raster.data.iter().all(|z| (-5.0..30.0).contains(z)));
+    }
+
+    use chrono::NaiveDate;
+    use freemapper_adapter_api::cache::CacheDir;
+    use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::error::AdapterError;
+    use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+    use freemapper_adapter_api::fetch::FetchMode;
+    use freemapper_adapter_api::project::{RasterProject, RasterRecords};
+    use freemapper_adapter_api::rasters::RasterBackend;
+    use freemapper_adapter_api::records::{
+        NdsmRecord, Part, Store, TileRecord, WcsRecord, WmsRecord,
+    };
+    use freemapper_adapter_api::registry::Registry;
+    use std::path::{Path, PathBuf};
+
+    /// What the service answers for `piece`: `z` metres everywhere.
+    fn answer(piece: &GridSpec, z: f32) -> Vec<u8> {
+        encode_float_geotiff(&Raster::filled(*piece, z)).unwrap()
+    }
+
+    fn served(side: u32, terrain: f32, surface: f32) -> MapFetcher {
+        let fetcher = MapFetcher::default();
+        for piece in pieces(&grid(side)) {
+            fetcher.insert(&coverage_url(Model::Dtm, &piece), answer(&piece, terrain));
+            fetcher.insert(&coverage_url(Model::Dsm, &piece), answer(&piece, surface));
+        }
+        fetcher
+    }
+
+    struct TestProject {
+        dir: PathBuf,
+        tiles: Vec<TileRecord>,
+        ndsm_tiles: Vec<NdsmRecord>,
+        orthophoto: Option<WmsRecord>,
+        terrain: Option<WcsRecord>,
+        surface: Option<WcsRecord>,
+        side: u32,
+    }
+
+    impl RasterProject for TestProject {
+        fn records(&mut self) -> RasterRecords<'_> {
+            RasterRecords {
+                tiles: &mut self.tiles,
+                ndsm_tiles: &mut self.ndsm_tiles,
+                orthophoto: &mut self.orthophoto,
+                terrain: &mut self.terrain,
+                surface: &mut self.surface,
+            }
+        }
+
+        fn save(&mut self) -> Result<(), AdapterError> {
+            Ok(())
+        }
+
+        fn dir(&self) -> &Path {
+            &self.dir
+        }
+
+        fn region_bbox(&self) -> BoundingBox {
+            grid(self.side).bounds()
+        }
+
+        fn crs(&self) -> Crs {
+            Crs::Utm31
+        }
+    }
+
+    #[test]
+    fn a_model_is_stored_on_the_one_metre_grid_of_the_area() {
+        let fetcher = served(40, 1.5, 9.0);
+        let scratch = tempfile::tempdir().unwrap();
+        let out = scratch.path().join("data/dgm1.tif");
+        fetch_model(
+            &fetcher,
+            FetchMode::Online,
+            Model::Dtm,
+            &grid(40).bounds(),
+            scratch.path(),
+            &out,
+        )
+        .unwrap();
+        let stored = freemapper_sources::float_tiff::stored_grid(&out).unwrap();
+        assert_eq!(
+            (stored.width, stored.height, stored.pixel_size),
+            (40, 40, 1.0)
+        );
+        assert_eq!((stored.west, stored.north), (640_600.0, 5_772_800.0));
+    }
+
+    #[test]
+    fn offline_needs_the_model_stored_for_the_area() {
+        let fetcher = MapFetcher::default();
+        let scratch = tempfile::tempdir().unwrap();
+        let result = fetch_model(
+            &fetcher,
+            FetchMode::Offline,
+            Model::Dtm,
+            &grid(40).bounds(),
+            scratch.path(),
+            &scratch.path().join("dgm1.tif"),
+        );
+        assert!(
+            matches!(result, Err(FetchError::NotStored { .. })),
+            "{result:?}"
+        );
+        assert!(fetcher.log.borrow().is_empty());
+    }
+
+    #[test]
+    fn the_models_are_named_for_the_log_and_the_record() {
+        assert_eq!(Model::Dtm.label(), "terrain model (AHN DTM)");
+        assert_eq!(Model::Dsm.label(), "surface model (AHN DSM)");
+        assert_eq!(Model::Dtm.source(), "AHN DTM");
+        assert_eq!(Model::Dsm.source(), "AHN DSM");
+    }
+
+    #[test]
+    fn the_estimate_lists_the_three_downloads_with_their_sizes() {
+        let rasters = PdokRasters::new();
+        let cache = CacheDir::new(std::env::temp_dir().join("freemapper-nl-estimate"));
+        let one_km = grid(1000).bounds();
+        let items = rasters.estimate(
+            &EstimateArea {
+                bbox_25833: one_km,
+                map_bbox: one_km,
+                today: NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
+            },
+            &EstimateEnv { cache: &cache },
+        );
+        assert_eq!(items.len(), 3, "{items:?}");
+        assert!(items.iter().all(|i| i.what.contains("PDOK")));
+        assert!(items.iter().all(|i| i.store == Store::Project));
+        let ortho = items.iter().find(|i| i.part == Part::Orthophoto).unwrap();
+        assert!((ortho.megabytes - ORTHOPHOTO_MB_PER_KM2).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_fetch_stores_the_orthophoto_and_both_models() {
+        let side = 40;
+        let fetcher = served(side, 1.5, 9.0);
+        let image = image::RgbImage::from_pixel(200, 200, image::Rgb([10, 120, 30]));
+        let mut jpeg = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 90)
+            .encode(image.as_raw(), 200, 200, image::ExtendedColorType::Rgb8)
+            .unwrap();
+        fetcher.insert_prefix("https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?", jpeg);
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let regions = Registry::new();
+        let mut progress = |_| {};
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        let dir = scratch.path().join("project");
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut project = TestProject {
+            dir: dir.clone(),
+            tiles: Vec::new(),
+            ndsm_tiles: Vec::new(),
+            orthophoto: None,
+            terrain: None,
+            surface: None,
+            side,
+        };
+        PdokRasters::new()
+            .fetch(&mut env, &mut project, &grid(side).bounds())
+            .unwrap();
+        for file in ["dgm1.tif", "dgm1.tfw", "dom1.tif", "orthophoto-wms.jpg"] {
+            assert!(dir.join("data").join(file).exists(), "{file}");
+        }
+        assert!(project.terrain.is_some() && project.surface.is_some());
+        assert!(project.orthophoto.is_some());
     }
 }

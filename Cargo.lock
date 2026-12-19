@@ -1662,10 +1662,13 @@ dependencies = [
 name = "freemapper-adapters-nl"
 version = "0.36.0"
 dependencies = [
+ "chrono",
  "freemapper-adapter-api",
  "freemapper-georef",
  "freemapper-sources",
+ "image",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
