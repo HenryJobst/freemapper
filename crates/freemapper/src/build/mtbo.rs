@@ -442,7 +442,8 @@ pub(super) fn one_way_marks(
             let mut walked = 0.0;
             for w in points.windows(2) {
                 let segment = (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1);
-                if segment > 0.0 && walked + segment >= target {
+                // A zero-length segment never reaches the target: the walk would have ended before it.
+                if walked + segment >= target {
                     let t = (target - walked) / segment;
                     let at = crate::omap::MapCoord::new(
                         (w[0].0 + t * (w[1].0 - w[0].0)).round() as i32,
@@ -753,6 +754,8 @@ mod tests {
         };
         assert_eq!(one_way_marks(&line(8_000), true).len(), 1);
         assert!(one_way_marks(&line(2_000), true).is_empty());
+        // Exactly 9 mm still fits one chevron at each end.
+        assert_eq!(one_way_marks(&line(9_000), true).len(), 2);
         // Exactly 3 mm is still long enough for one.
         assert_eq!(one_way_marks(&line(3_000), true).len(), 1);
     }
