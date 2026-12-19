@@ -8,6 +8,9 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- MTBO: Einbahnregelungen, Beschränkungen nach Fahrtrichtung oder Fahrspur (`bicycle:forward`, `bicycle:lanes:forward`) und Bedingungen schicken einen befahrbaren Weg nicht mehr zu den Prüfkandidaten. Der Weg wird mit seiner Fahrklasse gezeichnet; ein Einbahnweg trägt die Notiz `mtbo-access=one direction only, along the OSM way`. Ein Weg ohne offene Richtung, ein nicht lesbarer Wert oder eine Bedingung ohne Regel bleibt zur Prüfung (#554, ADR 0257).
+- MTBO: Die Trainingskarte wendet die Mindestbreiten und Mindestflächen der ISMTBOM 2022 Revision 4 auf die Flächensymbole 213, 214, 401 bis 406, 501, 520 bis 522 und 709 an (vorher: 401, 402, 403, 521).
+
 - Scheitert ein Download an einem vorübergehenden Dienstausfall (5xx, 408, 429, Zeitüberschreitung), verweist die Fehlermeldung auf die bekannten Ausfälle auf <https://freemapper.de/> (#493, ADR 0180). Der Text steht in allen 21 Sprachen.
 
 ## [0.36.0] - 2026-12-17

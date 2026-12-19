@@ -15908,6 +15908,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                             ("highway", "track"),
                             ("surface", "compacted"),
                             ("bicycle:forward", "no"),
+                            ("bicycle:backward", "no"),
                         ],
                     ),
                 ],

@@ -144,20 +144,111 @@ fn open_access(value: &str) -> bool {
     matches!(value, "yes" | "designated" | "permissive")
 }
 
-fn direction_needs_survey(tags: &Tags) -> bool {
+/// The access families whose tags can restrict riding, most specific first.
+const ACCESS_FAMILIES: [&str; 3] = ["bicycle", "vehicle", "access"];
+
+/// Whether a lane list (`no|yes|designated`) leaves at least one lane open, `None` if a value
+/// is not an access value.
+fn lanes_open(lanes: &str) -> Option<bool> {
+    let mut open = false;
+    for lane in lanes.split('|') {
+        match lane.trim() {
+            "yes" | "designated" | "permissive" => open = true,
+            "no" | "private" | "dismount" | "destination" | "customers" | "delivery" | "" => {}
+            _ => return None,
+        }
+    }
+    Some(open)
+}
+
+/// What the tags say about riding in each direction of the OSM way. Returns the notes to keep on
+/// a drawn way (one-way, one direction only, conditional restriction), or `None` where the
+/// access needs a survey decision: a direction that cannot be read, a condition without a
+/// rule, or no direction left open. The notes name the direction of the OSM way, which the
+/// drawn line follows only until a repair joins or reverses it; `freemapper:source_id` names
+/// the way.
+fn access_notes(tags: &Tags) -> Option<Vec<String>> {
+    let mut open = [true, true]; // along, against the OSM way
+    let mut notes = Vec::new();
+    // One-way: the most specific key decides, `no` lifts a general one-way restriction.
     for (key, conditional) in [
         ("oneway:bicycle", "oneway:bicycle:conditional"),
         ("oneway:vehicle", "oneway:vehicle:conditional"),
         ("oneway", "oneway:conditional"),
     ] {
-        if value(tags, conditional).is_some() {
-            return true;
+        if let Some(rule) = value(tags, conditional) {
+            if !rule.contains('@') {
+                return None;
+            }
+            notes.push(format!("{conditional}={rule}"));
         }
         if let Some(direction) = value(tags, key) {
-            return direction != "no";
+            match direction {
+                "no" => {}
+                "yes" | "true" | "1" => open[1] = false,
+                "-1" | "reverse" => open[0] = false,
+                _ => return None,
+            }
+            break;
+        }
+        // Without a one-way tag a roundabout is one-way along the way.
+        if key == "oneway" && matches!(value(tags, "junction"), Some("roundabout" | "circular")) {
+            open[1] = false;
         }
     }
-    matches!(value(tags, "junction"), Some("roundabout" | "circular"))
+    // Restrictions by direction and by lane; the first family with a value for a direction
+    // decides it, `mtb` can restrict as well.
+    for (index, direction) in ["forward", "backward"].into_iter().enumerate() {
+        let mut decided = false;
+        for family in ACCESS_FAMILIES.into_iter().chain(["mtb"]) {
+            for (key, lanes) in [
+                (format!("{family}:{direction}"), false),
+                (format!("{family}:lanes:{direction}"), true),
+                (format!("{family}:lanes"), true),
+            ] {
+                let Some(found) = value(tags, &key) else {
+                    continue;
+                };
+                let allowed = if lanes {
+                    lanes_open(found)?
+                } else {
+                    open_access(found)
+                };
+                // The hierarchy: a more specific family that allows riding is not overruled.
+                if family != "mtb" && decided {
+                    continue;
+                }
+                if family != "mtb" {
+                    decided = true;
+                }
+                if !allowed {
+                    open[index] = false;
+                }
+            }
+        }
+    }
+    // Conditional restrictions apply only at times or in conditions the map cannot show.
+    for (key, rule) in tags {
+        let Some((family, rest)) = key.split_once(':') else {
+            continue;
+        };
+        if !(ACCESS_FAMILIES.contains(&family) || family == "mtb")
+            || !(rest == "conditional" || rest.ends_with(":conditional"))
+        {
+            continue;
+        }
+        if !rule.contains('@') {
+            return None;
+        }
+        notes.push(format!("{key}={rule}"));
+    }
+    match open {
+        [false, false] => return None,
+        [true, false] => notes.insert(0, "one direction only, along the OSM way".into()),
+        [false, true] => notes.insert(0, "one direction only, against the OSM way".into()),
+        [true, true] => {}
+    }
+    Some(notes)
 }
 
 fn access_allows_inference(tags: &Tags, highway: &str) -> bool {
@@ -171,33 +262,18 @@ fn access_allows_inference(tags: &Tags, highway: &str) -> bool {
             "motorway" | "motorway_link" | "trunk" | "trunk_link" | "steps" | "road"
         )
         || tag("motorroad") == Some("yes")
-        || direction_needs_survey(tags)
+        || access_notes(tags).is_none()
         || (matches!(tag("service"), Some("driveway" | "parking_aisle")) && !known_bicycle_access)
         || (matches!(highway, "footway" | "bridleway" | "pedestrian") && !known_bicycle_access)
         || access.is_some_and(|access| !open_access(access))
         // The mtb tag can describe suitability as well as legal access. It cannot grant access.
         || tag("mtb").is_some_and(|access| !open_access(access))
         || tag("bicycle:physical").is_some_and(|physical| physical != "yes")
-        || tags.iter().any(|(key, val)| match key.as_str() {
-            "mtb:scale:uphill" | "construction" | "seasonal" | "ford" => val != "no",
-            // These tags need a survey decision before the way can be drawn for both directions.
-            _ => matches!(
-                key.split_once(':'),
-                Some((
-                    "access" | "vehicle" | "bicycle" | "mtb",
-                    "forward"
-                        | "backward"
-                        | "conditional"
-                        | "forward:conditional"
-                        | "backward:conditional"
-                        | "lanes"
-                        | "lanes:forward"
-                        | "lanes:backward"
-                        | "lanes:conditional"
-                        | "lanes:forward:conditional"
-                        | "lanes:backward:conditional"
-                ))
-            ),
+        || tags.iter().any(|(key, val)| {
+            matches!(
+                key.as_str(),
+                "mtb:scale:uphill" | "construction" | "seasonal" | "ford"
+            ) && val != "no"
         });
     !restricted
 }
@@ -303,6 +379,13 @@ pub(super) fn way_symbol(tags: &Tags, highway: &str) -> Option<&'static str> {
 
 /// Keep the evidence needed to revisit the riding class or access in Mapper.
 pub(super) fn way_tags(tags: &Tags) -> String {
+    // A conditional restriction stays visible in its own tag; only the direction is derived.
+    let notes: Vec<_> = access_notes(tags)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|note| note.starts_with("one direction"))
+        .collect();
+    let notes = (!notes.is_empty()).then(|| format!("mtbo-access={}", notes.join(", ")));
     tags.iter()
         .filter(|(key, _)| {
             matches!(
@@ -329,6 +412,7 @@ pub(super) fn way_tags(tags: &Tags) -> String {
                 || key.starts_with("oneway:")
         })
         .map(|(key, val)| format!("{key}={val}"))
+        .chain(notes)
         .collect::<Vec<_>>()
         .join("; ")
 }
@@ -408,10 +492,14 @@ mod tests {
                     ("surface", "compacted"),
                     ("bicycle:conditional", "no @ (wet)"),
                 ],
-                None,
+                Some("816"),
             ),
             ("footway", &[("surface", "compacted")], None),
-            ("path", &[("surface", "compacted"), ("oneway", "yes")], None),
+            (
+                "path",
+                &[("surface", "compacted"), ("oneway", "yes")],
+                Some("816"),
+            ),
             (
                 "path",
                 &[
@@ -450,16 +538,31 @@ mod tests {
             (&[("seasonal", "yes")], false),
             (&[("ford", "yes")], false),
             (&[("ford", "no")], true),
-            (&[("bicycle:forward", "no")], false),
-            (&[("vehicle:backward", "no")], false),
-            (&[("access:forward", "private")], false),
-            (&[("vehicle:conditional", "no @ (wet)")], false),
-            (&[("bicycle:backward:conditional", "no @ (wet)")], false),
-            (&[("bicycle:lanes:forward", "no|yes")], false),
-            (&[("oneway", "-1")], false),
-            (&[("oneway:vehicle", "yes")], false),
-            (&[("oneway:vehicle:conditional", "yes @ Su")], false),
-            (&[("oneway:conditional", "yes @ Su")], false),
+            (&[("bicycle:forward", "no")], true),
+            (
+                &[("bicycle:forward", "no"), ("bicycle:backward", "no")],
+                false,
+            ),
+            (&[("vehicle:backward", "no")], true),
+            (&[("access:forward", "private")], true),
+            (&[("vehicle:conditional", "no @ (wet)")], true),
+            (&[("vehicle:conditional", "no")], false),
+            (&[("bicycle:backward:conditional", "no @ (wet)")], true),
+            (&[("bicycle:lanes:forward", "no|yes")], true),
+            (&[("bicycle:lanes:forward", "no|no")], true),
+            (
+                &[
+                    ("bicycle:lanes:forward", "no|no"),
+                    ("bicycle:lanes:backward", "no"),
+                ],
+                false,
+            ),
+            (&[("bicycle:lanes:forward", "maybe")], false),
+            (&[("oneway", "-1")], true),
+            (&[("oneway", "reversible")], false),
+            (&[("oneway:vehicle", "yes")], true),
+            (&[("oneway:vehicle:conditional", "yes @ Su")], true),
+            (&[("oneway:conditional", "yes @ Su")], true),
             (
                 &[("oneway:conditional", "yes @ Su"), ("oneway:bicycle", "no")],
                 true,
@@ -469,9 +572,9 @@ mod tests {
                     ("oneway:bicycle:conditional", "yes @ Su"),
                     ("oneway:bicycle", "no"),
                 ],
-                false,
+                true,
             ),
-            (&[("junction", "roundabout")], false),
+            (&[("junction", "roundabout")], true),
             (
                 &[("junction", "roundabout"), ("oneway:bicycle", "no")],
                 true,
@@ -490,5 +593,49 @@ mod tests {
                 "{tags:?}"
             );
         }
+    }
+
+    #[test]
+    fn mtbo_names_direction_and_condition_on_a_drawn_way() {
+        let notes = |tags: &[(&str, &str)]| {
+            let tags: Tags = tags
+                .iter()
+                .map(|&(key, value)| (key.into(), value.into()))
+                .collect();
+            access_notes(&tags)
+        };
+        assert_eq!(notes(&[]), Some(vec![]));
+        assert_eq!(
+            notes(&[("oneway", "yes")]),
+            Some(vec!["one direction only, along the OSM way".into()])
+        );
+        assert_eq!(
+            notes(&[("oneway", "-1")]),
+            Some(vec!["one direction only, against the OSM way".into()])
+        );
+        let along = Some(vec!["one direction only, along the OSM way".to_string()]);
+        assert_eq!(notes(&[("junction", "roundabout")]), along);
+        assert_eq!(
+            notes(&[("junction", "roundabout"), ("oneway", "no")]),
+            Some(vec![])
+        );
+        assert_eq!(
+            notes(&[("bicycle:backward", "no")]),
+            Some(vec!["one direction only, along the OSM way".into()])
+        );
+        // A more specific `bicycle` value is not overruled by `access`.
+        assert_eq!(
+            notes(&[("access:forward", "no"), ("bicycle:forward", "yes")]),
+            Some(vec![])
+        );
+        assert_eq!(
+            notes(&[("bicycle:conditional", "no @ (wet)")]),
+            Some(vec!["bicycle:conditional=no @ (wet)".into()])
+        );
+        let tags: Tags = [("highway", "path"), ("oneway", "yes")]
+            .iter()
+            .map(|&(key, value)| (key.into(), value.into()))
+            .collect();
+        assert!(way_tags(&tags).contains("mtbo-access=one direction only, along the OSM way"));
     }
 }
