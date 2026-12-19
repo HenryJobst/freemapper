@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Beispiel `examples/mtbo-rauener-berge`: eine MTBO-Waldkarte (ISMTBOM 2022, 1:10 000) der Rauener Berge mit echten Daten, Fahrklassen aus den OSM-Wegen, Trainingskarte, Prüfausdruck und OCAD-Dateien. Die synthetische MTBO-Vorschau bleibt als Beispiel aller acht Fahrklassen (#554).
 - MTBO: Der Symbolsatz enthält zusätzlich die Fahrsymbole 502.1, 823, 824, 825.1, 825.2, 826, 827 bis 830 und 841 der ISMTBOM 2022 Revision 4 mit dem Orange der Revision, in allen drei Kartenarten. Sie stehen zum Bearbeiten in Mapper bereit; der Kartenbau zeichnet sie nicht (#554, ADR 0258).
 
 ### Geändert

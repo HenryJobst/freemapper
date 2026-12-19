@@ -1423,6 +1423,7 @@ fn g5_examples_roundtrip() {
     let (mut german, mut polish, mut czech, mut swedish, mut swiss, mut austrian) =
         (0, 0, 0, 0, 0, 0);
     let (mut french, mut spanish, mut portuguese, mut northern_irish) = (0, 0, 0, 0);
+    let mut mtbo = 0;
     let mut british = [[0; 2]; 3];
     for entry in std::fs::read_dir(examples_dir()).unwrap() {
         let example = entry.unwrap().path();
@@ -1440,7 +1441,11 @@ fn g5_examples_roundtrip() {
         );
         // The examples of other countries stand in their own page (`examples/international.md`).
         let name = example.file_name().unwrap().to_string_lossy().into_owned();
-        if name.starts_with("polska-") {
+        if name.starts_with("mtbo-") {
+            // Mountain bike orienteering examples lie in a state that has its examples already.
+            assert_eq!(project.sport, freemapper::project::Sport::Mtbo, "{name}");
+            mtbo += 1;
+        } else if name.starts_with("polska-") {
             polish += 1;
         } else if name.starts_with("cesko-") {
             czech += 1;
@@ -1504,6 +1509,7 @@ fn g5_examples_roundtrip() {
         }
     }
     assert_eq!(german, 30, "one sprint and one forest example per state");
+    assert_eq!(mtbo, 1, "one mountain bike orienteering example");
     assert_eq!(polish, 2, "one sprint and one forest example of Poland");
     assert_eq!(czech, 2, "one sprint and one forest example of Czechia");
     assert_eq!(swedish, 2, "one sprint and one forest example of Sweden");
