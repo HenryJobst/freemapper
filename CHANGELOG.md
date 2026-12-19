@@ -18,7 +18,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - MTBO: Die Trainingskarte wendet die Mindestbreiten und Mindestflächen der ISMTBOM 2022 Revision 4 auf die Flächensymbole 213, 214, 401 bis 406, 501, 520 bis 522 und 709 an (vorher: 401, 402, 403, 521).
 
 - Scheitert ein Download an einem vorübergehenden Dienstausfall (5xx, 408, 429, Zeitüberschreitung), verweist die Fehlermeldung auf die bekannten Ausfälle auf <https://freemapper.de/> (#493, ADR 0180). Der Text steht in allen 21 Sprachen.
-- README: Die Fußnote „Einschränkungen“ der Länder-Tabelle wurde als Listenpunkt gesetzt, jetzt mit maskiertem Stern. Die Kurzübersicht verweist für die Bundesländer auf die Tabellen, statt sie ein zweites Mal aufzuzählen. Die Werkzeugkette ist eine nummerierte Liste, und zwei lange Absätze sind geteilt.
+- README: Die Fußnote „Einschränkungen“ der Länder-Tabelle wurde als Listenpunkt gesetzt, jetzt mit maskiertem Stern. Die Kurzübersicht verweist für die Bundesländer auf die Tabellen, statt sie ein zweites Mal aufzuzählen. Die Werkzeugkette ist eine nummerierte Liste, und zwei lange Absätze sind geteilt. Die Länder-Tabelle nennt je Land nur noch Kartenarten, Hauptquelle und Einschränkungen und verweist für die Einzelheiten auf das Handbuch.
 
 ## [0.36.0] - 2026-12-17
 
