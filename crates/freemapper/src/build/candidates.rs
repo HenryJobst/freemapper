@@ -714,6 +714,25 @@ pub fn osm_objects(
         {
             tags.push(("freemapper:crown_m".to_string(), crown.to_string()));
         }
+        // A one-way ride gets its chevrons (ISMTBOM 841, ADR 0259).
+        if source == "osm"
+            && let Some(along) = super::mtbo::one_way_ride(&feature.tags, &found.code)
+            && let Some(chevron_id) = symbol_set.id_for_code(super::mtbo::ONE_WAY_CODE)
+        {
+            for (_, coords) in pieces
+                .iter()
+                .filter(|(kind, _)| matches!(kind, MapObjectKind::Path))
+            {
+                for (at, rotation_rad) in super::mtbo::one_way_marks(coords, along) {
+                    objects.push(MapObject {
+                        symbol_id: chevron_id,
+                        kind: MapObjectKind::Point { rotation_rad },
+                        coords: vec![at],
+                        tags: tags.clone(),
+                    });
+                }
+            }
+        }
         for (kind, coords) in pieces {
             objects.push(MapObject {
                 symbol_id,
@@ -1098,6 +1117,40 @@ mod tests {
         )
         .unwrap();
         (objects, set)
+    }
+
+    /// A one-way MTBO track on the map gets chevrons; the same way left for survey gets none.
+    #[test]
+    fn a_one_way_mtbo_track_gets_chevrons() {
+        let f = fixture();
+        let set = SymbolSet::ismtbom_2022(15000, 1.0);
+        let run = |t: &[(&str, &str)]| {
+            osm_objects(
+                &[line("way/5", t, vec![at(0.0, -0.0006), at(0.0, 0.0006)])],
+                &Rules::embedded(),
+                Target::Map,
+                MapKind::Forest,
+                &f.area,
+                20.0,
+                &f.georef,
+                &set,
+                "osm",
+                "2026-11-06".parse().unwrap(),
+            )
+            .unwrap()
+        };
+        let chevron = set.id_for_code("841").unwrap();
+        let count =
+            |objects: &[MapObject]| objects.iter().filter(|o| o.symbol_id == chevron).count();
+        let ridden = run(&[
+            ("highway", "track"),
+            ("surface", "gravel"),
+            ("width", "3"),
+            ("oneway", "yes"),
+        ]);
+        assert!(count(&ridden) >= 1, "{ridden:?}");
+        let both_ways = run(&[("highway", "track"), ("surface", "gravel"), ("width", "3")]);
+        assert_eq!(count(&both_ways), 0);
     }
 
     /// A forest stairway (ISOM 532) runs uphill as the sprint one does.

@@ -11,6 +11,12 @@ use super::candidates::{number, value};
 /// A survey line with no inferred riding class. This symbol stays off the training map too.
 pub(super) const UNCERTAIN_PATH: &str = "996";
 
+/// The one-way chevron (ISMTBOM 841), set on ways that may be ridden in one direction only.
+pub(super) const ONE_WAY_CODE: &str = "841";
+
+/// Distance of the first and last chevron from the end of the way, in mm on paper (ADR 0259).
+const CHEVRON_INSET_MM: f64 = 3.0;
+
 /// PBF node evidence saved on a way for later export from the stored GeoJSON.
 pub(super) const BARRIER_NODES: &str = "freemapper:mtbo:barrier-nodes";
 
@@ -377,6 +383,89 @@ pub(super) fn way_symbol(tags: &Tags, highway: &str) -> Option<&'static str> {
     Some(RIDING[speed][usize::from(wide)])
 }
 
+/// Whether the ride is allowed along the OSM way only (`true`) or against it only (`false`);
+/// `None` where both directions are open or the access needs a survey decision.
+pub(super) fn one_way_along(tags: &Tags) -> Option<bool> {
+    let notes = access_notes(tags)?;
+    match notes.first()?.as_str() {
+        "one direction only, along the OSM way" => Some(true),
+        "one direction only, against the OSM way" => Some(false),
+        _ => None,
+    }
+}
+
+/// The direction of a one-way MTBO way drawn with `code` on the map: `None` for a way left for
+/// survey, one without a riding highway, or one open both ways.
+pub(super) fn one_way_ride(tags: &Tags, code: &str) -> Option<bool> {
+    if code == UNCERTAIN_PATH || highway(tags).is_none() {
+        return None;
+    }
+    one_way_along(tags)
+}
+
+/// The chevrons of a one-way way: one near each end (OSM splits ways at junctions, so these
+/// are the places after a junction and before the next), one in the middle where the way is
+/// too short for two. Each is a point with its rotation in radians, the chevron pointing the
+/// way the ride goes. `coords` run along the OSM way, in 1/1000 mm on paper.
+pub(super) fn one_way_marks(
+    coords: &[crate::omap::MapCoord],
+    along: bool,
+) -> Vec<(crate::omap::MapCoord, f64)> {
+    let points: Vec<(f64, f64)> = if along {
+        coords
+            .iter()
+            .map(|c| (f64::from(c.x), f64::from(c.y)))
+            .collect()
+    } else {
+        coords
+            .iter()
+            .rev()
+            .map(|c| (f64::from(c.x), f64::from(c.y)))
+            .collect()
+    };
+    let length: f64 = points
+        .windows(2)
+        .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
+        .sum();
+    let inset = CHEVRON_INSET_MM * 1000.0;
+    let distances = if length < 2.0 * inset + 3000.0 {
+        if length < 3000.0 {
+            return Vec::new();
+        }
+        vec![length / 2.0]
+    } else {
+        vec![inset, length - inset]
+    };
+    distances
+        .into_iter()
+        .filter_map(|target| {
+            let mut walked = 0.0;
+            for w in points.windows(2) {
+                let segment = (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1);
+                // A zero-length segment never reaches the target: the walk would have ended before it.
+                if walked + segment >= target {
+                    let t = (target - walked) / segment;
+                    let at = crate::omap::MapCoord::new(
+                        (w[0].0 + t * (w[1].0 - w[0].0)).round() as i32,
+                        (w[0].1 + t * (w[1].1 - w[0].1)).round() as i32,
+                    );
+                    // The symbol's apex points to -x; paper angles run counter-clockwise, map y down.
+                    let heading = (w[0].1 - w[1].1).atan2(w[1].0 - w[0].0);
+                    let turned = heading + std::f64::consts::PI;
+                    let turned = if turned > std::f64::consts::PI {
+                        turned - 2.0 * std::f64::consts::PI
+                    } else {
+                        turned
+                    };
+                    return Some((at, turned));
+                }
+                walked += segment;
+            }
+            None
+        })
+        .collect()
+}
+
 /// Keep the evidence needed to revisit the riding class or access in Mapper.
 pub(super) fn way_tags(tags: &Tags) -> String {
     // A conditional restriction stays visible in its own tag; only the direction is derived.
@@ -637,5 +726,82 @@ mod tests {
             .map(|&(key, value)| (key.into(), value.into()))
             .collect();
         assert!(way_tags(&tags).contains("mtbo-access=one direction only, along the OSM way"));
+    }
+
+    #[test]
+    fn one_way_chevrons_sit_near_both_ends_and_point_along_the_ride() {
+        let line = [
+            crate::omap::MapCoord::new(0, 0),
+            crate::omap::MapCoord::new(20_000, 0),
+        ];
+        let along = one_way_marks(&line, true);
+        assert_eq!(along.len(), 2);
+        assert_eq!(along[0].0.x, 3_000);
+        assert_eq!(along[1].0.x, 17_000);
+        // The symbol's apex points to -x, so riding east needs a half turn.
+        assert!((along[0].1 - std::f64::consts::PI).abs() < 1e-9);
+        let against = one_way_marks(&line, false);
+        assert!(against[0].1.abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_short_one_way_gets_one_chevron_and_a_tiny_one_none() {
+        let line = |len| {
+            [
+                crate::omap::MapCoord::new(0, 0),
+                crate::omap::MapCoord::new(len, 0),
+            ]
+        };
+        assert_eq!(one_way_marks(&line(8_000), true).len(), 1);
+        assert!(one_way_marks(&line(2_000), true).is_empty());
+        // Exactly 9 mm still fits one chevron at each end.
+        assert_eq!(one_way_marks(&line(9_000), true).len(), 2);
+        // Exactly 3 mm is still long enough for one.
+        assert_eq!(one_way_marks(&line(3_000), true).len(), 1);
+    }
+
+    #[test]
+    fn the_direction_of_a_one_way_follows_the_tags() {
+        let along: Tags = [("highway", "track"), ("oneway", "yes")]
+            .iter()
+            .map(|&(k, v)| (k.into(), v.into()))
+            .collect();
+        let against: Tags = [("highway", "track"), ("oneway", "-1")]
+            .iter()
+            .map(|&(k, v)| (k.into(), v.into()))
+            .collect();
+        let both: Tags = [("highway", "track")]
+            .iter()
+            .map(|&(k, v)| (k.into(), v.into()))
+            .collect();
+        assert_eq!(one_way_along(&along), Some(true));
+        assert_eq!(one_way_along(&against), Some(false));
+        assert_eq!(one_way_along(&both), None);
+    }
+
+    #[test]
+    fn only_a_rideable_mtbo_way_gets_a_one_way_direction() {
+        let tags = |pairs: &[(&str, &str)]| -> Tags {
+            pairs.iter().map(|&(k, v)| (k.into(), v.into())).collect()
+        };
+        let track = tags(&[("highway", "track"), ("oneway", "yes")]);
+        assert_eq!(one_way_ride(&track, "818"), Some(true));
+        assert_eq!(one_way_ride(&track, UNCERTAIN_PATH), None);
+        let fence = tags(&[("barrier", "fence"), ("oneway", "yes")]);
+        assert_eq!(one_way_ride(&fence, "818"), None);
+    }
+
+    #[test]
+    fn chevrons_follow_a_bent_way_that_does_not_start_at_the_origin() {
+        let line = [
+            crate::omap::MapCoord::new(1_000, 500),
+            crate::omap::MapCoord::new(11_000, 500),
+            crate::omap::MapCoord::new(11_000, 10_500),
+        ];
+        let marks = one_way_marks(&line, true);
+        assert_eq!(marks.len(), 2);
+        assert_eq!((marks[0].0.x, marks[0].0.y), (4_000, 500));
+        // 17 mm in: 10 mm along the first leg, 7 mm up the second.
+        assert_eq!((marks[1].0.x, marks[1].0.y), (11_000, 7_500));
     }
 }
