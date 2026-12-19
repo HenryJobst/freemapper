@@ -48,6 +48,14 @@ Forest maps (ISOM 2017-2) at 1:10 000 for a quick training in a forest, one area
 | <a href="bremen-buergerpark/preview.webp"><img src="bremen-buergerpark/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="bremen-buergerpark/bremen-buergerpark-training.pdf">PDF</a> · <a href="bremen-buergerpark/bremen-buergerpark-candidates.pdf">check print</a> · <a href="bremen-buergerpark/layers.en.md">layers</a> | Bremen | [Bürgerpark and Stadtwald](bremen-buergerpark/): a flat park and forest with ditches, lakes and a dense path network | 1182 | 690 | 32 |
 | <a href="bayern-schmausenbuck/preview.webp"><img src="bayern-schmausenbuck/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="bayern-schmausenbuck/bayern-schmausenbuck-training.pdf">PDF</a> · <a href="bayern-schmausenbuck/bayern-schmausenbuck-candidates.pdf">check print</a> · <a href="bayern-schmausenbuck/layers.en.md">layers</a> | Bavaria | [Schmausenbuck, Nürnberger Reichswald](bayern-schmausenbuck/): a sandstone hill in the Reichswald above the zoo of Nuremberg, slopes with a dense path network, two power lines | 372 | 165 | 37 |
 
+## MTBO maps
+
+The MTBO preview (ISMTBOM 2022, scale 1:10000, `--sport mtbo`) is a synthetic example with invented geometry, not a map of a real area.
+
+| Preview | Map kind | Area | Map objects | Candidates | Symbols |
+|---|---|---|---:|---:|---:|
+| <a href="mtbo-preview/mtbo-preview-training.pdf">PDF</a> · <a href="mtbo-preview/mtbo-preview-candidates.pdf">Check print</a> | Forest (MTBO) | [MTBO preview](mtbo-preview/): the eight riding classes 815–822, wide on the left and narrow on the right, with a road, north line and contours | 106 | 76 | 31 |
+
 ## More
 
 - [Background](background.en.md): how the examples were made, what the numbers mean, the files of an example, how the areas were chosen and the licences
