@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- The MTBO example `examples/mtbo-rauener-berge` gets its layer pages (`layers.md`, `layers.en.md`) with the images of the base map, the eight candidate layers and the raster templates (#554).
 - Example `examples/mtbo-rauener-berge`: a mountain bike orienteering forest map (ISMTBOM 2022, 1:10000) of the Rauener Berge with real data, riding classes from the OSM ways, training map, check print and OCAD files. The synthetic MTBO preview stays as the example of all eight riding classes (#554).
 - MTBO: the symbol set gets the riding symbols 502.1, 823, 824, 825.1, 825.2, 826, 827 to 830 and 841 of ISMTBOM 2022 Revision 4 with the orange of the revision, in all three map kinds. They are in the set for editing in Mapper; the map build does not draw them (#554, ADR 0258).
 

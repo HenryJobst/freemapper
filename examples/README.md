@@ -54,7 +54,7 @@ MTBO-Karten (ISMTBOM 2022, Maßstab 1:10 000, `--sport mtbo`): die erste Zeile z
 
 | Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|
-| <a href="mtbo-rauener-berge/preview.webp"><img src="mtbo-rauener-berge/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="mtbo-rauener-berge/mtbo-rauener-berge-training.pdf">PDF</a> · <a href="mtbo-rauener-berge/mtbo-rauener-berge-candidates.pdf">Prüfausdruck</a> | Wald (MTBO) | [Rauener Berge und Markgrafensteine, MTBO](mtbo-rauener-berge/): dasselbe Gebiet wie die Waldkarte in Brandenburg, mit den Fahrklassen 815–822 aus den OSM-Wegen | 220 | 681 |       38 |
+| <a href="mtbo-rauener-berge/preview.webp"><img src="mtbo-rauener-berge/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="mtbo-rauener-berge/mtbo-rauener-berge-training.pdf">PDF</a> · <a href="mtbo-rauener-berge/mtbo-rauener-berge-candidates.pdf">Prüfausdruck</a> · <a href="mtbo-rauener-berge/layers.md">Ebenen</a> | Wald (MTBO) | [Rauener Berge und Markgrafensteine, MTBO](mtbo-rauener-berge/): dasselbe Gebiet wie die Waldkarte in Brandenburg, mit den Fahrklassen 815–822 aus den OSM-Wegen | 220 | 681 |       38 |
 | <a href="mtbo-preview/mtbo-preview-training.pdf">PDF</a> · <a href="mtbo-preview/mtbo-preview-candidates.pdf">Prüfausdruck</a> | Wald (MTBO) | [MTBO-Vorschau](mtbo-preview/): die acht Fahrklassen 815–822, breit links und schmal rechts, dazu Straße, Nordlinie und Höhenlinien | 106 | 76 | 31 |
 
 ## Mehr
