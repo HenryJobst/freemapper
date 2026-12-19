@@ -237,7 +237,7 @@ fn http_text(url: &str, message: &str) -> String {
     let base = format!("download of {url} failed: {message}");
     if is_temporary_message(message) {
         format!(
-            "{base}. The service is probably overloaded or under maintenance; freemapper asked up to {} times. Run it again in a few minutes; what is already downloaded is kept.",
+            "{base}. The service is probably overloaded or under maintenance; freemapper asked up to {} times. Run it again in a few minutes; what is already downloaded is kept. Known outages of the services: https://freemapper.de/",
             crate::fetch::ATTEMPTS
         )
     } else {

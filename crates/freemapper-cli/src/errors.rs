@@ -1322,7 +1322,9 @@ mod tests {
         let lost = http("connection refused").localize(&de());
         assert!(lost.contains("connection refused"), "{lost}");
         assert!(!lost.contains("überlastet"), "{lost}");
+        assert!(!lost.contains("freemapper.de"), "{lost}");
         let busy = http("http status: 503").localize(&de());
         assert!(busy.contains("überlastet"), "{busy}");
+        assert!(busy.contains("https://freemapper.de/"), "{busy}");
     }
 }
