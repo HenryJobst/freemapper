@@ -54,7 +54,7 @@ MTBO maps (ISMTBOM 2022, scale 1:10000, `--sport mtbo`): the first row uses real
 
 | Preview | Map kind | Area | Map objects | Candidates | Symbols |
 |---|---|---|---:|---:|---:|
-| <a href="mtbo-rauener-berge/preview.webp"><img src="mtbo-rauener-berge/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="mtbo-rauener-berge/mtbo-rauener-berge-training.pdf">PDF</a> · <a href="mtbo-rauener-berge/mtbo-rauener-berge-candidates.pdf">Check print</a> | Forest (MTBO) | [Rauener Berge and Markgrafensteine, MTBO](mtbo-rauener-berge/): the same area as the forest map in Brandenburg, with the riding classes 815–822 from the OSM ways | 220 | 681 |       38 |
+| <a href="mtbo-rauener-berge/preview.webp"><img src="mtbo-rauener-berge/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="mtbo-rauener-berge/mtbo-rauener-berge-training.pdf">PDF</a> · <a href="mtbo-rauener-berge/mtbo-rauener-berge-candidates.pdf">Check print</a> · <a href="mtbo-rauener-berge/layers.en.md">Layers</a> | Forest (MTBO) | [Rauener Berge and Markgrafensteine, MTBO](mtbo-rauener-berge/): the same area as the forest map in Brandenburg, with the riding classes 815–822 from the OSM ways | 220 | 681 |       38 |
 | <a href="mtbo-preview/mtbo-preview-training.pdf">PDF</a> · <a href="mtbo-preview/mtbo-preview-candidates.pdf">Check print</a> | Forest (MTBO) | [MTBO preview](mtbo-preview/): the eight riding classes 815–822, wide on the left and narrow on the right, with a road, north line and contours | 106 | 76 | 31 |
 
 ## More
