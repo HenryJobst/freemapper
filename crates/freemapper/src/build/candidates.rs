@@ -714,6 +714,30 @@ pub fn osm_objects(
         {
             tags.push(("freemapper:crown_m".to_string(), crown.to_string()));
         }
+        // A one-way ride gets its chevrons (ISMTBOM 841, ADR 0259).
+        let chevron = (sport == Sport::Mtbo
+            && source == "osm"
+            && target == Target::Map
+            && matches!(feature.geometry, OsmGeometry::Line(_))
+            && found.code != super::mtbo::UNCERTAIN_PATH)
+            .then(|| symbol_set.id_for_code(super::mtbo::ONE_WAY_CODE))
+            .flatten()
+            .zip(super::mtbo::one_way_along(&feature.tags));
+        if let Some((chevron_id, along)) = chevron {
+            for (_, coords) in pieces
+                .iter()
+                .filter(|(kind, _)| matches!(kind, MapObjectKind::Path))
+            {
+                for (at, rotation_rad) in super::mtbo::one_way_marks(coords, along) {
+                    objects.push(MapObject {
+                        symbol_id: chevron_id,
+                        kind: MapObjectKind::Point { rotation_rad },
+                        coords: vec![at],
+                        tags: tags.clone(),
+                    });
+                }
+            }
+        }
         for (kind, coords) in pieces {
             objects.push(MapObject {
                 symbol_id,
