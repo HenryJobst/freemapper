@@ -613,6 +613,12 @@ mod tests {
             notes(&[("oneway", "-1")]),
             Some(vec!["one direction only, against the OSM way".into()])
         );
+        let along = Some(vec!["one direction only, along the OSM way".to_string()]);
+        assert_eq!(notes(&[("junction", "roundabout")]), along);
+        assert_eq!(
+            notes(&[("junction", "roundabout"), ("oneway", "no")]),
+            Some(vec![])
+        );
         assert_eq!(
             notes(&[("bicycle:backward", "no")]),
             Some(vec!["one direction only, along the OSM way".into()])
