@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- When a download fails because a service is temporarily down (5xx, 408, 429, timeout), the error message points to the known outages on <https://freemapper.de/> (#493, ADR 0180). The text is in all 21 languages.
+
 ## [0.36.0] - 2026-12-17
 
 ### Changed

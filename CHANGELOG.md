@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Scheitert ein Download an einem vorübergehenden Dienstausfall (5xx, 408, 429, Zeitüberschreitung), verweist die Fehlermeldung auf die bekannten Ausfälle auf <https://freemapper.de/> (#493, ADR 0180). Der Text steht in allen 21 Sprachen.
+
 ## [0.36.0] - 2026-12-17
 
 ### Geändert
