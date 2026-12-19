@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- MTBO: the symbol set gets the riding symbols 502.1, 823, 824, 825.1, 825.2, 826, 827 to 830 and 841 of ISMTBOM 2022 Revision 4 with the orange of the revision, in all three map kinds. They are in the set for editing in Mapper; the map build does not draw them (#554, ADR 0258).
+
 ### Changed
 
 - MTBO: one-way travel, restrictions by direction or lane (`bicycle:forward`, `bicycle:lanes:forward`) and conditional restrictions no longer send a rideable way to the survey candidates. The way is drawn with its riding class; a one-way way carries the note `mtbo-access=one direction only, along the OSM way`. A way with no open direction, a value that cannot be read or a condition without a rule stays for survey (#554, ADR 0257).

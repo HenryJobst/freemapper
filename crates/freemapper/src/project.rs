@@ -16113,10 +16113,30 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             let set = kind.symbol_set_for(Sport::Mtbo, scale);
             assert!(set.is_mtbo());
             assert_eq!(set.scale_denominator, scale);
-            for code in ["502", "601", "815", "822", "996"] {
+            for code in [
+                "502", "502.1", "601", "815", "822", "823", "824", "825.1", "825.2", "826", "827",
+                "830", "841", "996",
+            ] {
                 assert!(set.id_for_code(code).is_some(), "{kind:?}: {code}");
             }
             assert!(!kind.symbol_set(scale).is_mtbo());
+            // The orange of the permitted-to-ride symbols is a colour of the set, behind all others.
+            let colours: usize = set
+                .colors_xml
+                .split(r#"<colors count=""#)
+                .nth(1)
+                .and_then(|rest| rest.split('"').next())
+                .and_then(|count| count.parse().ok())
+                .unwrap();
+            assert!(set.colors_xml.contains("Orange for riding permission"));
+            let orange = set.symbols_xml.split(r#"code="824""#).nth(1).unwrap();
+            let used: usize = orange
+                .split(r#"inner_color=""#)
+                .nth(1)
+                .and_then(|rest| rest.split('"').next())
+                .and_then(|index| index.parse().ok())
+                .unwrap();
+            assert!(used < colours, "{kind:?}: colour {used} of {colours}");
         }
     }
 

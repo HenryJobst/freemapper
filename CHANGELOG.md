@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- MTBO: Der Symbolsatz enthält zusätzlich die Fahrsymbole 502.1, 823, 824, 825.1, 825.2, 826, 827 bis 830 und 841 der ISMTBOM 2022 Revision 4 mit dem Orange der Revision, in allen drei Kartenarten. Sie stehen zum Bearbeiten in Mapper bereit; der Kartenbau zeichnet sie nicht (#554, ADR 0258).
+
 ### Geändert
 
 - MTBO: Einbahnregelungen, Beschränkungen nach Fahrtrichtung oder Fahrspur (`bicycle:forward`, `bicycle:lanes:forward`) und Bedingungen schicken einen befahrbaren Weg nicht mehr zu den Prüfkandidaten. Der Weg wird mit seiner Fahrklasse gezeichnet; ein Einbahnweg trägt die Notiz `mtbo-access=one direction only, along the OSM way`. Ein Weg ohne offene Richtung, ein nicht lesbarer Wert oder eine Bedingung ohne Regel bleibt zur Prüfung (#554, ADR 0257).

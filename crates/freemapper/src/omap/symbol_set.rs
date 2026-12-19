@@ -61,6 +61,13 @@ const ISOM_2017_2_15000: &str =
     include_str!("../../../../assets/symbol-sets/ISOM 2017-2_15000.omap");
 const ISMTBOM_ADDITIONS: &str =
     include_str!("../../../../assets/symbol-sets/ismtbom-additions.xml");
+/// The other riding symbols of ISMTBOM 2022 Rev. 4, with the colours of the base set as
+/// placeholders (`{black}`, `{purple}`, `{white}`, `{road_fill}`, `{road_border}`, `{orange}`).
+const ISMTBOM_RIDING_ADDITIONS: &str =
+    include_str!("../../../../assets/symbol-sets/ismtbom-riding-additions.xml");
+/// ISMTBOM 2022 Rev. 4 orange (60 % magenta, 100 % yellow) of the symbols where riding is
+/// permitted (824 to 830), appended behind all other colours of the set.
+const MTBO_ORANGE_COLOUR: &str = r#"<color priority="{priority}" name="Orange for riding permission" c="0" m="0.6" y="1" k="0" opacity="1"><spotcolors knockout="true"><namedcolor>ORANGE</namedcolor></spotcolors><cmyk method="custom"/><rgb method="cmyk" r="1" g="0.4" b="0"/></color>"#;
 const ISOM_ALIASES: &str = include_str!("../../../../assets/symbol-sets/isom-aliases.toml");
 
 /// `isom-aliases.toml`.
@@ -232,7 +239,34 @@ impl SymbolSet {
         base.scale_denominator = scale;
         let additions = enlarge_symbols(ISMTBOM_ADDITIONS, enlargement)
             .expect("embedded MTBO symbols are valid XML");
-        base.with_additions(&additions)
+        base.with_additions(&additions).with_mtbo_riding_symbols(
+            enlargement,
+            [("black", 2), ("purple", 7), ("white", 4)],
+            (11, 14),
+        )
+    }
+
+    /// This set plus the riding symbols of ISMTBOM 2022 Rev. 4 beside 815–822: the unpaved road
+    /// 502.1, the track end 823, the areas and narrow rides where riding is permitted (824 to
+    /// 830) and the one-way chevron 841. `colours` names the base set's black, purple (under
+    /// black) and white (a knockout); `road` is its fill and border of the paved road 502.
+    fn with_mtbo_riding_symbols(
+        &self,
+        enlargement: f64,
+        colours: [(&str, usize); 3],
+        road: (usize, usize),
+    ) -> Self {
+        let (set, orange) = self.with_colour(MTBO_ORANGE_COLOUR);
+        let mut xml = ISMTBOM_RIDING_ADDITIONS
+            .replace("{orange}", &orange.to_string())
+            .replace("{road_fill}", &road.0.to_string())
+            .replace("{road_border}", &road.1.to_string());
+        for (name, index) in colours {
+            xml = xml.replace(&format!("{{{name}}}"), &index.to_string());
+        }
+        let additions =
+            enlarge_symbols(&xml, enlargement).expect("embedded MTBO symbols are valid XML");
+        set.with_additions(&additions)
     }
 
     /// Adds ISMTBOM route symbols to a sprint or schoolyard symbol set. These share the
@@ -247,7 +281,11 @@ impl SymbolSet {
         let routes = ISMTBOM_ADDITIONS.replace(r#"color="8""#, r#"color="2""#);
         let additions = enlarge_symbols(&format!("{ROAD}\n{routes}"), enlargement)
             .expect("embedded MTBO symbols are valid XML");
-        self.with_additions(&additions)
+        self.with_additions(&additions).with_mtbo_riding_symbols(
+            enlargement,
+            [("black", 2), ("purple", 5), ("white", 4)],
+            (13, 2),
+        )
     }
 
     /// Whether this set carries the MTBO riding symbols.
