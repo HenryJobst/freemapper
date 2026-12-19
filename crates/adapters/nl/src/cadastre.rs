@@ -4,9 +4,15 @@
 //! WFS of PDOK in the CRS of the map. The objects come in the schema the engine reads (ALKIS
 //! "vereinfacht": `oid`, `gebnutzbez`, `funktion`), with the German words the engine knows.
 
-use freemapper_adapter_api::alkis::AlkisPart;
+use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
+use freemapper_adapter_api::env::AdapterEnv;
+use freemapper_adapter_api::error::{AdapterError, FetchError};
+use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
+use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use serde_json::{Value, json};
+
+use crate::topography::{self, COLLECTIONS, MAX_PAGES};
 
 /// The WFS of the BAG at PDOK.
 pub const BAG_WFS: &str = "https://service.pdok.nl/lv/bag/wfs/v2_0";
@@ -89,6 +95,68 @@ pub fn buildings(features: &[Value], crs: Crs) -> AlkisPart {
         })
         .collect();
     AlkisPart { features, crs }
+}
+
+/// Every building of the BAG inside `bbox`, page by page.
+pub fn fetch_buildings(
+    fetcher: &dyn Fetcher,
+    bbox: &BoundingBox,
+    crs: Crs,
+) -> Result<Vec<Value>, FetchError> {
+    let mut out = Vec::new();
+    for page in 0..MAX_PAGES {
+        let url = pand_url(bbox, crs, page * PAGE);
+        let (features, _) =
+            get_with_retries(fetcher, &url, |body| topography::read_page(body, &url))?;
+        let full = features.len() >= PAGE;
+        out.extend(features);
+        if !full {
+            return Ok(out);
+        }
+    }
+    Err(FetchError::Http {
+        url: BAG_WFS.to_string(),
+        message: format!(
+            "the service lists more than {} buildings for the map area",
+            MAX_PAGES * PAGE
+        ),
+    })
+}
+
+/// The cadastre of the Netherlands: the buildings of the BAG and the land use of the BGT, with
+/// every request held to the hosts of the adapter's policy.
+pub struct NlCadastre {
+    pub policy: UrlPolicy,
+}
+
+impl AlkisSource for NlCadastre {
+    fn buildings(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        area: &FetchArea,
+    ) -> Result<AlkisPart, AdapterError> {
+        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let features = fetch_buildings(&fetcher, &area.bbox, area.crs)?;
+        Ok(buildings(&features, area.crs))
+    }
+
+    fn land_use(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        area: &FetchArea,
+    ) -> Result<AlkisPart, AdapterError> {
+        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let mut out = Vec::new();
+        for collection in COLLECTIONS {
+            let features =
+                topography::fetch_collection(&fetcher, collection, &area.bbox, area.crs)?;
+            out.extend(topography::land_use_of(collection, &features, area.crs));
+        }
+        Ok(AlkisPart {
+            features: out,
+            crs: area.crs,
+        })
+    }
 }
 
 #[cfg(test)]
@@ -201,5 +269,61 @@ mod tests {
         assert_eq!(f["id"], "bag-1");
         assert_eq!(f["properties"]["gebnutzbez"], "Gebäude");
         assert_eq!(f["geometry"], square());
+    }
+
+    #[test]
+    fn the_buildings_are_read_page_by_page_until_a_page_is_not_full() {
+        use freemapper_adapter_api::testing::MapFetcher;
+        let fetcher = MapFetcher::default();
+        let full: Vec<Value> = (0..PAGE)
+            .map(|i| pand(&i.to_string(), "Pand in gebruik", Some("woonfunctie")))
+            .collect();
+        let collection = |features: Vec<Value>| {
+            json!({"type": "FeatureCollection", "features": features})
+                .to_string()
+                .into_bytes()
+        };
+        fetcher.insert(&pand_url(&bbox(), Crs::Utm31, 0), collection(full));
+        fetcher.insert(
+            &pand_url(&bbox(), Crs::Utm31, PAGE),
+            collection(vec![pand("last", "Pand in gebruik", None)]),
+        );
+        let all = fetch_buildings(&fetcher, &bbox(), Crs::Utm31).unwrap();
+        assert_eq!(all.len(), PAGE + 1);
+        assert_eq!(fetcher.log.borrow().len(), 2);
+    }
+
+    #[test]
+    fn a_service_that_lists_buildings_without_end_is_stopped() {
+        use freemapper_adapter_api::testing::MapFetcher;
+        let fetcher = MapFetcher::default();
+        let full: Vec<Value> = (0..PAGE)
+            .map(|i| pand(&i.to_string(), "Pand in gebruik", None))
+            .collect();
+        fetcher.insert_prefix(
+            BAG_WFS,
+            json!({"type": "FeatureCollection", "features": full})
+                .to_string()
+                .into_bytes(),
+        );
+        let error = fetch_buildings(&fetcher, &bbox(), Crs::Utm31)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("more than"), "{error}");
+        assert_eq!(fetcher.log.borrow().len(), MAX_PAGES);
+    }
+
+    #[test]
+    fn an_exception_report_of_the_wfs_is_an_error_that_names_it() {
+        use freemapper_adapter_api::testing::MapFetcher;
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            &pand_url(&bbox(), Crs::Utm31, 0),
+            b"<ows:ExceptionReport>bad request</ows:ExceptionReport>".to_vec(),
+        );
+        let error = fetch_buildings(&fetcher, &bbox(), Crs::Utm31)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("no GeoJSON"), "{error}");
     }
 }
