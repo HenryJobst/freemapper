@@ -58,10 +58,10 @@ in OOM oder OCAD.
   [Gebiet im Browser wählen](#gebiet-im-browser-wählen) und
   [Gebiet in der Desktop-Anwendung wählen](#gebiet-in-der-desktop-anwendung-wählen)), oder über KI-Agenten
   (MCP-Server).
-- Regionen: Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, Saarland, Baden-Württemberg, Bremen und Bayern (Open Data von LGB,
-  Geoportal Berlin, GeoSN, LVermGeo, LGV, HVBG, LVermGeo SH, LAiV M-V, Geobasis NRW, LGLN, LVermGeo RP, LVGL, LGL,
-  dem Landesamt GeoInformation Bremen und der Bayerischen Vermessungsverwaltung);
-  Schulhofkarten 1:1000, Sprintkarten 1:500 bis 1:8000 (üblich 1:3000, 1:4000, 1:5000; 1:5000 steht nicht in der Norm, freemapper-print warnt dort) und Waldkarten 1:5000 bis 1:25 000 (üblich 1:7500, 1:10 000, 1:15 000).
+- Regionen: die 15 nutzbaren Bundesländer und weitere Länder, siehe [Unterstützte Länder](#unterstützte-länder).
+  Die Datenquellen je Bundesland stehen unter [Regionen](#regionen).
+- Kartenarten: Schulhofkarten 1:1000, Sprintkarten 1:500 bis 1:8000 (üblich 1:3000, 1:4000, 1:5000; 1:5000 steht nicht
+  in der Norm, freemapper-print warnt dort) und Waldkarten 1:5000 bis 1:25 000 (üblich 1:7500, 1:10 000, 1:15 000).
 - Beispiele: je Bundesland ein fertiges Projekt mit OOM-Karte, OCAD-Ausgangsstand und PDF, siehe
   [Beispiele](#beispiele).
 
@@ -77,11 +77,11 @@ in OOM oder OCAD.
 | Österreich\* | nutzbar | Karten für ganz Österreich: Geländemodell und Oberflächenmodell des BEV (offen, ohne Schlüssel), Luftbild von basemap.at; Gebäude in Tirol und Wien von den Landesdiensten, sonst vom BEV; Wege und Landnutzung aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Umweltbundesamt), Bundesland, Bezirk und Gemeinde (Statistik Austria) und ein Hinweis zu Denkmälern; [Beispiele](examples/international.md#österreich) |
 | Großbritannien\* | nutzbar | Schulhof-, Sprint- und Waldkarten aus regionalen OpenStreetMap-Auszügen. Gelände aus 1-m-LiDAR in England und Wales sowie verfügbaren 0,5-m-Kacheln in Schottland. Wo LiDAR fehlt, greift freemapper auf OS Terrain 50 zurück. Genehmigungshinweise nennen örtliche Verwaltungen, SSSI-Schutzgebiete, Scheduled Monuments und Listed Buildings. Kein Luftbild; [Beispiele](examples/international.md#england) |
 | Frankreich | nutzbar | Schulhof-, Sprint- und Waldkarten für das Mutterland und Korsika: Gelände- und Oberflächenmodell (LiDAR HD), Luftbild, Gebäude und Landnutzung vom IGN (offen, ohne Schlüssel); Punktwolken für die Vegetation von Waldkarten; Wege aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (INPN), Staats- und Gemeindewäldern (ONF), Denkmälern und Stätten (Géoportail de l'Urbanisme) sowie Region, Département und Gemeinde; [Beispiele](examples/international.md#frankreich) |
-| Spanien* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland, die Balearen und die Kanarischen Inseln: IGN-PNOA mit MDT02-Höhendaten (manueller Download) und 5-m-Ersatzmodell; MDS02 für Oberflächenmodell/nDSM (manueller Download); Gebäude aus dem staatlichen oder regionalen Kataster; Wege und Landnutzung aus OpenStreetMap; noch ohne Genehmigungshinweise; [Beispiele](examples/international.md#spanien) |
-| Nordirland* | nutzbar | Schulhof-, Sprint- und Waldkarten: Gelände aus dem 1-m-LiDAR von OpenDataNI, wo es beflogen wurde (entlang vieler Flüsse, Belfast, Lough Neagh), sonst aus dem 50-m-Höhenmodell der OSNI (offen, ohne Schlüssel) und damit grob; die Karte warnt mit dem groben Anteil. Gebäude, Wege und Landnutzung aus OpenStreetMap; kein Luftbild. Genehmigungshinweise mit Council, Schutzgebieten der NIEA und Denkmälern der Historic Environment Division; [Beispiele](examples/international.md#nordirland) |
-| Portugal* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland: Luftbild und Landnutzung von der DGT (offen, ohne Schlüssel); das 2-m-Geländemodell der DGT laden Sie nach einer kostenlosen Anmeldung selbst herunter; Gebäude und Wege aus OpenStreetMap; noch ohne Genehmigungshinweise; [Beispiele](examples/international.md#portugal) |
+| Spanien\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland, die Balearen und die Kanarischen Inseln: IGN-PNOA mit MDT02-Höhendaten (manueller Download) und 5-m-Ersatzmodell; MDS02 für Oberflächenmodell/nDSM (manueller Download); Gebäude aus dem staatlichen oder regionalen Kataster; Wege und Landnutzung aus OpenStreetMap; noch ohne Genehmigungshinweise; [Beispiele](examples/international.md#spanien) |
+| Nordirland\* | nutzbar | Schulhof-, Sprint- und Waldkarten: Gelände aus dem 1-m-LiDAR von OpenDataNI, wo es beflogen wurde (entlang vieler Flüsse, Belfast, Lough Neagh), sonst aus dem 50-m-Höhenmodell der OSNI (offen, ohne Schlüssel) und damit grob; die Karte warnt mit dem groben Anteil. Gebäude, Wege und Landnutzung aus OpenStreetMap; kein Luftbild. Genehmigungshinweise mit Council, Schutzgebieten der NIEA und Denkmälern der Historic Environment Division; [Beispiele](examples/international.md#nordirland) |
+| Portugal\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland: Luftbild und Landnutzung von der DGT (offen, ohne Schlüssel); das 2-m-Geländemodell der DGT laden Sie nach einer kostenlosen Anmeldung selbst herunter; Gebäude und Wege aus OpenStreetMap; noch ohne Genehmigungshinweise; [Beispiele](examples/international.md#portugal) |
 
-* Einschränkungen:
+\* Einschränkungen:
 
 - Deutschland: Thüringen ohne Geländemodell, weil der Höhenserver des Landes offline ist.
 - Schweden: nötig ist ein kostenloses Geotorget-Konto; das nDSM entsteht aus den Laserpunkten.
@@ -95,15 +95,15 @@ Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https:
 
 ## Die freemapper-Suite
 
-freemapper ist der erste Schritt einer Werkzeugkette für Orientierungslauf-Karten. Zwei Folgeprojekte
-sind in Entwicklung:
+freemapper ist der erste Schritt einer Werkzeugkette für Orientierungslauf-Karten. Die letzten beiden Schritte sind
+eigene Projekte und noch in Entwicklung:
 
-- freemapper liefert den Ausgangsstand der Karte,
-- die Karte zeichnet man in OOM,
-- [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan) legt die Bahnen in einem
-  Editor im Browser und prüft sie gegen die Wettkampfbestimmungen,
-- [freemapper-print](https://github.com/HenryJobst/freemapper-print) druckt die Kartenblätter, ein Blatt je
-  Bahn, mit Bahnaufdruck und Postenbeschreibung.
+1. freemapper liefert den Ausgangsstand der Karte.
+2. Die Karte zeichnet man in OOM.
+3. [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan) legt die Bahnen in einem
+   Editor im Browser und prüft sie gegen die Wettkampfbestimmungen.
+4. [freemapper-print](https://github.com/HenryJobst/freemapper-print) druckt die Kartenblätter, ein Blatt je
+   Bahn, mit Bahnaufdruck und Postenbeschreibung.
 
 Code, den mehrere dieser Programme brauchen, liegt in einer gemeinsamen Bibliothek:
 [freemapper-core](https://github.com/HenryJobst/freemapper-core). Das sind kleine Rust-Crates, zum Beispiel
@@ -170,7 +170,9 @@ Auf der Seite sucht man einen Ort oder zeichnet ein Rechteck oder Polygon. Der H
 OpenStreetMap oder das Luftbild des Bundeslandes. Die Seite zeigt die Größe mit Puffer und den
 geschätzten Download. Ein Papierrahmen von A6 bis A2 zeigt, wie viel Gelände ein Blatt im gewählten Maßstab
 abdeckt; der nächste Lauf schreibt übernommene Rahmen als
-ausgeblendete Vorlagenkarte neben die Karte, und eine neu geschriebene Karte nennt sie ([Handbuch, Kapitel 6](docs/manual/de.md#papierrahmen)). „Speichern“ legt das Projekt an. Darunter erzeugt „Karte erzeugen“ die Karte mit den
+ausgeblendete Vorlagenkarte neben die Karte, und eine neu geschriebene Karte nennt sie ([Handbuch, Kapitel 6](docs/manual/de.md#papierrahmen)).
+
+„Speichern“ legt das Projekt an. Darunter erzeugt „Karte erzeugen“ die Karte mit den
 Optionen OCAD, PDF, Prüfausdruck, Trainingskarte, Maßstabsleiste, Quellenangabe und „nur Zwischenspeicher“, zeigt den
 Fortschritt, lässt sich abbrechen und öffnet am Ende den Ordner. Ein Terminal braucht man dafür nicht. Die
 Seite läuft nur auf diesem Rechner (127.0.0.1). Mehr im

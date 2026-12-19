@@ -2,7 +2,7 @@
 
 [Deutsch](README.md)
 
-The preview and the PDF of each example show the training map, ready to print and run on. **Map objects** are on the OOM map, **candidates** are what stays uncertain, **symbols** counts the different symbols.
+The preview and the PDF of each example show the training map, ready to print and run on. Map objects are on the OOM map, candidates are what stays uncertain, symbols counts the different symbols.
 
 ## Sprint maps
 
