@@ -747,6 +747,27 @@ mod tests {
     }
 
     #[test]
+    fn the_mtbo_sets_have_the_unpaved_area_501_4_with_a_dashed_border() {
+        for set in [
+            SymbolSet::ismtbom_2022(15000, 1.0),
+            SymbolSet::issprom_2019().with_mtbo_routes(4000, 1.0),
+        ] {
+            assert!(set.id_for_code("501.4").is_some());
+            let xml = &set.symbols_xml;
+            let from = xml.find(r#" code="501.4""#).unwrap();
+            let symbol = &xml[from..from
+                + xml[from..]
+                    .find("</symbol></part></combined_symbol>")
+                    .unwrap()];
+            assert!(
+                symbol.contains(r#"dash_length="2000" break_length="250""#),
+                "{symbol}"
+            );
+            assert!(symbol.contains(r#"line_width="180""#));
+        }
+    }
+
+    #[test]
     fn sprint_symbols_at_2000_are_twice_the_size() {
         let base = SymbolSet::issprom_2019();
         let width = |set: &SymbolSet| -> f64 {

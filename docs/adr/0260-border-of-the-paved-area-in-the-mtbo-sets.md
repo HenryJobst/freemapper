@@ -1,4 +1,4 @@
-# 0260. Border of the paved area in the MTBO sets
+# 0260. Paved and unpaved area in the MTBO sets
 
 Date: 2026-12-20
 Status: Accepted, extends ADR 0258
@@ -13,8 +13,12 @@ dashed border does not apply to 501. The base sets draw it at 0.14 mm (ISOM 501.
 - The MTBO sprint and schoolyard sets (ISSprOM base) set every 501.1 edge line, inside the combined 501 and
   alone, to 0.18 mm.
 - Both scale the width with the enlargement of the set.
+- 501.4 unpaved area, fast riding (new in ISMTBOM 2022 Rev. 4): a combined symbol of brown 50 % (the base set's
+  lower brown 50 %, minimum area 2 mm²) and a black border of 0.18 mm, dashed with dashes of 2.0 mm and gaps of
+  0.25 mm, as the casing of 502.1. A Mapper area symbol has no border of its own, so the combined symbol carries it.
+  The dimensions are from page 13 of the PDF of January 2025, which also confirms 502.1, 823 and 841 as drawn in ADR 0258.
 
 ## Consequences
 
 The fill of the ISSprOM based sets is lower brown 30 %, the specification says brown 50 %; that stays open.
-501.4 (unpaved area) is not drawn yet: its dimensions are not known.
+501.4 is in the set for the mapper; the map build draws none, as no source says which surface is unpaved enough.
