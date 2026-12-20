@@ -171,7 +171,11 @@ struct Held {
 /// Reads `ahn5-640-5772-w0s3e10n7` back into its parts.
 fn held(name: &str) -> Option<Held> {
     let mut fields = name.splitn(4, '-');
+    // Only the clouds of this adapter: the name becomes a path in the cache.
     let dataset = fields.next()?.to_string();
+    if !DATASETS.iter().any(|d| d.eq_ignore_ascii_case(&dataset)) {
+        return None;
+    }
     let cell = (fields.next()?.parse().ok()?, fields.next()?.parse().ok()?);
     let window = fields.next()?;
     let number = |from: char, to: Option<char>| -> Option<u32> {
