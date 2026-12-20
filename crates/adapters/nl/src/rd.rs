@@ -4,7 +4,7 @@
 //! Bessel ellipsoid, with heights in NAP. The point clouds of the AHN are in it, the maps in UTM
 //! 31. The step from the Bessel datum to ETRS89 is the Helmert transformation of EPSG
 //! "Amersfoort to ETRS89 (8)", which is good to 0.25 m; the official RDNAPTRANS2018 adds a grid of
-//! corrections that this code leaves out (ADR 0264). Against that grid it is off by 0.11 m at most
+//! corrections that this code leaves out (ADR 0265). Against that grid it is off by 0.11 m at most
 //! over the country, a tenth of a metre on a cell of 5 m that holds ten returns or more.
 
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};

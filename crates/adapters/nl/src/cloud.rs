@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The point clouds of the AHN for the vegetation of a map (ADR 0264). They lie on `basisdata.nl`
+//! The point clouds of the AHN for the vegetation of a map (ADR 0265). They lie on `basisdata.nl`
 //! as Potree octrees (see [`crate::potree`]) in RD New; of each only the nodes under the map are
 //! read, with byte ranges, and written as LAZ tiles of 1 km in UTM 31, the CRS of every Dutch map.
 

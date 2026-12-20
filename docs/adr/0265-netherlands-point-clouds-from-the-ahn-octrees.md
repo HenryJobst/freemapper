@@ -1,4 +1,4 @@
-# ADR 0264: Point clouds of the Netherlands from the AHN octrees
+# ADR 0265: Point clouds of the Netherlands from the AHN octrees
 
 Status: Accepted, 2026-12-20. Extends [ADR 0262](0262-netherlands-on-pdok.md) and uses the contract of
 [ADR 0105](0105-vegetation-from-point-clouds.md). Checked against the live files on 2026-12-20.

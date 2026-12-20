@@ -4,7 +4,7 @@
 //! `metadata.json`, a `hierarchy.bin` that lists the nodes and an `octree.bin` that holds their
 //! points, which a reader takes node by node with byte ranges. The AHN packs each node with
 //! Brotli (`"encoding": "BROTLI"`); inside, the position of a point is a 128-bit Morton code and
-//! every other attribute is one array over all points of the node (ADR 0264).
+//! every other attribute is one array over all points of the node (ADR 0265).
 
 use std::io::Read;
 

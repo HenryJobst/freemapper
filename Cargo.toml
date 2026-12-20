@@ -61,7 +61,7 @@ geojson = "1.0.0"
 osmpbf = "0.3.8"
 # Pinned: newer releases are younger than two weeks.
 las = { version = "=0.11.1", features = ["laz"] }
-# The decoder of the Brotli-packed octree nodes of the AHN point clouds (ADR 0264).
+# The decoder of the Brotli-packed octree nodes of the AHN point clouds (ADR 0265).
 brotli-decompressor = "6.4.2"
 # The compressor of `las`, to write COPC tiles in tests.
 laz = "=0.13.0"

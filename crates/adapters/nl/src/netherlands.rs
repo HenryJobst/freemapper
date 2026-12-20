@@ -47,7 +47,7 @@ pub const NETHERLANDS: &str = "netherlands";
 
 /// The hosts of the data: the services of PDOK (the WCS and the WFS, and the OGC API of the BGT)
 /// and, for the point clouds, `basisdata.nl`, which sends every file on to the object store
-/// `fsn1.your-objectstorage.com` that holds it (ADR 0264).
+/// `fsn1.your-objectstorage.com` that holds it (ADR 0265).
 pub const HOSTS: [&str; 4] = [
     "service.pdok.nl",
     "api.pdok.nl",
