@@ -1164,17 +1164,90 @@ mod tests {
         assert_eq!(measure(&set, &crossing(&set, 25.0)), Vec::new());
     }
 
+    /// A path through the junction `at` and one that ends there at `deg` degrees to it, both moved
+    /// by `turn` degrees and `by`; with `reversed` the second one runs towards the junction.
+    fn junction(
+        set: &SymbolSet,
+        deg: f64,
+        turn: f64,
+        by: (f64, f64),
+        reversed: bool,
+    ) -> [MapObject; 2] {
+        let place = |(x, y): (f64, f64)| {
+            let (sin, cos) = turn.to_radians().sin_cos();
+            (by.0 + x * cos - y * sin, by.1 + x * sin + y * cos)
+        };
+        let rad = deg.to_radians();
+        let mut branch = [(10.0, 0.0), (10.0 + 10.0 * rad.cos(), 10.0 * rad.sin())].map(place);
+        if reversed {
+            branch.reverse();
+        }
+        [
+            line(set, "505", &[place((0.0, 0.0)), place((20.0, 0.0))]),
+            line(set, "505", &branch),
+        ]
+    }
+
     #[test]
     fn a_flat_junction_in_the_middle_of_a_path_is_part_of_the_junction() {
         let set = isom();
-        // 21°: from 20° on an end in the middle of a segment is a junction, not a run beside it.
+        // 21°: from 20° on an end in the middle of a segment is a junction, not a run beside it;
+        // wherever the junction lies and whichever way the branch runs.
+        for (turn, by) in [
+            (0.0, (0.0, 0.0)),
+            (37.0, (5.0, 7.0)),
+            (-120.0, (30.0, 40.0)),
+        ] {
+            for reversed in [false, true] {
+                let objects = junction(&set, 21.0, turn, by, reversed);
+                assert_eq!(
+                    measure(&set, &objects),
+                    Vec::new(),
+                    "turn {turn}, by {by:?}, reversed {reversed}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_fork_at_a_corner_of_the_other_path_is_part_of_the_junction() {
+        let set = isom();
+        // The branch leaves the corner of a path at 16° to its second leg; the leg that ends in the
+        // corner does not count as a direction, so the junction keeps its disc.
+        let place = |(x, y): (f64, f64)| {
+            let (sin, cos) = 37.0_f64.to_radians().sin_cos();
+            (5.0 + x * cos - y * sin, 7.0 + x * sin + y * cos)
+        };
+        let rad = 16.0_f64.to_radians();
+        let objects = [
+            line(
+                &set,
+                "505",
+                &[place((0.0, 0.0)), place((10.0, 0.0)), place((20.0, 0.0))],
+            ),
+            line(
+                &set,
+                "505",
+                &[
+                    place((10.0, 0.0)),
+                    place((10.0 + 10.0 * rad.cos(), 10.0 * rad.sin())),
+                ],
+            ),
+        ];
+        assert_eq!(measure(&set, &objects), Vec::new());
+    }
+
+    #[test]
+    fn an_end_one_map_unit_off_the_path_still_is_the_junction() {
+        let set = isom();
+        // The end lies 0.001 mm beside the other line: the same point (a map unit is 0.001 mm).
         let rad = 21.0_f64.to_radians();
         let objects = [
             line(&set, "505", &[(0.0, 0.0), (20.0, 0.0)]),
             line(
                 &set,
                 "505",
-                &[(10.0, 0.0), (10.0 + 10.0 * rad.cos(), 10.0 * rad.sin())],
+                &[(10.0, 0.001), (10.0 + 10.0 * rad.cos(), 10.0 * rad.sin())],
             ),
         ];
         assert_eq!(measure(&set, &objects), Vec::new());
