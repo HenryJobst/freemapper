@@ -907,8 +907,15 @@ oder die OSM-Wegeklasse entscheidet, ob ein Weg breit oder schmal gezeichnet wir
 zählt die langsamste Einstufung aus `mtb:scale`, `tracktype`, `surface` und `smoothness`. Geeignete
 befestigte Straßen mit bekanntem Belag erhalten 502. Wege mit Zugangsbeschränkungen, Einbahnregelungen
 oder unzureichenden Daten landen samt Quell-Tags in `templates/candidates-paths.omap`. Beim allgemeinen
-Zugang hat `bicycle` Vorrang vor `vehicle` und `access`. Regeln, die von Fahrtrichtung, Fahrspur oder
-Bedingungen abhängen, bleiben zur Prüfung. Der Kartenhintergrund verwendet die Symbole des gewählten Kartentyps.
+Zugang hat `bicycle` Vorrang vor `vehicle` und `access`. Ein Weg, der in mindestens einer Richtung
+befahrbar ist, wird mit seiner Fahrklasse gezeichnet: Einbahnregelungen, `:forward`/`:backward` und
+Fahrspurlisten sperren nur die andere Richtung, eine Bedingung (`no @ (wet)`) bleibt in den Tags des
+Objekts. Ein Einbahnweg trägt die Notiz `mtbo-access=one direction only, along the OSM way` (oder
+`against`); sie nennt die Richtung des OSM-Wegs, `freemapper:source_id` den Weg. Ein Weg ohne offene
+Richtung, ein nicht lesbarer Wert oder eine Bedingung ohne Regel bleibt zur Prüfung. Der Kartenhintergrund
+verwendet die Symbole des gewählten Kartentyps. Der Symbolsatz enthält außerdem 502.1 (unbefestigte Straße),
+823 (Wegende), 824 bis 826 (Flächen mit erlaubter Fahrt abseits der Wege), 827 bis 830 (schmale Schneisen)
+und 841 (Einbahn-Pfeil), die du in Mapper selbst setzt; der Kartenbau zeichnet sie nicht.
 
 Wege mit einem OSM-Hindernisknoten wie einer Schranke, einer Umlaufsperre oder einem Poller mit
 Fahrradzutrittsverbot kommen ebenfalls zu den Wegekandidaten. Dort stehen die Knoten-ID und die

@@ -123,12 +123,24 @@ const MIN_AREA_CODES: [&str; 9] = [
     "401", "402", "403", "405", "406", "407", "408", "409", "410",
 ];
 
-/// ISMTBOM 2022 Rev. 4, minimum width in mm and minimum area in mm² at 1:15000.
-const MTBO_AREA_MINIMA: [(&str, f64, f64); 4] = [
+/// ISMTBOM 2022 Rev. 4 (§3.3.3 and the symbol pages): minimum width in mm and minimum area in
+/// mm² at 1:15000 of the area symbols that exist under the same number in the ISOM and ISSprOM
+/// sets. Symbols the revision gives only an "inside" width (301, 307), a rectangle (308) or a
+/// line count (407) are not here.
+const MTBO_AREA_MINIMA: [(&str, f64, f64); 13] = [
+    ("213", 1.4, 16.0),
+    ("214", 0.3, 4.0),
     ("401", 0.6, 2.0),
     ("402", 1.5, 4.0),
     ("403", 0.6, 2.0),
+    ("404", 0.6, 6.0),
+    ("405", 0.8, 2.0),
+    ("406", 0.8, 2.0),
+    ("501", 0.9, 2.0),
+    ("520", 1.0, 2.0),
     ("521", 1.0, 1.0),
+    ("522", 1.0, 2.0),
+    ("709", 2.0, 4.0),
 ];
 
 /// What the training level did, for the summary line and the ADR.
@@ -1340,6 +1352,27 @@ pub(crate) mod tests {
             report.mtbo_short_ways, 0,
             "the isolated short way was dropped"
         );
+    }
+
+    #[test]
+    fn mtbo_minimum_areas_follow_the_revision_for_every_listed_symbol() {
+        let set = MapKind::Forest.symbol_set_for(crate::project::Sport::Mtbo, 15_000);
+        let scale = SymbolScale::drawn_with(&set, 15_000);
+        let areas = min_areas(MapKind::Forest, &set, scale);
+        for (code, _, minimum) in MTBO_AREA_MINIMA {
+            let Some(id) = set.id_for_code(code) else {
+                continue;
+            };
+            let want = SymbolMm2(minimum).square_metres(scale);
+            assert!(
+                (areas[&id] - want).abs() < 1e-9,
+                "{code}: {} instead of {want}",
+                areas[&id]
+            );
+        }
+        // Forest 405 needs 2 mm² here, the foot norm's value differs.
+        let forest = set.id_for_code("405").unwrap();
+        assert!((areas[&forest] - SymbolMm2(2.0).square_metres(scale)).abs() < 1e-9);
     }
 
     #[test]

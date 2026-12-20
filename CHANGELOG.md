@@ -9,6 +9,21 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Hinzugefügt
 
 - Die Niederlande (ADR 0261): Schulhof-, Sprint- und Waldkarten für die europäischen Niederlande in ETRS89 / UTM 31N, alles von PDOK ohne Schlüssel. Gelände- und Oberflächenmodell des AHN (0,5 m, auf das 1-m-Raster gelesen; die Löcher unter Gebäuden werden vom Rand her bis 50 m aufgefüllt), die Luftbilder von Beeldmateriaal Nederland, die Gebäude der BAG sowie Landnutzung und Straßenflächen der BGT (Fahrbahnen, Wege, Plätze; Brücken, Tunnel, Hofflächen und trockene Gräben bleiben draußen); Wege aus dem OpenStreetMap-Auszug des Landes (1,35 GB). Der Umriss ist die Landesgrenze des Kadasters, vereinfacht auf 25 m, weil der Umriss von Geofabrik die deutsche Grenze um Hunderte Meter verfehlte. Eine Karte in Niedersachsen an der niederländischen Grenze fragt jetzt auch das niederländische Kataster. Keine Punktwolken und noch keine Genehmigungshinweise. Beispiele: die Utrechter Altstadt (Sprint) und die Kaapse Bossen bei Doorn (Wald).
+- Das MTBO-Beispiel `examples/mtbo-rauener-berge` hat jetzt seine Ebenen-Seiten (`layers.md`, `layers.en.md`) mit den Bildern der Grundkarte, der acht Kandidaten-Layer und der Raster-Vorlagen (#554).
+- Beispiel `examples/mtbo-rauener-berge`: eine MTBO-Waldkarte (ISMTBOM 2022, 1:10 000) der Rauener Berge mit echten Daten, Fahrklassen aus den OSM-Wegen, Trainingskarte, Prüfausdruck und OCAD-Dateien. Die synthetische MTBO-Vorschau bleibt als Beispiel aller acht Fahrklassen (#554).
+- MTBO: Der Symbolsatz enthält zusätzlich die Fahrsymbole 502.1, 823, 824, 825.1, 825.2, 826, 827 bis 830 und 841 der ISMTBOM 2022 Revision 4 mit dem Orange der Revision, in allen drei Kartenarten. Sie stehen zum Bearbeiten in Mapper bereit; der Kartenbau zeichnet sie nicht (#554, ADR 0258).
+
+- MTBO: Wege, die nur in einer Richtung befahren werden dürfen, bekommen den Einbahn-Pfeil 841 nahe beiden Enden, in Fahrtrichtung (#560, ADR 0259).
+
+### Geändert
+
+- Sachsen-Anhalt: Das Geländemodell (DGM1) wird wieder geladen. Der Dienst des LVermGeo nennt seine Coverage jetzt `ST_DGM1` statt `Coverage1`, die alte Kennung antwortete mit 404 „not found“ (#546).
+- MTBO: Der Rand der befestigten Fläche (501) und die Randlinie 501.1 sind wie in ISMTBOM 2022 Rev. 4 0,18 mm breit (vorher 0,14 und 0,20 mm) und die neue unbefestigte Fläche 501.4 (Braun 50 % mit gestricheltem Rand) steht in den Symbolsätzen (#560, ADR 0260). Die befestigte Fläche der Sprint- und Schulhofsätze ist Braun 50 % statt 30 %.
+- MTBO: Einbahnregelungen, Beschränkungen nach Fahrtrichtung oder Fahrspur (`bicycle:forward`, `bicycle:lanes:forward`) und Bedingungen schicken einen befahrbaren Weg nicht mehr zu den Prüfkandidaten. Der Weg wird mit seiner Fahrklasse gezeichnet; ein Einbahnweg trägt die Notiz `mtbo-access=one direction only, along the OSM way`. Ein Weg ohne offene Richtung, ein nicht lesbarer Wert oder eine Bedingung ohne Regel bleibt zur Prüfung (#554, ADR 0257).
+- MTBO: Die Trainingskarte wendet die Mindestbreiten und Mindestflächen der ISMTBOM 2022 Revision 4 auf die Flächensymbole 213, 214, 401 bis 406, 501, 520 bis 522 und 709 an (vorher: 401, 402, 403, 521).
+
+- Scheitert ein Download an einem vorübergehenden Dienstausfall (5xx, 408, 429, Zeitüberschreitung), verweist die Fehlermeldung auf die bekannten Ausfälle auf <https://freemapper.de/> (#493, ADR 0180). Der Text steht in allen 21 Sprachen.
+- README: Die Fußnote „Einschränkungen“ der Länder-Tabelle wurde als Listenpunkt gesetzt, jetzt mit maskiertem Stern. Die Kurzübersicht verweist für die Bundesländer auf die Tabellen, statt sie ein zweites Mal aufzuzählen. Die Werkzeugkette ist eine nummerierte Liste, und zwei lange Absätze sind geteilt. Die Länder-Tabelle nennt je Land nur noch Kartenarten, Hauptquelle und Einschränkungen und verweist für die Einzelheiten auf das Handbuch. Die Hinweise der Bundesländer-Tabelle nennen nur noch, was für die Nutzung zählt (UTM-Zone, Alter der Daten, Downloadgrößen, Einschränkungen).
 
 ## [0.36.0] - 2026-12-17
 

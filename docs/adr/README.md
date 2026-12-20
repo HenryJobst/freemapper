@@ -47,6 +47,10 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | Number | Title | Status | Date |
 |---|---|---|---|
 | [0261](0261-netherlands-on-pdok.md) | The Netherlands as a region adapter on PDOK | Accepted | 2026-12-20 |
+| [0260](0260-border-of-the-paved-area-in-the-mtbo-sets.md) | Paved and unpaved area in the MTBO sets | Accepted, extends ADR 0258 | 2026-12-20 |
+| [0259](0259-one-way-chevrons-on-mtbo-ways.md) | One-way chevrons on MTBO ways | Accepted, extends ADR 0257 and ADR 0258 | 2026-12-19 |
+| [0258](0258-ismtbom-riding-symbols-from-the-published-dimensions.md) | ISMTBOM riding symbols from the published dimensions | Accepted, extends ADR 0252 | 2026-12-19 |
+| [0257](0257-mtbo-access-by-direction-lane-and-condition.md) | MTBO access by direction, lane and condition | Accepted, extends ADR 0252 | 2026-12-19 |
 | [0256](0256-area-page-takes-the-signage-look.md) | The area page takes the signage look of the suite | Accepted | 2026-12-16 |
 | [0255](0255-sweden-ndsm-from-laser-points.md) | Sweden: the nDSM from the laser point clouds | Accepted | 2026-12-16 |
 | [0254](0254-sweden-orthophoto-and-buildings.md) | Sweden: orthophoto and buildings of Lantmäteriet | Accepted, replaces ADR 0202 and ADR 0206 for Sweden | 2026-12-16 |

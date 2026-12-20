@@ -6,13 +6,13 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-5000%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-255k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-5000%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-260k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-250%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-260%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
-[![KI-Aufwand (Claude API): 4.756 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-4.756%20%24-8A2BE2)](docs/ai-cost/history.csv)
+[![KI-Aufwand (Claude API): 4.808 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-4.808%20%24-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Trainingskarte Viktoriapark, Berlin-Kreuzberg, von freemapper erzeugt" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (Sprint 1:4000), von freemapper aus offenen Daten erzeugt. Das Bild ist die Trainingskarte, die man so drucken und laufen kann; ein Klick zeigt sie in voller Größe, als <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> zum Drucken. Der <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">Prüfausdruck</a> zeigt alle Kandidaten lagetreu; mehr unter <a href="examples/README.md">Beispiele</a>.</sub></p>
@@ -58,10 +58,10 @@ in OOM oder OCAD.
   [Gebiet im Browser wählen](#gebiet-im-browser-wählen) und
   [Gebiet in der Desktop-Anwendung wählen](#gebiet-in-der-desktop-anwendung-wählen)), oder über KI-Agenten
   (MCP-Server).
-- Regionen: Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, Saarland, Baden-Württemberg, Bremen und Bayern (Open Data von LGB,
-  Geoportal Berlin, GeoSN, LVermGeo, LGV, HVBG, LVermGeo SH, LAiV M-V, Geobasis NRW, LGLN, LVermGeo RP, LVGL, LGL,
-  dem Landesamt GeoInformation Bremen und der Bayerischen Vermessungsverwaltung);
-  Schulhofkarten 1:1000, Sprintkarten 1:500 bis 1:8000 (üblich 1:3000, 1:4000, 1:5000; 1:5000 steht nicht in der Norm, freemapper-print warnt dort) und Waldkarten 1:5000 bis 1:25 000 (üblich 1:7500, 1:10 000, 1:15 000).
+- Regionen: die 15 nutzbaren Bundesländer und weitere Länder, siehe [Unterstützte Länder](#unterstützte-länder).
+  Die Datenquellen je Bundesland stehen unter [Regionen](#regionen).
+- Kartenarten: Schulhofkarten 1:1000, Sprintkarten 1:500 bis 1:8000 (üblich 1:3000, 1:4000, 1:5000; 1:5000 steht nicht
+  in der Norm, freemapper-print warnt dort) und Waldkarten 1:5000 bis 1:25 000 (üblich 1:7500, 1:10 000, 1:15 000).
 - Beispiele: je Bundesland ein fertiges Projekt mit OOM-Karte, OCAD-Ausgangsstand und PDF, siehe
   [Beispiele](#beispiele).
 
@@ -70,19 +70,19 @@ in OOM oder OCAD.
 | Land | Stand | Gebiet |
 |---|---|---|
 | Deutschland\* | nutzbar | 15 von 16 Bundesländern; Thüringen ist eine Vorschau ohne Gelände ([Tabelle](#regionen)) |
-| Polen | nutzbar | Sprint- und Waldkarten für ganz Polen: Höhenmodell, Luftbild, Gebäude und Landnutzung von GUGiK (Kataster EGiB), Genehmigungshinweise; [Beispiele](examples/international.md#polen) |
-| Schweden\* | nutzbar | Höhenmodell, Laserpunktwolken, Luftbild und Gebäude der Lantmäteriet (kostenloses Geotorget-Konto); Wege aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Naturvårdsverket) und Denkmälern (Riksantikvarieämbetet); [Beispiele](examples/international.md#schweden) |
-| Tschechien | nutzbar | Karten für ganz Tschechien: Höhenmodell, Oberflächenmodell, Luftbild, Gebäude (RÚIAN) und Landnutzung (ZABAGED) vom ČÚZK; Genehmigungshinweise (Schutzgebiete, Verwaltungseinheiten, Denkmäler); [Beispiele](examples/international.md#tschechien) |
-| Schweiz | nutzbar | Karten für die ganze Schweiz und Liechtenstein: Geländemodell, Oberflächenmodell und Luftbild der swisstopo (offen, ohne Schlüssel); Bodenbedeckung aus swissTLM3D (Fels, Geröll und Blockfelder als Kartenobjekte); Laser-Punktwolken für die Vegetation von Waldkarten; Gebäude aus swissTLM3D, Wege aus OpenStreetMap, Genehmigungshinweise zu Schutzgebieten (BAFU), Kanton und Gemeinde sowie Kulturgütern; Programmtexte auch auf Französisch und Italienisch; [Beispiele](examples/international.md#schweiz) |
-| Österreich\* | nutzbar | Karten für ganz Österreich: Geländemodell und Oberflächenmodell des BEV (offen, ohne Schlüssel), Luftbild von basemap.at; Gebäude in Tirol und Wien von den Landesdiensten, sonst vom BEV; Wege und Landnutzung aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (Umweltbundesamt), Bundesland, Bezirk und Gemeinde (Statistik Austria) und ein Hinweis zu Denkmälern; [Beispiele](examples/international.md#österreich) |
-| Großbritannien\* | nutzbar | Schulhof-, Sprint- und Waldkarten aus regionalen OpenStreetMap-Auszügen. Gelände aus 1-m-LiDAR in England und Wales sowie verfügbaren 0,5-m-Kacheln in Schottland. Wo LiDAR fehlt, greift freemapper auf OS Terrain 50 zurück. Genehmigungshinweise nennen örtliche Verwaltungen, SSSI-Schutzgebiete, Scheduled Monuments und Listed Buildings. Kein Luftbild; [Beispiele](examples/international.md#england) |
-| Frankreich | nutzbar | Schulhof-, Sprint- und Waldkarten für das Mutterland und Korsika: Gelände- und Oberflächenmodell (LiDAR HD), Luftbild, Gebäude und Landnutzung vom IGN (offen, ohne Schlüssel); Punktwolken für die Vegetation von Waldkarten; Wege aus OpenStreetMap; Genehmigungshinweise zu Schutzgebieten (INPN), Staats- und Gemeindewäldern (ONF), Denkmälern und Stätten (Géoportail de l'Urbanisme) sowie Region, Département und Gemeinde; [Beispiele](examples/international.md#frankreich) |
-| Spanien* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland, die Balearen und die Kanarischen Inseln: IGN-PNOA mit MDT02-Höhendaten (manueller Download) und 5-m-Ersatzmodell; MDS02 für Oberflächenmodell/nDSM (manueller Download); Gebäude aus dem staatlichen oder regionalen Kataster; Wege und Landnutzung aus OpenStreetMap; noch ohne Genehmigungshinweise; [Beispiele](examples/international.md#spanien) |
-| Nordirland* | nutzbar | Schulhof-, Sprint- und Waldkarten: Gelände aus dem 1-m-LiDAR von OpenDataNI, wo es beflogen wurde (entlang vieler Flüsse, Belfast, Lough Neagh), sonst aus dem 50-m-Höhenmodell der OSNI (offen, ohne Schlüssel) und damit grob; die Karte warnt mit dem groben Anteil. Gebäude, Wege und Landnutzung aus OpenStreetMap; kein Luftbild. Genehmigungshinweise mit Council, Schutzgebieten der NIEA und Denkmälern der Historic Environment Division; [Beispiele](examples/international.md#nordirland) |
-| Portugal* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland: Luftbild und Landnutzung von der DGT (offen, ohne Schlüssel); das 2-m-Geländemodell der DGT laden Sie nach einer kostenlosen Anmeldung selbst herunter; Gebäude und Wege aus OpenStreetMap; noch ohne Genehmigungshinweise; [Beispiele](examples/international.md#portugal) |
-| Niederlande* | nutzbar | Schulhof-, Sprint- und Waldkarten für die europäischen Niederlande: Gelände- und Oberflächenmodell (AHN, 0,5 m), Luftbild, Gebäude (BAG), Landnutzung und Straßen (BGT) von PDOK (offen, ohne Schlüssel); Wege aus OpenStreetMap; keine Punktwolken, noch keine Genehmigungshinweise |
+| Polen | nutzbar | Sprint- und Waldkarten für ganz Polen mit Daten von GUGiK (Kataster EGiB) und Genehmigungshinweisen. [Handbuch](docs/manual/de.md#polen), [Beispiele](examples/international.md#polen) |
+| Schweden\* | nutzbar | Daten der Lantmäteriet (kostenloses Geotorget-Konto nötig), Wege aus OpenStreetMap, Genehmigungshinweise zu Schutzgebieten und Denkmälern. [Handbuch](docs/manual/de.md#schweden), [Beispiele](examples/international.md#schweden) |
+| Tschechien | nutzbar | Karten für ganz Tschechien mit Daten des ČÚZK und Genehmigungshinweisen. [Handbuch](docs/manual/de.md#tschechien), [Beispiele](examples/international.md#tschechien) |
+| Schweiz | nutzbar | Karten für die ganze Schweiz und Liechtenstein mit offenen Daten der swisstopo (ohne Schlüssel) und Genehmigungshinweisen. Programmtexte auch auf Französisch und Italienisch. [Handbuch](docs/manual/de.md#schweiz), [Beispiele](examples/international.md#schweiz) |
+| Österreich\* | nutzbar | Karten für ganz Österreich mit offenen Daten des BEV, Luftbild von basemap.at und Genehmigungshinweisen. [Handbuch](docs/manual/de.md#österreich), [Beispiele](examples/international.md#österreich) |
+| Großbritannien\* | nutzbar | Schulhof-, Sprint- und Waldkarten für England, Wales und Schottland aus OpenStreetMap und LiDAR, mit Genehmigungshinweisen. Kein Luftbild. [Handbuch](docs/manual/de.md#großbritannien), [Beispiele](examples/international.md#england) |
+| Frankreich | nutzbar | Schulhof-, Sprint- und Waldkarten für das Mutterland und Korsika mit offenen Daten des IGN, Punktwolken für die Vegetation und Genehmigungshinweisen. [Handbuch](docs/manual/de.md#frankreich), [Beispiele](examples/international.md#frankreich) |
+| Spanien\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland, die Balearen und die Kanarischen Inseln mit Daten des IGN. Das 2-m-Gelände lädt man optional von Hand, sonst gilt ein 5-m-Modell. Noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#spanien), [Beispiele](examples/international.md#spanien) |
+| Nordirland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände aus LiDAR, wo es beflogen wurde, sonst aus einem groben 50-m-Modell. Kein Luftbild, Genehmigungshinweise vorhanden. [Handbuch](docs/manual/de.md#nordirland), [Beispiele](examples/international.md#nordirland) |
+| Portugal\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland. Das Geländemodell lädt man nach einer kostenlosen Anmeldung selbst herunter. Noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#portugal), [Beispiele](examples/international.md#portugal) |
+| Niederlande\* | nutzbar | Schulhof-, Sprint- und Waldkarten für die europäischen Niederlande mit offenen Daten von PDOK (ohne Schlüssel). Noch ohne Punktwolken und Genehmigungshinweise. [Handbuch](docs/manual/de.md#niederlande), [Beispiele](examples/international.md#niederlande) |
 
-* Einschränkungen:
+\* Einschränkungen:
 
 - Deutschland: Thüringen ohne Geländemodell, weil der Höhenserver des Landes offline ist.
 - Schweden: nötig ist ein kostenloses Geotorget-Konto; das nDSM entsteht aus den Laserpunkten.
@@ -97,15 +97,15 @@ Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https:
 
 ## Die freemapper-Suite
 
-freemapper ist der erste Schritt einer Werkzeugkette für Orientierungslauf-Karten. Zwei Folgeprojekte
-sind in Entwicklung:
+freemapper ist der erste Schritt einer Werkzeugkette für Orientierungslauf-Karten. Die letzten beiden Schritte sind
+eigene Projekte und noch in Entwicklung:
 
-- freemapper liefert den Ausgangsstand der Karte,
-- die Karte zeichnet man in OOM,
-- [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan) legt die Bahnen in einem
-  Editor im Browser und prüft sie gegen die Wettkampfbestimmungen,
-- [freemapper-print](https://github.com/HenryJobst/freemapper-print) druckt die Kartenblätter, ein Blatt je
-  Bahn, mit Bahnaufdruck und Postenbeschreibung.
+1. freemapper liefert den Ausgangsstand der Karte.
+2. Die Karte zeichnet man in OOM.
+3. [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan) legt die Bahnen in einem
+   Editor im Browser und prüft sie gegen die Wettkampfbestimmungen.
+4. [freemapper-print](https://github.com/HenryJobst/freemapper-print) druckt die Kartenblätter, ein Blatt je
+   Bahn, mit Bahnaufdruck und Postenbeschreibung.
 
 Code, den mehrere dieser Programme brauchen, liegt in einer gemeinsamen Bibliothek:
 [freemapper-core](https://github.com/HenryJobst/freemapper-core). Das sind kleine Rust-Crates, zum Beispiel
@@ -172,7 +172,9 @@ Auf der Seite sucht man einen Ort oder zeichnet ein Rechteck oder Polygon. Der H
 OpenStreetMap oder das Luftbild des Bundeslandes. Die Seite zeigt die Größe mit Puffer und den
 geschätzten Download. Ein Papierrahmen von A6 bis A2 zeigt, wie viel Gelände ein Blatt im gewählten Maßstab
 abdeckt; der nächste Lauf schreibt übernommene Rahmen als
-ausgeblendete Vorlagenkarte neben die Karte, und eine neu geschriebene Karte nennt sie ([Handbuch, Kapitel 6](docs/manual/de.md#papierrahmen)). „Speichern“ legt das Projekt an. Darunter erzeugt „Karte erzeugen“ die Karte mit den
+ausgeblendete Vorlagenkarte neben die Karte, und eine neu geschriebene Karte nennt sie ([Handbuch, Kapitel 6](docs/manual/de.md#papierrahmen)).
+
+„Speichern“ legt das Projekt an. Darunter erzeugt „Karte erzeugen“ die Karte mit den
 Optionen OCAD, PDF, Prüfausdruck, Trainingskarte, Maßstabsleiste, Quellenangabe und „nur Zwischenspeicher“, zeigt den
 Fortschritt, lässt sich abbrechen und öffnet am Ende den Ordner. Ein Terminal braucht man dafür nicht. Die
 Seite läuft nur auf diesem Rechner (127.0.0.1). Mehr im
@@ -371,21 +373,21 @@ freemapper run vorstadt
 | Bundesland | Daten | nDOM-Vorlage | Hinweise |
 |---|---|---|---|
 | Brandenburg | LGB, auch das vollständige ALKIS; Stadtbäume von Potsdam und Frankfurt (Oder) | Laser-nDOM, 0,2 m | Mauern, Zäune, Hecken und Brücken aus dem vollständigen ALKIS und die Bäume von Potsdam und Frankfurt (Oder) |
-| Berlin | LGB, ALKIS, Baumkataster, K5, Straßenbefahrung und Register vom Geoportal Berlin | aus dem bildbasierten Oberflächenmodell, 0,2 m | Plätze nur als Kandidaten; vermessene Grünstreifen aus den Straßenflächen ausgeschnitten; Überdachungen als Kartenobjekte; Treppen, Mauern, Zäune, Hecken, Bäume, Bordsteine, Geländer, Möblierung, Laternen und Brunnen als Kandidaten; Karte 1:5000 (K5) als Vorlage |
-| Sachsen | GeoSN | DOM1 − DGM1, 1 m | Plätze nur als Kandidaten; Straßenflächen mit Grünstreifen; keine Lage unter der Erdoberfläche; Bäume aus dem Baumkataster von Leipzig |
-| Sachsen-Anhalt | LVermGeo | DOM1 − DGM1, 1 m | Karte in UTM-Zone 32 (EPSG:25832); Plätze nur als Kandidaten; Straßenflächen mit Grünstreifen; Felswände, Felsen, Quellen, Dämme, Denkmäler, kleine Wasserläufe und auf Waldkarten fehlende Wege als Kandidaten aus dem Landschaftsmodell (ATKIS Basis-DLM) |
-| Hamburg | LGV | bDOM − DGM1, 1 m (Stand 2022) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle älter als das Luftbild (2026); Straßenbäume mit Kronendurchmesser aus dem Straßenbaumkataster; Geländer, Zäune, Mauern, Bordsteine und Treppen aus der Feinkartierung |
-| Hessen | HVBG (auch das vollständige ALKIS und das Landschaftsmodell) | DOM1 − DGM1, 1 m (Laserscan) | Karte in UTM-Zone 32 (EPSG:25832); Luftbild im Sommer beflogen; Plätze nur als Kandidaten; Straßenflächen mit Grünstreifen; vermessene Treppen aus dem vollständigen ALKIS; Quellen, Felsen, Türme, Denkmäler, kleine Wasserläufe und auf Waldkarten fehlende Wege als Kandidaten aus dem Landschaftsmodell (ATKIS Basis-DLM); Bäume aus dem Baumkataster von Frankfurt am Main |
-| Schleswig-Holstein | LVermGeo SH | bDOM − DGM1, 1 m (bildbasiert) | Karte in UTM-Zone 32 (EPSG:25832); Luftbild je nach Gebiet unbelaubt oder belaubt; Oberflächenmodell als ganze Kacheln (105 MB je km²); Wälle, kleine Wasserläufe und auf Waldkarten fehlende Fahrwege als Kandidaten aus dem Landschaftsmodell (ATKIS Basis-DLM); Bäume aus den Baumkatastern von Lübeck, Kiel und Norderstedt |
+| Berlin | LGB, ALKIS, Baumkataster, K5, Straßenbefahrung und Register vom Geoportal Berlin | aus dem bildbasierten Oberflächenmodell, 0,2 m | Plätze nur als Kandidaten; Überdachungen als Kartenobjekte; Treppen, Mauern, Zäune, Hecken, Bäume und weiteres Straßenzubehör als Kandidaten; Karte 1:5000 (K5) als Vorlage |
+| Sachsen | GeoSN | DOM1 − DGM1, 1 m | Plätze nur als Kandidaten; Straßenflächen mit Grünstreifen; Bäume aus dem Baumkataster von Leipzig |
+| Sachsen-Anhalt | LVermGeo | DOM1 − DGM1, 1 m | Karte in UTM-Zone 32 (EPSG:25832); Plätze nur als Kandidaten; Felswände, Quellen, Dämme und weitere Einzelobjekte als Kandidaten aus dem Landschaftsmodell (ATKIS Basis-DLM) |
+| Hamburg | LGV | bDOM − DGM1, 1 m (Stand 2022) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle älter als das Luftbild (2026); Straßenbäume mit Kronendurchmesser; Geländer, Zäune, Mauern, Bordsteine und Treppen aus der Feinkartierung |
+| Hessen | HVBG (auch das vollständige ALKIS und das Landschaftsmodell) | DOM1 − DGM1, 1 m (Laserscan) | Karte in UTM-Zone 32 (EPSG:25832); Luftbild im Sommer beflogen; Plätze nur als Kandidaten; vermessene Treppen aus dem ALKIS; Einzelobjekte aus dem Landschaftsmodell als Kandidaten; Bäume aus dem Baumkataster von Frankfurt am Main |
+| Schleswig-Holstein | LVermGeo SH | bDOM − DGM1, 1 m (bildbasiert) | Karte in UTM-Zone 32 (EPSG:25832); Luftbild je nach Gebiet unbelaubt oder belaubt; Oberflächenmodell als ganze Kacheln (105 MB je km²); Wälle, Wasserläufe und Fahrwege als Kandidaten; Bäume aus Lübeck, Kiel und Norderstedt |
 | Mecklenburg-Vorpommern | LAiV M-V (auch das vollständige ALKIS und das Landschaftsmodell) | DOM1 − DGM1, 1 m | Luftbild als Farbpalette (256 Farben); Höhenmodelle nur innerhalb der Landeskacheln; Treppen, Mauern und Brücken aus dem vollständigen ALKIS |
-| Nordrhein-Westfalen | Geobasis NRW (auch das vollständige ALKIS) | DOM1 − DGM1, 1 m (Laserscan) | Karte in UTM-Zone 32 (EPSG:25832); OSM aus den Auszügen der Regierungsbezirke; Mauern, Stützmauern, Treppen, Böschungsoberkanten, Brücken und Einzelbäume aus dem vollständigen ALKIS; Bäume aus den Baumkatastern von Köln und Dortmund |
+| Nordrhein-Westfalen | Geobasis NRW (auch das vollständige ALKIS) | DOM1 − DGM1, 1 m (Laserscan) | Karte in UTM-Zone 32 (EPSG:25832); OSM aus den Auszügen der Regierungsbezirke; Mauern, Treppen, Brücken und Einzelbäume aus dem ALKIS; Bäume aus den Baumkatastern von Köln und Dortmund |
 | Niedersachsen | LGLN (auch das vollständige ALKIS) | DOM1 − DGM1, 1 m (Laserscan) | Karte in UTM-Zone 32 (EPSG:25832); Oberflächenmodell oft Jahre älter als das Luftbild; Brücken, Brunnen und Mauern aus dem vollständigen ALKIS |
-| Rheinland-Pfalz | LVermGeo RP (auch das Landschaftsmodell) | DOM1 − DGM1, 1 m (Laserscan) | Karte in UTM-Zone 32 (EPSG:25832); Luftbild im Sommer beflogen, als Flugdatum gilt das Erstellungsdatum; Luftbild jenseits der Landesgrenze weiß; Denkmäler, Wasserläufe und Waldwege als Kandidaten aus dem Landschaftsmodell |
+| Rheinland-Pfalz | LVermGeo RP (auch das Landschaftsmodell) | DOM1 − DGM1, 1 m (Laserscan) | Karte in UTM-Zone 32 (EPSG:25832); Luftbild im Sommer beflogen (als Flugdatum gilt das Erstellungsdatum), jenseits der Landesgrenze weiß; Denkmäler, Wasserläufe und Waldwege als Kandidaten aus dem Landschaftsmodell |
 | Saarland | LVGL | DOM1 − DGM1, 1 m (Laserscan 2025) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle als 1-km-Kacheln aus den Landkreis-Archiven; Vorlagen jenseits der Landesgrenze leer |
 | Baden-Württemberg | LGL | nDOM1, 1 m (aus den Luftbildern eines Sommerflugs) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle als 1-km-Kacheln aus den 2-km-Archiven; Luftbild jenseits der Landesgrenze weiß; das Kataster kennt keine Überdachungen |
-| Bremen | Landesamt GeoInformation Bremen, auch das vollständige ALKIS | DOM1 − DGM1, 1 m (Laserscan 2017, Bremerhaven 2015) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle acht bis zehn Jahre älter als das Luftbild; Luftbild jenseits der Landesgrenze weiß, Vorlagen dort leer; Treppen, Stützmauern, Böschungen und Brücken aus dem vollständigen ALKIS |
-| Bayern | Bayerische Vermessungsverwaltung; Gebäude aus den LoD2-Kacheln, Nutzung aus den Dateien der Kreise | DOM20 − DGM1, auf 1 m verkleinert (aus den Luftbildern des Bildflugs) | Karte in UTM-Zone 32 (EPSG:25832), auch östlich von 12° O; das Kataster hat keinen Dienst, freemapper lädt Dateien: je 2-km-Kachel der Gebäude 3 bis 160 MB, je Kreis 2 bis 13 MB Nutzung; Oberflächenmodell etwa 45 MB je km² des Kartengebiets; keine Treppen, Mauern und Böschungen aus dem Kataster; Quellen, Höhlen, Türme, Brunnen, Denkmäler und auf Waldkarten fehlende Wege als Kandidaten aus dem Landschaftsmodell (ATKIS Basis-DLM) |
-| Thüringen (Vorschau, ohne Gelände) | TLBG (GDI-Th), CC BY 4.0; Gebäude und Landnutzung aus dem vereinfachten ALKIS (WFS) | noch keines: Der Download-Host des Landes zeigt nur eine Wartungsseite, und das Land hat kein WCS | Luftbild (WMS, 5000 px) und Kataster laufen; die Karte hat kein Gelände, der Lauf meldet das einmal, eine Waldkarte ist nicht möglich; das Geländemodell folgt, wenn der Host wieder antwortet (ADR 0226, 0227) |
+| Bremen | Landesamt GeoInformation Bremen, auch das vollständige ALKIS | DOM1 − DGM1, 1 m (Laserscan 2017, Bremerhaven 2015) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle acht bis zehn Jahre älter als das Luftbild; Luftbild jenseits der Landesgrenze weiß, Vorlagen dort leer; Treppen, Stützmauern und Brücken aus dem ALKIS |
+| Bayern | Bayerische Vermessungsverwaltung; Gebäude aus den LoD2-Kacheln, Nutzung aus den Dateien der Kreise | DOM20 − DGM1, auf 1 m verkleinert (aus den Luftbildern des Bildflugs) | Karte in UTM-Zone 32 (EPSG:25832), auch östlich von 12° O; das Kataster hat keinen Dienst, freemapper lädt Dateien: Gebäude 3 bis 160 MB je 2-km-Kachel, Nutzung 2 bis 13 MB je Kreis, Oberflächenmodell etwa 45 MB je km²; keine Treppen, Mauern und Böschungen aus dem Kataster |
+| Thüringen (Vorschau, ohne Gelände) | TLBG (GDI-Th), CC BY 4.0; Gebäude und Landnutzung aus dem vereinfachten ALKIS (WFS) | noch keines (der Download-Host des Landes zeigt nur eine Wartungsseite) | Luftbild und Kataster laufen; die Karte hat kein Gelände, der Lauf meldet das einmal, eine Waldkarte ist nicht möglich; das Geländemodell folgt, wenn der Host wieder antwortet (ADR 0226, 0227) |
 
 In jedem Bundesland außer Sachsen und Sachsen-Anhalt sind die ALKIS-Überdachungen Kartenobjekte und die
 Durchfahrten Kandidaten. An einer Grenze zwischen Bundesländern fragt freemapper das Kataster beider Bundesländer ab und liest beide

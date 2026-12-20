@@ -5,6 +5,7 @@
 | `ISSprOM 2019_4000.omap` | OpenOrienteering Mapper, `symbol sets/4000/ISSprOM 2019_4000.omap`, commit `eae21b05851495923ac245fdf4b89cf575df38ce` (2025-05-18), https://github.com/OpenOrienteering/mapper; colour table changed by freemapper (see below) | GPL-3.0 (OpenOrienteering Mapper: README and COPYING say version 3, its source files "version 3 or later"; we take the narrower) |
 | `ISOM 2017-2_15000.omap` | OpenOrienteering Mapper, `symbol sets/15000/ISOM 2017-2_15000.omap`, commit `eae21b05851495923ac245fdf4b89cf575df38ce` (2025-05-18), https://github.com/OpenOrienteering/mapper; colour table changed by freemapper (see below) | GPL-3.0 (OpenOrienteering Mapper: README and COPYING say version 3, its source files "version 3 or later"; we take the narrower) |
 | `ismtbom-additions.xml` | freemapper implementation of the published ISMTBOM 2022 Rev. 4 dimensions for 815–822, plus candidate symbol 996 | AGPL-3.0-or-later |
+| `ismtbom-riding-additions.xml` | freemapper implementation of the published ISMTBOM 2022 Rev. 4 dimensions for 502.1, 823, 824, 825.1, 825.2, 826, 827–830 and 841, with the colours of the base set as placeholders; the orange (60 % magenta, 100 % yellow) is added to the colour table | AGPL-3.0-or-later |
 | `isom-aliases.toml` | freemapper: the ISSprOM codes of the build modules and the ISOM 2017-2 code that draws them on a forest map | AGPL-3.0-or-later |
 | `school-2019-additions.xml` | freemapper, drawn after the IOF "Symbol Set for School Orienteering Maps 2019" | AGPL-3.0-or-later |
 | `sheet-additions.xml` | freemapper: the sheet symbols 991 to 994 of the peripheral information | AGPL-3.0-or-later |
@@ -53,7 +54,7 @@ SHA-256 of the changed file: `fc22868d9b02f8ef293dd1c9bcafc01ddaca5eb83840faf0b2
 ## MTBO preview
 
 The starter set reuses the licensed background of the selected kind. It uses our own Mapper XML for
-the riding symbols 815–822, a 0.18 mm casing for paved road 502 and a 0.12 mm blue north line for forest maps. The scale and dimensions
+the riding symbols 815–822 and the symbols of 502.1, 823 to 830 and 841, a 0.18 mm casing for paved road 502 and a 0.12 mm blue north line for forest maps. The scale and dimensions
 come from sections 3.1, 4.1 and 4.8 of [ISMTBOM 2022 Revision 4](https://www.orienteeringaustria.at/wp-content/uploads/2025/04/ISMTBOM-2022-Revision-4-January-2025.pdf).
 The IOF document carries CC BY-ND 4.0. The distributed XML expresses the measurements and contains
 no imported PDF graphics or OCAD symbol files. Symbol 996 is a freemapper survey aid.

@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Vorschau und PDF jedes Beispiels zeigen die Trainingskarte, die man so drucken und laufen kann. **Kartenobjekte** stehen in der OOM-Karte, **Kandidaten** sind, was unsicher bleibt, **Symbole** zählt die verschiedenen Symbole.
+Vorschau und PDF jedes Beispiels zeigen die Trainingskarte, die man so drucken und laufen kann. Kartenobjekte stehen in der OOM-Karte, Kandidaten sind, was unsicher bleibt, Symbole zählt die verschiedenen Symbole.
 
 ## Sprintkarten
 
@@ -47,6 +47,15 @@ Waldkarten (ISOM 2017-2) im Maßstab 1:10 000 für ein schnelles Training im Wal
 | <a href="baden-wuerttemberg-koenigstuhl/preview.webp"><img src="baden-wuerttemberg-koenigstuhl/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="baden-wuerttemberg-koenigstuhl/baden-wuerttemberg-koenigstuhl-training.pdf">PDF</a> · <a href="baden-wuerttemberg-koenigstuhl/baden-wuerttemberg-koenigstuhl-candidates.pdf">Prüfausdruck</a> · <a href="baden-wuerttemberg-koenigstuhl/layers.md">Ebenen</a> | Baden-Württemberg | [Königstuhl, Heidelberg](baden-wuerttemberg-koenigstuhl/): Hausberg von Heidelberg mit Sternwarte und vielen Wegen | 363 | 75 | 28 |
 | <a href="bremen-buergerpark/preview.webp"><img src="bremen-buergerpark/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="bremen-buergerpark/bremen-buergerpark-training.pdf">PDF</a> · <a href="bremen-buergerpark/bremen-buergerpark-candidates.pdf">Prüfausdruck</a> · <a href="bremen-buergerpark/layers.md">Ebenen</a> | Bremen | [Bürgerpark und Stadtwald](bremen-buergerpark/): flacher Park und Wald mit Gräben, Seen und dichtem Wegenetz | 1182 | 690 | 32 |
 | <a href="bayern-schmausenbuck/preview.webp"><img src="bayern-schmausenbuck/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="bayern-schmausenbuck/bayern-schmausenbuck-training.pdf">PDF</a> · <a href="bayern-schmausenbuck/bayern-schmausenbuck-candidates.pdf">Prüfausdruck</a> · <a href="bayern-schmausenbuck/layers.md">Ebenen</a> | Bayern | [Schmausenbuck, Nürnberger Reichswald](bayern-schmausenbuck/): Sandsteinhügel im Reichswald über dem Tiergarten, Hänge mit dichtem Wegenetz, zwei Stromtrassen | 372 | 165 | 37 |
+
+## MTBO-Karten
+
+MTBO-Karten (ISMTBOM 2022, Maßstab 1:10 000, `--sport mtbo`): die erste Zeile zeigt echte Daten, die zweite, die MTBO-Vorschau, ist ein synthetisches Beispiel mit erfundener Geometrie, das alle acht Fahrklassen zeigt.
+
+| Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
+|---|---|---|---:|---:|---:|
+| <a href="mtbo-rauener-berge/preview.webp"><img src="mtbo-rauener-berge/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="mtbo-rauener-berge/mtbo-rauener-berge-training.pdf">PDF</a> · <a href="mtbo-rauener-berge/mtbo-rauener-berge-candidates.pdf">Prüfausdruck</a> · <a href="mtbo-rauener-berge/layers.md">Ebenen</a> | Wald (MTBO) | [Rauener Berge und Markgrafensteine, MTBO](mtbo-rauener-berge/): dasselbe Gebiet wie die Waldkarte in Brandenburg, mit den Fahrklassen 815–822 aus den OSM-Wegen | 220 | 681 |       38 |
+| <a href="mtbo-preview/mtbo-preview-training.pdf">PDF</a> · <a href="mtbo-preview/mtbo-preview-candidates.pdf">Prüfausdruck</a> | Wald (MTBO) | [MTBO-Vorschau](mtbo-preview/): die acht Fahrklassen 815–822, breit links und schmal rechts, dazu Straße, Nordlinie und Höhenlinien | 106 | 76 | 31 |
 
 ## Mehr
 

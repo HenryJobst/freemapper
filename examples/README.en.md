@@ -2,7 +2,7 @@
 
 [Deutsch](README.md)
 
-The preview and the PDF of each example show the training map, ready to print and run on. **Map objects** are on the OOM map, **candidates** are what stays uncertain, **symbols** counts the different symbols.
+The preview and the PDF of each example show the training map, ready to print and run on. Map objects are on the OOM map, candidates are what stays uncertain, symbols counts the different symbols.
 
 ## Sprint maps
 
@@ -47,6 +47,15 @@ Forest maps (ISOM 2017-2) at 1:10 000 for a quick training in a forest, one area
 | <a href="baden-wuerttemberg-koenigstuhl/preview.webp"><img src="baden-wuerttemberg-koenigstuhl/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="baden-wuerttemberg-koenigstuhl/baden-wuerttemberg-koenigstuhl-training.pdf">PDF</a> · <a href="baden-wuerttemberg-koenigstuhl/baden-wuerttemberg-koenigstuhl-candidates.pdf">check print</a> · <a href="baden-wuerttemberg-koenigstuhl/layers.en.md">layers</a> | Baden-Württemberg | [Königstuhl, Heidelberg](baden-wuerttemberg-koenigstuhl/): Heidelberg's own mountain, with an observatory and many paths | 363 | 75 | 28 |
 | <a href="bremen-buergerpark/preview.webp"><img src="bremen-buergerpark/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="bremen-buergerpark/bremen-buergerpark-training.pdf">PDF</a> · <a href="bremen-buergerpark/bremen-buergerpark-candidates.pdf">check print</a> · <a href="bremen-buergerpark/layers.en.md">layers</a> | Bremen | [Bürgerpark and Stadtwald](bremen-buergerpark/): a flat park and forest with ditches, lakes and a dense path network | 1182 | 690 | 32 |
 | <a href="bayern-schmausenbuck/preview.webp"><img src="bayern-schmausenbuck/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="bayern-schmausenbuck/bayern-schmausenbuck-training.pdf">PDF</a> · <a href="bayern-schmausenbuck/bayern-schmausenbuck-candidates.pdf">check print</a> · <a href="bayern-schmausenbuck/layers.en.md">layers</a> | Bavaria | [Schmausenbuck, Nürnberger Reichswald](bayern-schmausenbuck/): a sandstone hill in the Reichswald above the zoo of Nuremberg, slopes with a dense path network, two power lines | 372 | 165 | 37 |
+
+## MTBO maps
+
+MTBO maps (ISMTBOM 2022, scale 1:10000, `--sport mtbo`): the first row uses real data, the second, the MTBO preview, is a synthetic example with invented geometry that shows all eight riding classes.
+
+| Preview | Map kind | Area | Map objects | Candidates | Symbols |
+|---|---|---|---:|---:|---:|
+| <a href="mtbo-rauener-berge/preview.webp"><img src="mtbo-rauener-berge/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="mtbo-rauener-berge/mtbo-rauener-berge-training.pdf">PDF</a> · <a href="mtbo-rauener-berge/mtbo-rauener-berge-candidates.pdf">Check print</a> · <a href="mtbo-rauener-berge/layers.en.md">layers</a> | Forest (MTBO) | [Rauener Berge and Markgrafensteine, MTBO](mtbo-rauener-berge/): the same area as the forest map in Brandenburg, with the riding classes 815–822 from the OSM ways | 220 | 681 |       38 |
+| <a href="mtbo-preview/mtbo-preview-training.pdf">PDF</a> · <a href="mtbo-preview/mtbo-preview-candidates.pdf">Check print</a> | Forest (MTBO) | [MTBO preview](mtbo-preview/): the eight riding classes 815–822, wide on the left and narrow on the right, with a road, north line and contours | 106 | 76 | 31 |
 
 ## More
 

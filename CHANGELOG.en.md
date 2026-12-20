@@ -9,6 +9,21 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Added
 
 - The Netherlands (ADR 0261): schoolyard, sprint and forest maps for the European Netherlands in ETRS89 / UTM 31N, everything from PDOK without a key. Terrain and surface model of the AHN (0.5 m, read onto the 1 m grid; the holes under buildings are filled from the edge inwards up to 50 m), the aerial photographs of Beeldmateriaal Nederland, the buildings of the BAG, and land use and road surfaces of the BGT (carriageways, paths, squares; bridges, tunnels, yards and dry ditches are left out); paths from the OpenStreetMap extract of the country (1.35 GB). The outline is the land boundary of the Kadaster simplified to 25 m, because the Geofabrik outline put the German border hundreds of metres off. A map in Lower Saxony at the Dutch border now asks the Dutch cadastre too. No point clouds and no permit notes yet. Examples: the old town of Utrecht (sprint) and the Kaapse Bossen near Doorn (forest).
+- The MTBO example `examples/mtbo-rauener-berge` gets its layer pages (`layers.md`, `layers.en.md`) with the images of the base map, the eight candidate layers and the raster templates (#554).
+- Example `examples/mtbo-rauener-berge`: a mountain bike orienteering forest map (ISMTBOM 2022, 1:10000) of the Rauener Berge with real data, riding classes from the OSM ways, training map, check print and OCAD files. The synthetic MTBO preview stays as the example of all eight riding classes (#554).
+- MTBO: the symbol set gets the riding symbols 502.1, 823, 824, 825.1, 825.2, 826, 827 to 830 and 841 of ISMTBOM 2022 Revision 4 with the orange of the revision, in all three map kinds. They are in the set for editing in Mapper; the map build does not draw them (#554, ADR 0258).
+
+- MTBO: ways that may be ridden in one direction only get the one-way chevron 841 near both ends, pointing the way of the ride (#560, ADR 0259).
+
+### Changed
+
+- Saxony-Anhalt: the terrain model (DGM1) downloads again. The LVermGeo service now names its coverage `ST_DGM1` instead of `Coverage1`; the old id answered 404 "not found" (#546).
+- MTBO: the border of the paved area (501) and the edge line 501.1 are 0.18 mm wide as in ISMTBOM 2022 Rev. 4 (before: 0.14 and 0.20 mm) and the new unpaved area 501.4 (brown 50 % with a dashed border) is in the symbol sets (#560, ADR 0260). The paved area of the sprint and schoolyard sets is brown 50 % instead of 30 %.
+- MTBO: one-way travel, restrictions by direction or lane (`bicycle:forward`, `bicycle:lanes:forward`) and conditional restrictions no longer send a rideable way to the survey candidates. The way is drawn with its riding class; a one-way way carries the note `mtbo-access=one direction only, along the OSM way`. A way with no open direction, a value that cannot be read or a condition without a rule stays for survey (#554, ADR 0257).
+- MTBO: the training map applies the minimum widths and areas of ISMTBOM 2022 Revision 4 to the area symbols 213, 214, 401 to 406, 501, 520 to 522 and 709 (before: 401, 402, 403, 521).
+
+- When a download fails because a service is temporarily down (5xx, 408, 429, timeout), the error message points to the known outages on <https://freemapper.de/> (#493, ADR 0180). The text is in all 21 languages.
+- README: The footnote "Limitations" of the country table was set as a list item, now with an escaped asterisk. The overview points to the tables for the states instead of listing them a second time. The tool chain is a numbered list, and two long paragraphs are split. The country table names only map kinds, main source and limitations per country and points to the manual for the details. The notes of the state table name only what matters for use (UTM zone, age of the data, download sizes, limitations).
 
 ## [0.36.0] - 2026-12-17
 

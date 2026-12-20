@@ -54,3 +54,10 @@ holds the rule and is tested.
 
 The cost is that a run against a service that stays down takes up to 20 s (5 + 15) or, with `Retry-After`, up to two
 minutes longer to end than before.
+
+## Addendum (2026-12-19): the message points to the status
+
+The final message of a temporary failure ends with `Known outages of the services: https://freemapper.de/`
+(`error-fetch-http-temporary`, all 21 languages, and the English `Display` text of `FetchError::Http`). The home page
+lists the states whose services failed two nights in a row (ADR 0186). A refused or reset connection keeps its plain
+message and gets no link (#493).
