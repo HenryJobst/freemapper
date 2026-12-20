@@ -2312,6 +2312,15 @@ and roads of the BGT (CC0). Paths come from OpenStreetMap; freemapper downloads 
 
 What each source gives:
 
+- **Point clouds.** The laser points of the AHN are not on PDOK. They lie as Potree octrees on `basisdata.nl`
+  (AHN5, where it has flown the area, else AHN4), and that host sends every file on to the object store
+  `fsn1.your-objectstorage.com`; both hosts are named by the adapter. freemapper reads only the nodes under the map,
+  converts them from RD New to UTM 31 (0.1 m off at most, which is far below a 5 m cell of the vegetation) and keeps
+  them as LAZ tiles in the cache. The AHN does not tell vegetation from other objects; classes 1 (everything above
+  the ground that is not a building) and 2 (ground) are used, and overhead cables and structures are left out. A
+  town of 1 km² reads about 560 MB and takes several minutes, an open area less; the cache keeps about 40 MB per
+  km². `--content-set vegetation=off` leaves the clouds out. How well the thresholds of the green classes fit Dutch
+  forest is not checked; `--green-thresholds` changes them.
 - **Terrain.** The AHN has a model of the ground (DTM) and one of the surface (DSM) in 0.5 m cells. freemapper reads
   both onto the 1 m grid of the map. The DTM has no height under buildings and other objects; freemapper fills those
   holes from the edge inwards up to 50 m, so contours do not break at a house. The sea and what lies abroad stay
@@ -2328,8 +2337,8 @@ What each source gives:
 
 Points to know:
 
-- There are no point clouds, so the vegetation of a forest map has no laser candidates, and there are no permit
-  notes yet: `freemapper permits` refuses an area in the Netherlands.
+- The vegetation comes from the laser points of the AHN (see below); there are no permit notes yet:
+  `freemapper permits` refuses an area in the Netherlands.
 - A map in the Lower Saxony or North Rhine-Westphalia at the border asks the cadastre of the Netherlands too, and
   the rasters end at the border (the map says so in a warning).
 - The BGT answers only current objects; freemapper asks for them in degrees, because the service has no UTM 31.

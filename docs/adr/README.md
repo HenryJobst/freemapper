@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0263](0263-netherlands-point-clouds-from-the-ahn-octrees.md) | Point clouds of the Netherlands from the AHN octrees | Accepted, extends ADR 0262 | 2026-12-20 |
 | [0262](0262-netherlands-on-pdok.md) | The Netherlands as a region adapter on PDOK | Accepted | 2026-12-20 |
 | [0261](0261-junctions-are-no-conflict-in-the-training-map.md) | The first stretch of a junction is no conflict in the training map | Accepted, extends ADR 0260 | 2026-12-20 |
 | [0260](0260-border-of-the-paved-area-in-the-mtbo-sets.md) | Paved and unpaved area in the MTBO sets | Accepted, extends ADR 0258 | 2026-12-20 |

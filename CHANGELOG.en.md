@@ -6,11 +6,15 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- The Netherlands, point clouds (ADR 0263): the vegetation now comes from the laser points of the AHN (AHN5 where it has flown the area, else AHN4). The points lie as Potree octrees on `basisdata.nl`, which sends every file on to `fsn1.your-objectstorage.com`; the adapter names both hosts (revision 2). freemapper reads only the nodes under the map, converts them from RD New to UTM 31 (0.1 m off at most) and keeps LAZ tiles in the cache. A square kilometre of town reads about 560 MB and takes several minutes. New dependency: `brotli-decompressor`. The Utrecht and Kaapse Bossen examples now have the layer "Vegetation (laser)".
+
 ## [0.37.0] - 2026-12-20
 
 ### Added
 
-- The Netherlands (ADR 0262): schoolyard, sprint and forest maps for the European Netherlands in ETRS89 / UTM 31N, everything from PDOK without a key. Terrain and surface model of the AHN (0.5 m, read onto the 1 m grid; the holes under buildings are filled from the edge inwards up to 50 m), the aerial photographs of Beeldmateriaal Nederland, the buildings of the BAG, and land use and road surfaces of the BGT (carriageways, paths, squares; bridges, tunnels, yards and dry ditches are left out); paths from the OpenStreetMap extract of the country (1.35 GB). The outline is the land boundary of the Kadaster simplified to 25 m, because the Geofabrik outline put the German border hundreds of metres off. A map in Lower Saxony at the Dutch border now asks the Dutch cadastre too. No point clouds and no permit notes yet. Examples: the old town of Utrecht (sprint) and the Kaapse Bossen near Doorn (forest).
+- The Netherlands (ADR 0262): schoolyard, sprint and forest maps for the European Netherlands in ETRS89 / UTM 31N, everything from PDOK without a key. Terrain and surface model of the AHN (0.5 m, read onto the 1 m grid; the holes under buildings are filled from the edge inwards up to 50 m), the aerial photographs of Beeldmateriaal Nederland, the buildings of the BAG, and land use and road surfaces of the BGT (carriageways, paths, squares; bridges, tunnels, yards and dry ditches are left out); paths from the OpenStreetMap extract of the country (1.35 GB). The outline is the land boundary of the Kadaster simplified to 25 m, because the Geofabrik outline put the German border hundreds of metres off. A map in Lower Saxony at the Dutch border now asks the Dutch cadastre too. No permit notes yet. Examples: the old town of Utrecht (sprint) and the Kaapse Bossen near Doorn (forest).
 - The MTBO example `examples/mtbo-rauener-berge` gets its layer pages (`layers.md`, `layers.en.md`) with the images of the base map, the eight candidate layers and the raster templates (#554).
 - Example `examples/mtbo-rauener-berge`: a mountain bike orienteering forest map (ISMTBOM 2022, 1:10000) of the Rauener Berge with real data, riding classes from the OSM ways, training map, check print and OCAD files. The synthetic MTBO preview stays as the example of all eight riding classes (#554).
 - MTBO: the symbol set gets the riding symbols 502.1, 823, 824, 825.1, 825.2, 826, 827 to 830 and 841 of ISMTBOM 2022 Revision 4 with the orange of the revision, in all three map kinds. They are in the set for editing in Mapper; the map build does not draw them (#554, ADR 0258).

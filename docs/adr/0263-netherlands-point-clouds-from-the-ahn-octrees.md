@@ -1,0 +1,56 @@
+# ADR 0263: Point clouds of the Netherlands from the AHN octrees
+
+Status: Accepted, 2026-12-20. Extends [ADR 0262](0262-netherlands-on-pdok.md) and uses the contract of
+[ADR 0105](0105-vegetation-from-point-clouds.md). Checked against the live files on 2026-12-20.
+
+## Context
+
+The adapter of the Netherlands had no vegetation from laser points. The AHN point clouds are not on PDOK (its
+ATOM feeds list only rasters). They are published on `basisdata.nl/hwh-ahn/AHN_POTREE/` as Potree 2.0 octrees: one
+cloud for the whole country per survey (AHN5, AHN4 north and south, AHN3, AHN2), `metadata.json`, `hierarchy.bin`
+and `octree.bin`, range-readable. `basisdata.nl` answers every file with a `307` to the object store
+`fsn1.your-objectstorage.com`. There is no LAZ download of sheets that can be reached.
+
+The nodes are packed with Brotli (`"encoding": "BROTLI"`). Unpacked, a node holds the positions of its points as
+128-bit Morton codes and every other attribute (intensity, return number, number of returns, classification, point
+source id) as one array over the node. Every point lies in exactly one node, the coarse nodes hold a thinned sample of
+the country and the nodes of 200 m and less the full density, so a map must read the nodes of all levels under it.
+The AHN has no vegetation classes: 1 is everything that is not ground, building or water, 2 ground, 6 building, 9
+water, 14 overhead cables, 26 civil structures.
+
+## Decision
+
+- A reader for the octree (`crates/adapters/nl/src/potree.rs`): metadata, the chunks of `hierarchy.bin` with their
+  proxy nodes, the cells of the nodes (child bits z = 1, y = 2, x = 4) and the decoding of a node. It follows the
+  decoder worker of the AHN viewer, and a test pins it with a real leaf of AHN5 (4354 returns over Utrecht) that must lie
+  in the cell its name gives.
+- The dependency `brotli-decompressor` (BSD-3-Clause/MIT, decoder only, 6.4.2 is older than two weeks). A node is
+  unpacked through a reader that stops one byte after the size the metadata gives.
+- A backend `AhnClouds` for `PointCloudBackend` (`crates/adapters/nl/src/cloud.rs`). It takes AHN5 where the area has
+  nodes of 200 m or less, else AHN4 north, else AHN4 south, reads the nodes under the area, converts the returns from
+  RD New into UTM 31 and writes LAZ tiles of 1 km (parts of 100 m, as the French ones), classes, echoes and heights
+  kept. Classes 14 and 26 are left out for the vegetation. A return number above five is written as five: LAS 1.2,
+  the format of the tiles, knows no more, and a real run stopped on a pulse with six.
+- Hosts: `basisdata.nl` and `fsn1.your-objectstorage.com` join the hosts of the adapter (revision 2). The second one
+  is not asked by choice: the first sends every file there.
+- RD New (EPSG:28992) is not in `freemapper-core`. `rd.rs` does the oblique stereographic projection on Bessel and the
+  Helmert transformation of EPSG "Amersfoort to ETRS89 (8)" (0.25 m). It leaves out the grid of RDNAPTRANS2018; against
+  it the result is 0.11 m off at most at six points over the country (a test pins it with `cct` and `cs2cs`). A cell
+  of the vegetation measure is 5 m.
+- The reads are sequential (a fetcher is not shared between threads). Nodes whose bytes lie less than 256 KB apart
+  in `octree.bin` are read with one request (at most 16 MB): a request costs about 0.1 s and 1 MB about 0.1 s, so the
+  lost bytes are cheaper than the requests. For the 0.48 km² of the old town of Utrecht that is 1255 requests and 271 MB
+  instead of 3490 requests and 85 MB.
+- A cloud that cannot be read is a warning, as for the other countries: the map has no vegetation candidates.
+  Offline reads the cache only.
+
+## Consequences
+
+- A map reads about 560 MB per km² (the estimate says so) and keeps about 40 MB per km² as LAZ; a dense town needs
+  minutes, open land less.
+- Thresholds of the green classes were tuned to other flights; the AHN has no vegetation classes, so they count every
+  return above the ground that is not a building, water or a structure. Whether they fit Dutch forest is not checked.
+- Points of overlapping flight lines are all kept; derive counts shares of returns, so overlap does not move them.
+- The vertical datum (NAP) is that of the terrain model, so heights above ground agree.
+- Open: requests in parallel (needs a shared fetcher), the grid correction of RDNAPTRANS2018, AHN6 where it is
+  published, a map across the line between AHN5 and AHN4 takes one cloud for the whole area.
