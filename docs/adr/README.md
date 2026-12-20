@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0262](0262-the-sport-comes-from-the-contract.md) | The sport comes from the contract | Accepted, extends ADR 0257 and ADR 0067 | 2026-12-20 |
 | [0261](0261-junctions-are-no-conflict-in-the-training-map.md) | The first stretch of a junction is no conflict in the training map | Accepted, extends ADR 0260 | 2026-12-20 |
 | [0260](0260-border-of-the-paved-area-in-the-mtbo-sets.md) | Paved and unpaved area in the MTBO sets | Accepted, extends ADR 0258 | 2026-12-20 |
 | [0259](0259-one-way-chevrons-on-mtbo-ways.md) | One-way chevrons on MTBO ways | Accepted, extends ADR 0257 and ADR 0258 | 2026-12-19 |
