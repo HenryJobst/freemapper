@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0264](0264-short-dashed-links-are-no-finding.md) | A short dashed link of the network is no finding | Accepted, extends ADR 0261 | 2026-12-20 |
 | [0263](0263-the-sport-comes-from-the-contract.md) | The sport comes from the contract | Accepted, extends ADR 0257 and ADR 0067 | 2026-12-20 |
 | [0262](0262-netherlands-on-pdok.md) | The Netherlands as a region adapter on PDOK | Accepted | 2026-12-20 |
 | [0261](0261-junctions-are-no-conflict-in-the-training-map.md) | The first stretch of a junction is no conflict in the training map | Accepted, extends ADR 0260 | 2026-12-20 |
