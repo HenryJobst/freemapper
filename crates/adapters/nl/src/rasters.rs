@@ -540,6 +540,72 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_pieces_of_a_coarser_grid_lie_a_piece_apart_in_metres() {
+        let big = GridSpec {
+            width: 2500,
+            height: 1800,
+            pixel_size: 2.0,
+            ..grid(1)
+        };
+        let step = f64::from(PIECE_PX) * 2.0;
+        for (i, part) in pieces(&big).iter().enumerate() {
+            let (row, column) = ((i / 3) as f64, (i % 3) as f64);
+            assert_eq!(part.west, big.west + column * step, "piece {i}");
+            assert_eq!(part.north, big.north - row * step, "piece {i}");
+        }
+    }
+
+    #[test]
+    fn an_answer_that_lies_a_few_centimetres_north_of_the_box_is_refused() {
+        let shifted = GridSpec {
+            north: grid(100).north + 0.02,
+            ..grid(100)
+        };
+        let error = decode_piece(UTRECHT, &shifted, "u")
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("elsewhere"), "{error}");
+        let near = GridSpec {
+            north: grid(100).north + 0.005,
+            ..grid(100)
+        };
+        assert!(decode_piece(UTRECHT, &near, "u").is_ok());
+    }
+
+    #[test]
+    fn a_hole_is_filled_from_the_rows_above_and_below_it() {
+        // A plane that rises one decimetre per metre southwards: the mean of the eight
+        // neighbours of a single hole is the height of its own row.
+        let mut raster = flat(9, 0.0);
+        for y in 0..9 {
+            for x in 0..9 {
+                raster.set(x, y, y as f32 * 0.1);
+            }
+        }
+        raster.set(4, 4, f32::NAN);
+        fill_voids(&mut raster, 1);
+        assert!(
+            (raster.get(4, 4) - 0.4).abs() < 1e-5,
+            "{}",
+            raster.get(4, 4)
+        );
+    }
+
+    #[test]
+    fn a_height_reaches_all_eight_neighbours_in_one_pass() {
+        let mut raster = flat(3, f32::NAN);
+        raster.set(1, 1, 5.0);
+        fill_voids(&mut raster, 1);
+        assert!(raster.data.iter().all(|z| *z == 5.0), "{:?}", raster.data);
+        // And from a corner only the three cells next to it get it, the others wait a pass.
+        let mut corner = flat(3, f32::NAN);
+        corner.set(0, 0, 5.0);
+        fill_voids(&mut corner, 1);
+        assert_eq!(corner.get(1, 1), 5.0);
+        assert!(corner.get(2, 2).is_nan());
+    }
+
+    #[test]
     fn a_hole_among_heights_is_filled_from_its_surroundings() {
         // A plane that rises one decimetre per metre eastwards, with a hole of 6 × 6 cells.
         let mut raster = flat(20, 0.0);

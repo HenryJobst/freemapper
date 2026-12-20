@@ -534,4 +534,20 @@ mod tests {
         assert!(error.contains("more than"), "{error}");
         assert_eq!(fetcher.log.borrow().len(), MAX_PAGES);
     }
+
+    #[test]
+    fn dunes_are_bare_ground_and_a_river_is_running_water_whatever_its_type() {
+        let dune = json!({"fysiek_voorkomen": "duin"});
+        assert_eq!(
+            words("begroeidterreindeel", &dune),
+            Some(("Unland/Vegetationslose Fläche", None))
+        );
+        let orchard = json!({"fysiek_voorkomen": "fruitteelt"});
+        assert_eq!(
+            words("begroeidterreindeel", &orchard),
+            Some(("Landwirtschaft", Some("Gartenland")))
+        );
+        let river = json!({"plus_type": "rivier", "type": "watervlakte"});
+        assert_eq!(words("waterdeel", &river), Some(("Fließgewässer", None)));
+    }
 }

@@ -36,4 +36,16 @@ exclude_re = [
     # `>` and `>=` at the same-point distance, differ on no input a map holds.
     "build/conflicts\\.rs.*replace > with >= in ends_on$",
     "build/conflicts\\.rs.*replace < with <= in ends_on$",
+    # The AHN piece corner comes from a TIFF in UTM 31 (about 5.7e6 m north): a difference of two such
+    # numbers is a multiple of about 1e-9 and is never exactly 0.01, so `>` and `>=` at the
+    # tolerance of the box differ on no input.
+    "adapters/nl/src/rasters\\.rs.*replace > with >= in decode_piece$",
+    # The eight neighbours are a set that mirrors onto itself, so `x - dx` reads the same cells as
+    # `x + dx`; and `count > 0` against `>= 0` only writes NaN over NaN and keeps the pass going
+    # (the result is the same, only slower).
+    "adapters/nl/src/rasters\\.rs.*replace \\+ with - in fill_voids$",
+    "adapters/nl/src/rasters\\.rs.*replace > with >= in fill_voids$",
+    # With `<=` the loop cuts a piece of no pixels again and again: it never ends, no test sees a
+    # result of it.
+    "adapters/nl/src/rasters\\.rs.*replace < with <= in pieces$",
 ]
