@@ -16,7 +16,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
-- MTBO: Der Rand der befestigten Fläche (501) und die Randlinie 501.1 sind wie in ISMTBOM 2022 Rev. 4 0,18 mm breit (vorher 0,14 und 0,20 mm) und die neue unbefestigte Fläche 501.4 (Braun 50 % mit gestricheltem Rand) steht in den Symbolsätzen (#560, ADR 0260).
+- MTBO: Der Rand der befestigten Fläche (501) und die Randlinie 501.1 sind wie in ISMTBOM 2022 Rev. 4 0,18 mm breit (vorher 0,14 und 0,20 mm) und die neue unbefestigte Fläche 501.4 (Braun 50 % mit gestricheltem Rand) steht in den Symbolsätzen (#560, ADR 0260). Die befestigte Fläche der Sprint- und Schulhofsätze ist Braun 50 % statt 30 %.
 - MTBO: Einbahnregelungen, Beschränkungen nach Fahrtrichtung oder Fahrspur (`bicycle:forward`, `bicycle:lanes:forward`) und Bedingungen schicken einen befahrbaren Weg nicht mehr zu den Prüfkandidaten. Der Weg wird mit seiner Fahrklasse gezeichnet; ein Einbahnweg trägt die Notiz `mtbo-access=one direction only, along the OSM way`. Ein Weg ohne offene Richtung, ein nicht lesbarer Wert oder eine Bedingung ohne Regel bleibt zur Prüfung (#554, ADR 0257).
 - MTBO: Die Trainingskarte wendet die Mindestbreiten und Mindestflächen der ISMTBOM 2022 Revision 4 auf die Flächensymbole 213, 214, 401 bis 406, 501, 520 bis 522 und 709 an (vorher: 401, 402, 403, 521).
 

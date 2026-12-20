@@ -305,6 +305,13 @@ impl SymbolSet {
             );
             from = anchor + 1;
         }
+        // 501: ISMTBOM has one paved area, brown 50 %; ISSprOM's light-traffic fill is lower brown 30 %.
+        self.symbols_xml = replace_first_attribute_after(
+            &self.symbols_xml,
+            r#" code="501.5" name="Paved area, light traffic""#,
+            "inner_color",
+            "13",
+        );
         let routes = ISMTBOM_ADDITIONS.replace(r#"color="8""#, r#"color="2""#);
         let additions = enlarge_symbols(&format!("{ROAD}\n{routes}"), enlargement)
             .expect("embedded MTBO symbols are valid XML");
@@ -725,20 +732,29 @@ mod tests {
             ),
             "180"
         );
+        let enlarged = SymbolSet::ismtbom_2022(10000, 1.5);
+        assert_eq!(
+            first_attr(
+                &enlarged.symbols_xml,
+                r#"name="Paved area, bounding line""#,
+                "line_width"
+            ),
+            "270"
+        );
         // The plain ISOM set keeps its 0.14 mm.
         assert_eq!(width(&SymbolSet::isom_2017_2(1.0)), 140.0);
     }
 
     #[test]
     fn the_mtbo_sprint_set_has_the_edge_of_paved_areas_at_0_18_mm() {
-        let set = SymbolSet::issprom_2019().with_mtbo_routes(4000, 1.0);
+        let set = SymbolSet::issprom_2019().with_mtbo_routes(4000, 1.5);
         let mut from = 0;
         let mut seen = 0;
         while let Some(at) = set.symbols_xml[from..].find(r#" code="501.1" name=" Step or edge"#) {
             let anchor = from + at;
             assert_eq!(
                 first_attr(&set.symbols_xml[anchor..], "", "line_width"),
-                "180"
+                "270"
             );
             from = anchor + 1;
             seen += 1;
@@ -765,6 +781,22 @@ mod tests {
             );
             assert!(symbol.contains(r#"line_width="180""#));
         }
+    }
+
+    #[test]
+    fn the_mtbo_sprint_set_fills_the_paved_area_with_brown_50() {
+        let colour = |set: &SymbolSet| {
+            first_attr(
+                &set.symbols_xml,
+                r#" code="501.5" name="Paved area, light traffic""#,
+                "inner_color",
+            )
+            .to_string()
+        };
+        let plain = SymbolSet::issprom_2019();
+        let mtbo = SymbolSet::issprom_2019().with_mtbo_routes(4000, 1.0);
+        assert_eq!(colour(&plain), "14");
+        assert_eq!(colour(&mtbo), "13");
     }
 
     #[test]

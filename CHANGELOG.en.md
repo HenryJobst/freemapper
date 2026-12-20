@@ -16,7 +16,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
-- MTBO: the border of the paved area (501) and the edge line 501.1 are 0.18 mm wide as in ISMTBOM 2022 Rev. 4 (before: 0.14 and 0.20 mm) and the new unpaved area 501.4 (brown 50 % with a dashed border) is in the symbol sets (#560, ADR 0260).
+- MTBO: the border of the paved area (501) and the edge line 501.1 are 0.18 mm wide as in ISMTBOM 2022 Rev. 4 (before: 0.14 and 0.20 mm) and the new unpaved area 501.4 (brown 50 % with a dashed border) is in the symbol sets (#560, ADR 0260). The paved area of the sprint and schoolyard sets is brown 50 % instead of 30 %.
 - MTBO: one-way travel, restrictions by direction or lane (`bicycle:forward`, `bicycle:lanes:forward`) and conditional restrictions no longer send a rideable way to the survey candidates. The way is drawn with its riding class; a one-way way carries the note `mtbo-access=one direction only, along the OSM way`. A way with no open direction, a value that cannot be read or a condition without a rule stays for survey (#554, ADR 0257).
 - MTBO: the training map applies the minimum widths and areas of ISMTBOM 2022 Revision 4 to the area symbols 213, 214, 401 to 406, 501, 520 to 522 and 709 (before: 401, 402, 403, 521).
 

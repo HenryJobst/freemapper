@@ -20,5 +20,5 @@ dashed border does not apply to 501. The base sets draw it at 0.14 mm (ISOM 501.
 
 ## Consequences
 
-The fill of the ISSprOM based sets is lower brown 30 %, the specification says brown 50 %; that stays open.
+The fill of the paved area 501.5 in the ISSprOM based sets was lower brown 30 % (colour 14); the specification says brown 50 %, so the MTBO sets use colour 13.
 501.4 is in the set for the mapper; the map build draws none, as no source says which surface is unpaved enough.
