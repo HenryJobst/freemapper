@@ -15,6 +15,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Example `examples/mtbo-rauener-berge`: a mountain bike orienteering forest map (ISMTBOM 2022, 1:10000) of the Rauener Berge with real data, riding classes from the OSM ways, training map, check print and OCAD files. The synthetic MTBO preview stays as the example of all eight riding classes (#554).
 - MTBO: the symbol set gets the riding symbols 502.1, 823, 824, 825.1, 825.2, 826, 827 to 830 and 841 of ISMTBOM 2022 Revision 4 with the orange of the revision, in all three map kinds. They are in the set for editing in Mapper; the map build does not draw them (#554, ADR 0258).
 
+- The sport (`foot`, `mtbo`) comes from the shared contract (freemapper-core v0.48.0), so that freemapper-print and freemapper-courseplan can tell an MTBO map; the sidecar file does not change (#560, ADR 0263).
 - Training map: the first millimetres where two ways run together at a junction or fork no longer count as overlap or too small a gap; the warning of the MTBO example falls from 41.3 to 15.9 mm (#560, ADR 0261).
 - MTBO: ways that may be ridden in one direction only get the one-way chevron 841 near both ends, pointing the way of the ride (#560, ADR 0259).
 
