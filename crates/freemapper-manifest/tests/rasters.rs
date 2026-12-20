@@ -206,8 +206,14 @@ fn the_raster_tables_build_the_services_of_the_readers() {
         envelope,
         max_m: 4000.0,
     };
-    assert_eq!(height_service(st.terrain.as_ref().unwrap()), Some(wcs(DGM, "ST_DGM1")));
-    assert_eq!(height_service(st.surface.as_ref().unwrap()), Some(wcs(DOM, "Coverage1")));
+    assert_eq!(
+        height_service(st.terrain.as_ref().unwrap()),
+        Some(wcs(DGM, "ST_DGM1"))
+    );
+    assert_eq!(
+        height_service(st.surface.as_ref().unwrap()),
+        Some(wcs(DOM, "Coverage1"))
+    );
     // A table that names a backend builds no service.
     let hamburg = valid("hamburg");
     assert_eq!(
