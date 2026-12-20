@@ -2427,7 +2427,7 @@ Was jede Quelle liefert:
   Boden sagen. Brücken und Tunnel bleiben ebenfalls draußen, da sie über oder unter einem anderen Objekt liegen;
   Treppen kommen aus OpenStreetMap.
 
-Gut zu wissen:
+Grenzen und Lücken:
 
 - Es gibt keine Punktwolken, die Vegetation einer Waldkarte hat also keine Laser-Kandidaten, und es gibt noch keine
   Genehmigungshinweise: `freemapper permits` lehnt ein Gebiet in den Niederlanden ab.
