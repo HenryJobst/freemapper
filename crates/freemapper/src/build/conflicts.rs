@@ -1146,6 +1146,40 @@ mod tests {
         assert!(found[0].length.0 > 10.0, "{found:?}");
     }
 
+    /// Two paths that cross at `deg` degrees in (10, 0), each 20 mm long.
+    fn crossing(set: &SymbolSet, deg: f64) -> [MapObject; 2] {
+        let rad = deg.to_radians();
+        let (dx, dy) = (10.0 * rad.cos(), 10.0 * rad.sin());
+        [
+            line(set, "505", &[(0.0, 0.0), (20.0, 0.0)]),
+            line(set, "505", &[(10.0 - dx, -dy), (10.0 + dx, dy)]),
+        ]
+    }
+
+    #[test]
+    fn paths_that_cross_at_a_flat_angle_are_no_conflict() {
+        let set = isom();
+        // 25°: the footprints overlap for a long stretch round the crossing, which the drawing
+        // joins there as it must: the whole disc round the crossing is no conflict.
+        assert_eq!(measure(&set, &crossing(&set, 25.0)), Vec::new());
+    }
+
+    #[test]
+    fn a_flat_junction_in_the_middle_of_a_path_is_part_of_the_junction() {
+        let set = isom();
+        // 21°: from 20° on an end in the middle of a segment is a junction, not a run beside it.
+        let rad = 21.0_f64.to_radians();
+        let objects = [
+            line(&set, "505", &[(0.0, 0.0), (20.0, 0.0)]),
+            line(
+                &set,
+                "505",
+                &[(10.0, 0.0), (10.0 + 10.0 * rad.cos(), 10.0 * rad.sin())],
+            ),
+        ];
+        assert_eq!(measure(&set, &objects), Vec::new());
+    }
+
     #[test]
     fn a_line_that_goes_on_is_no_fork() {
         let set = isom();
