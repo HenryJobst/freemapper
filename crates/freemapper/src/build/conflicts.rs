@@ -45,6 +45,10 @@ const ON_LINE_MM: f64 = 1e-6;
 pub const MIN_CROSSING_DEG: f64 = 20.0;
 /// sin 20°, written out so every system compares alike.
 const MIN_CROSSING_SIN: f64 = 0.342_020_143_325_668_7;
+/// Two line ends 1 map unit apart are one point (mm on paper).
+const SAME_POINT_MM: f64 = 0.001;
+/// A fork is measured as if its lines parted at no less than 20°.
+const MIN_FORK_SIN: f64 = MIN_CROSSING_SIN;
 /// The footprint of the other object is cut to this much around the one that gives way before
 /// it is grown (mm on paper, beyond the growth itself).
 const LOCAL_MARGIN_MM: f64 = 1.0;
@@ -750,10 +754,16 @@ fn local(loser: &Footprint, winner: &Footprint, gap: f64) -> Option<MultiPolygon
 /// drawing joins them there as it must.
 fn crossings(loser: &Footprint, winner: &Footprint, gap: f64) -> Vec<MultiPolygon<f64>> {
     let radius = loser.half_width + winner.half_width + gap;
-    meeting_points(&loser.centre, &winner.centre)
+    let mut discs: Vec<MultiPolygon<f64>> = meeting_points(&loser.centre, &winner.centre)
         .into_iter()
         .map(|c| Point(c).buffer(radius))
-        .collect()
+        .collect();
+    discs.extend(
+        shared_ends(&loser.centre, &winner.centre, radius)
+            .into_iter()
+            .map(|(c, reach)| Point(c).buffer(reach)),
+    );
+    discs
 }
 
 /// The conflict of `loser` with `winner`, if any: its grade and length (mm on paper). A pair
@@ -859,6 +869,80 @@ fn stretches(pieces: &MultiLineString<f64>) -> Vec<f64> {
     let mut lengths: Vec<f64> = lengths.into_values().collect();
     lengths.sort_by(f64::total_cmp);
     lengths
+}
+
+/// The points where an end of the one centre line lies on the other: a junction of two ways.
+/// Their footprints overlap or come too close along the first stretch, until the lines have
+/// parted by `separation`; that stretch belongs to the junction as drawn, it is no conflict.
+/// Each point comes with the reach of the stretch: the distance at which lines that leave on one
+/// side have parted, for at most 20° of angle (3 times `separation`), so that a long parallel
+/// run that happens to start at a junction still counts.
+fn shared_ends(
+    a: &MultiLineString<f64>,
+    b: &MultiLineString<f64>,
+    separation: f64,
+) -> Vec<(Coord<f64>, f64)> {
+    let mut found = Vec::new();
+    ends_on(a, b, separation, &mut found);
+    ends_on(b, a, separation, &mut found);
+    found
+}
+
+/// The ends of `from` that lie on `on`, see [`shared_ends`].
+fn ends_on(
+    from: &MultiLineString<f64>,
+    on: &MultiLineString<f64>,
+    separation: f64,
+    found: &mut Vec<(Coord<f64>, f64)>,
+) {
+    for line in from {
+        let points = &line.0;
+        let mut ends = Vec::new();
+        if let [first, second, ..] = points.as_slice() {
+            ends.push((*first, *second - *first));
+        }
+        if let [.., second, last] = points.as_slice() {
+            ends.push((*last, *second - *last));
+        }
+        for (at, da) in ends {
+            for segment in on.iter().flat_map(|l| l.lines()) {
+                if Euclidean.distance(&segment, &Point(at)) > SAME_POINT_MM {
+                    continue;
+                }
+                // The directions in which the other line leaves the point.
+                let leaves = |to: Coord<f64>| (to - at).x.hypot((to - at).y) > SAME_POINT_MM;
+                let mut directions = Vec::new();
+                if leaves(segment.end) {
+                    directions.push(segment.end - at);
+                }
+                if leaves(segment.start) {
+                    directions.push(segment.start - at);
+                }
+                // An end in the middle of a segment is a junction from 20° on; flatter, the lines
+                // run side by side.
+                let inside = directions.len() == 2;
+                for db in directions {
+                    let lengths = (da.x.hypot(da.y)) * (db.x.hypot(db.y));
+                    if lengths <= 0.0 {
+                        continue;
+                    }
+                    let cos = ((da.x * db.x + da.y * db.y) / lengths).clamp(-1.0, 1.0);
+                    let sin = (1.0 - cos * cos).sqrt();
+                    if inside && sin < MIN_CROSSING_SIN {
+                        continue;
+                    }
+                    // Lines that leave in opposite directions part at once: the footprints
+                    // need no more than `separation`.
+                    let reach = if cos > 0.0 {
+                        separation / sin.max(MIN_FORK_SIN)
+                    } else {
+                        separation
+                    };
+                    found.push((at, reach));
+                }
+            }
+        }
+    }
 }
 
 /// The points where the centre lines `a` and `b` cross or meet at [`MIN_CROSSING_DEG`] or more;
@@ -1030,6 +1114,163 @@ mod tests {
         let objects = [
             line(&set, "505", &[(0.0, 10.0), (20.0, 10.0)]),
             line(&set, "505", &[(10.0, 0.0), (10.0, 20.0)]),
+        ];
+        assert_eq!(measure(&set, &objects), Vec::new());
+    }
+
+    /// A path that leaves the point (0, 0) towards (`len`, 0) and one at `deg` degrees to it.
+    fn fork(set: &SymbolSet, deg: f64, len: f64) -> [MapObject; 2] {
+        let rad = deg.to_radians();
+        [
+            line(set, "505", &[(0.0, 0.0), (len, 0.0)]),
+            line(
+                set,
+                "505",
+                &[(0.0, 0.0), (len * rad.cos(), len * rad.sin())],
+            ),
+        ]
+    }
+
+    #[test]
+    fn the_first_stretch_of_a_fork_is_part_of_the_junction() {
+        let set = isom();
+        // 22°: the footprints touch for a short stretch only, which the junction explains.
+        assert_eq!(measure(&set, &fork(&set, 22.0, 12.0)), Vec::new());
+    }
+
+    #[test]
+    fn a_long_run_that_starts_at_a_fork_still_counts() {
+        let set = isom();
+        let found = measure(&set, &fork(&set, 2.0, 30.0));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].length.0 > 10.0, "{found:?}");
+    }
+
+    /// Two paths that cross at `deg` degrees in (10, 0), each 20 mm long.
+    fn crossing(set: &SymbolSet, deg: f64) -> [MapObject; 2] {
+        let rad = deg.to_radians();
+        let (dx, dy) = (10.0 * rad.cos(), 10.0 * rad.sin());
+        [
+            line(set, "505", &[(0.0, 0.0), (20.0, 0.0)]),
+            line(set, "505", &[(10.0 - dx, -dy), (10.0 + dx, dy)]),
+        ]
+    }
+
+    #[test]
+    fn paths_that_cross_at_a_flat_angle_are_no_conflict() {
+        let set = isom();
+        // 25°: the footprints overlap for a long stretch round the crossing, which the drawing
+        // joins there as it must: the whole disc round the crossing is no conflict.
+        assert_eq!(measure(&set, &crossing(&set, 25.0)), Vec::new());
+    }
+
+    /// A path through the junction `at` and one that ends there at `deg` degrees to it, both moved
+    /// by `turn` degrees and `by`; with `reversed` the second one runs towards the junction.
+    fn junction(
+        set: &SymbolSet,
+        deg: f64,
+        turn: f64,
+        by: (f64, f64),
+        reversed: bool,
+    ) -> [MapObject; 2] {
+        let place = |(x, y): (f64, f64)| {
+            let (sin, cos) = turn.to_radians().sin_cos();
+            (by.0 + x * cos - y * sin, by.1 + x * sin + y * cos)
+        };
+        let rad = deg.to_radians();
+        let mut branch = [(10.0, 0.0), (10.0 + 10.0 * rad.cos(), 10.0 * rad.sin())].map(place);
+        if reversed {
+            branch.reverse();
+        }
+        [
+            line(set, "505", &[place((0.0, 0.0)), place((20.0, 0.0))]),
+            line(set, "505", &branch),
+        ]
+    }
+
+    #[test]
+    fn a_flat_junction_in_the_middle_of_a_path_is_part_of_the_junction() {
+        let set = isom();
+        // 21°: from 20° on an end in the middle of a segment is a junction, not a run beside it;
+        // wherever the junction lies and whichever way the branch runs. 159° is the same junction
+        // seen from the other leg of the path.
+        for deg in [21.0, 159.0] {
+            for (turn, by) in [
+                (0.0, (0.0, 0.0)),
+                (37.0, (5.0, 7.0)),
+                (-120.0, (30.0, 40.0)),
+            ] {
+                for reversed in [false, true] {
+                    let objects = junction(&set, deg, turn, by, reversed);
+                    assert_eq!(
+                        measure(&set, &objects),
+                        Vec::new(),
+                        "{deg}°, turn {turn}, by {by:?}, reversed {reversed}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_fork_at_a_corner_of_the_other_path_is_part_of_the_junction() {
+        let set = isom();
+        // The branch leaves the corner of a path at 16° to its second leg; the leg that ends in the
+        // corner does not count as a direction, so the junction keeps its disc.
+        let place = |(x, y): (f64, f64)| {
+            let (sin, cos) = 37.0_f64.to_radians().sin_cos();
+            (5.0 + x * cos - y * sin, 7.0 + x * sin + y * cos)
+        };
+        let rad = 16.0_f64.to_radians();
+        let objects = [
+            line(
+                &set,
+                "505",
+                &[place((0.0, 0.0)), place((10.0, 0.0)), place((20.0, 0.0))],
+            ),
+            line(
+                &set,
+                "505",
+                &[
+                    place((10.0, 0.0)),
+                    place((10.0 + 10.0 * rad.cos(), 10.0 * rad.sin())),
+                ],
+            ),
+        ];
+        assert_eq!(measure(&set, &objects), Vec::new());
+    }
+
+    #[test]
+    fn an_end_one_map_unit_off_the_path_still_is_the_junction() {
+        let set = isom();
+        // The end lies 0.001 mm beside the other line: the same point (a map unit is 0.001 mm).
+        let rad = 21.0_f64.to_radians();
+        let objects = [
+            line(&set, "505", &[(0.0, 0.0), (20.0, 0.0)]),
+            line(
+                &set,
+                "505",
+                &[(10.0, 0.001), (10.0 + 10.0 * rad.cos(), 10.0 * rad.sin())],
+            ),
+        ];
+        assert_eq!(measure(&set, &objects), Vec::new());
+    }
+
+    #[test]
+    fn a_fork_flatter_than_20_degrees_is_measured_as_if_it_parted_at_20() {
+        let set = isom();
+        // 16°: lines that leave the point in one direction need the gap over sin 20° to part.
+        assert_eq!(measure(&set, &fork(&set, 16.0, 30.0)), Vec::new());
+    }
+
+    #[test]
+    fn a_line_that_goes_on_is_no_fork() {
+        let set = isom();
+        // Two lines that end at one point and leave it in opposite directions are one way; a
+        // third beside the first, from the same point, would be the fork.
+        let objects = [
+            line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]),
+            line(&set, "505", &[(0.0, 0.0), (-10.0, 0.0)]),
         ];
         assert_eq!(measure(&set, &objects), Vec::new());
     }

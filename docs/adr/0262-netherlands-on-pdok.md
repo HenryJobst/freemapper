@@ -1,4 +1,4 @@
-# ADR 0261: The Netherlands as a region adapter on PDOK
+# ADR 0262: The Netherlands as a region adapter on PDOK
 
 Status: Accepted, 2026-12-20. Source: [docs/regions/netherlands-reference.md](../regions/netherlands-reference.md), checked
 against the live services on 2026-12-20.

@@ -2446,7 +2446,7 @@ Grenzen und Lücken:
 Das Kartengebiet muss vollständig in den Niederlanden liegen. Der Umriss ist die Landesgrenze des Kadasters,
 vereinfacht auf etwa 25 m. Quellenangabe: „Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland)“ mit dem
 Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
-[Quellenreferenz](../regions/netherlands-reference.md) nennt Dienste und Lizenzbedingungen (ADR 0261).
+[Quellenreferenz](../regions/netherlands-reference.md) nennt Dienste und Lizenzbedingungen (ADR 0262).
 
 ### Großbritannien
 

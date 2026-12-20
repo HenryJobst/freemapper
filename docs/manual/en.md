@@ -2338,7 +2338,7 @@ Points to know:
 The map area must lie wholly in the Netherlands. The outline is the land boundary of the Kadaster, simplified to
 about 25 m. Credits: “Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland)” with the day the data were
 read, and “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/netherlands-reference.md) names the
-services and the licence terms (ADR 0261).
+services and the licence terms (ADR 0262).
 
 ### Great Britain
 
