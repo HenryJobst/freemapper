@@ -163,7 +163,7 @@ fn valid_manifests_parse() {
     else {
         panic!("{:?}", st.terrain);
     };
-    assert_eq!(coverage, "Coverage1");
+    assert_eq!(coverage, "ST_DGM1");
     assert!(*multipart);
     assert_eq!(*envelope, [606_000.0, 5_646_000.0, 790_000.0, 5_882_000.0]);
     assert_eq!(*max_m, 4000.0);
