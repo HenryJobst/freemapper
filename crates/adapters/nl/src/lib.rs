@@ -9,6 +9,7 @@
 pub mod cadastre;
 pub mod netherlands;
 pub mod rasters;
+pub mod rd;
 pub mod topography;
 
 pub use netherlands::{register, register_with_hosts};
