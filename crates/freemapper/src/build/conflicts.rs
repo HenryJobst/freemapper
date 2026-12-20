@@ -1257,6 +1257,13 @@ mod tests {
     }
 
     #[test]
+    fn a_fork_flatter_than_20_degrees_is_measured_as_if_it_parted_at_20() {
+        let set = isom();
+        // 16°: lines that leave the point in one direction need the gap over sin 20° to part.
+        assert_eq!(measure(&set, &fork(&set, 16.0, 30.0)), Vec::new());
+    }
+
+    #[test]
     fn a_line_that_goes_on_is_no_fork() {
         let set = isom();
         // Two lines that end at one point and leave it in opposite directions are one way; a
