@@ -8,7 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
-- The Netherlands, point clouds (ADR 0263): the vegetation now comes from the laser points of the AHN (AHN5 where it has flown the area, else AHN4). The points lie as Potree octrees on `basisdata.nl`, which sends every file on to `fsn1.your-objectstorage.com`; the adapter names both hosts (revision 2). freemapper reads only the nodes under the map, converts them from RD New to UTM 31 (0.1 m off at most) and keeps LAZ tiles in the cache. A square kilometre of town reads about 560 MB and takes several minutes. New dependency: `brotli-decompressor`. The Utrecht and Kaapse Bossen examples now have the layer "Vegetation (laser)".
+- The Netherlands, point clouds (ADR 0264): the vegetation now comes from the laser points of the AHN (AHN5 where it has flown the area, else AHN4). The points lie as Potree octrees on `basisdata.nl`, which sends every file on to `fsn1.your-objectstorage.com`; the adapter names both hosts (revision 2). freemapper reads only the nodes under the map, converts them from RD New to UTM 31 (0.1 m off at most) and keeps LAZ tiles in the cache. A square kilometre of town reads about 560 MB and takes several minutes. New dependency: `brotli-decompressor`. The Utrecht and Kaapse Bossen examples now have the layer "Vegetation (laser)".
 
 ## [0.37.0] - 2026-12-20
 
@@ -19,6 +19,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Example `examples/mtbo-rauener-berge`: a mountain bike orienteering forest map (ISMTBOM 2022, 1:10000) of the Rauener Berge with real data, riding classes from the OSM ways, training map, check print and OCAD files. The synthetic MTBO preview stays as the example of all eight riding classes (#554).
 - MTBO: the symbol set gets the riding symbols 502.1, 823, 824, 825.1, 825.2, 826, 827 to 830 and 841 of ISMTBOM 2022 Revision 4 with the orange of the revision, in all three map kinds. They are in the set for editing in Mapper; the map build does not draw them (#554, ADR 0258).
 
+- The sport (`foot`, `mtbo`) comes from the shared contract (freemapper-core v0.48.0), so that freemapper-print and freemapper-courseplan can tell an MTBO map; the sidecar file does not change (#560, ADR 0263).
 - Training map: the first millimetres where two ways run together at a junction or fork no longer count as overlap or too small a gap; the warning of the MTBO example falls from 41.3 to 15.9 mm (#560, ADR 0261).
 - MTBO: ways that may be ridden in one direction only get the one-way chevron 841 near both ends, pointing the way of the ride (#560, ADR 0259).
 

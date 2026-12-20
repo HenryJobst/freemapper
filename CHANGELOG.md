@@ -8,7 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
-- Niederlande, Punktwolken (ADR 0263): Die Vegetation kommt jetzt aus den Laserpunkten des AHN (AHN5, wo er das Gebiet beflogen hat, sonst AHN4). Die Punkte liegen als Potree-Oktrees auf `basisdata.nl`, das jede Datei an `fsn1.your-objectstorage.com` weiterleitet; der Adapter nennt beide Hosts (Revision 2). freemapper liest nur die Knoten unter der Karte, rechnet sie vom RD-Netz nach UTM 31 um (höchstens 0,1 m daneben) und legt LAZ-Kacheln im Cache ab. Ein Quadratkilometer Stadt liest etwa 560 MB und braucht mehrere Minuten. Neue Abhängigkeit: `brotli-decompressor`. Die Beispiele Utrecht und Kaapse Bossen haben jetzt die Ebene „Vegetation (Laser)“.
+- Niederlande, Punktwolken (ADR 0264): Die Vegetation kommt jetzt aus den Laserpunkten des AHN (AHN5, wo er das Gebiet beflogen hat, sonst AHN4). Die Punkte liegen als Potree-Oktrees auf `basisdata.nl`, das jede Datei an `fsn1.your-objectstorage.com` weiterleitet; der Adapter nennt beide Hosts (Revision 2). freemapper liest nur die Knoten unter der Karte, rechnet sie vom RD-Netz nach UTM 31 um (höchstens 0,1 m daneben) und legt LAZ-Kacheln im Cache ab. Ein Quadratkilometer Stadt liest etwa 560 MB und braucht mehrere Minuten. Neue Abhängigkeit: `brotli-decompressor`. Die Beispiele Utrecht und Kaapse Bossen haben jetzt die Ebene „Vegetation (Laser)“.
 
 ## [0.37.0] - 2026-12-20
 
@@ -19,6 +19,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Beispiel `examples/mtbo-rauener-berge`: eine MTBO-Waldkarte (ISMTBOM 2022, 1:10 000) der Rauener Berge mit echten Daten, Fahrklassen aus den OSM-Wegen, Trainingskarte, Prüfausdruck und OCAD-Dateien. Die synthetische MTBO-Vorschau bleibt als Beispiel aller acht Fahrklassen (#554).
 - MTBO: Der Symbolsatz enthält zusätzlich die Fahrsymbole 502.1, 823, 824, 825.1, 825.2, 826, 827 bis 830 und 841 der ISMTBOM 2022 Revision 4 mit dem Orange der Revision, in allen drei Kartenarten. Sie stehen zum Bearbeiten in Mapper bereit; der Kartenbau zeichnet sie nicht (#554, ADR 0258).
 
+- Die Sportart (`foot`, `mtbo`) kommt aus dem gemeinsamen Vertrag (freemapper-core v0.48.0), damit freemapper-print und freemapper-courseplan eine MTBO-Karte erkennen; die Begleitdatei bleibt unverändert (#560, ADR 0263).
 - Trainingskarte: Die ersten Millimeter, in denen zwei Wege an einer Einmündung oder Gabelung zusammenlaufen, zählen nicht mehr als Überlappung oder zu kleiner Abstand; im MTBO-Beispiel sinkt die Warnung von 41,3 auf 15,9 mm (#560, ADR 0261).
 - MTBO: Wege, die nur in einer Richtung befahren werden dürfen, bekommen den Einbahn-Pfeil 841 nahe beiden Enden, in Fahrtrichtung (#560, ADR 0259).
 

@@ -28,7 +28,7 @@ projection of its own: it asks for the CRS of the map and gets the answer in it.
 | Land use and paths BGT | OGC API Features `https://api.pdok.nl/lv/bgt/ogc/v1` (links point to `https://api.pdok.nl/kadaster/bgt/ogc/v1`) | collections `wegdeel`, `onbegroeidterreindeel`, `begroeidterreindeel`, `waterdeel`, `ondersteunendwegdeel`, `spoor`, `pand`, `overigbouwwerk`, `scheiding_lijn`, `scheiding_vlak`, `straatmeubilair` and more; `?f=json&limit=&bbox=` in WGS 84 degrees; `next` link with a `cursor`; `wegdeel` has `functie` (`voetpad`, …) and `fysiek_voorkomen` (`open verharding`, …) |
 | OSM | `https://download.geofabrik.de/europe/netherlands-latest.osm.pbf` | 301 then 307 to a dated file, 1.4 GB |
 
-| Point clouds AHN (not on PDOK) | `https://basisdata.nl/hwh-ahn/AHN_POTREE/<AHN5\|AHN4_N\|AHN4_S\|AHN3\|AHN2>/pointclouds/{metadata.json,hierarchy.bin,octree.bin}` | every file answers `307` to `https://fsn1.your-objectstorage.com/hwh-ahn/AHN_POTREE/…`; `Range` works on both; Potree 2.0, Brotli nodes, RD New (EPSG:28992); a node of 200 m or less holds the full density; classes 1, 2, 6, 9, 14, 26; AHN data are CC0 (ADR 0263) |
+| Point clouds AHN (not on PDOK) | `https://basisdata.nl/hwh-ahn/AHN_POTREE/<AHN5\|AHN4_N\|AHN4_S\|AHN3\|AHN2>/pointclouds/{metadata.json,hierarchy.bin,octree.bin}` | every file answers `307` to `https://fsn1.your-objectstorage.com/hwh-ahn/AHN_POTREE/…`; `Range` works on both; Potree 2.0, Brotli nodes, RD New (EPSG:28992); a node of 200 m or less holds the full density; classes 1, 2, 6, 9, 14, 26; AHN data are CC0 (ADR 0264) |
 
 Hosts to name: `service.pdok.nl`, `api.pdok.nl`, `basisdata.nl`, `fsn1.your-objectstorage.com` (the target of the
 redirects of `basisdata.nl`), `download.geofabrik.de`.
