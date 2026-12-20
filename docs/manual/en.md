@@ -2326,7 +2326,7 @@ Points to know:
 - A map in the Lower Saxony or North Rhine-Westphalia at the border asks the cadastre of the Netherlands too, and
   the rasters end at the border (the map says so in a warning).
 - The BGT answers only current objects; freemapper asks for them in degrees, because the service has no UTM 31.
-- No example maps yet.
+- Example maps: a sprint map in Utrecht and a forest map in the Kaapse Bossen, see [examples outside Germany](../../examples/international.en.md#netherlands).
 
 The map area must lie wholly in the Netherlands. The outline is the land boundary of the Kadaster, simplified to
 about 25 m. Credits: “Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland)” with the day the data were

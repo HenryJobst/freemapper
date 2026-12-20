@@ -113,3 +113,12 @@ The orthophoto and the land cover come from the DGT, buildings and paths from Op
 | <a href="portugal-sintra-forest/preview.webp"><img src="portugal-sintra-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="portugal-sintra-forest/portugal-sintra-forest-training.pdf">PDF</a> · <a href="portugal-sintra-forest/portugal-sintra-forest-candidates.pdf">Check print</a> · <a href="portugal-sintra-forest/layers.en.md">Layers</a> | Forest 1:10 000 | [Sintra](portugal-sintra-forest/): steep wooded slopes of the Serra de Sintra around the Pena Palace, with the Pena park and many paths, 1.2 × 1.0 km | 917 | 247 | 39 |
 
 Created with freemapper – https://github.com/HenryJobst/freemapper
+
+## Netherlands
+
+The terrain and surface model (AHN, 0.5 m read onto a 1 m grid), the orthophoto, the buildings (BAG) and the land use and roads (BGT) come from PDOK, paths from OpenStreetMap. freemapper has no point clouds for the Netherlands yet, so the maps have no layer "Vegetation (laser)" and the forest map knows the growth only from the BGT and OpenStreetMap.
+
+| Preview | Kind | Area | Map objects | Candidates | Symbols |
+|---|---|---|---:|---:|---:|
+| <a href="netherlands-utrecht-sprint/preview.webp"><img src="netherlands-utrecht-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="netherlands-utrecht-sprint/netherlands-utrecht-sprint-training.pdf">PDF</a> · <a href="netherlands-utrecht-sprint/netherlands-utrecht-sprint-candidates.pdf">Check print</a> | Sprint 1:4000 | [Utrecht](netherlands-utrecht-sprint/): the old town around the Oude Gracht with the cathedral square, canals, wharf cellars and dense buildings, 0.8 × 0.6 km | 2797 | 1928 | 39 |
+| <a href="netherlands-kaapse-bossen-forest/preview.webp"><img src="netherlands-kaapse-bossen-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="netherlands-kaapse-bossen-forest/netherlands-kaapse-bossen-forest-training.pdf">PDF</a> · <a href="netherlands-kaapse-bossen-forest/netherlands-kaapse-bossen-forest-candidates.pdf">Check print</a> | Forest 1:10 000 | [Kaapse Bossen](netherlands-kaapse-bossen-forest/): wooded slope of the Utrechtse Heuvelrug near Doorn with contours and many paths, 1.2 × 0.9 km | 427 | 1686 | 23 |

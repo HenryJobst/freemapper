@@ -2434,7 +2434,7 @@ Gut zu wissen:
 - Eine Karte in Niedersachsen oder Nordrhein-Westfalen an der Grenze fragt auch das Kataster der Niederlande, und
   die Raster enden an der Grenze (die Karte sagt das in einer Warnung).
 - Die BGT antwortet nur mit aktuellen Objekten; freemapper fragt in Grad, weil der Dienst kein UTM 31 kennt.
-- Noch keine Beispielkarten.
+- Beispielkarten: eine Sprintkarte in Utrecht und eine Waldkarte in den Kaapse Bossen, siehe [Beispiele außerhalb Deutschlands](../../examples/international.md#niederlande).
 
 Das Kartengebiet muss vollständig in den Niederlanden liegen. Der Umriss ist die Landesgrenze des Kadasters,
 vereinfacht auf etwa 25 m. Quellenangabe: „Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland)“ mit dem

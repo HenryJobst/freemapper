@@ -1,0 +1,39 @@
+map_kind = "forest"
+scale_denominator = 15000
+declination_date = "2026-12-20"
+buffer_m = 100.0
+crs = 25831
+provider = "pdok"
+title = "Kaapse Bossen"
+tiles = []
+
+[map_area]
+coordinates = [[[5.365, 52.03], [5.3825, 52.03], [5.3825, 52.0381], [5.365, 52.0381], [5.365, 52.03]]]
+type = "Polygon"
+
+[buildings]
+bbox = [662109.0, 5766915.0, 663540.0, 5768056.0]
+fetched = "2026-12-20"
+count = 92
+
+[land_use]
+bbox = [662109.0, 5766915.0, 663540.0, 5768056.0]
+fetched = "2026-12-20"
+count = 317
+
+[osm]
+extract = "2026-12-19"
+area = [52.02910169, 5.36353979, 52.03899831, 5.38396021]
+count = 323
+
+[orthophoto]
+fetched = "2026-12-20"
+bbox = [662109.496, 5766915.197, 663539.155, 5768055.145]
+
+[terrain]
+fetched = "2026-12-20"
+bbox = [662109.496, 5766915.197, 663539.155, 5768055.145]
+
+[surface]
+fetched = "2026-12-20"
+bbox = [662109.496, 5766915.197, 663539.155, 5768055.145]
