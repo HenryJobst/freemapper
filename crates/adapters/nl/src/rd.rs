@@ -8,6 +8,7 @@
 //! over the country, a tenth of a metre on a cell of 5 m that holds ten returns or more.
 
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
+use std::sync::LazyLock;
 
 use freemapper_georef::crs::{Crs, LatLon, ProjectedPoint};
 
@@ -115,6 +116,9 @@ fn ratio(x: f64, power: f64) -> f64 {
     ((1.0 - x) / (1.0 + x)).powf(power)
 }
 
+/// The constants of the projection, computed once: a map moves millions of returns.
+static STEREA: LazyLock<Sterea> = LazyLock::new(Sterea::new);
+
 impl Sterea {
     fn new() -> Self {
         let e2 = BESSEL.e2();
@@ -185,13 +189,13 @@ impl RdNew {
     pub fn forward(at: LatLon) -> Self {
         let from_etrs = GRS80.cartesian(at.lat.to_radians(), at.lon.to_radians());
         let (lat, lon) = BESSEL.geodetic(helmert(from_etrs, -1.0));
-        let (easting, northing) = Sterea::new().forward(lat, lon);
+        let (easting, northing) = STEREA.forward(lat, lon);
         Self { easting, northing }
     }
 
     /// The point on the globe (ETRS89) of a position in RD New.
     pub fn inverse(self) -> LatLon {
-        let (lat, lon) = Sterea::new().inverse(self.easting, self.northing);
+        let (lat, lon) = STEREA.inverse(self.easting, self.northing);
         let etrs = helmert(BESSEL.cartesian(lat, lon), 1.0);
         let (lat, lon) = GRS80.geodetic(etrs);
         LatLon {
@@ -221,34 +225,34 @@ mod tests {
     /// grid (`cs2cs EPSG:28992 EPSG:25831`).
     const POINTS: [([f64; 2], [f64; 2], [f64; 2]); 6] = [
         (
-            [155_000.0, 463_000.0],
-            [663_303.9281, 5_780_984.2990],
-            [663_303.9359, 5_780_984.3653],
+            [155000.0, 463000.0],
+            [663303.9281, 5780984.2990],
+            [663303.9359, 5780984.3653],
         ),
         (
-            [136_687.0, 455_782.0],
-            [645_238.5417, 5_773_168.1201],
-            [645_238.5152, 5_773_168.1069],
+            [136687.0, 455782.0],
+            [645238.5417, 5773168.1201],
+            [645238.5152, 5773168.1069],
         ),
         (
-            [121_000.0, 487_000.0],
-            [628_533.5392, 5_803_850.0288],
-            [628_533.4904, 5_803_850.0394],
+            [121000.0, 487000.0],
+            [628533.5392, 5803850.0288],
+            [628533.4904, 5803850.0394],
         ),
         (
-            [190_000.0, 320_000.0],
-            [702_948.4850, 5_639_192.7829],
-            [702_948.3767, 5_639_192.7076],
+            [190000.0, 320000.0],
+            [702948.4850, 5639192.7829],
+            [702948.3767, 5639192.7076],
         ),
         (
-            [100_000.0, 400_000.0],
-            [610_403.8126, 5_716_220.9768],
-            [610_403.8041, 5_716_220.9925],
+            [100000.0, 400000.0],
+            [610403.8126, 5716220.9768],
+            [610403.8041, 5716220.9925],
         ),
         (
-            [250_000.0, 600_000.0],
-            [753_714.3393, 5_921_090.2287],
-            [753_714.3283, 5_921_090.2800],
+            [250000.0, 600000.0],
+            [753714.3393, 5921090.2287],
+            [753714.3283, 5921090.2800],
         ),
     ];
 

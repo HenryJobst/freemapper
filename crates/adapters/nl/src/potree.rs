@@ -186,7 +186,7 @@ impl Entry {
 /// The nodes listed in a chunk of `hierarchy.bin`, breadth first, the first being `root` (a proxy
 /// of the chunk above it, or the root of the octree).
 pub fn parse_chunk(bytes: &[u8], root: &Entry) -> Result<Vec<Entry>, String> {
-    if bytes.is_empty() || bytes.len() % ENTRY_BYTES != 0 {
+    if bytes.is_empty() || !bytes.len().is_multiple_of(ENTRY_BYTES) {
         return Err("a chunk of the hierarchy has a broken size".to_string());
     }
     let count = bytes.len() / ENTRY_BYTES;

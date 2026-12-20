@@ -7,6 +7,7 @@
 //! Terms follow `docs/glossary.md`.
 
 pub mod cadastre;
+pub mod cloud;
 pub mod netherlands;
 pub mod potree;
 pub mod rasters;
