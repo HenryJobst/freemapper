@@ -6,13 +6,16 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+## [0.37.0] - 2026-12-20
+
 ### Hinzugefügt
 
+- Die Niederlande (ADR 0262): Schulhof-, Sprint- und Waldkarten für die europäischen Niederlande in ETRS89 / UTM 31N, alles von PDOK ohne Schlüssel. Gelände- und Oberflächenmodell des AHN (0,5 m, auf das 1-m-Raster gelesen; die Löcher unter Gebäuden werden vom Rand her bis 50 m aufgefüllt), die Luftbilder von Beeldmateriaal Nederland, die Gebäude der BAG sowie Landnutzung und Straßenflächen der BGT (Fahrbahnen, Wege, Plätze; Brücken, Tunnel, Hofflächen und trockene Gräben bleiben draußen); Wege aus dem OpenStreetMap-Auszug des Landes (1,35 GB). Der Umriss ist die Landesgrenze des Kadasters, vereinfacht auf 25 m, weil der Umriss von Geofabrik die deutsche Grenze um Hunderte Meter verfehlte. Eine Karte in Niedersachsen an der niederländischen Grenze fragt jetzt auch das niederländische Kataster. Keine Punktwolken und noch keine Genehmigungshinweise. Beispiele: die Utrechter Altstadt (Sprint) und die Kaapse Bossen bei Doorn (Wald).
 - Das MTBO-Beispiel `examples/mtbo-rauener-berge` hat jetzt seine Ebenen-Seiten (`layers.md`, `layers.en.md`) mit den Bildern der Grundkarte, der acht Kandidaten-Layer und der Raster-Vorlagen (#554).
 - Beispiel `examples/mtbo-rauener-berge`: eine MTBO-Waldkarte (ISMTBOM 2022, 1:10 000) der Rauener Berge mit echten Daten, Fahrklassen aus den OSM-Wegen, Trainingskarte, Prüfausdruck und OCAD-Dateien. Die synthetische MTBO-Vorschau bleibt als Beispiel aller acht Fahrklassen (#554).
 - MTBO: Der Symbolsatz enthält zusätzlich die Fahrsymbole 502.1, 823, 824, 825.1, 825.2, 826, 827 bis 830 und 841 der ISMTBOM 2022 Revision 4 mit dem Orange der Revision, in allen drei Kartenarten. Sie stehen zum Bearbeiten in Mapper bereit; der Kartenbau zeichnet sie nicht (#554, ADR 0258).
 
-- Die Sportart (`foot`, `mtbo`) kommt aus dem gemeinsamen Vertrag (freemapper-core v0.48.0), damit freemapper-print und freemapper-courseplan eine MTBO-Karte erkennen; die Begleitdatei bleibt unverändert (#560, ADR 0262).
+- Die Sportart (`foot`, `mtbo`) kommt aus dem gemeinsamen Vertrag (freemapper-core v0.48.0), damit freemapper-print und freemapper-courseplan eine MTBO-Karte erkennen; die Begleitdatei bleibt unverändert (#560, ADR 0263).
 - Trainingskarte: Die ersten Millimeter, in denen zwei Wege an einer Einmündung oder Gabelung zusammenlaufen, zählen nicht mehr als Überlappung oder zu kleiner Abstand; im MTBO-Beispiel sinkt die Warnung von 41,3 auf 15,9 mm (#560, ADR 0261).
 - MTBO: Wege, die nur in einer Richtung befahren werden dürfen, bekommen den Einbahn-Pfeil 841 nahe beiden Enden, in Fahrtrichtung (#560, ADR 0259).
 
