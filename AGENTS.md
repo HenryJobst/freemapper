@@ -60,6 +60,13 @@ again. Through MCP, `estimate_download` counts the tiles still missing and the f
 surface model, no point clouds and no permit notes (`permits` refuses an area in Portugal), and the area must lie
 wholly in Portugal; an area near the Spanish border touches both countries and is refused.
 
+The Netherlands are usable for the European part (no Caribbean islands), maps in UTM 31N: terrain and surface model
+(AHN, 0.5 m, read onto a 1 m grid; the holes under buildings are filled up to 50 m), orthophoto, buildings (BAG) and
+land use and roads (BGT) from PDOK (open, no key), paths from the OpenStreetMap extract of the country (about 1.35 GB
+on the first map). No point clouds and no permit notes (`permits` refuses an area in the Netherlands), and the area
+must lie wholly in the Netherlands. A map in Germany at the border asks the Dutch cadastre too, and its rasters end at
+the border. The [source reference](docs/regions/netherlands-reference.md) names the services.
+
 Great Britain is usable for schoolyard, sprint and forest maps in England, Scotland and Wales. Buildings, paths
 and land use come from regional OpenStreetMap extracts from Geofabrik. The terrain is the Environment Agency 1 m LiDAR in
 England, the Welsh Government 1 m LiDAR in Wales and the Scottish Land LiDAR Programme 0.5 m tiles where published.

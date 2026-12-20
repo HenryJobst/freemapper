@@ -1,0 +1,4 @@
+© OpenStreetMap contributors, ODbL
+Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland), 2026-12-20
+
+Created with freemapper – https://github.com/HenryJobst/freemapper

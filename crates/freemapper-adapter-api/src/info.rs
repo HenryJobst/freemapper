@@ -129,6 +129,7 @@ pub enum Country {
     Fr,
     Es,
     Pt,
+    Nl,
     /// Northern Ireland (ISO 3166-2 `GB-NIR`), the country whose hints its permit sources ask
     /// (ADR 0248). Its region lies in [`Self::Gb`].
     GbNir,
@@ -148,6 +149,7 @@ impl Country {
             Self::Fr => "fr",
             Self::Es => "es",
             Self::Pt => "pt",
+            Self::Nl => "nl",
             Self::GbNir => "gb-nir",
         }
     }
@@ -270,5 +272,6 @@ mod tests {
         assert_eq!(Country::Pl.code(), "pl");
         assert_eq!(Country::Cz.code(), "cz");
         assert_eq!(Country::Se.code(), "se");
+        assert_eq!(Country::Nl.code(), "nl");
     }
 }
