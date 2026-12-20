@@ -11425,17 +11425,31 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     }
 
     #[test]
-    fn ni_area_reaching_into_the_netherlands_is_warned() {
-        // The border of Lower Saxony to the Netherlands in the Emsland, which is no region: a
-        // 600 m area whose centre lies 150 m inside Niedersachsen.
+    fn ni_area_reaching_into_the_netherlands_asks_both_countries() {
+        use freemapper_adapters_nl::cadastre::BAG_WFS;
+        use freemapper_adapters_nl::topography::BGT_API;
+        // The border of Lower Saxony to the Netherlands in the Emsland: a 600 m area whose centre
+        // lies 150 m inside Niedersachsen.
         let (e, n) = (354_145.0, 5_835_409.0);
         assert_eq!(
             raster_region(&utm32_area_at(e, n, 300.0).projected_bbox()),
             Some(regions::NIEDERSACHSEN)
         );
         let fetcher = MapFetcher::default();
+        // PDOK answers every request with no object.
+        fetcher.insert_prefix(
+            BAG_WFS,
+            br#"{"type":"FeatureCollection","features":[]}"#.to_vec(),
+        );
+        fetcher.insert_prefix(
+            BGT_API,
+            br#"{"type":"FeatureCollection","features":[],"links":[]}"#.to_vec(),
+        );
         let (dir, _cache_dir, cache) = ni_project_of(&fetcher, &utm32_area_at(e, n, 300.0));
         let (project, messages) = fetch(dir.path(), &fetcher, &cache);
+        // The rasters are those of Lower Saxony and end at the border, as at the border to
+        // Poland: the strip of another country gets the warning once, even though the Netherlands
+        // are a region. The cadastre and OSM come from both.
         assert_eq!(project.provider, Some(providers::LGLN));
         assert_eq!(
             messages
@@ -11445,14 +11459,29 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             1,
             "{messages:?}"
         );
-        // The Netherlands are not a region: the border message between two supported states
-        // stays out.
         assert!(
-            !messages
+            messages
                 .iter()
                 .any(|m| m.contains("reaches beyond the state border")),
             "{messages:?}"
         );
+        // The strip abroad is asked in the CRS of the map: the buildings of the BAG and the
+        // three collections of the BGT.
+        let asked = fetcher.log.borrow();
+        assert!(
+            asked
+                .iter()
+                .any(|url| url.starts_with(BAG_WFS) && url.contains("srsName=EPSG:25832")),
+            "{asked:?}"
+        );
+        for collection in ["begroeidterreindeel", "onbegroeidterreindeel", "waterdeel"] {
+            let wanted = format!("{BGT_API}/collections/{collection}/items?");
+            assert!(
+                asked.iter().any(|url| url.starts_with(&wanted)),
+                "{collection}"
+            );
+        }
+        drop(asked);
         // Fully inside Niedersachsen: no such warning.
         let fetcher = MapFetcher::default();
         let (dir, _cache_dir, cache) = hannover_school(&fetcher);
@@ -11460,33 +11489,6 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(
             !messages.iter().any(|m| m == BEYOND_COVERAGE_WARNING),
             "{messages:?}"
-        );
-    }
-
-    #[test]
-    fn ni_area_reaching_into_the_netherlands_names_unsupported_states() {
-        // The same place on the Dutch border: a 600 m area centred 150 m inside Niedersachsen
-        // reaches abroad.
-        let area = utm32_area_at(354_145.0, 5_835_409.0, 300.0);
-        assert_eq!(
-            raster_region(&area.projected_bbox()),
-            Some(regions::NIEDERSACHSEN)
-        );
-        let fetcher = MapFetcher::default();
-        let (dir, _cache_dir, cache) = ni_project_of(&fetcher, &area);
-        let (project, messages) = fetch(dir.path(), &fetcher, &cache);
-        assert_eq!(project.provider, Some(providers::LGLN));
-        let warnings: Vec<&String> = messages
-            .iter()
-            .filter(|m| {
-                m.starts_with("warning: part of the map area lies outside the supported states")
-            })
-            .collect();
-        assert_eq!(warnings, [BEYOND_COVERAGE_WARNING], "{messages:?}");
-        // The text says what lies beyond: abroad, at sea or a state without support.
-        assert!(
-            BEYOND_COVERAGE_WARNING.contains("a state freemapper does not support yet"),
-            "{BEYOND_COVERAGE_WARNING}"
         );
     }
 
@@ -14020,6 +14022,8 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert_eq!(cadastre_name(&lodz), "EGiB");
         let prague = lon_lat_box(14.419, 50.086, 14.4245, 50.089);
         assert_eq!(cadastre_name(&prague), "RÚIAN");
+        let utrecht = lon_lat_box(5.119, 52.089, 5.124, 52.092);
+        assert_eq!(cadastre_name(&utrecht), "BAG/BGT");
         let line = |bbox: &BoundingBox| {
             note!(
                 "progress-alkis-buildings",

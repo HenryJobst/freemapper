@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The adapter `netherlands`: the country as one region. The outline is Geofabrik's polygon of the
-//! extract `europe/netherlands`, embedded as GeoJSON in WGS 84 and projected to EPSG:25833. Maps
+//! The adapter `netherlands`: the country as one region. The outline is the Landgebied of the
+//! Bestuurlijke Gebieden of the Kadaster (CC0, from PDOK, fetched on 20 December 2026), simplified to
+//! 25 m, without islands under 0.03 km² and with the Belgian enclaves of Baarle as holes;
+//! embedded as GeoJSON in WGS 84 and projected to EPSG:25833. (Geofabrik's polygon of the
+//! extract has 451 points for the whole border and is off by hundreds of metres at it.) Maps
 //! lie in zone 31 (EPSG:25831) everywhere; the east lies in zone 32, where zone 31 stays valid
 //! (the scale error stays under 0.04 %). The rasters, the buildings and the land use come from
 //! PDOK; the paths from OpenStreetMap.
@@ -286,7 +289,7 @@ mod tests {
             ("Venlo", 51.37, 6.17),
             ("Groningen", 53.22, 6.57),
             ("Middelburg", 51.50, 3.61),
-            ("Baarle-Nassau", 51.44, 4.93),
+            ("Tilburg", 51.56, 5.09),
         ] {
             assert!(nl.boundary().contains(&at(lat, lon)), "{name}");
         }
@@ -480,5 +483,16 @@ mod tests {
             &EstimateEnv { cache: &cache },
         );
         assert_eq!(items.len(), 3, "{items:?}");
+    }
+
+    #[test]
+    fn the_border_runs_where_the_register_puts_it_not_where_a_coarse_outline_cuts_it() {
+        // At Coevorden and Laar in the Emsland the cadastre of Lower Saxony puts this point 150 m
+        // inside Germany. An outline of a few hundred points for the whole border (Geofabrik's
+        // has 451) is off by more than that here and calls it Dutch. The border zigzags: 300 m
+        // to the north there is Dutch land again.
+        let nl = Netherlands::new(&[]);
+        assert!(!nl.boundary().contains(&at(52.64901, 6.84395)));
+        assert!(nl.boundary().contains(&at(52.6517, 6.8420)));
     }
 }
