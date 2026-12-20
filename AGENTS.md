@@ -63,8 +63,10 @@ wholly in Portugal; an area near the Spanish border touches both countries and i
 The Netherlands are usable for the European part (no Caribbean islands), maps in UTM 31N: terrain and surface model
 (AHN, 0.5 m, read onto a 1 m grid; the holes under buildings are filled up to 50 m), orthophoto, buildings (BAG) and
 land use and roads (BGT) from PDOK (open, no key), paths from the OpenStreetMap extract of the country (about 1.35 GB
-on the first map). No point clouds and no permit notes (`permits` refuses an area in the Netherlands), and the area
-must lie wholly in the Netherlands. A map in Germany at the border asks the Dutch cadastre too, and its rasters end at
+on the first map), laser point clouds of the AHN for the vegetation (the Potree octrees on `basisdata.nl`, which sends
+every file on to `fsn1.your-objectstorage.com`; about 560 MB are read per km² and a map of a town needs minutes, so give
+the run a long timeout; about 40 MB per km² stay in the cache). No permit notes (`permits` refuses an area in the
+Netherlands), and the area must lie wholly in the Netherlands. A map in Germany at the border asks the Dutch cadastre too, and its rasters end at
 the border. The [source reference](docs/regions/netherlands-reference.md) names the services.
 
 Great Britain is usable for schoolyard, sprint and forest maps in England, Scotland and Wales. Buildings, paths

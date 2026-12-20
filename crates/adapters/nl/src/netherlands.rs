@@ -10,16 +10,21 @@
 //! PDOK; the paths from OpenStreetMap.
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
+use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, Remedy};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
+};
+use freemapper_adapter_api::pointcloud::{
+    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
 };
 use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
@@ -34,13 +39,21 @@ use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, GeoJson};
 
 use crate::cadastre::NlCadastre;
+use crate::cloud::AhnClouds;
 use crate::rasters::{PROVIDER, PdokRasters, WMS};
 
 /// The id of the adapter.
 pub const NETHERLANDS: &str = "netherlands";
 
-/// The hosts of the data: the services of PDOK (the WCS and the WFS, and the OGC API of the BGT).
-pub const HOSTS: [&str; 2] = ["service.pdok.nl", "api.pdok.nl"];
+/// The hosts of the data: the services of PDOK (the WCS and the WFS, and the OGC API of the BGT)
+/// and, for the point clouds, `basisdata.nl`, which sends every file on to the object store
+/// `fsn1.your-objectstorage.com` that holds it (ADR 0265).
+pub const HOSTS: [&str; 4] = [
+    "service.pdok.nl",
+    "api.pdok.nl",
+    "basisdata.nl",
+    "fsn1.your-objectstorage.com",
+];
 
 /// The credit of the data (CC0 asks for none): PDOK named with the three agencies whose data it
 /// serves.
@@ -94,6 +107,7 @@ pub struct Netherlands {
     policy: UrlPolicy,
     rasters: GuardedRasters,
     cadastre: NlCadastre,
+    clouds: GuardedClouds,
     boundary: MultiPolygon<f64>,
 }
 
@@ -133,7 +147,7 @@ impl Netherlands {
                 }),
             },
             declared: Declared {
-                revision: 1,
+                revision: 2,
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 20),
             },
@@ -142,6 +156,10 @@ impl Netherlands {
                 policy: policy.clone(),
             },
             cadastre: NlCadastre {
+                policy: policy.clone(),
+            },
+            clouds: GuardedClouds {
+                inner: AhnClouds::new(),
                 policy: policy.clone(),
             },
             policy,
@@ -199,6 +217,11 @@ impl RegionAdapter for Netherlands {
         Some(&self.rasters)
     }
 
+    /// The point clouds of the AHN, for the vegetation; every map lies in UTM 31.
+    fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
+        Some(&self.clouds)
+    }
+
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         self.rasters.estimate(area, env)
     }
@@ -246,6 +269,44 @@ impl RasterBackend for GuardedRasters {
         area: &RasterArea,
     ) -> DeriveInputs {
         self.inner.derive_inputs(env, stored, area)
+    }
+}
+
+/// The point clouds of the AHN with every request held to the hosts of the adapter's policy.
+struct GuardedClouds {
+    inner: AhnClouds,
+    policy: UrlPolicy,
+}
+
+impl PointCloudBackend for GuardedClouds {
+    fn info(&self) -> &PointCloudInfo {
+        self.inner.info()
+    }
+
+    fn fetch(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        bbox: &BoundingBox,
+    ) -> Result<Vec<PointCloudTile>, AdapterError> {
+        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let mut guarded = AdapterEnv {
+            fetcher: &fetcher,
+            regions: env.regions,
+            cache: env.cache,
+            mode: env.mode,
+            today: env.today,
+            skip_surface: env.skip_surface,
+            progress: &mut *env.progress,
+        };
+        self.inner.fetch(&mut guarded, bbox)
+    }
+
+    fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
+        self.inner.cached(cache, record)
+    }
+
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        self.inner.estimate(area, env)
     }
 }
 
@@ -355,6 +416,102 @@ mod tests {
     }
 
     #[test]
+    fn the_point_clouds_come_in_utm_31_and_only_from_basisdata_and_its_object_store() {
+        use freemapper_adapter_api::fetch::FetchMode;
+        use freemapper_adapter_api::testing::MapFetcher;
+
+        let nl = Netherlands::new(&[]);
+        let clouds = nl.point_cloud().expect("point clouds");
+        assert_eq!(clouds.info().epsg, Crs::Utm31.epsg());
+        assert_eq!(clouds.info().source, "ahn-als");
+        assert_eq!(clouds.info().left_out, [14, 26]);
+        assert!(nl.point_cloud_in(Crs::Utm31).is_some());
+        assert!(nl.point_cloud_in(Crs::Utm32).is_none());
+        let policy = nl.policy().unwrap();
+        for url in [
+            "https://basisdata.nl/hwh-ahn/AHN_POTREE/AHN5/pointclouds/octree.bin",
+            "https://fsn1.your-objectstorage.com/hwh-ahn/AHN_POTREE/AHN5/pointclouds/octree.bin",
+        ] {
+            assert!(policy.check_url(url).is_ok(), "{url}");
+        }
+        assert!(policy.check_url("https://objectstorage.example/x").is_err());
+
+        // What the guarded backend answers is what the cloud backend answers.
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let bbox = BoundingBox {
+            min_e: 645_190.0,
+            min_n: 5_773_120.0,
+            max_e: 645_290.0,
+            max_n: 5_773_220.0,
+        };
+        let area = EstimateArea {
+            bbox_25833: bbox,
+            map_bbox: bbox,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
+        };
+        let items = clouds.estimate(&area, &EstimateEnv { cache: &cache });
+        assert_eq!(items.len(), 1);
+        assert!(items[0].megabytes > 0.0);
+        let tile = "ahn5-645-5773-w1s1e3n3";
+        let record = PointCloudRecord {
+            tile: tile.to_string(),
+            url: String::new(),
+            published: None,
+        };
+        assert_eq!(clouds.cached(&cache, &record), None);
+        let folder = cache
+            .provider_dir("ahn")
+            .join("pointcloud")
+            .join(Crs::Utm31.epsg().to_string());
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(format!("{tile}.laz")), b"").unwrap();
+        assert_eq!(
+            clouds.cached(&cache, &record),
+            Some(folder.join(format!("{tile}.laz")))
+        );
+
+        // The fetcher is held to the policy: a host that is not named is not asked, and the map
+        // gets the warning of a cloud that is not there.
+        let blocked = Netherlands::new(&[]);
+        let fetcher = MapFetcher::default();
+        fetcher.insert("https://example.org/x", b"x".to_vec());
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let regions = Registry::default();
+        let mut notes = Vec::new();
+        let mut progress = |n: freemapper_adapter_api::note::Note| notes.push(n.id().to_string());
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        let bbox = BoundingBox {
+            min_e: 645_190.0,
+            min_n: 5_773_120.0,
+            max_e: 645_290.0,
+            max_n: 5_773_220.0,
+        };
+        assert!(
+            blocked
+                .point_cloud()
+                .unwrap()
+                .fetch(&mut env, &bbox)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            notes
+                .iter()
+                .any(|n| n == "warning-point-cloud-unavailable-skipped")
+        );
+    }
+
+    #[test]
     fn it_registers_as_netherlands_of_the_country_nl() {
         let mut registry = Registry::default();
         register(&mut registry).unwrap();
@@ -368,8 +525,8 @@ mod tests {
         assert_eq!(nl.info().names.cs.as_deref(), Some("Nizozemsko"));
         assert_eq!(nl.info().names.fr.as_deref(), Some("Pays-Bas"));
         assert_eq!(nl.info().names.it.as_deref(), Some("Paesi Bassi"));
-        assert_eq!(nl.declared().unwrap().revision, 1);
-        assert_eq!(nl.declared().unwrap().hosts.len(), 2);
+        assert_eq!(nl.declared().unwrap().revision, 2);
+        assert_eq!(nl.declared().unwrap().hosts.len(), 4);
         // The BAG gives the buildings, so OpenStreetMap does not.
         assert!(!nl.buildings_from_osm());
         assert_eq!(nl.info().coverage, Coverage::Full);

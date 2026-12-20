@@ -2419,6 +2419,15 @@ des Landes (etwa 1,35 GB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 
 
 Was jede Quelle liefert:
 
+- **Punktwolken.** Die Laserpunkte des AHN liegen nicht bei PDOK, sondern als Potree-Oktrees auf `basisdata.nl`
+  (AHN5, wo er das Gebiet beflogen hat, sonst AHN4). Dieser Host leitet jede Datei an den Objektspeicher
+  `fsn1.your-objectstorage.com` weiter; der Adapter nennt beide Hosts. freemapper liest nur die Knoten unter der
+  Karte, rechnet sie vom RD-Netz (Amersfoort) nach UTM 31 um (höchstens 0,1 m daneben, weit unter einer 5-m-Zelle der
+  Vegetation) und legt sie als LAZ-Kacheln im Cache ab. Der AHN trennt Vegetation nicht von anderen Objekten; benutzt
+  werden Klasse 1 (alles über dem Boden, was kein Gebäude ist) und Klasse 2 (Boden), Freileitungen und Bauwerke
+  bleiben draußen. Ein Quadratkilometer Stadt liest etwa 560 MB und braucht mehrere Minuten, offenes Land weniger; im
+  Cache bleiben rund 40 MB je km². `--content-set vegetation=off` lässt die Wolken weg. Ob die Schwellen der
+  Grünklassen zu niederländischem Wald passen, ist nicht geprüft; `--green-thresholds` ändert sie.
 - **Gelände.** Der AHN hat ein Modell des Bodens (DTM) und eines der Oberfläche (DSM) in 0,5-m-Zellen. freemapper
   liest beide auf das 1-m-Raster der Karte. Das DTM hat unter Gebäuden und anderen Objekten keine Höhe; freemapper
   füllt diese Löcher vom Rand her bis 50 m auf, damit Höhenlinien an einem Haus nicht abreißen. Das Meer und das
@@ -2436,8 +2445,8 @@ Was jede Quelle liefert:
 
 Grenzen und Lücken:
 
-- Es gibt keine Punktwolken, die Vegetation einer Waldkarte hat also keine Laser-Kandidaten, und es gibt noch keine
-  Genehmigungshinweise: `freemapper permits` lehnt ein Gebiet in den Niederlanden ab.
+- Die Vegetation kommt aus den Laserpunkten des AHN (siehe oben); es gibt noch keine Genehmigungshinweise:
+  `freemapper permits` lehnt ein Gebiet in den Niederlanden ab.
 - Eine Karte in Niedersachsen oder Nordrhein-Westfalen an der Grenze fragt auch das Kataster der Niederlande, und
   die Raster enden an der Grenze (die Karte sagt das in einer Warnung).
 - Die BGT antwortet nur mit aktuellen Objekten; freemapper fragt in Grad, weil der Dienst kein UTM 31 kennt.

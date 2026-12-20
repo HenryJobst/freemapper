@@ -865,6 +865,76 @@
       "version": "1.1.5"
     },
     {
+      "author": "Daniel Reiter Horn <danielrh@dropbox.com>",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#alloc-no-stdlib@3.0.0",
+      "description": "A dynamic allocator that may be used with or without the stdlib. This allows a package with nostd to allocate memory dynamically and be used either with a custom allocator, items on the stack, or by a package that wishes to simply use Box<>. It also provides options to use calloc or a mutable global variable for pre-zeroed memory",
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/master/tests/lib.rs"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/dropbox/rust-alloc-no-stdlib"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/dropbox/rust-alloc-no-stdlib"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c2fb6cfd47bf496ff64095c20eaba0c201404ee38714d4142fcfa1dc334fcc7a"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "name": "alloc-no-stdlib",
+      "purl": "pkg:cargo/alloc-no-stdlib@3.0.0",
+      "scope": "required",
+      "type": "library",
+      "version": "3.0.0"
+    },
+    {
+      "author": "Daniel Reiter Horn <danielrh@dropbox.com>",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#alloc-stdlib@0.3.0",
+      "description": "A dynamic allocator example that may be used with the stdlib",
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/master/alloc-stdlib/tests/lib.rs"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/dropbox/rust-alloc-no-stdlib"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/dropbox/rust-alloc-no-stdlib"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0b5c1865780388bfa186411ab5f247819487fc4864c6e9c3106611fa347586e1"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "name": "alloc-stdlib",
+      "purl": "pkg:cargo/alloc-stdlib@0.3.0",
+      "scope": "required",
+      "type": "library",
+      "version": "0.3.0"
+    },
+    {
       "author": "Zakarum <zaq.dev@icloud.com>",
       "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#allocator-api2@0.2.21",
       "description": "Mirror of Rust's allocator API",
@@ -2171,6 +2241,41 @@
       "scope": "required",
       "type": "library",
       "version": "1.7.0"
+    },
+    {
+      "author": "Daniel Reiter Horn <danielrh@dropbox.com>, The Brotli Authors",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#brotli-decompressor@6.4.2",
+      "description": "A brotli decompressor that with an interface avoiding the rust stdlib. This makes it suitable for embedded devices and kernels. It is designed with a pluggable allocator so that the standard lib's allocator may be employed. The default build also includes a stdlib allocator and stream interface. Disable this with --features=no-stdlib. Alternatively, --features=unsafe turns off array bounds checks and memory initialization but provides a safe interface for the caller.  Without adding the --features=unsafe argument, all included code is safe. For compression in addition to this library, download https://github.com/dropbox/rust-brotli ",
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://github.com/dropbox/rust-brotli-decompressor/blob/master/README.md"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/dropbox/rust-brotli-decompressor"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/dropbox/rust-brotli-decompressor"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause OR MIT"
+        }
+      ],
+      "name": "brotli-decompressor",
+      "purl": "pkg:cargo/brotli-decompressor@6.4.2",
+      "scope": "required",
+      "type": "library",
+      "version": "6.4.2"
     },
     {
       "author": "Nick Fitzgerald <fitzgen@gmail.com>",
@@ -16447,6 +16552,7 @@
     },
     {
       "dependsOn": [
+        "registry+https://github.com/rust-lang/crates.io-index#brotli-decompressor@6.4.2",
         "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
         "path+file://./crates/freemapper-adapter-api#0.37.0",
         "git+https://github.com/HenryJobst/freemapper-core?tag=v0.48.0#freemapper-georef@0.48.0",
@@ -16454,6 +16560,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
         "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
         "registry+https://github.com/rust-lang/crates.io-index#geojson@1.0.0",
+        "registry+https://github.com/rust-lang/crates.io-index#las@0.11.1",
         "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.157"
       ],
       "ref": "path+file://./crates/adapters/nl#freemapper-adapters-nl@0.37.0"
@@ -16755,6 +16862,15 @@
         "registry+https://github.com/rust-lang/crates.io-index#memchr@2.8.3"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#aho-corasick@1.1.5"
+    },
+    {
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#alloc-no-stdlib@3.0.0"
+    },
+    {
+      "dependsOn": [
+        "registry+https://github.com/rust-lang/crates.io-index#alloc-no-stdlib@3.0.0"
+      ],
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#alloc-stdlib@0.3.0"
     },
     {
       "ref": "registry+https://github.com/rust-lang/crates.io-index#allocator-api2@0.2.21"
@@ -17110,6 +17226,13 @@
         "registry+https://github.com/rust-lang/crates.io-index#piper@0.2.5"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#blocking@1.7.0"
+    },
+    {
+      "dependsOn": [
+        "registry+https://github.com/rust-lang/crates.io-index#alloc-no-stdlib@3.0.0",
+        "registry+https://github.com/rust-lang/crates.io-index#alloc-stdlib@0.3.0"
+      ],
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#brotli-decompressor@6.4.2"
     },
     {
       "ref": "registry+https://github.com/rust-lang/crates.io-index#bumpalo@3.20.3"
@@ -17525,7 +17648,7 @@
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
-        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.59.0"
+        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.61.2"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#errno@0.3.14"
     },
@@ -19091,7 +19214,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#errno@0.3.14",
         "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
         "registry+https://github.com/rust-lang/crates.io-index#linux-raw-sys@0.12.1",
-        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.59.0"
+        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.61.2"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#rustix@1.1.6"
     },
@@ -19450,7 +19573,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#getrandom@0.4.3",
         "registry+https://github.com/rust-lang/crates.io-index#once_cell@1.21.4",
         "registry+https://github.com/rust-lang/crates.io-index#rustix@1.1.6",
-        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.59.0"
+        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.61.2"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#tempfile@3.27.0"
     },
@@ -19953,7 +20076,7 @@
     },
     {
       "dependsOn": [
-        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.59.0"
+        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.61.2"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#winapi-util@0.1.11"
     },
