@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Die Niederlande (ADR 0261): Schulhof-, Sprint- und Waldkarten für die europäischen Niederlande in ETRS89 / UTM 31N, alles von PDOK ohne Schlüssel. Gelände- und Oberflächenmodell des AHN (0,5 m, auf das 1-m-Raster gelesen; die Löcher unter Gebäuden werden vom Rand her bis 50 m aufgefüllt), die Luftbilder von Beeldmateriaal Nederland, die Gebäude der BAG sowie Landnutzung und Straßenflächen der BGT (Fahrbahnen, Wege, Plätze; Brücken, Tunnel, Hofflächen und trockene Gräben bleiben draußen); Wege aus dem OpenStreetMap-Auszug des Landes (1,35 GB). Der Umriss ist die Landesgrenze des Kadasters, vereinfacht auf 25 m, weil der Umriss von Geofabrik die deutsche Grenze um Hunderte Meter verfehlte. Eine Karte in Niedersachsen an der niederländischen Grenze fragt jetzt auch das niederländische Kataster. Keine Punktwolken und noch keine Genehmigungshinweise.
+
 ## [0.36.0] - 2026-12-17
 
 ### Geändert

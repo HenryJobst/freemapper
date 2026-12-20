@@ -6,7 +6,7 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.en.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-4900%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-255k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-5000%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-255k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
 [![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-250%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
@@ -77,6 +77,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Spain* | usable | schoolyard, sprint and forest maps for mainland Spain, the Balearic and the Canary Islands: IGN PNOA MDT02 terrain tiles (manual download) with 5 m fallback; MDS02 surface model/nDSM tiles (manual download); buildings from the national or regional cadastre; paths and land use from OpenStreetMap; no permit notes yet; [examples](examples/international.en.md#spain) |
 | Northern Ireland* | usable | schoolyard, sprint and forest maps: terrain from the 1 m LiDAR of OpenDataNI where it was flown (along many rivers, Belfast, Lough Neagh), elsewhere from the 50 m height model of OSNI (open, no key), so coarse there; the map warns with the coarse share. Buildings, paths and land use from OpenStreetMap; no aerial imagery. Permit notes with the council, the protected sites of the NIEA and the monuments of the Historic Environment Division; [examples](examples/international.en.md#northern-ireland) |
 | Portugal* | usable | schoolyard, sprint and forest maps for the mainland: orthophoto and land use from the DGT (open, no key); you download the 2 m terrain model of the DGT yourself after a free login; buildings and paths from OpenStreetMap; no permit notes yet; [examples](examples/international.en.md#portugal) |
+| Netherlands* | usable | schoolyard, sprint and forest maps for the European Netherlands: terrain and surface model (AHN, 0.5 m), orthophoto, buildings (BAG), land use and roads (BGT) from PDOK (open, no key); paths from OpenStreetMap; no point clouds, no permit notes yet |
 
 * Limitations:
 
@@ -87,6 +88,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Spain: the 5 m terrain is the fallback. Optional 2 m MDT02 and MDS02 files can be downloaded manually for mainland Spain and the Balearic Islands; second-coverage tiles can fill uncovered map cells. No permit notes.
 - Northern Ireland: no aerial imagery, buildings only from OpenStreetMap; away from the LiDAR areas only coarse 50 m terrain.
 - Portugal: you download the terrain model yourself after logging in; no surface model, no permit notes.
+- Netherlands: no point clouds for the vegetation, no permit notes; the first map downloads the OpenStreetMap extract of the country (1.35 GB).
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

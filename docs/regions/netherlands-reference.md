@@ -12,7 +12,7 @@ projection of its own: it asks for the CRS of the map and gets the answer in it.
 | AHN (terrain and surface model) | CC0 1.0 | `AccessConstraints` of the WCS: `otherRestrictions; Geen beperkingen; http://creativecommons.org/publicdomain/zero/1.0/deed.nl`, `Fees` `NONE` |
 | BAG (buildings) | CC0 1.0 | `AccessConstraints` of the WFS: `https://creativecommons.org/publicdomain/zero/1.0/deed.nl`, `Fees` `none` |
 | BGT (large-scale topography) | CC0 1.0 | PDOK dataset page of the BGT; the OGC API names no constraint |
-| Aerial photographs (Beeldmateriaal Nederland) | `Fees` `None`, `AccessConstraints` `None` in the WMS | the metadata record (`uuid=bc9b2d88-9d6b-46c9-ad0e-23f0b7da657c`) names the terms; **read it before the first release** |
+| Aerial photographs (Beeldmateriaal Nederland) | `Fees` `None`, `AccessConstraints` `None` in the WMS | the metadata record (`uuid=bc9b2d88-9d6b-46c9-ad0e-23f0b7da657c`) names the terms; read on 2026-12-20: “Geen beperkingen”, credit “Beeldmateriaal.nl” required |
 
 - Credit (CC0 asks for none; named anyway): `Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland)`.
 - OpenStreetMap: ODbL, added by freemapper as for every region.
