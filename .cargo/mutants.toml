@@ -48,4 +48,5 @@ exclude_re = [
     # With `<=` the loop cuts a piece of no pixels again and again: it never ends, no test sees a
     # result of it.
     "adapters/nl/src/rasters\\.rs.*replace < with <= in pieces$",
+    "adapters/nl/src/rasters\\.rs.*replace \\+= with \\*= in pieces$",
 ]

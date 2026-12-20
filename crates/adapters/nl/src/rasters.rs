@@ -570,6 +570,14 @@ pub(crate) mod tests {
             ..grid(100)
         };
         assert!(decode_piece(UTRECHT, &near, "u").is_ok());
+        let coarser = GridSpec {
+            pixel_size: 1.01,
+            ..grid(100)
+        };
+        let error = decode_piece(UTRECHT, &coarser, "u")
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("elsewhere"), "{error}");
     }
 
     #[test]

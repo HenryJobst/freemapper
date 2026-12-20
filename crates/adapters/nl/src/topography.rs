@@ -547,6 +547,14 @@ mod tests {
             words("begroeidterreindeel", &orchard),
             Some(("Landwirtschaft", Some("Gartenland")))
         );
+        for function in ["woonerf", "OV-baan"] {
+            let road = json!({"functie": function, "relatieve_hoogteligging": 0});
+            assert_eq!(
+                words("wegdeel", &road),
+                Some(("Straßenverkehr", None)),
+                "{function}"
+            );
+        }
         let river = json!({"plus_type": "rivier", "type": "watervlakte"});
         assert_eq!(words("waterdeel", &river), Some(("Fließgewässer", None)));
     }
