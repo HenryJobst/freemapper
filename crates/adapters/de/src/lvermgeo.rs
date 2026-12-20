@@ -41,15 +41,23 @@ impl Model {
         }
     }
 
-    /// The WCS of `self`: `Coverage1`, a `multipart/related` answer, cut to `COVERAGE`.
+    /// The WCS of `self`: `ST_DGM1` (the DGM1 renamed it from `Coverage1`, seen 2026-12) or
+    /// `Coverage1`, a `multipart/related` answer, cut to `COVERAGE`.
     pub fn wcs(self) -> WcsService {
         WcsService {
             url: Cow::Borrowed(self.wcs_endpoint()),
-            coverage: Cow::Borrowed("Coverage1"),
+            coverage: Cow::Borrowed(self.coverage_id()),
             extra: Cow::Borrowed(""),
             multipart: true,
             envelope: COVERAGE,
             max_m: WCS_MAX_M,
+        }
+    }
+
+    pub fn coverage_id(self) -> &'static str {
+        match self {
+            Self::Dgm1 => "ST_DGM1",
+            Self::Dom1 => "Coverage1",
         }
     }
 
@@ -153,7 +161,7 @@ mod tests {
         assert_eq!(
             wcs_url(Model::Dgm1, &bbox),
             "https://www.geodatenportal.sachsen-anhalt.de/ows_WCS_ST_DGM1?SERVICE=WCS&VERSION=2.0.1\
-             &REQUEST=GetCoverage&COVERAGEID=Coverage1&FORMAT=image/tiff\
+             &REQUEST=GetCoverage&COVERAGEID=ST_DGM1&FORMAT=image/tiff\
              &SUBSET=x(706440,706460)&SUBSET=y(5706899,5706916)"
         );
         assert!(wcs_url(Model::Dom1, &bbox).starts_with(Model::Dom1.wcs_endpoint()));
@@ -183,7 +191,7 @@ mod tests {
                 wcs,
                 WcsService {
                     url: Cow::Borrowed(endpoint),
-                    coverage: Cow::Borrowed("Coverage1"),
+                    coverage: Cow::Borrowed(model.coverage_id()),
                     extra: Cow::Borrowed(""),
                     multipart: true,
                     envelope: COVERAGE,
@@ -191,8 +199,9 @@ mod tests {
                 }
             );
             let url = format!(
-                "{endpoint}?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=Coverage1\
-                 &FORMAT=image/tiff&SUBSET=x(706440,706460)&SUBSET=y(5706899,5706916)"
+                "{endpoint}?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID={}\
+                 &FORMAT=image/tiff&SUBSET=x(706440,706460)&SUBSET=y(5706899,5706916)",
+                model.coverage_id()
             );
             assert_eq!(wcs.get_coverage_url(&bbox), url);
             assert_eq!(wcs_url(model, &bbox), url);
