@@ -54,6 +54,9 @@ exclude_re = [
     # `at *= 1` `parse_chunk` never leaves its first node.
     "adapters/nl/src/cloud\\.rs.*replace \\+ with \\* in cells_under$",
     "adapters/nl/src/cloud\\.rs.*replace / with \\* in cells_under$",
+    # `first` is only the lower end of the loop: with `m / MARGIN_M` it starts at a far smaller
+    # tile, and every tile that the area does not reach has no parts and is dropped.
+    "adapters/nl/src/cloud\\.rs.*replace - with / in cells_under$",
     "adapters/nl/src/potree\\.rs.*replace \\+= with \\*= in parse_chunk$",
     # The caps of 3 GiB of nodes under a map and of 400 000 nodes differ with `>` and `>=` only at
     # exactly that number, which a test cannot build without a hierarchy of that size.
