@@ -198,16 +198,16 @@ fn the_raster_tables_build_the_services_of_the_readers() {
         max_e: 790_000.0,
         max_n: 5_882_000.0,
     };
-    let wcs = |url: &'static str| WcsService {
+    let wcs = |url: &'static str, id: &'static str| WcsService {
         url: Cow::Borrowed(url),
-        coverage: Cow::Borrowed("Coverage1"),
+        coverage: Cow::Borrowed(id),
         extra: Cow::Borrowed(""),
         multipart: true,
         envelope,
         max_m: 4000.0,
     };
-    assert_eq!(height_service(st.terrain.as_ref().unwrap()), Some(wcs(DGM)));
-    assert_eq!(height_service(st.surface.as_ref().unwrap()), Some(wcs(DOM)));
+    assert_eq!(height_service(st.terrain.as_ref().unwrap()), Some(wcs(DGM, "ST_DGM1")));
+    assert_eq!(height_service(st.surface.as_ref().unwrap()), Some(wcs(DOM, "Coverage1")));
     // A table that names a backend builds no service.
     let hamburg = valid("hamburg");
     assert_eq!(

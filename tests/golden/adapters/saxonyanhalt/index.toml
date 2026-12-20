@@ -12,7 +12,7 @@ bytes = 1343634
 
 [[response]]
 method = "GET"
-url = "https://www.geodatenportal.sachsen-anhalt.de/ows_WCS_ST_DGM1?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=Coverage1&FORMAT=image/tiff&SUBSET=x(647400,647657)&SUBSET=y(5739493,5739754)"
+url = "https://www.geodatenportal.sachsen-anhalt.de/ows_WCS_ST_DGM1?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=ST_DGM1&FORMAT=image/tiff&SUBSET=x(647400,647657)&SUBSET=y(5739493,5739754)"
 body = "839b30027e96efd31c183b431800d1d78a2c2d2551d20977fa9dc11f43e41ef5"
 bytes = 592873
 
