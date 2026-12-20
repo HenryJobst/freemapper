@@ -1192,19 +1192,22 @@ mod tests {
     fn a_flat_junction_in_the_middle_of_a_path_is_part_of_the_junction() {
         let set = isom();
         // 21°: from 20° on an end in the middle of a segment is a junction, not a run beside it;
-        // wherever the junction lies and whichever way the branch runs.
-        for (turn, by) in [
-            (0.0, (0.0, 0.0)),
-            (37.0, (5.0, 7.0)),
-            (-120.0, (30.0, 40.0)),
-        ] {
-            for reversed in [false, true] {
-                let objects = junction(&set, 21.0, turn, by, reversed);
-                assert_eq!(
-                    measure(&set, &objects),
-                    Vec::new(),
-                    "turn {turn}, by {by:?}, reversed {reversed}"
-                );
+        // wherever the junction lies and whichever way the branch runs. 159° is the same junction
+        // seen from the other leg of the path.
+        for deg in [21.0, 159.0] {
+            for (turn, by) in [
+                (0.0, (0.0, 0.0)),
+                (37.0, (5.0, 7.0)),
+                (-120.0, (30.0, 40.0)),
+            ] {
+                for reversed in [false, true] {
+                    let objects = junction(&set, deg, turn, by, reversed);
+                    assert_eq!(
+                        measure(&set, &objects),
+                        Vec::new(),
+                        "{deg}°, turn {turn}, by {by:?}, reversed {reversed}"
+                    );
+                }
             }
         }
     }
