@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-20
+
 ### Added
 
 - The MTBO example `examples/mtbo-rauener-berge` gets its layer pages (`layers.md`, `layers.en.md`) with the images of the base map, the eight candidate layers and the raster templates (#554).

@@ -6,6 +6,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+## [0.37.0] - 2026-12-20
+
 ### Hinzugefügt
 
 - Das MTBO-Beispiel `examples/mtbo-rauener-berge` hat jetzt seine Ebenen-Seiten (`layers.md`, `layers.en.md`) mit den Bildern der Grundkarte, der acht Kandidaten-Layer und der Raster-Vorlagen (#554).
