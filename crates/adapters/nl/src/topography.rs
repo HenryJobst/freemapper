@@ -190,7 +190,7 @@ fn words(collection: &str, properties: &Value) -> Option<(&'static str, Option<&
 }
 
 /// The land use of one collection as the engine reads it, in `crs`. An object that has ended, has
-/// no shape or tells nothing about the ground ([`words`]) is left out; the `oid` names the
+/// no shape or tells nothing about the ground (`words`) is left out; the `oid` names the
 /// collection, so that two collections never give one twice.
 pub fn land_use_of(collection: &str, features: &[Value], crs: Crs) -> Vec<Value> {
     features

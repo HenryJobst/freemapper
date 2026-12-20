@@ -70,7 +70,7 @@ fn function(purposes: Option<&str>) -> &'static str {
         .map_or("Sonstiges Gebäude", |(_, function)| function)
 }
 
-/// The buildings of the BAG as the engine reads them. One that does not stand ([`stands`]) or has
+/// The buildings of the BAG as the engine reads them. One that does not stand (`stands`) or has
 /// no shape is left out.
 pub fn buildings(features: &[Value], crs: Crs) -> AlkisPart {
     let features = features
