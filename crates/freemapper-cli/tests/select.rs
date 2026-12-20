@@ -236,6 +236,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             "spain",
             "northernireland",
             "portugal",
+            "netherlands",
         ]
     );
     assert_eq!(
@@ -265,7 +266,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
         }
     }
     assert_eq!(adapters[0]["preview"], adapters[1]["preview"]);
-    assert_eq!(services.len(), 21);
+    assert_eq!(services.len(), 22);
     assert_eq!(adapters[4]["preview"]["params"], json!({ "time": "2026" }));
     assert!(
         adapters[10]["preview"]["attribution"]
@@ -293,7 +294,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
          https://geoportal.saarland.de https://owsproxy.lgl-bw.de \
          https://geodienste.bremen.de https://geoservices.bayern.de \
          https://www.geoproxy.geoportal-th.de https://mapy.geoportal.gov.pl https://ags.cuzk.gov.cz \
-         https://wms.geo.admin.ch https://data.geopf.fr https://www.ign.es https://geo.dgterritorio.gov.pt; frame-ancestors 'none'"
+         https://wms.geo.admin.ch https://data.geopf.fr https://www.ign.es https://geo.dgterritorio.gov.pt https://service.pdok.nl; frame-ancestors 'none'"
     );
     for service in services {
         let host = service.split('/').nth(2).unwrap();

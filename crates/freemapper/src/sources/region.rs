@@ -1029,10 +1029,20 @@ mod tests {
         assert_eq!(crate::project::map_crs(&aachen), crate::crs::Crs::Utm32);
         assert!(provider_tiles(&aachen, providers::GEOBASIS_NRW, 1).is_empty());
         assert!(provider_tiles(&aachen, providers::GEOBASIS_NRW, 2).is_empty());
-        // Belgium, 7 km further west (E -135521): no region.
-        let belgium = around(-135_521.0, 5_663_143.0, 300.0);
-        assert!(regions_for(&belgium).is_empty());
-        assert_eq!(raster_region(&belgium), None);
+        // 7 km further west (E -135521) lies the Dutch corner at Vaals: the Netherlands.
+        let vaals = around(-135_521.0, 5_663_143.0, 300.0);
+        assert_eq!(
+            regions_for(&vaals),
+            vec![freemapper_adapter_api::records::AdapterId::built_in(
+                "netherlands"
+            )]
+        );
+        assert!(!reaches_beyond_coverage(&vaals));
+        // Belgium (Eupen) is no region.
+        let eupen = around_lonlat(50.6327, 6.0366, 300.0);
+        assert!(regions_for(&eupen).is_empty());
+        assert_eq!(raster_region(&eupen), None);
+        assert!(reaches_beyond_coverage(&eupen));
     }
 
     /// A box of half-width `half` m around a WGS84 point, in EPSG:25833.

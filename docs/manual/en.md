@@ -59,7 +59,7 @@ On request freemapper also writes the **print-ready map as a PDF**, a **check pr
     OSM extract is cached, the update of that extract. It warns for each part it leaves out. Every map
     needs the map data, the terrain model and the orthophoto. If those do not fit, freemapper stops
     before it downloads anything.
-- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is usable: terrain model, laser point clouds, orthophoto and buildings from Lantmäteriet, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is usable: terrain, orthophoto, buildings and land use from IGN, without a key, and permit notes ([France](#france)). Spain is usable: terrain model (5 m) and orthophoto from IGN and buildings from the Catastro, without a key ([Spain](#spain)). Portugal is usable: orthophoto and land cover from the DGT without an account; you download the 2 m terrain model yourself after a free login ([Portugal](#portugal)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
+- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is usable: terrain model, laser point clouds, orthophoto and buildings from Lantmäteriet, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is usable: terrain, orthophoto, buildings and land use from IGN, without a key, and permit notes ([France](#france)). Spain is usable: terrain model (5 m) and orthophoto from IGN and buildings from the Catastro, without a key ([Spain](#spain)). Portugal is usable: orthophoto and land cover from the DGT without an account; you download the 2 m terrain model yourself after a free login ([Portugal](#portugal)). The Netherlands are usable: terrain and surface model, orthophoto, buildings and land use from PDOK, without a key ([Netherlands](#netherlands)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
 - Optionally an AI assistant such as Claude, so you do not have to type commands.
 
 ## 3. Installation
@@ -2301,6 +2301,44 @@ The map area must lie wholly in Portugal. The outline follows the border loosely
 border touches both countries and is refused. Credits: “Fonte: Direção-Geral do Território (DGT), CC BY 4.0” with the
 day the data were read, and “© OpenStreetMap contributors, ODbL”. The
 [source reference](../regions/portugal-reference.md) names the services and the licence terms (ADR 0249).
+
+### Netherlands
+
+The Netherlands are usable for the European part, without the Caribbean islands. Everything comes from PDOK, the
+open data platform of the Kadaster, and needs no key: the terrain and surface model of the AHN (Rijkswaterstaat,
+CC0), the aerial photographs of Beeldmateriaal Nederland, the buildings of the BAG (Kadaster, CC0) and the land use
+and roads of the BGT (CC0). Paths come from OpenStreetMap; freemapper downloads the extract of the country (about
+1.35 GB) once. A map lies in ETRS89 / UTM 31N for the whole country.
+
+What each source gives:
+
+- **Terrain.** The AHN has a model of the ground (DTM) and one of the surface (DSM) in 0.5 m cells. freemapper reads
+  both onto the 1 m grid of the map. The DTM has no height under buildings and other objects; freemapper fills those
+  holes from the edge inwards up to 50 m, so contours do not break at a house. The sea and what lies abroad stay
+  empty.
+- **Orthophoto.** The aerial photographs with 20 cm cells (the layer `Actueel_orthoHR`). The metadata state no
+  restriction of use, but ask for the credit “Beeldmateriaal.nl”, which the line of the map carries.
+- **Buildings.** The BAG register: buildings in use, under conversion, out of use and with a demolition permit.
+  Buildings not yet built or never built are left out. The purpose (`gebruiksdoel`) gives the kind of use.
+- **Land use and roads.** The BGT gives woods, shrubs, heath, marsh, grassland, fields, green space, bare ground,
+  water, and the road surfaces: carriageways become traffic areas, foot and cycle paths become paths, car parks and
+  pedestrian areas become squares, paved ground beside them becomes squares. Yards (`erf`), dry ditches and the
+  transition between objects are left out, because they tell nothing about the ground. Bridges and tunnels are left
+  out as well, since they lie over or under another object; steps come from OpenStreetMap.
+
+Points to know:
+
+- There are no point clouds, so the vegetation of a forest map has no laser candidates, and there are no permit
+  notes yet: `freemapper permits` refuses an area in the Netherlands.
+- A map in the Lower Saxony or North Rhine-Westphalia at the border asks the cadastre of the Netherlands too, and
+  the rasters end at the border (the map says so in a warning).
+- The BGT answers only current objects; freemapper asks for them in degrees, because the service has no UTM 31.
+- Example maps: a sprint map in Utrecht and a forest map in the Kaapse Bossen, see [examples outside Germany](../../examples/international.en.md#netherlands).
+
+The map area must lie wholly in the Netherlands. The outline is the land boundary of the Kadaster, simplified to
+about 25 m. Credits: “Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland)” with the day the data were
+read, and “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/netherlands-reference.md) names the
+services and the licence terms (ADR 0262).
 
 ### Great Britain
 
