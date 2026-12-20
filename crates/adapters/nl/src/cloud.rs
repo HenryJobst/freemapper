@@ -388,8 +388,8 @@ impl Sink {
                 x: at.easting,
                 y: at.northing,
                 z: echo.z,
-                return_number: echo.return_number.clamp(1, 7),
-                number_of_returns: echo.number_of_returns.clamp(1, 7),
+                return_number: echo.return_number.clamp(1, 5),
+                number_of_returns: echo.number_of_returns.clamp(1, 5),
                 classification: las::point::Classification::new(class)
                     .map_err(|e| e.to_string())?,
                 ..las::Point::default()
@@ -939,6 +939,42 @@ mod tests {
         assert!(!is_name("ahn5-645-5773-w1s1e3n3.laz"));
         // A cell the map does not reach needs nothing.
         assert!(Parts::of((646, 5773), &area()).is_none());
+    }
+
+    #[test]
+    fn a_pulse_with_more_than_five_echoes_is_written_as_the_fifth() {
+        // LAS 1.2 knows five echoes per pulse; the AHN has up to seven.
+        let (dir, _cache) = scratch();
+        let bounds = BoundingBox {
+            min_e: 645_000.0,
+            min_n: 5_773_000.0,
+            max_e: 646_000.0,
+            max_n: 5_774_000.0,
+        };
+        let mut sink =
+            Sink::create(dir.path(), "ahn5-645-5773-w0s0e10n10", (645, 5773), bounds).unwrap();
+        let echo = |return_number, number_of_returns| Echo {
+            x: 0.0,
+            y: 0.0,
+            z: 4.0,
+            class: 1,
+            return_number,
+            number_of_returns,
+        };
+        let at = ProjectedPoint {
+            easting: 645_500.0,
+            northing: 5_773_500.0,
+        };
+        for (number, of) in [(1, 1), (6, 7), (7, 7), (0, 0)] {
+            sink.write(at, &echo(number, of)).unwrap();
+        }
+        sink.writer.close().unwrap();
+        std::fs::rename(&sink.part, &sink.path).unwrap();
+        let echoes: Vec<_> = read(&sink.path)
+            .iter()
+            .map(|p| (p.return_number, p.number_of_returns))
+            .collect();
+        assert_eq!(echoes, [(1, 1), (5, 5), (5, 5), (1, 1)]);
     }
 
     #[test]
