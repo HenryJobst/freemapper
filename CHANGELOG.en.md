@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-20
+
 ### Added
 
 - The Netherlands (ADR 0262): schoolyard, sprint and forest maps for the European Netherlands in ETRS89 / UTM 31N, everything from PDOK without a key. Terrain and surface model of the AHN (0.5 m, read onto the 1 m grid; the holes under buildings are filled from the edge inwards up to 50 m), the aerial photographs of Beeldmateriaal Nederland, the buildings of the BAG, and land use and road surfaces of the BGT (carriageways, paths, squares; bridges, tunnels, yards and dry ditches are left out); paths from the OpenStreetMap extract of the country (1.35 GB). The outline is the land boundary of the Kadaster simplified to 25 m, because the Geofabrik outline put the German border hundreds of metres off. A map in Lower Saxony at the Dutch border now asks the Dutch cadastre too. No point clouds and no permit notes yet. Examples: the old town of Utrecht (sprint) and the Kaapse Bossen near Doorn (forest).
