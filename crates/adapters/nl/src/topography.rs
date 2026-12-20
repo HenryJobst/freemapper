@@ -14,7 +14,12 @@ use serde_json::{Value, json};
 pub const BGT_API: &str = "https://api.pdok.nl/lv/bgt/ogc/v1";
 
 /// The collections that tell what the ground is: plants, bare ground and water.
-pub const COLLECTIONS: [&str; 3] = ["begroeidterreindeel", "onbegroeidterreindeel", "waterdeel"];
+pub const COLLECTIONS: [&str; 4] = [
+    "begroeidterreindeel",
+    "onbegroeidterreindeel",
+    "wegdeel",
+    "waterdeel",
+];
 
 /// Objects per request.
 pub const PAGE: usize = 500;
@@ -151,6 +156,26 @@ fn words(collection: &str, properties: &Value) -> Option<(&'static str, Option<&
         },
         "onbegroeidterreindeel" => match kind? {
             "zand" | "onverhard" => ("Unland/Vegetationslose Fläche", None),
+            "gesloten verharding" | "open verharding" => ("Platz", None),
+            "half verhard" => ("Weg", None),
+            _ => return None,
+        },
+        // A bridge (height 1) or a tunnel (-1) lies over or under another object, and steps come
+        // from OSM, where they are steps.
+        "wegdeel"
+            if properties
+                .get("relatieve_hoogteligging")
+                .and_then(Value::as_i64)
+                != Some(0) =>
+        {
+            return None;
+        }
+        "wegdeel" => match text("functie")? {
+            f if f.starts_with("rijbaan") => ("Straßenverkehr", None),
+            "woonerf" | "OV-baan" => ("Straßenverkehr", None),
+            "voetpad" | "fietspad" | "ruiterpad" | "inrit" | "overweg" => ("Weg", None),
+            "parkeervlak" => ("Platz", Some("Parkplatz")),
+            "voetgangersgebied" => ("Platz", None),
             _ => return None,
         },
         "waterdeel" => match (text("plus_type"), text("type")?) {
@@ -369,7 +394,81 @@ mod tests {
         assert_eq!(nutzart("begroeidterreindeel", "transitie"), None);
         assert_eq!(nutzart("onbegroeidterreindeel", "erf"), None);
         assert_eq!(nutzart("waterdeel", "greppel, droge sloot"), None);
-        assert_eq!(nutzart("wegdeel", "voetpad"), None);
+    }
+
+    /// A road surface of the BGT as the object the engine draws: carriageways are traffic area,
+    /// foot and cycle paths are paths, car parks and pedestrian areas are squares.
+    fn surface(collection: &str, function: Option<&str>, look: &str, height: i64) -> Value {
+        let mut feature = object("1", look, None);
+        feature["properties"]["functie"] = json!(function);
+        feature["properties"]["relatieve_hoogteligging"] = json!(height);
+        let land = land_use_of(collection, &[feature], Crs::Utm31);
+        land.first()
+            .map_or(Value::Null, |f| f["properties"].clone())
+    }
+
+    #[test]
+    fn road_surfaces_get_the_words_of_traffic_paths_and_squares() {
+        let word = |function: &str, look: &str| {
+            let p = surface("wegdeel", Some(function), look, 0);
+            (
+                p["nutzart"].as_str().map(str::to_string),
+                p["bez"].as_str().map(str::to_string),
+            )
+        };
+        let plain = |w: &str| (Some(w.to_string()), None);
+        assert_eq!(
+            word("rijbaan lokale weg", "open verharding"),
+            plain("Straßenverkehr")
+        );
+        assert_eq!(
+            word("rijbaan autoweg", "gesloten verharding"),
+            plain("Straßenverkehr")
+        );
+        assert_eq!(word("voetpad", "open verharding"), plain("Weg"));
+        assert_eq!(word("fietspad", "open verharding"), plain("Weg"));
+        assert_eq!(word("ruiterpad", "onverhard"), plain("Weg"));
+        assert_eq!(
+            word("parkeervlak", "open verharding"),
+            (Some("Platz".into()), Some("Parkplatz".into()))
+        );
+        assert_eq!(
+            word("voetgangersgebied", "gesloten verharding"),
+            plain("Platz")
+        );
+        // Steps come from OSM and are drawn there as steps, not as a path.
+        assert_eq!(word("voetpad op trap", "gesloten verharding"), (None, None));
+        // A bridge or a tunnel lies over or under another object.
+        assert_eq!(
+            surface("wegdeel", Some("rijbaan lokale weg"), "open verharding", 1),
+            Value::Null
+        );
+        assert_eq!(
+            surface("wegdeel", Some("voetpad"), "open verharding", -1),
+            Value::Null
+        );
+    }
+
+    #[test]
+    fn paved_ground_beside_the_roads_is_a_square_and_a_yard_is_still_left_out() {
+        let kind = |look: &str| {
+            surface("onbegroeidterreindeel", None, look, 0)["nutzart"]
+                .as_str()
+                .map(str::to_string)
+        };
+        assert_eq!(kind("gesloten verharding").as_deref(), Some("Platz"));
+        assert_eq!(kind("open verharding").as_deref(), Some("Platz"));
+        assert_eq!(kind("half verhard").as_deref(), Some("Weg"));
+        assert_eq!(
+            kind("onverhard").as_deref(),
+            Some("Unland/Vegetationslose Fläche")
+        );
+        assert_eq!(kind("erf"), None);
+    }
+
+    #[test]
+    fn the_road_surfaces_are_one_more_collection_to_ask() {
+        assert!(COLLECTIONS.contains(&"wegdeel"));
     }
 
     #[test]
