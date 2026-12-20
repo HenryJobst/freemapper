@@ -40,9 +40,17 @@ const DETAIL_CELL_M: f64 = 200.0;
 /// out for every provider; vegetation is not classified and lies in 1.
 const LEFT_OUT: [u8; 2] = [14, 26];
 
-/// MB of a map per km², measured at the old town of Utrecht (85 MB for 0.5 km²; open land has
-/// less).
-const MB_PER_KM2: f64 = 120.0;
+/// MB read per km² of map: 271 MB for the 0.48 km² of the old town of Utrecht, where the nodes are
+/// read with [`GAP`] of lost bytes between them (85 MB are the nodes themselves; open land has
+/// fewer). Of this, about 40 MB per km² stay in the cache as LAZ.
+const MB_PER_KM2: f64 = 560.0;
+
+/// Nodes of one octree whose bytes lie closer than this in `octree.bin` are read with one
+/// request: at 10 MB/s a gap of 256 KB costs a quarter of the 0.1 s that a request costs.
+const GAP: u64 = 256 << 10;
+
+/// The most bytes one request reads.
+const MAX_READ: u64 = 16 << 20;
 
 /// The most bytes of nodes a map may read: no map comes near it, a box gone wrong would.
 const MAX_BYTES: u64 = 3 << 30;
@@ -398,6 +406,24 @@ impl Sink {
     }
 }
 
+/// The requests that read `nodes` (sorted by offset): start, end and the nodes each holds.
+fn groups(nodes: &[Entry]) -> Vec<(u64, u64, std::ops::Range<usize>)> {
+    let mut out: Vec<(u64, u64, std::ops::Range<usize>)> = Vec::new();
+    for (i, node) in nodes.iter().enumerate() {
+        let end = node.offset + node.size;
+        match out.last_mut() {
+            Some((from, to, members))
+                if node.offset <= *to + GAP && end.max(*to) - *from <= MAX_READ =>
+            {
+                *to = (*to).max(end);
+                members.end = i + 1;
+            }
+            _ => out.push((node.offset, end, i..i + 1)),
+        }
+    }
+    out
+}
+
 impl AhnClouds {
     /// The tiles `needed` (cell, parts and name), written from the nodes of one octree.
     fn make(
@@ -481,29 +507,39 @@ impl AhnClouds {
         sinks: &mut [Sink],
     ) -> Result<(), FetchError> {
         let octree_url = url(octree.dataset, "octree.bin");
-        for node in &octree.nodes {
-            let bytes = get_range_with_retries(
+        for (from, to, members) in groups(&octree.nodes) {
+            let block = get_range_with_retries(
                 fetcher,
                 &octree_url,
                 ByteRange::From {
-                    start: node.offset,
-                    len: node.size,
+                    start: from,
+                    len: to - from,
                 },
             )?;
-            let echoes = potree::decode_node(&bytes, node.points, &octree.metadata)
-                .map_err(|m| corrupt(&octree_url, m))?;
-            for echo in echoes {
-                if !window.contains(echo.x, echo.y) {
-                    continue;
-                }
-                let at = RdNew {
-                    easting: echo.x,
-                    northing: echo.y,
-                }
-                .to_project(Crs::Utm31);
-                if let Some(sink) = sinks.iter_mut().find(|s| s.holds(at.easting, at.northing)) {
-                    sink.write(at, &echo)
-                        .map_err(|m| corrupt(&octree_url, format!("{m} (tile {:?})", sink.cell)))?;
+            for node in &octree.nodes[members] {
+                let start = (node.offset - from) as usize;
+                let bytes = block
+                    .get(start..start + node.size as usize)
+                    .ok_or_else(|| {
+                        corrupt(&octree_url, "a node lies outside its block".to_string())
+                    })?;
+                let echoes = potree::decode_node(bytes, node.points, &octree.metadata)
+                    .map_err(|m| corrupt(&octree_url, m))?;
+                for echo in echoes {
+                    if !window.contains(echo.x, echo.y) {
+                        continue;
+                    }
+                    let at = RdNew {
+                        easting: echo.x,
+                        northing: echo.y,
+                    }
+                    .to_project(Crs::Utm31);
+                    if let Some(sink) = sinks.iter_mut().find(|s| s.holds(at.easting, at.northing))
+                    {
+                        sink.write(at, &echo).map_err(|m| {
+                            corrupt(&octree_url, format!("{m} (tile {:?})", sink.cell))
+                        })?;
+                    }
                 }
             }
         }
@@ -939,6 +975,42 @@ mod tests {
         assert!(!is_name("ahn5-645-5773-w1s1e3n3.laz"));
         // A cell the map does not reach needs nothing.
         assert!(Parts::of((646, 5773), &area()).is_none());
+    }
+
+    fn node(offset: u64, size: u64) -> Entry {
+        Entry {
+            offset,
+            size,
+            points: 1,
+            ..Metadata::parse(METADATA).unwrap().root()
+        }
+    }
+
+    #[test]
+    fn nodes_that_lie_close_together_are_read_with_one_request() {
+        let nodes = [
+            node(1_000, 100),
+            node(1_150, 100),
+            node(1_250 + GAP, 50),
+            node(1_300 + 3 * GAP, 10),
+            // Inside the one before: no gap, no growth.
+            node(1_300 + 3 * GAP + 2, 4),
+        ];
+        let read = groups(&nodes);
+        assert_eq!(
+            read,
+            [
+                (1_000, 1_300 + GAP, 0..3),
+                (1_300 + 3 * GAP, 1_310 + 3 * GAP, 3..5)
+            ]
+        );
+        assert!(groups(&[]).is_empty());
+        // A group never grows past the cap, however close the nodes lie.
+        let long: Vec<_> = (0..40).map(|i| node(i * (1 << 20), 1 << 20)).collect();
+        let read = groups(&long);
+        assert!(read.len() >= 3);
+        assert!(read.iter().all(|(from, to, _)| to - from <= MAX_READ));
+        assert_eq!(read.iter().map(|(_, _, r)| r.len()).sum::<usize>(), 40);
     }
 
     #[test]
