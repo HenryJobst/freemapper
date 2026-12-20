@@ -436,6 +436,41 @@ mod tests {
         }
         assert!(policy.check_url("https://objectstorage.example/x").is_err());
 
+        // What the guarded backend answers is what the cloud backend answers.
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let bbox = BoundingBox {
+            min_e: 645_190.0,
+            min_n: 5_773_120.0,
+            max_e: 645_290.0,
+            max_n: 5_773_220.0,
+        };
+        let area = EstimateArea {
+            bbox_25833: bbox,
+            map_bbox: bbox,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 20).unwrap(),
+        };
+        let items = clouds.estimate(&area, &EstimateEnv { cache: &cache });
+        assert_eq!(items.len(), 1);
+        assert!(items[0].megabytes > 0.0);
+        let tile = "ahn5-645-5773-w1s1e3n3";
+        let record = PointCloudRecord {
+            tile: tile.to_string(),
+            url: String::new(),
+            published: None,
+        };
+        assert_eq!(clouds.cached(&cache, &record), None);
+        let folder = cache
+            .provider_dir("ahn")
+            .join("pointcloud")
+            .join(Crs::Utm31.epsg().to_string());
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(format!("{tile}.laz")), b"").unwrap();
+        assert_eq!(
+            clouds.cached(&cache, &record),
+            Some(folder.join(format!("{tile}.laz")))
+        );
+
         // The fetcher is held to the policy: a host that is not named is not asked, and the map
         // gets the warning of a cloud that is not there.
         let blocked = Netherlands::new(&[]);

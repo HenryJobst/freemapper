@@ -549,4 +549,64 @@ mod tests {
         assert!(decode_node(&NODE[..1000], 4354, &m).is_err());
         assert!(decode_node(b"not brotli at all", 10, &m).is_err());
     }
+
+    #[test]
+    fn a_window_holds_a_point_only_when_both_coordinates_are_inside() {
+        let window = Window {
+            min_x: 0.0,
+            min_y: 0.0,
+            max_x: 10.0,
+            max_y: 10.0,
+        };
+        assert!(window.contains(5.0, 5.0));
+        assert!(window.contains(0.0, 10.0));
+        assert!(!window.contains(15.0, 5.0));
+        assert!(!window.contains(5.0, 15.0));
+        assert!(!window.contains(-1.0, 5.0));
+        assert!(!window.contains(15.0, 15.0));
+    }
+
+    #[test]
+    fn a_cell_that_ends_west_of_the_window_does_not_meet_it() {
+        // The root cell spans x 56 501 to 240 696 and y 431 250 to 615 445.
+        let root = metadata().root();
+        let window = |min_x, max_x, min_y, max_y| Window {
+            min_x,
+            min_y,
+            max_x,
+            max_y,
+        };
+        assert!(root.meets(&window(100_000.0, 200_000.0, 500_000.0, 600_000.0)));
+        assert!(!root.meets(&window(300_000.0, 400_000.0, 450_000.0, 500_000.0)));
+        assert!(!root.meets(&window(100_000.0, 200_000.0, 700_000.0, 800_000.0)));
+        assert!(!root.meets(&window(0.0, 50_000.0, 500_000.0, 600_000.0)));
+        assert!(!root.meets(&window(100_000.0, 200_000.0, 0.0, 400_000.0)));
+    }
+
+    #[test]
+    fn a_cube_without_a_positive_side_is_refused() {
+        let with_max_x = |x: f64| {
+            let mut value: Value = serde_json::from_slice(METADATA).unwrap();
+            value["boundingBox"]["max"][0] = serde_json::json!(x);
+            serde_json::to_vec(&value).unwrap()
+        };
+        assert!(Metadata::parse(&with_max_x(240_696.54)).is_ok());
+        for x in [56_501.035, 1.0] {
+            let error = Metadata::parse(&with_max_x(x)).unwrap_err();
+            assert!(error.contains("empty"), "{error}");
+        }
+    }
+
+    #[test]
+    fn a_node_that_cannot_hold_what_it_claims_is_refused_before_anything_is_allocated() {
+        let mut wide = metadata();
+        wide.attributes.push(("extra".to_string(), 100));
+        let error = decode_node(NODE, 10, &wide).unwrap_err();
+        assert!(error.contains("larger than it can be"), "{error}");
+        let error = decode_node(NODE, u32::MAX, &metadata()).unwrap_err();
+        assert!(error.contains("larger than it can be"), "{error}");
+        // A node of the right size is not refused for its size.
+        let error = decode_node(b"x", 10, &metadata()).unwrap_err();
+        assert!(!error.contains("larger"), "{error}");
+    }
 }

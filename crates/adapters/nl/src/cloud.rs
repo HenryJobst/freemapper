@@ -672,6 +672,9 @@ mod tests {
     const METADATA: &[u8] = include_bytes!("../tests/fixtures/ahn5-metadata.json");
     const NODE: &[u8] = include_bytes!("../tests/fixtures/ahn5-node-r0460446404463.br");
 
+    /// Bytes in front of the node in `octree.bin`, so that no offset is 0.
+    const LEAD: u64 = 1000;
+
     /// The path from the root of the octree to the leaf of the fixture.
     const PATH: [u8; 13] = [0, 4, 6, 0, 4, 4, 6, 4, 0, 4, 4, 6, 3];
 
@@ -690,9 +693,9 @@ mod tests {
             for digit in PATH {
                 bytes.extend(entry(0, 1 << digit, 0, 0, 0));
             }
-            bytes.extend(entry(1, 0, 4354, 0, NODE.len() as u64));
+            bytes.extend(entry(1, 0, 4354, LEAD, NODE.len() as u64));
         } else {
-            bytes.extend(entry(1, 0, 10, 0, NODE.len() as u64));
+            bytes.extend(entry(1, 0, 10, LEAD, NODE.len() as u64));
         }
         bytes.resize(4268, 0);
         bytes
@@ -702,7 +705,9 @@ mod tests {
     fn serve(fetcher: &MapFetcher, dataset: &str, deep: bool) {
         fetcher.insert(&url(dataset, "metadata.json"), METADATA.to_vec());
         fetcher.insert(&url(dataset, "hierarchy.bin"), hierarchy(deep));
-        fetcher.insert(&url(dataset, "octree.bin"), NODE.to_vec());
+        let mut octree = vec![7; LEAD as usize];
+        octree.extend_from_slice(NODE);
+        fetcher.insert(&url(dataset, "octree.bin"), octree);
     }
 
     /// 100 m around the leaf, which lies at 645 240 / 5 773 170 in UTM 31.
@@ -721,6 +726,15 @@ mod tests {
     }
 
     fn fetch(fetcher: &MapFetcher, cache: &CacheDir, mode: FetchMode) -> Run {
+        fetch_at(fetcher, cache, mode, &area())
+    }
+
+    fn fetch_at(
+        fetcher: &MapFetcher,
+        cache: &CacheDir,
+        mode: FetchMode,
+        area: &BoundingBox,
+    ) -> Run {
         let regions = Registry::default();
         let mut notes = Vec::new();
         let mut progress = |n: Note| notes.push(n.id().to_string());
@@ -733,7 +747,7 @@ mod tests {
             skip_surface: false,
             progress: &mut progress,
         };
-        let tiles = AhnClouds::new().fetch(&mut env, &area()).unwrap();
+        let tiles = AhnClouds::new().fetch(&mut env, area).unwrap();
         Run { tiles, notes }
     }
 
@@ -940,6 +954,18 @@ mod tests {
         fetch(&fetcher, &cache, FetchMode::Online);
         let items = backend.estimate(&area, &env);
         assert!(items[0].cached);
+        // The file of one part of a tile does not hold a larger part of it, nor another tile.
+        let items = backend.estimate(
+            &EstimateArea {
+                map_bbox: wide,
+                ..area
+            },
+            &env,
+        );
+        assert_eq!(
+            items.iter().map(|i| i.cached).collect::<Vec<_>>(),
+            [false, false]
+        );
     }
 
     #[test]
@@ -1047,6 +1073,7 @@ mod tests {
             .map(|p| (p.return_number, p.number_of_returns))
             .collect();
         assert_eq!(echoes, [(1, 1), (5, 5), (5, 5), (1, 1)]);
+        assert!(read(&sink.path).iter().all(|p| (p.z - 4.0).abs() < 0.011));
     }
 
     #[test]
@@ -1054,5 +1081,255 @@ mod tests {
         assert!(cells_under(&area()).len() == 1);
         let rd = in_rd(&area()).unwrap();
         assert!((rd.min_x - 136_600.0).abs() < 200.0 && (rd.min_y - 455_700.0).abs() < 200.0);
+    }
+
+    fn parts(west: u32, south: u32, east: u32, north: u32) -> Parts {
+        Parts {
+            west,
+            south,
+            east,
+            north,
+        }
+    }
+
+    fn square(min_e: f64, max_e: f64, min_n: f64, max_n: f64) -> BoundingBox {
+        BoundingBox {
+            min_e,
+            min_n,
+            max_e,
+            max_n,
+        }
+    }
+
+    #[test]
+    fn the_parts_of_a_tile_reach_the_margin_and_a_map_beside_it_needs_none() {
+        let cell = (645, 5773);
+        // 10 m of margin each way, rounded out to parts of 100 m.
+        assert_eq!(
+            Parts::of(
+                cell,
+                &square(645_190.0, 645_295.0, 5_773_120.0, 5_773_220.0)
+            ),
+            Some(parts(1, 1, 4, 3))
+        );
+        assert_eq!(
+            Parts::of(
+                cell,
+                &square(645_190.0, 645_290.0, 5_773_120.0, 5_773_295.0)
+            ),
+            Some(parts(1, 1, 3, 4))
+        );
+        // Wholly west, wholly south, wholly east and wholly north of the tile.
+        for beside in [
+            square(640_000.0, 640_100.0, 5_773_100.0, 5_773_200.0),
+            square(645_100.0, 645_200.0, 5_770_000.0, 5_770_100.0),
+            square(650_000.0, 650_100.0, 5_773_100.0, 5_773_200.0),
+            square(645_100.0, 645_200.0, 5_780_000.0, 5_780_100.0),
+        ] {
+            assert_eq!(Parts::of(cell, &beside), None, "{beside:?}");
+        }
+    }
+
+    #[test]
+    fn a_part_holds_another_only_when_it_reaches_beyond_it_on_every_side() {
+        let held = parts(2, 2, 8, 8);
+        assert!(held.contains(&held));
+        assert!(held.contains(&parts(3, 3, 7, 7)));
+        // Each side alone falls short.
+        for short in [
+            parts(1, 3, 7, 7),
+            parts(3, 1, 7, 7),
+            parts(3, 3, 9, 7),
+            parts(3, 3, 7, 9),
+        ] {
+            assert!(!held.contains(&short), "{short:?}");
+        }
+        assert!(!held.contains(&parts(0, 0, 10, 10)));
+        assert!((parts(0, 0, 5, 2).share() - 0.1).abs() < 1e-12);
+        assert!((parts(0, 0, 10, 10).share() - 1.0).abs() < 1e-12);
+        assert!((parts(3, 4, 7, 9).share() - 0.2).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_name_needs_a_part_with_an_inside() {
+        for bad in [
+            "ahn5-645-5773-w3s0e3n5",
+            "ahn5-645-5773-w0s3e5n3",
+            "ahn5-645-5773-w0s0e11n5",
+            "ahn5-645-5773-w0s0e5n11",
+        ] {
+            assert!(held(bad).is_none(), "{bad}");
+        }
+        assert!(held("ahn5-645-5773-w0s0e1n1").is_some());
+        assert!(held("ahn5-645-5773-w9s9e10n10").is_some());
+    }
+
+    #[test]
+    fn the_tiles_of_a_map_include_a_neighbour_that_only_its_margin_reaches() {
+        let cells = |area: BoundingBox| -> Vec<Cell> {
+            cells_under(&area).into_iter().map(|(c, _)| c).collect()
+        };
+        // 5 m from the tile 645 to the east: its margin of 10 m reaches over the edge.
+        assert_eq!(
+            cells(square(646_005.0, 646_100.0, 5_773_100.0, 5_773_200.0)),
+            [(645, 5773), (646, 5773)]
+        );
+        // And from the other side.
+        assert_eq!(
+            cells(square(644_900.0, 644_995.0, 5_773_100.0, 5_773_200.0)),
+            [(644, 5773), (645, 5773)]
+        );
+        assert_eq!(
+            cells(square(645_100.0, 645_200.0, 5_773_100.0, 5_773_200.0)),
+            [(645, 5773)]
+        );
+        assert_eq!(
+            cells(square(645_100.0, 645_200.0, 5_773_905.0, 5_774_100.0)),
+            [(645, 5773), (645, 5774)]
+        );
+    }
+
+    #[test]
+    fn the_window_in_rd_new_reaches_the_margin_beyond_every_corner() {
+        let area = square(645_100.0, 645_700.0, 5_773_100.0, 5_773_500.0);
+        let window = in_rd(&area).unwrap();
+        let corners: Vec<RdNew> = [
+            (area.min_e, area.min_n),
+            (area.min_e, area.max_n),
+            (area.max_e, area.min_n),
+            (area.max_e, area.max_n),
+        ]
+        .into_iter()
+        .map(|(easting, northing)| {
+            RdNew::from_project(Crs::Utm31, ProjectedPoint { easting, northing }).unwrap()
+        })
+        .collect();
+        let low = |f: fn(&RdNew) -> f64| corners.iter().map(f).fold(f64::MAX, f64::min);
+        let high = |f: fn(&RdNew) -> f64| corners.iter().map(f).fold(f64::MIN, f64::max);
+        assert!((window.min_x - (low(|c| c.easting) - MARGIN_M)).abs() < 1e-9);
+        assert!((window.min_y - (low(|c| c.northing) - MARGIN_M)).abs() < 1e-9);
+        assert!((window.max_x - (high(|c| c.easting) + MARGIN_M)).abs() < 1e-9);
+        assert!((window.max_y - (high(|c| c.northing) + MARGIN_M)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_tile_is_laz_in_centimetres_from_100_m_before_its_corner() {
+        let header = header((645, 5773)).unwrap();
+        assert!(header.point_format().is_compressed);
+        let transforms = header.transforms();
+        assert_eq!(transforms.x.offset, 644_900.0);
+        assert_eq!(transforms.y.offset, 5_772_900.0);
+        assert_eq!(transforms.z.offset, 0.0);
+        assert_eq!(transforms.x.scale, 0.01);
+    }
+
+    #[test]
+    fn a_tile_takes_the_points_inside_its_box_and_not_those_on_the_upper_edge() {
+        let (dir, _cache) = scratch();
+        let sink = Sink::create(
+            dir.path(),
+            "ahn5-645-5773-w0s0e10n10",
+            (645, 5773),
+            square(645_100.0, 645_200.0, 5_773_100.0, 5_773_200.0),
+        )
+        .unwrap();
+        assert!(sink.holds(645_150.0, 5_773_150.0));
+        assert!(sink.holds(645_100.0, 5_773_100.0));
+        for (e, n) in [
+            (645_250.0, 5_773_150.0),
+            (645_050.0, 5_773_150.0),
+            (645_150.0, 5_773_250.0),
+            (645_150.0, 5_773_050.0),
+            (645_200.0, 5_773_150.0),
+            (645_150.0, 5_773_200.0),
+        ] {
+            assert!(!sink.holds(e, n), "{e} {n}");
+        }
+    }
+
+    #[test]
+    fn a_read_ends_at_the_cap_however_close_the_nodes_lie() {
+        // 40 nodes of 1 MB, one after the other: 16 MB at most in one request.
+        let long: Vec<_> = (0..40).map(|i| node(i * (1 << 20), 1 << 20)).collect();
+        assert_eq!(
+            groups(&long),
+            [
+                (0, 16 << 20, 0..16),
+                (16 << 20, 32 << 20, 16..32),
+                (32 << 20, 40 << 20, 32..40)
+            ]
+        );
+    }
+
+    fn files_named(names: &[&str]) -> (tempfile::TempDir, Vec<PointCloudTile>, PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        for name in names {
+            std::fs::write(dir.path().join(format!("{name}.laz")), b"").unwrap();
+        }
+        let path = dir.path().to_path_buf();
+        (dir, Vec::new(), path)
+    }
+
+    fn names(tiles: &[PointCloudTile]) -> Vec<&str> {
+        tiles.iter().map(|t| t.record.tile.as_str()).collect()
+    }
+
+    #[test]
+    fn a_cached_tile_is_of_the_cell_and_holds_the_part_the_map_needs() {
+        let (_guard, _, dir) = files_named(&[
+            "ahn5-644-5773-w0s0e10n10",
+            "ahn5-645-5773-w0s0e10n10",
+            "ahn4_n-645-5773-w0s0e10n10",
+        ]);
+        let needed = [((645, 5773), parts(2, 2, 5, 5))];
+        assert_eq!(
+            names(&cached_tiles(&dir, &needed)),
+            ["ahn5-645-5773-w0s0e10n10"]
+        );
+    }
+
+    #[test]
+    fn where_no_file_holds_the_part_the_one_with_most_of_it_is_taken() {
+        let (_guard, _, dir) = files_named(&[
+            "ahn5-644-5773-w0s0e10n10",
+            "ahn5-645-5773-w0s0e3n3",
+            "ahn5-645-5773-w5s5e10n10",
+        ]);
+        let needed = [((645, 5773), parts(0, 0, 10, 10))];
+        assert_eq!(
+            names(&cached_tiles(&dir, &needed)),
+            ["ahn5-645-5773-w5s5e10n10"]
+        );
+        // A cell without any file gets none.
+        assert!(cached_tiles(&dir, &[((700, 5773), parts(0, 0, 10, 10))]).is_empty());
+    }
+
+    #[test]
+    fn a_larger_part_of_a_tile_is_downloaded_even_when_a_smaller_one_is_cached() {
+        let (_dir, cache) = scratch();
+        let fetcher = MapFetcher::default();
+        serve(&fetcher, "AHN5", true);
+        fetch(&fetcher, &cache, FetchMode::Online);
+        // The same tile, a part that the cached file does not hold, and a fetcher that has no cloud.
+        let silent = MapFetcher::default();
+        let wide = square(645_100.0, 645_500.0, 5_773_100.0, 5_773_500.0);
+        let run = fetch_at(&silent, &cache, FetchMode::Online, &wide);
+        assert!(run.tiles.is_empty(), "{:?}", run.tiles);
+        assert!(
+            run.notes
+                .iter()
+                .any(|n| n == "warning-point-cloud-unavailable-skipped")
+        );
+    }
+
+    #[test]
+    fn nodes_are_read_from_where_they_lie_in_the_file() {
+        // The fixture puts the leaf after 1000 bytes: the offsets in a block are relative to it.
+        let (_dir, cache) = scratch();
+        let fetcher = MapFetcher::default();
+        serve(&fetcher, "AHN5", true);
+        let run = fetch(&fetcher, &cache, FetchMode::Online);
+        assert_eq!(run.tiles.len(), 1, "{:?}", run.notes);
+        assert_eq!(read(&run.tiles[0].path).len(), 4354);
     }
 }
