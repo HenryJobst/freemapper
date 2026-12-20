@@ -30,4 +30,10 @@ exclude_re = [
     # The grid of the terrain of Portugal has cells of 1 m: `* pixel_size` and `/ pixel_size` are
     # the same number.
     "adapters/pt/src/rasters\\.rs.*replace \\* with / in warp_into_project$",
+    # The junction measure of the training map: at `cos == 0` the sine is 1, so `cos > 0` and
+    # `cos >= 0` give the same reach; and the sine of a junction never equals `sin 20°` to the
+    # last bit (the coordinates are rounded to 0.001 mm), so `<` and `<=` at that threshold, like
+    # `>` and `>=` at the same-point distance, differ on no input a map holds.
+    "build/conflicts\\.rs.*replace > with >= in ends_on$",
+    "build/conflicts\\.rs.*replace < with <= in ends_on$",
 ]
