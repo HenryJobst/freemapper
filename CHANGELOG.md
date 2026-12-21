@@ -22,6 +22,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Behoben
 
 - Trainingskarte (MTBO): Die Einbahn-Pfeile 841 gingen im Trainingsbau verloren, weil der Pfeil auf seinem eigenen Weg als Konflikt galt. Er steht jetzt in keinem Konflikt und wird nicht verschoben (#560, ADR 0266).
+- Niederlande, Punktwolken: Die Hierarchie der Potree-Wolke hat jetzt Grenzen. Ein Knoten oder Chunk darf höchstens 16 MiB umfassen, Offset plus Größe darf nicht überlaufen, ein Attribut darf nicht größer sein als ein Punkt, und eine Karte folgt höchstens 5000 Chunks, 256 MiB Hierarchie und 32 Ebenen. Eine defekte oder feindliche Antwort endet so mit einer Fehlermeldung statt mit einem Panic oder endlosen Anfragen.
 
 ## [0.37.0] - 2026-12-20
 
