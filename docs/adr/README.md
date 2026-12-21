@@ -46,6 +46,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0266](0266-the-one-way-chevron-is-in-no-conflict.md) | The one-way chevron is in no conflict | Accepted, extends ADR 0259 | 2026-12-21 |
 | [0265](0265-netherlands-point-clouds-from-the-ahn-octrees.md) | Point clouds of the Netherlands from the AHN octrees | Accepted, extends ADR 0262 | 2026-12-20 |
 | [0264](0264-short-dashed-links-are-no-finding.md) | A short dashed link of the network is no finding | Accepted, extends ADR 0261 | 2026-12-20 |
 | [0263](0263-the-sport-comes-from-the-contract.md) | The sport comes from the contract | Accepted, extends ADR 0257 and ADR 0067 | 2026-12-20 |
