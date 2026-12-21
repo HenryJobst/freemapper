@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- Niederlande, Punktwolken: Der Name einer Kachel im Cache gilt nur noch in seiner kanonischen Schreibweise. Ein Name mit Text vor dem Fenster, mit `/` oder `..` wird abgelehnt und kann keinen Pfad außerhalb des Caches ergeben.
+
 ### Geändert
 
 - Die Sportart (`foot`, `mtbo`) kommt aus dem gemeinsamen Vertrag (freemapper-core v0.48.0), damit freemapper-print und freemapper-courseplan eine MTBO-Karte erkennen; die Begleitdatei bleibt unverändert (#560, ADR 0263).
