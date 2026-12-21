@@ -11,6 +11,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Die Sportart (`foot`, `mtbo`) kommt aus dem gemeinsamen Vertrag (freemapper-core v0.48.0), damit freemapper-print und freemapper-courseplan eine MTBO-Karte erkennen; die Begleitdatei bleibt unverändert (#560, ADR 0263).
 - Trainingskarte (MTBO): Ein zu kurzes Strichstück, das an beiden Enden an andere Linien anschließt, ist ein Verbindungsstück des Netzes und zählt nicht mehr in der Warnung. Es wird schon heute durchgezogen gezeichnet, seine Fahrklasse bleibt richtig. Im Beispiel `mtbo-rauener-berge` sinkt die Zahl von 5 auf 1 (#560, ADR 0264).
 - Handbuch, Portugal: Der Abschnitt verweist auf die beiden Beispielkarten (Coimbra und Sintra) statt „Noch keine Beispielkarten“.
+- Niederlande: Das Auffüllen der Höhenlöcher unter Gebäuden arbeitet nur noch an den Rändern der Löcher statt an jeder Zelle des Rasters. Das Ergebnis ist Zelle für Zelle dasselbe; auf einem Raster von 3000 × 3000 Zellen mit Meer an der Küste sinkt die Zeit von knapp 2 s auf 0,07 s.
 
 ### Hinzugefügt
 
