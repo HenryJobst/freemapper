@@ -2402,7 +2402,7 @@ Besonderheiten der Daten:
   lässt freemapper aus, weil eine Fläche von 1 ha mit ihren Rändern zu grob wäre.
 - Es gibt kein Oberflächenmodell und noch keine Punktwolken und Genehmigungshinweise: `freemapper permits` lehnt ein
   Gebiet in Portugal ab.
-- Noch keine Beispielkarten.
+- Beispielkarten zeigen die [Oberstadt von Coimbra und die Serra de Sintra](../../examples/international.md#portugal).
 
 Das Kartengebiet muss vollständig in Portugal liegen. Der Umriss folgt der Grenze grob; ein Gebiet nahe der Grenze
 zu Spanien berührt beide Länder und wird abgelehnt. Quellenangabe: „Fonte: Direção-Geral do Território (DGT), CC BY

@@ -2295,7 +2295,7 @@ Quirks of the data:
   its edges would be too coarse.
 - There is no surface model, and there are no point clouds or permit notes yet: `freemapper permits` refuses an
   area in Portugal.
-- No example maps yet.
+- Example maps show the [upper town of Coimbra and the Serra de Sintra](../../examples/international.en.md#portugal).
 
 The map area must lie wholly in Portugal. The outline follows the border loosely; an area close to the Spanish
 border touches both countries and is refused. Credits: “Fonte: Direção-Geral do Território (DGT), CC BY 4.0” with the
