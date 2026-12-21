@@ -1,4 +1,4 @@
-# ADR 0267: Permit notes of the Netherlands from PDOK
+# ADR 0268: Permit notes of the Netherlands from PDOK
 
 Status: Accepted, 2026-12-21. Extends [ADR 0262](0262-netherlands-on-pdok.md). Checked against the live services on
 2026-12-21.

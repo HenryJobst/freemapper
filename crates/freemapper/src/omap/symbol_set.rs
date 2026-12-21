@@ -68,6 +68,10 @@ const ISMTBOM_RIDING_ADDITIONS: &str =
 /// ISMTBOM 2022 Rev. 4 orange (60 % magenta, 100 % yellow) of the symbols where riding is
 /// permitted (824 to 830), appended behind all other colours of the set.
 const MTBO_ORANGE_COLOUR: &str = r#"<color priority="{priority}" name="Orange for riding permission" c="0" m="0.6" y="1" k="0" opacity="1"><spotcolors knockout="true"><namedcolor>ORANGE</namedcolor></spotcolors><cmyk method="custom"/><rgb method="cmyk" r="1" g="0.4" b="0"/></color>"#;
+/// The white of the mask under brown point symbols (ISMTBOM 824 and 826, ADR 0267): a knockout of
+/// the orange, which comes next in the colour table, so that it lies above the orange and below
+/// every other colour.
+const MTBO_MASK_COLOUR: &str = r#"<color priority="{priority}" name="White mask for riding permission" c="0" m="0" y="0" k="0" opacity="1"><spotcolors knockout="true"><component factor="0" spotcolor="{next}"/></spotcolors><cmyk method="spotcolor"/><rgb method="spotcolor" r="1" g="1" b="1"/></color>"#;
 const ISOM_ALIASES: &str = include_str!("../../../../assets/symbol-sets/isom-aliases.toml");
 
 /// `isom-aliases.toml`.
@@ -255,22 +259,30 @@ impl SymbolSet {
             .expect("embedded MTBO symbols are valid XML");
         base.with_additions(&additions).with_mtbo_riding_symbols(
             enlargement,
-            [("black", 2), ("purple", 7), ("white", 4)],
+            [("black", 2), ("purple", 7), ("white", 4), ("brown", 6)],
             (11, 14),
         )
     }
 
     /// This set plus the riding symbols of ISMTBOM 2022 Rev. 4 beside 815–822: the unpaved road
     /// 502.1, the track end 823, the areas and narrow rides where riding is permitted (824 to
-    /// 830) and the one-way chevron 841. `colours` names the base set's black, purple (under
-    /// black) and white (a knockout); `road` is its fill and border of the paved road 502.
+    /// 830) and the one-way chevron 841, and the white mask under its brown point symbols (ADR
+    /// 0267). `colours` names the base set's black, purple (under black), white (a knockout) and
+    /// brown; `road` is its fill and border of the paved road 502.
     fn with_mtbo_riding_symbols(
         &self,
         enlargement: f64,
-        colours: [(&str, usize); 3],
+        colours: [(&str, usize); 4],
         road: (usize, usize),
     ) -> Self {
-        let (set, orange) = self.with_colour(MTBO_ORANGE_COLOUR);
+        let (set, mask) = self.with_colour(MTBO_MASK_COLOUR);
+        let (mut set, orange) = set.with_colour(MTBO_ORANGE_COLOUR);
+        let brown = colours
+            .iter()
+            .find_map(|&(name, index)| (name == "brown").then_some(index))
+            .expect("the base set names its brown");
+        let margin = (100.0 * enlargement).round() as i64;
+        set.symbols_xml = super::mask::with_white_mask(&set.symbols_xml, brown, mask, margin);
         let mut xml = ISMTBOM_RIDING_ADDITIONS
             .replace("{orange}", &orange.to_string())
             .replace("{road_fill}", &road.0.to_string())
@@ -317,7 +329,7 @@ impl SymbolSet {
             .expect("embedded MTBO symbols are valid XML");
         self.with_additions(&additions).with_mtbo_riding_symbols(
             enlargement,
-            [("black", 2), ("purple", 5), ("white", 4)],
+            [("black", 2), ("purple", 5), ("white", 4), ("brown", 8)],
             (13, 2),
         )
     }
@@ -404,7 +416,9 @@ impl SymbolSet {
         let count: usize = first_attribute_after(&self.colors_xml, "<colors ", "count")
             .and_then(|c| c.parse().ok())
             .expect("colours fragment has a count");
-        let colour = colour.replace("{priority}", &count.to_string());
+        let colour = colour
+            .replace("{priority}", &count.to_string())
+            .replace("{next}", &(count + 1).to_string());
         let closing = self
             .colors_xml
             .rfind("</colors>")

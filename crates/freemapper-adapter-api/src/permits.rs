@@ -443,7 +443,7 @@ pub enum ProtectedObjectKind {
     RamsarSite,
     /// A national nature reserve or a nature reserve in Northern Ireland.
     NatureReserveNi,
-    /// A Dutch Natura 2000 area (Natura 2000-gebied, ADR 0267), for habitats, for birds or both.
+    /// A Dutch Natura 2000 area (Natura 2000-gebied, ADR 0268), for habitats, for birds or both.
     Natura2000Nl,
 }
 
@@ -1054,7 +1054,7 @@ mod tests {
     }
 
     /// The Dutch Natura 2000 area has a kebab-case name of its own and names the nature
-    /// authority (ADR 0267).
+    /// authority (ADR 0268).
     #[test]
     fn the_dutch_natura_2000_kind_names_the_nature_authority_and_is_kebab_case() {
         let kind = ProtectedObjectKind::Natura2000Nl;

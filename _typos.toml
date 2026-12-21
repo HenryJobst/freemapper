@@ -14,7 +14,7 @@ Instituto = "Instituto"
 abords = "abords"
 Architecte = "Architecte"
 environnement = "environnement"
-# Dutch terms of the permit notes of the Netherlands (ADR 0267): `beschermd stads- of dorpsgezicht` (a
+# Dutch terms of the permit notes of the Netherlands (ADR 0268): `beschermd stads- of dorpsgezicht` (a
 # protected townscape or village).
 stads = "stads"
 # `stac-vektor`, the STAC catalogue of the vector products of Lantmäteriet.

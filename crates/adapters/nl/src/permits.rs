@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The sources of the permit notes of the Netherlands (ADR 0267): the Natura 2000 areas (RVO), the
+//! The sources of the permit notes of the Netherlands (ADR 0268): the Natura 2000 areas (RVO), the
 //! provinces and municipalities (CBS) and the protected monuments and townscapes (RCE), all served
 //! by the WFS of PDOK on `service.pdok.nl`, a host the adapter asks already. The services are open,
 //! need no login and answer GeoJSON.

@@ -4,6 +4,7 @@
 
 pub mod coord;
 pub mod enlarge;
+mod mask;
 pub mod model;
 pub mod symbol_set;
 pub mod writer;

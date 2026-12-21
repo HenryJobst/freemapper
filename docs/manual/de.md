@@ -914,8 +914,11 @@ Objekts. Ein Einbahnweg trägt die Notiz `mtbo-access=one direction only, along 
 `against`); sie nennt die Richtung des OSM-Wegs, `freemapper:source_id` den Weg. Ein Weg ohne offene
 Richtung, ein nicht lesbarer Wert oder eine Bedingung ohne Regel bleibt zur Prüfung. Der Kartenhintergrund
 verwendet die Symbole des gewählten Kartentyps. Der Symbolsatz enthält außerdem 502.1 (unbefestigte Straße),
-823 (Wegende), 824 bis 826 (Flächen mit erlaubter Fahrt abseits der Wege), 827 bis 830 (schmale Schneisen)
-und 841 (Einbahn-Pfeil), die du in Mapper selbst setzt; der Kartenbau zeichnet sie nicht.
+823 (Wegende), 824 bis 826 (Flächen mit erlaubter Fahrt abseits der Wege) und 827 bis 830 (schmale
+Schneisen), die du in Mapper selbst setzt; der Kartenbau zeichnet sie nicht. Den Einbahn-Pfeil 841 setzt der
+Kartenbau an Einbahnwegen. Die braunen Punktsymbole (109 bis 112, 113.1, 113.6 und 115) tragen eine weiße
+Maske von 0,1 mm, die die ISMTBOM unter ihnen auf den Flächen 824 und 826 verlangt; auf Weiß, Gelb und Grün
+sieht man sie nicht.
 
 Wege mit einem OSM-Hindernisknoten wie einer Schranke, einer Umlaufsperre oder einem Poller mit
 Fahrradzutrittsverbot kommen ebenfalls zu den Wegekandidaten. Dort stehen die Knoten-ID und die
@@ -2577,7 +2580,7 @@ und Schutzwälder; die Hinweise zu Waldbesitzern und Straßen fehlen noch.
 #### Genehmigungshinweise in den Niederlanden
 
 Für ein Gebiet in den Niederlanden kommen die Hinweise aus drei Diensten von PDOK auf `service.pdok.nl`, offen ohne
-Konto (ADR 0267), nicht vom BfN und vom BKG:
+Konto (ADR 0268), nicht vom BfN und vom BKG:
 
 - **Natura-2000-Gebiete** der RVO (Public Domain Mark), für Lebensräume und Vögel zusammen, mit ihren Namen. Die
   Nationalparks und Naturschutzgebiete außerhalb von Natura 2000, das Natuurnetwerk Nederland und die geschützten

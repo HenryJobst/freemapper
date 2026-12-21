@@ -874,8 +874,10 @@ of the object. A one-way way carries the note `mtbo-access=one direction only, a
 `against`); it names the direction of the OSM way, and `freemapper:source_id` names the way. A way with
 no open direction, a value that cannot be read or a condition without a rule stays for survey.
 Background features use the symbols of the selected map kind. The symbol set also holds 502.1 (unpaved road),
-823 (track end point), 824 to 826 (areas where off-track riding is permitted), 827 to 830 (narrow rides) and
-841 (one-way chevron) for you to place in Mapper; the map build does not draw them.
+823 (track end point), 824 to 826 (areas where off-track riding is permitted) and 827 to 830 (narrow rides)
+for you to place in Mapper; the map build does not draw them. The build places the one-way chevron 841 on
+one-way ways. The brown point symbols (109 to 112, 113.1, 113.6 and 115) carry a white mask of 0.1 mm, which
+ISMTBOM asks for under them on the areas 824 and 826; it is not seen on white, yellow or green.
 
 Ways that reference an OSM barrier node, such as a gate, cycle barrier or bollard tagged
 `bicycle=no`, also go to the paths candidates. The candidate carries the node ID and its relevant
@@ -2467,7 +2469,7 @@ missing too.
 #### Permit notes in the Netherlands
 
 For an area in the Netherlands the notes come from three services of PDOK on `service.pdok.nl`, open without an
-account (ADR 0267), not from the BfN and the BKG:
+account (ADR 0268), not from the BfN and the BKG:
 
 - **Natura 2000 areas** of the RVO (public domain mark), for habitats and birds together, with their names. The
   national parks and nature reserves outside Natura 2000, the Nature Network Netherlands and the protected nature
