@@ -4,6 +4,9 @@
 # estimate yet (ADR 0165).
 exclude_globs = ["crates/freemapper-adapter-api/src/testing.rs"]
 exclude_re = [
+    # The eight neighbours are a symmetric set: `x - dx` visits the same cells as `x + dx`, in
+    # another order, and the mean differs at most in the last bit of a sum.
+    "replace \\+ with - in mean_around$",
     # The default deliberately returns no manual files, so replacing its empty vector with another
     # empty vector is equivalent and cannot be distinguished by a test.
     "RasterBackend::manual_downloads ->",
