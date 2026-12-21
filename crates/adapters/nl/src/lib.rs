@@ -9,6 +9,7 @@
 pub mod cadastre;
 pub mod cloud;
 pub mod netherlands;
+pub mod permits;
 pub mod potree;
 pub mod rasters;
 pub mod rd;

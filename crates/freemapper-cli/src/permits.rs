@@ -1495,6 +1495,10 @@ fn used_ids() -> Vec<String> {
             hint_key::FOREST_FR,
             hint_key::MONUMENTS_FR,
             hint_key::COMMUNES_FR,
+            hint_key::PROTECTED_AREAS_NL,
+            hint_key::MONUMENTS_NL,
+            hint_key::FOREST_NL,
+            hint_key::MUNICIPALITIES_NL,
             hint_key::COUNCILS_GB,
             hint_key::PROTECTED_SITES_NI,
             hint_key::FOREST_NI,
@@ -2358,6 +2362,49 @@ mod tests {
             assert!(
                 !text.contains('$') && !text.contains("{ "),
                 "{code}\n{text}"
+            );
+        }
+    }
+
+    /// The Dutch hints name the act and the permits in every language, give the municipalities and
+    /// leave no placeholder; the Natura 2000 area has a label of its own in every language.
+    #[test]
+    fn the_dutch_hints_name_the_rules_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![
+            hint(hint_key::PROTECTED_AREAS_NL, &[]),
+            hint(hint_key::FOREST_NL, &[]),
+            hint(hint_key::MONUMENTS_NL, &[]),
+            hint(
+                hint_key::MUNICIPALITIES_NL,
+                &[("municipalities", "Utrecht, De Bilt")],
+            ),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            for term in [
+                "Omgevingswet",
+                "omgevingsvergunning",
+                "Staatsbosbeheer",
+                "Utrecht, De Bilt",
+                "evenementenvergunning",
+            ] {
+                assert!(text.contains(term), "{code} {term}\n{text}");
+            }
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
+            let label = object_kind(&lang, ProtectedObjectKind::Natura2000Nl);
+            assert!(label.contains("Natura 2000"), "{code}: {label}");
+            assert_ne!(
+                label,
+                object_kind(&lang, ProtectedObjectKind::SpecialRules),
+                "{code}"
             );
         }
     }

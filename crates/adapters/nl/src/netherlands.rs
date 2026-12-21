@@ -23,6 +23,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::{
     PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
 };
@@ -40,6 +41,7 @@ use geojson::{Feature, GeoJson};
 
 use crate::cadastre::NlCadastre;
 use crate::cloud::AhnClouds;
+use crate::permits;
 use crate::rasters::{PROVIDER, PdokRasters, WMS};
 
 /// The id of the adapter.
@@ -108,6 +110,7 @@ pub struct Netherlands {
     rasters: GuardedRasters,
     cadastre: NlCadastre,
     clouds: GuardedClouds,
+    permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
 }
 
@@ -147,7 +150,7 @@ impl Netherlands {
                 }),
             },
             declared: Declared {
-                revision: 2,
+                revision: 3,
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 20),
             },
@@ -162,6 +165,7 @@ impl Netherlands {
                 inner: AhnClouds::new(),
                 policy: policy.clone(),
             },
+            permits: permits::sources(),
             policy,
             boundary: projected(&outline),
         }
@@ -187,6 +191,11 @@ impl RegionAdapter for Netherlands {
 
     fn crs_for(&self, _centre: LatLon) -> Crs {
         Crs::Utm31
+    }
+
+    /// The Natura 2000 areas, the provinces and municipalities and the protected monuments.
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     /// The buildings of the BAG and the land use of the BGT.
@@ -525,7 +534,12 @@ mod tests {
         assert_eq!(nl.info().names.cs.as_deref(), Some("Nizozemsko"));
         assert_eq!(nl.info().names.fr.as_deref(), Some("Pays-Bas"));
         assert_eq!(nl.info().names.it.as_deref(), Some("Paesi Bassi"));
-        assert_eq!(nl.declared().unwrap().revision, 2);
+        assert_eq!(nl.declared().unwrap().revision, 3);
+        let keys: Vec<_> = nl.permit_sources().iter().map(|s| s.info().key).collect();
+        assert_eq!(
+            keys,
+            ["rvo-natura2000", "cbs-gebiedsindelingen", "rce-beschermde-gebieden"]
+        );
         assert_eq!(nl.declared().unwrap().hosts.len(), 4);
         // The BAG gives the buildings, so OpenStreetMap does not.
         assert!(!nl.buildings_from_osm());
