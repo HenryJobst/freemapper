@@ -255,6 +255,9 @@ impl SymbolSet {
             &(180.0 * enlargement).round().to_string(),
         );
         base.scale_denominator = scale;
+        // ISOM keeps a hidden 502.1 for migration from ISOM2000; ISMTBOM 2022 gives the code to
+        // the unpaved road, and a code must name one symbol only (ADR 0269).
+        base.symbols_xml = without_symbol(&base.symbols_xml, "502.1");
         let additions = enlarge_symbols(ISMTBOM_ADDITIONS, enlargement)
             .expect("embedded MTBO symbols are valid XML");
         base.with_additions(&additions).with_mtbo_riding_symbols(
@@ -581,6 +584,32 @@ impl SymbolSet {
     }
 }
 
+/// `xml` without the first plain `<symbol …>…</symbol>` of `code` (one that holds no other
+/// symbol), with the `count` of `<symbols>` lowered by one. Unchanged when there is none.
+fn without_symbol(xml: &str, code: &str) -> String {
+    let Some(at) = xml.find(&format!(r#" code="{code}" name=""#)) else {
+        return xml.to_string();
+    };
+    let Some(start) = xml[..at].rfind("<symbol ") else {
+        return xml.to_string();
+    };
+    let Some(len) = xml[at..].find("</symbol>") else {
+        return xml.to_string();
+    };
+    let mut end = at + len + "</symbol>".len();
+    if xml[end..].starts_with('\n') {
+        end += 1;
+    }
+    let count: usize = first_attribute_after(xml, "<symbols ", "count")
+        .and_then(|c| c.parse().ok())
+        .expect("symbols fragment has a count");
+    format!("{}{}", &xml[..start], &xml[end..]).replacen(
+        &format!(r#"<symbols count="{count}""#),
+        &format!(r#"<symbols count="{}""#, count - 1),
+        1,
+    )
+}
+
 /// Value of attribute `name` in the first tag at or after the first occurrence of `anchor`.
 fn first_attribute_after<'a>(xml: &'a str, anchor: &str, name: &str) -> Option<&'a str> {
     let (start, end) = attribute_range_after(xml, anchor, name)?;
@@ -625,6 +654,42 @@ pub(crate) fn attribute(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn every_code_of_the_mtbo_forest_set_names_one_symbol() {
+        let set = SymbolSet::ismtbom_2022(10_000, 1.5);
+        let xml = &set.symbols_xml;
+        let wide = xml.matches(r#" code="502.1" name=""#).count();
+        assert_eq!(wide, 1, "502.1 is the unpaved road of ISMTBOM only");
+        assert!(xml.contains(r#" code="502.1" name="Wide unpaved road, fast riding""#));
+        let declared: usize = first_attribute_after(xml, "<symbols ", "count")
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert_eq!(declared, xml.matches("<symbol type=").count() - nested(xml));
+    }
+
+    /// Symbols inside a combined symbol: the `private` parts and the dash and pattern symbols.
+    fn nested(xml: &str) -> usize {
+        xml.matches("<symbol type=").count() - top_level(xml)
+    }
+
+    fn top_level(xml: &str) -> usize {
+        xml.lines()
+            .filter(|l| l.starts_with("<symbol type="))
+            .count()
+    }
+
+    #[test]
+    fn without_symbol_drops_it_and_counts_one_less() {
+        let xml = "<symbols count=\"2\">\n<symbol type=\"2\" id=\"1\" code=\"a\" name=\"A\"><x/></symbol>\n<symbol type=\"2\" id=\"2\" code=\"b\" name=\"B\"><x/></symbol>\n</symbols>";
+        let out = without_symbol(xml, "a");
+        assert_eq!(
+            out,
+            "<symbols count=\"1\">\n<symbol type=\"2\" id=\"2\" code=\"b\" name=\"B\"><x/></symbol>\n</symbols>"
+        );
+        assert_eq!(without_symbol(xml, "zz"), xml);
+    }
+
     use super::*;
 
     fn first_attr<'a>(xml: &'a str, anchor: &str, name: &str) -> &'a str {

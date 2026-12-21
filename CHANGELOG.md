@@ -21,6 +21,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- MTBO, Waldkarte (ADR 0269): Der Code 502.1 stand zweimal im Symbolsatz, für die unbefestigte Straße des ISMTBOM und für das versteckte ISOM2000-Migrationssymbol. Das Migrationssymbol entfällt, ein Code benennt jetzt genau ein Symbol.
 - Trainingskarte (MTBO): Die Einbahn-Pfeile 841 gingen im Trainingsbau verloren, weil der Pfeil auf seinem eigenen Weg als Konflikt galt. Er steht jetzt in keinem Konflikt und wird nicht verschoben (#560, ADR 0266).
 
 ## [0.37.0] - 2026-12-20
