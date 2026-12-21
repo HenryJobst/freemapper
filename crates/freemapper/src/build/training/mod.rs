@@ -1506,6 +1506,28 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_chevrons_of_a_one_way_way_stay_on_it_in_the_training_map() {
+        let set = MapKind::Forest.symbol_set_for(crate::project::Sport::Mtbo, 10_000);
+        let chevron = |x: f64, rotation_rad: f64| {
+            let mut o = point(&set, "841", (x, 0.0));
+            o.kind = MapObjectKind::Point { rotation_rad };
+            o
+        };
+        let objects = vec![
+            line(&set, "817", &[(0.0, 0.0), (40.0, 0.0)]),
+            chevron(5.0, 0.0),
+            chevron(35.0, 0.0),
+        ];
+        let (out, _) = train(objects, None, MapKind::Forest, &georef_at(10_000), &set);
+        let id = set.id_for_code("841").unwrap();
+        let mut kept: Vec<_> = out.iter().filter(|o| o.symbol_id == id).collect();
+        kept.sort_by_key(|o| o.coords[0].x);
+        assert_eq!(kept.len(), 2, "both chevrons stay");
+        assert_eq!(kept[0].coords[0], at((5.0, 0.0)), "and are not moved");
+        assert_eq!(kept[1].coords[0], at((35.0, 0.0)));
+    }
+
+    #[test]
     fn the_training_input_is_the_filter_the_export_had() {
         use crate::build::cliffs::{GENERALIZED, ROCK};
         let set = isom();

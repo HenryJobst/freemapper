@@ -15,6 +15,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 - Niederlande, Punktwolken (ADR 0265): Die Vegetation kommt jetzt aus den Laserpunkten des AHN (AHN5, wo er das Gebiet beflogen hat, sonst AHN4). Die Punkte liegen als Potree-Oktrees auf `basisdata.nl`, das jede Datei an `fsn1.your-objectstorage.com` weiterleitet; der Adapter nennt beide Hosts (Revision 2). freemapper liest nur die Knoten unter der Karte, rechnet sie vom RD-Netz nach UTM 31 um (höchstens 0,1 m daneben) und legt LAZ-Kacheln im Cache ab. Ein Quadratkilometer Stadt liest etwa 560 MB und braucht mehrere Minuten. Neue Abhängigkeit: `brotli-decompressor`. Die Beispiele Utrecht und Kaapse Bossen haben jetzt die Ebene „Vegetation (Laser)“.
 
+### Behoben
+
+- Trainingskarte (MTBO): Die Einbahn-Pfeile 841 gingen im Trainingsbau verloren, weil der Pfeil auf seinem eigenen Weg als Konflikt galt. Er steht jetzt in keinem Konflikt und wird nicht verschoben (#560, ADR 0266).
+
 ## [0.37.0] - 2026-12-20
 
 ### Hinzugefügt
