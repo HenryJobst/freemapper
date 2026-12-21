@@ -16,6 +16,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 - The Netherlands, point clouds (ADR 0265): the vegetation now comes from the laser points of the AHN (AHN5 where it has flown the area, else AHN4). The points lie as Potree octrees on `basisdata.nl`, which sends every file on to `fsn1.your-objectstorage.com`; the adapter names both hosts (revision 2). freemapper reads only the nodes under the map, converts them from RD New to UTM 31 (0.1 m off at most) and keeps LAZ tiles in the cache. A square kilometre of town reads about 560 MB and takes several minutes. New dependency: `brotli-decompressor`. The Utrecht and Kaapse Bossen examples now have the layer "Vegetation (laser)".
 
+- MTBO: the brown point symbols (small knoll, depression, pit, broken ground, landform) carry a white mask of 0.1 mm, so that they stay readable on the orange areas 824 and 826 as ISMTBOM asks. The mask has a colour of its own between the orange and the other colours (#560, ADR 0267).
+
 ### Fixed
 
 - Training map (MTBO): the one-way chevrons 841 were lost in the training build because a chevron counted as in conflict with its own way. It is now in no conflict and is not moved (#560, ADR 0266).
