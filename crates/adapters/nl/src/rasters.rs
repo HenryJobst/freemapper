@@ -185,7 +185,7 @@ pub fn fill_voids(raster: &mut Raster<f32>, reach: u32) {
     let mut frontier: Vec<(i64, i64)> = Vec::new();
     for y in 0..height {
         for x in 0..width {
-            if !raster.data[index(x, y)].is_finite() && has_height_around(raster, x, y) {
+            if !raster.data[index(x, y)].is_finite() && mean_around(raster, x, y).is_finite() {
                 frontier.push((x, y));
             }
         }
@@ -218,13 +218,6 @@ pub fn fill_voids(raster: &mut Raster<f32>, reach: u32) {
         next.dedup();
         frontier = next;
     }
-}
-
-/// Whether one of the eight neighbours of the cell holds a height.
-fn has_height_around(raster: &Raster<f32>, x: i64, y: i64) -> bool {
-    NEIGHBOURS
-        .iter()
-        .any(|&(dx, dy)| neighbour(raster, x + dx, y + dy).is_some())
 }
 
 /// The mean of the heights among the eight neighbours of the cell (`NaN` when there is none).
