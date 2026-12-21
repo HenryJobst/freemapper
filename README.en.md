@@ -77,7 +77,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Spain\* | usable | Schoolyard, sprint and forest maps for mainland Spain, the Balearic and the Canary Islands with data from the IGN. The 2 m terrain is an optional manual download, otherwise a 5 m model applies. No permit notes yet. [Manual](docs/manual/en.md#spain), [Examples](examples/international.en.md#spain) |
 | Northern Ireland\* | usable | Schoolyard, sprint and forest maps with terrain from LiDAR where it was flown, otherwise from a coarse 50 m model. No orthophoto, permit notes available. [Manual](docs/manual/en.md#northern-ireland), [Examples](examples/international.en.md#northern-ireland) |
 | Portugal\* | usable | Schoolyard, sprint and forest maps for the mainland. You download the terrain model yourself after a free registration. No permit notes yet. [Manual](docs/manual/en.md#portugal), [Examples](examples/international.en.md#portugal) |
-| Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). Laser point clouds of the AHN for the vegetation, no permit notes yet. [Manual](docs/manual/en.md#netherlands), [Examples](examples/international.en.md#netherlands) |
+| Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). Laser point clouds of the AHN for the vegetation and permit notes (Natura 2000, monuments, municipalities). [Manual](docs/manual/en.md#netherlands), [Examples](examples/international.en.md#netherlands) |
 
 \* Limitations:
 
@@ -88,7 +88,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Spain: the 5 m terrain is the fallback. Optional 2 m MDT02 and MDS02 files can be downloaded manually for mainland Spain and the Balearic Islands; second-coverage tiles can fill uncovered map cells. No permit notes.
 - Northern Ireland: no aerial imagery, buildings only from OpenStreetMap; away from the LiDAR areas only coarse 50 m terrain.
 - Portugal: you download the terrain model yourself after logging in; no surface model, no permit notes.
-- Netherlands: no permit notes; the first map downloads the OpenStreetMap extract of the country (1.35 GB), and the point clouds take minutes per km².
+- Netherlands: the first map downloads the OpenStreetMap extract of the country (1.35 GB), and the point clouds take minutes per km².
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

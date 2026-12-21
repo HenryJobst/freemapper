@@ -538,7 +538,11 @@ mod tests {
         let keys: Vec<_> = nl.permit_sources().iter().map(|s| s.info().key).collect();
         assert_eq!(
             keys,
-            ["rvo-natura2000", "cbs-gebiedsindelingen", "rce-beschermde-gebieden"]
+            [
+                "rvo-natura2000",
+                "cbs-gebiedsindelingen",
+                "rce-beschermde-gebieden"
+            ]
         );
         assert_eq!(nl.declared().unwrap().hosts.len(), 4);
         // The BAG gives the buildings, so OpenStreetMap does not.

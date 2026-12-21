@@ -80,7 +80,7 @@ in OOM oder OCAD.
 | Spanien\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland, die Balearen und die Kanarischen Inseln mit Daten des IGN. Das 2-m-Gelände lädt man optional von Hand, sonst gilt ein 5-m-Modell. Noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#spanien), [Beispiele](examples/international.md#spanien) |
 | Nordirland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände aus LiDAR, wo es beflogen wurde, sonst aus einem groben 50-m-Modell. Kein Luftbild, Genehmigungshinweise vorhanden. [Handbuch](docs/manual/de.md#nordirland), [Beispiele](examples/international.md#nordirland) |
 | Portugal\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland. Das Geländemodell lädt man nach einer kostenlosen Anmeldung selbst herunter. Noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#portugal), [Beispiele](examples/international.md#portugal) |
-| Niederlande\* | nutzbar | Schulhof-, Sprint- und Waldkarten für die europäischen Niederlande mit offenen Daten von PDOK (ohne Schlüssel). Mit Laser-Punktwolken des AHN für die Vegetation, noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#niederlande), [Beispiele](examples/international.md#niederlande) |
+| Niederlande\* | nutzbar | Schulhof-, Sprint- und Waldkarten für die europäischen Niederlande mit offenen Daten von PDOK (ohne Schlüssel). Mit Laser-Punktwolken des AHN für die Vegetation und Genehmigungshinweisen (Natura 2000, Denkmäler, Gemeinden). [Handbuch](docs/manual/de.md#niederlande), [Beispiele](examples/international.md#niederlande) |
 
 \* Einschränkungen:
 
@@ -91,7 +91,7 @@ in OOM oder OCAD.
 - Spanien: Das 5-m-Gelände dient als Ersatz. Optionale 2-m-MDT02- und MDS02-Dateien können für Festland und Balearen manuell geladen werden; Kacheln der zweiten Abdeckung füllen nicht abgedeckte Kartenbereiche. Keine Genehmigungshinweise.
 - Nordirland: kein Luftbild, Gebäude nur aus OpenStreetMap; abseits der LiDAR-Gebiete nur grobes 50-m-Gelände.
 - Portugal: das Geländemodell lädt man nach einer Anmeldung selbst herunter; kein Oberflächenmodell, keine Genehmigungshinweise.
-- Niederlande: keine Genehmigungshinweise; die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,35 GB), und die Punktwolken brauchen Minuten je km².
+- Niederlande: die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,35 GB), und die Punktwolken brauchen Minuten je km².
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

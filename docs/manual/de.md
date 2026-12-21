@@ -2445,8 +2445,8 @@ Was jede Quelle liefert:
 
 Grenzen und Lücken:
 
-- Die Vegetation kommt aus den Laserpunkten des AHN (siehe oben); es gibt noch keine Genehmigungshinweise:
-  `freemapper permits` lehnt ein Gebiet in den Niederlanden ab.
+- Die Vegetation kommt aus den Laserpunkten des AHN (siehe oben). Genehmigungshinweise: siehe
+  [Genehmigungshinweise in den Niederlanden](#genehmigungshinweise-in-den-niederlanden).
 - Eine Karte in Niedersachsen oder Nordrhein-Westfalen an der Grenze fragt auch das Kataster der Niederlande, und
   die Raster enden an der Grenze (die Karte sagt das in einer Warnung).
 - Die BGT antwortet nur mit aktuellen Objekten; freemapper fragt in Grad, weil der Dienst kein UTM 31 kennt.
@@ -2573,6 +2573,26 @@ Gemeinde und Adresse, aber ohne Position. Die Hinweise sagen das bei jedem Gebie
 Denkmäler“ liest, nennen das Landeskonservatorat des Bundesdenkmalamts als Stelle für Fragen und weisen darauf hin, dass
 Zerstörung oder Veränderung eines geschützten Denkmals bewilligungspflichtig ist. Nicht gelesen werden Wasserschutzgebiete
 und Schutzwälder; die Hinweise zu Waldbesitzern und Straßen fehlen noch.
+
+#### Genehmigungshinweise in den Niederlanden
+
+Für ein Gebiet in den Niederlanden kommen die Hinweise aus drei Diensten von PDOK auf `service.pdok.nl`, offen ohne
+Konto (ADR 0267), nicht vom BfN und vom BKG:
+
+- **Natura-2000-Gebiete** der RVO (Public Domain Mark), für Lebensräume und Vögel zusammen, mit ihren Namen. Die
+  Nationalparks und Naturschutzgebiete außerhalb von Natura 2000, das Natuurnetwerk Nederland und die geschützten
+  Naturdenkmäler stehen nicht in den Daten.
+- **Denkmäler** der RCE (CC BY 4.0): Rijksmonumente (nationale Denkmäler), geschützte Stadt- und Dorfbilder
+  (beschermd stads- of dorpsgezicht) und Welterbe, jeweils mit einem Link auf ihren Eintrag. Denkmäler einer Provinz
+  oder Gemeinde und archäologische Stätten stehen nicht in den Daten, und eine Karte liest höchstens 10 000 Denkmäler.
+- **Verwaltungseinheiten**: Provinz und Gemeinde aus den Gebietseinteilungen des CBS (CC BY 4.0), mit dem CBS-Code.
+
+Die Hinweise nennen das Umweltgesetz (Omgevingswet) für die Genehmigung oder Prüfung, die ein Natura-2000-Gebiet
+brauchen kann, mit der Provinz als üblicher zuständiger Behörde, die Umgebungsgenehmigung (omgevingsvergunning) der
+Gemeinde für Arbeiten an einem Rijksmonument, die Eigentümer des Waldes auf einer Waldkarte und die
+Veranstaltungsgenehmigung (evenementenvergunning) des Bürgermeisters nach der allgemeinen örtlichen Verordnung (APV).
+Sie zitieren keine Paragrafen und zeigen nicht, welche Regel an einem bestimmten Ort gilt. Für die Eigentümer des
+Waldes gibt es keine offene Quelle.
 
 #### Genehmigungshinweise in Frankreich
 

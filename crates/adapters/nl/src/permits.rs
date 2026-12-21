@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The sources of the permit notes of the Netherlands (ADR 0266): the Natura 2000 areas (RVO), the
+//! The sources of the permit notes of the Netherlands (ADR 0267): the Natura 2000 areas (RVO), the
 //! provinces and municipalities (CBS) and the protected monuments and townscapes (RCE), all served
 //! by the WFS of PDOK on `service.pdok.nl`, a host the adapter asks already. The services are open,
 //! need no login and answer GeoJSON.
@@ -324,13 +324,14 @@ fn heritage_kind(namespace: Option<&str>) -> &'static str {
     }
 }
 
-/// The kind with the name in brackets where the data give one ("Beschermd stads- of dorpsgezicht
-/// (Utrecht)").
-fn heritage_label(feature: &Value) -> String {
+/// The kind with the name in brackets for an area ("Beschermd stads- of dorpsgezicht (Utrecht)").
+/// A single monument is named by its kind alone: the notes count the findings of one kind, and a
+/// name each would split a town's 150 monuments into 150 lines.
+fn heritage_label(feature: &Value, named: bool) -> String {
     let kind = heritage_kind(property(feature, "namespace").as_deref());
     match property(feature, "text") {
-        Some(name) => format!("{kind} ({name})"),
-        None => kind.to_string(),
+        Some(name) if named => format!("{kind} ({name})"),
+        _ => kind.to_string(),
     }
 }
 
@@ -372,12 +373,13 @@ impl PermitSource for Heritage {
         if layer != "areas" && layer != "monuments" {
             return Vec::new();
         }
+        let named = layer == "areas";
         features
             .iter()
             .filter_map(|feature| {
                 Some(PermitFinding {
                     kind: FindingKind::Monument {
-                        kind: heritage_label(feature),
+                        kind: heritage_label(feature, named),
                         link: heritage_link(feature),
                     },
                     geometry: geometry_of(feature)?,
@@ -496,7 +498,7 @@ mod tests {
             FindingKind::AdminUnit { level: AdminUnitLevel::Region, name, code }
                 if name == "Utrecht" && code == "PV26"
         ));
-        let found = source.findings("gemeenten", &[town.clone()]);
+        let found = source.findings("gemeenten", std::slice::from_ref(&town));
         assert!(matches!(
             &found[0].kind,
             FindingKind::AdminUnit { level: AdminUnitLevel::Municipality, code, .. }
@@ -528,6 +530,18 @@ mod tests {
         // A monument without a name is named by its kind alone, and an entry that is no https
         // address is not linked.
         let bare = feature(json!({"namespace": "nlps-rijksmonumenten", "ciCitation": "x"}));
+        // A monument point is named by its kind alone, an area with its name.
+        let named = feature(json!({"namespace": "nlps-rijksmonumenten", "text": "Domplein"}));
+        let found = source.findings("monuments", std::slice::from_ref(&named));
+        assert!(matches!(
+            &found[0].kind,
+            FindingKind::Monument { kind, .. } if kind == "Rijksmonument"
+        ));
+        let found = source.findings("areas", &[named]);
+        assert!(matches!(
+            &found[0].kind,
+            FindingKind::Monument { kind, .. } if kind == "Rijksmonument (Domplein)"
+        ));
         let found = source.findings("monuments", &[bare]);
         assert!(matches!(
             &found[0].kind,

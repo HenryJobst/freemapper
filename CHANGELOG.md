@@ -14,6 +14,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Niederlande, Genehmigungshinweise (ADR 0267): `freemapper permits` arbeitet jetzt auch für ein Gebiet in den Niederlanden. Die Hinweise nennen die Natura-2000-Gebiete der RVO, die Rijksmonumente und geschützten Stadt- und Dorfbilder der RCE und die Provinzen und Gemeinden des CBS, alle von PDOK und ohne neuen Host. Sie sagen, dass ein Natura-2000-Gebiet eine Genehmigung brauchen kann, dass Arbeiten an einem Rijksmonument eine Umgebungsgenehmigung der Gemeinde brauchen und dass eine Veranstaltung meist eine Genehmigung des Bürgermeisters braucht; Paragrafen zitieren sie nicht. Nicht in den Daten: Nationalparks außerhalb von Natura 2000, Denkmäler der Provinzen und Gemeinden, archäologische Stätten und die Eigentümer des Waldes.
 - Niederlande, Punktwolken (ADR 0265): Die Vegetation kommt jetzt aus den Laserpunkten des AHN (AHN5, wo er das Gebiet beflogen hat, sonst AHN4). Die Punkte liegen als Potree-Oktrees auf `basisdata.nl`, das jede Datei an `fsn1.your-objectstorage.com` weiterleitet; der Adapter nennt beide Hosts (Revision 2). freemapper liest nur die Knoten unter der Karte, rechnet sie vom RD-Netz nach UTM 31 um (höchstens 0,1 m daneben) und legt LAZ-Kacheln im Cache ab. Ein Quadratkilometer Stadt liest etwa 560 MB und braucht mehrere Minuten. Neue Abhängigkeit: `brotli-decompressor`. Die Beispiele Utrecht und Kaapse Bossen haben jetzt die Ebene „Vegetation (Laser)“.
 
 ### Behoben

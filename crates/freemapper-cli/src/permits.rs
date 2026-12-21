@@ -734,6 +734,8 @@ fn admin_unit_line(lang: &Lang, adapter: &str, s: &Share<AdminUnitEntry>) -> Str
             ("permits-admin-unit-code-ch", format!("ONS {}", u.code))
         }
         "france" => ("permits-admin-unit-code-ch", format!("INSEE {}", u.code)),
+        // The code of the CBS (PV26, GM0344) names its own register.
+        "netherlands" => ("permits-admin-unit-code-ch", format!("CBS {}", u.code)),
         _ => ("permits-admin-unit-code", u.code.clone()),
     };
     // A district of Switzerland has a name and no number (ADR 0223).
@@ -2626,6 +2628,9 @@ mod tests {
             );
             let polish = admin_unit_line(&lang, "polska", &unit);
             assert!(polish.contains("(TERYT 547786)"), "{code}: {polish}");
+            let dutch = admin_unit_line(&lang, "netherlands", &unit);
+            assert!(dutch.contains("(CBS 547786)"), "{code}: {dutch}");
+            assert!(!dutch.contains("TERYT"), "{code}: {dutch}");
             // Switzerland: the BFS number of a municipality and the abbreviation of a canton.
             let swiss = admin_unit_line(&lang, "switzerland", &unit);
             assert!(swiss.contains("(BFS 547786)"), "{code}: {swiss}");

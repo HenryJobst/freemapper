@@ -24,8 +24,8 @@ use crate::area::MapArea;
 use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
-    AUSTRIAN, BRITISH, CZECH, DUTCH, DistrictOffices, FRENCH, ForestFunctionKind, HintFacts, Municipality,
-    NORTHERN_IRISH, RegionalInput, RegionalNotes, SWEDISH, SWISS, assemble_regional,
+    AUSTRIAN, BRITISH, CZECH, DUTCH, DistrictOffices, FRENCH, ForestFunctionKind, HintFacts,
+    Municipality, NORTHERN_IRISH, RegionalInput, RegionalNotes, SWEDISH, SWISS, assemble_regional,
 };
 use crate::project::MapKind;
 use freemapper_adapter_api::permits::inner_zone;
@@ -160,15 +160,15 @@ pub mod hint_key {
     /// Arg `public` (`yes` when a public forest of the ONF lies on the map): the map area has
     /// forest in France (ADR 0241).
     pub const FOREST_FR: &str = "permits-hint-forest-fr";
-    /// No args: a Natura 2000 area lies on the map in the Netherlands (ADR 0266).
+    /// No args: a Natura 2000 area lies on the map in the Netherlands (ADR 0267).
     pub const PROTECTED_AREAS_NL: &str = "permits-hint-protected-areas-nl";
     /// No args: national monuments or protected townscapes lie on the map in the Netherlands
-    /// (ADR 0266).
+    /// (ADR 0267).
     pub const MONUMENTS_NL: &str = "permits-hint-monuments-nl";
-    /// No args: the map area has forest in the Netherlands, whose owners are many (ADR 0266).
+    /// No args: the map area has forest in the Netherlands, whose owners are many (ADR 0267).
     pub const FOREST_NL: &str = "permits-hint-forest-nl";
     /// Args `municipalities` (the municipalities of the map area, separated by commas): the
-    /// municipality decides on the public space and permits events (ADR 0266).
+    /// municipality decides on the public space and permits events (ADR 0267).
     pub const MUNICIPALITIES_NL: &str = "permits-hint-municipalities-nl";
     /// Arg `councils`: the local authority districts of the area, separated by commas.
     pub const COUNCILS_GB: &str = "permits-hint-councils-gb";
@@ -1444,7 +1444,7 @@ fn british_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts])
     once(hints)
 }
 
-/// The hints of a map area in the Netherlands (ADR 0266): the Natura 2000 areas, the monuments
+/// The hints of a map area in the Netherlands (ADR 0267): the Natura 2000 areas, the monuments
 /// where the data show some, the forest of a forest map, the municipalities and the operators OSM
 /// names for a park or a school.
 fn dutch_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
@@ -5401,7 +5401,11 @@ mod tests {
         );
     }
 
-    fn dutch_input(source: &str, section: PermitSection, findings: Vec<PermitFinding>) -> RegionalInput {
+    fn dutch_input(
+        source: &str,
+        section: PermitSection,
+        findings: Vec<PermitFinding>,
+    ) -> RegionalInput {
         RegionalInput {
             adapter: "netherlands".into(),
             source: RegionalSource {
@@ -5412,7 +5416,7 @@ mod tests {
         }
     }
 
-    /// A Dutch map area gets only the hints that apply (ADR 0266): a Natura 2000 area brings the
+    /// A Dutch map area gets only the hints that apply (ADR 0267): a Natura 2000 area brings the
     /// hint on protected areas, a monument the hint on monuments, the forest map the hint on the
     /// owners of forest, and none of the hints of other countries.
     #[test]
@@ -5473,7 +5477,10 @@ mod tests {
         let found = notes(MapKind::Sprint, &polish(vec![], vec![units]));
         assert_eq!(keys(&found), [hint_key::MUNICIPALITIES_NL]);
         assert_eq!(
-            found.hints[0].args.get("municipalities").map(String::as_str),
+            found.hints[0]
+                .args
+                .get("municipalities")
+                .map(String::as_str),
             Some("Utrecht, De Bilt")
         );
     }
