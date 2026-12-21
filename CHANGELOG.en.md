@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- Netherlands, point clouds: the name of a tile in the cache only counts in its canonical spelling. A name with text before the window, with `/` or `..` is refused and cannot make a path outside the cache.
+
 ### Changed
 
 - The sport (`foot`, `mtbo`) comes from the shared contract (freemapper-core v0.48.0), so that freemapper-print and freemapper-courseplan can tell an MTBO map; the sidecar file does not change (#560, ADR 0263).
@@ -22,6 +26,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- MTBO, forest map (ADR 0269): The code 502.1 appeared twice in the symbol set, for the unpaved road of ISMTBOM and for the hidden ISOM2000 migration symbol. The migration symbol is gone, so a code names exactly one symbol.
 - Training map (MTBO): the one-way chevrons 841 were lost in the training build because a chevron counted as in conflict with its own way. It is now in no conflict and is not moved (#560, ADR 0266).
 
 ## [0.37.0] - 2026-12-20
