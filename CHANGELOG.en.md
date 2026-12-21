@@ -21,6 +21,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- MTBO, forest map (ADR 0269): The code 502.1 appeared twice in the symbol set, for the unpaved road of ISMTBOM and for the hidden ISOM2000 migration symbol. The migration symbol is gone, so a code names exactly one symbol.
 - Training map (MTBO): the one-way chevrons 841 were lost in the training build because a chevron counted as in conflict with its own way. It is now in no conflict and is not moved (#560, ADR 0266).
 
 ## [0.37.0] - 2026-12-20
