@@ -11,7 +11,7 @@
 //!   `lon,lat,lon,lat,EPSG:4326` finds nothing at PDOK. With `srsName=EPSG:4326` the shapes
 //!   come back longitude first in WGS 84; without it they come in RD New.
 //! - The monument points are limited to 1000 a page, and a town holds many more, so they are
-//!   read page by page ([`POINT_PAGES`] at most).
+//!   read page by page (`POINT_PAGES` at most).
 
 use std::path::Path;
 
