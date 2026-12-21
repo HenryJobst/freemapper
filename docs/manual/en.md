@@ -2339,8 +2339,8 @@ What each source gives:
 
 Points to know:
 
-- The vegetation comes from the laser points of the AHN (see below); there are no permit notes yet:
-  `freemapper permits` refuses an area in the Netherlands.
+- The vegetation comes from the laser points of the AHN (see below). Permit notes: see
+  [Permit notes in the Netherlands](#permit-notes-in-the-netherlands).
 - A map in the Lower Saxony or North Rhine-Westphalia at the border asks the cadastre of the Netherlands too, and
   the rasters end at the border (the map says so in a warning).
 - The BGT answers only current objects; freemapper asks for them in degrees, because the service has no UTM 31.
@@ -2465,6 +2465,25 @@ so for every area in Austria, so that nobody reads "no monuments", name the regi
 (Landeskonservatorat) as the place to ask, and point out that the destruction or alteration of a protected monument
 needs a permit. Not read: water protection areas and protected forests; the hints on forest owners and roads are
 missing too.
+
+#### Permit notes in the Netherlands
+
+For an area in the Netherlands the notes come from three services of PDOK on `service.pdok.nl`, open without an
+account (ADR 0268), not from the BfN and the BKG:
+
+- **Natura 2000 areas** of the RVO (public domain mark), for habitats and birds together, with their names. The
+  national parks and nature reserves outside Natura 2000, the Nature Network Netherlands and the protected nature
+  monuments are not in the data.
+- **Monuments** of the RCE (CC BY 4.0): national monuments (rijksmonumenten), protected townscapes and villages
+  (beschermd stads- of dorpsgezicht) and world heritage, each with a link to its entry. Monuments of a province or a
+  municipality and archaeological sites are not in the data, and a map reads at most 10 000 monuments.
+- **Administrative units**: province and municipality from the area divisions of the CBS (CC BY 4.0), with the CBS code.
+
+The hints name the Environment Act (Omgevingswet) for the permit or the assessment a Natura 2000 area can need, with the
+province as the usual competent authority, the environmental permit (omgevingsvergunning) of the municipality for work
+on a national monument, the owners of forest on a forest map and the event permit (evenementenvergunning) of the mayor
+under the general local bylaw (APV). They cite no articles and do not show which rule applies to a given place. There is
+no open source for the owners of forest.
 
 #### Permit notes in France
 

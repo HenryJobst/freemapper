@@ -385,6 +385,7 @@ mod tests {
             ),
             ("names", v("von hoher Bedeutung")),
             ("communes", v("Fontainebleau, Avon")),
+            ("municipalities", v("Utrecht, De Bilt")),
             ("public", v("yes")),
             (
                 "note",
