@@ -8,7 +8,7 @@ first source check, not an adapter: nothing here is built yet.
 | Product | Open without login | Note |
 |---|---|---|
 | Terrain model | yes | WCS `hoyde-dtm_somlos`, 0.25 m native grid, EPSG:25833 |
-| Surface model | probably | WCS `hoyde-dom_somlos`, capabilities only |
+| Surface model | yes | WCS `hoyde-dom_somlos`, coverage `las_dom`, probed with a 1 km `GetCoverage` |
 | Orthophoto | **no** | token needs a GeoID account, which a private person does not get (user, 2026-12-22) |
 | Buildings, land use, paths | OSM only | the FKB vectors are Norge digitalt; `wms.fkb` serves pictures only |
 | Point clouds | not settled | download lives behind `hoydedata.no/LaserServices` |
@@ -19,7 +19,7 @@ first source check, not an adapter: nothing here is built yet.
 | Product | Service | Notes |
 |---|---|---|
 | Terrain model | WCS `https://wcs.geonorge.no/skwms1/wcs.hoyde-dtm_somlos`, coverage `las_dtm` | WCS 1.0.0; `Fees` `NONE`, `AccessConstraints` `None`; CRS `EPSG:25833` and `EPSG:4326`; GeoTIFF, Float32; native grid 0.25 m, extent x -516478 to 1211121, y 6399795 to 9013488; `BBOX=262000,6649000,263000,6650000&WIDTH=1000&HEIGHT=1000` gave a 1000×1000 TIFF of 4 MB |
-| Surface model | WCS `…/wcs.hoyde-dom_somlos` | same interface; only the capabilities answered so far |
+| Surface model | WCS `…/wcs.hoyde-dom_somlos` | same interface, coverage `las_dom`; 1 km × 1 km at 1000 × 1000 gave a 4 MB TIFF (2026-12-22) |
 | Height at a point | `https://ws.geonorge.no/hoydedata/v1/` (OpenAPI at `/openapi.json`) | `datakilder`: `dtm1`, `dom1`, `dybdekurver`, `hoydekurver`, `innsjohoyde`; points only, no grid |
 | Pictures of FKB | WMS `https://wms.geonorge.no/skwms1/wms.fkb` | layers `bygning`, `ar5`, `arealbruk`, `veg`, `traktorveg_sti`, `vann_omrade`, `hoydekurver_1m`, …; `GetMap` in EPSG:25833 answers PNG; `GetFeatureInfo` refuses `text/xml` |
 | Building points | WFS `https://wfs.geonorge.no/skwms1/wfs.matrikkelen-bygningspunkt` | points, no outlines |
@@ -52,9 +52,9 @@ settled. Until it is, buildings, land use and paths come from OSM.
 ## Open points
 
 1. Point clouds: find the API behind `hoydedata.no/LaserServices` and its terms.
-2. Surface model: one `GetCoverage` of `hoyde-dom_somlos`.
-3. Where the terrain model has no laser coverage: what the WCS returns (nodata, a coarser model).
-4. Licence text of the terrain model (the capabilities say `NONE`; name it from the metadata record).
-5. Open candidates from the catalogue (facet `dataaccess` = `Åpne data`, found 2026-12-22, none read yet): NVDB Vegnett Pluss (roads, download), NIBIO `AR50` WFS and `FKB-AR5 Forvaltning` WMS (land use), SR16 forest resource map 16 m (raster and vector, download), SSB `Bygninger på rutenett`, Riksantikvaren `Freda bygninger` and `SEFRAK-bygninger` (WFS), `Høyde DOM1` (download). Check licence and coverage of each.
+2. Where the terrain model has no laser coverage (probed at 560000,7750000 and 450000,8700000, UTM 33): the WCS answers 200 with a 1135-byte TIFF for 100 × 100 px, far too small for real heights. Read its values; most likely a nodata raster, to be treated as "no terrain here".
+3. Licence text of the terrain model: the catalogue entry `Høyde DOM1` has no licence field; the capabilities say `Fees NONE`. Name it from the metadata page before the credit line is written.
+4. Land use: NIBIO `AR50` WFS `https://wfs.nibio.no/cgi-bin/ar50_2` is open (`Fees` `no conditions apply`, `AccessConstraints` `none`, type `ms:AR50`), but AR50 is scale 1:50 000 and `application/json` is not a permitted output, so GML only. `FKB-AR5` (large scale) is a WMS only. Check whether AR50 is any better than OSM at map scale.
+5. Other candidates from the catalogue (facet `dataaccess` = `Åpne data`, none read yet): NVDB Vegnett Pluss (roads, download), SR16 forest resource map 16 m, SSB `Bygninger på rutenett`, Riksantikvaren `Freda bygninger` and `SEFRAK-bygninger` (WFS).
 6. Administrative units and monuments: read the type names and test a `GetFeature`.
 7. UTM zone: the WCS serves EPSG:25833 only; a map in zone 32 or 35 needs a warp.
