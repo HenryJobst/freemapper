@@ -15,6 +15,8 @@
 [![KI-Aufwand (Claude API): 4.864 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-4.864%20%24-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
+
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Trainingskarte Viktoriapark, Berlin-Kreuzberg, von freemapper erzeugt" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (Sprint 1:4000), von freemapper aus offenen Daten erzeugt. Das Bild ist die Trainingskarte, die man so drucken und laufen kann; ein Klick zeigt sie in voller Größe, als <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> zum Drucken. Der <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">Prüfausdruck</a> zeigt alle Kandidaten lagetreu; mehr unter <a href="examples/README.md">Beispiele</a>.</sub></p>
 
 <p align="center"><b>Die Ebenen derselben Karte</b>: die Grundkarte selbst, die sieben Kandidaten-Layer und die Vorlagen hinter der Karte. Ein Klick zeigt eine Ebene in voller Größe, wie die Karte darüber.</p>
@@ -510,7 +512,7 @@ Danach öffnet man die `.omap`-Datei im Projektordner mit OpenOrienteering Mappe
 
 ## Projekt unterstützen
 
-freemapper ist frei und bleibt es. Die Entwicklung läuft mit KI-Modellen, die laufende Kosten verursachen (siehe das Badge „KI-Aufwand“ oben). Wer das Projekt nutzt und etwas beitragen möchte, kann es über [GitHub Sponsors](https://github.com/sponsors/HenryJobst) tun, einmalig oder monatlich. Das ist freiwillig; der Funktionsumfang hängt nicht davon ab.
+freemapper ist frei und bleibt es. Die Entwicklung läuft mit KI-Modellen. Dafür zahle ich laufende Abonnements bei Anthropic und ChatGPT. Das Badge „KI-Aufwand“ oben zeigt nicht diese Kosten, sondern was dieselbe Nutzung bei Abrechnung nach Token kosten würde. Wer das Projekt nutzt und etwas beitragen möchte, kann es über [GitHub Sponsors](https://github.com/sponsors/HenryJobst) tun, einmalig oder monatlich. Das ist freiwillig; der Funktionsumfang hängt nicht davon ab.
 
 ## Lizenz und Namensnennung
 
