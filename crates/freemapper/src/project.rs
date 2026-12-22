@@ -14311,10 +14311,9 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         }
         // Tornio in Finland, a few kilometres behind the land border. Halden in Norway lies in a
         // supported country since ADR 0273.
-        for (lon, lat) in [(24.150, 65.848)] {
-            let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
-            assert!(check_area(&bbox).is_err(), "{lon} {lat}");
-        }
+        let (lon, lat) = (24.150, 65.848);
+        let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
+        assert!(check_area(&bbox).is_err(), "{lon} {lat}");
         let halden = lon_lat_box(11.385, 59.122, 11.391, 59.125);
         check_area(&halden).unwrap_or_else(|e| panic!("Halden: {e}"));
     }
