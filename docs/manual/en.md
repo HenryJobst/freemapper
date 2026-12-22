@@ -2394,6 +2394,33 @@ suggest that the agency approves or recommends it. Example maps show
 [Christianshavn in Copenhagen and the Himmelbjerget](../../examples/international.en.md#denmark). The
 [source reference](../regions/denmark-reference.md) names the services (ADR 0270).
 
+### Norway
+
+Norway is usable: the terrain and the surface model come from Kartverket through Geonorge, open and without a key.
+Buildings, paths and land use come from OpenStreetMap; freemapper downloads the extract of the country once (about
+1.4 GB). A map lies in ETRS89 / UTM 32N west of 12° E, in UTM 33N up to 18° E and in UTM 34N beyond, by its centre.
+UTM 35N is missing for now; the far east of Finnmark therefore lies in zone 34, with a scale error under 0.3 %.
+
+What each source gives:
+
+- **Terrain.** The height model `las_dtm` of the service `hoyde-dtm_somlos` has 0.25 m cells. freemapper reads it onto the
+  1 m grid of the map, in pieces of 1 km.
+- **Surface model.** The layer `las_dom` of the service `hoyde-dom_somlos`, on the same grid. The nDSM comes from it.
+- **Buildings, paths, land use.** From OpenStreetMap. The FKB vector data of Kartverket belong to Norge digitalt and
+  are not open to a private person.
+
+Limits and gaps:
+
+- **No orthophoto.** Norge i bilder needs a token from a GeoID account, which a private person cannot get. The map has
+  no orthophoto template, and the run says so in a warning line.
+- Where Kartverket has not flown, the service answers with empty tiles. freemapper reads that as “no height”. When no
+  height is left in the area, the run stops and names the model.
+- No point clouds and no permit notes yet (`permits` refuses an area in Norway).
+- The map area must lie wholly in Norway.
+
+Credit: “Kilde: Kartverket” with the day the data were read, and “© OpenStreetMap contributors, ODbL”. The
+[source reference](../regions/norway-reference.md) names the services (ADR 0274).
+
 ### Great Britain
 
 freemapper makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses

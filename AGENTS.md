@@ -78,6 +78,8 @@ error that names the variable. A new key counts only after about 15 minutes and 
 areas of the Miljøstyrelsen and the protected ancient monuments of the Slots- og Kulturstyrelsen (no key; no municipalities yet), and the area must lie wholly in Denmark. The
 [source reference](docs/regions/denmark-reference.md) names the services.
 
+Norway is usable, maps in UTM 32N, 33N or 34N by the map centre: terrain and surface model from Kartverket (Geonorge WCS, 0.25 m read onto a 1 m grid, open, no key), buildings, paths and land use from the OpenStreetMap extract of the country (about 1.4 GB on the first map). There is no orthophoto: Norge i bilder needs a GeoID account, which a private person cannot get, so the run warns (`this region has no orthophoto …`); pass it on. Where Kartverket has no laser data the heights are missing; an area with none at all stops with an error that names the model. No point clouds and no permit notes yet (`permits` refuses an area in Norway), and the area must lie wholly in Norway. The [source reference](docs/regions/norway-reference.md) names the services.
+
 Great Britain is usable for schoolyard, sprint and forest maps in England, Scotland and Wales. Buildings, paths
 and land use come from regional OpenStreetMap extracts from Geofabrik. The terrain is the Environment Agency 1 m LiDAR in
 England, the Welsh Government 1 m LiDAR in Wales and the Scottish Land LiDAR Programme 0.5 m tiles where published.
