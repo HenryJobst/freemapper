@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Trainingskarte, Waldkarte (ADR 0276): Ein Weg, den OpenStreetMap doppelt führt (ein Pfad und ein Feldweg wenige Meter daneben, beide im selben Endknoten), stand mit leichtem Versatz zweimal auf der Karte. freemapper hatte beide am gemeinsamen Ende zu einem Objekt verbunden, das auf dem einen Weg hin und auf dem anderen zurückläuft, und die Zusammenlegung paralleler Linien fand kein Paar. Zwei Linien, die vom Endpunkt aus nebeneinander herlaufen, werden nicht mehr verbunden; die Trainingskarte legt sie auf eine Mittellinie. Die Basiskarte zeigt beide, wie die Daten sie haben.
 - MTBO, Waldkarte (ADR 0269): Mapper stürzte beim Öffnen einer MTBO-Waldkarte ab, weil die IDs der Symbole nach dem Entfernen des Migrationssymbols 502.1 eine Lücke hatten und kombinierte Symbole auf das falsche Symbol zeigten. Die IDs laufen jetzt lückenlos.
 - Niederlande, Punktwolken: Der Name einer Kachel im Cache gilt nur noch in seiner kanonischen Schreibweise. Ein Name mit Text vor dem Fenster, mit `/` oder `..` wird abgelehnt und kann keinen Pfad außerhalb des Caches ergeben.
 

@@ -17,6 +17,14 @@ use crate::omap::{MapCoord, MapObject, MapObjectKind, closed_ring};
 pub const TOUCH_M: f64 = 0.1;
 /// At a junction of three or more ends the straightest pair is joined when it turns less than this.
 pub const MAX_TURN_DEG: f64 = 30.0;
+/// Two ends of different objects that meet alone are not joined when the two pieces run side by
+/// side from the joint: that is one way mapped twice (a path and a track), and joining them
+/// would fold one object back on itself and hide the pair from the training merge. The pieces
+/// run side by side when, [`SIDE_BY_SIDE_AT_M`] from the joint (or half the shorter piece), they
+/// are closer than [`SIDE_BY_SIDE_M`].
+pub const SIDE_BY_SIDE_M: f64 = 10.0;
+/// How far from the joint the two pieces are compared (ground metres).
+pub const SIDE_BY_SIDE_AT_M: f64 = 30.0;
 
 /// Tolerance of the comparisons at a threshold, so all systems decide alike.
 const EPS: f64 = 1e-9;
@@ -26,7 +34,8 @@ type End = usize;
 
 /// Joins the path objects of each symbol id in `ids` that meet end to end. Returns how many objects went.
 ///
-/// Where exactly two ends meet they join whatever the angle; where more meet, the pair with the
+/// Where exactly two ends meet they join whatever the angle, unless two different objects run
+/// side by side from the joint ([`SIDE_BY_SIDE_M`]); where more meet, the pair with the
 /// smallest turn joins if it turns less than [`MAX_TURN_DEG`] and the others stay. An object whose
 /// symbol id is in `sided` is never reversed: it joins only end to start. An object with a
 /// coordinate flag other than the closing one is left alone, and so is a closed path. The joined
@@ -238,13 +247,67 @@ fn pair_ends(lines: &[&[MapCoord]], sided: bool, georef: &Georeferencing) -> Vec
             }
         }
         if let Some((turn, a, b)) = best
-            && (ends.len() == 2 || turn < MAX_TURN_DEG - EPS)
+            && if ends.len() == 2 {
+                a / 2 == b / 2 || !side_by_side(lines, a, b, georef)
+            } else {
+                turn < MAX_TURN_DEG - EPS
+            }
         {
             partner[a] = Some(b);
             partner[b] = Some(a);
         }
     }
     partner
+}
+
+/// Whether the pieces of ends `a` and `b` run side by side from their joint: the points at the
+/// same distance from it ([`SIDE_BY_SIDE_AT_M`], at most half the shorter piece) lie closer than
+/// [`SIDE_BY_SIDE_M`].
+fn side_by_side(lines: &[&[MapCoord]], a: End, b: End, georef: &Georeferencing) -> bool {
+    // The piece as ground points, leaving the joint.
+    let from_joint = |e: End| -> Vec<(f64, f64)> {
+        let mut v: Vec<(f64, f64)> = lines[e / 2]
+            .iter()
+            .map(|&c| {
+                let p = georef.map_to_projected(c);
+                (p.easting, p.northing)
+            })
+            .collect();
+        if !e.is_multiple_of(2) {
+            v.reverse();
+        }
+        v
+    };
+    let (pa, pb) = (from_joint(a), from_joint(b));
+    let length = |v: &[(f64, f64)]| -> f64 {
+        v.windows(2)
+            .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
+            .sum()
+    };
+    let at = (length(&pa).min(length(&pb)) / 2.0).min(SIDE_BY_SIDE_AT_M);
+    if at < 5.0 {
+        return false;
+    }
+    let (qa, qb) = (point_at(&pa, at), point_at(&pb, at));
+    // Closer than 10 m and than half the way walked: a line that goes on straight is 2 * at apart.
+    (qa.0 - qb.0).hypot(qa.1 - qb.1) < SIDE_BY_SIDE_M.min(at / 2.0)
+}
+
+/// The point `d` metres along `line` from its first point (the last point when it is shorter).
+fn point_at(line: &[(f64, f64)], d: f64) -> (f64, f64) {
+    let mut left = d;
+    for w in line.windows(2) {
+        let l = (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1);
+        if l >= left && l > 0.0 {
+            let u = left / l;
+            return (
+                w[0].0 + u * (w[1].0 - w[0].0),
+                w[0].1 + u * (w[1].1 - w[0].1),
+            );
+        }
+        left -= l;
+    }
+    line[line.len() - 1]
 }
 
 /// The turn at the joint of ends `a` and `b` in degrees, or `None` when the pair may not join:
@@ -509,6 +572,26 @@ mod tests {
         assert_eq!(v.len(), 2);
         assert_eq!(xy(&v[0]), vec![(-5000, 0), (0, 0), (5000, 0)]);
         assert_eq!(xy(&v[1]), vec![(0, 0), (0, 5000)]);
+    }
+
+    #[test]
+    fn two_ways_side_by_side_that_share_an_end_do_not_join() {
+        // A path and a track mapped twice: they leave one end and run 500 units (5 m) apart.
+        let mut v = vec![
+            line(1, &[(0, 0), (5000, 0), (10000, 0)], "path"),
+            line(1, &[(0, 500), (5000, 500), (10000, 0)], "track"),
+        ];
+        assert_eq!(join_lines(&mut v, &[1], &[], &georef()), 0);
+        assert_eq!(v.len(), 2);
+    }
+
+    #[test]
+    fn a_turn_of_120_degrees_still_joins() {
+        let mut v = vec![
+            line(1, &[(0, 0), (5000, 0)], "a"),
+            line(1, &[(5000, 0), (2500, 4330)], "b"),
+        ];
+        assert_eq!(join_lines(&mut v, &[1], &[], &georef()), 1);
     }
 
     #[test]
