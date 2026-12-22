@@ -239,6 +239,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             "netherlands",
             "denmark",
             "norway",
+            "finland",
         ]
     );
     assert_eq!(
@@ -254,7 +255,15 @@ fn adapters_endpoint_lists_the_states_with_previews() {
         // not carry (ADR 0270). Norway has none (ADR 0273).
         if matches!(
             adapter["id"].as_str(),
-            Some("sweden" | "austria" | "greatbritain" | "northernireland" | "denmark" | "norway")
+            Some(
+                "sweden"
+                    | "austria"
+                    | "greatbritain"
+                    | "northernireland"
+                    | "denmark"
+                    | "norway"
+                    | "finland"
+            )
         ) {
             assert!(preview.is_null(), "{preview}");
             continue;
