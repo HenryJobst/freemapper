@@ -381,4 +381,101 @@ mod tests {
                 .all(|p| p.width <= PIECE_PX && p.height <= PIECE_PX)
         );
     }
+
+    #[test]
+    fn a_large_grid_is_cut_into_pieces_that_tile_it_exactly() {
+        let grid = GridSpec {
+            west: 500_000.0,
+            north: 5_700_000.0,
+            pixel_size: 1.0,
+            width: 2_500,
+            height: 1_200,
+        };
+        let found: Vec<(f64, f64, u32, u32)> = pieces(&grid)
+            .iter()
+            .map(|p| (p.west, p.north, p.width, p.height))
+            .collect();
+        assert_eq!(
+            found,
+            vec![
+                (500_000.0, 5_700_000.0, 1_000, 1_000),
+                (501_000.0, 5_700_000.0, 1_000, 1_000),
+                (502_000.0, 5_700_000.0, 500, 1_000),
+                (500_000.0, 5_699_000.0, 1_000, 200),
+                (501_000.0, 5_699_000.0, 1_000, 200),
+                (502_000.0, 5_699_000.0, 500, 200),
+            ]
+        );
+        let small = GridSpec {
+            width: 40,
+            height: 30,
+            ..grid
+        };
+        assert_eq!(pieces(&small).len(), 1);
+        let half = GridSpec {
+            pixel_size: 0.5,
+            width: 1_000,
+            height: 1_000,
+            ..grid
+        };
+        let found = pieces(&half);
+        assert_eq!(found.len(), 1);
+        assert_eq!((found[0].west, found[0].north), (500_000.0, 5_700_000.0));
+        let fine = GridSpec {
+            pixel_size: 0.5,
+            width: 2_000,
+            height: 1_000,
+            ..grid
+        };
+        let found = pieces(&fine);
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[1].west, 500_500.0);
+    }
+
+    #[test]
+    fn the_models_name_their_source_for_the_record() {
+        assert_eq!(Model::Dtm.source(), "DHMV II DTM");
+        assert_eq!(Model::Dsm.source(), "DHMV II DSM");
+    }
+
+    #[test]
+    fn a_source_box_holds_the_piece_with_a_margin_on_whole_metres() {
+        let c = crate::rasters::utm31(50.879, 4.700);
+        let piece = GridSpec {
+            west: c.0.floor(),
+            north: c.1.ceil(),
+            pixel_size: 1.0,
+            width: 300,
+            height: 200,
+        };
+        let b = source_box(&piece, Crs::Utm31).unwrap();
+        for v in [b.min_e, b.min_n, b.max_e, b.max_n] {
+            assert_eq!(v, v.round());
+        }
+        // The piece is 300 m × 200 m; Lambert 72 is turned a little against UTM 31 there.
+        assert!((306.0..330.0).contains(&(b.max_e - b.min_e)), "{b:?}");
+        assert!((206.0..230.0).contains(&(b.max_n - b.min_n)), "{b:?}");
+        for (e, n) in [
+            (piece.west, piece.north),
+            (piece.west + 300.0, piece.north),
+            (piece.west, piece.north - 200.0),
+            (piece.west + 300.0, piece.north - 200.0),
+        ] {
+            let at = Crs::Utm31
+                .inverse(ProjectedPoint {
+                    easting: e,
+                    northing: n,
+                })
+                .unwrap();
+            let p = Lambert72::forward(at);
+            assert!(
+                p.easting - b.min_e >= 3.0 && b.max_e - p.easting >= 3.0,
+                "{b:?} {p:?}"
+            );
+            assert!(
+                p.northing - b.min_n >= 3.0 && b.max_n - p.northing >= 3.0,
+                "{b:?} {p:?}"
+            );
+        }
+    }
 }

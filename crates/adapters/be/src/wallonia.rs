@@ -218,4 +218,46 @@ mod tests {
             ]
         );
     }
+
+    fn utm_box() -> BoundingBox {
+        let c = crate::rasters::utm31(50.467, 4.867);
+        BoundingBox {
+            min_e: c.0.floor(),
+            min_n: c.1.floor(),
+            max_e: c.0.floor() + 100.0,
+            max_n: c.1.floor() + 100.0,
+        }
+    }
+
+    #[test]
+    fn the_building_pages_are_read_from_the_service() {
+        let fetcher = freemapper_adapter_api::testing::MapFetcher::default();
+        let page = json!({"type": "FeatureCollection", "features": [
+            {"type": "Feature", "geometry": null, "properties": {"GEOREF_ID": "a"}},
+        ]});
+        fetcher.insert(
+            &building_url(&utm_box(), Crs::Utm31, 0),
+            page.to_string().into_bytes(),
+        );
+        assert_eq!(
+            fetch_buildings(&fetcher, &utm_box(), Crs::Utm31)
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn the_natures_of_the_picc_map_to_the_functions_the_engine_knows() {
+        for (nature, function_of) in [
+            ("Habitation", "Wohngebäude"),
+            ("Maison communale", "Gebäude für öffentliche Zwecke"),
+            ("Culture, sport ou loisir", "Gebäude zur Freizeitgestaltung"),
+            ("Station service", "Handels- und Dienstleistungsgebäude"),
+            ("Château d'eau", "Industriegebäude"),
+            ("Annexe", "Sonstiges Gebäude"),
+        ] {
+            assert_eq!(function(nature), function_of, "{nature}");
+        }
+    }
 }

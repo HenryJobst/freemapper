@@ -187,6 +187,7 @@ pub fn fetch_orthophoto(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_sources::raster::GridSpec;
 
     fn lambert_box() -> BoundingBox {
         BoundingBox {
@@ -251,5 +252,51 @@ mod tests {
         let report = br#"<?xml version="1.0"?><ows:ExceptionReport><ows:Exception exceptionCode="NoApplicableCode"><ows:ExceptionText>Illegal output type!</ows:ExceptionText></ows:Exception></ows:ExceptionReport>"#;
         let error = decode_terrain(report, "https://x").unwrap_err().to_string();
         assert!(error.contains("no terrain model"), "{error}");
+    }
+
+    fn utm_box() -> BoundingBox {
+        let c = crate::rasters::utm31(50.847, 4.357);
+        BoundingBox {
+            min_e: c.0.floor(),
+            min_n: c.1.floor(),
+            max_e: c.0.floor() + 100.0,
+            max_n: c.1.floor() + 100.0,
+        }
+    }
+
+    #[test]
+    fn the_building_pages_are_read_from_the_service() {
+        let fetcher = freemapper_adapter_api::testing::MapFetcher::default();
+        let page = json!({"type": "FeatureCollection", "features": [
+            {"type": "Feature", "geometry": null, "properties": {"INSPIRE_ID": "x/1"}},
+            {"type": "Feature", "geometry": null, "properties": {"INSPIRE_ID": "x/2"}},
+        ]});
+        fetcher.insert(
+            &building_url(&utm_box(), Crs::Utm31, 0),
+            page.to_string().into_bytes(),
+        );
+        let found = fetch_buildings(&fetcher, &utm_box(), Crs::Utm31).unwrap();
+        assert_eq!(found.len(), 2);
+    }
+
+    #[test]
+    fn the_orthophoto_is_stored_with_its_world_file() {
+        let area = utm_box();
+        let fetcher = freemapper_adapter_api::testing::MapFetcher::default();
+        for piece in crate::flanders::pieces(&GridSpec::covering(&area, ORTHOPHOTO_PIXEL_M)) {
+            let source = crate::flanders::source_box(&piece, Crs::Utm31).unwrap();
+            let (w, h) = orthophoto_size(&source);
+            let image = image::RgbaImage::from_pixel(w, h, image::Rgba([30, 90, 160, 255]));
+            let mut png = Vec::new();
+            image
+                .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+                .unwrap();
+            fetcher.insert(&orthophoto_url(&source), png);
+        }
+        let scratch = tempfile::tempdir().unwrap();
+        let out = scratch.path().join("data/orthophoto-wcs.jpg");
+        fetch_orthophoto(&fetcher, &area, Crs::Utm31, scratch.path(), &out).unwrap();
+        assert!(out.is_file());
+        assert!(out.with_extension("jgw").is_file());
     }
 }

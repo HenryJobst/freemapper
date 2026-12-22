@@ -174,6 +174,7 @@ pub fn fetch_lambert_orthophoto(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::testing::MapFetcher;
 
     fn png(width: u32, height: u32, pixel: [u8; 4]) -> Vec<u8> {
         let image = image::RgbaImage::from_pixel(width, height, image::Rgba(pixel));
@@ -223,5 +224,174 @@ mod tests {
         assert_eq!(colour_at(&image, origin, 0.5, 0.1), None);
         let nothing = image::RgbaImage::from_pixel(2, 2, image::Rgba([9, 9, 9, 0]));
         assert_eq!(colour_at(&nothing, origin, 0.2, 0.1), None);
+    }
+
+    /// Every pixel has a colour of its own: red is the column, green the row.
+    fn ramp(width: u32, height: u32) -> image::RgbaImage {
+        image::RgbaImage::from_fn(width, height, |x, y| {
+            image::Rgba([(x * 20) as u8, (y * 20) as u8, 7, 255])
+        })
+    }
+
+    #[test]
+    fn a_colour_is_read_where_the_position_lies_in_the_image() {
+        let image = ramp(6, 4);
+        let origin = (100.0, 50.0);
+        let pixel = ORTHOPHOTO_PIXEL_M;
+        // The centre of every pixel gives its own colour.
+        for y in 0..4 {
+            for x in 0..6 {
+                let e = origin.0 + (f64::from(x) + 0.5) * pixel;
+                let n = origin.1 - (f64::from(y) + 0.5) * pixel;
+                assert_eq!(
+                    colour_at(&image, origin, e, n),
+                    Some([(x * 20) as u8, (y * 20) as u8, 7]),
+                    "{x} {y}"
+                );
+            }
+        }
+        // A quarter of a pixel beyond a centre leans a quarter to the next pixel.
+        let e = origin.0 + 2.75 * pixel;
+        let n = origin.1 - 1.5 * pixel;
+        assert_eq!(colour_at(&image, origin, e, n), Some([45, 20, 7]));
+        let n = origin.1 - 1.75 * pixel;
+        assert_eq!(
+            colour_at(&image, origin, origin.0 + 2.5 * pixel, n),
+            Some([40, 25, 7])
+        );
+        // The edge of the image is in, a little beyond it is out, on all four sides.
+        let (w, h) = (6.0 * pixel, 4.0 * pixel);
+        let mid_e = origin.0 + w / 2.0;
+        let mid_n = origin.1 - h / 2.0;
+        let beyond = pixel / 100.0;
+        assert!(colour_at(&image, origin, origin.0, mid_n).is_some());
+        assert!(colour_at(&image, origin, origin.0 + w - beyond, mid_n).is_some());
+        assert!(colour_at(&image, origin, mid_e, origin.1).is_some());
+        assert!(colour_at(&image, origin, mid_e, origin.1 - h + beyond).is_some());
+        assert!(colour_at(&image, origin, origin.0 - beyond, mid_n).is_none());
+        assert!(colour_at(&image, origin, origin.0 + w + beyond, mid_n).is_none());
+        assert!(colour_at(&image, origin, mid_e, origin.1 + beyond).is_none());
+        assert!(colour_at(&image, origin, mid_e, origin.1 - h - beyond).is_none());
+        // A single transparent corner is no reason to give no colour.
+        let mut holed = ramp(2, 2);
+        holed.put_pixel(0, 0, image::Rgba([0, 0, 0, 0]));
+        assert!(colour_at(&holed, (0.0, 2.0 * pixel), pixel, pixel).is_some());
+    }
+
+    fn leuven_piece(width: u32, height: u32, shift: (u32, u32)) -> (GridSpec, GridSpec) {
+        let c = crate::rasters::utm31(50.879, 4.700);
+        let grid = GridSpec {
+            west: (c.0 / 10.0).floor() * 10.0,
+            north: (c.1 / 10.0).ceil() * 10.0,
+            pixel_size: ORTHOPHOTO_PIXEL_M,
+            width: 60,
+            height: 50,
+        };
+        let piece = GridSpec {
+            west: grid.west + f64::from(shift.0) * grid.pixel_size,
+            north: grid.north - f64::from(shift.1) * grid.pixel_size,
+            pixel_size: grid.pixel_size,
+            width,
+            height,
+        };
+        (grid, piece)
+    }
+
+    #[test]
+    fn a_piece_is_warped_into_the_mosaic_where_it_belongs() {
+        let (grid, piece) = leuven_piece(20, 16, (7, 5));
+        let source = source_box(&piece, Crs::Utm31).unwrap();
+        let (w, h) = (
+            ((source.max_e - source.min_e) / ORTHOPHOTO_PIXEL_M) as u32,
+            ((source.max_n - source.min_n) / ORTHOPHOTO_PIXEL_M) as u32,
+        );
+        let image = ramp(w, h);
+        let mut mosaic = image::RgbImage::from_pixel(grid.width, grid.height, image::Rgb([255; 3]));
+        warp_orthophoto(&image, &source, &piece, Crs::Utm31, (&grid, &mut mosaic));
+        let origin = (source.min_e, source.max_n);
+        for y in 0..grid.height {
+            for x in 0..grid.width {
+                let inside = (7..27).contains(&x) && (5..21).contains(&y);
+                let got = mosaic.get_pixel(x, y).0;
+                if !inside {
+                    assert_eq!(got, [255; 3], "{x} {y} lies outside the piece");
+                    continue;
+                }
+                let e = piece.west + (f64::from(x - 7) + 0.5) * piece.pixel_size;
+                let n = piece.north - (f64::from(y - 5) + 0.5) * piece.pixel_size;
+                let at = Crs::Utm31
+                    .inverse(ProjectedPoint {
+                        easting: e,
+                        northing: n,
+                    })
+                    .unwrap();
+                let p = Lambert72::forward(at);
+                let want = colour_at(&image, origin, p.easting, p.northing).unwrap();
+                assert_eq!(got, want, "{x} {y}");
+            }
+        }
+        // The ramp makes the test sharp: the colours differ along both axes.
+        assert_ne!(mosaic.get_pixel(7, 5), mosaic.get_pixel(26, 5));
+        assert_ne!(mosaic.get_pixel(7, 5), mosaic.get_pixel(7, 20));
+    }
+
+    #[test]
+    fn a_fetch_stitches_the_pieces_into_a_jpeg_with_its_world_file() {
+        let (grid, _) = leuven_piece(60, 50, (0, 0));
+        let area = grid.bounds();
+        let fetcher = MapFetcher::default();
+        let request = |source: &BoundingBox| {
+            let size = (
+                ((source.max_e - source.min_e) / ORTHOPHOTO_PIXEL_M).round() as u32,
+                ((source.max_n - source.min_n) / ORTHOPHOTO_PIXEL_M).round() as u32,
+            );
+            (
+                format!(
+                    "https://example.org/ortho?{},{},{},{}",
+                    source.min_e, source.min_n, source.max_e, source.max_n
+                ),
+                size,
+            )
+        };
+        for piece in pieces(&GridSpec::covering(&area, ORTHOPHOTO_PIXEL_M)) {
+            let source = source_box(&piece, Crs::Utm31).unwrap();
+            let (url, (w, h)) = request(&source);
+            fetcher.insert(&url, png(w, h, [200, 100, 50, 255]));
+        }
+        let scratch = tempfile::tempdir().unwrap();
+        let out = scratch.path().join("data/orthophoto.jpg");
+        fetch_lambert_orthophoto(
+            &fetcher,
+            (&area, Crs::Utm31),
+            (scratch.path(), &out),
+            "https://example.org",
+            &request,
+        )
+        .unwrap();
+        let jpeg = image::open(&out).unwrap().into_rgb8();
+        assert_eq!((jpeg.width(), jpeg.height()), (60, 50));
+        let [r, g, b] = jpeg.get_pixel(30, 25).0;
+        assert!(
+            r.abs_diff(200) < 12 && g.abs_diff(100) < 12 && b.abs_diff(50) < 12,
+            "{r} {g} {b}"
+        );
+        let world = std::fs::read_to_string(out.with_extension("jgw")).unwrap();
+        assert!(world.starts_with("0.2"), "{world}");
+    }
+
+    #[test]
+    fn a_service_that_answers_nothing_useful_stops_the_fetch() {
+        let (grid, _) = leuven_piece(60, 50, (0, 0));
+        let scratch = tempfile::tempdir().unwrap();
+        let out = scratch.path().join("orthophoto.jpg");
+        let result = fetch_lambert_orthophoto(
+            &MapFetcher::default(),
+            (&grid.bounds(), Crs::Utm31),
+            (scratch.path(), &out),
+            "https://example.org",
+            &|_| ("https://example.org/none".to_string(), (1, 1)),
+        );
+        assert!(result.is_err());
+        assert!(!out.exists());
     }
 }

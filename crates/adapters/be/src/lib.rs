@@ -18,3 +18,6 @@ pub mod wallonia;
 pub mod walloon_terrain;
 
 pub use belgium::{register, register_with_hosts};
+
+#[cfg(test)]
+mod fetch_tests;

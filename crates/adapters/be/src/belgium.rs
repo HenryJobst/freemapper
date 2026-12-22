@@ -107,6 +107,12 @@ fn regions(features: &[Feature]) -> Regions {
     Regions::new(utm31("belgium"), utm31("flanders"), utm31("brussels"))
 }
 
+/// The regions of the country, for the tests of other modules.
+#[cfg(test)]
+pub(crate) fn test_regions() -> Regions {
+    regions(&outlines())
+}
+
 /// The policy of the adapter: [`HOSTS`] and the hosts a person allowed.
 fn policy(allowed: &[String]) -> UrlPolicy {
     let mut policy = UrlPolicy::new(HOSTS).expect("the hosts are DNS names");

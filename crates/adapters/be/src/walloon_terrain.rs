@@ -359,4 +359,126 @@ mod tests {
             .to_string();
         assert!(error.contains("No GeoTIFF file is in"), "{error}");
     }
+
+    fn square(min_e: f64, min_n: f64, side: f64) -> BoundingBox {
+        BoundingBox {
+            min_e,
+            min_n,
+            max_e: min_e + side,
+            max_n: min_n + side,
+        }
+    }
+
+    #[test]
+    fn boxes_overlap_only_where_they_share_ground() {
+        let a = square(0.0, 0.0, 10.0);
+        assert!(overlaps(&a, &square(5.0, 5.0, 10.0)));
+        assert!(overlaps(&a, &square(-5.0, -5.0, 10.0)));
+        assert!(overlaps(&a, &square(2.0, 2.0, 2.0)));
+        // Touching along an edge is no overlap.
+        assert!(!overlaps(&a, &square(10.0, 0.0, 10.0)));
+        assert!(!overlaps(&a, &square(-10.0, 0.0, 10.0)));
+        assert!(!overlaps(&a, &square(0.0, 10.0, 10.0)));
+        assert!(!overlaps(&a, &square(0.0, -10.0, 10.0)));
+        // Apart in one direction is enough to be apart.
+        assert!(!overlaps(&a, &square(20.0, 5.0, 10.0)));
+        assert!(!overlaps(&a, &square(5.0, 20.0, 10.0)));
+        assert!(!overlaps(&a, &square(-20.0, 5.0, 10.0)));
+        assert!(!overlaps(&a, &square(5.0, -20.0, 10.0)));
+    }
+
+    #[test]
+    fn the_folder_is_the_one_of_belgium_in_the_cache() {
+        let cache = CacheDir::new(PathBuf::from("/cache"));
+        assert_eq!(folder(&cache), PathBuf::from("/cache/belgium/mnt-wallonia"));
+    }
+
+    #[test]
+    fn the_heights_come_from_the_position_they_lie_at() {
+        let folder = tempfile::tempdir().unwrap();
+        file(folder.path(), "mnt.tif", Frame::Lambert2008, 200.0);
+        let area = map_area(Crs::Utm31);
+        let raster = read_terrain(folder.path(), &area, Crs::Utm31).unwrap();
+        let tiff = tiff_grid(File::open(folder.path().join("mnt.tif")).unwrap()).unwrap();
+        for (x, y) in [(5, 5), (50, 50), (95, 20), (20, 95)] {
+            let e = raster.grid.west + (f64::from(x) + 0.5);
+            let n = raster.grid.north - (f64::from(y) + 0.5);
+            let at = Crs::Utm31
+                .inverse(ProjectedPoint {
+                    easting: e,
+                    northing: n,
+                })
+                .unwrap();
+            let p = Frame::Lambert2008.forward(at);
+            let want = 150.0 + 0.05 * ((p.easting - tiff.west) / 0.5 - 0.5);
+            let got = f64::from(raster.get(x, y));
+            assert!((got - want).abs() < 0.02, "{x} {y}: {got} vs {want}");
+        }
+    }
+
+    #[test]
+    fn the_instructions_name_the_area_rounded_outward_in_both_systems() {
+        let folder = tempfile::tempdir().unwrap();
+        let area = map_area(Crs::Utm31);
+        let error = read_terrain(folder.path(), &area, Crs::Utm31)
+            .unwrap_err()
+            .to_string();
+        let grid = GridSpec::covering(&area, 1.0);
+        let corners: Vec<ProjectedPoint> = [
+            (grid.west, grid.north - f64::from(grid.height)),
+            (grid.west + f64::from(grid.width), grid.north),
+        ]
+        .into_iter()
+        .map(|(e, n)| {
+            Frame::Lambert2008.forward(
+                Crs::Utm31
+                    .inverse(ProjectedPoint {
+                        easting: e,
+                        northing: n,
+                    })
+                    .unwrap(),
+            )
+        })
+        .collect();
+        let down = |v: f64| (v / 100.0).floor() * 100.0;
+        let up = |v: f64| (v / 100.0).ceil() * 100.0;
+        let e = format!(
+            "E {} to {}",
+            down(corners[0].easting - 3.0),
+            up(corners[1].easting + 3.0)
+        );
+        assert!(error.contains(&e), "{e} in {error}");
+        let sw = Crs::Utm31
+            .inverse(ProjectedPoint {
+                easting: grid.west,
+                northing: grid.north - f64::from(grid.height),
+            })
+            .unwrap();
+        assert!(
+            error.contains(&format!("from {:.4}° N, {:.4}° E", sw.lat, sw.lon)),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_small_hole_without_a_height_is_no_reason_to_stop() {
+        let folder = tempfile::tempdir().unwrap();
+        file(folder.path(), "mnt.tif", Frame::Lambert2008, 200.0);
+        // Blank a patch of 6 m × 6 m around the middle: well under 1 % of the area.
+        let path = folder.path().join("mnt.tif");
+        let mut raster = decode_float_tiff_from(File::open(&path).unwrap()).unwrap();
+        let (cx, cy) = (raster.grid.width / 2, raster.grid.height / 2);
+        for y in cy - 6..cy + 6 {
+            for x in cx - 6..cx + 6 {
+                raster.set(x, y, -99_999.0);
+            }
+        }
+        std::fs::write(&path, encode_float_geotiff(&raster).unwrap()).unwrap();
+        let raster = read_terrain(folder.path(), &map_area(Crs::Utm31), Crs::Utm31).unwrap();
+        let missing = raster.data.iter().filter(|z| z.is_nan()).count();
+        assert!(
+            missing > 0 && missing * 100 < raster.data.len(),
+            "{missing}"
+        );
+    }
 }
