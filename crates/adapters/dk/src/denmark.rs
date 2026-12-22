@@ -22,6 +22,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
@@ -36,17 +37,20 @@ use geojson::{Feature, GeoJson};
 
 use crate::geodanmark::DkCadastre;
 use crate::keyed::{KEY_ENV, KeyedFetcher};
+use crate::permits;
 use crate::rasters::{DhmRasters, PROVIDER};
 
 /// The id of the adapter.
 pub const DENMARK: &str = "denmark";
 
 /// The hosts of the data: the WCS of the height models, the WMS of the orthophoto and the WFS of
-/// GeoDanmark.
-pub const HOSTS: [&str; 3] = [
+/// GeoDanmark, then the services of the permit notes, which need no key (ADR 0273).
+pub const HOSTS: [&str; 5] = [
     "wcs.datafordeler.dk",
     "wms.datafordeler.dk",
     "wfs.datafordeler.dk",
+    "arealeditering-dist-geo.miljoeportal.dk",
+    "www.kulturarv.dk",
 ];
 
 /// The credit of the data: the agency that publishes the DHM and the GeoDanmark orthophoto.
@@ -100,6 +104,7 @@ pub struct Denmark {
     policy: UrlPolicy,
     rasters: GuardedRasters,
     cadastre: DkCadastre,
+    permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
 }
 
@@ -155,6 +160,7 @@ impl Denmark {
                 policy: policy.clone(),
                 key: password(),
             },
+            permits: permits::sources(),
             policy,
             boundary: projected(&outline),
         }
@@ -180,6 +186,11 @@ impl RegionAdapter for Denmark {
 
     fn crs_for(&self, _centre: LatLon) -> Crs {
         Crs::Utm32
+    }
+
+    /// The Natura 2000 areas and the protected ancient monuments (ADR 0273).
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     /// The buildings and the land use of GeoDanmark.
@@ -377,7 +388,9 @@ mod tests {
         assert_eq!(dk.info().id.as_str(), "denmark");
         assert_eq!(dk.info().country, Country::Dk);
         assert_eq!(dk.info().names.de, "Dänemark");
-        assert_eq!(dk.declared().unwrap().hosts.len(), 3);
+        assert_eq!(dk.declared().unwrap().hosts.len(), 5);
+        let keys: Vec<_> = dk.permit_sources().iter().map(|s| s.info().key).collect();
+        assert_eq!(keys, ["mst-natura2000", "slks-fortidsminder"]);
         assert!(!dk.buildings_from_osm());
         assert!(dk.buildings_fall_back_to_osm());
         assert!(dk.alkis().is_some());

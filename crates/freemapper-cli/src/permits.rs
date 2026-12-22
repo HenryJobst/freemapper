@@ -1497,6 +1497,9 @@ fn used_ids() -> Vec<String> {
             hint_key::FOREST_FR,
             hint_key::MONUMENTS_FR,
             hint_key::COMMUNES_FR,
+            hint_key::PROTECTED_AREAS_DK,
+            hint_key::MONUMENTS_DK,
+            hint_key::FOREST_DK,
             hint_key::PROTECTED_AREAS_NL,
             hint_key::MONUMENTS_NL,
             hint_key::FOREST_NL,
@@ -2364,6 +2367,45 @@ mod tests {
             assert!(
                 !text.contains('$') && !text.contains("{ "),
                 "{code}\n{text}"
+            );
+        }
+    }
+
+    /// The Danish hints name the acts and the authorities in every language, leave no placeholder,
+    /// and the Natura 2000 area has a label of its own in every language (ADR 0273).
+    #[test]
+    fn the_danish_hints_name_the_rules_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![
+            hint(hint_key::PROTECTED_AREAS_DK, &[]),
+            hint(hint_key::FOREST_DK, &[]),
+            hint(hint_key::MONUMENTS_DK, &[]),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            let lower = text.to_lowercase();
+            for term in [
+                "naturstyrelsen",
+                "museumsloven",
+                "skovloven",
+                "slots- og kulturstyrelsen",
+            ] {
+                assert!(lower.contains(term), "{code} {term}\n{text}");
+            }
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
+            let label = object_kind(&lang, ProtectedObjectKind::Natura2000Dk);
+            assert!(label.contains("Natura 2000"), "{code}: {label}");
+            assert_ne!(
+                label,
+                object_kind(&lang, ProtectedObjectKind::SpecialRules),
+                "{code}"
             );
         }
     }

@@ -914,7 +914,7 @@ Objekts. Ein Einbahnweg trägt die Notiz `mtbo-access=one direction only, along 
 `against`); sie nennt die Richtung des OSM-Wegs, `freemapper:source_id` den Weg. Ein Weg ohne offene
 Richtung, ein nicht lesbarer Wert oder eine Bedingung ohne Regel bleibt zur Prüfung. Der Kartenhintergrund
 verwendet die Symbole des gewählten Kartentyps. Der Symbolsatz enthält außerdem 502.1 (unbefestigte Straße),
-823 (Wegende), 824 bis 826 (Flächen mit erlaubter Fahrt abseits der Wege) und 827 bis 830 (schmale
+823 (Wegende), 717 bis 719 (Hindernis, Verbotene Stelle, Gefährliche Stelle, violett), 824 bis 826 (Flächen mit erlaubter Fahrt abseits der Wege) und 827 bis 830 (schmale
 Schneisen), die du in Mapper selbst setzt; der Kartenbau zeichnet sie nicht. Den Einbahn-Pfeil 841 setzt der
 Kartenbau an Einbahnwegen. Die braunen Punktsymbole (109 bis 112, 113.1, 113.6 und 115) tragen eine weiße
 Maske von 0,1 mm, die die ISMTBOM unter ihnen auf den Flächen 824 und 826 verlangt; auf Weiß, Gelb und Grün
@@ -2486,8 +2486,10 @@ Was jede Quelle liefert:
 
 Grenzen und Lücken:
 
-- Noch keine Punktwolken (keine Vegetation aus Laserpunkten) und noch keine Genehmigungshinweise: `permits` lehnt ein
-  Gebiet in Dänemark ab.
+- Noch keine Punktwolken (keine Vegetation aus Laserpunkten).
+- Genehmigungshinweise (`permits`): die Natura-2000-Gebiete der Miljøstyrelsen und die geschützten Fortidsminder
+  (Bodendenkmäler) der Slots- og Kulturstyrelsen, beide ohne Schlüssel. Gemeinden, Naturschutzverfügungen
+  (Fredninger), geschützte Gebäude und die Schutzlinien um die Denkmäler fehlen; die Hinweise sagen es (ADR 0273).
 - Straßen, Plätze und Parkplätze zeichnet freemapper aus OpenStreetMap; GeoDanmark liefert sie als Mittellinien und
   Kanten, die noch nicht gelesen werden. Der Dienst `GEODKV` steht auf der Liste der auslaufenden Dienste von
   Datafordeler (ADR 0271).

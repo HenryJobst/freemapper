@@ -16112,7 +16112,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             assert_eq!(set.scale_denominator, scale);
             for code in [
                 "502", "502.1", "601", "815", "822", "823", "824", "825.1", "825.2", "826", "827",
-                "830", "841", "996",
+                "830", "841", "717", "718", "719", "996",
             ] {
                 assert!(set.id_for_code(code).is_some(), "{kind:?}: {code}");
             }
