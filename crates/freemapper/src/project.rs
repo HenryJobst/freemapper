@@ -1525,7 +1525,7 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         // the BEV (ADR 0223, 0228).
         Some(Country::At) => "BEV/Tirol/Wien",
         // No cadastre: the buildings and the land use come from OpenStreetMap.
-        Some(Country::Gb | Country::GbNir) => "OpenStreetMap",
+        Some(Country::Gb | Country::GbNir | Country::No) => "OpenStreetMap",
         // The buildings and the land use of GeoDanmark Vektor.
         Some(Country::Dk) => "GeoDanmark",
         Some(Country::Fr) => "IGN",
@@ -14309,11 +14309,13 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
             check_area(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
         }
-        // Halden in Norway and Tornio in Finland, a few kilometres behind the land border.
-        for (lon, lat) in [(11.385, 59.122), (24.150, 65.848)] {
-            let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
-            assert!(check_area(&bbox).is_err(), "{lon} {lat}");
-        }
+        // Tornio in Finland, a few kilometres behind the land border. Halden in Norway lies in a
+        // supported country since ADR 0273.
+        let (lon, lat) = (24.150, 65.848);
+        let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
+        assert!(check_area(&bbox).is_err(), "{lon} {lat}");
+        let halden = lon_lat_box(11.385, 59.122, 11.391, 59.125);
+        check_area(&halden).unwrap_or_else(|e| panic!("Halden: {e}"));
     }
 
     /// The sea around Great Britain belongs to the nearest of its three countries: quays and
