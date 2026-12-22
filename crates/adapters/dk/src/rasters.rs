@@ -108,7 +108,7 @@ pub fn pieces(grid: &GridSpec) -> Vec<GridSpec> {
     while top < grid.height {
         let height = PIECE_PX.min(grid.height - top);
         let mut left = 0;
-        while left <= /* ~ changed by cargo-mutants ~ */ grid.width {
+        while left < grid.width {
             let width = PIECE_PX.min(grid.width - left);
             out.push(GridSpec {
                 west: grid.west + f64::from(left) * grid.pixel_size,
