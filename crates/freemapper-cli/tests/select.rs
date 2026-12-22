@@ -250,7 +250,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
         let preview = &adapter["preview"];
         // Sweden, Great Britain and Northern Ireland have no orthophotos. Austria uses map tiles.
         // Denmark has them, but the service takes the API key in the address, which a page must
-        // not carry (ADR 0269).
+        // not carry (ADR 0270).
         if matches!(
             adapter["id"].as_str(),
             Some("sweden" | "austria" | "greatbritain" | "northernireland" | "denmark")

@@ -2380,7 +2380,7 @@ Limits and gaps:
 
 Credit: “Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)” with the day the data were read, and “©
 OpenStreetMap contributors, ODbL”. The licence terms of the SDFI are not yet confirmed by the agency; the services
-state no fees and no constraints. The [source reference](../regions/denmark-reference.md) names the services (ADR 0269).
+state no fees and no constraints. The [source reference](../regions/denmark-reference.md) names the services (ADR 0270).
 
 ### Great Britain
 

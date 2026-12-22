@@ -2492,7 +2492,7 @@ Grenzen und Lücken:
 Quellenangabe: „Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)“ mit dem Tag des Abrufs und „©
 OpenStreetMap contributors, ODbL“. Die Lizenzbedingungen der SDFI sind noch nicht von der Behörde bestätigt; die
 Dienste nennen weder Gebühren noch Einschränkungen. Die [Quellenreferenz](../regions/denmark-reference.md) nennt die
-Dienste (ADR 0269).
+Dienste (ADR 0270).
 
 ### Großbritannien
 

@@ -1,4 +1,4 @@
-# ADR 0269: Denmark, terrain and orthophoto from Datafordeler
+# ADR 0270: Denmark, terrain and orthophoto from Datafordeler
 
 Status: Accepted, 2026-12-22. Source: [docs/regions/denmark-reference.md](../regions/denmark-reference.md), checked
 against the live services on 2026-12-22. Stage 1 of [the plan](../superpowers/plans/2026-12-22-denmark.md).
