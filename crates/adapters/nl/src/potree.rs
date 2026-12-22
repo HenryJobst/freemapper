@@ -233,7 +233,12 @@ pub fn parse_chunk(bytes: &[u8], root: &Entry) -> Result<Vec<Entry>, String> {
         if node.size > MAX_ENTRY_BYTES || node.offset.checked_add(node.size).is_none() {
             return Err("a node of the hierarchy reaches beyond what a file can hold".to_string());
         }
-        if kind == Kind::Normal {
+        if kind == Kind::Normal && nodes[at].mask != 0 {
+            // Checked here and not after the chunk: one chunk can chain hundreds of thousands of
+            // entries, and each name is a copy of its parent's with one more digit.
+            if nodes[at].name.len() > MAX_DEPTH {
+                return Err("the hierarchy is deeper than a point cloud can be".to_string());
+            }
             let parent = nodes[at].clone();
             for index in 0..8 {
                 if parent.mask & (1 << index) != 0 {
@@ -561,6 +566,17 @@ mod tests {
         assert!(parse_chunk(&big, &m.root()).unwrap_err().contains("beyond"));
         let fine = entry(1, 0, 1, 0, MAX_ENTRY_BYTES);
         assert!(parse_chunk(&fine, &m.root()).is_ok());
+    }
+
+    #[test]
+    fn a_chain_of_children_inside_one_chunk_stops_at_the_depth_cap() {
+        let m = metadata();
+        // 100 000 entries, each naming one child: the names would reach 100 000 digits.
+        let chain: Vec<u8> = (0..100_000)
+            .flat_map(|_| entry(0, 0b0000_0001, 0, 0, 1))
+            .collect();
+        let error = parse_chunk(&chain, &m.root()).unwrap_err();
+        assert!(error.contains("deeper"), "{error}");
     }
 
     #[test]
