@@ -20,6 +20,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- MTBO (ADR 0272): Die violetten Symbole 717 (Hindernis auf dem Weg), 718 (Verbotene Stelle) und 719 (Gefährliche Stelle) fehlten in den MTBO-Symbolsätzen und sind jetzt in allen drei Kartentypen enthalten. Der Kartenbau setzt sie nicht, du setzt sie in Mapper selbst.
 - Dänemark, Gebäude und Landnutzung (ADR 0271): Die Grundrisse der Gebäude und Wald, Gehölz, Heide, Feuchtgebiet, Seen und Dünen kommen vom WFS `GEODKV` (GeoDanmark Vektor) von Datafordeler, mit demselben Schlüssel. Antwortet der Gebäudedienst nicht, nimmt die Karte die Gebäude aus OpenStreetMap und warnt. Straßen und Plätze bleiben bei OpenStreetMap.
 - Dänemark als Vorschau (ADR 0270): Gelände- und Oberflächenmodell (DHM) und Luftbild (10 cm) von Datafordeler, in ETRS89 / UTM 32N für das ganze Land. Wege kommen aus OpenStreetMap (Auszug 500 MB). Braucht einen kostenlosen API-Schlüssel in `FREEMAPPER_DK_TOKEN`, der nie in eine Datei, Meldung oder ein Protokoll gelangt. Noch ohne Punktwolken und Genehmigungshinweise.
 - README: Badge „Sponsor“ mit Link zu GitHub Sponsors.
