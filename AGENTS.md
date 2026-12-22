@@ -74,8 +74,8 @@ Datafordeler, paths from the OpenStreetMap extract of the country (500 MB); with
 the buildings come from OpenStreetMap with a `warning:` line. It needs a free Datafordeler API key in the environment variable `FREEMAPPER_DK_TOKEN` (set it only when the
 person gives it; never write it into a file, a message or a request); without it the run stops at the orthophoto with an
 error that names the variable. A new key counts only after about 15 minutes and at first not on every server, so a `401`
-“Unrecognized Authentication key” right after it was made is no fault: run again after a few minutes. No point clouds and
-no permit notes yet (`permits` refuses an area in Denmark), and the area must lie wholly in Denmark. The
+“Unrecognized Authentication key” right after it was made is no fault: run again after a few minutes. No point clouds yet. Permit notes name the Natura 2000
+areas of the Miljøstyrelsen and the protected ancient monuments of the Slots- og Kulturstyrelsen (no key; no municipalities yet), and the area must lie wholly in Denmark. The
 [source reference](docs/regions/denmark-reference.md) names the services.
 
 Great Britain is usable for schoolyard, sprint and forest maps in England, Scotland and Wales. Buildings, paths

@@ -20,6 +20,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Denmark, permit notes (ADR 0273): `freemapper permits` now works for Denmark. The notes name the Natura 2000 areas (habitat and bird protection areas) of the Miljøstyrelsen and the protected ancient monuments (fortidsminder) of the Slots- og Kulturstyrelsen, both without a key, in 21 languages. The municipalities, the conservation orders (fredninger), the listed buildings and the protection lines around the monuments are missing, and the notes say so.
 - MTBO (ADR 0272): The purple symbols 717 (obstacle across the way), 718 (forbidden to pass) and 719 (dangerous section) were missing from the MTBO symbol sets and are now in all three map kinds. The map build does not place them; you place them in Mapper.
 - Denmark, buildings and land use (ADR 0271): the footprints of the buildings and forest, scrub, heath, wetland, lakes and dunes come from the WFS `GEODKV` (GeoDanmark Vektor) of Datafordeler, with the same key. When the service of the buildings does not answer, the map takes the buildings from OpenStreetMap and warns. Roads and squares stay with OpenStreetMap.
 - Denmark as a preview (ADR 0270): terrain and surface model (DHM) and orthophoto (10 cm) from Datafordeler, in ETRS89 / UTM 32N for the whole country. Paths come from OpenStreetMap (extract of 500 MB). It needs a free API key in `FREEMAPPER_DK_TOKEN`, which never reaches a file, message or log. No point clouds and no permit notes yet.

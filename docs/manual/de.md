@@ -2486,8 +2486,10 @@ Was jede Quelle liefert:
 
 Grenzen und Lücken:
 
-- Noch keine Punktwolken (keine Vegetation aus Laserpunkten) und noch keine Genehmigungshinweise: `permits` lehnt ein
-  Gebiet in Dänemark ab.
+- Noch keine Punktwolken (keine Vegetation aus Laserpunkten).
+- Genehmigungshinweise (`permits`): die Natura-2000-Gebiete der Miljøstyrelsen und die geschützten Fortidsminder
+  (Bodendenkmäler) der Slots- og Kulturstyrelsen, beide ohne Schlüssel. Gemeinden, Naturschutzverfügungen
+  (Fredninger), geschützte Gebäude und die Schutzlinien um die Denkmäler fehlen; die Hinweise sagen es (ADR 0273).
 - Straßen, Plätze und Parkplätze zeichnet freemapper aus OpenStreetMap; GeoDanmark liefert sie als Mittellinien und
   Kanten, die noch nicht gelesen werden. Der Dienst `GEODKV` steht auf der Liste der auslaufenden Dienste von
   Datafordeler (ADR 0271).
