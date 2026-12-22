@@ -734,6 +734,9 @@ mod tests {
             "<symbols count=\"2\" id=\"set 7\">\n<symbol type=\"2\" id=\"0\" code=\"a\" name=\"A\"><x/></symbol>\n<symbol type=\"16\" id=\"1\" code=\"c\" name=\"C\"><combined_symbol parts=\"2\"><part symbol=\"0\"/><part symbol=\"1\"/></combined_symbol></symbol>\n</symbols>"
         );
         assert_eq!(without_symbol(xml, "zz"), xml);
+        // A part that points at the removed symbol is left alone, not moved on to its neighbour.
+        let dangling = "<symbols count=\"3\">\n<symbol type=\"2\" id=\"0\" code=\"a\" name=\"A\"><x/></symbol>\n<symbol type=\"2\" id=\"1\" code=\"b\" name=\"B\"><x/></symbol>\n<symbol type=\"16\" id=\"2\" code=\"c\" name=\"C\"><part symbol=\"1\"/></symbol>\n</symbols>";
+        assert!(without_symbol(dangling, "b").contains(r#"<part symbol="1"/>"#));
     }
 
     #[test]
