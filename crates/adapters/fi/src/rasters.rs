@@ -57,6 +57,8 @@ const POLL_MAX: u32 = 150;
 const NO_DATA_BELOW: f32 = -1000.0;
 /// The height of the cells the files hold, in metres.
 const SOURCE_PIXEL_M: f64 = 2.0;
+/// The margin of the request around the area: two cells of the source.
+const MARGIN_M: f64 = 4.0;
 
 /// The west edge and the north edge of the tile matrix set, in metres of ETRS-TM35FIN.
 const MATRIX_WEST: f64 = -548_576.0;
@@ -93,7 +95,7 @@ fn refused(url: &str, message: impl Into<String>) -> FetchError {
 /// The box of the request: the area plus a margin of two cells, on even metres, so that the
 /// interpolation has its neighbours at the edge.
 pub fn request_box(bbox: &BoundingBox) -> [i64; 4] {
-    let margin = 2.0 * SOURCE_PIXEL_M;
+    let margin = MARGIN_M;
     let down = |v: f64| ((v - margin) / SOURCE_PIXEL_M).floor() as i64 * SOURCE_PIXEL_M as i64;
     let up = |v: f64| ((v + margin) / SOURCE_PIXEL_M).ceil() as i64 * SOURCE_PIXEL_M as i64;
     [

@@ -378,7 +378,15 @@ mod tests {
         let bbox = crate::rasters::tests::area();
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().join("cache"));
-        let items = Finland::with_key(&[], None).rasters().unwrap().estimate(
+        let fi = Finland::with_key(&[], None);
+        let area = EstimateArea {
+            bbox_25833: bbox,
+            map_bbox: bbox,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
+        };
+        let env = EstimateEnv { cache: &cache };
+        assert_eq!(fi.estimate(&area, &env).len(), 2);
+        let items = fi.rasters().unwrap().estimate(
             &EstimateArea {
                 bbox_25833: bbox,
                 map_bbox: bbox,
