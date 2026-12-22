@@ -447,6 +447,9 @@ pub enum ProtectedObjectKind {
     Natura2000Nl,
     /// A Danish Natura 2000 area (habitat or bird protection area, ADR 0273).
     Natura2000Dk,
+    /// A Norwegian protected area (verneområde): national park, nature reserve, landscape
+    /// protection area and the other protections of the Nature Diversity Act (ADR 0275).
+    ProtectedAreaNo,
 }
 
 /// The functions and protections of forest the notes know.
@@ -1071,6 +1074,15 @@ mod tests {
         let kind = ProtectedObjectKind::Natura2000Dk;
         assert!(kind.needs_nature_authority());
         assert_eq!(serde_json::to_value(kind).unwrap(), "natura2000-dk");
+    }
+
+    /// The Norwegian protected area has a kebab-case name of its own and names the nature
+    /// authority (ADR 0275).
+    #[test]
+    fn the_norwegian_protected_area_kind_names_the_nature_authority_and_is_kebab_case() {
+        let kind = ProtectedObjectKind::ProtectedAreaNo;
+        assert!(kind.needs_nature_authority());
+        assert_eq!(serde_json::to_value(kind).unwrap(), "protected-area-no");
     }
 
     #[test]

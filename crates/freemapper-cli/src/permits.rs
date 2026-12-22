@@ -1500,6 +1500,9 @@ fn used_ids() -> Vec<String> {
             hint_key::PROTECTED_AREAS_DK,
             hint_key::MONUMENTS_DK,
             hint_key::FOREST_DK,
+            hint_key::PROTECTED_AREAS_NO,
+            hint_key::MONUMENTS_NO,
+            hint_key::FOREST_NO,
             hint_key::PROTECTED_AREAS_NL,
             hint_key::MONUMENTS_NL,
             hint_key::FOREST_NL,
@@ -2402,6 +2405,46 @@ mod tests {
             );
             let label = object_kind(&lang, ProtectedObjectKind::Natura2000Dk);
             assert!(label.contains("Natura 2000"), "{code}: {label}");
+            assert_ne!(
+                label,
+                object_kind(&lang, ProtectedObjectKind::SpecialRules),
+                "{code}"
+            );
+        }
+    }
+
+    /// The Norwegian hints name the acts and the authorities in every language, leave no
+    /// placeholder, and the protected area has a label of its own in every language (ADR 0275).
+    #[test]
+    fn the_norwegian_hints_name_the_rules_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![
+            hint(hint_key::PROTECTED_AREAS_NO, &[]),
+            hint(hint_key::FOREST_NO, &[]),
+            hint(hint_key::MONUMENTS_NO, &[]),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            let lower = text.to_lowercase();
+            for term in [
+                "naturmangfoldloven",
+                "statsforvalteren",
+                "kulturminneloven",
+                "riksantikvaren",
+                "friluftsloven",
+            ] {
+                assert!(lower.contains(term), "{code} {term}\n{text}");
+            }
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
+            let label = object_kind(&lang, ProtectedObjectKind::ProtectedAreaNo);
+            assert!(label.contains("verneområde"), "{code}: {label}");
             assert_ne!(
                 label,
                 object_kind(&lang, ProtectedObjectKind::SpecialRules),

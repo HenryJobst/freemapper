@@ -16626,7 +16626,8 @@
         "path+file://./crates/freemapper-sources#0.37.0",
         "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
         "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
-        "registry+https://github.com/rust-lang/crates.io-index#geojson@1.0.0"
+        "registry+https://github.com/rust-lang/crates.io-index#geojson@1.0.0",
+        "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.157"
       ],
       "ref": "path+file://./crates/adapters/no#freemapper-adapters-no@0.37.0"
     },
