@@ -4282,6 +4282,22 @@ mod tests {
     }
 
     #[test]
+    fn a_json_post_works_through_the_http_fetcher_and_its_policy_bound_copy() {
+        let (base, asked) = stub_server(vec![("/jobs", Stubbed::Body(b"job made"))]);
+        let mut plain = HttpFetcher::local();
+        plain.stub = Some(base.trim_end_matches('/').to_string());
+        let url = "https://geo.example.org/jobs";
+        assert_eq!(plain.post_json(url, "{\"id\":\"x\"}").unwrap(), b"job made");
+
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let bound = plain
+            .bound_to(&policy)
+            .expect("HTTP fetcher is policy-bound");
+        assert_eq!(bound.post_json(url, "{}").unwrap(), b"job made");
+        assert_eq!(*asked.lock().unwrap(), ["/jobs", "/jobs"]);
+    }
+
+    #[test]
     fn a_form_post_works_through_the_http_fetcher_and_its_policy_bound_copy() {
         let (base, asked) = stub_server(vec![("/catalogue", Stubbed::Body(b"catalogue"))]);
         let mut plain = HttpFetcher::local();

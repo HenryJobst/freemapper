@@ -4,6 +4,9 @@
 # estimate yet (ADR 0165).
 exclude_globs = ["crates/freemapper-adapter-api/src/testing.rs"]
 exclude_re = [
+    # A point of the terrain without any weight stays NaN whether it is set to `0 / 0` or left
+    # alone, so `weight > 0` and `weight >= 0` give the same grid.
+    "adapters/fi/src/rasters\\.rs.*replace > with >= in onto$",
     # The eight neighbours are a symmetric set: `x - dx` visits the same cells as `x + dx`, in
     # another order, and the mean differs at most in the last bit of a sum.
     "replace \\+ with - in mean_around$",

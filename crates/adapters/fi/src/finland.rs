@@ -397,6 +397,29 @@ mod tests {
     /// Without a key no request leaves the machine, and the run says what to do.
     #[test]
     fn a_run_without_a_key_names_the_variable_and_sends_nothing() {
+        let error = run_with_key(None);
+        assert!(error.contains("FREEMAPPER_FI_TOKEN"), "{error}");
+    }
+
+    /// A key of blanks is no key.
+    #[test]
+    fn a_key_of_blanks_is_no_key() {
+        let error = run_with_key(Some("  \t ".to_string()));
+        assert!(error.contains("FREEMAPPER_FI_TOKEN"), "{error}");
+    }
+
+    #[test]
+    fn the_registration_functions_add_the_adapter() {
+        let mut registry = Registry::default();
+        register(&mut registry).unwrap();
+        assert!(register(&mut registry).is_err());
+        let mut registry = Registry::default();
+        register_with_hosts(&mut registry, &BTreeMap::new()).unwrap();
+        assert!(register_with_hosts(&mut registry, &BTreeMap::new()).is_err());
+    }
+
+    /// The error of a raster fetch with `key`.
+    fn run_with_key(key: Option<String>) -> String {
         use crate::rasters::tests::{TestProject, area};
         use freemapper_adapter_api::cache::CacheDir;
         use freemapper_adapter_api::fetch::FetchMode;
@@ -411,7 +434,7 @@ mod tests {
             surface: None,
         };
         let fetcher = MapFetcher::default();
-        let fi = Finland::with_key(&[], None);
+        let fi = Finland::with_key(&[], key);
         let regions = freemapper_adapter_api::registry::Registry::default();
         let mut progress = |_: freemapper_adapter_api::note::Note| {};
         let mut env = AdapterEnv {
@@ -423,12 +446,10 @@ mod tests {
             skip_surface: false,
             progress: &mut progress,
         };
-        let error = fi
-            .rasters()
+        fi.rasters()
             .unwrap()
             .fetch(&mut env, &mut project, &area())
             .unwrap_err()
-            .to_string();
-        assert!(error.contains("FREEMAPPER_FI_TOKEN"), "{error}");
+            .to_string()
     }
 }

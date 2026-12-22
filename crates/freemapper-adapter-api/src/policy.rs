@@ -777,6 +777,32 @@ mod tests {
     }
 
     #[test]
+    fn a_policy_fetcher_checks_the_host_of_a_json_post_and_forwards_the_body() {
+        struct JsonFetcher;
+        impl Fetcher for JsonFetcher {
+            fn get(&self, _url: &str) -> Result<Vec<u8>, FetchError> {
+                Ok(Vec::new())
+            }
+            fn post_json(&self, url: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+                Ok(format!("{url}|{body}").into_bytes())
+            }
+        }
+
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let fetcher = PolicyFetcher::new(&JsonFetcher, &policy);
+        assert_eq!(
+            fetcher
+                .post_json("https://geo.example.org/jobs", "{\"a\":1}")
+                .unwrap(),
+            b"https://geo.example.org/jobs|{\"a\":1}"
+        );
+        assert!(matches!(
+            fetcher.post_json("https://evil.example.net/jobs", "{}"),
+            Err(FetchError::NotAllowed { .. })
+        ));
+    }
+
+    #[test]
     fn urls_are_https_on_443_with_a_dns_name() {
         for (url, host) in [
             ("https://geodienste.hamburg.de/wms", "geodienste.hamburg.de"),

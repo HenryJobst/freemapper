@@ -392,15 +392,9 @@ pub fn download_orthophoto(
         ));
     }
     // The pixels of the cut, counted from the north-west corner of the tile matrix set.
-    let first_col = f64::from(cols.0) * f64::from(TILE_PX);
-    let first_row = f64::from(rows.0) * f64::from(TILE_PX);
-    let px_west = ((bbox.min_e - MATRIX_WEST) / pixel + 1.0e-6)
-        .floor()
-        .max(first_col);
+    let px_west = ((bbox.min_e - MATRIX_WEST) / pixel + 1.0e-6).floor();
     let px_east = ((bbox.max_e - MATRIX_WEST) / pixel - 1.0e-6).ceil();
-    let px_north = ((MATRIX_NORTH - bbox.max_n) / pixel + 1.0e-6)
-        .floor()
-        .max(first_row);
+    let px_north = ((MATRIX_NORTH - bbox.max_n) / pixel + 1.0e-6).floor();
     let px_south = ((MATRIX_NORTH - bbox.min_n) / pixel - 1.0e-6).ceil();
     let (width, height) = ((px_east - px_west) as u32, (px_south - px_north) as u32);
     let mut image = RgbImage::new(width, height);
@@ -732,6 +726,127 @@ pub(crate) mod tests {
         assert!(onto(&source, far).data.iter().all(|z| z.is_nan()));
     }
 
+    /// A source of 3 × 3 cells of 2 m whose height is `10 + 4 i + 8 j` at the centre of cell
+    /// (`i`, `j`), counted from the north-west corner (0, 6).
+    fn slope_source() -> Raster<f32> {
+        let grid = GridSpec {
+            west: 0.0,
+            north: 6.0,
+            pixel_size: 2.0,
+            width: 3,
+            height: 3,
+        };
+        let mut raster = Raster::filled(grid, 0.0_f32);
+        for j in 0..3 {
+            for i in 0..3 {
+                raster.set(i, j, 10.0 + 4.0 * i as f32 + 8.0 * j as f32);
+            }
+        }
+        raster
+    }
+
+    /// The 1 m grid whose centres are the whole metres -1 to 7 in both directions.
+    fn wide_grid() -> GridSpec {
+        GridSpec {
+            west: -1.5,
+            north: 7.5,
+            pixel_size: 1.0,
+            width: 9,
+            height: 9,
+        }
+    }
+
+    #[test]
+    fn interpolation_is_exact_on_a_slope_and_ends_at_the_edge_of_the_data() {
+        let on = onto(&slope_source(), wide_grid());
+        for y in 0..9_u32 {
+            for x in 0..9_u32 {
+                let e = f64::from(x) - 1.0;
+                let n = 7.0 - f64::from(y);
+                let got = on.get(x, y);
+                if !(0.0..=6.0).contains(&e) || !(0.0..=6.0).contains(&n) {
+                    assert!(got.is_nan(), "({e}, {n}) is outside: {got}");
+                    continue;
+                }
+                // Cell units; at the edge only the cells that exist count, so the height
+                // stays that of the outermost centre.
+                let u = (e / 2.0 - 0.5).clamp(0.0, 2.0);
+                let v = ((6.0 - n) / 2.0 - 0.5).clamp(0.0, 2.0);
+                let want = 10.0 + 4.0 * u + 8.0 * v;
+                assert!(
+                    (f64::from(got) - want).abs() < 1.0e-4,
+                    "({e}, {n}): {got} {want}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_cell_without_a_height_is_left_out_of_the_mean_and_alone_it_gives_none() {
+        let mut source = slope_source();
+        source.set(1, 1, f32::NAN);
+        let on = onto(&source, wide_grid());
+        // At (2, 4) the four cells around weigh a quarter each: 10, 14, 18 and the missing 22.
+        assert!((on.get(3, 3) - 14.0).abs() < 1.0e-4, "{}", on.get(3, 3));
+        // At the centre of the cell without a height there is nothing to take.
+        assert!(on.get(4, 4).is_nan());
+    }
+
+    #[test]
+    fn tiles_are_counted_with_both_ends() {
+        assert_eq!(tile_count((3, 5), (2, 2)), 3);
+        assert_eq!(tile_count((3, 3), (7, 9)), 3);
+        assert_eq!(tile_count((0, 1), (0, 1)), 4);
+    }
+
+    #[test]
+    fn minus_one_thousand_is_a_height_and_below_it_is_none() {
+        let grid = GridSpec {
+            west: 0.0,
+            north: 4.0,
+            pixel_size: 2.0,
+            width: 2,
+            height: 2,
+        };
+        let mut raster = Raster::filled(grid, 5.0_f32);
+        raster.set(0, 0, -1000.0);
+        raster.set(1, 0, -1000.5);
+        let source = decode_model(&encode_float_geotiff(&raster).unwrap(), "u").unwrap();
+        assert_eq!(source.get(0, 0), -1000.0);
+        assert!(source.get(1, 0).is_nan());
+        assert_eq!(source.get(0, 1), 5.0);
+    }
+
+    #[test]
+    fn an_area_of_exactly_the_limit_is_asked_and_one_beyond_it_is_not() {
+        // The box has a margin of two cells (4 m) on each side: 9 992 m become 10 000 m, 100 km².
+        let exact = BoundingBox {
+            min_e: 300_000.0,
+            min_n: 6_600_000.0,
+            max_e: 309_992.0,
+            max_n: 6_609_992.0,
+        };
+        let error = read_model(&MapFetcher::default(), &exact, Duration::ZERO)
+            .unwrap_err()
+            .to_string();
+        assert!(!error.contains("km²"), "{error}");
+    }
+
+    #[test]
+    fn the_model_is_stored_online_and_needed_offline() {
+        let map = MapFetcher::default();
+        insert_job(&map, "successful");
+        map.insert(FILE, model_file());
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("terrain.tif");
+        let fetcher = JobFetcher(map);
+        // Offline with nothing stored is an error.
+        assert!(fetch_model(&fetcher, FetchMode::Offline, &area(), dir.path(), &out).is_err());
+        fetch_model(&fetcher, FetchMode::Online, &area(), dir.path(), &out).unwrap();
+        assert!(out.exists());
+        fetch_model(&fetcher, FetchMode::Offline, &area(), dir.path(), &out).unwrap();
+    }
+
     #[test]
     fn the_tile_grid_is_that_of_the_map_with_a_quarter_metre_at_zoom_15() {
         assert_eq!(pixel_m(15), 0.25);
@@ -777,11 +892,12 @@ pub(crate) mod tests {
         let (cols, rows) = tile_range(&area(), 15);
         for row in rows.0..=rows.1 {
             for col in cols.0..=cols.1 {
-                // The western tiles red, the eastern ones green.
+                // The western tiles red, the eastern ones green; the northern ones blue added.
+                let blue = if row == rows.0 { 250 } else { 0 };
                 let rgb = if col == cols.0 {
-                    [250, 0, 0]
+                    [250, 0, blue]
                 } else {
-                    [0, 250, 0]
+                    [0, 250, blue]
                 };
                 fetcher.insert(&tile_url(15, col, row), tile(rgb));
             }
@@ -807,6 +923,11 @@ pub(crate) mod tests {
         let x = ((boundary - 385_000.0) / 0.25) as u32;
         assert!(image.get_pixel(x - 2, 10)[0] > 200);
         assert!(image.get_pixel(x + 2, 10)[1] > 200);
+        // The same holds for the rows: north of the boundary the tiles are blue, south of it not.
+        let north = MATRIX_NORTH - f64::from(rows.0 + 1) * 64.0;
+        let y = ((6_672_100.0 - north) / 0.25) as u32;
+        assert!(image.get_pixel(10, y - 2)[2] > 200);
+        assert!(image.get_pixel(10, y + 2)[2] < 50);
     }
 
     #[test]

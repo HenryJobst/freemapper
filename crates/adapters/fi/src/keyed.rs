@@ -347,4 +347,30 @@ mod tests {
             "a https://a.example/x?api-<key>=<key> b https://a.example/x?api-<key>=<key> c"
         );
     }
+
+    #[test]
+    fn a_json_post_carries_the_key_and_the_answer_comes_back_without_it() {
+        use std::cell::RefCell;
+        struct Echo(RefCell<Vec<String>>);
+        impl Fetcher for Echo {
+            fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+                Err(FetchError::NotFound(url.to_string()))
+            }
+            fn post_json(&self, url: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+                self.0.borrow_mut().push(format!("{url}|{body}"));
+                Ok(format!("job at {url}").into_bytes())
+            }
+        }
+        let echo = Echo(RefCell::new(Vec::new()));
+        let key = key();
+        let keyed = KeyedFetcher::new(&echo, Some(&key));
+        let answer = keyed.post_json("https://a.example/run", "{}").unwrap();
+        let answer = String::from_utf8(answer).unwrap();
+        assert!(answer.starts_with("job at https://a.example/run?") && answer.ends_with("<key>"));
+        assert!(!answer.contains("secret0key"));
+        let sent = echo.0.borrow();
+        assert_eq!(sent.len(), 1);
+        assert!(sent[0].starts_with("https://a.example/run?"), "{sent:?}");
+        assert!(sent[0].contains("secret0key") && sent[0].ends_with("|{}"));
+    }
 }
