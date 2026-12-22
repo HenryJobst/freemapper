@@ -23,6 +23,12 @@ pub trait Fetcher {
         Err(FetchError::NotFound(url.to_owned()))
     }
 
+    /// Sends `body`, a JSON document, to `url` and returns the answer. For the services that start
+    /// a job by a JSON request (the file service of the National Land Survey of Finland).
+    fn post_json(&self, url: &str, _body: &str) -> Result<Vec<u8>, FetchError> {
+        Err(FetchError::NotFound(url.to_owned()))
+    }
+
     /// The `Last-Modified` date of `url`, if the server sends one.
     fn last_modified(&self, _url: &str) -> Result<Option<NaiveDate>, FetchError> {
         Ok(None)

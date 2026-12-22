@@ -79,6 +79,11 @@ impl Fetcher for CancelCheck<'_> {
         self.inner.post_form(url, fields)
     }
 
+    fn post_json(&self, url: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+        self.check()?;
+        self.inner.post_json(url, body)
+    }
+
     fn bound_to(&self, policy: &UrlPolicy) -> Option<Box<dyn Fetcher + '_>> {
         Some(Box::new(BoundCancelCheck {
             inner: self.inner.bound_to(policy)?,
@@ -130,6 +135,10 @@ impl Fetcher for BoundCancelCheck<'_> {
 
     fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
         self.checked().post_form(url, fields)
+    }
+
+    fn post_json(&self, url: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+        self.checked().post_json(url, body)
     }
 
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
@@ -809,6 +818,10 @@ impl Fetcher for Bound {
         self.0.post_form(url, fields)
     }
 
+    fn post_json(&self, url: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+        self.0.post_json(url, body)
+    }
+
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
         self.0.last_modified(url)
     }
@@ -936,6 +949,18 @@ impl Fetcher for HttpFetcher {
                 .http_status_as_error(false)
                 .build()
                 .send_form(fields.iter().copied())
+        })?;
+        self.read_response(url, response)
+    }
+
+    fn post_json(&self, url: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+        let response = self.open(url, false, false, &|agent, target, auth| {
+            authorized(agent.post(target).header("User-Agent", USER_AGENT), auth)
+                .header("Content-Type", "application/json")
+                .config()
+                .http_status_as_error(false)
+                .build()
+                .send(body.as_bytes())
         })?;
         self.read_response(url, response)
     }
