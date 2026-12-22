@@ -2369,7 +2369,7 @@ What each source gives:
 - **Terrain.** The DHM has a model of the ground (`dhm_terraen`) and one of the surface (`dhm_overflade`) in 0.4 m
   cells. freemapper reads both onto the 1 m grid of the map, in pieces of 1 km. The ground model has a height under
   buildings. The sea stays empty.
-- **Orthophoto.** The GeoDanmark orthophoto of the spring flight, the layer `orto_foraar_10` at 10 cm.
+- **Orthophoto.** The GeoDanmark orthophoto of the spring flight, the layer `orto_foraar_12_5` at 12.5 cm. The 10 cm layer `orto_foraar_10` holds images only around Copenhagen and is white elsewhere.
 - **Buildings and land use.** The WFS of GeoDanmark Vektor gives the footprints of the buildings, and forest, scrub
   (shelter belts too), heath, wetland, lakes and sand dunes. GeoDanmark names no use of a building (that is in the
   BBR); they appear as buildings of no known function. When the service of the buildings does not answer, freemapper
@@ -2388,8 +2388,11 @@ Limits and gaps:
 - The map area must lie wholly in Denmark, without Greenland and the Faroe Islands.
 
 Credit: “Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)” with the day the data were read, and “©
-OpenStreetMap contributors, ODbL”. The licence terms of the SDFI are not yet confirmed by the agency; the services
-state no fees and no constraints. The [source reference](../regions/denmark-reference.md) names the services (ADR 0270).
+OpenStreetMap contributors, ODbL”. The data fall under the SDFI's “Vilkår for brug af frie geografiske data”
+(version of November 2022): commercial and non-commercial use is allowed, the source must be named, and the use must not
+suggest that the agency approves or recommends it. Example maps show
+[Christianshavn in Copenhagen and the Himmelbjerget](../../examples/international.en.md#denmark). The
+[source reference](../regions/denmark-reference.md) names the services (ADR 0270).
 
 ### Great Britain
 
