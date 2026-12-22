@@ -2463,8 +2463,8 @@ Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
 ### Dänemark
 
 Dänemark ist eine Vorschau: Gelände, Oberflächenmodell und Luftbild kommen von Datafordeler, dem Datenportal der
-Styrelsen for Dataforsyning og Infrastruktur (SDFI). Gebäude, Landnutzung und Wege kommen aus OpenStreetMap; freemapper
-lädt dafür einmal den Auszug des Landes (etwa 500 MB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 32N,
+Styrelsen for Dataforsyning og Infrastruktur (SDFI). Gebäude und Landnutzung kommen von GeoDanmark, ebenfalls von
+Datafordeler. Wege kommen aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes (etwa 500 MB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 32N,
 auch auf Bornholm, wo UTM 32N noch gilt (der Maßstabsfehler bleibt unter 0,2 %).
 
 **Ohne Schlüssel läuft nichts.** Datafordeler verlangt einen kostenlosen API-Schlüssel. Man legt ihn auf
@@ -2479,13 +2479,18 @@ Was jede Quelle liefert:
   0,4-m-Zellen. freemapper liest beide auf das 1-m-Raster der Karte, in Stücken von 1 km Kantenlänge. Das Bodenmodell
   hat unter Gebäuden eine Höhe. Das Meer bleibt leer.
 - **Luftbild.** Das GeoDanmark-Orthofoto vom Frühjahr, die Ebene `orto_foraar_10` mit 10-cm-Zellen.
+- **Gebäude und Landnutzung.** Der WFS von GeoDanmark Vektor liefert die Grundrisse der Gebäude, dazu Wald, Gehölz
+  (auch Schutzpflanzungen), Heide, Feuchtgebiet, Seen und Sanddünen. GeoDanmark nennt keine Nutzung der Gebäude (die
+  steht im BBR); sie erscheinen als Gebäude ohne bekannte Funktion. Antwortet der Gebäudedienst nicht, nimmt freemapper
+  die Gebäude aus OpenStreetMap und sagt das in einer Warnzeile.
 
 Grenzen und Lücken:
 
 - Noch keine Punktwolken (keine Vegetation aus Laserpunkten) und noch keine Genehmigungshinweise: `permits` lehnt ein
   Gebiet in Dänemark ab.
-- Gebäude und Landnutzung kommen aus OpenStreetMap. Das Gebäuderegister BBR und GeoDanmark folgen, sobald ihre
-  WFS-Dienste antworten (am 22.12.2026 meldeten sie „503“).
+- Straßen, Plätze und Parkplätze zeichnet freemapper aus OpenStreetMap; GeoDanmark liefert sie als Mittellinien und
+  Kanten, die noch nicht gelesen werden. Der Dienst `GEODKV` steht auf der Liste der auslaufenden Dienste von
+  Datafordeler (ADR 0271).
 - Der Umriss ist die Grenze aus OpenStreetMap mit etwa 2300 Punkten; an der Grenze zu Deutschland ist er grob.
 - Das Kartengebiet muss vollständig in Dänemark liegen, ohne Grönland und die Färöer.
 

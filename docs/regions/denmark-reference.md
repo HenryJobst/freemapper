@@ -26,8 +26,8 @@ other line is a lead from a search and has to be checked before the adapter reli
 | Terrain model | WCS `https://wcs.datafordeler.dk/DHMNedboer/dhm_wcs/1.0.0/WCS`, coverage `dhm_terraen` | WCS 1.0.0, `crs=EPSG:25832`, `format=GTiff`, Float32 GeoTIFF, no compression. 200 m at 200 × 200 px: 160 KB; 400 m at 1000 × 1000 px: 4 MB; 2 km at 4000 × 4000 px: 54 MB (answered). The guide of Datafordeler names UTM 32N and GeoTIFF as the only choice. `Fees` and `AccessConstraints` `NONE`. |
 | Surface model | same WCS, coverage `dhm_overflade` | Same interface; with the terrain model it gives the nDSM. |
 | Rendered DHM maps | WMS `https://wms.datafordeler.dk/DHMNedboer/dhm/1.0.0/WMS` | Layers `dhm_terraen_skyggekort`, `dhm_overflade_skyggekort`, `dhm_kote_0_5_m`, `dhm_kote_2_5_m`, `dhm_kurve_0_25_m`, `dhm_kurve_0_5_m`, `dhm_kurve_traditionel`: pictures, no heights. Not used. |
-| Buildings | GeoDanmark and BBR as WFS on `wfs.datafordeler.dk` | The host answers `503` for every path tried; the names of the services are not confirmed. |
-| Land use, water, roads | GeoDanmark vector data | Not found. |
+| Buildings and land use | WFS `https://wfs.datafordeler.dk/GEODKV/GEODKV_WFS/1.0.0/WFS` (GeoDanmark Vektor), types `geodkv_v001:<name>_current` | Answers `200` (2026-12-22); the paths `GeoDanmark60/...`, `GEODKV/WFS`, `BBR/WFS`, `MAT/WFS`, `DAGI/WFS` answer `503`. `outputFormat=application/json` gives GeoJSON in `srsName=EPSG:25832`; `sortBy`, `count` and `startIndex` page it; `count` is not capped (1998 buildings in one answer). Types read: `bygning`, `skov` (`anvendelse` `Skov` or `Plantebælte`), `kratbevoksning`, `hede`, `vaadomraade`, `soe`, `sandklit`. Roads are lines (`vejmidte`, `vejkant`). The capabilities repeat the key in every address: never print them. Possibly on Datafordeler's list of phased-out services (2026). |
+| Buildings, register | WFS `https://wfs.datafordeler.dk/BBR/BBR_WFS/1.0.0/WFS`, types `bbr_v001:bygning_current`, `tekniskanlaeg_current` | Answers `200`, but a building is a point (`byg404Koordinat`) with its use (`byg021BygningensAnvendelse`) and its year, no footprint. Could give the use of a building later. |
 | Point clouds | DHM/Punktsky | Not found. |
 | Protected areas | Natura 2000 habitat and bird protection areas, WFS on `haleconnect.com` (INSPIRE records of the Miljøstyrelsen) | The address I guessed answers `404`. The national conservation orders (fredninger) are not found. |
 
@@ -36,8 +36,8 @@ other line is a lead from a search and has to be checked before the adapter reli
 - Terrain and orthophoto are covered by one key and one host family, in the CRS of the map (UTM 32N, `EPSG:25832`;
   Bornholm lies in zone 33, `EPSG:25833`, which the orthophoto WMS offers as well). Without the key a map has no
   terrain and no orthophoto, so the adapter asks for it and says in one line which products are missing.
-- Buildings, land use and paths can come from OSM in the meantime (`download.geofabrik.de`, 500 MB).
+- Buildings and land use come from GeoDanmark (stage 2, ADR 0271), the paths from OSM (`download.geofabrik.de`, 500 MB).
 - Not yet checked: the licence and the credit line of the SDFI, the WCS limits per request, the DHM flight dates,
-  Bornholm in zone 33, the WFS of the buildings.
+  Bornholm in zone 33.
 - Hosts to name: `wms.datafordeler.dk`, `wcs.datafordeler.dk`, `wfs.datafordeler.dk`, `download.geofabrik.de`,
   and the host of the protected-area WFS.

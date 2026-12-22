@@ -5,8 +5,9 @@
 //! Islands), embedded as GeoJSON in WGS 84 and projected to EPSG:25833; it has about 2300 points,
 //! so it is coarse at the border to Germany, where the adapter of Schleswig-Holstein holds the
 //! other side. Maps lie in zone 32 (EPSG:25832) everywhere; Bornholm lies in zone 33, where zone
-//! 32 stays valid (the scale error stays under 0.2 %). The rasters come from Datafordeler with the
-//! API key of the person ([`crate::keyed`]); the buildings and paths from OpenStreetMap.
+//! 32 stays valid (the scale error stays under 0.2 %). The rasters, the buildings and the land use
+//! come from Datafordeler with the API key of the person ([`crate::keyed`]); the paths from
+//! OpenStreetMap.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -33,14 +34,20 @@ use geo::MapCoords;
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, GeoJson};
 
+use crate::geodanmark::DkCadastre;
 use crate::keyed::{KEY_ENV, KeyedFetcher};
 use crate::rasters::{DhmRasters, PROVIDER};
 
 /// The id of the adapter.
 pub const DENMARK: &str = "denmark";
 
-/// The hosts of the data: the WCS of the height models and the WMS of the orthophoto.
-pub const HOSTS: [&str; 2] = ["wcs.datafordeler.dk", "wms.datafordeler.dk"];
+/// The hosts of the data: the WCS of the height models, the WMS of the orthophoto and the WFS of
+/// GeoDanmark.
+pub const HOSTS: [&str; 3] = [
+    "wcs.datafordeler.dk",
+    "wms.datafordeler.dk",
+    "wfs.datafordeler.dk",
+];
 
 /// The credit of the data: the agency that publishes the DHM and the GeoDanmark orthophoto.
 pub const CREDIT: &str = "Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)";
@@ -92,6 +99,7 @@ pub struct Denmark {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
+    cadastre: DkCadastre,
     boundary: MultiPolygon<f64>,
 }
 
@@ -108,6 +116,8 @@ impl Denmark {
             panic!("the outline is a feature");
         };
         let policy = policy(allowed);
+        let key = key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty());
+        let password = || key.clone().map(Password::new);
         Self {
             info: RegionInfo {
                 id: AdapterId::built_in(DENMARK),
@@ -122,7 +132,7 @@ impl Denmark {
                 },
                 crs: Crs::Utm32,
                 country: Country::Dk,
-                // The rasters of Datafordeler; the buildings and the land use are OSM's.
+                // The rasters, the buildings and the land use of Datafordeler.
                 coverage: Coverage::Full,
                 object_id_prefix: None,
                 osm: vec![extract_info(&outline)],
@@ -139,10 +149,11 @@ impl Denmark {
             rasters: GuardedRasters {
                 inner: DhmRasters::new(),
                 policy: policy.clone(),
-                key: key
-                    .map(|k| k.trim().to_string())
-                    .filter(|k| !k.is_empty())
-                    .map(Password::new),
+                key: password(),
+            },
+            cadastre: DkCadastre {
+                policy: policy.clone(),
+                key: password(),
             },
             policy,
             boundary: projected(&outline),
@@ -171,13 +182,14 @@ impl RegionAdapter for Denmark {
         Crs::Utm32
     }
 
-    /// No cadastre yet: stage 2 reads the buildings and the land use of GeoDanmark.
+    /// The buildings and the land use of GeoDanmark.
     fn alkis(&self) -> Option<&dyn AlkisSource> {
-        None
+        Some(&self.cadastre)
     }
 
-    /// Denmark has no cadastre in this adapter yet: the buildings come from OpenStreetMap.
-    fn buildings_from_osm(&self) -> bool {
+    /// GeoDanmark Vektor is being phased out by Datafordeler: a service that does not answer, or
+    /// an account without access, still gets a map, with the buildings of OpenStreetMap.
+    fn buildings_fall_back_to_osm(&self) -> bool {
         true
     }
 
@@ -194,6 +206,7 @@ impl RegionAdapter for Denmark {
             .into_iter()
             .flatten()
             .flatten()
+            .chain(used.alkis_fetches(DENMARK))
             .max()
             .map(|day| CreditLine::new(format!("{CREDIT}, {day}")))
             .into_iter()
@@ -364,9 +377,10 @@ mod tests {
         assert_eq!(dk.info().id.as_str(), "denmark");
         assert_eq!(dk.info().country, Country::Dk);
         assert_eq!(dk.info().names.de, "Dänemark");
-        assert_eq!(dk.declared().unwrap().hosts.len(), 2);
-        assert!(dk.buildings_from_osm());
-        assert!(dk.alkis().is_none());
+        assert_eq!(dk.declared().unwrap().hosts.len(), 3);
+        assert!(!dk.buildings_from_osm());
+        assert!(dk.buildings_fall_back_to_osm());
+        assert!(dk.alkis().is_some());
         assert_eq!(dk.rasters().unwrap().provider().id.as_str(), "datafordeler");
         assert!(dk.info().preview.is_none());
     }
@@ -470,6 +484,117 @@ mod tests {
             &EstimateEnv { cache: &cache },
         );
         assert_eq!(items.len(), 3);
+    }
+
+    #[test]
+    fn the_credit_counts_the_day_of_the_cadastre_too() {
+        use freemapper_adapter_api::credit::AlkisUse;
+        let dk = Denmark::with_key(&[], None);
+        let day = |d| chrono::NaiveDate::from_ymd_opt(2026, 12, d).unwrap();
+        let line = |regions: Vec<AdapterId>| -> Vec<String> {
+            let used = UsedSources {
+                alkis: vec![AlkisUse {
+                    regions,
+                    fetched: day(23),
+                }],
+                ..UsedSources::default()
+            };
+            dk.attribution(&used).into_iter().map(|l| l.text).collect()
+        };
+        assert_eq!(
+            line(vec![AdapterId::built_in(DENMARK)]),
+            ["Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI), 2026-12-23"]
+        );
+        assert!(line(vec![AdapterId::built_in("netherlands")]).is_empty());
+    }
+
+    /// The cadastre asks GeoDanmark with the key, holds to the hosts of the policy and says what
+    /// is missing without a key; its errors do not repeat the key.
+    #[test]
+    fn the_cadastre_sends_the_key_and_stays_on_its_hosts() {
+        use freemapper_adapter_api::alkis::FetchArea;
+        use freemapper_adapter_api::cache::CacheDir;
+        let scratch = tempfile::tempdir().unwrap();
+        let regions = Registry::default();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let area = FetchArea::new(
+            BoundingBox {
+                min_e: 40_000.0,
+                min_n: 6_176_000.0,
+                max_e: 40_200.0,
+                max_n: 6_176_200.0,
+            },
+            Crs::Utm32,
+        );
+        let ask = |fetcher: &MapFetcher, key: Option<&str>, buildings: bool| {
+            let mut progress = |_| {};
+            let mut env = AdapterEnv {
+                fetcher,
+                regions: &regions,
+                cache: &cache,
+                mode: FetchMode::Online,
+                today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
+                skip_surface: false,
+                progress: &mut progress,
+            };
+            let dk = Denmark::with_key(&[], key.map(str::to_string));
+            let cadastre = dk.alkis().unwrap();
+            if buildings {
+                cadastre.buildings(&mut env, &area)
+            } else {
+                cadastre.land_use(&mut env, &area)
+            }
+        };
+
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            "https://wfs.datafordeler.dk/GEODKV/GEODKV_WFS/1.0.0/WFS",
+            br#"{"type": "FeatureCollection", "features": []}"#.to_vec(),
+        );
+        let part = ask(&fetcher, Some("k3y-of-the-person"), true).unwrap();
+        assert!(part.features.is_empty());
+        assert_eq!(part.crs, Crs::Utm32);
+        let asked = fetcher.log.borrow().clone();
+        assert_eq!(asked.len(), 1);
+        assert!(
+            asked[0].contains("typeNames=geodkv_v001:bygning_current"),
+            "{asked:?}"
+        );
+        assert!(asked[0].ends_with("&apikey=k3y-of-the-person"), "{asked:?}");
+
+        // The land use asks every type, each with the key.
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            "https://wfs.datafordeler.dk/GEODKV/GEODKV_WFS/1.0.0/WFS",
+            br#"{"type": "FeatureCollection", "features": []}"#.to_vec(),
+        );
+        let part = ask(&fetcher, Some("k3y-of-the-person"), false).unwrap();
+        assert!(part.features.is_empty());
+        assert_eq!(part.crs, Crs::Utm32);
+        let asked = fetcher.log.borrow().clone();
+        assert_eq!(asked.len(), crate::geodanmark::LAND_TYPES.len());
+        assert!(
+            asked
+                .iter()
+                .all(|u| u.ends_with("&apikey=k3y-of-the-person"))
+        );
+
+        // Without a key nothing is asked, and the error names the variable.
+        for buildings in [true, false] {
+            let fetcher = MapFetcher::default();
+            let error = ask(&fetcher, None, buildings).unwrap_err();
+            assert!(error.to_string().contains("FREEMAPPER_DK_TOKEN"), "{error}");
+            assert!(fetcher.log.borrow().is_empty());
+        }
+
+        // A service that fails does not give the key back in its error.
+        let fetcher = MapFetcher::default();
+        fetcher
+            .failing
+            .borrow_mut()
+            .push("https://wfs.datafordeler.dk/GEODKV/GEODKV_WFS/1.0.0/WFS".to_string());
+        let error = ask(&fetcher, Some("k3y-of-the-person"), true).unwrap_err();
+        assert!(!format!("{error} {error:?}").contains("k3y-of-the-person"));
     }
 
     #[test]
