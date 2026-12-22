@@ -1,0 +1,39 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-12-22"
+buffer_m = 100.0
+crs = 25832
+provider = "datafordeler"
+title = "Himmelbjerget"
+tiles = []
+
+[map_area]
+coordinates = [[[9.68034, 56.09993], [9.69966, 56.09993], [9.69966, 56.10807], [9.68034, 56.10807], [9.68034, 56.09993]]]
+type = "Polygon"
+
+[buildings]
+bbox = [542212.0, 6217310.0, 543624.0, 6218429.0]
+fetched = "2026-12-22"
+count = 17
+
+[land_use]
+bbox = [542212.0, 6217310.0, 543624.0, 6218429.0]
+fetched = "2026-12-22"
+count = 5
+
+[osm]
+extract = "2026-12-21"
+area = [56.09903169, 9.67872922, 56.10896831, 9.70127078]
+count = 145
+
+[orthophoto]
+fetched = "2026-12-22"
+bbox = [542212.463, 6217310.174, 543623.195, 6218428.137]
+
+[terrain]
+fetched = "2026-12-22"
+bbox = [542212.463, 6217310.174, 543623.195, 6218428.137]
+
+[surface]
+fetched = "2026-12-22"
+bbox = [542212.463, 6217310.174, 543623.195, 6218428.137]

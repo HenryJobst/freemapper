@@ -2478,7 +2478,7 @@ Was jede Quelle liefert:
 - **Gelände.** Das DHM hat ein Modell des Bodens (`dhm_terraen`) und eines der Oberfläche (`dhm_overflade`) in
   0,4-m-Zellen. freemapper liest beide auf das 1-m-Raster der Karte, in Stücken von 1 km Kantenlänge. Das Bodenmodell
   hat unter Gebäuden eine Höhe. Das Meer bleibt leer.
-- **Luftbild.** Das GeoDanmark-Orthofoto vom Frühjahr, die Ebene `orto_foraar_10` mit 10-cm-Zellen.
+- **Luftbild.** Das GeoDanmark-Orthofoto vom Frühjahr, die Ebene `orto_foraar_12_5` mit 12,5-cm-Zellen. Die 10-cm-Ebene `orto_foraar_10` hat nur um Kopenhagen Bilder und ist sonst weiß.
 - **Gebäude und Landnutzung.** Der WFS von GeoDanmark Vektor liefert die Grundrisse der Gebäude, dazu Wald, Gehölz
   (auch Schutzpflanzungen), Heide, Feuchtgebiet, Seen und Sanddünen. GeoDanmark nennt keine Nutzung der Gebäude (die
   steht im BBR); sie erscheinen als Gebäude ohne bekannte Funktion. Antwortet der Gebäudedienst nicht, nimmt freemapper
@@ -2497,9 +2497,11 @@ Grenzen und Lücken:
 - Das Kartengebiet muss vollständig in Dänemark liegen, ohne Grönland und die Färöer.
 
 Quellenangabe: „Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)“ mit dem Tag des Abrufs und „©
-OpenStreetMap contributors, ODbL“. Die Lizenzbedingungen der SDFI sind noch nicht von der Behörde bestätigt; die
-Dienste nennen weder Gebühren noch Einschränkungen. Die [Quellenreferenz](../regions/denmark-reference.md) nennt die
-Dienste (ADR 0270).
+OpenStreetMap contributors, ODbL“. Die Daten stehen unter den „Vilkår for brug af frie geografiske data“ der SDFI
+(Stand November 2022): Sie dürfen kommerziell und nicht kommerziell genutzt werden, die Quelle muss genannt werden, und
+die Nutzung darf nicht so wirken, als billige oder empfehle die Behörde sie. Beispielkarten zeigen
+[Christianshavn in Kopenhagen und den Himmelbjerget](../../examples/international.md#dänemark). Die
+[Quellenreferenz](../regions/denmark-reference.md) nennt die Dienste (ADR 0270).
 
 ### Norwegen
 

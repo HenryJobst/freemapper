@@ -69,7 +69,7 @@ the run a long timeout; about 40 MB per km² stay in the cache). Permit notes na
 the border. The [source reference](docs/regions/netherlands-reference.md) names the services.
 
 Denmark is a preview for the mainland and the islands, maps in UTM 32N: terrain and surface model (DHM, read onto a
-1 m grid), the orthophoto (10 cm), the buildings and the land use (GeoDanmark Vektor, no building use) from
+1 m grid), the orthophoto (12.5 cm), the buildings and the land use (GeoDanmark Vektor, no building use) from
 Datafordeler, paths from the OpenStreetMap extract of the country (500 MB); without an answer of the building service
 the buildings come from OpenStreetMap with a `warning:` line. It needs a free Datafordeler API key in the environment variable `FREEMAPPER_DK_TOKEN` (set it only when the
 person gives it; never write it into a file, a message or a request); without it the run stops at the orthophoto with an
