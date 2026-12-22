@@ -1,4 +1,4 @@
-# ADR 0273: Norway, terrain and surface model from Kartverket, the rest from OpenStreetMap
+# ADR 0274: Norway, terrain and surface model from Kartverket, the rest from OpenStreetMap
 
 Status: Accepted, 2026-12-22. Source: [docs/regions/norway-reference.md](../regions/norway-reference.md), checked
 against the live services on 2026-12-22.

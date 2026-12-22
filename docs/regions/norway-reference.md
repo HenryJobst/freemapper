@@ -58,3 +58,14 @@ settled. Until it is, buildings, land use and paths come from OSM.
 5. Other candidates from the catalogue (facet `dataaccess` = `Åpne data`, none read yet): NVDB Vegnett Pluss (roads, download), SR16 forest resource map 16 m, SSB `Bygninger på rutenett`, Riksantikvaren `Freda bygninger` and `SEFRAK-bygninger` (WFS).
 6. Administrative units and monuments: read the type names and test a `GetFeature`.
 7. UTM zone: the WCS serves EPSG:25833 only; a map in zone 32 or 35 needs a warp.
+
+## Status after stage 1 (2026-12-22)
+
+Built and checked end to end on Frognerparken, Oslo (sprint map, UTM 32N):
+
+- Terrain `las_dtm` and surface `las_dom` from `wcs.geonorge.no`, read in 1 km pieces onto a 1 m grid.
+- A tiled TIFF whose tile byte counts (tag 325) are all 0 is an area without laser data and reads as no height.
+- Map CRS by centre longitude: UTM 32N below 12° E, 33N below 18° E, else 34N (UTM 35N is not in freemapper-core yet).
+- No orthophoto and no FKB: both need a GeoID account or a Norge digitalt licence (ADR 0274).
+- Still open: permit notes (Miljødirektoratet, Riksantikvaren, kommuneinfo), point clouds (`hoydedata.no`), the licence
+  wording of the height models, and the open land-use candidates (AR50, NVDB, SR16, Freda bygninger).

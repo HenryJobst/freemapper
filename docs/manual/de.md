@@ -2501,6 +2501,34 @@ OpenStreetMap contributors, ODbL“. Die Lizenzbedingungen der SDFI sind noch ni
 Dienste nennen weder Gebühren noch Einschränkungen. Die [Quellenreferenz](../regions/denmark-reference.md) nennt die
 Dienste (ADR 0270).
 
+### Norwegen
+
+Norwegen ist nutzbar: Gelände und Oberflächenmodell kommen von Kartverket über Geonorge, offen und ohne Schlüssel.
+Gebäude, Wege und Landnutzung kommen aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes
+(etwa 1,4 GB). Eine Karte liegt in ETRS89 / UTM 32N westlich von 12° Ost, in UTM 33N bis 18° Ost und darüber in UTM 34N, je
+nach Kartenmitte. UTM 35N fehlt noch; der äußerste Osten von Finnmark liegt deshalb in Zone 34, mit einem
+Maßstabsfehler unter 0,3 %.
+
+Was jede Quelle liefert:
+
+- **Gelände.** Das Höhenmodell `las_dtm` des Dienstes `hoyde-dtm_somlos` hat 0,25-m-Zellen. freemapper liest es auf das
+  1-m-Raster der Karte, in Stücken von 1 km Kantenlänge.
+- **Oberflächenmodell.** Die Ebene `las_dom` des Dienstes `hoyde-dom_somlos`, auf demselben Raster. Daraus entsteht das nDSM.
+- **Gebäude, Wege, Landnutzung.** Aus OpenStreetMap. Die FKB-Vektordaten von Kartverket gehören zu Norge digitalt und
+  stehen einer Privatperson nicht offen.
+
+Grenzen und Lücken:
+
+- **Kein Luftbild.** Norge i bilder verlangt ein Token aus einem GeoID-Konto, das eine Privatperson nicht bekommt. Die
+  Karte hat keine Luftbild-Vorlage, und der Lauf sagt es in einer Warnzeile.
+- Wo Kartverket nicht geflogen hat, liefert der Dienst leere Kacheln. freemapper liest das als „keine Höhe“. Fehlt jede
+  Höhe im Gebiet, bricht der Lauf ab und nennt das Modell.
+- Noch keine Punktwolken und keine Genehmigungshinweise (`permits` lehnt ein Gebiet in Norwegen ab).
+- Das Kartengebiet muss vollständig in Norwegen liegen.
+
+Quellenangabe: „Kilde: Kartverket“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
+[Quellenreferenz](../regions/norway-reference.md) nennt die Dienste (ADR 0274).
+
 ### Großbritannien
 
 freemapper erstellt Schulhof-, Sprint- und Waldkarten in England, Schottland und Wales.
