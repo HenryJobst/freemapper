@@ -9,6 +9,7 @@
 pub mod denmark;
 pub mod geodanmark;
 pub mod keyed;
+pub mod permits;
 pub mod rasters;
 
 pub use denmark::{register, register_with_hosts, register_with_key};

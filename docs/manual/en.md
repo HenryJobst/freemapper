@@ -2377,7 +2377,11 @@ What each source gives:
 
 Limits and gaps:
 
-- No point clouds yet (no vegetation from laser points) and no permit notes yet: `permits` refuses an area in Denmark.
+- No point clouds yet (no vegetation from laser points).
+- Permit notes (`permits`): the Natura 2000 areas of the Miljøstyrelsen and the protected ancient monuments
+  (fortidsminder) of the Slots- og Kulturstyrelsen, both without a key. The municipalities, the conservation orders
+  (fredninger), the listed buildings and the protection lines around the monuments are missing; the notes say so
+  (ADR 0272).
 - Roads, squares and car parks are drawn from OpenStreetMap; GeoDanmark gives them as centre lines and edges, which
   are not read yet. The service `GEODKV` is on the list of services Datafordeler is phasing out (ADR 0271).
 - The outline is the boundary of OpenStreetMap with about 2300 points; it is coarse at the border to Germany.
