@@ -20,6 +20,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Finland as a preview (ADR 0273): terrain model of 2 m and orthophoto of 0.25 m from the National Land Survey, maps in UTM 35N (ETRS-TM35FIN), buildings and paths from OSM. The key (free, made in the NLS service My Account) goes in `FREEMAPPER_FI_TOKEN`. New: `Fetcher::post_json` for services that start a job by JSON, and the OCAD codes of zones 35 and 36; freemapper-core v0.49.0.
+
 - Denmark, buildings and land use (ADR 0271): the footprints of the buildings and forest, scrub, heath, wetland, lakes and dunes come from the WFS `GEODKV` (GeoDanmark Vektor) of Datafordeler, with the same key. When the service of the buildings does not answer, the map takes the buildings from OpenStreetMap and warns. Roads and squares stay with OpenStreetMap.
 - Denmark as a preview (ADR 0270): terrain and surface model (DHM) and orthophoto (10 cm) from Datafordeler, in ETRS89 / UTM 32N for the whole country. Paths come from OpenStreetMap (extract of 500 MB). It needs a free API key in `FREEMAPPER_DK_TOKEN`, which never reaches a file, message or log. No point clouds and no permit notes yet.
 - README: "Sponsor" badge linking to GitHub Sponsors.

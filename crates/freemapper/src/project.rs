@@ -1525,7 +1525,7 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         // the BEV (ADR 0223, 0228).
         Some(Country::At) => "BEV/Tirol/Wien",
         // No cadastre: the buildings and the land use come from OpenStreetMap.
-        Some(Country::Gb | Country::GbNir) => "OpenStreetMap",
+        Some(Country::Gb | Country::GbNir | Country::Fi) => "OpenStreetMap",
         // The buildings and the land use of GeoDanmark Vektor.
         Some(Country::Dk) => "GeoDanmark",
         Some(Country::Fr) => "IGN",

@@ -81,6 +81,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Portugal\* | usable | Schoolyard, sprint and forest maps for the mainland. You download the terrain model yourself after a free registration. No permit notes yet. [Manual](docs/manual/en.md#portugal), [Examples](examples/international.en.md#portugal) |
 | Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). Laser point clouds of the AHN for the vegetation and permit notes (Natura 2000, monuments, municipalities). [Manual](docs/manual/en.md#netherlands), [Examples](examples/international.en.md#netherlands) |
 | Denmark\* | preview | Schoolyard, sprint and forest maps with terrain model, surface model and orthophoto from Datafordeler. Needs a free API key (`FREEMAPPER_DK_TOKEN`). Buildings and land use from GeoDanmark, paths from OpenStreetMap, no point clouds and no permit notes yet. [Manual](docs/manual/en.md#denmark) |
+| Finland\* | preview | Schoolyard, sprint and forest maps with terrain model (2 m) and orthophoto (25 cm) from the National Land Survey, in UTM 35N. Needs a free API key (`FREEMAPPER_FI_TOKEN`). Buildings and paths from OpenStreetMap, no point clouds and no permit notes yet. [Manual](docs/manual/en.md#finland) |
 
 \* Limitations:
 
@@ -93,6 +94,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Portugal: you download the terrain model yourself after logging in; no surface model, no permit notes.
 - Netherlands: the first map downloads the OpenStreetMap extract of the country (1.35 GB), and the point clouds take minutes per km².
 - Denmark: no map runs without an API key of Datafordeler; the first map downloads the OpenStreetMap extract of the country (500 MB).
+- Finland: no map runs without an API key of the National Land Survey; the first map downloads the OpenStreetMap extract of the country (780 MB).
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 
