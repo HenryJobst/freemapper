@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The buildings of Flanders from the GRB (Grootschalig Referentie Bestand), asked from its WFS in
+//! The buildings of Belgium: Flanders from the GRB (Grootschalig Referentie Bestand), asked from its WFS in
 //! the CRS of the map. The GRB has the outline of every building (`GBG`); it tells nothing about
 //! what a building is used for, and its land use is too patchy to stand for the ground (a
 //! terrain object exists only where someone mapped one), so the land use comes from OpenStreetMap.
@@ -14,6 +14,9 @@ use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use serde_json::{Value, json};
+use std::sync::Arc;
+
+use crate::rasters::{Regions, Territory};
 
 /// The WFS of the GRB.
 pub const GRB_WFS: &str = "https://geo.api.vlaanderen.be/GRB/wfs";
@@ -79,15 +82,16 @@ pub fn buildings(features: &[Value], crs: Crs) -> AlkisPart {
     AlkisPart { features, crs }
 }
 
-/// Every building outline of the GRB inside `bbox`, page by page.
-pub fn fetch_buildings(
+/// Every feature of a WFS list, page by page: `url_of(start)` is the request for the page from
+/// object number `start` on, `service` names the service in the error of a list that never ends.
+pub fn fetch_pages(
     fetcher: &dyn Fetcher,
-    bbox: &BoundingBox,
-    crs: Crs,
+    service: &str,
+    url_of: &dyn Fn(usize) -> String,
 ) -> Result<Vec<Value>, FetchError> {
     let mut out = Vec::new();
     for page in 0..MAX_PAGES {
-        let url = building_url(bbox, crs, page * PAGE);
+        let url = url_of(page * PAGE);
         let features = get_with_retries(fetcher, &url, |body| read_page(body, &url))?;
         let full = features.len() >= PAGE;
         out.extend(features);
@@ -96,7 +100,7 @@ pub fn fetch_buildings(
         }
     }
     Err(FetchError::Http {
-        url: GRB_WFS.to_string(),
+        url: service.to_string(),
         message: format!(
             "the service lists more than {} buildings for the map area",
             MAX_PAGES * PAGE
@@ -104,20 +108,47 @@ pub fn fetch_buildings(
     })
 }
 
-/// The buildings of the GRB, with every request held to the hosts of the adapter's policy.
-pub struct GrbBuildings {
-    pub policy: UrlPolicy,
+/// Every building outline of the GRB inside `bbox`, page by page.
+pub fn fetch_buildings(
+    fetcher: &dyn Fetcher,
+    bbox: &BoundingBox,
+    crs: Crs,
+) -> Result<Vec<Value>, FetchError> {
+    fetch_pages(fetcher, GRB_WFS, &|start| building_url(bbox, crs, start))
 }
 
-impl AlkisSource for GrbBuildings {
+/// The buildings of Belgium: the GRB in Flanders, UrbIS in Brussels, with every request held to
+/// the hosts of the adapter's policy. An area in Wallonia has none (its buildings come from
+/// OpenStreetMap).
+pub struct BelgianBuildings {
+    pub policy: UrlPolicy,
+    pub regions: Arc<Regions>,
+}
+
+impl AlkisSource for BelgianBuildings {
     fn buildings(
         &self,
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
         let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let features = fetch_buildings(&fetcher, &area.bbox, area.crs)?;
-        Ok(buildings(&features, area.crs))
+        let features = match self.regions.one(&area.bbox)? {
+            Territory::Flanders => {
+                buildings(&fetch_buildings(&fetcher, &area.bbox, area.crs)?, area.crs)
+            }
+            Territory::Brussels => crate::brussels::buildings(
+                &crate::brussels::fetch_buildings(&fetcher, &area.bbox, area.crs)?,
+                area.crs,
+            ),
+            Territory::Wallonia => {
+                return Err(FetchError::Http {
+                    url: GRB_WFS.to_string(),
+                    message: "the buildings of Wallonia are not read yet".to_string(),
+                }
+                .into());
+            }
+        };
+        Ok(features)
     }
 
     /// The land use comes from OpenStreetMap.

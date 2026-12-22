@@ -32,17 +32,25 @@ use geo::MapCoords;
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection, GeoJson};
 
-use crate::grb::GrbBuildings;
+use crate::grb::BelgianBuildings;
 use crate::rasters::{BelgianRasters, FLANDERS_WMS, PROVIDER, Regions, Territory};
 
 /// The id of the adapter.
 pub const BELGIUM: &str = "belgium";
 
-/// The hosts of the data: the services of Digitaal Vlaanderen.
-pub const HOSTS: [&str; 1] = ["geo.api.vlaanderen.be"];
+/// The hosts of the data: the services of Digitaal Vlaanderen and UrbIS (Brussels).
+pub const HOSTS: [&str; 3] = [
+    "geo.api.vlaanderen.be",
+    "geoservices-urbis.irisnet.be",
+    "geoservices-vector.irisnet.be",
+];
 
 /// The credit of the data of Flanders: the licence asks for the source.
 pub const CREDIT: &str = "Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)";
+
+/// The credit of the data of Brussels. The services of UrbIS declare CC0 (no conditions for
+/// reuse), so the credit is a courtesy that names the producer and the service.
+pub const CREDIT_BRUSSELS: &str = "Source : UrbIS (Paradigm, Région de Bruxelles-Capitale)";
 
 /// The outlines of the country, of Flanders and of Brussels, WGS 84.
 const OUTLINES: &str = include_str!("../data/belgium.geojson");
@@ -114,7 +122,7 @@ pub struct Belgium {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
-    buildings: GrbBuildings,
+    buildings: BelgianBuildings,
     boundary: MultiPolygon<f64>,
 }
 
@@ -122,6 +130,7 @@ impl Belgium {
     /// The adapter, held to [`HOSTS`] and to `allowed`, the hosts a person allowed for it.
     pub fn new(allowed: &[String]) -> Self {
         let features = outlines();
+        let regions = Arc::new(regions(&features));
         let policy = policy(allowed);
         Self {
             info: RegionInfo {
@@ -157,11 +166,12 @@ impl Belgium {
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
             },
             rasters: GuardedRasters {
-                inner: BelgianRasters::new(regions(&features)),
+                inner: BelgianRasters::new(regions.clone()),
                 policy: policy.clone(),
             },
-            buildings: GrbBuildings {
+            buildings: BelgianBuildings {
                 policy: policy.clone(),
+                regions,
             },
             policy,
             boundary: projected(feature(&features, "belgium"), Crs::Utm33),
@@ -190,14 +200,15 @@ impl RegionAdapter for Belgium {
         Crs::Utm31
     }
 
-    /// The buildings of Flanders from the GRB; there is no land use of a register, it comes from
+    /// The buildings of Flanders from the GRB and of Brussels from UrbIS; there is no land use of a register, it comes from
     /// OpenStreetMap with the paths.
     fn alkis(&self) -> Option<&dyn AlkisSource> {
         Some(&self.buildings)
     }
 
-    /// The buildings come from the GRB where the area lies wholly in Flanders and from
-    /// OpenStreetMap elsewhere (Brussels and Wallonia have services of their own, not read yet).
+    /// The buildings come from the GRB where the area lies wholly in Flanders, from UrbIS where
+    /// it lies wholly in Brussels and from OpenStreetMap elsewhere (Wallonia has a service of its
+    /// own, not read yet).
     fn buildings_from_osm_in(&self, region_bbox: &BoundingBox) -> bool {
         let corners = [
             (region_bbox.min_e, region_bbox.min_n),
@@ -230,11 +241,9 @@ impl RegionAdapter for Belgium {
         else {
             return true;
         };
-        !self
-            .rasters
-            .inner
-            .regions()
-            .wholly_in(&window, Territory::Flanders)
+        let regions = self.rasters.inner.regions();
+        !(regions.wholly_in(&window, Territory::Flanders)
+            || regions.wholly_in(&window, Territory::Brussels))
     }
 
     /// The OSM buildings stand in for a service of buildings that is down.
@@ -242,23 +251,36 @@ impl RegionAdapter for Belgium {
         true
     }
 
-    /// One line for the products of Digitaal Vlaanderen the project holds, with the newest day of
-    /// a download.
+    /// One line for the products of Digitaal Vlaanderen (Flanders) or of UrbIS (Brussels) the
+    /// project holds, with the newest day of a download.
     fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
-        used.rasters_from(PROVIDER)
-            .then(|| {
-                [
-                    used.terrain.map(|r| r.fetched),
-                    used.orthophoto.map(|r| r.fetched),
-                ]
-            })
-            .into_iter()
-            .flatten()
-            .flatten()
-            .max()
-            .map(|day| CreditLine::new(format!("{CREDIT}, {day}")))
-            .into_iter()
-            .collect()
+        if !used.rasters_from(PROVIDER) {
+            return Vec::new();
+        }
+        let area = used
+            .terrain
+            .map(|r| r.bbox)
+            .or_else(|| used.orthophoto.map(|r| r.bbox));
+        let in_brussels = area.is_some_and(|[min_e, min_n, max_e, max_n]| {
+            self.rasters
+                .inner
+                .regions()
+                .at((min_e + max_e) / 2.0, (min_n + max_n) / 2.0)
+                == Some(Territory::Brussels)
+        });
+        [
+            used.terrain.map(|r| r.fetched),
+            used.orthophoto.map(|r| r.fetched),
+        ]
+        .into_iter()
+        .flatten()
+        .max()
+        .map(|day| {
+            let credit = if in_brussels { CREDIT_BRUSSELS } else { CREDIT };
+            CreditLine::new(format!("{credit}, {day}"))
+        })
+        .into_iter()
+        .collect()
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {
@@ -488,7 +510,14 @@ mod tests {
         assert_eq!(be.info().country, Country::Be);
         assert_eq!(be.info().names.en, "Belgium");
         assert_eq!(be.info().names.de, "Belgien");
-        assert_eq!(be.declared().unwrap().hosts, ["geo.api.vlaanderen.be"]);
+        assert_eq!(
+            be.declared().unwrap().hosts,
+            [
+                "geo.api.vlaanderen.be",
+                "geoservices-urbis.irisnet.be",
+                "geoservices-vector.irisnet.be"
+            ]
+        );
         assert_eq!(be.info().coverage, Coverage::Rasters);
         assert!(be.alkis().is_some());
         assert_eq!(be.rasters().unwrap().provider().id.as_str(), "belgium");
@@ -506,11 +535,14 @@ mod tests {
     }
 
     #[test]
-    fn the_buildings_come_from_the_grb_wholly_in_flanders_and_from_osm_elsewhere() {
+    fn the_buildings_come_from_the_grb_or_urbis_wholly_in_a_region_and_from_osm_elsewhere() {
         let be = Belgium::new(&[]);
         assert!(!be.buildings_from_osm_in(&window(50.879, 4.700)), "Leuven");
         assert!(!be.buildings_from_osm_in(&window(51.221, 4.400)), "Antwerp");
-        assert!(be.buildings_from_osm_in(&window(50.847, 4.357)), "Brussels");
+        assert!(
+            !be.buildings_from_osm_in(&window(50.847, 4.357)),
+            "Brussels"
+        );
         assert!(be.buildings_from_osm_in(&window(50.467, 4.867)), "Namur");
         // From Leuven (Flanders) south to Wavre (Wallonia): one area in two regions.
         let (north, south) = (window(50.879, 4.700), window(50.718, 4.610));

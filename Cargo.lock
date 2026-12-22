@@ -1530,6 +1530,7 @@ dependencies = [
  "geo",
  "geo-types",
  "geojson",
+ "image",
  "serde_json",
 ]
 

@@ -9,7 +9,7 @@ use crate::crs::BoundingBox;
 use crate::fetch::{FetchError, write_inside};
 use crate::raster::{GridSpec, Raster};
 
-/// A Float32 GeoTIFF (a WCS answer, a tile) as a raster; its grid comes from ModelTiepoint and
+/// A Float32 (or Float64) GeoTIFF (a WCS answer, a tile) as a raster; its grid comes from ModelTiepoint and
 /// ModelPixelScale (the 25832 answers carry no GeoKeys). NoData (−9999) becomes `NaN`.
 /// Striped and tiled (LVermGeo SH: 256 px tiles) TIFFs are read.
 pub fn decode_float_tiff(bytes: &[u8]) -> Result<Raster<f32>, String> {
@@ -25,20 +25,32 @@ pub fn decode_float_tiff_from(
     let error = |e: tiff::TiffError| e.to_string();
     let mut decoder = tiff::decoder::Decoder::new(reader).map_err(error)?;
     let (width, height) = decoder.dimensions().map_err(error)?;
-    let scale = decoder
-        .get_tag_f64_vec(Tag::ModelPixelScaleTag)
-        .map_err(error)?;
-    let tiepoint = decoder
-        .get_tag_f64_vec(Tag::ModelTiepointTag)
-        .map_err(error)?;
-    let (Some(&pixel), Some(&west), Some(&north)) =
-        (scale.first(), tiepoint.get(3), tiepoint.get(4))
-    else {
-        return Err("GeoTIFF without tiepoint or pixel scale".to_string());
+    // Tiepoint and pixel scale, or the transformation matrix some servers write instead (UrbIS):
+    // the first and the last entry of its first two rows.
+    let (pixel, west, north) = match (
+        decoder.get_tag_f64_vec(Tag::ModelPixelScaleTag),
+        decoder.get_tag_f64_vec(Tag::ModelTiepointTag),
+    ) {
+        (Ok(scale), Ok(tiepoint)) => match (scale.first(), tiepoint.get(3), tiepoint.get(4)) {
+            (Some(&pixel), Some(&west), Some(&north)) => (pixel, west, north),
+            _ => return Err("GeoTIFF without tiepoint or pixel scale".to_string()),
+        },
+        _ => match decoder
+            .get_tag_f64_vec(Tag::Unknown(MODEL_TRANSFORMATION))
+            .ok()
+            .as_deref()
+        {
+            Some(&[pixel, 0.0, 0.0, west, 0.0, _, 0.0, north, ..]) => (pixel, west, north),
+            _ => return Err("GeoTIFF without tiepoint or pixel scale".to_string()),
+        },
     };
     let values = match decoder.read_image() {
         Ok(tiff::decoder::DecodingResult::F32(values)) => values,
-        Ok(_) => return Err("height model is not 32-bit float".to_string()),
+        // UrbIS (Brussels) answers in 64 bits; a height needs no more than 32.
+        Ok(tiff::decoder::DecodingResult::F64(values)) => {
+            values.into_iter().map(|z| z as f32).collect()
+        }
+        Ok(_) => return Err("height model is not 32-bit or 64-bit float".to_string()),
         // `tiff` 0.11.3 refuses some complete LZW chunks ("no lzw end code found", seen on
         // LVermGeo SH edge tiles); read those like libtiff does.
         Err(tiff::TiffError::IoError(e))
@@ -70,6 +82,9 @@ pub fn decode_float_tiff_from(
             .collect(),
     })
 }
+
+/// The GeoTIFF tag ModelTransformation.
+const MODEL_TRANSFORMATION: u16 = 34264;
 
 /// TIFF compression 5.
 const LZW: u16 = 5;
@@ -478,6 +493,39 @@ mod tests {
             width,
             height,
         }
+    }
+
+    /// A 64-bit answer with a transformation matrix instead of tiepoint and pixel scale, as the
+    /// GeoServer of UrbIS writes it, reads as the same raster in 32 bits.
+    #[test]
+    fn a_64_bit_answer_with_a_transformation_matrix_is_read() {
+        use tiff::tags::Tag;
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        {
+            let mut encoder = tiff::encoder::TiffEncoder::new(&mut bytes).unwrap();
+            let mut image = encoder
+                .new_image::<tiff::encoder::colortype::Gray64Float>(3, 2)
+                .unwrap();
+            let matrix = [
+                1.0, 0.0, 0.0, 149_000.0, 0.0, -1.0, 0.0, 170_800.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                0.0, 1.0,
+            ];
+            image
+                .encoder()
+                .write_tag(Tag::Unknown(34264), &matrix[..])
+                .unwrap();
+            image
+                .write_data(&[20.5, 21.0, 0.0, 22.25, 23.0, 24.0])
+                .unwrap();
+        }
+        let raster = decode_float_tiff(&bytes.into_inner()).unwrap();
+        assert_eq!(
+            (raster.grid.west, raster.grid.north, raster.grid.pixel_size),
+            (149_000.0, 170_800.0, 1.0)
+        );
+        assert_eq!((raster.grid.width, raster.grid.height), (3, 2));
+        assert_eq!(raster.get(0, 0), 20.5);
+        assert_eq!(raster.get(2, 1), 24.0);
     }
 
     /// Heights that differ in every pixel, with a NoData pixel.

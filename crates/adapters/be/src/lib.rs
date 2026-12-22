@@ -7,6 +7,7 @@
 //! Terms follow `docs/glossary.md`.
 
 pub mod belgium;
+pub mod brussels;
 pub mod flanders;
 pub mod grb;
 pub mod lambert72;

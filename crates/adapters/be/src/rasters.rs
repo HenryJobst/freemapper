@@ -7,6 +7,7 @@
 
 use std::borrow::Cow;
 use std::path::Path;
+use std::sync::Arc;
 
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
@@ -20,11 +21,14 @@ use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::float_tiff::{require_stored, write_float_raster};
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::GridSpec;
-use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto};
+use freemapper_sources::raster_fetch::{
+    fetch_area_heights, fetch_orthophoto_with, fetch_wms_orthophoto,
+};
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
 use geo::Contains;
 use geo_types::{MultiPolygon, Point};
 
+use crate::brussels;
 use crate::flanders::{self, Model};
 
 /// The id of the provider.
@@ -45,6 +49,12 @@ pub const FLANDERS_WMS: WmsService = WmsService {
 const HEIGHT_MB_PER_KM2: f64 = 5.3;
 /// MB of the orthophoto per km² at 0.2 m, as for the other countries with a JPEG WMS.
 const ORTHOPHOTO_MB_PER_KM2: f64 = 6.8;
+/// MB of the terrain model of UrbIS per km²: Float64 in tiles of 96 px, 0.3 MB per 100 m square
+/// measured, about 30 for a km² with the padding of the tiles.
+const BRUSSELS_HEIGHT_MB_PER_KM2: f64 = 9.0;
+/// MB of the orthophoto of UrbIS per km² at 0.2 m: PNG of four bands, 2.7 MB measured on a
+/// 200 m square of the city centre.
+const BRUSSELS_ORTHOPHOTO_MB_PER_KM2: f64 = 67.0;
 
 /// The regions of Belgium.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -166,14 +176,35 @@ fn fetch_flemish_model(
     Ok(HeightModel::default())
 }
 
+fn fetch_brussels_terrain(
+    fetcher: &dyn Fetcher,
+    mode: FetchMode,
+    bbox: &BoundingBox,
+    crs: Crs,
+    (root, out): (&Path, &Path),
+) -> Result<HeightModel, FetchError> {
+    if mode == FetchMode::Offline {
+        let area = GridSpec::covering(bbox, 1.0).bounds();
+        require_stored(out, &area, brussels::TERRAIN_LABEL)?;
+        return Ok(HeightModel::default());
+    }
+    write_float_raster(
+        &brussels::read_terrain(fetcher, bbox, crs)?,
+        root,
+        out,
+        brussels::TERRAIN_SOURCE,
+    )?;
+    Ok(HeightModel::default())
+}
+
 /// The rasters of Belgium: requested for the area and stored in the project folder.
 pub struct BelgianRasters {
     info: ProviderInfo,
-    regions: Regions,
+    regions: Arc<Regions>,
 }
 
 impl BelgianRasters {
-    pub fn new(regions: Regions) -> Self {
+    pub fn new(regions: Arc<Regions>) -> Self {
         Self {
             info: ProviderInfo {
                 id: AdapterId::built_in(PROVIDER),
@@ -190,16 +221,52 @@ impl BelgianRasters {
         &self.regions
     }
 
+    /// The rasters of an area in Brussels: the orthophoto and the terrain model of UrbIS. UrbIS
+    /// has no surface model, so none is read, and a stored one of another area goes.
+    fn fetch_brussels(
+        env: &mut AdapterEnv<'_>,
+        project: &mut dyn RasterProject,
+        bbox: &BoundingBox,
+    ) -> Result<(), AdapterError> {
+        let (fetcher, mode) = (env.fetcher, env.mode);
+        let crs = project.crs();
+        project.records().tiles.clear();
+        project.records().ndsm_tiles.clear();
+        let flight = || None;
+        fetch_orthophoto_with(
+            env,
+            project,
+            bbox,
+            ("WCS", "UrbIS (Brussels)", &flight, None),
+            &|fetcher, bbox, root, out| brussels::fetch_orthophoto(fetcher, bbox, crs, root, out),
+        )?;
+        let root = project.dir().to_path_buf();
+        let skipped = std::mem::replace(&mut env.skip_surface, true);
+        let result = fetch_area_heights(
+            env,
+            project,
+            bbox,
+            "belgium",
+            (brussels::TERRAIN_LABEL, brussels::TERRAIN_LABEL),
+            &mut |_, out: &Path, _progress: &mut dyn FnMut(Note)| {
+                fetch_brussels_terrain(fetcher, mode, bbox, crs, (&root, out))
+            },
+            &mut |_, _, _, _| {},
+        );
+        env.skip_surface = skipped;
+        result
+    }
+
     /// The region of the area, and an error for one that has no services here yet.
     fn region(&self, bbox: &BoundingBox) -> Result<Territory, FetchError> {
         let region = self.regions.one(bbox)?;
-        if region == Territory::Flanders {
+        if region != Territory::Wallonia {
             return Ok(region);
         }
         Err(FetchError::Http {
             url: flanders::DHMV_WCS.to_string(),
             message: format!(
-                "the rasters of {} are not read yet; only Flanders is",
+                "the rasters of {} are not read yet; only Flanders and Brussels are",
                 region.label()
             ),
         })
@@ -219,9 +286,12 @@ impl RasterBackend for BelgianRasters {
         project: &mut dyn RasterProject,
         bbox: &BoundingBox,
     ) -> Result<(), AdapterError> {
-        self.region(bbox)?;
+        let region = self.region(bbox)?;
         let (fetcher, mode) = (env.fetcher, env.mode);
         let crs = project.crs();
+        if region == Territory::Brussels {
+            return Self::fetch_brussels(env, project, bbox);
+        }
         project.records().tiles.clear();
         project.records().ndsm_tiles.clear();
         // The service names no flight date; a stored image is renewed after 30 days.
@@ -265,6 +335,20 @@ impl RasterBackend for BelgianRasters {
             part,
             store: Store::Project,
         };
+        if self.regions.one(&area.map_bbox).ok() == Some(Territory::Brussels) {
+            return vec![
+                item(
+                    "UrbIS terrain model (Altitude 2019)",
+                    BRUSSELS_HEIGHT_MB_PER_KM2,
+                    Part::Terrain,
+                ),
+                item(
+                    "UrbIS orthophoto",
+                    BRUSSELS_ORTHOPHOTO_MB_PER_KM2,
+                    Part::Orthophoto,
+                ),
+            ];
+        }
         vec![
             item(
                 "Digitaal Vlaanderen terrain model (DHMV II DTM)",
