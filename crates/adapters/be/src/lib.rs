@@ -6,5 +6,9 @@
 //!
 //! Terms follow `docs/glossary.md`.
 
+pub mod belgium;
 pub mod flanders;
 pub mod lambert72;
+pub mod rasters;
+
+pub use belgium::{register, register_with_hosts};

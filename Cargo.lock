@@ -1522,9 +1522,13 @@ dependencies = [
 name = "freemapper-adapters-be"
 version = "0.37.0"
 dependencies = [
+ "chrono",
  "freemapper-adapter-api",
  "freemapper-georef",
  "freemapper-sources",
+ "geo",
+ "geo-types",
+ "geojson",
 ]
 
 [[package]]
