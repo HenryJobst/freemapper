@@ -7,7 +7,7 @@
 //!
 //! A box is asked as `bbox=lat,lon,lat,lon,urn:ogc:def:crs:EPSG::4326`; with `srsName=EPSG:4326`
 //! the shapes come back longitude first. One request reads a whole layer of the map area: at most
-//! [`MAX_FEATURES`] features.
+//! 10 000 features.
 
 use std::path::Path;
 
