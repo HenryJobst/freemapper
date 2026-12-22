@@ -6,14 +6,16 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.en.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-5000%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-255k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-5100%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-265k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-260%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-270%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
-[![AI effort (Claude API): $4,808](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%244%2C808-8A2BE2)](docs/ai-cost/history.csv)
+[![AI effort (Claude API): $4,864](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%244%2C864-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
+
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
 
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Training map of Viktoriapark, Berlin-Kreuzberg, made by freemapper" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (sprint 1:4000), made by freemapper from open data. The image is the training map, ready to print and run on; click for the full size, or take the <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> to print. The <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">check print</a> shows every candidate true to position; more under <a href="examples/README.en.md">examples</a>.</sub></p>
 
@@ -77,7 +79,8 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Spain\* | usable | Schoolyard, sprint and forest maps for mainland Spain, the Balearic and the Canary Islands with data from the IGN. The 2 m terrain is an optional manual download, otherwise a 5 m model applies. No permit notes yet. [Manual](docs/manual/en.md#spain), [Examples](examples/international.en.md#spain) |
 | Northern Ireland\* | usable | Schoolyard, sprint and forest maps with terrain from LiDAR where it was flown, otherwise from a coarse 50 m model. No orthophoto, permit notes available. [Manual](docs/manual/en.md#northern-ireland), [Examples](examples/international.en.md#northern-ireland) |
 | Portugal\* | usable | Schoolyard, sprint and forest maps for the mainland. You download the terrain model yourself after a free registration. No permit notes yet. [Manual](docs/manual/en.md#portugal), [Examples](examples/international.en.md#portugal) |
-| Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). No point clouds and no permit notes yet. [Manual](docs/manual/en.md#netherlands), [Examples](examples/international.en.md#netherlands) |
+| Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). Laser point clouds of the AHN for the vegetation and permit notes (Natura 2000, monuments, municipalities). [Manual](docs/manual/en.md#netherlands), [Examples](examples/international.en.md#netherlands) |
+| Denmark\* | preview | Schoolyard, sprint and forest maps with terrain model, surface model and orthophoto from Datafordeler. Needs a free API key (`FREEMAPPER_DK_TOKEN`). Buildings and land use from GeoDanmark, paths from OpenStreetMap, no point clouds and no permit notes yet. [Manual](docs/manual/en.md#denmark) |
 
 \* Limitations:
 
@@ -88,7 +91,8 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Spain: the 5 m terrain is the fallback. Optional 2 m MDT02 and MDS02 files can be downloaded manually for mainland Spain and the Balearic Islands; second-coverage tiles can fill uncovered map cells. No permit notes.
 - Northern Ireland: no aerial imagery, buildings only from OpenStreetMap; away from the LiDAR areas only coarse 50 m terrain.
 - Portugal: you download the terrain model yourself after logging in; no surface model, no permit notes.
-- Netherlands: no point clouds for the vegetation, no permit notes; the first map downloads the OpenStreetMap extract of the country (1.35 GB).
+- Netherlands: the first map downloads the OpenStreetMap extract of the country (1.35 GB), and the point clouds take minutes per km².
+- Denmark: no map runs without an API key of Datafordeler; the first map downloads the OpenStreetMap extract of the country (500 MB).
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 
@@ -488,6 +492,10 @@ selection in the browser and returns its address; after saving, continue with st
 after the user agreed; the assistant then restarts the server.
 
 Then open the `.omap` file in the project folder with OpenOrienteering Mapper.
+
+## Support the project
+
+freemapper is free and stays free. It is developed with AI models. I pay for ongoing subscriptions at Anthropic and ChatGPT for that. The "AI effort" badge above does not show those costs; it shows what the same usage would cost if billed per token. If you use the project and want to contribute, you can do so through [GitHub Sponsors](https://github.com/sponsors/HenryJobst), once or monthly. It is voluntary; no feature depends on it.
 
 ## Licence and attribution
 

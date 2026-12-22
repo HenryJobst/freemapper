@@ -874,8 +874,10 @@ of the object. A one-way way carries the note `mtbo-access=one direction only, a
 `against`); it names the direction of the OSM way, and `freemapper:source_id` names the way. A way with
 no open direction, a value that cannot be read or a condition without a rule stays for survey.
 Background features use the symbols of the selected map kind. The symbol set also holds 502.1 (unpaved road),
-823 (track end point), 824 to 826 (areas where off-track riding is permitted), 827 to 830 (narrow rides) and
-841 (one-way chevron) for you to place in Mapper; the map build does not draw them.
+823 (track end point), 824 to 826 (areas where off-track riding is permitted) and 827 to 830 (narrow rides)
+for you to place in Mapper; the map build does not draw them. The build places the one-way chevron 841 on
+one-way ways. The brown point symbols (109 to 112, 113.1, 113.6 and 115) carry a white mask of 0.1 mm, which
+ISMTBOM asks for under them on the areas 824 and 826; it is not seen on white, yellow or green.
 
 Ways that reference an OSM barrier node, such as a gate, cycle barrier or bollard tagged
 `bicycle=no`, also go to the paths candidates. The candidate carries the node ID and its relevant
@@ -2295,7 +2297,7 @@ Quirks of the data:
   its edges would be too coarse.
 - There is no surface model, and there are no point clouds or permit notes yet: `freemapper permits` refuses an
   area in Portugal.
-- No example maps yet.
+- Example maps show the [upper town of Coimbra and the Serra de Sintra](../../examples/international.en.md#portugal).
 
 The map area must lie wholly in Portugal. The outline follows the border loosely; an area close to the Spanish
 border touches both countries and is refused. Credits: “Fonte: Direção-Geral do Território (DGT), CC BY 4.0” with the
@@ -2312,6 +2314,15 @@ and roads of the BGT (CC0). Paths come from OpenStreetMap; freemapper downloads 
 
 What each source gives:
 
+- **Point clouds.** The laser points of the AHN are not on PDOK. They lie as Potree octrees on `basisdata.nl`
+  (AHN5, where it has flown the area, else AHN4), and that host sends every file on to the object store
+  `fsn1.your-objectstorage.com`; both hosts are named by the adapter. freemapper reads only the nodes under the map,
+  converts them from RD New to UTM 31 (0.1 m off at most, which is far below a 5 m cell of the vegetation) and keeps
+  them as LAZ tiles in the cache. The AHN does not tell vegetation from other objects; classes 1 (everything above
+  the ground that is not a building) and 2 (ground) are used, and overhead cables and structures are left out. A
+  town of 1 km² reads about 560 MB and takes several minutes, an open area less; the cache keeps about 40 MB per
+  km². `--content-set vegetation=off` leaves the clouds out. How well the thresholds of the green classes fit Dutch
+  forest is not checked; `--green-thresholds` changes them.
 - **Terrain.** The AHN has a model of the ground (DTM) and one of the surface (DSM) in 0.5 m cells. freemapper reads
   both onto the 1 m grid of the map. The DTM has no height under buildings and other objects; freemapper fills those
   holes from the edge inwards up to 50 m, so contours do not break at a house. The sea and what lies abroad stay
@@ -2328,8 +2339,8 @@ What each source gives:
 
 Points to know:
 
-- There are no point clouds, so the vegetation of a forest map has no laser candidates, and there are no permit
-  notes yet: `freemapper permits` refuses an area in the Netherlands.
+- The vegetation comes from the laser points of the AHN (see below). Permit notes: see
+  [Permit notes in the Netherlands](#permit-notes-in-the-netherlands).
 - A map in the Lower Saxony or North Rhine-Westphalia at the border asks the cadastre of the Netherlands too, and
   the rasters end at the border (the map says so in a warning).
 - The BGT answers only current objects; freemapper asks for them in degrees, because the service has no UTM 31.
@@ -2339,6 +2350,42 @@ The map area must lie wholly in the Netherlands. The outline is the land boundar
 about 25 m. Credits: “Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland)” with the day the data were
 read, and “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/netherlands-reference.md) names the
 services and the licence terms (ADR 0262).
+
+### Denmark
+
+Denmark is a preview: the terrain model, the surface model and the orthophoto come from Datafordeler, the data portal
+of the Agency for Data Supply and Infrastructure (SDFI). Buildings and land use come from GeoDanmark, also from
+Datafordeler. Paths come from OpenStreetMap; freemapper downloads the extract of the country for that once (about
+500 MB). A map lies in ETRS89 / UTM 32N for the
+whole country, Bornholm included, where UTM 32N still holds (the scale error stays under 0.2 %).
+
+**Nothing runs without a key.** Datafordeler asks for a free API key. You make it at <https://datafordeler.dk> (IT
+systems, API key) and set it in the environment variable `FREEMAPPER_DK_TOKEN`. freemapper writes it into no file,
+message, log or project file. A new key counts only after about 15 minutes and at first not on every server: single
+requests still answer “Unrecognized Authentication key”; after a few minutes that stops.
+
+What each source gives:
+
+- **Terrain.** The DHM has a model of the ground (`dhm_terraen`) and one of the surface (`dhm_overflade`) in 0.4 m
+  cells. freemapper reads both onto the 1 m grid of the map, in pieces of 1 km. The ground model has a height under
+  buildings. The sea stays empty.
+- **Orthophoto.** The GeoDanmark orthophoto of the spring flight, the layer `orto_foraar_10` at 10 cm.
+- **Buildings and land use.** The WFS of GeoDanmark Vektor gives the footprints of the buildings, and forest, scrub
+  (shelter belts too), heath, wetland, lakes and sand dunes. GeoDanmark names no use of a building (that is in the
+  BBR); they appear as buildings of no known function. When the service of the buildings does not answer, freemapper
+  takes the buildings from OpenStreetMap and says so in a warning line.
+
+Limits and gaps:
+
+- No point clouds yet (no vegetation from laser points) and no permit notes yet: `permits` refuses an area in Denmark.
+- Roads, squares and car parks are drawn from OpenStreetMap; GeoDanmark gives them as centre lines and edges, which
+  are not read yet. The service `GEODKV` is on the list of services Datafordeler is phasing out (ADR 0271).
+- The outline is the boundary of OpenStreetMap with about 2300 points; it is coarse at the border to Germany.
+- The map area must lie wholly in Denmark, without Greenland and the Faroe Islands.
+
+Credit: “Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)” with the day the data were read, and “©
+OpenStreetMap contributors, ODbL”. The licence terms of the SDFI are not yet confirmed by the agency; the services
+state no fees and no constraints. The [source reference](../regions/denmark-reference.md) names the services (ADR 0270).
 
 ### Great Britain
 
@@ -2454,6 +2501,25 @@ so for every area in Austria, so that nobody reads "no monuments", name the regi
 (Landeskonservatorat) as the place to ask, and point out that the destruction or alteration of a protected monument
 needs a permit. Not read: water protection areas and protected forests; the hints on forest owners and roads are
 missing too.
+
+#### Permit notes in the Netherlands
+
+For an area in the Netherlands the notes come from three services of PDOK on `service.pdok.nl`, open without an
+account (ADR 0268), not from the BfN and the BKG:
+
+- **Natura 2000 areas** of the RVO (public domain mark), for habitats and birds together, with their names. The
+  national parks and nature reserves outside Natura 2000, the Nature Network Netherlands and the protected nature
+  monuments are not in the data.
+- **Monuments** of the RCE (CC BY 4.0): national monuments (rijksmonumenten), protected townscapes and villages
+  (beschermd stads- of dorpsgezicht) and world heritage, each with a link to its entry. Monuments of a province or a
+  municipality and archaeological sites are not in the data, and a map reads at most 10 000 monuments.
+- **Administrative units**: province and municipality from the area divisions of the CBS (CC BY 4.0), with the CBS code.
+
+The hints name the Environment Act (Omgevingswet) for the permit or the assessment a Natura 2000 area can need, with the
+province as the usual competent authority, the environmental permit (omgevingsvergunning) of the municipality for work
+on a national monument, the owners of forest on a forest map and the event permit (evenementenvergunning) of the mayor
+under the general local bylaw (APV). They cite no articles and do not show which rule applies to a given place. There is
+no open source for the owners of forest.
 
 #### Permit notes in France
 

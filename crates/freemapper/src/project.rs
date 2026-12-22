@@ -248,31 +248,16 @@ pub enum MapKind {
     Forest,
 }
 
-/// The sport controls how routes are drawn, independently of the kind of map.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Sport {
-    #[default]
-    Foot,
-    Mtbo,
+pub use freemapper_contract::Sport;
+
+/// What freemapper adds to the [`Sport`] of the contract: the default scale of a sport and kind.
+pub trait SportScale {
+    /// The default for one sport and kind can be overridden without changing either range.
+    fn default_scale(self, kind: MapKind) -> u32;
 }
 
-impl Sport {
-    pub const ALL: [Self; 2] = [Self::Foot, Self::Mtbo];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Foot => "foot",
-            Self::Mtbo => "mtbo",
-        }
-    }
-
-    pub fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|sport| sport.name() == name)
-    }
-
-    /// The default for one sport and kind can be overridden without changing either range.
-    pub fn default_scale(self, kind: MapKind) -> u32 {
+impl SportScale for Sport {
+    fn default_scale(self, kind: MapKind) -> u32 {
         let key = format!(
             "FREEMAPPER_DEFAULT_SCALE_{}_{}",
             self.name().to_ascii_uppercase(),
@@ -1539,7 +1524,10 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         // No cadastre: the buildings come from the services of Tirol and Vienna, elsewhere from
         // the BEV (ADR 0223, 0228).
         Some(Country::At) => "BEV/Tirol/Wien",
+        // No cadastre: the buildings and the land use come from OpenStreetMap.
         Some(Country::Gb | Country::GbNir) => "OpenStreetMap",
+        // The buildings and the land use of GeoDanmark Vektor.
+        Some(Country::Dk) => "GeoDanmark",
         Some(Country::Fr) => "IGN",
         Some(Country::Es) => "INSPIRE",
         // The land cover COS of the DGT; the buildings come from OpenStreetMap.

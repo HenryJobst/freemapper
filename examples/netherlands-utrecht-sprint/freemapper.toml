@@ -37,3 +37,19 @@ bbox = [644769.91, 5772773.142, 645709.794, 5773508.783]
 [surface]
 fetched = "2026-12-20"
 bbox = [644769.91, 5772773.142, 645709.794, 5773508.783]
+
+[[point_clouds]]
+tile = "ahn5-644-5772-w7s7e10n10"
+url = "https://basisdata.nl/hwh-ahn/AHN_POTREE/AHN5/pointclouds/octree.bin"
+
+[[point_clouds]]
+tile = "ahn5-644-5773-w7s0e10n6"
+url = "https://basisdata.nl/hwh-ahn/AHN_POTREE/AHN5/pointclouds/octree.bin"
+
+[[point_clouds]]
+tile = "ahn5-645-5772-w0s7e8n10"
+url = "https://basisdata.nl/hwh-ahn/AHN_POTREE/AHN5/pointclouds/octree.bin"
+
+[[point_clouds]]
+tile = "ahn5-645-5773-w0s0e8n6"
+url = "https://basisdata.nl/hwh-ahn/AHN_POTREE/AHN5/pointclouds/octree.bin"

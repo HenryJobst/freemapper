@@ -6,14 +6,16 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-5000%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-255k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-5100%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-265k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-260%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-270%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
-[![KI-Aufwand (Claude API): 4.808 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-4.808%20%24-8A2BE2)](docs/ai-cost/history.csv)
+[![KI-Aufwand (Claude API): 4.864 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-4.864%20%24-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
+
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
 
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Trainingskarte Viktoriapark, Berlin-Kreuzberg, von freemapper erzeugt" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (Sprint 1:4000), von freemapper aus offenen Daten erzeugt. Das Bild ist die Trainingskarte, die man so drucken und laufen kann; ein Klick zeigt sie in voller Größe, als <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> zum Drucken. Der <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">Prüfausdruck</a> zeigt alle Kandidaten lagetreu; mehr unter <a href="examples/README.md">Beispiele</a>.</sub></p>
 
@@ -80,7 +82,8 @@ in OOM oder OCAD.
 | Spanien\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland, die Balearen und die Kanarischen Inseln mit Daten des IGN. Das 2-m-Gelände lädt man optional von Hand, sonst gilt ein 5-m-Modell. Noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#spanien), [Beispiele](examples/international.md#spanien) |
 | Nordirland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände aus LiDAR, wo es beflogen wurde, sonst aus einem groben 50-m-Modell. Kein Luftbild, Genehmigungshinweise vorhanden. [Handbuch](docs/manual/de.md#nordirland), [Beispiele](examples/international.md#nordirland) |
 | Portugal\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland. Das Geländemodell lädt man nach einer kostenlosen Anmeldung selbst herunter. Noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#portugal), [Beispiele](examples/international.md#portugal) |
-| Niederlande\* | nutzbar | Schulhof-, Sprint- und Waldkarten für die europäischen Niederlande mit offenen Daten von PDOK (ohne Schlüssel). Noch ohne Punktwolken und Genehmigungshinweise. [Handbuch](docs/manual/de.md#niederlande), [Beispiele](examples/international.md#niederlande) |
+| Niederlande\* | nutzbar | Schulhof-, Sprint- und Waldkarten für die europäischen Niederlande mit offenen Daten von PDOK (ohne Schlüssel). Mit Laser-Punktwolken des AHN für die Vegetation und Genehmigungshinweisen (Natura 2000, Denkmäler, Gemeinden). [Handbuch](docs/manual/de.md#niederlande), [Beispiele](examples/international.md#niederlande) |
+| Dänemark\* | Vorschau | Schulhof-, Sprint- und Waldkarten mit Gelände, Oberflächenmodell und Luftbild von Datafordeler. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_DK_TOKEN`). Gebäude und Landnutzung von GeoDanmark, Wege aus OpenStreetMap, noch ohne Punktwolken und Genehmigungshinweise. [Handbuch](docs/manual/de.md#dänemark) |
 
 \* Einschränkungen:
 
@@ -91,7 +94,8 @@ in OOM oder OCAD.
 - Spanien: Das 5-m-Gelände dient als Ersatz. Optionale 2-m-MDT02- und MDS02-Dateien können für Festland und Balearen manuell geladen werden; Kacheln der zweiten Abdeckung füllen nicht abgedeckte Kartenbereiche. Keine Genehmigungshinweise.
 - Nordirland: kein Luftbild, Gebäude nur aus OpenStreetMap; abseits der LiDAR-Gebiete nur grobes 50-m-Gelände.
 - Portugal: das Geländemodell lädt man nach einer Anmeldung selbst herunter; kein Oberflächenmodell, keine Genehmigungshinweise.
-- Niederlande: keine Punktwolken für die Vegetation, keine Genehmigungshinweise; die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,35 GB).
+- Niederlande: die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,35 GB), und die Punktwolken brauchen Minuten je km².
+- Dänemark: ohne API-Schlüssel von Datafordeler läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (500 MB).
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 
@@ -505,6 +509,10 @@ fertig, liefert `project_status` den Text von `permits.md` mit. `start_pipeline`
 `confirm: true`, nachdem die Nutzerin oder der Nutzer zugestimmt hat; danach startet der Assistent den Server neu.
 
 Danach öffnet man die `.omap`-Datei im Projektordner mit OpenOrienteering Mapper.
+
+## Projekt unterstützen
+
+freemapper ist frei und bleibt es. Die Entwicklung läuft mit KI-Modellen. Dafür zahle ich laufende Abonnements bei Anthropic und ChatGPT. Das Badge „KI-Aufwand“ oben zeigt nicht diese Kosten, sondern was dieselbe Nutzung bei Abrechnung nach Token kosten würde. Wer das Projekt nutzt und etwas beitragen möchte, kann es über [GitHub Sponsors](https://github.com/sponsors/HenryJobst) tun, einmalig oder monatlich. Das ist freiwillig; der Funktionsumfang hängt nicht davon ab.
 
 ## Lizenz und Namensnennung
 

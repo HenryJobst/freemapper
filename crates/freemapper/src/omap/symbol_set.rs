@@ -68,6 +68,10 @@ const ISMTBOM_RIDING_ADDITIONS: &str =
 /// ISMTBOM 2022 Rev. 4 orange (60 % magenta, 100 % yellow) of the symbols where riding is
 /// permitted (824 to 830), appended behind all other colours of the set.
 const MTBO_ORANGE_COLOUR: &str = r#"<color priority="{priority}" name="Orange for riding permission" c="0" m="0.6" y="1" k="0" opacity="1"><spotcolors knockout="true"><namedcolor>ORANGE</namedcolor></spotcolors><cmyk method="custom"/><rgb method="cmyk" r="1" g="0.4" b="0"/></color>"#;
+/// The white of the mask under brown point symbols (ISMTBOM 824 and 826, ADR 0267): a knockout of
+/// the orange, which comes next in the colour table, so that it lies above the orange and below
+/// every other colour.
+const MTBO_MASK_COLOUR: &str = r#"<color priority="{priority}" name="White mask for riding permission" c="0" m="0" y="0" k="0" opacity="1"><spotcolors knockout="true"><component factor="0" spotcolor="{next}"/></spotcolors><cmyk method="spotcolor"/><rgb method="spotcolor" r="1" g="1" b="1"/></color>"#;
 const ISOM_ALIASES: &str = include_str!("../../../../assets/symbol-sets/isom-aliases.toml");
 
 /// `isom-aliases.toml`.
@@ -251,26 +255,39 @@ impl SymbolSet {
             &(180.0 * enlargement).round().to_string(),
         );
         base.scale_denominator = scale;
+        // ISOM keeps a hidden 502.1 for migration from ISOM2000; ISMTBOM 2022 gives the code to
+        // the unpaved road, and a code must name one symbol only (ADR 0269).
+        base.symbols_xml = without_symbol(&base.symbols_xml, "502.1");
+        // The code table still holds the old ids; adding nothing reads the symbols again.
+        base = base.with_additions("");
         let additions = enlarge_symbols(ISMTBOM_ADDITIONS, enlargement)
             .expect("embedded MTBO symbols are valid XML");
         base.with_additions(&additions).with_mtbo_riding_symbols(
             enlargement,
-            [("black", 2), ("purple", 7), ("white", 4)],
+            [("black", 2), ("purple", 7), ("white", 4), ("brown", 6)],
             (11, 14),
         )
     }
 
     /// This set plus the riding symbols of ISMTBOM 2022 Rev. 4 beside 815–822: the unpaved road
     /// 502.1, the track end 823, the areas and narrow rides where riding is permitted (824 to
-    /// 830) and the one-way chevron 841. `colours` names the base set's black, purple (under
-    /// black) and white (a knockout); `road` is its fill and border of the paved road 502.
+    /// 830) and the one-way chevron 841, and the white mask under its brown point symbols (ADR
+    /// 0267). `colours` names the base set's black, purple (under black), white (a knockout) and
+    /// brown; `road` is its fill and border of the paved road 502.
     fn with_mtbo_riding_symbols(
         &self,
         enlargement: f64,
-        colours: [(&str, usize); 3],
+        colours: [(&str, usize); 4],
         road: (usize, usize),
     ) -> Self {
-        let (set, orange) = self.with_colour(MTBO_ORANGE_COLOUR);
+        let (set, mask) = self.with_colour(MTBO_MASK_COLOUR);
+        let (mut set, orange) = set.with_colour(MTBO_ORANGE_COLOUR);
+        let brown = colours
+            .iter()
+            .find_map(|&(name, index)| (name == "brown").then_some(index))
+            .expect("the base set names its brown");
+        let margin = (100.0 * enlargement).round() as i64;
+        set.symbols_xml = super::mask::with_white_mask(&set.symbols_xml, brown, mask, margin);
         let mut xml = ISMTBOM_RIDING_ADDITIONS
             .replace("{orange}", &orange.to_string())
             .replace("{road_fill}", &road.0.to_string())
@@ -317,7 +334,7 @@ impl SymbolSet {
             .expect("embedded MTBO symbols are valid XML");
         self.with_additions(&additions).with_mtbo_riding_symbols(
             enlargement,
-            [("black", 2), ("purple", 5), ("white", 4)],
+            [("black", 2), ("purple", 5), ("white", 4), ("brown", 8)],
             (13, 2),
         )
     }
@@ -404,7 +421,9 @@ impl SymbolSet {
         let count: usize = first_attribute_after(&self.colors_xml, "<colors ", "count")
             .and_then(|c| c.parse().ok())
             .expect("colours fragment has a count");
-        let colour = colour.replace("{priority}", &count.to_string());
+        let colour = colour
+            .replace("{priority}", &count.to_string())
+            .replace("{next}", &(count + 1).to_string());
         let closing = self
             .colors_xml
             .rfind("</colors>")
@@ -567,6 +586,76 @@ impl SymbolSet {
     }
 }
 
+/// `xml` without the first plain `<symbol …>…</symbol>` of `code` (one that holds no other
+/// symbol), with the `count` of `<symbols>` lowered by one and the ids above the removed one
+/// closed up. Mapper reads the id of a symbol as its place in the list, so a gap would make every
+/// `<part symbol="…"/>` of a combined symbol point one symbol too far (ADR 0269). Unchanged when
+/// there is none.
+fn without_symbol(xml: &str, code: &str) -> String {
+    let Some(at) = xml.find(&format!(r#" code="{code}" name=""#)) else {
+        return xml.to_string();
+    };
+    let Some(start) = xml[..at].rfind("<symbol ") else {
+        return xml.to_string();
+    };
+    let Some(len) = xml[at..].find("</symbol>") else {
+        return xml.to_string();
+    };
+    let removed: u32 = first_attribute_after(&xml[start..], "<symbol ", "id")
+        .and_then(|id| id.parse().ok())
+        .expect("a symbol has a numeric id");
+    let mut end = at + len + "</symbol>".len();
+    if xml[end..].starts_with('\n') {
+        end += 1;
+    }
+    let count: usize = first_attribute_after(xml, "<symbols ", "count")
+        .and_then(|c| c.parse().ok())
+        .expect("symbols fragment has a count");
+    let rest = format!("{}{}", &xml[..start], &xml[end..]).replacen(
+        &format!(r#"<symbols count="{count}""#),
+        &format!(r#"<symbols count="{}""#, count - 1),
+        1,
+    );
+    let ids = shift_numbers(&rest, r#"<symbol "#, r#" id=""#, removed);
+    shift_numbers(&ids, r#"<part symbol=""#, "", removed)
+}
+
+/// `xml` with each number after `tag` (and then `attribute`, within that tag) above `removed`
+/// lowered by one.
+fn shift_numbers(xml: &str, tag: &str, attribute: &str, removed: u32) -> String {
+    let mut out = String::with_capacity(xml.len());
+    let mut rest = xml;
+    while let Some(at) = rest.find(tag) {
+        let tag_end = rest[at..].find('>').map_or(rest.len(), |e| at + e);
+        let head = &rest[at..tag_end];
+        let from = at + tag.len();
+        let (done, tail) = rest.split_at(from);
+        out.push_str(done);
+        let pattern = if attribute.is_empty() {
+            Some(0)
+        } else {
+            head.find(attribute)
+                .map(|a| a + attribute.len() - tag.len())
+        };
+        let Some(offset) = pattern else {
+            rest = tail;
+            continue;
+        };
+        let (before, number_and_rest) = tail.split_at(offset);
+        out.push_str(before);
+        let digits = number_and_rest
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(number_and_rest.len());
+        match number_and_rest[..digits].parse::<u32>() {
+            Ok(n) if n > removed => out.push_str(&(n - 1).to_string()),
+            _ => out.push_str(&number_and_rest[..digits]),
+        }
+        rest = &number_and_rest[digits..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Value of attribute `name` in the first tag at or after the first occurrence of `anchor`.
 fn first_attribute_after<'a>(xml: &'a str, anchor: &str, name: &str) -> Option<&'a str> {
     let (start, end) = attribute_range_after(xml, anchor, name)?;
@@ -611,6 +700,88 @@ pub(crate) fn attribute(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn every_code_of_the_mtbo_forest_set_names_one_symbol() {
+        let set = SymbolSet::ismtbom_2022(10_000, 1.5);
+        let xml = &set.symbols_xml;
+        let wide = xml.matches(r#" code="502.1" name=""#).count();
+        assert_eq!(wide, 1, "502.1 is the unpaved road of ISMTBOM only");
+        assert!(xml.contains(r#" code="502.1" name="Wide unpaved road, fast riding""#));
+        let declared: usize = first_attribute_after(xml, "<symbols ", "count")
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert_eq!(declared, xml.matches("<symbol type=").count() - nested(xml));
+    }
+
+    /// Symbols inside a combined symbol: the `private` parts and the dash and pattern symbols.
+    fn nested(xml: &str) -> usize {
+        xml.matches("<symbol type=").count() - top_level(xml)
+    }
+
+    fn top_level(xml: &str) -> usize {
+        xml.lines()
+            .filter(|l| l.starts_with("<symbol type="))
+            .count()
+    }
+
+    #[test]
+    fn without_symbol_drops_it_counts_one_less_and_closes_up_the_ids() {
+        let xml = "<symbols count=\"3\" id=\"set 7\">\n<symbol type=\"2\" id=\"0\" code=\"a\" name=\"A\"><x/></symbol>\n<symbol type=\"2\" id=\"1\" code=\"b\" name=\"B\"><x/></symbol>\n<symbol type=\"16\" id=\"2\" code=\"c\" name=\"C\"><combined_symbol parts=\"2\"><part symbol=\"0\"/><part symbol=\"2\"/></combined_symbol></symbol>\n</symbols>";
+        let out = without_symbol(xml, "b");
+        assert_eq!(
+            out,
+            "<symbols count=\"2\" id=\"set 7\">\n<symbol type=\"2\" id=\"0\" code=\"a\" name=\"A\"><x/></symbol>\n<symbol type=\"16\" id=\"1\" code=\"c\" name=\"C\"><combined_symbol parts=\"2\"><part symbol=\"0\"/><part symbol=\"1\"/></combined_symbol></symbol>\n</symbols>"
+        );
+        assert_eq!(without_symbol(xml, "zz"), xml);
+        // A part that points at the removed symbol is left alone, not moved on to its neighbour.
+        let dangling = "<symbols count=\"3\">\n<symbol type=\"2\" id=\"0\" code=\"a\" name=\"A\"><x/></symbol>\n<symbol type=\"2\" id=\"1\" code=\"b\" name=\"B\"><x/></symbol>\n<symbol type=\"16\" id=\"2\" code=\"c\" name=\"C\"><part symbol=\"1\"/></symbol>\n</symbols>";
+        assert!(without_symbol(dangling, "b").contains(r#"<part symbol="1"/>"#));
+    }
+
+    #[test]
+    fn the_ids_of_the_mtbo_forest_set_run_without_a_gap_and_its_combined_symbols_keep_their_parts()
+    {
+        let plain = SymbolSet::isom_2017_2(1.5);
+        let set = SymbolSet::ismtbom_2022(10_000, 1.5);
+        let ids: Vec<u32> = set.codes.iter().map(|(_, id)| *id).collect();
+        let mut sorted = ids.clone();
+        sorted.sort_unstable();
+        assert_eq!(sorted, (0..ids.len() as u32).collect::<Vec<_>>());
+        // The parts of a combined symbol, by the code they point at, are those of ISOM.
+        let parts = |s: &SymbolSet| -> Vec<(String, Vec<String>)> {
+            let code_of = |id: &str| {
+                let id: u32 = id.parse().unwrap();
+                s.codes.iter().find(|(_, i)| *i == id).unwrap().0.0.clone()
+            };
+            let mut found = Vec::new();
+            for symbol in s.symbols_xml.split("<symbol type=\"16\"").skip(1) {
+                let own = symbol.split('>').next().unwrap();
+                let name = own
+                    .split("code=\"")
+                    .nth(1)
+                    .unwrap()
+                    .split('"')
+                    .next()
+                    .unwrap();
+                let body = &symbol[..symbol.find("</combined_symbol>").unwrap()];
+                let refs: Vec<String> = body
+                    .split("<part symbol=\"")
+                    .skip(1)
+                    .map(|p| code_of(p.split('"').next().unwrap()))
+                    .collect();
+                found.push((name.to_string(), refs));
+            }
+            found
+        };
+        let isom: std::collections::HashMap<_, _> = parts(&plain).into_iter().collect();
+        for (code, refs) in parts(&set) {
+            if let Some(expected) = isom.get(&code) {
+                assert_eq!(&refs, expected, "the parts of {code}");
+            }
+        }
+    }
+
     use super::*;
 
     fn first_attr<'a>(xml: &'a str, anchor: &str, name: &str) -> &'a str {

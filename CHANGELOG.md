@@ -6,6 +6,35 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- MTBO, Waldkarte (ADR 0269): Mapper stürzte beim Öffnen einer MTBO-Waldkarte ab, weil die IDs der Symbole nach dem Entfernen des Migrationssymbols 502.1 eine Lücke hatten und kombinierte Symbole auf das falsche Symbol zeigten. Die IDs laufen jetzt lückenlos.
+- Niederlande, Punktwolken: Der Name einer Kachel im Cache gilt nur noch in seiner kanonischen Schreibweise. Ein Name mit Text vor dem Fenster, mit `/` oder `..` wird abgelehnt und kann keinen Pfad außerhalb des Caches ergeben.
+
+### Geändert
+
+- Die Sportart (`foot`, `mtbo`) kommt aus dem gemeinsamen Vertrag (freemapper-core v0.48.0), damit freemapper-print und freemapper-courseplan eine MTBO-Karte erkennen; die Begleitdatei bleibt unverändert (#560, ADR 0263).
+- Trainingskarte (MTBO): Ein zu kurzes Strichstück, das an beiden Enden an andere Linien anschließt, ist ein Verbindungsstück des Netzes und zählt nicht mehr in der Warnung. Es wird schon heute durchgezogen gezeichnet, seine Fahrklasse bleibt richtig. Im Beispiel `mtbo-rauener-berge` sinkt die Zahl von 5 auf 1 (#560, ADR 0264).
+- Handbuch, Portugal: Der Abschnitt verweist auf die beiden Beispielkarten (Coimbra und Sintra) statt „Noch keine Beispielkarten“.
+- Niederlande: Das Auffüllen der Höhenlöcher unter Gebäuden arbeitet nur noch an den Rändern der Löcher statt an jeder Zelle des Rasters. Das Ergebnis ist Zelle für Zelle dasselbe; auf einem Raster von 3000 × 3000 Zellen mit Meer an der Küste sinkt die Zeit von knapp 2 s auf 0,07 s.
+
+### Hinzugefügt
+
+- Dänemark, Gebäude und Landnutzung (ADR 0271): Die Grundrisse der Gebäude und Wald, Gehölz, Heide, Feuchtgebiet, Seen und Dünen kommen vom WFS `GEODKV` (GeoDanmark Vektor) von Datafordeler, mit demselben Schlüssel. Antwortet der Gebäudedienst nicht, nimmt die Karte die Gebäude aus OpenStreetMap und warnt. Straßen und Plätze bleiben bei OpenStreetMap.
+- Dänemark als Vorschau (ADR 0270): Gelände- und Oberflächenmodell (DHM) und Luftbild (10 cm) von Datafordeler, in ETRS89 / UTM 32N für das ganze Land. Wege kommen aus OpenStreetMap (Auszug 500 MB). Braucht einen kostenlosen API-Schlüssel in `FREEMAPPER_DK_TOKEN`, der nie in eine Datei, Meldung oder ein Protokoll gelangt. Noch ohne Punktwolken und Genehmigungshinweise.
+- README: Badge „Sponsor“ mit Link zu GitHub Sponsors.
+- Sponsoring: `.github/FUNDING.yml` blendet den Button „Sponsor“ auf GitHub ein, und die READMEs haben den Abschnitt „Projekt unterstützen“ mit dem Link zu GitHub Sponsors.
+- Niederlande, Genehmigungshinweise (ADR 0268): `freemapper permits` arbeitet jetzt auch für ein Gebiet in den Niederlanden. Die Hinweise nennen die Natura-2000-Gebiete der RVO, die Rijksmonumente und geschützten Stadt- und Dorfbilder der RCE und die Provinzen und Gemeinden des CBS, alle von PDOK und ohne neuen Host. Sie sagen, dass ein Natura-2000-Gebiet eine Genehmigung brauchen kann, dass Arbeiten an einem Rijksmonument eine Umgebungsgenehmigung der Gemeinde brauchen und dass eine Veranstaltung meist eine Genehmigung des Bürgermeisters braucht; Paragrafen zitieren sie nicht. Nicht in den Daten: Nationalparks außerhalb von Natura 2000, Denkmäler der Provinzen und Gemeinden, archäologische Stätten und die Eigentümer des Waldes.
+- Niederlande, Punktwolken (ADR 0265): Die Vegetation kommt jetzt aus den Laserpunkten des AHN (AHN5, wo er das Gebiet beflogen hat, sonst AHN4). Die Punkte liegen als Potree-Oktrees auf `basisdata.nl`, das jede Datei an `fsn1.your-objectstorage.com` weiterleitet; der Adapter nennt beide Hosts (Revision 2). freemapper liest nur die Knoten unter der Karte, rechnet sie vom RD-Netz nach UTM 31 um (höchstens 0,1 m daneben) und legt LAZ-Kacheln im Cache ab. Ein Quadratkilometer Stadt liest etwa 560 MB und braucht mehrere Minuten. Neue Abhängigkeit: `brotli-decompressor`. Die Beispiele Utrecht und Kaapse Bossen haben jetzt die Ebene „Vegetation (Laser)“.
+
+- MTBO: Die braunen Punktsymbole (Kleine Kuppe, Senke, Grube, Gestörter Boden, Landform) tragen eine weiße Maske von 0,1 mm, damit sie auf den orangen Flächen 824 und 826 lesbar bleiben, wie die ISMTBOM es verlangt. Die Maske hat eine eigene Farbe zwischen Orange und den übrigen Farben (#560, ADR 0267).
+
+### Behoben
+
+- MTBO, Waldkarte (ADR 0269): Der Code 502.1 stand zweimal im Symbolsatz, für die unbefestigte Straße des ISMTBOM und für das versteckte ISOM2000-Migrationssymbol. Das Migrationssymbol entfällt, ein Code benennt jetzt genau ein Symbol.
+- Trainingskarte (MTBO): Die Einbahn-Pfeile 841 gingen im Trainingsbau verloren, weil der Pfeil auf seinem eigenen Weg als Konflikt galt. Er steht jetzt in keinem Konflikt und wird nicht verschoben (#560, ADR 0266).
+- Niederlande, Punktwolken: Die Hierarchie der Potree-Wolke hat jetzt Grenzen. Ein Knoten oder Chunk darf höchstens 16 MiB umfassen, Offset plus Größe darf nicht überlaufen, ein Attribut darf nicht größer sein als ein Punkt, und eine Karte folgt höchstens 5000 Chunks, 256 MiB Hierarchie und 32 Ebenen. Eine defekte oder feindliche Antwort endet so mit einer Fehlermeldung statt mit einem Panic oder endlosen Anfragen.
+
 ## [0.37.0] - 2026-12-20
 
 ### Hinzugefügt

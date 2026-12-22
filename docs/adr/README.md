@@ -46,6 +46,15 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0269](0269-one-symbol-per-code-in-the-mtbo-forest-set.md) | One symbol per code in the MTBO forest set | Accepted, extends ADR 0258 | 2026-12-21 |
+| [0268](0268-netherlands-permit-notes-from-pdok.md) | Permit notes of the Netherlands from PDOK | Accepted, extends ADR 0262 | 2026-12-21 |
+| [0270](0270-denmark-rasters-from-datafordeler.md) | Denmark, terrain and orthophoto from Datafordeler | Accepted | 2026-12-22 |
+| [0271](0271-denmark-buildings-and-land-use-from-geodanmark.md) | Denmark, buildings and land use from GeoDanmark | Accepted | 2026-12-22 |
+| [0267](0267-white-mask-under-brown-point-symbols.md) | White mask under brown point symbols | Accepted, extends ADR 0258 | 2026-12-21 |
+| [0266](0266-the-one-way-chevron-is-in-no-conflict.md) | The one-way chevron is in no conflict | Accepted, extends ADR 0259 | 2026-12-21 |
+| [0265](0265-netherlands-point-clouds-from-the-ahn-octrees.md) | Point clouds of the Netherlands from the AHN octrees | Accepted, extends ADR 0262 | 2026-12-20 |
+| [0264](0264-short-dashed-links-are-no-finding.md) | A short dashed link of the network is no finding | Accepted, extends ADR 0261 | 2026-12-20 |
+| [0263](0263-the-sport-comes-from-the-contract.md) | The sport comes from the contract | Accepted, extends ADR 0257 and ADR 0067 | 2026-12-20 |
 | [0262](0262-netherlands-on-pdok.md) | The Netherlands as a region adapter on PDOK | Accepted | 2026-12-20 |
 | [0261](0261-junctions-are-no-conflict-in-the-training-map.md) | The first stretch of a junction is no conflict in the training map | Accepted, extends ADR 0260 | 2026-12-20 |
 | [0260](0260-border-of-the-paved-area-in-the-mtbo-sets.md) | Paved and unpaved area in the MTBO sets | Accepted, extends ADR 0258 | 2026-12-20 |

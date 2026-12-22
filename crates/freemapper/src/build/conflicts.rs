@@ -147,6 +147,9 @@ fn class_rows() -> Vec<(&'static str, Class)> {
     rows.extend(["532", "532.6", "532.7", "532.8", "532.9"].map(|c| (c, Stairway)));
     rows.extend(["513", "515", "516", "518"].map(|c| (c, Barrier)));
     rows.extend(BARRIER_SYMBOLS.iter().map(|&(c, _, _)| (c, Barrier)));
+    // The one-way chevron of an MTBO way lies on its own way by design (ISMTBOM 841, ADR 0259): it
+    // is in no conflict, and the training map neither drops nor moves it.
+    rows.push(("841", Other));
     rows.extend(["201", "202"].map(|c| (c, Cliff)));
     rows.extend(["104", "104.1"].map(|c| (c, EarthBank)));
     rows.extend(CONTOUR_CODES.map(|c| (c, Contour)));
