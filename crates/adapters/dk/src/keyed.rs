@@ -325,4 +325,18 @@ mod tests {
             "{asked:?}"
         );
     }
+
+    #[test]
+    fn a_key_inside_the_marker_is_scrubbed_once_and_the_scrub_ends() {
+        let spy = Spy::default();
+        let odd = Password::new("key".to_string());
+        let keyed = KeyedFetcher::new(&spy, Some(&odd));
+        let body = keyed
+            .get_range("https://a.example/x", ByteRange::Last(1))
+            .unwrap();
+        assert_eq!(
+            String::from_utf8(body).unwrap(),
+            "a https://a.example/x?api<key>=<key> b https://a.example/x?api<key>=<key> c"
+        );
+    }
 }

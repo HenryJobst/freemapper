@@ -545,6 +545,12 @@ pub(crate) mod tests {
         assert!(decode_piece(&small(0.01, 0.0, 1.0, 1.0), &want, "u").is_ok());
         assert!(decode_piece(&small(0.0, 0.01, 1.0, 1.0), &want, "u").is_ok());
         assert!(decode_piece(&small(0.0, 0.0, 1.001, 1.0), &want, "u").is_ok());
+        // The pixel size may differ by exactly a thousandth (0.002 - 0.001 is exact in binary).
+        let fine = GridSpec {
+            pixel_size: 0.001,
+            ..want
+        };
+        assert!(decode_piece(&small(0.0, 0.0, 0.002, 1.0), &fine, "u").is_ok());
         // More than it fails, in each of the three alone.
         for bad in [
             small(0.5, 0.0, 1.0, 1.0),
