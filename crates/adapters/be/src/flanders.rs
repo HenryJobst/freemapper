@@ -83,7 +83,7 @@ pub fn pieces(grid: &GridSpec) -> Vec<GridSpec> {
     out
 }
 
-/// The box in Lambert 72 that holds `piece` (a grid in `crs`) and [`MARGIN_M`] around it, rounded
+/// The box in Lambert 72 that holds `piece` (a grid in `crs`) and a margin of 3 m around it, rounded
 /// outward to whole metres. `None` when a point of its edge has no position (far off the zone).
 pub fn source_box(piece: &GridSpec, crs: Crs) -> Option<BoundingBox> {
     let b = piece.bounds();
