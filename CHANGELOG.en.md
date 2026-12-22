@@ -29,6 +29,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 - MTBO, forest map (ADR 0269): The code 502.1 appeared twice in the symbol set, for the unpaved road of ISMTBOM and for the hidden ISOM2000 migration symbol. The migration symbol is gone, so a code names exactly one symbol.
 - Training map (MTBO): the one-way chevrons 841 were lost in the training build because a chevron counted as in conflict with its own way. It is now in no conflict and is not moved (#560, ADR 0266).
+- Netherlands, point clouds: the hierarchy of the Potree cloud now has limits. A node or chunk may span at most 16 MiB, offset plus size may not overflow, an attribute may not be larger than a point, and a map follows at most 5000 chunks, 256 MiB of hierarchy and 32 levels. A broken or hostile answer ends in an error message instead of a panic or endless requests.
 
 ## [0.37.0] - 2026-12-20
 

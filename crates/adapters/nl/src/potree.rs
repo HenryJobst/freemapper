@@ -19,6 +19,19 @@ pub const MAX_NODES: usize = 400_000;
 /// The most bytes a node may unpack to, per point.
 const MAX_POINT_BYTES: u64 = 64;
 
+/// The most bytes one node or one chunk of the hierarchy may span in a file: a hostile or broken
+/// listing cannot ask for more (the reader of `cloud.rs` reads at most the same in one request).
+pub const MAX_ENTRY_BYTES: u64 = 16 << 20;
+
+/// The most chunks of the hierarchy a reader follows for one map.
+pub const MAX_CHUNKS: usize = 5_000;
+
+/// The most bytes of the hierarchy a reader takes in for one map.
+const MAX_HIERARCHY_BYTES: u64 = 256 << 20;
+
+/// The deepest cell a reader follows (the name of a cell has one digit per level).
+const MAX_DEPTH: usize = 32;
+
 /// The octree of one point cloud.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Metadata {
@@ -77,7 +90,10 @@ impl Metadata {
             .iter()
             .map(|a| {
                 let name = a["name"].as_str().ok_or("an attribute has no name")?;
-                let size = a["size"].as_u64().ok_or("an attribute has no size")?;
+                let size = a["size"]
+                    .as_u64()
+                    .filter(|size| *size <= MAX_POINT_BYTES)
+                    .ok_or("an attribute has no size or one larger than a point can be")?;
                 Ok((name.to_string(), size as usize))
             })
             .collect::<Result<Vec<_>, &str>>()?;
@@ -214,7 +230,15 @@ pub fn parse_chunk(bytes: &[u8], root: &Entry) -> Result<Vec<Entry>, String> {
         node.points = number(2, 6) as u32;
         node.offset = number(6, 14);
         node.size = number(14, 22);
-        if kind == Kind::Normal {
+        if node.size > MAX_ENTRY_BYTES || node.offset.checked_add(node.size).is_none() {
+            return Err("a node of the hierarchy reaches beyond what a file can hold".to_string());
+        }
+        if kind == Kind::Normal && nodes[at].mask != 0 {
+            // Checked here and not after the chunk: one chunk can chain hundreds of thousands of
+            // entries, and each name is a copy of its parent's with one more digit.
+            if nodes[at].name.len() > MAX_DEPTH {
+                return Err("the hierarchy is deeper than a point cloud can be".to_string());
+            }
             let parent = nodes[at].clone();
             for index in 0..8 {
                 if parent.mask & (1 << index) != 0 {
@@ -239,6 +263,8 @@ pub fn nodes_in(
     chunk: &mut dyn FnMut(u64, u64) -> Result<Vec<u8>, String>,
 ) -> Result<Vec<Entry>, String> {
     let mut found = Vec::new();
+    let mut chunks = 0;
+    let mut hierarchy_bytes = first.len() as u64;
     let mut open = vec![parse_chunk(first, &metadata.root())?];
     while let Some(list) = open.pop() {
         for node in list {
@@ -246,6 +272,11 @@ pub fn nodes_in(
                 continue;
             }
             if node.kind == Kind::Proxy {
+                chunks += 1;
+                hierarchy_bytes = hierarchy_bytes.saturating_add(node.size);
+                if chunks > MAX_CHUNKS || hierarchy_bytes > MAX_HIERARCHY_BYTES {
+                    return Err("the hierarchy is larger than a map can hold".to_string());
+                }
                 let bytes = chunk(node.offset, node.size)?;
                 let mut below = parse_chunk(&bytes, &node)?;
                 if below[0].kind == Kind::Proxy {
@@ -293,7 +324,8 @@ pub fn decode_node(bytes: &[u8], points: u32, metadata: &Metadata) -> Result<Vec
         .attributes
         .iter()
         .map(|(name, size)| if name == "position" { 16 } else { *size })
-        .sum();
+        .try_fold(0usize, usize::checked_add)
+        .ok_or("a node of the point cloud is larger than it can be")?;
     let expected = n as u64 * per_point as u64;
     if per_point as u64 > MAX_POINT_BYTES || expected > u64::from(u32::MAX) {
         return Err("a node of the point cloud is larger than it can be".to_string());
@@ -504,6 +536,140 @@ mod tests {
         );
         let odd = entry(7, 0, 1, 0, 1);
         assert!(parse_chunk(&odd, &m.root()).unwrap_err().contains("type 7"));
+    }
+
+    #[test]
+    fn an_attribute_larger_than_a_point_can_be_is_refused() {
+        let text = String::from_utf8(METADATA.to_vec()).unwrap();
+        let huge = text.replacen("\"size\": 1,", "\"size\": 18446744073709551615,", 1);
+        assert_ne!(
+            huge, text,
+            "the fixture has no attribute of size 1 in this spelling"
+        );
+        let error = Metadata::parse(huge.as_bytes()).unwrap_err();
+        assert!(error.contains("larger"), "{error}");
+    }
+
+    #[test]
+    fn an_entry_that_reads_past_the_file_or_beyond_the_cap_is_refused() {
+        let m = metadata();
+        let wraps = entry(1, 0, 1, u64::MAX - 3, 8);
+        assert!(
+            parse_chunk(&wraps, &m.root())
+                .unwrap_err()
+                .contains("beyond")
+        );
+        let big = entry(1, 0, 1, 0, MAX_ENTRY_BYTES + 1);
+        assert!(parse_chunk(&big, &m.root()).unwrap_err().contains("beyond"));
+        let fine = entry(1, 0, 1, 0, MAX_ENTRY_BYTES);
+        assert!(parse_chunk(&fine, &m.root()).is_ok());
+    }
+
+    #[test]
+    fn a_chain_of_children_inside_one_chunk_stops_at_the_depth_cap() {
+        let m = metadata();
+        // 100 000 entries, each naming one child: the names would reach 100 000 digits.
+        let chain: Vec<u8> = (0..100_000)
+            .flat_map(|_| entry(0, 0b0000_0001, 0, 0, 1))
+            .collect();
+        let error = parse_chunk(&chain, &m.root()).unwrap_err();
+        assert!(error.contains("deeper"), "{error}");
+    }
+
+    #[test]
+    fn a_hierarchy_of_endless_proxies_stops_at_the_cap() {
+        let m = metadata();
+        // The root lists one child, r0, that is a proxy; its chunk lists a proxy r00 again, and so on.
+        let first: Vec<u8> = [entry(0, 0b0000_0001, 0, 0, 1), entry(2, 0, 1, 10, 44)].concat();
+        let chunk = [entry(0, 0b0000_0001, 0, 0, 1), entry(2, 0, 1, 10, 44)].concat();
+        let window = Window {
+            min_x: m.min[0],
+            min_y: m.min[1],
+            max_x: m.min[0] + 1.0,
+            max_y: m.min[1] + 1.0,
+        };
+        let mut asked = 0;
+        let error = nodes_in(&m, &first, &window, &mut |_, _| {
+            asked += 1;
+            Ok(chunk.clone())
+        })
+        .unwrap_err();
+        assert!(error.contains("hierarchy"), "{error}");
+        assert!(asked <= MAX_CHUNKS, "{asked}");
+    }
+
+    #[test]
+    fn a_chain_right_at_the_depth_cap_is_still_read() {
+        let m = metadata();
+        // Entry i is named with i + 1 characters; 32 entries with a child, then a leaf of 33.
+        let mut chain: Vec<u8> = (0..MAX_DEPTH)
+            .flat_map(|_| entry(0, 0b0000_0001, 0, 0, 1))
+            .collect();
+        chain.extend(entry(0, 0, 1, 0, 1));
+        assert_eq!(parse_chunk(&chain, &m.root()).unwrap().len(), MAX_DEPTH + 1);
+        // One more entry with a child and the chain is too deep.
+        let mut deeper: Vec<u8> = (0..=MAX_DEPTH)
+            .flat_map(|_| entry(0, 0b0000_0001, 0, 0, 1))
+            .collect();
+        deeper.extend(entry(0, 0, 1, 0, 1));
+        assert!(
+            parse_chunk(&deeper, &m.root())
+                .unwrap_err()
+                .contains("deeper")
+        );
+    }
+
+    /// A window over the whole cube.
+    fn whole(m: &Metadata) -> Window {
+        Window {
+            min_x: m.min[0],
+            min_y: m.min[1],
+            max_x: m.min[0] + m.side,
+            max_y: m.min[1] + m.side,
+        }
+    }
+
+    /// Asks every proxy of a tree five levels deep where each chunk lists eight proxies of
+    /// `size` bytes (the offset of a proxy counts the levels below it); answers an error after
+    /// 20 000 questions so that a missing cap cannot run away.
+    fn ask_wide(size: u64) -> (usize, String) {
+        let m = metadata();
+        let eight = |level: u64| {
+            if level == 0 {
+                return entry(0, 0, 1, 0, 1);
+            }
+            let mut list = entry(0, 0xff, 0, 0, 1);
+            for _ in 0..8 {
+                list.extend(entry(2, 0, 1, level - 1, size));
+            }
+            list
+        };
+        let first = eight(5);
+        let mut asked = 0;
+        let error = nodes_in(&m, &first, &whole(&m), &mut |level, _| {
+            asked += 1;
+            if asked > 20_000 {
+                return Err("test stop".to_string());
+            }
+            Ok(eight(level))
+        })
+        .unwrap_err();
+        (asked, error)
+    }
+
+    #[test]
+    fn the_number_of_chunks_is_capped_exactly() {
+        let (asked, error) = ask_wide(44);
+        assert_eq!(asked, MAX_CHUNKS);
+        assert!(error.contains("larger"), "{error}");
+    }
+
+    #[test]
+    fn the_bytes_of_the_hierarchy_are_capped() {
+        let (asked, error) = ask_wide(MAX_ENTRY_BYTES);
+        // The sixteenth chunk, with the bytes of the first, would pass the cap.
+        assert_eq!(asked, (MAX_HIERARCHY_BYTES / MAX_ENTRY_BYTES) as usize - 1);
+        assert!(error.contains("larger"), "{error}");
     }
 
     #[test]
