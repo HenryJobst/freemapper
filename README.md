@@ -512,7 +512,7 @@ Danach öffnet man die `.omap`-Datei im Projektordner mit OpenOrienteering Mappe
 
 ## Projekt unterstützen
 
-freemapper ist frei und bleibt es. Die Entwicklung läuft mit KI-Modellen. Dafür zahle ich Abonnements bei Anthropic und ChatGPT. Das Badge „KI-Aufwand“ oben zeigt nicht diese Kosten, sondern was dieselbe Nutzung bei Abrechnung nach Token kosten würde. Wer das Projekt nutzt und etwas beitragen möchte, kann es über [GitHub Sponsors](https://github.com/sponsors/HenryJobst) tun, einmalig oder monatlich. Das ist freiwillig; der Funktionsumfang hängt nicht davon ab.
+freemapper ist frei und bleibt es. Die Entwicklung läuft mit KI-Modellen. Dafür zahle ich Abonnements bei Anthropic und ChatGPT, zurzeit etwa 150 € im Monat. Das Badge „KI-Aufwand“ oben zeigt nicht diese Kosten, sondern was dieselbe Nutzung bei Abrechnung nach Token kosten würde. Wer das Projekt nutzt und etwas beitragen möchte, kann es über [GitHub Sponsors](https://github.com/sponsors/HenryJobst) tun, einmalig oder monatlich. Das ist freiwillig; der Funktionsumfang hängt nicht davon ab.
 
 ## Lizenz und Namensnennung
 

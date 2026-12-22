@@ -495,7 +495,7 @@ Then open the `.omap` file in the project folder with OpenOrienteering Mapper.
 
 ## Support the project
 
-freemapper is free and stays free. It is developed with AI models. I pay for subscriptions at Anthropic and ChatGPT for that. The "AI effort" badge above does not show those costs; it shows what the same usage would cost if billed per token. If you use the project and want to contribute, you can do so through [GitHub Sponsors](https://github.com/sponsors/HenryJobst), once or monthly. It is voluntary; no feature depends on it.
+freemapper is free and stays free. It is developed with AI models. I pay for subscriptions at Anthropic and ChatGPT for that, currently about €150 a month. The "AI effort" badge above does not show those costs; it shows what the same usage would cost if billed per token. If you use the project and want to contribute, you can do so through [GitHub Sponsors](https://github.com/sponsors/HenryJobst), once or monthly. It is voluntary; no feature depends on it.
 
 ## Licence and attribution
 
