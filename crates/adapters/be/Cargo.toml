@@ -1,0 +1,16 @@
+[package]
+name = "freemapper-adapters-be"
+description = "The region adapter of Belgium: what freemapper needs to map Flanders, Wallonia and Brussels"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+freemapper-adapter-api.workspace = true
+freemapper-georef.workspace = true
+freemapper-sources.workspace = true
+
+[lints]
+workspace = true

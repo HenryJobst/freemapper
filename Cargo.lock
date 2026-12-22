@@ -1519,6 +1519,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "freemapper-adapters-be"
+version = "0.37.0"
+dependencies = [
+ "freemapper-adapter-api",
+ "freemapper-georef",
+ "freemapper-sources",
+]
+
+[[package]]
 name = "freemapper-adapters-ch"
 version = "0.37.0"
 dependencies = [
