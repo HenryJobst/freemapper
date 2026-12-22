@@ -6,11 +6,17 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- MTBO, forest map (ADR 0269): Mapper crashed on opening an MTBO forest map because the symbol ids had a gap after the migration symbol 502.1 was removed, so combined symbols pointed at the wrong symbol. The ids now run without a gap.
+- Netherlands, point clouds: the name of a tile in the cache only counts in its canonical spelling. A name with text before the window, with `/` or `..` is refused and cannot make a path outside the cache.
+
 ### Changed
 
 - The sport (`foot`, `mtbo`) comes from the shared contract (freemapper-core v0.48.0), so that freemapper-print and freemapper-courseplan can tell an MTBO map; the sidecar file does not change (#560, ADR 0263).
 - Training map (MTBO): a dashed section below the minimum length that joins other lines at both ends is a link of the network and no longer counts in the warning. It is already drawn solid and keeps its riding class. In the example `mtbo-rauener-berge` the count falls from 5 to 1 (#560, ADR 0264).
 - Manual, Portugal: the section links the two example maps (Coimbra and Sintra) instead of saying "No example maps yet".
+- The Netherlands: filling the height holes under buildings now works on the edges of the holes only instead of on every cell of the raster. The result is the same cell for cell; on a raster of 3000 × 3000 cells with sea at the coast the time drops from just under 2 s to 0.07 s.
 
 ### Added
 
@@ -22,6 +28,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- MTBO, forest map (ADR 0269): The code 502.1 appeared twice in the symbol set, for the unpaved road of ISMTBOM and for the hidden ISOM2000 migration symbol. The migration symbol is gone, so a code names exactly one symbol.
 - Training map (MTBO): the one-way chevrons 841 were lost in the training build because a chevron counted as in conflict with its own way. It is now in no conflict and is not moved (#560, ADR 0266).
 
 ## [0.37.0] - 2026-12-20

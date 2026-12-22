@@ -206,8 +206,10 @@ fn held(name: &str) -> Option<Held> {
         })
 }
 
+/// Only the canonical spelling passes: the name is built again from its parts
+/// and must equal the input, so no `/`, `..` or stray text can reach a path.
 fn is_name(name: &str) -> bool {
-    held(name).is_some_and(|h| h.name == name) && name.len() <= 64
+    name.len() <= 64 && held(name).is_some_and(|h| h.part.name(h.cell, &h.dataset) == name)
 }
 
 fn files(dir: &Path) -> Vec<Held> {
@@ -999,6 +1001,16 @@ mod tests {
         }
         assert!(is_name("ahn5-645-5773-w1s1e3n3"));
         assert!(!is_name("ahn5-645-5773-w1s1e3n3.laz"));
+        // Text in front of the window, separators and signs are no tile names.
+        for bad in [
+            "ahn5-1-2-../../x/w0s3e10n7",
+            "ahn5-1-2-x/w0s3e10n7",
+            "ahn5-+1-2-w0s3e10n7",
+            "ahn5-1-2-w0s3e10n7/..",
+            "AHN5-1-2-w0s3e10n7",
+        ] {
+            assert!(!is_name(bad), "{bad}");
+        }
         // A cell the map does not reach needs nothing.
         assert!(Parts::of((646, 5773), &area()).is_none());
     }
