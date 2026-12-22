@@ -264,7 +264,13 @@ impl SymbolSet {
             .expect("embedded MTBO symbols are valid XML");
         base.with_additions(&additions).with_mtbo_riding_symbols(
             enlargement,
-            [("black", 2), ("purple", 7), ("white", 4), ("brown", 6)],
+            [
+                ("black", 2),
+                ("purple", 7),
+                ("white", 4),
+                ("brown", 6),
+                ("upper_purple", 0),
+            ],
             (11, 14),
         )
     }
@@ -272,12 +278,13 @@ impl SymbolSet {
     /// This set plus the riding symbols of ISMTBOM 2022 Rev. 4 beside 815–822: the unpaved road
     /// 502.1, the track end 823, the areas and narrow rides where riding is permitted (824 to
     /// 830) and the one-way chevron 841, and the white mask under its brown point symbols (ADR
-    /// 0267). `colours` names the base set's black, purple (under black), white (a knockout) and
-    /// brown; `road` is its fill and border of the paved road 502.
+    /// 0267), and the purple symbols 717 to 719 of the mapper (ADR 0270). `colours` names the base
+    /// set's black, purple (under black), white (a knockout), brown and upper purple (over black);
+    /// `road` is its fill and border of the paved road 502.
     fn with_mtbo_riding_symbols(
         &self,
         enlargement: f64,
-        colours: [(&str, usize); 4],
+        colours: [(&str, usize); 5],
         road: (usize, usize),
     ) -> Self {
         let (set, mask) = self.with_colour(MTBO_MASK_COLOUR);
@@ -334,7 +341,13 @@ impl SymbolSet {
             .expect("embedded MTBO symbols are valid XML");
         self.with_additions(&additions).with_mtbo_riding_symbols(
             enlargement,
-            [("black", 2), ("purple", 5), ("white", 4), ("brown", 8)],
+            [
+                ("black", 2),
+                ("purple", 5),
+                ("white", 4),
+                ("brown", 8),
+                ("upper_purple", 0),
+            ],
             (13, 2),
         )
     }
@@ -700,6 +713,34 @@ pub(crate) fn attribute(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_purple_symbols_717_to_719_have_their_colours() {
+        let forest = SymbolSet::ismtbom_2022(15_000, 1.0);
+        let colours_of = |set: &SymbolSet, code: &str| {
+            let at = set
+                .symbols_xml
+                .find(&format!(r#" code="{code}" name=""#))
+                .unwrap();
+            let end = set.symbols_xml[at..].find("</symbol>\n").unwrap();
+            let mut colours: Vec<&str> = set.symbols_xml[at..at + end]
+                .split(r#" color=""#)
+                .skip(1)
+                .map(|c| c.split('"').next().unwrap())
+                .collect();
+            colours.dedup();
+            colours.join(",")
+        };
+        // 717 is lower purple (under black: 7 in ISOM, 5 in ISSprOM); 718 and 719 are upper
+        // purple (over black: 0 in both).
+        assert_eq!(colours_of(&forest, "717"), "7");
+        assert_eq!(colours_of(&forest, "718"), "0");
+        assert_eq!(colours_of(&forest, "719"), "0");
+        let sprint = SymbolSet::issprom_2019().with_mtbo_routes(4000, 1.0);
+        assert_eq!(colours_of(&sprint, "717"), "5");
+        assert_eq!(colours_of(&sprint, "718"), "0");
+        assert_eq!(colours_of(&sprint, "719"), "0");
+    }
+
     #[test]
     fn every_code_of_the_mtbo_forest_set_names_one_symbol() {
         let set = SymbolSet::ismtbom_2022(10_000, 1.5);
