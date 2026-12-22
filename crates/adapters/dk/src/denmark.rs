@@ -44,7 +44,7 @@ use crate::rasters::{DhmRasters, PROVIDER};
 pub const DENMARK: &str = "denmark";
 
 /// The hosts of the data: the WCS of the height models, the WMS of the orthophoto and the WFS of
-/// GeoDanmark, then the services of the permit notes, which need no key (ADR 0272).
+/// GeoDanmark, then the services of the permit notes, which need no key (ADR 0273).
 pub const HOSTS: [&str; 5] = [
     "wcs.datafordeler.dk",
     "wms.datafordeler.dk",
@@ -188,7 +188,7 @@ impl RegionAdapter for Denmark {
         Crs::Utm32
     }
 
-    /// The Natura 2000 areas and the protected ancient monuments (ADR 0272).
+    /// The Natura 2000 areas and the protected ancient monuments (ADR 0273).
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
         &self.permits
     }

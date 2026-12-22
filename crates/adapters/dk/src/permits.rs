@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The sources of the permit notes of Denmark (ADR 0272): the Natura 2000 areas of the
+//! The sources of the permit notes of Denmark (ADR 0273): the Natura 2000 areas of the
 //! Miljøstyrelsen and the protected ancient monuments of the Slots- og Kulturstyrelsen. Both
 //! services are GeoServers that need no key and answer GeoJSON, so the person's Datafordeler key
 //! never goes to them.

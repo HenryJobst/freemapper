@@ -49,7 +49,8 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0269](0269-one-symbol-per-code-in-the-mtbo-forest-set.md) | One symbol per code in the MTBO forest set | Accepted, extends ADR 0258 | 2026-12-21 |
 | [0268](0268-netherlands-permit-notes-from-pdok.md) | Permit notes of the Netherlands from PDOK | Accepted, extends ADR 0262 | 2026-12-21 |
 | [0270](0270-denmark-rasters-from-datafordeler.md) | Denmark, terrain and orthophoto from Datafordeler | Accepted | 2026-12-22 |
-| [0272](0272-denmark-permit-notes-from-miljoestyrelsen-and-slks.md) | Denmark, permit notes from the Miljøstyrelsen and the Slots- og Kulturstyrelsen | Accepted | 2026-12-22 |
+| [0273](0273-denmark-permit-notes-from-miljoestyrelsen-and-slks.md) | Denmark, permit notes from the Miljøstyrelsen and the Slots- og Kulturstyrelsen | Accepted | 2026-12-22 |
+| [0272](0272-mapper-purple-symbols-717-to-719.md) | The purple symbols 717 to 719 of the mapper | Accepted, extends ADR 0258 | 2026-12-22 |
 | [0271](0271-denmark-buildings-and-land-use-from-geodanmark.md) | Denmark, buildings and land use from GeoDanmark | Accepted | 2026-12-22 |
 | [0267](0267-white-mask-under-brown-point-symbols.md) | White mask under brown point symbols | Accepted, extends ADR 0258 | 2026-12-21 |
 | [0266](0266-the-one-way-chevron-is-in-no-conflict.md) | The one-way chevron is in no conflict | Accepted, extends ADR 0259 | 2026-12-21 |

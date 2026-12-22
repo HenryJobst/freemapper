@@ -2372,7 +2372,7 @@ mod tests {
     }
 
     /// The Danish hints name the acts and the authorities in every language, leave no placeholder,
-    /// and the Natura 2000 area has a label of its own in every language (ADR 0272).
+    /// and the Natura 2000 area has a label of its own in every language (ADR 0273).
     #[test]
     fn the_danish_hints_name_the_rules_in_every_language() {
         let mut notes = viktoriapark();

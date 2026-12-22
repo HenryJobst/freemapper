@@ -1,4 +1,4 @@
-# ADR 0272: Denmark, permit notes from the Miljøstyrelsen and the Slots- og Kulturstyrelsen
+# ADR 0273: Denmark, permit notes from the Miljøstyrelsen and the Slots- og Kulturstyrelsen
 
 Status: Accepted, 2026-12-22. Source: [docs/regions/denmark-reference.md](../regions/denmark-reference.md), checked
 against the live services on 2026-12-22. Stage 4 of [the plan](../superpowers/plans/2026-12-22-denmark.md); the

@@ -161,11 +161,11 @@ pub mod hint_key {
     /// Arg `public` (`yes` when a public forest of the ONF lies on the map): the map area has
     /// forest in France (ADR 0241).
     pub const FOREST_FR: &str = "permits-hint-forest-fr";
-    /// No args: a Natura 2000 area lies on the map in Denmark (ADR 0272).
+    /// No args: a Natura 2000 area lies on the map in Denmark (ADR 0273).
     pub const PROTECTED_AREAS_DK: &str = "permits-hint-protected-areas-dk";
-    /// No args: protected ancient monuments lie on the map in Denmark (ADR 0272).
+    /// No args: protected ancient monuments lie on the map in Denmark (ADR 0273).
     pub const MONUMENTS_DK: &str = "permits-hint-monuments-dk";
-    /// No args: the map area has forest in Denmark, whose owners are many (ADR 0272).
+    /// No args: the map area has forest in Denmark, whose owners are many (ADR 0273).
     pub const FOREST_DK: &str = "permits-hint-forest-dk";
     /// No args: a Natura 2000 area lies on the map in the Netherlands (ADR 0268).
     pub const PROTECTED_AREAS_NL: &str = "permits-hint-protected-areas-nl";
@@ -1457,7 +1457,7 @@ fn british_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts])
     once(hints)
 }
 
-/// The hints of a map area in Denmark (ADR 0272): the Natura 2000 areas and the ancient monuments
+/// The hints of a map area in Denmark (ADR 0273): the Natura 2000 areas and the ancient monuments
 /// where the data show some, the forest of a forest map, and the operators OSM names for a park or
 /// a school. No source gives the municipalities, so the notes name none.
 fn danish_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
@@ -5479,7 +5479,7 @@ mod tests {
         }
     }
 
-    /// A Danish map area gets only the hints that apply (ADR 0272): a Natura 2000 area brings the
+    /// A Danish map area gets only the hints that apply (ADR 0273): a Natura 2000 area brings the
     /// hint on protected areas, an ancient monument the hint on monuments, the forest map the hint
     /// on the owners of forest, a park or a school the operator OSM names, and none of the hints
     /// of other countries.
