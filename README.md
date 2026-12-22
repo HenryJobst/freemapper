@@ -508,6 +508,10 @@ fertig, liefert `project_status` den Text von `permits.md` mit. `start_pipeline`
 
 Danach öffnet man die `.omap`-Datei im Projektordner mit OpenOrienteering Mapper.
 
+## Projekt unterstützen
+
+freemapper ist frei und bleibt es. Die Entwicklung läuft mit KI-Modellen, die laufende Kosten verursachen (siehe das Badge „KI-Aufwand“ oben). Wer das Projekt nutzt und etwas beitragen möchte, kann es über [GitHub Sponsors](https://github.com/sponsors/HenryJobst) tun, einmalig oder monatlich. Das ist freiwillig; der Funktionsumfang hängt nicht davon ab.
+
 ## Lizenz und Namensnennung
 
 AGPL-3.0-or-later, siehe [LICENSE](LICENSE). Die Symbolsätze von OpenOrienteering Mapper behalten ihre eigene Lizenz, GPL-3.0 (siehe `assets/symbol-sets/README.md`). Erzeugte Karten enthalten die Pflichtvermerke der
