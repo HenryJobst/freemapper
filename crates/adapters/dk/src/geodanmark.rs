@@ -27,7 +27,7 @@ pub const PAGE: usize = 5000;
 pub const MAX_PAGES: usize = 100;
 
 /// The types that tell what the ground is, with the words of the engine for each. `Skov` is split
-/// by its use in [`words`].
+/// by its use in `words`.
 pub const LAND_TYPES: [&str; 6] = [
     "skov",
     "kratbevoksning",
