@@ -2600,10 +2600,11 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
     assert_eq!(adapters[25]["id"], "portugal");
     assert_eq!(adapters[26]["id"], "netherlands");
     assert_eq!(adapters[27]["id"], "denmark");
-    assert_eq!(adapters[28]["id"], "finland");
-    assert_eq!(adapters[29]["id"], "mine");
-    assert_eq!(adapters[29]["source"], "user");
-    assert_eq!(adapters[29]["revision"], 2);
+    assert_eq!(adapters[28]["id"], "norway");
+    assert_eq!(adapters[29]["id"], "finland");
+    assert_eq!(adapters[30]["id"], "mine");
+    assert_eq!(adapters[30]["source"], "user");
+    assert_eq!(adapters[30]["revision"], 2);
     assert_eq!(json["warnings"][0]["skipped"], true);
     assert_eq!(
         json["warnings"][0]["findings"][0]["code"],

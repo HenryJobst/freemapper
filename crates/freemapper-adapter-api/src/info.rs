@@ -130,6 +130,7 @@ pub enum Country {
     Es,
     Pt,
     Nl,
+    No,
     Dk,
     Fi,
     /// Northern Ireland (ISO 3166-2 `GB-NIR`), the country whose hints its permit sources ask
@@ -152,6 +153,7 @@ impl Country {
             Self::Es => "es",
             Self::Pt => "pt",
             Self::Nl => "nl",
+            Self::No => "no",
             Self::Dk => "dk",
             Self::Fi => "fi",
             Self::GbNir => "gb-nir",
@@ -277,6 +279,7 @@ mod tests {
         assert_eq!(Country::Cz.code(), "cz");
         assert_eq!(Country::Se.code(), "se");
         assert_eq!(Country::Nl.code(), "nl");
+        assert_eq!(Country::No.code(), "no");
         assert_eq!(Country::Dk.code(), "dk");
         assert_eq!(Country::Fi.code(), "fi");
     }

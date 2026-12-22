@@ -1,4 +1,4 @@
-# ADR 0274: Finland, terrain and orthophoto from the National Land Survey
+# ADR 0275: Finland, terrain and orthophoto from the National Land Survey
 
 Status: Accepted, 2026-12-22. Source: [docs/regions/finland-reference.md](../regions/finland-reference.md), checked
 against the live services on 2026-12-22. Stage 1 of [the plan](../superpowers/plans/2026-12-22-finland.md).
