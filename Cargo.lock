@@ -1442,6 +1442,7 @@ dependencies = [
  "freemapper",
  "freemapper-adapter-api",
  "freemapper-adapters-at",
+ "freemapper-adapters-be",
  "freemapper-adapters-ch",
  "freemapper-adapters-cz",
  "freemapper-adapters-de",

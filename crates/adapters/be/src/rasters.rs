@@ -48,18 +48,18 @@ const ORTHOPHOTO_MB_PER_KM2: f64 = 6.8;
 
 /// The regions of Belgium.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Region {
+pub enum Territory {
     Flanders,
     Brussels,
     Wallonia,
 }
 
-impl Region {
+impl Territory {
     /// The region as the messages name it.
     pub fn label(self) -> &'static str {
         match self {
             Self::Flanders => "Flanders",
-            Self::Brussels => "the Brussels-Capital Region",
+            Self::Brussels => "the Brussels-Capital Territory",
             Self::Wallonia => "Wallonia",
         }
     }
@@ -86,30 +86,30 @@ impl Regions {
     }
 
     /// The region of a position (UTM 31), `None` outside the country.
-    pub fn at(&self, easting: f64, northing: f64) -> Option<Region> {
+    pub fn at(&self, easting: f64, northing: f64) -> Option<Territory> {
         let p = Point::new(easting, northing);
         if self.brussels.contains(&p) {
-            Some(Region::Brussels)
+            Some(Territory::Brussels)
         } else if self.flanders.contains(&p) {
-            Some(Region::Flanders)
+            Some(Territory::Flanders)
         } else if self.country.contains(&p) {
-            Some(Region::Wallonia)
+            Some(Territory::Wallonia)
         } else {
             None
         }
     }
 
     /// The regions that `bbox` (UTM 31) touches, read at 21 × 21 points across it.
-    pub fn touched(&self, bbox: &BoundingBox) -> Vec<Region> {
+    pub fn touched(&self, bbox: &BoundingBox) -> Vec<Territory> {
         let mut found = Vec::new();
         for i in 0..=20 {
             for j in 0..=20 {
                 let e = bbox.min_e + (bbox.max_e - bbox.min_e) * f64::from(i) / 20.0;
                 let n = bbox.min_n + (bbox.max_n - bbox.min_n) * f64::from(j) / 20.0;
-                if let Some(region) = self.at(e, n) {
-                    if !found.contains(&region) {
-                        found.push(region);
-                    }
+                if let Some(region) = self.at(e, n)
+                    && !found.contains(&region)
+                {
+                    found.push(region);
                 }
             }
         }
@@ -118,7 +118,7 @@ impl Regions {
     }
 
     /// The one region `bbox` lies in, or why it has none.
-    pub fn one(&self, bbox: &BoundingBox) -> Result<Region, FetchError> {
+    pub fn one(&self, bbox: &BoundingBox) -> Result<Territory, FetchError> {
         let refused = |message: String| FetchError::Http {
             url: flanders::DHMV_WCS.to_string(),
             message,
@@ -181,9 +181,9 @@ impl BelgianRasters {
     }
 
     /// The region of the area, and an error for one that has no services here yet.
-    fn region(&self, bbox: &BoundingBox) -> Result<Region, FetchError> {
+    fn region(&self, bbox: &BoundingBox) -> Result<Territory, FetchError> {
         let region = self.regions.one(bbox)?;
-        if region == Region::Flanders {
+        if region == Territory::Flanders {
             return Ok(region);
         }
         Err(FetchError::Http {

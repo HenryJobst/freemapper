@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The adapter `belgium`: the country as one region. Belgium has no national geodata service:
-//! Flanders, Wallonia and the Brussels-Capital Region each run their own, and the adapter sends an
+//! Flanders, Wallonia and the Brussels-Capital Territory each run their own, and the adapter sends an
 //! area to the services of the region it lies in. The outline is the administrative boundary of
 //! OpenStreetMap (ODbL, fetched on 22 December 2026) and simplified to a few metres, with the
 //! outlines of Flanders and Brussels; Wallonia is the rest of the country. Maps lie in UTM zone 31
@@ -281,7 +281,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rasters::{Region, utm31};
+    use crate::rasters::{Territory, utm31};
     use freemapper_adapter_api::adapter::RegionAdapter;
     use geo::Contains;
     use geo_types::Point;
@@ -324,15 +324,15 @@ mod tests {
     fn a_position_belongs_to_the_region_it_lies_in() {
         let regions = regions(&outlines());
         for (name, lat, lon, region) in [
-            ("Leuven", 50.879, 4.700, Region::Flanders),
-            ("Ghent", 51.054, 3.722, Region::Flanders),
-            ("Antwerp", 51.221, 4.400, Region::Flanders),
-            ("Brussels", 50.847, 4.357, Region::Brussels),
-            ("Ixelles", 50.833, 4.373, Region::Brussels),
-            ("Namur", 50.467, 4.867, Region::Wallonia),
-            ("Liège", 50.633, 5.567, Region::Wallonia),
-            ("Eupen", 50.628, 6.036, Region::Wallonia),
-            ("Mons", 50.454, 3.952, Region::Wallonia),
+            ("Leuven", 50.879, 4.700, Territory::Flanders),
+            ("Ghent", 51.054, 3.722, Territory::Flanders),
+            ("Antwerp", 51.221, 4.400, Territory::Flanders),
+            ("Brussels", 50.847, 4.357, Territory::Brussels),
+            ("Ixelles", 50.833, 4.373, Territory::Brussels),
+            ("Namur", 50.467, 4.867, Territory::Wallonia),
+            ("Liège", 50.633, 5.567, Territory::Wallonia),
+            ("Eupen", 50.628, 6.036, Territory::Wallonia),
+            ("Mons", 50.454, 3.952, Territory::Wallonia),
         ] {
             let (e, n) = utm31(lat, lon);
             assert_eq!(regions.at(e, n), Some(region), "{name}");
@@ -368,7 +368,7 @@ mod tests {
             max_e: e + 300.0,
             max_n: n + 300.0,
         };
-        assert_eq!(regions.one(&leuven).unwrap(), Region::Flanders);
+        assert_eq!(regions.one(&leuven).unwrap(), Territory::Flanders);
         // Abroad.
         let (e, n) = utm31(52.09, 5.12);
         let utrecht = BoundingBox {
