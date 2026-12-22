@@ -6,4 +6,5 @@
 //!
 //! Terms follow `docs/glossary.md`.
 
+pub mod flanders;
 pub mod lambert72;
