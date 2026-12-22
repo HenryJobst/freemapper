@@ -126,6 +126,20 @@ pub struct FetchedTile {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_fetcher_without_json_posts_answers_not_found() {
+        struct GetOnly;
+        impl Fetcher for GetOnly {
+            fn get(&self, _url: &str) -> Result<Vec<u8>, FetchError> {
+                Ok(Vec::new())
+            }
+        }
+        assert!(matches!(
+            GetOnly.post_json("https://a.example/x", "{}"),
+            Err(FetchError::NotFound(url)) if url == "https://a.example/x"
+        ));
+    }
+
     use super::*;
 
     struct GetOnly;

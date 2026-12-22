@@ -782,6 +782,49 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_half_metre_grid_ends_half_a_cell_beyond_the_data() {
+        // Centres at -1.0, -0.75, … 7.0 in both directions.
+        let grid = GridSpec {
+            west: -1.125,
+            north: 7.125,
+            pixel_size: 0.25,
+            width: 33,
+            height: 33,
+        };
+        let on = onto(&slope_source(), grid);
+        for y in 0..33_u32 {
+            for x in 0..33_u32 {
+                let e = -1.0 + 0.25 * f64::from(x);
+                let n = 7.0 - 0.25 * f64::from(y);
+                let got = on.get(x, y);
+                if !(0.0..=6.0).contains(&e) || !(0.0..=6.0).contains(&n) {
+                    assert!(got.is_nan(), "({e}, {n}) is outside: {got}");
+                    continue;
+                }
+                let u = (e / 2.0 - 0.5).clamp(0.0, 2.0);
+                let v = ((6.0 - n) / 2.0 - 0.5).clamp(0.0, 2.0);
+                let want = 10.0 + 4.0 * u + 8.0 * v;
+                assert!(
+                    (f64::from(got) - want).abs() < 1.0e-4,
+                    "({e}, {n}): {got} {want}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_area_ending_on_a_tile_edge_needs_no_tile_beyond_it() {
+        let side = 64.0;
+        let bbox = BoundingBox {
+            min_e: MATRIX_WEST + 14_587.0 * side,
+            max_e: MATRIX_WEST + 14_588.0 * side,
+            min_n: MATRIX_NORTH - 26_821.0 * side,
+            max_n: MATRIX_NORTH - 26_820.0 * side,
+        };
+        assert_eq!(tile_range(&bbox, 15), ((14_587, 14_587), (26_820, 26_820)));
+    }
+
+    #[test]
     fn a_cell_without_a_height_is_left_out_of_the_mean_and_alone_it_gives_none() {
         let mut source = slope_source();
         source.set(1, 1, f32::NAN);

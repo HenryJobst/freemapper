@@ -372,6 +372,24 @@ mod tests {
     }
 
     #[test]
+    fn the_adapter_estimates_the_terrain_and_the_orthophoto() {
+        use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+        let bbox = crate::rasters::tests::area();
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let items = Finland::with_key(&[], None).rasters().unwrap().estimate(
+            &EstimateArea {
+                bbox_25833: bbox,
+                map_bbox: bbox,
+                today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
+            },
+            &EstimateEnv { cache: &cache },
+        );
+        assert_eq!(items.len(), 2);
+    }
+
+    #[test]
     fn the_credit_names_the_survey_and_the_licence() {
         use freemapper_adapter_api::records::WcsRecord;
         let fi = Finland::with_key(&[], None);

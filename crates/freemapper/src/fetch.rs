@@ -4282,6 +4282,33 @@ mod tests {
     }
 
     #[test]
+    fn a_json_post_goes_through_the_check_for_a_stop_and_its_bound_copy() {
+        let (base, _asked) = stub_server(vec![("/jobs", Stubbed::Body(b"job made"))]);
+        let mut plain = HttpFetcher::local();
+        plain.stub = Some(base.trim_end_matches('/').to_string());
+        let url = "https://geo.example.org/jobs";
+        let stop = std::cell::Cell::new(false);
+        let cancelled = || stop.get();
+        let check = CancelCheck {
+            inner: &plain,
+            cancelled: &cancelled,
+        };
+        assert_eq!(check.post_json(url, "{}").unwrap(), b"job made");
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let bound = check.bound_to(&policy).expect("the check binds itself");
+        assert_eq!(bound.post_json(url, "{}").unwrap(), b"job made");
+        stop.set(true);
+        assert!(matches!(
+            check.post_json(url, "{}"),
+            Err(FetchError::Cancelled)
+        ));
+        assert!(matches!(
+            bound.post_json(url, "{}"),
+            Err(FetchError::Cancelled)
+        ));
+    }
+
+    #[test]
     fn a_json_post_works_through_the_http_fetcher_and_its_policy_bound_copy() {
         let (base, asked) = stub_server(vec![("/jobs", Stubbed::Body(b"job made"))]);
         let mut plain = HttpFetcher::local();
