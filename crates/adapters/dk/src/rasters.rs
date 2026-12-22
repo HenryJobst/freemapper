@@ -103,23 +103,19 @@ pub fn coverage_url(model: Model, piece: &GridSpec) -> String {
 
 /// The pieces of `grid`: sub-grids of at most [`PIECE_PX`] pixels a side that tile it.
 pub fn pieces(grid: &GridSpec) -> Vec<GridSpec> {
+    let step = PIECE_PX as usize;
     let mut out = Vec::new();
-    let mut top = 0;
-    while top < grid.height {
+    for top in (0..grid.height).step_by(step) {
         let height = PIECE_PX.min(grid.height - top);
-        let mut left = 0;
-        while left < grid.width {
-            let width = PIECE_PX.min(grid.width - left);
+        for left in (0..grid.width).step_by(step) {
             out.push(GridSpec {
                 west: grid.west + f64::from(left) * grid.pixel_size,
                 north: grid.north - f64::from(top) * grid.pixel_size,
                 pixel_size: grid.pixel_size,
-                width,
+                width: PIECE_PX.min(grid.width - left),
                 height,
             });
-            left += width;
         }
-        top += height;
     }
     out
 }
