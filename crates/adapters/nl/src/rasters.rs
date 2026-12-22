@@ -179,35 +179,67 @@ pub fn decode_piece(bytes: &[u8], piece: &GridSpec, url: &str) -> Result<Raster<
 /// `reach` from every height (the sea, abroad) stays empty.
 pub fn fill_voids(raster: &mut Raster<f32>, reach: u32) {
     let (width, height) = (raster.grid.width as i64, raster.grid.height as i64);
+    let index = |x: i64, y: i64| (y * width + x) as usize;
+    // The empty cells next to a height: the only ones a pass can fill. After the first scan a
+    // pass looks at these cells alone, so the sea far from the land costs nothing.
+    let mut frontier: Vec<(i64, i64)> = Vec::new();
+    for y in 0..height {
+        for x in 0..width {
+            if !raster.data[index(x, y)].is_finite() && mean_around(raster, x, y).is_finite() {
+                frontier.push((x, y));
+            }
+        }
+    }
     for _ in 0..reach {
-        let before = raster.data.clone();
-        let mut changed = false;
-        for y in 0..height {
-            for x in 0..width {
-                if before[(y * width + x) as usize].is_finite() {
-                    continue;
-                }
-                let (mut sum, mut count) = (0.0_f32, 0_u32);
-                for (dx, dy) in NEIGHBOURS {
-                    let (nx, ny) = (x + dx, y + dy);
-                    if (0..width).contains(&nx) && (0..height).contains(&ny) {
-                        let z = before[(ny * width + nx) as usize];
-                        if z.is_finite() {
-                            sum += z;
-                            count += 1;
-                        }
-                    }
-                }
-                if count > 0 {
-                    raster.data[(y * width + x) as usize] = sum / count as f32;
-                    changed = true;
+        if frontier.is_empty() {
+            return;
+        }
+        // Every cell of a pass is read from the state before it, so the order does not matter.
+        let filled: Vec<f32> = frontier
+            .iter()
+            .map(|&(x, y)| mean_around(raster, x, y))
+            .collect();
+        for (&(x, y), z) in frontier.iter().zip(filled) {
+            raster.data[index(x, y)] = z;
+        }
+        let mut next = Vec::new();
+        for &(x, y) in &frontier {
+            for (dx, dy) in NEIGHBOURS {
+                let (nx, ny) = (x + dx, y + dy);
+                if (0..width).contains(&nx)
+                    && (0..height).contains(&ny)
+                    && !raster.data[index(nx, ny)].is_finite()
+                {
+                    next.push((nx, ny));
                 }
             }
         }
-        if !changed {
-            return;
+        next.sort_unstable();
+        next.dedup();
+        frontier = next;
+    }
+}
+
+/// The mean of the heights among the eight neighbours of the cell (`NaN` when there is none).
+fn mean_around(raster: &Raster<f32>, x: i64, y: i64) -> f32 {
+    let (mut sum, mut count) = (0.0_f32, 0_u32);
+    for (dx, dy) in NEIGHBOURS {
+        if let Some(z) = neighbour(raster, x + dx, y + dy) {
+            sum += z;
+            count += 1;
         }
     }
+    sum / count as f32
+}
+
+/// The height at a cell, `None` outside the raster or where it holds none.
+fn neighbour(raster: &Raster<f32>, x: i64, y: i64) -> Option<f32> {
+    let (width, height) = (raster.grid.width as i64, raster.grid.height as i64);
+    if !(0..width).contains(&x) || !(0..height).contains(&y) {
+        return None;
+    }
+    let z = raster.data[(y * width + x) as usize];
+    z.is_finite().then_some(z)
 }
 
 const NEIGHBOURS: [(i64, i64); 8] = [
@@ -662,6 +694,65 @@ pub(crate) mod tests {
         assert!(raster.get(29, 1).is_finite(), "within the reach");
         assert!(raster.get(30, 1).is_nan(), "beyond the reach");
         assert!(raster.get(99, 1).is_nan());
+    }
+
+    /// The pass-by-pass version over the whole raster, which `fill_voids` replaced: the reference
+    /// that the frontier version has to match cell for cell.
+    fn fill_voids_by_full_passes(raster: &mut Raster<f32>, reach: u32) {
+        let (width, height) = (raster.grid.width as i64, raster.grid.height as i64);
+        for _ in 0..reach {
+            let before = raster.data.clone();
+            for y in 0..height {
+                for x in 0..width {
+                    if before[(y * width + x) as usize].is_finite() {
+                        continue;
+                    }
+                    let (mut sum, mut count) = (0.0_f32, 0_u32);
+                    for (dx, dy) in NEIGHBOURS {
+                        let (nx, ny) = (x + dx, y + dy);
+                        if (0..width).contains(&nx) && (0..height).contains(&ny) {
+                            let z = before[(ny * width + nx) as usize];
+                            if z.is_finite() {
+                                sum += z;
+                                count += 1;
+                            }
+                        }
+                    }
+                    if count > 0 {
+                        raster.data[(y * width + x) as usize] = sum / count as f32;
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_frontier_fill_matches_the_full_passes_cell_for_cell() {
+        // A scattered pattern of heights and holes of every size, from a fixed generator.
+        let mut state = 12345_u32;
+        let mut next = move || {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            state >> 16
+        };
+        for reach in [1, 3, 7, 20] {
+            let mut raster = flat(40, f32::NAN);
+            for y in 0..40 {
+                for x in 0..40 {
+                    if next() % 9 == 0 {
+                        raster.set(x, y, (next() % 1000) as f32 / 10.0);
+                    }
+                }
+            }
+            let mut reference = raster.clone();
+            fill_voids_by_full_passes(&mut reference, reach);
+            fill_voids(&mut raster, reach);
+            for (i, (a, b)) in raster.data.iter().zip(&reference.data).enumerate() {
+                assert!(
+                    (a.is_nan() && b.is_nan()) || a == b,
+                    "reach {reach}, cell {i}: {a} instead of {b}"
+                );
+            }
+        }
     }
 
     #[test]

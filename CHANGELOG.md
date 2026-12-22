@@ -6,11 +6,17 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- MTBO, Waldkarte (ADR 0269): Mapper stürzte beim Öffnen einer MTBO-Waldkarte ab, weil die IDs der Symbole nach dem Entfernen des Migrationssymbols 502.1 eine Lücke hatten und kombinierte Symbole auf das falsche Symbol zeigten. Die IDs laufen jetzt lückenlos.
+- Niederlande, Punktwolken: Der Name einer Kachel im Cache gilt nur noch in seiner kanonischen Schreibweise. Ein Name mit Text vor dem Fenster, mit `/` oder `..` wird abgelehnt und kann keinen Pfad außerhalb des Caches ergeben.
+
 ### Geändert
 
 - Die Sportart (`foot`, `mtbo`) kommt aus dem gemeinsamen Vertrag (freemapper-core v0.48.0), damit freemapper-print und freemapper-courseplan eine MTBO-Karte erkennen; die Begleitdatei bleibt unverändert (#560, ADR 0263).
 - Trainingskarte (MTBO): Ein zu kurzes Strichstück, das an beiden Enden an andere Linien anschließt, ist ein Verbindungsstück des Netzes und zählt nicht mehr in der Warnung. Es wird schon heute durchgezogen gezeichnet, seine Fahrklasse bleibt richtig. Im Beispiel `mtbo-rauener-berge` sinkt die Zahl von 5 auf 1 (#560, ADR 0264).
 - Handbuch, Portugal: Der Abschnitt verweist auf die beiden Beispielkarten (Coimbra und Sintra) statt „Noch keine Beispielkarten“.
+- Niederlande: Das Auffüllen der Höhenlöcher unter Gebäuden arbeitet nur noch an den Rändern der Löcher statt an jeder Zelle des Rasters. Das Ergebnis ist Zelle für Zelle dasselbe; auf einem Raster von 3000 × 3000 Zellen mit Meer an der Küste sinkt die Zeit von knapp 2 s auf 0,07 s.
 
 ### Hinzugefügt
 
@@ -21,6 +27,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- MTBO, Waldkarte (ADR 0269): Der Code 502.1 stand zweimal im Symbolsatz, für die unbefestigte Straße des ISMTBOM und für das versteckte ISOM2000-Migrationssymbol. Das Migrationssymbol entfällt, ein Code benennt jetzt genau ein Symbol.
 - Trainingskarte (MTBO): Die Einbahn-Pfeile 841 gingen im Trainingsbau verloren, weil der Pfeil auf seinem eigenen Weg als Konflikt galt. Er steht jetzt in keinem Konflikt und wird nicht verschoben (#560, ADR 0266).
 - Niederlande, Punktwolken: Die Hierarchie der Potree-Wolke hat jetzt Grenzen. Ein Knoten oder Chunk darf höchstens 16 MiB umfassen, Offset plus Größe darf nicht überlaufen, ein Attribut darf nicht größer sein als ein Punkt, und eine Karte folgt höchstens 5000 Chunks, 256 MiB Hierarchie und 32 Ebenen. Eine defekte oder feindliche Antwort endet so mit einer Fehlermeldung statt mit einem Panic oder endlosen Anfragen.
 
