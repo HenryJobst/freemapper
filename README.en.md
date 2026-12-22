@@ -8,7 +8,7 @@
 
 [![Tests](https://img.shields.io/badge/Tests-5100%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-260k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-260%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-270%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
@@ -78,6 +78,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Northern Ireland\* | usable | Schoolyard, sprint and forest maps with terrain from LiDAR where it was flown, otherwise from a coarse 50 m model. No orthophoto, permit notes available. [Manual](docs/manual/en.md#northern-ireland), [Examples](examples/international.en.md#northern-ireland) |
 | Portugal\* | usable | Schoolyard, sprint and forest maps for the mainland. You download the terrain model yourself after a free registration. No permit notes yet. [Manual](docs/manual/en.md#portugal), [Examples](examples/international.en.md#portugal) |
 | Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). Laser point clouds of the AHN for the vegetation and permit notes (Natura 2000, monuments, municipalities). [Manual](docs/manual/en.md#netherlands), [Examples](examples/international.en.md#netherlands) |
+| Denmark\* | preview | Schoolyard, sprint and forest maps with terrain model, surface model and orthophoto from Datafordeler. Needs a free API key (`FREEMAPPER_DK_TOKEN`). Buildings and paths from OpenStreetMap, no point clouds and no permit notes yet. [Manual](docs/manual/en.md#denmark) |
 
 \* Limitations:
 
@@ -89,6 +90,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Northern Ireland: no aerial imagery, buildings only from OpenStreetMap; away from the LiDAR areas only coarse 50 m terrain.
 - Portugal: you download the terrain model yourself after logging in; no surface model, no permit notes.
 - Netherlands: the first map downloads the OpenStreetMap extract of the country (1.35 GB), and the point clouds take minutes per km².
+- Denmark: no map runs without an API key of Datafordeler; the first map downloads the OpenStreetMap extract of the country (500 MB).
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

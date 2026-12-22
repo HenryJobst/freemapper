@@ -1470,6 +1470,7 @@ dependencies = [
  "freemapper-adapters-ch",
  "freemapper-adapters-cz",
  "freemapper-adapters-de",
+ "freemapper-adapters-dk",
  "freemapper-adapters-es",
  "freemapper-adapters-fr",
  "freemapper-adapters-gb",
@@ -1602,6 +1603,20 @@ dependencies = [
  "tempfile",
  "tiff",
  "zip",
+]
+
+[[package]]
+name = "freemapper-adapters-dk"
+version = "0.37.0"
+dependencies = [
+ "chrono",
+ "freemapper-adapter-api",
+ "freemapper-georef",
+ "freemapper-sources",
+ "geo",
+ "geo-types",
+ "geojson",
+ "tempfile",
 ]
 
 [[package]]

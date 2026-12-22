@@ -425,6 +425,20 @@ pub struct RecordingFetcher<F> {
     log: Log,
 }
 
+/// True when the query of `url` has a parameter that usually holds a secret (`apikey`, `token`, `key`).
+fn carries_secret(url: &str) -> bool {
+    let Some((_, query)) = url.split('#').next().unwrap_or(url).split_once('?') else {
+        return false;
+    };
+    query.split('&').any(|pair| {
+        let name = pair.split('=').next().unwrap_or("").to_ascii_lowercase();
+        matches!(
+            name.as_str(),
+            "apikey" | "api_key" | "token" | "key" | "access_token"
+        )
+    })
+}
+
 impl<F: Fetcher> RecordingFetcher<F> {
     /// Records what `inner` answers into the index `index` and the folder `bodies`.
     pub fn new(inner: F, index: &Path, bodies: &Path) -> Self {
@@ -446,6 +460,12 @@ impl<F: Fetcher> RecordingFetcher<F> {
             return Err(FetchError::NotAllowed {
                 url: url.split(['?', '#']).next().unwrap_or(url).to_string(),
                 reason: "a recording keeps no request with an @ in its address".to_string(),
+            });
+        }
+        if carries_secret(url) {
+            return Err(FetchError::NotAllowed {
+                url: url.split(['?', '#']).next().unwrap_or(url).to_string(),
+                reason: "a recording keeps no request with a key in its query".to_string(),
             });
         }
         self.log.lock().unwrap().push(logged);
@@ -574,6 +594,14 @@ impl<F: Fetcher> Fetcher for RecordingFetcher<F> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn query_secrets_are_detected() {
+        assert!(super::carries_secret("https://h.example/w?a=1&apikey=x"));
+        assert!(super::carries_secret("https://h.example/w?Token=x#f"));
+        assert!(!super::carries_secret("https://h.example/w?monkey=1&a=b"));
+        assert!(!super::carries_secret("https://h.example/apikey"));
+    }
     use freemapper_adapter_api::testing::MapFetcher;
 
     use super::*;
