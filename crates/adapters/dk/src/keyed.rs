@@ -256,4 +256,73 @@ mod tests {
         );
         assert!(fetcher.log.borrow().is_empty());
     }
+
+    use std::cell::RefCell;
+
+    /// Answers every call with a body that repeats the address, and remembers the addresses.
+    #[derive(Default)]
+    struct Spy {
+        asked: RefCell<Vec<String>>,
+    }
+
+    impl Fetcher for Spy {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            self.asked.borrow_mut().push(url.to_string());
+            Ok(Vec::new())
+        }
+
+        fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
+            self.asked.borrow_mut().push(url.to_string());
+            Ok(NaiveDate::from_ymd_opt(2026, 5, 17))
+        }
+
+        fn get_range(&self, url: &str, _range: ByteRange) -> Result<Vec<u8>, FetchError> {
+            self.asked.borrow_mut().push(url.to_string());
+            Ok(format!("a {url} b {url} c").into_bytes())
+        }
+
+        fn download_to(
+            &self,
+            url: &str,
+            _path: &Path,
+            _max_bytes: u64,
+            _progress: &mut dyn FnMut(Note),
+        ) -> Result<(), FetchError> {
+            self.asked.borrow_mut().push(url.to_string());
+            Err(FetchError::Http {
+                url: url.to_string(),
+                message: format!("refused {url}"),
+            })
+        }
+    }
+
+    #[test]
+    fn every_kind_of_request_gets_the_key_and_loses_it_again() {
+        let spy = Spy::default();
+        let key = key();
+        let keyed = KeyedFetcher::new(&spy, Some(&key));
+        assert_eq!(
+            keyed.last_modified("https://a.example/f").unwrap(),
+            NaiveDate::from_ymd_opt(2026, 5, 17)
+        );
+        // The answer repeats the address twice; both copies lose the key.
+        let body = keyed
+            .get_range("https://a.example/g", ByteRange::Last(4))
+            .unwrap();
+        assert_eq!(
+            String::from_utf8(body).unwrap(),
+            "a https://a.example/g?apikey=<key> b https://a.example/g?apikey=<key> c"
+        );
+        let error = keyed
+            .download_to("https://a.example/h", Path::new("unused"), 10, &mut |_| {})
+            .unwrap_err()
+            .to_string();
+        assert!(!error.contains("secret0key"), "{error}");
+        let asked = spy.asked.borrow();
+        assert_eq!(asked.len(), 3);
+        assert!(
+            asked.iter().all(|u| u.ends_with("?apikey=secret0key")),
+            "{asked:?}"
+        );
+    }
 }

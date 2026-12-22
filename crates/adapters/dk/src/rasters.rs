@@ -108,7 +108,7 @@ pub fn pieces(grid: &GridSpec) -> Vec<GridSpec> {
     while top < grid.height {
         let height = PIECE_PX.min(grid.height - top);
         let mut left = 0;
-        while left < grid.width {
+        while left <= /* ~ changed by cargo-mutants ~ */ grid.width {
             let width = PIECE_PX.min(grid.width - left);
             out.push(GridSpec {
                 west: grid.west + f64::from(left) * grid.pixel_size,
@@ -494,5 +494,154 @@ pub(crate) mod tests {
             max_n: 6_100_010.0,
         };
         assert!(read_model(&fetcher, Model::Terrain, &sea).is_err());
+    }
+
+    #[test]
+    fn the_models_name_themselves_for_the_log_and_the_record() {
+        assert_eq!(Model::Terrain.label(), "terrain model (DHM terrain)");
+        assert_eq!(Model::Surface.label(), "surface model (DHM surface)");
+        assert_eq!(Model::Terrain.source(), "DHM terrain");
+        assert_eq!(Model::Surface.source(), "DHM surface");
+    }
+
+    #[test]
+    fn the_pieces_lie_where_their_pixels_are_at_any_pixel_size() {
+        let big = GridSpec {
+            width: 2300,
+            height: 1100,
+            pixel_size: 2.0,
+            ..grid(100)
+        };
+        let cut = pieces(&big);
+        assert_eq!(cut[1].west, big.west + 2000.0);
+        assert_eq!(cut[2].west, big.west + 4000.0);
+        assert_eq!(cut[3].north, big.north - 2000.0);
+        assert_eq!((cut[2].width, cut[3].height), (300, 100));
+        assert!(cut.iter().all(|p| p.pixel_size == 2.0));
+    }
+
+    /// A GeoTIFF of 2 × 2 cells whose upper left corner is `(west, north)`.
+    fn small(west: f64, north: f64, pixel_size: f64, z: f32) -> Vec<u8> {
+        let grid = GridSpec {
+            west,
+            north,
+            pixel_size,
+            width: 2,
+            height: 2,
+        };
+        encode_float_geotiff(&Raster::filled(grid, z)).unwrap()
+    }
+
+    #[test]
+    fn an_image_may_be_off_by_a_hundredth_of_a_metre_but_not_more() {
+        let want = GridSpec {
+            west: 0.0,
+            north: 0.0,
+            pixel_size: 1.0,
+            width: 2,
+            height: 2,
+        };
+        // Exactly the tolerance still passes, in every direction.
+        assert!(decode_piece(&small(0.01, 0.0, 1.0, 1.0), &want, "u").is_ok());
+        assert!(decode_piece(&small(0.0, 0.01, 1.0, 1.0), &want, "u").is_ok());
+        assert!(decode_piece(&small(0.0, 0.0, 1.001, 1.0), &want, "u").is_ok());
+        // More than it fails, in each of the three alone.
+        for bad in [
+            small(0.5, 0.0, 1.0, 1.0),
+            small(0.0, 0.5, 1.0, 1.0),
+            small(0.0, 0.0, 1.5, 1.0),
+        ] {
+            let error = decode_piece(&bad, &want, "u").unwrap_err().to_string();
+            assert!(error.contains("elsewhere"), "{error}");
+        }
+    }
+
+    #[test]
+    fn the_edges_of_what_counts_as_no_data() {
+        let want = GridSpec {
+            west: 0.0,
+            north: 0.0,
+            pixel_size: 1.0,
+            width: 2,
+            height: 2,
+        };
+        // -1000 m is a height (the Dead Sea would be), just below it is none.
+        let deep = decode_piece(&small(0.0, 0.0, 1.0, -1000.0), &want, "u").unwrap();
+        assert_eq!(deep.get(0, 0), -1000.0);
+        let below = decode_piece(&small(0.0, 0.0, 1.0, -1000.5), &want, "u").unwrap();
+        assert!(below.get(0, 0).is_nan());
+        let top = decode_piece(&small(0.0, 0.0, 1.0, 1.0e30), &want, "u").unwrap();
+        assert!(top.get(0, 0).is_nan());
+        let high = decode_piece(&small(0.0, 0.0, 1.0, 9.0e29), &want, "u").unwrap();
+        assert_eq!(high.get(0, 0), 9.0e29);
+    }
+
+    #[test]
+    fn a_model_is_written_to_the_project_and_offline_it_must_be_there() {
+        use freemapper_adapter_api::testing::MapFetcher;
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            &coverage_url(Model::Terrain, &grid(100)),
+            COPENHAGEN.to_vec(),
+        );
+        let area = grid(100).bounds();
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("dgm1.tif");
+        let offline = fetch_model(
+            &fetcher,
+            FetchMode::Offline,
+            Model::Terrain,
+            &area,
+            dir.path(),
+            &out,
+        );
+        assert!(offline.is_err(), "nothing is stored yet");
+        fetch_model(
+            &fetcher,
+            FetchMode::Online,
+            Model::Terrain,
+            &area,
+            dir.path(),
+            &out,
+        )
+        .unwrap();
+        assert!(out.exists());
+        let stored = freemapper_sources::float_tiff::stored_grid(&out).unwrap();
+        assert_eq!((stored.width, stored.height), (100, 100));
+        fetch_model(
+            &fetcher,
+            FetchMode::Offline,
+            Model::Terrain,
+            &area,
+            dir.path(),
+            &out,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn the_estimate_counts_the_square_kilometres_of_the_area() {
+        let bbox = BoundingBox {
+            min_e: 700_000.0,
+            min_n: 6_100_000.0,
+            max_e: 702_000.0,
+            max_n: 6_103_000.0,
+        };
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = freemapper_adapter_api::cache::CacheDir::new(scratch.path().join("cache"));
+        let items = DhmRasters::new().estimate(
+            &EstimateArea {
+                bbox_25833: bbox,
+                map_bbox: bbox,
+                today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
+            },
+            &EstimateEnv { cache: &cache },
+        );
+        // 2 km × 3 km = 6 km².
+        let mb = |part: Part| items.iter().find(|i| i.part == part).unwrap().megabytes;
+        assert_eq!(items.len(), 3);
+        assert_eq!(mb(Part::Terrain), 24.0);
+        assert_eq!(mb(Part::Surface), 24.0);
+        assert_eq!(mb(Part::Orthophoto), 27.0);
     }
 }

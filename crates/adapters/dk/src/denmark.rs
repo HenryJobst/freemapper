@@ -471,4 +471,11 @@ mod tests {
         );
         assert_eq!(items.len(), 3);
     }
+
+    #[test]
+    fn register_adds_the_adapter_once() {
+        let mut registry = Registry::default();
+        register(&mut registry).unwrap();
+        assert!(register(&mut registry).is_err());
+    }
 }
