@@ -20,6 +20,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- README: "Sponsor" badge linking to GitHub Sponsors.
 - Sponsoring: `.github/FUNDING.yml` shows the "Sponsor" button on GitHub, and the READMEs have a "Support the project" section linking to GitHub Sponsors.
 - Denmark as a preview (ADR 0270): terrain and surface model (DHM) and orthophoto (10 cm) from Datafordeler, in ETRS89 / UTM 32N for the whole country. Buildings, land use and paths come from OpenStreetMap (extract of 500 MB). It needs a free API key in `FREEMAPPER_DK_TOKEN`, which never reaches a file, message or log. No point clouds and no permit notes yet.
 - The Netherlands, permit notes (ADR 0268): `freemapper permits` now works for an area in the Netherlands. The notes name the Natura 2000 areas of the RVO, the national monuments and protected townscapes and villages of the RCE and the provinces and municipalities of the CBS, all from PDOK and without a new host. They say that a Natura 2000 area can need a permit, that work on a national monument needs an environmental permit of the municipality and that an event usually needs a permit of the mayor; they cite no articles. Not in the data: national parks outside Natura 2000, monuments of provinces and municipalities, archaeological sites and the owners of forest.

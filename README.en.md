@@ -15,6 +15,8 @@
 [![AI effort (Claude API): $4,864](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%244%2C864-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
+
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Training map of Viktoriapark, Berlin-Kreuzberg, made by freemapper" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (sprint 1:4000), made by freemapper from open data. The image is the training map, ready to print and run on; click for the full size, or take the <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> to print. The <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">check print</a> shows every candidate true to position; more under <a href="examples/README.en.md">examples</a>.</sub></p>
 
 <p align="center"><b>The layers of the same map</b>: the base map itself, the seven candidate layers and the templates behind the map. A click shows a layer at full size, like the map above.</p>
