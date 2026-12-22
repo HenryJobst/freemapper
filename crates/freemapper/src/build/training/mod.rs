@@ -355,7 +355,8 @@ pub fn train(
         left(&objects, kind, georef, symbol_set);
     if symbol_set.is_mtbo() {
         let scale = SymbolScale::drawn_with(symbol_set, georef.scale_denominator);
-        report.mtbo_short_ways = mtbo_short_dashed_sections(&objects, symbol_set);
+        report.mtbo_short_ways =
+            mtbo_short_dashed_sections(&objects, symbol_set, junctions::touch_mm(georef));
         let refs: Vec<_> = objects.iter().collect();
         let buildings = Footprints::of_only(&refs, symbol_set, &[Class::Building]);
         report.mtbo_building_gaps =
@@ -881,8 +882,10 @@ pub(crate) fn min_length(
 }
 
 /// Check the final geometry against the already enlarged minimum of each dashed riding symbol.
-/// The junction repair can leave short pieces. Keep their geometry and riding class for review.
-fn mtbo_short_dashed_sections(objects: &[MapObject], symbol_set: &SymbolSet) -> usize {
+/// The junction repair can leave short pieces. A piece that joins other lines at both ends (within
+/// `touch` mm) is a link of the network: the renderer draws it solid, its riding class stays true
+/// and nothing is left to check, so it is not counted. A piece with a free end is.
+fn mtbo_short_dashed_sections(objects: &[MapObject], symbol_set: &SymbolSet, touch: f64) -> usize {
     let minima: BTreeMap<_, _> = ["817", "818", "819", "820", "821", "822"]
         .into_iter()
         .filter_map(|code| {
@@ -890,13 +893,39 @@ fn mtbo_short_dashed_sections(objects: &[MapObject], symbol_set: &SymbolSet) -> 
             Some((id, symbol_set.minimum_length(id)?))
         })
         .collect();
+    let lines: Vec<Vec<Vec<(f64, f64)>>> = objects
+        .iter()
+        .map(|object| match object.kind {
+            MapObjectKind::Path => parts(&object.coords)
+                .into_iter()
+                .filter(|part| part.points.len() >= 2)
+                .map(|part| part.points)
+                .collect(),
+            _ => Vec::new(),
+        })
+        .collect();
+    let joins = |own: usize, end: (f64, f64)| {
+        lines.iter().enumerate().any(|(i, other)| {
+            i != own
+                && other.iter().any(|points| {
+                    points
+                        .windows(2)
+                        .any(|w| distance_to_segment(end, w[0], w[1]) <= touch)
+                })
+        })
+    };
     objects
         .iter()
-        .filter_map(|object| minima.get(&object.symbol_id).map(|min| (object, min)))
-        .map(|(object, min)| {
+        .enumerate()
+        .filter_map(|(i, object)| minima.get(&object.symbol_id).map(|min| (i, object, min)))
+        .map(|(i, object, min)| {
             parts(&object.coords)
                 .iter()
                 .filter(|part| length(&part.points) < min.0 - TOLERANCE_MM)
+                .filter(|part| match (part.points.first(), part.points.last()) {
+                    (Some(&first), Some(&last)) => !(joins(i, first) && joins(i, last)),
+                    _ => true,
+                })
                 .count()
         })
         .sum()
@@ -1390,8 +1419,45 @@ pub(crate) mod tests {
                 line(&set, "821", &[(0.0, 20.0), (2.0, 20.0)]),
                 line(&set, "815", &[(0.0, 25.0), (1.0, 25.0)]),
             ];
-            assert_eq!(mtbo_short_dashed_sections(&objects, &set), want, "{scale}");
+            assert_eq!(
+                mtbo_short_dashed_sections(&objects, &set, 0.05),
+                want,
+                "{scale}"
+            );
         }
+    }
+
+    #[test]
+    fn mtbo_short_dashed_section_joining_the_network_at_both_ends_is_no_finding() {
+        let set = MapKind::Forest.symbol_set_for(crate::project::Sport::Mtbo, 10_000);
+        // 2 mm long, below the minimum of 819.
+        let short = |x: f64| line(&set, "819", &[(x, 0.0), (x + 2.0, 0.0)]);
+        let wall = |x: f64| line(&set, "815", &[(x, -5.0), (x, 5.0)]);
+        // Both ends on a line: a link, not counted.
+        assert_eq!(
+            mtbo_short_dashed_sections(&[short(0.0), wall(0.0), wall(2.0)], &set, 0.5),
+            0
+        );
+        // One end free: counted.
+        assert_eq!(
+            mtbo_short_dashed_sections(&[short(0.0), wall(0.0)], &set, 0.5),
+            1
+        );
+        // The line itself is no neighbour.
+        assert_eq!(mtbo_short_dashed_sections(&[short(0.0)], &set, 0.5), 1);
+        // An end exactly `touch` away joins, one a hair farther does not.
+        assert_eq!(
+            mtbo_short_dashed_sections(&[short(0.0), wall(-0.5), wall(2.5)], &set, 0.5),
+            0
+        );
+        assert_eq!(
+            mtbo_short_dashed_sections(&[short(0.0), wall(-0.5), wall(2.501)], &set, 0.5),
+            1
+        );
+        assert_eq!(
+            mtbo_short_dashed_sections(&[short(0.0), wall(-0.501), wall(2.0)], &set, 0.5),
+            1
+        );
     }
 
     fn at((x, y): (f64, f64)) -> MapCoord {
@@ -1437,6 +1503,28 @@ pub(crate) mod tests {
             coords: vec![at(p)],
             tags: Vec::new(),
         }
+    }
+
+    #[test]
+    fn the_chevrons_of_a_one_way_way_stay_on_it_in_the_training_map() {
+        let set = MapKind::Forest.symbol_set_for(crate::project::Sport::Mtbo, 10_000);
+        let chevron = |x: f64, rotation_rad: f64| {
+            let mut o = point(&set, "841", (x, 0.0));
+            o.kind = MapObjectKind::Point { rotation_rad };
+            o
+        };
+        let objects = vec![
+            line(&set, "817", &[(0.0, 0.0), (40.0, 0.0)]),
+            chevron(5.0, 0.0),
+            chevron(35.0, 0.0),
+        ];
+        let (out, _) = train(objects, None, MapKind::Forest, &georef_at(10_000), &set);
+        let id = set.id_for_code("841").unwrap();
+        let mut kept: Vec<_> = out.iter().filter(|o| o.symbol_id == id).collect();
+        kept.sort_by_key(|o| o.coords[0].x);
+        assert_eq!(kept.len(), 2, "both chevrons stay");
+        assert_eq!(kept[0].coords[0], at((5.0, 0.0)), "and are not moved");
+        assert_eq!(kept[1].coords[0], at((35.0, 0.0)));
     }
 
     #[test]

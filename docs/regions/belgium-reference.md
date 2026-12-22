@@ -70,3 +70,23 @@ Hosts `geoservices.wallonie.be` (ArcGIS Server 11.5 and a GeoServer for the WFS)
 - Wallonia has no open height service, so its terrain stage is a download-by-person stage (like Portugal) or a rendered-only fallback; decide with the user.
 - Brussels is small and is best done with the WCS and the vector WFS after the two open questions above.
 - Suggested order: Flanders (stage 1), Brussels (stage 2), Wallonia (stage 3 after the terrain question), then point clouds and permits.
+
+## State of the adapter (2026-12-22, ADR 0275)
+
+What the live checks of the build showed, in place of the open questions above:
+
+- **Flanders.** The WCS of the DHMV II answers in Lambert 72 only (EPSG:31370) and as multipart; a 1 m DTM or DSM costs about
+  5.3 MB per km². The orthophoto WMS takes EPSG:25831. The GRB WFS gives `GRB:GBG` in 25831 (properties `OIDN`, `TYPE`); `GRB:TRN`
+  is too sparse for land use (5 objects in a rural 6 km × 6 km), so land use comes from OpenStreetMap.
+- **Brussels.** `urbisgrid__Altitude2019` is a DTM (1 m, Float64, ModelTransformation tag instead of tiepoint and pixel scale, 0.0
+  outside the region, no NoData tag). There is no surface model. A request in UTM is reprojected by the server onto its own grid, so
+  every request goes in Lambert 72 and freemapper warps. `urbisgrid__Ortho` is 5 cm RGBA; JPEG output fails, PNG works, and
+  `scalesize=i(w),j(h)` gives an exact box. The vector WFS declares CC0; `urbisvector:Buildings` answers in 25831.
+- **Wallonia.** Orthophoto: `IMAGERIE/ORTHO_LAST/MapServer/export` in 31370 (max 4096 px). Buildings: `TOPOGRAPHIE/PICC_VDIFF/MapServer/11/query`
+  in 25831 as GeoJSON, 2000 per page, `NATUR_DESC` gives the use. Terrain: the MNT 2021-2022 (50 cm, CC BY 4.0, record
+  `a004e570-99d6-4fe5-b83d-49b774409278`) is offered only as province ZIPs of 12 to 56 GB (the server ignores Range requests) or as
+  an area download in the Géoportail basket. `RELIEF/LIDAR_MAILLES` indexes the LAZ point clouds, not raster tiles. So the terrain is a
+  folder (`<cache>/belgium/mnt-wallonia/`) into which a person puts GeoTIFFs in Lambert 72 or Lambert 2008 (EPSG:3812, constants
+  in `lambert2008.rs`, checked against four PICC buildings to 5 cm); a fetch without them stops and names the area to ask for.
+- **Open:** the licence text of the UrbIS rasters (only "Open Data licence" is stated), the terms of the SPW web services
+  for the PICC and the orthophoto (credit "© SPW" meanwhile), point clouds, permit notes, maps that cross a region border.

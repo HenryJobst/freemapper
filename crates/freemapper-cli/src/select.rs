@@ -33,7 +33,7 @@ use freemapper::layers::{AreaPreview, preview_area};
 use freemapper::paper::{Orientation, PaperFormat, size_mm};
 use freemapper::places::{find_places, lookup_url, place_area};
 use freemapper::project::{
-    MapKind, PaperFrame, ProjectFile, Sport, check_contour_interval, check_face_slope,
+    MapKind, PaperFrame, ProjectFile, Sport, SportScale, check_contour_interval, check_face_slope,
     check_paper_frames, check_steep_slope, init_project_for_sport, map_path, set_contour_interval,
     set_face_slope, set_map_area_with_content, set_paper_frames, set_steep_slope,
 };

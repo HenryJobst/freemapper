@@ -385,6 +385,7 @@ mod tests {
             ),
             ("names", v("von hoher Bedeutung")),
             ("communes", v("Fontainebleau, Avon")),
+            ("municipalities", v("Utrecht, De Bilt")),
             ("public", v("yes")),
             (
                 "note",
@@ -507,19 +508,19 @@ mod tests {
             states(&english),
             "Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, \
-             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium"
+             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway"
         );
         assert_eq!(
             states_in_a_sentence(&english),
             "Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, \
-             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands and Belgium"
+             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark and Norway"
         );
         assert_eq!(
             states_in_a_sentence(&german),
             "Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, \
-             Saarland, Baden-Württemberg, Bremen, Bayern, Thüringen, Polen, Tschechien, Schweden, Schweiz, Österreich, Großbritannien, Frankreich, Spanien, Nordirland, Portugal, Niederlande und Belgien"
+             Saarland, Baden-Württemberg, Bremen, Bayern, Thüringen, Polen, Tschechien, Schweden, Schweiz, Österreich, Großbritannien, Frankreich, Spanien, Nordirland, Portugal, Niederlande, Belgien, Dänemark und Norwegen"
         );
         let instructions = TEXTS.text(
             &english,
@@ -529,7 +530,7 @@ mod tests {
         assert!(
             instructions.contains("geodata of Brandenburg, Berlin, Saxony,")
                 && instructions.contains(
-                    "Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands and Belgium, and from OSM"
+                    "Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark and Norway, and from OSM"
                 ),
             "{instructions}"
         );

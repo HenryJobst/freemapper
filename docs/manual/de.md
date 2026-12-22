@@ -62,7 +62,7 @@ Auf Wunsch erzeugt freemapper zusätzlich die **druckfertige Karte als PDF**, ei
     wenn schon ein älterer OSM-Auszug da ist, auch dessen Aktualisierung. Für jeden ausgelassenen Teil
     warnt es. Kartendaten, Geländemodell und Luftbild braucht jede Karte. Passen sie nicht, bricht
     freemapper ab, bevor es etwas lädt.
-- Ein Gebiet in **Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg, Bremen oder Bayern**. Thüringen ist eine Vorschau ohne Gelände: Kataster und Luftbild laufen, doch der Server des Landes für die Höhendaten zeigt nur eine Wartungsseite. Die Karte hat deshalb keine Höhenlinien, keine Schummerung, keine Hangneigung und keine Geländekandidaten, die Randangaben nennen keine Äquidistanz, und ein Lauf sagt das einmal; eine Waldkarte ist dort nicht möglich (ADR 0226, 0227). Schweden ist nutzbar: Geländemodell, Laserpunktwolken, Luftbild und Gebäude der Lantmäteriet, mit einem kostenlosen Geotorget-Konto ([Schweden](#schweden)). Die Schweiz ist nutzbar: Geländemodell, Oberflächenmodell und Luftbild der swisstopo, ohne Schlüssel ([Schweiz](#schweiz)). Österreich ist nutzbar: Geländemodell und Oberflächenmodell des BEV, ohne Schlüssel, und das Luftbild von basemap.at ([Österreich](#österreich)). Frankreich ist nutzbar: Gelände, Luftbild, Gebäude und Landnutzung vom IGN, ohne Schlüssel ([Frankreich](#frankreich)). Spanien ist nutzbar: Geländemodell (5 m) und Luftbild vom IGN und Gebäude aus den Katastern, ohne Schlüssel ([Spanien](#spanien)). Portugal ist nutzbar: Luftbild und Landbedeckung der DGT ohne Konto, das 2-m-Geländemodell laden Sie nach einer kostenlosen Anmeldung selbst herunter ([Portugal](#portugal)). Die Niederlande sind nutzbar: Gelände- und Oberflächenmodell, Luftbild, Gebäude und Landnutzung von PDOK, ohne Schlüssel ([Niederlande](#niederlande)). Polen ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit dem Kataster EGiB, Orthofoto und Gelände von GUGiK, und das Gebiet muss ganz in Polen liegen. Gebäude und Landnutzung kommen in Polen aus dem Kataster EGiB; wo er nichts liefert (Gemeinden ohne Katasterdienst, Städte mit leeren Nutzungsklassen), füllt BDOT10k auf, wofür das GML-Archiv des Powiats (7 bis 89 MB) in den Cache geladen wird. Eine Waldkarte in Polen übernimmt außerdem die Straßen und Wege aus BDOT10k als Kandidaten, wo OpenStreetMap im Umkreis von 10 m keinen hat; dafür liest freemapper nur zwei Dateien des Archivs (etwa 2 MB). Tschechien ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit Gelände-, Oberflächenmodell und Luftbild des ČÚZK, den Gebäuden aus dem Register RÚIAN und der Landnutzung aus ZABAGED; das Gebiet muss ganz in Tschechien liegen, und der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen. Alle Dienste sind offen unter CC BY 4.0 und brauchen keinen Schlüssel. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein interpolierter Erdboden ist; die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die Hinweise zu Genehmigungen kommen von AOPK, RÚIAN und NPÚ (ADR 0201).
+- Ein Gebiet in **Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg, Bremen oder Bayern**. Thüringen ist eine Vorschau ohne Gelände: Kataster und Luftbild laufen, doch der Server des Landes für die Höhendaten zeigt nur eine Wartungsseite. Die Karte hat deshalb keine Höhenlinien, keine Schummerung, keine Hangneigung und keine Geländekandidaten, die Randangaben nennen keine Äquidistanz, und ein Lauf sagt das einmal; eine Waldkarte ist dort nicht möglich (ADR 0226, 0227). Schweden ist nutzbar: Geländemodell, Laserpunktwolken, Luftbild und Gebäude der Lantmäteriet, mit einem kostenlosen Geotorget-Konto ([Schweden](#schweden)). Die Schweiz ist nutzbar: Geländemodell, Oberflächenmodell und Luftbild der swisstopo, ohne Schlüssel ([Schweiz](#schweiz)). Österreich ist nutzbar: Geländemodell und Oberflächenmodell des BEV, ohne Schlüssel, und das Luftbild von basemap.at ([Österreich](#österreich)). Frankreich ist nutzbar: Gelände, Luftbild, Gebäude und Landnutzung vom IGN, ohne Schlüssel ([Frankreich](#frankreich)). Spanien ist nutzbar: Geländemodell (5 m) und Luftbild vom IGN und Gebäude aus den Katastern, ohne Schlüssel ([Spanien](#spanien)). Portugal ist nutzbar: Luftbild und Landbedeckung der DGT ohne Konto, das 2-m-Geländemodell laden Sie nach einer kostenlosen Anmeldung selbst herunter ([Portugal](#portugal)). Die Niederlande sind nutzbar: Gelände- und Oberflächenmodell, Luftbild, Gebäude und Landnutzung von PDOK, ohne Schlüssel ([Niederlande](#niederlande)). Belgien ist nutzbar: Flandern und Brüssel aus eigenen offenen Diensten, Wallonien mit einem Geländemodell, das du selbst herunterlädst ([Belgien](#belgien)). Polen ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit dem Kataster EGiB, Orthofoto und Gelände von GUGiK, und das Gebiet muss ganz in Polen liegen. Gebäude und Landnutzung kommen in Polen aus dem Kataster EGiB; wo er nichts liefert (Gemeinden ohne Katasterdienst, Städte mit leeren Nutzungsklassen), füllt BDOT10k auf, wofür das GML-Archiv des Powiats (7 bis 89 MB) in den Cache geladen wird. Eine Waldkarte in Polen übernimmt außerdem die Straßen und Wege aus BDOT10k als Kandidaten, wo OpenStreetMap im Umkreis von 10 m keinen hat; dafür liest freemapper nur zwei Dateien des Archivs (etwa 2 MB). Tschechien ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit Gelände-, Oberflächenmodell und Luftbild des ČÚZK, den Gebäuden aus dem Register RÚIAN und der Landnutzung aus ZABAGED; das Gebiet muss ganz in Tschechien liegen, und der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen. Alle Dienste sind offen unter CC BY 4.0 und brauchen keinen Schlüssel. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein interpolierter Erdboden ist; die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die Hinweise zu Genehmigungen kommen von AOPK, RÚIAN und NPÚ (ADR 0201).
 - Optional einen KI-Assistenten, z. B. Claude. Dann müssen Sie keine Befehle tippen.
 
 ## 3. Installation
@@ -914,8 +914,11 @@ Objekts. Ein Einbahnweg trägt die Notiz `mtbo-access=one direction only, along 
 `against`); sie nennt die Richtung des OSM-Wegs, `freemapper:source_id` den Weg. Ein Weg ohne offene
 Richtung, ein nicht lesbarer Wert oder eine Bedingung ohne Regel bleibt zur Prüfung. Der Kartenhintergrund
 verwendet die Symbole des gewählten Kartentyps. Der Symbolsatz enthält außerdem 502.1 (unbefestigte Straße),
-823 (Wegende), 824 bis 826 (Flächen mit erlaubter Fahrt abseits der Wege), 827 bis 830 (schmale Schneisen)
-und 841 (Einbahn-Pfeil), die du in Mapper selbst setzt; der Kartenbau zeichnet sie nicht.
+823 (Wegende), 717 bis 719 (Hindernis, Verbotene Stelle, Gefährliche Stelle, violett), 824 bis 826 (Flächen mit erlaubter Fahrt abseits der Wege) und 827 bis 830 (schmale
+Schneisen), die du in Mapper selbst setzt; der Kartenbau zeichnet sie nicht. Den Einbahn-Pfeil 841 setzt der
+Kartenbau an Einbahnwegen. Die braunen Punktsymbole (109 bis 112, 113.1, 113.6 und 115) tragen eine weiße
+Maske von 0,1 mm, die die ISMTBOM unter ihnen auf den Flächen 824 und 826 verlangt; auf Weiß, Gelb und Grün
+sieht man sie nicht.
 
 Wege mit einem OSM-Hindernisknoten wie einer Schranke, einer Umlaufsperre oder einem Poller mit
 Fahrradzutrittsverbot kommen ebenfalls zu den Wegekandidaten. Dort stehen die Knoten-ID und die
@@ -2402,7 +2405,7 @@ Besonderheiten der Daten:
   lässt freemapper aus, weil eine Fläche von 1 ha mit ihren Rändern zu grob wäre.
 - Es gibt kein Oberflächenmodell und noch keine Punktwolken und Genehmigungshinweise: `freemapper permits` lehnt ein
   Gebiet in Portugal ab.
-- Noch keine Beispielkarten.
+- Beispielkarten zeigen die [Oberstadt von Coimbra und die Serra de Sintra](../../examples/international.md#portugal).
 
 Das Kartengebiet muss vollständig in Portugal liegen. Der Umriss folgt der Grenze grob; ein Gebiet nahe der Grenze
 zu Spanien berührt beide Länder und wird abgelehnt. Quellenangabe: „Fonte: Direção-Geral do Território (DGT), CC BY
@@ -2419,6 +2422,15 @@ des Landes (etwa 1,35 GB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 
 
 Was jede Quelle liefert:
 
+- **Punktwolken.** Die Laserpunkte des AHN liegen nicht bei PDOK, sondern als Potree-Oktrees auf `basisdata.nl`
+  (AHN5, wo er das Gebiet beflogen hat, sonst AHN4). Dieser Host leitet jede Datei an den Objektspeicher
+  `fsn1.your-objectstorage.com` weiter; der Adapter nennt beide Hosts. freemapper liest nur die Knoten unter der
+  Karte, rechnet sie vom RD-Netz (Amersfoort) nach UTM 31 um (höchstens 0,1 m daneben, weit unter einer 5-m-Zelle der
+  Vegetation) und legt sie als LAZ-Kacheln im Cache ab. Der AHN trennt Vegetation nicht von anderen Objekten; benutzt
+  werden Klasse 1 (alles über dem Boden, was kein Gebäude ist) und Klasse 2 (Boden), Freileitungen und Bauwerke
+  bleiben draußen. Ein Quadratkilometer Stadt liest etwa 560 MB und braucht mehrere Minuten, offenes Land weniger; im
+  Cache bleiben rund 40 MB je km². `--content-set vegetation=off` lässt die Wolken weg. Ob die Schwellen der
+  Grünklassen zu niederländischem Wald passen, ist nicht geprüft; `--green-thresholds` ändert sie.
 - **Gelände.** Der AHN hat ein Modell des Bodens (DTM) und eines der Oberfläche (DSM) in 0,5-m-Zellen. freemapper
   liest beide auf das 1-m-Raster der Karte. Das DTM hat unter Gebäuden und anderen Objekten keine Höhe; freemapper
   füllt diese Löcher vom Rand her bis 50 m auf, damit Höhenlinien an einem Haus nicht abreißen. Das Meer und das
@@ -2436,8 +2448,8 @@ Was jede Quelle liefert:
 
 Grenzen und Lücken:
 
-- Es gibt keine Punktwolken, die Vegetation einer Waldkarte hat also keine Laser-Kandidaten, und es gibt noch keine
-  Genehmigungshinweise: `freemapper permits` lehnt ein Gebiet in den Niederlanden ab.
+- Die Vegetation kommt aus den Laserpunkten des AHN (siehe oben). Genehmigungshinweise: siehe
+  [Genehmigungshinweise in den Niederlanden](#genehmigungshinweise-in-den-niederlanden).
 - Eine Karte in Niedersachsen oder Nordrhein-Westfalen an der Grenze fragt auch das Kataster der Niederlande, und
   die Raster enden an der Grenze (die Karte sagt das in einer Warnung).
 - Die BGT antwortet nur mit aktuellen Objekten; freemapper fragt in Grad, weil der Dienst kein UTM 31 kennt.
@@ -2447,6 +2459,99 @@ Das Kartengebiet muss vollständig in den Niederlanden liegen. Der Umriss ist di
 vereinfacht auf etwa 25 m. Quellenangabe: „Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland)“ mit dem
 Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
 [Quellenreferenz](../regions/netherlands-reference.md) nennt Dienste und Lizenzbedingungen (ADR 0262).
+
+### Dänemark
+
+Dänemark ist eine Vorschau: Gelände, Oberflächenmodell und Luftbild kommen von Datafordeler, dem Datenportal der
+Styrelsen for Dataforsyning og Infrastruktur (SDFI). Gebäude und Landnutzung kommen von GeoDanmark, ebenfalls von
+Datafordeler. Wege kommen aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes (etwa 500 MB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 32N,
+auch auf Bornholm, wo UTM 32N noch gilt (der Maßstabsfehler bleibt unter 0,2 %).
+
+**Ohne Schlüssel läuft nichts.** Datafordeler verlangt einen kostenlosen API-Schlüssel. Man legt ihn auf
+<https://datafordeler.dk> an (IT-Systeme, API-Schlüssel) und setzt ihn in der Umgebungsvariable
+`FREEMAPPER_DK_TOKEN`. freemapper schreibt ihn weder in eine Datei noch in eine Meldung, ein Protokoll oder die
+Projektdateien. Ein neuer Schlüssel gilt erst nach etwa 15 Minuten und anfangs nicht auf allen Servern: einzelne
+Anfragen antworten dann noch mit „Unrecognized Authentication key“; nach einigen Minuten ist das vorbei.
+
+Was jede Quelle liefert:
+
+- **Gelände.** Das DHM hat ein Modell des Bodens (`dhm_terraen`) und eines der Oberfläche (`dhm_overflade`) in
+  0,4-m-Zellen. freemapper liest beide auf das 1-m-Raster der Karte, in Stücken von 1 km Kantenlänge. Das Bodenmodell
+  hat unter Gebäuden eine Höhe. Das Meer bleibt leer.
+- **Luftbild.** Das GeoDanmark-Orthofoto vom Frühjahr, die Ebene `orto_foraar_10` mit 10-cm-Zellen.
+- **Gebäude und Landnutzung.** Der WFS von GeoDanmark Vektor liefert die Grundrisse der Gebäude, dazu Wald, Gehölz
+  (auch Schutzpflanzungen), Heide, Feuchtgebiet, Seen und Sanddünen. GeoDanmark nennt keine Nutzung der Gebäude (die
+  steht im BBR); sie erscheinen als Gebäude ohne bekannte Funktion. Antwortet der Gebäudedienst nicht, nimmt freemapper
+  die Gebäude aus OpenStreetMap und sagt das in einer Warnzeile.
+
+Grenzen und Lücken:
+
+- Noch keine Punktwolken (keine Vegetation aus Laserpunkten).
+- Genehmigungshinweise (`permits`): die Natura-2000-Gebiete der Miljøstyrelsen und die geschützten Fortidsminder
+  (Bodendenkmäler) der Slots- og Kulturstyrelsen, beide ohne Schlüssel. Gemeinden, Naturschutzverfügungen
+  (Fredninger), geschützte Gebäude und die Schutzlinien um die Denkmäler fehlen; die Hinweise sagen es (ADR 0273).
+- Straßen, Plätze und Parkplätze zeichnet freemapper aus OpenStreetMap; GeoDanmark liefert sie als Mittellinien und
+  Kanten, die noch nicht gelesen werden. Der Dienst `GEODKV` steht auf der Liste der auslaufenden Dienste von
+  Datafordeler (ADR 0271).
+- Der Umriss ist die Grenze aus OpenStreetMap mit etwa 2300 Punkten; an der Grenze zu Deutschland ist er grob.
+- Das Kartengebiet muss vollständig in Dänemark liegen, ohne Grönland und die Färöer.
+
+Quellenangabe: „Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)“ mit dem Tag des Abrufs und „©
+OpenStreetMap contributors, ODbL“. Die Lizenzbedingungen der SDFI sind noch nicht von der Behörde bestätigt; die
+Dienste nennen weder Gebühren noch Einschränkungen. Die [Quellenreferenz](../regions/denmark-reference.md) nennt die
+Dienste (ADR 0270).
+
+### Belgien
+
+Belgien ist nutzbar. Das Land hat keinen gemeinsamen Geodatendienst, deshalb nimmt eine Karte ihre Daten aus der Region, in
+der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
+
+- **Flandern.** Gelände- und Oberflächenmodell des DHMV II (1 m) und Luftbilder von Digitaal Vlaanderen, Gebäude aus dem GRB.
+  Alles offen und ohne Schlüssel. Die Dienste veröffentlichen im belgischen Lambert 72; freemapper rechnet die Höhen auf das
+  1-m-Raster der Karte um (die Lage weicht höchstens 0,13 m vom Dienst ab).
+- **Brüssel.** Geländemodell (1 m), Orthofoto (5 cm, mit 20 cm gelesen) und Gebäude von UrbIS. Ein Oberflächenmodell gibt es
+  dort nicht, die Karte hat also kein nDOM.
+- **Wallonien.** Orthofoto und Gebäude (PICC) des SPW. Das Geländemodell (MNT 2021-2022, 50 cm, CC BY 4.0) lädst du selbst
+  herunter: Der SPW gibt es nur als Dateien aus, entweder nach Fläche im Korb des Géoportail oder als ein ZIP je Provinz
+  (12 bis 56 GB). Lege die GeoTIFFs (Lambert 72 oder Lambert 2008) in den Ordner `belgium/mnt-wallonia` des Caches. Ein
+  Lauf ohne sie hält nach dem Orthofoto an und nennt die Fläche in Lambert 2008 und in Grad, die Seite und den Ordner.
+- **Wege und Landnutzung** kommen für alle drei aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes
+  (etwa 0,7 GB).
+
+Eine Fläche muss ganz in einer Region liegen; eine, die zwei berührt, wird für die Raster abgelehnt und nennt sie. Die
+Gebäude einer Karte über Regionsgrenzen kommen aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
+nennt die Dienste (ADR 0275). Quellenangaben: „Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)“, „Source :
+UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) (MNT 2021-2022,
+orthophotos, PICC)“ und „© OpenStreetMap contributors, ODbL“. Noch nicht: Laser-Punktwolken, Genehmigungshinweise, Karten über
+eine Regionsgrenze.
+
+### Norwegen
+
+Norwegen ist nutzbar: Gelände und Oberflächenmodell kommen von Kartverket über Geonorge, offen und ohne Schlüssel.
+Gebäude, Wege und Landnutzung kommen aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes
+(etwa 1,4 GB). Eine Karte liegt in ETRS89 / UTM 32N westlich von 12° Ost, in UTM 33N bis 18° Ost und darüber in UTM 34N, je
+nach Kartenmitte. UTM 35N fehlt noch; der äußerste Osten von Finnmark liegt deshalb in Zone 34, mit einem
+Maßstabsfehler unter 0,3 %.
+
+Was jede Quelle liefert:
+
+- **Gelände.** Das Höhenmodell `las_dtm` des Dienstes `hoyde-dtm_somlos` hat 0,25-m-Zellen. freemapper liest es auf das
+  1-m-Raster der Karte, in Stücken von 1 km Kantenlänge.
+- **Oberflächenmodell.** Die Ebene `las_dom` des Dienstes `hoyde-dom_somlos`, auf demselben Raster. Daraus entsteht das nDSM.
+- **Gebäude, Wege, Landnutzung.** Aus OpenStreetMap. Die FKB-Vektordaten von Kartverket gehören zu Norge digitalt und
+  stehen einer Privatperson nicht offen.
+
+Grenzen und Lücken:
+
+- **Kein Luftbild.** Norge i bilder verlangt ein Token aus einem GeoID-Konto, das eine Privatperson nicht bekommt. Die
+  Karte hat keine Luftbild-Vorlage, und der Lauf sagt es in einer Warnzeile.
+- Wo Kartverket nicht geflogen hat, liefert der Dienst leere Kacheln. freemapper liest das als „keine Höhe“. Fehlt jede
+  Höhe im Gebiet, bricht der Lauf ab und nennt das Modell.
+- Noch keine Punktwolken und keine Genehmigungshinweise (`permits` lehnt ein Gebiet in Norwegen ab).
+- Das Kartengebiet muss vollständig in Norwegen liegen.
+
+Quellenangabe: „Kilde: Kartverket“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
+[Quellenreferenz](../regions/norway-reference.md) nennt die Dienste (ADR 0274).
 
 ### Großbritannien
 
@@ -2564,6 +2669,26 @@ Gemeinde und Adresse, aber ohne Position. Die Hinweise sagen das bei jedem Gebie
 Denkmäler“ liest, nennen das Landeskonservatorat des Bundesdenkmalamts als Stelle für Fragen und weisen darauf hin, dass
 Zerstörung oder Veränderung eines geschützten Denkmals bewilligungspflichtig ist. Nicht gelesen werden Wasserschutzgebiete
 und Schutzwälder; die Hinweise zu Waldbesitzern und Straßen fehlen noch.
+
+#### Genehmigungshinweise in den Niederlanden
+
+Für ein Gebiet in den Niederlanden kommen die Hinweise aus drei Diensten von PDOK auf `service.pdok.nl`, offen ohne
+Konto (ADR 0268), nicht vom BfN und vom BKG:
+
+- **Natura-2000-Gebiete** der RVO (Public Domain Mark), für Lebensräume und Vögel zusammen, mit ihren Namen. Die
+  Nationalparks und Naturschutzgebiete außerhalb von Natura 2000, das Natuurnetwerk Nederland und die geschützten
+  Naturdenkmäler stehen nicht in den Daten.
+- **Denkmäler** der RCE (CC BY 4.0): Rijksmonumente (nationale Denkmäler), geschützte Stadt- und Dorfbilder
+  (beschermd stads- of dorpsgezicht) und Welterbe, jeweils mit einem Link auf ihren Eintrag. Denkmäler einer Provinz
+  oder Gemeinde und archäologische Stätten stehen nicht in den Daten, und eine Karte liest höchstens 10 000 Denkmäler.
+- **Verwaltungseinheiten**: Provinz und Gemeinde aus den Gebietseinteilungen des CBS (CC BY 4.0), mit dem CBS-Code.
+
+Die Hinweise nennen das Umweltgesetz (Omgevingswet) für die Genehmigung oder Prüfung, die ein Natura-2000-Gebiet
+brauchen kann, mit der Provinz als üblicher zuständiger Behörde, die Umgebungsgenehmigung (omgevingsvergunning) der
+Gemeinde für Arbeiten an einem Rijksmonument, die Eigentümer des Waldes auf einer Waldkarte und die
+Veranstaltungsgenehmigung (evenementenvergunning) des Bürgermeisters nach der allgemeinen örtlichen Verordnung (APV).
+Sie zitieren keine Paragrafen und zeigen nicht, welche Regel an einem bestimmten Ort gilt. Für die Eigentümer des
+Waldes gibt es keine offene Quelle.
 
 #### Genehmigungshinweise in Frankreich
 

@@ -15,7 +15,7 @@ use freemapper::fetch::Cache;
 use freemapper::layers::preview_area;
 use freemapper::paper::{Orientation, PaperFormat, ground_size_m};
 use freemapper::project::{
-    MapKind, PaperFrame, PdfSources, ProjectError, ProjectFile, ScaleClass, Sport,
+    MapKind, PaperFrame, PdfSources, ProjectError, ProjectFile, ScaleClass, Sport, SportScale,
     check_contour_interval, check_face_slope, check_paper_frames, check_steep_slope,
     init_project_for_sport, map_path, set_content, set_contour_interval, set_face_slope,
     set_map_area_with_content, set_paper_frames, set_steep_slope, usual_scales_text,

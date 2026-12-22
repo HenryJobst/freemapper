@@ -156,6 +156,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "alloc-no-stdlib"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c2fb6cfd47bf496ff64095c20eaba0c201404ee38714d4142fcfa1dc334fcc7a"
+
+[[package]]
+name = "alloc-stdlib"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0b5c1865780388bfa186411ab5f247819487fc4864c6e9c3106611fa347586e1"
+dependencies = [
+ "alloc-no-stdlib",
+]
+
+[[package]]
 name = "allocator-api2"
 version = "0.2.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -640,6 +655,16 @@ dependencies = [
  "futures-io",
  "futures-lite",
  "piper",
+]
+
+[[package]]
+name = "brotli-decompressor"
+version = "6.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2"
+dependencies = [
+ "alloc-no-stdlib",
+ "alloc-stdlib",
 ]
 
 [[package]]
@@ -1269,7 +1294,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1446,11 +1471,13 @@ dependencies = [
  "freemapper-adapters-ch",
  "freemapper-adapters-cz",
  "freemapper-adapters-de",
+ "freemapper-adapters-dk",
  "freemapper-adapters-es",
  "freemapper-adapters-fr",
  "freemapper-adapters-gb",
  "freemapper-adapters-ni",
  "freemapper-adapters-nl",
+ "freemapper-adapters-no",
  "freemapper-adapters-pl",
  "freemapper-adapters-pt",
  "freemapper-adapters-se",
@@ -1597,6 +1624,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "freemapper-adapters-dk"
+version = "0.37.0"
+dependencies = [
+ "chrono",
+ "freemapper-adapter-api",
+ "freemapper-georef",
+ "freemapper-sources",
+ "geo",
+ "geo-types",
+ "geojson",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "freemapper-adapters-es"
 version = "0.37.0"
 dependencies = [
@@ -1680,6 +1722,7 @@ dependencies = [
 name = "freemapper-adapters-nl"
 version = "0.37.0"
 dependencies = [
+ "brotli-decompressor",
  "chrono",
  "freemapper-adapter-api",
  "freemapper-georef",
@@ -1688,7 +1731,22 @@ dependencies = [
  "geo-types",
  "geojson",
  "image",
+ "las",
  "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "freemapper-adapters-no"
+version = "0.37.0"
+dependencies = [
+ "chrono",
+ "freemapper-adapter-api",
+ "freemapper-georef",
+ "freemapper-sources",
+ "geo",
+ "geo-types",
+ "geojson",
  "tempfile",
 ]
 
@@ -1784,8 +1842,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-contract"
-version = "0.46.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.46.0#764f722dffffccc431cd2d9835f6285315707599"
+version = "0.48.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.48.0#438cc334a82c1550fb48feb5e01d0191454f085b"
 dependencies = [
  "freemapper-omap",
  "serde",
@@ -1795,8 +1853,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-course"
-version = "0.46.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.46.0#764f722dffffccc431cd2d9835f6285315707599"
+version = "0.48.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.48.0#438cc334a82c1550fb48feb5e01d0191454f085b"
 dependencies = [
  "freemapper-georef",
  "freemapper-omap",
@@ -1807,16 +1865,16 @@ dependencies = [
 
 [[package]]
 name = "freemapper-fs"
-version = "0.46.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.46.0#764f722dffffccc431cd2d9835f6285315707599"
+version = "0.48.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.48.0#438cc334a82c1550fb48feb5e01d0191454f085b"
 dependencies = [
  "same-file",
 ]
 
 [[package]]
 name = "freemapper-georef"
-version = "0.46.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.46.0#764f722dffffccc431cd2d9835f6285315707599"
+version = "0.48.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.48.0#438cc334a82c1550fb48feb5e01d0191454f085b"
 
 [[package]]
 name = "freemapper-manifest"
@@ -1838,8 +1896,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-omap"
-version = "0.46.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.46.0#764f722dffffccc431cd2d9835f6285315707599"
+version = "0.48.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.48.0#438cc334a82c1550fb48feb5e01d0191454f085b"
 dependencies = [
  "quick-xml 0.42.0",
  "thiserror 2.0.21",
@@ -1847,8 +1905,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-render"
-version = "0.46.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.46.0#764f722dffffccc431cd2d9835f6285315707599"
+version = "0.48.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.48.0#438cc334a82c1550fb48feb5e01d0191454f085b"
 dependencies = [
  "freemapper-course",
  "freemapper-omap",
@@ -1892,8 +1950,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-text"
-version = "0.46.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.46.0#764f722dffffccc431cd2d9835f6285315707599"
+version = "0.48.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.48.0#438cc334a82c1550fb48feb5e01d0191454f085b"
 dependencies = [
  "fluent-bundle",
  "fluent-syntax",
@@ -1902,8 +1960,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-update"
-version = "0.46.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.46.0#764f722dffffccc431cd2d9835f6285315707599"
+version = "0.48.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.48.0#438cc334a82c1550fb48feb5e01d0191454f085b"
 dependencies = [
  "flate2",
  "freemapper-fs",
@@ -1917,8 +1975,8 @@ dependencies = [
 
 [[package]]
 name = "freemapper-web"
-version = "0.46.0"
-source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.46.0#764f722dffffccc431cd2d9835f6285315707599"
+version = "0.48.0"
+source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.48.0#438cc334a82c1550fb48feb5e01d0191454f085b"
 dependencies = [
  "axum",
  "getrandom 0.4.3",
@@ -4019,7 +4077,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4534,7 +4592,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5259,7 +5317,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

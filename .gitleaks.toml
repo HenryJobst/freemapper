@@ -25,4 +25,8 @@ paths = [
   # (`natura2000-oiseaux`); the generic-api-key rule matches the field name and the digits of
   # the layer name, not a credential.
   '''crates/adapters/fr/src/permits\.rs''',
+  # The tests of the Danish adapter check that the wrapper appends a key to an address. The key
+  # there is a made-up word (`k3y-of-the-person`); the real key comes from the environment
+  # variable `FREEMAPPER_DK_TOKEN` and is never written to a file.
+  '''crates/adapters/dk/src/(denmark|keyed)\.rs''',
 ]

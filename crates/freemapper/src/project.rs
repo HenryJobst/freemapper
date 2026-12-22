@@ -248,31 +248,16 @@ pub enum MapKind {
     Forest,
 }
 
-/// The sport controls how routes are drawn, independently of the kind of map.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Sport {
-    #[default]
-    Foot,
-    Mtbo,
+pub use freemapper_contract::Sport;
+
+/// What freemapper adds to the [`Sport`] of the contract: the default scale of a sport and kind.
+pub trait SportScale {
+    /// The default for one sport and kind can be overridden without changing either range.
+    fn default_scale(self, kind: MapKind) -> u32;
 }
 
-impl Sport {
-    pub const ALL: [Self; 2] = [Self::Foot, Self::Mtbo];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Foot => "foot",
-            Self::Mtbo => "mtbo",
-        }
-    }
-
-    pub fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|sport| sport.name() == name)
-    }
-
-    /// The default for one sport and kind can be overridden without changing either range.
-    pub fn default_scale(self, kind: MapKind) -> u32 {
+impl SportScale for Sport {
+    fn default_scale(self, kind: MapKind) -> u32 {
         let key = format!(
             "FREEMAPPER_DEFAULT_SCALE_{}_{}",
             self.name().to_ascii_uppercase(),
@@ -1539,7 +1524,10 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         // No cadastre: the buildings come from the services of Tirol and Vienna, elsewhere from
         // the BEV (ADR 0223, 0228).
         Some(Country::At) => "BEV/Tirol/Wien",
-        Some(Country::Gb | Country::GbNir) => "OpenStreetMap",
+        // No cadastre: the buildings and the land use come from OpenStreetMap.
+        Some(Country::Gb | Country::GbNir | Country::No) => "OpenStreetMap",
+        // The buildings and the land use of GeoDanmark Vektor.
+        Some(Country::Dk) => "GeoDanmark",
         Some(Country::Fr) => "IGN",
         Some(Country::Es) => "INSPIRE",
         // The land cover COS of the DGT; the buildings come from OpenStreetMap.
@@ -14323,11 +14311,13 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
             check_area(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
         }
-        // Halden in Norway and Tornio in Finland, a few kilometres behind the land border.
-        for (lon, lat) in [(11.385, 59.122), (24.150, 65.848)] {
-            let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
-            assert!(check_area(&bbox).is_err(), "{lon} {lat}");
-        }
+        // Tornio in Finland, a few kilometres behind the land border. Halden in Norway lies in a
+        // supported country since ADR 0273.
+        let (lon, lat) = (24.150, 65.848);
+        let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
+        assert!(check_area(&bbox).is_err(), "{lon} {lat}");
+        let halden = lon_lat_box(11.385, 59.122, 11.391, 59.125);
+        check_area(&halden).unwrap_or_else(|e| panic!("Halden: {e}"));
     }
 
     /// The sea around Great Britain belongs to the nearest of its three countries: quays and
@@ -16123,7 +16113,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             assert_eq!(set.scale_denominator, scale);
             for code in [
                 "502", "502.1", "601", "815", "822", "823", "824", "825.1", "825.2", "826", "827",
-                "830", "841", "996",
+                "830", "841", "717", "718", "719", "996",
             ] {
                 assert!(set.id_for_code(code).is_some(), "{kind:?}: {code}");
             }

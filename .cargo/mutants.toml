@@ -4,6 +4,9 @@
 # estimate yet (ADR 0165).
 exclude_globs = ["crates/freemapper-adapter-api/src/testing.rs"]
 exclude_re = [
+    # The eight neighbours are a symmetric set: `x - dx` visits the same cells as `x + dx`, in
+    # another order, and the mean differs at most in the last bit of a sum.
+    "replace \\+ with - in mean_around$",
     # The default deliberately returns no manual files, so replacing its empty vector with another
     # empty vector is equivalent and cannot be distinguished by a test.
     "RasterBackend::manual_downloads ->",
@@ -49,4 +52,38 @@ exclude_re = [
     # result of it.
     "adapters/nl/src/rasters\\.rs.*replace < with <= in pieces$",
     "adapters/nl/src/rasters\\.rs.*replace \\+= with \\*= in pieces$",
+    # AHN point clouds. With `+ MARGIN_M` turned into `* MARGIN_M`, or `/ TILE_M` into `* TILE_M`,
+    # `cells_under` loops over thousands of tiles of the country and no test waits for it; with
+    # `at *= 1` `parse_chunk` never leaves its first node.
+    "adapters/nl/src/cloud\\.rs.*replace \\+ with \\* in cells_under$",
+    "adapters/nl/src/cloud\\.rs.*replace / with \\* in cells_under$",
+    # `first` is only the lower end of the loop: with `m / MARGIN_M` it starts at a far smaller
+    # tile, and every tile that the area does not reach has no parts and is dropped.
+    "adapters/nl/src/cloud\\.rs.*replace - with / in cells_under$",
+    "adapters/nl/src/potree\\.rs.*replace \\+= with \\*= in parse_chunk$",
+    # The caps of 3 GiB of nodes under a map and of 400 000 nodes differ with `>` and `>=` only at
+    # exactly that number, which a test cannot build without a hierarchy of that size.
+    "adapters/nl/src/cloud\\.rs.*replace > with (==|>=) in AhnClouds::make$",
+    "adapters/nl/src/potree\\.rs.*replace > with (==|>=) in nodes_in$",
+    "adapters/nl/src/potree\\.rs.*replace > with >= in decode_node$",
+    # The Brotli reader takes its buffer size as a hint (`1 >> 16` is 0, and it reads on); the bits
+    # of the three coordinates of a Morton code never overlap, so `|` and `^` are the same; the
+    # attributes that are read per byte have the size 1, where `j * size` and `j / size` agree.
+    "adapters/nl/src/potree\\.rs.*replace << with >> in decode_node$",
+    "adapters/nl/src/potree\\.rs.*replace \\| with \\^ in decode_node$",
+    "adapters/nl/src/potree\\.rs.*replace \\* with / in decode_node$",
+    # The iterations of the two inverse formulas of RD New start from a guess and stop when the step
+    # is below 1e-14: another start or another stop gives the same number after the passes that
+    # are left (12 and 20), only with more or fewer of them.
+    "adapters/nl/src/rd\\.rs.*replace - with [/+] in Sterea::inverse$",
+    "adapters/nl/src/rd\\.rs.*replace < with (<=|==) in Sterea::inverse$",
+    "adapters/nl/src/rd\\.rs.*replace [*-] with [/+] in Ellipsoid::geodetic$",
+    "adapters/nl/src/rd\\.rs.*replace < with (<=|==|>) in Ellipsoid::geodetic$",
+    # Kartverket's WCS: the tolerances of the corner and the cell size are compared as floats, and
+    # no coordinate differs from them by exactly 0.01 or 0.001, so `>` and `>=` are the same.
+    "adapters/no/src/rasters\\.rs.*replace > with >= in decode_piece$",
+    # The reader of the TIFF header only looks at the first bytes of each slice, so a longer slice
+    # (`at + 2` as `at * 2`) reads the same bytes, and the table of tile byte counts is indexed by
+    # the same sum in two places.
+    "adapters/no/src/rasters\\.rs.* in header_only$",
 ]

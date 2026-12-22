@@ -28,7 +28,10 @@ projection of its own: it asks for the CRS of the map and gets the answer in it.
 | Land use and paths BGT | OGC API Features `https://api.pdok.nl/lv/bgt/ogc/v1` (links point to `https://api.pdok.nl/kadaster/bgt/ogc/v1`) | collections `wegdeel`, `onbegroeidterreindeel`, `begroeidterreindeel`, `waterdeel`, `ondersteunendwegdeel`, `spoor`, `pand`, `overigbouwwerk`, `scheiding_lijn`, `scheiding_vlak`, `straatmeubilair` and more; `?f=json&limit=&bbox=` in WGS 84 degrees; `next` link with a `cursor`; `wegdeel` has `functie` (`voetpad`, …) and `fysiek_voorkomen` (`open verharding`, …) |
 | OSM | `https://download.geofabrik.de/europe/netherlands-latest.osm.pbf` | 301 then 307 to a dated file, 1.4 GB |
 
-Hosts to name: `service.pdok.nl`, `api.pdok.nl`, `download.geofabrik.de`.
+| Point clouds AHN (not on PDOK) | `https://basisdata.nl/hwh-ahn/AHN_POTREE/<AHN5\|AHN4_N\|AHN4_S\|AHN3\|AHN2>/pointclouds/{metadata.json,hierarchy.bin,octree.bin}` | every file answers `307` to `https://fsn1.your-objectstorage.com/hwh-ahn/AHN_POTREE/…`; `Range` works on both; Potree 2.0, Brotli nodes, RD New (EPSG:28992); a node of 200 m or less holds the full density; classes 1, 2, 6, 9, 14, 26; AHN data are CC0 (ADR 0265) |
+
+Hosts to name: `service.pdok.nl`, `api.pdok.nl`, `basisdata.nl`, `fsn1.your-objectstorage.com` (the target of the
+redirects of `basisdata.nl`), `download.geofabrik.de`.
 
 ## Checked with a request
 
@@ -43,4 +46,7 @@ Hosts to name: `service.pdok.nl`, `api.pdok.nl`, `download.geofabrik.de`.
 - The map lies in `Crs::Utm31` (EPSG:25831) for the whole country. The east (Twente, Limburg) lies in zone 32; zone 31 stays valid there (scale error under 0.04 %).
 - The BAG `pand` is the building footprint; its `gebruiksdoel` says what it is used for. The BGT adds land use (`begroeidterreindeel`, `onbegroeidterreindeel`, `waterdeel`) and paths (`wegdeel` with `functie`), so a sprint map gets more from the BGT than from OSM.
 - The AHN is flown in four-year cycles; the flight date is in the metadata, not in the answer.
-- Not yet checked: the AHN date per sheet, permit sources (Natura 2000, Rijksmonumenten), the Caribbean Netherlands (outside the outline).
+- Point clouds: one request costs about 0.1 s and 1 MB about 0.1 s; the old town of Utrecht (0.48 km²) holds 4319 nodes with 12.9 million returns, 85 MB packed, and is read as 271 MB in 1255 requests.
+- Permit notes (ADR 0268), all on `service.pdok.nl`, WFS 2.0.0 with `outputFormat=application/json` and `srsName=EPSG:4326` (without it the shapes come in RD New): `rvo/natura2000/wfs/v1_0` (`natura2000:natura2000`, public domain mark), `cbs/gebiedsindelingen/2026/wfs/v1_0` (`provincie_gegeneraliseerd`, `gemeente_gegeneraliseerd`, CC BY 4.0) and `rce/beschermde-gebieden-cultuurhistorie/wfs/v1_0` (`ps-ch:rce_inspire_polygons` and `rce_inspire_points`, CC BY 4.0). The box is asked `lat,lon,lat,lon,urn:ogc:def:crs:EPSG::4326`; the short form finds nothing. The points are limited to 1000 a page (`startIndex`). The old town of Utrecht (9 ha) holds 159 monuments.
+- Green classes on Dutch forest, checked by eye on the Kaapse Bossen example (1.4 × 1.1 km, mixed conifer and beech, flown leaf-off): the laser layer holds 33 open-land patches (401), 12 forest patches (405) and one patch of 410 at the edge. The open land lies on the meadows and the heath clearing of the orthophoto, and the aerial image shows no thicket that the layer misses. The default thresholds stay. This is one area; leaf-off flights understate undergrowth, as in Bavaria, so a person who knows a thicket the layer lacks lowers them with `--green-thresholds`.
+- Not yet checked: the AHN date per sheet, the Caribbean Netherlands (outside the outline).

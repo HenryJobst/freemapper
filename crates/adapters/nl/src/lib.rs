@@ -7,8 +7,12 @@
 //! Terms follow `docs/glossary.md`.
 
 pub mod cadastre;
+pub mod cloud;
 pub mod netherlands;
+pub mod permits;
+pub mod potree;
 pub mod rasters;
+pub mod rd;
 pub mod topography;
 
 pub use netherlands::{register, register_with_hosts};
