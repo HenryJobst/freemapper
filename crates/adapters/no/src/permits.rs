@@ -332,6 +332,8 @@ mod tests {
             .unwrap();
         assert_eq!(layers.len(), 1);
         assert_eq!(layers[0].len(), 1, "a feature without a shape is dropped");
+        assert_eq!(layers[0][0]["properties"]["navn"], "A");
+        assert_eq!(layers[0][0]["geometry"]["type"], "Polygon");
 
         let error = read_page(
             "u",
