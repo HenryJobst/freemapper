@@ -85,6 +85,11 @@ impl Regions {
         }
     }
 
+    /// Whether `bbox` (UTM 31) lies wholly in `territory`.
+    pub fn wholly_in(&self, bbox: &BoundingBox, territory: Territory) -> bool {
+        self.touched(bbox) == [territory]
+    }
+
     /// The region of a position (UTM 31), `None` outside the country.
     pub fn at(&self, easting: f64, northing: f64) -> Option<Territory> {
         let p = Point::new(easting, northing);
@@ -178,6 +183,11 @@ impl BelgianRasters {
             },
             regions,
         }
+    }
+
+    /// The regions of the country.
+    pub fn regions(&self) -> &Regions {
+        &self.regions
     }
 
     /// The region of the area, and an error for one that has no services here yet.

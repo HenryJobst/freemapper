@@ -8,6 +8,7 @@
 
 pub mod belgium;
 pub mod flanders;
+pub mod grb;
 pub mod lambert72;
 pub mod rasters;
 

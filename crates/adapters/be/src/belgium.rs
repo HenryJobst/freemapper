@@ -27,12 +27,13 @@ use freemapper_adapter_api::rasters::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
+use freemapper_georef::crs::{BoundingBox, Crs, LatLon, ProjectedPoint};
 use geo::MapCoords;
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection, GeoJson};
 
-use crate::rasters::{BelgianRasters, FLANDERS_WMS, PROVIDER, Regions};
+use crate::grb::GrbBuildings;
+use crate::rasters::{BelgianRasters, FLANDERS_WMS, PROVIDER, Regions, Territory};
 
 /// The id of the adapter.
 pub const BELGIUM: &str = "belgium";
@@ -113,6 +114,7 @@ pub struct Belgium {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
+    buildings: GrbBuildings,
     boundary: MultiPolygon<f64>,
 }
 
@@ -135,7 +137,7 @@ impl Belgium {
                 },
                 crs: Crs::Utm31,
                 country: Country::Be,
-                // The rasters of Flanders; the buildings and the land use come from OpenStreetMap.
+                // The rasters and the buildings of Flanders; the land use comes from OpenStreetMap.
                 coverage: Coverage::Rasters,
                 object_id_prefix: None,
                 osm: vec![extract_info(feature(&features, "belgium"))],
@@ -156,6 +158,9 @@ impl Belgium {
             },
             rasters: GuardedRasters {
                 inner: BelgianRasters::new(regions(&features)),
+                policy: policy.clone(),
+            },
+            buildings: GrbBuildings {
                 policy: policy.clone(),
             },
             policy,
@@ -185,9 +190,56 @@ impl RegionAdapter for Belgium {
         Crs::Utm31
     }
 
-    /// No cadastre yet: the buildings and the land use come from OpenStreetMap.
+    /// The buildings of Flanders from the GRB; there is no land use of a register, it comes from
+    /// OpenStreetMap with the paths.
     fn alkis(&self) -> Option<&dyn AlkisSource> {
-        None
+        Some(&self.buildings)
+    }
+
+    /// The buildings come from the GRB where the area lies wholly in Flanders and from
+    /// OpenStreetMap elsewhere (Brussels and Wallonia have services of their own, not read yet).
+    fn buildings_from_osm_in(&self, region_bbox: &BoundingBox) -> bool {
+        let corners = [
+            (region_bbox.min_e, region_bbox.min_n),
+            (region_bbox.min_e, region_bbox.max_n),
+            (region_bbox.max_e, region_bbox.min_n),
+            (region_bbox.max_e, region_bbox.max_n),
+        ];
+        let Some(window) = corners
+            .into_iter()
+            .map(|(easting, northing)| {
+                Crs::Utm31.reproject(Crs::Utm33, ProjectedPoint { easting, northing })
+            })
+            .collect::<Option<Vec<_>>>()
+            .map(|points| {
+                points.iter().fold(
+                    BoundingBox {
+                        min_e: f64::INFINITY,
+                        min_n: f64::INFINITY,
+                        max_e: f64::NEG_INFINITY,
+                        max_n: f64::NEG_INFINITY,
+                    },
+                    |b, p| BoundingBox {
+                        min_e: b.min_e.min(p.easting),
+                        min_n: b.min_n.min(p.northing),
+                        max_e: b.max_e.max(p.easting),
+                        max_n: b.max_n.max(p.northing),
+                    },
+                )
+            })
+        else {
+            return true;
+        };
+        !self
+            .rasters
+            .inner
+            .regions()
+            .wholly_in(&window, Territory::Flanders)
+    }
+
+    /// The OSM buildings stand in for a service of buildings that is down.
+    fn buildings_fall_back_to_osm(&self) -> bool {
+        true
     }
 
     /// One line for the products of Digitaal Vlaanderen the project holds, with the newest day of
@@ -438,7 +490,37 @@ mod tests {
         assert_eq!(be.info().names.de, "Belgien");
         assert_eq!(be.declared().unwrap().hosts, ["geo.api.vlaanderen.be"]);
         assert_eq!(be.info().coverage, Coverage::Rasters);
-        assert!(be.alkis().is_none());
+        assert!(be.alkis().is_some());
         assert_eq!(be.rasters().unwrap().provider().id.as_str(), "belgium");
+    }
+
+    /// A square of 300 m around a position, as the engine hands it over (UTM 33).
+    fn window(lat: f64, lon: f64) -> BoundingBox {
+        let centre = Crs::Utm33.forward(LatLon { lat, lon });
+        BoundingBox {
+            min_e: centre.easting - 150.0,
+            min_n: centre.northing - 150.0,
+            max_e: centre.easting + 150.0,
+            max_n: centre.northing + 150.0,
+        }
+    }
+
+    #[test]
+    fn the_buildings_come_from_the_grb_wholly_in_flanders_and_from_osm_elsewhere() {
+        let be = Belgium::new(&[]);
+        assert!(!be.buildings_from_osm_in(&window(50.879, 4.700)), "Leuven");
+        assert!(!be.buildings_from_osm_in(&window(51.221, 4.400)), "Antwerp");
+        assert!(be.buildings_from_osm_in(&window(50.847, 4.357)), "Brussels");
+        assert!(be.buildings_from_osm_in(&window(50.467, 4.867)), "Namur");
+        // From Leuven (Flanders) south to Wavre (Wallonia): one area in two regions.
+        let (north, south) = (window(50.879, 4.700), window(50.718, 4.610));
+        let border = BoundingBox {
+            min_e: north.min_e.min(south.min_e),
+            min_n: south.min_n,
+            max_e: north.max_e.max(south.max_e),
+            max_n: north.max_n,
+        };
+        assert!(be.buildings_from_osm_in(&border));
+        assert!(be.buildings_fall_back_to_osm());
     }
 }
