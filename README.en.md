@@ -6,7 +6,7 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.en.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-5100%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-260k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-5100%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-265k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
 [![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-270%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
@@ -80,7 +80,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Northern Ireland\* | usable | Schoolyard, sprint and forest maps with terrain from LiDAR where it was flown, otherwise from a coarse 50 m model. No orthophoto, permit notes available. [Manual](docs/manual/en.md#northern-ireland), [Examples](examples/international.en.md#northern-ireland) |
 | Portugal\* | usable | Schoolyard, sprint and forest maps for the mainland. You download the terrain model yourself after a free registration. No permit notes yet. [Manual](docs/manual/en.md#portugal), [Examples](examples/international.en.md#portugal) |
 | Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). Laser point clouds of the AHN for the vegetation and permit notes (Natura 2000, monuments, municipalities). [Manual](docs/manual/en.md#netherlands), [Examples](examples/international.en.md#netherlands) |
-| Denmark\* | preview | Schoolyard, sprint and forest maps with terrain model, surface model and orthophoto from Datafordeler. Needs a free API key (`FREEMAPPER_DK_TOKEN`). Buildings and paths from OpenStreetMap, no point clouds and no permit notes yet. [Manual](docs/manual/en.md#denmark) |
+| Denmark\* | preview | Schoolyard, sprint and forest maps with terrain model, surface model and orthophoto from Datafordeler. Needs a free API key (`FREEMAPPER_DK_TOKEN`). Buildings and land use from GeoDanmark, paths from OpenStreetMap, no point clouds and no permit notes yet. [Manual](docs/manual/en.md#denmark) |
 
 \* Limitations:
 

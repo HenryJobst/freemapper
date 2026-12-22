@@ -2354,8 +2354,9 @@ services and the licence terms (ADR 0262).
 ### Denmark
 
 Denmark is a preview: the terrain model, the surface model and the orthophoto come from Datafordeler, the data portal
-of the Agency for Data Supply and Infrastructure (SDFI). Buildings, land use and paths come from OpenStreetMap;
-freemapper downloads the extract of the country for that once (about 500 MB). A map lies in ETRS89 / UTM 32N for the
+of the Agency for Data Supply and Infrastructure (SDFI). Buildings and land use come from GeoDanmark, also from
+Datafordeler. Paths come from OpenStreetMap; freemapper downloads the extract of the country for that once (about
+500 MB). A map lies in ETRS89 / UTM 32N for the
 whole country, Bornholm included, where UTM 32N still holds (the scale error stays under 0.2 %).
 
 **Nothing runs without a key.** Datafordeler asks for a free API key. You make it at <https://datafordeler.dk> (IT
@@ -2369,12 +2370,16 @@ What each source gives:
   cells. freemapper reads both onto the 1 m grid of the map, in pieces of 1 km. The ground model has a height under
   buildings. The sea stays empty.
 - **Orthophoto.** The GeoDanmark orthophoto of the spring flight, the layer `orto_foraar_10` at 10 cm.
+- **Buildings and land use.** The WFS of GeoDanmark Vektor gives the footprints of the buildings, and forest, scrub
+  (shelter belts too), heath, wetland, lakes and sand dunes. GeoDanmark names no use of a building (that is in the
+  BBR); they appear as buildings of no known function. When the service of the buildings does not answer, freemapper
+  takes the buildings from OpenStreetMap and says so in a warning line.
 
 Limits and gaps:
 
 - No point clouds yet (no vegetation from laser points) and no permit notes yet: `permits` refuses an area in Denmark.
-- Buildings and land use come from OpenStreetMap. The building register BBR and GeoDanmark follow once their WFS
-  services answer (on 2026-12-22 they said “503”).
+- Roads, squares and car parks are drawn from OpenStreetMap; GeoDanmark gives them as centre lines and edges, which
+  are not read yet. The service `GEODKV` is on the list of services Datafordeler is phasing out (ADR 0271).
 - The outline is the boundary of OpenStreetMap with about 2300 points; it is coarse at the border to Germany.
 - The map area must lie wholly in Denmark, without Greenland and the Faroe Islands.
 
