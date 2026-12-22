@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- MTBO, Waldkarte (ADR 0269): Mapper stürzte beim Öffnen einer MTBO-Waldkarte ab, weil die IDs der Symbole nach dem Entfernen des Migrationssymbols 502.1 eine Lücke hatten und kombinierte Symbole auf das falsche Symbol zeigten. Die IDs laufen jetzt lückenlos.
 - Niederlande, Punktwolken: Der Name einer Kachel im Cache gilt nur noch in seiner kanonischen Schreibweise. Ein Name mit Text vor dem Fenster, mit `/` oder `..` wird abgelehnt und kann keinen Pfad außerhalb des Caches ergeben.
 
 ### Geändert

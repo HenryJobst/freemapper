@@ -258,6 +258,8 @@ impl SymbolSet {
         // ISOM keeps a hidden 502.1 for migration from ISOM2000; ISMTBOM 2022 gives the code to
         // the unpaved road, and a code must name one symbol only (ADR 0269).
         base.symbols_xml = without_symbol(&base.symbols_xml, "502.1");
+        // The code table still holds the old ids; adding nothing reads the symbols again.
+        base = base.with_additions("");
         let additions = enlarge_symbols(ISMTBOM_ADDITIONS, enlargement)
             .expect("embedded MTBO symbols are valid XML");
         base.with_additions(&additions).with_mtbo_riding_symbols(
@@ -585,7 +587,10 @@ impl SymbolSet {
 }
 
 /// `xml` without the first plain `<symbol …>…</symbol>` of `code` (one that holds no other
-/// symbol), with the `count` of `<symbols>` lowered by one. Unchanged when there is none.
+/// symbol), with the `count` of `<symbols>` lowered by one and the ids above the removed one
+/// closed up. Mapper reads the id of a symbol as its place in the list, so a gap would make every
+/// `<part symbol="…"/>` of a combined symbol point one symbol too far (ADR 0269). Unchanged when
+/// there is none.
 fn without_symbol(xml: &str, code: &str) -> String {
     let Some(at) = xml.find(&format!(r#" code="{code}" name=""#)) else {
         return xml.to_string();
@@ -596,6 +601,9 @@ fn without_symbol(xml: &str, code: &str) -> String {
     let Some(len) = xml[at..].find("</symbol>") else {
         return xml.to_string();
     };
+    let removed: u32 = first_attribute_after(&xml[start..], "<symbol ", "id")
+        .and_then(|id| id.parse().ok())
+        .expect("a symbol has a numeric id");
     let mut end = at + len + "</symbol>".len();
     if xml[end..].starts_with('\n') {
         end += 1;
@@ -603,11 +611,49 @@ fn without_symbol(xml: &str, code: &str) -> String {
     let count: usize = first_attribute_after(xml, "<symbols ", "count")
         .and_then(|c| c.parse().ok())
         .expect("symbols fragment has a count");
-    format!("{}{}", &xml[..start], &xml[end..]).replacen(
+    let rest = format!("{}{}", &xml[..start], &xml[end..]).replacen(
         &format!(r#"<symbols count="{count}""#),
         &format!(r#"<symbols count="{}""#, count - 1),
         1,
-    )
+    );
+    let ids = shift_numbers(&rest, r#"<symbol "#, r#" id=""#, removed);
+    shift_numbers(&ids, r#"<part symbol=""#, "", removed)
+}
+
+/// `xml` with each number after `tag` (and then `attribute`, within that tag) above `removed`
+/// lowered by one.
+fn shift_numbers(xml: &str, tag: &str, attribute: &str, removed: u32) -> String {
+    let mut out = String::with_capacity(xml.len());
+    let mut rest = xml;
+    while let Some(at) = rest.find(tag) {
+        let tag_end = rest[at..].find('>').map_or(rest.len(), |e| at + e);
+        let head = &rest[at..tag_end];
+        let from = at + tag.len();
+        let (done, tail) = rest.split_at(from);
+        out.push_str(done);
+        let pattern = if attribute.is_empty() {
+            Some(0)
+        } else {
+            head.find(attribute)
+                .map(|a| a + attribute.len() - tag.len())
+        };
+        let Some(offset) = pattern else {
+            rest = tail;
+            continue;
+        };
+        let (before, number_and_rest) = tail.split_at(offset);
+        out.push_str(before);
+        let digits = number_and_rest
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(number_and_rest.len());
+        match number_and_rest[..digits].parse::<u32>() {
+            Ok(n) if n > removed => out.push_str(&(n - 1).to_string()),
+            _ => out.push_str(&number_and_rest[..digits]),
+        }
+        rest = &number_and_rest[digits..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Value of attribute `name` in the first tag at or after the first occurrence of `anchor`.
@@ -680,14 +726,57 @@ mod tests {
     }
 
     #[test]
-    fn without_symbol_drops_it_and_counts_one_less() {
-        let xml = "<symbols count=\"2\">\n<symbol type=\"2\" id=\"1\" code=\"a\" name=\"A\"><x/></symbol>\n<symbol type=\"2\" id=\"2\" code=\"b\" name=\"B\"><x/></symbol>\n</symbols>";
-        let out = without_symbol(xml, "a");
+    fn without_symbol_drops_it_counts_one_less_and_closes_up_the_ids() {
+        let xml = "<symbols count=\"3\" id=\"set 7\">\n<symbol type=\"2\" id=\"0\" code=\"a\" name=\"A\"><x/></symbol>\n<symbol type=\"2\" id=\"1\" code=\"b\" name=\"B\"><x/></symbol>\n<symbol type=\"16\" id=\"2\" code=\"c\" name=\"C\"><combined_symbol parts=\"2\"><part symbol=\"0\"/><part symbol=\"2\"/></combined_symbol></symbol>\n</symbols>";
+        let out = without_symbol(xml, "b");
         assert_eq!(
             out,
-            "<symbols count=\"1\">\n<symbol type=\"2\" id=\"2\" code=\"b\" name=\"B\"><x/></symbol>\n</symbols>"
+            "<symbols count=\"2\" id=\"set 7\">\n<symbol type=\"2\" id=\"0\" code=\"a\" name=\"A\"><x/></symbol>\n<symbol type=\"16\" id=\"1\" code=\"c\" name=\"C\"><combined_symbol parts=\"2\"><part symbol=\"0\"/><part symbol=\"1\"/></combined_symbol></symbol>\n</symbols>"
         );
         assert_eq!(without_symbol(xml, "zz"), xml);
+    }
+
+    #[test]
+    fn the_ids_of_the_mtbo_forest_set_run_without_a_gap_and_its_combined_symbols_keep_their_parts()
+    {
+        let plain = SymbolSet::isom_2017_2(1.5);
+        let set = SymbolSet::ismtbom_2022(10_000, 1.5);
+        let ids: Vec<u32> = set.codes.iter().map(|(_, id)| *id).collect();
+        let mut sorted = ids.clone();
+        sorted.sort_unstable();
+        assert_eq!(sorted, (0..ids.len() as u32).collect::<Vec<_>>());
+        // The parts of a combined symbol, by the code they point at, are those of ISOM.
+        let parts = |s: &SymbolSet| -> Vec<(String, Vec<String>)> {
+            let code_of = |id: &str| {
+                let id: u32 = id.parse().unwrap();
+                s.codes.iter().find(|(_, i)| *i == id).unwrap().0.0.clone()
+            };
+            let mut found = Vec::new();
+            for symbol in s.symbols_xml.split("<symbol type=\"16\"").skip(1) {
+                let own = symbol.split('>').next().unwrap();
+                let name = own
+                    .split("code=\"")
+                    .nth(1)
+                    .unwrap()
+                    .split('"')
+                    .next()
+                    .unwrap();
+                let body = &symbol[..symbol.find("</combined_symbol>").unwrap()];
+                let refs: Vec<String> = body
+                    .split("<part symbol=\"")
+                    .skip(1)
+                    .map(|p| code_of(p.split('"').next().unwrap()))
+                    .collect();
+                found.push((name.to_string(), refs));
+            }
+            found
+        };
+        let isom: std::collections::HashMap<_, _> = parts(&plain).into_iter().collect();
+        for (code, refs) in parts(&set) {
+            if let Some(expected) = isom.get(&code) {
+                assert_eq!(&refs, expected, "the parts of {code}");
+            }
+        }
     }
 
     use super::*;
