@@ -491,6 +491,10 @@ after the user agreed; the assistant then restarts the server.
 
 Then open the `.omap` file in the project folder with OpenOrienteering Mapper.
 
+## Support the project
+
+freemapper is free and stays free. It is developed with AI models, which cost money to run (see the "AI effort" badge above). If you use the project and want to contribute, you can do so through [GitHub Sponsors](https://github.com/sponsors/HenryJobst), once or monthly. It is voluntary; no feature depends on it.
+
 ## Licence and attribution
 
 AGPL-3.0-or-later, see [LICENSE](LICENSE). The OpenOrienteering Mapper symbol sets keep their own licence, GPL-3.0 (see `assets/symbol-sets/README.md`). Generated maps carry the required attribution of the data
