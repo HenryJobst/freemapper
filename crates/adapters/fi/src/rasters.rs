@@ -79,6 +79,9 @@ pub const HEIGHT_MB_PER_KM2: f64 = 0.7;
 /// MB of the orthophoto per km² at zoom 15 (a tile of 14 KB holds 4 096 m²).
 pub const ORTHOPHOTO_MB_PER_KM2: f64 = 3.5;
 
+/// The first and the last tile of a row or a column of tiles.
+type Span = (u32, u32);
+
 /// The error of a service that answered something else than asked.
 fn refused(url: &str, message: impl Into<String>) -> FetchError {
     FetchError::Http {
@@ -313,7 +316,7 @@ pub fn tile_url(zoom: u32, col: u32, row: u32) -> String {
 }
 
 /// The tiles (column range, row range, inclusive) that cover `bbox` at `zoom`.
-fn tile_range(bbox: &BoundingBox, zoom: u32) -> ((u32, u32), (u32, u32)) {
+fn tile_range(bbox: &BoundingBox, zoom: u32) -> (Span, Span) {
     let side = pixel_m(zoom) * f64::from(TILE_PX);
     let col = |e: f64| ((e - MATRIX_WEST) / side).floor().max(0.0) as u32;
     let row = |n: f64| ((MATRIX_NORTH - n) / side).floor().max(0.0) as u32;
@@ -323,12 +326,12 @@ fn tile_range(bbox: &BoundingBox, zoom: u32) -> ((u32, u32), (u32, u32)) {
     )
 }
 
-fn tile_count(cols: (u32, u32), rows: (u32, u32)) -> u64 {
+fn tile_count(cols: Span, rows: Span) -> u64 {
     u64::from(cols.1 - cols.0 + 1) * u64::from(rows.1 - rows.0 + 1)
 }
 
 /// The sharpest zoom at which the area needs at most [`MAX_TILES`] tiles.
-fn zoom_for(bbox: &BoundingBox) -> Option<(u32, (u32, u32), (u32, u32))> {
+fn zoom_for(bbox: &BoundingBox) -> Option<(u32, Span, Span)> {
     (MIN_ZOOM..=MAX_ZOOM).rev().find_map(|zoom| {
         let (cols, rows) = tile_range(bbox, zoom);
         (tile_count(cols, rows) <= MAX_TILES).then_some((zoom, cols, rows))
