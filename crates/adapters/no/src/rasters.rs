@@ -101,25 +101,22 @@ pub fn coverage_url(model: Model, crs: Crs, piece: &GridSpec) -> String {
 
 /// The pieces of `grid`: sub-grids of at most [`PIECE_PX`] pixels a side that tile it.
 pub fn pieces(grid: &GridSpec) -> Vec<GridSpec> {
-    let mut out = Vec::new();
-    let mut top = 0;
-    while top < grid.height {
-        let height = PIECE_PX.min(grid.height - top);
-        let mut left = 0;
-        while left < grid.width {
-            let width = PIECE_PX.min(grid.width - left);
-            out.push(GridSpec {
+    let spans = |len: u32| {
+        (0..len)
+            .step_by(PIECE_PX as usize)
+            .map(move |start| (start, PIECE_PX.min(len - start)))
+    };
+    spans(grid.height)
+        .flat_map(|(top, height)| {
+            spans(grid.width).map(move |(left, width)| GridSpec {
                 west: grid.west + f64::from(left) * grid.pixel_size,
                 north: grid.north - f64::from(top) * grid.pixel_size,
                 pixel_size: grid.pixel_size,
                 width,
                 height,
-            });
-            left += width;
-        }
-        top += height;
-    }
-    out
+            })
+        })
+        .collect()
 }
 
 /// Whether `bytes` is a tiled TIFF that names the size of `piece` and has no data in any tile
@@ -365,6 +362,8 @@ impl RasterBackend for KartverketRasters {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use freemapper_adapter_api::project::{RasterProject, RasterRecords};
+    use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
     use freemapper_adapter_api::testing::MapFetcher;
     use freemapper_sources::float_tiff::encode_float_geotiff;
 
@@ -531,10 +530,10 @@ pub(crate) mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().join("cache"));
         let b = BoundingBox {
-            min_e: 0.0,
-            min_n: 0.0,
-            max_e: 2000.0,
-            max_n: 1000.0,
+            min_e: 1000.0,
+            min_n: 500.0,
+            max_e: 3000.0,
+            max_n: 1500.0,
         };
         let items = KartverketRasters::new().estimate(
             &EstimateArea {
@@ -547,5 +546,153 @@ pub(crate) mod tests {
         let parts: Vec<_> = items.iter().map(|i| i.part).collect();
         assert_eq!(parts, [Part::Terrain, Part::Surface]);
         assert!(items.iter().all(|i| (i.megabytes - 8.0).abs() < 1e-9));
+        assert!(items.iter().all(|i| !i.cached && i.store == Store::Project));
+    }
+
+    #[test]
+    fn a_model_names_its_source() {
+        assert_eq!(Model::Dtm.source(), "Kartverket DTM");
+        assert_eq!(Model::Dsm.source(), "Kartverket DOM");
+    }
+
+    #[test]
+    fn pieces_keep_the_pixel_size_and_place_by_it() {
+        let big = GridSpec {
+            pixel_size: 2.0,
+            width: 1500,
+            height: 1200,
+            ..grid(1)
+        };
+        let parts = pieces(&big);
+        assert_eq!(parts.len(), 4);
+        assert!(parts.iter().all(|p| p.pixel_size == 2.0));
+        assert_eq!(parts[1].west, big.west + 2000.0);
+        assert_eq!((parts[1].width, parts[1].height), (500, 1000));
+        assert_eq!(parts[2].north, big.north - 2000.0);
+        assert_eq!((parts[3].width, parts[3].height), (500, 200));
+    }
+
+    #[test]
+    fn a_corner_or_a_cell_size_off_by_more_than_the_tolerance_is_refused() {
+        let at = |west: f64, north: f64, pixel_size: f64| GridSpec {
+            west,
+            north,
+            pixel_size,
+            ..grid(100)
+        };
+        let (w, n) = (598_000.0, 6_643_100.0);
+        assert!(decode_piece(OSLO_DTM, &at(w + 0.005, n, 1.0), "u").is_ok());
+        assert!(decode_piece(OSLO_DTM, &at(w, n - 0.005, 1.0), "u").is_ok());
+        assert!(decode_piece(OSLO_DTM, &at(w, n, 1.0005), "u").is_ok());
+        assert!(decode_piece(OSLO_DTM, &at(w + 0.02, n, 1.0), "u").is_err());
+        assert!(decode_piece(OSLO_DTM, &at(w, n - 0.02, 1.0), "u").is_err());
+        assert!(decode_piece(OSLO_DTM, &at(w, n, 1.01), "u").is_err());
+    }
+
+    #[test]
+    fn a_model_is_written_to_the_project_and_offline_it_must_be_there() {
+        use freemapper_adapter_api::testing::MapFetcher;
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            &coverage_url(Model::Dtm, Crs::Utm32, &grid(100)),
+            OSLO_DTM.to_vec(),
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("dtm.tif");
+        let offline = |mode| {
+            fetch_model(
+                &fetcher,
+                mode,
+                Model::Dtm,
+                Crs::Utm32,
+                &area(),
+                dir.path(),
+                &out,
+            )
+        };
+        assert!(
+            offline(FetchMode::Offline).is_err(),
+            "nothing is stored yet"
+        );
+        offline(FetchMode::Online).unwrap();
+        let stored = freemapper_sources::float_tiff::stored_grid(&out).unwrap();
+        assert_eq!((stored.width, stored.height), (100, 100));
+        offline(FetchMode::Offline).unwrap();
+    }
+
+    pub(crate) struct TestProject {
+        pub(crate) dir: std::path::PathBuf,
+        pub(crate) tiles: Vec<TileRecord>,
+        pub(crate) ndsm_tiles: Vec<NdsmRecord>,
+        pub(crate) orthophoto: Option<WmsRecord>,
+        pub(crate) terrain: Option<WcsRecord>,
+        pub(crate) surface: Option<WcsRecord>,
+    }
+
+    impl RasterProject for TestProject {
+        fn records(&mut self) -> RasterRecords<'_> {
+            RasterRecords {
+                tiles: &mut self.tiles,
+                ndsm_tiles: &mut self.ndsm_tiles,
+                orthophoto: &mut self.orthophoto,
+                terrain: &mut self.terrain,
+                surface: &mut self.surface,
+            }
+        }
+        fn save(&mut self) -> Result<(), AdapterError> {
+            Ok(())
+        }
+        fn dir(&self) -> &Path {
+            &self.dir
+        }
+        fn region_bbox(&self) -> BoundingBox {
+            area()
+        }
+        fn crs(&self) -> Crs {
+            Crs::Utm32
+        }
+    }
+
+    #[test]
+    fn the_backend_stores_both_models_and_no_orthophoto() {
+        use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::registry::Registry;
+        use freemapper_adapter_api::testing::MapFetcher;
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            &coverage_url(Model::Dtm, Crs::Utm32, &grid(100)),
+            OSLO_DTM.to_vec(),
+        );
+        fetcher.insert(
+            &coverage_url(Model::Dsm, Crs::Utm32, &grid(100)),
+            OSLO_DOM.to_vec(),
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().join("cache"));
+        let regions = Registry::new();
+        let mut project = TestProject {
+            dir: dir.path().to_path_buf(),
+            tiles: Vec::new(),
+            ndsm_tiles: Vec::new(),
+            orthophoto: None,
+            terrain: None,
+            surface: None,
+        };
+        let mut notes = Vec::new();
+        let mut progress = |note: Note| notes.push(note);
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        KartverketRasters::new()
+            .fetch(&mut env, &mut project, &area())
+            .unwrap();
+        assert!(project.terrain.is_some() && project.surface.is_some());
+        assert!(project.orthophoto.is_none());
     }
 }

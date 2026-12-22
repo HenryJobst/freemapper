@@ -395,4 +395,63 @@ mod tests {
         let lines: Vec<_> = no.attribution(&used).into_iter().map(|l| l.text).collect();
         assert_eq!(lines, ["Kilde: Kartverket, 2026-12-24"]);
     }
+
+    #[test]
+    fn the_adapter_and_its_guarded_backend_estimate_the_two_models() {
+        use freemapper_adapter_api::cache::CacheDir;
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let b = BoundingBox {
+            min_e: 1000.0,
+            min_n: 500.0,
+            max_e: 3000.0,
+            max_n: 1500.0,
+        };
+        let area = EstimateArea {
+            bbox_25833: b,
+            map_bbox: b,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
+        };
+        let env = EstimateEnv { cache: &cache };
+        let no = Norway::new(&[]);
+        assert_eq!(no.estimate(&area, &env).len(), 2);
+        let backend = no.rasters().expect("a raster backend");
+        assert_eq!(backend.estimate(&area, &env).len(), 2);
+    }
+
+    #[test]
+    fn the_guarded_backend_fetches_through_the_policy() {
+        use crate::rasters::tests::{TestProject, area};
+        use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::fetch::FetchMode;
+        use freemapper_adapter_api::note::Note;
+        use freemapper_adapter_api::registry::Registry;
+        use freemapper_adapter_api::testing::MapFetcher;
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().join("cache"));
+        let regions = Registry::new();
+        let mut project = TestProject {
+            dir: dir.path().to_path_buf(),
+            tiles: Vec::new(),
+            ndsm_tiles: Vec::new(),
+            orthophoto: None,
+            terrain: None,
+            surface: None,
+        };
+        let fetcher = MapFetcher::default();
+        let mut progress = |_: Note| {};
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 22).unwrap(),
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        // The fetcher knows no answer: the terrain model is required, so the fetch fails.
+        let no = Norway::new(&[]);
+        let backend = no.rasters().expect("a raster backend");
+        assert!(backend.fetch(&mut env, &mut project, &area()).is_err());
+    }
 }
