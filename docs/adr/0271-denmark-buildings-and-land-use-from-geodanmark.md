@@ -18,7 +18,7 @@ A search shows that Datafordeler is retiring its older entity-based WFS services
 
 - Buildings and land use come from the WFS `GEODKV/GEODKV_WFS/1.0.0/WFS`, WFS 2.0.0, `outputFormat=application/json`,
   `srsName=EPSG:25832`, the types `geodkv_v001:<name>_current`. Pages of 5000 objects in the order of
-  `id_lokalId`, at most 100 pages per type (500 000 objects), then an error.
+  the local id, at most 100 pages per type (500 000 objects), then an error.
 - Buildings: `bygning`. One with the status `Anlagt` or `Under nedlæggelse` stands; `Projekt godkendt` does not, and
   neither does one with `synligBygning` false. GeoDanmark states no use of a building (the BBR does), so each is a
   building of function `Sonstiges Gebäude`.
