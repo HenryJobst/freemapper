@@ -874,7 +874,7 @@ of the object. A one-way way carries the note `mtbo-access=one direction only, a
 `against`); it names the direction of the OSM way, and `freemapper:source_id` names the way. A way with
 no open direction, a value that cannot be read or a condition without a rule stays for survey.
 Background features use the symbols of the selected map kind. The symbol set also holds 502.1 (unpaved road),
-823 (track end point), 824 to 826 (areas where off-track riding is permitted) and 827 to 830 (narrow rides)
+823 (track end point), 717 to 719 (obstacle, forbidden to pass, dangerous section, purple), 824 to 826 (areas where off-track riding is permitted) and 827 to 830 (narrow rides)
 for you to place in Mapper; the map build does not draw them. The build places the one-way chevron 841 on
 one-way ways. The brown point symbols (109 to 112, 113.1, 113.6 and 115) carry a white mask of 0.1 mm, which
 ISMTBOM asks for under them on the areas 824 and 826; it is not seen on white, yellow or green.
@@ -2377,7 +2377,11 @@ What each source gives:
 
 Limits and gaps:
 
-- No point clouds yet (no vegetation from laser points) and no permit notes yet: `permits` refuses an area in Denmark.
+- No point clouds yet (no vegetation from laser points).
+- Permit notes (`permits`): the Natura 2000 areas of the Miljøstyrelsen and the protected ancient monuments
+  (fortidsminder) of the Slots- og Kulturstyrelsen, both without a key. The municipalities, the conservation orders
+  (fredninger), the listed buildings and the protection lines around the monuments are missing; the notes say so
+  (ADR 0273).
 - Roads, squares and car parks are drawn from OpenStreetMap; GeoDanmark gives them as centre lines and edges, which
   are not read yet. The service `GEODKV` is on the list of services Datafordeler is phasing out (ADR 0271).
 - The outline is the boundary of OpenStreetMap with about 2300 points; it is coarse at the border to Germany.
@@ -2419,7 +2423,7 @@ Limits and gaps:
 
 Credit: “Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap
 contributors, ODbL”. The NLS has not confirmed the wording. The [source reference](../regions/finland-reference.md)
-names the services (ADR 0273).
+names the services (ADR 0274).
 
 ### Great Britain
 
