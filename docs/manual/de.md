@@ -2523,7 +2523,13 @@ Grenzen und Lücken:
   Karte hat keine Luftbild-Vorlage, und der Lauf sagt es in einer Warnzeile.
 - Wo Kartverket nicht geflogen hat, liefert der Dienst leere Kacheln. freemapper liest das als „keine Höhe“. Fehlt jede
   Höhe im Gebiet, bricht der Lauf ab und nennt das Modell.
-- Noch keine Punktwolken und keine Genehmigungshinweise (`permits` lehnt ein Gebiet in Norwegen ab).
+- Noch keine Punktwolken.
+- Genehmigungshinweise (`permits`): die Schutzgebiete (Nationalparks, Naturreservate, Landschaftsschutzgebiete und
+  weitere) der Naturvernområder des Miljødirektoratet, ohne Schlüssel und unter NLOD 2.0 (ADR 0275). Die Hinweise sagen
+  außerdem, wie das Kulturminneloven Denkmäler schützt (archäologische Stätten vor 1537 und samische Stätten über
+  100 Jahre, Sicherungszone 5 m), und bei einer Waldkarte, dass der Eigentümer einer Veranstaltung zustimmen muss.
+  Die Denkmäler der Riksantikvaren liest freemapper nicht: ihre Bedingungen verlangen eine schriftliche Erlaubnis, bevor
+  die Daten weitergegeben werden. Gemeinden, vorgeschlagene Schutzgebiete und die Eigentümer des Waldes fehlen.
 - Das Kartengebiet muss vollständig in Norwegen liegen.
 
 Quellenangabe: „Kilde: Kartverket“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
