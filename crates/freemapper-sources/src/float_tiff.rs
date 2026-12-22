@@ -25,25 +25,7 @@ pub fn decode_float_tiff_from(
     let error = |e: tiff::TiffError| e.to_string();
     let mut decoder = tiff::decoder::Decoder::new(reader).map_err(error)?;
     let (width, height) = decoder.dimensions().map_err(error)?;
-    // Tiepoint and pixel scale, or the transformation matrix some servers write instead (UrbIS):
-    // the first and the last entry of its first two rows.
-    let (pixel, west, north) = match (
-        decoder.get_tag_f64_vec(Tag::ModelPixelScaleTag),
-        decoder.get_tag_f64_vec(Tag::ModelTiepointTag),
-    ) {
-        (Ok(scale), Ok(tiepoint)) => match (scale.first(), tiepoint.get(3), tiepoint.get(4)) {
-            (Some(&pixel), Some(&west), Some(&north)) => (pixel, west, north),
-            _ => return Err("GeoTIFF without tiepoint or pixel scale".to_string()),
-        },
-        _ => match decoder
-            .get_tag_f64_vec(Tag::Unknown(MODEL_TRANSFORMATION))
-            .ok()
-            .as_deref()
-        {
-            Some(&[pixel, 0.0, 0.0, west, 0.0, _, 0.0, north, ..]) => (pixel, west, north),
-            _ => return Err("GeoTIFF without tiepoint or pixel scale".to_string()),
-        },
-    };
+    let grid = geo_grid(&mut decoder, width, height)?;
     let values = match decoder.read_image() {
         Ok(tiff::decoder::DecodingResult::F32(values)) => values,
         // UrbIS (Brussels) answers in 64 bits; a height needs no more than 32.
@@ -65,15 +47,6 @@ pub fn decode_float_tiff_from(
         }
         Err(e) => return Err(error(e)),
     };
-    // Tiepoints may carry float noise (LGV: 564999.9999999999); round to millimetres.
-    let mm = |v: f64| (v * 1000.0).round() / 1000.0;
-    let grid = GridSpec {
-        west: mm(west),
-        north: mm(north),
-        pixel_size: pixel,
-        width,
-        height,
-    };
     Ok(Raster {
         grid,
         data: values
@@ -81,6 +54,49 @@ pub fn decode_float_tiff_from(
             .map(|z| if z < NODATA_BELOW { f32::NAN } else { z })
             .collect(),
     })
+}
+
+/// The grid a GeoTIFF names: tiepoint and pixel scale, or the transformation matrix some servers
+/// write instead (UrbIS): the first and the last entry of its first two rows.
+fn geo_grid<R: std::io::Read + std::io::Seek>(
+    decoder: &mut tiff::decoder::Decoder<R>,
+    width: u32,
+    height: u32,
+) -> Result<GridSpec, String> {
+    use tiff::tags::Tag;
+    let (pixel, west, north) = match (
+        decoder.get_tag_f64_vec(Tag::ModelPixelScaleTag),
+        decoder.get_tag_f64_vec(Tag::ModelTiepointTag),
+    ) {
+        (Ok(scale), Ok(tiepoint)) => match (scale.first(), tiepoint.get(3), tiepoint.get(4)) {
+            (Some(&pixel), Some(&west), Some(&north)) => (pixel, west, north),
+            _ => return Err("GeoTIFF without tiepoint or pixel scale".to_string()),
+        },
+        _ => match decoder
+            .get_tag_f64_vec(Tag::Unknown(MODEL_TRANSFORMATION))
+            .ok()
+            .as_deref()
+        {
+            Some(&[pixel, 0.0, 0.0, west, 0.0, _, 0.0, north, ..]) => (pixel, west, north),
+            _ => return Err("GeoTIFF without tiepoint or pixel scale".to_string()),
+        },
+    };
+    // Tiepoints may carry float noise (LGV: 564999.9999999999); round to millimetres.
+    let mm = |v: f64| (v * 1000.0).round() / 1000.0;
+    Ok(GridSpec {
+        west: mm(west),
+        north: mm(north),
+        pixel_size: pixel,
+        width,
+        height,
+    })
+}
+
+/// The grid of a GeoTIFF without its pixels, to tell which of many files lie under an area.
+pub fn tiff_grid(reader: impl std::io::Read + std::io::Seek) -> Result<GridSpec, String> {
+    let mut decoder = tiff::decoder::Decoder::new(reader).map_err(|e| e.to_string())?;
+    let (width, height) = decoder.dimensions().map_err(|e| e.to_string())?;
+    geo_grid(&mut decoder, width, height)
 }
 
 /// The GeoTIFF tag ModelTransformation.
@@ -518,7 +534,13 @@ mod tests {
                 .write_data(&[20.5, 21.0, 0.0, 22.25, 23.0, 24.0])
                 .unwrap();
         }
-        let raster = decode_float_tiff(&bytes.into_inner()).unwrap();
+        let bytes = bytes.into_inner();
+        let grid = tiff_grid(std::io::Cursor::new(&bytes)).unwrap();
+        assert_eq!(
+            (grid.west, grid.north, grid.width, grid.height),
+            (149_000.0, 170_800.0, 3, 2)
+        );
+        let raster = decode_float_tiff(&bytes).unwrap();
         assert_eq!(
             (raster.grid.west, raster.grid.north, raster.grid.pixel_size),
             (149_000.0, 170_800.0, 1.0)

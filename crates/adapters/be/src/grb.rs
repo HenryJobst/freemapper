@@ -51,11 +51,16 @@ pub fn read_page(body: &[u8], url: &str) -> Result<Vec<Value>, FetchError> {
         let start = one_line(&String::from_utf8_lossy(&body[..body.len().min(200)]), 200);
         refused(format!("no GeoJSON in the answer ({e}): {start}"))
     })?;
+    // An ArcGIS service writes an error as HTTP 200 with an `error` object.
+    let said = value
+        .get("error")
+        .map(|e| format!(": {}", one_line(&e.to_string(), 200)))
+        .unwrap_or_default();
     value
         .get("features")
         .and_then(Value::as_array)
         .cloned()
-        .ok_or_else(|| refused("the answer holds no list of features".to_string()))
+        .ok_or_else(|| refused(format!("the answer holds no list of features{said}")))
 }
 
 /// The buildings of the GRB as the engine reads them. An outline without a shape or a number is
@@ -117,9 +122,8 @@ pub fn fetch_buildings(
     fetch_pages(fetcher, GRB_WFS, &|start| building_url(bbox, crs, start))
 }
 
-/// The buildings of Belgium: the GRB in Flanders, UrbIS in Brussels, with every request held to
-/// the hosts of the adapter's policy. An area in Wallonia has none (its buildings come from
-/// OpenStreetMap).
+/// The buildings of Belgium: the GRB in Flanders, UrbIS in Brussels, the PICC in Wallonia, with
+/// every request held to the hosts of the adapter's policy.
 pub struct BelgianBuildings {
     pub policy: UrlPolicy,
     pub regions: Arc<Regions>,
@@ -140,13 +144,10 @@ impl AlkisSource for BelgianBuildings {
                 &crate::brussels::fetch_buildings(&fetcher, &area.bbox, area.crs)?,
                 area.crs,
             ),
-            Territory::Wallonia => {
-                return Err(FetchError::Http {
-                    url: GRB_WFS.to_string(),
-                    message: "the buildings of Wallonia are not read yet".to_string(),
-                }
-                .into());
-            }
+            Territory::Wallonia => crate::wallonia::buildings(
+                &crate::wallonia::fetch_buildings(&fetcher, &area.bbox, area.crs)?,
+                area.crs,
+            ),
         };
         Ok(features)
     }

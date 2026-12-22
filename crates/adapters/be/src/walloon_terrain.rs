@@ -1,0 +1,362 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The terrain model of Wallonia (MNT 2021-2022 of the SPW, 50 cm, CC BY 4.0). The SPW shows it
+//! as a map service that answers with a picture, not with heights, and hands the model out as
+//! files only: by the area in the Géoportail, or as one ZIP per province of 12 to 56 GB that the
+//! server cannot serve in parts. So the model is a download that a person makes: the files
+//! (GeoTIFF in Lambert 72 or Lambert 2008) go into one folder of the cache, and a fetch reads
+//! those under the map area. A fetch without them stops and says which area to ask for.
+
+use std::fs::File;
+use std::path::{Path, PathBuf};
+
+use freemapper_adapter_api::cache::CacheDir;
+use freemapper_adapter_api::error::FetchError;
+use freemapper_georef::crs::{BoundingBox, Crs, LatLon, ProjectedPoint};
+use freemapper_sources::float_tiff::{decode_float_tiff_from, tiff_grid};
+use freemapper_sources::raster::{GridSpec, Raster};
+use freemapper_sources::warp::{Resample, sample};
+
+use crate::flanders::pieces;
+use crate::lambert72::Lambert72;
+use crate::lambert2008;
+
+/// The name of the terrain model as the log and the record name it.
+pub const TERRAIN_LABEL: &str = "terrain model (SPW MNT 2021-2022)";
+
+/// The source of the terrain model as the record names it.
+pub const TERRAIN_SOURCE: &str = "SPW MNT 2021-2022";
+
+/// The catalogue record of the terrain model.
+pub const CATALOGUE: &str =
+    "https://geoportail.wallonie.be/catalogue/a004e570-99d6-4fe5-b83d-49b774409278.html";
+
+/// What a map area may leave without a height before the files count as not covering it.
+const MAX_MISSING: f64 = 0.01;
+
+/// What a position may lie beyond the edge of a file and still be read, in metres: the rows of
+/// the grids do not run alike.
+const MARGIN_M: f64 = 3.0;
+
+/// The folder the files go into, shared by all projects.
+pub fn folder(cache: &CacheDir) -> PathBuf {
+    cache.provider_dir("belgium").join("mnt-wallonia")
+}
+
+/// The projected system of a file of the SPW.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Frame {
+    /// Belgian Lambert 72 (EPSG:31370): eastings below 300 000 m in Wallonia.
+    Lambert72,
+    /// Belgian Lambert 2008 (EPSG:3812): eastings above 400 000 m in Wallonia.
+    Lambert2008,
+}
+
+impl Frame {
+    /// The system a file's grid is in, told from its position: the two never overlap in
+    /// Wallonia.
+    fn of(grid: &GridSpec) -> Self {
+        if grid.west < 350_000.0 {
+            Self::Lambert72
+        } else {
+            Self::Lambert2008
+        }
+    }
+
+    fn forward(self, at: LatLon) -> ProjectedPoint {
+        match self {
+            Self::Lambert72 => {
+                let p = Lambert72::forward(at);
+                ProjectedPoint {
+                    easting: p.easting,
+                    northing: p.northing,
+                }
+            }
+            Self::Lambert2008 => lambert2008::forward(at),
+        }
+    }
+}
+
+/// A file of the folder: its path and where it lies.
+#[derive(Debug, Clone)]
+struct Source {
+    path: PathBuf,
+    frame: Frame,
+    bounds: BoundingBox,
+}
+
+/// The GeoTIFF files in `folder` that name a grid, by name.
+fn sources(folder: &Path) -> Vec<Source> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("tif") || e.eq_ignore_ascii_case("tiff"))
+        })
+        .collect();
+    files.sort();
+    files
+        .into_iter()
+        .filter_map(|path| {
+            let grid = tiff_grid(File::open(&path).ok()?).ok()?;
+            Some(Source {
+                frame: Frame::of(&grid),
+                bounds: grid.bounds(),
+                path,
+            })
+        })
+        .collect()
+}
+
+/// The box of `grid` (in `crs`) in `frame`, with [`MARGIN_M`] around it. `None` when a point of
+/// its edge has no position.
+fn box_in(grid: &GridSpec, crs: Crs, frame: Frame) -> Option<BoundingBox> {
+    let b = grid.bounds();
+    let steps = |min: f64, max: f64| {
+        let n = ((max - min) / 100.0).ceil().max(1.0) as u32;
+        (0..=n).map(move |i| min + (max - min) * f64::from(i) / f64::from(n))
+    };
+    let mut hull: Option<BoundingBox> = None;
+    let mut take = |easting: f64, northing: f64| -> Option<()> {
+        let p = frame.forward(crs.inverse(ProjectedPoint { easting, northing })?);
+        let h = hull.get_or_insert(BoundingBox {
+            min_e: p.easting,
+            min_n: p.northing,
+            max_e: p.easting,
+            max_n: p.northing,
+        });
+        h.min_e = h.min_e.min(p.easting);
+        h.max_e = h.max_e.max(p.easting);
+        h.min_n = h.min_n.min(p.northing);
+        h.max_n = h.max_n.max(p.northing);
+        Some(())
+    };
+    for e in steps(b.min_e, b.max_e) {
+        take(e, b.min_n)?;
+        take(e, b.max_n)?;
+    }
+    for n in steps(b.min_n, b.max_n) {
+        take(b.min_e, n)?;
+        take(b.max_e, n)?;
+    }
+    hull.map(|h| h.buffered(MARGIN_M))
+}
+
+fn overlaps(a: &BoundingBox, b: &BoundingBox) -> bool {
+    a.min_e < b.max_e && a.max_e > b.min_e && a.min_n < b.max_n && a.max_n > b.min_n
+}
+
+/// The text that tells a person which files to get: the area in Lambert 2008 (rounded outward
+/// to 100 m) and in degrees, the page, and the folder.
+fn instructions(folder: &Path, grid: &GridSpec, crs: Crs, found: &str) -> String {
+    let area = box_in(grid, crs, Frame::Lambert2008);
+    let corners: Vec<LatLon> = {
+        let b = grid.bounds();
+        [(b.min_e, b.min_n), (b.max_e, b.max_n)]
+            .into_iter()
+            .filter_map(|(easting, northing)| crs.inverse(ProjectedPoint { easting, northing }))
+            .collect()
+    };
+    let down = |v: f64| (v / 100.0).floor() * 100.0;
+    let up = |v: f64| (v / 100.0).ceil() * 100.0;
+    let metres = area.map_or_else(String::new, |a| {
+        format!(
+            "E {} to {} and N {} to {} in Belgian Lambert 2008 (EPSG:3812), ",
+            down(a.min_e),
+            up(a.max_e),
+            down(a.min_n),
+            up(a.max_n)
+        )
+    });
+    let degrees = match corners.as_slice() {
+        [sw, ne] => format!(
+            "from {:.4}° N, {:.4}° E to {:.4}° N, {:.4}° E",
+            sw.lat, sw.lon, ne.lat, ne.lon
+        ),
+        _ => String::new(),
+    };
+    format!(
+        "{found}the {TERRAIN_LABEL} is a download that a person makes (freemapper cannot fetch \
+         it: the SPW gives it out as files only). Get the GeoTIFF files of \"Relief de la \
+         Wallonie - Modèle Numérique de Terrain (MNT) 2021-2022\" at {CATALOGUE} for the area \
+         {metres}{degrees} (CC BY 4.0), put them into {} and run freemapper again. A file of \
+         Lambert 72 or Lambert 2008 will do, and one per province (12 to 56 GB) does too",
+        folder.display()
+    )
+}
+
+/// The terrain model over `bbox` (the CRS `crs` of the map) on the 1 m grid of the area, read from
+/// the files in `folder`. A map area that no file covers is an error that says what to get.
+pub fn read_terrain(
+    folder: &Path,
+    bbox: &BoundingBox,
+    crs: Crs,
+) -> Result<Raster<f32>, FetchError> {
+    let grid = GridSpec::covering(bbox, 1.0);
+    let refused = |message: String| FetchError::Http {
+        url: CATALOGUE.to_string(),
+        message,
+    };
+    let all = sources(folder);
+    let mut rasters: Vec<(Frame, Raster<f32>)> = Vec::new();
+    for source in &all {
+        let Some(wanted) = box_in(&grid, crs, source.frame) else {
+            continue;
+        };
+        if overlaps(&wanted, &source.bounds) {
+            let file = File::open(&source.path)
+                .map_err(|e| refused(format!("{}: {e}", source.path.display())))?;
+            let raster = decode_float_tiff_from(std::io::BufReader::new(file))
+                .map_err(|e| refused(format!("{}: {e}", source.path.display())))?;
+            rasters.push((source.frame, raster));
+        }
+    }
+    if rasters.is_empty() {
+        let found = if all.is_empty() {
+            format!("No GeoTIFF file is in {}: ", folder.display())
+        } else {
+            format!(
+                "None of the {} files in the folder lies under the map area: ",
+                all.len()
+            )
+        };
+        return Err(refused(instructions(folder, &grid, crs, &found)));
+    }
+    let mut out = Raster::filled(grid, f32::NAN);
+    for piece in pieces(&grid) {
+        let mut part = Raster::filled(piece, f32::NAN);
+        for y in 0..piece.height {
+            for x in 0..piece.width {
+                let easting = piece.west + (f64::from(x) + 0.5) * piece.pixel_size;
+                let northing = piece.north - (f64::from(y) + 0.5) * piece.pixel_size;
+                let Some(at) = crs.inverse(ProjectedPoint { easting, northing }) else {
+                    continue;
+                };
+                for (frame, raster) in &rasters {
+                    let p = frame.forward(at);
+                    if let Some(z) = sample(raster, p.easting, p.northing, Resample::Bilinear) {
+                        part.set(x, y, z);
+                        break;
+                    }
+                }
+            }
+        }
+        out.paste(&part).map_err(|e| refused(e.to_string()))?;
+    }
+    let missing = out.data.iter().filter(|z| z.is_nan()).count() as f64 / out.data.len() as f64;
+    if missing > MAX_MISSING {
+        let found = format!(
+            "The files in the folder leave {:.0} % of the map area without a height: ",
+            missing * 100.0
+        );
+        return Err(refused(instructions(folder, &grid, crs, &found)));
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use freemapper_sources::float_tiff::encode_float_geotiff;
+
+    /// Namur, the citadel.
+    const NAMUR: LatLon = LatLon {
+        lat: 50.4580,
+        lon: 4.8560,
+    };
+
+    fn map_area(crs: Crs) -> BoundingBox {
+        let c = crs.forward(NAMUR);
+        BoundingBox {
+            min_e: c.easting - 50.0,
+            min_n: c.northing - 50.0,
+            max_e: c.easting + 50.0,
+            max_n: c.northing + 50.0,
+        }
+    }
+
+    /// A file of 50 cm pixels that holds a plane, east 0.1 m per metre, over the box `around` in
+    /// `frame`.
+    fn file(folder: &Path, name: &str, frame: Frame, around: f64) {
+        let c = frame.forward(NAMUR);
+        let west = (c.easting - around).floor();
+        let north = (c.northing + around).ceil();
+        let side = (2.0 * around / 0.5) as u32;
+        let grid = GridSpec {
+            west,
+            north,
+            pixel_size: 0.5,
+            width: side,
+            height: side,
+        };
+        let mut raster = Raster::filled(grid, 0.0_f32);
+        for y in 0..side {
+            for x in 0..side {
+                raster.set(x, y, 150.0 + 0.05 * x as f32);
+            }
+        }
+        std::fs::write(folder.join(name), encode_float_geotiff(&raster).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_file_in_lambert_2008_gives_the_heights_on_the_grid_of_the_map() {
+        let folder = tempfile::tempdir().unwrap();
+        file(folder.path(), "mnt-3812.tif", Frame::Lambert2008, 200.0);
+        let raster = read_terrain(folder.path(), &map_area(Crs::Utm31), Crs::Utm31).unwrap();
+        assert!(raster.data.iter().all(|z| !z.is_nan()));
+        // Heights climb to the east.
+        let (west, east) = (raster.get(10, 50), raster.get(90, 50));
+        assert!(east > west + 3.0, "{west} {east}");
+        assert!((150.0..175.0).contains(&west), "{west}");
+    }
+
+    #[test]
+    fn a_file_in_lambert_72_does_the_same() {
+        let folder = tempfile::tempdir().unwrap();
+        file(folder.path(), "mnt-31370.tif", Frame::Lambert72, 200.0);
+        let raster = read_terrain(folder.path(), &map_area(Crs::Utm31), Crs::Utm31).unwrap();
+        assert!(raster.data.iter().all(|z| !z.is_nan()));
+    }
+
+    #[test]
+    fn an_empty_folder_stops_with_the_area_to_get_and_the_folder() {
+        let folder = tempfile::tempdir().unwrap();
+        let error = read_terrain(folder.path(), &map_area(Crs::Utm31), Crs::Utm31)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("No GeoTIFF file is in"), "{error}");
+        assert!(
+            error.contains(&folder.path().display().to_string()),
+            "{error}"
+        );
+        assert!(error.contains("EPSG:3812"), "{error}");
+        assert!(error.contains("50.45"), "{error}");
+        assert!(error.contains("CC BY 4.0"), "{error}");
+    }
+
+    #[test]
+    fn a_file_that_covers_only_a_part_of_the_area_is_not_enough() {
+        let folder = tempfile::tempdir().unwrap();
+        // 20 m around the centre: the area is 100 m wide.
+        file(folder.path(), "small.tif", Frame::Lambert2008, 20.0);
+        let error = read_terrain(folder.path(), &map_area(Crs::Utm31), Crs::Utm31)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("without a height"), "{error}");
+    }
+
+    #[test]
+    fn a_file_elsewhere_in_the_folder_is_not_read() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("notes.txt"), "no tiff").unwrap();
+        std::fs::write(folder.path().join("broken.tif"), "no tiff either").unwrap();
+        let error = read_terrain(folder.path(), &map_area(Crs::Utm31), Crs::Utm31)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("No GeoTIFF file is in"), "{error}");
+    }
+}

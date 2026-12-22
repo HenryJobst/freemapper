@@ -1532,6 +1532,7 @@ dependencies = [
  "geojson",
  "image",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

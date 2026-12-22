@@ -10,7 +10,11 @@ pub mod belgium;
 pub mod brussels;
 pub mod flanders;
 pub mod grb;
+pub mod lambert2008;
 pub mod lambert72;
+pub mod lambert_ortho;
 pub mod rasters;
+pub mod wallonia;
+pub mod walloon_terrain;
 
 pub use belgium::{register, register_with_hosts};

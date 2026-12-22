@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The rasters of Belgium: one backend that sends an area to the services of its region. Flanders
-//! has the height models of the DHMV II and the aerial photographs of Digitaal Vlaanderen; Brussels
-//! and Wallonia follow. An area that lies in more than one region is refused with the regions it
-//! touches, because every region has services, projections and terms of its own.
+//! has the height models of the DHMV II and the aerial photographs of Digitaal Vlaanderen, Brussels
+//! those of UrbIS, and Wallonia the orthophoto of the SPW and a terrain model that a person
+//! downloads. An area that lies in more than one region is refused with the regions it touches,
+//! because every region has services, projections and terms of its own.
 
 use std::borrow::Cow;
 use std::path::Path;
@@ -30,6 +31,7 @@ use geo_types::{MultiPolygon, Point};
 
 use crate::brussels;
 use crate::flanders::{self, Model};
+use crate::{wallonia, walloon_terrain};
 
 /// The id of the provider.
 pub const PROVIDER: &str = "belgium";
@@ -49,6 +51,8 @@ pub const FLANDERS_WMS: WmsService = WmsService {
 const HEIGHT_MB_PER_KM2: f64 = 5.3;
 /// MB of the orthophoto per km² at 0.2 m, as for the other countries with a JPEG WMS.
 const ORTHOPHOTO_MB_PER_KM2: f64 = 6.8;
+/// MB of the terrain model of Wallonia per km² at 50 cm as Float32 (a person downloads it).
+const WALLONIA_HEIGHT_MB_PER_KM2: f64 = 16.0;
 /// MB of the terrain model of UrbIS per km²: Float64 in tiles of 96 px, 0.3 MB per 100 m square
 /// measured, about 30 for a km² with the padding of the tiles.
 const BRUSSELS_HEIGHT_MB_PER_KM2: f64 = 9.0;
@@ -197,6 +201,27 @@ fn fetch_brussels_terrain(
     Ok(HeightModel::default())
 }
 
+fn fetch_walloon_terrain(
+    mode: FetchMode,
+    folder: &Path,
+    bbox: &BoundingBox,
+    crs: Crs,
+    (root, out): (&Path, &Path),
+) -> Result<HeightModel, FetchError> {
+    if mode == FetchMode::Offline {
+        let area = GridSpec::covering(bbox, 1.0).bounds();
+        require_stored(out, &area, walloon_terrain::TERRAIN_LABEL)?;
+        return Ok(HeightModel::default());
+    }
+    write_float_raster(
+        &walloon_terrain::read_terrain(folder, bbox, crs)?,
+        root,
+        out,
+        walloon_terrain::TERRAIN_SOURCE,
+    )?;
+    Ok(HeightModel::default())
+}
+
 /// The rasters of Belgium: requested for the area and stored in the project folder.
 pub struct BelgianRasters {
     info: ProviderInfo,
@@ -219,6 +244,48 @@ impl BelgianRasters {
     /// The regions of the country.
     pub fn regions(&self) -> &Regions {
         &self.regions
+    }
+
+    /// The rasters of an area in Wallonia: the orthophoto of the SPW and the terrain model from the
+    /// files a person put into the folder ([`walloon_terrain`]). The orthophoto comes first, so
+    /// that it is stored when the fetch stops for the files. The SPW has a surface model, but
+    /// only as a picture, so none is read.
+    fn fetch_wallonia(
+        env: &mut AdapterEnv<'_>,
+        project: &mut dyn RasterProject,
+        bbox: &BoundingBox,
+    ) -> Result<(), AdapterError> {
+        let mode = env.mode;
+        let crs = project.crs();
+        project.records().tiles.clear();
+        project.records().ndsm_tiles.clear();
+        let flight = || None;
+        fetch_orthophoto_with(
+            env,
+            project,
+            bbox,
+            ("ArcGIS", "SPW (Wallonia)", &flight, None),
+            &|fetcher, bbox, root, out| wallonia::fetch_orthophoto(fetcher, bbox, crs, root, out),
+        )?;
+        let root = project.dir().to_path_buf();
+        let folder = walloon_terrain::folder(env.cache);
+        let skipped = std::mem::replace(&mut env.skip_surface, true);
+        let result = fetch_area_heights(
+            env,
+            project,
+            bbox,
+            "belgium",
+            (
+                walloon_terrain::TERRAIN_LABEL,
+                walloon_terrain::TERRAIN_LABEL,
+            ),
+            &mut |_, out: &Path, _progress: &mut dyn FnMut(Note)| {
+                fetch_walloon_terrain(mode, &folder, bbox, crs, (&root, out))
+            },
+            &mut |_, _, _, _| {},
+        );
+        env.skip_surface = skipped;
+        result
     }
 
     /// The rasters of an area in Brussels: the orthophoto and the terrain model of UrbIS. UrbIS
@@ -257,19 +324,9 @@ impl BelgianRasters {
         result
     }
 
-    /// The region of the area, and an error for one that has no services here yet.
+    /// The region the area lies in; an area in two regions or outside the country is refused.
     fn region(&self, bbox: &BoundingBox) -> Result<Territory, FetchError> {
-        let region = self.regions.one(bbox)?;
-        if region != Territory::Wallonia {
-            return Ok(region);
-        }
-        Err(FetchError::Http {
-            url: flanders::DHMV_WCS.to_string(),
-            message: format!(
-                "the rasters of {} are not read yet; only Flanders and Brussels are",
-                region.label()
-            ),
-        })
+        self.regions.one(bbox)
     }
 }
 
@@ -289,8 +346,10 @@ impl RasterBackend for BelgianRasters {
         let region = self.region(bbox)?;
         let (fetcher, mode) = (env.fetcher, env.mode);
         let crs = project.crs();
-        if region == Territory::Brussels {
-            return Self::fetch_brussels(env, project, bbox);
+        match region {
+            Territory::Flanders => {}
+            Territory::Brussels => return Self::fetch_brussels(env, project, bbox),
+            Territory::Wallonia => return Self::fetch_wallonia(env, project, bbox),
         }
         project.records().tiles.clear();
         project.records().ndsm_tiles.clear();
@@ -347,6 +406,16 @@ impl RasterBackend for BelgianRasters {
                     BRUSSELS_ORTHOPHOTO_MB_PER_KM2,
                     Part::Orthophoto,
                 ),
+            ];
+        }
+        if self.regions.one(&area.map_bbox).ok() == Some(Territory::Wallonia) {
+            return vec![
+                item(
+                    "SPW terrain model (MNT 2021-2022, files you download)",
+                    WALLONIA_HEIGHT_MB_PER_KM2,
+                    Part::Terrain,
+                ),
+                item("SPW orthophoto", ORTHOPHOTO_MB_PER_KM2, Part::Orthophoto),
             ];
         }
         vec![
