@@ -53,6 +53,8 @@ pub fn builtin_with_hosts(extra: &ExtraHosts) -> Registry {
         .expect("the Netherlands has an id of its own");
     freemapper_adapters_dk::register_with_hosts(&mut registry, extra)
         .expect("Denmark has an id of its own");
+    freemapper_adapters_no::register_with_hosts(&mut registry, extra)
+        .expect("Norway has an id of its own");
     // What an adapter from a folder may replace (ADR 0188).
     registry.mark_builtin();
     registry
@@ -800,7 +802,7 @@ mod tests {
             "the map area lies outside the supported states (Brandenburg, Berlin, Saxony, \
              Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, \
              North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, \
-             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Denmark); freemapper has data sources for those only so far"
+             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Denmark, Norway); freemapper has data sources for those only so far"
         );
         assert_eq!(region_names("de")[2], "Sachsen");
     }
@@ -838,6 +840,7 @@ mod tests {
                 "portugal" => Country::Pt,
                 "netherlands" => Country::Nl,
                 "denmark" => Country::Dk,
+                "norway" => Country::No,
                 _ => Country::De,
             };
             // Switzerland has the rasters and the land cover of swisstopo (ADR 0208, 0209);
@@ -847,6 +850,8 @@ mod tests {
                 "greatbritain" => Coverage::Rasters,
                 "spain" => Coverage::Rasters,
                 "northernireland" => Coverage::Rasters,
+                // The rasters of Kartverket; the rest from OpenStreetMap (ADR 0273).
+                "norway" => Coverage::Rasters,
                 _ => Coverage::Full,
             };
             assert_eq!(info.country, country, "{}", info.id);
@@ -862,6 +867,7 @@ mod tests {
         assert_eq!(Country::Es.code(), "es");
         assert_eq!(Country::Pt.code(), "pt");
         assert_eq!(Country::Nl.code(), "nl");
+        assert_eq!(Country::No.code(), "no");
         assert_eq!(Country::GbNir.code(), "gb-nir");
     }
 
@@ -883,6 +889,7 @@ mod tests {
         all.push("portugal".to_string());
         all.push("netherlands".to_string());
         all.push("denmark".to_string());
+        all.push("norway".to_string());
         assert_eq!(ids, all);
         // The eleven that were code first, in the order the region functions always went
         // through them; a state added since comes after them.
@@ -907,11 +914,12 @@ mod tests {
                 "northernireland",
                 "portugal",
                 "netherlands",
-                "denmark"
+                "denmark",
+                "norway"
             ]
         );
         // The registry of the process is the built-in one unless another was installed.
-        assert_eq!(registry().len(), 28);
+        assert_eq!(registry().len(), 29);
     }
 
     /// G1 records what the enums of v0.12.0 answered; the adapters must say the same.

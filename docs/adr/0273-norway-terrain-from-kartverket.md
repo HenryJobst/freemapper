@@ -1,0 +1,36 @@
+# ADR 0273: Norway, terrain and surface model from Kartverket, the rest from OpenStreetMap
+
+Status: Accepted, 2026-12-22. Source: [docs/regions/norway-reference.md](../regions/norway-reference.md), checked
+against the live services on 2026-12-22.
+
+## Context
+
+Norway publishes open geodata through Geonorge. The height models are open and need no key. The other products a map
+wants are not open to a private person: the orthophoto of Norge i bilder needs a token from a GeoID account, which a
+private person does not get (the user, 2026-12-22, after asking Kartverket); the FKB vectors (buildings, land use) are
+Norge digitalt data. `wms.fkb` serves them as pictures only.
+
+## Decision
+
+- One adapter `norway` for the country, provider `kartverket`, country code `no`. Its outline is the OpenStreetMap
+  boundary (relation 2978650, simplified, territorial waters included) with the mainland, Svalbard and Jan Mayen.
+- The terrain model is the coverage `las_dtm` of the WCS `wcs.geonorge.no/skwms1/wcs.hoyde-dtm_somlos`, the surface
+  model `las_dom` of `wcs.hoyde-dom_somlos` (WCS 1.0.0, GeoTIFF, Float32, native 0.25 m grid). The server reprojects
+  to the UTM zone of the map and resamples to the pixel count of the request, so a box of whole metres with that many
+  pixels gives the 1 m grid of the area; nothing is warped in freemapper. Pieces of 1000 px.
+- A map lies in zone 32 (centre west of 12° E), 33 (to 18° E) or 34 (east of that). Zone 35 for eastern Finnmark is
+  not in freemapper-core yet; zone 34 holds there with a scale error under 0.3 %.
+- Where no laser survey covers a box, the service answers a tiled TIFF whose tiles are all empty (byte count 0, 1135
+  bytes for 100 × 100 px). That is read as no height. An area without any height is an error that names the model.
+- No orthophoto, no cadastre: buildings, land use and paths come from the OpenStreetMap extract
+  (`europe/norway`, 1.4 GB). `derive` writes the other templates.
+- Credit: `Kilde: Kartverket` with the day of the download. The licence wording of the height models is not read
+  from a metadata record yet (the capabilities say `Fees NONE`, `AccessConstraints None`).
+
+## Consequences
+
+- A Norwegian map has no orthophoto template, like a map in Great Britain. If Kartverket opens a free service, it
+  becomes a new revision of the adapter.
+- Buildings and land use are as good as OpenStreetMap is in the place. FKB-AR5 and AR50 (NIBIO, open) are candidates
+  for land use; they are not read yet.
+- No point clouds (the download behind `hoydedata.no/LaserServices` is not settled) and no permit notes yet.
