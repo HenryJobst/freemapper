@@ -271,9 +271,6 @@ pub fn nodes_in(
             if !node.meets(window) {
                 continue;
             }
-            if node.name.len() > MAX_DEPTH + 1 {
-                return Err("the hierarchy is deeper than a point cloud can be".to_string());
-            }
             if node.kind == Kind::Proxy {
                 chunks += 1;
                 hierarchy_bytes = hierarchy_bytes.saturating_add(node.size);
@@ -599,6 +596,80 @@ mod tests {
         .unwrap_err();
         assert!(error.contains("hierarchy"), "{error}");
         assert!(asked <= MAX_CHUNKS, "{asked}");
+    }
+
+    #[test]
+    fn a_chain_right_at_the_depth_cap_is_still_read() {
+        let m = metadata();
+        // Entry i is named with i + 1 characters; 32 entries with a child, then a leaf of 33.
+        let mut chain: Vec<u8> = (0..MAX_DEPTH)
+            .flat_map(|_| entry(0, 0b0000_0001, 0, 0, 1))
+            .collect();
+        chain.extend(entry(0, 0, 1, 0, 1));
+        assert_eq!(parse_chunk(&chain, &m.root()).unwrap().len(), MAX_DEPTH + 1);
+        // One more entry with a child and the chain is too deep.
+        let mut deeper: Vec<u8> = (0..=MAX_DEPTH)
+            .flat_map(|_| entry(0, 0b0000_0001, 0, 0, 1))
+            .collect();
+        deeper.extend(entry(0, 0, 1, 0, 1));
+        assert!(
+            parse_chunk(&deeper, &m.root())
+                .unwrap_err()
+                .contains("deeper")
+        );
+    }
+
+    /// A window over the whole cube.
+    fn whole(m: &Metadata) -> Window {
+        Window {
+            min_x: m.min[0],
+            min_y: m.min[1],
+            max_x: m.min[0] + m.side,
+            max_y: m.min[1] + m.side,
+        }
+    }
+
+    /// Asks every proxy of a tree five levels deep where each chunk lists eight proxies of
+    /// `size` bytes (the offset of a proxy counts the levels below it); answers an error after
+    /// 20 000 questions so that a missing cap cannot run away.
+    fn ask_wide(size: u64) -> (usize, String) {
+        let m = metadata();
+        let eight = |level: u64| {
+            if level == 0 {
+                return entry(0, 0, 1, 0, 1);
+            }
+            let mut list = entry(0, 0xff, 0, 0, 1);
+            for _ in 0..8 {
+                list.extend(entry(2, 0, 1, level - 1, size));
+            }
+            list
+        };
+        let first = eight(5);
+        let mut asked = 0;
+        let error = nodes_in(&m, &first, &whole(&m), &mut |level, _| {
+            asked += 1;
+            if asked > 20_000 {
+                return Err("test stop".to_string());
+            }
+            Ok(eight(level))
+        })
+        .unwrap_err();
+        (asked, error)
+    }
+
+    #[test]
+    fn the_number_of_chunks_is_capped_exactly() {
+        let (asked, error) = ask_wide(44);
+        assert_eq!(asked, MAX_CHUNKS);
+        assert!(error.contains("larger"), "{error}");
+    }
+
+    #[test]
+    fn the_bytes_of_the_hierarchy_are_capped() {
+        let (asked, error) = ask_wide(MAX_ENTRY_BYTES);
+        // The sixteenth chunk, with the bytes of the first, would pass the cap.
+        assert_eq!(asked, (MAX_HIERARCHY_BYTES / MAX_ENTRY_BYTES) as usize - 1);
+        assert!(error.contains("larger"), "{error}");
     }
 
     #[test]
