@@ -71,7 +71,7 @@ Hosts `geoservices.wallonie.be` (ArcGIS Server 11.5 and a GeoServer for the WFS)
 - Brussels is small and is best done with the WCS and the vector WFS after the two open questions above.
 - Suggested order: Flanders (stage 1), Brussels (stage 2), Wallonia (stage 3 after the terrain question), then point clouds and permits.
 
-## State of the adapter (2026-12-22, ADR 0275)
+## State of the adapter (2026-12-22, ADR 0276)
 
 What the live checks of the build showed, in place of the open questions above:
 

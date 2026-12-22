@@ -2478,7 +2478,7 @@ Was jede Quelle liefert:
 - **Gelände.** Das DHM hat ein Modell des Bodens (`dhm_terraen`) und eines der Oberfläche (`dhm_overflade`) in
   0,4-m-Zellen. freemapper liest beide auf das 1-m-Raster der Karte, in Stücken von 1 km Kantenlänge. Das Bodenmodell
   hat unter Gebäuden eine Höhe. Das Meer bleibt leer.
-- **Luftbild.** Das GeoDanmark-Orthofoto vom Frühjahr, die Ebene `orto_foraar_10` mit 10-cm-Zellen.
+- **Luftbild.** Das GeoDanmark-Orthofoto vom Frühjahr, die Ebene `orto_foraar_12_5` mit 12,5-cm-Zellen. Die 10-cm-Ebene `orto_foraar_10` hat nur um Kopenhagen Bilder und ist sonst weiß.
 - **Gebäude und Landnutzung.** Der WFS von GeoDanmark Vektor liefert die Grundrisse der Gebäude, dazu Wald, Gehölz
   (auch Schutzpflanzungen), Heide, Feuchtgebiet, Seen und Sanddünen. GeoDanmark nennt keine Nutzung der Gebäude (die
   steht im BBR); sie erscheinen als Gebäude ohne bekannte Funktion. Antwortet der Gebäudedienst nicht, nimmt freemapper
@@ -2497,9 +2497,11 @@ Grenzen und Lücken:
 - Das Kartengebiet muss vollständig in Dänemark liegen, ohne Grönland und die Färöer.
 
 Quellenangabe: „Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)“ mit dem Tag des Abrufs und „©
-OpenStreetMap contributors, ODbL“. Die Lizenzbedingungen der SDFI sind noch nicht von der Behörde bestätigt; die
-Dienste nennen weder Gebühren noch Einschränkungen. Die [Quellenreferenz](../regions/denmark-reference.md) nennt die
-Dienste (ADR 0270).
+OpenStreetMap contributors, ODbL“. Die Daten stehen unter den „Vilkår for brug af frie geografiske data“ der SDFI
+(Stand November 2022): Sie dürfen kommerziell und nicht kommerziell genutzt werden, die Quelle muss genannt werden, und
+die Nutzung darf nicht so wirken, als billige oder empfehle die Behörde sie. Beispielkarten zeigen
+[Christianshavn in Kopenhagen und den Himmelbjerget](../../examples/international.md#dänemark). Die
+[Quellenreferenz](../regions/denmark-reference.md) nennt die Dienste (ADR 0270).
 
 ### Belgien
 
@@ -2520,7 +2522,7 @@ der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
 
 Eine Fläche muss ganz in einer Region liegen; eine, die zwei berührt, wird für die Raster abgelehnt und nennt sie. Die
 Gebäude einer Karte über Regionsgrenzen kommen aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
-nennt die Dienste (ADR 0275). Quellenangaben: „Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)“, „Source :
+nennt die Dienste (ADR 0276). Quellenangaben: „Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)“, „Source :
 UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) (MNT 2021-2022,
 orthophotos, PICC)“ und „© OpenStreetMap contributors, ODbL“. Noch nicht: Laser-Punktwolken, Genehmigungshinweise, Karten über
 eine Regionsgrenze.
@@ -2547,7 +2549,13 @@ Grenzen und Lücken:
   Karte hat keine Luftbild-Vorlage, und der Lauf sagt es in einer Warnzeile.
 - Wo Kartverket nicht geflogen hat, liefert der Dienst leere Kacheln. freemapper liest das als „keine Höhe“. Fehlt jede
   Höhe im Gebiet, bricht der Lauf ab und nennt das Modell.
-- Noch keine Punktwolken und keine Genehmigungshinweise (`permits` lehnt ein Gebiet in Norwegen ab).
+- Noch keine Punktwolken.
+- Genehmigungshinweise (`permits`): die Schutzgebiete (Nationalparks, Naturreservate, Landschaftsschutzgebiete und
+  weitere) der Naturvernområder des Miljødirektoratet, ohne Schlüssel und unter NLOD 2.0 (ADR 0275). Die Hinweise sagen
+  außerdem, wie das Kulturminneloven Denkmäler schützt (archäologische Stätten vor 1537 und samische Stätten über
+  100 Jahre, Sicherungszone 5 m), und bei einer Waldkarte, dass der Eigentümer einer Veranstaltung zustimmen muss.
+  Die Denkmäler der Riksantikvaren liest freemapper nicht: ihre Bedingungen verlangen eine schriftliche Erlaubnis, bevor
+  die Daten weitergegeben werden. Gemeinden, vorgeschlagene Schutzgebiete und die Eigentümer des Waldes fehlen.
 - Das Kartengebiet muss vollständig in Norwegen liegen.
 
 Quellenangabe: „Kilde: Kartverket“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die

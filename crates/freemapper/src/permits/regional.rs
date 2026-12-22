@@ -301,6 +301,9 @@ pub(crate) const DUTCH: &str = "nl";
 /// The country code of the sources whose notes get the Danish hints (ADR 0273).
 pub(crate) const DANISH: &str = "dk";
 
+/// The country code of the sources whose notes get the Norwegian hints (ADR 0275).
+pub(crate) const NORWEGIAN: &str = "no";
+
 /// The country code of the sources whose notes get the British hints.
 pub(crate) const BRITISH: &str = "gb";
 

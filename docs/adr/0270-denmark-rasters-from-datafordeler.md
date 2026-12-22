@@ -25,7 +25,7 @@ answered `401` and `200` alternately, and after about 25 minutes all `200`.
   pieces of 1000 × 1000 px over whole metres, which gives the 1 m grid. A cell below -1000 or from 1e30 up is no
   height. A box outside the national extent is an exception report, and the decoder says so with its first 300
   characters.
-- Orthophoto from the WMS `GeoDanmarkOrto/orto_foraar`, layer `orto_foraar_10` (10 cm), pieces of at most 4000 px.
+- Orthophoto from the WMS `GeoDanmarkOrto/orto_foraar`, layer `orto_foraar_12_5` (12.5 cm), pieces of at most 4000 px. The first version asked `orto_foraar_10` (10 cm); that layer holds images only around Copenhagen and answers a white image elsewhere, found when the forest example at the Himmelbjerget came out white (2026-12-22).
 - The outline is the boundary relation of OpenStreetMap (50046), 2255 points, territorial waters included. It is
   coarse at the border to Germany; the adapter of Schleswig-Holstein holds the other side. A finer outline waits for
   the DAGI service.
@@ -35,6 +35,6 @@ answered `401` and `200` alternately, and after about 25 minutes all `200`.
 ## Consequences
 
 - Without a key a Danish run stops at the orthophoto with the message that names `FREEMAPPER_DK_TOKEN`.
-- The credit line names the SDFI. Its licence terms are not confirmed from the agency; the capabilities state no fees
+- The credit line names the SDFI. Its licence terms are the SDFI's "Vilkår for brug af frie geografiske data" (November 2022; commercial and non-commercial use with the source named, found 2026-12-22 and not yet confirmed by the agency by mail); the capabilities state no fees
   and no constraints. Check before the adapter is called usable.
 - Open: the WFS of GeoDanmark and BBR (`wfs.datafordeler.dk` answers `503`), the point clouds, the permit notes.

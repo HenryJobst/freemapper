@@ -1,4 +1,4 @@
-# ADR 0275: Belgium as one adapter with three regions
+# ADR 0276: Belgium as one adapter with three regions
 
 Status: Accepted, 2026-12-22. Source: [docs/regions/belgium-reference.md](../regions/belgium-reference.md), checked
 against the live services on 2026-12-22.

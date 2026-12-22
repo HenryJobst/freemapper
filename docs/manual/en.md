@@ -2369,7 +2369,7 @@ What each source gives:
 - **Terrain.** The DHM has a model of the ground (`dhm_terraen`) and one of the surface (`dhm_overflade`) in 0.4 m
   cells. freemapper reads both onto the 1 m grid of the map, in pieces of 1 km. The ground model has a height under
   buildings. The sea stays empty.
-- **Orthophoto.** The GeoDanmark orthophoto of the spring flight, the layer `orto_foraar_10` at 10 cm.
+- **Orthophoto.** The GeoDanmark orthophoto of the spring flight, the layer `orto_foraar_12_5` at 12.5 cm. The 10 cm layer `orto_foraar_10` holds images only around Copenhagen and is white elsewhere.
 - **Buildings and land use.** The WFS of GeoDanmark Vektor gives the footprints of the buildings, and forest, scrub
   (shelter belts too), heath, wetland, lakes and sand dunes. GeoDanmark names no use of a building (that is in the
   BBR); they appear as buildings of no known function. When the service of the buildings does not answer, freemapper
@@ -2388,8 +2388,11 @@ Limits and gaps:
 - The map area must lie wholly in Denmark, without Greenland and the Faroe Islands.
 
 Credit: “Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)” with the day the data were read, and “©
-OpenStreetMap contributors, ODbL”. The licence terms of the SDFI are not yet confirmed by the agency; the services
-state no fees and no constraints. The [source reference](../regions/denmark-reference.md) names the services (ADR 0270).
+OpenStreetMap contributors, ODbL”. The data fall under the SDFI's “Vilkår for brug af frie geografiske data”
+(version of November 2022): commercial and non-commercial use is allowed, the source must be named, and the use must not
+suggest that the agency approves or recommends it. Example maps show
+[Christianshavn in Copenhagen and the Himmelbjerget](../../examples/international.en.md#denmark). The
+[source reference](../regions/denmark-reference.md) names the services (ADR 0270).
 
 ### Belgium
 
@@ -2411,7 +2414,7 @@ ETRS89 / UTM 31N for the whole country:
 
 An area must lie wholly in one region; one that touches two is refused for the rasters and names them. The buildings of a
 map that spans regions come from OpenStreetMap. The [source reference](../regions/belgium-reference.md) names the services
-(ADR 0275). Credits: “Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)”, “Source : UrbIS (Paradigm, Région de
+(ADR 0276). Credits: “Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)”, “Source : UrbIS (Paradigm, Région de
 Bruxelles-Capitale)” or “Source : Service public de Wallonie (SPW) (MNT 2021-2022, orthophotos, PICC)”, and “© OpenStreetMap
 contributors, ODbL”. Not yet: laser point clouds, permit notes, maps across a regional border.
 
@@ -2436,7 +2439,13 @@ Limits and gaps:
   no orthophoto template, and the run says so in a warning line.
 - Where Kartverket has not flown, the service answers with empty tiles. freemapper reads that as “no height”. When no
   height is left in the area, the run stops and names the model.
-- No point clouds and no permit notes yet (`permits` refuses an area in Norway).
+- No point clouds yet.
+- Permit notes (`permits`): the protected areas (national parks, nature reserves, landscape protection areas and more)
+  of the Naturvernområder of the Miljødirektoratet, without a key and under NLOD 2.0 (ADR 0275). The notes also say how
+  the Cultural Heritage Act (kulturminneloven) protects monuments (archaeological sites from before 1537 and Sámi sites
+  older than 100 years, a safety zone of 5 m), and, on a forest map, that the owner must agree to an event. freemapper
+  does not read the monuments of the Riksantikvaren: their terms ask for written permission before the data are passed
+  on. The municipalities, proposed protected areas and the owners of forest are missing.
 - The map area must lie wholly in Norway.
 
 Credit: “Kilde: Kartverket” with the day the data were read, and “© OpenStreetMap contributors, ODbL”. The

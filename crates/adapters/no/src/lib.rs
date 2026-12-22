@@ -9,6 +9,7 @@
 //! Terms follow `docs/glossary.md`.
 
 pub mod norway;
+pub mod permits;
 pub mod rasters;
 
 pub use norway::{register, register_with_hosts};
