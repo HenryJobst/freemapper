@@ -21,6 +21,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
@@ -39,7 +40,7 @@ use crate::rasters::{KartverketRasters, PROVIDER};
 pub const NORWAY: &str = "norway";
 
 /// The host of the data: the WCS of the height models.
-pub const HOSTS: [&str; 1] = ["wcs.geonorge.no"];
+pub const HOSTS: [&str; 2] = ["wcs.geonorge.no", "kart.miljodirektoratet.no"];
 
 /// The credit of the data.
 pub const CREDIT: &str = "Kilde: Kartverket";
@@ -102,6 +103,7 @@ pub struct Norway {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
+    permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
 }
 
@@ -134,7 +136,7 @@ impl Norway {
                 preview: None,
             },
             declared: Declared {
-                revision: 1,
+                revision: 2,
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
             },
@@ -142,6 +144,7 @@ impl Norway {
                 inner: KartverketRasters::new(),
                 policy: policy.clone(),
             },
+            permits: crate::permits::sources(),
             policy,
             boundary: projected(&outline),
         }
@@ -167,6 +170,11 @@ impl RegionAdapter for Norway {
 
     fn crs_for(&self, centre: LatLon) -> Crs {
         zone(centre)
+    }
+
+    /// The protected areas of the Miljødirektoratet (ADR 0275).
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     fn alkis(&self) -> Option<&dyn AlkisSource> {
@@ -370,7 +378,12 @@ mod tests {
         assert_eq!(no.info().id.as_str(), "norway");
         assert_eq!(no.info().country, Country::No);
         assert_eq!(no.info().names.de, "Norwegen");
-        assert_eq!(no.declared().unwrap().hosts, ["wcs.geonorge.no"]);
+        let keys: Vec<_> = no.permit_sources().iter().map(|s| s.info().key).collect();
+        assert_eq!(keys, ["md-naturvern"]);
+        assert_eq!(
+            no.declared().unwrap().hosts,
+            ["wcs.geonorge.no", "kart.miljodirektoratet.no"]
+        );
         assert_eq!(no.rasters().unwrap().provider().id.as_str(), "kartverket");
     }
 

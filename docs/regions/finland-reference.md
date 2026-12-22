@@ -43,7 +43,7 @@ and zoom 0 has 8192 m per pixel, so zoom 15 has 0.25 m and zoom 16 answers `404`
 
 ## What follows for the build
 
-- Stage 1 (ADR 0275): terrain and orthophoto. Stage 2: buildings and land use from `maastotiedot`. Stage 3: laser
+- Stage 1 (ADR 0276): terrain and orthophoto. Stage 2: buildings and land use from `maastotiedot`. Stage 3: laser
   point clouds. Stage 4: permit notes. Stage 5: examples and publication.
 - Hosts to name: `avoin-paikkatieto.maanmittauslaitos.fi`, `avoin-karttakuva.maanmittauslaitos.fi`,
   `download.geofabrik.de`.
