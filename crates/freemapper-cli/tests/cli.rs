@@ -2584,7 +2584,7 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
     let (out, err) = list(&["--json"]);
     let json: serde_json::Value = serde_json::from_str(&out).unwrap();
     let adapters = json["adapters"].as_array().unwrap();
-    assert_eq!(adapters.len(), 31, "{out}");
+    assert_eq!(adapters.len(), 32, "{out}");
     assert_eq!(adapters[0]["id"], "brandenburg");
     assert_eq!(adapters[0]["source"], "built-in");
     assert_eq!(adapters[15]["id"], "thueringen");
@@ -2602,9 +2602,10 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
     assert_eq!(adapters[27]["id"], "belgium");
     assert_eq!(adapters[28]["id"], "denmark");
     assert_eq!(adapters[29]["id"], "norway");
-    assert_eq!(adapters[30]["id"], "mine");
-    assert_eq!(adapters[30]["source"], "user");
-    assert_eq!(adapters[30]["revision"], 2);
+    assert_eq!(adapters[30]["id"], "finland");
+    assert_eq!(adapters[31]["id"], "mine");
+    assert_eq!(adapters[31]["source"], "user");
+    assert_eq!(adapters[31]["revision"], 2);
     assert_eq!(json["warnings"][0]["skipped"], true);
     assert_eq!(
         json["warnings"][0]["findings"][0]["code"],
@@ -2781,7 +2782,7 @@ fn adapters_export_writes_a_folder_that_replaces_the_built_in_adapter() {
         .unwrap();
     let json: serde_json::Value =
         serde_json::from_str(&String::from_utf8(output.stdout).unwrap()).unwrap();
-    assert_eq!(json["adapters"].as_array().unwrap().len(), 30, "{json}");
+    assert_eq!(json["adapters"].as_array().unwrap().len(), 31, "{json}");
     for id in STATES {
         let adapter = json["adapters"]
             .as_array()

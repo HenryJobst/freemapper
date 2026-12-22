@@ -6,7 +6,7 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.en.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-5200%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-270k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-5500%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-280k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
 [![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-270%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
@@ -84,6 +84,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Norway | usable | Schoolyard, sprint and forest maps with terrain and surface model from Kartverket (0.25 m, no key). Buildings, paths and land use from OpenStreetMap. No orthophoto, permit notes for protected areas, no point clouds yet. [Manual](docs/manual/en.md#norway) |
 | Belgium | usable | Schoolyard, sprint and forest maps for all of Belgium with terrain, orthophoto and buildings from Digitaal Vlaanderen (Flanders) and UrbIS (Brussels), no key. Wallonia: orthophoto and buildings of the SPW; you download the terrain yourself. Paths and land use from OpenStreetMap. No point clouds and no permit notes yet. [Manual](docs/manual/en.md#belgium) |
 
+
 \* Limitations:
 
 - Germany: Thuringia has no terrain model because the state's height server is offline.
@@ -97,6 +98,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Denmark: no map runs without an API key of Datafordeler; the first map downloads the OpenStreetMap extract of the country (500 MB).
 - Norway: no orthophoto (Norge i bilder needs a GeoID account); the first map downloads the OpenStreetMap extract of the country (1.4 GB).
 - Belgium: an area must lie in one region (Flanders, Brussels or Wallonia); in Wallonia the first map stops until you have put the terrain (GeoTIFF of the SPW) into the folder; the first map downloads the OpenStreetMap extract of the country (0.7 GB).
+- Finland: no map runs without an API key of the National Land Survey; the first map downloads the OpenStreetMap extract of the country (780 MB).
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

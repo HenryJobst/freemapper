@@ -6,7 +6,7 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-5200%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-270k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-5500%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-280k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
 [![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-270%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
@@ -86,6 +86,7 @@ in OOM oder OCAD.
 | Dänemark\* | Vorschau | Schulhof-, Sprint- und Waldkarten mit Gelände, Oberflächenmodell und Luftbild von Datafordeler. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_DK_TOKEN`). Gebäude und Landnutzung von GeoDanmark, Wege aus OpenStreetMap, Genehmigungshinweise zu Natura-2000-Gebieten und Fortidsminder, noch ohne Punktwolken. [Handbuch](docs/manual/de.md#dänemark) |
 | Norwegen | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell von Kartverket (0,25 m, ohne Schlüssel). Gebäude, Wege und Landnutzung aus OpenStreetMap. Kein Luftbild, Genehmigungshinweise für Schutzgebiete, noch ohne Punktwolken. [Handbuch](docs/manual/de.md#norwegen) |
 | Belgien | nutzbar | Schulhof-, Sprint- und Waldkarten für ganz Belgien mit Gelände, Orthofoto und Gebäuden von Digitaal Vlaanderen (Flandern) und UrbIS (Brüssel), ohne Schlüssel. Wallonien: Orthofoto und Gebäude des SPW; das Gelände lädst du selbst herunter. Wege und Landnutzung aus OpenStreetMap. Noch ohne Punktwolken und Genehmigungshinweise. [Handbuch](docs/manual/de.md#belgien) |
+| Finnland\* | Vorschau | Schulhof-, Sprint- und Waldkarten mit Gelände (2 m) und Luftbild (25 cm) des Maanmittauslaitos, in UTM 35N. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_FI_TOKEN`). Gebäude und Wege aus OpenStreetMap, noch ohne Punktwolken und Genehmigungshinweise. [Handbuch](docs/manual/de.md#finnland) |
 
 \* Einschränkungen:
 
@@ -100,6 +101,7 @@ in OOM oder OCAD.
 - Dänemark: ohne API-Schlüssel von Datafordeler läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (500 MB).
 - Norwegen: kein Luftbild (Norge i bilder verlangt ein GeoID-Konto); die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,4 GB).
 - Belgien: eine Fläche muss in einer Region liegen (Flandern, Brüssel oder Wallonien); in Wallonien hält die erste Karte an, bis du das Gelände (GeoTIFF des SPW) in den Ordner gelegt hast; die erste Karte lädt den OpenStreetMap-Auszug des Landes (0,7 GB).
+- Finnland: ohne API-Schlüssel des Maanmittauslaitos läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (780 MB).
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

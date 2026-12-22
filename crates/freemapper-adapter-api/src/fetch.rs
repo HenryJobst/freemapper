@@ -23,6 +23,12 @@ pub trait Fetcher {
         Err(FetchError::NotFound(url.to_owned()))
     }
 
+    /// Sends `body`, a JSON document, to `url` and returns the answer. For the services that start
+    /// a job by a JSON request (the file service of the National Land Survey of Finland).
+    fn post_json(&self, url: &str, _body: &str) -> Result<Vec<u8>, FetchError> {
+        Err(FetchError::NotFound(url.to_owned()))
+    }
+
     /// The `Last-Modified` date of `url`, if the server sends one.
     fn last_modified(&self, _url: &str) -> Result<Option<NaiveDate>, FetchError> {
         Ok(None)
@@ -120,6 +126,20 @@ pub struct FetchedTile {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_fetcher_without_json_posts_answers_not_found() {
+        struct GetOnly;
+        impl Fetcher for GetOnly {
+            fn get(&self, _url: &str) -> Result<Vec<u8>, FetchError> {
+                Ok(Vec::new())
+            }
+        }
+        assert!(matches!(
+            GetOnly.post_json("https://a.example/x", "{}"),
+            Err(FetchError::NotFound(url)) if url == "https://a.example/x"
+        ));
+    }
+
     use super::*;
 
     struct GetOnly;
