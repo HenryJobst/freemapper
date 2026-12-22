@@ -81,6 +81,7 @@ in OOM oder OCAD.
 | Nordirland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände aus LiDAR, wo es beflogen wurde, sonst aus einem groben 50-m-Modell. Kein Luftbild, Genehmigungshinweise vorhanden. [Handbuch](docs/manual/de.md#nordirland), [Beispiele](examples/international.md#nordirland) |
 | Portugal\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland. Das Geländemodell lädt man nach einer kostenlosen Anmeldung selbst herunter. Noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#portugal), [Beispiele](examples/international.md#portugal) |
 | Niederlande\* | nutzbar | Schulhof-, Sprint- und Waldkarten für die europäischen Niederlande mit offenen Daten von PDOK (ohne Schlüssel). Mit Laser-Punktwolken des AHN für die Vegetation und Genehmigungshinweisen (Natura 2000, Denkmäler, Gemeinden). [Handbuch](docs/manual/de.md#niederlande), [Beispiele](examples/international.md#niederlande) |
+| Dänemark\* | Vorschau | Schulhof-, Sprint- und Waldkarten mit Gelände, Oberflächenmodell und Luftbild von Datafordeler. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_DK_TOKEN`). Gebäude und Wege aus OpenStreetMap, noch ohne Punktwolken und Genehmigungshinweise. [Handbuch](docs/manual/de.md#dänemark) |
 
 \* Einschränkungen:
 
@@ -92,6 +93,7 @@ in OOM oder OCAD.
 - Nordirland: kein Luftbild, Gebäude nur aus OpenStreetMap; abseits der LiDAR-Gebiete nur grobes 50-m-Gelände.
 - Portugal: das Geländemodell lädt man nach einer Anmeldung selbst herunter; kein Oberflächenmodell, keine Genehmigungshinweise.
 - Niederlande: die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,35 GB), und die Punktwolken brauchen Minuten je km².
+- Dänemark: ohne API-Schlüssel von Datafordeler läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (500 MB).
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

@@ -68,6 +68,15 @@ every file on to `fsn1.your-objectstorage.com`; about 560 MB are read per km² a
 the run a long timeout; about 40 MB per km² stay in the cache). Permit notes name the Natura 2000 areas of the RVO, the national monuments and protected townscapes of the RCE and the provinces and municipalities of the CBS, all from PDOK; the area must lie wholly in the Netherlands. A map in Germany at the border asks the Dutch cadastre too, and its rasters end at
 the border. The [source reference](docs/regions/netherlands-reference.md) names the services.
 
+Denmark is a preview for the mainland and the islands, maps in UTM 32N: terrain and surface model (DHM, read onto a
+1 m grid) and the orthophoto (10 cm) from Datafordeler, buildings and paths from the OpenStreetMap extract of the country
+(500 MB). It needs a free Datafordeler API key in the environment variable `FREEMAPPER_DK_TOKEN` (set it only when the
+person gives it; never write it into a file, a message or a request); without it the run stops at the orthophoto with an
+error that names the variable. A new key counts only after about 15 minutes and at first not on every server, so a `401`
+“Unrecognized Authentication key” right after it was made is no fault: run again after a few minutes. No point clouds and
+no permit notes yet (`permits` refuses an area in Denmark), and the area must lie wholly in Denmark. The
+[source reference](docs/regions/denmark-reference.md) names the services.
+
 Great Britain is usable for schoolyard, sprint and forest maps in England, Scotland and Wales. Buildings, paths
 and land use come from regional OpenStreetMap extracts from Geofabrik. The terrain is the Environment Agency 1 m LiDAR in
 England, the Welsh Government 1 m LiDAR in Wales and the Scottish Land LiDAR Programme 0.5 m tiles where published.

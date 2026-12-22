@@ -2460,6 +2460,40 @@ vereinfacht auf etwa 25 m. Quellenangabe: „Bron: PDOK (Kadaster, Rijkswatersta
 Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
 [Quellenreferenz](../regions/netherlands-reference.md) nennt Dienste und Lizenzbedingungen (ADR 0262).
 
+### Dänemark
+
+Dänemark ist eine Vorschau: Gelände, Oberflächenmodell und Luftbild kommen von Datafordeler, dem Datenportal der
+Styrelsen for Dataforsyning og Infrastruktur (SDFI). Gebäude, Landnutzung und Wege kommen aus OpenStreetMap; freemapper
+lädt dafür einmal den Auszug des Landes (etwa 500 MB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 32N,
+auch auf Bornholm, wo UTM 32N noch gilt (der Maßstabsfehler bleibt unter 0,2 %).
+
+**Ohne Schlüssel läuft nichts.** Datafordeler verlangt einen kostenlosen API-Schlüssel. Man legt ihn auf
+<https://datafordeler.dk> an (IT-Systeme, API-Schlüssel) und setzt ihn in der Umgebungsvariable
+`FREEMAPPER_DK_TOKEN`. freemapper schreibt ihn weder in eine Datei noch in eine Meldung, ein Protokoll oder die
+Projektdateien. Ein neuer Schlüssel gilt erst nach etwa 15 Minuten und anfangs nicht auf allen Servern: einzelne
+Anfragen antworten dann noch mit „Unrecognized Authentication key“; nach einigen Minuten ist das vorbei.
+
+Was jede Quelle liefert:
+
+- **Gelände.** Das DHM hat ein Modell des Bodens (`dhm_terraen`) und eines der Oberfläche (`dhm_overflade`) in
+  0,4-m-Zellen. freemapper liest beide auf das 1-m-Raster der Karte, in Stücken von 1 km Kantenlänge. Das Bodenmodell
+  hat unter Gebäuden eine Höhe. Das Meer bleibt leer.
+- **Luftbild.** Das GeoDanmark-Orthofoto vom Frühjahr, die Ebene `orto_foraar_10` mit 10-cm-Zellen.
+
+Grenzen und Lücken:
+
+- Noch keine Punktwolken (keine Vegetation aus Laserpunkten) und noch keine Genehmigungshinweise: `permits` lehnt ein
+  Gebiet in Dänemark ab.
+- Gebäude und Landnutzung kommen aus OpenStreetMap. Das Gebäuderegister BBR und GeoDanmark folgen, sobald ihre
+  WFS-Dienste antworten (am 22.12.2026 meldeten sie „503“).
+- Der Umriss ist die Grenze aus OpenStreetMap mit etwa 2300 Punkten; an der Grenze zu Deutschland ist er grob.
+- Das Kartengebiet muss vollständig in Dänemark liegen, ohne Grönland und die Färöer.
+
+Quellenangabe: „Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)“ mit dem Tag des Abrufs und „©
+OpenStreetMap contributors, ODbL“. Die Lizenzbedingungen der SDFI sind noch nicht von der Behörde bestätigt; die
+Dienste nennen weder Gebühren noch Einschränkungen. Die [Quellenreferenz](../regions/denmark-reference.md) nennt die
+Dienste (ADR 0269).
+
 ### Großbritannien
 
 freemapper erstellt Schulhof-, Sprint- und Waldkarten in England, Schottland und Wales.

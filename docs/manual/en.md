@@ -2351,6 +2351,37 @@ about 25 m. Credits: “Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Ne
 read, and “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/netherlands-reference.md) names the
 services and the licence terms (ADR 0262).
 
+### Denmark
+
+Denmark is a preview: the terrain model, the surface model and the orthophoto come from Datafordeler, the data portal
+of the Agency for Data Supply and Infrastructure (SDFI). Buildings, land use and paths come from OpenStreetMap;
+freemapper downloads the extract of the country for that once (about 500 MB). A map lies in ETRS89 / UTM 32N for the
+whole country, Bornholm included, where UTM 32N still holds (the scale error stays under 0.2 %).
+
+**Nothing runs without a key.** Datafordeler asks for a free API key. You make it at <https://datafordeler.dk> (IT
+systems, API key) and set it in the environment variable `FREEMAPPER_DK_TOKEN`. freemapper writes it into no file,
+message, log or project file. A new key counts only after about 15 minutes and at first not on every server: single
+requests still answer “Unrecognized Authentication key”; after a few minutes that stops.
+
+What each source gives:
+
+- **Terrain.** The DHM has a model of the ground (`dhm_terraen`) and one of the surface (`dhm_overflade`) in 0.4 m
+  cells. freemapper reads both onto the 1 m grid of the map, in pieces of 1 km. The ground model has a height under
+  buildings. The sea stays empty.
+- **Orthophoto.** The GeoDanmark orthophoto of the spring flight, the layer `orto_foraar_10` at 10 cm.
+
+Limits and gaps:
+
+- No point clouds yet (no vegetation from laser points) and no permit notes yet: `permits` refuses an area in Denmark.
+- Buildings and land use come from OpenStreetMap. The building register BBR and GeoDanmark follow once their WFS
+  services answer (on 2026-12-22 they said “503”).
+- The outline is the boundary of OpenStreetMap with about 2300 points; it is coarse at the border to Germany.
+- The map area must lie wholly in Denmark, without Greenland and the Faroe Islands.
+
+Credit: “Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)” with the day the data were read, and “©
+OpenStreetMap contributors, ODbL”. The licence terms of the SDFI are not yet confirmed by the agency; the services
+state no fees and no constraints. The [source reference](../regions/denmark-reference.md) names the services (ADR 0269).
+
 ### Great Britain
 
 freemapper makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses
