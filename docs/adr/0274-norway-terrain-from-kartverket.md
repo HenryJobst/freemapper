@@ -28,6 +28,14 @@ Norge digitalt data. `wms.fkb` serves them as pictures only.
   the DTM1 service in the Geonorge catalogue name Creative Commons BY 4.0 (read 2026-12-23); the first version of
   this ADR had `Kilde: Kartverket` only, because the wording was not read yet.
 
+## Addendum 2026-12-23: heights outside a plausible range
+
+The first sprint example (Bergen) crashed `derive` with `capacity overflow`: near the coast the WCS answers cells
+with values such as 5.7e29 or 1e22, below the old bound of 1e30, so the contour levels ran into the trillions. A
+cell now holds a height only between -1000 m and 4000 m (Norway lies between the fjord floors and 2469 m); anything
+else, like the huge no-data value, is no height. Two examples, the old town of Bergen (sprint) and the Nordmarka at
+Sognsvann in Oslo (forest), were built with this version.
+
 ## Consequences
 
 - A Norwegian map has no orthophoto template, like a map in Great Britain. If Kartverket opens a free service, it

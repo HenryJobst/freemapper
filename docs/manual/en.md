@@ -2448,7 +2448,8 @@ Limits and gaps:
   on. The municipalities, proposed protected areas and the owners of forest are missing.
 - The map area must lie wholly in Norway.
 
-Credit: “Kilde: Kartverket (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap contributors, ODbL”. The
+Credit: “Kilde: Kartverket (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap contributors, ODbL”. Example
+maps show [Bergen and the Nordmarka at Sognsvann](../../examples/international.en.md#norway). The
 [source reference](../regions/norway-reference.md) names the services (ADR 0274).
 
 ### Finland
