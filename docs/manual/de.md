@@ -2531,9 +2531,8 @@ eine Regionsgrenze.
 
 Norwegen ist nutzbar: Gelände und Oberflächenmodell kommen von Kartverket über Geonorge, offen und ohne Schlüssel.
 Gebäude, Wege und Landnutzung kommen aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes
-(etwa 1,4 GB). Eine Karte liegt in ETRS89 / UTM 32N westlich von 12° Ost, in UTM 33N bis 18° Ost und darüber in UTM 34N, je
-nach Kartenmitte. UTM 35N fehlt noch; der äußerste Osten von Finnmark liegt deshalb in Zone 34, mit einem
-Maßstabsfehler unter 0,3 %.
+(etwa 1,4 GB). Eine Karte liegt in ETRS89 / UTM 32N westlich von 12° Ost, in UTM 33N bis 18° Ost, in UTM 34N bis 24° Ost und darüber in UTM 35N, je
+nach Kartenmitte.
 
 Was jede Quelle liefert:
 

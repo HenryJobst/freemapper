@@ -57,7 +57,7 @@ settled. Until it is, buildings, land use and paths come from OSM.
 4. Land use: decided 2026-12-23, not built. NIBIO `AR50` WFS `https://wfs.nibio.no/cgi-bin/ar50_2` is open (NLOD, type `ms:AR50`, GML 3.2 only, `application/json` is refused) and works, but it is made for 1:50 000: in the 1.2 km × 0.9 km of the Sognsvann example it holds 12 areas, 11 of them forest (`arealtype` 30), with a vertex every 14 to 22 m (3.8 mm on paper at 1:4000, 1.5 mm at 1:10 000), and three areas can weigh 6.5 MB. OSM is finer and the polygon edges would lie tens of metres off. The large-scale data are closed: `FKB-AR5`, `FKB-Arealbruk`, `DMK` and `Dyrkbar jord` are Norge digitalt only; SR16 (16 m forest resource) is open but a WMS picture only.
 5. Other candidates from the catalogue (facet `dataaccess` = `Åpne data`, none read yet): NVDB Vegnett Pluss (roads, download), SR16 forest resource map 16 m, SSB `Bygninger på rutenett`, Riksantikvaren `Freda bygninger` and `SEFRAK-bygninger` (WFS).
 6. Administrative units and monuments: read the type names and test a `GetFeature`.
-7. UTM zone: the WCS serves EPSG:25833 only; a map in zone 32 or 35 needs a warp.
+7. UTM zone: settled 2026-12-23. The WCS reprojects to `EPSG:25832` to `EPSG:25835` (a km² at Kirkenes in 25835 and in 25834 gave 3 MB each), so a map lies in zone 32 (west of 12° E), 33, 34 (up to 24° E) or 35.
 
 ## Status after stage 1 (2026-12-22)
 

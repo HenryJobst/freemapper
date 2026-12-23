@@ -2422,8 +2422,7 @@ contributors, ODbL”. Not yet: laser point clouds, permit notes, maps across a 
 
 Norway is usable: the terrain and the surface model come from Kartverket through Geonorge, open and without a key.
 Buildings, paths and land use come from OpenStreetMap; freemapper downloads the extract of the country once (about
-1.4 GB). A map lies in ETRS89 / UTM 32N west of 12° E, in UTM 33N up to 18° E and in UTM 34N beyond, by its centre.
-UTM 35N is missing for now; the far east of Finnmark therefore lies in zone 34, with a scale error under 0.3 %.
+1.4 GB). A map lies in ETRS89 / UTM 32N west of 12° E, in UTM 33N up to 18° E, in UTM 34N up to 24° E and in UTM 35N beyond, by its centre.
 
 What each source gives:
 
