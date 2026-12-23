@@ -2571,17 +2571,24 @@ Was jede Quelle liefert:
   Waldfläche: der Wald der Karte kommt aus OpenStreetMap. Antwortet der Dienst nicht oder lehnt er den Schlüssel ab,
   warnt der Lauf und nimmt die Gebäude aus OpenStreetMap.
 
+- **Genehmigungshinweise.** `permits` nennt die Natura-2000-Gebiete, die Naturschutz- und Wildnisgebiete des Finnischen
+  Umweltinstituts (Syke, `paikkatiedot.ymparisto.fi`) und das geschützte Kulturerbe des Museovirasto
+  (`geoserver.museovirasto.fi`: Bodendenkmäler, RKY-Umgebungen, Welterbestätten, geschützte Gebäude). Beide Dienste
+  brauchen keinen Schlüssel; der Schlüssel des NLS geht nicht an sie.
+
 Grenzen und Lücken:
 
-- Kein nDSM (der NLS hat kein Oberflächenmodell) und noch keine Genehmigungshinweise: `permits` lehnt ein Gebiet in
-  Finnland ab.
+- Kein nDSM (der NLS hat kein Oberflächenmodell).
+- Die Genehmigungshinweise nennen keine Gemeinde: Die Gemeindegrenzen des NLS brauchen den Schlüssel, und der geht nur
+  an die Dienste des NLS. Nicht in den Daten sind die Eigentümer des Waldes (Metsähallitus und Private), der
+  Landschaftsschutz, durch einen Gemeindeplan geschützte Gebäude und regionales Erbe.
 - Der Umriss ist die Grenze aus OpenStreetMap mit etwa 1000 Punkten, mit Hoheitsgewässern und Åland; an den Grenzen
   ist er grob.
 - Das Kartengebiet muss vollständig in Finnland liegen.
 
 Quellenangabe: „Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap
 contributors, ODbL“. Der NLS hat den Wortlaut nicht bestätigt. Die [Quellenreferenz](../regions/finland-reference.md)
-nennt die Dienste (ADR 0276, 0277, 0278).
+nennt die Dienste (ADR 0276, 0277, 0278, 0279).
 
 ### Großbritannien
 
