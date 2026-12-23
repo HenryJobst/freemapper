@@ -1,0 +1,30 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-23"
+buffer_m = 50.0
+crs = 25831
+provider = "belgium"
+title = "Brussel"
+tiles = []
+
+[map_area]
+coordinates = [[[4.3464, 50.8442], [4.3586, 50.8442], [4.3586, 50.8492], [4.3464, 50.8492], [4.3464, 50.8442]]]
+type = "Polygon"
+
+[buildings]
+bbox = [594730.0, 5633313.0, 595700.0, 5633985.0]
+fetched = "2026-12-23"
+count = 1838
+
+[osm]
+extract = "2026-12-22"
+area = [50.84375084, 4.34568863, 50.84964916, 4.35931137]
+count = 1915
+
+[orthophoto]
+fetched = "2026-12-23"
+bbox = [594730.506, 5633313.279, 595699.524, 5633984.976]
+
+[terrain]
+fetched = "2026-12-23"
+bbox = [594730.506, 5633313.279, 595699.524, 5633984.976]
