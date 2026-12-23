@@ -4,6 +4,10 @@
 # estimate yet (ADR 0165).
 exclude_globs = ["crates/freemapper-adapter-api/src/testing.rs"]
 exclude_re = [
+    # The turn is compared with `MAX_TURN_DEG - EPS` (EPS is 1e-9): `<=` and a sum for the
+    # difference change the result only for a turn within 1e-9 degrees of the limit.
+    "line_join\\.rs.*replace < with <= in pair_ends$",
+    "line_join\\.rs.*replace - with \\+ in pair_ends$",
     # The shortest piece that counts is 10 m, so `at` is 5 m: `<=` differs from `<` only for a
     # piece of exactly 10.000 m, which a projection into metres never gives.
     "line_join\\.rs.*replace < with <= in side_by_side$",

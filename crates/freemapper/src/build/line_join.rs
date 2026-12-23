@@ -679,6 +679,18 @@ mod tests {
     }
 
     #[test]
+    fn a_thin_object_closes_on_itself() {
+        // One object whose ends meet and whose pieces run side by side: it is no way mapped
+        // twice, it closes.
+        let mut v = vec![
+            line(1, &[(90000, 0), (90100, 0)], "x"),
+            line(1, &[(0, 0), (10000, 0), (10000, 100), (10, 0)], "a"),
+        ];
+        join_lines(&mut v, &[1], &[], &georef());
+        assert_eq!(v[1].coords.last().unwrap().flags, FLAG_HOLE | FLAG_CLOSE);
+    }
+
+    #[test]
     fn a_turn_of_120_degrees_still_joins() {
         let mut v = vec![
             line(1, &[(0, 0), (5000, 0)], "a"),
