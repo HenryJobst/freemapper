@@ -16,6 +16,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Beispiel `mtbo-rauener-berge` (#560 f): Karte, Trainingskarte, PDFs und OCAD sind mit den neuen Symbolen (502.1, 717 bis 719, 823 bis 830, 841) neu erzeugt. Die Warnungen der Trainingskarte sinken von 41,3 mm auf 15,9 mm überlappende Netzlinien oder zu kleine Lücken und von fünf auf einen zu kurzen gestrichelten Abschnitt. Genehmigungshinweise fehlen noch: Forst Brandenburg und das BfN antworteten bei der Erzeugung nicht.
 - Norwegen (ADR 0274, Nachtrag): Eine Karte mit der Mitte östlich von 24° Ost liegt jetzt in UTM 35N, der amtlichen Zone im Osten von Finnmark, statt in UTM 34N. Der WCS von Kartverket liefert dort `EPSG:25835`. Außerdem steht im Nachtrag, warum die Landnutzung aus AR50 nicht übernommen wird: Der Dienst ist für 1:50 000 gemacht, OSM ist feiner.
 - Norwegen: Die Quellenangabe der Höhenmodelle lautet jetzt „Kilde: Kartverket (CC BY 4.0)“. Die Metadatensätze von Høyde DOM1 und DTM1 im Geonorge-Katalog nennen diese Lizenz.
 - Die Sportart (`foot`, `mtbo`) kommt aus dem gemeinsamen Vertrag (freemapper-core v0.48.0), damit freemapper-print und freemapper-courseplan eine MTBO-Karte erkennen; die Begleitdatei bleibt unverändert (#560, ADR 0263).

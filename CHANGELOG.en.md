@@ -16,6 +16,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Example `mtbo-rauener-berge` (#560 f): map, training map, PDFs and OCAD are built again with the new symbols (502.1, 717 to 719, 823 to 830, 841). The warnings of the training map fall from 41.3 mm to 15.9 mm of overlapping network lines or gaps that are too small, and from five to one dashed section below the minimum length. Permit notes are still missing: Forst Brandenburg and the BfN did not answer during the build.
 - Norway (ADR 0274, addendum): A map with its centre east of 24° E now lies in UTM 35N, the official zone in eastern Finnmark, instead of UTM 34N. The WCS of Kartverket serves `EPSG:25835` there. The addendum also records why land use from AR50 is not used: the service is made for 1:50 000 and OSM is finer.
 - Norway: the credit of the height models now reads "Kilde: Kartverket (CC BY 4.0)". The metadata records of Høyde DOM1 and DTM1 in the Geonorge catalogue name that licence.
 - The sport (`foot`, `mtbo`) comes from the shared contract (freemapper-core v0.48.0), so that freemapper-print and freemapper-courseplan can tell an MTBO map; the sidecar file does not change (#560, ADR 0263).
