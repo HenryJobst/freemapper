@@ -34,8 +34,7 @@ pub const PAGE: usize = 1000;
 /// list.
 pub const MAX_PAGES: usize = 100;
 
-/// The collections that tell what the ground is, with the words of the engine for each (see
-/// [`words`]).
+/// The collections that tell what the ground is, each with its words of the engine.
 pub const LAND_COLLECTIONS: [&str; 12] = [
     "suo",
     "soistuma",
