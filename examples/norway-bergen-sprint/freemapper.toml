@@ -1,0 +1,30 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-23"
+buffer_m = 50.0
+crs = 25832
+provider = "kartverket"
+title = "Bergen"
+tiles = []
+
+[map_area]
+coordinates = [[[5.317, 60.3925], [5.3315, 60.3925], [5.3315, 60.3975], [5.317, 60.3975], [5.317, 60.3925]]]
+type = "Polygon"
+
+[buildings]
+bbox = [297030.0, 6700702.0, 297960.0, 6701404.0]
+fetched = "2026-12-23"
+count = 1096
+
+[osm]
+extract = "2026-12-22"
+area = [60.39205084, 5.31609081, 60.39794916, 5.33240919]
+count = 1453
+
+[terrain]
+fetched = "2026-12-23"
+bbox = [297030.601, 6700702.967, 297959.946, 6701403.839]
+
+[surface]
+fetched = "2026-12-23"
+bbox = [297030.601, 6700702.967, 297959.946, 6701403.839]

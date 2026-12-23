@@ -1,0 +1,30 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-12-23"
+buffer_m = 100.0
+crs = 25832
+provider = "kartverket"
+title = "Sognsvann"
+tiles = []
+
+[map_area]
+coordinates = [[[10.7222, 59.98], [10.7438, 59.98], [10.7438, 59.9881], [10.7222, 59.9881], [10.7222, 59.98]]]
+type = "Polygon"
+
+[buildings]
+bbox = [595987.0, 6650334.0, 597417.0, 6651469.0]
+fetched = "2026-12-23"
+count = 0
+
+[osm]
+extract = "2026-12-22"
+area = [59.97910169, 10.72040424, 59.98899831, 10.74559576]
+count = 307
+
+[terrain]
+fetched = "2026-12-23"
+bbox = [595987.594, 6650334.664, 597416.324, 6651468.106]
+
+[surface]
+fetched = "2026-12-23"
+bbox = [595987.594, 6650334.664, 597416.324, 6651468.106]

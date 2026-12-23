@@ -34,9 +34,11 @@ const HEIGHT_MB_PER_KM2: f64 = 4.0;
 /// The most pixels of one answer per side: a kilometre at 1 m.
 pub const PIECE_PX: u32 = 1000;
 
-/// What the service writes into a cell without a height; a value from here (in either
-/// direction) is no height.
-const NO_DATA_FROM: f32 = 1.0e30;
+/// The heights in metres a cell may hold. The service marks a cell without a height with a huge
+/// value, and near the coast (the harbour of Bergen) it also answers values like 5.7e29 or
+/// 1e22, which a bound of 1e30 let through and which broke the contours. Norway stands between
+/// the sea floor of the fjords and 2469 m; a value outside this range is no height.
+const HEIGHT_RANGE: std::ops::RangeInclusive<f32> = -1000.0..=4000.0;
 
 /// A height model of Kartverket.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -200,7 +202,7 @@ pub fn decode_piece(bytes: &[u8], piece: &GridSpec, url: &str) -> Result<Raster<
     }
     raster.grid = *piece;
     for z in &mut raster.data {
-        if z.abs() >= NO_DATA_FROM {
+        if !HEIGHT_RANGE.contains(z) {
             *z = f32::NAN;
         }
     }
@@ -446,6 +448,17 @@ pub(crate) mod tests {
         let raster = decode_piece(&bytes, &grid(4), "u").unwrap();
         assert!(raster.get(1, 1).is_nan() && raster.get(2, 2).is_nan());
         assert_eq!(raster.get(0, 0), 2.5);
+        // Garbage below the old bound of 1e30 is no height either; the edges of the range count.
+        let mut odd = Raster::filled(grid(4), 2.5_f32);
+        for (x, z) in [(0, 5.7e29_f32), (1, -9103.95), (2, 4000.1), (3, -1000.1)] {
+            odd.set(x, 0, z);
+        }
+        odd.set(0, 1, 4000.0);
+        odd.set(1, 1, -1000.0);
+        let bytes = encode_float_geotiff(&odd).unwrap();
+        let raster = decode_piece(&bytes, &grid(4), "u").unwrap();
+        assert!((0..4).all(|x| raster.get(x, 0).is_nan()));
+        assert_eq!((raster.get(0, 1), raster.get(1, 1)), (4000.0, -1000.0));
     }
 
     #[test]
