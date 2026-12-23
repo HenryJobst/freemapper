@@ -189,6 +189,21 @@ mod tests {
     }
 
     #[test]
+    fn the_helmert_step_shifts_by_the_vector_and_scales_by_the_ppm() {
+        // On the x axis the rotations only move y and z; x gets the shift and the scale.
+        let [x, ..] = helmert([4_000_000.0, 0.0, 0.0], true);
+        assert!(
+            (x - (-106.868_6 + 4_000_000.0 * (1.0 - 1.274_7e-6))).abs() < 1e-6,
+            "{x}"
+        );
+        let [x, ..] = helmert([4_000_000.0, 0.0, 0.0], false);
+        assert!(
+            (x - (106.868_6 + 4_000_000.0 * (1.0 + 1.274_7e-6))).abs() < 1e-6,
+            "{x}"
+        );
+    }
+
+    #[test]
     fn forward_leads_back_from_the_globe() {
         for (easting, northing, ..) in REFERENCE {
             let back = Lambert72::forward(Lambert72 { easting, northing }.inverse());
