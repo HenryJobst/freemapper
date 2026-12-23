@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Niederlande, Punktwolken (ADR 0265, Nachtrag): Zwei Größen, die der Server angibt, sind jetzt begrenzt. Die Länge des ersten Abschnitts der Hierarchie (`firstChunkSize`) darf höchstens 16 MiB betragen. Ein Knoten darf höchstens auf 256 MiB entpackt werden, und sein Puffer reserviert höchstens 16 MiB im Voraus statt bis zu 4 GiB. Echte Daten liegen weit darunter.
 - MTBO, Waldkarte (ADR 0269): Mapper stürzte beim Öffnen einer MTBO-Waldkarte ab, weil die IDs der Symbole nach dem Entfernen des Migrationssymbols 502.1 eine Lücke hatten und kombinierte Symbole auf das falsche Symbol zeigten. Die IDs laufen jetzt lückenlos.
 - Niederlande, Punktwolken: Der Name einer Kachel im Cache gilt nur noch in seiner kanonischen Schreibweise. Ein Name mit Text vor dem Fenster, mit `/` oder `..` wird abgelehnt und kann keinen Pfad außerhalb des Caches ergeben.
 

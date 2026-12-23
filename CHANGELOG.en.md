@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Netherlands, point clouds (ADR 0265, addendum): two sizes the server names are now bounded. The length of the first chunk of the hierarchy (`firstChunkSize`) may be at most 16 MiB. A node may unpack to at most 256 MiB, and its buffer reserves at most 16 MiB in advance instead of up to 4 GiB. Real data lies far below both.
 - MTBO, forest map (ADR 0269): Mapper crashed on opening an MTBO forest map because the symbol ids had a gap after the migration symbol 502.1 was removed, so combined symbols pointed at the wrong symbol. The ids now run without a gap.
 - Netherlands, point clouds: the name of a tile in the cache only counts in its canonical spelling. A name with text before the window, with `/` or `..` is refused and cannot make a path outside the cache.
 
