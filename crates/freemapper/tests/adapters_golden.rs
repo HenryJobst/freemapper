@@ -1423,7 +1423,7 @@ fn g5_examples_roundtrip() {
     let (mut german, mut polish, mut czech, mut swedish, mut swiss, mut austrian) =
         (0, 0, 0, 0, 0, 0);
     let (mut french, mut spanish, mut portuguese, mut northern_irish) = (0, 0, 0, 0);
-    let (mut dutch, mut danish) = (0, 0);
+    let (mut dutch, mut danish, mut finnish) = (0, 0, 0);
     let mut mtbo = 0;
     let mut british = [[0; 2]; 3];
     for entry in std::fs::read_dir(examples_dir()).unwrap() {
@@ -1466,6 +1466,8 @@ fn g5_examples_roundtrip() {
             dutch += 1;
         } else if name.starts_with("denmark-") {
             danish += 1;
+        } else if name.starts_with("finland-") {
+            finnish += 1;
         } else if name.starts_with("northern-ireland-") {
             // Both examples lie on the LiDAR (ADR 0248).
             assert!(
@@ -1531,6 +1533,7 @@ fn g5_examples_roundtrip() {
         "one sprint and one forest example of the Netherlands"
     );
     assert_eq!(danish, 2, "one sprint and one forest example of Denmark");
+    assert_eq!(finnish, 2, "one sprint and one forest example of Finland");
     assert_eq!(
         northern_irish, 2,
         "one sprint and one forest example of Northern Ireland"

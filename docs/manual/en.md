@@ -2500,7 +2500,7 @@ Limits and gaps:
 
 Credit: “Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap
 contributors, ODbL”. The NLS has not confirmed the wording. The [source reference](../regions/finland-reference.md)
-names the services (ADR 0276, 0277, 0278, 0279).
+names the services (ADR 0276, 0277, 0278, 0279). Examples: [Porvoo](../../examples/finland-porvoo-sprint/) (sprint) and [Nuuksio](../../examples/finland-nuuksio-forest/) (forest), see [examples outside Germany](../../examples/international.en.md#finland).
 
 ### Great Britain
 

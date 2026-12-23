@@ -1,0 +1,45 @@
+map_kind = "forest"
+scale_denominator = 15000
+declination_date = "2026-12-23"
+buffer_m = 100.0
+crs = 25835
+provider = "nls"
+title = "Nuuksio"
+tiles = []
+
+[map_area]
+coordinates = [[[24.48, 60.305], [24.505, 60.305], [24.505, 60.318], [24.48, 60.318], [24.48, 60.305]]]
+type = "Polygon"
+
+[buildings]
+bbox = [360658.0, 6687887.0, 362295.0, 6689587.0]
+fetched = "2026-12-23"
+count = 20
+
+[land_use]
+bbox = [360658.0, 6687887.0, 362295.0, 6689587.0]
+fetched = "2026-12-23"
+count = 135
+
+[osm]
+extract = "2026-12-21"
+area = [60.30410169, 24.47818627, 60.31889831, 24.50681373]
+count = 201
+
+[orthophoto]
+fetched = "2026-12-23"
+bbox = [360658.911, 6687887.187, 362294.604, 6689586.855]
+
+[terrain]
+fetched = "2026-12-23"
+bbox = [360658.911, 6687887.187, 362294.604, 6689586.855]
+
+[[point_clouds]]
+tile = "L4132B4"
+url = "https://avoin-paikkatieto.maanmittauslaitos.fi/tiedostopalvelu/dl/v1/7b37b6ce-cb91-4ffc-ab4b-a40fca94c944/L4132B4.laz"
+published = "2021-08-09"
+
+[[point_clouds]]
+tile = "L4132D2"
+url = "https://avoin-paikkatieto.maanmittauslaitos.fi/tiedostopalvelu/dl/v1/7b37b6ce-cb91-4ffc-ab4b-a40fca94c944/L4132D2.laz"
+published = "2020-09-29"
