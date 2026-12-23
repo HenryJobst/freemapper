@@ -420,6 +420,7 @@ ALLOWED = {
     "freemapper-adapters-de": {"freemapper-adapter-api", "freemapper-manifest", "freemapper-sources"},
     "freemapper-adapters-gb": {"freemapper-adapter-api", "freemapper-sources"},
     "freemapper-adapters-ni": {"freemapper-adapter-api", "freemapper-sources"},
+    "freemapper-adapters-be": {"freemapper-adapter-api", "freemapper-sources"},
     "freemapper-adapters-nl": {"freemapper-adapter-api", "freemapper-sources"},
     "freemapper-adapters-dk": {"freemapper-adapter-api", "freemapper-sources"},
     "freemapper-adapters-no": {"freemapper-adapter-api", "freemapper-sources"},
@@ -434,7 +435,7 @@ ALLOWED = {
     "freemapper-adapters-se": {"freemapper-adapter-api", "freemapper-manifest", "freemapper-sources"},
     "freemapper": {
         "freemapper-adapter-api", "freemapper-adapters-at", "freemapper-adapters-ch", "freemapper-adapters-cz", "freemapper-adapters-de", "freemapper-adapters-dk", "freemapper-adapters-es", "freemapper-adapters-fi", "freemapper-adapters-fr",
-        "freemapper-adapters-gb", "freemapper-adapters-ni", "freemapper-adapters-nl", "freemapper-adapters-no", "freemapper-adapters-pl", "freemapper-adapters-pt", "freemapper-adapters-se",
+        "freemapper-adapters-be", "freemapper-adapters-gb", "freemapper-adapters-ni", "freemapper-adapters-nl", "freemapper-adapters-no", "freemapper-adapters-pl", "freemapper-adapters-pt", "freemapper-adapters-se",
         "freemapper-sources",
     },
     "freemapper-cli": {"freemapper", "freemapper-manifest"},
