@@ -1,4 +1,4 @@
-# ADR 0280: A way mapped twice is not joined into one object
+# ADR 0281: A way mapped twice is not joined into one object
 
 Status: Accepted, 2026-12-22. Narrows the join of lines that meet end to end (`build::line_join`).
 

@@ -1038,11 +1038,15 @@ mod tests {
             )]
         );
         assert!(!reaches_beyond_coverage(&vaals));
-        // Belgium (Eupen) is no region.
+        // Eupen, east of the Walloon border, is Belgium (since the adapter of Belgium).
         let eupen = around_lonlat(50.6327, 6.0366, 300.0);
-        assert!(regions_for(&eupen).is_empty());
-        assert_eq!(raster_region(&eupen), None);
-        assert!(reaches_beyond_coverage(&eupen));
+        assert_eq!(
+            raster_region(&eupen),
+            Some(freemapper_adapter_api::records::AdapterId::built_in(
+                "belgium"
+            ))
+        );
+        assert!(!reaches_beyond_coverage(&eupen));
     }
 
     /// A box of half-width `half` m around a WGS84 point, in EPSG:25833.

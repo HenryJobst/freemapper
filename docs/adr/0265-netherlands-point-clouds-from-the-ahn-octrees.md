@@ -54,3 +54,12 @@ water, 14 overhead cables, 26 civil structures.
 - The vertical datum (NAP) is that of the terrain model, so heights above ground agree.
 - Open: requests in parallel (needs a shared fetcher), the grid correction of RDNAPTRANS2018, AHN6 where it is
   published, a map across the line between AHN5 and AHN4 takes one cloud for the whole area.
+
+## Addendum 2026-12-23: bounds on what the listing claims
+
+A security review found two sizes the reader took from the server without a bound. The metadata
+(`hierarchy.firstChunkSize`) set the length of the first range request; only entries and chunks of the
+hierarchy were capped. And a node reserved `points × bytes per point` (up to 4 GiB) before one byte was
+unpacked. Now `firstChunkSize` must lie between one entry and `MAX_ENTRY_BYTES` (16 MiB), a node may unpack to at
+most `MAX_NODE_BYTES` (256 MiB), and the buffer reserves at most `MAX_ENTRY_BYTES` and grows with the bytes
+that really arrive. A real node is far below both bounds.

@@ -69,3 +69,9 @@ Built and checked end to end on Frognerparken, Oslo (sprint map, UTM 32N):
 - No orthophoto and no FKB: both need a GeoID account or a Norge digitalt licence (ADR 0274).
 - Still open: permit notes (Miljødirektoratet, Riksantikvaren, kommuneinfo), point clouds (`hoydedata.no`), the licence
   wording of the height models, and the open land-use candidates (AR50, NVDB, SR16, Freda bygninger).
+
+## Examples (2026-12-23)
+
+- `examples/norway-bergen-sprint`: sprint 1:4000, 0.80 × 0.56 km around Torgallmenningen, Festplassen and Bryggen.
+- `examples/norway-sognsvann-forest`: forest 1:10 000, 1.2 × 0.9 km in the Nordmarka at Sognsvann, Oslo.
+- The WCS answers coastal cells (harbour of Bergen) with garbage values such as 5.7e29 or 1e22; the reader keeps only heights between -1000 m and 4000 m.

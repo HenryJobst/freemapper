@@ -1536,6 +1536,8 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         Some(Country::Pt) => "DGT",
         // The buildings of the BAG and the land use of the BGT, both from PDOK.
         Some(Country::Nl) => "BAG/BGT",
+        // No cadastre yet: the buildings and the land use come from OpenStreetMap.
+        Some(Country::Be) => "OpenStreetMap",
         Some(Country::De) | None => "ALKIS",
     }
 }
