@@ -36,6 +36,10 @@ cell now holds a height only between -1000 m and 4000 m (Norway lies between the
 else, like the huge no-data value, is no height. Two examples, the old town of Bergen (sprint) and the Nordmarka at
 Sognsvann in Oslo (forest), were built with this version.
 
+## Addendum 2026-12-23: land use from AR50 is not used
+
+The NIBIO `AR50` WFS is open (NLOD) but made for 1:50 000. In the Sognsvann example area it has 12 areas, 11 of them forest, with a vertex every 14 to 22 m, which is 3.8 mm on paper at 1:4000. OSM is finer, so AR50 would only move edges. The large-scale sources (`FKB-AR5`, `FKB-Arealbruk`, `DMK`) are Norge digitalt only, and SR16 is a WMS picture. Land use stays with OpenStreetMap; reopen this when NIBIO opens a large-scale vector service. Details in `docs/regions/norway-reference.md`.
+
 ## Consequences
 
 - A Norwegian map has no orthophoto template, like a map in Great Britain. If Kartverket opens a free service, it
