@@ -61,6 +61,6 @@ MTBO maps (ISMTBOM 2022, scale 1:10000, `--sport mtbo`): the first row uses real
 
 - [Background](background.en.md): how the examples were made, what the numbers mean, the files of an example, how the areas were chosen and the licences
 - [Comparison](compare.en.md): the same area in the three content profiles
-- [Outside Germany](international.en.md): a sprint map and a forest map in Poland, Czechia, Sweden, Switzerland, Austria, Great Britain (England, Wales, Scotland), Northern Ireland, France, Spain, Portugal, the Netherlands, Denmark, Norway and Finland
+- [Outside Germany](international.en.md): a sprint map and a forest map in Poland, Czechia, Sweden, Switzerland, Austria, Great Britain (England, Wales, Scotland), Northern Ireland, France, Spain, Portugal, the Netherlands, Denmark, Norway, Finland and Belgium (here two sprint maps and a forest map)
 
 Created with freemapper – https://github.com/HenryJobst/freemapper
