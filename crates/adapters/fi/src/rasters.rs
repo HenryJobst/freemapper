@@ -50,7 +50,7 @@ pub const TILES: &str =
 /// The service allows at most this area (km²) in one request.
 const MAX_REQUEST_KM2: f64 = 100.0;
 /// The seconds between two looks at a job, and the most looks (about five minutes).
-const POLL_SECS: u64 = 2;
+pub(crate) const POLL_SECS: u64 = 2;
 const POLL_MAX: u32 = 150;
 
 /// A value below this is no height (the service writes -9999 for a cell without one).
@@ -85,7 +85,7 @@ pub const ORTHOPHOTO_MB_PER_KM2: f64 = 3.5;
 type Span = (u32, u32);
 
 /// The error of a service that answered something else than asked.
-fn refused(url: &str, message: impl Into<String>) -> FetchError {
+pub(crate) fn refused(url: &str, message: impl Into<String>) -> FetchError {
     FetchError::Http {
         url: url.to_string(),
         message: message.into(),
@@ -115,7 +115,7 @@ pub fn execution_body(area: [i64; 4]) -> String {
     )
 }
 
-fn json(url: &str, bytes: &[u8]) -> Result<serde_json::Value, FetchError> {
+pub(crate) fn json(url: &str, bytes: &[u8]) -> Result<serde_json::Value, FetchError> {
     serde_json::from_slice(bytes).map_err(|e| {
         refused(
             url,
@@ -143,7 +143,11 @@ fn start_job(fetcher: &dyn Fetcher, area: [i64; 4]) -> Result<String, FetchError
 }
 
 /// Waits until the job is `successful`; a `failed` or `dismissed` job is an error.
-fn wait_for_job(fetcher: &dyn Fetcher, job: &str, pause: Duration) -> Result<(), FetchError> {
+pub(crate) fn wait_for_job(
+    fetcher: &dyn Fetcher,
+    job: &str,
+    pause: Duration,
+) -> Result<(), FetchError> {
     let url = format!("{API}/jobs/{job}");
     for _ in 0..POLL_MAX {
         let value = json(&url, &fetcher.get(&url)?)?;
