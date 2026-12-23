@@ -20,15 +20,17 @@ use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::fetch::{FetchMode, Fetcher, get_with_retries, one_line, write_inside};
-use freemapper_adapter_api::note::Note;
 use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterKind};
+use freemapper_adapter_api::rasters::{
+    DeriveEnv, DeriveInputs, HeightInput, ProviderInfo, RasterArea, RasterBackend, RasterKind,
+    StoredRasters,
+};
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::BoundingBox;
 use freemapper_sources::float_tiff::{decode_float_tiff, require_stored, write_float_raster};
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_orthophoto_with};
+use freemapper_sources::raster_fetch::{TERRAIN_RELPATH, fetch_orthophoto_with, height_record};
 use image::RgbImage;
 
 /// The id of the provider.
@@ -468,7 +470,8 @@ impl RasterBackend for NlsRasters {
     }
 
     /// The orthophoto first, then the terrain model (required). The NLS publishes no surface
-    /// model, so that one is reported as unavailable and the nDSM stays out.
+    /// model, so none is asked for: `derive` takes the highest returns of the point clouds
+    /// instead (ADR 0281).
     fn fetch(
         &self,
         env: &mut AdapterEnv<'_>,
@@ -488,23 +491,21 @@ impl RasterBackend for NlsRasters {
             &|fetcher, bbox, root, out| download_orthophoto(fetcher, bbox, root, out),
         )?;
         let root = project.dir().to_path_buf();
-        fetch_area_heights(
-            env,
-            project,
+        (env.progress)(freemapper_adapter_api::note!(
+            "progress-model-read",
+            model = freemapper_adapter_api::note::model("terrain model (NLS)")
+        ));
+        let found = fetch_model(fetcher, mode, bbox, &root, &root.join(TERRAIN_RELPATH))?;
+        let records = project.records();
+        *records.terrain = Some(height_record(
+            env.mode,
+            env.today,
             bbox,
-            "finland",
-            ("terrain model (NLS)", "surface model (NLS)"),
-            &mut |surface, out: &Path, _progress: &mut dyn FnMut(Note)| {
-                if surface {
-                    return Err(refused(
-                        API,
-                        "the National Land Survey publishes no surface model of Finland",
-                    ));
-                }
-                fetch_model(fetcher, mode, bbox, &root, out)
-            },
-            &mut |_, _, _, _| {},
-        )?;
+            &found,
+            records.terrain,
+        ));
+        *records.surface = None;
+        project.save()?;
         Ok(())
     }
 
@@ -524,6 +525,21 @@ impl RasterBackend for NlsRasters {
             item("NLS terrain model (2 m)", HEIGHT_MB_PER_KM2, Part::Terrain),
             item("NLS orthophoto", ORTHOPHOTO_MB_PER_KM2, Part::Orthophoto),
         ]
+    }
+
+    /// Everything lies in the project folder, but the surface model: the NLS publishes none, so
+    /// the highest returns of the point clouds stand for it (as in Sweden, ADR 0255); the nDSM
+    /// is missing where the project records no point cloud.
+    fn derive_inputs(
+        &self,
+        _env: &DeriveEnv<'_>,
+        _stored: &StoredRasters<'_>,
+        _area: &RasterArea,
+    ) -> DeriveInputs {
+        DeriveInputs {
+            dsm: Some(Ok(HeightInput::PointClouds)),
+            ..DeriveInputs::stored()
+        }
     }
 }
 
@@ -991,6 +1007,99 @@ pub(crate) mod tests {
         .unwrap_err()
         .to_string();
         assert!(error.contains("covers Finland only"), "{error}");
+    }
+
+    #[test]
+    fn a_fetch_stores_the_terrain_and_asks_for_no_surface_model() {
+        use freemapper_adapter_api::cache::CacheDir;
+        let map = MapFetcher::default();
+        insert_job(&map, "successful");
+        map.insert(FILE, model_file());
+        let (cols, rows) = tile_range(&area(), 15);
+        for row in rows.0..=rows.1 {
+            for col in cols.0..=cols.1 {
+                map.insert(&tile_url(15, col, row), tile([10, 120, 10]));
+            }
+        }
+        let fetcher = JobFetcher(map);
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let today = chrono::NaiveDate::from_ymd_opt(2026, 12, 23).unwrap();
+        let mut project = TestProject {
+            dir: scratch.path().to_path_buf(),
+            tiles: Vec::new(),
+            ndsm_tiles: Vec::new(),
+            orthophoto: None,
+            terrain: None,
+            // A model of an earlier run does not stay: the project has none now.
+            surface: Some(WcsRecord {
+                source: None,
+                fetched: today,
+                bbox: [0.0; 4],
+                date: None,
+            }),
+        };
+        let regions = freemapper_adapter_api::registry::Registry::default();
+        let lines = std::cell::RefCell::new(Vec::new());
+        let mut progress = |note: freemapper_adapter_api::note::Note| lines.borrow_mut().push(note);
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today,
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        NlsRasters::new()
+            .fetch(&mut env, &mut project, &area())
+            .unwrap();
+        assert!(scratch.path().join(TERRAIN_RELPATH).exists());
+        assert!(project.terrain.as_ref().unwrap().covers(&area()));
+        assert!(project.orthophoto.is_some());
+        assert!(project.surface.is_none());
+        // No warning about a missing surface model: the point clouds stand for it.
+        assert!(
+            lines
+                .borrow()
+                .iter()
+                .all(|n| !format!("{n:?}").contains("warning")),
+            "{:?}",
+            lines.borrow()
+        );
+    }
+
+    #[test]
+    fn the_surface_model_of_derive_is_the_point_clouds() {
+        use freemapper_adapter_api::cache::CacheDir;
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let regions = freemapper_adapter_api::registry::Registry::default();
+        let stored = StoredRasters {
+            tiles: &[],
+            ndsm_tiles: &[],
+            orthophoto: None,
+            terrain: None,
+            surface: None,
+        };
+        let inputs = NlsRasters::new().derive_inputs(
+            &DeriveEnv {
+                regions: &regions,
+                cache: &cache,
+            },
+            &stored,
+            &RasterArea {
+                bbox: area(),
+                region_bbox: area(),
+            },
+        );
+        assert!(matches!(inputs.dsm, Some(Ok(HeightInput::PointClouds))));
+        // The terrain and the orthophoto lie in the project folder.
+        assert!(matches!(inputs.dtm, Ok(HeightInput::Stored)));
+        assert!(matches!(
+            inputs.orthophoto,
+            Ok(freemapper_adapter_api::rasters::OrthophotoInput::Image)
+        ));
     }
 
     #[test]

@@ -2578,15 +2578,15 @@ Was jede Quelle liefert:
 
 - **Gelände.** Das Höhenmodell 2 m (aus Laserdaten) holt freemapper über den Dateidienst: ein Auftrag, der nach
   wenigen Sekunden fertig ist. freemapper liest es bilinear auf das 1-m-Raster der Karte. Ein Gebiet darf höchstens
-  100 km² haben. Wo keine Höhe vorliegt, etwa im Meer, bleibt es leer. Ein Oberflächenmodell gibt es nicht, also auch
-  keinen nDSM (siehe Grenzen).
+  100 km² haben. Wo keine Höhe vorliegt, etwa im Meer, bleibt es leer. Ein Oberflächenmodell gibt es nicht; den nDSM
+  rechnet freemapper aus den Laserpunkten (siehe unten).
 - **Luftbild.** Die Ebene `ortokuva` des offenen Kachel-Dienstes mit 25-cm-Zellen, auf dem Raster der Karte und ohne
   Umrechnung. Eine große Karte nimmt eine gröbere Stufe (höchstens 1600 Kacheln).
 - **Punktwolken.** Die Laserdaten (0,5 Punkte je m², LAZ) holt freemapper über denselben Dateidienst nach dem Blatt
   der Karte (Blattschnitt 1:5000, 3 km × 3 km, etwa 5 MB je km²) und legt sie im Zwischenspeicher ab; aus ihnen
   entsteht die Vegetation als Kandidat, wie in anderen Ländern. Ein Blatt ohne Daten (Meer) fehlt still. Die Punkte
-  liegen schon in ETRS-TM35FIN, es wird nichts umgerechnet. Ein nDSM gibt es weiterhin nicht, denn der NLS
-  veröffentlicht kein Oberflächenmodell.
+  liegen schon in ETRS-TM35FIN, es wird nichts umgerechnet. Weil der NLS kein Oberflächenmodell veröffentlicht, gilt der höchste Punkt je Zelle
+  als Oberfläche; daraus entsteht der nDSM wie in Schweden (ADR 0282). Ohne Punktwolken (`vegetation=off`) gibt es keinen nDSM.
 - **Gebäude und Landnutzung.** Die Topografische Datenbank (Maastotietokanta) des NLS über ihre OGC API Features.
   Gebäude sind die Sammlung `rakennus`; die Datenbank nennt die Nutzung nur als Code, also gilt jedes als Gebäude ohne
   bekannte Nutzung. Die Landnutzung kommt aus den Sammlungen für Moor und Sumpf (`suo`, `soistuma`), Seen und Flüsse
@@ -2602,7 +2602,7 @@ Was jede Quelle liefert:
 
 Grenzen und Lücken:
 
-- Kein nDSM (der NLS hat kein Oberflächenmodell).
+- Der nDSM kommt aus den Laserpunkten, nicht aus einem Oberflächenmodell: Bei dünnen Punkten (0,5 je m²) ist er gröber als anderswo.
 - Die Genehmigungshinweise nennen keine Gemeinde: Die Gemeindegrenzen des NLS brauchen den Schlüssel, und der geht nur
   an die Dienste des NLS. Nicht in den Daten sind die Eigentümer des Waldes (Metsähallitus und Private), der
   Landschaftsschutz, durch einen Gemeindeplan geschützte Gebäude und regionales Erbe.

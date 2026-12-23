@@ -17,6 +17,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Changed
 
 - Belgium: The credit lines now follow the formulas of the licences. Flanders: “Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen”. Wallonia: “Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be”. The existing example maps keep the old line until they are rebuilt.
+- Finland (ADR 0282): The nDSM now comes from the laser points freemapper already loads for the vegetation. The highest point per cell stands for the surface, as in Sweden. The warning about a missing surface model is gone; the `ndsm.png` template and the tree cover for the training map are there. Without point clouds (`vegetation=off`) there is still no nDSM.
 - Finland: no longer a preview but usable (README, manual, `AGENTS.md`). The NLS publishes no surface model and that will not change; terrain, orthophoto, buildings, land use, point clouds and permit notes are there.
 - Norway (ADR 0274, addendum): A map with its centre east of 24° E now lies in UTM 35N, the official zone in eastern Finnmark, instead of UTM 34N. The WCS of Kartverket serves `EPSG:25835` there. The addendum also records why land use from AR50 is not used: the service is made for 1:50 000 and OSM is finer.
 - Norway: the credit of the height models now reads "Kilde: Kartverket (CC BY 4.0)". The metadata records of Høyde DOM1 and DTM1 in the Geonorge catalogue name that licence.
