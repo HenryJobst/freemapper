@@ -24,8 +24,9 @@ Norge digitalt data. `wms.fkb` serves them as pictures only.
   bytes for 100 × 100 px). That is read as no height. An area without any height is an error that names the model.
 - No orthophoto, no cadastre: buildings, land use and paths come from the OpenStreetMap extract
   (`europe/norway`, 1.4 GB). `derive` writes the other templates.
-- Credit: `Kilde: Kartverket` with the day of the download. The licence wording of the height models is not read
-  from a metadata record yet (the capabilities say `Fees NONE`, `AccessConstraints None`).
+- Credit: `Kilde: Kartverket (CC BY 4.0)` with the day of the download. The metadata records of `Høyde DOM1` and
+  the DTM1 service in the Geonorge catalogue name Creative Commons BY 4.0 (read 2026-12-23); the first version of
+  this ADR had `Kilde: Kartverket` only, because the wording was not read yet.
 
 ## Consequences
 

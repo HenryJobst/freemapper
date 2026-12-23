@@ -1500,6 +1500,9 @@ fn used_ids() -> Vec<String> {
             hint_key::PROTECTED_AREAS_DK,
             hint_key::MONUMENTS_DK,
             hint_key::FOREST_DK,
+            hint_key::PROTECTED_AREAS_FI,
+            hint_key::MONUMENTS_FI,
+            hint_key::FOREST_FI,
             hint_key::PROTECTED_AREAS_NO,
             hint_key::MONUMENTS_NO,
             hint_key::FOREST_NO,
@@ -2410,6 +2413,53 @@ mod tests {
                 object_kind(&lang, ProtectedObjectKind::SpecialRules),
                 "{code}"
             );
+        }
+    }
+
+    /// The Finnish hints name the acts and the authorities in every language, leave no
+    /// placeholder, and the two Finnish kinds have labels of their own in every language
+    /// (ADR 0279).
+    #[test]
+    fn the_finnish_hints_name_the_rules_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![
+            hint(hint_key::PROTECTED_AREAS_FI, &[]),
+            hint(hint_key::FOREST_FI, &[]),
+            hint(hint_key::MONUMENTS_FI, &[]),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            let lower = text.to_lowercase();
+            for term in [
+                "luonnonsuojelulaki",
+                "metsähallitus",
+                "muinaismuistolaki",
+                "museovirasto",
+                "jokamiehenoikeus",
+            ] {
+                assert!(lower.contains(term), "{code} {term}\n{text}");
+            }
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
+            let natura = object_kind(&lang, ProtectedObjectKind::Natura2000Fi);
+            let reserve = object_kind(&lang, ProtectedObjectKind::ProtectedAreaFi);
+            assert!(natura.contains("Natura 2000"), "{code}: {natura}");
+            assert!(
+                reserve.to_lowercase().contains("luonnonsuojelualue"),
+                "{code}: {reserve}"
+            );
+            assert_ne!(
+                natura,
+                object_kind(&lang, ProtectedObjectKind::SpecialRules),
+                "{code}"
+            );
+            assert_ne!(natura, reserve, "{code}");
         }
     }
 

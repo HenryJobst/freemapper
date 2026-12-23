@@ -51,9 +51,9 @@ settled. Until it is, buildings, land use and paths come from OSM.
 
 ## Open points
 
-1. Point clouds: find the API behind `hoydedata.no/LaserServices` and its terms.
+1. Point clouds: the catalogue record `Høydedata - laser` (f297e948-8a34-4e6c-9740-54b3a657f8d5) says most laser projects are open data, some limited to Norge digitalt users, and links only the viewer `hoydedata.no/LaserInnsyn2/`; it names no API. Not built (read 2026-12-23); the download behind the viewer is still to be found.
 2. Where the terrain model has no laser coverage (probed at 560000,7750000 and 450000,8700000, UTM 33): the WCS answers 200 with a 1135-byte TIFF for 100 × 100 px, far too small for real heights. Read its values; most likely a nodata raster, to be treated as "no terrain here".
-3. Licence text of the terrain model: the catalogue entry `Høyde DOM1` has no licence field; the capabilities say `Fees NONE`. Name it from the metadata page before the credit line is written.
+3. Licence of the terrain model: settled 2026-12-23. The catalogue records `Høyde DOM1` (35e66707-942c-4aa2-9945-d769c2aeba35) and `DTM1` (fd96e6c3-eff6-437c-8fd6-e7c4718b1bf8) name Creative Commons BY 4.0, open data. The credit line is `Kilde: Kartverket (CC BY 4.0)`.
 4. Land use: NIBIO `AR50` WFS `https://wfs.nibio.no/cgi-bin/ar50_2` is open (`Fees` `no conditions apply`, `AccessConstraints` `none`, type `ms:AR50`), but AR50 is scale 1:50 000 and `application/json` is not a permitted output, so GML only. `FKB-AR5` (large scale) is a WMS only. Check whether AR50 is any better than OSM at map scale.
 5. Other candidates from the catalogue (facet `dataaccess` = `Åpne data`, none read yet): NVDB Vegnett Pluss (roads, download), SR16 forest resource map 16 m, SSB `Bygninger på rutenett`, Riksantikvaren `Freda bygninger` and `SEFRAK-bygninger` (WFS).
 6. Administrative units and monuments: read the type names and test a `GetFeature`.

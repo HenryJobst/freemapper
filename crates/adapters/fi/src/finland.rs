@@ -23,6 +23,10 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
+use freemapper_adapter_api::permits::PermitSource;
+use freemapper_adapter_api::pointcloud::{
+    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
+};
 use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
@@ -35,6 +39,7 @@ use geo::MapCoords;
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, GeoJson};
 
+use crate::cloud::NlsClouds;
 use crate::keyed::{KEY_ENV, KeyedFetcher};
 use crate::maastotiedot::FiCadastre;
 use crate::rasters::{FILES_HOST, NlsRasters, PROVIDER, TILES_HOST};
@@ -42,8 +47,14 @@ use crate::rasters::{FILES_HOST, NlsRasters, PROVIDER, TILES_HOST};
 /// The id of the adapter.
 pub const FINLAND: &str = "finland";
 
-/// The hosts of the data: the file service and the tile service of the National Land Survey.
-pub const HOSTS: [&str; 2] = [FILES_HOST, TILES_HOST];
+/// The hosts of the data: the file service and the tile service of the National Land Survey, and
+/// the services of the permit notes (Syke and Museovirasto, ADR 0279).
+pub const HOSTS: [&str; 4] = [
+    FILES_HOST,
+    TILES_HOST,
+    crate::permits::HOSTS[0],
+    crate::permits::HOSTS[1],
+];
 
 /// The credit of the data: the agency and the licence of its open data.
 pub const CREDIT: &str = "Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)";
@@ -95,7 +106,9 @@ pub struct Finland {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
+    clouds: GuardedClouds,
     cadastre: FiCadastre,
+    permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
 }
 
@@ -138,7 +151,7 @@ impl Finland {
                 preview: None,
             },
             declared: Declared {
-                revision: 1,
+                revision: 2,
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
             },
@@ -147,10 +160,16 @@ impl Finland {
                 policy: policy.clone(),
                 key: password(),
             },
+            clouds: GuardedClouds {
+                inner: NlsClouds::new(),
+                policy: policy.clone(),
+                key: password(),
+            },
             cadastre: FiCadastre {
                 policy: policy.clone(),
                 key: password(),
             },
+            permits: crate::permits::sources(),
             policy,
             boundary: projected(&outline),
         }
@@ -213,8 +232,63 @@ impl RegionAdapter for Finland {
         Some(&self.rasters)
     }
 
+    /// The protected areas of Syke and the protected heritage of Museovirasto (ADR 0279).
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
+    }
+
+    /// The laser point clouds of the survey, by map sheet (ADR 0278).
+    fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
+        Some(&self.clouds)
+    }
+
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         self.rasters.estimate(area, env)
+    }
+}
+
+/// The point clouds of the survey with every request held to the hosts of the adapter's policy
+/// and carrying the key.
+struct GuardedClouds {
+    inner: NlsClouds,
+    policy: UrlPolicy,
+    key: Option<Password>,
+}
+
+impl PointCloudBackend for GuardedClouds {
+    fn info(&self) -> &PointCloudInfo {
+        self.inner.info()
+    }
+
+    fn fetch(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        bbox: &BoundingBox,
+    ) -> Result<Vec<PointCloudTile>, AdapterError> {
+        let policed = PolicyFetcher::new(env.fetcher, &self.policy);
+        let keyed = KeyedFetcher::new(&policed, self.key.as_ref());
+        let mut guarded = AdapterEnv {
+            fetcher: &keyed,
+            regions: env.regions,
+            cache: env.cache,
+            mode: env.mode,
+            today: env.today,
+            skip_surface: env.skip_surface,
+            progress: &mut *env.progress,
+        };
+        self.inner.fetch(&mut guarded, bbox)
+    }
+
+    fn cached(
+        &self,
+        cache: &freemapper_adapter_api::cache::CacheDir,
+        record: &PointCloudRecord,
+    ) -> Option<std::path::PathBuf> {
+        self.inner.cached(cache, record)
+    }
+
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        self.inner.estimate(area, env)
     }
 }
 
@@ -373,7 +447,9 @@ mod tests {
         assert_eq!(fi.info().id.as_str(), "finland");
         assert_eq!(fi.info().country, Country::Fi);
         assert_eq!(fi.info().names.de, "Finnland");
-        assert_eq!(fi.declared().unwrap().hosts.len(), 2);
+        assert_eq!(fi.declared().unwrap().hosts.len(), 4);
+        let keys: Vec<_> = fi.permit_sources().iter().map(|s| s.info().key).collect();
+        assert_eq!(keys, ["syke-suojelualueet", "mv-kulttuuriperinto"]);
         assert!(!fi.buildings_from_osm());
         assert!(fi.buildings_fall_back_to_osm());
         assert!(fi.alkis().is_some());
@@ -554,6 +630,84 @@ mod tests {
         fetcher.failing.borrow_mut().push(API.to_string());
         let error = ask(&fetcher, Some(KEY), true).unwrap_err();
         assert!(!format!("{error} {error:?}").contains(KEY));
+    }
+
+    /// The point clouds go through the guard: the key rides on every request, the sheet lands in
+    /// the cache and the estimate and the cache lookup answer from the same backend.
+    #[test]
+    fn the_point_clouds_are_asked_with_the_key_and_kept_in_the_cache() {
+        use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::error::FetchError;
+        use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+        use freemapper_adapter_api::fetch::{FetchMode, Fetcher};
+        use std::cell::RefCell;
+        const KEY: &str = "k3y-of-the-person";
+        const API: &str = "https://avoin-paikkatieto.maanmittauslaitos.fi/tiedostopalvelu";
+        struct Service(RefCell<Vec<String>>);
+        impl Fetcher for Service {
+            fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+                self.0.borrow_mut().push(url.to_string());
+                Ok(if url.contains("/results") {
+                    format!(
+                        "{{\"results\":[{{\"path\":\"{API}/dl/v1/j1/L4134C1.laz\",\
+                         \"lastModified\":\"2020-09-29T05:54:10Z\"}}]}}"
+                    )
+                    .into_bytes()
+                } else if url.contains("/jobs/") {
+                    br#"{"status":"successful"}"#.to_vec()
+                } else {
+                    b"LASF".to_vec()
+                })
+            }
+            fn post_json(&self, url: &str, _body: &str) -> Result<Vec<u8>, FetchError> {
+                self.0.borrow_mut().push(url.to_string());
+                Ok(br#"{"jobID":"j1"}"#.to_vec())
+            }
+        }
+        let bbox = BoundingBox {
+            min_e: 386_500.0,
+            min_n: 6_680_500.0,
+            max_e: 386_600.0,
+            max_n: 6_680_600.0,
+        };
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let regions = Registry::default();
+        let service = Service(RefCell::new(Vec::new()));
+        let fi = Finland::with_key(&[], Some(KEY.to_string()));
+        let clouds = fi.point_cloud().unwrap();
+        assert_eq!(clouds.info().id.as_str(), "nls");
+        let tiles = {
+            let mut progress = |_| {};
+            let mut env = AdapterEnv {
+                fetcher: &service,
+                regions: &regions,
+                cache: &cache,
+                mode: FetchMode::Online,
+                today: chrono::NaiveDate::from_ymd_opt(2026, 12, 23).unwrap(),
+                skip_surface: false,
+                progress: &mut progress,
+            };
+            clouds.fetch(&mut env, &bbox).unwrap()
+        };
+        assert_eq!(tiles.len(), 1);
+        let asked = service.0.borrow().clone();
+        assert!(asked.len() >= 3, "{asked:?}");
+        assert!(asked.iter().all(|u| u.ends_with(KEY)), "{asked:?}");
+        assert_eq!(
+            clouds.cached(&cache, &tiles[0].record),
+            Some(tiles[0].path.clone())
+        );
+        let items = clouds.estimate(
+            &EstimateArea {
+                bbox_25833: bbox,
+                map_bbox: bbox,
+                today: chrono::NaiveDate::from_ymd_opt(2026, 12, 23).unwrap(),
+            },
+            &EstimateEnv { cache: &cache },
+        );
+        assert_eq!(items.len(), 1);
+        assert!(items[0].cached);
     }
 
     /// The error of a raster fetch with `key`.

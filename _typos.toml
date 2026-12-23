@@ -14,6 +14,8 @@ Instituto = "Instituto"
 abords = "abords"
 Architecte = "Architecte"
 environnement = "environnement"
+# Finnish layer name `PS.ProtectedSitesEramaaAlue` (wilderness area) of Syke (ADR 0279).
+Alue = "Alue"
 # Dutch terms of the permit notes of the Netherlands (ADR 0268): `beschermd stads- of dorpsgezicht` (a
 # protected townscape or village).
 stads = "stads"

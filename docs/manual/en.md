@@ -2424,7 +2424,7 @@ Limits and gaps:
   on. The municipalities, proposed protected areas and the owners of forest are missing.
 - The map area must lie wholly in Norway.
 
-Credit: “Kilde: Kartverket” with the day the data were read, and “© OpenStreetMap contributors, ODbL”. The
+Credit: “Kilde: Kartverket (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap contributors, ODbL”. The
 [source reference](../regions/norway-reference.md) names the services (ADR 0274).
 
 ### Finland
@@ -2447,6 +2447,10 @@ What each source gives:
   the limits).
 - **Orthophoto.** The layer `ortokuva` of the open tile service with 25 cm cells, on the grid of the map and without a
   conversion. A large map takes a coarser zoom (at most 1600 tiles).
+- **Point clouds.** freemapper gets the laser data (0.5 points per m², LAZ) from the same file service by the sheet of
+  the map (sheet grid 1:5000, 3 km by 3 km, about 5 MB per km²) and keeps them in the cache; the vegetation candidate
+  comes from them, as in other countries. A sheet without data (the sea) is left out without a message. The points are
+  in ETRS-TM35FIN already, so nothing is converted. There is still no nDSM, because the NLS publishes no surface model.
 - **Buildings and land use.** The topographic database (Maastotietokanta) of the NLS, through its OGC API Features.
   Buildings are the collection `rakennus`; the database tells their use only as a code, so each is a building of no
   known use. Land use comes from the collections for bog and marsh (`suo`, `soistuma`), lakes and rivers as areas
@@ -2455,17 +2459,24 @@ What each source gives:
   the wood on the map comes from OpenStreetMap. When the service does not answer or refuses the key, the run warns
   and takes the buildings from OpenStreetMap.
 
+- **Permit notes.** `permits` names the Natura 2000 areas, the nature reserves and wilderness areas of the Finnish
+  Environment Institute (Syke, `paikkatiedot.ymparisto.fi`) and the protected cultural heritage of the Museovirasto
+  (`geoserver.museovirasto.fi`: ancient monuments, RKY environments, World Heritage sites, protected buildings). Neither
+  service needs a key; the key of the NLS does not go to them.
+
 Limits and gaps:
 
-- No point clouds yet (no vegetation from laser points, no nDSM) and no permit notes yet: `permits` refuses an area in
-  Finland.
+- No nDSM (the NLS has no surface model).
+- The permit notes name no municipality: the municipal boundaries of the NLS need the key, and the key goes only to
+  the services of the NLS. Not in the data: the owners of forest (Metsähallitus and private), landscape protection,
+  buildings protected by a plan of the municipality and regional heritage.
 - The outline is the boundary of OpenStreetMap with about 1000 points, territorial waters and Åland included; it is
   coarse at the borders.
 - The map area must lie wholly in Finland.
 
 Credit: “Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap
 contributors, ODbL”. The NLS has not confirmed the wording. The [source reference](../regions/finland-reference.md)
-names the services (ADR 0276, 0277).
+names the services (ADR 0276, 0277, 0278, 0279).
 
 ### Great Britain
 
