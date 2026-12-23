@@ -418,6 +418,9 @@ mod tests {
         assert_eq!(sheet_name(100_000.0, 6_569_999.0), None);
         assert_eq!(sheet_name(100_000.0, 6_570_000.0 + 13.0 * 96_000.0), None);
         assert_eq!(sheet_name(-76_000.0 + 8.0 * 192_000.0, 6_600_000.0), None);
+        // The corners of the grid still lie inside it.
+        assert!(sheet_name(-76_000.0, 6_570_000.0).is_some());
+        assert!(sheet_name(-76_000.0 + 8.0 * 192_000.0 - 1.0, 6_600_000.0).is_some());
     }
 
     #[test]
@@ -623,6 +626,21 @@ mod tests {
             scratch.path(),
         );
         assert!(tiles.unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_job_that_cannot_be_polled_is_an_error_and_not_an_empty_answer() {
+        let scratch = tempfile::tempdir().unwrap();
+        let fetcher = served("successful", &result("L4134C1"));
+        fetcher
+            .0
+            .failing
+            .borrow_mut()
+            .push(format!("{API}/jobs/j1"));
+        let (tiles, _) = fetch_with(&fetcher, FetchMode::Online, scratch.path());
+        assert!(tiles.is_err() || tiles.unwrap().is_empty());
+        let error = offers(&fetcher, &["L4134C1".to_string()], Duration::ZERO);
+        assert!(error.is_err(), "{error:?}");
     }
 
     #[test]

@@ -616,6 +616,84 @@ mod tests {
         assert!(!format!("{error} {error:?}").contains(KEY));
     }
 
+    /// The point clouds go through the guard: the key rides on every request, the sheet lands in
+    /// the cache and the estimate and the cache lookup answer from the same backend.
+    #[test]
+    fn the_point_clouds_are_asked_with_the_key_and_kept_in_the_cache() {
+        use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::error::FetchError;
+        use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
+        use freemapper_adapter_api::fetch::{FetchMode, Fetcher};
+        use std::cell::RefCell;
+        const KEY: &str = "k3y-of-the-person";
+        const API: &str = "https://avoin-paikkatieto.maanmittauslaitos.fi/tiedostopalvelu";
+        struct Service(RefCell<Vec<String>>);
+        impl Fetcher for Service {
+            fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+                self.0.borrow_mut().push(url.to_string());
+                Ok(if url.contains("/results") {
+                    format!(
+                        "{{\"results\":[{{\"path\":\"{API}/dl/v1/j1/L4134C1.laz\",\
+                         \"lastModified\":\"2020-09-29T05:54:10Z\"}}]}}"
+                    )
+                    .into_bytes()
+                } else if url.contains("/jobs/") {
+                    br#"{"status":"successful"}"#.to_vec()
+                } else {
+                    b"LASF".to_vec()
+                })
+            }
+            fn post_json(&self, url: &str, _body: &str) -> Result<Vec<u8>, FetchError> {
+                self.0.borrow_mut().push(url.to_string());
+                Ok(br#"{"jobID":"j1"}"#.to_vec())
+            }
+        }
+        let bbox = BoundingBox {
+            min_e: 386_500.0,
+            min_n: 6_680_500.0,
+            max_e: 386_600.0,
+            max_n: 6_680_600.0,
+        };
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let regions = Registry::default();
+        let service = Service(RefCell::new(Vec::new()));
+        let fi = Finland::with_key(&[], Some(KEY.to_string()));
+        let clouds = fi.point_cloud().unwrap();
+        assert_eq!(clouds.info().id.as_str(), "nls");
+        let tiles = {
+            let mut progress = |_| {};
+            let mut env = AdapterEnv {
+                fetcher: &service,
+                regions: &regions,
+                cache: &cache,
+                mode: FetchMode::Online,
+                today: chrono::NaiveDate::from_ymd_opt(2026, 12, 23).unwrap(),
+                skip_surface: false,
+                progress: &mut progress,
+            };
+            clouds.fetch(&mut env, &bbox).unwrap()
+        };
+        assert_eq!(tiles.len(), 1);
+        let asked = service.0.borrow().clone();
+        assert!(asked.len() >= 3, "{asked:?}");
+        assert!(asked.iter().all(|u| u.ends_with(KEY)), "{asked:?}");
+        assert_eq!(
+            clouds.cached(&cache, &tiles[0].record),
+            Some(tiles[0].path.clone())
+        );
+        let items = clouds.estimate(
+            &EstimateArea {
+                bbox_25833: bbox,
+                map_bbox: bbox,
+                today: chrono::NaiveDate::from_ymd_opt(2026, 12, 23).unwrap(),
+            },
+            &EstimateEnv { cache: &cache },
+        );
+        assert_eq!(items.len(), 1);
+        assert!(items[0].cached);
+    }
+
     /// The error of a raster fetch with `key`.
     fn run_with_key(key: Option<String>) -> String {
         use crate::rasters::tests::{TestProject, area};
