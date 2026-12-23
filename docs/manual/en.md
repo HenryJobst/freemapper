@@ -2453,7 +2453,7 @@ maps show [Bergen and the Nordmarka at Sognsvann](../../examples/international.e
 
 ### Finland
 
-Finland is a preview: the terrain model, the orthophoto, the buildings and the land use come from the Maanmittauslaitos
+Finland is usable: the terrain model, the orthophoto, the buildings and the land use come from the Maanmittauslaitos
 (National Land Survey of Finland, NLS). Paths come from OpenStreetMap; freemapper downloads the extract of the country
 for that once (about 780 MB). A map lies in ETRS89 / UTM 35N for the whole country. That is the same projection as
 ETRS-TM35FIN (EPSG:3067), the one the NLS publishes in. In the east and the south-west UTM 36N or 34N would be closer;

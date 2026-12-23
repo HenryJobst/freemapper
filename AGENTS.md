@@ -78,7 +78,7 @@ error that names the variable. A new key counts only after about 15 minutes and 
 areas of the Miljøstyrelsen and the protected ancient monuments of the Slots- og Kulturstyrelsen (no key; no municipalities yet), and the area must lie wholly in Denmark. The
 [source reference](docs/regions/denmark-reference.md) names the services.
 
-Finland is a preview, maps in UTM 35N (the projection of ETRS-TM35FIN): the terrain model (2 m, read onto a 1 m grid)
+Finland is usable, maps in UTM 35N (the projection of ETRS-TM35FIN): the terrain model (2 m, read onto a 1 m grid)
 and the orthophoto (25 cm), the buildings and the land use (no forest areas: the wood comes from OpenStreetMap) from the National Land Survey
 (Maanmittauslaitos), paths from the OpenStreetMap extract of the country (780 MB); without an answer of the building service
 the buildings come from OpenStreetMap with a `warning:` line. It needs a free NLS API key in the environment variable
