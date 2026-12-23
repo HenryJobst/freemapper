@@ -2483,16 +2483,24 @@ What each source gives:
   the wood on the map comes from OpenStreetMap. When the service does not answer or refuses the key, the run warns
   and takes the buildings from OpenStreetMap.
 
+- **Permit notes.** `permits` names the Natura 2000 areas, the nature reserves and wilderness areas of the Finnish
+  Environment Institute (Syke, `paikkatiedot.ymparisto.fi`) and the protected cultural heritage of the Museovirasto
+  (`geoserver.museovirasto.fi`: ancient monuments, RKY environments, World Heritage sites, protected buildings). Neither
+  service needs a key; the key of the NLS does not go to them.
+
 Limits and gaps:
 
-- No nDSM (the NLS has no surface model) and no permit notes yet: `permits` refuses an area in Finland.
+- No nDSM (the NLS has no surface model).
+- The permit notes name no municipality: the municipal boundaries of the NLS need the key, and the key goes only to
+  the services of the NLS. Not in the data: the owners of forest (Metsähallitus and private), landscape protection,
+  buildings protected by a plan of the municipality and regional heritage.
 - The outline is the boundary of OpenStreetMap with about 1000 points, territorial waters and Åland included; it is
   coarse at the borders.
 - The map area must lie wholly in Finland.
 
 Credit: “Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap
 contributors, ODbL”. The NLS has not confirmed the wording. The [source reference](../regions/finland-reference.md)
-names the services (ADR 0276, 0277, 0278).
+names the services (ADR 0276, 0277, 0278, 0279).
 
 ### Great Britain
 

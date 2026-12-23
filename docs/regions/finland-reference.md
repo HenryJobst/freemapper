@@ -33,20 +33,27 @@ No WCS or WMS for the terrain was found (404 on the paths tried).
 and zoom 0 has 8192 m per pixel, so zoom 15 has 0.25 m and zoom 16 answers `404`. A tile of 64 m a side is about
 14 KB.
 
-## Permit notes (not yet built, no key needed)
+## Permit notes (stage 4, no key needed)
 
-- Museovirasto, `geoserver.museovirasto.fi/geoserver/rajapinta_suojellut/wfs`: ancient monuments under the
-  Antiquities Act (`200`); protected buildings are not in it.
-- Syke, `paikkatiedot.ymparisto.fi/geoserver/inspire_ps/wfs`: protected areas (`200`); the boundaries come mostly from
-  Metsähallitus.
-- The topographic database itself holds `kansallispuisto`, `luonnonsuojelualue`, `rauhoitettukohde` and `kunta`.
+Both services are GeoServers (WFS 2.0.0, `outputFormat=application/json`, `srsName=EPSG:4326`); a box is
+`bbox=lat,lon,lat,lon,urn:ogc:def:crs:EPSG::4326`, latitude first.
+
+- Museovirasto, `geoserver.museovirasto.fi/geoserver/rajapinta_suojellut/wfs` (CC BY 4.0): layers `muinaisjaannos_alue/_piste`
+  (properties `kohdenimi`, `kunta`, `Laji`, `tyyppi`, `ajoitus`, `url`), `rky_alue/_piste/_viiva`, `maailmanperinto_alue/_piste`,
+  `suojellut_rakennukset_alue/_piste`, `muu_kulttuuriperintokohde_piste`. The texts are padded with blanks.
+- Syke, `paikkatiedot.ymparisto.fi/geoserver/inspire_ps/wfs`: layers `PS.ProtectedSitesSpecialAreaOfConservation`,
+  `…SpecialProtectionArea`, `…ProposedSiteOfCommunityImportance` (`nimisuomi`, `nimiruotsi`, `aluetyyppi`),
+  `…ValtionOmistamaLuonnonsuojelualue`, `…YksityistenMaillaOlevaLuonnonsuojelualue`, `…EramaaAlue` (`nimi`, `tyyppinimi`,
+  `olotila`); the boundaries come mostly from Metsähallitus.
+- The topographic database itself holds `kansallispuisto`, `luonnonsuojelualue`, `rauhoitettukohde` and `kunta`, but
+  needs the key; it is not read for the notes.
 
 ## What follows for the build
 
 - Stage 1 (ADR 0276): terrain and orthophoto. Stage 2 (ADR 0277): buildings and land use from `maastotiedot`. Stage 3 (ADR 0278): laser
-  point clouds. Stage 4: permit notes. Stage 5: examples and publication.
+  point clouds. Stage 4 (ADR 0279): permit notes. Stage 5: examples and publication.
 - Hosts to name: `avoin-paikkatieto.maanmittauslaitos.fi`, `avoin-karttakuva.maanmittauslaitos.fi`,
-  `download.geofabrik.de`.
+  `download.geofabrik.de`, `paikkatiedot.ymparisto.fi`, `geoserver.museovirasto.fi`.
 
 ## Stage 2: the topographic database (checked 2026-12-23)
 

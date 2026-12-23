@@ -8,7 +8,7 @@
 
 [![Tests](https://img.shields.io/badge/Tests-5300%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-270k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-270%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-280%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
@@ -83,7 +83,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Denmark\* | preview | Schoolyard, sprint and forest maps with terrain model, surface model and orthophoto from Datafordeler. Needs a free API key (`FREEMAPPER_DK_TOKEN`). Buildings and land use from GeoDanmark, paths from OpenStreetMap, permit notes on Natura 2000 areas and ancient monuments, no point clouds yet. [Manual](docs/manual/en.md#denmark) |
 | Norway | usable | Schoolyard, sprint and forest maps with terrain and surface model from Kartverket (0.25 m, no key). Buildings, paths and land use from OpenStreetMap. No orthophoto, permit notes for protected areas, no point clouds yet. [Manual](docs/manual/en.md#norway) |
 | Belgium | usable | Schoolyard, sprint and forest maps for all of Belgium with terrain, orthophoto and buildings from Digitaal Vlaanderen (Flanders) and UrbIS (Brussels), no key. Wallonia: orthophoto and buildings of the SPW; you download the terrain yourself. Paths and land use from OpenStreetMap. No point clouds and no permit notes yet. [Manual](docs/manual/en.md#belgium) |
-| Finland\* | preview | Schoolyard, sprint and forest maps with terrain model (2 m) and orthophoto (25 cm) from the Maanmittauslaitos, in UTM 35N. Needs a free API key (`FREEMAPPER_FI_TOKEN`). Buildings and land use from the topographic database, vegetation from laser point clouds, paths from OpenStreetMap, no permit notes yet. [Manual](docs/manual/en.md#finland) |
+| Finland\* | preview | Schoolyard, sprint and forest maps with terrain model (2 m) and orthophoto (25 cm) from the Maanmittauslaitos, in UTM 35N. Needs a free API key (`FREEMAPPER_FI_TOKEN`). Buildings and land use from the topographic database, vegetation from laser point clouds, paths from OpenStreetMap, permit notes from Syke and the Museovirasto. [Manual](docs/manual/en.md#finland) |
 
 
 \* Limitations:
