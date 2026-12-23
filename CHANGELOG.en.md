@@ -8,7 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
-- Training map, forest map (ADR 0278): A way that OpenStreetMap holds twice (a path and a track a few metres beside it, both ending in the same node) showed twice on the map with a slight offset. freemapper had joined both at their common end into one object that runs out on one way and back on the other, and the merge of parallel lines found no pair. Two lines that run side by side from their end are no longer joined; the training map puts them on one middle line. The base map shows both, as the data has them.
+- Training map, forest map (ADR 0280): A way that OpenStreetMap holds twice (a path and a track a few metres beside it, both ending in the same node) showed twice on the map with a slight offset. freemapper had joined both at their common end into one object that runs out on one way and back on the other, and the merge of parallel lines found no pair. Two lines that run side by side from their end are no longer joined; the training map puts them on one middle line. The base map shows both, as the data has them.
 - MTBO, forest map (ADR 0269): Mapper crashed on opening an MTBO forest map because the symbol ids had a gap after the migration symbol 502.1 was removed, so combined symbols pointed at the wrong symbol. The ids now run without a gap.
 - Netherlands, point clouds: the name of a tile in the cache only counts in its canonical spelling. A name with text before the window, with `/` or `..` is refused and cannot make a path outside the cache.
 
