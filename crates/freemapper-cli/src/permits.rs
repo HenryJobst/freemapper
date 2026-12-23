@@ -736,6 +736,15 @@ fn admin_unit_line(lang: &Lang, adapter: &str, s: &Share<AdminUnitEntry>) -> Str
         "france" => ("permits-admin-unit-code-ch", format!("INSEE {}", u.code)),
         // The code of the CBS (PV26, GM0344) names its own register.
         "netherlands" => ("permits-admin-unit-code-ch", format!("CBS {}", u.code)),
+        // The number of a municipality (kommunenummer) or of a county (fylkesnummer).
+        "norway" if u.level == AdminUnitLevel::Municipality => (
+            "permits-admin-unit-code-ch",
+            format!("kommunenr. {}", u.code),
+        ),
+        "norway" => (
+            "permits-admin-unit-code-ch",
+            format!("fylkesnr. {}", u.code),
+        ),
         _ => ("permits-admin-unit-code", u.code.clone()),
     };
     // A district of Switzerland has a name and no number (ADR 0223).
@@ -2766,6 +2775,25 @@ mod tests {
             let dutch = admin_unit_line(&lang, "netherlands", &unit);
             assert!(dutch.contains("(CBS 547786)"), "{code}: {dutch}");
             assert!(!dutch.contains("TERYT"), "{code}: {dutch}");
+            // Norway: the number of a municipality and that of a county.
+            let norwegian = admin_unit_line(&lang, "norway", &unit);
+            assert!(
+                norwegian.contains("(kommunenr. 547786)"),
+                "{code}: {norwegian}"
+            );
+            let county = share(
+                AdminUnitEntry {
+                    level: AdminUnitLevel::Region,
+                    name: "Oslo".into(),
+                    code: "03".into(),
+                },
+                100.0,
+            );
+            let norwegian = admin_unit_line(&lang, "norway", &county);
+            assert!(
+                norwegian.contains("Oslo (fylkesnr. 03)") && !norwegian.contains("TERYT"),
+                "{code}: {norwegian}"
+            );
             // Switzerland: the BFS number of a municipality and the abbreviation of a canton.
             let swiss = admin_unit_line(&lang, "switzerland", &unit);
             assert!(swiss.contains("(BFS 547786)"), "{code}: {swiss}");

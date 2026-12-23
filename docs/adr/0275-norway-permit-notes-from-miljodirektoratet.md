@@ -16,7 +16,7 @@ the model is [ADR 0273](0273-denmark-permit-notes-from-miljoestyrelsen-and-slks.
 - The WFS `wfs.kulturminner` of the Riksantikvaren (Askeladden) holds the monuments. The catalogue text says the data
   are protected by copyright and that the written permission of the agency is needed before they are passed on in a
   product, also without payment. The permit notes are passed on, so the data are not read.
-- No source of the municipalities was read: `ws.geonorge.no/kommuneinfo` answers one point, not a map area.
+- No source of the municipalities was read at first: `ws.geonorge.no/kommuneinfo` answers one point, not a map area. The addendum of 2026-12-23 adds them from the WFS of the administrative units.
 
 ## Decision
 
@@ -34,6 +34,10 @@ the model is [ADR 0273](0273-denmark-permit-notes-from-miljoestyrelsen-and-slks.
 - Hints in 21 languages: protected areas (the Nature Diversity Act, naturmangfoldloven; the Statsforvalteren manages most
   areas), monuments (above) and forest (many owners, Statskog for the state forest, the Outdoor Recreation Act,
   friluftsloven, an organised event needs the owner's agreement). The hints name the laws without paragraph numbers.
+
+## Addendum 2026-12-23: counties and municipalities
+
+The notes now name the county (fylke) and the municipality (kommune) of the map area, each with its number. The source is the WFS `https://wfs.geonorge.no/skwms1/wfs.administrative_enheter` of Kartverket (types `app:Fylke` and `app:Kommune`, CC BY 4.0, no key). It answers GML 3.2 only, so freemapper asks it by a box in EPSG:25833, where a WFS 2.0 box is easting first, reads the areas with the GML reader of `freemapper-sources` and turns them back into WGS 84. The point service `kommuneinfo` was not used: it gives the name for one point, but the notes need the share of the area that each unit covers, as in the other countries. The host `wfs.geonorge.no` is new in the hosts of the adapter. The number is shown as `kommunenr.` or `fylkesnr.`.
 
 ## Consequences
 

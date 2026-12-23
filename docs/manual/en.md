@@ -2440,11 +2440,13 @@ Limits and gaps:
   height is left in the area, the run stops and names the model.
 - No point clouds yet.
 - Permit notes (`permits`): the protected areas (national parks, nature reserves, landscape protection areas and more)
-  of the Naturvernområder of the Miljødirektoratet, without a key and under NLOD 2.0 (ADR 0275). The notes also say how
+  of the Naturvernområder of the Miljødirektoratet, without a key and under NLOD 2.0 (ADR 0275), and the counties and
+  municipalities of the map area with their number, from the service of the administrative units of Kartverket (CC BY 4.0,
+  ADR 0275, addendum). The notes also say how
   the Cultural Heritage Act (kulturminneloven) protects monuments (archaeological sites from before 1537 and Sámi sites
   older than 100 years, a safety zone of 5 m), and, on a forest map, that the owner must agree to an event. freemapper
   does not read the monuments of the Riksantikvaren: their terms ask for written permission before the data are passed
-  on. The municipalities, proposed protected areas and the owners of forest are missing.
+  on. Proposed protected areas and the owners of forest are missing.
 - The map area must lie wholly in Norway.
 
 Credit: “Kilde: Kartverket (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap contributors, ODbL”. Example
