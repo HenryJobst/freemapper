@@ -2414,8 +2414,8 @@ ETRS89 / UTM 31N for the whole country:
 
 An area must lie wholly in one region; one that touches two is refused for the rasters and names them. The buildings of a
 map that spans regions come from OpenStreetMap. The [source reference](../regions/belgium-reference.md) names the services
-(ADR 0280). Credits: “Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)”, “Source : UrbIS (Paradigm, Région de
-Bruxelles-Capitale)” or “Source : Service public de Wallonie (SPW) (MNT 2021-2022, orthophotos, PICC)”, and “© OpenStreetMap
+(ADR 0280). Credits: “Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen”, “Source : UrbIS (Paradigm, Région de
+Bruxelles-Capitale)” or “Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be”, and “© OpenStreetMap
 contributors, ODbL”. Not yet: laser point clouds, permit notes, maps across a regional border.
 
 ### Norway

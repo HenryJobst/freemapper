@@ -47,7 +47,7 @@ pub const HOSTS: [&str; 4] = [
 ];
 
 /// The credit of the data of Flanders: the licence asks for the source.
-pub const CREDIT: &str = "Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)";
+pub const CREDIT: &str = "Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen";
 
 /// The credit of the data of Brussels. The services of UrbIS declare CC0 (no conditions for
 /// reuse), so the credit is a courtesy that names the producer and the service.
@@ -55,8 +55,7 @@ pub const CREDIT_BRUSSELS: &str = "Source : UrbIS (Paradigm, Région de Bruxelle
 
 /// The credit of the data of Wallonia: the terrain model, the orthophoto and the PICC of the SPW
 /// (the terrain model is CC BY 4.0 and asks for the source).
-pub const CREDIT_WALLONIA: &str =
-    "Source : Service public de Wallonie (SPW) (MNT 2021-2022, orthophotos, PICC)";
+pub const CREDIT_WALLONIA: &str = "Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be";
 
 /// The outlines of the country, of Flanders and of Brussels, WGS 84.
 const OUTLINES: &str = include_str!("../data/belgium.geojson");

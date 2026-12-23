@@ -16,6 +16,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Belgien: Die Quellenangaben folgen jetzt den Formeln der Lizenzen. Flandern: „Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen“. Wallonien: „Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be“. Die vorhandenen Beispielkarten behalten die alte Zeile, bis sie neu gebaut werden.
 - Finnland (ADR 0282): Der nDSM entsteht aus den Laserpunkten, die freemapper ohnehin für die Vegetation lädt. Der höchste Punkt je Zelle gilt als Oberfläche, wie in Schweden. Die Warnung „kein Oberflächenmodell“ entfällt; Vorlage `ndsm.png` und die Baumdeckung für die Trainingskarte sind da. Ohne Punktwolken (`vegetation=off`) bleibt der nDSM aus.
 - Finnland: nicht mehr Vorschau, sondern nutzbar (README, Handbuch, `AGENTS.md`). Der NLS veröffentlicht kein Oberflächenmodell, daran ändert sich nichts; Gelände, Luftbild, Gebäude, Landnutzung, Punktwolken und Genehmigungshinweise sind da.
 - Norwegen (ADR 0274, Nachtrag): Eine Karte mit der Mitte östlich von 24° Ost liegt jetzt in UTM 35N, der amtlichen Zone im Osten von Finnmark, statt in UTM 34N. Der WCS von Kartverket liefert dort `EPSG:25835`. Außerdem steht im Nachtrag, warum die Landnutzung aus AR50 nicht übernommen wird: Der Dienst ist für 1:50 000 gemacht, OSM ist feiner.
