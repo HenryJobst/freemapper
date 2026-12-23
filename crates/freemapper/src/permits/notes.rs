@@ -25,8 +25,8 @@ use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
     AUSTRIAN, BRITISH, CZECH, DANISH, DUTCH, DistrictOffices, FRENCH, ForestFunctionKind,
-    HintFacts, Municipality, NORTHERN_IRISH, RegionalInput, RegionalNotes, SWEDISH, SWISS,
-    assemble_regional,
+    HintFacts, Municipality, NORTHERN_IRISH, NORWEGIAN, RegionalInput, RegionalNotes, SWEDISH,
+    SWISS, assemble_regional,
 };
 use crate::project::MapKind;
 use freemapper_adapter_api::permits::inner_zone;
@@ -167,6 +167,13 @@ pub mod hint_key {
     pub const MONUMENTS_DK: &str = "permits-hint-monuments-dk";
     /// No args: the map area has forest in Denmark, whose owners are many (ADR 0273).
     pub const FOREST_DK: &str = "permits-hint-forest-dk";
+    /// No args: a protected area (verneområde) lies on the map in Norway (ADR 0275).
+    pub const PROTECTED_AREAS_NO: &str = "permits-hint-protected-areas-no";
+    /// No args: the data show no monuments in Norway, so the hint says how the law protects them
+    /// (ADR 0275).
+    pub const MONUMENTS_NO: &str = "permits-hint-monuments-no";
+    /// No args: the map area has forest in Norway, whose owners are many (ADR 0275).
+    pub const FOREST_NO: &str = "permits-hint-forest-no";
     /// No args: a Natura 2000 area lies on the map in the Netherlands (ADR 0268).
     pub const PROTECTED_AREAS_NL: &str = "permits-hint-protected-areas-nl";
     /// No args: national monuments or protected townscapes lie on the map in the Netherlands
@@ -1185,6 +1192,12 @@ fn regional_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]
     {
         return danish_hints(forest, operated, regional);
     }
+    if regional
+        .iter()
+        .any(|f| f.country.as_deref() == Some(NORWEGIAN))
+    {
+        return norwegian_hints(forest, operated, regional);
+    }
     if regional.iter().any(|f| f.country.as_deref() == Some(DUTCH)) {
         return dutch_hints(forest, operated, regional);
     }
@@ -1471,6 +1484,39 @@ fn danish_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) 
     if regional.iter().any(|f| f.monuments > 0) {
         hints.push(Hint::new(hint_key::MONUMENTS_DK, &[]));
     }
+    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
+        hints.push(Hint::new(
+            hint_key::PARK_OPERATOR,
+            &[("operator", operator)],
+        ));
+    }
+    let schools = [
+        "amenity=school",
+        "amenity=kindergarten",
+        "amenity=college",
+        "amenity=university",
+    ];
+    for operator in runners(operated, &schools) {
+        hints.push(Hint::new(
+            hint_key::SCHOOL_OPERATOR,
+            &[("operator", operator)],
+        ));
+    }
+    once(hints)
+}
+
+/// The hints of a map area in Norway (ADR 0275): the protected areas where the data show some, the
+/// forest of a forest map, the monuments always (no open source gives their position, so the hint
+/// says how the law protects them) and the operators OSM names for a park or a school.
+fn norwegian_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
+    let mut hints = Vec::new();
+    if regional.iter().any(|f| f.nature_objects) {
+        hints.push(Hint::new(hint_key::PROTECTED_AREAS_NO, &[]));
+    }
+    if forest {
+        hints.push(Hint::new(hint_key::FOREST_NO, &[]));
+    }
+    hints.push(Hint::new(hint_key::MONUMENTS_NO, &[]));
     for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
         hints.push(Hint::new(
             hint_key::PARK_OPERATOR,
@@ -5537,6 +5583,68 @@ mod tests {
         assert_eq!(
             keys(&found),
             [hint_key::PARK_OPERATOR, hint_key::SCHOOL_OPERATOR]
+        );
+    }
+
+    fn norwegian_input(findings: Vec<PermitFinding>) -> RegionalInput {
+        RegionalInput {
+            adapter: "norway".into(),
+            source: RegionalSource {
+                country: Some("no".into()),
+                ..regional_source("md-naturvern", PermitSection::ProtectedObjects)
+            },
+            findings: read(findings),
+        }
+    }
+
+    /// A Norwegian map area gets only the hints that apply (ADR 0275): a protected area brings
+    /// the hint on protected areas, the forest map the hint on the owners of forest, every map the
+    /// hint on monuments (no source gives their position), a park or a school the operator OSM
+    /// names, and none of the hints of other countries.
+    #[test]
+    fn a_norwegian_map_area_gets_only_what_applies() {
+        let area = norwegian_input(vec![polish_object(
+            ProtectedObjectKind::ProtectedAreaNo,
+            "Maridalen (landskapsvernområde)",
+            square(13.0, 52.0, 13.1, 52.1),
+        )]);
+        let empty = || norwegian_input(vec![]);
+        let found = notes(MapKind::Sprint, &polish(vec![], vec![empty()]));
+        assert_eq!(keys(&found), [hint_key::MONUMENTS_NO]);
+        let found = notes(MapKind::Sprint, &polish(vec![], vec![area]));
+        assert_eq!(
+            keys(&found),
+            [hint_key::PROTECTED_AREAS_NO, hint_key::MONUMENTS_NO]
+        );
+        let found = notes(MapKind::Forest, &polish(vec![], vec![empty()]));
+        assert_eq!(keys(&found), [hint_key::FOREST_NO, hint_key::MONUMENTS_NO]);
+        let operated = |id: &str, object: &str, operator: &str| {
+            let mut f = finding(
+                OsmFindingKind::Operated,
+                id,
+                object,
+                square(13.0, 52.0, 13.1, 52.1),
+            );
+            f.operator = Some(operator.into());
+            f
+        };
+        let found = notes(
+            MapKind::Sprint,
+            &polish(
+                vec![
+                    operated("way/1", "leisure=park", "Oslo kommune"),
+                    operated("way/2", "amenity=school", "Utdanningsetaten"),
+                ],
+                vec![empty()],
+            ),
+        );
+        assert_eq!(
+            keys(&found),
+            [
+                hint_key::MONUMENTS_NO,
+                hint_key::PARK_OPERATOR,
+                hint_key::SCHOOL_OPERATOR
+            ]
         );
     }
 

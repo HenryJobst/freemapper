@@ -21,7 +21,7 @@ other line is a lead from a search and has to be checked before the adapter reli
 
 | Product | Service | Notes |
 |---|---|---|
-| Orthophoto | WMS `https://wms.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS` | Layers `orto_foraar` (12.5 cm), `orto_foraar_10` (10 cm), `orto_foraar_cir`, `orto_foraar_12_5_cir`, `orto_foraar_10_cir`; CRS include `EPSG:25832`, `25833`, `32632`, `32633`, `3857`, `4326`; `MaxWidth` and `MaxHeight` 10000. GetMap, 200 m square, 1000 × 1000 px, `EPSG:25832`, `image/jpeg`: 178 KB. |
+| Orthophoto | WMS `https://wms.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS` | Layers `orto_foraar` (12.5 cm), `orto_foraar_12_5` (12.5 cm, the one freemapper asks: it covers the whole country), `orto_foraar_10` (10 cm, holds images only around Copenhagen and is white elsewhere, checked 2026-12-22), `orto_foraar_cir`, `orto_foraar_12_5_cir`, `orto_foraar_10_cir`; CRS include `EPSG:25832`, `25833`, `32632`, `32633`, `3857`, `4326`; `MaxWidth` and `MaxHeight` 10000. GetMap, 200 m square, 1000 × 1000 px, `EPSG:25832`, `image/jpeg`: 178 KB. |
 | Orthophoto, tiles | WMTS `https://wmts.datafordeler.dk/GeoDanmarkOrto/orto_foraar_wmts/1.0.0/WMTSCapabilities.xml` | Not needed; the WMS is enough. |
 | Terrain model | WCS `https://wcs.datafordeler.dk/DHMNedboer/dhm_wcs/1.0.0/WCS`, coverage `dhm_terraen` | WCS 1.0.0, `crs=EPSG:25832`, `format=GTiff`, Float32 GeoTIFF, no compression. 200 m at 200 × 200 px: 160 KB; 400 m at 1000 × 1000 px: 4 MB; 2 km at 4000 × 4000 px: 54 MB (answered). The guide of Datafordeler names UTM 32N and GeoTIFF as the only choice. `Fees` and `AccessConstraints` `NONE`. |
 | Surface model | same WCS, coverage `dhm_overflade` | Same interface; with the terrain model it gives the nDSM. |
@@ -39,7 +39,7 @@ other line is a lead from a search and has to be checked before the adapter reli
   Bornholm lies in zone 33, `EPSG:25833`, which the orthophoto WMS offers as well). Without the key a map has no
   terrain and no orthophoto, so the adapter asks for it and says in one line which products are missing.
 - Buildings and land use come from GeoDanmark (stage 2, ADR 0271), the paths from OSM (`download.geofabrik.de`, 500 MB).
-- Not yet checked: the licence and the credit line of the SDFI, the WCS limits per request, the DHM flight dates,
+- Licence: the SDFI's "Vilkår for brug af frie geografiske data" (November 2022, https://www.sdfe.dk): commercial and non-commercial use, source named, no suggested endorsement, a copy or link of the terms on request. Not yet checked: the WCS limits per request, the DHM flight dates,
   Bornholm in zone 33.
 - Hosts to name: `wms.datafordeler.dk`, `wcs.datafordeler.dk`, `wfs.datafordeler.dk`, `download.geofabrik.de`,
   and the host of the protected-area WFS.

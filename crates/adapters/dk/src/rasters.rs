@@ -27,11 +27,11 @@ use freemapper_sources::wms::{OrthophotoSource, WmsService};
 /// The id of the provider.
 pub const PROVIDER: &str = "datafordeler";
 
-/// The WMS of the GeoDanmark orthophoto of the spring flight at 10 cm, asked for in the CRS of the
+/// The WMS of the GeoDanmark orthophoto of the spring flight at 12.5 cm, asked for in the CRS of the
 /// map, at most 4000 px a side (the server allows 10000).
 pub const WMS: WmsService = WmsService {
     url: Cow::Borrowed("https://wms.datafordeler.dk/GeoDanmarkOrto/orto_foraar/1.0.0/WMS"),
-    layer: Cow::Borrowed("orto_foraar_10"),
+    layer: Cow::Borrowed("orto_foraar_12_5"),
     crs: Crs::Utm32,
     extra: Cow::Borrowed(""),
     max_px: 4000,
@@ -325,6 +325,14 @@ pub(crate) mod tests {
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
     use freemapper_sources::float_tiff::encode_float_geotiff;
     use std::path::PathBuf;
+
+    /// The 10 cm layer holds images only around Copenhagen and answers a white image elsewhere, so a map
+    /// anywhere else came out without an orthophoto (found at the Himmelbjerget).
+    #[test]
+    fn the_orthophoto_layer_covers_the_whole_country() {
+        assert_eq!(WMS.layer, "orto_foraar_12_5");
+        assert_eq!(WMS.max_px, 4000);
+    }
 
     const COPENHAGEN: &[u8] = include_bytes!("../tests/fixtures/dhm-terraen-copenhagen-200m.tif");
 

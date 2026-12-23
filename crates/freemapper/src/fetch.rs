@@ -79,6 +79,11 @@ impl Fetcher for CancelCheck<'_> {
         self.inner.post_form(url, fields)
     }
 
+    fn post_json(&self, url: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+        self.check()?;
+        self.inner.post_json(url, body)
+    }
+
     fn bound_to(&self, policy: &UrlPolicy) -> Option<Box<dyn Fetcher + '_>> {
         Some(Box::new(BoundCancelCheck {
             inner: self.inner.bound_to(policy)?,
@@ -130,6 +135,10 @@ impl Fetcher for BoundCancelCheck<'_> {
 
     fn post_form(&self, url: &str, fields: &[(&str, &str)]) -> Result<Vec<u8>, FetchError> {
         self.checked().post_form(url, fields)
+    }
+
+    fn post_json(&self, url: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+        self.checked().post_json(url, body)
     }
 
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
@@ -809,6 +818,10 @@ impl Fetcher for Bound {
         self.0.post_form(url, fields)
     }
 
+    fn post_json(&self, url: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+        self.0.post_json(url, body)
+    }
+
     fn last_modified(&self, url: &str) -> Result<Option<NaiveDate>, FetchError> {
         self.0.last_modified(url)
     }
@@ -936,6 +949,18 @@ impl Fetcher for HttpFetcher {
                 .http_status_as_error(false)
                 .build()
                 .send_form(fields.iter().copied())
+        })?;
+        self.read_response(url, response)
+    }
+
+    fn post_json(&self, url: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+        let response = self.open(url, false, false, &|agent, target, auth| {
+            authorized(agent.post(target).header("User-Agent", USER_AGENT), auth)
+                .header("Content-Type", "application/json")
+                .config()
+                .http_status_as_error(false)
+                .build()
+                .send(body.as_bytes())
         })?;
         self.read_response(url, response)
     }
@@ -4254,6 +4279,49 @@ mod tests {
             Err(FetchError::Cancelled)
         ));
         assert_eq!(asked.lock().unwrap().len(), 7);
+    }
+
+    #[test]
+    fn a_json_post_goes_through_the_check_for_a_stop_and_its_bound_copy() {
+        let (base, _asked) = stub_server(vec![("/jobs", Stubbed::Body(b"job made"))]);
+        let mut plain = HttpFetcher::local();
+        plain.stub = Some(base.trim_end_matches('/').to_string());
+        let url = "https://geo.example.org/jobs";
+        let stop = std::cell::Cell::new(false);
+        let cancelled = || stop.get();
+        let check = CancelCheck {
+            inner: &plain,
+            cancelled: &cancelled,
+        };
+        assert_eq!(check.post_json(url, "{}").unwrap(), b"job made");
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let bound = check.bound_to(&policy).expect("the check binds itself");
+        assert_eq!(bound.post_json(url, "{}").unwrap(), b"job made");
+        stop.set(true);
+        assert!(matches!(
+            check.post_json(url, "{}"),
+            Err(FetchError::Cancelled)
+        ));
+        assert!(matches!(
+            bound.post_json(url, "{}"),
+            Err(FetchError::Cancelled)
+        ));
+    }
+
+    #[test]
+    fn a_json_post_works_through_the_http_fetcher_and_its_policy_bound_copy() {
+        let (base, asked) = stub_server(vec![("/jobs", Stubbed::Body(b"job made"))]);
+        let mut plain = HttpFetcher::local();
+        plain.stub = Some(base.trim_end_matches('/').to_string());
+        let url = "https://geo.example.org/jobs";
+        assert_eq!(plain.post_json(url, "{\"id\":\"x\"}").unwrap(), b"job made");
+
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let bound = plain
+            .bound_to(&policy)
+            .expect("HTTP fetcher is policy-bound");
+        assert_eq!(bound.post_json(url, "{}").unwrap(), b"job made");
+        assert_eq!(*asked.lock().unwrap(), ["/jobs", "/jobs"]);
     }
 
     #[test]

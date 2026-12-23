@@ -434,7 +434,7 @@ fn carries_secret(url: &str) -> bool {
         let name = pair.split('=').next().unwrap_or("").to_ascii_lowercase();
         matches!(
             name.as_str(),
-            "apikey" | "api_key" | "token" | "key" | "access_token"
+            "apikey" | "api_key" | "api-key" | "token" | "key" | "access_token"
         )
     })
 }
@@ -599,6 +599,7 @@ mod tests {
     fn query_secrets_are_detected() {
         assert!(super::carries_secret("https://h.example/w?a=1&apikey=x"));
         assert!(super::carries_secret("https://h.example/w?Token=x#f"));
+        assert!(super::carries_secret("https://h.example/w?a=1&api-key=x"));
         assert!(!super::carries_secret("https://h.example/w?monkey=1&a=b"));
         assert!(!super::carries_secret("https://h.example/apikey"));
     }

@@ -2369,7 +2369,7 @@ What each source gives:
 - **Terrain.** The DHM has a model of the ground (`dhm_terraen`) and one of the surface (`dhm_overflade`) in 0.4 m
   cells. freemapper reads both onto the 1 m grid of the map, in pieces of 1 km. The ground model has a height under
   buildings. The sea stays empty.
-- **Orthophoto.** The GeoDanmark orthophoto of the spring flight, the layer `orto_foraar_10` at 10 cm.
+- **Orthophoto.** The GeoDanmark orthophoto of the spring flight, the layer `orto_foraar_12_5` at 12.5 cm. The 10 cm layer `orto_foraar_10` holds images only around Copenhagen and is white elsewhere.
 - **Buildings and land use.** The WFS of GeoDanmark Vektor gives the footprints of the buildings, and forest, scrub
   (shelter belts too), heath, wetland, lakes and sand dunes. GeoDanmark names no use of a building (that is in the
   BBR); they appear as buildings of no known function. When the service of the buildings does not answer, freemapper
@@ -2388,8 +2388,84 @@ Limits and gaps:
 - The map area must lie wholly in Denmark, without Greenland and the Faroe Islands.
 
 Credit: “Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)” with the day the data were read, and “©
-OpenStreetMap contributors, ODbL”. The licence terms of the SDFI are not yet confirmed by the agency; the services
-state no fees and no constraints. The [source reference](../regions/denmark-reference.md) names the services (ADR 0270).
+OpenStreetMap contributors, ODbL”. The data fall under the SDFI's “Vilkår for brug af frie geografiske data”
+(version of November 2022): commercial and non-commercial use is allowed, the source must be named, and the use must not
+suggest that the agency approves or recommends it. Example maps show
+[Christianshavn in Copenhagen and the Himmelbjerget](../../examples/international.en.md#denmark). The
+[source reference](../regions/denmark-reference.md) names the services (ADR 0270).
+
+### Norway
+
+Norway is usable: the terrain and the surface model come from Kartverket through Geonorge, open and without a key.
+Buildings, paths and land use come from OpenStreetMap; freemapper downloads the extract of the country once (about
+1.4 GB). A map lies in ETRS89 / UTM 32N west of 12° E, in UTM 33N up to 18° E and in UTM 34N beyond, by its centre.
+UTM 35N is missing for now; the far east of Finnmark therefore lies in zone 34, with a scale error under 0.3 %.
+
+What each source gives:
+
+- **Terrain.** The height model `las_dtm` of the service `hoyde-dtm_somlos` has 0.25 m cells. freemapper reads it onto the
+  1 m grid of the map, in pieces of 1 km.
+- **Surface model.** The layer `las_dom` of the service `hoyde-dom_somlos`, on the same grid. The nDSM comes from it.
+- **Buildings, paths, land use.** From OpenStreetMap. The FKB vector data of Kartverket belong to Norge digitalt and
+  are not open to a private person.
+
+Limits and gaps:
+
+- **No orthophoto.** Norge i bilder needs a token from a GeoID account, which a private person cannot get. The map has
+  no orthophoto template, and the run says so in a warning line.
+- Where Kartverket has not flown, the service answers with empty tiles. freemapper reads that as “no height”. When no
+  height is left in the area, the run stops and names the model.
+- No point clouds yet.
+- Permit notes (`permits`): the protected areas (national parks, nature reserves, landscape protection areas and more)
+  of the Naturvernområder of the Miljødirektoratet, without a key and under NLOD 2.0 (ADR 0275). The notes also say how
+  the Cultural Heritage Act (kulturminneloven) protects monuments (archaeological sites from before 1537 and Sámi sites
+  older than 100 years, a safety zone of 5 m), and, on a forest map, that the owner must agree to an event. freemapper
+  does not read the monuments of the Riksantikvaren: their terms ask for written permission before the data are passed
+  on. The municipalities, proposed protected areas and the owners of forest are missing.
+- The map area must lie wholly in Norway.
+
+Credit: “Kilde: Kartverket” with the day the data were read, and “© OpenStreetMap contributors, ODbL”. The
+[source reference](../regions/norway-reference.md) names the services (ADR 0274).
+
+### Finland
+
+Finland is a preview: the terrain model, the orthophoto, the buildings and the land use come from the Maanmittauslaitos
+(National Land Survey of Finland, NLS). Paths come from OpenStreetMap; freemapper downloads the extract of the country
+for that once (about 780 MB). A map lies in ETRS89 / UTM 35N for the whole country. That is the same projection as
+ETRS-TM35FIN (EPSG:3067), the one the NLS publishes in. In the east and the south-west UTM 36N or 34N would be closer;
+the scale error stays under 0.2 %.
+
+**Nothing runs without a key.** The NLS asks for a free API key for every service. You make it in the service My
+Account (Oma tili) on maanmittauslaitos.fi and set it in the environment variable `FREEMAPPER_FI_TOKEN`. freemapper
+writes it into no file, message, log or project file.
+
+What each source gives:
+
+- **Terrain.** freemapper gets the elevation model of 2 m (made from laser data) through the file service: a job that
+  is ready after a few seconds. It reads the model bilinear onto the 1 m grid of the map. An area may have at most
+  100 km². Where it has no height, such as the sea, it stays empty. There is no surface model, so no nDSM either (see
+  the limits).
+- **Orthophoto.** The layer `ortokuva` of the open tile service with 25 cm cells, on the grid of the map and without a
+  conversion. A large map takes a coarser zoom (at most 1600 tiles).
+- **Buildings and land use.** The topographic database (Maastotietokanta) of the NLS, through its OGC API Features.
+  Buildings are the collection `rakennus`; the database tells their use only as a code, so each is a building of no
+  known use. Land use comes from the collections for bog and marsh (`suo`, `soistuma`), lakes and rivers as areas
+  (`jarvi`, `virtavesialue`), rock, boulder fields and sand (`kallioalue`, `kivikko`, `hietikko`), fields and meadows
+  (`maatalousmaa`, `niitty`), cemeteries, sports and recreation areas and parks. The database has no forest area:
+  the wood on the map comes from OpenStreetMap. When the service does not answer or refuses the key, the run warns
+  and takes the buildings from OpenStreetMap.
+
+Limits and gaps:
+
+- No point clouds yet (no vegetation from laser points, no nDSM) and no permit notes yet: `permits` refuses an area in
+  Finland.
+- The outline is the boundary of OpenStreetMap with about 1000 points, territorial waters and Åland included; it is
+  coarse at the borders.
+- The map area must lie wholly in Finland.
+
+Credit: “Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap
+contributors, ODbL”. The NLS has not confirmed the wording. The [source reference](../regions/finland-reference.md)
+names the services (ADR 0276, 0277).
 
 ### Great Britain
 

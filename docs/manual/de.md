@@ -2478,7 +2478,7 @@ Was jede Quelle liefert:
 - **Gelände.** Das DHM hat ein Modell des Bodens (`dhm_terraen`) und eines der Oberfläche (`dhm_overflade`) in
   0,4-m-Zellen. freemapper liest beide auf das 1-m-Raster der Karte, in Stücken von 1 km Kantenlänge. Das Bodenmodell
   hat unter Gebäuden eine Höhe. Das Meer bleibt leer.
-- **Luftbild.** Das GeoDanmark-Orthofoto vom Frühjahr, die Ebene `orto_foraar_10` mit 10-cm-Zellen.
+- **Luftbild.** Das GeoDanmark-Orthofoto vom Frühjahr, die Ebene `orto_foraar_12_5` mit 12,5-cm-Zellen. Die 10-cm-Ebene `orto_foraar_10` hat nur um Kopenhagen Bilder und ist sonst weiß.
 - **Gebäude und Landnutzung.** Der WFS von GeoDanmark Vektor liefert die Grundrisse der Gebäude, dazu Wald, Gehölz
   (auch Schutzpflanzungen), Heide, Feuchtgebiet, Seen und Sanddünen. GeoDanmark nennt keine Nutzung der Gebäude (die
   steht im BBR); sie erscheinen als Gebäude ohne bekannte Funktion. Antwortet der Gebäudedienst nicht, nimmt freemapper
@@ -2497,9 +2497,86 @@ Grenzen und Lücken:
 - Das Kartengebiet muss vollständig in Dänemark liegen, ohne Grönland und die Färöer.
 
 Quellenangabe: „Kilde: Styrelsen for Dataforsyning og Infrastruktur (SDFI)“ mit dem Tag des Abrufs und „©
-OpenStreetMap contributors, ODbL“. Die Lizenzbedingungen der SDFI sind noch nicht von der Behörde bestätigt; die
-Dienste nennen weder Gebühren noch Einschränkungen. Die [Quellenreferenz](../regions/denmark-reference.md) nennt die
-Dienste (ADR 0270).
+OpenStreetMap contributors, ODbL“. Die Daten stehen unter den „Vilkår for brug af frie geografiske data“ der SDFI
+(Stand November 2022): Sie dürfen kommerziell und nicht kommerziell genutzt werden, die Quelle muss genannt werden, und
+die Nutzung darf nicht so wirken, als billige oder empfehle die Behörde sie. Beispielkarten zeigen
+[Christianshavn in Kopenhagen und den Himmelbjerget](../../examples/international.md#dänemark). Die
+[Quellenreferenz](../regions/denmark-reference.md) nennt die Dienste (ADR 0270).
+
+### Norwegen
+
+Norwegen ist nutzbar: Gelände und Oberflächenmodell kommen von Kartverket über Geonorge, offen und ohne Schlüssel.
+Gebäude, Wege und Landnutzung kommen aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes
+(etwa 1,4 GB). Eine Karte liegt in ETRS89 / UTM 32N westlich von 12° Ost, in UTM 33N bis 18° Ost und darüber in UTM 34N, je
+nach Kartenmitte. UTM 35N fehlt noch; der äußerste Osten von Finnmark liegt deshalb in Zone 34, mit einem
+Maßstabsfehler unter 0,3 %.
+
+Was jede Quelle liefert:
+
+- **Gelände.** Das Höhenmodell `las_dtm` des Dienstes `hoyde-dtm_somlos` hat 0,25-m-Zellen. freemapper liest es auf das
+  1-m-Raster der Karte, in Stücken von 1 km Kantenlänge.
+- **Oberflächenmodell.** Die Ebene `las_dom` des Dienstes `hoyde-dom_somlos`, auf demselben Raster. Daraus entsteht das nDSM.
+- **Gebäude, Wege, Landnutzung.** Aus OpenStreetMap. Die FKB-Vektordaten von Kartverket gehören zu Norge digitalt und
+  stehen einer Privatperson nicht offen.
+
+Grenzen und Lücken:
+
+- **Kein Luftbild.** Norge i bilder verlangt ein Token aus einem GeoID-Konto, das eine Privatperson nicht bekommt. Die
+  Karte hat keine Luftbild-Vorlage, und der Lauf sagt es in einer Warnzeile.
+- Wo Kartverket nicht geflogen hat, liefert der Dienst leere Kacheln. freemapper liest das als „keine Höhe“. Fehlt jede
+  Höhe im Gebiet, bricht der Lauf ab und nennt das Modell.
+- Noch keine Punktwolken.
+- Genehmigungshinweise (`permits`): die Schutzgebiete (Nationalparks, Naturreservate, Landschaftsschutzgebiete und
+  weitere) der Naturvernområder des Miljødirektoratet, ohne Schlüssel und unter NLOD 2.0 (ADR 0275). Die Hinweise sagen
+  außerdem, wie das Kulturminneloven Denkmäler schützt (archäologische Stätten vor 1537 und samische Stätten über
+  100 Jahre, Sicherungszone 5 m), und bei einer Waldkarte, dass der Eigentümer einer Veranstaltung zustimmen muss.
+  Die Denkmäler der Riksantikvaren liest freemapper nicht: ihre Bedingungen verlangen eine schriftliche Erlaubnis, bevor
+  die Daten weitergegeben werden. Gemeinden, vorgeschlagene Schutzgebiete und die Eigentümer des Waldes fehlen.
+- Das Kartengebiet muss vollständig in Norwegen liegen.
+
+Quellenangabe: „Kilde: Kartverket“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
+[Quellenreferenz](../regions/norway-reference.md) nennt die Dienste (ADR 0274).
+
+### Finnland
+
+Finnland ist eine Vorschau: Gelände, Luftbild, Gebäude und Landnutzung kommen vom Maanmittauslaitos (Landesvermessung Finnlands, NLS).
+Gebäude und Landnutzung kommen aus der Topografischen Datenbank des NLS, Wege aus OpenStreetMap; freemapper lädt dafür
+einmal den Auszug des Landes (etwa 780 MB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 35N. Das ist dieselbe Projektion wie ETRS-TM35FIN
+(EPSG:3067), in der der NLS veröffentlicht. Im Osten und im Südwesten läge UTM 36N oder 34N näher; der Maßstabsfehler
+bleibt unter 0,2 %.
+
+**Ohne Schlüssel läuft nichts.** Der NLS verlangt für alle Dienste einen kostenlosen API-Schlüssel. Man legt ihn im
+Dienst „My Account“ (Oma tili) auf maanmittauslaitos.fi an und setzt ihn in der Umgebungsvariable
+`FREEMAPPER_FI_TOKEN`. freemapper schreibt ihn weder in eine Datei noch in eine Meldung, ein Protokoll oder die
+Projektdateien.
+
+Was jede Quelle liefert:
+
+- **Gelände.** Das Höhenmodell 2 m (aus Laserdaten) holt freemapper über den Dateidienst: ein Auftrag, der nach
+  wenigen Sekunden fertig ist. freemapper liest es bilinear auf das 1-m-Raster der Karte. Ein Gebiet darf höchstens
+  100 km² haben. Wo keine Höhe vorliegt, etwa im Meer, bleibt es leer. Ein Oberflächenmodell gibt es nicht, also auch
+  keinen nDSM (siehe Grenzen).
+- **Luftbild.** Die Ebene `ortokuva` des offenen Kachel-Dienstes mit 25-cm-Zellen, auf dem Raster der Karte und ohne
+  Umrechnung. Eine große Karte nimmt eine gröbere Stufe (höchstens 1600 Kacheln).
+- **Gebäude und Landnutzung.** Die Topografische Datenbank (Maastotietokanta) des NLS über ihre OGC API Features.
+  Gebäude sind die Sammlung `rakennus`; die Datenbank nennt die Nutzung nur als Code, also gilt jedes als Gebäude ohne
+  bekannte Nutzung. Die Landnutzung kommt aus den Sammlungen für Moor und Sumpf (`suo`, `soistuma`), Seen und Flüsse
+  als Flächen (`jarvi`, `virtavesialue`), Fels, Blockfelder und Sand (`kallioalue`, `kivikko`, `hietikko`), Äcker und
+  Wiesen (`maatalousmaa`, `niitty`), Friedhöfe, Sport- und Erholungsflächen und Parks. Die Datenbank hat keine
+  Waldfläche: der Wald der Karte kommt aus OpenStreetMap. Antwortet der Dienst nicht oder lehnt er den Schlüssel ab,
+  warnt der Lauf und nimmt die Gebäude aus OpenStreetMap.
+
+Grenzen und Lücken:
+
+- Noch keine Punktwolken (keine Vegetation aus Laserpunkten, kein nDSM) und noch keine Genehmigungshinweise:
+  `permits` lehnt ein Gebiet in Finnland ab.
+- Der Umriss ist die Grenze aus OpenStreetMap mit etwa 1000 Punkten, mit Hoheitsgewässern und Åland; an den Grenzen
+  ist er grob.
+- Das Kartengebiet muss vollständig in Finnland liegen.
+
+Quellenangabe: „Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap
+contributors, ODbL“. Der NLS hat den Wortlaut nicht bestätigt. Die [Quellenreferenz](../regions/finland-reference.md)
+nennt die Dienste (ADR 0276, 0277).
 
 ### Großbritannien
 
