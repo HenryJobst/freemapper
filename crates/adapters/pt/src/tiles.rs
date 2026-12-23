@@ -756,6 +756,6 @@ mod tests {
         image.write_data(&vec![5u16; 250_000]).unwrap();
         let (_dir, path) = written(&tiff.into_inner());
         let error = read_tile(&path, &item_at(-109_000.0, -96_000.0)).unwrap_err();
-        assert!(error.contains("32-bit float"), "{error}");
+        assert!(error.contains("64-bit float"), "{error}");
     }
 }

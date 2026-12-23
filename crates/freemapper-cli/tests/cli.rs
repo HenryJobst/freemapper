@@ -2584,7 +2584,7 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
     let (out, err) = list(&["--json"]);
     let json: serde_json::Value = serde_json::from_str(&out).unwrap();
     let adapters = json["adapters"].as_array().unwrap();
-    assert_eq!(adapters.len(), 31, "{out}");
+    assert_eq!(adapters.len(), 32, "{out}");
     assert_eq!(adapters[0]["id"], "brandenburg");
     assert_eq!(adapters[0]["source"], "built-in");
     assert_eq!(adapters[15]["id"], "thueringen");
@@ -2599,12 +2599,13 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
     assert_eq!(adapters[24]["id"], "northernireland");
     assert_eq!(adapters[25]["id"], "portugal");
     assert_eq!(adapters[26]["id"], "netherlands");
-    assert_eq!(adapters[27]["id"], "denmark");
-    assert_eq!(adapters[28]["id"], "norway");
-    assert_eq!(adapters[29]["id"], "finland");
-    assert_eq!(adapters[30]["id"], "mine");
-    assert_eq!(adapters[30]["source"], "user");
-    assert_eq!(adapters[30]["revision"], 2);
+    assert_eq!(adapters[27]["id"], "belgium");
+    assert_eq!(adapters[28]["id"], "denmark");
+    assert_eq!(adapters[29]["id"], "norway");
+    assert_eq!(adapters[30]["id"], "finland");
+    assert_eq!(adapters[31]["id"], "mine");
+    assert_eq!(adapters[31]["source"], "user");
+    assert_eq!(adapters[31]["revision"], 2);
     assert_eq!(json["warnings"][0]["skipped"], true);
     assert_eq!(
         json["warnings"][0]["findings"][0]["code"],
@@ -2614,22 +2615,22 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
     // The project's adapters only when asked for.
     let (out, _) = list(&["--json", "--project", project.path().to_str().unwrap()]);
     let json: serde_json::Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(json["adapters"][31]["id"], "theirs");
-    assert_eq!(json["adapters"][31]["source"], "project");
+    assert_eq!(json["adapters"][32]["id"], "theirs");
+    assert_eq!(json["adapters"][32]["source"], "project");
     // As text, with the warning on stderr.
     let (out, err) = list(&[]);
     let lines: Vec<&str> = out.lines().collect();
-    assert_eq!(lines.len(), 32, "{out}");
+    assert_eq!(lines.len(), 33, "{out}");
     assert!(
         lines[0].starts_with("brandenburg  Brandenburg  built in  revision 2  "),
         "{out}"
     );
     assert_eq!(
-        lines[30],
+        lines[31],
         "mine  Sample  from your folder  revision 2  checked never  hosts: geo.example.org  shares ground with: Brandenburg"
     );
     assert!(
-        lines[31].starts_with("Your adapters are read from "),
+        lines[32].starts_with("Your adapters are read from "),
         "{out}"
     );
     assert!(err.starts_with("warning: the adapter in "), "{err}");
@@ -2781,7 +2782,7 @@ fn adapters_export_writes_a_folder_that_replaces_the_built_in_adapter() {
         .unwrap();
     let json: serde_json::Value =
         serde_json::from_str(&String::from_utf8(output.stdout).unwrap()).unwrap();
-    assert_eq!(json["adapters"].as_array().unwrap().len(), 30, "{json}");
+    assert_eq!(json["adapters"].as_array().unwrap().len(), 31, "{json}");
     for id in STATES {
         let adapter = json["adapters"]
             .as_array()

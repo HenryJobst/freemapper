@@ -54,6 +54,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0276](0276-finland-rasters-from-the-national-land-survey.md) | Finland, terrain and orthophoto from the National Land Survey | Accepted | 2026-12-22 |
 | [0277](0277-finland-buildings-and-land-use-from-the-topographic-database.md) | Finland, buildings and land use from the topographic database | Accepted | 2026-12-23 |
 | [0278](0278-finland-laser-point-clouds-by-map-sheet.md) | Finland, laser point clouds by map sheet | Accepted | 2026-12-23 |
+| [0280](0280-belgium-as-three-regions.md) | Belgium as one adapter with three regions | Accepted | 2026-12-22 |
 | [0279](0279-finland-permit-notes-from-syke-and-museovirasto.md) | Finland, permit notes from Syke and Museovirasto | Accepted | 2026-12-23 |
 | [0273](0273-denmark-permit-notes-from-miljoestyrelsen-and-slks.md) | Denmark, permit notes from the Miljøstyrelsen and the Slots- og Kulturstyrelsen | Accepted | 2026-12-22 |
 | [0272](0272-mapper-purple-symbols-717-to-719.md) | The purple symbols 717 to 719 of the mapper | Accepted, extends ADR 0258 | 2026-12-22 |

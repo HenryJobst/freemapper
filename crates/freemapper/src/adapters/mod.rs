@@ -51,6 +51,8 @@ pub fn builtin_with_hosts(extra: &ExtraHosts) -> Registry {
         .expect("Portugal has an id of its own");
     freemapper_adapters_nl::register_with_hosts(&mut registry, extra)
         .expect("the Netherlands has an id of its own");
+    freemapper_adapters_be::register_with_hosts(&mut registry, extra)
+        .expect("Belgium has an id of its own");
     freemapper_adapters_dk::register_with_hosts(&mut registry, extra)
         .expect("Denmark has an id of its own");
     freemapper_adapters_no::register_with_hosts(&mut registry, extra)
@@ -804,7 +806,7 @@ mod tests {
             "the map area lies outside the supported states (Brandenburg, Berlin, Saxony, \
              Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, \
              North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, \
-             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Denmark, Norway, Finland); freemapper has data sources for those only so far"
+             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland); freemapper has data sources for those only so far"
         );
         assert_eq!(region_names("de")[2], "Sachsen");
     }
@@ -841,6 +843,7 @@ mod tests {
                 "northernireland" => Country::Gb,
                 "portugal" => Country::Pt,
                 "netherlands" => Country::Nl,
+                "belgium" => Country::Be,
                 "denmark" => Country::Dk,
                 "norway" => Country::No,
                 "finland" => Country::Fi,
@@ -853,6 +856,7 @@ mod tests {
                 "greatbritain" => Coverage::Rasters,
                 "spain" => Coverage::Rasters,
                 "northernireland" => Coverage::Rasters,
+                "belgium" => Coverage::Rasters,
                 // The rasters of Kartverket; the rest from OpenStreetMap (ADR 0273).
                 "norway" => Coverage::Rasters,
                 _ => Coverage::Full,
@@ -870,6 +874,7 @@ mod tests {
         assert_eq!(Country::Es.code(), "es");
         assert_eq!(Country::Pt.code(), "pt");
         assert_eq!(Country::Nl.code(), "nl");
+        assert_eq!(Country::Be.code(), "be");
         assert_eq!(Country::No.code(), "no");
         assert_eq!(Country::GbNir.code(), "gb-nir");
     }
@@ -891,6 +896,7 @@ mod tests {
         all.push("northernireland".to_string());
         all.push("portugal".to_string());
         all.push("netherlands".to_string());
+        all.push("belgium".to_string());
         all.push("denmark".to_string());
         all.push("norway".to_string());
         all.push("finland".to_string());
@@ -918,13 +924,14 @@ mod tests {
                 "northernireland",
                 "portugal",
                 "netherlands",
+                "belgium",
                 "denmark",
                 "norway",
                 "finland"
             ]
         );
         // The registry of the process is the built-in one unless another was installed.
-        assert_eq!(registry().len(), 30);
+        assert_eq!(registry().len(), 31);
     }
 
     /// G1 records what the enums of v0.12.0 answered; the adapters must say the same.

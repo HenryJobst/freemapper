@@ -92,4 +92,30 @@ exclude_re = [
     # (`at + 2` as `at * 2`) reads the same bytes, and the table of tile byte counts is indexed by
     # the same sum in two places.
     "adapters/no/src/rasters\\.rs.* in header_only$",
+    # Belgium. A piece of the grid is cut off by a loop that grows `left` and `top` by the piece
+    # sizes; a mutated bound or step never ends, and the timeout is what catches it (as for the
+    # grid of the Netherlands).
+    "adapters/be/src/flanders\\.rs.*replace (<|\\+=) with (<=|\\*=) in pieces$",
+    # The edge of a piece is sampled in steps of about 100 m for the box in Lambert 72; the hull
+    # is set by the corners, so more, fewer or other steps along a straight edge give the same box.
+    "adapters/be/src/flanders\\.rs:9[34]:",
+    "adapters/be/src/walloon_terrain\\.rs:12[01]:",
+    # The pieces and the grids of the maps are of 1 m: `* pixel_size` and `/ pixel_size` are the
+    # same number.
+    "adapters/be/src/flanders\\.rs.*replace \\* with / in warp_piece$",
+    # A wrong easting of Lambert 72 sends the iteration of the inverse into a loop that the timeout
+    # ends.
+    "adapters/be/src/lambert72\\.rs:29:.* in Lambert72::forward$",
+    # The first guess of the latitude only starts an iteration that ends at the same place.
+    "adapters/be/src/lambert72\\.rs.* in to_geodetic$",
+    # The scale of the Helmert transformation moves a point along its radius: it changes the height,
+    # which is dropped, and the position by far less than a millimetre.
+    "adapters/be/src/lambert72\\.rs:129:.* in helmert$",
+    # The right edge of an orthophoto: the position `w - 0.5` pixels is a float that no coordinate
+    # of a map lands on exactly, so `>` and `>=` are the same.
+    "adapters/be/src/lambert_ortho\\.rs.*replace > with >= in colour_at$",
+    # No height model holds exactly the smallest representable value `NODATA_BELOW`.
+    "freemapper-sources/src/float_tiff\\.rs.*replace < with <= in decode_float_tiff_from$",
+    # Exactly 1 % of a map without a height is a count that a test cannot hit with a real file.
+    "adapters/be/src/walloon_terrain\\.rs.*replace > with >= in read_terrain$",
 ]

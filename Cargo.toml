@@ -15,6 +15,7 @@ freemapper = { path = "crates/freemapper" }
 freemapper-adapter-api = { path = "crates/freemapper-adapter-api" }
 freemapper-adapters-de = { path = "crates/adapters/de" }
 freemapper-adapters-at = { path = "crates/adapters/at" }
+freemapper-adapters-be = { path = "crates/adapters/be" }
 freemapper-adapters-ch = { path = "crates/adapters/ch" }
 freemapper-adapters-cz = { path = "crates/adapters/cz" }
 freemapper-adapters-es = { path = "crates/adapters/es" }

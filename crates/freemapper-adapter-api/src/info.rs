@@ -130,6 +130,7 @@ pub enum Country {
     Es,
     Pt,
     Nl,
+    Be,
     No,
     Dk,
     Fi,
@@ -153,6 +154,7 @@ impl Country {
             Self::Es => "es",
             Self::Pt => "pt",
             Self::Nl => "nl",
+            Self::Be => "be",
             Self::No => "no",
             Self::Dk => "dk",
             Self::Fi => "fi",
@@ -279,6 +281,7 @@ mod tests {
         assert_eq!(Country::Cz.code(), "cz");
         assert_eq!(Country::Se.code(), "se");
         assert_eq!(Country::Nl.code(), "nl");
+        assert_eq!(Country::Be.code(), "be");
         assert_eq!(Country::No.code(), "no");
         assert_eq!(Country::Dk.code(), "dk");
         assert_eq!(Country::Fi.code(), "fi");
