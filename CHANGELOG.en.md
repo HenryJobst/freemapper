@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Training map, forest map (ADR 0281): A way that OpenStreetMap holds twice (a path and a track a few metres beside it, both ending in the same node) showed twice on the map with a slight offset. freemapper had joined both at their common end into one object that runs out on one way and back on the other, and the merge of parallel lines found no pair. Two lines that run side by side from their end are no longer joined; the training map puts them on one middle line. The base map shows both, as the data has them.
 - Norway (ADR 0274, addendum): the Kartverket service answers cells on the coast with values like 5.7e29, below the old bound of 1e30. A map around the harbour of Bergen stopped in derive with `capacity overflow`. A cell now counts as a height only between -1000 m and 4000 m.
 - Netherlands, point clouds (ADR 0265, addendum): two sizes the server names are now bounded. The length of the first chunk of the hierarchy (`firstChunkSize`) may be at most 16 MiB. A node may unpack to at most 256 MiB, and its buffer reserves at most 16 MiB in advance instead of up to 4 GiB. Real data lies far below both.
 - MTBO, forest map (ADR 0269): Mapper crashed on opening an MTBO forest map because the symbol ids had a gap after the migration symbol 502.1 was removed, so combined symbols pointed at the wrong symbol. The ids now run without a gap.
@@ -15,6 +16,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Norway (ADR 0274, addendum): A map with its centre east of 24° E now lies in UTM 35N, the official zone in eastern Finnmark, instead of UTM 34N. The WCS of Kartverket serves `EPSG:25835` there. The addendum also records why land use from AR50 is not used: the service is made for 1:50 000 and OSM is finer.
 - Norway: the credit of the height models now reads "Kilde: Kartverket (CC BY 4.0)". The metadata records of Høyde DOM1 and DTM1 in the Geonorge catalogue name that licence.
 - The sport (`foot`, `mtbo`) comes from the shared contract (freemapper-core v0.48.0), so that freemapper-print and freemapper-courseplan can tell an MTBO map; the sidecar file does not change (#560, ADR 0263).
 - Training map (MTBO): a dashed section below the minimum length that joins other lines at both ends is a link of the network and no longer counts in the warning. It is already drawn solid and keeps its riding class. In the example `mtbo-rauener-berge` the count falls from 5 to 1 (#560, ADR 0264).

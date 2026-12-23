@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Trainingskarte, Waldkarte (ADR 0281): Ein Weg, den OpenStreetMap doppelt führt (ein Pfad und ein Feldweg wenige Meter daneben, beide im selben Endknoten), stand mit leichtem Versatz zweimal auf der Karte. freemapper hatte beide am gemeinsamen Ende zu einem Objekt verbunden, das auf dem einen Weg hin und auf dem anderen zurückläuft, und die Zusammenlegung paralleler Linien fand kein Paar. Zwei Linien, die vom Endpunkt aus nebeneinander herlaufen, werden nicht mehr verbunden; die Trainingskarte legt sie auf eine Mittellinie. Die Basiskarte zeigt beide, wie die Daten sie haben.
 - Norwegen (ADR 0274, Nachtrag): Der Dienst von Kartverket liefert an der Küste Zellen mit Werten wie 5,7e29, die unter der alten Grenze von 1e30 lagen. Eine Karte um den Hafen von Bergen brach beim Ableiten mit `capacity overflow` ab. Eine Zelle zählt jetzt nur als Höhe zwischen −1000 m und 4000 m.
 - Niederlande, Punktwolken (ADR 0265, Nachtrag): Zwei Größen, die der Server angibt, sind jetzt begrenzt. Die Länge des ersten Abschnitts der Hierarchie (`firstChunkSize`) darf höchstens 16 MiB betragen. Ein Knoten darf höchstens auf 256 MiB entpackt werden, und sein Puffer reserviert höchstens 16 MiB im Voraus statt bis zu 4 GiB. Echte Daten liegen weit darunter.
 - MTBO, Waldkarte (ADR 0269): Mapper stürzte beim Öffnen einer MTBO-Waldkarte ab, weil die IDs der Symbole nach dem Entfernen des Migrationssymbols 502.1 eine Lücke hatten und kombinierte Symbole auf das falsche Symbol zeigten. Die IDs laufen jetzt lückenlos.
@@ -15,6 +16,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Norwegen (ADR 0274, Nachtrag): Eine Karte mit der Mitte östlich von 24° Ost liegt jetzt in UTM 35N, der amtlichen Zone im Osten von Finnmark, statt in UTM 34N. Der WCS von Kartverket liefert dort `EPSG:25835`. Außerdem steht im Nachtrag, warum die Landnutzung aus AR50 nicht übernommen wird: Der Dienst ist für 1:50 000 gemacht, OSM ist feiner.
 - Norwegen: Die Quellenangabe der Höhenmodelle lautet jetzt „Kilde: Kartverket (CC BY 4.0)“. Die Metadatensätze von Høyde DOM1 und DTM1 im Geonorge-Katalog nennen diese Lizenz.
 - Die Sportart (`foot`, `mtbo`) kommt aus dem gemeinsamen Vertrag (freemapper-core v0.48.0), damit freemapper-print und freemapper-courseplan eine MTBO-Karte erkennen; die Begleitdatei bleibt unverändert (#560, ADR 0263).
 - Trainingskarte (MTBO): Ein zu kurzes Strichstück, das an beiden Enden an andere Linien anschließt, ist ein Verbindungsstück des Netzes und zählt nicht mehr in der Warnung. Es wird schon heute durchgezogen gezeichnet, seine Fahrklasse bleibt richtig. Im Beispiel `mtbo-rauener-berge` sinkt die Zahl von 5 auf 1 (#560, ADR 0264).

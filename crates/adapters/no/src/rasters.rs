@@ -413,6 +413,8 @@ pub(crate) mod tests {
         let dom = coverage_url(Model::Dsm, Crs::Utm34, &grid(100));
         assert!(dom.starts_with("https://wcs.geonorge.no/skwms1/wcs.hoyde-dom_somlos?"));
         assert!(dom.contains("coverage=las_dom") && dom.contains("CRS=EPSG:25834"));
+        let east = coverage_url(Model::Dtm, Crs::Utm35, &grid(100));
+        assert!(east.contains("coverage=las_dtm") && east.contains("CRS=EPSG:25835"));
     }
 
     #[test]
