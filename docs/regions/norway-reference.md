@@ -12,7 +12,7 @@ first source check, not an adapter: nothing here is built yet.
 | Orthophoto | **no** | token needs a GeoID account, which a private person does not get (user, 2026-12-22) |
 | Buildings, land use, paths | OSM only | the FKB vectors are Norge digitalt; `wms.fkb` serves pictures only |
 | Point clouds | not settled | download lives behind `hoydedata.no/LaserServices` |
-| Permit notes | yes | Miljødirektoratet, Riksantikvaren (WFS), Geonorge kommuneinfo |
+| Permit notes | yes | Miljødirektoratet; counties and municipalities from the WFS `wfs.administrative_enheter`; Riksantikvaren not read |
 
 ## Services (probed)
 
@@ -67,7 +67,7 @@ Built and checked end to end on Frognerparken, Oslo (sprint map, UTM 32N):
 - A tiled TIFF whose tile byte counts (tag 325) are all 0 is an area without laser data and reads as no height.
 - Map CRS by centre longitude: UTM 32N below 12° E, 33N below 18° E, else 34N (UTM 35N is not in freemapper-core yet).
 - No orthophoto and no FKB: both need a GeoID account or a Norge digitalt licence (ADR 0274).
-- Still open: permit notes (Miljødirektoratet, Riksantikvaren, kommuneinfo), point clouds (`hoydedata.no`), the licence
+- Still open: point clouds (`hoydedata.no`), the licence
   wording of the height models, and the open land-use candidates (AR50, NVDB, SR16, Freda bygninger).
 
 ## Examples (2026-12-23)
