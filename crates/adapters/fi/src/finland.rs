@@ -23,6 +23,9 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
+use freemapper_adapter_api::pointcloud::{
+    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
+};
 use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
@@ -35,6 +38,7 @@ use geo::MapCoords;
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, GeoJson};
 
+use crate::cloud::NlsClouds;
 use crate::keyed::{KEY_ENV, KeyedFetcher};
 use crate::maastotiedot::FiCadastre;
 use crate::rasters::{FILES_HOST, NlsRasters, PROVIDER, TILES_HOST};
@@ -95,6 +99,7 @@ pub struct Finland {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
+    clouds: GuardedClouds,
     cadastre: FiCadastre,
     boundary: MultiPolygon<f64>,
 }
@@ -144,6 +149,11 @@ impl Finland {
             },
             rasters: GuardedRasters {
                 inner: NlsRasters::new(),
+                policy: policy.clone(),
+                key: password(),
+            },
+            clouds: GuardedClouds {
+                inner: NlsClouds::new(),
                 policy: policy.clone(),
                 key: password(),
             },
@@ -213,8 +223,58 @@ impl RegionAdapter for Finland {
         Some(&self.rasters)
     }
 
+    /// The laser point clouds of the survey, by map sheet (ADR 0278).
+    fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
+        Some(&self.clouds)
+    }
+
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         self.rasters.estimate(area, env)
+    }
+}
+
+/// The point clouds of the survey with every request held to the hosts of the adapter's policy
+/// and carrying the key.
+struct GuardedClouds {
+    inner: NlsClouds,
+    policy: UrlPolicy,
+    key: Option<Password>,
+}
+
+impl PointCloudBackend for GuardedClouds {
+    fn info(&self) -> &PointCloudInfo {
+        self.inner.info()
+    }
+
+    fn fetch(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        bbox: &BoundingBox,
+    ) -> Result<Vec<PointCloudTile>, AdapterError> {
+        let policed = PolicyFetcher::new(env.fetcher, &self.policy);
+        let keyed = KeyedFetcher::new(&policed, self.key.as_ref());
+        let mut guarded = AdapterEnv {
+            fetcher: &keyed,
+            regions: env.regions,
+            cache: env.cache,
+            mode: env.mode,
+            today: env.today,
+            skip_surface: env.skip_surface,
+            progress: &mut *env.progress,
+        };
+        self.inner.fetch(&mut guarded, bbox)
+    }
+
+    fn cached(
+        &self,
+        cache: &freemapper_adapter_api::cache::CacheDir,
+        record: &PointCloudRecord,
+    ) -> Option<std::path::PathBuf> {
+        self.inner.cached(cache, record)
+    }
+
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        self.inner.estimate(area, env)
     }
 }
 

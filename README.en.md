@@ -82,6 +82,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). Laser point clouds of the AHN for the vegetation and permit notes (Natura 2000, monuments, municipalities). [Manual](docs/manual/en.md#netherlands), [Examples](examples/international.en.md#netherlands) |
 | Denmark\* | preview | Schoolyard, sprint and forest maps with terrain model, surface model and orthophoto from Datafordeler. Needs a free API key (`FREEMAPPER_DK_TOKEN`). Buildings and land use from GeoDanmark, paths from OpenStreetMap, permit notes on Natura 2000 areas and ancient monuments, no point clouds yet. [Manual](docs/manual/en.md#denmark) |
 | Norway | usable | Schoolyard, sprint and forest maps with terrain and surface model from Kartverket (0.25 m, no key). Buildings, paths and land use from OpenStreetMap. No orthophoto, permit notes for protected areas, no point clouds yet. [Manual](docs/manual/en.md#norway) |
+| Finland\* | preview | Schoolyard, sprint and forest maps with terrain model (2 m) and orthophoto (25 cm) from the Maanmittauslaitos, in UTM 35N. Needs a free API key (`FREEMAPPER_FI_TOKEN`). Buildings and land use from the topographic database, vegetation from laser point clouds, paths from OpenStreetMap, no permit notes yet. [Manual](docs/manual/en.md#finland) |
 
 
 \* Limitations:
