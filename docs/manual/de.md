@@ -2522,9 +2522,9 @@ der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
 
 Eine Fläche muss ganz in einer Region liegen; eine, die zwei berührt, wird für die Raster abgelehnt und nennt sie. Die
 Gebäude einer Karte über Regionsgrenzen kommen aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
-nennt die Dienste (ADR 0280). Quellenangaben: „Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)“, „Source :
-UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) (MNT 2021-2022,
-orthophotos, PICC)“ und „© OpenStreetMap contributors, ODbL“. Noch nicht: Laser-Punktwolken, Genehmigungshinweise, Karten über
+nennt die Dienste (ADR 0280). Quellenangaben: „Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen“, „Source :
+UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) - MNT 2021-2022,
+orthophotos, PICC - https://geoportail.wallonie.be“ und „© OpenStreetMap contributors, ODbL“. Noch nicht: Laser-Punktwolken, Genehmigungshinweise, Karten über
 eine Regionsgrenze.
 
 ### Norwegen
@@ -2550,11 +2550,13 @@ Grenzen und Lücken:
   Höhe im Gebiet, bricht der Lauf ab und nennt das Modell.
 - Noch keine Punktwolken.
 - Genehmigungshinweise (`permits`): die Schutzgebiete (Nationalparks, Naturreservate, Landschaftsschutzgebiete und
-  weitere) der Naturvernområder des Miljødirektoratet, ohne Schlüssel und unter NLOD 2.0 (ADR 0275). Die Hinweise sagen
+  weitere) der Naturvernområder des Miljødirektoratet, ohne Schlüssel und unter NLOD 2.0 (ADR 0275), und die Fylker und
+  Kommunen des Kartengebiets mit ihrer Nummer, aus dem Dienst der Verwaltungseinheiten von Kartverket (CC BY 4.0, ADR 0275,
+  Nachtrag). Die Hinweise sagen
   außerdem, wie das Kulturminneloven Denkmäler schützt (archäologische Stätten vor 1537 und samische Stätten über
   100 Jahre, Sicherungszone 5 m), und bei einer Waldkarte, dass der Eigentümer einer Veranstaltung zustimmen muss.
   Die Denkmäler der Riksantikvaren liest freemapper nicht: ihre Bedingungen verlangen eine schriftliche Erlaubnis, bevor
-  die Daten weitergegeben werden. Gemeinden, vorgeschlagene Schutzgebiete und die Eigentümer des Waldes fehlen.
+  die Daten weitergegeben werden. Vorgeschlagene Schutzgebiete und die Eigentümer des Waldes fehlen.
 - Das Kartengebiet muss vollständig in Norwegen liegen.
 
 Quellenangabe: „Kilde: Kartverket (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Beispielkarten
