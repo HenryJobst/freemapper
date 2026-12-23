@@ -7,6 +7,7 @@
 //!
 //! Terms follow `docs/glossary.md`.
 
+pub mod cloud;
 pub mod finland;
 pub mod keyed;
 pub mod maastotiedot;

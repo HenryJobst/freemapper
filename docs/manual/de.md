@@ -2558,6 +2558,11 @@ Was jede Quelle liefert:
   keinen nDSM (siehe Grenzen).
 - **Luftbild.** Die Ebene `ortokuva` des offenen Kachel-Dienstes mit 25-cm-Zellen, auf dem Raster der Karte und ohne
   Umrechnung. Eine große Karte nimmt eine gröbere Stufe (höchstens 1600 Kacheln).
+- **Punktwolken.** Die Laserdaten (0,5 Punkte je m², LAZ) holt freemapper über denselben Dateidienst nach dem Blatt
+  der Karte (Blattschnitt 1:5000, 3 km × 3 km, etwa 5 MB je km²) und legt sie im Zwischenspeicher ab; aus ihnen
+  entsteht die Vegetation als Kandidat, wie in anderen Ländern. Ein Blatt ohne Daten (Meer) fehlt still. Die Punkte
+  liegen schon in ETRS-TM35FIN, es wird nichts umgerechnet. Ein nDSM gibt es weiterhin nicht, denn der NLS
+  veröffentlicht kein Oberflächenmodell.
 - **Gebäude und Landnutzung.** Die Topografische Datenbank (Maastotietokanta) des NLS über ihre OGC API Features.
   Gebäude sind die Sammlung `rakennus`; die Datenbank nennt die Nutzung nur als Code, also gilt jedes als Gebäude ohne
   bekannte Nutzung. Die Landnutzung kommt aus den Sammlungen für Moor und Sumpf (`suo`, `soistuma`), Seen und Flüsse
@@ -2568,15 +2573,15 @@ Was jede Quelle liefert:
 
 Grenzen und Lücken:
 
-- Noch keine Punktwolken (keine Vegetation aus Laserpunkten, kein nDSM) und noch keine Genehmigungshinweise:
-  `permits` lehnt ein Gebiet in Finnland ab.
+- Kein nDSM (der NLS hat kein Oberflächenmodell) und noch keine Genehmigungshinweise: `permits` lehnt ein Gebiet in
+  Finnland ab.
 - Der Umriss ist die Grenze aus OpenStreetMap mit etwa 1000 Punkten, mit Hoheitsgewässern und Åland; an den Grenzen
   ist er grob.
 - Das Kartengebiet muss vollständig in Finnland liegen.
 
 Quellenangabe: „Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap
 contributors, ODbL“. Der NLS hat den Wortlaut nicht bestätigt. Die [Quellenreferenz](../regions/finland-reference.md)
-nennt die Dienste (ADR 0276, 0277).
+nennt die Dienste (ADR 0276, 0277, 0278).
 
 ### Großbritannien
 
