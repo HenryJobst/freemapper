@@ -18,8 +18,8 @@ Norge digitalt data. `wms.fkb` serves them as pictures only.
   model `las_dom` of `wcs.hoyde-dom_somlos` (WCS 1.0.0, GeoTIFF, Float32, native 0.25 m grid). The server reprojects
   to the UTM zone of the map and resamples to the pixel count of the request, so a box of whole metres with that many
   pixels gives the 1 m grid of the area; nothing is warped in freemapper. Pieces of 1000 px.
-- A map lies in zone 32 (centre west of 12° E), 33 (to 18° E) or 34 (east of that). Zone 35 for eastern Finnmark is
-  not in freemapper-core yet; zone 34 holds there with a scale error under 0.3 %.
+- A map lies in zone 32 (centre west of 12° E), 33 (to 18° E), 34 (to 24° E) or 35 (east of that; see the addendum
+  of 2026-12-23 on zone 35).
 - Where no laser survey covers a box, the service answers a tiled TIFF whose tiles are all empty (byte count 0, 1135
   bytes for 100 × 100 px). That is read as no height. An area without any height is an error that names the model.
 - No orthophoto, no cadastre: buildings, land use and paths come from the OpenStreetMap extract
@@ -35,6 +35,14 @@ with values such as 5.7e29 or 1e22, below the old bound of 1e30, so the contour 
 cell now holds a height only between -1000 m and 4000 m (Norway lies between the fjord floors and 2469 m); anything
 else, like the huge no-data value, is no height. Two examples, the old town of Bergen (sprint) and the Nordmarka at
 Sognsvann in Oslo (forest), were built with this version.
+
+## Addendum 2026-12-23: land use from AR50 is not used
+
+The NIBIO `AR50` WFS is open (NLOD) but made for 1:50 000. In the Sognsvann example area it has 12 areas, 11 of them forest, with a vertex every 14 to 22 m, which is 3.8 mm on paper at 1:4000. OSM is finer, so AR50 would only move edges. The large-scale sources (`FKB-AR5`, `FKB-Arealbruk`, `DMK`) are Norge digitalt only, and SR16 is a WMS picture. Land use stays with OpenStreetMap; reopen this when NIBIO opens a large-scale vector service. Details in `docs/regions/norway-reference.md`.
+
+## Addendum 2026-12-23: zone 35 for eastern Finnmark
+
+A map with its centre east of 24° E lies in UTM 35N, the official zone there. freemapper-core has had `Crs::Utm35` since Finland, and the WCS of Kartverket serves `EPSG:25835` (one km² at Kirkenes gave 3 MB in 25835 and in 25834). The scale error in zone 34 would have stayed near 0.15 %, so the change is about matching what Norwegian tools expect, not about accuracy.
 
 ## Consequences
 

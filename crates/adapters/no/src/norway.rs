@@ -2,9 +2,8 @@
 
 //! The adapter `norway`: the country as one region. The outline is the boundary of Norway in
 //! OpenStreetMap (relation 2978650: the mainland, Svalbard and Jan Mayen, territorial waters
-//! included), simplified and embedded as GeoJSON in WGS 84. A map lies in UTM zone 32, 33 or 34
-//! by its centre (west of 12° E, up to 18° E, east of that; Finnmark east of 24° E stays in
-//! zone 34, where the scale error stays under 0.3 %). The terrain and surface model come from the
+//! included), simplified and embedded as GeoJSON in WGS 84. A map lies in UTM zone 32, 33, 34 or
+//! 35 by its centre (west of 12° E, up to 18° E, up to 24° E, east of that). The terrain and surface model come from the
 //! WCS of Kartverket, which reprojects to the zone; buildings, land use and paths from
 //! OpenStreetMap, since the FKB vectors are Norge digitalt data and the orthophoto needs a GeoID
 //! account.
@@ -77,8 +76,10 @@ fn zone(centre: LatLon) -> Crs {
         Crs::Utm32
     } else if centre.lon < 18.0 {
         Crs::Utm33
-    } else {
+    } else if centre.lon < 24.0 {
         Crs::Utm34
+    } else {
+        Crs::Utm35
     }
 }
 
@@ -321,7 +322,9 @@ mod tests {
             ((67.28, 14.40), Crs::Utm33),
             ((69.0, 17.99), Crs::Utm33),
             ((69.65, 18.0), Crs::Utm34),
-            ((69.73, 30.05), Crs::Utm34),
+            ((69.65, 23.99), Crs::Utm34),
+            ((69.65, 24.0), Crs::Utm35),
+            ((69.73, 30.05), Crs::Utm35),
         ] {
             assert_eq!(no.crs_for(LatLon { lat, lon }), crs, "{lon}");
         }
