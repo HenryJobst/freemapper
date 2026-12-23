@@ -132,6 +132,15 @@ The terrain and surface model (DHM, read onto a 1 m grid) and the orthophoto (12
 | <a href="denmark-christianshavn-sprint/preview.webp"><img src="denmark-christianshavn-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="denmark-christianshavn-sprint/denmark-christianshavn-sprint-training.pdf">PDF</a> · <a href="denmark-christianshavn-sprint/denmark-christianshavn-sprint-candidates.pdf">check print</a> · <a href="denmark-christianshavn-sprint/layers.en.md">layers</a> | Sprint 1:4000 | [Christianshavn](denmark-christianshavn-sprint/): the canal quarter of Copenhagen with the moat, the bastions of Christianshavn and dense buildings, 0.85 × 0.55 km | 1700 | 904 | 41 |
 | <a href="denmark-himmelbjerget-forest/preview.webp"><img src="denmark-himmelbjerget-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="denmark-himmelbjerget-forest/denmark-himmelbjerget-forest-training.pdf">PDF</a> · <a href="denmark-himmelbjerget-forest/denmark-himmelbjerget-forest-candidates.pdf">check print</a> · <a href="denmark-himmelbjerget-forest/layers.en.md">layers</a> | Forest 1:10 000 | [Himmelbjerget](denmark-himmelbjerget-forest/): steep hills at the Julsø with a lookout tower, streams and many paths, 1.2 × 0.9 km | 256 | 633 | 34 |
 
+## Finland
+
+The terrain model (2 m, read onto a 1 m grid), the orthophoto (25 cm), the buildings, the land use and the laser points come from the National Land Survey (Maanmittauslaitos); paths and woodland come from OpenStreetMap. The service has no surface model, so the vegetation is a candidate from the laser points on a layer of its own. Both examples carry the permit notes (`permits.md`).
+
+| Preview | Kind | Area | Map objects | Candidates | Symbols |
+|---|---|---|---:|---:|---:|
+| <a href="finland-porvoo-sprint/preview.webp"><img src="finland-porvoo-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="finland-porvoo-sprint/finland-porvoo-sprint-training.pdf">PDF</a> · <a href="finland-porvoo-sprint/finland-porvoo-sprint-candidates.pdf">check print</a> · <a href="finland-porvoo-sprint/layers.en.md">layers</a> | Sprint 1:4000 | [Porvoo](finland-porvoo-sprint/): the old town of Porvoo with the river, the wooden houses on the slope and the cathedral hill, 0.6 × 0.6 km | 939 | 1142 | 38 |
+| <a href="finland-nuuksio-forest/preview.webp"><img src="finland-nuuksio-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="finland-nuuksio-forest/finland-nuuksio-forest-training.pdf">PDF</a> · <a href="finland-nuuksio-forest/finland-nuuksio-forest-candidates.pdf">check print</a> · <a href="finland-nuuksio-forest/layers.en.md">layers</a> | Forest 1:15 000 | [Nuuksio](finland-nuuksio-forest/): lakes, rock ridges and paths in the national park forest near Haukkalampi, 1.4 × 1.4 km | 353 | 784 | 33 |
+
 ## Norway
 
 Terrain and surface model (0.25 m, read onto a 1 m grid) come from Kartverket, buildings, paths and land use from OpenStreetMap. There is no orthophoto, because Norge i bilder needs a GeoID account, and no laser points yet. The forest therefore carries only the vegetation OpenStreetMap knows.

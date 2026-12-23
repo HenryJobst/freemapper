@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "created": "2026-12-23",
+  "map_kind": "forest",
+  "area_m2": 2000872.644230727,
+  "admin": [],
+  "protected": [],
+  "osm_protected": [],
+  "operators": [],
+  "hints": [
+    {
+      "key": "permits-hint-protected-areas-fi",
+      "args": {}
+    },
+    {
+      "key": "permits-hint-forest-fi",
+      "args": {}
+    }
+  ],
+  "sources": [
+    {
+      "id": "osm",
+      "state": "read",
+      "fetched": "2026-12-21",
+      "reason": null,
+      "credit": "© OpenStreetMap contributors, ODbL"
+    }
+  ],
+  "regional": [
+    {
+      "adapter": "finland",
+      "monuments": {
+        "total": 0,
+        "groups": [],
+        "links_left": 0
+      },
+      "protected_objects": [
+        {
+          "kind": "natura2000-fi",
+          "name": "Nuuksio",
+          "citation": null,
+          "count": 2,
+          "percent": 100.0,
+          "at_edge": false
+        },
+        {
+          "kind": "protected-area-fi",
+          "name": "Nuuksion kansallispuisto",
+          "citation": null,
+          "count": 1,
+          "percent": 98.8,
+          "at_edge": false
+        }
+      ],
+      "sources": [
+        {
+          "source": {
+            "key": "syke-suojelualueet",
+            "label": {
+              "en": "Finnish Environment Institute (protected areas)",
+              "de": "Finnisches Umweltinstitut Syke (Schutzgebiete)"
+            },
+            "what": {
+              "en": "Natura 2000 areas, nature reserves of the State and of private land and wilderness areas",
+              "de": "Natura-2000-Gebiete, Naturschutzgebiete des Staates und privater Flächen und Wildnisgebiete"
+            },
+            "credit": "Lähde: Suomen ympäristökeskus (CC BY 4.0)",
+            "gaps": {
+              "en": "the national parks and nature reserves are in the layer of the State's land only where the register holds them; the municipalities, the landscape protection and the owners of forest (Metsähallitus and private) are not in this source",
+              "de": "die Nationalparks und Naturschutzgebiete stehen nur dort in der Ebene der Staatsflächen, wo das Register sie führt; die Gemeinden, der Landschaftsschutz und die Waldeigentümer (Metsähallitus und Private) stehen nicht in dieser Quelle"
+            },
+            "sections": [
+              "protected-objects"
+            ],
+            "country": "fi"
+          },
+          "status": {
+            "id": "syke-suojelualueet",
+            "state": "read",
+            "fetched": "2026-12-23",
+            "reason": null,
+            "credit": "Lähde: Suomen ympäristökeskus (CC BY 4.0)"
+          }
+        },
+        {
+          "source": {
+            "key": "mv-kulttuuriperinto",
+            "label": {
+              "en": "Finnish Heritage Agency (protected cultural heritage)",
+              "de": "Museovirasto (geschütztes Kulturerbe)"
+            },
+            "what": {
+              "en": "ancient monuments, nationally significant built cultural environments (RKY), World Heritage sites and protected buildings",
+              "de": "Bodendenkmäler, national bedeutende Kulturumgebungen (RKY), Welterbestätten und geschützte Gebäude"
+            },
+            "credit": "Lähde: Museovirasto (CC BY 4.0)",
+            "gaps": {
+              "en": "buildings protected by a plan of the municipality, regional and local heritage and the finds that are not registered are not in this source; at most 10 000 objects of one layer are read",
+              "de": "durch einen Plan der Gemeinde geschützte Gebäude, regionales und örtliches Erbe und nicht erfasste Funde stehen nicht in dieser Quelle; von einer Ebene werden höchstens 10 000 Objekte gelesen"
+            },
+            "sections": [
+              "monuments"
+            ],
+            "country": "fi"
+          },
+          "status": {
+            "id": "mv-kulttuuriperinto",
+            "state": "read",
+            "fetched": "2026-12-23",
+            "reason": null,
+            "credit": "Lähde: Museovirasto (CC BY 4.0)"
+          }
+        }
+      ]
+    }
+  ]
+}

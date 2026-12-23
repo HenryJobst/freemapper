@@ -2613,7 +2613,7 @@ Grenzen und Lücken:
 
 Quellenangabe: „Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap
 contributors, ODbL“. Der NLS hat den Wortlaut nicht bestätigt. Die [Quellenreferenz](../regions/finland-reference.md)
-nennt die Dienste (ADR 0276, 0277, 0278, 0279).
+nennt die Dienste (ADR 0276, 0277, 0278, 0279). Beispiele: [Porvoo](../../examples/finland-porvoo-sprint/) (Sprint) und [Nuuksio](../../examples/finland-nuuksio-forest/) (Wald), siehe [Beispiele außerhalb Deutschlands](../../examples/international.md#finnland).
 
 ### Großbritannien
 

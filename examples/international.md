@@ -132,6 +132,15 @@ Höhenmodell und Oberflächenmodell (DHM, auf ein 1-m-Gitter gelesen) und Luftbi
 | <a href="denmark-christianshavn-sprint/preview.webp"><img src="denmark-christianshavn-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="denmark-christianshavn-sprint/denmark-christianshavn-sprint-training.pdf">PDF</a> · <a href="denmark-christianshavn-sprint/denmark-christianshavn-sprint-candidates.pdf">Prüfdruck</a> · <a href="denmark-christianshavn-sprint/layers.md">Layer</a> | Sprint 1:4000 | [Christianshavn](denmark-christianshavn-sprint/): Kopenhagens Kanalviertel mit dem Wallgraben, den Bastionen von Christianshavn und dichter Bebauung, 0,85 × 0,55 km | 1700 | 904 | 41 |
 | <a href="denmark-himmelbjerget-forest/preview.webp"><img src="denmark-himmelbjerget-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="denmark-himmelbjerget-forest/denmark-himmelbjerget-forest-training.pdf">PDF</a> · <a href="denmark-himmelbjerget-forest/denmark-himmelbjerget-forest-candidates.pdf">Prüfdruck</a> · <a href="denmark-himmelbjerget-forest/layers.md">Layer</a> | Wald 1:10 000 | [Himmelbjerget](denmark-himmelbjerget-forest/): steile Hügel am Julsø mit Aussichtsturm, Bächen und vielen Wegen, 1,2 × 0,9 km | 256 | 633 | 34 |
 
+## Finnland
+
+Höhenmodell (2 m, auf ein 1-m-Gitter gelesen), Luftbild (25 cm), Gebäude, Landnutzung und Laserpunkte kommen vom Maanmittauslaitos (Landesvermessung Finnlands), Wege und Wald aus OpenStreetMap. Der Dienst hat kein Oberflächenmodell, die Vegetation steht deshalb als Kandidat aus den Laserpunkten auf einer eigenen Ebene. Die Hinweise zu Genehmigungen (`permits.md`) liegen bei beiden Beispielen.
+
+| Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
+|---|---|---|---:|---:|---:|
+| <a href="finland-porvoo-sprint/preview.webp"><img src="finland-porvoo-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="finland-porvoo-sprint/finland-porvoo-sprint-training.pdf">PDF</a> · <a href="finland-porvoo-sprint/finland-porvoo-sprint-candidates.pdf">Prüfdruck</a> · <a href="finland-porvoo-sprint/layers.md">Layer</a> | Sprint 1:4000 | [Porvoo](finland-porvoo-sprint/): die Altstadt von Porvoo mit dem Fluss, der Holzbebauung am Hang und dem Domberg, 0,6 × 0,6 km | 939 | 1142 | 38 |
+| <a href="finland-nuuksio-forest/preview.webp"><img src="finland-nuuksio-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="finland-nuuksio-forest/finland-nuuksio-forest-training.pdf">PDF</a> · <a href="finland-nuuksio-forest/finland-nuuksio-forest-candidates.pdf">Prüfdruck</a> · <a href="finland-nuuksio-forest/layers.md">Layer</a> | Wald 1:15 000 | [Nuuksio](finland-nuuksio-forest/): Seen, Felsrücken und Wege im Nationalparkwald bei Haukkalampi, 1,4 × 1,4 km | 353 | 784 | 33 |
+
 ## Norwegen
 
 Höhenmodell und Oberflächenmodell (0,25 m, auf ein 1-m-Gitter gelesen) kommen von Kartverket, Gebäude, Wege und Landnutzung aus OpenStreetMap. Ein Luftbild gibt es nicht, weil Norge i bilder ein GeoID-Konto verlangt, und Laserpunkte noch nicht. Der Wald trägt deshalb nur den Bewuchs, den OpenStreetMap kennt.
