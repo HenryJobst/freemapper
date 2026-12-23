@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "created": "2026-12-23",
+  "created": "2026-12-24",
   "map_kind": "forest",
   "area_m2": 2000872.644230727,
   "admin": [],
@@ -77,7 +77,7 @@
           "status": {
             "id": "syke-suojelualueet",
             "state": "read",
-            "fetched": "2026-12-23",
+            "fetched": "2026-12-24",
             "reason": null,
             "credit": "Lähde: Suomen ympäristökeskus (CC BY 4.0)"
           }
@@ -106,7 +106,7 @@
           "status": {
             "id": "mv-kulttuuriperinto",
             "state": "read",
-            "fetched": "2026-12-23",
+            "fetched": "2026-12-24",
             "reason": null,
             "credit": "Lähde: Museovirasto (CC BY 4.0)"
           }

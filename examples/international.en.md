@@ -134,7 +134,7 @@ The terrain and surface model (DHM, read onto a 1 m grid) and the orthophoto (12
 
 ## Finland
 
-The terrain model (2 m, read onto a 1 m grid), the orthophoto (25 cm), the buildings, the land use and the laser points come from the National Land Survey (Maanmittauslaitos); paths and woodland come from OpenStreetMap. The service has no surface model, so the vegetation is a candidate from the laser points on a layer of its own. Both examples carry the permit notes (`permits.md`).
+The terrain model (2 m, read onto a 1 m grid), the orthophoto (25 cm), the buildings, the land use and the laser points come from the National Land Survey (Maanmittauslaitos); paths and woodland come from OpenStreetMap. The service has no surface model; the highest laser point per cell stands for it and gives the nDSM, and the vegetation is a candidate from the laser points on a layer of its own. Both examples carry the permit notes (`permits.md`).
 
 | Preview | Kind | Area | Map objects | Candidates | Symbols |
 |---|---|---|---:|---:|---:|

@@ -1,4 +1,4 @@
 © OpenStreetMap contributors, ODbL
-Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0), 2026-12-23
+Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0), 2026-12-24
 
 Created with freemapper – https://github.com/HenryJobst/freemapper

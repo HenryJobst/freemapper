@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map xmlns="http://openorienteering.org/apps/mapper/xml/v2" version="9">
 <notes>© OpenStreetMap contributors, ODbL
-Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0), 2026-12-23
+Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0), 2026-12-24
 Created with freemapper – https://github.com/HenryJobst/freemapper</notes>
 <georeferencing scale="4000" grid_scale_factor="0.999666" auxiliary_scale_factor="1" declination="10.85" grivation="12.01">
 <projected_crs id="EPSG"><spec language="PROJ.4">+init=epsg:25835</spec><parameter>25835</parameter><ref_point x="426387.753" y="6696121.018"/></projected_crs>
@@ -1460,14 +1460,15 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <object type="4" symbol="187" h_align="1" v_align="0"><tags><t k="freemapper:source">sheet</t><t k="freemapper:sheet">scale-bar</t></tags><coords count="1">-60133 130622;</coords><text>200</text></object>
 <object type="4" symbol="187" h_align="0" v_align="0"><tags><t k="freemapper:source">sheet</t><t k="freemapper:sheet">scale-bar</t></tags><coords count="1">-58633 133122;</coords><text>m</text></object>
 <object type="4" symbol="187" h_align="0" v_align="0"><tags><t k="freemapper:source">sheet</t></tags><coords count="1">-110133 139122;</coords><text>© OpenStreetMap-Mitwirkende, ODbL</text></object>
-<object type="4" symbol="187" h_align="0" v_align="0"><tags><t k="freemapper:source">sheet</t></tags><coords count="1">-110133 141622;</coords><text>Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0), 2026-12-23</text></object>
+<object type="4" symbol="187" h_align="0" v_align="0"><tags><t k="freemapper:source">sheet</t></tags><coords count="1">-110133 141622;</coords><text>Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0), 2026-12-24</text></object>
 <object type="4" symbol="187" h_align="0" v_align="0"><tags><t k="freemapper:source">sheet</t></tags><coords count="1">-110133 144122;</coords><text>Erstellt mit freemapper – https://github.com/HenryJobst/freemapper</text></object>
 </objects></part>
 </parts>
-<templates count="12" first_front_template="4">
+<templates count="13" first_front_template="5">
 <template type="TemplateImage" open="true" name="orthophoto.jpg" path="templates/orthophoto.jpg" relpath="templates/orthophoto.jpg" georef="true"><crs_spec>+init=epsg:25835</crs_spec></template>
 <template type="TemplateImage" open="true" name="hillshade.png" path="templates/hillshade.png" relpath="templates/hillshade.png" georef="true"><crs_spec>+init=epsg:25835</crs_spec></template>
 <template type="TemplateImage" open="true" name="slope.png" path="templates/slope.png" relpath="templates/slope.png" georef="true"><crs_spec>+init=epsg:25835</crs_spec></template>
+<template type="TemplateImage" open="true" name="ndsm.png" path="templates/ndsm.png" relpath="templates/ndsm.png" georef="true"><crs_spec>+init=epsg:25835</crs_spec></template>
 <template type="TemplateImage" open="true" name="relief.png" path="templates/relief.png" relpath="templates/relief.png" georef="true"><crs_spec>+init=epsg:25835</crs_spec></template>
 <template type="TemplateMap" open="true" name="candidates-terrain.omap" path="templates/candidates-terrain.omap" relpath="templates/candidates-terrain.omap" georef="true"></template>
 <template type="TemplateMap" open="true" name="candidates-water.omap" path="templates/candidates-water.omap" relpath="templates/candidates-water.omap" georef="true"></template>
@@ -1481,7 +1482,7 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 </templates>
 <view>
 <grid color="#646464" display="0" alignment="0" additional_rotation="0" unit="1" h_spacing="500" v_spacing="500" h_offset="0" v_offset="0" snapping_enabled="true"/>
-<map_view zoom="1" position_x="0" position_y="0"><map opacity="1" visible="true"/><templates count="12"><ref template="0" visible="true" opacity="1"/><ref template="1" visible="false" opacity="0.5"/><ref template="2" visible="false" opacity="0.5"/><ref template="3" visible="false" opacity="0.5"/><ref template="4" visible="false" opacity="0.7"/><ref template="5" visible="false" opacity="0.7"/><ref template="6" visible="false" opacity="0.7"/><ref template="7" visible="false" opacity="0.7"/><ref template="8" visible="false" opacity="0.7"/><ref template="9" visible="false" opacity="0.7"/><ref template="10" visible="false" opacity="0.7"/><ref template="11" visible="false" opacity="0.7"/></templates></map_view>
+<map_view zoom="1" position_x="0" position_y="0"><map opacity="1" visible="true"/><templates count="13"><ref template="0" visible="true" opacity="1"/><ref template="1" visible="false" opacity="0.5"/><ref template="2" visible="false" opacity="0.5"/><ref template="3" visible="false" opacity="0.6"/><ref template="4" visible="false" opacity="0.5"/><ref template="5" visible="false" opacity="0.7"/><ref template="6" visible="false" opacity="0.7"/><ref template="7" visible="false" opacity="0.7"/><ref template="8" visible="false" opacity="0.7"/><ref template="9" visible="false" opacity="0.7"/><ref template="10" visible="false" opacity="0.7"/><ref template="11" visible="false" opacity="0.7"/><ref template="12" visible="false" opacity="0.7"/></templates></map_view>
 </view>
 </barrier>
 </map>
