@@ -2467,14 +2467,14 @@ What each source gives:
 
 - **Terrain.** freemapper gets the elevation model of 2 m (made from laser data) through the file service: a job that
   is ready after a few seconds. It reads the model bilinear onto the 1 m grid of the map. An area may have at most
-  100 km². Where it has no height, such as the sea, it stays empty. There is no surface model, so no nDSM either (see
-  the limits).
+  100 km². Where it has no height, such as the sea, it stays empty. There is no surface model; the nDSM comes from the
+  laser points (see below).
 - **Orthophoto.** The layer `ortokuva` of the open tile service with 25 cm cells, on the grid of the map and without a
   conversion. A large map takes a coarser zoom (at most 1600 tiles).
 - **Point clouds.** freemapper gets the laser data (0.5 points per m², LAZ) from the same file service by the sheet of
   the map (sheet grid 1:5000, 3 km by 3 km, about 5 MB per km²) and keeps them in the cache; the vegetation candidate
   comes from them, as in other countries. A sheet without data (the sea) is left out without a message. The points are
-  in ETRS-TM35FIN already, so nothing is converted. There is still no nDSM, because the NLS publishes no surface model.
+  in ETRS-TM35FIN already, so nothing is converted. The NLS publishes no surface model, so the highest point per cell stands for the surface and gives the nDSM, as in Sweden (ADR 0282). Without point clouds (`vegetation=off`) there is no nDSM.
 - **Buildings and land use.** The topographic database (Maastotietokanta) of the NLS, through its OGC API Features.
   Buildings are the collection `rakennus`; the database tells their use only as a code, so each is a building of no
   known use. Land use comes from the collections for bog and marsh (`suo`, `soistuma`), lakes and rivers as areas
@@ -2490,7 +2490,7 @@ What each source gives:
 
 Limits and gaps:
 
-- No nDSM (the NLS has no surface model).
+- The nDSM comes from the laser points, not from a surface model; with thin points (0.5 per m²) it is coarser than elsewhere.
 - The permit notes name no municipality: the municipal boundaries of the NLS need the key, and the key goes only to
   the services of the NLS. Not in the data: the owners of forest (Metsähallitus and private), landscape protection,
   buildings protected by a plan of the municipality and regional heritage.
