@@ -2522,7 +2522,7 @@ der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
 
 Eine Fläche muss ganz in einer Region liegen; eine, die zwei berührt, wird für die Raster abgelehnt und nennt sie. Die
 Gebäude einer Karte über Regionsgrenzen kommen aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
-nennt die Dienste (ADR 0276). Quellenangaben: „Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)“, „Source :
+nennt die Dienste (ADR 0280). Quellenangaben: „Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)“, „Source :
 UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) (MNT 2021-2022,
 orthophotos, PICC)“ und „© OpenStreetMap contributors, ODbL“. Noch nicht: Laser-Punktwolken, Genehmigungshinweise, Karten über
 eine Regionsgrenze.
