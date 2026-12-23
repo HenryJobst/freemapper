@@ -7,8 +7,8 @@
 //! as the National Land Survey publishes its data: the east of the country lies in zone 36 and
 //! the south-west in zone 34, where zone 35 stays valid (the scale error stays under 0.1 % up to
 //! 6° from the central meridian and under 0.2 % beyond). The rasters come from the National Land
-//! Survey with the API key of the person ([`crate::keyed`]); buildings and paths from
-//! OpenStreetMap.
+//! Survey with the API key of the person ([`crate::keyed`]); buildings and land use from
+//! its topographic database; paths from OpenStreetMap.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -36,6 +36,7 @@ use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, GeoJson};
 
 use crate::keyed::{KEY_ENV, KeyedFetcher};
+use crate::maastotiedot::FiCadastre;
 use crate::rasters::{FILES_HOST, NlsRasters, PROVIDER, TILES_HOST};
 
 /// The id of the adapter.
@@ -94,6 +95,7 @@ pub struct Finland {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
+    cadastre: FiCadastre,
     boundary: MultiPolygon<f64>,
 }
 
@@ -126,7 +128,8 @@ impl Finland {
                 },
                 crs: Crs::Utm35,
                 country: Country::Fi,
-                // The rasters of the National Land Survey; buildings and paths from OpenStreetMap.
+                // The rasters, the buildings and the land use of the National Land Survey; paths
+                // from OpenStreetMap.
                 coverage: Coverage::Full,
                 object_id_prefix: None,
                 osm: vec![extract_info(&outline)],
@@ -141,6 +144,10 @@ impl Finland {
             },
             rasters: GuardedRasters {
                 inner: NlsRasters::new(),
+                policy: policy.clone(),
+                key: password(),
+            },
+            cadastre: FiCadastre {
                 policy: policy.clone(),
                 key: password(),
             },
@@ -171,13 +178,14 @@ impl RegionAdapter for Finland {
         Crs::Utm35
     }
 
-    /// No cadastre: the buildings and the land use come from OpenStreetMap.
+    /// The buildings and the land use of the topographic database.
     fn alkis(&self) -> Option<&dyn AlkisSource> {
-        None
+        Some(&self.cadastre)
     }
 
-    /// The buildings come from the OSM extract until the topographic database is read.
-    fn buildings_from_osm(&self) -> bool {
+    /// A service that does not answer, or a key the service refuses, still gets a map, with the
+    /// buildings of OpenStreetMap.
+    fn buildings_fall_back_to_osm(&self) -> bool {
         true
     }
 
@@ -194,6 +202,7 @@ impl RegionAdapter for Finland {
             .into_iter()
             .flatten()
             .flatten()
+            .chain(used.alkis_fetches(FINLAND))
             .max()
             .map(|day| CreditLine::new(format!("{CREDIT}, {day}")))
             .into_iter()
@@ -365,8 +374,9 @@ mod tests {
         assert_eq!(fi.info().country, Country::Fi);
         assert_eq!(fi.info().names.de, "Finnland");
         assert_eq!(fi.declared().unwrap().hosts.len(), 2);
-        assert!(fi.buildings_from_osm());
-        assert!(fi.alkis().is_none());
+        assert!(!fi.buildings_from_osm());
+        assert!(fi.buildings_fall_back_to_osm());
+        assert!(fi.alkis().is_some());
         assert_eq!(fi.rasters().unwrap().provider().id.as_str(), "nls");
         assert!(fi.info().preview.is_none());
     }
@@ -442,6 +452,108 @@ mod tests {
         let mut registry = Registry::default();
         register_with_hosts(&mut registry, &BTreeMap::new()).unwrap();
         assert!(register_with_hosts(&mut registry, &BTreeMap::new()).is_err());
+    }
+
+    #[test]
+    fn the_credit_counts_the_day_of_the_cadastre_too() {
+        use freemapper_adapter_api::credit::AlkisUse;
+        let fi = Finland::with_key(&[], None);
+        let day = |d| chrono::NaiveDate::from_ymd_opt(2026, 12, d).unwrap();
+        let line = |regions: Vec<AdapterId>| -> Vec<String> {
+            let used = UsedSources {
+                alkis: vec![AlkisUse {
+                    regions,
+                    fetched: day(23),
+                }],
+                ..UsedSources::default()
+            };
+            fi.attribution(&used).into_iter().map(|l| l.text).collect()
+        };
+        assert_eq!(
+            line(vec![AdapterId::built_in(FINLAND)]),
+            ["Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0), 2026-12-23"]
+        );
+        assert!(line(vec![AdapterId::built_in("denmark")]).is_empty());
+    }
+
+    /// The cadastre asks the topographic database with the key, holds to the hosts of the policy
+    /// and says what is missing without a key; its errors do not repeat the key.
+    #[test]
+    fn the_cadastre_sends_the_key_and_stays_on_its_hosts() {
+        use freemapper_adapter_api::alkis::FetchArea;
+        use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::fetch::FetchMode;
+        const KEY: &str = "k3y-of-the-person";
+        const API: &str = "https://avoin-paikkatieto.maanmittauslaitos.fi/maastotiedot/features/v1";
+        let scratch = tempfile::tempdir().unwrap();
+        let regions = Registry::default();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let area = FetchArea::new(
+            BoundingBox {
+                min_e: 385_000.0,
+                min_n: 6_672_000.0,
+                max_e: 385_200.0,
+                max_n: 6_672_200.0,
+            },
+            Crs::Utm35,
+        );
+        let ask = |fetcher: &MapFetcher, key: Option<&str>, buildings: bool| {
+            let mut progress = |_| {};
+            let mut env = AdapterEnv {
+                fetcher,
+                regions: &regions,
+                cache: &cache,
+                mode: FetchMode::Online,
+                today: chrono::NaiveDate::from_ymd_opt(2026, 12, 23).unwrap(),
+                skip_surface: false,
+                progress: &mut progress,
+            };
+            let fi = Finland::with_key(&[], key.map(str::to_string));
+            let cadastre = fi.alkis().unwrap();
+            if buildings {
+                cadastre.buildings(&mut env, &area)
+            } else {
+                cadastre.land_use(&mut env, &area)
+            }
+        };
+        let empty = br#"{"type": "FeatureCollection", "features": []}"#.to_vec();
+
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(API, empty.clone());
+        let part = ask(&fetcher, Some(KEY), true).unwrap();
+        assert!(part.features.is_empty());
+        assert_eq!(part.crs, Crs::Utm35);
+        let asked = fetcher.log.borrow().clone();
+        assert_eq!(asked.len(), 1);
+        assert!(
+            asked[0].contains("/collections/rakennus/items?"),
+            "{asked:?}"
+        );
+        assert!(asked[0].ends_with(KEY), "{asked:?}");
+
+        // The land use asks every collection, each with the key.
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(API, empty);
+        let part = ask(&fetcher, Some(KEY), false).unwrap();
+        assert!(part.features.is_empty());
+        assert_eq!(part.crs, Crs::Utm35);
+        let asked = fetcher.log.borrow().clone();
+        assert_eq!(asked.len(), crate::maastotiedot::LAND_COLLECTIONS.len());
+        assert!(asked.iter().all(|u| u.ends_with(KEY)));
+
+        // Without a key nothing is asked, and the error names the variable.
+        for buildings in [true, false] {
+            let fetcher = MapFetcher::default();
+            let error = ask(&fetcher, None, buildings).unwrap_err();
+            assert!(error.to_string().contains("FREEMAPPER_FI_TOKEN"), "{error}");
+            assert!(fetcher.log.borrow().is_empty());
+        }
+
+        // A service that fails does not give the key back in its error.
+        let fetcher = MapFetcher::default();
+        fetcher.failing.borrow_mut().push(API.to_string());
+        let error = ask(&fetcher, Some(KEY), true).unwrap_err();
+        assert!(!format!("{error} {error:?}").contains(KEY));
     }
 
     /// The error of a raster fetch with `key`.

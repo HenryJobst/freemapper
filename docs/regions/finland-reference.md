@@ -43,7 +43,21 @@ and zoom 0 has 8192 m per pixel, so zoom 15 has 0.25 m and zoom 16 answers `404`
 
 ## What follows for the build
 
-- Stage 1 (ADR 0276): terrain and orthophoto. Stage 2: buildings and land use from `maastotiedot`. Stage 3: laser
+- Stage 1 (ADR 0276): terrain and orthophoto. Stage 2 (ADR 0277): buildings and land use from `maastotiedot`. Stage 3: laser
   point clouds. Stage 4: permit notes. Stage 5: examples and publication.
 - Hosts to name: `avoin-paikkatieto.maanmittauslaitos.fi`, `avoin-karttakuva.maanmittauslaitos.fi`,
   `download.geofabrik.de`.
+
+## Stage 2: the topographic database (checked 2026-12-23)
+
+- `GET https://avoin-paikkatieto.maanmittauslaitos.fi/maastotiedot/features/v1/collections/<name>/items` with
+  `f=json`, `limit`, `bbox=minE,minN,maxE,maxN`, `bbox-crs` and `crs` as
+  `http://www.opengis.net/def/crs/EPSG/0/3067`. `Accept: application/geo+json` gives 406; use `f=json`.
+- The answer is a FeatureCollection in EPSG:3067 with `links` (`self`, `alternate`, `next`). The `next` link repeats the
+  request with the key in it; its `next=` token is the cursor. There is no `numberMatched`.
+- `rakennus` (buildings): polygons with `mtk_id`, `kohdeluokka` (42212, 42222 and others), `kayttotarkoitus` (a code),
+  `kerrosluku`, `korkeusarvo`.
+- Areas of land: `suo`, `soistuma`, `jarvi`, `virtavesialue`, `kallioalue` (`kohdeluokka` 34100), `kivikko`,
+  `hietikko`, `maatalousmaa` (32612), `niitty`, `hautausmaa`, `urheilujavirkistysalue` (33100), `puisto`. Every feature
+  has `mtk_id`, `sijaintitarkkuus`, `aineistolahde`, `alkupvm`, `kohderyhma`, `kohdeluokka`.
+- No forest collection: `metsamaankasvillisuus` and `metsamaanmuokkaus` are details of forest land, not its area.

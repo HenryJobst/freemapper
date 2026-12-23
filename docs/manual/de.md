@@ -2539,9 +2539,9 @@ Quellenangabe: „Kilde: Kartverket“ mit dem Tag des Abrufs und „© OpenStre
 
 ### Finnland
 
-Finnland ist eine Vorschau: Gelände und Luftbild kommen vom Maanmittauslaitos (Landesvermessung Finnlands, NLS).
-Gebäude, Landnutzung und Wege kommen aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes (etwa
-780 MB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 35N. Das ist dieselbe Projektion wie ETRS-TM35FIN
+Finnland ist eine Vorschau: Gelände, Luftbild, Gebäude und Landnutzung kommen vom Maanmittauslaitos (Landesvermessung Finnlands, NLS).
+Gebäude und Landnutzung kommen aus der Topografischen Datenbank des NLS, Wege aus OpenStreetMap; freemapper lädt dafür
+einmal den Auszug des Landes (etwa 780 MB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 35N. Das ist dieselbe Projektion wie ETRS-TM35FIN
 (EPSG:3067), in der der NLS veröffentlicht. Im Osten und im Südwesten läge UTM 36N oder 34N näher; der Maßstabsfehler
 bleibt unter 0,2 %.
 
@@ -2558,19 +2558,25 @@ Was jede Quelle liefert:
   keinen nDSM (siehe Grenzen).
 - **Luftbild.** Die Ebene `ortokuva` des offenen Kachel-Dienstes mit 25-cm-Zellen, auf dem Raster der Karte und ohne
   Umrechnung. Eine große Karte nimmt eine gröbere Stufe (höchstens 1600 Kacheln).
+- **Gebäude und Landnutzung.** Die Topografische Datenbank (Maastotietokanta) des NLS über ihre OGC API Features.
+  Gebäude sind die Sammlung `rakennus`; die Datenbank nennt die Nutzung nur als Code, also gilt jedes als Gebäude ohne
+  bekannte Nutzung. Die Landnutzung kommt aus den Sammlungen für Moor und Sumpf (`suo`, `soistuma`), Seen und Flüsse
+  als Flächen (`jarvi`, `virtavesialue`), Fels, Blockfelder und Sand (`kallioalue`, `kivikko`, `hietikko`), Äcker und
+  Wiesen (`maatalousmaa`, `niitty`), Friedhöfe, Sport- und Erholungsflächen und Parks. Die Datenbank hat keine
+  Waldfläche: der Wald der Karte kommt aus OpenStreetMap. Antwortet der Dienst nicht oder lehnt er den Schlüssel ab,
+  warnt der Lauf und nimmt die Gebäude aus OpenStreetMap.
 
 Grenzen und Lücken:
 
 - Noch keine Punktwolken (keine Vegetation aus Laserpunkten, kein nDSM) und noch keine Genehmigungshinweise:
   `permits` lehnt ein Gebiet in Finnland ab.
-- Gebäude und Landnutzung kommen aus OpenStreetMap; die Topografische Datenbank des NLS wird noch nicht gelesen.
 - Der Umriss ist die Grenze aus OpenStreetMap mit etwa 1000 Punkten, mit Hoheitsgewässern und Åland; an den Grenzen
   ist er grob.
 - Das Kartengebiet muss vollständig in Finnland liegen.
 
 Quellenangabe: „Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap
 contributors, ODbL“. Der NLS hat den Wortlaut nicht bestätigt. Die [Quellenreferenz](../regions/finland-reference.md)
-nennt die Dienste (ADR 0276).
+nennt die Dienste (ADR 0276, 0277).
 
 ### Großbritannien
 

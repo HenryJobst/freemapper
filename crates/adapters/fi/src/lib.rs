@@ -9,6 +9,7 @@
 
 pub mod finland;
 pub mod keyed;
+pub mod maastotiedot;
 pub mod rasters;
 
 pub use finland::{register, register_with_hosts, register_with_key};

@@ -79,8 +79,9 @@ areas of the Miljøstyrelsen and the protected ancient monuments of the Slots- o
 [source reference](docs/regions/denmark-reference.md) names the services.
 
 Finland is a preview, maps in UTM 35N (the projection of ETRS-TM35FIN): the terrain model (2 m, read onto a 1 m grid)
-and the orthophoto (25 cm) from the National Land Survey (Maanmittauslaitos), buildings, land use and paths from the
-OpenStreetMap extract of the country (780 MB). It needs a free NLS API key in the environment variable
+and the orthophoto (25 cm), the buildings and the land use (no forest areas: the wood comes from OpenStreetMap) from the National Land Survey
+(Maanmittauslaitos), paths from the OpenStreetMap extract of the country (780 MB); without an answer of the building service
+the buildings come from OpenStreetMap with a `warning:` line. It needs a free NLS API key in the environment variable
 `FREEMAPPER_FI_TOKEN` (made in the service My Account of maanmittauslaitos.fi; set it only when the person gives it;
 never write it into a file, a message or a request); without it the run stops at the orthophoto with an error that
 names the variable. No surface model, no point clouds and no permit notes yet (`permits` refuses an area in Finland),
