@@ -586,6 +586,99 @@ mod tests {
     }
 
     #[test]
+    fn the_pair_is_measured_on_its_own_lines_wherever_they_lie() {
+        // Two short strangers come first: the side-by-side pair has the objects 2 and 3.
+        let mut v = vec![
+            line(1, &[(90000, 0), (90100, 0)], "x"),
+            line(1, &[(90000, 5000), (90100, 5000)], "y"),
+            line(1, &[(0, 0), (5000, 0), (10000, 0)], "path"),
+            line(1, &[(0, 500), (5000, 500), (10000, 0)], "track"),
+        ];
+        assert_eq!(join_lines(&mut v, &[1], &[], &georef()), 0);
+        assert_eq!(v.len(), 4);
+    }
+
+    #[test]
+    fn a_short_first_segment_does_not_decide_the_side_by_side_test() {
+        // Both pieces leave the joint along 1 m the same way, then go 40 m apart: not side by side.
+        let mut v = vec![
+            line(1, &[(0, 0), (250, 0), (250, 10000)], "a"),
+            line(1, &[(250, -10000), (250, -50), (0, 0)], "b"),
+        ];
+        assert_eq!(join_lines(&mut v, &[1], &[], &georef()), 1);
+    }
+
+    #[test]
+    fn point_at_walks_along_the_line() {
+        let l = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)];
+        assert_eq!(point_at(&l, 5.0), (5.0, 0.0));
+        assert_eq!(point_at(&l, 15.0), (10.0, 5.0));
+        assert_eq!(point_at(&l, 25.0), (10.0, 10.0));
+        let d = [(1.0, 1.0), (4.0, 5.0)];
+        assert_eq!(point_at(&d, 2.5), (2.5, 3.0));
+        // A doubled point is skipped, not divided by.
+        assert_eq!(
+            point_at(&[(0.0, 0.0), (0.0, 0.0), (4.0, 0.0)], 0.0),
+            (0.0, 0.0)
+        );
+    }
+
+    /// The piece `[joint, (10000, dy), (10000, far)]` in units of 4 mm: 40 m east, then away.
+    fn leg(dy: i32, far: i32) -> Vec<(i32, i32)> {
+        vec![(0, 0), (10000, dy), (10000, far)]
+    }
+
+    #[test]
+    fn side_by_side_is_found_whichever_end_is_the_joint() {
+        // A is stored with its joint last; both stay 1.5 m apart for 30 m and part far away.
+        let mut a = leg(0, 15000);
+        a.reverse();
+        let mut v = vec![line(1, &a, "a"), line(1, &leg(500, -14500), "b")];
+        assert_eq!(join_lines(&mut v, &[1], &[], &georef()), 0);
+    }
+
+    #[test]
+    fn side_by_side_has_its_limit_at_10_metres() {
+        // 60 m pieces; 30 m from the joint their points are 9.92 m or 10.08 m apart.
+        let mut v = vec![
+            line(1, &[(0, 0), (15000, 0)], "a"),
+            line(1, &[(0, 0), (14180, 4892)], "b"),
+        ];
+        assert_eq!(join_lines(&mut v, &[1], &[], &georef()), 0);
+        let mut w = vec![
+            line(1, &[(0, 0), (15000, 0)], "a"),
+            line(1, &[(0, 0), (14153, 4971)], "b"),
+        ];
+        assert_eq!(join_lines(&mut w, &[1], &[], &georef()), 1);
+    }
+
+    #[test]
+    fn short_pieces_join_and_longer_ones_are_measured() {
+        // 5 m pieces 0.1 m apart: too short to tell, they join.
+        let mut v = vec![
+            line(1, &[(0, 0), (1250, 0)], "a"),
+            line(1, &[(0, 0), (1250, 25)], "b"),
+        ];
+        assert_eq!(join_lines(&mut v, &[1], &[], &georef()), 1);
+        // 10.4 m pieces 0.1 m apart are side by side.
+        let mut w = vec![
+            line(1, &[(0, 0), (2600, 0)], "a"),
+            line(1, &[(0, 0), (2600, 25)], "b"),
+        ];
+        assert_eq!(join_lines(&mut w, &[1], &[], &georef()), 0);
+    }
+
+    #[test]
+    fn half_the_way_walked_limits_the_distance_for_short_pieces() {
+        // 16 m pieces; 8 m from the joint they are 4.8 m apart: under 10 m, over half of 8 m.
+        let mut v = vec![
+            line(1, &[(0, 0), (4000, 0)], "a"),
+            line(1, &[(0, 0), (4000, 2400)], "b"),
+        ];
+        assert_eq!(join_lines(&mut v, &[1], &[], &georef()), 1);
+    }
+
+    #[test]
     fn a_turn_of_120_degrees_still_joins() {
         let mut v = vec![
             line(1, &[(0, 0), (5000, 0)], "a"),
