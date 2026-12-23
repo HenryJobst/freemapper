@@ -23,6 +23,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::{
     PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
 };
@@ -46,8 +47,14 @@ use crate::rasters::{FILES_HOST, NlsRasters, PROVIDER, TILES_HOST};
 /// The id of the adapter.
 pub const FINLAND: &str = "finland";
 
-/// The hosts of the data: the file service and the tile service of the National Land Survey.
-pub const HOSTS: [&str; 2] = [FILES_HOST, TILES_HOST];
+/// The hosts of the data: the file service and the tile service of the National Land Survey, and
+/// the services of the permit notes (Syke and Museovirasto, ADR 0279).
+pub const HOSTS: [&str; 4] = [
+    FILES_HOST,
+    TILES_HOST,
+    crate::permits::HOSTS[0],
+    crate::permits::HOSTS[1],
+];
 
 /// The credit of the data: the agency and the licence of its open data.
 pub const CREDIT: &str = "Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)";
@@ -101,6 +108,7 @@ pub struct Finland {
     rasters: GuardedRasters,
     clouds: GuardedClouds,
     cadastre: FiCadastre,
+    permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
 }
 
@@ -143,7 +151,7 @@ impl Finland {
                 preview: None,
             },
             declared: Declared {
-                revision: 1,
+                revision: 2,
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
             },
@@ -161,6 +169,7 @@ impl Finland {
                 policy: policy.clone(),
                 key: password(),
             },
+            permits: crate::permits::sources(),
             policy,
             boundary: projected(&outline),
         }
@@ -221,6 +230,11 @@ impl RegionAdapter for Finland {
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {
         Some(&self.rasters)
+    }
+
+    /// The protected areas of Syke and the protected heritage of Museovirasto (ADR 0279).
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     /// The laser point clouds of the survey, by map sheet (ADR 0278).
@@ -433,7 +447,9 @@ mod tests {
         assert_eq!(fi.info().id.as_str(), "finland");
         assert_eq!(fi.info().country, Country::Fi);
         assert_eq!(fi.info().names.de, "Finnland");
-        assert_eq!(fi.declared().unwrap().hosts.len(), 2);
+        assert_eq!(fi.declared().unwrap().hosts.len(), 4);
+        let keys: Vec<_> = fi.permit_sources().iter().map(|s| s.info().key).collect();
+        assert_eq!(keys, ["syke-suojelualueet", "mv-kulttuuriperinto"]);
         assert!(!fi.buildings_from_osm());
         assert!(fi.buildings_fall_back_to_osm());
         assert!(fi.alkis().is_some());

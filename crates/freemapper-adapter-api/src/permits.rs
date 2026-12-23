@@ -450,6 +450,12 @@ pub enum ProtectedObjectKind {
     /// A Norwegian protected area (verneområde): national park, nature reserve, landscape
     /// protection area and the other protections of the Nature Diversity Act (ADR 0275).
     ProtectedAreaNo,
+    /// A Finnish Natura 2000 area (special area of conservation, special protection area or a
+    /// proposed site, ADR 0279).
+    Natura2000Fi,
+    /// A Finnish nature reserve (luonnonsuojelualue) of the State or of private land, or a
+    /// wilderness area (erämaa-alue, ADR 0279).
+    ProtectedAreaFi,
 }
 
 /// The functions and protections of forest the notes know.
@@ -1083,6 +1089,19 @@ mod tests {
         let kind = ProtectedObjectKind::ProtectedAreaNo;
         assert!(kind.needs_nature_authority());
         assert_eq!(serde_json::to_value(kind).unwrap(), "protected-area-no");
+    }
+
+    /// The Finnish kinds have kebab-case names of their own and name the nature authority
+    /// (ADR 0279).
+    #[test]
+    fn the_finnish_kinds_name_the_nature_authority_and_are_kebab_case() {
+        for (kind, name) in [
+            (ProtectedObjectKind::Natura2000Fi, "natura2000-fi"),
+            (ProtectedObjectKind::ProtectedAreaFi, "protected-area-fi"),
+        ] {
+            assert!(kind.needs_nature_authority(), "{kind:?}");
+            assert_eq!(serde_json::to_value(kind).unwrap(), name);
+        }
     }
 
     #[test]
