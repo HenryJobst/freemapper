@@ -61,6 +61,6 @@ MTBO-Karten (ISMTBOM 2022, Maßstab 1:10 000, `--sport mtbo`): die erste Zeile z
 
 - [Hintergrund](hintergrund.md): wie die Beispiele erzeugt wurden, was die Zahlen bedeuten, Dateien eines Beispiels, Auswahl der Gebiete und Lizenzen
 - [Gegenüberstellung](vergleich.md): dasselbe Gebiet in den drei Inhaltsprofilen
-- [Außerhalb Deutschlands](international.md): eine Sprint- und eine Waldkarte in Polen, Tschechien, Schweden, der Schweiz, Österreich, Großbritannien (England, Wales, Schottland), Nordirland, Frankreich, Spanien, Portugal, den Niederlanden und Dänemark
+- [Außerhalb Deutschlands](international.md): eine Sprint- und eine Waldkarte in Polen, Tschechien, Schweden, der Schweiz, Österreich, Großbritannien (England, Wales, Schottland), Nordirland, Frankreich, Spanien, Portugal, den Niederlanden, Dänemark und Norwegen
 
 Erstellt mit freemapper – https://github.com/HenryJobst/freemapper

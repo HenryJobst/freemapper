@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Norway (ADR 0274, addendum): the Kartverket service answers cells on the coast with values like 5.7e29, below the old bound of 1e30. A map around the harbour of Bergen stopped in derive with `capacity overflow`. A cell now counts as a height only between -1000 m and 4000 m.
 - MTBO, forest map (ADR 0269): Mapper crashed on opening an MTBO forest map because the symbol ids had a gap after the migration symbol 502.1 was removed, so combined symbols pointed at the wrong symbol. The ids now run without a gap.
 - Netherlands, point clouds: the name of a tile in the cache only counts in its canonical spelling. A name with text before the window, with `/` or `..` is refused and cannot make a path outside the cache.
 
@@ -21,6 +22,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Norway, example maps: a sprint map in the old town of Bergen and a forest map in the Nordmarka at Sognsvann (Oslo), with training map, check print, OCAD files and layer pages, see [examples outside Germany](examples/international.en.md#norway).
 - Finland, point clouds (ADR 0278): the vegetation now comes from the laser points of the Maanmittauslaitos. freemapper names the sheets (grid 1:5000, 3 km by 3 km) under the map to the file service, downloads the LAZ files (about 5 MB per km²) into the cache and reads them like any other cloud; the points are in ETRS-TM35FIN already. A sheet without data is left out without a message, a sheet that fails stays out with a warning. Still no surface model (nDSM) and no permit notes.
 - Finland, buildings and land use (ADR 0277): the footprints of buildings, bogs, lakes, rivers, rock and sand areas, fields, meadows, cemeteries, sports grounds and parks come from the topographic database of the National Land Survey, with the same key as the terrain and the orthophoto. Wood and paths stay with OpenStreetMap. When the service does not answer, the run warns and takes the buildings from OpenStreetMap.
 - Norway, permit notes (ADR 0275): `freemapper permits` now works for an area in Norway. The notes name the protected areas (national parks, nature reserves, landscape protection areas and more) from the Naturvernområder of the Miljødirektoratet, under NLOD 2.0 and without a key. They say that each area has its own protection regulation and that the Statsforvalteren manages most of them, that monuments are protected by the Cultural Heritage Act (kulturminneloven) with a 5 m zone, and that in forest the owner must agree to an organised event. freemapper does not read the monuments of the Riksantikvaren, because their terms ask for written permission before they are passed on; the hint on monuments is therefore always in the notes. New host: `kart.miljodirektoratet.no`. Hints in 21 languages.

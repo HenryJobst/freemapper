@@ -2534,7 +2534,8 @@ Grenzen und Lücken:
   die Daten weitergegeben werden. Gemeinden, vorgeschlagene Schutzgebiete und die Eigentümer des Waldes fehlen.
 - Das Kartengebiet muss vollständig in Norwegen liegen.
 
-Quellenangabe: „Kilde: Kartverket (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
+Quellenangabe: „Kilde: Kartverket (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Beispielkarten
+zeigen [Bergen und die Nordmarka bei Sognsvann](../../examples/international.md#norwegen). Die
 [Quellenreferenz](../regions/norway-reference.md) nennt die Dienste (ADR 0274).
 
 ### Finnland

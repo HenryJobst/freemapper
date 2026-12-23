@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Norwegen (ADR 0274, Nachtrag): Der Dienst von Kartverket liefert an der Küste Zellen mit Werten wie 5,7e29, die unter der alten Grenze von 1e30 lagen. Eine Karte um den Hafen von Bergen brach beim Ableiten mit `capacity overflow` ab. Eine Zelle zählt jetzt nur als Höhe zwischen −1000 m und 4000 m.
 - MTBO, Waldkarte (ADR 0269): Mapper stürzte beim Öffnen einer MTBO-Waldkarte ab, weil die IDs der Symbole nach dem Entfernen des Migrationssymbols 502.1 eine Lücke hatten und kombinierte Symbole auf das falsche Symbol zeigten. Die IDs laufen jetzt lückenlos.
 - Niederlande, Punktwolken: Der Name einer Kachel im Cache gilt nur noch in seiner kanonischen Schreibweise. Ein Name mit Text vor dem Fenster, mit `/` oder `..` wird abgelehnt und kann keinen Pfad außerhalb des Caches ergeben.
 
@@ -21,6 +22,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
+- Norwegen, Beispielkarten: eine Sprintkarte in der Altstadt von Bergen und eine Waldkarte in der Nordmarka bei Sognsvann (Oslo), mit Trainingskarte, Prüfdruck, OCAD-Dateien und Layer-Seiten, siehe [Beispiele außerhalb Deutschlands](examples/international.md#norwegen).
 - Finnland, Punktwolken (ADR 0278): Die Vegetation kommt jetzt aus den Laserpunkten des Maanmittauslaitos. freemapper nennt dem Dateidienst die Blätter (Blattschnitt 1:5000, 3 km × 3 km) unter der Karte, lädt die LAZ-Dateien (etwa 5 MB je km²) in den Zwischenspeicher und liest sie wie jede andere Wolke; die Punkte liegen schon in ETRS-TM35FIN. Ein Blatt ohne Daten fehlt still, ein Blatt, das scheitert, bleibt mit einer Warnung weg. Noch ohne Oberflächenmodell (nDSM) und Genehmigungshinweise.
 - Finnland, Gebäude und Landnutzung (ADR 0277): Die Grundrisse der Gebäude, Moore, Seen, Flüsse, Fels- und Sandflächen, Äcker, Wiesen, Friedhöfe, Sportflächen und Parks kommen aus der Topografischen Datenbank des Maanmittauslaitos, mit demselben Schlüssel wie Gelände und Luftbild. Wald und Wege bleiben bei OpenStreetMap. Antwortet der Dienst nicht, warnt der Lauf und nimmt die Gebäude aus OpenStreetMap.
 - Norwegen, Genehmigungshinweise (ADR 0275): `freemapper permits` arbeitet jetzt auch für ein Gebiet in Norwegen. Die Hinweise nennen die Schutzgebiete (Nationalparks, Naturreservate, Landschaftsschutzgebiete und weitere) aus den Naturvernområder des Miljødirektoratet, mit NLOD 2.0 und ohne Schlüssel. Sie sagen, dass jedes Gebiet eine eigene Schutzverordnung hat und der Statsforvalteren die meisten verwaltet, dass Denkmäler nach dem Kulturminneloven mit einer 5-m-Zone geschützt sind, und dass im Wald der Eigentümer einer organisierten Veranstaltung zustimmen muss. Die Denkmäler der Riksantikvaren liest freemapper nicht, weil ihre Bedingungen eine schriftliche Erlaubnis zur Weitergabe verlangen; der Denkmalhinweis steht deshalb immer in den Hinweisen. Neuer Host: `kart.miljodirektoratet.no`. Hinweise in 21 Sprachen.
