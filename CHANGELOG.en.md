@@ -13,6 +13,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Norway: the credit of the height models now reads "Kilde: Kartverket (CC BY 4.0)". The metadata records of Høyde DOM1 and DTM1 in the Geonorge catalogue name that licence.
 - The sport (`foot`, `mtbo`) comes from the shared contract (freemapper-core v0.48.0), so that freemapper-print and freemapper-courseplan can tell an MTBO map; the sidecar file does not change (#560, ADR 0263).
 - Training map (MTBO): a dashed section below the minimum length that joins other lines at both ends is a link of the network and no longer counts in the warning. It is already drawn solid and keeps its riding class. In the example `mtbo-rauener-berge` the count falls from 5 to 1 (#560, ADR 0264).
 - Manual, Portugal: the section links the two example maps (Coimbra and Sintra) instead of saying "No example maps yet".

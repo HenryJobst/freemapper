@@ -43,7 +43,7 @@ pub const NORWAY: &str = "norway";
 pub const HOSTS: [&str; 2] = ["wcs.geonorge.no", "kart.miljodirektoratet.no"];
 
 /// The credit of the data.
-pub const CREDIT: &str = "Kilde: Kartverket";
+pub const CREDIT: &str = "Kilde: Kartverket (CC BY 4.0)";
 
 /// The outline of the country with its OSM extract, WGS 84.
 const OUTLINE: &str = include_str!("../data/norway.geojson");
@@ -132,7 +132,7 @@ impl Norway {
                 coverage: Coverage::Rasters,
                 object_id_prefix: None,
                 osm: vec![extract_info(&outline)],
-                credit_short: Some("Kilde: Kartverket".into()),
+                credit_short: Some("Kilde: Kartverket (CC BY 4.0)".into()),
                 preview: None,
             },
             declared: Declared {
@@ -406,7 +406,7 @@ mod tests {
             ..UsedSources::default()
         };
         let lines: Vec<_> = no.attribution(&used).into_iter().map(|l| l.text).collect();
-        assert_eq!(lines, ["Kilde: Kartverket, 2026-12-24"]);
+        assert_eq!(lines, ["Kilde: Kartverket (CC BY 4.0), 2026-12-24"]);
     }
 
     #[test]
