@@ -23,6 +23,10 @@ const MAX_POINT_BYTES: u64 = 64;
 /// listing cannot ask for more (the reader of `cloud.rs` reads at most the same in one request).
 pub const MAX_ENTRY_BYTES: u64 = 16 << 20;
 
+/// The most bytes one node may unpack to. A node claims its size in the listing, so the claim is
+/// held to a bound before the reader gives it memory or lets the decoder run to it.
+const MAX_NODE_BYTES: u64 = 256 << 20;
+
 /// The most chunks of the hierarchy a reader follows for one map.
 pub const MAX_CHUNKS: usize = 5_000;
 
@@ -82,8 +86,8 @@ impl Metadata {
         }
         let first_chunk = value["hierarchy"]["firstChunkSize"]
             .as_u64()
-            .filter(|n| *n >= ENTRY_BYTES as u64)
-            .ok_or("no first chunk of the hierarchy in the metadata")?;
+            .filter(|n| (ENTRY_BYTES as u64..=MAX_ENTRY_BYTES).contains(n))
+            .ok_or("no first chunk of the hierarchy in the metadata, or one larger than a chunk can be")?;
         let attributes = value["attributes"]
             .as_array()
             .ok_or("no attributes in the metadata")?
@@ -327,10 +331,11 @@ pub fn decode_node(bytes: &[u8], points: u32, metadata: &Metadata) -> Result<Vec
         .try_fold(0usize, usize::checked_add)
         .ok_or("a node of the point cloud is larger than it can be")?;
     let expected = n as u64 * per_point as u64;
-    if per_point as u64 > MAX_POINT_BYTES || expected > u64::from(u32::MAX) {
+    if per_point as u64 > MAX_POINT_BYTES || expected > MAX_NODE_BYTES {
         return Err("a node of the point cloud is larger than it can be".to_string());
     }
-    let mut data = Vec::with_capacity(expected as usize);
+    // Reserve what a real node needs; a larger one grows with the bytes that really arrive.
+    let mut data = Vec::with_capacity(expected.min(MAX_ENTRY_BYTES) as usize);
     brotli_decompressor::Decompressor::new(bytes, 1 << 16)
         .take(expected + 1)
         .read_to_end(&mut data)
@@ -764,12 +769,36 @@ mod tests {
     }
 
     #[test]
+    fn a_first_chunk_larger_than_a_chunk_can_be_is_refused() {
+        let with_chunk = |n: u64| {
+            let mut value: Value = serde_json::from_slice(METADATA).unwrap();
+            value["hierarchy"]["firstChunkSize"] = serde_json::json!(n);
+            serde_json::to_vec(&value).unwrap()
+        };
+        assert!(Metadata::parse(&with_chunk(MAX_ENTRY_BYTES)).is_ok());
+        assert!(Metadata::parse(&with_chunk(ENTRY_BYTES as u64)).is_ok());
+        for n in [MAX_ENTRY_BYTES + 1, ENTRY_BYTES as u64 - 1, u64::MAX] {
+            let error = Metadata::parse(&with_chunk(n)).unwrap_err();
+            assert!(error.contains("first chunk"), "{error}");
+        }
+    }
+
+    #[test]
     fn a_node_that_cannot_hold_what_it_claims_is_refused_before_anything_is_allocated() {
         let mut wide = metadata();
         wide.attributes.push(("extra".to_string(), 100));
         let error = decode_node(NODE, 10, &wide).unwrap_err();
         assert!(error.contains("larger than it can be"), "{error}");
         let error = decode_node(NODE, u32::MAX, &metadata()).unwrap_err();
+        assert!(error.contains("larger than it can be"), "{error}");
+        // The bound holds at its edge: a node of exactly the most bytes passes the size check.
+        let per_point = 16 + 2 + 1 + 1;
+        let mut fit = metadata();
+        fit.attributes = vec![("position".to_string(), 16), ("rest".to_string(), 4)];
+        let points = (MAX_NODE_BYTES / per_point) as u32;
+        let error = decode_node(b"x", points, &fit).unwrap_err();
+        assert!(!error.contains("larger"), "{error}");
+        let error = decode_node(b"x", points + 1, &fit).unwrap_err();
         assert!(error.contains("larger than it can be"), "{error}");
         // A node of the right size is not refused for its size.
         let error = decode_node(b"x", 10, &metadata()).unwrap_err();
