@@ -2427,6 +2427,46 @@ Limits and gaps:
 Credit: “Kilde: Kartverket” with the day the data were read, and “© OpenStreetMap contributors, ODbL”. The
 [source reference](../regions/norway-reference.md) names the services (ADR 0274).
 
+### Finland
+
+Finland is a preview: the terrain model, the orthophoto, the buildings and the land use come from the Maanmittauslaitos
+(National Land Survey of Finland, NLS). Paths come from OpenStreetMap; freemapper downloads the extract of the country
+for that once (about 780 MB). A map lies in ETRS89 / UTM 35N for the whole country. That is the same projection as
+ETRS-TM35FIN (EPSG:3067), the one the NLS publishes in. In the east and the south-west UTM 36N or 34N would be closer;
+the scale error stays under 0.2 %.
+
+**Nothing runs without a key.** The NLS asks for a free API key for every service. You make it in the service My
+Account (Oma tili) on maanmittauslaitos.fi and set it in the environment variable `FREEMAPPER_FI_TOKEN`. freemapper
+writes it into no file, message, log or project file.
+
+What each source gives:
+
+- **Terrain.** freemapper gets the elevation model of 2 m (made from laser data) through the file service: a job that
+  is ready after a few seconds. It reads the model bilinear onto the 1 m grid of the map. An area may have at most
+  100 km². Where it has no height, such as the sea, it stays empty. There is no surface model, so no nDSM either (see
+  the limits).
+- **Orthophoto.** The layer `ortokuva` of the open tile service with 25 cm cells, on the grid of the map and without a
+  conversion. A large map takes a coarser zoom (at most 1600 tiles).
+- **Buildings and land use.** The topographic database (Maastotietokanta) of the NLS, through its OGC API Features.
+  Buildings are the collection `rakennus`; the database tells their use only as a code, so each is a building of no
+  known use. Land use comes from the collections for bog and marsh (`suo`, `soistuma`), lakes and rivers as areas
+  (`jarvi`, `virtavesialue`), rock, boulder fields and sand (`kallioalue`, `kivikko`, `hietikko`), fields and meadows
+  (`maatalousmaa`, `niitty`), cemeteries, sports and recreation areas and parks. The database has no forest area:
+  the wood on the map comes from OpenStreetMap. When the service does not answer or refuses the key, the run warns
+  and takes the buildings from OpenStreetMap.
+
+Limits and gaps:
+
+- No point clouds yet (no vegetation from laser points, no nDSM) and no permit notes yet: `permits` refuses an area in
+  Finland.
+- The outline is the boundary of OpenStreetMap with about 1000 points, territorial waters and Åland included; it is
+  coarse at the borders.
+- The map area must lie wholly in Finland.
+
+Credit: “Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap
+contributors, ODbL”. The NLS has not confirmed the wording. The [source reference](../regions/finland-reference.md)
+names the services (ADR 0276, 0277).
+
 ### Great Britain
 
 freemapper makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses

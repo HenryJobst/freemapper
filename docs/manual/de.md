@@ -2537,6 +2537,47 @@ Grenzen und Lücken:
 Quellenangabe: „Kilde: Kartverket“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
 [Quellenreferenz](../regions/norway-reference.md) nennt die Dienste (ADR 0274).
 
+### Finnland
+
+Finnland ist eine Vorschau: Gelände, Luftbild, Gebäude und Landnutzung kommen vom Maanmittauslaitos (Landesvermessung Finnlands, NLS).
+Gebäude und Landnutzung kommen aus der Topografischen Datenbank des NLS, Wege aus OpenStreetMap; freemapper lädt dafür
+einmal den Auszug des Landes (etwa 780 MB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 35N. Das ist dieselbe Projektion wie ETRS-TM35FIN
+(EPSG:3067), in der der NLS veröffentlicht. Im Osten und im Südwesten läge UTM 36N oder 34N näher; der Maßstabsfehler
+bleibt unter 0,2 %.
+
+**Ohne Schlüssel läuft nichts.** Der NLS verlangt für alle Dienste einen kostenlosen API-Schlüssel. Man legt ihn im
+Dienst „My Account“ (Oma tili) auf maanmittauslaitos.fi an und setzt ihn in der Umgebungsvariable
+`FREEMAPPER_FI_TOKEN`. freemapper schreibt ihn weder in eine Datei noch in eine Meldung, ein Protokoll oder die
+Projektdateien.
+
+Was jede Quelle liefert:
+
+- **Gelände.** Das Höhenmodell 2 m (aus Laserdaten) holt freemapper über den Dateidienst: ein Auftrag, der nach
+  wenigen Sekunden fertig ist. freemapper liest es bilinear auf das 1-m-Raster der Karte. Ein Gebiet darf höchstens
+  100 km² haben. Wo keine Höhe vorliegt, etwa im Meer, bleibt es leer. Ein Oberflächenmodell gibt es nicht, also auch
+  keinen nDSM (siehe Grenzen).
+- **Luftbild.** Die Ebene `ortokuva` des offenen Kachel-Dienstes mit 25-cm-Zellen, auf dem Raster der Karte und ohne
+  Umrechnung. Eine große Karte nimmt eine gröbere Stufe (höchstens 1600 Kacheln).
+- **Gebäude und Landnutzung.** Die Topografische Datenbank (Maastotietokanta) des NLS über ihre OGC API Features.
+  Gebäude sind die Sammlung `rakennus`; die Datenbank nennt die Nutzung nur als Code, also gilt jedes als Gebäude ohne
+  bekannte Nutzung. Die Landnutzung kommt aus den Sammlungen für Moor und Sumpf (`suo`, `soistuma`), Seen und Flüsse
+  als Flächen (`jarvi`, `virtavesialue`), Fels, Blockfelder und Sand (`kallioalue`, `kivikko`, `hietikko`), Äcker und
+  Wiesen (`maatalousmaa`, `niitty`), Friedhöfe, Sport- und Erholungsflächen und Parks. Die Datenbank hat keine
+  Waldfläche: der Wald der Karte kommt aus OpenStreetMap. Antwortet der Dienst nicht oder lehnt er den Schlüssel ab,
+  warnt der Lauf und nimmt die Gebäude aus OpenStreetMap.
+
+Grenzen und Lücken:
+
+- Noch keine Punktwolken (keine Vegetation aus Laserpunkten, kein nDSM) und noch keine Genehmigungshinweise:
+  `permits` lehnt ein Gebiet in Finnland ab.
+- Der Umriss ist die Grenze aus OpenStreetMap mit etwa 1000 Punkten, mit Hoheitsgewässern und Åland; an den Grenzen
+  ist er grob.
+- Das Kartengebiet muss vollständig in Finnland liegen.
+
+Quellenangabe: „Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap
+contributors, ODbL“. Der NLS hat den Wortlaut nicht bestätigt. Die [Quellenreferenz](../regions/finland-reference.md)
+nennt die Dienste (ADR 0276, 0277).
+
 ### Großbritannien
 
 freemapper erstellt Schulhof-, Sprint- und Waldkarten in England, Schottland und Wales.

@@ -78,6 +78,15 @@ error that names the variable. A new key counts only after about 15 minutes and 
 areas of the Miljøstyrelsen and the protected ancient monuments of the Slots- og Kulturstyrelsen (no key; no municipalities yet), and the area must lie wholly in Denmark. The
 [source reference](docs/regions/denmark-reference.md) names the services.
 
+Finland is a preview, maps in UTM 35N (the projection of ETRS-TM35FIN): the terrain model (2 m, read onto a 1 m grid)
+and the orthophoto (25 cm), the buildings and the land use (no forest areas: the wood comes from OpenStreetMap) from the National Land Survey
+(Maanmittauslaitos), paths from the OpenStreetMap extract of the country (780 MB); without an answer of the building service
+the buildings come from OpenStreetMap with a `warning:` line. It needs a free NLS API key in the environment variable
+`FREEMAPPER_FI_TOKEN` (made in the service My Account of maanmittauslaitos.fi; set it only when the person gives it;
+never write it into a file, a message or a request); without it the run stops at the orthophoto with an error that
+names the variable. No surface model, no point clouds and no permit notes yet (`permits` refuses an area in Finland),
+and the area must lie wholly in Finland. The [source reference](docs/regions/finland-reference.md) names the
+services.
 Norway is usable, maps in UTM 32N, 33N or 34N by the map centre: terrain and surface model from Kartverket (Geonorge WCS, 0.25 m read onto a 1 m grid, open, no key), buildings, paths and land use from the OpenStreetMap extract of the country (about 1.4 GB on the first map). There is no orthophoto: Norge i bilder needs a GeoID account, which a private person cannot get, so the run warns (`this region has no orthophoto …`); pass it on. Where Kartverket has no laser data the heights are missing; an area with none at all stops with an error that names the model. No point clouds yet. Permit notes name the protected areas of the Miljødirektoratet (`kart.miljodirektoratet.no`, no key, NLOD 2.0); they always carry a hint on monuments, because the monuments of the Riksantikvaren may not be passed on without its written permission, so no source gives their position. The area must lie wholly in Norway. The [source reference](docs/regions/norway-reference.md) names the services.
 
 Great Britain is usable for schoolyard, sprint and forest maps in England, Scotland and Wales. Buildings, paths
