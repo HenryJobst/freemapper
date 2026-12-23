@@ -120,11 +120,11 @@ fn to_geodetic(a: f64, e2: f64, [x, y, z]: [f64; 3]) -> (f64, f64) {
     (lat, y.atan2(x))
 }
 
-/// The Helmert transformation with the sign `direction` (1.0 forwards, -1.0 backwards) of the
+/// The Helmert transformation, forwards or backwards, with the
 /// parameters; small rotations make the backward step its negation to well below a millimetre.
-fn helmert([x, y, z]: [f64; 3], direction: f64) -> [f64; 3] {
+fn helmert([x, y, z]: [f64; 3], forwards: bool) -> [f64; 3] {
     let arc = std::f64::consts::PI / 180.0 / 3600.0;
-    let [tx, ty, tz, rx, ry, rz, ds] = SHIFT.map(|v| v * direction);
+    let [tx, ty, tz, rx, ry, rz, ds] = SHIFT.map(|v| if forwards { v } else { -v });
     let (rx, ry, rz) = (rx * arc, ry * arc, rz * arc);
     let s = 1.0 + ds * 1.0e-6;
     [
@@ -136,13 +136,13 @@ fn helmert([x, y, z]: [f64; 3], direction: f64) -> [f64; 3] {
 
 /// ETRS89 (GRS80) to BD72 (Hayford), radians.
 fn from_etrs89(lat: f64, lon: f64) -> (f64, f64) {
-    let moved = helmert(to_cartesian(A_GRS80, E2_GRS80, lat, lon), -1.0);
+    let moved = helmert(to_cartesian(A_GRS80, E2_GRS80, lat, lon), false);
     to_geodetic(A, E * E, moved)
 }
 
 /// BD72 (Hayford) to ETRS89 (GRS80), radians.
 fn to_etrs89(lat: f64, lon: f64) -> (f64, f64) {
-    let moved = helmert(to_cartesian(A, E * E, lat, lon), 1.0);
+    let moved = helmert(to_cartesian(A, E * E, lat, lon), true);
     to_geodetic(A_GRS80, E2_GRS80, moved)
 }
 

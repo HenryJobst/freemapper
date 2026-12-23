@@ -231,8 +231,8 @@ pub fn read_terrain(
         let mut part = Raster::filled(piece, f32::NAN);
         for y in 0..piece.height {
             for x in 0..piece.width {
-                let easting = piece.west + (f64::from(x) + 0.5) * piece.pixel_size;
-                let northing = piece.north - (f64::from(y) + 0.5) * piece.pixel_size;
+                let easting = piece.west + f64::from(x) + 0.5;
+                let northing = piece.north - f64::from(y) - 0.5;
                 let Some(at) = crs.inverse(ProjectedPoint { easting, northing }) else {
                     continue;
                 };
@@ -279,7 +279,7 @@ mod tests {
         }
     }
 
-    /// A file of 50 cm pixels that holds a plane, east 0.1 m per metre, over the box `around` in
+    /// A file of 50 cm pixels that holds a plane, east 0.1 m per metre, south 0.06 m per metre, over the box `around` in
     /// `frame`.
     fn file(folder: &Path, name: &str, frame: Frame, around: f64) {
         let c = frame.forward(NAMUR);
@@ -296,7 +296,7 @@ mod tests {
         let mut raster = Raster::filled(grid, 0.0_f32);
         for y in 0..side {
             for x in 0..side {
-                raster.set(x, y, 150.0 + 0.05 * x as f32);
+                raster.set(x, y, 150.0 + 0.05 * x as f32 - 0.03 * y as f32);
             }
         }
         std::fs::write(folder.join(name), encode_float_geotiff(&raster).unwrap()).unwrap();
@@ -394,6 +394,21 @@ mod tests {
     }
 
     #[test]
+    fn the_system_of_a_file_is_told_from_where_its_west_edge_lies() {
+        let at = |west: f64| {
+            Frame::of(&GridSpec {
+                west,
+                north: 0.0,
+                pixel_size: 1.0,
+                width: 1,
+                height: 1,
+            })
+        };
+        assert_eq!(at(349_999.0), Frame::Lambert72);
+        assert_eq!(at(350_000.0), Frame::Lambert2008);
+    }
+
+    #[test]
     fn the_heights_come_from_the_position_they_lie_at() {
         let folder = tempfile::tempdir().unwrap();
         file(folder.path(), "mnt.tif", Frame::Lambert2008, 200.0);
@@ -410,7 +425,8 @@ mod tests {
                 })
                 .unwrap();
             let p = Frame::Lambert2008.forward(at);
-            let want = 150.0 + 0.05 * ((p.easting - tiff.west) / 0.5 - 0.5);
+            let want = 150.0 + 0.05 * ((p.easting - tiff.west) / 0.5 - 0.5)
+                - 0.03 * ((tiff.north - p.northing) / 0.5 - 0.5);
             let got = f64::from(raster.get(x, y));
             assert!((got - want).abs() < 0.02, "{x} {y}: {got} vs {want}");
         }

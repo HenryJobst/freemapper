@@ -383,6 +383,27 @@ mod tests {
     }
 
     #[test]
+    fn the_pieces_of_a_fine_grid_start_where_the_pixels_say() {
+        let grid = GridSpec {
+            west: 500_000.0,
+            north: 5_700_000.0,
+            pixel_size: 0.5,
+            width: 1_500,
+            height: 1_200,
+        };
+        let found: Vec<(f64, f64)> = pieces(&grid).iter().map(|p| (p.west, p.north)).collect();
+        assert_eq!(
+            found,
+            vec![
+                (500_000.0, 5_700_000.0),
+                (500_500.0, 5_700_000.0),
+                (500_000.0, 5_699_500.0),
+                (500_500.0, 5_699_500.0),
+            ]
+        );
+    }
+
+    #[test]
     fn a_large_grid_is_cut_into_pieces_that_tile_it_exactly() {
         let grid = GridSpec {
             west: 500_000.0,

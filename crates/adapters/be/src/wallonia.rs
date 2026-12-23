@@ -239,12 +239,9 @@ mod tests {
             &building_url(&utm_box(), Crs::Utm31, 0),
             page.to_string().into_bytes(),
         );
-        assert_eq!(
-            fetch_buildings(&fetcher, &utm_box(), Crs::Utm31)
-                .unwrap()
-                .len(),
-            1
-        );
+        let found = fetch_buildings(&fetcher, &utm_box(), Crs::Utm31).unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0]["properties"]["GEOREF_ID"], "a");
     }
 
     #[test]
