@@ -1980,7 +1980,9 @@ mod tests {
             list.contains(MDS_TILE) && !list.contains(MDT_TILE),
             "{list}"
         );
-        assert!(list.contains("cache/spain/mds02"), "{list}");
+        // Windows writes the folder with its own separators.
+        let folder: std::path::PathBuf = ["cache", "spain", "mds02"].iter().collect();
+        assert!(list.contains(&folder.display().to_string()), "{list}");
         assert!(!scratch.path().join("second-coverage-tiles.md").exists());
     }
 

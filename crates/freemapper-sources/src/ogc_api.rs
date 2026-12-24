@@ -100,7 +100,7 @@ pub fn feature_collection(features: Vec<Value>) -> String {
 /// Downloads all pages of a collection endpoint in `bbox` as one GeoJSON FeatureCollection.
 /// Paging stops at an empty page; a feature repeated on a later page (same `oid`) is kept once.
 /// Fewer features than the service names (`numberMatched`), a `next` link that leads back or no end
-/// after [`MAX_PAGES`] are errors: part of an area must not pass for all of it.
+/// after 500 pages are errors: part of an area must not pass for all of it.
 pub fn fetch_collection(
     fetcher: &dyn Fetcher,
     endpoint: &str,
