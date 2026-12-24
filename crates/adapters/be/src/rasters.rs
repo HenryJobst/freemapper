@@ -3,8 +3,8 @@
 //! The rasters of Belgium: one backend that sends an area to the services of its region. Flanders
 //! has the height models of the DHMV II and the aerial photographs of Digitaal Vlaanderen, Brussels
 //! those of UrbIS, and Wallonia the orthophoto of the SPW and a terrain model that a person
-//! downloads. An area that lies in more than one region is refused with the regions it touches,
-//! because every region has services, projections and terms of its own.
+//! downloads. An area that lies in more than one region is read from each region and put together
+//! ([`crate::across`]); one outside the country is refused.
 
 use std::borrow::Cow;
 use std::path::Path;
@@ -29,6 +29,7 @@ use freemapper_sources::wms::{OrthophotoSource, WmsService};
 use geo::Contains;
 use geo_types::{MultiPolygon, Point};
 
+use crate::across;
 use crate::brussels;
 use crate::flanders::{self, Model};
 use crate::{wallonia, walloon_terrain};
@@ -62,6 +63,7 @@ const BRUSSELS_ORTHOPHOTO_MB_PER_KM2: f64 = 67.0;
 
 /// The regions of Belgium.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[repr(u8)]
 pub enum Territory {
     Flanders,
     Brussels,
@@ -118,22 +120,33 @@ impl Regions {
         }
     }
 
-    /// The regions that `bbox` (UTM 31) touches, read at 21 × 21 points across it.
-    pub fn touched(&self, bbox: &BoundingBox) -> Vec<Territory> {
-        let mut found = Vec::new();
+    /// The regions that `bbox` (UTM 31) touches and the share of the points in each, read at
+    /// 21 × 21 points across it; the shares of a map area partly abroad sum to less than 1.
+    pub fn shares(&self, bbox: &BoundingBox) -> Vec<(Territory, f64)> {
+        let mut count = [0_u32; 3];
         for i in 0..=20 {
             for j in 0..=20 {
                 let e = bbox.min_e + (bbox.max_e - bbox.min_e) * f64::from(i) / 20.0;
                 let n = bbox.min_n + (bbox.max_n - bbox.min_n) * f64::from(j) / 20.0;
-                if let Some(region) = self.at(e, n)
-                    && !found.contains(&region)
-                {
-                    found.push(region);
+                if let Some(region) = self.at(e, n) {
+                    count[region as usize] += 1;
                 }
             }
         }
-        found.sort();
-        found
+        [
+            Territory::Flanders,
+            Territory::Brussels,
+            Territory::Wallonia,
+        ]
+        .into_iter()
+        .filter(|r| count[*r as usize] > 0)
+        .map(|r| (r, f64::from(count[r as usize]) / 441.0))
+        .collect()
+    }
+
+    /// The regions that `bbox` (UTM 31) touches, in the order of [`Territory`].
+    pub fn touched(&self, bbox: &BoundingBox) -> Vec<Territory> {
+        self.shares(bbox).into_iter().map(|(r, _)| r).collect()
     }
 
     /// The one region `bbox` lies in, or why it has none.
@@ -324,9 +337,64 @@ impl BelgianRasters {
         result
     }
 
-    /// The region the area lies in; an area in two regions or outside the country is refused.
-    fn region(&self, bbox: &BoundingBox) -> Result<Territory, FetchError> {
-        self.regions.one(bbox)
+    /// The rasters of an area in more than one region: the orthophoto and the terrain model of
+    /// each region put together ([`across`]). There is no surface model: only Flanders has one,
+    /// so the nDSM would stop at the border, and a stored one of another area goes.
+    fn fetch_across(
+        env: &mut AdapterEnv<'_>,
+        project: &mut dyn RasterProject,
+        bbox: &BoundingBox,
+        regions: &Regions,
+        touched: &[Territory],
+    ) -> Result<(), AdapterError> {
+        let (fetcher, mode) = (env.fetcher, env.mode);
+        let crs = project.crs();
+        project.records().tiles.clear();
+        project.records().ndsm_tiles.clear();
+        let flight = || None;
+        fetch_orthophoto_with(
+            env,
+            project,
+            bbox,
+            ("WMS and WCS", "Belgium", &flight, None),
+            &|fetcher, bbox, root, out| {
+                across::orthophoto(fetcher, regions, touched, (bbox, crs), (root, out))
+            },
+        )?;
+        let root = project.dir().to_path_buf();
+        let folder = walloon_terrain::folder(env.cache);
+        if touched.contains(&Territory::Flanders) {
+            (env.progress)(freemapper_adapter_api::note!(
+                "warning-model-unavailable",
+                model = Model::Dsm.label(),
+                error = "the map area lies in more than one region"
+            ));
+        }
+        let skipped = std::mem::replace(&mut env.skip_surface, true);
+        let result = fetch_area_heights(
+            env,
+            project,
+            bbox,
+            "belgium",
+            (across::TERRAIN_LABEL, across::TERRAIN_LABEL),
+            &mut |_, out: &Path, _progress: &mut dyn FnMut(Note)| {
+                if mode == FetchMode::Offline {
+                    let area = GridSpec::covering(bbox, 1.0).bounds();
+                    require_stored(out, &area, across::TERRAIN_LABEL)?;
+                    return Ok(HeightModel::default());
+                }
+                write_float_raster(
+                    &across::terrain(fetcher, regions, touched, (bbox, crs), &folder)?,
+                    &root,
+                    out,
+                    across::TERRAIN_SOURCE,
+                )?;
+                Ok(HeightModel::default())
+            },
+            &mut |_, _, _, _| {},
+        );
+        env.skip_surface = skipped;
+        result
     }
 }
 
@@ -343,7 +411,12 @@ impl RasterBackend for BelgianRasters {
         project: &mut dyn RasterProject,
         bbox: &BoundingBox,
     ) -> Result<(), AdapterError> {
-        let region = self.region(bbox)?;
+        let touched = self.regions.touched(bbox);
+        let region = match touched.as_slice() {
+            [one] => *one,
+            [] => return Err(self.regions.one(bbox).unwrap_err().into()),
+            _ => return Self::fetch_across(env, project, bbox, &self.regions, &touched),
+        };
         let (fetcher, mode) = (env.fetcher, env.mode);
         let crs = project.crs();
         match region {
@@ -394,47 +467,65 @@ impl RasterBackend for BelgianRasters {
             part,
             store: Store::Project,
         };
-        if self.regions.one(&area.map_bbox).ok() == Some(Territory::Brussels) {
-            return vec![
-                item(
-                    "UrbIS terrain model (Altitude 2019)",
-                    BRUSSELS_HEIGHT_MB_PER_KM2,
-                    Part::Terrain,
-                ),
-                item(
-                    "UrbIS orthophoto",
-                    BRUSSELS_ORTHOPHOTO_MB_PER_KM2,
-                    Part::Orthophoto,
-                ),
-            ];
+        let mut shares = self.regions.shares(&area.map_bbox);
+        // Outside the country the Flemish services are the ones that would be asked.
+        if shares.is_empty() {
+            shares.push((Territory::Flanders, 1.0));
         }
-        if self.regions.one(&area.map_bbox).ok() == Some(Territory::Wallonia) {
-            return vec![
-                item(
-                    "SPW terrain model (MNT 2021-2022, files you download)",
-                    WALLONIA_HEIGHT_MB_PER_KM2,
-                    Part::Terrain,
-                ),
-                item("SPW orthophoto", ORTHOPHOTO_MB_PER_KM2, Part::Orthophoto),
-            ];
+        let total: f64 = shares.iter().map(|(_, share)| share).sum();
+        let mut items = Vec::new();
+        // Each region is asked for the whole area, but only its part is a download worth naming.
+        for (region, share) in &shares {
+            let part = |per_km2: f64| per_km2 * share / total;
+            let item = |what: &str, per_km2: f64, part_of: Part| item(what, part(per_km2), part_of);
+            match region {
+                Territory::Brussels => {
+                    items.push(item(
+                        "UrbIS terrain model (Altitude 2019)",
+                        BRUSSELS_HEIGHT_MB_PER_KM2,
+                        Part::Terrain,
+                    ));
+                    items.push(item(
+                        "UrbIS orthophoto",
+                        BRUSSELS_ORTHOPHOTO_MB_PER_KM2,
+                        Part::Orthophoto,
+                    ));
+                }
+                Territory::Wallonia => {
+                    items.push(item(
+                        "SPW terrain model (MNT 2021-2022, files you download)",
+                        WALLONIA_HEIGHT_MB_PER_KM2,
+                        Part::Terrain,
+                    ));
+                    items.push(item(
+                        "SPW orthophoto",
+                        ORTHOPHOTO_MB_PER_KM2,
+                        Part::Orthophoto,
+                    ));
+                }
+                Territory::Flanders => {
+                    items.push(item(
+                        "Digitaal Vlaanderen terrain model (DHMV II DTM)",
+                        HEIGHT_MB_PER_KM2,
+                        Part::Terrain,
+                    ));
+                    items.push(item(
+                        "Digitaal Vlaanderen orthophoto",
+                        ORTHOPHOTO_MB_PER_KM2,
+                        Part::Orthophoto,
+                    ));
+                    // Only a map wholly in Flanders has a surface model.
+                    if shares.len() == 1 {
+                        items.push(item(
+                            "Digitaal Vlaanderen surface model (DHMV II DSM)",
+                            HEIGHT_MB_PER_KM2,
+                            Part::Surface,
+                        ));
+                    }
+                }
+            }
         }
-        vec![
-            item(
-                "Digitaal Vlaanderen terrain model (DHMV II DTM)",
-                HEIGHT_MB_PER_KM2,
-                Part::Terrain,
-            ),
-            item(
-                "Digitaal Vlaanderen orthophoto",
-                ORTHOPHOTO_MB_PER_KM2,
-                Part::Orthophoto,
-            ),
-            item(
-                "Digitaal Vlaanderen surface model (DHMV II DSM)",
-                HEIGHT_MB_PER_KM2,
-                Part::Surface,
-            ),
-        ]
+        items
     }
 }
 

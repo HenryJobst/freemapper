@@ -315,8 +315,240 @@ fn jpeg_png(source: &BoundingBox) -> Vec<u8> {
     jpeg(w, h)
 }
 
+/// Where a line of latitude 50.845 passes from Flanders into Brussels, as a position in UTM 31.
+fn flanders_brussels_border() -> (f64, f64) {
+    let regions = crate::belgium::test_regions();
+    let mut lon = 4.20;
+    loop {
+        let (e, n) = utm31(50.845, lon);
+        if regions.at(e, n) == Some(Territory::Brussels) {
+            return (e, n);
+        }
+        lon += 0.0005;
+        assert!(lon < 4.36, "no border found");
+    }
+}
+
+/// A square of `side` metres with the border of Flanders and Brussels in its middle.
+fn across_area(side: f64) -> BoundingBox {
+    let (e, n) = flanders_brussels_border();
+    BoundingBox {
+        min_e: (e - side / 2.0).floor(),
+        min_n: (n - side / 2.0).floor(),
+        max_e: (e - side / 2.0).floor() + side,
+        max_n: (n - side / 2.0).floor() + side,
+    }
+}
+
+fn plain(width: u32, height: u32, pixel: [u8; 3], png: bool) -> Vec<u8> {
+    let image = image::RgbImage::from_pixel(width, height, image::Rgb(pixel));
+    let mut bytes = Vec::new();
+    if png {
+        image
+            .write_to(
+                &mut std::io::Cursor::new(&mut bytes),
+                image::ImageFormat::Png,
+            )
+            .unwrap();
+    } else {
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 100)
+            .encode(
+                image.as_raw(),
+                width,
+                height,
+                image::ExtendedColorType::Rgb8,
+            )
+            .unwrap();
+    }
+    bytes
+}
+
+/// The services of Flanders (blue image, 60 m) and Brussels (red image, 90 m) for `area`; each
+/// model holds a height only east or west of the line of Lambert 72 that the border is on, the
+/// way the real ones hold nothing outside their region.
+fn flanders_and_brussels(area: &BoundingBox) -> MapFetcher {
+    let fetcher = MapFetcher::default();
+    let width = ((area.max_e - area.min_e) / ORTHOPHOTO_PIXEL_M).round() as u32;
+    fetcher.insert_prefix(
+        &format!("{}?", FLANDERS_WMS.url),
+        plain(width, width, [0, 0, 255], false),
+    );
+    for piece in pieces(&GridSpec::covering(area, ORTHOPHOTO_PIXEL_M)) {
+        let source = source_box(&piece, Crs::Utm31).unwrap();
+        let (w, h) = (
+            ((source.max_e - source.min_e) / ORTHOPHOTO_PIXEL_M).round() as u32,
+            ((source.max_n - source.min_n) / ORTHOPHOTO_PIXEL_M).round() as u32,
+        );
+        fetcher.insert(
+            &brussels::orthophoto_url(&source),
+            plain(w, h, [255, 0, 0], true),
+        );
+    }
+    let (e, n) = flanders_brussels_border();
+    let split = crate::lambert72::Lambert72::forward(
+        Crs::Utm31
+            .inverse(freemapper_georef::crs::ProjectedPoint {
+                easting: e,
+                northing: n,
+            })
+            .unwrap(),
+    )
+    .easting;
+    let half = |source: &BoundingBox, z: f32, west: bool| {
+        let grid = GridSpec {
+            west: source.min_e,
+            north: source.max_n,
+            pixel_size: 1.0,
+            width: (source.max_e - source.min_e) as u32,
+            height: (source.max_n - source.min_n) as u32,
+        };
+        let mut raster = Raster::filled(grid, if west { f32::NAN } else { 0.0 });
+        for y in 0..grid.height {
+            for x in 0..grid.width {
+                if (source.min_e + f64::from(x) < split) == west {
+                    raster.set(x, y, z);
+                }
+            }
+        }
+        encode_float_geotiff(&raster).unwrap()
+    };
+    for piece in pieces(&GridSpec::covering(area, 1.0)) {
+        let source = source_box(&piece, Crs::Utm31).unwrap();
+        fetcher.insert(
+            &coverage_url(Model::Dtm, &source),
+            multipart(&half(&source, 60.0, true)),
+        );
+        fetcher.insert(&brussels::terrain_url(&source), half(&source, 90.0, false));
+    }
+    fetcher
+}
+
 #[test]
-fn an_area_in_two_regions_is_refused_by_the_fetch() {
+fn an_area_across_flanders_and_brussels_takes_each_part_from_its_region() {
+    let area = across_area(100.0);
+    let fetcher = flanders_and_brussels(&area);
+    let scratch = tempfile::tempdir().unwrap();
+    let mut project = Project::new(&scratch.path().join("p"), area);
+    let mut lines = Vec::new();
+    let mut progress = |n: freemapper_adapter_api::note::Note| lines.push(n.id().to_string());
+    let registry = Registry::new();
+    let cache = CacheDir::new(scratch.path().to_path_buf());
+    let mut env = AdapterEnv {
+        fetcher: &fetcher,
+        regions: &registry,
+        cache: &cache,
+        mode: FetchMode::Online,
+        today: today(),
+        skip_surface: false,
+        progress: &mut progress,
+    };
+    Belgium::new(&[])
+        .rasters()
+        .unwrap()
+        .fetch(&mut env, &mut project, &area)
+        .unwrap();
+    assert!(data(&project, "dgm1.tif") && data(&project, "orthophoto-wms.jpg"));
+    // No surface model, and the scratch images of the regions are gone.
+    assert!(!data(&project, "dom1.tif") && project.surface.is_none());
+    for file in ["orthophoto-part-0.jpg", "orthophoto-part-1.jpg"] {
+        assert!(!data(&project, file), "{file}");
+    }
+    // The west of the area is Flemish and the east Brussels', in the image and in the heights.
+    let image = image::open(project.dir.join("data/orthophoto-wms.jpg"))
+        .unwrap()
+        .into_rgb8();
+    let (west, east) = (image.get_pixel(20, 250), image.get_pixel(480, 250));
+    assert!(west[2] > 200 && west[0] < 60, "{west:?}");
+    assert!(east[0] > 200 && east[2] < 60, "{east:?}");
+    let model = crate::across::terrain(
+        &fetcher,
+        &crate::belgium::test_regions(),
+        &[Territory::Flanders, Territory::Brussels],
+        (&area, Crs::Utm31),
+        &scratch.path().join("none"),
+    )
+    .unwrap();
+    assert!(
+        (model.get(5, 50) - 60.0).abs() < 0.01,
+        "{}",
+        model.get(5, 50)
+    );
+    assert!(
+        (model.get(95, 50) - 90.0).abs() < 0.01,
+        "{}",
+        model.get(95, 50)
+    );
+    assert!(model.data.iter().all(|z| z.is_finite()));
+    assert_eq!(
+        stored_grid(&project.dir.join("data/dgm1.tif"))
+            .unwrap()
+            .width,
+        100
+    );
+    // The user is told that the nDSM is missing.
+    assert!(
+        lines.iter().any(|l| l == "warning-model-unavailable"),
+        "{lines:?}"
+    );
+    // Offline the stored model is enough.
+    let nothing = MapFetcher::default();
+    fetch(&nothing, FetchMode::Offline, scratch.path(), &mut project).unwrap();
+    assert!(nothing.log.borrow().is_empty());
+}
+
+#[test]
+fn a_piece_of_a_long_area_that_a_service_has_no_part_of_is_left_to_the_other_region() {
+    // 1.4 km from Flanders into Brussels: the terrain is read in two pieces of 1 000 px, and
+    // UrbIS answers 404 for the one that lies wholly in Flanders.
+    let (e, n) = flanders_brussels_border();
+    let area = BoundingBox {
+        min_e: (e - 1_300.0).floor(),
+        min_n: (n - 50.0).floor(),
+        max_e: (e + 100.0).floor(),
+        max_n: (n + 50.0).floor(),
+    };
+    let regions = crate::belgium::test_regions();
+    assert_eq!(
+        regions.touched(&area),
+        vec![Territory::Flanders, Territory::Brussels]
+    );
+    let fetcher = MapFetcher::default();
+    let all = pieces(&GridSpec::covering(&area, 1.0));
+    assert_eq!(all.len(), 2);
+    for (i, piece) in all.iter().enumerate() {
+        let source = source_box(piece, Crs::Utm31).unwrap();
+        fetcher.insert(
+            &coverage_url(Model::Dtm, &source),
+            multipart(&heights(&source, 60.0)),
+        );
+        if i == 1 {
+            fetcher.insert(&brussels::terrain_url(&source), heights(&source, 90.0));
+        }
+    }
+    let model = crate::across::terrain(
+        &fetcher,
+        &regions,
+        &[Territory::Flanders, Territory::Brussels],
+        (&area, Crs::Utm31),
+        std::path::Path::new("none"),
+    )
+    .unwrap();
+    assert!(model.data.iter().all(|z| z.is_finite()));
+    assert!((model.get(10, 50) - 60.0).abs() < 0.01);
+}
+
+#[test]
+fn a_service_that_fails_across_regions_stops_the_fetch_with_its_error() {
+    let area = across_area(100.0);
+    let fetcher = MapFetcher::default();
+    let scratch = tempfile::tempdir().unwrap();
+    let mut project = Project::new(&scratch.path().join("p"), area);
+    assert!(fetch(&fetcher, FetchMode::Online, scratch.path(), &mut project).is_err());
+    assert!(!data(&project, "orthophoto-wms.jpg"));
+}
+
+#[test]
+fn the_walloon_part_of_an_area_asks_for_the_files_as_a_map_in_wallonia_does() {
     let (a, b) = (area_at(50.879, 4.700), area_at(50.718, 4.610));
     let area = BoundingBox {
         min_e: a.min_e.min(b.min_e),
@@ -324,16 +556,34 @@ fn an_area_in_two_regions_is_refused_by_the_fetch() {
         max_e: a.max_e.max(b.max_e),
         max_n: a.max_n,
     };
+    let regions = crate::belgium::test_regions();
+    assert!(regions.touched(&area).contains(&Territory::Wallonia));
+    // Without files in the folder the error is the one for a map in Wallonia.
+    let scratch = tempfile::tempdir().unwrap();
+    let folder = walloon_terrain::folder(&CacheDir::new(scratch.path().to_path_buf()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let error = crate::across::terrain(
+        &MapFetcher::default(),
+        &regions,
+        &[Territory::Wallonia],
+        (&area, Crs::Utm31),
+        &folder,
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(error.contains("No GeoTIFF file is in"), "{error}");
+}
+
+#[test]
+fn outside_the_country_the_fetch_says_so() {
+    let area = area_at(52.09, 5.12);
     let scratch = tempfile::tempdir().unwrap();
     let mut project = Project::new(&scratch.path().join("p"), area);
     let fetcher = MapFetcher::default();
     let error = fetch(&fetcher, FetchMode::Online, scratch.path(), &mut project)
         .unwrap_err()
         .to_string();
-    assert!(
-        error.contains("Flanders") && error.contains("Wallonia"),
-        "{error}"
-    );
+    assert!(error.contains("outside Belgium"), "{error}");
     assert!(fetcher.log.borrow().is_empty());
 }
 
@@ -387,6 +637,42 @@ fn the_estimate_follows_the_region_and_its_sizes_per_km2() {
     assert!(wallonia.iter().all(|(what, ..)| what.starts_with("SPW")));
     assert!((size(&wallonia, Part::Terrain) - 2.0 * 16.0).abs() < 1e-9);
     assert!((size(&wallonia, Part::Orthophoto) - 2.0 * 6.8).abs() < 1e-9);
+}
+
+#[test]
+fn the_estimate_across_regions_splits_the_area_by_region_and_has_no_surface_model() {
+    let items = estimate_of(across_area(1_000.0));
+    assert!(items.iter().all(|i| i.2 != Part::Surface), "{items:?}");
+    let sum = |prefix: &str, part: Part| {
+        items
+            .iter()
+            .find(|i| i.0.starts_with(prefix) && i.2 == part)
+            .map(|i| i.1)
+            .unwrap()
+    };
+    let (flemish, brussels) = (
+        sum("Digitaal Vlaanderen", Part::Orthophoto),
+        sum("UrbIS", Part::Orthophoto),
+    );
+    // The border runs through the middle of the area: each region has a part of its 2 km².
+    assert!(flemish > 0.0 && flemish < 2.0 * 6.8, "{flemish}");
+    assert!(brussels > 0.0 && brussels < 2.0 * 67.0, "{brussels}");
+    let share = flemish / 6.8 + brussels / 67.0;
+    assert!((share - 2.0).abs() < 1e-9, "{share}");
+}
+
+#[test]
+fn an_area_partly_abroad_is_estimated_as_if_the_country_held_all_of_it() {
+    // North of Antwerp the Dutch border cuts the area: the shares sum to less than 1, and the
+    // sizes are still those of the whole of it.
+    let area = box_around(&[(51.30, 4.40), (51.60, 4.45)]);
+    let regions = crate::belgium::test_regions();
+    let shares = regions.shares(&area);
+    assert_eq!(shares.len(), 1, "{shares:?}");
+    assert!(shares[0].1 < 0.9, "{shares:?}");
+    let items = estimate_of(area);
+    let orthophoto = items.iter().find(|i| i.2 == Part::Orthophoto).unwrap();
+    assert!((orthophoto.1 - 2.0 * 6.8).abs() < 1e-9, "{items:?}");
 }
 
 fn used<'a>(
@@ -452,6 +738,14 @@ fn the_credit_names_the_region_of_the_map_and_the_newest_day() {
     );
 }
 
+#[test]
+fn a_map_across_regions_names_each_of_them() {
+    let credit = credit_for(across_area(100.0));
+    assert_eq!(credit.len(), 2, "{credit:?}");
+    assert!(credit[0].starts_with("Bron: Grootschalig"), "{credit:?}");
+    assert!(credit[1].starts_with("Source : UrbIS"), "{credit:?}");
+}
+
 fn box_around(points: &[(f64, f64)]) -> BoundingBox {
     let p: Vec<(f64, f64)> = points.iter().map(|&(lat, lon)| utm31(lat, lon)).collect();
     BoundingBox {
@@ -470,6 +764,7 @@ fn the_regions_of_an_area_are_read_across_all_of_it() {
     assert!(!regions.wholly_in(&leuven, Territory::Brussels));
     assert!(!regions.wholly_in(&leuven, Territory::Wallonia));
     assert_eq!(regions.touched(&leuven), vec![Territory::Flanders]);
+    assert_eq!(regions.shares(&leuven), vec![(Territory::Flanders, 1.0)]);
     // A strip across Brussels from Dilbeek to Tervuren touches Flanders on both ends and Brussels
     // in the middle; one from Wallonia up through Brussels to Flanders touches all three.
     let across = box_around(&[(50.845, 4.20), (50.850, 4.52)]);

@@ -2417,11 +2417,14 @@ ETRS89 / UTM 31N for the whole country:
 - **Paths and land use** come from OpenStreetMap for all three; freemapper downloads the extract of the country once
   (about 0.7 GB).
 
-An area must lie wholly in one region; one that touches two is refused for the rasters and names them. The buildings of a
-map that spans regions come from OpenStreetMap. The [source reference](../regions/belgium-reference.md) names the services
+An area may cross a regional border (ADR 0284): freemapper asks each region it touches for the whole area and puts the
+answers together. The height models fill each other's gaps, the orthophoto takes each pixel from the image of its region,
+and the seam can lie up to 2.5 m beside the border. The images are from different days, so the seam stays visible. There is
+no surface model and no nDSM, because only Flanders has one; a warning says so. When the area reaches into Wallonia, the
+terrain files must cover the Walloon part. The buildings of a map that spans regions come from OpenStreetMap. The [source reference](../regions/belgium-reference.md) names the services
 (ADR 0280). Credits: “Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen”, “Source : UrbIS (Paradigm, Région de
 Bruxelles-Capitale)” or “Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be”, and “© OpenStreetMap
-contributors, ODbL”. Brussels and Wallonia have no point clouds (Brussels: ZIPs of 1.7 GB per tile; Wallonia: only province ZIPs, no single tile). Not yet: permit notes, maps across a regional border.
+contributors, ODbL”. Brussels and Wallonia have no point clouds (Brussels: ZIPs of 1.7 GB per tile; Wallonia: only province ZIPs, no single tile). Not yet: permit notes.
 
 ### Norway
 

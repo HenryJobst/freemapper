@@ -6,6 +6,7 @@
 //!
 //! Terms follow `docs/glossary.md`.
 
+pub mod across;
 pub mod belgium;
 pub mod brussels;
 pub mod cloud;
