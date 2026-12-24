@@ -9,16 +9,21 @@
 //! scale error stays under 0.1 %).
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
+use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, Remedy};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
+};
+use freemapper_adapter_api::pointcloud::{
+    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
 };
 use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
@@ -32,15 +37,18 @@ use geo::MapCoords;
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection, GeoJson};
 
+use crate::cloud::FlandersClouds;
 use crate::grb::BelgianBuildings;
 use crate::rasters::{BelgianRasters, FLANDERS_WMS, PROVIDER, Regions, Territory};
 
 /// The id of the adapter.
 pub const BELGIUM: &str = "belgium";
 
-/// The hosts of the data: the services of Digitaal Vlaanderen and UrbIS (Brussels).
-pub const HOSTS: [&str; 4] = [
+/// The hosts of the data: the services of Digitaal Vlaanderen (the open LiDAR portal among them),
+/// UrbIS (Brussels) and the SPW.
+pub const HOSTS: [&str; 5] = [
     "geo.api.vlaanderen.be",
+    "remotesensing.vlaanderen.be",
     "geoservices-urbis.irisnet.be",
     "geoservices-vector.irisnet.be",
     "geoservices.wallonie.be",
@@ -133,6 +141,7 @@ pub struct Belgium {
     declared: Declared,
     policy: UrlPolicy,
     rasters: GuardedRasters,
+    clouds: GuardedClouds,
     buildings: BelgianBuildings,
     boundary: MultiPolygon<f64>,
 }
@@ -178,6 +187,10 @@ impl Belgium {
             },
             rasters: GuardedRasters {
                 inner: BelgianRasters::new(regions.clone()),
+                policy: policy.clone(),
+            },
+            clouds: GuardedClouds {
+                inner: FlandersClouds::new(regions.clone()),
                 policy: policy.clone(),
             },
             buildings: BelgianBuildings {
@@ -300,8 +313,51 @@ impl RegionAdapter for Belgium {
         Some(&self.rasters)
     }
 
+    /// The laser point clouds of Flanders, converted into UTM 31.
+    fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
+        Some(&self.clouds)
+    }
+
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         self.rasters.estimate(area, env)
+    }
+}
+
+/// The point clouds of Flanders with every request held to the hosts of the adapter's policy.
+struct GuardedClouds {
+    inner: FlandersClouds,
+    policy: UrlPolicy,
+}
+
+impl PointCloudBackend for GuardedClouds {
+    fn info(&self) -> &PointCloudInfo {
+        self.inner.info()
+    }
+
+    fn fetch(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        bbox: &BoundingBox,
+    ) -> Result<Vec<PointCloudTile>, AdapterError> {
+        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let mut guarded = AdapterEnv {
+            fetcher: &fetcher,
+            regions: env.regions,
+            cache: env.cache,
+            mode: env.mode,
+            today: env.today,
+            skip_surface: env.skip_surface,
+            progress: &mut *env.progress,
+        };
+        self.inner.fetch(&mut guarded, bbox)
+    }
+
+    fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
+        self.inner.cached(cache, record)
+    }
+
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        self.inner.estimate(area, env)
     }
 }
 
@@ -527,6 +583,7 @@ mod tests {
             be.declared().unwrap().hosts,
             [
                 "geo.api.vlaanderen.be",
+                "remotesensing.vlaanderen.be",
                 "geoservices-urbis.irisnet.be",
                 "geoservices-vector.irisnet.be",
                 "geoservices.wallonie.be"

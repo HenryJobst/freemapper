@@ -49,6 +49,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0269](0269-one-symbol-per-code-in-the-mtbo-forest-set.md) | One symbol per code in the MTBO forest set | Accepted, extends ADR 0258 | 2026-12-21 |
 | [0268](0268-netherlands-permit-notes-from-pdok.md) | Permit notes of the Netherlands from PDOK | Accepted, extends ADR 0262 | 2026-12-21 |
 | [0282](0282-finland-ndsm-from-the-laser-points.md) | Finland, the nDSM from the laser points | Accepted, extends ADR 0278 | 2026-12-23 |
+| [0283](0283-belgium-point-clouds-in-flanders.md) | Belgium, point clouds in Flanders | Accepted, extends ADR 0280 | 2026-12-24 |
 | [0270](0270-denmark-rasters-from-datafordeler.md) | Denmark, terrain and orthophoto from Datafordeler | Accepted | 2026-12-22 |
 | [0281](0281-a-way-mapped-twice-is-not-joined-into-one-object.md) | A way mapped twice is not joined into one object | Accepted | 2026-12-22 |
 | [0275](0275-norway-permit-notes-from-miljodirektoratet.md) | Norway, permit notes from the Miljødirektoratet | Accepted, extends ADR 0274 | 2026-12-22 |
