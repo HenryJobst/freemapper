@@ -8,6 +8,9 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Großbritannien (ADR 0231, Nachtrag): Hatte nur ein kleiner Teil der Karte LiDAR, blieb der Rest ohne Höhen. Jetzt füllt OS Terrain 50 die Lücken, und eine Warnung nennt den Anteil mit groben Höhen.
+- Kataster- und Kartendienste: Antwortet ein Dienst unvollständig (kürzere Seiten als verlangt, abgeschnittenes GML, Seiten ohne Ende), fehlten die übrigen Objekte ohne Hinweis. freemapper liest jetzt weiter oder meldet einen Fehler.
+- Ein Kataster-Objekt mit mehreren leeren Linien ließ das Programm abstürzen; es wird jetzt übersprungen und genannt. Die Kachelsuche in Schweden und der Schweiz versucht es nach einer kurzen Störung noch einmal.
 - Niederlande: Eine Karte über die Grenze zweier Befliegungen (AHN5 und AHN4, oder AHN4 Nord und Süd) hatte nur auf einer Seite Vegetation, ohne Hinweis. Jetzt wählt freemapper die Punktwolke je 100-m-Quadrat und nennt Kacheln ohne Punkte (ADR 0265, Nachtrag).
 - Lücken im Gelände (ADR 0287): Fehlten einem Teil der Karte die Höhen, sagten das nur Schweden, Großbritannien und Nordirland. Jetzt nennt jedes Land außerhalb Deutschlands den Anteil ohne Höhen, also ohne Höhenlinien, Schummerung und Neigung. Das Meer zählt mit, weil die Daten es nicht von einer Lücke unterscheiden.
 - Belgien, Gelände der Wallonie (ADR 0280, Nachtrag): Die Meldung empfahl auch die Dateien je Provinz, doch freemapper las jede Datei ganz und brach bei 256 MiB ab. Jetzt liest es nur die Blöcke unter der Karte, und die Meldung nennt nur noch den Download nach Fläche. Eine unlesbare Datei steht mit dem Grund in der Meldung.

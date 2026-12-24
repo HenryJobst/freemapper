@@ -2642,8 +2642,8 @@ nennt die Dienste (ADR 0276, 0277, 0278, 0279). Beispiele: [Porvoo](../../exampl
 freemapper erstellt Schulhof-, Sprint- und Waldkarten in England, Schottland und Wales.
 Je nach Kartenmitte liegt die Karte in ETRS89 / UTM 29N, 30N oder 31N. Die Geländedaten
 stammen aus 1-m-LiDAR in England und Wales und aus den verfügbaren 0,5-m-Kacheln des
-Scottish Land LiDAR Programme. OSTN15 richtet das Gelände an OpenStreetMap aus. Liefert LiDAR
-für das gewählte Gebiet keine Höhenwerte, kommt OS Terrain 50 zum Einsatz. Das 50-m-Archiv
+Scottish Land LiDAR Programme. OSTN15 richtet das Gelände an OpenStreetMap aus. Wo LiDAR
+fehlt, auch in einem Teil der Karte, füllt OS Terrain 50 die Höhen, und eine Warnung nennt den Anteil. Das 50-m-Archiv
 belegt rund 162 MB im Cache und wird einmal geladen. Luftbilder sind nicht eingebunden.
 Siehe die [britischen Beispielkarten](../../examples/international.md#england) und die
 [Quellenreferenz](../regions/great-britain-reference.md).

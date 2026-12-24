@@ -399,6 +399,7 @@ fn parse_gml(text: &str, schema: NasSchema) -> Result<NasAnswer, AlkisError> {
     // its property, and what the property holds.
     let mut path: Vec<String> = Vec::new();
     let mut root_seen = false;
+    let mut root_closed = false;
     let mut feature: Option<NasFeature> = None;
     let mut text_buf = String::new();
     loop {
@@ -474,7 +475,10 @@ fn parse_gml(text: &str, schema: NasSchema) -> Result<NasAnswer, AlkisError> {
             Event::Text(t) => text_buf.push_str(t.as_ref()),
             Event::GeneralRef(r) => text_buf.extend(resolve_entity(r.as_ref())),
             Event::End(_) => {
-                let Some(name) = path.pop() else { continue };
+                let Some(name) = path.pop() else {
+                    root_closed = true;
+                    continue;
+                };
                 let depth = path.len();
                 if let Some(f) = feature.as_mut() {
                     let value = text_buf.trim();
@@ -508,6 +512,9 @@ fn parse_gml(text: &str, schema: NasSchema) -> Result<NasAnswer, AlkisError> {
                     }
                 }
                 text_buf.clear();
+            }
+            Event::Eof if root_seen && !root_closed => {
+                return Err(invalid("the answer is cut off before its end"));
             }
             Event::Eof => break,
             _ => {}
@@ -745,7 +752,8 @@ impl GeometryBuilder {
             }
         }
         let mut lines: Vec<Vec<Point>> = Vec::new();
-        for piece in self.pieces.into_iter().map(|p| join([p])) {
+        let pieces = self.pieces.into_iter().map(|p| join([p]));
+        for piece in pieces.filter(|p| !p.is_empty()) {
             match lines.last_mut() {
                 Some(line) if line.last() == piece.first() => line.extend(&piece[1..]),
                 _ => lines.push(piece),
@@ -1668,6 +1676,34 @@ mod tests {
             ..dlm.clone()
         };
         assert!(narrowed.serves("dlm-turm") && !narrowed.serves("dlm-damm"));
+    }
+
+    #[test]
+    fn an_answer_cut_off_after_a_member_is_an_error() {
+        let whole = include_str!("../../../tests/fixtures/bayern-dlm-turm.gml");
+        let end = whole.rfind("</").unwrap();
+        let error = parse_nas_gml(&whole[..end]).unwrap_err();
+        assert!(error.message.contains("cut off"), "{}", error.message);
+    }
+
+    #[test]
+    fn a_feature_of_empty_lines_is_skipped_and_named() {
+        let line = "<gml:LineString><gml:posList></gml:posList></gml:LineString>";
+        let curve = |lines: &str| {
+            format!(
+                "<wfs:member><AX_Leitung gml:id=\"L1\"><position><gml:MultiCurve>{lines}\
+                 </gml:MultiCurve></position></AX_Leitung></wfs:member>"
+            )
+        };
+        let member = |part: &str| format!("<gml:curveMember>{part}</gml:curveMember>");
+        let empty = member(line);
+        let answer = parse_nas_gml(&collection(&curve(&(empty.clone() + &empty)))).unwrap();
+        assert!(answer.features.is_empty());
+        assert_eq!(answer.skipped, ["L1 (AX_Leitung): no geometry"]);
+        // An empty line beside a real one takes nothing from it.
+        let real = member(&line.replace("></gml:posList>", ">0 0 5 5</gml:posList>"));
+        let answer = parse_nas_gml(&collection(&curve(&(empty.clone() + &empty + &real)))).unwrap();
+        assert_eq!(answer.features[0]["geometry"]["type"], "LineString");
     }
 
     /// The answer of the Bavarian Basis-DLM service for the towers at the Schmausenbuck

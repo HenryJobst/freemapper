@@ -2527,8 +2527,8 @@ names the services (ADR 0276, 0277, 0278, 0279). Examples: [Porvoo](../../exampl
 freemapper makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses
 ETRS89 / UTM 29N, 30N or 31N according to its centre. Terrain comes from 1 m LiDAR in England and
 Wales and from 0.5 m Scottish Land LiDAR tiles where published. OSTN15 aligns the elevations with
-OpenStreetMap. Where the requested area has no usable LiDAR samples, the 50 m OS Terrain 50
-archive is used. It costs about 162 MB on the first download and is kept in the cache. The map
+OpenStreetMap. Where the area, or a part of it, has no LiDAR, the 50 m OS Terrain 50 archive
+fills the heights, and a warning names the share. The archive costs about 162 MB on the first download and is kept in the cache. The map
 has no aerial imagery. See the [British examples](../../examples/international.en.md#england)
 and [source reference](../regions/great-britain-reference.md).
 

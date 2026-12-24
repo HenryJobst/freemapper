@@ -190,17 +190,17 @@ impl RegionAdapter for GreatBritain {
         if !used.rasters_from(ID) {
             return Vec::new();
         }
-        let Some(text) = used
-            .terrain
-            .and_then(|r| r.source.as_deref())
-            .and_then(rasters::credit)
-        else {
-            return Vec::new();
-        };
-        vec![
-            CreditLine::with_licence(text, self.licence_credit.as_str()),
-            CreditLine::new("OSTN15 transformation derived from Ordnance Survey (BSD-2-Clause)"),
-        ]
+        let source = used.terrain.and_then(|r| r.source.as_deref());
+        let mut lines: Vec<_> = rasters::credits(source.unwrap_or_default())
+            .into_iter()
+            .map(|text| CreditLine::with_licence(text, self.licence_credit.as_str()))
+            .collect();
+        if !lines.is_empty() {
+            lines.push(CreditLine::new(
+                "OSTN15 transformation derived from Ordnance Survey (BSD-2-Clause)",
+            ));
+        }
+        lines
     }
 
     fn permit_sources(&self) -> &[Box<dyn PermitSource>] {

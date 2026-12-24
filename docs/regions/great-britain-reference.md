@@ -13,7 +13,7 @@ the Natural Earth 1:10m map subunits, with the sea up to
 | England | [Environment Agency LiDAR Composite DTM][england] | 1 m | WCS in EPSG:27700; asks for one window. The provider reports about 99% coverage. |
 | Wales | [Welsh Government LiDAR DTM][wales] | 1 m | Float32 Cloud Optimized GeoTIFF in EPSG:27700; reads the affected blocks by HTTP range. |
 | Scotland | [Scottish Land LiDAR Programme][scotland] | 0.5 m | GeoTIFFs in EPSG:27700; reads the blocks of the available 1 km tiles. Acquisition continues through 2027. |
-| Great Britain | [Ordnance Survey Terrain 50][terrain50] | 50 m | National ZIP, about 162 MB, cached on first use. Used when no LiDAR height reaches the requested map window. |
+| Great Britain | [Ordnance Survey Terrain 50][terrain50] | 50 m | National ZIP, about 162 MB, cached on first use. Fills the parts of the map without LiDAR, or all of it. |
 
 LiDAR products use the Open Government Licence with their respective attributions. The
 adapter records the selected dataset in the project and attributes it on the map. A partially

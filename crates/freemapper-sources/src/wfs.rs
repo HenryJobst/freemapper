@@ -235,6 +235,7 @@ fn read_gml(text: &str, points: bool) -> Result<Vec<Value>, AlkisError> {
     // Local names of the open elements below the collection's root.
     let mut path: Vec<String> = Vec::new();
     let mut root_seen = false;
+    let mut root_closed = false;
     let mut feature: Option<GmlFeature> = None;
     let mut text_buf = String::new();
     loop {
@@ -308,7 +309,10 @@ fn read_gml(text: &str, points: bool) -> Result<Vec<Value>, AlkisError> {
             Event::Text(t) => text_buf.push_str(t.as_ref()),
             Event::GeneralRef(r) => text_buf.extend(crate::xml::resolve_entity(r.as_ref())),
             Event::End(_) => {
-                let Some(name) = path.pop() else { continue };
+                let Some(name) = path.pop() else {
+                    root_closed = true;
+                    continue;
+                };
                 let name = if path.len() == 2 {
                     attribute(&name)
                 } else {
@@ -366,6 +370,9 @@ fn read_gml(text: &str, points: bool) -> Result<Vec<Value>, AlkisError> {
                     }
                 }
                 text_buf.clear();
+            }
+            Event::Eof if root_seen && !root_closed => {
+                return Err(invalid("the answer is cut off before its end"));
             }
             Event::Eof => break,
             _ => {}
@@ -1160,6 +1167,15 @@ mod tests {
         );
         let features = fetch_wfs(&fetcher, &GEOSN, &GEOSN.buildings_type, &SCHOOL).unwrap();
         assert_eq!(features.len(), 3);
+    }
+
+    #[test]
+    fn an_answer_cut_off_after_a_member_is_an_error() {
+        let whole = test_support::BUILDINGS;
+        assert!(!parse_gml(whole).unwrap().is_empty());
+        let end = whole.rfind("</wfs:FeatureCollection>").unwrap();
+        let error = parse_gml(&whole[..end]).unwrap_err();
+        assert!(error.message.contains("cut off"), "{}", error.message);
     }
 
     #[test]

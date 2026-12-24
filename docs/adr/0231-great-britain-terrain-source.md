@@ -35,7 +35,7 @@ their centre (core ADR 0048). The OCAD export uses the corresponding OCAD ETRS89
 
 The preview produces schoolyard, sprint and forest maps. Prefer the 1 m LiDAR in England and
 Wales and the 0.5 m national tiles in Scotland where published. Use Terrain 50 when the map
-window receives no LiDAR heights. OSTN15 transforms ETRS89 positions to the British National
+window receives no LiDAR heights (extended on 2026-12-24, see the addendum). OSTN15 transforms ETRS89 positions to the British National
 Grid before sampling. The [source reference](../regions/great-britain-reference.md) records
 the endpoints, licences and orthophoto findings.
 
@@ -48,3 +48,17 @@ listed by the [OS Downloads API][downloads].
 [geofabrik-index]: https://download.geofabrik.de/index-v1.json
 [boundary]: https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_10m_admin_0_map_subunits.geojson
 [ocad-grid]: https://github.com/OpenOrienteering/mapper/blob/master/src/fileformats/ocd_georef_fields.cpp
+
+## Addendum 2026-12-24: Terrain 50 also fills gaps
+
+One LiDAR height was enough to leave Terrain 50 out. A map with LiDAR on 5 % of its area had no heights on the other
+95 %, which is worse than a map without any LiDAR. Terrain 50 now fills every cell the LiDAR leaves open, as the 50 m
+model does in Northern Ireland, on the grid of the LiDAR (1 m or 0.5 m).
+
+- The share with coarse heights is a warning of its own (`warning-terrain-coarse-os50-share`), also when it is
+  the whole map. What neither model has stays a gap (ADR 0287).
+- The record names both models (`Environment Agency LiDAR DTM 1 m and OS Terrain 50`), and the map credits both.
+- A small gap downloads the archive too (162 MB, once). If that fails and there is LiDAR, the map keeps its gap and
+  the run says why.
+- At the line between the two models the ground can step by a few metres. Contours and terrain candidates there
+  need a look at the place.
