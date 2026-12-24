@@ -102,6 +102,19 @@ at a cut end, on the line's course. A piece of a closed line is open.
 - Cost if wrong: the steps are three functions in `build/light.rs`; the ranks and relations stay those of
   `build/conflicts.rs`. Taking the light level out is one call in `Built::place`.
 
+## Addendum 2026-12-24: a kept map that no longer fits
+
+"The map and its layers together hold every object" holds for a map and layers of the same run. A run without
+`--force` writes the layers for the project as it is now. After a change of the content, the area or a setting, an
+object that now goes onto the map is in no layer, and the kept map does not have it either: it is in no file. The
+run now compares the project with the record written beside the map (`data/map-preview.json`, ADR 0108: fingerprint
+and content) and warns with `warning-map-kept-outdated`, on every run until `--force` replaces the map.
+
+Two cases stay silent. A map without a record (written by an older freemapper, or its preview failed) cannot be
+compared. New data under the same settings changes neither the fingerprint nor the content; counting it would warn
+after nearly every online fetch. Writing the missing objects into the candidate layers was not done: it needs a
+comparison with a map the person may have edited.
+
 ## Measured
 
 On 2026-11-16, release builds of `main` (6dcf3745) and of this branch, on Bremen Bürgerpark (forest 1:10 000),

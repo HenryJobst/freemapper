@@ -334,6 +334,7 @@ error-layer-not-made = { $layer } nie jest jeszcze utworzona; uruchom { $step ->
     }
 warning-ocad-no-background = { $error }; mapa OCAD nie dostaje z tego tła
 warning-map-preview-failed = mapa jest zapisana, ale brakuje jej podglądu: { $error }
+warning-map-kept-outdated = obszar mapy lub ustawienia zmieniły się po zapisaniu mapy. Mapa została zachowana, ale warstwy kandydatów są nowe, więc niektórych obiektów może brakować w obu. Zastąp mapę za pomocą --force, aby mieć wszystkie (stara zostaje jako .omap.bak)
 warning-training-mtbo-building-gaps = MTBO – { $count } odstępów między budynkami poniżej minimum ISMTBOM.
 warning-training-mtbo-short-ways = Sprawdź w Mapperze krótkie drogi oznaczone linią przerywaną na mapie treningowej MTBO. Liczba odcinków poniżej minimalnej długości ISMTBOM wynosi { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm nakładających się lub zbyt bliskich odcinków sieci dróg.

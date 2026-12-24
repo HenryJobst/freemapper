@@ -1415,6 +1415,22 @@ pub fn read_map_preview_record(dir: &Path) -> Option<MapPreviewRecord> {
     serde_json::from_slice(&bytes).ok()
 }
 
+/// Whether the map in `dir` was written for another project than `documents` were built from:
+/// another area, setting ([`project_fingerprint`]) or content. An object the change moved onto
+/// the map is then in no candidate layer and not in the kept map either. The record written with
+/// the map tells; without one (an older freemapper, a preview that failed) nothing is known, and
+/// new data under the same settings does not count.
+pub(super) fn kept_map_is_outdated(
+    dir: &Path,
+    documents: &StarterDocuments,
+) -> Result<bool, ProjectError> {
+    let Some(record) = read_map_preview_record(dir) else {
+        return Ok(false);
+    };
+    let fingerprint = project_fingerprint(&ProjectFile::load(dir)?)?;
+    Ok(record.fingerprint != fingerprint || record.content != documents.content_settings)
+}
+
 /// The record of the stored preview: [`read_map_preview_record`] when the image is there too,
 /// as a file of the project folder. Without both there is no preview.
 pub fn stored_map_preview_record(dir: &Path) -> Option<MapPreviewRecord> {
