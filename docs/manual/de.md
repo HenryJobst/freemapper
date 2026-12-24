@@ -2522,9 +2522,9 @@ der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
 
 Eine Fläche muss ganz in einer Region liegen; eine, die zwei berührt, wird für die Raster abgelehnt und nennt sie. Die
 Gebäude einer Karte über Regionsgrenzen kommen aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
-nennt die Dienste (ADR 0280). Quellenangaben: „Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)“, „Source :
-UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) (MNT 2021-2022,
-orthophotos, PICC)“ und „© OpenStreetMap contributors, ODbL“. Noch nicht: Laser-Punktwolken, Genehmigungshinweise, Karten über
+nennt die Dienste (ADR 0280). Quellenangaben: „Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen“, „Source :
+UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) - MNT 2021-2022,
+orthophotos, PICC - https://geoportail.wallonie.be“ und „© OpenStreetMap contributors, ODbL“. Noch nicht: Laser-Punktwolken, Genehmigungshinweise, Karten über
 eine Regionsgrenze.
 
 ### Norwegen
@@ -2550,11 +2550,13 @@ Grenzen und Lücken:
   Höhe im Gebiet, bricht der Lauf ab und nennt das Modell.
 - Noch keine Punktwolken.
 - Genehmigungshinweise (`permits`): die Schutzgebiete (Nationalparks, Naturreservate, Landschaftsschutzgebiete und
-  weitere) der Naturvernområder des Miljødirektoratet, ohne Schlüssel und unter NLOD 2.0 (ADR 0275). Die Hinweise sagen
+  weitere) der Naturvernområder des Miljødirektoratet, ohne Schlüssel und unter NLOD 2.0 (ADR 0275), und die Fylker und
+  Kommunen des Kartengebiets mit ihrer Nummer, aus dem Dienst der Verwaltungseinheiten von Kartverket (CC BY 4.0, ADR 0275,
+  Nachtrag). Die Hinweise sagen
   außerdem, wie das Kulturminneloven Denkmäler schützt (archäologische Stätten vor 1537 und samische Stätten über
   100 Jahre, Sicherungszone 5 m), und bei einer Waldkarte, dass der Eigentümer einer Veranstaltung zustimmen muss.
   Die Denkmäler der Riksantikvaren liest freemapper nicht: ihre Bedingungen verlangen eine schriftliche Erlaubnis, bevor
-  die Daten weitergegeben werden. Gemeinden, vorgeschlagene Schutzgebiete und die Eigentümer des Waldes fehlen.
+  die Daten weitergegeben werden. Vorgeschlagene Schutzgebiete und die Eigentümer des Waldes fehlen.
 - Das Kartengebiet muss vollständig in Norwegen liegen.
 
 Quellenangabe: „Kilde: Kartverket (CC BY 4.0)“ mit dem Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Beispielkarten
@@ -2563,7 +2565,7 @@ zeigen [Bergen und die Nordmarka bei Sognsvann](../../examples/international.md#
 
 ### Finnland
 
-Finnland ist eine Vorschau: Gelände, Luftbild, Gebäude und Landnutzung kommen vom Maanmittauslaitos (Landesvermessung Finnlands, NLS).
+Finnland ist nutzbar: Gelände, Luftbild, Gebäude und Landnutzung kommen vom Maanmittauslaitos (Landesvermessung Finnlands, NLS).
 Gebäude und Landnutzung kommen aus der Topografischen Datenbank des NLS, Wege aus OpenStreetMap; freemapper lädt dafür
 einmal den Auszug des Landes (etwa 780 MB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 35N. Das ist dieselbe Projektion wie ETRS-TM35FIN
 (EPSG:3067), in der der NLS veröffentlicht. Im Osten und im Südwesten läge UTM 36N oder 34N näher; der Maßstabsfehler
@@ -2578,15 +2580,15 @@ Was jede Quelle liefert:
 
 - **Gelände.** Das Höhenmodell 2 m (aus Laserdaten) holt freemapper über den Dateidienst: ein Auftrag, der nach
   wenigen Sekunden fertig ist. freemapper liest es bilinear auf das 1-m-Raster der Karte. Ein Gebiet darf höchstens
-  100 km² haben. Wo keine Höhe vorliegt, etwa im Meer, bleibt es leer. Ein Oberflächenmodell gibt es nicht, also auch
-  keinen nDSM (siehe Grenzen).
+  100 km² haben. Wo keine Höhe vorliegt, etwa im Meer, bleibt es leer. Ein Oberflächenmodell gibt es nicht; den nDSM
+  rechnet freemapper aus den Laserpunkten (siehe unten).
 - **Luftbild.** Die Ebene `ortokuva` des offenen Kachel-Dienstes mit 25-cm-Zellen, auf dem Raster der Karte und ohne
   Umrechnung. Eine große Karte nimmt eine gröbere Stufe (höchstens 1600 Kacheln).
 - **Punktwolken.** Die Laserdaten (0,5 Punkte je m², LAZ) holt freemapper über denselben Dateidienst nach dem Blatt
   der Karte (Blattschnitt 1:5000, 3 km × 3 km, etwa 5 MB je km²) und legt sie im Zwischenspeicher ab; aus ihnen
   entsteht die Vegetation als Kandidat, wie in anderen Ländern. Ein Blatt ohne Daten (Meer) fehlt still. Die Punkte
-  liegen schon in ETRS-TM35FIN, es wird nichts umgerechnet. Ein nDSM gibt es weiterhin nicht, denn der NLS
-  veröffentlicht kein Oberflächenmodell.
+  liegen schon in ETRS-TM35FIN, es wird nichts umgerechnet. Weil der NLS kein Oberflächenmodell veröffentlicht, gilt der höchste Punkt je Zelle
+  als Oberfläche; daraus entsteht der nDSM wie in Schweden (ADR 0282). Ohne Punktwolken (`vegetation=off`) gibt es keinen nDSM.
 - **Gebäude und Landnutzung.** Die Topografische Datenbank (Maastotietokanta) des NLS über ihre OGC API Features.
   Gebäude sind die Sammlung `rakennus`; die Datenbank nennt die Nutzung nur als Code, also gilt jedes als Gebäude ohne
   bekannte Nutzung. Die Landnutzung kommt aus den Sammlungen für Moor und Sumpf (`suo`, `soistuma`), Seen und Flüsse
@@ -2602,7 +2604,7 @@ Was jede Quelle liefert:
 
 Grenzen und Lücken:
 
-- Kein nDSM (der NLS hat kein Oberflächenmodell).
+- Der nDSM kommt aus den Laserpunkten, nicht aus einem Oberflächenmodell: Bei dünnen Punkten (0,5 je m²) ist er gröber als anderswo.
 - Die Genehmigungshinweise nennen keine Gemeinde: Die Gemeindegrenzen des NLS brauchen den Schlüssel, und der geht nur
   an die Dienste des NLS. Nicht in den Daten sind die Eigentümer des Waldes (Metsähallitus und Private), der
   Landschaftsschutz, durch einen Gemeindeplan geschützte Gebäude und regionales Erbe.

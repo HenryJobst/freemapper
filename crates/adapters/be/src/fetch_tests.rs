@@ -439,7 +439,7 @@ fn the_credit_names_the_region_of_the_map_and_the_newest_day() {
     let flanders = credit_for(area_at(50.879, 4.700));
     assert_eq!(flanders.len(), 1);
     assert!(
-        flanders[0].starts_with("Bron: Digitaal Vlaanderen"),
+        flanders[0].starts_with("Bron: Grootschalig Referentie Bestand Vlaanderen"),
         "{flanders:?}"
     );
     assert!(flanders[0].ends_with("2026-12-22"), "{flanders:?}");

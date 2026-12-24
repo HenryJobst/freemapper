@@ -39,7 +39,11 @@ use crate::rasters::{KartverketRasters, PROVIDER};
 pub const NORWAY: &str = "norway";
 
 /// The host of the data: the WCS of the height models.
-pub const HOSTS: [&str; 2] = ["wcs.geonorge.no", "kart.miljodirektoratet.no"];
+pub const HOSTS: [&str; 3] = [
+    "wcs.geonorge.no",
+    "wfs.geonorge.no",
+    "kart.miljodirektoratet.no",
+];
 
 /// The credit of the data.
 pub const CREDIT: &str = "Kilde: Kartverket (CC BY 4.0)";
@@ -382,10 +386,14 @@ mod tests {
         assert_eq!(no.info().country, Country::No);
         assert_eq!(no.info().names.de, "Norwegen");
         let keys: Vec<_> = no.permit_sources().iter().map(|s| s.info().key).collect();
-        assert_eq!(keys, ["md-naturvern"]);
+        assert_eq!(keys, ["md-naturvern", "kartverket-administrative-enheter"]);
         assert_eq!(
             no.declared().unwrap().hosts,
-            ["wcs.geonorge.no", "kart.miljodirektoratet.no"]
+            [
+                "wcs.geonorge.no",
+                "wfs.geonorge.no",
+                "kart.miljodirektoratet.no"
+            ]
         );
         assert_eq!(no.rasters().unwrap().provider().id.as_str(), "kartverket");
     }

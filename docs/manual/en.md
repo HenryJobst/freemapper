@@ -2414,8 +2414,8 @@ ETRS89 / UTM 31N for the whole country:
 
 An area must lie wholly in one region; one that touches two is refused for the rasters and names them. The buildings of a
 map that spans regions come from OpenStreetMap. The [source reference](../regions/belgium-reference.md) names the services
-(ADR 0280). Credits: “Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek)”, “Source : UrbIS (Paradigm, Région de
-Bruxelles-Capitale)” or “Source : Service public de Wallonie (SPW) (MNT 2021-2022, orthophotos, PICC)”, and “© OpenStreetMap
+(ADR 0280). Credits: “Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen”, “Source : UrbIS (Paradigm, Région de
+Bruxelles-Capitale)” or “Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be”, and “© OpenStreetMap
 contributors, ODbL”. Not yet: laser point clouds, permit notes, maps across a regional border.
 
 ### Norway
@@ -2440,11 +2440,13 @@ Limits and gaps:
   height is left in the area, the run stops and names the model.
 - No point clouds yet.
 - Permit notes (`permits`): the protected areas (national parks, nature reserves, landscape protection areas and more)
-  of the Naturvernområder of the Miljødirektoratet, without a key and under NLOD 2.0 (ADR 0275). The notes also say how
+  of the Naturvernområder of the Miljødirektoratet, without a key and under NLOD 2.0 (ADR 0275), and the counties and
+  municipalities of the map area with their number, from the service of the administrative units of Kartverket (CC BY 4.0,
+  ADR 0275, addendum). The notes also say how
   the Cultural Heritage Act (kulturminneloven) protects monuments (archaeological sites from before 1537 and Sámi sites
   older than 100 years, a safety zone of 5 m), and, on a forest map, that the owner must agree to an event. freemapper
   does not read the monuments of the Riksantikvaren: their terms ask for written permission before the data are passed
-  on. The municipalities, proposed protected areas and the owners of forest are missing.
+  on. Proposed protected areas and the owners of forest are missing.
 - The map area must lie wholly in Norway.
 
 Credit: “Kilde: Kartverket (CC BY 4.0)” with the day the data were read, and “© OpenStreetMap contributors, ODbL”. Example
@@ -2453,7 +2455,7 @@ maps show [Bergen and the Nordmarka at Sognsvann](../../examples/international.e
 
 ### Finland
 
-Finland is a preview: the terrain model, the orthophoto, the buildings and the land use come from the Maanmittauslaitos
+Finland is usable: the terrain model, the orthophoto, the buildings and the land use come from the Maanmittauslaitos
 (National Land Survey of Finland, NLS). Paths come from OpenStreetMap; freemapper downloads the extract of the country
 for that once (about 780 MB). A map lies in ETRS89 / UTM 35N for the whole country. That is the same projection as
 ETRS-TM35FIN (EPSG:3067), the one the NLS publishes in. In the east and the south-west UTM 36N or 34N would be closer;
@@ -2467,14 +2469,14 @@ What each source gives:
 
 - **Terrain.** freemapper gets the elevation model of 2 m (made from laser data) through the file service: a job that
   is ready after a few seconds. It reads the model bilinear onto the 1 m grid of the map. An area may have at most
-  100 km². Where it has no height, such as the sea, it stays empty. There is no surface model, so no nDSM either (see
-  the limits).
+  100 km². Where it has no height, such as the sea, it stays empty. There is no surface model; the nDSM comes from the
+  laser points (see below).
 - **Orthophoto.** The layer `ortokuva` of the open tile service with 25 cm cells, on the grid of the map and without a
   conversion. A large map takes a coarser zoom (at most 1600 tiles).
 - **Point clouds.** freemapper gets the laser data (0.5 points per m², LAZ) from the same file service by the sheet of
   the map (sheet grid 1:5000, 3 km by 3 km, about 5 MB per km²) and keeps them in the cache; the vegetation candidate
   comes from them, as in other countries. A sheet without data (the sea) is left out without a message. The points are
-  in ETRS-TM35FIN already, so nothing is converted. There is still no nDSM, because the NLS publishes no surface model.
+  in ETRS-TM35FIN already, so nothing is converted. The NLS publishes no surface model, so the highest point per cell stands for the surface and gives the nDSM, as in Sweden (ADR 0282). Without point clouds (`vegetation=off`) there is no nDSM.
 - **Buildings and land use.** The topographic database (Maastotietokanta) of the NLS, through its OGC API Features.
   Buildings are the collection `rakennus`; the database tells their use only as a code, so each is a building of no
   known use. Land use comes from the collections for bog and marsh (`suo`, `soistuma`), lakes and rivers as areas
@@ -2490,7 +2492,7 @@ What each source gives:
 
 Limits and gaps:
 
-- No nDSM (the NLS has no surface model).
+- The nDSM comes from the laser points, not from a surface model; with thin points (0.5 per m²) it is coarser than elsewhere.
 - The permit notes name no municipality: the municipal boundaries of the NLS need the key, and the key goes only to
   the services of the NLS. Not in the data: the owners of forest (Metsähallitus and private), landscape protection,
   buildings protected by a plan of the municipality and regional heritage.
