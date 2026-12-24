@@ -49,8 +49,8 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0269](0269-one-symbol-per-code-in-the-mtbo-forest-set.md) | One symbol per code in the MTBO forest set | Accepted, extends ADR 0258 | 2026-12-21 |
 | [0268](0268-netherlands-permit-notes-from-pdok.md) | Permit notes of the Netherlands from PDOK | Accepted, extends ADR 0262 | 2026-12-21 |
 | [0282](0282-finland-ndsm-from-the-laser-points.md) | Finland, the nDSM from the laser points | Accepted, extends ADR 0278 | 2026-12-23 |
-| [0287](0287-gaps-of-the-terrain-are-named.md) | Gaps of the terrain are counted and named | Accepted | 2026-12-24 |
-| [0286](0286-language-of-the-map-margin.md) | The language of the map margin is a setting of the project | Accepted | 2026-12-24 |
+| [0288](0288-gaps-of-the-terrain-are-named.md) | Gaps of the terrain are counted and named | Accepted | 2026-12-24 |
+| [0287](0287-language-of-the-map-margin.md) | The language of the map margin is a setting of the project | Accepted | 2026-12-24 |
 | [0286](0286-belgium-point-clouds-opt-in-and-brussels-credit.md) | Belgium, point clouds only on request, credit of Brussels | Accepted, extends ADR 0283 | 2026-12-24 |
 | [0285](0285-belgium-permit-notes-from-the-regions.md) | Belgium, permit notes from the three regions | Accepted, extends ADR 0284 | 2026-12-24 |
 | [0284](0284-belgium-maps-across-regions.md) | Belgium, maps across the border of two regions | Accepted, extends ADR 0280 | 2026-12-24 |

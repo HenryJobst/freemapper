@@ -1,4 +1,4 @@
-# 0287. Gaps of the terrain are counted and named
+# 0288. Gaps of the terrain are counted and named
 
 Date: 2026-12-24
 Status: Accepted
