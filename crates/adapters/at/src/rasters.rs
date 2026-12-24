@@ -23,10 +23,10 @@ use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterKind};
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
-use freemapper_sources::float_tiff::{require_stored, write_float_raster};
+use freemapper_sources::float_tiff::require_stored;
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_orthophoto_with};
+use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_orthophoto_with, write_heights};
 use freemapper_sources::tiff_range::{TiledTiff, read_blocks, read_layout};
 
 use crate::laea::Laea;
@@ -343,10 +343,9 @@ pub fn fetch_model(
     })?;
     let (window, date) = read_window(fetcher, model, &area, progress)?;
     let raster = warp_into_project(&window, grid, crs);
-    write_float_raster(&raster, root, out, model.source())?;
     Ok(HeightModel {
         date,
-        ..HeightModel::default()
+        ..write_heights(&raster, root, out, model.source())?
     })
 }
 

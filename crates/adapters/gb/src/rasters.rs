@@ -25,6 +25,7 @@ use freemapper_adapter_api::{note, note::model};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
 use freemapper_sources::float_tiff::{require_stored, write_float_raster};
 use freemapper_sources::raster::{GridSpec, Raster};
+use freemapper_sources::raster_fetch::{uncovered_permille, warn_uncovered};
 use freemapper_sources::tiff_range::{read_blocks, read_layout};
 use freemapper_sources::warp::{Resample, sample};
 use geo::Contains;
@@ -236,15 +237,7 @@ impl RasterBackend for BritishTerrain {
             }
             COARSE
         };
-        let missing = raster.data.iter().filter(|z| !z.is_finite()).count();
-        if missing > 0 {
-            let percent = missing as f64 * 100.0 / raster.data.len() as f64;
-            (env.progress)(note!(
-                "warning-terrain-area-uncovered",
-                model = model(label),
-                percent = format!("{percent:.1}")
-            ));
-        }
+        warn_uncovered(env.progress, label, uncovered_permille(&raster));
         write_float_raster(&raster, &dir, &out, label)?;
         let records = project.records();
         *records.terrain = Some(WcsRecord {
@@ -1236,7 +1229,7 @@ mod tests {
         assert_eq!(warnings.len(), 1);
         assert_eq!(warnings[0].id(), "warning-terrain-area-uncovered");
         assert!(
-            warnings[0].contains(&format!("{ENGLISH} has no tile for {percent} % of")),
+            warnings[0].contains(&format!("{ENGLISH} has no heights for {percent} % of")),
             "{}",
             percent
         );

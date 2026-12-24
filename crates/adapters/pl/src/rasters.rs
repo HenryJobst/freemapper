@@ -32,6 +32,7 @@ use freemapper_sources::orto::{self, FINEST_PIXEL_M};
 use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::raster_fetch::{
     SURFACE_RELPATH, TERRAIN_RELPATH, WMS_ORTHOPHOTO_RELPATH, keep_stored_surface, keep_surface,
+    uncovered_permille, warn_uncovered,
 };
 use freemapper_sources::warp::{Resample, warp_into, warp_rgb_into_from};
 use freemapper_sources::wms::ORTHOPHOTO_PIXEL_M;
@@ -525,6 +526,11 @@ impl RasterBackend for PolskaRasters {
         let raster = self.heights(env, Product::Terrain, &terrain, crs, bbox)?;
         write_float_raster(&raster, &dir, &dir.join(TERRAIN_RELPATH), "GUGiK NMT")
             .map_err(AdapterError::Fetch)?;
+        warn_uncovered(
+            env.progress,
+            "terrain model (GUGiK NMT)",
+            uncovered_permille(&raster),
+        );
         *project.records().terrain = Some(WcsRecord {
             source: None,
             fetched: env.today,
@@ -781,7 +787,7 @@ mod tests {
         }
     }
 
-    /// One fetch of the 6 m area; returns the result, the progress lines and the project.
+    /// One fetch of the 6 m area; returns the result and the project.
     fn run(
         backend: &PolskaRasters,
         fetcher: &MapFetcher,
@@ -789,10 +795,24 @@ mod tests {
         mode: FetchMode,
         skip_surface: bool,
     ) -> (Result<(), AdapterError>, TestProject) {
+        let (result, project, _) =
+            run_over(backend, fetcher, scratch, mode, skip_surface, &area(6.0));
+        (result, project)
+    }
+
+    fn run_over(
+        backend: &PolskaRasters,
+        fetcher: &MapFetcher,
+        scratch: &Path,
+        mode: FetchMode,
+        skip_surface: bool,
+        bbox: &BoundingBox,
+    ) -> (Result<(), AdapterError>, TestProject, Vec<Note>) {
+        let mut notes = Vec::new();
         let cache = CacheDir::new(scratch.join("cache"));
         let regions = Registry::new();
         let mut project = TestProject::new(&scratch.join("project"));
-        let mut progress = |_| {};
+        let mut progress = |note| notes.push(note);
         let mut env = AdapterEnv {
             fetcher,
             regions: &regions,
@@ -802,8 +822,34 @@ mod tests {
             skip_surface,
             progress: &mut progress,
         };
-        let result = backend.fetch(&mut env, &mut project, &area(6.0));
-        (result, project)
+        let result = backend.fetch(&mut env, &mut project, bbox);
+        (result, project, notes)
+    }
+
+    /// The sheet is 80 m wide and the area 100 m: the rim has no heights.
+    #[test]
+    fn a_terrain_with_gaps_is_stored_with_a_warning() {
+        for (side, warned) in [(6.0, false), (100.0, true)] {
+            let (stub, fetcher) = served();
+            let backend = PolskaRasters::new(Arc::new(stub));
+            let scratch = tempfile::tempdir().unwrap();
+            let (result, _, notes) = run_over(
+                &backend,
+                &fetcher,
+                scratch.path(),
+                FetchMode::Online,
+                true,
+                &area(side),
+            );
+            result.unwrap();
+            assert_eq!(
+                notes
+                    .iter()
+                    .any(|n| n.id() == "warning-terrain-area-uncovered"),
+                warned,
+                "{side}: {notes:?}"
+            );
+        }
     }
 
     #[test]

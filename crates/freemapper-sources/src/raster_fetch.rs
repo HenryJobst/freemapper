@@ -15,8 +15,10 @@ use freemapper_adapter_api::records::{TileRecord, WcsRecord, WmsRecord, stored_b
 
 use crate::crs::BoundingBox;
 use crate::fetch::{FetchError, FetchMode, FetchedTile, Fetcher};
+use crate::float_tiff::write_float_raster;
 use crate::height_model::HeightModel;
 use crate::note::{Arg, Note, note};
+use crate::raster::Raster;
 use crate::tiles::{TileId, tiles_covering_grid};
 use crate::wms::{DateLabel, OrthophotoSource};
 
@@ -195,6 +197,40 @@ pub fn warn_missing_tiles(
     }
 }
 
+/// The thousandths of `heights` without a height, rounded.
+pub fn uncovered_permille(heights: &Raster<f32>) -> u32 {
+    let missing = heights.data.iter().filter(|z| !z.is_finite()).count();
+    (missing as f64 * 1000.0 / heights.data.len().max(1) as f64).round() as u32
+}
+
+/// The warning for a terrain model `label` that leaves `permille` of the map area without a
+/// height: the sea, land beyond the border, or a gap in the data, which the heights do not tell
+/// apart. Less than a tenth of a percent is not worth a word.
+pub fn warn_uncovered(progress: &mut dyn FnMut(Note), label: &str, permille: u32) {
+    if permille > 0 {
+        progress(note!(
+            "warning-terrain-area-uncovered",
+            model = crate::note::model(label),
+            percent = format!("{:.1}", f64::from(permille) / 10.0)
+        ));
+    }
+}
+
+/// Writes a height model as [`write_float_raster`] does and counts its gaps for
+/// [`fetch_area_heights`].
+pub fn write_heights(
+    heights: &Raster<f32>,
+    root: &Path,
+    out: &Path,
+    source: &str,
+) -> Result<HeightModel, FetchError> {
+    write_float_raster(heights, root, out, source)?;
+    Ok(HeightModel {
+        uncovered_permille: uncovered_permille(heights),
+        ..HeightModel::default()
+    })
+}
+
 /// The terrain model (required) and the surface model (a template: a failure costs a warning;
 /// with `skip_surface` it is not read, and the stored one stays while it covers `bbox`) of a
 /// per-area provider whose fetch reports a [`HeightModel`].
@@ -217,6 +253,7 @@ pub fn fetch_area_heights(
     ));
     let found = fetch(false, &dir.join(TERRAIN_RELPATH), env.progress)?;
     warn_missing_tiles(env.progress, state, terrain_label, &found);
+    warn_uncovered(env.progress, terrain_label, found.uncovered_permille);
     let records = project.records();
     after(false, &found, &records, env.progress);
     *records.terrain = Some(height_record(
