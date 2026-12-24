@@ -221,12 +221,10 @@ fn convert(from: &Path, to: &Path) -> Result<(), String> {
     let (west, south) = (low(|p| p.easting), low(|p| p.northing));
     let transform = |scale: f64, offset: f64| las::Transform { scale, offset };
     let mut builder = las::Builder::from((1, 2));
+    // The format of the source, which is a LAZ file, so the file written is compressed too.
     // `Writer::from_path` decides on compression by the extension, which a part file does not
     // have, so the writer is made from the file itself.
-    builder.point_format = las::point::Format {
-        is_compressed: true,
-        ..*source.point_format()
-    };
+    builder.point_format = *source.point_format();
     builder.transforms = las::Vector {
         // Whole metres below the lowest corner, so that no return is below the offset.
         x: transform(0.01, (west - 10.0).floor()),
@@ -567,6 +565,16 @@ mod tests {
         cache: &Path,
         bbox: &BoundingBox,
     ) -> (Result<Vec<PointCloudTile>, AdapterError>, Vec<String>) {
+        fetch_through(&clouds(), fetcher, mode, cache, bbox)
+    }
+
+    fn fetch_through(
+        backend: &dyn PointCloudBackend,
+        fetcher: &dyn Fetcher,
+        mode: FetchMode,
+        cache: &Path,
+        bbox: &BoundingBox,
+    ) -> (Result<Vec<PointCloudTile>, AdapterError>, Vec<String>) {
         let cache = CacheDir::new(cache.to_path_buf());
         let regions = Registry::new();
         let mut notes = Vec::new();
@@ -581,7 +589,7 @@ mod tests {
                 skip_surface: false,
                 progress: &mut progress,
             };
-            clouds().fetch(&mut env, bbox)
+            backend.fetch(&mut env, bbox)
         };
         (result, notes)
     }
@@ -640,6 +648,16 @@ mod tests {
         let bounds = header.bounds();
         let east =
             |f: fn(f64, f64) -> f64, start: f64| moved_all.iter().map(|p| p.easting).fold(start, f);
+        // The offset of the file lies 10 to a few tens of metres below the lowest return.
+        let (ox, oy) = (header.transforms().x.offset, header.transforms().y.offset);
+        assert!(
+            (9.9..60.0).contains(&(bounds.min.x - ox)),
+            "{ox} {bounds:?}"
+        );
+        assert!(
+            (9.9..60.0).contains(&(bounds.min.y - oy)),
+            "{oy} {bounds:?}"
+        );
         assert!((bounds.min.x - east(f64::min, f64::INFINITY)).abs() < 0.0101);
         assert!((bounds.max.x - east(f64::max, f64::NEG_INFINITY)).abs() < 0.0101);
         assert!(
@@ -845,6 +863,18 @@ mod tests {
             max_n: area().min_n + 1000.0,
             ..area()
         });
+        let cells =
+            |from: f64, to: f64| ((to / 500.0).floor() - (from / 500.0).floor()) as usize + 1;
+        let b = in_lambert(&BoundingBox {
+            max_e: area().min_e + 2000.0,
+            max_n: area().min_n + 1000.0,
+            ..area()
+        })
+        .unwrap();
+        assert_eq!(
+            wide.len(),
+            cells(b.min_e, b.max_e) * cells(b.min_n, b.max_n)
+        );
         assert!((8..=15).contains(&wide.len()), "{}", wide.len());
         // Two cached strips are one cell that is not downloaded again.
         fetch_with(&served(true), FetchMode::Online, scratch.path(), &area())
@@ -888,5 +918,40 @@ mod tests {
             ("dhmv-ii-laz", 25831, 1)
         );
         assert!(info.left_out.is_empty());
+    }
+
+    #[test]
+    fn the_adapter_hands_out_the_clouds_through_its_host_policy() {
+        use freemapper_adapter_api::adapter::RegionAdapter;
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().to_path_buf());
+        let be = crate::belgium::Belgium::new(&[]);
+        let backend = be.point_cloud().expect("Belgium has point clouds");
+        assert_eq!(backend.info().source, "dhmv-ii-laz");
+        let (result, notes) = fetch_through(
+            backend,
+            &served(true),
+            FetchMode::Online,
+            scratch.path(),
+            &area(),
+        );
+        assert_eq!(result.unwrap().len(), 1, "{notes:?}");
+        let record = |tile: &str| PointCloudRecord {
+            tile: tile.to_string(),
+            url: String::new(),
+            published: None,
+        };
+        assert!(backend.cached(&cache, &record(ID)).is_some());
+        assert!(backend.cached(&cache, &record("Tile_other")).is_none());
+        let estimate = backend.estimate(
+            &EstimateArea {
+                bbox_25833: area(),
+                map_bbox: area(),
+                today: NaiveDate::from_ymd_opt(2026, 12, 24).unwrap(),
+            },
+            &EstimateEnv { cache: &cache },
+        );
+        assert!(!estimate.is_empty());
+        assert!(estimate.iter().all(|i| i.part == Part::PointCloud));
     }
 }
