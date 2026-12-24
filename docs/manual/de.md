@@ -1287,7 +1287,7 @@ Die Maßstabsleiste fehlt, weil deutsche Orientierungslaufkarten meist keine hab
 deutsch oder englisch. `init` übernimmt die Sprache des Programms (`--lang`, `FREEMAPPER_LANG`, Systemsprache: Deutsch bei
 Deutsch, sonst Englisch) oder die, die Sie mit `--map-language de|en` angeben (auch bei `derive` und `run`). Sie steht in der
 `freemapper.toml` als `map_language`; ein Projekt ohne den Schlüssel bleibt deutsch. Nach einer Änderung schreibt `export --force`
-den Rand neu. Die Quellenzeilen der Datenquellen werden nicht übersetzt.
+den Rand neu. Über MCP heißt der Parameter `map_language` (`create_project` und `start_pipeline`). Die Quellenzeilen der Datenquellen werden nicht übersetzt.
 
 **Quellenangabe auf dem PDF.** Unter dem Titelblock stehen die Quellen mit Lizenz. Bis zu fünf Zeilen druckt freemapper
 unverändert (`--pdf-sources auto`, der Standard). Ist die Liste länger, etwa in Berlin mit neun Zeilen, kürzt es sie
