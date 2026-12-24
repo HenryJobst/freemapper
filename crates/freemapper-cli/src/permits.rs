@@ -1362,15 +1362,6 @@ pub fn render_markdown(notes: &PermitNotes, lang: &Lang) -> String {
     }
 
     let osm = was_read(notes, "osm");
-    let gap = t(
-        lang,
-        if national {
-            "permits-osm-enclosing-gap"
-        } else {
-            "permits-osm-enclosing-gap-short"
-        },
-        &[],
-    );
     if national {
         blocks.push(heading("permits-section-osm-protected"));
         if !osm {
@@ -1386,7 +1377,7 @@ pub fn render_markdown(notes: &PermitNotes, lang: &Lang) -> String {
                     None,
                 ));
             }
-            blocks.push(gap.clone());
+            blocks.push(t(lang, "permits-osm-boundary-gap", &[]));
         }
     }
 
@@ -1404,7 +1395,6 @@ pub fn render_markdown(notes: &PermitNotes, lang: &Lang) -> String {
                 .collect();
             blocks.push(lines.join("\n"));
         }
-        blocks.push(gap);
     }
 
     // The classified roads (ADR 0133), from the same extract; their classes are German.
@@ -3904,11 +3894,11 @@ mod tests {
     }
 
     #[test]
-    fn the_osm_sections_say_what_can_be_missing() {
+    fn the_osm_protected_section_says_what_can_be_missing() {
         for lang in [Lang::english(), de()] {
             let text = render_markdown(&sanssouci(), &lang);
-            let gap = TEXTS.text(&lang, "permits-osm-enclosing-gap", &[]);
-            assert_eq!(text.matches(&gap).count(), 2, "{text}");
+            let gap = TEXTS.text(&lang, "permits-osm-boundary-gap", &[]);
+            assert_eq!(text.matches(&gap).count(), 1, "{text}");
             // The extract reader keeps multipolygon relations only.
             assert!(gap.contains("`type=boundary`"), "{gap}");
         }

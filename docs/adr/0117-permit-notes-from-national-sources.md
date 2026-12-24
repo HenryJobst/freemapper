@@ -137,3 +137,11 @@ set; both send whole polygons of 25 to 700 KB.
 - The Berlin sprint package: Bezirke, Grünanlagen, Liegenschaftsplan, Denkmale; Bezirke of Hamburg.
 - A declarative `[[info_layer]]` section in the adapter manifest, once several state layers exist.
 - Water protection areas and monuments.
+
+## Addendum 2026-12-24: OSM areas round the whole map
+
+The first known gap is closed. The extract reader now also keeps a closed way that contains the box when its tags
+make it an area: `area=yes`, or a key such as `landuse`, `leisure` or `natural` without `highway`, `railway` or
+`area=no`. A ring road round the map stays out. The map builder measured the distance to the edge of such a way and
+dropped it a second time; it now measures to the area. A way with no node within 0.1 degrees of the box is still not
+read. The notes keep only the sentence on `type=boundary` relations, under the OSM protected areas.
