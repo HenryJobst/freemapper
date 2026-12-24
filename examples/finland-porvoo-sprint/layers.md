@@ -23,4 +23,5 @@ Ein Layer mit dem Zusatz „leer“ hält in diesem Gebiet nur den Umriss des Ka
 
 <table align="center">
 <tr><td width="170" align="center" valign="top"><a href="layers/orthophoto.webp"><img src="layers/orthophoto-thumb.webp" width="151" height="151" alt="Orthofoto" loading="lazy"></a><br><sub>Orthofoto</sub></td><td width="170" align="center" valign="top"><a href="layers/hillshade.webp"><img src="layers/hillshade-thumb.webp" width="151" height="151" alt="Schummerung" loading="lazy"></a><br><sub>Schummerung</sub></td><td width="170" align="center" valign="top"><a href="layers/slope.webp"><img src="layers/slope-thumb.webp" width="151" height="151" alt="Hangneigung" loading="lazy"></a><br><sub>Hangneigung</sub></td><td width="170" align="center" valign="top"><a href="layers/relief.webp"><img src="layers/relief-thumb.webp" width="151" height="151" alt="Lokales Relief" loading="lazy"></a><br><sub>Lokales Relief</sub></td></tr>
+<tr><td width="170" align="center" valign="top"><a href="layers/ndsm.webp"><img src="layers/ndsm-thumb.webp" width="151" height="151" alt="nDOM" loading="lazy"></a><br><sub>nDOM</sub></td></tr>
 </table>

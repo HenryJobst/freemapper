@@ -134,7 +134,7 @@ Höhenmodell und Oberflächenmodell (DHM, auf ein 1-m-Gitter gelesen) und Luftbi
 
 ## Finnland
 
-Höhenmodell (2 m, auf ein 1-m-Gitter gelesen), Luftbild (25 cm), Gebäude, Landnutzung und Laserpunkte kommen vom Maanmittauslaitos (Landesvermessung Finnlands), Wege und Wald aus OpenStreetMap. Der Dienst hat kein Oberflächenmodell, die Vegetation steht deshalb als Kandidat aus den Laserpunkten auf einer eigenen Ebene. Die Hinweise zu Genehmigungen (`permits.md`) liegen bei beiden Beispielen.
+Höhenmodell (2 m, auf ein 1-m-Gitter gelesen), Luftbild (25 cm), Gebäude, Landnutzung und Laserpunkte kommen vom Maanmittauslaitos (Landesvermessung Finnlands), Wege und Wald aus OpenStreetMap. Der Dienst hat kein Oberflächenmodell; der höchste Laserpunkt je Zelle ersetzt es und liefert den nDOM, und die Vegetation steht als Kandidat aus den Laserpunkten auf einer eigenen Ebene. Die Hinweise zu Genehmigungen (`permits.md`) liegen bei beiden Beispielen.
 
 | Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|

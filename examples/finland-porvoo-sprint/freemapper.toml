@@ -1,6 +1,6 @@
 map_kind = "sprint"
 scale_denominator = 4000
-declination_date = "2026-12-23"
+declination_date = "2026-12-24"
 buffer_m = 50.0
 crs = 25835
 provider = "nls"
@@ -13,12 +13,12 @@ type = "Polygon"
 
 [buildings]
 bbox = [426014.0, 6695758.0, 426761.0, 6696484.0]
-fetched = "2026-12-23"
+fetched = "2026-12-24"
 count = 505
 
 [land_use]
 bbox = [426014.0, 6695758.0, 426761.0, 6696484.0]
-fetched = "2026-12-23"
+fetched = "2026-12-24"
 count = 9
 
 [osm]
@@ -27,19 +27,19 @@ area = [60.39155084, 25.65759082, 60.39794916, 25.67090918]
 count = 443
 
 [orthophoto]
-fetched = "2026-12-23"
+fetched = "2026-12-24"
 bbox = [426014.669, 6695758.371, 426760.784, 6696483.692]
 
 [terrain]
-fetched = "2026-12-23"
+fetched = "2026-12-24"
 bbox = [426014.669, 6695758.371, 426760.784, 6696483.692]
 
 [[point_clouds]]
 tile = "L4321G4"
-url = "https://avoin-paikkatieto.maanmittauslaitos.fi/tiedostopalvelu/dl/v1/413d5ce1-d721-419b-8a4b-3d506467c02e/L4321G4.laz"
+url = ""
 published = "2020-01-27"
 
 [[point_clouds]]
 tile = "L4321H3"
-url = "https://avoin-paikkatieto.maanmittauslaitos.fi/tiedostopalvelu/dl/v1/413d5ce1-d721-419b-8a4b-3d506467c02e/L4321H3.laz"
+url = ""
 published = "2020-01-27"
