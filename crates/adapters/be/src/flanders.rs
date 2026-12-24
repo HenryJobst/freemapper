@@ -6,6 +6,7 @@
 //! piece of the UTM grid of the map is cut from a box in Lambert 72 and warped back, pixel by pixel
 //! from the centre of the UTM pixel.
 
+use crate::lambert_ortho::held;
 use freemapper_adapter_api::error::FetchError;
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
@@ -195,7 +196,13 @@ pub fn read_model(
             continue;
         };
         let url = coverage_url(model, &source);
-        let part = get_with_retries(fetcher, &url, |bytes| decode_answer(bytes, &url))?;
+        // The service holds Flanders and Brussels; a piece beyond answers 404.
+        let Some(part) = held(get_with_retries(fetcher, &url, |bytes| {
+            decode_answer(bytes, &url)
+        }))?
+        else {
+            continue;
+        };
         all.paste(&warp_piece(&part, &piece, crs))
             .map_err(|e| FetchError::Http {
                 url: url.clone(),

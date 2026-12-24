@@ -18009,6 +18009,70 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         );
     }
 
+    /// The backup `backup` that was set aside as number `n`.
+    fn older_backup(backup: &Path, n: usize) -> PathBuf {
+        PathBuf::from(format!("{}.{n}", backup.display()))
+    }
+
+    #[test]
+    fn a_second_forced_export_keeps_the_backup_of_the_edited_map() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let map = export_starter_project(dir.path(), false).unwrap();
+        let backup = map.with_extension("omap.bak");
+        std::fs::write(&map, "edited in OOM").unwrap();
+        export_starter_project(dir.path(), true).unwrap();
+        let generated = std::fs::read(&map).unwrap();
+        export_starter_project(dir.path(), true).unwrap();
+        assert_eq!(std::fs::read(&backup).unwrap(), generated);
+        let first = older_backup(&backup, 1);
+        assert_eq!(std::fs::read_to_string(&first).unwrap(), "edited in OOM");
+        // The same map again is no new backup.
+        export_starter_project(dir.path(), true).unwrap();
+        assert!(!older_backup(&backup, 2).exists());
+        // A later edit gets a number of its own and leaves the first one alone.
+        std::fs::write(&map, "edited again").unwrap();
+        export_starter_project(dir.path(), true).unwrap();
+        export_starter_project(dir.path(), true).unwrap();
+        assert_eq!(std::fs::read_to_string(&first).unwrap(), "edited in OOM");
+        assert_eq!(std::fs::read(older_backup(&backup, 2)).unwrap(), generated);
+        assert_eq!(
+            std::fs::read_to_string(older_backup(&backup, 3)).unwrap(),
+            "edited again"
+        );
+    }
+
+    #[test]
+    fn a_second_forced_ocad_export_keeps_the_backup_of_the_edited_map() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = derived_school(&fetcher);
+        let map = export_ocad(dir.path(), false).unwrap().map;
+        let backup = map.with_extension("ocd.bak");
+        std::fs::write(&map, "edited in OCAD").unwrap();
+        export_ocad(dir.path(), true).unwrap();
+        export_ocad(dir.path(), true).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(older_backup(&backup, 1)).unwrap(),
+            "edited in OCAD"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_map_is_refused_before_its_backup_moves() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let map = export_starter_project(dir.path(), false).unwrap();
+        let backup = map.with_extension("omap.bak");
+        std::fs::write(&backup, "edited in OOM").unwrap();
+        std::fs::remove_file(&map).unwrap();
+        std::os::unix::fs::symlink(victim(outside.path()), &map).unwrap();
+        export_starter_project(dir.path(), true).unwrap_err();
+        assert_eq!(std::fs::read_to_string(&backup).unwrap(), "edited in OOM");
+        assert!(!older_backup(&backup, 1).exists());
+    }
+
     #[cfg(unix)]
     #[test]
     fn forced_run_replaces_a_linked_map_backup_instead_of_following_it() {

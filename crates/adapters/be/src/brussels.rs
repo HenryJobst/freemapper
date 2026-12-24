@@ -23,7 +23,7 @@ use crate::grb::PAGE;
 
 use crate::flanders::{pieces, source_box, warp_piece};
 use crate::grb::fetch_pages;
-use crate::lambert_ortho::{fetch_lambert_orthophoto, not_an_image, refused};
+use crate::lambert_ortho::{fetch_lambert_orthophoto, held, not_an_image, refused};
 
 /// The WCS of UrbIS.
 pub const URBIS_WCS: &str = "https://geoservices-urbis.irisnet.be/geoserver/urbisgrid/ows";
@@ -155,7 +155,13 @@ pub fn read_terrain(
             continue;
         };
         let url = terrain_url(&source);
-        let part = get_with_retries(fetcher, &url, |bytes| decode_terrain(bytes, &url))?;
+        // The service holds Brussels only; a piece wholly beyond answers 404.
+        let Some(part) = held(get_with_retries(fetcher, &url, |bytes| {
+            decode_terrain(bytes, &url)
+        }))?
+        else {
+            continue;
+        };
         all.paste(&warp_piece(&part, &piece, crs))
             .map_err(|e| refused(&url, e.to_string()))?;
     }

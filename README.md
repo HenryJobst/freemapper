@@ -12,7 +12,7 @@
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
-[![KI-Aufwand (Claude API): 4.918 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-4.918%20%24-8A2BE2)](docs/ai-cost/history.csv)
+[![KI-Aufwand (Claude API): 4.990 $](https://img.shields.io/badge/KI--Aufwand%20%28Claude%20API%29-4.990%20%24-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
@@ -100,7 +100,7 @@ in OOM oder OCAD.
 - Niederlande: die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,35 GB), und die Punktwolken brauchen Minuten je km².
 - Dänemark: ohne API-Schlüssel von Datafordeler läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (500 MB).
 - Norwegen: kein Luftbild (Norge i bilder verlangt ein GeoID-Konto); die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,4 GB).
-- Belgien: eine Fläche muss in einer Region liegen (Flandern, Brüssel oder Wallonien); in Wallonien hält die erste Karte an, bis du das Gelände (GeoTIFF des SPW) in den Ordner gelegt hast; die erste Karte lädt den OpenStreetMap-Auszug des Landes (0,7 GB).
+- Belgien: eine Fläche darf über Regionsgrenzen reichen (Flandern, Brüssel, Wallonien), dann ohne nDOM; in Wallonien hält die erste Karte an, bis du das Gelände (GeoTIFF des SPW) in den Ordner gelegt hast; die erste Karte lädt den OpenStreetMap-Auszug des Landes (0,7 GB).
 - Finnland: ohne API-Schlüssel des Maanmittauslaitos läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (780 MB).
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).

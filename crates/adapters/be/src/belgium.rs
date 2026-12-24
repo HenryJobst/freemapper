@@ -275,7 +275,7 @@ impl RegionAdapter for Belgium {
     }
 
     /// One line for the products of Digitaal Vlaanderen (Flanders), UrbIS (Brussels) or the SPW
-    /// (Wallonia) the project holds, with the newest day of a download.
+    /// (Wallonia) for each region the map touches, with the newest day of a download.
     fn attribution(&self, used: &UsedSources<'_>) -> Vec<CreditLine> {
         if !used.rasters_from(PROVIDER) {
             return Vec::new();
@@ -284,29 +284,40 @@ impl RegionAdapter for Belgium {
             .terrain
             .map(|r| r.bbox)
             .or_else(|| used.orthophoto.map(|r| r.bbox));
-        let territory = area.and_then(|[min_e, min_n, max_e, max_n]| {
-            self.rasters
-                .inner
-                .regions()
-                .at((min_e + max_e) / 2.0, (min_n + max_n) / 2.0)
-        });
-        [
+        // Every region the map touches is named; a map outside the country gets the Flemish line.
+        let mut territories = area
+            .map(|[min_e, min_n, max_e, max_n]| {
+                self.rasters.inner.regions().touched(&BoundingBox {
+                    min_e,
+                    min_n,
+                    max_e,
+                    max_n,
+                })
+            })
+            .unwrap_or_default();
+        if territories.is_empty() {
+            territories.push(Territory::Flanders);
+        }
+        let Some(day) = [
             used.terrain.map(|r| r.fetched),
             used.orthophoto.map(|r| r.fetched),
         ]
         .into_iter()
         .flatten()
-        .max()
-        .map(|day| {
-            let credit = match territory {
-                Some(Territory::Brussels) => CREDIT_BRUSSELS,
-                Some(Territory::Wallonia) => CREDIT_WALLONIA,
-                _ => CREDIT,
-            };
-            CreditLine::new(format!("{credit}, {day}"))
-        })
-        .into_iter()
-        .collect()
+        .max() else {
+            return Vec::new();
+        };
+        territories
+            .into_iter()
+            .map(|territory| {
+                let credit = match territory {
+                    Territory::Brussels => CREDIT_BRUSSELS,
+                    Territory::Wallonia => CREDIT_WALLONIA,
+                    Territory::Flanders => CREDIT,
+                };
+                CreditLine::new(format!("{credit}, {day}"))
+            })
+            .collect()
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {

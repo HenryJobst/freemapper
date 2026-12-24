@@ -2531,12 +2531,16 @@ der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
 - **Wege und Landnutzung** kommen für alle drei aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes
   (etwa 0,7 GB).
 
-Eine Fläche muss ganz in einer Region liegen; eine, die zwei berührt, wird für die Raster abgelehnt und nennt sie. Die
-Gebäude einer Karte über Regionsgrenzen kommen aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
+Eine Fläche darf über eine Regionsgrenze reichen (ADR 0284): freemapper fragt jede berührte Region nach der ganzen Fläche und
+setzt die Antworten zusammen. Gelände füllt sich gegenseitig, das Orthofoto nimmt jeden Pixel aus dem Bild seiner Region, und
+die Naht kann bis zu 2,5 m neben der Grenze liegen. Die Aufnahmen sind von verschiedenen Tagen, die Naht bleibt also zu sehen.
+Es gibt kein Oberflächenmodell und keinen nDOM, weil nur Flandern eins hat; eine Warnung sagt es. Reicht die Fläche nach
+Wallonien, müssen die Dateien des Geländes den wallonischen Teil decken. Die Gebäude einer Karte über Regionsgrenzen kommen
+aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
 nennt die Dienste (ADR 0280). Quellenangaben: „Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen“, „Source :
 UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) - MNT 2021-2022,
 orthophotos, PICC - https://geoportail.wallonie.be“ und „© OpenStreetMap contributors, ODbL“. Brüssel und Wallonien haben keine Punktwolken (Brüssel: ZIPs von 1,7 GB je Kachel; Wallonien: nur Provinz-ZIPs ohne
-Einzelkachel). Noch nicht: Genehmigungshinweise, Karten über eine Regionsgrenze.
+Einzelkachel). Noch nicht: Genehmigungshinweise.
 
 ### Norwegen
 
@@ -2950,6 +2954,9 @@ erst, wenn Sie zugestimmt haben.
   nicht. Es aktualisiert nur die Vorlagen und die Kandidaten. Fehlen in der Karte Gebäude oder
   Überdachungen, weist freemapper darauf hin.
 - **Neu schreiben:** `--force` ersetzt die Karte. Die alte bleibt als `.omap.bak` erhalten.
+  Gibt es schon eine Sicherung mit anderem Inhalt, heißt sie danach `.omap.bak.1`, die nächste `.omap.bak.2`
+  und so weiter. `.omap.bak` ist immer die jüngste. Das gilt auch für die Trainingskarte und die OCAD-Karten
+  (`.ocd.bak.1`). freemapper löscht keine Sicherung; nicht mehr benötigte können Sie selbst löschen.
 - **Trainingskarte:** Auch sie bleibt bei einem erneuten `run --training`, wie sie ist. freemapper baut sie aus den
   Daten, Ihre Korrekturen in OOM kommen also nicht in sie hinein. Um nur die Trainingskarte neu zu schreiben, löschen
   Sie `<name>-training.omap` und rufen `run --training` auf. `run --training --force` ersetzt auch die Grundkarte

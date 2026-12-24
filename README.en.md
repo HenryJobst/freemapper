@@ -12,7 +12,7 @@
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
-[![AI effort (Claude API): $4,918](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%244%2C918-8A2BE2)](docs/ai-cost/history.csv)
+[![AI effort (Claude API): $4,990](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%244%2C990-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
@@ -98,7 +98,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Netherlands: the first map downloads the OpenStreetMap extract of the country (1.35 GB), and the point clouds take minutes per km².
 - Denmark: no map runs without an API key of Datafordeler; the first map downloads the OpenStreetMap extract of the country (500 MB).
 - Norway: no orthophoto (Norge i bilder needs a GeoID account); the first map downloads the OpenStreetMap extract of the country (1.4 GB).
-- Belgium: an area must lie in one region (Flanders, Brussels or Wallonia); in Wallonia the first map stops until you have put the terrain (GeoTIFF of the SPW) into the folder; the first map downloads the OpenStreetMap extract of the country (0.7 GB).
+- Belgium: an area may cross regional borders (Flanders, Brussels, Wallonia), then without an nDSM; in Wallonia the first map stops until you have put the terrain (GeoTIFF of the SPW) into the folder; the first map downloads the OpenStreetMap extract of the country (0.7 GB).
 - Finland: no map runs without an API key of the National Land Survey; the first map downloads the OpenStreetMap extract of the country (780 MB).
 
 More countries are planned; the list and progress are in [issue 227](https://github.com/HenryJobst/freemapper/issues/227).
