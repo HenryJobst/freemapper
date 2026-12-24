@@ -52,7 +52,7 @@ cli-ocad-wrote = { $count ->
         [one] Wrote { $path } (1 object)
        *[other] Wrote { $path } ({ $count } objects)
     }
-cli-ocad-left-out = Left out of the OCAD map: { $skipped } objects (no symbol for OCAD, no area, or outside OCAD's drawing area of ±2 m) and { $dropped } degenerate line parts or holes.
+cli-ocad-left-out = Left out of the OCAD maps: { $skipped } objects (no symbol for OCAD, no area, or outside OCAD's drawing area of ±2 m) and { $dropped } degenerate line parts or holes.
 cli-ocad-load-symbols = In OCAD, choose Symbol > Load Colors and Symbols From… and pick the official symbol set{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -808,7 +808,7 @@ cli-summary-paper-frame-kept-map = Wrote the paper frames as the template templa
 cli-summary-wrote-ocad = Wrote the OCAD map { $path } ({ $count } objects)
 cli-summary-kept-ocad = Kept the existing OCAD map { $path } (it may contain the mapper's work; force replaces it)
 cli-summary-ocad-old-candidates = The OCAD map still names { $path } as a background map; this run filled it with every candidate. The candidates now also come in eight layers, one file each (-candidates-*.ocd). The OCAD map lists them after a run with force (the old map stays as .ocd.bak), or the mapper adds them in OCAD as background maps.
-cli-summary-ocad-left-out = Left out of the OCAD map: { $skipped } objects and { $dropped } degenerate parts
+cli-summary-ocad-left-out = Left out of the OCAD maps: { $skipped } objects and { $dropped } degenerate parts
 cli-summary-ocad-symbols = In OCAD, choose Symbol > Load Colors and Symbols From… and pick the official symbol set{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022

@@ -56,7 +56,7 @@ cli-ocad-wrote = { $count ->
         [many] Zapsáno { $path } ({ $count } objektů)
        *[other] Zapsáno { $path } ({ $count } objektů)
     }
-cli-ocad-left-out = Z mapy OCAD vynecháno: { $skipped } objektů (žádný symbol pro OCAD, žádná plocha nebo mimo kreslicí plochu OCAD ±2 m) a { $dropped } degenerovaných částí linií nebo děr.
+cli-ocad-left-out = Z map OCAD vynecháno: { $skipped } objektů (žádný symbol pro OCAD, žádná plocha nebo mimo kreslicí plochu OCAD ±2 m) a { $dropped } degenerovaných částí linií nebo děr.
 cli-ocad-load-symbols = V OCAD zvolte Symbol > Load Colors and Symbols From… a vyberte oficiální sadu symbolů{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -819,7 +819,7 @@ cli-summary-paper-frame-kept-map = Papírové rámy jsou zapsány jako podklad t
 cli-summary-wrote-ocad = Zapsána mapa OCAD { $path } (objektů: { $count })
 cli-summary-kept-ocad = Ponechána existující mapa OCAD { $path } (může obsahovat práci mapéra; force ji nahradí)
 cli-summary-ocad-old-candidates = Mapa OCAD stále uvádí { $path } jako mapu na pozadí; tento běh ji naplnil všemi kandidáty. Kandidáti nově vycházejí také v osmi vrstvách, každá v jednom souboru (-candidates-*.ocd). Mapa OCAD je uvede po běhu s force (stará mapa zůstane jako .ocd.bak), nebo je mapér přidá sám v OCAD jako mapy na pozadí.
-cli-summary-ocad-left-out = Z mapy OCAD vynecháno: { $skipped } objektů a { $dropped } degenerovaných částí
+cli-summary-ocad-left-out = Z map OCAD vynecháno: { $skipped } objektů a { $dropped } degenerovaných částí
 cli-summary-ocad-symbols = V OCAD zvolte Symbol > Load Colors and Symbols From… a vyberte oficiální sadu symbolů{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022

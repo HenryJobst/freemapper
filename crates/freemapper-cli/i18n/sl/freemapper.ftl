@@ -56,7 +56,7 @@ cli-ocad-wrote = { $count ->
         [few] Zapisano: { $path } ({ $count } objekti)
        *[other] Zapisano: { $path } ({ $count } objektov)
     }
-cli-ocad-left-out = Izpuščeno iz karte OCAD: objektov { $skipped } (brez simbola za OCAD, brez območja ali zunaj risalnega območja OCAD ±2 m) in izrojenih delov črt ali lukenj { $dropped }.
+cli-ocad-left-out = Izpuščeno iz kart OCAD: objektov { $skipped } (brez simbola za OCAD, brez območja ali zunaj risalnega območja OCAD ±2 m) in izrojenih delov črt ali lukenj { $dropped }.
 cli-ocad-load-symbols = V OCAD odpri Symbol > Load Colors and Symbols From… in izberi uradni nabor simbolov{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -822,7 +822,7 @@ cli-summary-paper-frame-kept-map = Papirni okvirji so zapisani kot predloga temp
 cli-summary-wrote-ocad = Zapisana karta OCAD { $path } (objektov: { $count })
 cli-summary-kept-ocad = Ohranjena obstoječa karta OCAD { $path } (morda vsebuje delo kartografa; force jo zamenja)
 cli-summary-ocad-old-candidates = Karta OCAD še vedno navaja { $path } kot karto v ozadju; ta zagon jo je napolnil z vsemi kandidati. Kandidati so zdaj tudi v osmih slojih, po ena datoteka na sloj (-candidates-*.ocd). Karta OCAD jih navede po zagonu s force (stara karta ostane kot .ocd.bak), ali pa jih kartograf doda v OCAD kot karte v ozadju.
-cli-summary-ocad-left-out = Izpuščeno iz karte OCAD: objektov { $skipped } in izrojenih delov { $dropped }
+cli-summary-ocad-left-out = Izpuščeno iz kart OCAD: objektov { $skipped } in izrojenih delov { $dropped }
 cli-summary-ocad-symbols = V OCAD odpri Symbol > Load Colors and Symbols From… in izberi uradni nabor simbolov{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022

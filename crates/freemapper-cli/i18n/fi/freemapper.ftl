@@ -52,7 +52,7 @@ cli-ocad-wrote = { $count ->
         [one] Kirjoitettu { $path } (1 kohde)
        *[other] Kirjoitettu { $path } ({ $count } kohdetta)
     }
-cli-ocad-left-out = OCAD-kartalta jätettiin pois: { $skipped } kohdetta (ei OCAD-symbolia, ei aluetta tai OCADin piirtoalueen ±2 m ulkopuolella) ja { $dropped } rappeutunutta viivan osaa tai reikää.
+cli-ocad-left-out = OCAD-kartoilta jätettiin pois: { $skipped } kohdetta (ei OCAD-symbolia, ei aluetta tai OCADin piirtoalueen ±2 m ulkopuolella) ja { $dropped } rappeutunutta viivan osaa tai reikää.
 cli-ocad-load-symbols = Valitse OCADissa Symbol > Load Colors and Symbols From… ja valitse virallinen symbolisarja{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -808,7 +808,7 @@ cli-summary-paper-frame-kept-map = Paperikehykset kirjoitettiin pohjaksi templat
 cli-summary-wrote-ocad = Kirjoitettu OCAD-kartta { $path } ({ $count } kohdetta)
 cli-summary-kept-ocad = Säilytetty nykyinen OCAD-kartta { $path } (siinä voi olla kartoittajan työtä; force korvaa sen)
 cli-summary-ocad-old-candidates = OCAD-kartta viittaa yhä tiedostoon { $path } taustakarttana; tämä ajo täytti sen kaikilla ehdokkailla. Ehdokkaita on nyt myös kahdeksana tasona, yksi tiedosto kullekin (-candidates-*.ocd). OCAD-kartta luettelee ne force-ajon jälkeen (vanha kartta säilyy tiedostona .ocd.bak), tai kartoittaja lisää ne OCADissa taustakarttoina.
-cli-summary-ocad-left-out = OCAD-kartalta jätettiin pois: { $skipped } kohdetta ja { $dropped } rappeutunutta osaa
+cli-summary-ocad-left-out = OCAD-kartoilta jätettiin pois: { $skipped } kohdetta ja { $dropped } rappeutunutta osaa
 cli-summary-ocad-symbols = Valitse OCADissa Symbol > Load Colors and Symbols From… ja valitse virallinen symbolisarja{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022

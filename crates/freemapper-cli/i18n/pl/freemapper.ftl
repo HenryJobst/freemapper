@@ -56,7 +56,7 @@ cli-ocad-wrote = { $count ->
         [many] Zapisano { $path } ({ $count } obiektów)
        *[other] Zapisano { $path } ({ $count } obiektu)
     }
-cli-ocad-left-out = Pominięto w mapie OCAD: { $skipped } obiektów (brak znaku w OCAD, brak powierzchni lub poza obszarem rysowania OCAD ±2 m) oraz { $dropped } zdegenerowanych części linii lub otworów.
+cli-ocad-left-out = Pominięto w mapach OCAD: { $skipped } obiektów (brak znaku w OCAD, brak powierzchni lub poza obszarem rysowania OCAD ±2 m) oraz { $dropped } zdegenerowanych części linii lub otworów.
 cli-ocad-load-symbols = W OCAD wybierz Symbol > Load Colors and Symbols From… i wskaż oficjalny zestaw znaków{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -825,7 +825,7 @@ cli-summary-paper-frame-kept-map = Zapisano ramki papieru jako szablon templates
 cli-summary-wrote-ocad = Zapisano mapę OCAD { $path } ({ $count } obiektów)
 cli-summary-kept-ocad = Zachowano istniejącą mapę OCAD { $path } (może zawierać pracę kartografa; force ją zastępuje)
 cli-summary-ocad-old-candidates = Mapa OCAD nadal wskazuje { $path } jako mapę w tle; to uruchomienie wypełniło ją wszystkimi kandydatami. Kandydaci są teraz dostępni także w ośmiu warstwach, po jednym pliku (-candidates-*.ocd). Mapa OCAD wymienia je po uruchomieniu z force (stara mapa zostaje jako .ocd.bak) albo kartograf dodaje je w OCAD jako mapy w tle.
-cli-summary-ocad-left-out = Pominięto w mapie OCAD: { $skipped } obiektów i { $dropped } zdegenerowanych części
+cli-summary-ocad-left-out = Pominięto w mapach OCAD: { $skipped } obiektów i { $dropped } zdegenerowanych części
 cli-summary-ocad-symbols = W OCAD wybierz Symbol > Load Colors and Symbols From… i wskaż oficjalny zestaw znaków{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022

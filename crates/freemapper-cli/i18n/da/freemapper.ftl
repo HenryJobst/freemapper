@@ -52,7 +52,7 @@ cli-ocad-wrote = { $count ->
         [one] Skrev { $path } (1 objekt)
        *[other] Skrev { $path } ({ $count } objekter)
     }
-cli-ocad-left-out = Udeladt fra OCAD-kortet: { $skipped } objekter (intet symbol til OCAD, intet areal eller uden for OCAD's tegneområde på ±2 m) og { $dropped } degenererede linjedele eller huller.
+cli-ocad-left-out = Udeladt fra OCAD-kortene: { $skipped } objekter (intet symbol til OCAD, intet areal eller uden for OCAD's tegneområde på ±2 m) og { $dropped } degenererede linjedele eller huller.
 cli-ocad-load-symbols = Vælg i OCAD Symbol > Load Colors and Symbols From… og vælg det officielle symbolsæt{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -808,7 +808,7 @@ cli-summary-paper-frame-kept-map = Skrev papirrammerne som skabelonen templates/
 cli-summary-wrote-ocad = Skrev OCAD-kortet { $path } ({ $count } objekter)
 cli-summary-kept-ocad = Beholdt det eksisterende OCAD-kort { $path } (det kan indeholde kortlæggerens arbejde; force erstatter det)
 cli-summary-ocad-old-candidates = OCAD-kortet nævner stadig { $path } som baggrundskort; denne kørsel fyldte den med alle kandidater. Kandidaterne findes nu også i otte lag, en fil hver (-candidates-*.ocd). OCAD-kortet viser dem efter en kørsel med force (det gamle kort bliver som .ocd.bak), eller kortlæggeren tilføjer dem i OCAD som baggrundskort.
-cli-summary-ocad-left-out = Udeladt fra OCAD-kortet: { $skipped } objekter og { $dropped } degenererede dele
+cli-summary-ocad-left-out = Udeladt fra OCAD-kortene: { $skipped } objekter og { $dropped } degenererede dele
 cli-summary-ocad-symbols = Vælg i OCAD Symbol > Load Colors and Symbols From… og vælg det officielle symbolsæt{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022

@@ -56,7 +56,7 @@ cli-ocad-wrote = { $count ->
         [many] Записан файл { $path } ({ $count } объектов)
        *[other] Записан файл { $path } ({ $count } объекта)
     }
-cli-ocad-left-out = Не попало в карту OCAD: объектов { $skipped } (нет символа для OCAD, нет площади или за пределами области рисования OCAD ±2 м) и { $dropped } вырожденных частей линий или отверстий.
+cli-ocad-left-out = Не попало в карты OCAD: объектов { $skipped } (нет символа для OCAD, нет площади или за пределами области рисования OCAD ±2 м) и { $dropped } вырожденных частей линий или отверстий.
 cli-ocad-load-symbols = В OCAD выбери Символ > Загрузить цвета и символы из… и укажи официальный набор символов{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -824,7 +824,7 @@ cli-summary-paper-frame-kept-map = Бумажные рамки записаны 
 cli-summary-wrote-ocad = Записана карта OCAD { $path } (объектов: { $count })
 cli-summary-kept-ocad = Существующая карта OCAD { $path } оставлена (в ней может быть работа картографа; force заменяет её)
 cli-summary-ocad-old-candidates = Карта OCAD всё ещё ссылается на { $path } как на фоновую карту; этот запуск заполнил её всеми кандидатами. Теперь кандидаты есть и в восьми слоях, по одному файлу на слой (-candidates-*.ocd). Карта OCAD перечислит их после запуска с force (старая карта останется как .ocd.bak), либо картограф добавит их в OCAD как фоновые карты.
-cli-summary-ocad-left-out = Не попало в карту OCAD: объектов { $skipped } и вырожденных частей { $dropped }
+cli-summary-ocad-left-out = Не попало в карты OCAD: объектов { $skipped } и вырожденных частей { $dropped }
 cli-summary-ocad-symbols = В OCAD выбери Символ > Загрузить цвета и символы из… и укажи официальный набор символов{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022

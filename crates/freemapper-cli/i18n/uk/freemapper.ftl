@@ -56,7 +56,7 @@ cli-ocad-wrote = { $count ->
         [many] Записано { $path } ({ $count } об'єктів)
        *[other] Записано { $path } ({ $count } об'єкта)
     }
-cli-ocad-left-out = Пропущено на карті OCAD: об'єктів { $skipped } (немає знака для OCAD, немає площі або поза областю малювання OCAD ±2 м) і виродкових частин ліній чи отворів { $dropped }.
+cli-ocad-left-out = Пропущено на картах OCAD: об'єктів { $skipped } (немає знака для OCAD, немає площі або поза областю малювання OCAD ±2 м) і виродкових частин ліній чи отворів { $dropped }.
 cli-ocad-load-symbols = В OCAD виберіть Symbol > Load Colors and Symbols From… і вкажіть офіційний набір знаків{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -824,7 +824,7 @@ cli-summary-paper-frame-kept-map = Паперові рамки записано 
 cli-summary-wrote-ocad = Записано карту OCAD { $path } (об'єктів: { $count })
 cli-summary-kept-ocad = Залишено наявну карту OCAD { $path } (там може бути робота мапера; force замінює її)
 cli-summary-ocad-old-candidates = Карта OCAD ще називає { $path } фоновою картою; цей запуск заповнив її всіма кандидатами. Кандидати тепер також є в восьми шарах, по одному файлу на кожен (-candidates-*.ocd). Карта OCAD перелічує їх після запуску з force (стара карта залишиться як .ocd.bak), або мапер додає їх сам в OCAD як фонові карти.
-cli-summary-ocad-left-out = Пропущено на карті OCAD: об'єктів { $skipped } і виродкових частин { $dropped }
+cli-summary-ocad-left-out = Пропущено на картах OCAD: об'єктів { $skipped } і виродкових частин { $dropped }
 cli-summary-ocad-symbols = В OCAD виберіть Symbol > Load Colors and Symbols From… і вкажіть офіційний набір знаків{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022

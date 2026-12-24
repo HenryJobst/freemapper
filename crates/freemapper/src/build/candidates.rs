@@ -18,6 +18,10 @@ use crate::sources::osm::{OsmFeature, OsmGeometry, OsmPolygon, Tags};
 
 const EMBEDDED_RULES: &str = include_str!("../../../../assets/rules/osm-candidates.toml");
 const STATE_RULES: &str = include_str!("../../../../assets/rules/state-candidates.toml");
+/// Areas are cut this far beyond the map area and its buffer. OCAD draws only up to 2 m of paper
+/// from the origin and loses an area with one point beyond; the cut, which a symbol with an outline
+/// draws as a shore, stays clear of the map.
+const AREA_CUT_MM: PaperMm = PaperMm(100.0);
 /// Line pieces shorter than this on paper are left over from clipping at the buffer edge.
 pub(crate) const MIN_LINE_MM: PaperMm = PaperMm(1.0);
 
@@ -462,6 +466,31 @@ pub fn osm_objects(
             geo_types::coord! { x: r.max().x + buffer_m, y: r.max().y + buffer_m },
         )
     });
+    let area_window = map_area.bounding_rect().map(|r| {
+        let margin = buffer_m + AREA_CUT_MM.metres(georef.scale_denominator);
+        geo_types::Rect::new(
+            geo_types::coord! { x: r.min().x - margin, y: r.min().y - margin },
+            geo_types::coord! { x: r.max().x + margin, y: r.max().y + margin },
+        )
+    });
+    // The objects of an area: itself, or its pieces in the window when it reaches beyond.
+    let area_pieces =
+        |polygon: &geo_types::Polygon<f64>| -> Result<Vec<(MapObjectKind, Vec<MapCoord>)>, GeorefError> {
+            use geo::Contains as _;
+            let beyond = area_window.filter(|window| {
+                polygon.bounding_rect().is_some_and(|r| !window.contains(&r))
+            });
+            let cut = match beyond {
+                Some(window) => polygon.intersection(&window.to_polygon()).0,
+                None => vec![polygon.clone()],
+            };
+            cut.iter()
+                .map(|polygon| {
+                    let coords = polygon_coords(polygon, georef)?;
+                    Ok((MapObjectKind::Path, coords))
+                })
+                .collect()
+        };
     let min_length = MIN_LINE_MM.metres(georef.scale_denominator);
     let scale = SymbolScale::new(kind, georef.scale_denominator);
     let mut objects = Vec::new();
@@ -593,45 +622,19 @@ pub fn osm_objects(
                 let line: Vec<_> = points.iter().map(projected).collect();
                 let mut pieces = Vec::new();
                 for polygon in corridor(&line, width) {
-                    let mut coords = Vec::new();
-                    for ring in std::iter::once(polygon.exterior()).chain(polygon.interiors()) {
-                        let ring = ring
-                            .coords()
-                            .map(|c| {
-                                georef
-                                    .projected_to_map(ProjectedPoint {
-                                        easting: c.x,
-                                        northing: c.y,
-                                    })
-                                    .map(|c| (c.x, c.y))
-                            })
-                            .collect::<Result<Vec<_>, _>>()?;
-                        coords.extend(closed_ring(&ring));
-                    }
-                    pieces.push((MapObjectKind::Path, coords));
+                    pieces.push((MapObjectKind::Path, polygon_coords(&polygon, georef)?));
                 }
                 pieces
             }
-            (OsmGeometry::Line(points), Draw::Area) => {
-                let ring = points
-                    .iter()
-                    .map(|p| to_map(p).map(|c| (c.x, c.y)))
-                    .collect::<Result<Vec<_>, _>>()?;
-                vec![(MapObjectKind::Path, closed_ring(&ring))]
-            }
-            // A relation: one object per polygon, the outer ring first, then its holes.
+            // One object per polygon, the outer ring first, then its holes.
+            (OsmGeometry::Line(points), Draw::Area) => area_pieces(&geo_types::Polygon::new(
+                points.iter().map(projected).collect(),
+                Vec::new(),
+            ))?,
             (OsmGeometry::Area(polygons), Draw::Area) => {
                 let mut pieces = Vec::new();
                 for polygon in polygons {
-                    let mut coords = Vec::new();
-                    for ring in std::iter::once(&polygon.outer).chain(&polygon.holes) {
-                        let ring = ring
-                            .iter()
-                            .map(|p| to_map(p).map(|c| (c.x, c.y)))
-                            .collect::<Result<Vec<_>, _>>()?;
-                        coords.extend(closed_ring(&ring));
-                    }
-                    pieces.push((MapObjectKind::Path, coords));
+                    pieces.extend(area_pieces(&projected_polygon(polygon))?);
                 }
                 pieces
             }
@@ -748,6 +751,29 @@ pub fn osm_objects(
         }
     }
     Ok(objects)
+}
+
+/// The map coordinates of a polygon in the map's CRS: the outer ring, then its holes.
+fn polygon_coords(
+    polygon: &geo_types::Polygon<f64>,
+    georef: &Georeferencing,
+) -> Result<Vec<MapCoord>, GeorefError> {
+    let mut coords = Vec::new();
+    for ring in std::iter::once(polygon.exterior()).chain(polygon.interiors()) {
+        let ring = ring
+            .coords()
+            .map(|c| {
+                georef
+                    .projected_to_map(ProjectedPoint {
+                        easting: c.x,
+                        northing: c.y,
+                    })
+                    .map(|c| (c.x, c.y))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        coords.extend(closed_ring(&ring));
+    }
+    Ok(coords)
 }
 
 /// The minimum length on paper (mm) that ISSprOM 4.5 sets for a line symbol of the OSM rules:
@@ -2854,6 +2880,41 @@ mod tests {
         };
         assert_eq!(round(&[("natural", "water")]), 1);
         assert_eq!(round(&[("barrier", "fence")]), 0);
+    }
+
+    /// OCAD draws up to 2 m of paper from the origin, 2 km at 1:1000: a lake of 5 km is cut.
+    #[test]
+    fn a_huge_area_is_cut_beyond_the_map_and_keeps_its_hole() {
+        let ring = |d: f64| -> Vec<LatLon> {
+            [(-d, -d), (-d, d), (d, d), (d, -d), (-d, -d)]
+                .iter()
+                .map(|&(lat, lon)| at(lat, lon))
+                .collect()
+        };
+        let water: &[(&str, &str)] = &[("natural", "water")];
+        let extent = |o: &MapObject| o.coords.iter().map(|c| c.x.abs().max(c.y.abs())).max();
+        let lake = |d: f64| OsmFeature {
+            geometry: OsmGeometry::Area(vec![OsmPolygon {
+                outer: ring(d),
+                holes: vec![ring(0.0001)],
+            }]),
+            ..line("relation/9", water, Vec::new())
+        };
+        let (found, set) = objects(&[lake(0.05)], MapKind::Schoolyard);
+        assert_eq!(found.len(), 1);
+        assert_eq!(Some(found[0].symbol_id), set.id_for_code("301"));
+        let polygon = crate::build::geometry::object_polygon(&found[0]).unwrap();
+        assert_eq!(polygon.interiors().len(), 1);
+        // The map and its buffer end at 80 mm, the cut lies 100 mm beyond.
+        let cut = extent(&found[0]).unwrap();
+        assert!((180_000..200_000).contains(&cut), "{cut}");
+        let (way, _) = objects(&[line("way/9", water, ring(0.05))], MapKind::Schoolyard);
+        assert_eq!(extent(&way[0]), Some(cut));
+        // A lake that ends before the cut keeps its shore, about 110 m from the centre.
+        let (near, _) = objects(&[lake(0.001)], MapKind::Schoolyard);
+        assert_eq!(near[0].coords.len(), 10);
+        let shore = extent(&near[0]).unwrap();
+        assert!((110_000..120_000).contains(&shore), "{shore}");
     }
 
     #[test]

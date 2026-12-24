@@ -52,7 +52,7 @@ cli-ocad-wrote = { $count ->
         [one] Kirjutatud { $path } (1 objekt)
        *[other] Kirjutatud { $path } ({ $count } objekti)
     }
-cli-ocad-left-out = OCAD-i kaardilt jäid välja: { $skipped } objekti (OCAD-i sümbolit pole, ala puudub või asub väljaspool OCAD-i joonistusala ±2 m) ja { $dropped } degenereerunud joonosa või auku.
+cli-ocad-left-out = OCAD-i kaartidelt jäid välja: { $skipped } objekti (OCAD-i sümbolit pole, ala puudub või asub väljaspool OCAD-i joonistusala ±2 m) ja { $dropped } degenereerunud joonosa või auku.
 cli-ocad-load-symbols = OCAD-is tuleb valida Symbol > Load Colors and Symbols From… ja valida ametlik sümbolikomplekt{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -808,7 +808,7 @@ cli-summary-paper-frame-kept-map = Paberraamid kirjutati malliks templates/paper
 cli-summary-wrote-ocad = Kirjutatud OCAD-i kaart { $path } ({ $count } objekti)
 cli-summary-kept-ocad = Olemasolev OCAD-i kaart { $path } jäi alles (see võib sisaldada kaardistaja tööd; force asendab selle)
 cli-summary-ocad-old-candidates = OCAD-i kaart nimetab endiselt faili { $path } taustakaardina; see käivitus täitis selle kõigi kandidaatidega. Kandidaadid tulevad nüüd ka kaheksas kihis, igaüks eraldi failis (-candidates-*.ocd). OCAD-i kaart loetleb need pärast käivitust valikuga force (vana kaart jääb failina .ocd.bak) või kaardistaja lisab need OCAD-is taustakaartidena.
-cli-summary-ocad-left-out = OCAD-i kaardilt jäid välja: { $skipped } objekti ja { $dropped } degenereerunud osa
+cli-summary-ocad-left-out = OCAD-i kaartidelt jäid välja: { $skipped } objekti ja { $dropped } degenereerunud osa
 cli-summary-ocad-symbols = OCAD-is tuleb valida Symbol > Load Colors and Symbols From… ja valida ametlik sümbolikomplekt{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
