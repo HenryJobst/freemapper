@@ -8610,6 +8610,21 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             FREEMAPPER_CREDIT_DE.to_string(),
         ];
         assert_eq!(pdf_attribution(&short, &content, PdfSources::Auto), short);
+        // A sheet without the credit line gets the German one; an English one stays as it is.
+        let bare = vec!["© Quelle".to_string()];
+        assert_eq!(
+            pdf_attribution(&bare, &content, PdfSources::Full),
+            ["© Quelle", FREEMAPPER_CREDIT_DE]
+        );
+        let english = vec!["© Source".to_string(), FREEMAPPER_CREDIT.to_string()];
+        assert_eq!(
+            pdf_attribution(&english, &content, PdfSources::Full),
+            english
+        );
+        assert_eq!(
+            pdf_attribution(&english, &content, PdfSources::CreditOnly),
+            [FREEMAPPER_CREDIT]
+        );
     }
 
     #[test]
