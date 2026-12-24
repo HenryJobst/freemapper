@@ -2428,7 +2428,7 @@ des Landes (etwa 1,35 GB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 
 Was jede Quelle liefert:
 
 - **Punktwolken.** Die Laserpunkte des AHN liegen nicht bei PDOK, sondern als Potree-Oktrees auf `basisdata.nl`
-  (AHN5, wo er das Gebiet beflogen hat, sonst AHN4). Dieser Host leitet jede Datei an den Objektspeicher
+  (je 100-m-Quadrat AHN5, wo er schon geflogen ist, sonst AHN4). Dieser Host leitet jede Datei an den Objektspeicher
   `fsn1.your-objectstorage.com` weiter; der Adapter nennt beide Hosts. freemapper liest nur die Knoten unter der
   Karte, rechnet sie vom RD-Netz (Amersfoort) nach UTM 31 um (höchstens 0,1 m daneben, weit unter einer 5-m-Zelle der
   Vegetation) und legt sie als LAZ-Kacheln im Cache ab. Der AHN trennt Vegetation nicht von anderen Objekten; benutzt

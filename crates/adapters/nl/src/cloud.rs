@@ -4,6 +4,7 @@
 //! as Potree octrees (see [`crate::potree`]) in RD New; of each only the nodes under the map are
 //! read, with byte ranges, and written as LAZ tiles of 1 km in UTM 31, the CRS of every Dutch map.
 
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
@@ -26,8 +27,8 @@ use crate::rd::RdNew;
 /// Where the octrees lie: one folder per cloud (`AHN5/pointclouds/metadata.json`, ...).
 pub const BASE: &str = "https://basisdata.nl/hwh-ahn/AHN_POTREE";
 
-/// The clouds, newest first: AHN5 (flown from 2020 on, a map takes it where it has been flown)
-/// then AHN4 (2014 to 2019) in its northern and southern half.
+/// The clouds, newest first: AHN5 (flown from 2020 on, so far in the west), then AHN4 (2014 to 2019)
+/// in its northern and southern half. Each square of 100 m takes the first that was flown there.
 const DATASETS: [&str; 3] = ["AHN5", "AHN4_N", "AHN4_S"];
 
 /// A node whose cell is no wider than this holds the full density of the flight, the coarser ones
@@ -54,6 +55,10 @@ const MAX_READ: u64 = 16 << 20;
 
 /// The most bytes of nodes a map may read: no map comes near it, a box gone wrong would.
 const MAX_BYTES: u64 = 3 << 30;
+
+/// How the name of a file starts. One file holds the returns of every cloud its tile needs; the
+/// files of a single cloud (`ahn5-…`) of an earlier build may lack a part and are not read.
+const FILES: &str = "ahn";
 
 /// The side of a tile in metres, and the parts a side is cut into for the window that is read.
 const TILE_M: f64 = 1000.0;
@@ -97,6 +102,14 @@ impl Default for AhnClouds {
 
 /// A tile by the kilometres of its south-west corner in UTM 31.
 type Cell = (u32, u32);
+
+/// A part of a tile (100 m) by its south-west corner in UTM 31, counted in parts.
+type Square = (u32, u32);
+
+fn square_of(at: &ProjectedPoint) -> Square {
+    let index = |m: f64| (m * f64::from(PARTS) / TILE_M).floor() as u32;
+    (index(at.easting), index(at.northing))
+}
 
 /// The part of a tile that is read, in [`PARTS`] of its side from its south-west corner.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -153,17 +166,18 @@ impl Parts {
         }
     }
 
-    fn name(&self, cell: Cell, dataset: &str) -> String {
+    fn name(&self, cell: Cell) -> String {
         format!(
-            "{}-{}-{}-w{}s{}e{}n{}",
-            dataset.to_ascii_lowercase(),
-            cell.0,
-            cell.1,
-            self.west,
-            self.south,
-            self.east,
-            self.north
+            "{FILES}-{}-{}-w{}s{}e{}n{}",
+            cell.0, cell.1, self.west, self.south, self.east, self.north
         )
+    }
+
+    /// The squares of `cell` in this part.
+    fn squares(&self, cell: Cell) -> impl Iterator<Item = Square> + use<> {
+        let (rows, corner) = (self.south..self.north, (cell.0 * PARTS, cell.1 * PARTS));
+        (self.west..self.east)
+            .flat_map(move |x| rows.clone().map(move |y| (corner.0 + x, corner.1 + y)))
     }
 }
 
@@ -171,17 +185,14 @@ impl Parts {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Held {
     name: String,
-    dataset: String,
     cell: Cell,
     part: Parts,
 }
 
-/// Reads `ahn5-640-5772-w0s3e10n7` back into its parts.
+/// Reads `ahn-640-5772-w0s3e10n7` back into its parts.
 fn held(name: &str) -> Option<Held> {
     let mut fields = name.splitn(4, '-');
-    // Only the clouds of this adapter: the name becomes a path in the cache.
-    let dataset = fields.next()?.to_string();
-    if !DATASETS.iter().any(|d| d.eq_ignore_ascii_case(&dataset)) {
+    if fields.next()? != FILES {
         return None;
     }
     let cell = (fields.next()?.parse().ok()?, fields.next()?.parse().ok()?);
@@ -200,7 +211,6 @@ fn held(name: &str) -> Option<Held> {
     (part.west < part.east && part.south < part.north && part.east <= PARTS && part.north <= PARTS)
         .then(|| Held {
             name: name.to_string(),
-            dataset,
             cell,
             part,
         })
@@ -209,7 +219,7 @@ fn held(name: &str) -> Option<Held> {
 /// Only the canonical spelling passes: the name is built again from its parts
 /// and must equal the input, so no `/`, `..` or stray text can reach a path.
 fn is_name(name: &str) -> bool {
-    name.len() <= 64 && held(name).is_some_and(|h| h.part.name(h.cell, &h.dataset) == name)
+    name.len() <= 64 && held(name).is_some_and(|h| h.part.name(h.cell) == name)
 }
 
 fn files(dir: &Path) -> Vec<Held> {
@@ -263,12 +273,7 @@ fn in_rd(area: &BoundingBox) -> Option<Cloud> {
         out.max_x = out.max_x.max(at.easting);
         out.max_y = out.max_y.max(at.northing);
     }
-    Some(Cloud {
-        min_x: out.min_x - MARGIN_M,
-        min_y: out.min_y - MARGIN_M,
-        max_x: out.max_x + MARGIN_M,
-        max_y: out.max_y + MARGIN_M,
-    })
+    Some(out)
 }
 
 fn url(dataset: &str, file: &str) -> String {
@@ -282,62 +287,138 @@ fn corrupt(url: &str, message: String) -> FetchError {
     }
 }
 
-/// An octree: the cloud, its metadata and the nodes under the area.
+/// An octree: the cloud, its metadata, the squares it fills and the nodes it has there.
 struct Octree {
     dataset: &'static str,
     metadata: Metadata,
     nodes: Vec<Entry>,
+    squares: HashSet<Square>,
 }
 
-/// The first cloud of [`DATASETS`] that has been flown over `window`, with its nodes there.
-fn open(fetcher: &dyn Fetcher, window: &Cloud) -> Result<Option<Octree>, FetchError> {
+/// The cloud `dataset` with its nodes under `window`; `None` when the server does not have it.
+fn open(
+    fetcher: &dyn Fetcher,
+    dataset: &'static str,
+    window: &Cloud,
+) -> Result<Option<Octree>, FetchError> {
+    let meta_url = url(dataset, "metadata.json");
+    let metadata = match fetcher.get(&meta_url) {
+        Ok(bytes) => Metadata::parse(&bytes).map_err(|m| corrupt(&meta_url, m))?,
+        Err(FetchError::NotFound(_)) => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let hierarchy = url(dataset, "hierarchy.bin");
+    let first = get_range_with_retries(
+        fetcher,
+        &hierarchy,
+        ByteRange::From {
+            start: 0,
+            len: metadata.first_chunk,
+        },
+    )?;
+    let failed = std::cell::RefCell::new(None);
+    let nodes = potree::nodes_in(&metadata, &first, window, &mut |start, len| {
+        get_range_with_retries(fetcher, &hierarchy, ByteRange::From { start, len }).map_err(|e| {
+            let message = e.to_string();
+            *failed.borrow_mut() = Some(e);
+            message
+        })
+    });
+    match nodes {
+        Ok(nodes) => Ok(Some(Octree {
+            dataset,
+            metadata,
+            nodes,
+            squares: HashSet::new(),
+        })),
+        Err(message) => Err(failed
+            .into_inner()
+            .unwrap_or_else(|| corrupt(&hierarchy, message))),
+    }
+}
+
+/// The smallest box around all of `boxes`.
+fn around<'a>(boxes: impl Iterator<Item = &'a Cloud>) -> Option<Cloud> {
+    boxes.copied().reduce(|a, b| Cloud {
+        min_x: a.min_x.min(b.min_x),
+        min_y: a.min_y.min(b.min_y),
+        max_x: a.max_x.max(b.max_x),
+        max_y: a.max_y.max(b.max_y),
+    })
+}
+
+/// Whether the cloud was flown over the middle of `square`, or (`touching`) over any of it.
+fn flown(nodes: &[Entry], square: &Cloud, touching: bool) -> bool {
+    let (x, y) = (
+        f64::midpoint(square.min_x, square.max_x),
+        f64::midpoint(square.min_y, square.max_y),
+    );
+    let seen = if touching {
+        *square
+    } else {
+        Cloud {
+            min_x: x,
+            min_y: y,
+            max_x: x,
+            max_y: y,
+        }
+    };
+    nodes
+        .iter()
+        .any(|node| node.side <= DETAIL_CELL_M && node.meets(&seen))
+}
+
+/// The clouds that fill the tiles `needed`: each square goes to the newest one that was flown over
+/// its middle, else to the newest one that has anything there (a shore). A square of open water
+/// goes to none. An older cloud is asked only where the newer ones leave a square open.
+fn octrees(fetcher: &dyn Fetcher, needed: &[(Cell, Parts)]) -> Result<Vec<Octree>, FetchError> {
+    let side = TILE_M / f64::from(PARTS);
+    let mut open_squares: Vec<(Square, Cloud)> = needed
+        .iter()
+        .flat_map(|(cell, part)| part.squares(*cell))
+        .filter_map(|square| {
+            let (min_e, min_n) = (f64::from(square.0) * side, f64::from(square.1) * side);
+            let bounds = BoundingBox {
+                min_e,
+                min_n,
+                max_e: min_e + side,
+                max_n: min_n + side,
+            };
+            Some((square, in_rd(&bounds)?))
+        })
+        .collect();
+    let windows: std::collections::HashMap<Square, Cloud> = open_squares.iter().copied().collect();
+    let mut found: Vec<Octree> = Vec::new();
     for dataset in DATASETS {
-        let meta_url = url(dataset, "metadata.json");
-        let metadata = match fetcher.get(&meta_url) {
-            Ok(bytes) => Metadata::parse(&bytes).map_err(|m| corrupt(&meta_url, m))?,
-            Err(FetchError::NotFound(_)) => continue,
-            Err(e) => return Err(e),
+        let Some(window) = around(open_squares.iter().map(|(_, window)| window)) else {
+            break;
         };
-        let hierarchy = url(dataset, "hierarchy.bin");
-        let first = get_range_with_retries(
-            fetcher,
-            &hierarchy,
-            ByteRange::From {
-                start: 0,
-                len: metadata.first_chunk,
-            },
-        )?;
-        let failed = std::cell::RefCell::new(None);
-        let nodes = potree::nodes_in(&metadata, &first, window, &mut |start, len| {
-            get_range_with_retries(fetcher, &hierarchy, ByteRange::From { start, len }).map_err(
-                |e| {
-                    let message = e.to_string();
-                    *failed.borrow_mut() = Some(e);
-                    message
-                },
-            )
-        });
-        let nodes = match nodes {
-            Ok(nodes) => nodes,
-            Err(message) => {
-                return Err(failed
-                    .into_inner()
-                    .unwrap_or_else(|| corrupt(&hierarchy, message)));
+        let Some(mut octree) = open(fetcher, dataset, &window)? else {
+            continue;
+        };
+        open_squares.retain(|(square, window)| {
+            let taken = flown(&octree.nodes, window, false);
+            if taken {
+                octree.squares.insert(*square);
             }
-        };
-        if nodes.iter().any(|node| node.side <= DETAIL_CELL_M) {
-            return Ok(Some(Octree {
-                dataset,
-                metadata,
-                nodes,
-            }));
+            !taken
+        });
+        found.push(octree);
+    }
+    for (square, window) in open_squares {
+        if let Some(octree) = found.iter_mut().find(|o| flown(&o.nodes, &window, true)) {
+            octree.squares.insert(square);
         }
     }
-    Ok(None)
+    found.retain(|octree| !octree.squares.is_empty());
+    for octree in &mut found {
+        let squares = &octree.squares;
+        octree
+            .nodes
+            .retain(|node| squares.iter().any(|square| node.meets(&windows[square])));
+    }
+    Ok(found)
 }
-
-/// The tiles of a run: cell, part and name.
-type Named = Vec<(Cell, Parts, String)>;
 
 /// One tile being written.
 struct Sink {
@@ -427,59 +508,51 @@ fn groups(nodes: &[Entry]) -> Vec<(u64, u64, std::ops::Range<usize>)> {
 }
 
 impl AhnClouds {
-    /// The tiles `needed` (cell, parts and name), written from the nodes of one octree.
+    /// Writes the tiles `needed` and returns their names, then the cells no cloud covers.
     fn make(
         &self,
         env: &mut AdapterEnv<'_>,
         dir: &Path,
         needed: &[(Cell, Parts)],
-    ) -> Result<Option<Named>, FetchError> {
-        let union = needed.iter().map(|(cell, part)| part.bounds(*cell)).fold(
-            None,
-            |all: Option<BoundingBox>, b| {
-                Some(all.map_or(b, |a| BoundingBox {
-                    min_e: a.min_e.min(b.min_e),
-                    min_n: a.min_n.min(b.min_n),
-                    max_e: a.max_e.max(b.max_e),
-                    max_n: a.max_n.max(b.max_n),
-                }))
-            },
-        );
-        let Some(window) = union.as_ref().and_then(in_rd) else {
-            return Ok(None);
-        };
-        let Some(octree) = open(env.fetcher, &window)? else {
-            return Ok(None);
-        };
-        let total: u64 = octree.nodes.iter().map(|n| n.size).sum();
+    ) -> Result<(Vec<String>, Vec<Cell>), FetchError> {
+        let octrees = octrees(env.fetcher, needed)?;
+        let total: u64 = octrees.iter().flat_map(|o| &o.nodes).map(|n| n.size).sum();
         if total > MAX_BYTES {
             return Err(corrupt(
-                &url(octree.dataset, "octree.bin"),
+                BASE,
                 format!("the nodes under the map are {} MB", total >> 20),
             ));
         }
-        (env.progress)(freemapper_adapter_api::note!(
-            "progress-downloading",
-            url = &url(octree.dataset, "octree.bin")
-        ));
-        (env.progress)(freemapper_adapter_api::note!(
-            "progress-model-read",
-            model = freemapper_adapter_api::note::model(&format!(
-                "AHN point cloud {} ({} nodes, {} MB, to UTM)",
-                octree.dataset,
-                octree.nodes.len(),
-                total >> 20
-            ))
-        ));
-        let named: Vec<_> = needed
-            .iter()
-            .map(|(cell, part)| (*cell, *part, part.name(*cell, octree.dataset)))
-            .collect();
+        // A tile without a return is not stored: it would pass for a complete one.
+        let (covered, bare): (Vec<_>, Vec<_>) = needed.iter().partition(|(cell, part)| {
+            part.squares(*cell)
+                .any(|square| octrees.iter().any(|o| o.squares.contains(&square)))
+        });
         let mut sinks = Vec::new();
-        for (cell, part, name) in &named {
-            sinks.push(Sink::create(dir, name, *cell, part.bounds(*cell))?);
+        for (cell, part) in &covered {
+            sinks.push(Sink::create(
+                dir,
+                &part.name(*cell),
+                *cell,
+                part.bounds(*cell),
+            )?);
         }
-        let result = self.read_nodes(env.fetcher, &octree, &window, &mut sinks);
+        let result = octrees.iter().try_for_each(|octree| {
+            (env.progress)(freemapper_adapter_api::note!(
+                "progress-downloading",
+                url = &url(octree.dataset, "octree.bin")
+            ));
+            (env.progress)(freemapper_adapter_api::note!(
+                "progress-model-read",
+                model = freemapper_adapter_api::note::model(&format!(
+                    "AHN point cloud {} ({} nodes, {} MB, to UTM)",
+                    octree.dataset,
+                    octree.nodes.len(),
+                    octree.nodes.iter().map(|n| n.size).sum::<u64>() >> 20
+                ))
+            ));
+            self.read_nodes(env.fetcher, octree, &mut sinks)
+        });
         let result = result.and_then(|()| {
             for sink in &mut sinks {
                 sink.writer
@@ -498,14 +571,20 @@ impl AhnClouds {
             }
             std::mem::forget(sinks);
         }
-        result.map(|()| Some(named))
+        result?;
+        Ok((
+            covered
+                .iter()
+                .map(|(cell, part)| part.name(*cell))
+                .collect(),
+            bare.iter().map(|(cell, _)| *cell).collect(),
+        ))
     }
 
     fn read_nodes(
         &self,
         fetcher: &dyn Fetcher,
         octree: &Octree,
-        window: &Cloud,
         sinks: &mut [Sink],
     ) -> Result<(), FetchError> {
         let octree_url = url(octree.dataset, "octree.bin");
@@ -528,14 +607,14 @@ impl AhnClouds {
                 let echoes = potree::decode_node(bytes, node.points, &octree.metadata)
                     .map_err(|m| corrupt(&octree_url, m))?;
                 for echo in echoes {
-                    if !window.contains(echo.x, echo.y) {
-                        continue;
-                    }
                     let at = RdNew {
                         easting: echo.x,
                         northing: echo.y,
                     }
                     .to_project(Crs::Utm31);
+                    if !octree.squares.contains(&square_of(&at)) {
+                        continue;
+                    }
                     if let Some(sink) = sinks.iter_mut().find(|s| s.holds(at.easting, at.northing))
                     {
                         sink.write(at, &echo).map_err(|m| {
@@ -550,15 +629,10 @@ impl AhnClouds {
 }
 
 /// The converted tiles of `dir` that `needed` meets: of each cell the file that holds what the
-/// map needs, the newest cloud first.
+/// map needs.
 fn cached_tiles(dir: &Path, needed: &[(Cell, Parts)]) -> Vec<PointCloudTile> {
-    let rank = |dataset: &str| {
-        DATASETS
-            .iter()
-            .position(|d| d.eq_ignore_ascii_case(dataset))
-    };
     let mut all = files(dir);
-    all.sort_by_key(|f| (rank(&f.dataset), f.name.clone()));
+    all.sort_by(|a, b| a.name.cmp(&b.name));
     let mut tiles = Vec::new();
     for (cell, part) in needed {
         let hit = all
@@ -578,12 +652,11 @@ fn cached_tiles(dir: &Path, needed: &[(Cell, Parts)]) -> Vec<PointCloudTile> {
 }
 
 fn tile_of(dir: &Path, name: &str) -> PointCloudTile {
-    let dataset = name.split('-').next().unwrap_or("");
     PointCloudTile {
         path: file_of(dir, name),
         record: PointCloudRecord {
             tile: name.to_string(),
-            url: url(&dataset.to_ascii_uppercase(), "octree.bin"),
+            url: BASE.to_string(),
             published: None,
         },
     }
@@ -619,14 +692,17 @@ impl PointCloudBackend for AhnClouds {
         }
         if !missing.is_empty() {
             match self.make(env, &dir, &missing) {
-                Ok(Some(named)) => {
-                    tiles.extend(named.iter().map(|(_, _, name)| tile_of(&dir, name)));
+                Ok((names, bare)) => {
+                    tiles.extend(names.iter().map(|name| tile_of(&dir, name)));
+                    if !bare.is_empty() {
+                        let bare: Vec<_> = bare.iter().map(|(e, n)| format!("{e}-{n}")).collect();
+                        (env.progress)(freemapper_adapter_api::note!(
+                            "warning-point-cloud-unavailable-skipped",
+                            tile = format!("AHN {}", bare.join(", ")),
+                            reason = Arg::Text("no AHN point cloud has returns there".to_string())
+                        ));
+                    }
                 }
-                Ok(None) => (env.progress)(freemapper_adapter_api::note!(
-                    "warning-point-cloud-unavailable-skipped",
-                    tile = "AHN",
-                    reason = Arg::Text("no AHN point cloud covers the map area".to_string())
-                )),
                 Err(FetchError::Cancelled) => return Err(FetchError::Cancelled.into()),
                 // The vegetation is only a candidate: a cloud that fails is left out.
                 Err(e) => (env.progress)(freemapper_adapter_api::note!(
@@ -779,11 +855,8 @@ mod tests {
         let run = fetch(&fetcher, &cache, FetchMode::Online);
         assert_eq!(run.tiles.len(), 1, "{:?}", run.notes);
         let tile = &run.tiles[0];
-        assert_eq!(tile.record.tile, "ahn5-645-5773-w1s1e3n3");
-        assert_eq!(
-            tile.record.url,
-            "https://basisdata.nl/hwh-ahn/AHN_POTREE/AHN5/pointclouds/octree.bin"
-        );
+        assert_eq!(tile.record.tile, "ahn-645-5773-w1s1e3n3");
+        assert_eq!(tile.record.url, BASE);
         assert_eq!(tile.record.published, None);
         let points = read(&tile.path);
         // Every return of the leaf lies in the 100 m, so every one is written.
@@ -826,7 +899,7 @@ mod tests {
             .flatten()
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .collect();
-        assert_eq!(left, ["ahn5-645-5773-w1s1e3n3.laz"]);
+        assert_eq!(left, ["ahn-645-5773-w1s1e3n3.laz"]);
     }
 
     #[test]
@@ -867,9 +940,90 @@ mod tests {
         serve(&fetcher, "AHN4_N", true);
         let run = fetch(&fetcher, &cache, FetchMode::Online);
         assert_eq!(run.tiles.len(), 1, "{:?}", run.notes);
-        assert_eq!(run.tiles[0].record.tile, "ahn4_n-645-5773-w1s1e3n3");
-        assert!(run.tiles[0].record.url.contains("/AHN4_N/"));
+        assert!(asked(&fetcher, "AHN4_N", "octree.bin"));
+        assert!(!asked(&fetcher, "AHN5", "octree.bin"));
         assert_eq!(read(&run.tiles[0].path).len(), 4354);
+    }
+
+    /// As [`serve`] with the leaf, but the whole cloud lies `east` metres further east.
+    fn serve_shifted(fetcher: &MapFetcher, dataset: &str, east: u32) {
+        serve(fetcher, dataset, true);
+        let metadata = String::from_utf8(METADATA.to_vec())
+            .unwrap()
+            .replace("[56501.035", &format!("[{}.035", 56_501 + east))
+            .replace("[240696.54", &format!("[{}.54", 240_696 + east));
+        fetcher.insert(&url(dataset, "metadata.json"), metadata.into_bytes());
+    }
+
+    fn asked(fetcher: &MapFetcher, dataset: &str, file: &str) -> bool {
+        fetcher.log.borrow().contains(&url(dataset, file))
+    }
+
+    #[test]
+    fn a_map_across_two_flights_has_the_returns_of_both() {
+        let (_dir, cache) = scratch();
+        let fetcher = MapFetcher::default();
+        // AHN5 was flown 400 m east of the leaf, AHN4 over the leaf itself.
+        serve_shifted(&fetcher, "AHN5", 400);
+        serve(&fetcher, "AHN4_N", true);
+        let wide = BoundingBox {
+            max_e: 645_690.0,
+            ..area()
+        };
+        let run = fetch_at(&fetcher, &cache, FetchMode::Online, &wide);
+        assert_eq!(run.tiles.len(), 1, "{:?}", run.notes);
+        let points = read(&run.tiles[0].path);
+        let east = points.iter().filter(|p| p.x > 645_440.0).count();
+        assert_eq!((points.len() - east, east), (4354, 4354));
+    }
+
+    #[test]
+    fn where_two_flights_lie_over_each_other_only_the_newer_counts() {
+        let (_dir, cache) = scratch();
+        let fetcher = MapFetcher::default();
+        serve(&fetcher, "AHN5", true);
+        serve(&fetcher, "AHN4_N", true);
+        let run = fetch(&fetcher, &cache, FetchMode::Online);
+        assert_eq!(read(&run.tiles[0].path).len(), 4354);
+        assert!(!asked(&fetcher, "AHN4_N", "octree.bin"));
+    }
+
+    #[test]
+    fn a_tile_no_flight_covers_is_named_and_not_stored() {
+        let (_dir, cache) = scratch();
+        let fetcher = MapFetcher::default();
+        serve(&fetcher, "AHN5", true);
+        let wide = BoundingBox {
+            max_e: 646_300.0,
+            ..area()
+        };
+        let run = fetch_at(&fetcher, &cache, FetchMode::Online, &wide);
+        assert_eq!(run.tiles.len(), 1, "{:?}", run.notes);
+        assert!(run.tiles[0].record.tile.contains("-645-5773-"));
+        assert!(
+            run.notes
+                .iter()
+                .any(|n| n == "warning-point-cloud-unavailable-skipped"),
+            "{:?}",
+            run.notes
+        );
+        let stored = std::fs::read_dir(AhnClouds::new().dir(&cache)).unwrap();
+        assert_eq!(stored.count(), 1);
+    }
+
+    /// Files of one flight, from before a map could hold two, may lack a side of the tile.
+    #[test]
+    fn a_file_of_a_single_flight_is_read_again() {
+        let (_dir, cache) = scratch();
+        let dir = AhnClouds::new().dir(&cache);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("ahn5-645-5773-w1s1e3n3.laz"), b"half").unwrap();
+        let fetcher = MapFetcher::default();
+        serve(&fetcher, "AHN5", true);
+        let run = fetch(&fetcher, &cache, FetchMode::Online);
+        assert!(asked(&fetcher, "AHN5", "octree.bin"));
+        assert_eq!(read(&run.tiles[0].path).len(), 4354);
+        assert_ne!(run.tiles[0].record.tile, "ahn5-645-5773-w1s1e3n3");
     }
 
     #[test]
@@ -983,36 +1137,74 @@ mod tests {
             }
         );
         assert_eq!(part.bounds((645, 5773)).min_e, 645_100.0);
-        let name = part.name((645, 5773), "AHN4_N");
+        let name = part.name((645, 5773));
         let back = held(&name).unwrap();
-        assert_eq!(
-            (back.cell, back.part, back.dataset.as_str()),
-            ((645, 5773), part, "ahn4_n")
-        );
+        assert_eq!((back.cell, back.part), ((645, 5773), part));
         for bad in [
             "",
-            "ahn5",
-            "ahn5-1-2",
-            "ahn5-1-2-w0s0e0n0",
-            "ahn5-1-2-w0s0e11n3",
-            "ahn5-x-2-w0s0e1n1",
+            "ahn",
+            "ahn-1-2",
+            "ahn5-645-5773-w1s1e3n3",
+            "ahn-1-2-w0s0e0n0",
+            "ahn-1-2-w0s0e11n3",
+            "ahn-x-2-w0s0e1n1",
         ] {
             assert!(held(bad).is_none(), "{bad}");
         }
-        assert!(is_name("ahn5-645-5773-w1s1e3n3"));
-        assert!(!is_name("ahn5-645-5773-w1s1e3n3.laz"));
+        assert!(is_name("ahn-645-5773-w1s1e3n3"));
+        assert!(!is_name("ahn-645-5773-w1s1e3n3.laz"));
         // Text in front of the window, separators and signs are no tile names.
         for bad in [
-            "ahn5-1-2-../../x/w0s3e10n7",
-            "ahn5-1-2-x/w0s3e10n7",
-            "ahn5-+1-2-w0s3e10n7",
-            "ahn5-1-2-w0s3e10n7/..",
-            "AHN5-1-2-w0s3e10n7",
+            "ahn-1-2-../../x/w0s3e10n7",
+            "ahn-1-2-x/w0s3e10n7",
+            "ahn-+1-2-w0s3e10n7",
+            "ahn-1-2-w0s3e10n7/..",
+            "AHN-1-2-w0s3e10n7",
         ] {
             assert!(!is_name(bad), "{bad}");
         }
         // A cell the map does not reach needs nothing.
         assert!(Parts::of((646, 5773), &area()).is_none());
+    }
+
+    #[test]
+    fn a_square_is_flown_by_its_middle_or_by_any_of_it() {
+        let square = Cloud {
+            min_x: 1000.0,
+            min_y: 2000.0,
+            max_x: 1100.0,
+            max_y: 2100.0,
+        };
+        let at = |x: f64, y: f64, side: f64| {
+            let root = Metadata::parse(METADATA).unwrap().root();
+            [Entry {
+                min: [x, y],
+                side,
+                ..root
+            }]
+        };
+        // Middle and edge, each way to miss it, and a node of the coarse sample.
+        for (node, middle, any) in [
+            (at(1040.0, 2040.0, 20.0), true, true),
+            (at(1000.0, 2000.0, 40.0), false, true),
+            (at(1060.0, 2040.0, 20.0), false, true),
+            (at(1040.0, 2060.0, 20.0), false, true),
+            (at(1200.0, 2040.0, 20.0), false, false),
+            (at(1000.0, 2000.0, DETAIL_CELL_M), true, true),
+            (at(1000.0, 2000.0, DETAIL_CELL_M + 1.0), false, false),
+        ] {
+            assert_eq!(flown(&node, &square, false), middle, "{node:?}");
+            assert_eq!(flown(&node, &square, true), any, "{node:?}");
+        }
+    }
+
+    #[test]
+    fn a_square_is_counted_from_its_south_west_corner() {
+        let at = |easting, northing| square_of(&ProjectedPoint { easting, northing });
+        assert_eq!(at(645_100.0, 5_773_199.9), (6451, 57_731));
+        assert_eq!(at(645_099.9, 5_773_200.0), (6450, 57_732));
+        let squares: Vec<_> = parts(1, 2, 3, 3).squares((645, 5773)).collect();
+        assert_eq!(squares, [(6451, 57_732), (6452, 57_732)]);
     }
 
     fn node(offset: u64, size: u64) -> Entry {
@@ -1062,7 +1254,7 @@ mod tests {
             max_n: 5_774_000.0,
         };
         let mut sink =
-            Sink::create(dir.path(), "ahn5-645-5773-w0s0e10n10", (645, 5773), bounds).unwrap();
+            Sink::create(dir.path(), "ahn-645-5773-w0s0e10n10", (645, 5773), bounds).unwrap();
         let echo = |return_number, number_of_returns| Echo {
             x: 0.0,
             y: 0.0,
@@ -1165,15 +1357,15 @@ mod tests {
     #[test]
     fn a_name_needs_a_part_with_an_inside() {
         for bad in [
-            "ahn5-645-5773-w3s0e3n5",
-            "ahn5-645-5773-w0s3e5n3",
-            "ahn5-645-5773-w0s0e11n5",
-            "ahn5-645-5773-w0s0e5n11",
+            "ahn-645-5773-w3s0e3n5",
+            "ahn-645-5773-w0s3e5n3",
+            "ahn-645-5773-w0s0e11n5",
+            "ahn-645-5773-w0s0e5n11",
         ] {
             assert!(held(bad).is_none(), "{bad}");
         }
-        assert!(held("ahn5-645-5773-w0s0e1n1").is_some());
-        assert!(held("ahn5-645-5773-w9s9e10n10").is_some());
+        assert!(held("ahn-645-5773-w0s0e1n1").is_some());
+        assert!(held("ahn-645-5773-w9s9e10n10").is_some());
     }
 
     #[test]
@@ -1202,7 +1394,7 @@ mod tests {
     }
 
     #[test]
-    fn the_window_in_rd_new_reaches_the_margin_beyond_every_corner() {
+    fn the_window_in_rd_new_reaches_every_corner() {
         let area = square(645_100.0, 645_700.0, 5_773_100.0, 5_773_500.0);
         let window = in_rd(&area).unwrap();
         let corners: Vec<RdNew> = [
@@ -1218,10 +1410,10 @@ mod tests {
         .collect();
         let low = |f: fn(&RdNew) -> f64| corners.iter().map(f).fold(f64::MAX, f64::min);
         let high = |f: fn(&RdNew) -> f64| corners.iter().map(f).fold(f64::MIN, f64::max);
-        assert!((window.min_x - (low(|c| c.easting) - MARGIN_M)).abs() < 1e-9);
-        assert!((window.min_y - (low(|c| c.northing) - MARGIN_M)).abs() < 1e-9);
-        assert!((window.max_x - (high(|c| c.easting) + MARGIN_M)).abs() < 1e-9);
-        assert!((window.max_y - (high(|c| c.northing) + MARGIN_M)).abs() < 1e-9);
+        assert!((window.min_x - low(|c| c.easting)).abs() < 1e-9);
+        assert!((window.min_y - low(|c| c.northing)).abs() < 1e-9);
+        assert!((window.max_x - high(|c| c.easting)).abs() < 1e-9);
+        assert!((window.max_y - high(|c| c.northing)).abs() < 1e-9);
     }
 
     #[test]
@@ -1240,7 +1432,7 @@ mod tests {
         let (dir, _cache) = scratch();
         let sink = Sink::create(
             dir.path(),
-            "ahn5-645-5773-w0s0e10n10",
+            "ahn-645-5773-w0s0e10n10",
             (645, 5773),
             square(645_100.0, 645_200.0, 5_773_100.0, 5_773_200.0),
         )
@@ -1289,28 +1481,29 @@ mod tests {
     #[test]
     fn a_cached_tile_is_of_the_cell_and_holds_the_part_the_map_needs() {
         let (_guard, _, dir) = files_named(&[
-            "ahn5-644-5773-w0s0e10n10",
-            "ahn5-645-5773-w0s0e10n10",
+            "ahn-644-5773-w0s0e10n10",
+            "ahn-645-5773-w0s0e10n10",
             "ahn4_n-645-5773-w0s0e10n10",
+            "ahn5-645-5773-w0s0e10n10",
         ]);
         let needed = [((645, 5773), parts(2, 2, 5, 5))];
         assert_eq!(
             names(&cached_tiles(&dir, &needed)),
-            ["ahn5-645-5773-w0s0e10n10"]
+            ["ahn-645-5773-w0s0e10n10"]
         );
     }
 
     #[test]
     fn where_no_file_holds_the_part_the_one_with_most_of_it_is_taken() {
         let (_guard, _, dir) = files_named(&[
-            "ahn5-644-5773-w0s0e10n10",
-            "ahn5-645-5773-w0s0e3n3",
-            "ahn5-645-5773-w5s5e10n10",
+            "ahn-644-5773-w0s0e10n10",
+            "ahn-645-5773-w0s0e3n3",
+            "ahn-645-5773-w5s5e10n10",
         ]);
         let needed = [((645, 5773), parts(0, 0, 10, 10))];
         assert_eq!(
             names(&cached_tiles(&dir, &needed)),
-            ["ahn5-645-5773-w5s5e10n10"]
+            ["ahn-645-5773-w5s5e10n10"]
         );
         // A cell without any file gets none.
         assert!(cached_tiles(&dir, &[((700, 5773), parts(0, 0, 10, 10))]).is_empty());

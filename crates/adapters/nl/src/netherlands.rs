@@ -462,7 +462,7 @@ mod tests {
         let items = clouds.estimate(&area, &EstimateEnv { cache: &cache });
         assert_eq!(items.len(), 1);
         assert!(items[0].megabytes > 0.0);
-        let tile = "ahn5-645-5773-w1s1e3n3";
+        let tile = "ahn-645-5773-w1s1e3n3";
         let record = PointCloudRecord {
             tile: tile.to_string(),
             url: String::new(),

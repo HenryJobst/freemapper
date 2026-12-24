@@ -2318,7 +2318,7 @@ and roads of the BGT (CC0). Paths come from OpenStreetMap; freemapper downloads 
 What each source gives:
 
 - **Point clouds.** The laser points of the AHN are not on PDOK. They lie as Potree octrees on `basisdata.nl`
-  (AHN5, where it has flown the area, else AHN4), and that host sends every file on to the object store
+  (for each square of 100 m AHN5 where it was flown, else AHN4), and that host sends every file on to the object store
   `fsn1.your-objectstorage.com`; both hosts are named by the adapter. freemapper reads only the nodes under the map,
   converts them from RD New to UTM 31 (0.1 m off at most, which is far below a 5 m cell of the vegetation) and keeps
   them as LAZ tiles in the cache. The AHN does not tell vegetation from other objects; classes 1 (everything above
