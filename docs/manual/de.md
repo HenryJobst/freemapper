@@ -2519,8 +2519,10 @@ der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
   Vegetation (Open-LiDAR-Portal, etwa 30 MB je 500-m-Kachel; jede Kachel wird einmal nach UTM 31 umgerechnet im Cache
   abgelegt). Die Flüge sind zum Teil Winterflüge (z. B. März 2015) und unterschätzen Gebüsch und Laub; die Punktklassen
   kennen nur Boden, Wasser und „nicht klassifiziert“, Gebäude blendet freemapper über die GRB-Umrisse aus.
-  Die Lizenz des Portals ist widersprüchlich beschrieben: Das Portal nennt die offene Lizenz Vlaanderen v1.2, die
-  Metadaten sprechen von Nutzung zum Gemeinwohl nach Registrierung. Sie ist nicht geklärt.
+  Die Punktwolken sind standardmäßig aus (ADR 0286): Die Metadaten des Datensatzes erlauben die Nutzung nur für Aufgaben
+  des Gemeinwohls nach einer Registrierung (DHMV-II-Lizenz), das Portal selbst gibt sie ohne Anmeldung heraus. Wer sie
+  nutzen will, setzt `FREEMAPPER_BE_LIDAR=1` und trägt die Verantwortung für die Lizenz. Ohne die Variable bleibt die
+  Vegetation ein Kandidat aus anderen Quellen. Namensnennung: „LiDAR, ruwe remote sensing data DHMV II, Digitaal Vlaanderen“.
 - **Brüssel.** Geländemodell (1 m), Orthofoto (5 cm, mit 20 cm gelesen) und Gebäude von UrbIS. Ein Oberflächenmodell gibt es
   dort nicht, die Karte hat also kein nDOM.
 - **Wallonien.** Orthofoto und Gebäude (PICC) des SPW. Das Geländemodell (MNT 2021-2022, 50 cm, CC BY 4.0) lädst du selbst
