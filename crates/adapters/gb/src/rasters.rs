@@ -707,7 +707,7 @@ mod tests {
 
     fn ascii_tile(west: u32, south: u32, height: &str) -> Vec<u8> {
         format!(
-            "ncols 200\nnrows 200\nxllcorner {west}\nyllcorner {south}\ncellsize 50\n{}",
+            "ncols 200\nnrows 200\nxllcorner {west}\nyllcorner {south}\ncellsize 50\nnodata_value -9999\n{}",
             format!("{height} ").repeat(40_000)
         )
         .into_bytes()
@@ -1295,6 +1295,27 @@ mod tests {
         let source = project.terrain.as_ref().unwrap().source.clone().unwrap();
         assert_eq!(source, format!("{ENGLISH} and {COARSE}"));
         assert_eq!(credits(&source).len(), 2);
+    }
+
+    /// Beside the coast neither model has a height: that is a gap and no coarse share.
+    #[test]
+    fn a_coarse_model_without_heights_there_adds_nothing() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = project(scratch.path(), region(120.0, 180.0));
+        let fetcher = english_london(531_866.0);
+        with_terrain50(&fetcher, "-9999");
+        let mut notes = Vec::new();
+        let bbox = london();
+        fetch(&fetcher, &mut project, FetchMode::Online, &bbox, &mut notes).unwrap();
+        let warnings: Vec<_> = notes.iter().filter(|n| n.is_warning()).collect();
+        assert_eq!(
+            warnings.iter().map(|n| n.id()).collect::<Vec<_>>(),
+            ["warning-terrain-area-uncovered"]
+        );
+        assert_eq!(
+            project.terrain.as_ref().unwrap().source.as_deref(),
+            Some(ENGLISH)
+        );
     }
 
     #[test]

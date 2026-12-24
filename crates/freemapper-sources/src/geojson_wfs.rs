@@ -429,6 +429,14 @@ mod tests {
     }
 
     #[test]
+    fn an_empty_answer_that_names_no_feature_is_complete() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&query_url(&BFN, "t", &BOX, 0), matched(0, 0, "0"));
+        let features = get_features(&fetcher, &BFN, "t", &BOX, &part()).unwrap();
+        assert!(features.is_empty());
+    }
+
+    #[test]
     fn the_number_of_a_gml_answer_counts_too() {
         let fetcher = MapFetcher::default();
         let page = |n| {
