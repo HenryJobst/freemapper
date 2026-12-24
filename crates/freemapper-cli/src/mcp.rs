@@ -97,6 +97,16 @@ fn save_face_slope(dir: &std::path::Path, asked: Option<f64>) -> Result<(), Stri
     Ok(())
 }
 
+/// The content setting a call asks for on top of `existing`; an error is the sentence for the user.
+fn content_request(
+    profile: Option<&str>,
+    sets: &[String],
+    existing: Option<&ContentSettings>,
+) -> Result<Option<ContentSettings>, String> {
+    ContentSettings::from_request(profile, sets, existing)
+        .map_err(|detail| t("mcp-error-content", &[("detail", v(detail))]))
+}
+
 /// Saves the content setting a call asks for in the project of `dir` (nothing when it asks for
 /// none); an error is the sentence for the user.
 fn save_content(
@@ -105,12 +115,48 @@ fn save_content(
     sets: &[String],
 ) -> Result<(), String> {
     let existing = ProjectFile::load(dir).map_err(|e| describe(&e))?;
-    let settings = ContentSettings::from_request(profile, sets, existing.content.as_ref())
-        .map_err(|detail| t("mcp-error-content", &[("detail", v(detail))]))?;
+    let settings = content_request(profile, sets, existing.content.as_ref())?;
     if settings.is_some() {
         set_content(dir, settings).map_err(|e| describe(&e))?;
     }
     Ok(())
+}
+
+/// The settings of the project file a call asks to change.
+struct Settings {
+    content: Option<String>,
+    content_set: Vec<String>,
+    contour_interval: Option<f64>,
+    steep_slope: Option<f64>,
+    face_slope: Option<f64>,
+    green_thresholds: Option<String>,
+}
+
+impl Settings {
+    /// Refuses a value [`Self::save`] would refuse, before anything is written; an error is the
+    /// sentence for the user.
+    fn check(&self) -> Result<(), String> {
+        let given = |value: Option<f64>| value.filter(|v| *v != 0.0);
+        content_request(self.content.as_deref(), &self.content_set, None)?;
+        given(self.contour_interval)
+            .map_or(Ok(()), check_contour_interval)
+            .and_then(|()| given(self.steep_slope).map_or(Ok(()), check_steep_slope))
+            .and_then(|()| given(self.face_slope).map_or(Ok(()), check_face_slope))
+            .map_err(|e| describe(&e))?;
+        if let Some(asked) = &self.green_thresholds {
+            parse_green_thresholds(asked).map_err(|e| describe(&e))?;
+        }
+        Ok(())
+    }
+
+    /// Saves them in the project of `dir`.
+    fn save(&self, dir: &std::path::Path) -> Result<(), String> {
+        save_content(dir, self.content.as_deref(), &self.content_set)?;
+        save_contour_interval(dir, self.contour_interval)?;
+        save_steep_slope(dir, self.steep_slope)?;
+        save_face_slope(dir, self.face_slope)?;
+        save_green_thresholds(dir, self.green_thresholds.as_deref())
+    }
 }
 
 #[derive(Deserialize, rmcp::schemars::JsonSchema)]
@@ -617,25 +663,16 @@ impl FreemapperServer {
             Ok(area) => area,
             Err(e) => return failure(e),
         };
-        if let Some(interval) = req.contour_interval.filter(|i| *i != 0.0)
-            && let Err(e) = check_contour_interval(interval)
-        {
-            return failure(describe(&e));
-        }
-        if let Some(slope) = req.steep_slope.filter(|s| *s != 0.0)
-            && let Err(e) = check_steep_slope(slope)
-        {
-            return failure(describe(&e));
-        }
-        if let Some(slope) = req.face_slope.filter(|s| *s != 0.0)
-            && let Err(e) = check_face_slope(slope)
-        {
-            return failure(describe(&e));
-        }
-        if let Some(asked) = &req.green_thresholds
-            && let Err(e) = parse_green_thresholds(asked)
-        {
-            return failure(describe(&e));
+        let settings = Settings {
+            content: req.content,
+            content_set: req.content_set.unwrap_or_default(),
+            contour_interval: req.contour_interval,
+            steep_slope: req.steep_slope,
+            face_slope: req.face_slope,
+            green_thresholds: req.green_thresholds,
+        };
+        if let Err(e) = settings.check() {
+            return failure(e);
         }
         let today = chrono::Local::now().date_naive();
         match init_project_for_sport(
@@ -650,16 +687,7 @@ impl FreemapperServer {
             None,
         ) {
             Ok(project) => {
-                if let Err(e) = save_content(
-                    &dir,
-                    req.content.as_deref(),
-                    req.content_set.as_deref().unwrap_or_default(),
-                )
-                .and_then(|()| save_contour_interval(&dir, req.contour_interval))
-                .and_then(|()| save_steep_slope(&dir, req.steep_slope))
-                .and_then(|()| save_face_slope(&dir, req.face_slope))
-                .and_then(|()| save_green_thresholds(&dir, req.green_thresholds.as_deref()))
-                {
+                if let Err(e) = settings.save(&dir) {
                     return failure(e);
                 }
                 let kind = kind.name();
@@ -755,16 +783,15 @@ impl FreemapperServer {
         if page_open {
             return failure(t("mcp-error-page-open", &[]));
         }
-        if let Err(e) = save_content(
-            &dir,
-            req.content.as_deref(),
-            req.content_set.as_deref().unwrap_or_default(),
-        )
-        .and_then(|()| save_contour_interval(&dir, req.contour_interval))
-        .and_then(|()| save_steep_slope(&dir, req.steep_slope))
-        .and_then(|()| save_face_slope(&dir, req.face_slope))
-        .and_then(|()| save_green_thresholds(&dir, req.green_thresholds.as_deref()))
-        {
+        let settings = Settings {
+            content: req.content,
+            content_set: req.content_set.unwrap_or_default(),
+            contour_interval: req.contour_interval,
+            steep_slope: req.steep_slope,
+            face_slope: req.face_slope,
+            green_thresholds: req.green_thresholds,
+        };
+        if let Err(e) = settings.check() {
             return failure(e);
         }
         let options = match pipeline::parse(
@@ -796,6 +823,8 @@ impl FreemapperServer {
             &dir,
             Box::new(move |control, progress| {
                 let _lock = lock;
+                // Only now: a call that was refused changes no setting.
+                settings.save(&job_dir)?;
                 pipeline::run(
                     &job_dir,
                     &options,
@@ -1296,6 +1325,49 @@ mod tests {
             answer["manual_rasters"],
             json!({"files": [{"name": "terrain.tif"}], "megabytes": 12.5})
         );
+    }
+
+    /// One job runs at a time: a call refused because another project's job runs changes nothing.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_busy_server_refuses_a_pipeline_before_it_saves_the_settings() {
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path().join("p");
+        let text = include_str!("../../../tests/fixtures/clara-zetkin-schule.geojson");
+        init_project_for_sport(
+            &project,
+            &MapArea::from_geojson(text).unwrap(),
+            MapKind::Schoolyard,
+            Sport::Foot,
+            None,
+            false,
+            chrono::NaiveDate::from_ymd_opt(2026, 12, 24).unwrap(),
+            None,
+            None,
+        )
+        .unwrap();
+        let file = project.join("freemapper.toml");
+        let before = std::fs::read_to_string(&file).unwrap();
+        let server = FreemapperServer::new(Cache::new(root.path().join("cache")));
+        let (end, ended) = std::sync::mpsc::channel::<()>();
+        server
+            .jobs
+            .start(
+                &root.path().join("other"),
+                Box::new(move |_, _| {
+                    let _ = ended.recv();
+                    Err("over".into())
+                }),
+            )
+            .unwrap();
+        let request = serde_json::from_value(
+            json!({ "dir": project, "offline": true, "content": "full", "contour_interval": 1.0 }),
+        )
+        .unwrap();
+        let answer = server.start_pipeline(Parameters(request)).await.unwrap();
+        assert_eq!(answer.is_error, Some(true), "{answer:?}");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), before);
+        assert!(!project.join(crate::lock::LOCK_NAME).exists());
+        drop(end);
     }
 
     #[test]
