@@ -55,7 +55,7 @@ One LiDAR height was enough to leave Terrain 50 out. A map with LiDAR on 5 % of 
 95 %, which is worse than a map without any LiDAR. Terrain 50 now fills every cell the LiDAR leaves open, as the 50 m
 model does in Northern Ireland, on the grid of the LiDAR (1 m or 0.5 m).
 
-- The share with coarse heights is a warning of its own (`warning-terrain-coarse-os50-share`), also when it is
+- The share with coarse heights is a warning of its own (`warning-terrain-coarse-terrain-fifty-share`), also when it is
   the whole map. What neither model has stays a gap (ADR 0287).
 - The record names both models (`Environment Agency LiDAR DTM 1 m and OS Terrain 50`), and the map credits both.
 - A small gap downloads the archive too (162 MB, once). If that fails and there is LiDAR, the map keeps its gap and

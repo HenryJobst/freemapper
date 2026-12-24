@@ -237,7 +237,7 @@ impl RasterBackend for BritishTerrain {
                         // Where neither has a height, that is said below.
                         let share = coarse as f64 * 100.0 / raster.data.len() as f64;
                         (env.progress)(note!(
-                            "warning-terrain-coarse-os50-share",
+                            "warning-terrain-coarse-terrain-fifty-share",
                             percent = format!("{:.1}", share.max(0.1))
                         ));
                     }
@@ -1283,7 +1283,10 @@ mod tests {
         assert!(coarse > 0 && coarse < raster.data.len(), "{coarse}");
         let warnings: Vec<_> = notes.iter().filter(|n| n.is_warning()).collect();
         assert_eq!(warnings.len(), 1);
-        assert_eq!(warnings[0].id(), "warning-terrain-coarse-os50-share");
+        assert_eq!(
+            warnings[0].id(),
+            "warning-terrain-coarse-terrain-fifty-share"
+        );
         let percent = format!("{:.1}", coarse as f64 * 100.0 / raster.data.len() as f64);
         assert!(
             warnings[0].contains(&format!("{percent} % of")),
@@ -1355,7 +1358,7 @@ mod tests {
         assert_eq!(read.len(), 2);
         assert!(read[0].contains(ENGLISH) && read[1].contains(COARSE));
         let warning = notes.iter().find(|n| n.is_warning()).unwrap();
-        assert_eq!(warning.id(), "warning-terrain-coarse-os50-share");
+        assert_eq!(warning.id(), "warning-terrain-coarse-terrain-fifty-share");
         assert!(warning.contains("100.0 % of"));
         // A cached archive is used without asking again.
         let cached = project.dir.join("cache/greatbritain").join(ARCHIVE);
