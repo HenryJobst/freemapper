@@ -32,6 +32,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Geländeformen: Große Stadtkarten entstehen schneller. Der Abgleich der Böschungen und Felswände mit Gebäuden, Wegen und Gewässern rechnet genaue Abstände nur noch für nahe Objekte. In einer nachgebauten Karte mit 20 000 Gebäuden und 1000 Geländeformen braucht dieser Schritt 0,7 statt 140 Sekunden; das Ergebnis ist gleich.
 - Belgien, Punktwolken (ADR 0286): Die Laser-Punktwolken Flanderns sind standardmäßig aus. Die Metadaten des DHMV II erlauben die Nutzung nur für Aufgaben des Gemeinwohls nach Registrierung; wer sie nutzen will, setzt `FREEMAPPER_BE_LIDAR=1`. Das Orthofoto von UrbIS steht unter CC BY 4.0: Die Quellenzeile Brüssels nennt es.
 
 - Beispiel `mtbo-rauener-berge` (#560 f): Karte, Trainingskarte, PDFs und OCAD sind mit den neuen Symbolen (502.1, 717 bis 719, 823 bis 830, 841) neu erzeugt. Die Warnungen der Trainingskarte sinken von 41,3 mm auf 15,9 mm überlappende Netzlinien oder zu kleine Lücken und von fünf auf einen zu kurzen gestrichelten Abschnitt. Genehmigungshinweise fehlen noch: Forst Brandenburg und das BfN antworteten bei der Erzeugung nicht.

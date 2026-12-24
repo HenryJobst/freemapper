@@ -32,6 +32,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Landforms: large town maps are made faster. The check of banks and cliffs against buildings, ways and water works out exact distances only for objects nearby. On a synthetic map with 20,000 buildings and 1,000 landforms this step takes 0.7 instead of 140 seconds; the result is the same.
 - Belgium, point clouds (ADR 0286): The laser point clouds of Flanders are off by default. The metadata of the DHMV II allow their use only for tasks of the public good after registration; whoever wants them sets `FREEMAPPER_BE_LIDAR=1`. The orthophoto of UrbIS is CC BY 4.0: the credit line of Brussels names it.
 
 - Example `mtbo-rauener-berge` (#560 f): map, training map, PDFs and OCAD are built again with the new symbols (502.1, 717 to 719, 823 to 830, 841). The warnings of the training map fall from 41.3 mm to 15.9 mm of overlapping network lines or gaps that are too small, and from five to one dashed section below the minimum length. Permit notes are still missing: Forst Brandenburg and the BfN did not answer during the build.
