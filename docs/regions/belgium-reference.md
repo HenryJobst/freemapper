@@ -28,7 +28,7 @@ terms of use of the geographic web services. The GRB open data licence asks for 
 | Others | `DHMV_II_HILL_25cm`, `DHMV_II_SVF_25cm`, `DHMVI_DTM_5m` | hillshade, sky-view factor, the older 5 m model (fallback where DHMV II is missing, not yet checked) |
 | Orthophoto | WMS 1.3.0 `https://geo.api.vlaanderen.be/OMW/wms`, layers `OMWRGB26VL` (2026) down to `OMWRGB00_03VL`, `_vdc` variants | CRS offered: 31370, 3812, 25831, 4326; a 800 x 800 px JPEG of 200 m in 31370 came back (195 KB) |
 | Buildings, GRB | WFS 2.0.0 `https://geo.api.vlaanderen.be/GRB/wfs`, type `GRB:GBG` (buildings), also `GRB:GVP`, `GRB:TRN`, `GRB:WBN`, `GRB:WGR`, `GRB:WRL`, `GRB:KNW` | `outputFormat=application/json&srsName=EPSG:25831` works; `bbox` with a CRS suffix; property `TYPE` / `LBLTYPE` (here `bijgebouw`) |
-| Point clouds | EODaS Open LiDAR portal | download only, not yet read |
+| Point clouds | Open LiDAR (EODaS), see "Point clouds" below | LAZ tiles of 500 m in `LIDAR_MAILLES` (Lambert 2008), only province ZIPs found | ZIPs of LAS of about 1.7 GB per tile (Paradigm 2021) |
 
 ## Wallonia (SPW)
 
@@ -90,3 +90,22 @@ What the live checks of the build showed, in place of the open questions above:
   in `lambert2008.rs`, checked against four PICC buildings to 5 cm); a fetch without them stops and names the area to ask for.
 - **Open:** the licence text of the UrbIS rasters (only "Open Data licence" is stated), the terms of the SPW web services
   for the PICC and the orthophoto (credit "© SPW" meanwhile), point clouds, permit notes, maps that cross a region border.
+
+## Point clouds (checked 2026-12-24, put aside)
+
+Decision of the user 2026-12-24: Belgium stays without point clouds for now. What the check found:
+
+- **Flanders:** the tile index is a WFS (`https://remotesensing.vlaanderen.be/services/openlidar/wfs`, layer
+  `openlidar:LiDAR_DHMV_II_LAZtiles`, property `tile_location`); the files lie under
+  `https://remotesensing.vlaanderen.be/download/openlidar/` and answer a HEAD and a range GET without a login. The tiles are
+  500 m strips of single flights (a point can lie in several tiles), EPSG:31370, at least 8 points per m² per strip. The
+  classes are only 1 (unclassified), 2 (ground) and 9 (water): no vegetation class, so the vegetation would have to be derived from
+  the height above ground. The licence is unclear: the metadata (record `242ddabc-3cbc-44f0-9623-bee874b29549`) limit the use to tasks of
+  general interest after a registration, the portal links the free open data licence v1.2. Ask the portal before an adapter loads them.
+- **Wallonia:** `RELIEF/LIDAR_MAILLES` (layer 0, 69 438 tiles, 500 m, EPSG:3812, 12 MB on average, 853 GB together) names each tile
+  with `LAS_NAME`; class 4 is high vegetation, 2 ground, 1 high objects. CC BY 4.0. The data come only as province ZIPs
+  (`…/LIDAR_2021_2022_LAZ_3812_PROV_<province>.zip`) or an area order in the Géoportail; no single-tile address was found
+  (the guessed pattern gives 404). Flown January to March 2022, so without leaves.
+- **Brussels:** the ATOM feed `https://urbisdownload.datastore.brussels/atomfeed/ff1124e1-424e-11ee-b156-00090ffe0001-en.xml`
+  lists 216 ZIPs of LAS (2021, about 67 points per m², EPSG:31370, CC BY 4.0), each of about 1.7 GB for one tile of about 1 km. Not verified: the
+  classes and whether a range read into the ZIP works.

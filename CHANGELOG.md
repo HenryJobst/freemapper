@@ -16,6 +16,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Belgien, Quellenübersicht: Die Prüfung der Punktwolken steht jetzt in `docs/regions/belgium-reference.md`. Flandern hat einen offenen Kachelindex, aber nur Boden und Wasser als Klassen und eine unklare Lizenz; Wallonien gibt es nur als Provinz-ZIP; Brüssel als ZIP von 1,7 GB je Kachel. Belgien bleibt vorerst ohne Punktwolken.
 - Beispiele Finnland (Porvoo, Nuuksio): neu abgeleitet mit dem nDOM aus den Laserpunkten (ADR 0282); die Warnung zum fehlenden Oberflächenmodell entfällt, die Ebene `nDOM` ist ergänzt.
 - Belgien: Die Quellenangaben folgen jetzt den Formeln der Lizenzen. Flandern: „Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen“. Wallonien: „Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be“. Die vorhandenen Beispielkarten behalten die alte Zeile, bis sie neu gebaut werden.
 - Finnland (ADR 0282): Der nDSM entsteht aus den Laserpunkten, die freemapper ohnehin für die Vegetation lädt. Der höchste Punkt je Zelle gilt als Oberfläche, wie in Schweden. Die Warnung „kein Oberflächenmodell“ entfällt; Vorlage `ndsm.png` und die Baumdeckung für die Trainingskarte sind da. Ohne Punktwolken (`vegetation=off`) bleibt der nDSM aus.

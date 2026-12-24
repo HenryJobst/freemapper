@@ -16,6 +16,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Belgium, source reference: the check of the point clouds is now in `docs/regions/belgium-reference.md`. Flanders has an open tile index, but only ground and water as classes and an unclear licence; Wallonia comes only as province ZIPs; Brussels as ZIPs of 1.7 GB per tile. Belgium stays without point clouds for now.
 - Finland examples (Porvoo, Nuuksio): derived again with the nDSM from the laser points (ADR 0282); the warning about a missing surface model is gone and the `nDSM` layer is added.
 - Belgium: The credit lines now follow the formulas of the licences. Flanders: “Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen”. Wallonia: “Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be”. The existing example maps keep the old line until they are rebuilt.
 - Finland (ADR 0282): The nDSM now comes from the laser points freemapper already loads for the vegetation. The highest point per cell stands for the surface, as in Sweden. The warning about a missing surface model is gone; the `ndsm.png` template and the tree cover for the training map are there. Without point clouds (`vegetation=off`) there is still no nDSM.
