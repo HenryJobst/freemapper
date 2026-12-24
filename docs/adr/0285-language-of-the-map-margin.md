@@ -1,4 +1,4 @@
-# ADR 0284: The language of the map margin is a setting of the project
+# ADR 0285: The language of the map margin is a setting of the project
 
 Status: Accepted, 2026-12-24. Changes `build::peripheral` and the project file.
 
