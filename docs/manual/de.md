@@ -2534,7 +2534,12 @@ aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
 nennt die Dienste (ADR 0280). Quellenangaben: „Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen“, „Source :
 UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) - MNT 2021-2022,
 orthophotos, PICC - https://geoportail.wallonie.be“ und „© OpenStreetMap contributors, ODbL“. Brüssel und Wallonien haben keine Punktwolken (Brüssel: ZIPs von 1,7 GB je Kachel; Wallonien: nur Provinz-ZIPs ohne
-Einzelkachel). Noch nicht: Genehmigungshinweise.
+Einzelkachel). Genehmigungshinweise (ADR 0285): `permits` fragt je berührter Region Gemeinden und Provinzen
+(`geo.api.vlaanderen.be`, UrbIS, SPW), die Natura-2000-Gebiete, Naturreservate, Naturgebiete, National- und Naturparks und
+Ramsar-Gebiete (`www.mercator.vlaanderen.be`, `ows.environnement.brussels`, SPW) und das geschützte Kulturerbe
+(`www.mercator.vlaanderen.be`, `gis.urban.brussels`, SPW). Kein Dienst braucht einen Schlüssel. Nicht in den Daten: die
+Waldbesitzer und Kulturerbe, das nur in einem Inventar steht. Die Bedingungen des SPW erlauben ein statisches Dokument wie die
+Notizen und verbieten die Weitergabe der Daten über einen Webdienst.
 
 ### Norwegen
 
