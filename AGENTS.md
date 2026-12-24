@@ -231,7 +231,8 @@ Output switches for `run` and `export`: `--ocad`, `--pdf`, `--pdf-candidates` (t
 and `<name>-training.pdf`, with `--ocad` also `ocad/<name>-training.ocd`. `run` keeps an existing training map and
 prints `Kept the training map <path>, so that a run does not overwrite one that was printed or passed on; delete it or
 pass --force to renew it`, exit code 0; `export --training` fails on one with the "map already exists" error.
-`--force` replaces it and the base map too, and keeps the old ones as `.bak`. freemapper builds the training map from the stored data and the content settings,
+`--force` replaces it and the base map too, and keeps the old ones as `.bak`; an older backup with other content is
+renamed to `.bak.1`, `.bak.2` and so on, so `.bak` is the newest and none is lost. freemapper builds the training map from the stored data and the content settings,
 not from the `.omap`, so corrections made in OOM do not reach it. To renew only the training map, delete
 `<name>-training.omap` (with `--ocad` also `ocad/<name>-training.ocd`) and call `run --training` again without
 `--force`.
@@ -412,7 +413,7 @@ Rules:
   all processes. Both are refused while the area page of that folder is open. A second run on
   the same folder fails until the first ends; a lock left by a crashed run is taken over after 60 seconds.
 - An existing map is kept, because it may hold the user's own work. Pass `force: true` only after asking; the old
-  file stays as `<name>.omap.bak`. The same holds for the training map: without `force` a run keeps it, and its
+  file stays as `<name>.omap.bak` (an older backup with other content becomes `<name>.omap.bak.1`, `.2` and so on). The same holds for the training map: without `force` a run keeps it, and its
   `result` says so. `force` replaces both maps. The MCP tools cannot delete files; to renew only the training map,
   the person deletes `<name>-training.omap` (with `ocad` also `ocad/<name>-training.ocd`) and you start the pipeline
   again without `force`.
