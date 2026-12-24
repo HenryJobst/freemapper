@@ -326,6 +326,7 @@ error-layer-not-made = { $layer } is nog niet gemaakt; voer { $step ->
     }
 warning-ocad-no-background = { $error }; de OCAD-kaart krijgt daardoor geen achtergrond
 warning-map-preview-failed = de kaart is geschreven, maar de voorvertoning ontbreekt: { $error }
+warning-map-kept-outdated = het kaartgebied of de instellingen zijn gewijzigd nadat de kaart is geschreven. De kaart is behouden, maar de kandidaatlagen zijn nieuw, dus sommige objecten kunnen in beide ontbreken. Vervang de kaart met --force om ze allemaal te hebben (de oude blijft bewaard als .omap.bak)
 warning-training-mtbo-building-gaps = MTBO – { $count } afstanden tussen gebouwen onder het ISMTBOM-minimum.
 warning-training-mtbo-short-ways = Controleer de korte gestreepte paden op de MTBO-trainingskaart in Mapper. Het aantal stukken onder de ISMTBOM-minimumlengte is { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm met overlap of te weinig ruimte tussen paden.

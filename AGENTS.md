@@ -481,6 +481,9 @@ The cache is shared by all projects: macOS `~/Library/Caches/freemapper`, Linux 
   road, a contour on an earth bank) and what is below the norm's minimum size leave it for the candidate layer
   of their kind, tagged `freemapper:generalized` with the reason; lines of one source that meet end to end are
   joined. The map and its candidate layers together hold every object.
+  This holds for a map and layers of the same run: when the area or the settings changed and the map was kept, the
+  run says `warning: the map area or the settings changed after the map was written. …`. Pass it on and ask before
+  you replace the map with `--force`.
 - The training map (`<name>-training.omap`, `<name>-training.pdf`) is printed and used as it is. It holds the map
   and the candidates, cleaned up so that symbols do not lie on each other: it joins lines, cuts out or leaves out
   the lower-ranked object where two come too close (walls and impassable fences are only cut), leaves out what is

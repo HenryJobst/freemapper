@@ -333,6 +333,7 @@ error-layer-not-made = { $layer } ešte nevznikol; spusti { $step ->
     }
 warning-ocad-no-background = { $error }; mapa OCAD z neho nedostane podklad
 warning-map-preview-failed = mapa je zapísaná, ale jej náhľad chýba: { $error }
+warning-map-kept-outdated = oblasť mapy alebo nastavenia sa od zapísania mapy zmenili. Mapa zostala zachovaná, ale vrstvy kandidátov sú nové, takže niektoré objekty môžu chýbať v oboch. Nahraď mapu pomocou --force, aby v nej boli všetky (stará zostane ako .omap.bak)
 warning-training-mtbo-building-gaps = MTBO – { $count } medzier medzi budovami pod minimom ISMTBOM.
 warning-training-mtbo-short-ways = Skontroluj v Mapperi krátke čiarkované cesty na tréningovej mape MTBO. Počet úsekov kratších ako minimum podľa ISMTBOM je { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm prekrývania alebo príliš malých medzier v sieti ciest.

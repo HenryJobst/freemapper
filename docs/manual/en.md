@@ -672,6 +672,10 @@ anew all the same and then also hold what the clean-up takes off the new map, wh
 it: these objects show twice. The run says so; `--force` replaces the map and keeps the old one as
 `.omap.bak`.
 
+If you changed the area, the content or another setting after the map was written, the kept map and the new layers
+no longer fit together: objects that now belong on the map are then in neither. The run warns about this until you
+replace the map with `--force`. It does not notice new data under the same settings.
+
 A map written by freemapper 0.23.0 or older names one template, `templates/candidates.omap`. A run
 without `--force` leaves such a map alone: it fills that file with every candidate, writes the layers
 beside it and says so. `--force` replaces the map, which then lists the layers, and deletes the old file;

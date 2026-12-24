@@ -327,6 +327,7 @@ error-layer-not-made = { $layer } vēl nav izveidots; palaidiet { $step ->
     }
 warning-ocad-no-background = { $error }; OCAD karte no tā nesaņem fonu
 warning-map-preview-failed = karte ir ierakstīta, bet tās priekšskatījuma nav: { $error }
+warning-map-kept-outdated = kartes apgabals vai iestatījumi ir mainījušies pēc kartes ierakstīšanas. Karte ir paturēta, bet kandidātu slāņi ir jauni, tāpēc dažu objektu var nebūt ne vienā, ne otrā. Lai iegūtu visus, aizstājiet karti ar --force (vecā paliek kā .omap.bak)
 warning-training-mtbo-building-gaps = MTBO – { $count } atstarpes starp ēkām ir mazākas par ISMTBOM minimumu.
 warning-training-mtbo-short-ways = Pārbaudi programmā Mapper īsos, ar pārtrauktu līniju attēlotos ceļus MTBO treniņu kartē. Par ISMTBOM minimālo garumu īsāku posmu skaits ir { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm ceļu pārklāšanās vai nepietiekamas atstarpes.

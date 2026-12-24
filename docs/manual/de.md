@@ -701,6 +701,11 @@ Kandidaten-Layer werden trotzdem neu geschrieben und enthalten dann auch, was di
 Karte nimmt, während die behaltene Karte es noch hat: Diese Objekte erscheinen doppelt. Der Lauf sagt das;
 `--force` ersetzt die Karte und behält die alte als `.omap.bak`.
 
+Haben Sie seit dem Schreiben der Karte das Gebiet, die Inhaltswahl oder eine andere Einstellung geändert, passen
+die behaltene Karte und die neuen Layer nicht mehr zusammen: Objekte, die jetzt auf die Karte gehören, stehen dann
+in keiner der beiden Dateien. Der Lauf warnt davor, bis Sie die Karte mit `--force` ersetzen. Neue Daten bei gleichen
+Einstellungen erkennt er nicht.
+
 Eine Karte von freemapper 0.23.0 oder älter nennt eine einzige Vorlage, `templates/candidates.omap`. Ein
 Lauf ohne `--force` lässt eine solche Karte unverändert: Er füllt diese Datei mit allen Kandidaten,
 schreibt die Layer daneben und sagt das. `--force` ersetzt die Karte, die dann die Layer nennt, und löscht

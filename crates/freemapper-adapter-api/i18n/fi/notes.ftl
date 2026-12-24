@@ -333,6 +333,7 @@ error-layer-not-made = { $layer } ei ole vielä tehty; aja { $step ->
     }
 warning-ocad-no-background = { $error }; OCAD-kartta ei saa siitä taustaa
 warning-map-preview-failed = kartta on kirjoitettu, mutta sen esikatselu puuttuu: { $error }
+warning-map-kept-outdated = kartta-alue tai asetukset ovat muuttuneet kartan kirjoittamisen jälkeen. Kartta säilytettiin, mutta ehdokastasot ovat uusia, joten joitakin kohteita voi puuttua molemmista. Korvaa kartta valinnalla --force, niin saat ne kaikki (vanha säilyy nimellä .omap.bak)
 warning-training-mtbo-building-gaps = MTBO – { $count } rakennusten väliä alle ISMTBOM-vähimmäismitan.
 warning-training-mtbo-short-ways = Tarkista MTBO-harjoituskartan lyhyet katkoviivalla merkityt väylät Mapperissa. ISMTBOMin vähimmäispituuden alittavia osuuksia on { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm päällekkäisiä tai liian lähekkäisiä väyliä.

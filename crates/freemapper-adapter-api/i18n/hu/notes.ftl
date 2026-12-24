@@ -329,6 +329,7 @@ error-layer-not-made = { $layer } még nem készült el; futtassa ezt: { $step -
     }
 warning-ocad-no-background = { $error }; az OCAD-térkép ebből nem kap háttért
 warning-map-preview-failed = a térkép elkészült, de az előnézete hiányzik: { $error }
+warning-map-kept-outdated = a térkép területe vagy a beállítások megváltoztak a térkép elkészülte óta. A térkép megmaradt, de a jelölt rétegek újak, ezért egyes objektumok mindkettőből hiányozhatnak. Cserélje le a térképet a --force kapcsolóval, hogy mind meglegyen (a régi .omap.bak néven megmarad)
 warning-training-mtbo-building-gaps = MTBO – { $count } ISMTBOM-minimum alatti épületköz.
 warning-training-mtbo-short-ways = Ellenőrizd a Mapperben az MTBO-edzőtérkép rövid, szaggatott vonallal jelölt útjait. Az ISMTBOM minimális hosszát el nem érő szakaszok száma { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm átfedés vagy elégtelen távolság az úthálózaton.

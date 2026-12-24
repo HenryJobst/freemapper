@@ -329,6 +329,7 @@ error-layer-not-made = { $layer } še ni izdelan; zaženi { $step ->
     }
 warning-ocad-no-background = { $error }; karta OCAD iz tega ne dobi ozadja
 warning-map-preview-failed = karta je zapisana, njen predogled pa manjka: { $error }
+warning-map-kept-outdated = območje karte ali nastavitve so se spremenile, odkar je bila karta zapisana. Karta je ohranjena, sloji kandidatov pa so novi, zato lahko nekateri objekti manjkajo v obeh. Zamenjaj karto z --force, da bodo v njej vsi (stara ostane kot .omap.bak)
 warning-training-mtbo-building-gaps = MTBO – { $count } razmikov med stavbami pod minimumom ISMTBOM.
 warning-training-mtbo-short-ways = V Mapperju preveri kratke črtkane poti na vadbeni karti MTBO. Število odsekov pod najmanjšo dolžino po ISMTBOM je { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm prekrivanja ali premajhnih razmikov v omrežju poti.

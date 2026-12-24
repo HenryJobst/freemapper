@@ -331,6 +331,7 @@ warning-spain-second-coverage-file = PNOA second-coverage file { $filename } cou
 warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback
 warning-map-preview-failed = the map is written, but its preview is missing: { $error }
+warning-map-kept-outdated = the map area or the settings changed after the map was written. The map was kept, but the candidate layers are new, so some objects may be in neither. Replace the map with --force to have them all (the old one stays as .omap.bak)
 warning-training-mtbo-building-gaps = MTBO training map: { $count } building gaps are narrower than the ISMTBOM passage minimum. Check them in Mapper.
 warning-training-mtbo-short-ways = Check the short dashed ways in the MTBO training map in Mapper. The number of sections below the ISMTBOM minimum length is { $count }.
 warning-training-mtbo-way-gaps = MTBO training map: { $length } mm on paper have overlapping network lines or gaps below the ISMTBOM minimum. Check them in Mapper.

@@ -3547,6 +3547,9 @@ pub fn run_project_steps_cancellable(
             .map_err(|e| ProjectError::Io(existing.clone(), e))?;
         let old_candidates = text.contains(OLD_CANDIDATES_RELPATH);
         write_starter_project(dir, &documents, MapWrite::Keep { old_candidates })?;
+        if kept_map_is_outdated(dir, &documents)? {
+            progress(note!("warning-map-kept-outdated"));
+        }
         MapOutcome::Kept {
             old_candidates,
             references_images: text.contains(ORTHOPHOTO_RELPATH),
@@ -8287,6 +8290,52 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
 
         set_map_area(dir.path(), &fixture_area()).unwrap();
         assert!(!fresh(), "another area needs a run that replaces the map");
+    }
+
+    /// The candidate layers of a run follow the project, a kept map does not: after a change of
+    /// the content, a setting or the area an object may stand in neither (ADR 0157), and the run
+    /// says so until the map is replaced. A fetch on a later day changes nothing.
+    #[test]
+    fn a_run_warns_when_the_kept_map_was_written_for_other_settings() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir, cache) = rostock_school(&fetcher);
+        let warned = |force: bool| {
+            let mut notes = Vec::new();
+            run_project(
+                dir.path(),
+                &fetcher,
+                &cache,
+                FetchMode::Online,
+                force,
+                &mut |n| notes.push(n),
+            )
+            .unwrap();
+            notes
+                .iter()
+                .filter(|n| n.id() == "warning-map-kept-outdated")
+                .count()
+        };
+        assert_eq!(warned(false), 0, "the map is written");
+        assert_eq!(warned(false), 0, "nothing changed");
+        let full = ContentSettings::with_profile(crate::build::content::Profile::Full);
+        set_content(dir.path(), Some(full)).unwrap();
+        assert_eq!(warned(false), 1, "other content");
+        assert_eq!(warned(false), 1, "still not in the map");
+        assert_eq!(warned(true), 0, "the map is replaced");
+        assert_eq!(warned(false), 0, "and fits again");
+        set_contour_interval(dir.path(), Some(1.0)).unwrap();
+        assert_eq!(warned(false), 1, "another setting");
+        assert_eq!(warned(true), 0);
+        // The map area without one corner: its rectangle, and so the served data, stay the same.
+        let mut triangle = rostock_area();
+        triangle.polygon.exterior_mut(|ring| {
+            ring.0.remove(2);
+        });
+        set_map_area(dir.path(), &triangle).unwrap();
+        assert_eq!(warned(false), 1, "another area");
+        // Without a record (an older freemapper, a preview that failed) nothing is known.
+        std::fs::remove_file(dir.path().join("data/map-preview.json")).unwrap();
+        assert_eq!(warned(false), 0);
     }
 
     /// The stored preview and its record are read only as files of the project folder: a link
