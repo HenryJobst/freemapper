@@ -1765,6 +1765,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_map_language_switch_names_both_languages() {
+        use freemapper::build::peripheral::MapLanguage;
+        assert_eq!(MapLanguage::from(MapLanguageArg::De), MapLanguage::De);
+        assert_eq!(MapLanguage::from(MapLanguageArg::En), MapLanguage::En);
+    }
+
+    #[test]
     fn a_bare_start_on_a_windows_console_or_from_the_finder_counts_as_a_double_click() {
         assert!(opened_by_double_click(true, false, 1, true, true));
         assert!(opened_by_double_click(false, true, 1, true, true));
