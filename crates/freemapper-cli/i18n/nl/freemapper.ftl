@@ -52,7 +52,7 @@ cli-ocad-wrote = { $count ->
         [one] { $path } geschreven (1 object)
        *[other] { $path } geschreven ({ $count } objecten)
     }
-cli-ocad-left-out = Weggelaten uit de OCAD-kaart: { $skipped } objecten (geen symbool voor OCAD, geen vlak, of buiten het tekengebied van OCAD van ±2 m) en { $dropped } ontaarde lijndelen of gaten.
+cli-ocad-left-out = Weggelaten uit de OCAD-kaarten: { $skipped } objecten (geen symbool voor OCAD, geen vlak, of buiten het tekengebied van OCAD van ±2 m) en { $dropped } ontaarde lijndelen of gaten.
 cli-ocad-load-symbols = Kies in OCAD Symbol > Load Colors and Symbols From… en kies de officiële symboolset{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -808,7 +808,7 @@ cli-summary-paper-frame-kept-map = De papierkaders zijn geschreven als template 
 cli-summary-wrote-ocad = De OCAD-kaart { $path } geschreven ({ $count } objecten)
 cli-summary-kept-ocad = De bestaande OCAD-kaart { $path } behouden (ze kan het werk van de kaartmaker bevatten; force vervangt haar)
 cli-summary-ocad-old-candidates = De OCAD-kaart noemt { $path } nog als achtergrondkaart; deze run heeft die met alle kandidaten gevuld. De kandidaten komen nu ook in acht lagen, elk in een eigen bestand (-candidates-*.ocd). De OCAD-kaart toont ze na een run met force (de oude kaart blijft als .ocd.bak), of de kaartmaker voegt ze in OCAD toe als achtergrondkaarten.
-cli-summary-ocad-left-out = Weggelaten uit de OCAD-kaart: { $skipped } objecten en { $dropped } ontaarde delen
+cli-summary-ocad-left-out = Weggelaten uit de OCAD-kaarten: { $skipped } objecten en { $dropped } ontaarde delen
 cli-summary-ocad-symbols = Kies in OCAD Symbol > Load Colors and Symbols From… en kies de officiële symboolset{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -1013,8 +1013,7 @@ permits-osm-protect-class = protect class { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = zonder naam
 permits-osm-operator = Beheerder volgens OSM: { $operator }
-permits-osm-enclosing-gap = OpenStreetMap-gebieden die het hele kaartgebied omsluiten zonder een hoek erin kunnen hier ontbreken, en ook beschermde gebieden die in OSM als relatie met `type=boundary` zijn getekend. De delen van de BfN en VG250 worden hierdoor niet getroffen.
-permits-osm-enclosing-gap-short = OpenStreetMap-vlakken die het hele kaartgebied omsluiten zonder een hoek erin te hebben, kunnen hier ontbreken.
+permits-osm-boundary-gap = Beschermde gebieden die in OpenStreetMap als relatie met `type=boundary` zijn getekend, kunnen hier ontbreken. De delen van de BfN en VG250 worden hierdoor niet getroffen.
 permits-operator-line = { $name } ({ $roles ->
         [operator] beheerder
         [owner] eigenaar

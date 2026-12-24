@@ -52,7 +52,7 @@ cli-ocad-wrote = { $count ->
         [one] Skrev { $path } (1 objekt)
        *[other] Skrev { $path } ({ $count } objekt)
     }
-cli-ocad-left-out = Utelämnat i OCAD-kartan: { $skipped } objekt (ingen symbol för OCAD, ingen yta, eller utanför OCAD:s ritområde på ±2 m) och { $dropped } degenererade linjedelar eller hål.
+cli-ocad-left-out = Utelämnat i OCAD-kartorna: { $skipped } objekt (ingen symbol för OCAD, ingen yta, eller utanför OCAD:s ritområde på ±2 m) och { $dropped } degenererade linjedelar eller hål.
 cli-ocad-load-symbols = Välj i OCAD Symbol > Load Colors and Symbols From… och ta den officiella symbolsatsen{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -808,7 +808,7 @@ cli-summary-paper-frame-kept-map = Skrev pappersramarna som mallen templates/pap
 cli-summary-wrote-ocad = Skrev OCAD-kartan { $path } ({ $count } objekt)
 cli-summary-kept-ocad = Behöll den befintliga OCAD-kartan { $path } (den kan innehålla kartritarens arbete; force ersätter den)
 cli-summary-ocad-old-candidates = OCAD-kartan namnger fortfarande { $path } som bakgrundskarta; den här körningen fyllde den med alla kandidater. Kandidaterna finns nu också i åtta lager, en fil vardera (-candidates-*.ocd). OCAD-kartan listar dem efter en körning med force (den gamla kartan behålls som .ocd.bak), eller så lägger kartritaren till dem i OCAD som bakgrundskartor.
-cli-summary-ocad-left-out = Utelämnat i OCAD-kartan: { $skipped } objekt och { $dropped } degenererade delar
+cli-summary-ocad-left-out = Utelämnat i OCAD-kartorna: { $skipped } objekt och { $dropped } degenererade delar
 cli-summary-ocad-symbols = Välj i OCAD Symbol > Load Colors and Symbols From… och ta den officiella symbolsatsen{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -1013,8 +1013,7 @@ permits-osm-protect-class = protect class { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = utan namn
 permits-osm-operator = Huvudman enligt OSM: { $operator }
-permits-osm-enclosing-gap = OpenStreetMap-områden som omsluter hela kartområdet utan något hörn inuti det kan saknas här, och det kan skyddade områden som i OSM är kartlagda som en relation med `type=boundary`. Delarna från BfN och VG250 påverkas inte.
-permits-osm-enclosing-gap-short = OpenStreetMap-områden som omsluter hela kartområdet utan att ha ett hörn inuti det kan saknas här.
+permits-osm-boundary-gap = Skyddade områden som i OpenStreetMap är kartlagda som en relation med `type=boundary` kan saknas här. Delarna från BfN och VG250 påverkas inte.
 permits-operator-line = { $name } ({ $roles ->
         [operator] huvudman
         [owner] ägare

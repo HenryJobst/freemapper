@@ -52,7 +52,7 @@ cli-ocad-wrote = { $count ->
         [one] Skrev { $path } (1 objekt)
        *[other] Skrev { $path } ({ $count } objekter)
     }
-cli-ocad-left-out = Utelatt fra OCAD-kartet: { $skipped } objekter (ingen symbol for OCAD, ikke noe område, eller utenfor OCADs tegneområde på ±2 m) og { $dropped } degenererte linjedeler eller hull.
+cli-ocad-left-out = Utelatt fra OCAD-kartene: { $skipped } objekter (ingen symbol for OCAD, ikke noe område, eller utenfor OCADs tegneområde på ±2 m) og { $dropped } degenererte linjedeler eller hull.
 cli-ocad-load-symbols = I OCAD velger du Symbol > Load Colors and Symbols From… og peker på det offisielle symbolsettet{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -808,7 +808,7 @@ cli-summary-paper-frame-kept-map = Skrev papirrammene som malen templates/paper-
 cli-summary-wrote-ocad = Skrev OCAD-kartet { $path } ({ $count } objekter)
 cli-summary-kept-ocad = Beholdt det eksisterende OCAD-kartet { $path } (det kan inneholde kartleggerens arbeid; force erstatter det)
 cli-summary-ocad-old-candidates = OCAD-kartet navngir fortsatt { $path } som bakgrunnskart; denne kjøringen fylte den med alle kandidater. Kandidatene kommer nå også i åtte lag, én fil hver (-candidates-*.ocd). OCAD-kartet lister dem etter en kjøring med force (det gamle kartet blir liggende som .ocd.bak), eller kartleggeren legger dem til i OCAD som bakgrunnskart.
-cli-summary-ocad-left-out = Utelatt fra OCAD-kartet: { $skipped } objekter og { $dropped } degenererte deler
+cli-summary-ocad-left-out = Utelatt fra OCAD-kartene: { $skipped } objekter og { $dropped } degenererte deler
 cli-summary-ocad-symbols = I OCAD velger du Symbol > Load Colors and Symbols From… og peker på det offisielle symbolsettet{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -1013,8 +1013,7 @@ permits-osm-protect-class = protect class { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = uten navn
 permits-osm-operator = Driver ifølge OSM: { $operator }
-permits-osm-enclosing-gap = OpenStreetMap-områder som omslutter hele kartområdet uten et hjørne inni det, kan mangle her, og det samme gjelder verneområder kartlagt i OSM som en relasjon med `type=boundary`. Delene fra BfN og VG250 berøres ikke.
-permits-osm-enclosing-gap-short = OpenStreetMap-områder som omslutter hele kartområdet uten å ha et hjørne inni det, kan mangle her.
+permits-osm-boundary-gap = Verneområder kartlagt i OpenStreetMap som en relasjon med `type=boundary` kan mangle her. Delene fra BfN og VG250 berøres ikke.
 permits-operator-line = { $name } ({ $roles ->
         [operator] driver
         [owner] eier

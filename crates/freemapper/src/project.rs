@@ -8803,6 +8803,30 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert!(outcome.objects > 0);
     }
 
+    #[test]
+    fn export_ocad_counts_what_the_candidate_layers_lose() {
+        use crate::sources::osm::{OsmFeature, OsmGeometry, features_to_geojson};
+        let (dir, _cache_dir) = derived_school(&MapFetcher::default());
+        let before = export_ocad(dir.path(), false).unwrap().skipped;
+        // Water without an area: OCAD does not take it.
+        let centre = fixture_area().centroid();
+        let line = [0.0, 0.0001, 0.0001, 0.0].map(|d| LatLon {
+            lat: centre.lat + d,
+            ..centre
+        });
+        std::fs::write(
+            dir.path().join(OSM_CANDIDATES_RELPATH),
+            features_to_geojson(&[OsmFeature {
+                id: "way/1".into(),
+                tags: vec![("natural".into(), "water".into())],
+                geometry: OsmGeometry::Line(line.to_vec()),
+            }]),
+        )
+        .unwrap();
+        let after = export_ocad(dir.path(), true).unwrap().skipped;
+        assert_eq!((before, after), (0, 1));
+    }
+
     /// Adds a vereinfacht carport and a passage, 10 m east of the first stored building, to the
     /// stored buildings of a fetched project: the way every state but Berlin stores them.
     fn add_state_structures(dir: &Path) {

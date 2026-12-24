@@ -8,6 +8,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Large OSM areas in the OCAD export: an area with a point more than 2 m of paper from the origin (2 km at 1:1000) was missing in the `.ocd`. Areas now end 100 mm beside the map, holes stay. The number of objects left out includes the candidate layers.
+- OSM areas that enclose the whole map area (ADR 0117, addendum): when a map lay wholly in a park or wood that is a simple closed way in OSM, the area was missing on the map, and the permit notes missed the wood. Both are there now. A ring road round the area stays out. Existing maps get the area with `run --force`.
 - Railways, power lines and pipelines from OSM (ADR 0093, addendum): the minimum length of the norm was held against each OSM way. A railway bridge of 12 m was missing at 1:4000, and the track had a gap there. Now the length of the connected line on the map counts; only short pieces that stand alone are left out. Existing maps get the pieces with `run --force`.
 - Kept map (ADR 0157, addendum): after a change of the area, the content or another setting, a `run` without `--force` writes new candidate layers beside the old map. Objects that now belong on the map were then in no file, without a word. The run now warns about it until the map is replaced.
 - MCP: a refused call of `start_pipeline` (the folder is in use, another job runs or a value is wrong) still changed the settings in `freemapper.toml`. They are now saved only once the run is accepted. `create_project` checks `content` and `content_set` before it makes the folder; before, a typo left a project behind and the corrected call failed on it.

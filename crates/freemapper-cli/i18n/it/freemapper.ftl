@@ -54,7 +54,7 @@ cli-ocad-wrote = { $count ->
         [many] Scritto { $path } ({ $count } di oggetti)
        *[other] Scritto { $path } ({ $count } oggetti)
     }
-cli-ocad-left-out = Esclusi dalla carta OCAD: { $skipped } oggetti (nessun simbolo per OCAD, nessuna superficie, o fuori dall'area di disegno di OCAD di ±2 m) e { $dropped } parti di linea o buchi degeneri.
+cli-ocad-left-out = Esclusi dalle carte OCAD: { $skipped } oggetti (nessun simbolo per OCAD, nessuna superficie, o fuori dall'area di disegno di OCAD di ±2 m) e { $dropped } parti di linea o buchi degeneri.
 cli-ocad-load-symbols = In OCAD scegli Symbol > Load Colors and Symbols From… e seleziona il set di simboli ufficiale{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -816,7 +816,7 @@ cli-summary-paper-frame-kept-map = Le cornici di carta sono state scritte come t
 cli-summary-wrote-ocad = Scritta la carta OCAD { $path } ({ $count } oggetti)
 cli-summary-kept-ocad = Conservata la carta OCAD esistente { $path } (può contenere il lavoro del cartografo; force la sostituisce)
 cli-summary-ocad-old-candidates = La carta OCAD nomina ancora { $path } come carta di sfondo; questa esecuzione l'ha riempita con tutti i candidati. I candidati ora sono anche in otto livelli, un file ciascuno (-candidates-*.ocd). La carta OCAD li elenca dopo un'esecuzione con force (la vecchia carta resta come .ocd.bak), oppure il cartografo li aggiunge in OCAD come carte di sfondo.
-cli-summary-ocad-left-out = Esclusi dalla carta OCAD: { $skipped } oggetti e { $dropped } parti degeneri
+cli-summary-ocad-left-out = Esclusi dalle carte OCAD: { $skipped } oggetti e { $dropped } parti degeneri
 cli-summary-ocad-symbols = In OCAD scegli Symbol > Load Colors and Symbols From… e seleziona il set di simboli ufficiale{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -1021,8 +1021,7 @@ permits-osm-protect-class = classe di protezione { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = senza nome
 permits-osm-operator = Gestore secondo OSM: { $operator }
-permits-osm-enclosing-gap = Qui possono mancare le aree di OpenStreetMap che racchiudono l'intera area della carta senza un angolo al suo interno, e così le aree protette mappate in OSM come relazione con `type=boundary`. Le parti del BfN e di VG250 non ne sono toccate.
-permits-osm-enclosing-gap-short = Qui possono mancare le aree di OpenStreetMap che circondano l'intera area della mappa senza avere un angolo al suo interno.
+permits-osm-boundary-gap = Qui possono mancare le aree protette mappate in OpenStreetMap come relazione con `type=boundary`. Le parti del BfN e di VG250 non ne sono toccate.
 permits-operator-line = { $name } ({ $roles ->
         [operator] gestore
         [owner] proprietario

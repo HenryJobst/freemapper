@@ -1151,7 +1151,7 @@ mod tests {
         assert_eq!(
             ocad_summary(&ocad),
             "\nWrote the OCAD map /p/ocad/p.ocd (7 objects)\nwarning: no hillshade; the OCAD map gets no background from it\n\
-             Left out of the OCAD map: 1 objects and 2 degenerate parts\n\
+             Left out of the OCAD maps: 1 objects and 2 degenerate parts\n\
              Wrote /p/ocad/p-candidates-terrain.ocd\nWrote /p/ocad/p-candidates-water.ocd\nIn OCAD, choose Symbol > Load Colors and Symbols \
              From… and pick the official symbol set ISSprOM 2019; it replaces the placeholder \
              symbols by number."

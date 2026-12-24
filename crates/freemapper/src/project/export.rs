@@ -458,7 +458,8 @@ pub struct OcadOutcome {
     /// `ocad/<name>-candidates-<layer>.ocd`, one per candidate layer in its order (ADR 0156).
     pub candidates: Vec<PathBuf>,
     pub objects: usize,
-    /// Objects OCAD cannot take (no symbol for OCAD, no area, outside its drawing area).
+    /// Objects of the map and of its candidate layers that OCAD cannot take (no symbol for OCAD, no
+    /// area, outside its drawing area).
     pub skipped: usize,
     /// Degenerate line parts and hole rings left out of written objects.
     pub dropped_parts: usize,
@@ -506,6 +507,7 @@ pub fn export_ocad_from(
         warnings.push(note!("warning-ocad-no-paper-frames"));
     }
     let mut candidates = Vec::new();
+    let (mut skipped, mut dropped_parts) = (0, 0);
     for (layer, doc) in documents.candidate_layers() {
         let file_name = format!("{name}-candidates-{}.ocd", layer.name());
         backgrounds.push(Background::Map {
@@ -513,7 +515,9 @@ pub fn export_ocad_from(
             visible: false,
         });
         let path = ocad_dir.join(&file_name);
-        let (bytes, _) = map_to_ocd(&doc, project.map_kind, &[])?;
+        let (bytes, report) = map_to_ocd(&doc, project.map_kind, &[])?;
+        skipped += report.skipped;
+        dropped_parts += report.dropped_parts;
         write_inside(dir, &path, &bytes)?;
         candidates.push(path);
     }
@@ -546,8 +550,8 @@ pub fn export_ocad_from(
         old_candidates: kept_names_old,
         candidates,
         objects: report.objects,
-        skipped: report.skipped,
-        dropped_parts: report.dropped_parts,
+        skipped: skipped + report.skipped,
+        dropped_parts: dropped_parts + report.dropped_parts,
         warnings,
         map_kind: project.map_kind,
         sport: project.sport,
