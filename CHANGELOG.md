@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Beispiele: Die Symbolzahlen von sechs Beispielkarten (Český Krumlov, Adršpach, Oakham, St Andrews, Christianshavn, Himmelbjerget) in den Tabellen von `examples/international.md` passten nicht zu den Dateien im Repository. Sie nennen jetzt die verschiedenen Symbole der Karte und ihrer Kandidatenebenen, wie die übrigen Zeilen.
 - Große OSM-Flächen im OCAD-Export: Eine Fläche mit einem Punkt mehr als 2 m Papier vom Ursprung (2 km bei 1:1000) fehlte in der `.ocd`. Flächen enden jetzt 100 mm neben der Karte, Löcher bleiben. Die Zahl der weggelassenen Objekte schließt die Kandidatenebenen ein.
 - OSM-Flächen, die das ganze Kartengebiet umschließen (ADR 0117, Nachtrag): Lag eine Karte ganz in einem Park oder Wald, der in OSM ein einfacher geschlossener Weg ist, fehlte die Fläche auf der Karte, und den Genehmigungshinweisen fehlte der Wald. Beides ist jetzt da. Eine Ringstraße um das Gebiet bleibt draußen. Bestehende Karten bekommen die Fläche mit `run --force`.
 - Bahnlinien, Stromleitungen und Rohrleitungen aus OSM (ADR 0093, Nachtrag): Die Mindestlänge der Norm galt für jeden OSM-Weg einzeln. Eine 12 m lange Bahnbrücke fehlte bei 1:4000, und das Gleis hatte dort eine Lücke. Jetzt zählt die Länge der zusammenhängenden Linie auf der Karte; nur einzeln stehende kurze Stücke entfallen. Bestehende Karten bekommen die Stücke mit `run --force`.
@@ -21,6 +22,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Niederlande, Punktwolken: Der Name einer Kachel im Cache gilt nur noch in seiner kanonischen Schreibweise. Ein Name mit Text vor dem Fenster, mit `/` oder `..` wird abgelehnt und kann keinen Pfad außerhalb des Caches ergeben.
 
 ### Geändert
+
+- Belgien, Punktwolken (ADR 0286): Die Laser-Punktwolken Flanderns sind standardmäßig aus. Die Metadaten des DHMV II erlauben die Nutzung nur für Aufgaben des Gemeinwohls nach Registrierung; wer sie nutzen will, setzt `FREEMAPPER_BE_LIDAR=1`. Das Orthofoto von UrbIS steht unter CC BY 4.0: Die Quellenzeile Brüssels nennt es.
 
 - Beispiel `mtbo-rauener-berge` (#560 f): Karte, Trainingskarte, PDFs und OCAD sind mit den neuen Symbolen (502.1, 717 bis 719, 823 bis 830, 841) neu erzeugt. Die Warnungen der Trainingskarte sinken von 41,3 mm auf 15,9 mm überlappende Netzlinien oder zu kleine Lücken und von fünf auf einen zu kurzen gestrichelten Abschnitt. Genehmigungshinweise fehlen noch: Forst Brandenburg und das BfN antworteten bei der Erzeugung nicht.
 - Belgien, Beispielkarten: Die drei Beispiele sind neu gebaut und tragen die Quellenzeile nach den Formeln der Lizenzen (Brüssel hat 2703 statt 2702 Objekte).
