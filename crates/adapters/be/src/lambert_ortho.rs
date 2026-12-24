@@ -20,6 +20,16 @@ use crate::lambert72::Lambert72;
 /// JPEG quality of the stitched orthophoto, as for the other countries.
 const JPEG_QUALITY: u8 = 90;
 
+/// An answer of a service that holds nothing in the box asked for (a 404: the box lies wholly
+/// outside its region, as a piece of a map across a border can) is `None`; any other error stays.
+pub(crate) fn held<T>(answer: Result<T, FetchError>) -> Result<Option<T>, FetchError> {
+    match answer {
+        Ok(value) => Ok(Some(value)),
+        Err(FetchError::NotFound(_)) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
 pub(crate) fn refused(url: &str, message: String) -> FetchError {
     FetchError::Http {
         url: url.to_string(),
@@ -145,14 +155,38 @@ pub fn fetch_lambert_orthophoto(
 ) -> Result<(), FetchError> {
     let grid = GridSpec::covering(bbox, ORTHOPHOTO_PIXEL_M);
     let mut mosaic = image::RgbImage::from_pixel(grid.width, grid.height, image::Rgb([255; 3]));
+    let (mut answered, mut unanswered) = (0_u32, None);
     for piece in pieces(&grid) {
         let Some(source) = source_box(&piece, crs) else {
             continue;
         };
         let (url, size) = request(&source);
-        let image = get_with_retries(fetcher, &url, |bytes| decode_orthophoto(bytes, &url, size))?;
-        warp_orthophoto(&image, &source, &piece, crs, (&grid, &mut mosaic));
+        let answer = get_with_retries(fetcher, &url, |bytes| decode_orthophoto(bytes, &url, size));
+        // A piece wholly outside the region of the service stays white; but a service that holds
+        // none of the pieces has moved.
+        match held(answer) {
+            Ok(Some(image)) => {
+                warp_orthophoto(&image, &source, &piece, crs, (&grid, &mut mosaic));
+                answered += 1;
+            }
+            Ok(None) => unanswered = Some(url),
+            Err(e) => return Err(e),
+        }
     }
+    if let (0, Some(url)) = (answered, unanswered) {
+        return Err(FetchError::NotFound(url));
+    }
+    write_mosaic(&mosaic, &grid, (root, out), service)?;
+    Ok(())
+}
+
+/// The mosaic `mosaic` on `grid` as the JPEG `out` with its world file (`.jgw`).
+pub(crate) fn write_mosaic(
+    mosaic: &image::RgbImage,
+    grid: &GridSpec,
+    (root, out): (&Path, &Path),
+    service: &str,
+) -> Result<(), FetchError> {
     let mut jpeg = Vec::new();
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, JPEG_QUALITY)
         .encode(
@@ -167,8 +201,7 @@ pub fn fetch_lambert_orthophoto(
         root,
         &out.with_extension("jgw"),
         grid.world_file().as_bytes(),
-    )?;
-    Ok(())
+    )
 }
 
 #[cfg(test)]
@@ -392,6 +425,75 @@ mod tests {
             &|_| ("https://example.org/none".to_string(), (1, 1)),
         );
         assert!(result.is_err());
+        assert!(!out.exists());
+    }
+
+    /// A strip of Leuven wide enough for two pieces, and the request of a service for it.
+    fn strip() -> (BoundingBox, impl Fn(&BoundingBox) -> (String, (u32, u32))) {
+        let (grid, _) = leuven_piece(60, 50, (0, 0));
+        let b = grid.bounds();
+        let area = BoundingBox {
+            min_e: b.min_e,
+            min_n: b.min_n,
+            max_e: b.min_e + 600.0,
+            max_n: b.min_n + 20.0,
+        };
+        let request = |source: &BoundingBox| {
+            let size = (
+                ((source.max_e - source.min_e) / ORTHOPHOTO_PIXEL_M).round() as u32,
+                ((source.max_n - source.min_n) / ORTHOPHOTO_PIXEL_M).round() as u32,
+            );
+            (
+                format!(
+                    "https://example.org/ortho?{},{}",
+                    source.min_e, source.min_n
+                ),
+                size,
+            )
+        };
+        (area, request)
+    }
+
+    #[test]
+    fn a_piece_beyond_the_region_of_the_service_stays_white() {
+        let (area, request) = strip();
+        let all = pieces(&GridSpec::covering(&area, ORTHOPHOTO_PIXEL_M));
+        assert!(all.len() >= 2, "{}", all.len());
+        let fetcher = MapFetcher::default();
+        let first = source_box(&all[0], Crs::Utm31).unwrap();
+        let (url, (w, h)) = request(&first);
+        fetcher.insert(&url, png(w, h, [200, 100, 50, 255]));
+        let scratch = tempfile::tempdir().unwrap();
+        let out = scratch.path().join("orthophoto.jpg");
+        fetch_lambert_orthophoto(
+            &fetcher,
+            (&area, Crs::Utm31),
+            (scratch.path(), &out),
+            "https://example.org",
+            &request,
+        )
+        .unwrap();
+        let jpeg = image::open(&out).unwrap().into_rgb8();
+        let [r, ..] = jpeg.get_pixel(10, 50).0;
+        assert!(r.abs_diff(200) < 12, "{r}");
+        let end = jpeg.width() - 5;
+        assert_eq!(jpeg.get_pixel(end, 50).0, [255, 255, 255]);
+    }
+
+    #[test]
+    fn a_service_that_holds_none_of_the_pieces_is_not_found() {
+        let (area, request) = strip();
+        let scratch = tempfile::tempdir().unwrap();
+        let out = scratch.path().join("orthophoto.jpg");
+        let error = fetch_lambert_orthophoto(
+            &MapFetcher::default(),
+            (&area, Crs::Utm31),
+            (scratch.path(), &out),
+            "https://example.org",
+            &request,
+        )
+        .unwrap_err();
+        assert!(matches!(error, FetchError::NotFound(_)), "{error}");
         assert!(!out.exists());
     }
 }

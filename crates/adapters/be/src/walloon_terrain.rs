@@ -32,7 +32,7 @@ pub const CATALOGUE: &str =
     "https://geoportail.wallonie.be/catalogue/a004e570-99d6-4fe5-b83d-49b774409278.html";
 
 /// What a map area may leave without a height before the files count as not covering it.
-const MAX_MISSING: f64 = 0.01;
+pub const MAX_MISSING: f64 = 0.01;
 
 /// What a position may lie beyond the edge of a file and still be read, in metres: the rows of
 /// the grids do not run alike.
@@ -196,6 +196,31 @@ pub fn read_terrain(
     bbox: &BoundingBox,
     crs: Crs,
 ) -> Result<Raster<f32>, FetchError> {
+    let out = read_files(folder, bbox, crs)?;
+    let missing = out.data.iter().filter(|z| z.is_nan()).count() as f64 / out.data.len() as f64;
+    if missing > MAX_MISSING {
+        return Err(incomplete(folder, bbox, crs, missing));
+    }
+    Ok(out)
+}
+
+/// The error for files that leave the share `missing` (0 to 1) of the Walloon part of the map area
+/// without a height: it says what to get.
+pub fn incomplete(folder: &Path, bbox: &BoundingBox, crs: Crs, missing: f64) -> FetchError {
+    let found = format!(
+        "The files in the folder leave {:.0} % of the map area without a height: ",
+        missing * 100.0
+    );
+    FetchError::Http {
+        url: CATALOGUE.to_string(),
+        message: instructions(folder, &GridSpec::covering(bbox, 1.0), crs, &found),
+    }
+}
+
+/// The heights the files hold over `bbox` on the 1 m grid of the area, `NaN` where none does. An
+/// area that no file lies under is an error that says what to get; how much stays `NaN` is for
+/// the caller to judge.
+pub fn read_files(folder: &Path, bbox: &BoundingBox, crs: Crs) -> Result<Raster<f32>, FetchError> {
     let grid = GridSpec::covering(bbox, 1.0);
     let refused = |message: String| FetchError::Http {
         url: CATALOGUE.to_string(),
@@ -246,14 +271,6 @@ pub fn read_terrain(
             }
         }
         out.paste(&part).map_err(|e| refused(e.to_string()))?;
-    }
-    let missing = out.data.iter().filter(|z| z.is_nan()).count() as f64 / out.data.len() as f64;
-    if missing > MAX_MISSING {
-        let found = format!(
-            "The files in the folder leave {:.0} % of the map area without a height: ",
-            missing * 100.0
-        );
-        return Err(refused(instructions(folder, &grid, crs, &found)));
     }
     Ok(out)
 }

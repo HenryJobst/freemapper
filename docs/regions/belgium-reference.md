@@ -89,16 +89,19 @@ What the live checks of the build showed, in place of the open questions above:
   folder (`<cache>/belgium/mnt-wallonia/`) into which a person puts GeoTIFFs in Lambert 72 or Lambert 2008 (EPSG:3812, constants
   in `lambert2008.rs`, checked against four PICC buildings to 5 cm); a fetch without them stops and names the area to ask for.
 - **Open:** the licence text of the UrbIS rasters (only "Open Data licence" is stated), the terms of the SPW web services
-  for the PICC and the orthophoto (credit "© SPW" meanwhile), permit notes, maps that cross a region border.
+  for the PICC and the orthophoto (credit "© SPW" meanwhile), permit notes.
 
-## Point clouds (checked 2026-12-24, ADR 0283)
+## Maps across a region border (ADR 0284, checked 2026-12-24)
 
-- **Flanders (built).** DHMV II on the Open LiDAR portal. Tile index: WFS `https://remotesensing.vlaanderen.be/services/openlidar/wfs`,
-  layer `openlidar:LiDAR_DHMV_II_LAZtiles` (`tile_location`, `tile_date`); download `https://remotesensing.vlaanderen.be/download/openlidar/`
-  plus `tile_location`, no login. The tiles are 500 m flight strips and overlap (a 200 m window gave nine hits). One tile checked: LAS 1.4,
-  format 3, 2.66 million points in 15 MB, EPSG:31370, heights TAW, classes only 1 (unclassified, vegetation and buildings),
-  2 (ground) and 9 (water), return numbers up to 5. Flights are partly in winter (March 2015). Licence: the portal links the
-  open licence of Flanders v1.2, the metadata say use for the public good after registration; not settled.
-- **Wallonia (not built).** Only province ZIPs (`LIDAR_2021_2022_LAZ_3812_PROV_*.zip`); the index `RELIEF/LIDAR_MAILLES` (69 438 tiles of 500 m,
-  class 4 = high vegetation, CC BY 4.0) has no single-tile address.
-- **Brussels (not built).** ATOM feed of Paradigm, ZIPs with LAS of about 1.7 GB per tile (CC BY 4.0).
+What the live services answer for a box outside their region (read-only requests, 50 m boxes):
+
+- The DHMV II WCS holds Flanders **and Brussels** (heights of 24 to 28 m in the centre of Brussels); a box wholly in Wallonia
+  gives HTTP 404 with an exception report.
+- The UrbIS WCS (terrain model and orthophoto) gives HTTP 404 `InvalidSubsetting` for a box wholly outside Brussels; a box that
+  overlaps it gives the model with 0.0 outside.
+- The orthophoto of the SPW gives a transparent image and the WMS of Digitaal Vlaanderen a white one outside their region.
+
+So each touched region is asked for the whole area, a piece that answers 404 is left empty (a service that answers 404 for
+every piece has moved and stops the fetch), the height models fill each other's gaps, and the orthophoto is chosen per pixel by
+the region of the pixel. There is no surface model, because only Flanders has one. Not yet run on a real border with the whole
+program; the tests serve the answers.

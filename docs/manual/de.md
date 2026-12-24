@@ -2525,12 +2525,16 @@ der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
 - **Wege und Landnutzung** kommen für alle drei aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes
   (etwa 0,7 GB).
 
-Eine Fläche muss ganz in einer Region liegen; eine, die zwei berührt, wird für die Raster abgelehnt und nennt sie. Die
-Gebäude einer Karte über Regionsgrenzen kommen aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
+Eine Fläche darf über eine Regionsgrenze reichen (ADR 0284): freemapper fragt jede berührte Region nach der ganzen Fläche und
+setzt die Antworten zusammen. Gelände füllt sich gegenseitig, das Orthofoto nimmt jeden Pixel aus dem Bild seiner Region, und
+die Naht kann bis zu 2,5 m neben der Grenze liegen. Die Aufnahmen sind von verschiedenen Tagen, die Naht bleibt also zu sehen.
+Es gibt kein Oberflächenmodell und keinen nDOM, weil nur Flandern eins hat; eine Warnung sagt es. Reicht die Fläche nach
+Wallonien, müssen die Dateien des Geländes den wallonischen Teil decken. Die Gebäude einer Karte über Regionsgrenzen kommen
+aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
 nennt die Dienste (ADR 0280). Quellenangaben: „Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen“, „Source :
 UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) - MNT 2021-2022,
 orthophotos, PICC - https://geoportail.wallonie.be“ und „© OpenStreetMap contributors, ODbL“. Brüssel und Wallonien haben keine Punktwolken (Brüssel: ZIPs von 1,7 GB je Kachel; Wallonien: nur Provinz-ZIPs ohne
-Einzelkachel). Noch nicht: Genehmigungshinweise, Karten über eine Regionsgrenze.
+Einzelkachel). Noch nicht: Genehmigungshinweise.
 
 ### Norwegen
 
