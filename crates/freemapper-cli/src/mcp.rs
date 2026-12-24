@@ -650,6 +650,7 @@ impl FreemapperServer {
             None,
         ) {
             Ok(project) => {
+                crate::text::keep_map_language(&dir);
                 if let Err(e) = save_content(
                     &dir,
                     req.content.as_deref(),

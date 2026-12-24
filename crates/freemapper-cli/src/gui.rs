@@ -598,6 +598,7 @@ impl Model {
             Some(self.content.clone()).filter(|c| *c != ContentSettings::default()),
         )
         .map_err(|e| crate::errors::message(&e, lang))?;
+        crate::text::keep_map_language(&self.dir);
         let lang = self.lang.clone();
         self.write_terrain()
             .map_err(|e| crate::errors::message(&e, &lang))?;

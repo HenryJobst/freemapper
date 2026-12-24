@@ -859,7 +859,7 @@ freemapper run dammheide --training
   kennt nur 5 m und 2,5 m; `derive` nennt die 10 m in einer Zeile, und `--contour-interval 5` behält 5 m. Den Abstand legen Sie selbst fest
   mit `--contour-interval 2.5` bei `init`, `derive` oder `run`, auf der Gebietsseite im Feld „Äquidistanz“ oder
   als `contour_interval_m = 2.5` in der `freemapper.toml`; `auto` (auf der Seite „automatisch“) gibt die Wahl
-  zurück. Bei einer fertigen Karte danach `freemapper run <ordner> --force` (oder `derive` und `export --force`). Der Kartenrand nennt den Abstand („Äquidistanz 2,5 m“). Weicht er vom Standard ab, steht er
+  zurück. Bei einer fertigen Karte danach `freemapper run <ordner> --force` (oder `derive` und `export --force`). Der Kartenrand nennt den Abstand („Äquidistanz 2,5 m“, in einer englischen Karte „Contour interval 2.5 m“). Weicht er vom Standard ab, steht er
   nach `derive` auch als `[contours] interval_m` in der `freemapper.toml`; freemapper-print liest ihn dort.
 - **Felswände** aus OpenStreetMap werden generalisiert (ADR 0126): Im Felsgebiet stehen sie dort Wand für Wand, an der
   Bastei mehr als 2000. freemapper liest jede Wand am Geländemodell: wie hoch der Fels über seinem Hang steht und
@@ -1276,7 +1276,13 @@ merkt sich die Wahl nicht im Projekt: Sie gilt für den Aufruf.
 Das PDF der Karte enthält nur, was auch in der OOM-Karte steht: Gebäude, Flächen, Gewässer, die Grundfläche unter
 Sprintkarten und die Nordlinien, dazu Titel, Maßstabszahl, Äquidistanz, Namensnennung und den Hinweis auf freemapper.
 Die Maßstabsleiste fehlt, weil deutsche Orientierungslaufkarten meist keine haben. Wer sie braucht, setzt
-`--pdf-scale-bar`; die Zahl „Maßstab 1:4000“ steht immer im Titelblock.
+`--pdf-scale-bar`; die Zahl „Maßstab 1:4000“ (in einer englischen Karte „Scale 1:4000“) steht immer im Titelblock.
+
+**Sprache des Kartenrands.** Die Texte am Kartenrand (Maßstabszeile, Quellenzeilen von OpenStreetMap und freemapper) sind
+deutsch oder englisch. `init` übernimmt die Sprache des Programms (`--lang`, `FREEMAPPER_LANG`, Systemsprache: Deutsch bei
+Deutsch, sonst Englisch) oder die, die Sie mit `--map-language de|en` angeben (auch bei `derive` und `run`). Sie steht in der
+`freemapper.toml` als `map_language`; ein Projekt ohne den Schlüssel bleibt deutsch. Nach einer Änderung schreibt `export --force`
+den Rand neu. Die Quellenzeilen der Datenquellen werden nicht übersetzt.
 
 **Quellenangabe auf dem PDF.** Unter dem Titelblock stehen die Quellen mit Lizenz. Bis zu fünf Zeilen druckt freemapper
 unverändert (`--pdf-sources auto`, der Standard). Ist die Liste länger, etwa in Berlin mit neun Zeilen, kürzt es sie

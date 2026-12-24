@@ -51,6 +51,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0282](0282-finland-ndsm-from-the-laser-points.md) | Finland, the nDSM from the laser points | Accepted, extends ADR 0278 | 2026-12-23 |
 | [0283](0283-belgium-point-clouds-in-flanders.md) | Belgium, point clouds in Flanders | Accepted, extends ADR 0280 | 2026-12-24 |
 | [0270](0270-denmark-rasters-from-datafordeler.md) | Denmark, terrain and orthophoto from Datafordeler | Accepted | 2026-12-22 |
+| [0284](0284-language-of-the-map-margin.md) | The language of the map margin is a setting of the project | Accepted | 2026-12-24 |
 | [0281](0281-a-way-mapped-twice-is-not-joined-into-one-object.md) | A way mapped twice is not joined into one object | Accepted | 2026-12-22 |
 | [0275](0275-norway-permit-notes-from-miljodirektoratet.md) | Norway, permit notes from the Miljødirektoratet | Accepted, extends ADR 0274 | 2026-12-22 |
 | [0274](0274-norway-terrain-from-kartverket.md) | Norway, terrain and surface model from Kartverket, the rest from OpenStreetMap | Accepted | 2026-12-22 |

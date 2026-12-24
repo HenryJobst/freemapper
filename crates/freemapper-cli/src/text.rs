@@ -199,6 +199,25 @@ pub fn n(count: usize) -> FluentValue<'static> {
     FluentValue::from(count)
 }
 
+/// Writes the language of this run into a new project as its map margin language, German for
+/// German and English for every other language, unless the project has one already (`--map-language`).
+pub fn keep_map_language(dir: &std::path::Path) {
+    use freemapper::build::peripheral::MapLanguage;
+    let Ok(project) = freemapper::project::ProjectFile::load(dir) else {
+        return;
+    };
+    if project.map_language.is_some() {
+        return;
+    }
+    let language = if lang().code() == "de" {
+        MapLanguage::De
+    } else {
+        MapLanguage::En
+    };
+    // A failure here leaves the German default of a project without the key.
+    let _ = freemapper::project::set_map_language(dir, Some(language));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -387,6 +406,7 @@ mod tests {
             ("communes", v("Fontainebleau, Avon")),
             ("municipalities", v("Utrecht, De Bilt")),
             ("public", v("yes")),
+            ("language", v("en")),
             (
                 "note",
                 v("Nur diese amtlichen analogen Karten sind rechtsverbindlich."),
