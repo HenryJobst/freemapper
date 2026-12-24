@@ -33,3 +33,14 @@ which the engine does not know, and only Flanders and Brussels give heights thro
   has both.
 - Open: the terms of the UrbIS rasters and of the SPW web services (credits are given meanwhile), point clouds, permit
   notes and maps across a region border.
+
+## Addendum, 2026-12-24: large files of the Walloon terrain
+
+The message of a missing terrain also recommended the files per province. The reader loaded every file whole and
+stopped at 256 MiB of pixels, so no such file could be read.
+
+- Of each file only the strips or tiles under the map are read (`decode_float_tiff_under`), so its size no longer
+  matters. One strip or tile may still hold at most 256 MiB.
+- The message names the area download only. The province ZIPs were never tried, and 12 to 56 GB are no
+  sensible step for one map.
+- A GeoTIFF that cannot be read is named with the reason instead of counting as missing.

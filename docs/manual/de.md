@@ -2524,8 +2524,8 @@ der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
 - **Brüssel.** Geländemodell (1 m), Orthofoto (5 cm, mit 20 cm gelesen) und Gebäude von UrbIS. Ein Oberflächenmodell gibt es
   dort nicht, die Karte hat also kein nDOM.
 - **Wallonien.** Orthofoto und Gebäude (PICC) des SPW. Das Geländemodell (MNT 2021-2022, 50 cm, CC BY 4.0) lädst du selbst
-  herunter: Der SPW gibt es nur als Dateien aus, entweder nach Fläche im Korb des Géoportail oder als ein ZIP je Provinz
-  (12 bis 56 GB). Lege die GeoTIFFs (Lambert 72 oder Lambert 2008) in den Ordner `belgium/mnt-wallonia` des Caches. Ein
+  herunter: Der SPW gibt es nur als Dateien aus. Bestelle die Fläche im Korb des Géoportail; die ZIPs je Provinz haben
+  12 bis 56 GB und lohnen sich für eine Karte nicht. Lege die GeoTIFFs (Lambert 72 oder Lambert 2008) in den Ordner `belgium/mnt-wallonia` des Caches. Ein
   Lauf ohne sie hält nach dem Orthofoto an und nennt die Fläche in Lambert 2008 und in Grad, die Seite und den Ordner.
 - **Wege und Landnutzung** kommen für alle drei aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes
   (etwa 0,7 GB).

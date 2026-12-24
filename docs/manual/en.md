@@ -2413,8 +2413,8 @@ ETRS89 / UTM 31N for the whole country:
 - **Brussels.** Terrain model (1 m), orthophoto (5 cm, read at 20 cm) and buildings from UrbIS. There is no surface
   model there, so the map has no nDSM.
 - **Wallonia.** Orthophoto and buildings (PICC) from the SPW. The terrain model (MNT 2021-2022, 50 cm, CC BY 4.0) is a
-  download you make: the SPW gives it out only as files, either by area in the basket of the Géoportail or as one ZIP
-  per province (12 to 56 GB). Put the GeoTIFFs (Lambert 72 or Lambert 2008) into the folder `belgium/mnt-wallonia` of the
+  download you make: the SPW gives it out only as files. Order the area in the basket of the Géoportail; the ZIPs per
+  province hold 12 to 56 GB and are not worth it for a map. Put the GeoTIFFs (Lambert 72 or Lambert 2008) into the folder `belgium/mnt-wallonia` of the
   cache. A run without them stops after the orthophoto and names the area in Lambert 2008 and in degrees, the page and the
   folder.
 - **Paths and land use** come from OpenStreetMap for all three; freemapper downloads the extract of the country once

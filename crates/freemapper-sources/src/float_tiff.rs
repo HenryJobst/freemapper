@@ -56,6 +56,99 @@ pub fn decode_float_tiff_from(
     })
 }
 
+/// The part of a Float32 (or Float64) GeoTIFF under `area` (in the CRS of the file), on the pixels
+/// of the file; `None` when the area misses it. Only the strips or tiles under the area are read,
+/// so the file may be far larger than memory.
+pub fn decode_float_tiff_under(
+    reader: impl std::io::Read + std::io::Seek,
+    area: &BoundingBox,
+) -> Result<Option<Raster<f32>>, String> {
+    use tiff::decoder::DecodingResult;
+    use tiff::tags::Tag;
+    let error = |e: tiff::TiffError| e.to_string();
+    let mut decoder = tiff::decoder::Decoder::new(reader).map_err(error)?;
+    let (width, height) = decoder.dimensions().map_err(error)?;
+    let whole = geo_grid(&mut decoder, width, height)?;
+    let px = whole.pixel_size;
+    // Pixels from the west or north edge; a float outside the range of u32 saturates.
+    let first = |metres: f64| (metres / px).floor().max(0.0) as u32;
+    let end = |metres: f64, size: u32| ((metres / px).ceil().max(0.0) as u32).min(size);
+    let (left, right) = (
+        first(area.min_e - whole.west),
+        end(area.max_e - whole.west, width),
+    );
+    let (top, bottom) = (
+        first(whole.north - area.max_n),
+        end(whole.north - area.min_n, height),
+    );
+    if left >= right || top >= bottom {
+        return Ok(None);
+    }
+    let grid = GridSpec {
+        west: whole.west + f64::from(left) * px,
+        north: whole.north - f64::from(top) * px,
+        pixel_size: px,
+        width: right - left,
+        height: bottom - top,
+    };
+    if u64::from(grid.width) * u64::from(grid.height) > MAX_PIXELS {
+        return Err(format!("{} x {} px are too large", grid.width, grid.height));
+    }
+    let mut out = Raster::filled(grid, f32::NAN);
+    // Copies the pixels of `values`, a block with its corner at (`x0`, `y0`), that lie in the part.
+    let mut lay = |values: &[f32], x0: u32, y0: u32, w: u32, h: u32| {
+        let (from, to) = (x0.max(left), (x0 + w).min(right));
+        for y in y0.max(top)..(y0 + h).min(bottom) {
+            for x in from..to {
+                let z = values[(y - y0) as usize * w as usize + (x - x0) as usize];
+                out.set(
+                    x - left,
+                    y - top,
+                    if z < NODATA_BELOW { f32::NAN } else { z },
+                );
+            }
+        }
+    };
+    let (block_w, block_h) = decoder.chunk_dimensions();
+    if block_w == 0 || block_h == 0 {
+        return Err(format!("blocks of {block_w} x {block_h} px"));
+    }
+    let across = width.div_ceil(block_w);
+    for by in top / block_h..=(bottom - 1) / block_h {
+        for bx in left / block_w..=(right - 1) / block_w {
+            let index = by * across + bx;
+            let (w, h) = decoder.chunk_data_dimensions(index);
+            let values = match decoder.read_chunk(index) {
+                Ok(DecodingResult::F32(values)) => values,
+                Ok(DecodingResult::F64(values)) => values.into_iter().map(|z| z as f32).collect(),
+                Ok(_) => return Err("height model is not 32-bit or 64-bit float".to_string()),
+                // As in `decode_float_tiff_from`.
+                Err(tiff::TiffError::IoError(e))
+                    if e.kind() == std::io::ErrorKind::UnexpectedEof
+                        && decoder
+                            .find_tag_unsigned::<u16>(Tag::Compression)
+                            .ok()
+                            .flatten()
+                            == Some(LZW) =>
+                {
+                    let values = lenient_lzw_values(&mut decoder, width, height)?;
+                    lay(&values, 0, 0, width, height);
+                    return Ok(Some(out));
+                }
+                Err(e) => return Err(error(e)),
+            };
+            if values.len() != w as usize * h as usize {
+                return Err(format!(
+                    "{} samples in a block of {w} x {h} px",
+                    values.len()
+                ));
+            }
+            lay(&values, bx * block_w, by * block_h, w, h);
+        }
+    }
+    Ok(Some(out))
+}
+
 /// The grid a GeoTIFF names: tiepoint and pixel scale, or the transformation matrix some servers
 /// write instead (UrbIS): the first and the last entry of its first two rows.
 fn geo_grid<R: std::io::Read + std::io::Seek>(
@@ -592,6 +685,70 @@ mod tests {
             }
             assert!(whole.get(5, 0).is_nan(), "NoData");
         }
+    }
+
+    /// Strips and tiles, at every edge: the part under an area is that part of the whole.
+    #[test]
+    fn the_part_under_an_area_is_that_part_of_the_whole_image() {
+        let grid = grid_of(40, 24);
+        let values = varied(&grid);
+        let strips = encode_float_geotiff(&Raster {
+            grid,
+            data: values.clone(),
+        })
+        .unwrap();
+        let tiles = crate::testing::tiled_float_tiff(&grid, &values, 16, 1, None);
+        let px = grid.pixel_size;
+        let area = |x0: f64, y0: f64, x1: f64, y1: f64| BoundingBox {
+            min_e: grid.west + x0 * px,
+            max_e: grid.west + x1 * px,
+            min_n: grid.north - y1 * px,
+            max_n: grid.north - y0 * px,
+        };
+        for bytes in [strips, tiles] {
+            let whole = decode_float_tiff(&bytes).unwrap();
+            for (asked, (left, top, width, height)) in [
+                (area(3.5, 2.5, 18.5, 17.5), (3, 2, 16, 16)),
+                (area(16.5, 16.5, 31.5, 23.5), (16, 16, 16, 8)),
+                (area(-5.0, -5.0, 0.5, 0.5), (0, 0, 1, 1)),
+                (area(39.5, 23.5, 90.0, 90.0), (39, 23, 1, 1)),
+                (area(-9.0, -9.0, 90.0, 90.0), (0, 0, 40, 24)),
+            ] {
+                let part = decode_float_tiff_under(std::io::Cursor::new(&bytes), &asked)
+                    .unwrap()
+                    .unwrap();
+                assert_eq!((part.grid.width, part.grid.height), (width, height));
+                assert_eq!(part.grid.west, grid.west + f64::from(left) * px);
+                assert_eq!(part.grid.north, grid.north - f64::from(top) * px);
+                for y in 0..height {
+                    for x in 0..width {
+                        let (a, b) = (part.get(x, y), whole.get(left + x, top + y));
+                        assert!(a == b || (a.is_nan() && b.is_nan()), "{x} {y}: {a} {b}");
+                    }
+                }
+            }
+            for beside in [
+                area(40.5, 0.0, 50.0, 24.0),
+                area(-9.0, 0.0, -0.5, 24.0),
+                area(0.0, 24.5, 40.0, 30.0),
+                area(0.0, -9.0, 40.0, -0.5),
+            ] {
+                let part = decode_float_tiff_under(std::io::Cursor::new(&bytes), &beside);
+                assert!(part.unwrap().is_none());
+            }
+        }
+        // The chunks the `tiff` crate refuses are read the lenient way here too.
+        let whole = decode_float_tiff(LZW_NE).unwrap();
+        let part = decode_float_tiff_under(std::io::Cursor::new(LZW_NE), &whole.grid.bounds())
+            .unwrap()
+            .unwrap();
+        assert_eq!(part.grid, whole.grid);
+        assert!(
+            part.data
+                .iter()
+                .zip(&whole.data)
+                .all(|(a, b)| a == b || (a.is_nan() && b.is_nan()))
+        );
     }
 
     #[test]

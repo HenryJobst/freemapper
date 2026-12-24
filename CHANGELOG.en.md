@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Belgium, terrain of Wallonia (ADR 0280, addendum): the message also recommended the files per province, but freemapper read each file whole and stopped at 256 MiB. It now reads only the blocks under the map, and the message names only the download by area. A file that cannot be read is named with the reason.
 - Spain (ADR 0251, addendum): when the file list of the CNIG did not answer, or answered with a page without files, the next run replaced the 2 m terrain with the 5 m model and deleted the surface model. Now the files in the folder count, and stored 2 m heights stay. There were also two lists with two target folders for the same files; `terrain-tiles.md` with the cache as its target remains. Each file serves where it lies, also when others are missing, and the Canary Islands take part. Files in `data/second-coverage/` of the project still count.
 - Sweden (ADR 0254, addendum): the buildings and the Marktäcke of a municipality were downloaded once and never renewed. freemapper now downloads them again when the catalogue of Lantmäteriet names a newer state. When that fails, the state at hand is used, with a warning. A maintenance page no longer stays in the cache as a zip file, and the next run downloads an unreadable file again.
 - Finland, point clouds (ADR 0278, addendum): a maintenance page no longer stays in the cache as a map sheet.
