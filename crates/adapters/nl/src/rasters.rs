@@ -18,10 +18,10 @@ use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterKind};
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
-use freemapper_sources::float_tiff::{decode_float_tiff, require_stored, write_float_raster};
+use freemapper_sources::float_tiff::{decode_float_tiff, require_stored};
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto};
+use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto, write_heights};
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
 
 /// The id of the provider.
@@ -304,13 +304,12 @@ pub fn fetch_model(
         require_stored(out, &area, model.label())?;
         return Ok(HeightModel::default());
     }
-    write_float_raster(
+    write_heights(
         &read_model(fetcher, model, bbox)?,
         root,
         out,
         model.source(),
-    )?;
-    Ok(HeightModel::default())
+    )
 }
 
 /// The rasters of PDOK: requested for the area and stored in the project folder.

@@ -26,7 +26,9 @@ use freemapper_adapter_api::{note, note::model};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon, ProjectedPoint};
 use freemapper_sources::float_tiff::write_float_raster;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{SURFACE_RELPATH, keep_stored_surface, keep_surface};
+use freemapper_sources::raster_fetch::{
+    SURFACE_RELPATH, keep_stored_surface, keep_surface, uncovered_permille, warn_uncovered,
+};
 use freemapper_sources::warp::{Resample, sample};
 
 use crate::dtm::{self, Lattice};
@@ -360,13 +362,7 @@ impl RasterBackend for NorthernIrishTerrain {
                 percent = percent(coarse, total)
             ));
         }
-        if missing > 0 {
-            (env.progress)(note!(
-                "warning-terrain-area-uncovered",
-                model = model(label),
-                percent = percent(missing, total)
-            ));
-        }
+        warn_uncovered(env.progress, label, uncovered_permille(&raster));
         write_float_raster(&raster, &dir, &out, label)?;
         drop(raster);
         let records = project.records();

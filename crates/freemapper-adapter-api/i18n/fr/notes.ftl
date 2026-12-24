@@ -11,7 +11,7 @@ warning-no-terrain = cette région n'a pas encore de modèle de terrain ; la car
 warning-tlbg-heights-down = le serveur de téléchargement de la Thuringe (geoportal.geoportal-th.de) affiche une page de maintenance au lieu des données d'altitude
 warning-tlbg-heights-unread = le serveur de téléchargement de la Thuringe fournit de nouveau ses données d'altitude, mais freemapper ne sait pas encore lire les dalles ; signalez-le sur https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = le serveur de téléchargement de la Thuringe ne répond pas ({ $error }) ; une carte de cette région n'a de toute façon pas de données d'altitude
-warning-terrain-area-uncovered = { $model } n’a pas de dalle pour { $percent } % de la zone de la carte ; le terrain y manque, donc il n’y a ni courbes de niveau, ni ombrage, ni pente
+warning-terrain-area-uncovered = { $model } n’a pas d’altitudes pour { $percent } % de la zone de la carte (mer, étranger ou lacune des données) ; il n’y a là ni courbes de niveau, ni ombrage, ni pente
 warning-terrain-general-model = { $percent } % de la zone de la carte n’a pas de modèle de terrain LiDAR HD ; les altitudes y viennent du modèle altimétrique général de l’IGN, qui peut être plus grossier
 warning-terrain-coarse-source = Le modèle de terrain de l'Espagne a une maille de 5 m (IGN, issu de PNOA-LiDAR) ; les courbes de niveau, l'ombrage et la pente sont plus grossiers qu'avec un modèle à 1 m, et les petits talus, buttes et fosses se perdent
 warning-terrain-coarse-osni = les altitudes de l'Irlande du Nord viennent du OSNI 50 m DTM, avec une altitude tous les 50 m ; les courbes de niveau, l'ombrage et la pente ne montrent que la forme générale du terrain, et les talus, buttes, dépressions et petites collines sont perdus
@@ -336,11 +336,9 @@ warning-ocad-no-paper-frames = le point de départ OCAD n'a pas encore de cadres
 warning-paper-frames-left-out = cadres papier omis dans templates/paper-frame.omap : { $count } ; ils sont trop loin de la carte pour une carte OOM ; rapprochez-les de la zone de carte sur la page de la zone
 
 warning-cnig-catalogue = Impossible de lire la liste des fichiers du CNIG pour { $product } ({ $reason })
-warning-cnig-raster = Impossible d’utiliser les fichiers locaux du CNIG pour { $product } ({ $reason })
 warning-cnig-manual-tiles = Des données altimétriques plus fines sont disponibles au téléchargement dans le navigateur ({ $megabytes } Mo). Les fichiers et les dossiers de destination figurent dans { $path }
 # English fallback for PNOA second-coverage notices.
-warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
-warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-terrain-kept = le terrain à 2 m enregistré le { $fetched } est conservé
 warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
 warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

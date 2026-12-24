@@ -22,7 +22,9 @@ use freemapper_adapter_api::{note, note::model};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::float_tiff::{require_stored, write_float_raster};
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{SURFACE_RELPATH, TERRAIN_RELPATH, fetch_orthophoto_with};
+use freemapper_sources::raster_fetch::{
+    SURFACE_RELPATH, TERRAIN_RELPATH, fetch_orthophoto_with, uncovered_permille, warn_uncovered,
+};
 use freemapper_sources::warp::{Resample, sample};
 
 use crate::portugal::PROVIDER;
@@ -258,6 +260,7 @@ pub fn fetch_terrain(
         .into());
     }
     write_float_raster(&raster, &root, &out, TERRAIN_LABEL)?;
+    warn_uncovered(env.progress, TERRAIN_LABEL, uncovered_permille(&raster));
     // The list of an earlier stop for missing tiles is out of date now.
     let _ = std::fs::remove_file(root.join(TERRAIN_TILES_MD));
     let records = project.records();
@@ -515,8 +518,15 @@ pub(crate) mod tests {
     }
 
     fn fetch_terrain_of(scene: &mut Scene, mode: FetchMode) -> Result<(), AdapterError> {
+        fetch_terrain_noting(scene, mode, &mut |_| {})
+    }
+
+    fn fetch_terrain_noting(
+        scene: &mut Scene,
+        mode: FetchMode,
+        progress: &mut dyn FnMut(freemapper_adapter_api::note::Note),
+    ) -> Result<(), AdapterError> {
         let regions = Registry::default();
-        let mut progress = |_| {};
         let mut env = freemapper_adapter_api::env::AdapterEnv {
             fetcher: &scene.fetcher,
             regions: &regions,
@@ -524,10 +534,39 @@ pub(crate) mod tests {
             mode,
             today: chrono::NaiveDate::from_ymd_opt(2026, 12, 7).unwrap(),
             skip_surface: false,
-            progress: &mut progress,
+            progress,
         };
         let bbox = scene.project.bbox;
         fetch_terrain(&mut env, &mut scene.project, &bbox)
+    }
+
+    /// The catalogue knows only the tile west of the seam (the border, the sea): the map gets
+    /// its heights, and the run says that the rest has none.
+    #[test]
+    fn a_terrain_with_gaps_is_stored_with_a_warning() {
+        for (tiles, warned) in [
+            (vec![(-109_000.0, -96_000.0)], true),
+            (
+                vec![(-109_000.0, -96_000.0), (-108_000.0, -96_000.0)],
+                false,
+            ),
+        ] {
+            let mut scene = scene(&tiles);
+            let tm = area_in_tm06(Crs::Utm29, &scene.project.bbox).unwrap();
+            let listed = tiles.iter().map(|&(w, n)| feature(w, n)).collect();
+            scene
+                .fetcher
+                .insert(&search_url(search_box(&tm)), page(listed, None));
+            let mut notes = Vec::new();
+            fetch_terrain_noting(&mut scene, FetchMode::Online, &mut |n| notes.push(n)).unwrap();
+            assert_eq!(
+                notes
+                    .iter()
+                    .any(|n| n.id() == "warning-terrain-area-uncovered"),
+                warned,
+                "{notes:?}"
+            );
+        }
     }
 
     #[test]

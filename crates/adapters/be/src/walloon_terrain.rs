@@ -5,7 +5,7 @@
 //! files only: by the area in the Géoportail, or as one ZIP per province of 12 to 56 GB that the
 //! server cannot serve in parts. So the model is a download that a person makes: the files
 //! (GeoTIFF in Lambert 72 or Lambert 2008) go into one folder of the cache, and a fetch reads
-//! those under the map area. A fetch without them stops and says which area to ask for.
+//! those under the map area, of each only the blocks there. A fetch without them stops and says which area to ask for.
 
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::error::FetchError;
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon, ProjectedPoint};
-use freemapper_sources::float_tiff::{decode_float_tiff_from, tiff_grid};
+use freemapper_sources::float_tiff::{decode_float_tiff_under, tiff_grid};
 use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::warp::{Resample, sample};
 
@@ -85,8 +85,8 @@ struct Source {
     bounds: BoundingBox,
 }
 
-/// The GeoTIFF files in `folder` that name a grid, by name.
-fn sources(folder: &Path) -> Vec<Source> {
+/// The GeoTIFF files in `folder` by name, and what is wrong with those that name no grid.
+fn sources(folder: &Path) -> (Vec<Source>, Vec<String>) {
     let mut files: Vec<PathBuf> = std::fs::read_dir(folder)
         .into_iter()
         .flatten()
@@ -99,17 +99,24 @@ fn sources(folder: &Path) -> Vec<Source> {
         })
         .collect();
     files.sort();
-    files
-        .into_iter()
-        .filter_map(|path| {
-            let grid = tiff_grid(File::open(&path).ok()?).ok()?;
-            Some(Source {
+    let (mut found, mut broken) = (Vec::new(), Vec::new());
+    for path in files {
+        let grid = File::open(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|file| tiff_grid(std::io::BufReader::new(file)));
+        match grid {
+            Ok(grid) => found.push(Source {
                 frame: Frame::of(&grid),
                 bounds: grid.bounds(),
                 path,
-            })
-        })
-        .collect()
+            }),
+            Err(e) => {
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                broken.push(format!("{name} cannot be read ({e})"));
+            }
+        }
+    }
+    (found, broken)
 }
 
 /// The box of `grid` (in `crs`) in `frame`, with [`MARGIN_M`] around it. `None` when a point of
@@ -184,7 +191,7 @@ fn instructions(folder: &Path, grid: &GridSpec, crs: Crs, found: &str) -> String
          it: the SPW gives it out as files only). Get the GeoTIFF files of \"Relief de la \
          Wallonie - Modèle Numérique de Terrain (MNT) 2021-2022\" at {CATALOGUE} for the area \
          {metres}{degrees} (CC BY 4.0), put them into {} and run freemapper again. A file of \
-         Lambert 72 or Lambert 2008 will do, and one per province (12 to 56 GB) does too",
+         Lambert 72 or Lambert 2008 will do",
         folder.display()
     )
 }
@@ -226,7 +233,7 @@ pub fn read_files(folder: &Path, bbox: &BoundingBox, crs: Crs) -> Result<Raster<
         url: CATALOGUE.to_string(),
         message,
     };
-    let all = sources(folder);
+    let (all, broken) = sources(folder);
     let mut rasters: Vec<(Frame, Raster<f32>)> = Vec::new();
     for source in &all {
         let Some(wanted) = box_in(&grid, crs, source.frame) else {
@@ -235,14 +242,15 @@ pub fn read_files(folder: &Path, bbox: &BoundingBox, crs: Crs) -> Result<Raster<
         if overlaps(&wanted, &source.bounds) {
             let file = File::open(&source.path)
                 .map_err(|e| refused(format!("{}: {e}", source.path.display())))?;
-            let raster = decode_float_tiff_from(std::io::BufReader::new(file))
+            let raster = decode_float_tiff_under(std::io::BufReader::new(file), &wanted)
                 .map_err(|e| refused(format!("{}: {e}", source.path.display())))?;
-            rasters.push((source.frame, raster));
+            rasters.extend(raster.map(|raster| (source.frame, raster)));
         }
     }
     if rasters.is_empty() {
         let found = if all.is_empty() {
-            format!("No GeoTIFF file is in {}: ", folder.display())
+            let broken: String = broken.iter().map(|b| format!(" ({b})")).collect();
+            format!("No GeoTIFF file is in {}{broken}: ", folder.display())
         } else {
             format!(
                 "None of the {} files in the folder lies under the map area: ",
@@ -499,7 +507,8 @@ mod tests {
         file(folder.path(), "mnt.tif", Frame::Lambert2008, 200.0);
         // Blank a patch of 6 m × 6 m around the middle: well under 1 % of the area.
         let path = folder.path().join("mnt.tif");
-        let mut raster = decode_float_tiff_from(File::open(&path).unwrap()).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let mut raster = freemapper_sources::float_tiff::decode_float_tiff(&bytes).unwrap();
         let (cx, cy) = (raster.grid.width / 2, raster.grid.height / 2);
         for y in cy - 6..cy + 6 {
             for x in cx - 6..cx + 6 {
@@ -513,5 +522,91 @@ mod tests {
             missing > 0 && missing * 100 < raster.data.len(),
             "{missing}"
         );
+    }
+
+    /// A tiled GeoTIFF of `side` × `side` px of 50 cm around Namur in Lambert 2008, as large on
+    /// paper as a province: every tile points at the same block, all of one height, except that
+    /// the tiles farther than `sound_m` from the centre point past the end of the file.
+    fn vast_file(path: &Path, side: u32, sound_m: f64) {
+        const BLOCK: u32 = 256;
+        let c = Frame::Lambert2008.forward(NAMUR);
+        let half = f64::from(side) * 0.25;
+        let (west, north) = ((c.easting - half).floor(), (c.northing + half).ceil());
+        let across = side.div_ceil(BLOCK);
+        let tiles = across * across;
+        let block_bytes = BLOCK * BLOCK * 4;
+        let mut tail: Vec<u8> = Vec::new();
+        const ENTRIES: u16 = 12;
+        let tail_at = 8 + 2 + u32::from(ENTRIES) * 12 + 4;
+        let mut ifd: Vec<u8> = Vec::new();
+        let mut entry = |tag: u16, kind: u16, count: u32, value: u32| {
+            ifd.extend(tag.to_le_bytes());
+            ifd.extend(kind.to_le_bytes());
+            ifd.extend(count.to_le_bytes());
+            ifd.extend(value.to_le_bytes());
+        };
+        let mut put = |bytes: Vec<u8>| {
+            let at = tail_at + tail.len() as u32;
+            tail.extend(bytes);
+            at
+        };
+        let block = put(
+            std::iter::repeat_n(172.0_f32.to_le_bytes(), (BLOCK * BLOCK) as usize)
+                .flatten()
+                .collect(),
+        );
+        let offset = |i: u32| {
+            let middle = |i: u32| (f64::from(i * BLOCK + BLOCK / 2) * 0.5 - half).abs();
+            if middle(i % across) < sound_m && middle(i / across) < sound_m {
+                block
+            } else {
+                u32::MAX - block_bytes
+            }
+        };
+        let offsets = put((0..tiles).flat_map(|i| offset(i).to_le_bytes()).collect());
+        let counts = put((0..tiles).flat_map(|_| block_bytes.to_le_bytes()).collect());
+        let doubles = |v: &[f64]| v.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>();
+        let scale = put(doubles(&[0.5, 0.5, 0.0]));
+        let tie = put(doubles(&[0.0, 0.0, 0.0, west, north, 0.0]));
+        entry(256, 4, 1, side);
+        entry(257, 4, 1, side);
+        entry(258, 3, 1, 32);
+        entry(259, 3, 1, 1);
+        entry(262, 3, 1, 1);
+        entry(322, 4, 1, BLOCK);
+        entry(323, 4, 1, BLOCK);
+        entry(324, 4, tiles, offsets);
+        entry(325, 4, tiles, counts);
+        entry(339, 3, 1, 3);
+        entry(33550, 12, 3, scale);
+        entry(33922, 12, 6, tie);
+        let mut file = b"II\x2a\0\x08\0\0\0".to_vec();
+        file.extend(ENTRIES.to_le_bytes());
+        file.extend(ifd);
+        file.extend(0u32.to_le_bytes());
+        file.extend(tail);
+        std::fs::write(path, file).unwrap();
+    }
+
+    /// 40 000 × 40 000 px are 6.4 GB of heights. Only the blocks under the map are read: those
+    /// farther than 300 m from its centre cannot be.
+    #[test]
+    fn a_file_far_larger_than_memory_is_read_under_the_map_only() {
+        let folder = tempfile::tempdir().unwrap();
+        vast_file(&folder.path().join("province.tif"), 40_000, 300.0);
+        let raster = read_terrain(folder.path(), &map_area(Crs::Utm31), Crs::Utm31).unwrap();
+        assert!(raster.data.iter().all(|z| *z == 172.0));
+    }
+
+    /// A file nobody can read must not pass for a missing one: the person did download it.
+    #[test]
+    fn a_file_that_cannot_be_read_is_named_in_the_error() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("half.tif"), "no tiff").unwrap();
+        let error = read_terrain(folder.path(), &map_area(Crs::Utm31), Crs::Utm31)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("half.tif cannot be read"), "{error}");
+        assert!(!error.contains("one per province"), "{error}");
     }
 }

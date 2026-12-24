@@ -11,7 +11,7 @@ warning-no-terrain = šim reģionam vēl nav reljefa modeļa; kartei nav ēnojum
 warning-tlbg-heights-down = Tīringenes lejupielādes serveris (geoportal.geoportal-th.de) augstuma datu vietā rāda apkopes lapu
 warning-tlbg-heights-unread = Tīringenes lejupielādes serveris atkal sniedz augstuma datus, bet freemapper vēl nespēj nolasīt flīzes; ziņojiet par to https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = Tīringenes lejupielādes serveris neatbild ({ $error }); tur kartei jebkurā gadījumā nav augstuma datu
-warning-terrain-area-uncovered = { $model } nav flīžu { $percent } % kartes apgabala; tur trūkst reljefa, tāpēc nav augstuma līniju, ēnojuma vai nogāzes
+warning-terrain-area-uncovered = { $model } nav augstumu { $percent } % kartes apgabala (jūra, ārvalstis vai datu trūkums); tur nav augstuma līniju, ēnojuma vai nogāzes
 warning-terrain-general-model = { $percent } % kartes apgabala nav LiDAR HD reljefa modeļa; augstumi tur ņemti no IGN vispārīgā augstumu modeļa, kas var būt rupjāks
 warning-terrain-coarse-source = Spānijas reljefa modeļa šūnas izmērs ir 5 m (IGN, no PNOA-LiDAR); horizontāles, reljefa ēnojums un slīpums ir rupjāki nekā no 1 m modeļa, un nelielas nogāzes, pauguri un bedres zūd
 warning-terrain-coarse-osni = Ziemeļīrijas augstumi nāk no OSNI 50 m DTM ar vienu augstumu ik pēc 50 m; horizontāles, reljefa ēnojums un slīpums rāda tikai reljefa vispārējo formu, un nogāzes, pauguri, bedres un mazi kalni zūd
@@ -336,11 +336,9 @@ warning-ocad-no-paper-frames = OCAD sākumprojektam vēl nav papīra rāmju; tie
 warning-paper-frames-left-out = no templates/paper-frame.omap izlaisti papīra rāmji: { $count }; OOM kartei tie atrodas pārāk tālu no kartes; apgabala lapā pavelciet tos tuvāk kartes apgabalam
 
 warning-cnig-catalogue = Neizdevās nolasīt CNIG produkta { $product } failu sarakstu ({ $reason })
-warning-cnig-raster = Neizdevās izmantot CNIG produkta { $product } vietējos failus ({ $reason })
 warning-cnig-manual-tiles = Detalizētākus augstuma datus var lejupielādēt pārlūkā ({ $megabytes } MB). Faili un mērķa mapes norādītas šeit: { $path }
 # English fallback for PNOA second-coverage notices.
-warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
-warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-terrain-kept = atstāts { $fetched } saglabātais 2 m reljefa modelis
 warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
 warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

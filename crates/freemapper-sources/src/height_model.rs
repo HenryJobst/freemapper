@@ -26,6 +26,9 @@ pub struct HeightModel {
     /// Hesse: tiles inside the map area that stayed empty and that an unresolved place is listed
     /// for.
     pub unresolved_empty: Vec<TileId>,
+    /// Thousandths of the map area without a height, for a model whose gaps the fetch did not
+    /// report otherwise (the German states name the missing tiles).
+    pub uncovered_permille: u32,
     /// Problems that did not stop the fetch (a date that cannot be read, a list that fell back
     /// to a kept older one, cells without height).
     pub warnings: Vec<Note>,

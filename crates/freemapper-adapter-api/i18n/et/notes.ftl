@@ -11,7 +11,7 @@ warning-no-terrain = sellel piirkonnal pole veel maastikumudelit; kaardil puudub
 warning-tlbg-heights-down = Tüüringi allalaadimisserver (geoportal.geoportal-th.de) näitab kõrgusandmete asemel hooldusteadet
 warning-tlbg-heights-unread = Tüüringi allalaadimisserver pakub kõrgusandmeid taas, kuid freemapper ei oska plaate veel lugeda; teatage sellest aadressil https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = Tüüringi allalaadimisserver ei vasta ({ $error }); sealsel kaardil pole igal juhul kõrgusandmeid
-warning-terrain-area-uncovered = { $model } ei sisalda { $percent } % kaardiala jaoks ühtegi plaati; seal puudub maastik, seega pole ka kõrgusjooni, reljeefivarjutust ega kallet
+warning-terrain-area-uncovered = { $model } ei sisalda { $percent } % kaardiala kohta kõrgusi (meri, välismaa või andmelünk); seal pole kõrgusjooni, reljeefivarjutust ega kallet
 warning-terrain-general-model = { $percent } % kaardialast puudub LiDAR HD maastikumudel; sealsed kõrgused pärinevad IGN-i üldisest kõrgusmudelist, mis võib olla jämedam
 warning-terrain-coarse-source = Hispaania maastikumudeli rakusuurus on 5 m (IGN, PNOA-LiDAR-ist); isohüpsid, reljeefvarjutus ja kalle on jämedamad kui 1 m mudelil ning väikesed kallakud, künkad ja lohud lähevad kaduma
 warning-terrain-coarse-osni = Põhja-Iirimaa kõrgused pärinevad mudelist OSNI 50 m DTM, kus on üks kõrgus iga 50 m järel; isohüpsid, reljeefvarjutus ja kalle näitavad ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma
@@ -335,11 +335,9 @@ warning-ocad-no-paper-frames = OCAD-i lähteprojektil pole veel paberraame; need
 warning-paper-frames-left-out = failist templates/paper-frame.omap välja jäetud paberraame: { $count }; need asuvad OOM-i kaardi jaoks kaardist liiga kaugel; nihuta need alalehel kaardialale lähemale
 
 warning-cnig-catalogue = CNIG-i toote { $product } faililoendit ei õnnestunud lugeda ({ $reason })
-warning-cnig-raster = CNIG-i toote { $product } kohalikke faile ei õnnestunud kasutada ({ $reason })
 warning-cnig-manual-tiles = Täpsemad kõrgusandmed saab alla laadida brauseris ({ $megabytes } MB). Failid ja sihtkaustad on kirjas failis { $path }
 # English fallback for PNOA second-coverage notices.
-warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
-warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-terrain-kept = kasutatakse kuupäeval { $fetched } salvestatud 2 m maapinnamudelit
 warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
 warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

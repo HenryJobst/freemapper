@@ -19,11 +19,11 @@ use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterKind};
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
-use freemapper_sources::float_tiff::{require_stored, write_float_raster};
+use freemapper_sources::float_tiff::require_stored;
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::GridSpec;
 use freemapper_sources::raster_fetch::{
-    fetch_area_heights, fetch_orthophoto_with, fetch_wms_orthophoto,
+    fetch_area_heights, fetch_orthophoto_with, fetch_wms_orthophoto, write_heights,
 };
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
 use geo::Contains;
@@ -184,13 +184,12 @@ fn fetch_flemish_model(
         require_stored(out, &area, model.label())?;
         return Ok(HeightModel::default());
     }
-    write_float_raster(
+    write_heights(
         &flanders::read_model(fetcher, model, bbox, crs)?,
         root,
         out,
         model.source(),
-    )?;
-    Ok(HeightModel::default())
+    )
 }
 
 fn fetch_brussels_terrain(
@@ -205,13 +204,12 @@ fn fetch_brussels_terrain(
         require_stored(out, &area, brussels::TERRAIN_LABEL)?;
         return Ok(HeightModel::default());
     }
-    write_float_raster(
+    write_heights(
         &brussels::read_terrain(fetcher, bbox, crs)?,
         root,
         out,
         brussels::TERRAIN_SOURCE,
-    )?;
-    Ok(HeightModel::default())
+    )
 }
 
 fn fetch_walloon_terrain(
@@ -226,13 +224,12 @@ fn fetch_walloon_terrain(
         require_stored(out, &area, walloon_terrain::TERRAIN_LABEL)?;
         return Ok(HeightModel::default());
     }
-    write_float_raster(
+    write_heights(
         &walloon_terrain::read_terrain(folder, bbox, crs)?,
         root,
         out,
         walloon_terrain::TERRAIN_SOURCE,
-    )?;
-    Ok(HeightModel::default())
+    )
 }
 
 /// The rasters of Belgium: requested for the area and stored in the project folder.
@@ -383,13 +380,12 @@ impl BelgianRasters {
                     require_stored(out, &area, across::TERRAIN_LABEL)?;
                     return Ok(HeightModel::default());
                 }
-                write_float_raster(
+                write_heights(
                     &across::terrain(fetcher, regions, touched, (bbox, crs), &folder)?,
                     &root,
                     out,
                     across::TERRAIN_SOURCE,
-                )?;
-                Ok(HeightModel::default())
+                )
             },
             &mut |_, _, _, _| {},
         );

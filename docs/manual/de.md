@@ -2341,23 +2341,18 @@ Besonderheiten der Daten:
   Karte, doch Höhenlinien, Schummerung und Hangneigung bleiben gröber als in den anderen Ländern, und kleine
   Böschungen, Kuppen und Gruben gehen verloren. Beim Laden sagt das eine Warnung. Zu den Daten passen
   Äquidistanzen ab 5 m.
-- Für das Festland und die Balearen sind feinere Höhendaten des CNIG verfügbar. MDT02 ist das 2-m-Geländemodell,
-  MDS02 das 2-m-Oberflächenmodell für das nDSM. Sie laden die Dateien bei Bedarf selbst im Browser herunter.
-  `terrain-tiles.md` im Projekt nennt Dateinamen, Größen, Links und Zielordner (`spain/mdt02/` und `spain/mds02/`
-  im Zwischenspeicher). Bis dahin ist die Karte mit dem 5-m-Modell nutzbar. Starten Sie freemapper erneut, sobald
-  die Dateien im Ordner liegen. Das feinere Modell wird verwendet, wenn die Dateien das Kartengebiet samt Rand
-  abdecken. Um eine bereits exportierte Karte zu ersetzen, verwenden Sie `run --force`. Das behält eine
-  Sicherung der alten Karte. Auf den Kanarischen Inseln kommt das Gelände aus der automatischen 5-m-Quelle.
-- Das IGN listet LiDAR-Produkte der zweiten Abdeckung mit 2 m Zellgröße (MDT02 für das Gelände, MDS02 für die
-  Oberfläche). Die Kartenvorlage enthält `second-coverage-tiles.md` mit den amtlichen Download-Links und den
-  Zielordnern. Das Portal verlangt für jede Binärdatei eine manuelle CAPTCHA-Bestätigung. Lege MDT02-Dateien mit
-  ihrem aufgeführten Namen in `data/second-coverage/mdt02/` und MDS02-Dateien in
-  `data/second-coverage/mds02/` ab; danach `fetch` oder `run` erneut online starten. Gültige MDT02-Zellen ersetzen
-  dort das 5-m-Modell. Wo eine Kachel fehlt oder NoData enthält, bleibt das 5-m-Modell als Ersatz; eine Warnung
-  nennt dessen Anteil. Das 5-m-Modell wird auf das 1-m-Raster interpoliert; Höhenlinien, Schummerung und Hangneigung
-  bleiben deshalb gröber, kleine Böschungen, Kuppen und Gruben gehen verloren. Zu den Daten passen Äquidistanzen ab 5 m.
-- Geladene MDS02-Kacheln liefern das Oberflächenmodell und damit ein nDSM in ihrer Abdeckung. Ohne passende MDS02-
-  Kacheln gibt es kein Oberflächenmodell und kein nDSM.
+- Feinere Dateien mit 2 m Zellgröße aus der zweiten LiDAR-Befliegung gibt es beim CNIG: MDT02 für das Gelände und
+  MDS02 für die Oberfläche, aus der das nDSM entsteht. Das Portal verlangt für jede Datei ein CAPTCHA, deshalb laden
+  Sie die Dateien selbst im Browser herunter. `terrain-tiles.md` im Projekt nennt Dateinamen, Größen, Links und
+  Zielordner (`spain/mdt02/` und `spain/mds02/` im Zwischenspeicher). Bis dahin ist die Karte mit dem 5-m-Modell
+  nutzbar. Starten Sie freemapper erneut online, sobald die Dateien im Ordner liegen. Um eine bereits exportierte Karte
+  zu ersetzen, verwenden Sie `run --force`; eine Sicherung der alten Karte bleibt.
+- Sie brauchen nicht alle Dateien. freemapper nutzt jede dort, wo sie liegt. Den Rest des Geländes füllt das
+  5-m-Modell, und eine Warnung nennt dessen Anteil. Das nDSM reicht nur so weit wie die MDS02-Dateien.
+- Liefert das CNIG keine Dateiliste, sagt das eine Warnung. Die Dateien im Zwischenspeicher und die gespeicherten
+  2-m-Höhen bleiben in Gebrauch.
+- Die Versionen 0.36.0 und 0.37.0 schrieben zusätzlich `second-coverage-tiles.md` und nannten den Ordner `data/second-coverage/` im
+  Projekt. Dateien dort zählen weiterhin; die alte Liste löscht der nächste Online-Abruf.
 - Der Katasterdienst liefert nur kleine Ausschnitte. freemapper fragt ihn in Quadraten von 300 m ab, zwei Anfragen in
   der Sekunde, und fragt ein Quadrat, das scheitert, einmal neu. Ein Kartengebiet von 4 km × 4 km braucht knapp 200
   Anfragen und mehrere Minuten. Bleiben Quadrate ohne Antwort, nennt eine Warnung ihren Anteil am Kartengebiet; der
@@ -2531,8 +2526,8 @@ der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
 - **Brüssel.** Geländemodell (1 m), Orthofoto (5 cm, mit 20 cm gelesen) und Gebäude von UrbIS. Ein Oberflächenmodell gibt es
   dort nicht, die Karte hat also kein nDOM.
 - **Wallonien.** Orthofoto und Gebäude (PICC) des SPW. Das Geländemodell (MNT 2021-2022, 50 cm, CC BY 4.0) lädst du selbst
-  herunter: Der SPW gibt es nur als Dateien aus, entweder nach Fläche im Korb des Géoportail oder als ein ZIP je Provinz
-  (12 bis 56 GB). Lege die GeoTIFFs (Lambert 72 oder Lambert 2008) in den Ordner `belgium/mnt-wallonia` des Caches. Ein
+  herunter: Der SPW gibt es nur als Dateien aus. Bestelle die Fläche im Korb des Géoportail; die ZIPs je Provinz haben
+  12 bis 56 GB und lohnen sich für eine Karte nicht. Lege die GeoTIFFs (Lambert 72 oder Lambert 2008) in den Ordner `belgium/mnt-wallonia` des Caches. Ein
   Lauf ohne sie hält nach dem Orthofoto an und nennt die Fläche in Lambert 2008 und in Grad, die Seite und den Ordner.
 - **Wege und Landnutzung** kommen für alle drei aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes
   (etwa 0,7 GB).
@@ -3026,6 +3021,7 @@ Sprachen so: Das sind Einzelheiten zu Servern und Dateiformaten. Die wichtigsten
 | `Warnung: Die Karte ist geschrieben, ihre Vorschau fehlt aber: …` (englisch: `warning: the map is written, but its preview is missing: …`) | Die Karte wurde geschrieben, `<name>-preview.webp` aber nicht, etwa weil die Platte voll ist oder ein Ordner dieses Namens im Weg steht. OCAD-Dateien und PDFs entstehen trotzdem. | Platz schaffen oder das Hindernis entfernen, dann noch einmal mit „Vorhandene Karte ersetzen“ (`--force`) laufen lassen. |
 | `Das Kartengebiet reicht über die Grenze des Bundeslands hinaus` (englisch: `the map area reaches beyond the state border`) | Ein Teil des Gebiets liegt im Nachbarbundesland. Luftbild und Höhenmodelle kommen aus dem Bundesland der Gebietsmitte, ALKIS und OSM aus beiden Bundesländern. | Die Vorlagen bleiben leer, wo Luftbild und Höhenmodelle dieses Bundeslandes enden. Den Teil von Hand zeichnen. |
 | `Warnung: Ein Teil des Kartengebiets liegt außerhalb der unterstützten Bundesländer` (englisch: `warning: part of the map area lies outside the supported states`) | Ein Teil des Gebiets liegt außerhalb aller unterstützten Bundesländer: im Ausland, auf dem Meer oder in einem Bundesland, das freemapper noch nicht unterstützt. Das ist nur noch Thüringen, dessen Kataster und Luftbild bereit sind, dem aber die Höhendaten fehlen (eine Karte dort entsteht ohne Gelände und sagt das). Zum Meer gehören die Ostsee vor Schleswig-Holstein und Mecklenburg-Vorpommern und das schleswig-holsteinische Wattenmeer, etwa zwischen Föhr und Dagebüll. Die Landesgrenzen dieser beiden Bundesländer lassen dieses Wasser aus. Dort gibt es keine Landesdaten, das Luftbild kann weiß sein, und ALKIS liefert weder Gebäude noch Nutzung. freemapper meldet das beim Laden, nicht schon bei der Größenschätzung. Ein Streifen bis 50 m hinter der Grenze löst die Warnung nicht aus. | Den Teil von Hand zeichnen oder das Gebiet verschieben. |
+| `Warnung: … hat für … % des Kartengebiets keine Höhen (Meer, Ausland oder Datenlücke) …` (englisch: `warning: … has no heights for … % of the map area (sea, abroad or a gap in the data) …`) | Das Geländemodell des Landes hat dort keine Werte. Auf dem Meer und jenseits der Grenze ist das normal; sonst fehlt eine Befliegung. | An der Küste nichts. Sonst dort Höhenlinien und Geländeformen von Hand zeichnen oder das Gebiet verschieben. |
 | `Warnung: Für diese Region gibt es noch kein Geländemodell; die Karte hat keine Vorlagen für Schummerung, Hangneigung, Relief und nDOM, keine Höhenlinien und keine Geländekandidaten …` | Die Region hat keine Höhendaten (heute Thüringen). Die Karte entsteht aus Luftbild, Kataster und OpenStreetMap; die Randangaben nennen keine Äquidistanz. Eine Waldkarte bricht beim Abruf ab mit `Fehler: Eine Waldkarte braucht ein Geländemodell, und diese Region hat noch keines`. |
 | `Warnung: Der Download-Server von Thüringen (geoportal.geoportal-th.de) zeigt statt der Höhendaten eine Wartungsseite` | Der Server des Landes ist seit der ersten Erkundung nicht zurückgekehrt. Der Abruf fragt ihn einmal nach einer Beschreibung der Höhendaten; liefert er die Datei wieder, kann freemapper die Kacheln aber noch nicht lesen, sagt die Warnung das. |
 | `Warnung: Für die Kachel 726_5434 liegt auf dem Server keine Gebäudedatei; der Karte können dort Gebäude fehlen` (englisch: `warning: no building file for tile 726_5434 on the server; the map may lack buildings there`) | Bayern: Für ein 2-km-Quadrat im Bundesland hat der Server keine Gebäudedatei. Für Quadrate ohne Gebäude führt er eine leere Datei; fehlt sie ganz, wurde sie vermutlich verschoben. Die Karte entsteht ohne die Gebäude dieses Quadrats. freemapper fragt bei jedem Laden mit Netzverbindung erneut nach der Datei. | Später erneut laden. Bleibt die Warnung, bitte als Issue melden. |

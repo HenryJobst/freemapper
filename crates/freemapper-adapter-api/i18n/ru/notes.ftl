@@ -11,7 +11,7 @@ warning-no-terrain = для этого региона пока нет модел
 warning-tlbg-heights-down = сервер загрузки Тюрингии (geoportal.geoportal-th.de) показывает страницу обслуживания вместо данных о высотах
 warning-tlbg-heights-unread = сервер загрузки Тюрингии снова отдаёт данные о высотах, но freemapper пока не умеет читать тайлы; сообщите об этом на https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = сервер загрузки Тюрингии не отвечает ({ $error }); у карты там в любом случае нет данных о высотах
-warning-terrain-area-uncovered = Для { $percent } % области карты в { $model } нет плитки; там отсутствует рельеф, поэтому нет горизонталей, отмывки и уклона
+warning-terrain-area-uncovered = Для { $percent } % области карты в { $model } нет высот (море, заграница или пробел в данных); там нет горизонталей, отмывки и уклона
 warning-terrain-general-model = Для { $percent } % области карты нет модели рельефа LiDAR HD; высоты там взяты из общей модели высот IGN, которая может быть грубее
 warning-terrain-coarse-source = Модель рельефа Испании имеет ячейку 5 м (IGN, из PNOA-LiDAR); горизонтали, отмывка рельефа и уклон грубее, чем по модели 1 м, а небольшие уступы, бугры и ямы теряются
 warning-terrain-coarse-osni = высоты Северной Ирландии взяты из OSNI 50 m DTM, где одна высота приходится на каждые 50 м; горизонтали, отмывка рельефа и уклон показывают лишь общую форму местности, а уступы, бугры, ямы и небольшие холмы теряются
@@ -346,11 +346,9 @@ warning-ocad-no-paper-frames = у стартового проекта OCAD по�
 warning-paper-frames-left-out = пропущено бумажных рамок в templates/paper-frame.omap: { $count }; для карты OOM они лежат слишком далеко от карты; перетащи их на странице области ближе к области карты
 
 warning-cnig-catalogue = Не удалось прочитать список файлов CNIG для { $product } ({ $reason })
-warning-cnig-raster = Не удалось использовать локальные файлы CNIG для { $product } ({ $reason })
 warning-cnig-manual-tiles = Более подробные данные о высотах можно скачать в браузере ({ $megabytes } МБ). Файлы и папки назначения указаны в { $path }
 # English fallback for PNOA second-coverage notices.
-warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
-warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-terrain-kept = оставлен рельеф 2 м, сохранённый { $fetched }
 warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
 warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

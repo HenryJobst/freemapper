@@ -2236,22 +2236,16 @@ Quirks of the data:
 - The finest terrain model the IGN serves has a cell size of 5 m. freemapper interpolates it to the 1 m grid of the
   map, but contours, hillshade and slope stay coarser than in the other countries, and small banks, knolls and pits
   are lost. The download says so in a warning. Contour intervals of 5 m and more fit the data.
-- For mainland Spain and the Balearic Islands, the optional CNIG files give finer terrain (MDT02, 2 m) and an
-  optional surface model (MDS02, 2 m) for the nDSM. The download centre requires a browser interaction, so you
-  download the files yourself. On the first run, open `terrain-tiles.md` in the project for the file names, sizes,
-  links and target folders (`spain/mdt02/` and `spain/mds02/` under the cache). The map is usable with the 5 m
-  terrain while those files are missing. Run freemapper again after adding the files. A fine model is used when
-  its files cover the buffered map area. To replace a map you already exported, use `run --force`. This keeps
-  a backup of the old map. The Canary Islands use the automatic 5 m source.
-- IGN lists 2 m second-coverage LiDAR products: MDT02 for terrain and MDS02 for the surface. The project file
-  `second-coverage-tiles.md` lists official download links and target folders. The portal requires manual CAPTCHA
-  confirmation for each binary file. Put MDT02 files, with their listed filenames, in
-  `data/second-coverage/mdt02/` and MDS02 files in `data/second-coverage/mds02/`, then run `fetch` or `run` online
-  again. Valid MDT02 cells replace the 5 m model where they cover it. Missing tiles and no-data cells keep the 5 m
-  fallback; a warning reports its share. The 5 m model is interpolated to the map's 1 m grid, so contours, hillshade
-  and slope remain coarser and small banks, knolls and pits are lost. Contour intervals of 5 m and more fit the data.
-- Loaded MDS02 tiles provide the surface model and therefore an nDSM where they cover the map. Without matching MDS02
-  tiles there is no surface model or nDSM.
+- The CNIG offers finer files with 2 m cells from the second LiDAR survey: MDT02 for the terrain and MDS02 for the
+  surface, which gives the nDSM. Its portal asks for a CAPTCHA for each file, so you download them yourself in the
+  browser. `terrain-tiles.md` in the project lists the file names, sizes, links and target folders (`spain/mdt02/` and
+  `spain/mds02/` in the cache). Until then the map is usable with the 5 m terrain. Run freemapper again online after
+  adding the files. To replace a map you already exported, use `run --force`; it keeps a backup of the old map.
+- You need not download every file. freemapper uses each one where it lies; the 5 m model fills the rest of the
+  terrain, and a warning names its share. The nDSM covers only the ground under the MDS02 files.
+- When the CNIG gives no file list, a warning says so. The files in the cache and the stored 2 m heights stay in use.
+- Versions 0.36.0 and 0.37.0 also wrote `second-coverage-tiles.md` and named the folder `data/second-coverage/` in the project.
+  Files there still count; the old list is deleted at the next online fetch.
 - The cadastre service answers only small pieces. freemapper asks it in squares of 300 m, two requests a second, and
   asks each square again once when it fails. A map area of 4 km × 4 km takes close to 200 requests and several
   minutes. When squares stay without an answer, a warning names their share of the map area; the run goes on, and
@@ -2421,8 +2415,8 @@ ETRS89 / UTM 31N for the whole country:
 - **Brussels.** Terrain model (1 m), orthophoto (5 cm, read at 20 cm) and buildings from UrbIS. There is no surface
   model there, so the map has no nDSM.
 - **Wallonia.** Orthophoto and buildings (PICC) from the SPW. The terrain model (MNT 2021-2022, 50 cm, CC BY 4.0) is a
-  download you make: the SPW gives it out only as files, either by area in the basket of the Géoportail or as one ZIP
-  per province (12 to 56 GB). Put the GeoTIFFs (Lambert 72 or Lambert 2008) into the folder `belgium/mnt-wallonia` of the
+  download you make: the SPW gives it out only as files. Order the area in the basket of the Géoportail; the ZIPs per
+  province hold 12 to 56 GB and are not worth it for a map. Put the GeoTIFFs (Lambert 72 or Lambert 2008) into the folder `belgium/mnt-wallonia` of the
   cache. A run without them stops after the orthophoto and names the area in Lambert 2008 and in degrees, the page and the
   folder.
 - **Paths and land use** come from OpenStreetMap for all three; freemapper downloads the extract of the country once
@@ -2894,6 +2888,7 @@ language. The most important messages, in their English wording:
 | `warning: the map is written, but its preview is missing: …` | The map was written, but `<name>-preview.webp` could not be written, for example because the disk is full or a folder of that name is in the way. The OCAD files and PDFs are still written. | Make room or remove what is in the way, then run again with "Replace the existing map" (`--force`). |
 | `the map area reaches beyond the state border` | Part of the area lies in the neighbouring state. The orthophoto and height models come from the state holding the centre, ALKIS and OSM from both states. | The templates stay empty where that state's orthophoto and height models end. Draw that part by hand. |
 | `warning: part of the map area lies outside the supported states` | Part of the area lies outside every supported state: abroad, at sea or in a German state freemapper does not support yet. That is only Thuringia now, whose cadastre and orthophoto are ready but whose height data are missing (a map there has no terrain and says so). The sea includes the Baltic off Schleswig-Holstein and Mecklenburg-Vorpommern and the Schleswig-Holstein Wadden Sea, for example between Föhr and Dagebüll. The boundaries of these two states leave that water out. There are no state data there, the orthophoto can be white, and ALKIS gives no buildings or land use. freemapper reports this when it fetches, not in the size estimate. A strip of up to 50 m beyond the border does not trigger the warning. | Draw that part by hand or move the area. |
+| `warning: … has no heights for … % of the map area (sea, abroad or a gap in the data) …` | The terrain model of the country holds no values there. At sea and beyond the border that is normal; elsewhere a survey is missing. | At the coast nothing. Elsewhere draw contours and landforms by hand there, or move the area. |
 | `warning: this region has no terrain model yet; the map has no hillshade, slope, relief or nDSM template, no contours and no terrain candidates …` | The region has no height data (Thuringia today). The map is made of the orthophoto, the cadastre and OpenStreetMap; the sheet names no contour interval. A forest map stops at the fetch with `error: a forest map needs a terrain model, and this region has none yet`. |
 | `warning: the download host of Thuringia (geoportal.geoportal-th.de) shows a maintenance page instead of the height data` | The host of the state has not been back since the first survey. The fetch asks it once for a description of the height data; when it serves the file again but freemapper cannot read the tiles yet, the warning says so. |
 | `warning: no building file for tile 726_5434 on the server; the map may lack buildings there` | Bavaria: the server has no building file for a 2 km square inside the state. For squares without buildings it keeps an empty file; when the file is missing altogether, it was probably moved. The map is made without the buildings of that square. freemapper asks for the file again at every fetch with a network connection. | Fetch again later. If the warning stays, please report it as an issue. |

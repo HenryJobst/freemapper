@@ -11,7 +11,7 @@ warning-no-terrain = ten region nie ma jeszcze modelu terenu; mapa nie ma szablo
 warning-tlbg-heights-down = serwer pobierania Turyngii (geoportal.geoportal-th.de) pokazuje stronę konserwacji zamiast danych wysokościowych
 warning-tlbg-heights-unread = serwer pobierania Turyngii znów udostępnia dane wysokościowe, ale freemapper nie umie jeszcze odczytać kafli; zgłoś to na https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = serwer pobierania Turyngii nie odpowiada ({ $error }); mapa tam i tak nie ma danych wysokościowych
-warning-terrain-area-uncovered = { $model } nie ma kafelka dla { $percent } % obszaru mapy; brakuje tam terenu, więc nie ma warstwic, cieniowania ani nachylenia
+warning-terrain-area-uncovered = { $model } nie ma wysokości dla { $percent } % obszaru mapy (morze, zagranica lub luka w danych); nie ma tam warstwic, cieniowania ani nachylenia
 warning-terrain-general-model = { $percent } % obszaru mapy nie ma modelu terenu z LiDAR HD; wysokości pochodzą tam z ogólnego modelu wysokościowego IGN, który może być mniej dokładny
 warning-terrain-coarse-source = Model terenu Hiszpanii ma oczko 5 m (IGN, z PNOA-LiDAR); warstwice, cieniowanie i nachylenie są mniej szczegółowe niż z modelu 1 m, a małe skarpy, pagórki i zagłębienia giną
 warning-terrain-coarse-osni = wysokości Irlandii Północnej pochodzą z OSNI 50 m DTM, z jedną wysokością co 50 m; warstwice, cieniowanie i nachylenie pokazują tylko ogólny kształt terenu, a skarpy, pagórki, zagłębienia i małe wzgórza giną
@@ -343,11 +343,9 @@ warning-ocad-no-paper-frames = projekt startowy OCAD nie ma jeszcze ramek papier
 warning-paper-frames-left-out = ramki papieru pominięte w templates/paper-frame.omap: { $count }; leżą za daleko od mapy dla mapy OOM; przesuń je na stronie obszaru bliżej obszaru mapy
 
 warning-cnig-catalogue = Nie udało się odczytać listy plików CNIG dla { $product } ({ $reason })
-warning-cnig-raster = Nie udało się użyć lokalnych plików CNIG dla { $product } ({ $reason })
 warning-cnig-manual-tiles = Dokładniejsze dane wysokościowe można pobrać w przeglądarce ({ $megabytes } MB). Lista plików i folderów docelowych jest w { $path }
 # English fallback for PNOA second-coverage notices.
-warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
-warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-terrain-kept = zachowano model terenu 2 m zapisany { $fetched }
 warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
 warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

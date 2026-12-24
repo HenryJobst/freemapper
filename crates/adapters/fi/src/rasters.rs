@@ -27,10 +27,12 @@ use freemapper_adapter_api::rasters::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::BoundingBox;
-use freemapper_sources::float_tiff::{decode_float_tiff, require_stored, write_float_raster};
+use freemapper_sources::float_tiff::{decode_float_tiff, require_stored};
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{TERRAIN_RELPATH, fetch_orthophoto_with, height_record};
+use freemapper_sources::raster_fetch::{
+    TERRAIN_RELPATH, fetch_orthophoto_with, height_record, warn_uncovered, write_heights,
+};
 use image::RgbImage;
 
 /// The id of the provider.
@@ -309,8 +311,7 @@ pub fn fetch_model(
         return Ok(HeightModel::default());
     }
     let model = read_model(fetcher, bbox, Duration::from_secs(POLL_SECS))?;
-    write_float_raster(&model, root, out, "NLS korkeusmalli 2 m")?;
-    Ok(HeightModel::default())
+    write_heights(&model, root, out, "NLS korkeusmalli 2 m")
 }
 
 /// The metres of a pixel at `zoom`.
@@ -496,6 +497,11 @@ impl RasterBackend for NlsRasters {
             model = freemapper_adapter_api::note::model("terrain model (NLS)")
         ));
         let found = fetch_model(fetcher, mode, bbox, &root, &root.join(TERRAIN_RELPATH))?;
+        warn_uncovered(
+            env.progress,
+            "terrain model (NLS)",
+            found.uncovered_permille,
+        );
         let records = project.records();
         *records.terrain = Some(height_record(
             env.mode,
@@ -1058,12 +1064,74 @@ pub(crate) mod tests {
         assert!(project.terrain.as_ref().unwrap().covers(&area()));
         assert!(project.orthophoto.is_some());
         assert!(project.surface.is_none());
+        assert!(
+            lines
+                .borrow()
+                .iter()
+                .all(|n| n.id() != "warning-terrain-area-uncovered")
+        );
         // No warning about a missing surface model: the point clouds stand for it.
         assert!(
             lines
                 .borrow()
                 .iter()
                 .all(|n| !format!("{n:?}").contains("warning")),
+            "{:?}",
+            lines.borrow()
+        );
+    }
+
+    #[test]
+    fn a_terrain_with_gaps_is_stored_with_a_warning() {
+        use freemapper_adapter_api::cache::CacheDir;
+        let map = MapFetcher::default();
+        insert_job(&map, "successful");
+        let mut model = decode_float_tiff(&model_file()).unwrap();
+        for y in 0..model.grid.height / 2 {
+            for x in 0..model.grid.width {
+                model.set(x, y, -9999.0);
+            }
+        }
+        map.insert(FILE, encode_float_geotiff(&model).unwrap());
+        let (cols, rows) = tile_range(&area(), 15);
+        for row in rows.0..=rows.1 {
+            for col in cols.0..=cols.1 {
+                map.insert(&tile_url(15, col, row), tile([10, 120, 10]));
+            }
+        }
+        let fetcher = JobFetcher(map);
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let today = chrono::NaiveDate::from_ymd_opt(2026, 12, 23).unwrap();
+        let mut project = TestProject {
+            dir: scratch.path().to_path_buf(),
+            tiles: Vec::new(),
+            ndsm_tiles: Vec::new(),
+            orthophoto: None,
+            terrain: None,
+            surface: None,
+        };
+        let regions = freemapper_adapter_api::registry::Registry::default();
+        let lines = std::cell::RefCell::new(Vec::new());
+        let mut progress = |note: freemapper_adapter_api::note::Note| lines.borrow_mut().push(note);
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today,
+            skip_surface: false,
+            progress: &mut progress,
+        };
+        NlsRasters::new()
+            .fetch(&mut env, &mut project, &area())
+            .unwrap();
+        assert!(project.terrain.is_some());
+        assert!(
+            lines
+                .borrow()
+                .iter()
+                .any(|n| n.id() == "warning-terrain-area-uncovered"),
             "{:?}",
             lines.borrow()
         );

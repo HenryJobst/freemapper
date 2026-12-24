@@ -11,7 +11,7 @@ warning-no-terrain = this region has no terrain model yet; the map has no hillsh
 warning-tlbg-heights-down = the download host of Thuringia (geoportal.geoportal-th.de) shows a maintenance page instead of the height data
 warning-tlbg-heights-unread = the download host of Thuringia serves its height data again, but freemapper cannot read the tiles yet; report it at https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = the download host of Thuringia gives no answer ({ $error }); a map there has no height data in any case
-warning-terrain-area-uncovered = { $model } has no tile for { $percent } % of the map area; there the terrain is missing, so no contours, hillshade or slope
+warning-terrain-area-uncovered = { $model } has no heights for { $percent } % of the map area (sea, abroad or a gap in the data); there are no contours, hillshade or slope there
 warning-terrain-general-model = { $percent } % of the map area has no LiDAR HD terrain model; the heights there come from the general elevation model of IGN, which may be coarser
 warning-terrain-coarse-source = The terrain model of Spain has a cell size of 5 m (IGN, from PNOA-LiDAR); contours, hillshade and slope are coarser than from a 1 m model, and small banks, knolls and pits are lost
 warning-terrain-coarse-osni = the heights of Northern Ireland come from the OSNI 50 m DTM, with one height every 50 m; contours, hillshade and slope show only the broad shape of the ground, and banks, knolls, pits and small hills are lost
@@ -325,8 +325,7 @@ error-layer-not-made = { $layer } is not made yet; run { $step ->
        *[derive] freemapper derive or run (MCP: start_pipeline)
     }
 warning-ocad-no-background = { $error }; the OCAD map gets no background from it
-warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
-warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-terrain-kept = kept the 2 m terrain stored on { $fetched }
 warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
 warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback
@@ -349,5 +348,4 @@ warning-paper-frames-left-out = { $count ->
     } closer to the map area on the area page
 
 warning-cnig-catalogue = Could not read the CNIG file list for { $product } ({ $reason })
-warning-cnig-raster = Could not use the local CNIG { $product } files ({ $reason })
 warning-cnig-manual-tiles = Optional finer elevation data can be downloaded in your browser ({ $megabytes } MB). See { $path } for the files and where to put them

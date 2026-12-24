@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Public CNIG catalogue entries for raster files a person can download in their browser.
+//! The 2 m elevation files of the CNIG a person can download in their browser: the entries of the
+//! public catalogue, and the files at hand. What a run reads is decided by the files in the
+//! folders alone; the catalogue only says which ones are missing.
 
 use std::path::{Path, PathBuf};
 
@@ -9,13 +11,19 @@ use freemapper_adapter_api::error::{AdapterError, FetchError, TERRAIN_TILES_MD};
 use freemapper_adapter_api::fetch::Fetcher;
 use freemapper_adapter_api::rasters::ManualRasterFile;
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
-use freemapper_sources::float_tiff::decode_float_tiff_from;
-use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::warp::{Resample, sample};
+use freemapper_sources::float_tiff::{decode_float_tiff_from, tiff_grid};
+use freemapper_sources::raster::Raster;
+
+use crate::rasters::{box_in_crs, boxes_intersect};
 
 pub(crate) const HOST: &str = "centrodedescargas.cnig.es";
 const FILES: &str = "https://centrodedescargas.cnig.es/CentroDescargas/archivosTotalesSerieVisor";
-const SOURCE_CELL_M: f64 = 2.0;
+/// The folder in the project that 0.36.0 and 0.37.0 also named; files there still serve.
+const FORMER_DIR: &str = "data/second-coverage";
+/// The list those versions wrote beside `terrain-tiles.md`.
+pub(crate) const FORMER_LIST: &str = "second-coverage-tiles.md";
+/// A power of two, so that a size exactly at the tolerance is exact in a float.
+const CELL_TOLERANCE_M: f64 = 1.0 / 64.0;
 const DETAIL: &str = "https://centrodedescargas.cnig.es/CentroDescargas/detalleArchivo?sec=";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,11 +64,12 @@ fn cell<'a>(row: &'a str, label: &str) -> Option<&'a str> {
 }
 
 pub(crate) fn parse_catalogue(html: &str, product: Product) -> Vec<Tile> {
-    let prefix = format!("{}-ETRS89-", product.code());
+    // The peninsula and the Balearic Islands, and the Canary Islands.
+    let prefixes = ["ETRS89", "REGCAN95"].map(|frame| format!("{}-{frame}-", product.code()));
     html.split("</tr>")
         .filter_map(|row| {
             let name = cell(row, "data-th=\"Nombre\"")?;
-            if !name.starts_with(&prefix)
+            if !prefixes.iter().any(|prefix| name.starts_with(prefix))
                 || !name.to_ascii_lowercase().ends_with(".tif")
                 || !name
                     .bytes()
@@ -116,9 +125,6 @@ pub(crate) fn catalogue(
     crs: Crs,
     product: Product,
 ) -> Result<Vec<Tile>, FetchError> {
-    if crs == Crs::Utm28 {
-        return Ok(Vec::new());
-    }
     let Some(geometry) = search_polygon(bbox, crs) else {
         return Ok(Vec::new());
     };
@@ -140,33 +146,83 @@ fn folder(cache: &CacheDir, product: Product) -> PathBuf {
     cache.provider_dir("spain").join(product.folder())
 }
 
-/// The catalogue and browser download can use different separators and letter case.
-fn tile_path(folder: &Path, name: &str) -> Option<PathBuf> {
-    let exact = folder.join(name);
-    if exact.is_file() {
-        return Some(exact);
-    }
-    let normalize = |name: &str| name.replace('_', "-").to_ascii_lowercase();
-    let expected = normalize(name);
-    std::fs::read_dir(folder)
-        .ok()?
-        .filter_map(Result::ok)
-        .filter(|entry| {
-            entry
-                .file_name()
-                .to_str()
-                .is_some_and(|name| normalize(name) == expected)
-        })
-        .map(|entry| entry.path())
-        .filter(|path| path.is_file())
-        .min()
+/// The catalogue and the browser download can use different separators and letter case.
+fn normalized(name: &str) -> String {
+    name.replace('_', "-").to_ascii_lowercase()
 }
 
-pub(crate) fn missing(cache: &CacheDir, product: Product, tiles: &[Tile]) -> Vec<ManualRasterFile> {
+/// The zone in a [`normalized`] file name. The metres of REGCAN95 / UTM 28 agree with those of
+/// ETRS89 / UTM 28 to well under a metre.
+fn tile_crs(normalized: &str) -> Option<Crs> {
+    let mut parts = normalized.split('-').skip(1);
+    match (parts.next()?, parts.next()?) {
+        ("regcan95", "h28" | "hu28") => Some(Crs::Utm28),
+        ("etrs89", "h29" | "hu29") => Some(Crs::Utm29),
+        ("etrs89", "h30" | "hu30") => Some(Crs::Utm30),
+        ("etrs89", "h31" | "hu31") => Some(Crs::Utm31),
+        _ => None,
+    }
+}
+
+/// A file of a product at hand.
+#[derive(Debug, PartialEq)]
+pub(crate) struct LocalTile {
+    /// The [`normalized`] name.
+    name: String,
+    pub path: PathBuf,
+    pub crs: Crs,
+}
+
+/// The files of `product` in the cache and in the former folder of the project `root`, by name;
+/// a file in both counts once, from the cache.
+pub(crate) fn local_tiles(
+    cache: &CacheDir,
+    root: Option<&Path>,
+    product: Product,
+) -> Vec<LocalTile> {
+    let former = root.map(|root| root.join(FORMER_DIR).join(product.folder()));
+    let prefix = format!("{}-", product.folder());
+    let mut tiles: Vec<LocalTile> = Vec::new();
+    for folder in std::iter::once(folder(cache, product)).chain(former) {
+        let mut paths: Vec<PathBuf> = std::fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .filter(|path| path.is_file())
+            .collect();
+        paths.sort();
+        for path in paths {
+            let Some(name) = path.file_name().and_then(|n| n.to_str()).map(normalized) else {
+                continue;
+            };
+            if name.starts_with(&prefix)
+                && name.ends_with(".tif")
+                && let Some(crs) = tile_crs(&name)
+                && tiles.iter().all(|tile| tile.name != name)
+            {
+                tiles.push(LocalTile { name, path, crs });
+            }
+        }
+    }
+    tiles.sort_by(|a, b| a.name.cmp(&b.name));
+    tiles
+}
+
+/// The files of the catalogue that are not at hand.
+pub(crate) fn missing(
+    cache: &CacheDir,
+    product: Product,
+    tiles: &[Tile],
+    local: &[LocalTile],
+) -> Vec<ManualRasterFile> {
     let folder = folder(cache, product);
     tiles
         .iter()
-        .filter(|tile| tile_path(&folder, &tile.name).is_none())
+        .filter(|tile| {
+            let name = normalized(&tile.name);
+            local.iter().all(|local| local.name != name)
+        })
         .map(|tile| ManualRasterFile {
             name: tile.name.clone(),
             page: tile.page.clone(),
@@ -176,73 +232,30 @@ pub(crate) fn missing(cache: &CacheDir, product: Product, tiles: &[Tile]) -> Vec
         .collect()
 }
 
-fn tile_crs(name: &str) -> Option<Crs> {
-    let zone = name.split('-').nth(2)?;
-    match zone {
-        "H29" | "HU29" => Some(Crs::Utm29),
-        "H30" | "HU30" => Some(Crs::Utm30),
-        "H31" | "HU31" => Some(Crs::Utm31),
-        _ => None,
-    }
+fn is_two_metre_cell(pixel_size: f64) -> bool {
+    (pixel_size - 2.0).abs() <= CELL_TOLERANCE_M
 }
 
-/// Read complete 2 m coverage into the map grid, one file at a time.
-pub(crate) fn raster(
-    cache: &CacheDir,
-    product: Product,
-    tiles: &[Tile],
+/// The heights of `tile` when it lies under `bbox` (in `crs`). The cache holds the sheets of every
+/// map, so the grid is read first and the pixels only of a sheet that counts.
+pub(crate) fn read_tile(
+    tile: &LocalTile,
     bbox: &BoundingBox,
     crs: Crs,
-) -> Result<Option<Raster<f32>>, AdapterError> {
-    let folder = folder(cache, product);
-    let Some(paths) = tiles
-        .iter()
-        .map(|tile| tile_path(&folder, &tile.name))
-        .collect::<Option<Vec<_>>>()
-    else {
-        return Ok(None);
+) -> Result<Option<Raster<f32>>, String> {
+    let open = || {
+        std::fs::File::open(&tile.path)
+            .map(std::io::BufReader::new)
+            .map_err(|error| error.to_string())
     };
-    if paths.is_empty() {
+    let grid = tiff_grid(open()?)?;
+    if !box_in_crs(bbox, crs, tile.crs).is_some_and(|b| boxes_intersect(&b, &grid.bounds())) {
         return Ok(None);
     }
-    let grid = GridSpec::covering(bbox, 1.0);
-    let mut result = Raster::filled(grid, f32::NAN);
-    for (tile, path) in tiles.iter().zip(paths) {
-        let invalid = |message| {
-            AdapterError::Io(
-                path.clone(),
-                std::io::Error::new(std::io::ErrorKind::InvalidData, message),
-            )
-        };
-        let zone = tile_crs(&tile.name).ok_or_else(|| invalid("unknown UTM zone".to_owned()))?;
-        let file =
-            std::fs::File::open(&path).map_err(|error| AdapterError::Io(path.clone(), error))?;
-        let source = decode_float_tiff_from(std::io::BufReader::new(file)).map_err(invalid)?;
-        if (source.grid.pixel_size - SOURCE_CELL_M).abs() > 0.001 {
-            return Err(invalid(format!("expected {SOURCE_CELL_M} m pixels")));
-        }
-        let bounds = source.grid.bounds();
-        for row in 0..grid.height {
-            for col in 0..grid.width {
-                if result.get(col, row).is_finite() {
-                    continue;
-                }
-                let at = ProjectedPoint {
-                    easting: grid.west + (f64::from(col) + 0.5) * grid.pixel_size,
-                    northing: grid.north - (f64::from(row) + 0.5) * grid.pixel_size,
-                };
-                if let Some(p) = zone.reproject(crs, at)
-                    && (bounds.min_e..bounds.max_e).contains(&p.easting)
-                    && (bounds.min_n..bounds.max_n).contains(&p.northing)
-                    && let Some(z) = sample(&source, p.easting, p.northing, Resample::Bilinear)
-                    && z.is_finite()
-                {
-                    result.set(col, row, z);
-                }
-            }
-        }
+    if !is_two_metre_cell(grid.pixel_size) {
+        return Err(format!("{} m pixels instead of 2 m", grid.pixel_size));
     }
-    Ok(result.data.iter().all(|z| z.is_finite()).then_some(result))
+    decode_float_tiff_from(open()?).map(Some)
 }
 
 pub(crate) fn write_list(root: &Path, missing: &[ManualRasterFile]) -> Result<(), AdapterError> {
@@ -329,19 +342,75 @@ mod tests {
     }
 
     #[test]
+    fn the_catalogue_names_the_files_of_the_canary_islands() {
+        let html = r#"<tr><td data-th="Nombre"><div>MDS02-REGCAN95-H28-PM-2-1089-3.TIF</div></td><td data-th="Tamaño&nbsp;(MB)"><div>9.5</div></td><td><a href="./detalleArchivo?sec=7">Detalles</a></td></tr>"#;
+        assert_eq!(parse_catalogue(html, Product::Surface).len(), 1);
+        assert_eq!(parse_catalogue(html, Product::Terrain).len(), 0);
+    }
+
+    #[test]
     fn products_keep_separate_cache_folders_and_tile_names_select_their_utm_zone() {
         assert_eq!(Product::Terrain.folder(), "mdt02");
         assert_eq!(Product::Surface.folder(), "mds02");
         for (name, expected) in [
             ("MDT02-ETRS89-H29-0483.TIF", Some(Crs::Utm29)),
             ("MDT02-ETRS89-HU29-0483.TIF", Some(Crs::Utm29)),
-            ("MDT02-ETRS89-H30-0483.TIF", Some(Crs::Utm30)),
+            ("MDS02_ETRS89_H30_PM-2_0483-1.tif", Some(Crs::Utm30)),
             ("MDT02-ETRS89-HU30-0483.TIF", Some(Crs::Utm30)),
             ("MDT02-ETRS89-H31-0483.TIF", Some(Crs::Utm31)),
             ("MDT02-ETRS89-HU31-0483.TIF", Some(Crs::Utm31)),
+            ("MDT02-REGCAN95-HU28-1089-3-COB2.TIF", Some(Crs::Utm28)),
+            ("MDS02-REGCAN95-H28-PM-2-1089-3.TIF", Some(Crs::Utm28)),
             ("MDT02-ETRS89-HU32-0483.TIF", None),
+            ("MDT02-WGS84-0483-1-COB2.TIF", None),
         ] {
-            assert_eq!(tile_crs(name), expected, "{name}");
+            assert_eq!(tile_crs(&normalized(name)), expected, "{name}");
         }
+    }
+
+    #[test]
+    fn the_files_at_hand_are_those_of_the_product_and_each_counts_once_from_the_cache() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let project = scratch.path().join("project");
+        let in_cache = folder(&cache, Product::Terrain);
+        let former = project.join(FORMER_DIR).join("mdt02");
+        for (folder, name) in [
+            (&in_cache, "MDT02_ETRS89_HU30_0483-1-COB2.tif"),
+            (&in_cache, "MDT02-ETRS89-HU30-0483-3-COB2.TIF.part"),
+            (&in_cache, "MDT02-WGS84-0483-1-COB2.TIF"),
+            (&in_cache, "MDS02-ETRS89-H30-PM-2-0483-1.TIF"),
+            (&former, "MDT02-ETRS89-HU30-0483-1-COB2.TIF"),
+            (&former, "MDT02-ETRS89-HU30-0482-4-COB2.TIF"),
+        ] {
+            std::fs::create_dir_all(folder).unwrap();
+            std::fs::write(folder.join(name), b"x").unwrap();
+        }
+        let paths = |root| -> Vec<PathBuf> {
+            local_tiles(&cache, root, Product::Terrain)
+                .into_iter()
+                .map(|tile| tile.path)
+                .collect()
+        };
+        assert_eq!(
+            paths(Some(&project)),
+            [
+                former.join("MDT02-ETRS89-HU30-0482-4-COB2.TIF"),
+                in_cache.join("MDT02_ETRS89_HU30_0483-1-COB2.tif"),
+            ]
+        );
+        assert_eq!(
+            paths(None),
+            [in_cache.join("MDT02_ETRS89_HU30_0483-1-COB2.tif")]
+        );
+    }
+
+    #[test]
+    fn the_cell_size_limit_holds_at_its_edge() {
+        assert!(is_two_metre_cell(2.0));
+        assert!(is_two_metre_cell(2.0 + CELL_TOLERANCE_M));
+        assert!(is_two_metre_cell(2.0 - CELL_TOLERANCE_M));
+        assert!(!is_two_metre_cell(2.0 + 2.0 * CELL_TOLERANCE_M));
+        assert!(!is_two_metre_cell(2.0 - 2.0 * CELL_TOLERANCE_M));
     }
 }

@@ -20,10 +20,10 @@ use freemapper_adapter_api::rasters::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
-use freemapper_sources::float_tiff::{decode_float_tiff, require_stored, write_float_raster};
+use freemapper_sources::float_tiff::{decode_float_tiff, require_stored};
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::fetch_area_heights;
+use freemapper_sources::raster_fetch::{fetch_area_heights, write_heights};
 
 /// The id of the provider.
 pub const PROVIDER: &str = "kartverket";
@@ -257,13 +257,12 @@ pub fn fetch_model(
         require_stored(out, &area, model.label())?;
         return Ok(HeightModel::default());
     }
-    write_float_raster(
+    write_heights(
         &read_model(fetcher, model, crs, bbox)?,
         root,
         out,
         model.source(),
-    )?;
-    Ok(HeightModel::default())
+    )
 }
 
 /// The rasters of Kartverket: requested for the area and stored in the project folder.
@@ -668,16 +667,13 @@ pub(crate) mod tests {
         }
     }
 
-    #[test]
-    fn the_backend_stores_both_models_and_no_orthophoto() {
+    /// One fetch of the area with `dtm` as the answer for the terrain.
+    fn fetched(dtm: Vec<u8>) -> (TestProject, Vec<Note>, tempfile::TempDir) {
         use freemapper_adapter_api::cache::CacheDir;
         use freemapper_adapter_api::registry::Registry;
         use freemapper_adapter_api::testing::MapFetcher;
         let fetcher = MapFetcher::default();
-        fetcher.insert(
-            &coverage_url(Model::Dtm, Crs::Utm32, &grid(100)),
-            OSLO_DTM.to_vec(),
-        );
+        fetcher.insert(&coverage_url(Model::Dtm, Crs::Utm32, &grid(100)), dtm);
         fetcher.insert(
             &coverage_url(Model::Dsm, Crs::Utm32, &grid(100)),
             OSLO_DOM.to_vec(),
@@ -707,7 +703,37 @@ pub(crate) mod tests {
         KartverketRasters::new()
             .fetch(&mut env, &mut project, &area())
             .unwrap();
+        (project, notes, dir)
+    }
+
+    #[test]
+    fn the_backend_stores_both_models_and_no_orthophoto() {
+        let (project, notes, _dir) = fetched(OSLO_DTM.to_vec());
         assert!(project.terrain.is_some() && project.surface.is_some());
         assert!(project.orthophoto.is_none());
+        assert!(
+            notes.iter().all(|n| !n.id().starts_with("warning-")),
+            "{notes:?}"
+        );
+    }
+
+    /// The coast, or land no laser has seen: the map is made, and the run says how much of it
+    /// has no heights.
+    #[test]
+    fn a_terrain_with_gaps_is_stored_with_a_warning_that_names_the_share() {
+        let mut dtm = decode_float_tiff(OSLO_DTM).unwrap();
+        for y in 0..25 {
+            for x in 0..100 {
+                dtm.set(x, y, -32767.0);
+            }
+        }
+        let bytes = freemapper_sources::float_tiff::encode_float_geotiff(&dtm).unwrap();
+        let (project, notes, _dir) = fetched(bytes);
+        assert!(project.terrain.is_some());
+        let warning = notes
+            .iter()
+            .find(|n| n.id() == "warning-terrain-area-uncovered")
+            .unwrap_or_else(|| panic!("{notes:?}"));
+        assert!(format!("{warning:?}").contains("25.0"), "{warning:?}");
     }
 }

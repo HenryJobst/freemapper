@@ -1095,6 +1095,7 @@ pub fn fetch_model_with(
         unresolved: session.unresolved,
         unresolved_empty,
         warnings: session.warnings,
+        ..HeightModel::default()
     })
 }
 
@@ -1714,6 +1715,7 @@ mod tests {
                 date: Some("2023-02-28".to_string()),
                 unresolved: Vec::new(),
                 unresolved_empty: Vec::new(),
+                uncovered_permille: 0,
                 warnings: Vec::new(),
             }
         );

@@ -27,3 +27,13 @@ one GeoPackage per municipality (about 13 MB zipped for Stockholm).
 - A person who has not ordered the two products sees two warnings per online fetch.
 - A photo of 0.16 m can show people and vehicles. Publishing a map with it is the decision of the person who
   publishes it, under the terms they accepted in Geotorget.
+
+## Addendum 2026-12-24: the files of a municipality are renewed
+
+The zip files of Byggnad and Marktäcke were downloaded once and never again, and an answer that was no zip file
+stayed in the cache. The name in the cache now ends with the day the catalogue entry was changed (`updated`, else
+`datetime`): `byggnad_kn0183_20261218.zip`. A newer day downloads the file again and removes the older one. On
+2026-12-24 all 290 entries of both products had the same day, so Lantmäteriet makes the whole set anew; the files
+have 13 MB (Marktäcke) and 3 MB (Byggnad) in the median, 193 MB at most. When the newer file cannot be downloaded,
+the older one is used with `warning-tile-cached-older`. A download is kept only when it opens as a zip file, and a
+file whose content cannot be read is removed, so the next run downloads it again. Offline reads what is there.

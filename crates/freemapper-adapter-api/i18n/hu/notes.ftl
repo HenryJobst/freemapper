@@ -11,7 +11,7 @@ warning-no-terrain = ennek a területnek még nincs domborzatmodellje; a térké
 warning-tlbg-heights-down = Türingia letöltési kiszolgálója (geoportal.geoportal-th.de) a magassági adatok helyett karbantartási oldalt mutat
 warning-tlbg-heights-unread = Türingia letöltési kiszolgálója újra adja a magassági adatokat, de a freemapper még nem tudja beolvasni a csempéket; jelezze itt: https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = Türingia letöltési kiszolgálója nem válaszol ({ $error }); az ottani térképnek így is nincsenek magassági adatai
-warning-terrain-area-uncovered = A(z) { $model } a térképterület { $percent } %-ához nem tartalmaz csempét; ott hiányzik a domborzat, így nincsenek szintvonalak, domborzatárnyékolás és lejtés
+warning-terrain-area-uncovered = A(z) { $model } a térképterület { $percent } %-ához nem tartalmaz magasságot (tenger, külföld vagy adathiány); ott nincsenek szintvonalak, domborzatárnyékolás és lejtés
 warning-terrain-general-model = A térképterület { $percent } %-án nincs LiDAR HD domborzatmodell; ott a magasságok az IGN általános magassági modelljéből származnak, amely durvább lehet
 warning-terrain-coarse-source = Spanyolország terepmodelljének cellamérete 5 m (IGN, PNOA-LiDAR-ból); a szintvonalak, a domborzatárnyékolás és a lejtés durvábbak, mint egy 1 m-es modellből, és az apró rézsűk, dombok és gödrök elvesznek
 warning-terrain-coarse-osni = Észak-Írország magasságai az OSNI 50 m DTM-ből származnak, 50 méterenként egy magassággal; a szintvonalak, a domborzatárnyékolás és a lejtés csak a terep durva formáját mutatják, a rézsűk, dombocskák, gödrök és kis dombok elvesznek
@@ -338,11 +338,9 @@ warning-ocad-no-paper-frames = az OCAD-kiindulópontnak még nincsenek papírker
 warning-paper-frames-left-out = a templates/paper-frame.omap fájlból kihagyott papírkeretek: { $count }; egy OOM-térképhez túl messze vannak a térképtől; húzza őket közelebb a térképterülethez a területoldalon
 
 warning-cnig-catalogue = Nem sikerült beolvasni a CNIG { $product } fájllistáját ({ $reason })
-warning-cnig-raster = A CNIG { $product } helyi fájljai nem használhatók ({ $reason })
 warning-cnig-manual-tiles = A részletesebb magassági adatok böngészőben tölthetők le ({ $megabytes } MB). A fájlok és a célmappák itt találhatók: { $path }
 # English fallback for PNOA second-coverage notices.
-warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
-warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-terrain-kept = a(z) { $fetched } napon tárolt 2 m-es domborzatmodell marad
 warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
 warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

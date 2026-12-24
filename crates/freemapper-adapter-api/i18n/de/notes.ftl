@@ -9,7 +9,7 @@ warning-no-terrain = Für diese Region gibt es noch kein Geländemodell; die Kar
 warning-tlbg-heights-down = Der Download-Server von Thüringen (geoportal.geoportal-th.de) zeigt statt der Höhendaten eine Wartungsseite
 warning-tlbg-heights-unread = Der Download-Server von Thüringen liefert seine Höhendaten wieder, aber freemapper kann die Kacheln noch nicht lesen; melden Sie es unter https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = Der Download-Server von Thüringen antwortet nicht ({ $error }); eine Karte dort hat ohnehin keine Höhendaten
-warning-terrain-area-uncovered = { $model } hat für { $percent } % des Kartengebiets keine Kachel; dort fehlt das Gelände, also gibt es dort keine Höhenlinien, Schummerung oder Neigung
+warning-terrain-area-uncovered = { $model } hat für { $percent } % des Kartengebiets keine Höhen (Meer, Ausland oder Datenlücke); dort gibt es keine Höhenlinien, Schummerung oder Neigung
 warning-terrain-general-model = { $percent } % des Kartengebiets haben kein Geländemodell aus LiDAR HD; die Höhen dort kommen aus dem allgemeinen Höhenmodell des IGN, das gröber sein kann
 warning-terrain-coarse-source = Das Geländemodell Spaniens hat eine Zellgröße von 5 m (IGN, aus PNOA-LiDAR); Höhenlinien, Schummerung und Neigung sind gröber als aus einem 1-m-Modell, und kleine Böschungen, Kuppen und Gruben gehen verloren
 warning-terrain-coarse-osni = Die Höhen in Nordirland kommen aus dem OSNI 50 m DTM mit einer Höhe alle 50 m; Höhenlinien, Schummerung und Neigung zeigen nur die grobe Form des Geländes, und Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren
@@ -400,10 +400,8 @@ warning-paper-frames-left-out = { $count ->
     } auf der Gebietsseite näher an das Kartengebiet
 
 warning-cnig-catalogue = Die CNIG-Dateiliste für { $product } konnte nicht gelesen werden ({ $reason })
-warning-cnig-raster = Die lokalen CNIG-Dateien für { $product } konnten nicht gelesen werden ({ $reason })
 warning-cnig-manual-tiles = Feinere Höhendaten können Sie bei Bedarf im Browser herunterladen ({ $megabytes } MB). Dateien und Zielordner stehen in { $path }
-warning-spain-second-coverage-links = PNOA-Dateien der zweiten Abdeckung liegen im Kartengebiet; das IGN-Portal verlangt eine manuelle CAPTCHA-Bestätigung. Offizielle Links: { $path }
-warning-spain-second-coverage-search = PNOA-Dateien der zweiten Abdeckung konnten nicht aufgelistet werden; die bisherige Geländequelle wird weiterverwendet: { $error }
+warning-spain-terrain-kept = das am { $fetched } gespeicherte 2-m-Gelände bleibt
 warning-spain-second-coverage-file = PNOA-Datei der zweiten Abdeckung { $filename } konnte nicht gelesen werden: { $error }
 warning-spain-terrain-fallback = { $percent } % des Geländerasters verwenden das IGN-5-m-Ersatzmodell, weil dort keine gültige MDT02-Zelle vorlag
 progress-spain-second-coverage-used = lokale PNOA-MDT02-Daten aus { $count } Kachel(n) verwendet; das IGN-5-m-Modell füllt fehlende Höhen auf

@@ -20,10 +20,10 @@ use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterKind};
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
-use freemapper_sources::float_tiff::{require_stored, write_float_raster};
+use freemapper_sources::float_tiff::require_stored;
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto};
+use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto, write_heights};
 use freemapper_sources::stac::{self, StacItem};
 use freemapper_sources::tiff_range::{TiledTiff, read_blocks, read_layout};
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
@@ -404,10 +404,9 @@ pub fn fetch_model(
     )?);
     let (window, date) = read_window(fetcher, &items, res, &lv95, progress, model.source())?;
     let raster = warp_into_project(&window, grid, crs);
-    write_float_raster(&raster, root, out, model.source())?;
     Ok(HeightModel {
         date,
-        ..HeightModel::default()
+        ..write_heights(&raster, root, out, model.source())?
     })
 }
 

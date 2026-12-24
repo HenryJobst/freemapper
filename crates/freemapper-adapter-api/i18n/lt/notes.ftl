@@ -11,7 +11,7 @@ warning-no-terrain = šis regionas dar neturi reljefo modelio; žemėlapyje nėr
 warning-tlbg-heights-down = Tiuringijos atsisiuntimo serveris (geoportal.geoportal-th.de) vietoj aukščio duomenų rodo priežiūros puslapį
 warning-tlbg-heights-unread = Tiuringijos atsisiuntimo serveris vėl teikia aukščio duomenis, bet freemapper dar nemoka nuskaityti plytelių; praneškite apie tai adresu https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = Tiuringijos atsisiuntimo serveris neatsako ({ $error }); ten esantis žemėlapis bet kuriuo atveju neturi aukščio duomenų
-warning-terrain-area-uncovered = { $model } neturi plytelės { $percent } % žemėlapio ploto; ten trūksta reljefo, todėl nėra horizontalių, šešėliavimo ar nuolydžio
+warning-terrain-area-uncovered = { $model } neturi aukščių { $percent } % žemėlapio ploto (jūra, užsienis arba duomenų spraga); ten nėra horizontalių, šešėliavimo ar nuolydžio
 warning-terrain-general-model = { $percent } % žemėlapio ploto neturi LiDAR HD reljefo modelio; ten aukščiai imami iš bendrojo IGN aukščių modelio, kuris gali būti grubesnis
 warning-terrain-coarse-source = Ispanijos reljefo modelio langelio dydis yra 5 m (IGN, iš PNOA-LiDAR); izolinijos, šešėliuotas reljefas ir nuolydis yra grubesni nei iš 1 m modelio, o maži šlaitai, kauburėliai ir duobės dingsta
 warning-terrain-coarse-osni = Šiaurės Airijos aukščiai paimti iš OSNI 50 m DTM, kuriame yra vienas aukštis kas 50 m; izolinijos, šešėliuotas reljefas ir nuolydis rodo tik bendrą reljefo formą, o šlaitai, kauburėliai, duobės ir nedideli kalneliai prarandami
@@ -412,11 +412,9 @@ warning-ocad-no-paper-frames = OCAD pradinis projektas dar neturi popieriaus rė
 warning-paper-frames-left-out = iš templates/paper-frame.omap praleisti popieriaus rėmeliai: { $count }; OOM žemėlapiui jie yra per toli nuo žemėlapio; ploto puslapyje patraukite juos arčiau žemėlapio ploto
 
 warning-cnig-catalogue = Nepavyko perskaityti CNIG produkto { $product } failų sąrašo ({ $reason })
-warning-cnig-raster = Nepavyko panaudoti vietinių CNIG produkto { $product } failų ({ $reason })
 warning-cnig-manual-tiles = Tikslesnius aukščio duomenis galima atsisiųsti naršyklėje ({ $megabytes } MB). Failai ir paskirties aplankai nurodyti { $path }
 # English fallback for PNOA second-coverage notices.
-warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
-warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-terrain-kept = paliekamas { $fetched } išsaugotas 2 m reljefo modelis
 warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
 warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback

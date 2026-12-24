@@ -11,7 +11,7 @@ warning-no-terrain = denne regionen har ennå ingen terrengmodell; kartet har in
 warning-tlbg-heights-down = nedlastingsverten for Thüringen (geoportal.geoportal-th.de) viser en vedlikeholdsside i stedet for høydedata
 warning-tlbg-heights-unread = nedlastingsverten for Thüringen leverer høydedataene igjen, men freemapper kan ennå ikke lese flisene; meld fra på https://github.com/HenryJobst/freemapper/issues
 warning-tlbg-heights-unreachable = nedlastingsverten for Thüringen svarer ikke ({ $error }); et kart der har uansett ingen høydedata
-warning-terrain-area-uncovered = { $model } har ingen rute for { $percent } % av kartområdet; terrenget mangler der, så det finnes ingen høydekurver, skyggerelieff eller helning
+warning-terrain-area-uncovered = { $model } har ingen høyder for { $percent } % av kartområdet (hav, utland eller hull i dataene); der finnes det ingen høydekurver, skyggerelieff eller helning
 warning-terrain-general-model = { $percent } % av kartområdet har ingen terrengmodell fra LiDAR HD; høydene der kommer fra IGNs generelle høydemodell, som kan være grovere
 warning-terrain-coarse-source = Terrengmodellen for Spania har en cellestørrelse på 5 m (IGN, fra PNOA-LiDAR); høydekurver, skyggerelieff og helning er grovere enn fra en 1 m-modell, og små skråninger, knauser og groper går tapt
 warning-terrain-coarse-osni = høydene i Nord-Irland kommer fra OSNI 50 m DTM med én høyde for hver 50 m; høydekurver, skyggerelieff og helning viser bare terrengets grove form, og skråninger, knauser, groper og små åser går tapt
@@ -342,11 +342,9 @@ warning-ocad-no-paper-frames = OCAD-startpunktet har ennå ingen papirrammer; de
 warning-paper-frames-left-out = papirrammer utelatt fra templates/paper-frame.omap: { $count }; de ligger for langt fra kartet for et OOM-kart; flytt dem nærmere kartområdet på områdesiden
 
 warning-cnig-catalogue = Kunne ikke lese CNIGs filliste for { $product } ({ $reason })
-warning-cnig-raster = Kunne ikke bruke de lokale CNIG-filene for { $product } ({ $reason })
 warning-cnig-manual-tiles = Mer detaljerte høydedata kan lastes ned i nettleseren ({ $megabytes } MB). Se filene og målmappene i { $path }
 # English fallback for PNOA second-coverage notices.
-warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
-warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-terrain-kept = beholdt 2 m-terrenget som ble lagret { $fetched }
 warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
 warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback
