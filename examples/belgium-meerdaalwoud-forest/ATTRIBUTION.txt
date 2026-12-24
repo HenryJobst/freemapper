@@ -1,4 +1,4 @@
 © OpenStreetMap contributors, ODbL
-Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek), 2026-12-23
+Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen, 2026-12-24
 
 Created with freemapper – https://github.com/HenryJobst/freemapper
