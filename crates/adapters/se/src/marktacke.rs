@@ -10,6 +10,7 @@ use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
 use crate::account;
+use chrono::NaiveDate;
 use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
@@ -143,32 +144,127 @@ fn zips(
         // plain name, so a message about it means something to a person.
         let given = asset.href.rsplit('/').next().unwrap_or_default();
         let plain = given.strip_suffix(".zip").is_some_and(is_name);
-        let path = dir.join(if plain {
-            given.to_string()
-        } else {
-            format!("{}.zip", item.id)
+        let stem = match given.strip_suffix(".zip") {
+            Some(stem) if plain => stem,
+            _ => &item.id,
+        };
+        // The day of the catalogue entry is part of the name, so a file published again is
+        // downloaded again.
+        let day = published(&item);
+        let path = dir.join(match day {
+            Some(day) => format!("{stem}_{}.zip", day.format("%Y%m%d")),
+            None => format!("{stem}.zip"),
         });
         if !path.exists() {
             (env.progress)(freemapper_adapter_api::note!(
                 "progress-downloading",
                 url = &asset.href
             ));
-            std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
-            let part = path.with_extension("part");
-            let result = env
-                .fetcher
-                .download_to(&asset.href, &part, MAX_ZIP_BYTES, env.progress)
-                .and_then(|()| {
-                    std::fs::rename(&part, &path).map_err(|e| FetchError::Io(path.clone(), e))
-                });
-            if let Err(error) = result {
-                let _ = std::fs::remove_file(&part);
-                return Err(account::refusal(&asset.href, order, error).into());
+            let older = older_copies(dir, stem, &path);
+            match download(env, &asset.href, &path) {
+                Ok(()) => {
+                    for copy in older {
+                        let _ = std::fs::remove_file(copy);
+                    }
+                }
+                Err(FetchError::Cancelled) => return Err(FetchError::Cancelled.into()),
+                Err(error) => match older.into_iter().next_back() {
+                    Some(copy) => {
+                        let of = copy
+                            .file_stem()
+                            .and_then(|name| day_in(name.to_str()?, stem));
+                        (env.progress)(freemapper_adapter_api::note!(
+                            "warning-tile-cached-older",
+                            product = order,
+                            tile = stem,
+                            published = of.map_or("?".to_string(), |day| day.to_string()),
+                            newer = day.map_or("?".to_string(), |day| day.to_string())
+                        ));
+                        found.push(copy);
+                        continue;
+                    }
+                    None => return Err(account::refusal(&asset.href, order, error).into()),
+                },
             }
         }
         found.push(path);
     }
     Ok(found)
+}
+
+/// The day the catalogue entry was last changed.
+fn published(item: &stac::StacItem) -> Option<NaiveDate> {
+    let updated = item.properties.get("updated").and_then(Json::as_str);
+    let day = updated.or(item.datetime.as_deref())?.get(..10)?;
+    NaiveDate::parse_from_str(day, "%Y-%m-%d").ok()
+}
+
+/// The day in the file name `name` (without its extension) of the municipality `stem`.
+fn day_in(name: &str, stem: &str) -> Option<NaiveDate> {
+    let day = name.strip_prefix(stem)?.strip_prefix('_')?;
+    NaiveDate::parse_from_str(day, "%Y%m%d").ok()
+}
+
+/// The other files of the municipality `stem` in `dir`, the oldest first: those of another day,
+/// and the one without a day that freemapper wrote up to version 0.35.
+fn older_copies(dir: &Path, stem: &str, path: &Path) -> Vec<PathBuf> {
+    let mut copies: Vec<PathBuf> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|copy| {
+            let name = copy.file_stem().and_then(|name| name.to_str());
+            copy != path
+                && copy.extension().is_some_and(|e| e == "zip")
+                && name.is_some_and(|name| name == stem || day_in(name, stem).is_some())
+        })
+        .collect();
+    copies.sort_by_key(|copy| copy.file_stem().map(|name| name.to_os_string()));
+    copies
+}
+
+/// Downloads the zip file at `url` to `path`, through a part file. An answer that is no zip file,
+/// a maintenance page for example, is an error and leaves nothing behind.
+fn download(env: &mut AdapterEnv<'_>, url: &str, path: &Path) -> Result<(), FetchError> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
+    }
+    let part = path.with_extension("part");
+    let result = env
+        .fetcher
+        .download_to(url, &part, MAX_ZIP_BYTES, env.progress)
+        .and_then(|()| {
+            let file = std::fs::File::open(&part).map_err(|e| FetchError::Io(part.clone(), e))?;
+            zip::ZipArchive::new(file).map_err(|e| FetchError::CorruptArchive {
+                url: url.to_string(),
+                message: e.to_string(),
+            })?;
+            std::fs::rename(&part, path).map_err(|e| FetchError::Io(path.to_path_buf(), e))
+        });
+    if result.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    result
+}
+
+/// Hands the GeoPackage in the zip file at `zip` and the name of the file to `read`. A file whose
+/// content cannot be read is removed, so that the next run downloads it again.
+fn read_zip(
+    zip: &Path,
+    read: impl FnOnce(&[u8], &str) -> Result<(), FetchError>,
+) -> Result<(), FetchError> {
+    let name = zip
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    geopackage_of(zip)
+        .and_then(|bytes| read(&bytes, &name))
+        .inspect_err(|error| {
+            if matches!(error, FetchError::CorruptArchive { .. }) {
+                let _ = std::fs::remove_file(zip);
+            }
+        })
 }
 
 /// The GeoPackage inside the zip file at `zip`.
@@ -381,12 +477,9 @@ impl AlkisSource for MarktackeSource {
         let clip = area.bbox_for(Crs::Utm33);
         let (mut seen, mut features) = (HashSet::new(), Vec::new());
         for zip in zips(env, self, (BUILDINGS, BUILDINGS_ORDER), area, &dir)? {
-            let name = zip
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            let bytes = geopackage_of(&zip)?;
-            read_buildings(&bytes, &name, &clip, &mut seen, &mut features)?;
+            read_zip(&zip, |bytes, name| {
+                read_buildings(bytes, name, &clip, &mut seen, &mut features)
+            })?;
         }
         Ok(AlkisPart {
             features,
@@ -404,20 +497,17 @@ impl AlkisSource for MarktackeSource {
         let clip = area.bbox_for(Crs::Utm33);
         let (mut seen, mut unknown, mut features) = (HashSet::new(), HashSet::new(), Vec::new());
         for zip in zips(env, self, (&self.collection, ORDER), area, &dir)? {
-            let name = zip
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            let bytes = geopackage_of(&zip)?;
-            read(
-                &bytes,
-                &name,
-                &clip,
-                &classes,
-                &mut seen,
-                &mut unknown,
-                &mut features,
-            )?;
+            read_zip(&zip, |bytes, name| {
+                read(
+                    bytes,
+                    name,
+                    &clip,
+                    &classes,
+                    &mut seen,
+                    &mut unknown,
+                    &mut features,
+                )
+            })?;
         }
         let mut unknown: Vec<String> = unknown.into_iter().collect();
         unknown.sort();
@@ -440,7 +530,6 @@ impl AlkisSource for MarktackeSource {
 mod tests {
     use std::io::Write as _;
 
-    use chrono::NaiveDate;
     use freemapper_adapter_api::alkis::{AlkisSource, FetchArea};
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::env::AdapterEnv;
@@ -801,6 +890,99 @@ mod tests {
         assert!(by_oid(&offline, "id-forest").is_some());
     }
 
+    /// The catalogue with the municipality 0183 as of `date`.
+    fn dated(fetcher: &MapFetcher, date: &str) {
+        let text = String::from_utf8(answer(&[("0183", ZIP_0183)])).unwrap();
+        let properties = format!(r#""properties":{{"updated":"{date}T23:14:18.168000Z"}}"#);
+        fetcher.insert_prefix(
+            &format!("{STAC}/search?collections=marktacke"),
+            text.replace(r#""properties":{}"#, &properties).into_bytes(),
+        );
+    }
+
+    fn zip_names(cache: &CacheDir) -> Vec<String> {
+        let dir = cache.provider_dir(PROVIDER).join("marktacke");
+        let mut names: Vec<String> = std::fs::read_dir(dir)
+            .map(|entries| {
+                entries
+                    .map(|e| e.unwrap().file_name().into_string().unwrap())
+                    .collect()
+            })
+            .unwrap_or_default();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn a_newer_date_in_the_catalogue_replaces_the_cached_file() {
+        let fetcher = served(&[("0183", ZIP_0183)]);
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        // The file of a version that put no date in the name.
+        land_use(&fetcher, &cache, FetchMode::Online).0.unwrap();
+        assert_eq!(zip_names(&cache), ["marktacke_kn0183.zip"]);
+        for date in ["2026-12-11", "2026-12-18", "2026-12-18"] {
+            dated(&fetcher, date);
+            land_use(&fetcher, &cache, FetchMode::Online).0.unwrap();
+        }
+        assert_eq!(zip_names(&cache), ["marktacke_kn0183_20261218.zip"]);
+        let downloads = fetcher.log.borrow();
+        assert_eq!(downloads.iter().filter(|u| u.ends_with(".zip")).count(), 3);
+        let offline = land_use(&MapFetcher::default(), &cache, FetchMode::Offline);
+        assert!(by_oid(&offline.0.unwrap(), "id-forest").is_some());
+    }
+
+    #[test]
+    fn a_page_in_place_of_the_zip_is_not_kept() {
+        let fetcher = served(&[("0183", ZIP_0183)]);
+        fetcher.insert(ZIP_0183, b"<html>maintenance</html>".to_vec());
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let error = land_use(&fetcher, &cache, FetchMode::Online).0.unwrap_err();
+        assert!(
+            error.to_string().contains("marktacke_kn0183.zip"),
+            "{error}"
+        );
+        assert!(zip_names(&cache).is_empty());
+        fetcher.insert(ZIP_0183, zipped("marktacke_kn0183.gpkg", &gpkg()));
+        land_use(&fetcher, &cache, FetchMode::Online).0.unwrap();
+    }
+
+    #[test]
+    fn a_cached_file_that_cannot_be_read_is_downloaded_again() {
+        for broken in [
+            b"<html>maintenance</html>".to_vec(),
+            zipped("marktacke_kn0183.gpkg", b"no table"),
+        ] {
+            let fetcher = served(&[("0183", ZIP_0183)]);
+            let scratch = tempfile::tempdir().unwrap();
+            let cache = CacheDir::new(scratch.path().join("cache"));
+            let dir = cache.provider_dir(PROVIDER).join("marktacke");
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("marktacke_kn0183.zip"), broken).unwrap();
+            assert!(land_use(&fetcher, &cache, FetchMode::Online).0.is_err());
+            land_use(&fetcher, &cache, FetchMode::Online).0.unwrap();
+        }
+    }
+
+    #[test]
+    fn a_failed_update_keeps_the_older_file_and_says_so() {
+        let fetcher = served(&[("0183", ZIP_0183)]);
+        dated(&fetcher, "2026-12-11");
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        land_use(&fetcher, &cache, FetchMode::Online).0.unwrap();
+        dated(&fetcher, "2026-12-18");
+        fetcher.insert(ZIP_0183, b"<html>maintenance</html>".to_vec());
+        let (part, lines) = land_use(&fetcher, &cache, FetchMode::Online);
+        assert!(by_oid(&part.unwrap(), "id-forest").is_some());
+        assert!(
+            lines.contains(&"warning-tile-cached-older".to_string()),
+            "{lines:?}"
+        );
+        assert_eq!(zip_names(&cache), ["marktacke_kn0183_20261211.zip"]);
+    }
+
     const ZIP_BUILDINGS: &str = "https://dl.example.org/byggnadsverk/byggnad_kn0183.zip";
 
     fn buildings_served() -> MapFetcher {
@@ -849,6 +1031,22 @@ mod tests {
         assert_eq!(ids, ["id-house", "id-shed"]);
         assert_eq!(part.features[0]["properties"]["gebnutzbez"], "Gebäude");
         assert_eq!(part.features[0]["geometry"]["type"], "Polygon");
+    }
+
+    #[test]
+    fn a_broken_building_file_is_downloaded_again() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let dir = cache.provider_dir(PROVIDER).join(BUILDINGS_CACHE);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("byggnad_kn0183.zip"),
+            zipped("byggnad_kn0183.gpkg", b"no table"),
+        )
+        .unwrap();
+        let fetcher = buildings_served();
+        assert!(buildings(&fetcher, &cache).is_err());
+        buildings(&fetcher, &cache).unwrap();
     }
 
     #[test]

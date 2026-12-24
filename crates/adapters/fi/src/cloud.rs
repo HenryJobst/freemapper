@@ -248,6 +248,15 @@ fn cached_tile(dir: &Path, sheet: &str) -> Option<PointCloudTile> {
     })
 }
 
+/// Whether the file at `path` starts as every LAS or LAZ file does; a maintenance page does not.
+fn starts_as_las(path: &Path) -> bool {
+    use std::io::Read as _;
+    let mut start = [0; 4];
+    std::fs::File::open(path)
+        .and_then(|mut file| file.read_exact(&mut start))
+        .is_ok_and(|()| &start == b"LASF")
+}
+
 /// Downloads `offer` into `dir` through a part file that is gone afterwards, whatever came of it.
 fn download(
     env: &mut AdapterEnv<'_>,
@@ -260,7 +269,12 @@ fn download(
     let result = env
         .fetcher
         .download_to(&offer.url, &part, MAX_LAZ_BYTES, env.progress)
-        .and_then(|()| std::fs::rename(&part, &path).map_err(|e| FetchError::Io(path.clone(), e)));
+        .and_then(|()| {
+            if !starts_as_las(&part) {
+                return Err(refused(&offer.url, "the answer is no point cloud"));
+            }
+            std::fs::rename(&part, &path).map_err(|e| FetchError::Io(path.clone(), e))
+        });
     let _ = std::fs::remove_file(&part);
     result?;
     if let Some(day) = offer.published {
@@ -659,6 +673,22 @@ mod tests {
             .map(|d| d.filter_map(Result::ok).collect())
             .unwrap_or_default();
         assert!(left.is_empty(), "{left:?}");
+    }
+
+    #[test]
+    fn a_page_in_place_of_a_sheet_is_not_kept() {
+        let scratch = tempfile::tempdir().unwrap();
+        let fetcher = served("successful", &result("L4134C1"));
+        fetcher.0.insert(FILE, b"<html>".to_vec());
+        let (tiles, notes) = fetch_with(&fetcher, FetchMode::Online, scratch.path());
+        assert!(tiles.unwrap().is_empty());
+        assert!(
+            notes.contains(&"warning-point-cloud-unavailable-skipped".to_string()),
+            "{notes:?}"
+        );
+        fetcher.0.insert(FILE, b"LASF".to_vec());
+        let (tiles, _) = fetch_with(&fetcher, FetchMode::Online, scratch.path());
+        assert_eq!(tiles.unwrap().len(), 1);
     }
 
     #[test]

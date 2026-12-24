@@ -37,3 +37,9 @@ The vegetation candidates and forest maps need classified laser points. The Nati
 - The area of a forest map costs about 5 MB per km² once; the estimate counts the sheets.
 - There is still no nDSM, because the survey publishes no surface model; a later stage could derive a canopy height
   from the same points.
+
+## Addendum 2026-12-24: a page is not kept as a sheet
+
+A sheet is kept only when it starts as a LAS file does (`LASF`); before, a maintenance page with status 200 stayed in
+the cache as `<sheet>.laz`. A cached sheet is not renewed: only a new job tells the day of the scan, a scan is
+years apart from the next, and the credit names its day.
