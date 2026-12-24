@@ -9,6 +9,7 @@ use geo::{BooleanOps as _, BoundingRect as _, Distance as _, Euclidean, Length a
 use serde::Deserialize;
 
 use crate::build::control_sites::CONTROL_KEY;
+use crate::build::line_join::TOUCH_M;
 use crate::crs::{LatLon, ProjectedPoint};
 use crate::georef::{GeorefError, Georeferencing};
 use crate::measure::{PaperMm, SymbolMm, SymbolScale};
@@ -503,7 +504,59 @@ pub fn osm_objects(
         &joined
     };
     let sport = symbol_sport(symbol_set);
-    for feature in features {
+    let projected_line =
+        |points: &[LatLon]| geo_types::LineString(points.iter().map(projected).collect());
+    let leaves_clip = |line: &geo_types::LineString<f64>| {
+        clip.is_some_and(|clip| {
+            line.coords().any(|c| {
+                c.x < clip.min().x || c.x > clip.max().x || c.y < clip.min().y || c.y > clip.max().y
+            })
+        })
+    };
+    // What of a line lies inside the clip.
+    let inside = |line: geo_types::LineString<f64>| -> Vec<geo_types::LineString<f64>> {
+        match clip.filter(|_| leaves_clip(&line)) {
+            Some(clip) => {
+                clip.to_polygon()
+                    .clip(&geo_types::MultiLineString(vec![line]), false)
+                    .0
+            }
+            None => vec![line],
+        }
+    };
+    // The pieces of the lines whose symbol has a minimum length in the norm. It holds for the
+    // whole line on the map: OSM starts a new way at every bridge.
+    let limited: Vec<LimitedPiece> = features
+        .iter()
+        .enumerate()
+        .filter_map(|(feature, f)| match &f.geometry {
+            OsmGeometry::Line(points) => {
+                let found = rules.symbol_for_sport(&f.tags, &f.geometry, kind, sport)?;
+                let min = norm_min_line_mm(&found.code).filter(|_| found.draw == Draw::Line)?;
+                let min_m = min.metres(scale);
+                Some(
+                    inside(projected_line(points))
+                        .into_iter()
+                        .map(move |line| LimitedPiece {
+                            feature,
+                            code: found.code.clone(),
+                            min_m,
+                            line,
+                        }),
+                )
+            }
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    let mut too_short: HashMap<usize, Vec<bool>> = HashMap::new();
+    for (piece, run) in limited.iter().zip(run_lengths(&limited)) {
+        too_short
+            .entry(piece.feature)
+            .or_default()
+            .push(run < piece.min_m);
+    }
+    for (index, feature) in features.iter().enumerate() {
         let Some(found) = rules
             .symbol_for_sport(&feature.tags, &feature.geometry, kind, sport)
             .filter(|found| found.target == target)
@@ -532,33 +585,19 @@ pub fn osm_objects(
         if distance > buffer_m {
             continue;
         }
-        // The norm's minimum length of the line symbol, if it sets one the rules must keep.
-        let norm_min = norm_min_line_mm(&found.code).map(|mm| mm.metres(scale));
+        let too_short = too_short.get(&index);
         let pieces = match (&feature.geometry, found.draw) {
-            (OsmGeometry::Line(points), Draw::Line)
-                if norm_min.is_some_and(|min| {
-                    Euclidean.length(&geo_types::LineString(
-                        points.iter().map(projected).collect(),
-                    )) < min
-                }) =>
+            (OsmGeometry::Line(_), Draw::Line)
+                if too_short.is_some_and(|pieces| pieces.iter().all(|short| *short)) =>
             {
                 continue;
             }
-            (OsmGeometry::Line(points), Draw::Line)
-                if clip.is_some_and(|clip| {
-                    points.iter().map(projected).any(|c| {
-                        c.x < clip.min().x
-                            || c.x > clip.max().x
-                            || c.y < clip.min().y
-                            || c.y > clip.max().y
-                    })
-                }) =>
-            {
-                let clip = clip.expect("checked in the guard").to_polygon();
-                let line = geo_types::LineString(points.iter().map(projected).collect());
+            (OsmGeometry::Line(points), Draw::Line) if leaves_clip(&projected_line(points)) => {
                 let mut pieces = Vec::new();
-                for piece in clip.clip(&geo_types::MultiLineString(vec![line]), false) {
-                    if Euclidean.length(&piece) < min_length.max(norm_min.unwrap_or(0.0)) {
+                for (at, piece) in inside(projected_line(points)).into_iter().enumerate() {
+                    if Euclidean.length(&piece) < min_length
+                        || too_short.is_some_and(|pieces| pieces[at])
+                    {
                         continue;
                     }
                     let coords = piece
@@ -778,7 +817,8 @@ fn polygon_coords(
 
 /// The minimum length on paper (mm) that ISSprOM 4.5 sets for a line symbol of the OSM rules:
 /// 509.1 railway 4 mm, 510 and 511 power lines 3.75 mm, 528 prominent line feature 2.2 mm, 529
-/// prominent uncrossable line feature 3 mm. A shorter line is not drawn.
+/// prominent uncrossable line feature 3 mm. A shorter line is not drawn unless it continues in others
+/// ([`run_lengths`]): the norm means an isolated one.
 fn norm_min_line_mm(code: &str) -> Option<SymbolMm> {
     let mm = match code {
         "509.1" => 4.0,
@@ -788,6 +828,57 @@ fn norm_min_line_mm(code: &str) -> Option<SymbolMm> {
         _ => return None,
     };
     Some(SymbolMm(mm))
+}
+
+/// A piece of a line inside the map whose symbol has a minimum length ([`norm_min_line_mm`]).
+struct LimitedPiece {
+    /// The index of its feature.
+    feature: usize,
+    code: String,
+    /// The minimum length in metres on the ground.
+    min_m: f64,
+    line: geo_types::LineString<f64>,
+}
+
+/// Per piece, the length in metres of the whole line it belongs to: the pieces of one symbol
+/// that an end of one joins to another, at its end or along it.
+fn run_lengths(pieces: &[LimitedPiece]) -> Vec<f64> {
+    let boxes: Vec<_> = pieces.iter().map(|p| p.line.bounding_rect()).collect();
+    let apart = |a: usize, b: usize| match (boxes[a], boxes[b]) {
+        (Some(a), Some(b)) => {
+            a.min().x > b.max().x + TOUCH_M
+                || b.min().x > a.max().x + TOUCH_M
+                || a.min().y > b.max().y + TOUCH_M
+                || b.min().y > a.max().y + TOUCH_M
+        }
+        _ => true,
+    };
+    let ends_on = |a: usize, b: usize| {
+        let ends = &pieces[a].line.0;
+        [ends.first(), ends.last()]
+            .into_iter()
+            .flatten()
+            .any(|c| Euclidean.distance(&geo_types::Point::from(*c), &pieces[b].line) <= TOUCH_M)
+    };
+    // Every piece starts as a line of its own; pieces that meet take one number.
+    let mut run: Vec<usize> = (0..pieces.len()).collect();
+    for a in 0..pieces.len() {
+        for b in 0..a {
+            if run[a] != run[b]
+                && pieces[a].code == pieces[b].code
+                && !apart(a, b)
+                && (ends_on(a, b) || ends_on(b, a))
+            {
+                let (from, to) = (run[a], run[b]);
+                run.iter_mut().filter(|r| **r == from).for_each(|r| *r = to);
+            }
+        }
+    }
+    let mut lengths = vec![0.0; pieces.len()];
+    for (piece, run) in pieces.iter().zip(&run) {
+        lengths[*run] += Euclidean.length(&piece.line);
+    }
+    run.iter().map(|run| lengths[*run]).collect()
 }
 
 /// The symbol of the control sites ([`control_kind`]): 531 prominent man-made feature, x.
@@ -3434,6 +3525,58 @@ mod tests {
         };
         assert_eq!(kept(15.0), 0);
         assert_eq!(kept(17.0), 1);
+    }
+
+    /// The norm's minimum length holds for an isolated line: OSM cuts one track into ways at
+    /// every bridge, and such a piece is no line of its own.
+    #[test]
+    fn a_short_piece_of_a_longer_railway_stays() {
+        let north = |m: f64| at(m / 111_195.0, 0.0);
+        // The railways from one of the metres to the next, one way each; 16 m is the minimum.
+        let kept = |ways: &[&[f64]]| {
+            let ways: Vec<OsmFeature> = ways
+                .iter()
+                .map(|way| {
+                    let points = way.iter().copied().map(north).collect();
+                    line("w", &[("railway", "rail")], points)
+                })
+                .collect();
+            objects_of(&ways, MapKind::Sprint, Target::Map).0.len()
+        };
+        assert_eq!(kept(&[&[-50.0, 0.0], &[0.0, 12.0], &[12.0, 50.0]]), 3);
+        // Short pieces count together: 14 m are too short, 21 m are not.
+        assert_eq!(kept(&[&[0.0, 7.0], &[7.0, 14.0]]), 0);
+        assert_eq!(kept(&[&[0.0, 7.0], &[14.0, 21.0], &[7.0, 14.0]]), 3);
+        // A gap of 1 m is a gap.
+        assert_eq!(kept(&[&[0.0, 12.0], &[13.0, 50.0]]), 1);
+        // The map ends 80 m from its centre. What a way has inside goes with the next one, but
+        // what lies outside does not count.
+        assert_eq!(kept(&[&[-120.0, -68.0], &[-68.0, 0.0]]), 2);
+        assert_eq!(kept(&[&[-120.0, -68.0]]), 0);
+        assert_eq!(kept(&[&[-68.0, -72.0], &[-120.0, -72.0]]), 0);
+    }
+
+    #[test]
+    fn a_short_siding_stays_at_its_railway_but_not_at_a_power_line() {
+        let siding = line(
+            "w1",
+            &[("railway", "rail")],
+            vec![at(0.0, 0.0), at(0.0, 0.00015)],
+        );
+        // The siding, 10 m long, leaves the other line at a vertex in its middle.
+        let through = vec![at(-0.0005, 0.0), at(0.0, 0.0), at(0.0005, 0.0)];
+        let kept = |other: (&str, &str)| {
+            let other = line("w2", &[other], through.clone());
+            let features = [siding.clone(), other];
+            let (found, set) = objects_of(&features, MapKind::Sprint, Target::Map);
+            let railway = set.id_for_code("509.1");
+            found
+                .iter()
+                .filter(|o| Some(o.symbol_id) == railway)
+                .count()
+        };
+        assert_eq!(kept(("railway", "rail")), 2);
+        assert_eq!(kept(("power", "line")), 0);
     }
 
     #[test]

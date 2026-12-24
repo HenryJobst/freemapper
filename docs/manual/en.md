@@ -826,7 +826,7 @@ freemapper run dammheide --training
   `--contour-interval 2.5` on `init`, `derive` or `run`, in the field "Contour interval" on the area page, or as
   `contour_interval_m = 2.5` in `freemapper.toml`; `auto` ("automatic" on the page) gives the choice back. For a
   finished map then run `freemapper run <folder> --force` (or `derive` and `export --force`). The margin names the
-  interval ("Äquidistanz 2,5 m"). When it is not the default, `derive` also writes it into `freemapper.toml` as
+  interval ("Contour interval 2.5 m"; "Äquidistanz 2,5 m" in a German map). When it is not the default, `derive` also writes it into `freemapper.toml` as
   `[contours] interval_m`, where freemapper-print reads it.
 - **Cliffs** from OpenStreetMap are generalized (ADR 0126): in rock country OSM has them cliff by cliff, more than
   2000 at the Bastei. freemapper reads each cliff on the terrain model: how high the rock stands above its slope and
@@ -1222,7 +1222,13 @@ contributors.*
 The map PDF holds only what the OOM map holds: buildings, areas, water, the walkable area on sprint maps and the
 north lines, plus the title, the scale number, the contour interval, the data credits and the freemapper credit
 line. The scale bar is missing because German orienteering maps usually have none. If you want it, add
-`--pdf-scale-bar`; the number "Maßstab 1:4000" is always in the title block.
+`--pdf-scale-bar`; the number "Scale 1:4000" ("Maßstab 1:4000" in a German map) is always in the title block.
+
+**Language of the margin.** The texts on the margin of the map (scale line, credit lines of OpenStreetMap and freemapper) are
+German or English. `init` takes the language of the program (`--lang`, `FREEMAPPER_LANG`, system language: German for German,
+English for every other), or the one you pass with `--map-language de|en` (also on `derive` and `run`). It is saved in
+`freemapper.toml` as `map_language`; a project without the key stays German. After a change, `export --force` writes the
+margin anew. The credit lines of the data sources are not translated.
 
 **Source lines on the PDF.** The sources with their licences sit under the title block. freemapper prints up to five
 lines as they are (`--pdf-sources auto`, the default). A longer list, for example nine lines in Berlin, is shortened

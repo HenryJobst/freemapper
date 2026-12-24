@@ -21,7 +21,7 @@ use crate::build::candidates::Rules;
 use crate::build::canopy::{CanopyInput, canopy_objects};
 use crate::build::content::ContentSettings;
 use crate::build::open_land::{BASE_PART, walkable_base};
-use crate::build::peripheral::{PaperRect, PeripheralInfo, info_block, is_scale_bar};
+use crate::build::peripheral::{MapLanguage, PaperRect, PeripheralInfo, info_block, is_scale_bar};
 use crate::build::points::{GENERALIZATION_SOURCE, HIDDEN_KEY};
 use crate::build::source_block;
 use crate::build::stairs::NAS_STAIR_LAYER;
@@ -513,6 +513,9 @@ pub struct ProjectFile {
     /// relief (`derive::contours::contour_interval_for`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contour_interval_m: Option<f64>,
+    /// Language of the texts on the map margin (scale line, credit lines); German without it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub map_language: Option<MapLanguage>,
     /// Slope angle in degrees from which a patch of the terrain counts as steep when `derive`
     /// looks for earth banks and cliffs; without it the default of about 27° holds
     /// (`derive::landforms::steep_gradient`, ADR 0198).
@@ -1031,6 +1034,7 @@ pub fn init_project_for_sport(
         map_area: area.to_geojson_value(),
         title: title.as_deref().and_then(clean_title),
         contour_interval_m: None,
+        map_language: None,
         steep_slope_deg: None,
         face_slope_deg: None,
         green_thresholds_pct: None,
@@ -1228,6 +1232,21 @@ pub fn set_contour_interval(
     check_folders(dir, &WRITTEN_FOLDERS)?;
     if project.contour_interval_m != interval_m {
         project.contour_interval_m = interval_m;
+        project.save(dir)?;
+    }
+    Ok(project)
+}
+
+/// Sets the language of the map margin in the project of `dir`; `None` gives back the default,
+/// German. The next export writes the margin in it.
+pub fn set_map_language(
+    dir: &Path,
+    language: Option<MapLanguage>,
+) -> Result<ProjectFile, ProjectError> {
+    let mut project = ProjectFile::load(dir)?;
+    check_folders(dir, &WRITTEN_FOLDERS)?;
+    if project.map_language != language {
+        project.map_language = language;
         project.save(dir)?;
     }
     Ok(project)
@@ -3595,6 +3614,13 @@ fn check_template(image: &Path, bbox: &BoundingBox) -> Result<(), ProjectError> 
 pub(crate) const OSM_ATTRIBUTION: &str = "© OpenStreetMap contributors, ODbL";
 /// [`OSM_ATTRIBUTION`] for the German peripheral information.
 const OSM_ATTRIBUTION_DE: &str = "© OpenStreetMap-Mitwirkende, ODbL";
+/// The credit lines of the map margin in `language`: OpenStreetMap first, freemapper last.
+fn margin_credits(language: MapLanguage) -> (&'static str, &'static str) {
+    match language {
+        MapLanguage::De => (OSM_ATTRIBUTION_DE, FREEMAPPER_CREDIT_DE),
+        MapLanguage::En => (OSM_ATTRIBUTION, FREEMAPPER_CREDIT),
+    }
+}
 /// [`FREEMAPPER_CREDIT`] for the German peripheral information.
 const FREEMAPPER_CREDIT_DE: &str =
     concat!("Erstellt mit freemapper – ", env!("CARGO_PKG_REPOSITORY"));
@@ -3807,6 +3833,7 @@ pub mod golden {
             provider: None,
             title: None,
             contour_interval_m: None,
+            map_language: None,
             steep_slope_deg: None,
             face_slope_deg: None,
             green_thresholds_pct: None,
@@ -6733,6 +6760,7 @@ mod tests {
             provider: Some(providers::LGB),
             title: Some("Clara-Zetkin-Schule".to_string()),
             contour_interval_m: None,
+            map_language: None,
             steep_slope_deg: None,
             face_slope_deg: None,
             green_thresholds_pct: None,
@@ -8631,6 +8659,21 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             FREEMAPPER_CREDIT_DE.to_string(),
         ];
         assert_eq!(pdf_attribution(&short, &content, PdfSources::Auto), short);
+        // A sheet without the credit line gets the German one; an English one stays as it is.
+        let bare = vec!["© Quelle".to_string()];
+        assert_eq!(
+            pdf_attribution(&bare, &content, PdfSources::Full),
+            ["© Quelle", FREEMAPPER_CREDIT_DE]
+        );
+        let english = vec!["© Source".to_string(), FREEMAPPER_CREDIT.to_string()];
+        assert_eq!(
+            pdf_attribution(&english, &content, PdfSources::Full),
+            english
+        );
+        assert_eq!(
+            pdf_attribution(&english, &content, PdfSources::CreditOnly),
+            [FREEMAPPER_CREDIT]
+        );
     }
 
     #[test]
@@ -14637,6 +14680,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 max_y: 1,
             },
             info: PeripheralInfo {
+                language: MapLanguage::De,
                 title: String::new(),
                 scale_denominator: 1000,
                 contour_interval_m: Some(5.0),
@@ -14695,6 +14739,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 max_y: 1,
             },
             info: PeripheralInfo {
+                language: MapLanguage::De,
                 title: String::new(),
                 scale_denominator: 4000,
                 contour_interval_m: Some(5.0),
@@ -15860,6 +15905,24 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(fetches_tree_registers(MapKind::Sprint));
         assert!(fetches_tree_registers(MapKind::Schoolyard));
         assert!(!fetches_tree_registers(MapKind::Forest));
+    }
+
+    #[test]
+    fn the_map_language_is_saved_and_kept_out_of_a_default_project() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        assert_eq!(ProjectFile::load(dir.path()).unwrap().map_language, None);
+        set_map_language(dir.path(), Some(MapLanguage::En)).unwrap();
+        let loaded = ProjectFile::load(dir.path()).unwrap();
+        assert_eq!(loaded.map_language, Some(MapLanguage::En));
+        let text = std::fs::read_to_string(dir.path().join("freemapper.toml")).unwrap();
+        assert!(text.contains("map_language = \"en\""), "{text}");
+        let english = project_fingerprint(&loaded).unwrap();
+        set_map_language(dir.path(), None).unwrap();
+        let german = ProjectFile::load(dir.path()).unwrap();
+        assert_ne!(project_fingerprint(&german).unwrap(), english);
+        let text = std::fs::read_to_string(dir.path().join("freemapper.toml")).unwrap();
+        assert!(!text.contains("map_language"), "{text}");
     }
 
     #[test]
