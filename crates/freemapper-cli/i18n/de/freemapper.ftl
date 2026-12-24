@@ -52,7 +52,7 @@ cli-ocad-wrote = { $count ->
         [one] { $path } geschrieben (1 Objekt)
        *[other] { $path } geschrieben ({ $count } Objekte)
     }
-cli-ocad-left-out = Nicht in der OCAD-Karte: { $skipped } Objekte (kein Symbol für OCAD, keine Fläche oder außerhalb der Zeichenfläche von OCAD von ±2 m) und { $dropped } entartete Linienteile oder Löcher.
+cli-ocad-left-out = Nicht in den OCAD-Karten: { $skipped } Objekte (kein Symbol für OCAD, keine Fläche oder außerhalb der Zeichenfläche von OCAD von ±2 m) und { $dropped } entartete Linienteile oder Löcher.
 cli-ocad-load-symbols = Wählen Sie in OCAD Symbol > Farben und Symbole laden von … und nehmen Sie den offiziellen Symbolsatz{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -811,7 +811,7 @@ cli-summary-wrote-ocad = OCAD-Karte { $path } geschrieben ({ $count ->
     })
 cli-summary-kept-ocad = Die vorhandene OCAD-Karte { $path } bleibt (sie kann die Arbeit der Kartiererin oder des Kartierers enthalten; force ersetzt sie)
 cli-summary-ocad-old-candidates = Die OCAD-Karte nennt noch { $path } als Hintergrundkarte; dieser Lauf hat sie mit allen Kandidaten gefüllt. Die Kandidaten gibt es jetzt auch in acht Layern, je einer Datei (-candidates-*.ocd). Die OCAD-Karte führt sie nach einem Lauf mit force (die alte Karte bleibt als .ocd.bak erhalten), oder die Kartiererin oder der Kartierer fügt sie in OCAD als Hintergrundkarten hinzu.
-cli-summary-ocad-left-out = In der OCAD-Karte fehlen: { $skipped ->
+cli-summary-ocad-left-out = In den OCAD-Karten fehlen: { $skipped ->
         [one] 1 Objekt
        *[other] { $skipped } Objekte
     } und { $dropped ->
@@ -1030,8 +1030,7 @@ permits-osm-protect-class = Schutzklasse { $class }
 permits-quoted = „{ $text }“
 permits-osm-unnamed = ohne Namen
 permits-osm-operator = Betreiber laut OSM: { $operator }
-permits-osm-enclosing-gap = OpenStreetMap-Flächen, die das ganze Kartengebiet umschließen und keine Ecke darin haben, können hier fehlen, ebenso Schutzgebiete, die in OSM als Relation mit `type=boundary` erfasst sind. Die Angaben von BfN und VG250 sind davon nicht betroffen.
-permits-osm-enclosing-gap-short = OpenStreetMap-Flächen, die das ganze Kartengebiet umschließen und keine Ecke darin haben, können hier fehlen.
+permits-osm-boundary-gap = Schutzgebiete, die in OpenStreetMap als Relation mit `type=boundary` erfasst sind, können hier fehlen. Die Angaben von BfN und VG250 sind davon nicht betroffen.
 permits-operator-line = { $name } ({ $roles ->
         [operator] Betreiber
         [owner] Eigentümer

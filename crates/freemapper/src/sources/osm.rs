@@ -186,9 +186,9 @@ struct Relation {
     members: Vec<(i64, bool)>,
 }
 
-/// The tagged nodes inside `area`, the tagged ways with a node inside it and the multipolygon
-/// relations touching it, for which `wanted` holds. Ways and relations keep all their nodes, also
-/// those outside `area`. A relation takes the tags of the relation itself; its member ways need
+/// The tagged nodes inside `area`, the tagged ways that touch it or are an area round it and the
+/// multipolygon relations touching it, for which `wanted` holds. Ways and relations keep all
+/// their nodes, also those outside `area`. A relation takes the tags of the relation itself; its member ways need
 /// none. An outer way whose tags the relation repeats (old-style tagging) is left out, so the
 /// area is not drawn twice. Nodes come first, then ways and relations by id.
 pub fn read_extract(
@@ -339,7 +339,10 @@ pub(crate) fn read_extract_with_way_nodes(
             continue;
         }
         let points: Option<Vec<LatLon>> = refs.iter().map(|r| coords.get(r).copied()).collect();
-        if let Some(points) = points.filter(|p| touches(p, area)) {
+        let reaches = |points: &Vec<LatLon>| {
+            touches(points, area) || (is_area(points, &tags) && surrounds(points, area))
+        };
+        if let Some(points) = points.filter(reaches) {
             if extra_nodes.is_some() {
                 way_nodes.insert(id, refs);
             }
@@ -448,22 +451,42 @@ fn assemble_polygons(
 /// Whether a polygon has a vertex or segment in `area`, or contains it (a lake or forest
 /// around the whole area has no vertex there).
 fn touches_polygon(polygon: &OsmPolygon, area: &GeoBox) -> bool {
+    touches(&polygon.outer, area) || surrounds(&polygon.outer, area)
+}
+
+/// Whether the closed `ring`, which does not cross the edge of `area`, contains it.
+fn surrounds(ring: &[LatLon], area: &GeoBox) -> bool {
     use geo::Contains as _;
-    if touches(&polygon.outer, area) {
-        return true;
-    }
     let shape = geo_types::Polygon::new(
-        geo_types::LineString::from(
-            polygon
-                .outer
-                .iter()
-                .map(|p| (p.lon, p.lat))
-                .collect::<Vec<_>>(),
-        ),
+        geo_types::LineString::from(ring.iter().map(|p| (p.lon, p.lat)).collect::<Vec<_>>()),
         Vec::new(),
     );
     shape.contains(&geo_types::Point::new(area.min_lon, area.min_lat))
 }
+
+/// The keys that make a closed way an area.
+const AREA_KEYS: [&str; 10] = [
+    "amenity", "boundary", "building", "historic", "landuse", "leisure", "military", "natural",
+    "tourism", "water",
+];
+
+/// Whether a way is an area by its shape and its tags: a road or a fence round the map is closed
+/// too. `area=yes` and `area=no` decide where they are set.
+fn is_area(points: &[LatLon], tags: &[(String, String)]) -> bool {
+    let has = |key: &str| tags.iter().any(|(k, _)| k == key);
+    let closed = points.len() >= 4 && points.first() == points.last();
+    closed
+        && match tags.iter().find(|(k, _)| k == "area") {
+            Some((_, value)) => value == "yes",
+            None => {
+                !has("highway")
+                    && !has("railway")
+                    && !tags.iter().any(|(k, v)| k == "natural" && v == "coastline")
+                    && AREA_KEYS.into_iter().any(has)
+            }
+        }
+}
+
 /// Error converter naming the extract file.
 fn in_file<E: std::fmt::Display>(path: &Path) -> impl Fn(E) -> OsmError + '_ {
     move |e| osm_error(format!("{}: {e}", path.display()))
@@ -1808,6 +1831,43 @@ mod tests {
         assert_eq!(inside.len(), 1, "{inside:?}");
         // A box outside it finds nothing.
         assert!(read_relations(ways, relations, &square_box(0.02, 0.03)).is_empty());
+    }
+
+    /// A map inside a park has no vertex of the park and no edge across it; a road round the
+    /// map looks the same and is no area.
+    #[test]
+    fn a_closed_way_round_the_box_is_read_when_it_is_an_area() {
+        let found = |refs: &[i64], tags: &[(&str, &str)], min: f64, max: f64| {
+            read_relations(&[(10, refs, tags)], &[], &square_box(min, max)).len()
+        };
+        let ring = [1, 2, 3, 4, 1];
+        assert_eq!(found(&ring, &[("leisure", "park")], 0.002, 0.003), 1);
+        let square = [("highway", "pedestrian"), ("area", "yes")];
+        assert_eq!(found(&ring, &square, 0.002, 0.003), 1);
+        for road in [
+            &[("highway", "residential")][..],
+            &[("highway", "footway"), ("leisure", "park")],
+            &[("leisure", "park"), ("area", "no")],
+        ] {
+            assert_eq!(found(&ring, road, 0.002, 0.003), 0, "{road:?}");
+        }
+        // Not closed, or beside the box.
+        assert_eq!(
+            found(&[1, 2, 3, 4], &[("leisure", "park")], 0.002, 0.003),
+            0
+        );
+        assert_eq!(found(&ring, &[("leisure", "park")], 0.02, 0.03), 0);
+    }
+
+    #[test]
+    fn a_closed_coastline_or_railway_is_no_area() {
+        let p = |lat, lon| LatLon { lat, lon };
+        let ring = [p(0.0, 0.0), p(0.0, 1.0), p(1.0, 1.0), p(0.0, 0.0)];
+        let area = |t: &[(&str, &str)]| is_area(&ring, &sorted_tags(t.iter().copied()));
+        assert!(area(&[("natural", "wood")]));
+        assert!(!area(&[("natural", "coastline")]));
+        assert!(!area(&[("railway", "tram"), ("historic", "yes")]));
+        assert!(!area(&[("barrier", "fence")]));
     }
 
     #[test]

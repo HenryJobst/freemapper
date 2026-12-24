@@ -54,7 +54,7 @@ cli-ocad-wrote = { $count ->
         [few] Įrašyta { $path } ({ $count } objektai)
        *[other] Įrašyta { $path } ({ $count } objektų)
     }
-cli-ocad-left-out = OCAD žemėlapyje nėra: { $skipped } objektų (OCAD simbolio nėra, ploto nėra arba už OCAD piešimo ploto ±2 m) ir { $dropped } išsigimusių linijų dalių ar skylių.
+cli-ocad-left-out = OCAD žemėlapiuose nėra: { $skipped } objektų (OCAD simbolio nėra, ploto nėra arba už OCAD piešimo ploto ±2 m) ir { $dropped } išsigimusių linijų dalių ar skylių.
 cli-ocad-load-symbols = OCAD pasirinkite Symbol > Load Colors and Symbols From… ir nurodykite oficialų simbolių rinkinį{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -818,7 +818,7 @@ cli-summary-paper-frame-kept-map = Popieriaus rėmeliai įrašyti kaip šablonas
 cli-summary-wrote-ocad = Įrašytas OCAD žemėlapis { $path } ({ $count } objektų)
 cli-summary-kept-ocad = Paliktas esamas OCAD žemėlapis { $path } (jame gali būti kartografo darbo; force jį pakeičia)
 cli-summary-ocad-old-candidates = OCAD žemėlapis vis dar nurodo { $path } kaip fono žemėlapį; šis paleidimas jį užpildė visais kandidatais. Kandidatai dabar taip pat pateikiami aštuoniais sluoksniais, po vieną failą (-candidates-*.ocd). OCAD žemėlapis juos išvardija po paleidimo su force (senasis žemėlapis lieka kaip .ocd.bak), arba kartografas prideda juos OCAD kaip fono žemėlapius.
-cli-summary-ocad-left-out = OCAD žemėlapyje nėra: { $skipped } objektų ir { $dropped } išsigimusių dalių
+cli-summary-ocad-left-out = OCAD žemėlapiuose nėra: { $skipped } objektų ir { $dropped } išsigimusių dalių
 cli-summary-ocad-symbols = OCAD pasirinkite Symbol > Load Colors and Symbols From… ir nurodykite oficialų simbolių rinkinį{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -1031,8 +1031,7 @@ permits-osm-protect-class = apsaugos klasė { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = be pavadinimo
 permits-osm-operator = Valdytojas pagal OSM: { $operator }
-permits-osm-enclosing-gap = Čia gali trūkti OpenStreetMap plotų, kurie apima visą žemėlapio plotą be kampo jo viduje, taip pat saugomų teritorijų, OSM pažymėtų kaip santykis su `type=boundary`. BfN ir VG250 dalys to neliečia.
-permits-osm-enclosing-gap-short = Čia gali trūkti „OpenStreetMap“ plotų, kurie supa visą žemėlapio sritį, bet nė vienas jų kampas nėra joje.
+permits-osm-boundary-gap = Čia gali trūkti saugomų teritorijų, OpenStreetMap pažymėtų kaip ryšys su `type=boundary`. BfN ir VG250 dalims tai netaikoma.
 permits-operator-line = { $name } ({ $roles ->
         [operator] valdytojas
         [owner] savininkas

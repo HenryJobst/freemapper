@@ -54,7 +54,7 @@ cli-ocad-wrote = { $count ->
         [one] Ierakstīts { $path } ({ $count } objekts)
        *[other] Ierakstīts { $path } ({ $count } objekti)
     }
-cli-ocad-left-out = Izlaists no OCAD kartes: objekti { $skipped } (OCAD nav simbola, nav laukuma vai ārpus OCAD zīmēšanas apgabala ±2 m) un deģenerētas līniju daļas vai caurumi { $dropped }.
+cli-ocad-left-out = Izlaists no OCAD kartēm: objekti { $skipped } (OCAD nav simbola, nav laukuma vai ārpus OCAD zīmēšanas apgabala ±2 m) un deģenerētas līniju daļas vai caurumi { $dropped }.
 cli-ocad-load-symbols = OCAD izvēlieties Symbol > Load Colors and Symbols From… un norādiet oficiālo simbolu kopu{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -815,7 +815,7 @@ cli-summary-paper-frame-kept-map = Papīra rāmji ierakstīti kā veidne templat
 cli-summary-wrote-ocad = Ierakstīta OCAD karte { $path } (objekti: { $count })
 cli-summary-kept-ocad = Atstāta esošā OCAD karte { $path } (tajā var būt kartētāja darbs; force to aizstāj)
 cli-summary-ocad-old-candidates = OCAD karte joprojām norāda { $path } kā fona karti; šajā palaišanā tā tika aizpildīta ar visiem kandidātiem. Kandidāti tagad ir arī astoņos slāņos, katrs savā failā (-candidates-*.ocd). OCAD karte tos uzskaita pēc palaišanas ar force (vecā karte paliek kā .ocd.bak), vai arī kartētājs pievieno tos OCAD kā fona kartes.
-cli-summary-ocad-left-out = Izlaists no OCAD kartes: objekti { $skipped } un deģenerētas daļas { $dropped }
+cli-summary-ocad-left-out = Izlaists no OCAD kartēm: objekti { $skipped } un deģenerētas daļas { $dropped }
 cli-summary-ocad-symbols = OCAD izvēlieties Symbol > Load Colors and Symbols From… un norādiet oficiālo simbolu kopu{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -1020,8 +1020,7 @@ permits-osm-protect-class = aizsardzības klase { $class }
 permits-quoted = „{ $text }“
 permits-osm-unnamed = bez nosaukuma
 permits-osm-operator = Apsaimniekotājs pēc OSM: { $operator }
-permits-osm-enclosing-gap = OpenStreetMap teritorijas, kas ietver visu kartes apgabalu bez stūra tā iekšienē, šeit var trūkt, tāpat kā aizsargājamās teritorijas, kas OSM kartētas kā relācija ar `type=boundary`. BfN un VG250 daļas tas neskar.
-permits-osm-enclosing-gap-short = Šeit var trūkt OpenStreetMap laukumu, kas ieskauj visu kartes apgabalu, bet kuru stūris neatrodas tajā.
+permits-osm-boundary-gap = Šeit var trūkt aizsargājamo teritoriju, kas OpenStreetMap kartētas kā relācija ar `type=boundary`. BfN un VG250 daļas tas neskar.
 permits-operator-line = { $name } ({ $roles ->
         [operator] apsaimniekotājs
         [owner] īpašnieks

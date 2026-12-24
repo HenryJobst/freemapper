@@ -54,7 +54,7 @@ cli-ocad-wrote = { $count ->
         [few] Zapísaný súbor { $path } ({ $count } objekty)
        *[other] Zapísaný súbor { $path } ({ $count } objektov)
     }
-cli-ocad-left-out = Z mapy OCAD vynechané: { $skipped } objektov (pre OCAD bez symbolu, bez plochy alebo mimo kresliacej oblasti OCAD ±2 m) a { $dropped } degenerovaných častí čiar alebo otvorov.
+cli-ocad-left-out = Z máp OCAD vynechané: { $skipped } objektov (pre OCAD bez symbolu, bez plochy alebo mimo kresliacej oblasti OCAD ±2 m) a { $dropped } degenerovaných častí čiar alebo otvorov.
 cli-ocad-load-symbols = V OCAD zvoľ Symbol > Load Colors and Symbols From… a vyber oficiálnu sadu symbolov{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -816,7 +816,7 @@ cli-summary-paper-frame-kept-map = Papierové rámy sú zapísané ako podklad t
 cli-summary-wrote-ocad = Zapísaná mapa OCAD { $path } ({ $count } objektov)
 cli-summary-kept-ocad = Existujúca mapa OCAD { $path } zostala zachovaná (môže obsahovať prácu mapéra; force ju nahradí)
 cli-summary-ocad-old-candidates = Mapa OCAD stále uvádza { $path } ako podkladovú mapu; tento beh ju naplnil všetkými kandidátmi. Kandidáti teraz prichádzajú aj v ôsmich vrstvách, každá v jednom súbore (-candidates-*.ocd). Mapa OCAD ich uvedie po behu s force (stará mapa zostane ako .ocd.bak) alebo ich mapér pridá v OCAD ako podkladové mapy.
-cli-summary-ocad-left-out = Z mapy OCAD vynechané: { $skipped } objektov a { $dropped } degenerovaných častí
+cli-summary-ocad-left-out = Z máp OCAD vynechané: { $skipped } objektov a { $dropped } degenerovaných častí
 cli-summary-ocad-symbols = V OCAD zvoľ Symbol > Load Colors and Symbols From… a vyber oficiálnu sadu symbolov{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -1021,8 +1021,7 @@ permits-osm-protect-class = trieda ochrany { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = bez názvu
 permits-osm-operator = Prevádzkovateľ podľa OSM: { $operator }
-permits-osm-enclosing-gap = Plochy OpenStreetMap, ktoré obklopujú celú oblasť mapy bez rohu v nej, tu môžu chýbať, rovnako ako chránené územia mapované v OSM ako relácia s `type=boundary`. Časti z BfN a VG250 sa to netýka.
-permits-osm-enclosing-gap-short = Plochy OpenStreetMap, ktoré obklopujú celé územie mapy bez toho, aby v ňom ležal niektorý ich roh, tu môžu chýbať.
+permits-osm-boundary-gap = Chránené územia mapované v OpenStreetMap ako relácia s `type=boundary` tu môžu chýbať. Časti z BfN a VG250 sa to netýka.
 permits-operator-line = { $name } ({ $roles ->
         [operator] prevádzkovateľ
         [owner] vlastník

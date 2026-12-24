@@ -52,7 +52,7 @@ cli-ocad-wrote = { $count ->
         [one] Megírva: { $path } (1 objektum)
        *[other] Megírva: { $path } ({ $count } objektum)
     }
-cli-ocad-left-out = Kihagyva az OCAD-térképből: { $skipped } objektum (nincs hozzá OCAD-jel, nincs területe, vagy az OCAD ±2 m-es rajzterületén kívül van) és { $dropped } elfajult vonalrész vagy lyuk.
+cli-ocad-left-out = Kihagyva az OCAD-térképekből: { $skipped } objektum (nincs hozzá OCAD-jel, nincs területe, vagy az OCAD ±2 m-es rajzterületén kívül van) és { $dropped } elfajult vonalrész vagy lyuk.
 cli-ocad-load-symbols = Az OCAD-ban válassza a Symbol > Load Colors and Symbols From… menüpontot, és adja meg a hivatalos jelkulcsot{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -808,7 +808,7 @@ cli-summary-paper-frame-kept-map = A papírkeretek a templates/paper-frame.omap 
 cli-summary-wrote-ocad = Az OCAD-térkép megírva: { $path } ({ $count } objektum)
 cli-summary-kept-ocad = A meglévő OCAD-térkép megtartva: { $path } (tartalmazhatja a térképező munkáját; a force lecseréli)
 cli-summary-ocad-old-candidates = Az OCAD-térkép még a(z) { $path } fájlt nevezi meg háttértérképként; ez a futás minden jelölttel feltöltötte. A jelöltek mostantól nyolc rétegben is megvannak, rétegenként egy fájlban (-candidates-*.ocd). Az OCAD-térkép egy force beállítású futás után listázza őket (a régi térkép .ocd.bak néven marad), vagy a térképező maga adja hozzá őket az OCAD-ban háttértérképként.
-cli-summary-ocad-left-out = Kihagyva az OCAD-térképből: { $skipped } objektum és { $dropped } elfajult rész
+cli-summary-ocad-left-out = Kihagyva az OCAD-térképekből: { $skipped } objektum és { $dropped } elfajult rész
 cli-summary-ocad-symbols = Az OCAD-ban válassza a Symbol > Load Colors and Symbols From… menüpontot, és adja meg a hivatalos jelkulcsot{ $kind ->
         [forest] {" "}ISOM 2017-2
         [mtbo] {" "}ISMTBOM 2022
@@ -1013,8 +1013,7 @@ permits-osm-protect-class = protect class { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = név nélkül
 permits-osm-operator = Üzemeltető az OSM szerint: { $operator }
-permits-osm-enclosing-gap = Itt hiányozhatnak az olyan OpenStreetMap-területek, amelyek az egész térképterületet körbeveszik anélkül, hogy egy sarkuk benne lenne, valamint az OSM-ben `type=boundary` relációként térképezett védett területek. A BfN és a VG250 részei ezt nem érintik.
-permits-osm-enclosing-gap-short = Az OpenStreetMap azon területei, amelyek az egész térképterületet körülveszik, de egyetlen sarkuk sincs benne, itt hiányozhatnak.
+permits-osm-boundary-gap = Itt hiányozhatnak az OpenStreetMapben `type=boundary` relációként térképezett védett területek. A BfN és a VG250 részeit ez nem érinti.
 permits-operator-line = { $name } ({ $roles ->
         [operator] üzemeltető
         [owner] tulajdonos
