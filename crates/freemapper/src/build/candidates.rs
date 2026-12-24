@@ -486,6 +486,11 @@ pub fn osm_objects(
         };
         let distance = match &feature.geometry {
             OsmGeometry::Point(p) => Euclidean.distance(&geo_types::Point(projected(p)), map_area),
+            // The edge of an area round the whole map is far away.
+            OsmGeometry::Line(points) if found.draw == Draw::Area => Euclidean.distance(
+                &geo_types::Polygon::new(points.iter().map(projected).collect(), Vec::new()),
+                map_area,
+            ),
             OsmGeometry::Line(points) => Euclidean.distance(
                 &geo_types::LineString(points.iter().map(projected).collect()),
                 map_area,
@@ -2834,6 +2839,21 @@ mod tests {
         near.geometry = OsmGeometry::Point(at(0.0, 0.0010));
         assert!(objects(&[far], MapKind::Sprint).0.is_empty());
         assert_eq!(objects(&[near], MapKind::Sprint).0.len(), 1);
+    }
+
+    /// The edge of a lake round the whole map is far away, the lake is not.
+    #[test]
+    fn an_area_round_the_whole_map_is_drawn() {
+        let round = |t: &[(&str, &str)]| {
+            let d = 0.01;
+            let corners = [(-d, -d), (-d, d), (d, d), (d, -d), (-d, -d)];
+            let ring = corners.iter().map(|&(lat, lon)| at(lat, lon)).collect();
+            objects(&[line("way/8", t, ring)], MapKind::Schoolyard)
+                .0
+                .len()
+        };
+        assert_eq!(round(&[("natural", "water")]), 1);
+        assert_eq!(round(&[("barrier", "fence")]), 0);
     }
 
     #[test]

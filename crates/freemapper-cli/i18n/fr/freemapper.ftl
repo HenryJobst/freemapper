@@ -1017,8 +1017,7 @@ permits-osm-protect-class = classe de protection { $class }
 permits-quoted = « { $text } »
 permits-osm-unnamed = sans nom
 permits-osm-operator = Exploitant d'après OSM : { $operator }
-permits-osm-enclosing-gap = Les zones OpenStreetMap qui entourent toute la zone de la carte sans qu'un de leurs coins s'y trouve peuvent manquer ici, de même que les zones protégées cartographiées dans OSM comme une relation `type=boundary`. Les parties issues du BfN et de VG250 ne sont pas concernées.
-permits-osm-enclosing-gap-short = Les surfaces d'OpenStreetMap qui entourent toute la zone de la carte sans qu'un de leurs coins s'y trouve peuvent manquer ici.
+permits-osm-boundary-gap = Les zones protégées cartographiées dans OpenStreetMap comme une relation `type=boundary` peuvent manquer ici. Les parties issues du BfN et de VG250 ne sont pas concernées.
 permits-operator-line = { $name } ({ $roles ->
         [operator] exploitant
         [owner] propriétaire

@@ -1011,8 +1011,7 @@ permits-osm-protect-class = suojeluluokka { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = ilman nimeä
 permits-osm-operator = Hallinnoija OSM:n mukaan: { $operator }
-permits-osm-enclosing-gap = OpenStreetMapin alueet, jotka ympäröivät koko kartta-alueen ilman että yksikään kulma on sen sisällä, voivat puuttua tästä, samoin suojelualueet, jotka on kartoitettu OSM:ään relaationa `type=boundary`. BfN:n ja VG250:n osat eivät ole tästä kärsineet.
-permits-osm-enclosing-gap-short = OpenStreetMapin alueet, jotka ympäröivät koko kartta-alueen ilman yhtään kulmaa sen sisällä, voivat puuttua tästä.
+permits-osm-boundary-gap = Suojelualueet, jotka on kartoitettu OpenStreetMapiin relaationa `type=boundary`, voivat puuttua tästä. Tämä ei koske BfN:n ja VG250:n osia.
 permits-operator-line = { $name } ({ $roles ->
         [operator] hallinnoija
         [owner] omistaja

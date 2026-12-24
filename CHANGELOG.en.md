@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- OSM areas that enclose the whole map area (ADR 0117, addendum): when a map lay wholly in a park or wood that is a simple closed way in OSM, the area was missing on the map, and the permit notes missed the wood. Both are there now. A ring road round the area stays out. Existing maps get the area with `run --force`.
 - Kept map (ADR 0157, addendum): after a change of the area, the content or another setting, a `run` without `--force` writes new candidate layers beside the old map. Objects that now belong on the map were then in no file, without a word. The run now warns about it until the map is replaced.
 - MCP: a refused call of `start_pipeline` (the folder is in use, another job runs or a value is wrong) still changed the settings in `freemapper.toml`. They are now saved only once the run is accepted. `create_project` checks `content` and `content_set` before it makes the folder; before, a typo left a project behind and the corrected call failed on it.
 - Backups: a second `--force` overwrote the only backup `.omap.bak`, and a map edited in OOM was lost. An older backup with other content is now renamed to `.omap.bak.1`, `.omap.bak.2` and so on; `.omap.bak` is always the newest. The same holds for the training map, its views and the OCAD maps.

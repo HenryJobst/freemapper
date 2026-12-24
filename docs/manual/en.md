@@ -1639,8 +1639,7 @@ phone numbers. freemapper takes none of it: it keeps only the names of the offic
   the state decide.
 - VG250 is generalised to the scale 1:250 000. A Gemeinde or Kreis at the edge of a small area can show up only
   because of that.
-- An OSM area that encloses the whole map area without a corner inside it, a large wood for example, can be
-  missing. So can an OSM protected area mapped as a relation of the type `boundary`. The parts from the BfN and
+- An OSM protected area mapped as a relation of the type `boundary` can be missing. The parts from the BfN and
   VG250 are not affected.
 - Berlin and Hamburg are one unit each in VG250. The notes name the Bezirk from the Geoportal Berlin and the
   Geoportal Hamburg.

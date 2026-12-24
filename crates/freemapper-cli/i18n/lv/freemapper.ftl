@@ -1018,8 +1018,7 @@ permits-osm-protect-class = aizsardzības klase { $class }
 permits-quoted = „{ $text }“
 permits-osm-unnamed = bez nosaukuma
 permits-osm-operator = Apsaimniekotājs pēc OSM: { $operator }
-permits-osm-enclosing-gap = OpenStreetMap teritorijas, kas ietver visu kartes apgabalu bez stūra tā iekšienē, šeit var trūkt, tāpat kā aizsargājamās teritorijas, kas OSM kartētas kā relācija ar `type=boundary`. BfN un VG250 daļas tas neskar.
-permits-osm-enclosing-gap-short = Šeit var trūkt OpenStreetMap laukumu, kas ieskauj visu kartes apgabalu, bet kuru stūris neatrodas tajā.
+permits-osm-boundary-gap = Šeit var trūkt aizsargājamo teritoriju, kas OpenStreetMap kartētas kā relācija ar `type=boundary`. BfN un VG250 daļas tas neskar.
 permits-operator-line = { $name } ({ $roles ->
         [operator] apsaimniekotājs
         [owner] īpašnieks

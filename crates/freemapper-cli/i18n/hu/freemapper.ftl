@@ -1011,8 +1011,7 @@ permits-osm-protect-class = protect class { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = név nélkül
 permits-osm-operator = Üzemeltető az OSM szerint: { $operator }
-permits-osm-enclosing-gap = Itt hiányozhatnak az olyan OpenStreetMap-területek, amelyek az egész térképterületet körbeveszik anélkül, hogy egy sarkuk benne lenne, valamint az OSM-ben `type=boundary` relációként térképezett védett területek. A BfN és a VG250 részei ezt nem érintik.
-permits-osm-enclosing-gap-short = Az OpenStreetMap azon területei, amelyek az egész térképterületet körülveszik, de egyetlen sarkuk sincs benne, itt hiányozhatnak.
+permits-osm-boundary-gap = Itt hiányozhatnak az OpenStreetMapben `type=boundary` relációként térképezett védett területek. A BfN és a VG250 részeit ez nem érinti.
 permits-operator-line = { $name } ({ $roles ->
         [operator] üzemeltető
         [owner] tulajdonos

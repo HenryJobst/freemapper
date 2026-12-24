@@ -1022,8 +1022,7 @@ permits-osm-protect-class = třída ochrany { $class }
 permits-quoted = „{ $text }“
 permits-osm-unnamed = bez názvu
 permits-osm-operator = Provozovatel podle OSM: { $operator }
-permits-osm-enclosing-gap = Plochy OpenStreetMap, které celé území mapy obklopují, aniž by v něm ležel některý jejich roh, tu mohou chybět, stejně jako chráněná území zanesená v OSM jako relace s `type=boundary`. Části z BfN a VG250 se to netýká.
-permits-osm-enclosing-gap-short = Plochy OpenStreetMap, které celé území mapy obklopují, aniž by v něm ležel některý jejich roh, tu mohou chybět.
+permits-osm-boundary-gap = Chráněná území zanesená v OpenStreetMap jako relace s `type=boundary` tu mohou chybět. Části z BfN a VG250 se to netýká.
 permits-operator-line = { $name } ({ $roles ->
         [operator] provozovatel
         [owner] vlastník

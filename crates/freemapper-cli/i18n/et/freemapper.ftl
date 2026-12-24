@@ -1011,8 +1011,7 @@ permits-osm-protect-class = kaitseklass { $class }
 permits-quoted = „{ $text }“
 permits-osm-unnamed = nimeta
 permits-osm-operator = Haldaja OSM-i järgi: { $operator }
-permits-osm-enclosing-gap = OpenStreetMapi alad, mis ümbritsevad kogu kaardiala ilma nurgata selle sees, võivad siit puududa, samuti OSM-is relatsioonina `type=boundary` kaardistatud kaitsealad. BfN-i ja VG250 osi see ei puuduta.
-permits-osm-enclosing-gap-short = OpenStreetMapi alad, mis ümbritsevad kogu kaardiala ilma ühegi nurgata selle sees, võivad siit puududa.
+permits-osm-boundary-gap = OpenStreetMapis relatsioonina `type=boundary` kaardistatud kaitsealad võivad siit puududa. BfN-i ja VG250 osi see ei puuduta.
 permits-operator-line = { $name } ({ $roles ->
         [operator] haldaja
         [owner] omanik

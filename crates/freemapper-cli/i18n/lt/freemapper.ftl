@@ -1029,8 +1029,7 @@ permits-osm-protect-class = apsaugos klasė { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = be pavadinimo
 permits-osm-operator = Valdytojas pagal OSM: { $operator }
-permits-osm-enclosing-gap = Čia gali trūkti OpenStreetMap plotų, kurie apima visą žemėlapio plotą be kampo jo viduje, taip pat saugomų teritorijų, OSM pažymėtų kaip santykis su `type=boundary`. BfN ir VG250 dalys to neliečia.
-permits-osm-enclosing-gap-short = Čia gali trūkti „OpenStreetMap“ plotų, kurie supa visą žemėlapio sritį, bet nė vienas jų kampas nėra joje.
+permits-osm-boundary-gap = Čia gali trūkti saugomų teritorijų, OpenStreetMap pažymėtų kaip ryšys su `type=boundary`. BfN ir VG250 dalims tai netaikoma.
 permits-operator-line = { $name } ({ $roles ->
         [operator] valdytojas
         [owner] savininkas

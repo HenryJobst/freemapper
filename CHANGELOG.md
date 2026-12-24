@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- OSM-Flächen, die das ganze Kartengebiet umschließen (ADR 0117, Nachtrag): Lag eine Karte ganz in einem Park oder Wald, der in OSM ein einfacher geschlossener Weg ist, fehlte die Fläche auf der Karte, und den Genehmigungshinweisen fehlte der Wald. Beides ist jetzt da. Eine Ringstraße um das Gebiet bleibt draußen. Bestehende Karten bekommen die Fläche mit `run --force`.
 - Behaltene Karte (ADR 0157, Nachtrag): Nach einer Änderung des Gebiets, der Inhaltswahl oder einer anderen Einstellung schreibt ein `run` ohne `--force` neue Kandidaten-Layer neben die alte Karte. Objekte, die jetzt auf die Karte gehören, standen dann in keiner Datei, ohne Hinweis. Der Lauf warnt jetzt davor, bis die Karte ersetzt wird.
 - MCP: Ein abgelehnter Aufruf von `start_pipeline` (der Ordner ist belegt, ein anderer Job läuft oder ein Wert ist falsch) änderte trotzdem die Einstellungen in `freemapper.toml`. Sie werden jetzt erst gespeichert, wenn der Lauf angenommen ist. `create_project` prüft `content` und `content_set`, bevor es den Ordner anlegt; bisher blieb nach einem Tippfehler ein Projekt zurück, und der korrigierte Aufruf scheiterte daran.
 - Sicherungen: Ein zweites `--force` überschrieb die einzige Sicherung `.omap.bak`, und eine in OOM bearbeitete Karte war dann verloren. Eine ältere Sicherung mit anderem Inhalt heißt jetzt `.omap.bak.1`, `.omap.bak.2` und so weiter; `.omap.bak` ist immer die jüngste. Das gilt auch für die Trainingskarte, ihre Ansichten und die OCAD-Karten.

@@ -1011,8 +1011,7 @@ permits-osm-protect-class = protect class { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = zonder naam
 permits-osm-operator = Beheerder volgens OSM: { $operator }
-permits-osm-enclosing-gap = OpenStreetMap-gebieden die het hele kaartgebied omsluiten zonder een hoek erin kunnen hier ontbreken, en ook beschermde gebieden die in OSM als relatie met `type=boundary` zijn getekend. De delen van de BfN en VG250 worden hierdoor niet getroffen.
-permits-osm-enclosing-gap-short = OpenStreetMap-vlakken die het hele kaartgebied omsluiten zonder een hoek erin te hebben, kunnen hier ontbreken.
+permits-osm-boundary-gap = Beschermde gebieden die in OpenStreetMap als relatie met `type=boundary` zijn getekend, kunnen hier ontbreken. De delen van de BfN en VG250 worden hierdoor niet getroffen.
 permits-operator-line = { $name } ({ $roles ->
         [operator] beheerder
         [owner] eigenaar

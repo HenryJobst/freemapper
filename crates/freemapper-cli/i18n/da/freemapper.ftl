@@ -1011,8 +1011,7 @@ permits-osm-protect-class = protect class { $class }
 permits-quoted = "{ $text }"
 permits-osm-unnamed = uden navn
 permits-osm-operator = Driftsherre ifølge OSM: { $operator }
-permits-osm-enclosing-gap = OpenStreetMap-områder, der omslutter hele kortområdet uden et hjørne inde i det, kan mangle her, og det samme gælder beskyttede områder, der er kortlagt i OSM som en relation med `type=boundary`. Delene fra BfN og VG250 er ikke berørt.
-permits-osm-enclosing-gap-short = OpenStreetMap-områder, der omslutter hele kortområdet uden et hjørne inde i det, kan mangle her.
+permits-osm-boundary-gap = Beskyttede områder, der er kortlagt i OpenStreetMap som en relation med `type=boundary`, kan mangle her. Delene fra BfN og VG250 er ikke berørt.
 permits-operator-line = { $name } ({ $roles ->
         [operator] driftsherre
         [owner] ejer
