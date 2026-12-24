@@ -2827,6 +2827,9 @@ An assistant that moved a service for you proposes the change, shows it and writ
   It only updates the templates and candidates. If buildings or canopies are missing from the map,
   freemapper tells you.
 - **Write it again:** `--force` replaces the map. The old one is kept as `.omap.bak`.
+  If there is already a backup with other content, it is renamed to `.omap.bak.1`, the next one to `.omap.bak.2`
+  and so on. `.omap.bak` is always the newest. The same holds for the training map and the OCAD maps
+  (`.ocd.bak.1`). freemapper deletes no backup; you can delete those you no longer need.
 - **Training map:** it too stays as it is on another `run --training`. freemapper builds it from the data, so your
   corrections in OOM do not reach it. To write only the training map again, delete `<name>-training.omap` and call
   `run --training`. `run --training --force` replaces the base map as well (chapter 10).

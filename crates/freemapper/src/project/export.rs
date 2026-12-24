@@ -1923,10 +1923,14 @@ pub(super) fn copy_inside(dir: &Path, from: &Path, to: &Path) -> Result<(), Proj
     crate::fsutil::copy_inside(dir, from, to).map_err(|(path, e)| ProjectError::Io(path, e))
 }
 
-/// Copies the map `map` to its backup `backup` before it is replaced. A map that is a link is
-/// not copied; the error then says what to do.
+/// Copies the map `map` to its backup `backup` before it is replaced. An older backup with
+/// other content is set aside first (see [`set_aside`]): it may hold the user's work. A map that
+/// is a link is not copied; the error then says what to do.
 pub(super) fn back_up(dir: &Path, map: &Path, backup: &Path) -> Result<(), ProjectError> {
-    crate::fsutil::copy_inside(dir, map, backup).map_err(|(path, e)| {
+    let copied = crate::fsutil::check_source(dir, map)
+        .and_then(|()| set_aside(map, backup))
+        .and_then(|()| crate::fsutil::copy_inside(dir, map, backup));
+    copied.map_err(|(path, e)| {
         if e.to_string() == crate::fsutil::NOT_COPIED {
             let message = format!("{}; {LINKED_MAP_HINT}", crate::fsutil::NOT_COPIED);
             ProjectError::Io(path, std::io::Error::other(message))
@@ -1934,4 +1938,25 @@ pub(super) fn back_up(dir: &Path, map: &Path, backup: &Path) -> Result<(), Proje
             ProjectError::Io(path, e)
         }
     })
+}
+
+/// Renames the backup `backup` to the first free name of `<backup>.1`, `<backup>.2` and so on,
+/// unless it holds the same as `map`. A link is left for the copy to replace.
+fn set_aside(map: &Path, backup: &Path) -> Result<(), (PathBuf, std::io::Error)> {
+    let is_file = |path: &Path| std::fs::symlink_metadata(path).is_ok_and(|m| m.is_file());
+    let same = || matches!((std::fs::read(map), std::fs::read(backup)), (Ok(a), Ok(b)) if a == b);
+    if !is_file(backup) || same() {
+        return Ok(());
+    }
+    let mut number = 1;
+    let free = loop {
+        let mut name = backup.as_os_str().to_owned();
+        name.push(format!(".{number}"));
+        let path = PathBuf::from(name);
+        if std::fs::symlink_metadata(&path).is_err() {
+            break path;
+        }
+        number += 1;
+    };
+    freemapper_fs::rename_cache_file(backup, &free)
 }

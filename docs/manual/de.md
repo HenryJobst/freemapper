@@ -2953,6 +2953,9 @@ erst, wenn Sie zugestimmt haben.
   nicht. Es aktualisiert nur die Vorlagen und die Kandidaten. Fehlen in der Karte Gebäude oder
   Überdachungen, weist freemapper darauf hin.
 - **Neu schreiben:** `--force` ersetzt die Karte. Die alte bleibt als `.omap.bak` erhalten.
+  Gibt es schon eine Sicherung mit anderem Inhalt, heißt sie danach `.omap.bak.1`, die nächste `.omap.bak.2`
+  und so weiter. `.omap.bak` ist immer die jüngste. Das gilt auch für die Trainingskarte und die OCAD-Karten
+  (`.ocd.bak.1`). freemapper löscht keine Sicherung; nicht mehr benötigte können Sie selbst löschen.
 - **Trainingskarte:** Auch sie bleibt bei einem erneuten `run --training`, wie sie ist. freemapper baut sie aus den
   Daten, Ihre Korrekturen in OOM kommen also nicht in sie hinein. Um nur die Trainingskarte neu zu schreiben, löschen
   Sie `<name>-training.omap` und rufen `run --training` auf. `run --training --force` ersetzt auch die Grundkarte
