@@ -16,6 +16,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Beispiel `mtbo-rauener-berge` (#560 f): Karte, Trainingskarte, PDFs und OCAD sind mit den neuen Symbolen (502.1, 717 bis 719, 823 bis 830, 841) neu erzeugt. Die Warnungen der Trainingskarte sinken von 41,3 mm auf 15,9 mm überlappende Netzlinien oder zu kleine Lücken und von fünf auf einen zu kurzen gestrichelten Abschnitt. Genehmigungshinweise fehlen noch: Forst Brandenburg und das BfN antworteten bei der Erzeugung nicht.
 - Belgien, Beispielkarten: Die drei Beispiele sind neu gebaut und tragen die Quellenzeile nach den Formeln der Lizenzen (Brüssel hat 2703 statt 2702 Objekte).
 - Beispiele Finnland (Porvoo, Nuuksio): neu abgeleitet mit dem nDOM aus den Laserpunkten (ADR 0282); die Warnung zum fehlenden Oberflächenmodell entfällt, die Ebene `nDOM` ist ergänzt.
 - Belgien: Die Quellenangaben folgen jetzt den Formeln der Lizenzen. Flandern: „Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen“. Wallonien: „Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be“. Die vorhandenen Beispielkarten behalten die alte Zeile, bis sie neu gebaut werden.

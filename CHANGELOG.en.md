@@ -16,6 +16,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Example `mtbo-rauener-berge` (#560 f): map, training map, PDFs and OCAD are built again with the new symbols (502.1, 717 to 719, 823 to 830, 841). The warnings of the training map fall from 41.3 mm to 15.9 mm of overlapping network lines or gaps that are too small, and from five to one dashed section below the minimum length. Permit notes are still missing: Forst Brandenburg and the BfN did not answer during the build.
 - Belgium, example maps: the three examples are rebuilt and carry the credit line of the licence formulas (Brussels has 2703 instead of 2702 objects).
 - Finland examples (Porvoo, Nuuksio): derived again with the nDSM from the laser points (ADR 0282); the warning about a missing surface model is gone and the `nDSM` layer is added.
 - Belgium: The credit lines now follow the formulas of the licences. Flanders: “Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen”. Wallonia: “Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be”. The existing example maps keep the old line until they are rebuilt.
