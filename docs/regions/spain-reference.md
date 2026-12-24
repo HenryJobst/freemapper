@@ -34,11 +34,8 @@ No term read at the original pages restricts use or passing on of a map made fro
   and in the CNIG download centre (<https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-terreno-mdt02-segunda-cobertura>,
   <https://centrodedescargas.cnig.es/CentroDescargas/modelo-digital-superficies-mds02-segunda-cobertura>). Their file
   listing can be queried by map bounds. The binary download action requires the portal's CAPTCHA flow; freemapper
-  writes the official per-file detail links to `second-coverage-tiles.md`. Put downloaded MDT02 tiles in
-  `data/second-coverage/mdt02/` and MDS02 tiles in `data/second-coverage/mds02/` in the project, using their listed
-  filenames, then run `fetch` or `run` online again. Valid 2 m MDT02 cells replace the 5 m IGN terrain; the 5 m
-  model fills uncovered and no-data cells and the run reports its share. MDS02 tiles supply the surface model and
-  nDSM where they cover the map. This does not automate the CAPTCHA-gated binary download.
+  writes the official per-file detail links to `terrain-tiles.md`. See
+  [Optional elevation files](#optional-elevation-files-adr-0251) for the folders and how the files are used.
 
 ### Direcci√≥n General del Catastro (INSPIRE services)
 
@@ -68,7 +65,7 @@ No term read at the original pages restricts use or passing on of a map made fro
 |---|---|---|
 | Terrain model | `servicios.idee.es` | WCS 2.0.1 `/wcs-inspire/mdt`, coverage `Elevacion25830_5` |
 | Orthophoto | `www.ign.es` | WMS 1.3.0 `/wms-inspire/pnoa-ma`, layer `OI.OrthoimageCoverage` |
-| Second-coverage MDT02/MDS02 listings | `centrodedescargas.cnig.es` | Public map-bounds search; detail links saved in `second-coverage-tiles.md`; binary downloads require CAPTCHA |
+| Second-coverage MDT02/MDS02 listings | `centrodedescargas.cnig.es` | Public map-bounds search; detail links saved in `terrain-tiles.md`; binary downloads require CAPTCHA |
 | Buildings | `ovc.catastro.meh.es` | WFS 2.0 `/INSPIRE/wfsBU.aspx` |
 | OSM | `download.geofabrik.de` | regional extracts `europe/spain/<id>/<id>-latest.osm.pbf` |
 
@@ -210,8 +207,8 @@ Gipuzkoa services reported the same number matched and returned. Navarre and Biz
 
 The [CNIG download centre](https://centrodedescargas.cnig.es/CentroDescargas/modelos-digitales-elevaciones)
 has the 2 m terrain model MDT02 and surface model MDS02 from the second PNOA LiDAR survey. Their COG files
-are indexed by MTN25 sheet and offered as UTM GeoTIFFs in ETRS89 or WGS 84. freemapper lists the ETRS89
-copies under the map. The download centre's file detail page opens in the browser, where the user completes
+are indexed by MTN25 sheet and offered as UTM GeoTIFFs in ETRS89 (the Canary Islands: REGCAN95) or WGS 84. freemapper
+lists the ETRS89 and REGCAN95 copies under the map. The download centre's file detail page opens in the browser, where the user completes
 the download.
 
 The public file list accepts a form POST to `/CentroDescargas/archivosTotalesSerieVisor` with
@@ -222,8 +219,10 @@ The HTML table gives the file name, size in MB and link to `detalleArchivo?sec=‚
 a small map.
 
 Place the unchanged files in `<cache>/spain/mdt02/` and `<cache>/spain/mds02/`. The licensed source is
-PNOA-LiDAR from IGN/CNIG under CC BY 4.0 scne.es. The 5 m WCS covers missing terrain; the nDSM is derived
-only where the MDS02 files cover the map. The optional lookup is available on the mainland and Balearic Islands.
+PNOA-LiDAR from IGN/CNIG under CC BY 4.0 scne.es. Every file at hand serves where it lies; the 5 m WCS fills the rest
+of the terrain, and the run warns with its share. The nDSM is derived only where the MDS02 files lie. The files are found
+by their names and their own bounds, so a run also uses them when the file list of the CNIG fails or names no file.
+Files in `data/second-coverage/mdt02/` and `mds02/` of the project, the folders versions 0.36.0 and 0.37.0 named, still count.
 
 On 2026-12-09, Segovia exported with both CNIG files. Its nDSM and tree-cover raster were generated,
 and the download list was removed. At the same contour interval, the 5 m export held 61 contours

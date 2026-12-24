@@ -2236,22 +2236,16 @@ Quirks of the data:
 - The finest terrain model the IGN serves has a cell size of 5 m. freemapper interpolates it to the 1 m grid of the
   map, but contours, hillshade and slope stay coarser than in the other countries, and small banks, knolls and pits
   are lost. The download says so in a warning. Contour intervals of 5 m and more fit the data.
-- For mainland Spain and the Balearic Islands, the optional CNIG files give finer terrain (MDT02, 2 m) and an
-  optional surface model (MDS02, 2 m) for the nDSM. The download centre requires a browser interaction, so you
-  download the files yourself. On the first run, open `terrain-tiles.md` in the project for the file names, sizes,
-  links and target folders (`spain/mdt02/` and `spain/mds02/` under the cache). The map is usable with the 5 m
-  terrain while those files are missing. Run freemapper again after adding the files. A fine model is used when
-  its files cover the buffered map area. To replace a map you already exported, use `run --force`. This keeps
-  a backup of the old map. The Canary Islands use the automatic 5 m source.
-- IGN lists 2 m second-coverage LiDAR products: MDT02 for terrain and MDS02 for the surface. The project file
-  `second-coverage-tiles.md` lists official download links and target folders. The portal requires manual CAPTCHA
-  confirmation for each binary file. Put MDT02 files, with their listed filenames, in
-  `data/second-coverage/mdt02/` and MDS02 files in `data/second-coverage/mds02/`, then run `fetch` or `run` online
-  again. Valid MDT02 cells replace the 5 m model where they cover it. Missing tiles and no-data cells keep the 5 m
-  fallback; a warning reports its share. The 5 m model is interpolated to the map's 1 m grid, so contours, hillshade
-  and slope remain coarser and small banks, knolls and pits are lost. Contour intervals of 5 m and more fit the data.
-- Loaded MDS02 tiles provide the surface model and therefore an nDSM where they cover the map. Without matching MDS02
-  tiles there is no surface model or nDSM.
+- The CNIG offers finer files with 2 m cells from the second LiDAR survey: MDT02 for the terrain and MDS02 for the
+  surface, which gives the nDSM. Its portal asks for a CAPTCHA for each file, so you download them yourself in the
+  browser. `terrain-tiles.md` in the project lists the file names, sizes, links and target folders (`spain/mdt02/` and
+  `spain/mds02/` in the cache). Until then the map is usable with the 5 m terrain. Run freemapper again online after
+  adding the files. To replace a map you already exported, use `run --force`; it keeps a backup of the old map.
+- You need not download every file. freemapper uses each one where it lies; the 5 m model fills the rest of the
+  terrain, and a warning names its share. The nDSM covers only the ground under the MDS02 files.
+- When the CNIG gives no file list, a warning says so. The files in the cache and the stored 2 m heights stay in use.
+- Versions 0.36.0 and 0.37.0 also wrote `second-coverage-tiles.md` and named the folder `data/second-coverage/` in the project.
+  Files there still count; the old list is deleted at the next online fetch.
 - The cadastre service answers only small pieces. freemapper asks it in squares of 300 m, two requests a second, and
   asks each square again once when it fails. A map area of 4 km × 4 km takes close to 200 requests and several
   minutes. When squares stay without an answer, a warning names their share of the map area; the run goes on, and

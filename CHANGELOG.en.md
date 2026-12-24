@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Spain (ADR 0251, addendum): when the file list of the CNIG did not answer, or answered with a page without files, the next run replaced the 2 m terrain with the 5 m model and deleted the surface model. Now the files in the folder count, and stored 2 m heights stay. There were also two lists with two target folders for the same files; `terrain-tiles.md` with the cache as its target remains. Each file serves where it lies, also when others are missing, and the Canary Islands take part. Files in `data/second-coverage/` of the project still count.
 - Sweden (ADR 0254, addendum): the buildings and the Marktäcke of a municipality were downloaded once and never renewed. freemapper now downloads them again when the catalogue of Lantmäteriet names a newer state. When that fails, the state at hand is used, with a warning. A maintenance page no longer stays in the cache as a zip file, and the next run downloads an unreadable file again.
 - Finland, point clouds (ADR 0278, addendum): a maintenance page no longer stays in the cache as a map sheet.
 - Large OSM areas in the OCAD export: an area with a point more than 2 m of paper from the origin (2 km at 1:1000) was missing in the `.ocd`. Areas now end 100 mm beside the map, holes stay. The number of objects left out includes the candidate layers.

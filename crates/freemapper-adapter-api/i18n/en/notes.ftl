@@ -325,8 +325,7 @@ error-layer-not-made = { $layer } is not made yet; run { $step ->
        *[derive] freemapper derive or run (MCP: start_pipeline)
     }
 warning-ocad-no-background = { $error }; the OCAD map gets no background from it
-warning-spain-second-coverage-links = PNOA second-coverage files intersect the map; the IGN portal requires manual CAPTCHA confirmation. Official links: { $path }
-warning-spain-second-coverage-search = could not list PNOA second-coverage files; continuing with the existing terrain source: { $error }
+warning-spain-terrain-kept = kept the 2 m terrain stored on { $fetched }
 warning-spain-second-coverage-file = PNOA second-coverage file { $filename } could not be read: { $error }
 warning-spain-terrain-fallback = { $percent }% of the terrain grid uses the 5 m IGN fallback because no valid MDT02 cell was available there
 progress-spain-second-coverage-used = used local PNOA MDT02 data from { $count } tile(s), with the 5 m IGN model as fallback
@@ -349,5 +348,4 @@ warning-paper-frames-left-out = { $count ->
     } closer to the map area on the area page
 
 warning-cnig-catalogue = Could not read the CNIG file list for { $product } ({ $reason })
-warning-cnig-raster = Could not use the local CNIG { $product } files ({ $reason })
 warning-cnig-manual-tiles = Optional finer elevation data can be downloaded in your browser ({ $megabytes } MB). See { $path } for the files and where to put them

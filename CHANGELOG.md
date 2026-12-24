@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Spanien (ADR 0251, Nachtrag): Antwortete die Dateiliste des CNIG nicht oder nur mit einer Seite ohne Dateien, ersetzte der nächste Lauf das 2-m-Gelände durch das 5-m-Modell und löschte das Oberflächenmodell. Jetzt zählen die Dateien im Ordner, und gespeicherte 2-m-Höhen bleiben. Für dieselben Dateien gab es außerdem zwei Listen mit zwei Zielordnern; es bleibt `terrain-tiles.md` mit dem Zwischenspeicher als Ziel. Jede Datei gilt dort, wo sie liegt, auch wenn andere fehlen, und die Kanarischen Inseln sind dabei. Dateien in `data/second-coverage/` des Projekts zählen weiterhin.
 - Schweden (ADR 0254, Nachtrag): Gebäude und Marktäcke einer Gemeinde wurden einmal geladen und nie erneuert. Jetzt lädt freemapper sie neu, wenn der Katalog von Lantmäteriet einen neueren Stand nennt. Klappt das nicht, gilt der vorhandene Stand weiter, mit einer Warnung. Eine Wartungsseite bleibt nicht mehr als ZIP im Cache, und eine unlesbare Datei lädt der nächste Lauf neu.
 - Finnland, Punktwolken (ADR 0278, Nachtrag): Eine Wartungsseite bleibt nicht mehr als Kartenblatt im Cache.
 - Große OSM-Flächen im OCAD-Export: Eine Fläche mit einem Punkt mehr als 2 m Papier vom Ursprung (2 km bei 1:1000) fehlte in der `.ocd`. Flächen enden jetzt 100 mm neben der Karte, Löcher bleiben. Die Zahl der weggelassenen Objekte schließt die Kandidatenebenen ein.

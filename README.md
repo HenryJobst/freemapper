@@ -94,7 +94,7 @@ in OOM oder OCAD.
 - Schweden: nötig ist ein kostenloses Geotorget-Konto; das nDSM entsteht aus den Laserpunkten.
 - Österreich: Denkmäler nur als allgemeiner Hinweis, ohne ihre Lage.
 - Großbritannien: kein Luftbild, Gebäude nur aus OpenStreetMap; wo LiDAR fehlt, nur grobes 50-m-Gelände.
-- Spanien: Das 5-m-Gelände dient als Ersatz. Optionale 2-m-MDT02- und MDS02-Dateien können für Festland und Balearen manuell geladen werden; Kacheln der zweiten Abdeckung füllen nicht abgedeckte Kartenbereiche. Keine Genehmigungshinweise.
+- Spanien: Das 5-m-Gelände dient als Ersatz. Optionale 2-m-Dateien (MDT02, MDS02), die Sie selbst herunterladen, ersetzen es dort, wo sie liegen. Keine Genehmigungshinweise.
 - Nordirland: kein Luftbild, Gebäude nur aus OpenStreetMap; abseits der LiDAR-Gebiete nur grobes 50-m-Gelände.
 - Portugal: das Geländemodell lädt man nach einer Anmeldung selbst herunter; kein Oberflächenmodell, keine Genehmigungshinweise.
 - Niederlande: die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,35 GB), und die Punktwolken brauchen Minuten je km².
