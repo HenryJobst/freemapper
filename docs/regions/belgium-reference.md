@@ -28,7 +28,7 @@ terms of use of the geographic web services. The GRB open data licence asks for 
 | Others | `DHMV_II_HILL_25cm`, `DHMV_II_SVF_25cm`, `DHMVI_DTM_5m` | hillshade, sky-view factor, the older 5 m model (fallback where DHMV II is missing, not yet checked) |
 | Orthophoto | WMS 1.3.0 `https://geo.api.vlaanderen.be/OMW/wms`, layers `OMWRGB26VL` (2026) down to `OMWRGB00_03VL`, `_vdc` variants | CRS offered: 31370, 3812, 25831, 4326; a 800 x 800 px JPEG of 200 m in 31370 came back (195 KB) |
 | Buildings, GRB | WFS 2.0.0 `https://geo.api.vlaanderen.be/GRB/wfs`, type `GRB:GBG` (buildings), also `GRB:GVP`, `GRB:TRN`, `GRB:WBN`, `GRB:WGR`, `GRB:WRL`, `GRB:KNW` | `outputFormat=application/json&srsName=EPSG:25831` works; `bbox` with a CRS suffix; property `TYPE` / `LBLTYPE` (here `bijgebouw`) |
-| Point clouds | EODaS Open LiDAR portal | download only, not yet read |
+| Point clouds | EODaS Open LiDAR portal | LAZ tiles of 500 m, read since ADR 0283 (index: WFS `openlidar:LiDAR_DHMV_II_LAZtiles`) |
 
 ## Wallonia (SPW)
 
@@ -89,4 +89,16 @@ What the live checks of the build showed, in place of the open questions above:
   folder (`<cache>/belgium/mnt-wallonia/`) into which a person puts GeoTIFFs in Lambert 72 or Lambert 2008 (EPSG:3812, constants
   in `lambert2008.rs`, checked against four PICC buildings to 5 cm); a fetch without them stops and names the area to ask for.
 - **Open:** the licence text of the UrbIS rasters (only "Open Data licence" is stated), the terms of the SPW web services
-  for the PICC and the orthophoto (credit "© SPW" meanwhile), point clouds, permit notes, maps that cross a region border.
+  for the PICC and the orthophoto (credit "© SPW" meanwhile), permit notes, maps that cross a region border.
+
+## Point clouds (checked 2026-12-24, ADR 0283)
+
+- **Flanders (built).** DHMV II on the Open LiDAR portal. Tile index: WFS `https://remotesensing.vlaanderen.be/services/openlidar/wfs`,
+  layer `openlidar:LiDAR_DHMV_II_LAZtiles` (`tile_location`, `tile_date`); download `https://remotesensing.vlaanderen.be/download/openlidar/`
+  plus `tile_location`, no login. The tiles are 500 m flight strips and overlap (a 200 m window gave nine hits). One tile checked: LAS 1.4,
+  format 3, 2.66 million points in 15 MB, EPSG:31370, heights TAW, classes only 1 (unclassified, vegetation and buildings),
+  2 (ground) and 9 (water), return numbers up to 5. Flights are partly in winter (March 2015). Licence: the portal links the
+  open licence of Flanders v1.2, the metadata say use for the public good after registration; not settled.
+- **Wallonia (not built).** Only province ZIPs (`LIDAR_2021_2022_LAZ_3812_PROV_*.zip`); the index `RELIEF/LIDAR_MAILLES` (69 438 tiles of 500 m,
+  class 4 = high vegetation, CC BY 4.0) has no single-tile address.
+- **Brussels (not built).** ATOM feed of Paradigm, ZIPs with LAS of about 1.7 GB per tile (CC BY 4.0).

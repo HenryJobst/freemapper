@@ -2510,7 +2510,12 @@ der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
 
 - **Flandern.** Gelände- und Oberflächenmodell des DHMV II (1 m) und Luftbilder von Digitaal Vlaanderen, Gebäude aus dem GRB.
   Alles offen und ohne Schlüssel. Die Dienste veröffentlichen im belgischen Lambert 72; freemapper rechnet die Höhen auf das
-  1-m-Raster der Karte um (die Lage weicht höchstens 0,13 m vom Dienst ab).
+  1-m-Raster der Karte um (die Lage weicht höchstens 0,13 m vom Dienst ab). Laser-Punktwolken des DHMV II für die
+  Vegetation (Open-LiDAR-Portal, etwa 30 MB je 500-m-Kachel; jede Kachel wird einmal nach UTM 31 umgerechnet im Cache
+  abgelegt). Die Flüge sind zum Teil Winterflüge (z. B. März 2015) und unterschätzen Gebüsch und Laub; die Punktklassen
+  kennen nur Boden, Wasser und „nicht klassifiziert“, Gebäude blendet freemapper über die GRB-Umrisse aus.
+  Die Lizenz des Portals ist widersprüchlich beschrieben: Das Portal nennt die offene Lizenz Vlaanderen v1.2, die
+  Metadaten sprechen von Nutzung zum Gemeinwohl nach Registrierung. Sie ist nicht geklärt.
 - **Brüssel.** Geländemodell (1 m), Orthofoto (5 cm, mit 20 cm gelesen) und Gebäude von UrbIS. Ein Oberflächenmodell gibt es
   dort nicht, die Karte hat also kein nDOM.
 - **Wallonien.** Orthofoto und Gebäude (PICC) des SPW. Das Geländemodell (MNT 2021-2022, 50 cm, CC BY 4.0) lädst du selbst
@@ -2524,8 +2529,8 @@ Eine Fläche muss ganz in einer Region liegen; eine, die zwei berührt, wird fü
 Gebäude einer Karte über Regionsgrenzen kommen aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
 nennt die Dienste (ADR 0280). Quellenangaben: „Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen“, „Source :
 UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) - MNT 2021-2022,
-orthophotos, PICC - https://geoportail.wallonie.be“ und „© OpenStreetMap contributors, ODbL“. Noch nicht: Laser-Punktwolken, Genehmigungshinweise, Karten über
-eine Regionsgrenze.
+orthophotos, PICC - https://geoportail.wallonie.be“ und „© OpenStreetMap contributors, ODbL“. Brüssel und Wallonien haben keine Punktwolken (Brüssel: ZIPs von 1,7 GB je Kachel; Wallonien: nur Provinz-ZIPs ohne
+Einzelkachel). Noch nicht: Genehmigungshinweise, Karten über eine Regionsgrenze.
 
 ### Norwegen
 

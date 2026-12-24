@@ -8,6 +8,7 @@
 
 pub mod belgium;
 pub mod brussels;
+pub mod cloud;
 pub mod flanders;
 pub mod grb;
 pub mod lambert2008;

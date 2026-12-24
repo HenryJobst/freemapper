@@ -2401,7 +2401,12 @@ ETRS89 / UTM 31N for the whole country:
 
 - **Flanders.** Terrain model and surface model of the DHMV II (1 m) and the aerial photographs from Digitaal Vlaanderen,
   buildings from the GRB. All open and without a key. The services publish in Belgian Lambert 72; freemapper warps the
-  heights onto the 1 m grid of the map (the position is within 0.13 m of the service).
+  heights onto the 1 m grid of the map (the position is within 0.13 m of the service). Laser point clouds of the DHMV II
+  for the vegetation (Open LiDAR portal, about 30 MB per 500 m tile; each tile is converted once to UTM 31 and kept in
+  the cache). Some flights are winter flights (March 2015, for example) and understate thickets and foliage; the point
+  classes know only ground, water and “unclassified”, so freemapper hides buildings with the GRB outlines. The licence of
+  the portal is described in two ways: the portal links the open licence of Flanders v1.2, the metadata speak of use for
+  the public good after registration. It is not settled.
 - **Brussels.** Terrain model (1 m), orthophoto (5 cm, read at 20 cm) and buildings from UrbIS. There is no surface
   model there, so the map has no nDSM.
 - **Wallonia.** Orthophoto and buildings (PICC) from the SPW. The terrain model (MNT 2021-2022, 50 cm, CC BY 4.0) is a
@@ -2416,7 +2421,7 @@ An area must lie wholly in one region; one that touches two is refused for the r
 map that spans regions come from OpenStreetMap. The [source reference](../regions/belgium-reference.md) names the services
 (ADR 0280). Credits: “Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen”, “Source : UrbIS (Paradigm, Région de
 Bruxelles-Capitale)” or “Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be”, and “© OpenStreetMap
-contributors, ODbL”. Not yet: laser point clouds, permit notes, maps across a regional border.
+contributors, ODbL”. Brussels and Wallonia have no point clouds (Brussels: ZIPs of 1.7 GB per tile; Wallonia: only province ZIPs, no single tile). Not yet: permit notes, maps across a regional border.
 
 ### Norway
 
