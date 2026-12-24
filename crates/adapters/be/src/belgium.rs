@@ -61,13 +61,22 @@ pub const HOSTS: [&str; 8] = [
 /// The credit of the data of Flanders: the licence asks for the source.
 pub const CREDIT: &str = "Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen";
 
-/// The credit of the data of Brussels. The services of UrbIS declare CC0 (no conditions for
-/// reuse), so the credit is a courtesy that names the producer and the service.
-pub const CREDIT_BRUSSELS: &str = "Source : UrbIS (Paradigm, Région de Bruxelles-Capitale)";
+/// The credit of the data of Brussels. The vector data and the terrain model of UrbIS are CC0;
+/// the orthophotos are CC BY 4.0 and ask for the source (ADR 0286).
+pub const CREDIT_BRUSSELS: &str =
+    "Source : UrbIS (Paradigm, Région de Bruxelles-Capitale), orthophotos CC BY 4.0";
 
 /// The credit of the data of Wallonia: the terrain model, the orthophoto and the PICC of the SPW
 /// (the terrain model is CC BY 4.0 and asks for the source).
 pub const CREDIT_WALLONIA: &str = "Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be";
+
+/// The environment variable that turns on the point clouds of Flanders.
+pub const LIDAR_ENV: &str = "FREEMAPPER_BE_LIDAR";
+
+/// Whether the value of [`LIDAR_ENV`] turns the point clouds on: `1`, `true` or `yes`.
+fn clouds_enabled(value: Option<&str>) -> bool {
+    value.is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+}
 
 /// The outlines of the country, of Flanders and of Brussels, WGS 84.
 const OUTLINES: &str = include_str!("../data/belgium.geojson");
@@ -146,6 +155,8 @@ pub struct Belgium {
     policy: UrlPolicy,
     rasters: GuardedRasters,
     clouds: GuardedClouds,
+    /// Whether the person turned the point clouds on.
+    clouds_on: bool,
     buildings: BelgianBuildings,
     permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
@@ -154,6 +165,14 @@ pub struct Belgium {
 impl Belgium {
     /// The adapter, held to [`HOSTS`] and to `allowed`, the hosts a person allowed for it.
     pub fn new(allowed: &[String]) -> Self {
+        Self::with_clouds(
+            allowed,
+            clouds_enabled(std::env::var(LIDAR_ENV).ok().as_deref()),
+        )
+    }
+
+    /// The adapter with the point clouds of Flanders turned on or off ([`LIDAR_ENV`]).
+    pub fn with_clouds(allowed: &[String], clouds: bool) -> Self {
         let features = outlines();
         let regions = Arc::new(regions(&features));
         let policy = policy(allowed);
@@ -186,7 +205,7 @@ impl Belgium {
                 }),
             },
             declared: Declared {
-                revision: 2,
+                revision: 3,
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
             },
@@ -194,6 +213,7 @@ impl Belgium {
                 inner: BelgianRasters::new(regions.clone()),
                 policy: policy.clone(),
             },
+            clouds_on: clouds,
             clouds: GuardedClouds {
                 inner: FlandersClouds::new(regions.clone()),
                 policy: policy.clone(),
@@ -335,13 +355,22 @@ impl RegionAdapter for Belgium {
         &self.permits
     }
 
-    /// The laser point clouds of Flanders, converted into UTM 31.
+    /// The laser point clouds of Flanders, converted into UTM 31, only when the person turned them
+    /// on with [`LIDAR_ENV`]: the licence of the DHMV II point clouds is for tasks of the public
+    /// good after a registration (ADR 0286).
     fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
-        Some(&self.clouds)
+        self.clouds_on.then(|| self.clouds())
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         self.rasters.estimate(area, env)
+    }
+}
+
+impl Belgium {
+    /// The point clouds of Flanders, whether or not the person turned them on.
+    pub(crate) fn clouds(&self) -> &dyn PointCloudBackend {
+        &self.clouds
     }
 }
 
@@ -450,6 +479,28 @@ mod tests {
     use freemapper_adapter_api::adapter::RegionAdapter;
     use geo::Contains;
     use geo_types::Point;
+
+    #[test]
+    fn the_point_clouds_are_off_until_the_person_turns_them_on() {
+        assert!(!clouds_enabled(None));
+        assert!(!clouds_enabled(Some("")));
+        assert!(!clouds_enabled(Some("0")));
+        assert!(!clouds_enabled(Some("no")));
+        assert!(clouds_enabled(Some("1")));
+        assert!(clouds_enabled(Some(" True ")));
+        assert!(clouds_enabled(Some("YES")));
+    }
+
+    #[test]
+    fn the_adapter_offers_the_point_clouds_only_when_they_are_on() {
+        assert!(Belgium::with_clouds(&[], false).point_cloud().is_none());
+        assert!(Belgium::with_clouds(&[], true).point_cloud().is_some());
+    }
+
+    #[test]
+    fn the_credit_of_brussels_names_the_licence_of_the_orthophotos() {
+        assert!(CREDIT_BRUSSELS.contains("CC BY 4.0"), "{CREDIT_BRUSSELS}");
+    }
 
     fn at(lat: f64, lon: f64) -> Point<f64> {
         let p = Crs::Utm33.forward(LatLon { lat, lon });

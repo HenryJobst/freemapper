@@ -922,11 +922,10 @@ mod tests {
 
     #[test]
     fn the_adapter_hands_out_the_clouds_through_its_host_policy() {
-        use freemapper_adapter_api::adapter::RegionAdapter;
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().to_path_buf());
         let be = crate::belgium::Belgium::new(&[]);
-        let backend = be.point_cloud().expect("Belgium has point clouds");
+        let backend = be.clouds();
         assert_eq!(backend.info().source, "dhmv-ii-laz");
         let (result, notes) = fetch_through(
             backend,
