@@ -243,7 +243,7 @@ failure there is the warning `warning: the permit notes could not be written: â€
 map run. `export` has no `--permits`. `init`, `export` and `run` also take `--content safe|balanced|full` (what goes
 straight onto the map; default `balanced`: the objects of the cadastre and the registers) and `--content-set
 <group>=map|candidates|off`, repeatable; the choice is saved in `freemapper.toml`. `init`, `derive` and `run` take
-`--contour-interval <metres>|auto` (saved in `freemapper.toml`; `auto`: the map kind's, a forest map gets 2.5 m in
+`--map-language de|en` (language of the margin texts, saved as `map_language`; `init` takes the program language, an older project stays German; MCP `create_project` has no parameter yet) and `--contour-interval <metres>|auto` (saved in `freemapper.toml`; `auto`: the map kind's, a forest map gets 2.5 m in
 flat land and 10 m in steep land); the next derive traces the contours at it. When it picks 10 m, `derive` says so in
 a line; `--contour-interval 5` keeps 5 m. They also take `--steep-slope <degrees>|auto` (saved as `steep_slope_deg` in
 `freemapper.toml`, 15 to 80, default about 27): the slope from which terrain counts as steep when banks and cliffs are

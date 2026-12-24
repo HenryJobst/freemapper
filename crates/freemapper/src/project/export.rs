@@ -1330,6 +1330,8 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         #[serde(skip_serializing_if = "Option::is_none")]
         contour_interval_m: &'a Option<f64>,
         #[serde(skip_serializing_if = "Option::is_none")]
+        map_language: &'a Option<super::MapLanguage>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         steep_slope_deg: &'a Option<f64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         face_slope_deg: &'a Option<f64>,
@@ -1347,6 +1349,7 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         crs,
         provider,
         contour_interval_m,
+        map_language,
         steep_slope_deg,
         face_slope_deg,
         green_thresholds_pct,
@@ -1379,6 +1382,7 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         crs: *crs,
         provider,
         contour_interval_m,
+        map_language,
         steep_slope_deg,
         face_slope_deg,
         green_thresholds_pct,
@@ -1504,7 +1508,9 @@ pub(super) fn pdf_attribution(
     sources: PdfSources,
 ) -> Vec<String> {
     let (credit, body) = match lines.split_last() {
-        Some((last, body)) if last == FREEMAPPER_CREDIT_DE => (last.clone(), body),
+        Some((last, body)) if last == FREEMAPPER_CREDIT_DE || last == FREEMAPPER_CREDIT => {
+            (last.clone(), body)
+        }
         _ => (FREEMAPPER_CREDIT_DE.to_string(), lines),
     };
     match sources {
@@ -1728,10 +1734,13 @@ pub fn build_project(dir: &Path) -> Result<BuiltProject, ProjectError> {
         });
     }
     let content = PaperRect::of_bbox(&project.bbox()?, georef)?;
-    let mut attribution = vec![OSM_ATTRIBUTION_DE.to_string()];
+    let language = project.map_language.unwrap_or_default();
+    let (osm_credit, freemapper_credit) = margin_credits(language);
+    let mut attribution = vec![osm_credit.to_string()];
     attribution.extend(sheet_credit_lines(&project, &registers));
-    attribution.push(FREEMAPPER_CREDIT_DE.to_string());
+    attribution.push(freemapper_credit.to_string());
     let info = PeripheralInfo {
+        language,
         title: project.display_title(dir),
         scale_denominator: project.scale_denominator,
         contour_interval_m,

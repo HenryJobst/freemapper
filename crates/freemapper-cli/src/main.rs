@@ -55,8 +55,8 @@ use freemapper::project::{
     export_pdf_from, export_starter_project_from, export_training_from, export_training_views,
     fetch_project, init_project_for_sport, kept_map_lacks_paper_frames, map_path,
     parse_contour_interval, parse_face_slope, parse_green_thresholds, parse_steep_slope,
-    set_content, set_contour_interval, set_face_slope, set_green_thresholds, set_steep_slope,
-    starter_documents, write_paper_frame_template,
+    set_content, set_contour_interval, set_face_slope, set_green_thresholds, set_map_language,
+    set_steep_slope, starter_documents, write_paper_frame_template,
 };
 
 use text::{n, text, v};
@@ -902,6 +902,26 @@ struct ContourArgs {
     /// values give more green. Saved in freemapper.toml; derive classifies with them
     #[arg(long = "green-thresholds", value_name = "PERCENT")]
     green_thresholds: Option<String>,
+    /// Language of the texts on the map margin (scale line, credit lines): `de` or `en`. Without
+    /// it `init` takes the language of the program. Saved in freemapper.toml; the next export
+    /// writes the margin in it
+    #[arg(long = "map-language", value_name = "LANG")]
+    map_language: Option<MapLanguageArg>,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum MapLanguageArg {
+    De,
+    En,
+}
+
+impl From<MapLanguageArg> for freemapper::build::peripheral::MapLanguage {
+    fn from(arg: MapLanguageArg) -> Self {
+        match arg {
+            MapLanguageArg::De => Self::De,
+            MapLanguageArg::En => Self::En,
+        }
+    }
 }
 
 impl ContourArgs {
@@ -926,7 +946,31 @@ impl ContourArgs {
     fn save_slopes(&self, dir: &std::path::Path) -> anyhow::Result<()> {
         self.save_steep_slope(dir)?;
         self.save_face_slope(dir)?;
-        self.save_green_thresholds(dir)
+        self.save_green_thresholds(dir)?;
+        self.save_map_language(dir)
+    }
+
+    /// Saves the map language asked for; nothing when none was asked.
+    fn save_map_language(&self, dir: &std::path::Path) -> anyhow::Result<()> {
+        let Some(language) = self.map_language else {
+            return Ok(());
+        };
+        let language = freemapper::build::peripheral::MapLanguage::from(language);
+        set_map_language(dir, Some(language))?;
+        println!(
+            "{}",
+            text(
+                "cli-map-language-saved",
+                &[(
+                    "language",
+                    v(match language {
+                        freemapper::build::peripheral::MapLanguage::De => "de",
+                        freemapper::build::peripheral::MapLanguage::En => "en",
+                    })
+                )]
+            )
+        );
+        Ok(())
     }
 
     /// Saves the green thresholds asked for; nothing when none were asked.
@@ -1333,6 +1377,7 @@ fn run(
             );
             content.save(&dir)?;
             contours.save(&dir)?;
+            text::keep_map_language(&dir);
             if let Some(note) = project.map_kind.scale_note(project.scale_denominator) {
                 println!("{}", pipeline::line(&note));
             }
@@ -1718,6 +1763,13 @@ fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_map_language_switch_names_both_languages() {
+        use freemapper::build::peripheral::MapLanguage;
+        assert_eq!(MapLanguage::from(MapLanguageArg::De), MapLanguage::De);
+        assert_eq!(MapLanguage::from(MapLanguageArg::En), MapLanguage::En);
+    }
 
     #[test]
     fn a_bare_start_on_a_windows_console_or_from_the_finder_counts_as_a_double_click() {

@@ -199,9 +199,69 @@ pub fn n(count: usize) -> FluentValue<'static> {
     FluentValue::from(count)
 }
 
+/// Writes the language of this run into a new project as its map margin language, German for
+/// German and English for every other language, unless the project has one already (`--map-language`).
+pub fn keep_map_language(dir: &std::path::Path) {
+    use freemapper::build::peripheral::MapLanguage;
+    let Ok(project) = freemapper::project::ProjectFile::load(dir) else {
+        return;
+    };
+    if project.map_language.is_some() {
+        return;
+    }
+    let language = if lang().code() == "de" {
+        MapLanguage::De
+    } else {
+        MapLanguage::En
+    };
+    // A failure here leaves the German default of a project without the key.
+    let _ = freemapper::project::set_map_language(dir, Some(language));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_project_takes_the_program_language_for_its_margin_unless_it_has_one() {
+        use freemapper::build::peripheral::MapLanguage;
+        use freemapper::project::{MapKind, ProjectFile, init_project, set_map_language};
+        let dir = tempfile::tempdir().unwrap();
+        let project = dir.path().join("p");
+        let area = freemapper::area::MapArea::from_geojson(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../tests/fixtures/clara-zetkin-schule.geojson"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        let date = chrono::NaiveDate::from_ymd_opt(2026, 12, 24).unwrap();
+        init_project(
+            &project,
+            &area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
+        assert_eq!(ProjectFile::load(&project).unwrap().map_language, None);
+        // The suite runs in English: every language but German gives an English margin.
+        keep_map_language(&project);
+        assert_eq!(
+            ProjectFile::load(&project).unwrap().map_language,
+            Some(MapLanguage::En)
+        );
+        // A language the person chose stays.
+        set_map_language(&project, Some(MapLanguage::De)).unwrap();
+        keep_map_language(&project);
+        assert_eq!(
+            ProjectFile::load(&project).unwrap().map_language,
+            Some(MapLanguage::De)
+        );
+    }
 
     fn de() -> Lang {
         TEXTS.parse_lang_arg("de").unwrap()
@@ -387,6 +447,7 @@ mod tests {
             ("communes", v("Fontainebleau, Avon")),
             ("municipalities", v("Utrecht, De Bilt")),
             ("public", v("yes")),
+            ("language", v("en")),
             (
                 "note",
                 v("Nur diese amtlichen analogen Karten sind rechtsverbindlich."),

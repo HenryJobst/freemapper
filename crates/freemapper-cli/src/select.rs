@@ -973,6 +973,7 @@ async fn save(
                 content,
             )
             .map_err(|e| message(&e, &lang))?;
+            crate::text::keep_map_language(dir);
         } else {
             let saved =
                 set_map_area_with_content(dir, &area, content).map_err(|e| message(&e, &lang))?;

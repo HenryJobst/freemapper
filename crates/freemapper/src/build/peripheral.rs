@@ -63,9 +63,35 @@ impl PaperRect {
     }
 }
 
+/// Language of the texts on the map margin (scale line, credit lines); saved in `freemapper.toml`
+/// as `map_language`, German without it.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum MapLanguage {
+    #[default]
+    De,
+    En,
+}
+
+impl MapLanguage {
+    /// `2` or `2,5` (German), `2.5` (English).
+    fn number(self, value: f64) -> String {
+        if value.fract() == 0.0 {
+            format!("{value:.0}")
+        } else if self == Self::De {
+            value.to_string().replace('.', ",")
+        } else {
+            value.to_string()
+        }
+    }
+}
+
 /// Texts of the info block.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PeripheralInfo {
+    pub language: MapLanguage,
     pub title: String,
     pub scale_denominator: u32,
     /// The contour interval of the sheet; none for a map without contours (ADR 0227).
@@ -211,13 +237,19 @@ pub fn info_block(
     objects.push(text(
         text_id,
         (x0, y),
-        match info.contour_interval_m {
-            Some(interval) => format!(
+        match (info.language, info.contour_interval_m) {
+            (MapLanguage::De, Some(interval)) => format!(
                 "Maßstab 1:{} · Äquidistanz {} m",
                 info.scale_denominator,
-                german_number(interval)
+                info.language.number(interval)
             ),
-            None => format!("Maßstab 1:{}", info.scale_denominator),
+            (MapLanguage::De, None) => format!("Maßstab 1:{}", info.scale_denominator),
+            (MapLanguage::En, Some(interval)) => format!(
+                "Scale 1:{} · Contour interval {} m",
+                info.scale_denominator,
+                info.language.number(interval)
+            ),
+            (MapLanguage::En, None) => format!("Scale 1:{}", info.scale_denominator),
         },
         ALIGN_LEFT,
     ));
@@ -244,15 +276,6 @@ pub fn info_block(
     objects
 }
 
-/// `2` or `2,5`: a whole number without decimals, else with the German decimal comma.
-fn german_number(value: f64) -> String {
-    if value.fract() == 0.0 {
-        format!("{value:.0}")
-    } else {
-        value.to_string().replace('.', ",")
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -274,6 +297,7 @@ mod tests {
 
     fn info(scale_denominator: u32, contour_interval_m: f64) -> PeripheralInfo {
         PeripheralInfo {
+            language: MapLanguage::De,
             title: "Clara-Zetkin-Schule".to_string(),
             scale_denominator,
             contour_interval_m: Some(contour_interval_m),
@@ -356,6 +380,23 @@ mod tests {
     }
 
     /// A map without contours names no interval (ADR 0227).
+    #[test]
+    fn the_scale_line_follows_the_map_language() {
+        let set = school_set();
+        let content = rect_mm(-50.0, -50.0, 50.0, 50.0);
+        let english = |contour_interval_m| PeripheralInfo {
+            language: MapLanguage::En,
+            contour_interval_m,
+            ..info(4000, 2.0)
+        };
+        let objects = info_block(&content, &english(Some(2.5)), &set);
+        assert_eq!(texts(&objects)[1], "Scale 1:4000 · Contour interval 2.5 m");
+        let objects = info_block(&content, &english(None), &set);
+        assert_eq!(texts(&objects)[1], "Scale 1:4000");
+        let german = info_block(&content, &info(4000, 2.5), &set);
+        assert_eq!(texts(&german)[1], "Maßstab 1:4000 · Äquidistanz 2,5 m");
+    }
+
     #[test]
     fn a_map_without_contours_names_the_scale_only() {
         let set = school_set();

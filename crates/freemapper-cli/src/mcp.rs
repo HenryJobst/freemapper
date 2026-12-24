@@ -687,6 +687,7 @@ impl FreemapperServer {
             None,
         ) {
             Ok(project) => {
+                crate::text::keep_map_language(&dir);
                 if let Err(e) = settings.save(&dir) {
                     return failure(e);
                 }
