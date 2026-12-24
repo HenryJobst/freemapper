@@ -74,6 +74,14 @@ All rules are in `osm-candidates.toml`, sprint only.
 - Schoolyard maps: no rule. A schoolyard map is a few hundred metres wide and the school set has no railway symbol.
   A track in the box is not drawn.
 
+## Addendum 2026-12-24: the minimum length is that of the whole line
+
+OSM starts a new way at every bridge, so a railway on a map is several ways. The length check looked at each way: a
+12 m bridge at 1:4000 was left out and the track had a gap. The norm says "minimum length (isolated)". The check now
+adds up the pieces of one symbol inside the map that meet (an end within 0.1 m of another piece) and holds that sum
+against the minimum; so for 510, 511, 528 and 529 too. Two short pieces that touch only each other still go when they
+are too short together, and so does a short stretch at the edge of the map that nothing on the map continues.
+
 ## OCAD
 
 509.1 and 509.2 follow the decimal rule of the number table (`ocd/symbols.rs`): 509.100 and 509.200, like 501.1 and
