@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Examples: The symbol counts of six example maps (Český Krumlov, Adršpach, Oakham, St Andrews, Christianshavn, Himmelbjerget) in the tables of `examples/international.md` did not match the files in the repository. They now give the distinct symbols of the map and its candidate layers, as the other rows do.
 - Railways, power lines and pipelines from OSM (ADR 0093, addendum): the minimum length of the norm was held against each OSM way. A railway bridge of 12 m was missing at 1:4000, and the track had a gap there. Now the length of the connected line on the map counts; only short pieces that stand alone are left out. Existing maps get the pieces with `run --force`.
 - Kept map (ADR 0157, addendum): after a change of the area, the content or another setting, a `run` without `--force` writes new candidate layers beside the old map. Objects that now belong on the map were then in no file, without a word. The run now warns about it until the map is replaced.
 - MCP: a refused call of `start_pipeline` (the folder is in use, another job runs or a value is wrong) still changed the settings in `freemapper.toml`. They are now saved only once the run is accepted. `create_project` checks `content` and `content_set` before it makes the folder; before, a typo left a project behind and the corrected call failed on it.

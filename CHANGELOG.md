@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Beispiele: Die Symbolzahlen von sechs Beispielkarten (Český Krumlov, Adršpach, Oakham, St Andrews, Christianshavn, Himmelbjerget) in den Tabellen von `examples/international.md` passten nicht zu den Dateien im Repository. Sie nennen jetzt die verschiedenen Symbole der Karte und ihrer Kandidatenebenen, wie die übrigen Zeilen.
 - Bahnlinien, Stromleitungen und Rohrleitungen aus OSM (ADR 0093, Nachtrag): Die Mindestlänge der Norm galt für jeden OSM-Weg einzeln. Eine 12 m lange Bahnbrücke fehlte bei 1:4000, und das Gleis hatte dort eine Lücke. Jetzt zählt die Länge der zusammenhängenden Linie auf der Karte; nur einzeln stehende kurze Stücke entfallen. Bestehende Karten bekommen die Stücke mit `run --force`.
 - Behaltene Karte (ADR 0157, Nachtrag): Nach einer Änderung des Gebiets, der Inhaltswahl oder einer anderen Einstellung schreibt ein `run` ohne `--force` neue Kandidaten-Layer neben die alte Karte. Objekte, die jetzt auf die Karte gehören, standen dann in keiner Datei, ohne Hinweis. Der Lauf warnt jetzt davor, bis die Karte ersetzt wird.
 - MCP: Ein abgelehnter Aufruf von `start_pipeline` (der Ordner ist belegt, ein anderer Job läuft oder ein Wert ist falsch) änderte trotzdem die Einstellungen in `freemapper.toml`. Sie werden jetzt erst gespeichert, wenn der Lauf angenommen ist. `create_project` prüft `content` und `content_set`, bevor es den Ordner anlegt; bisher blieb nach einem Tippfehler ein Projekt zurück, und der korrigierte Aufruf scheiterte daran.
