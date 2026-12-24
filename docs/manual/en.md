@@ -2430,7 +2430,12 @@ no surface model and no nDSM, because only Flanders has one; a warning says so. 
 terrain files must cover the Walloon part. The buildings of a map that spans regions come from OpenStreetMap. The [source reference](../regions/belgium-reference.md) names the services
 (ADR 0280). Credits: “Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen”, “Source : UrbIS (Paradigm, Région de
 Bruxelles-Capitale)” or “Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be”, and “© OpenStreetMap
-contributors, ODbL”. Brussels and Wallonia have no point clouds (Brussels: ZIPs of 1.7 GB per tile; Wallonia: only province ZIPs, no single tile). Not yet: permit notes.
+contributors, ODbL”. Brussels and Wallonia have no point clouds (Brussels: ZIPs of 1.7 GB per tile; Wallonia: only province ZIPs, no single tile). Permit notes (ADR 0285): `permits` asks, per region the map area touches, the municipalities and provinces
+(`geo.api.vlaanderen.be`, UrbIS, SPW), the Natura 2000 areas, nature reserves, nature areas, national and natural parks and
+Ramsar sites (`www.mercator.vlaanderen.be`, `ows.environnement.brussels`, SPW) and the protected heritage
+(`www.mercator.vlaanderen.be`, `gis.urban.brussels`, SPW). No service needs a key. Not in the data: the owners of forest and
+heritage that is only in an inventory. The terms of the SPW allow a static document such as the notes and forbid passing the
+data on through a web service.
 
 ### Norway
 

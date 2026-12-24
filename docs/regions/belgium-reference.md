@@ -60,9 +60,9 @@ Hosts `geoservices.wallonie.be` (ArcGIS Server 11.5 and a GeoServer for the WFS)
 - Licence texts: Flemish open data licence v1.02, SPW (MNT, PICC), UrbIS and the FPS Finance parcels.
 - Land use per region (GRB `WBN`/`TRN`/`GVP` for Flanders; Wallonia `OCCUPATION_SOL`; Brussels `Blocks`/`StreetSurfaces`), paths from OSM.
 - OSM extract: Geofabrik `europe/belgium-latest.osm.pbf` (size not read).
-- Point clouds in the three regions; permit sources (Natura 2000 / Vlaams Erfgoed / Wallonia nature layers); the German-speaking community (Eupen) is Wallonia.
+- Point clouds in the three regions; the German-speaking community (Eupen) is Wallonia.
 - Maps near a regional border, near the Dutch, German, Luxembourg and French border (the map CRS would be UTM 31N, EPSG:25831, for most of the country; the east, Eupen, lies in 32N).
-- Hosts to name later: `geo.api.vlaanderen.be`, `geoservices.wallonie.be`, `geoservices-urbis.irisnet.be`, `geoservices-vector.irisnet.be`, `download.geofabrik.de`.
+- Hosts to name later: `geo.api.vlaanderen.be`, `geoservices.wallonie.be`, `geoservices-urbis.irisnet.be`, `geoservices-vector.irisnet.be`, `download.geofabrik.de`, `www.mercator.vlaanderen.be`, `ows.environnement.brussels`, `gis.urban.brussels`.
 
 ## What this means for the build
 
@@ -105,3 +105,30 @@ So each touched region is asked for the whole area, a piece that answers 404 is 
 every piece has moved and stops the fetch), the height models fill each other's gaps, and the orthophoto is chosen per pixel by
 the region of the pixel. There is no surface model, because only Flanders has one. Not yet run on a real border with the whole
 program; the tests serve the answers.
+
+## Permit notes (ADR 0285, checked 2026-12-24)
+
+All services need no key and answer GeoJSON for a box. WFS 2.0 boxes are `bbox=lat,lon,lat,lon,urn:ogc:def:crs:EPSG::4326`
+with `srsName=EPSG:4326` (answer longitude first); the WFS 1.1 of Bruxelles Environnement takes `bbox=lon,lat,lon,lat,EPSG:4326`
+and ignores a CQL filter; ArcGIS takes `geometry=minx,miny,maxx,maxy&inSR=4326&f=geojson`.
+
+- Flanders, units: `geo.api.vlaanderen.be/VRBG/wfs`, `VRBG:Refgem` (`NAAM`, `NISCODE`), `VRBG:Refprv`.
+- Flanders, nature and heritage: `www.mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/wfs` (Gratis Open Data Licentie
+  Vlaanderen v1.2): `ps:ps_hbtrl` (`naam`), `ps:ps_vglrl` (`gebnaam`), `ps:ps_uznres_anb` (`resnaam`), `ps:ps_ven` (`naam`),
+  `ps:ps_nationaleparken`, `ps:ps_ramsar` (`naam_`), and `ps:ps_bes_monument`, `ps_bes_sd_gezicht`, `ps_bes_land`,
+  `ps_bes_arch_site` (`naam`, `type_naam`, `locatie`, `url`). Forest of the Flemish government: `am:am_patdat` (not read).
+  `geo.onroerenderfgoed.be/geoserver` answers 401.
+- Brussels: `geoservices-vector.irisnet.be/geoserver/urbisvector/wfs`, `urbisvector:Municipalities` (`NAMEFRE`,
+  `NISCODE`; CC0); `ows.environnement.brussels/green` (WFS 1.1): `natura_2000_station`, `natural_reserve`,
+  `sonian_forest_protection_area` (`statut`), `be_site_gest_tot` (management of 165 sites, not read);
+  `gis.urban.brussels/geoserver/ows`: `URBAN_DCH_IBH:Classified_or_protected_built_heritage` and `Protection_area`
+  (`BENAMING_FR`, `BESCHERMD_ALS_FR`, `MS`; CC BY 4.0, "existing intellectual rights" in the access constraints).
+  `wfs.environnement.brussels/belb` answers 500.
+- Wallonia, `geoservices.wallonie.be/arcgis/rest/services`: `LIMITES/LIMITES_ADMINISTRATIVES/MapServer` (1 province, 3
+  commune: `NAMEFRE`, `ADPRKEY`, `ADMUKEY`), `FAUNE_FLORE/NATURA2000/MapServer/10` (`NOM`; layers 9 and 10 hold the same
+  49 sites in a test box), `FAUNE_FLORE/CONSNAT/MapServer` (1 forest reserves, 2 State reserves, 3 approved reserves, 5
+  natural parks, 6 Ramsar; `NOM`), `AMENAGEMENT_TERRITOIRE/BC_PAT/MapServer` (0 monuments, 1 sites, 2 ensembles, 3
+  archaeological sites, 4 protection zones; `LIENDOC`). Forest of public owners: `FAUNE_FLORE/LIMITES_DNF/MapServer/0`
+  (not read). The terms: `LicServicesSPW.pdf` (not read in full; its download failed); the nature data forbid passing
+  them on through a web service and allow static media.
+- The notes name no owner of forest: no region has an open layer of private forest.
