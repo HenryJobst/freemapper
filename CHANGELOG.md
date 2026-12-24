@@ -17,6 +17,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Geändert
 
 - Belgien, Beispielkarten: Die drei Beispiele sind neu gebaut und tragen die Quellenzeile nach den Formeln der Lizenzen (Brüssel hat 2703 statt 2702 Objekte).
+- Beispiele Finnland (Porvoo, Nuuksio): neu abgeleitet mit dem nDOM aus den Laserpunkten (ADR 0282); die Warnung zum fehlenden Oberflächenmodell entfällt, die Ebene `nDOM` ist ergänzt.
 - Belgien: Die Quellenangaben folgen jetzt den Formeln der Lizenzen. Flandern: „Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen“. Wallonien: „Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be“. Die vorhandenen Beispielkarten behalten die alte Zeile, bis sie neu gebaut werden.
 - Finnland (ADR 0282): Der nDSM entsteht aus den Laserpunkten, die freemapper ohnehin für die Vegetation lädt. Der höchste Punkt je Zelle gilt als Oberfläche, wie in Schweden. Die Warnung „kein Oberflächenmodell“ entfällt; Vorlage `ndsm.png` und die Baumdeckung für die Trainingskarte sind da. Ohne Punktwolken (`vegetation=off`) bleibt der nDSM aus.
 - Finnland: nicht mehr Vorschau, sondern nutzbar (README, Handbuch, `AGENTS.md`). Der NLS veröffentlicht kein Oberflächenmodell, daran ändert sich nichts; Gelände, Luftbild, Gebäude, Landnutzung, Punktwolken und Genehmigungshinweise sind da.

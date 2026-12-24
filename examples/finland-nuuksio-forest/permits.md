@@ -2,7 +2,7 @@
 
 A hint, not legal advice. The competent authorities decide. For the data date and accuracy see the table under "Sources and data date"; areas can be missing or out of date.
 
-Made on 2026-12-23 for the map area of a forest map (200.1 ha).
+Made on 2026-12-24 for the map area of a forest map (200.1 ha).
 
 ## Monuments (Finnish Heritage Agency (protected cultural heritage))
 
@@ -33,5 +33,5 @@ OpenStreetMap areas that enclose the whole map area without a corner inside it c
 | Source | State | Credit and licence |
 |---|---|---|
 | OpenStreetMap: OpenStreetMap, from the extract freemapper keeps in its cache | read, OSM extract of 2026-12-21 | © OpenStreetMap contributors, ODbL |
-| Finnish Environment Institute (protected areas): Natura 2000 areas, nature reserves of the State and of private land and wilderness areas | read, fetched on 2026-12-23 | Lähde: Suomen ympäristökeskus (CC BY 4.0) |
-| Finnish Heritage Agency (protected cultural heritage): ancient monuments, nationally significant built cultural environments (RKY), World Heritage sites and protected buildings | read, fetched on 2026-12-23 | Lähde: Museovirasto (CC BY 4.0) |
+| Finnish Environment Institute (protected areas): Natura 2000 areas, nature reserves of the State and of private land and wilderness areas | read, fetched on 2026-12-24 | Lähde: Suomen ympäristökeskus (CC BY 4.0) |
+| Finnish Heritage Agency (protected cultural heritage): ancient monuments, nationally significant built cultural environments (RKY), World Heritage sites and protected buildings | read, fetched on 2026-12-24 | Lähde: Museovirasto (CC BY 4.0) |
