@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map xmlns="http://openorienteering.org/apps/mapper/xml/v2" version="9">
 <notes>© OpenStreetMap contributors, ODbL
-Bron: Digitaal Vlaanderen (GRB, DHMV II, Orthofotomozaïek), 2026-12-23
+Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen, 2026-12-24
 Created with freemapper – https://github.com/HenryJobst/freemapper</notes>
 <georeferencing scale="4000" grid_scale_factor="0.999603" auxiliary_scale_factor="1" declination="2.3" grivation="2.12">
 <projected_crs id="EPSG"><spec language="PROJ.4">+init=epsg:25831</spec><parameter>25831</parameter><ref_point x="515696.057" y="5673124.248"/></projected_crs>
