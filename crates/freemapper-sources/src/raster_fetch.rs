@@ -436,3 +436,42 @@ pub fn raster_tiles(
     }
     tiles
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::raster::GridSpec;
+
+    #[test]
+    fn the_share_without_heights_is_counted_in_thousandths_and_named_in_percent() {
+        for (missing, permille, percent) in [
+            (0, 0, None),
+            // One in 2000 is half a thousandth, which rounds up.
+            (1, 1, Some("0.1")),
+            (2, 1, Some("0.1")),
+            (500, 250, Some("25.0")),
+            (2000, 1000, Some("100.0")),
+        ] {
+            let grid = GridSpec {
+                west: 0.0,
+                north: 40.0,
+                pixel_size: 1.0,
+                width: 50,
+                height: 40,
+            };
+            let mut heights = Raster::filled(grid, 7.0);
+            heights.data[..missing].fill(f32::NAN);
+            assert_eq!(uncovered_permille(&heights), permille, "{missing}");
+            let mut notes = Vec::new();
+            warn_uncovered(&mut |n| notes.push(n), "terrain model (X)", permille);
+            match percent {
+                None => assert!(notes.is_empty(), "{notes:?}"),
+                Some(percent) => {
+                    assert_eq!(notes.len(), 1);
+                    assert_eq!(notes[0].id(), "warning-terrain-area-uncovered");
+                    assert!(format!("{notes:?}").contains(&format!("\"{percent}\"")));
+                }
+            }
+        }
+    }
+}

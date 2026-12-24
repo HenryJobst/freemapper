@@ -14,14 +14,15 @@ the map.
 
 - Every country counts the cells of the 1 m grid without a height after its last step (reprojection, filling of small
   voids, a coarser model below) and warns with the share: `warning-terrain-area-uncovered`. The count lies in
-  `write_heights` and the warning in `fetch_area_heights`; Finland, Poland, Portugal, Great Britain and Northern Ireland
+  `write_heights` and the warning in `fetch_area_heights`; Finland, Poland, Portugal, Spain, Great Britain and Northern Ireland
   call the same two helpers.
 - The share is rounded to a tenth of a percent, and nothing is said when it rounds to zero.
 - The sea counts too. The heights do not tell the sea from a missing survey, and a mask from another source would
   add a request and could be wrong itself. The text names the three reasons: sea, abroad, gap in the data.
 - A map with gaps is still made. No share stops the run, except in Wallonia, where the person chose the files.
 - The German states stay as they are: they name the missing tiles, and beyond a state border the area page and the
-  run already say so. Sweden keeps its count by tiles. Spain fills gaps with its 5 m model (ADR 0251).
+  run already say so. Sweden keeps its count by tiles. Spain counts
+  what stays empty after its 5 m model filled the gaps (ADR 0251).
 
 ## Consequences
 

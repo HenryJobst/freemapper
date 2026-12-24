@@ -29,6 +29,7 @@ use freemapper_sources::float_tiff::{require_stored, write_float_raster};
 use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::raster_fetch::{
     SURFACE_RELPATH, TERRAIN_RELPATH, fetch_wms_orthophoto, keep_stored_surface,
+    uncovered_permille, warn_uncovered,
 };
 use freemapper_sources::warp::{Resample, sample};
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
@@ -478,6 +479,7 @@ fn fetch_terrain(
         }
     };
     write_float_raster(&heights, &root, &out, label)?;
+    warn_uncovered(env.progress, label, uncovered_permille(&heights));
     *project.records().terrain = Some(record(env, bbox, label));
     project.save()
 }
@@ -1953,8 +1955,24 @@ mod tests {
             (f64::from(east) - ramp(E + 38.5, N + 29.5)).abs() < 0.1,
             "{east}"
         );
+        // The warning names the share of the cells the tile did not give, and one tile did.
+        let file = std::fs::File::open(project.dir.join(TERRAIN_RELPATH)).unwrap();
+        let mut decoder = tiff::decoder::Decoder::new(file).unwrap();
+        let tiff::decoder::DecodingResult::F32(values) = decoder.read_image().unwrap() else {
+            panic!("expected a stored Float32 model");
+        };
+        let coarse = values.iter().filter(|z| **z != 50.0).count();
+        let share = format!("\"{:.1}\"", coarse as f64 * 100.0 / values.len() as f64);
+        let note = |id: &str| {
+            let note = notes.iter().find(|note| note.id() == id);
+            format!("{:?}", note.unwrap_or_else(|| panic!("{notes:?}")))
+        };
         assert!(
-            ids(&notes).contains(&"warning-spain-terrain-fallback"),
+            note("warning-spain-terrain-fallback").contains(&share),
+            "{share}"
+        );
+        assert!(
+            note("progress-spain-second-coverage-used").contains("(1)"),
             "{notes:?}"
         );
         let list = std::fs::read_to_string(scratch.path().join(TERRAIN_TILES_MD)).unwrap();
@@ -1964,6 +1982,90 @@ mod tests {
         );
         assert!(list.contains("cache/spain/mds02"), "{list}");
         assert!(!scratch.path().join("second-coverage-tiles.md").exists());
+    }
+
+    /// The sea beside a tile: the 5 m model has nothing there either, so it filled nothing.
+    #[test]
+    fn a_gap_the_coarse_model_does_not_fill_is_no_share_of_it() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        let west_half = GridSpec {
+            west: E - 20.0,
+            north: N + 60.0,
+            pixel_size: 2.0,
+            width: 20,
+            height: 40,
+        };
+        put_tile(&cache_folder(&project, "mdt02"), MDT_TILE, west_half, 50.0);
+        let mut ign = Ign::new();
+        ign.wcs = Wcs::new(|e, _| if e < E + 10.0 { 40.0 } else { -9999.0 });
+
+        let notes = run(&ign, &mut project, FetchMode::Online).unwrap();
+        let (west, east) = ends(&project, TERRAIN_RELPATH);
+        assert!(west == 50.0 && east.is_nan(), "{west} {east}");
+        assert!(
+            !ids(&notes).contains(&"warning-spain-terrain-fallback"),
+            "{notes:?}"
+        );
+        assert!(
+            ids(&notes).contains(&"warning-terrain-area-uncovered"),
+            "{notes:?}"
+        );
+    }
+
+    /// A stored 5 m terrain is nothing to keep: the service of the IGN gives it again.
+    #[test]
+    fn a_file_list_that_fails_does_not_keep_a_stored_5_m_terrain() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        let mut ign = Ign::new();
+        run(&ign, &mut project, FetchMode::Online).unwrap();
+        let list = scratch.path().join(TERRAIN_TILES_MD);
+        assert!(list.exists());
+        ign.listing = Listing::Down;
+        let notes = run(&ign, &mut project, FetchMode::Online).unwrap();
+        assert!(
+            ids(&notes).contains(&"warning-terrain-coarse-source"),
+            "{notes:?}"
+        );
+        assert!(
+            !ids(&notes).contains(&"warning-spain-terrain-kept"),
+            "{notes:?}"
+        );
+        // The list of the run before still says what to download.
+        assert!(list.exists());
+    }
+
+    /// Without room for the surface model neither its list is asked nor its tiles are read; the
+    /// terrain is not touched by that.
+    #[test]
+    fn a_skipped_surface_leaves_the_terrain_to_its_tiles() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = fresh(scratch.path());
+        put_tile(
+            &cache_folder(&project, "mdt02"),
+            MDT_TILE,
+            whole_area(),
+            50.0,
+        );
+        put_tile(
+            &cache_folder(&project, "mds02"),
+            MDS_TILE,
+            whole_area(),
+            70.0,
+        );
+        let ign = Ign::new();
+        run_with_skip_surface(&ign, &mut project, FetchMode::Online, true).unwrap();
+        assert_eq!(ends(&project, TERRAIN_RELPATH), (50.0, 50.0));
+        assert!(project.surface.is_none());
+        assert_eq!(
+            ign.log
+                .borrow()
+                .iter()
+                .filter(|u| u.starts_with("POST"))
+                .count(),
+            1
+        );
     }
 
     /// A list of 0.36.0 and 0.37.0 named a folder in the project: files there still count.

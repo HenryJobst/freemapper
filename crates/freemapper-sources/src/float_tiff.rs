@@ -91,7 +91,7 @@ pub fn decode_float_tiff_under(
         width: right - left,
         height: bottom - top,
     };
-    if u64::from(grid.width) * u64::from(grid.height) > MAX_PIXELS {
+    if too_many_pixels(grid.width, grid.height) {
         return Err(format!("{} x {} px are too large", grid.width, grid.height));
     }
     let mut out = Raster::filled(grid, f32::NAN);
@@ -201,6 +201,10 @@ const LZW: u16 = 5;
 const MAX_CHUNK_BYTES: u64 = 128 * 1024 * 1024;
 /// Largest image read by [`lenient_lzw_values`] (the `tiff` crate's default buffer limit).
 const MAX_PIXELS: u64 = 256 * 1024 * 1024 / 4;
+
+fn too_many_pixels(width: u32, height: u32) -> bool {
+    u64::from(width) * u64::from(height) > MAX_PIXELS
+}
 
 /// The Float32 pixels of an LZW TIFF (strips or tiles, predictor 1, 2 or 3) read chunk by chunk
 /// with `weezl` like libtiff does: a chunk's data ends at its end code or where it has given
@@ -749,6 +753,49 @@ mod tests {
                 .zip(&whole.data)
                 .all(|(a, b)| a == b || (a.is_nan() && b.is_nan()))
         );
+    }
+
+    /// An image that ends with a block: the last row and column ask for no block beyond it.
+    #[test]
+    fn the_part_at_the_end_of_a_whole_number_of_blocks_is_read() {
+        let grid = grid_of(32, 32);
+        let bytes = crate::testing::tiled_float_tiff(&grid, &varied(&grid), 16, 1, None);
+        let whole = decode_float_tiff(&bytes).unwrap();
+        let part = decode_float_tiff_under(std::io::Cursor::new(&bytes), &grid.bounds())
+            .unwrap()
+            .unwrap();
+        assert_eq!(part.get(31, 31), whole.get(31, 31));
+    }
+
+    /// Only LZW blocks have a second reader: a Deflate block that is cut off is an error as it is.
+    #[test]
+    fn a_cut_off_block_of_another_compression_is_no_matter_for_the_lzw_reader() {
+        use tiff::tags::Tag;
+        let grid = grid_of(40, 24);
+        let mut bytes =
+            crate::testing::tiled_float_tiff_with(&grid, &varied(&grid), 16, 1, None, 8);
+        let mut decoder = tiff::decoder::Decoder::new(std::io::Cursor::new(&bytes)).unwrap();
+        let offsets: Vec<u8> = decoder
+            .get_tag_u32_vec(Tag::TileOffsets)
+            .unwrap()
+            .iter()
+            .flat_map(|offset| offset.to_le_bytes())
+            .collect();
+        let at = bytes
+            .windows(offsets.len())
+            .position(|window| window == offsets)
+            .unwrap();
+        bytes[at..at + 4].copy_from_slice(&0x7fff_0000_u32.to_le_bytes());
+        let error =
+            decode_float_tiff_under(std::io::Cursor::new(&bytes), &grid.bounds()).unwrap_err();
+        assert!(!error.contains("LZW"), "{error}");
+    }
+
+    #[test]
+    fn the_limit_of_pixels_holds_at_its_edge() {
+        assert!(!too_many_pixels(8192, 8192));
+        assert!(too_many_pixels(8193, 8192));
+        assert!(!too_many_pixels(10, 10));
     }
 
     #[test]

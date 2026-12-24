@@ -913,6 +913,19 @@ mod tests {
         names
     }
 
+    /// A name of the catalogue that is not plain does not become a file name: the id of the entry
+    /// does.
+    #[test]
+    fn a_file_name_that_is_not_plain_gives_way_to_the_id_of_the_entry() {
+        const ODD: &str = "https://dl1.lantmateriet.se/marktacke/a%20b.zip";
+        let fetcher = served(&[("0183", ODD)]);
+        fetcher.insert(ODD, zipped("marktacke_kn0183.gpkg", &gpkg()));
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        land_use(&fetcher, &cache, FetchMode::Online).0.unwrap();
+        assert_eq!(zip_names(&cache), ["0183.zip"]);
+    }
+
     #[test]
     fn a_newer_date_in_the_catalogue_replaces_the_cached_file() {
         let fetcher = served(&[("0183", ZIP_0183)]);
