@@ -1106,6 +1106,100 @@ fn mcp_pipeline_refuses_a_folder_another_run_holds() {
     assert!(!lock.exists(), "released when the job ended");
 }
 
+/// A call that is refused changes no setting: not while another run holds the folder, and not
+/// when a later one of its values is wrong.
+#[test]
+fn a_refused_start_pipeline_leaves_the_project_file_alone() {
+    let cache = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("p");
+    let mut session = Session::start(cache.path());
+    let (error, text) = session.call(
+        "create_project",
+        json!({ "dir": project, "geojson": FIXTURE }),
+    );
+    assert!(!error, "{text}");
+    let file = project.join("freemapper.toml");
+    let before = std::fs::read_to_string(&file).unwrap();
+    for wrong in [
+        json!({ "contour_interval": -1.0 }),
+        json!({ "steep_slope": 5.0 }),
+        json!({ "face_slope": 5.0 }),
+        json!({ "green_thresholds": "1" }),
+        json!({ "content_set": ["walls=nowhere"] }),
+        json!({ "pdf_sources": "nonsense" }),
+    ] {
+        let mut arguments = json!({ "dir": project, "offline": true, "content": "full" });
+        arguments
+            .as_object_mut()
+            .unwrap()
+            .extend(wrong.as_object().unwrap().clone());
+        let (error, text) = session.call("start_pipeline", arguments);
+        assert!(error, "{wrong}: {text}");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), before, "{wrong}");
+    }
+    let started = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let lock = project.join(".freemapper-run.lock");
+    std::fs::write(
+        &lock,
+        format!(r#"{{"pid":1,"started":{started},"who":"cli"}}"#),
+    )
+    .unwrap();
+    let good = json!({
+        "dir": project, "offline": true, "content": "full", "contour_interval": 1.0,
+        "steep_slope": 55.0, "face_slope": 75.0, "green_thresholds": "15,30,45",
+    });
+    let (error, text) = session.call("start_pipeline", good.clone());
+    assert!(error, "{text}");
+    assert!(
+        text.contains("another freemapper run is using this folder"),
+        "{text}"
+    );
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), before);
+    // Once the folder is free, the same call is accepted and saves them.
+    std::fs::remove_file(&lock).unwrap();
+    let (error, text) = session.call("start_pipeline", good);
+    assert!(!error, "{text}");
+    wait_for_job(&mut session, &started_job(&text));
+    let after = std::fs::read_to_string(&file).unwrap();
+    for saved in [
+        "profile = \"full\"",
+        "contour_interval_m = 1.0",
+        "steep_slope_deg = 55.0",
+        "face_slope_deg = 75.0",
+        "green_thresholds_pct",
+    ] {
+        assert!(after.contains(saved), "{saved}: {after}");
+    }
+}
+
+/// A wrong content setting is found before the folder is made, so that the corrected call works.
+#[test]
+fn create_project_with_a_wrong_content_setting_makes_no_project() {
+    let cache = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("p");
+    let mut session = Session::start(cache.path());
+    for wrong in [
+        json!({ "dir": project, "geojson": FIXTURE, "content_set": ["walls=nowhere"] }),
+        json!({ "dir": project, "geojson": FIXTURE, "content": "nonsense" }),
+    ] {
+        let (error, text) = session.call("create_project", wrong);
+        assert!(error, "{text}");
+        assert!(!project.exists(), "{text}");
+    }
+    let (error, text) = session.call(
+        "create_project",
+        json!({ "dir": project, "geojson": FIXTURE, "content_set": ["walls=map"] }),
+    );
+    assert!(!error, "{text}");
+    let file = std::fs::read_to_string(project.join("freemapper.toml")).unwrap();
+    assert!(file.contains("walls"), "{file}");
+}
+
 #[test]
 fn mcp_errors_follow_the_program_language() {
     let cache = tempfile::tempdir().unwrap();

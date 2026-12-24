@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- MCP: a refused call of `start_pipeline` (the folder is in use, another job runs or a value is wrong) still changed the settings in `freemapper.toml`. They are now saved only once the run is accepted. `create_project` checks `content` and `content_set` before it makes the folder; before, a typo left a project behind and the corrected call failed on it.
 - Backups: a second `--force` overwrote the only backup `.omap.bak`, and a map edited in OOM was lost. An older backup with other content is now renamed to `.omap.bak.1`, `.omap.bak.2` and so on; `.omap.bak` is always the newest. The same holds for the training map, its views and the OCAD maps.
 - Training map, forest map (ADR 0281): A way that OpenStreetMap holds twice (a path and a track a few metres beside it, both ending in the same node) showed twice on the map with a slight offset. freemapper had joined both at their common end into one object that runs out on one way and back on the other, and the merge of parallel lines found no pair. Two lines that run side by side from their end are no longer joined; the training map puts them on one middle line. The base map shows both, as the data has them.
 - Norway (ADR 0274, addendum): the Kartverket service answers cells on the coast with values like 5.7e29, below the old bound of 1e30. A map around the harbour of Bergen stopped in derive with `capacity overflow`. A cell now counts as a height only between -1000 m and 4000 m.
