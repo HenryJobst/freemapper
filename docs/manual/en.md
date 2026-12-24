@@ -1228,7 +1228,7 @@ line. The scale bar is missing because German orienteering maps usually have non
 German or English. `init` takes the language of the program (`--lang`, `FREEMAPPER_LANG`, system language: German for German,
 English for every other), or the one you pass with `--map-language de|en` (also on `derive` and `run`). It is saved in
 `freemapper.toml` as `map_language`; a project without the key stays German. After a change, `export --force` writes the
-margin anew. The credit lines of the data sources are not translated.
+margin anew. Through MCP the parameter is `map_language` (`create_project` and `start_pipeline`). The credit lines of the data sources are not translated.
 
 **Source lines on the PDF.** The sources with their licences sit under the title block. freemapper prints up to five
 lines as they are (`--pdf-sources auto`, the default). A longer list, for example nine lines in Berlin, is shortened

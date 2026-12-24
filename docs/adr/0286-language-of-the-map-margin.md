@@ -20,8 +20,8 @@ lines of the data adapters are not translated.
 
 In English the margin reads "Scale 1:4000 · Contour interval 2.5 m", "© OpenStreetMap contributors, ODbL" and
 "Created with freemapper – <repository>". The key is part of the fingerprint of the project, so the map preview
-notices a change. The area page, the MCP tool `create_project` and the CLI write the key through the same helper;
-`create_project` has no parameter for it yet.
+notices a change. The area page, the MCP tool `create_project` and the CLI write the key through the same helper. The MCP tools
+`create_project` and `start_pipeline` also take the parameter `map_language` (`de` or `en`).
 
 ## Consequences
 

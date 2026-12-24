@@ -18,7 +18,7 @@ use freemapper::places::{find_places, place_area};
 use freemapper::project::{
     MapKind, ProjectFile, Sport, check_contour_interval, check_face_slope, check_steep_slope,
     init_project_for_sport, parse_green_thresholds, set_content, set_contour_interval,
-    set_face_slope, set_green_thresholds, set_steep_slope,
+    set_face_slope, set_green_thresholds, set_map_language, set_steep_slope,
 };
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -130,6 +130,24 @@ struct Settings {
     steep_slope: Option<f64>,
     face_slope: Option<f64>,
     green_thresholds: Option<String>,
+    map_language: Option<MapLanguageParam>,
+}
+
+/// The language of the map margin as a tool asks for it.
+#[derive(Clone, Copy, Deserialize, rmcp::schemars::JsonSchema)]
+#[serde(rename_all = "lowercase")]
+enum MapLanguageParam {
+    De,
+    En,
+}
+
+impl From<MapLanguageParam> for freemapper::build::peripheral::MapLanguage {
+    fn from(param: MapLanguageParam) -> Self {
+        match param {
+            MapLanguageParam::De => Self::De,
+            MapLanguageParam::En => Self::En,
+        }
+    }
 }
 
 impl Settings {
@@ -155,7 +173,11 @@ impl Settings {
         save_contour_interval(dir, self.contour_interval)?;
         save_steep_slope(dir, self.steep_slope)?;
         save_face_slope(dir, self.face_slope)?;
-        save_green_thresholds(dir, self.green_thresholds.as_deref())
+        save_green_thresholds(dir, self.green_thresholds.as_deref())?;
+        if let Some(language) = self.map_language {
+            set_map_language(dir, Some(language.into())).map_err(|e| describe(&e))?;
+        }
+        Ok(())
     }
 }
 
@@ -209,6 +231,10 @@ struct CreateProject {
     /// 410) or "20,35,50,35,56" (with 407 and 409); "auto" goes back to these defaults. Lower
     /// values give more green. Saved in the project; the next derive classifies with them.
     green_thresholds: Option<String>,
+    /// Language of the texts on the map margin (scale line, credit lines): "de" or "en". Without
+    /// it a new project takes the language of the program. Saved in the project; the next
+    /// export writes the margin in it.
+    map_language: Option<MapLanguageParam>,
 }
 
 #[derive(Deserialize, rmcp::schemars::JsonSchema)]
@@ -278,6 +304,10 @@ struct StartPipeline {
     /// 410) or "20,35,50,35,56" (with 407 and 409); "auto" goes back to these defaults. Lower
     /// values give more green. Saved in the project; the next derive classifies with them.
     green_thresholds: Option<String>,
+    /// Language of the texts on the map margin (scale line, credit lines): "de" or "en". Without
+    /// it a new project takes the language of the program. Saved in the project; the next
+    /// export writes the margin in it.
+    map_language: Option<MapLanguageParam>,
     /// Also write the permit notes (permits.md and permits.json) after the map: administrative
     /// units, protected areas and who runs the land. A failure there is a warning, not a failed
     /// job. Default false.
@@ -670,6 +700,7 @@ impl FreemapperServer {
             steep_slope: req.steep_slope,
             face_slope: req.face_slope,
             green_thresholds: req.green_thresholds,
+            map_language: req.map_language,
         };
         if let Err(e) = settings.check() {
             return failure(e);
@@ -791,6 +822,7 @@ impl FreemapperServer {
             steep_slope: req.steep_slope,
             face_slope: req.face_slope,
             green_thresholds: req.green_thresholds,
+            map_language: req.map_language,
         };
         if let Err(e) = settings.check() {
             return failure(e);
@@ -1173,6 +1205,55 @@ pub async fn serve(cache: Cache, adapter_lines: Vec<String>) -> anyhow::Result<(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_map_language_of_a_call_is_saved_in_the_project() {
+        use freemapper::build::peripheral::MapLanguage;
+        use freemapper::project::{MapKind, ProjectFile, init_project};
+        let dir = tempfile::tempdir().unwrap();
+        let project = dir.path().join("p");
+        let area = freemapper::area::MapArea::from_geojson(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../tests/fixtures/clara-zetkin-schule.geojson"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        let date = chrono::NaiveDate::from_ymd_opt(2026, 12, 24).unwrap();
+        init_project(
+            &project,
+            &area,
+            MapKind::Schoolyard,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap();
+        let settings = |map_language| Settings {
+            content: None,
+            content_set: Vec::new(),
+            contour_interval: None,
+            steep_slope: None,
+            face_slope: None,
+            green_thresholds: None,
+            map_language,
+        };
+        settings(None).save(&project).unwrap();
+        assert_eq!(ProjectFile::load(&project).unwrap().map_language, None);
+        settings(Some(MapLanguageParam::En)).save(&project).unwrap();
+        assert_eq!(
+            ProjectFile::load(&project).unwrap().map_language,
+            Some(MapLanguage::En)
+        );
+        settings(Some(MapLanguageParam::De)).save(&project).unwrap();
+        assert_eq!(
+            ProjectFile::load(&project).unwrap().map_language,
+            Some(MapLanguage::De)
+        );
+        assert_eq!(MapLanguage::from(MapLanguageParam::En), MapLanguage::En);
+    }
 
     /// Every tool and parameter description of the macros: the ids and the English text.
     fn described() -> Vec<([String; 2], String)> {
