@@ -24,9 +24,9 @@ use crate::area::MapArea;
 use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
-    AUSTRIAN, BRITISH, CZECH, DANISH, DUTCH, DistrictOffices, FINNISH, FRENCH, ForestFunctionKind,
-    HintFacts, Municipality, NORTHERN_IRISH, NORWEGIAN, RegionalInput, RegionalNotes, SWEDISH,
-    SWISS, assemble_regional,
+    AUSTRIAN, BELGIAN, BRITISH, CZECH, DANISH, DUTCH, DistrictOffices, FINNISH, FRENCH,
+    ForestFunctionKind, HintFacts, Municipality, NORTHERN_IRISH, NORWEGIAN, RegionalInput,
+    RegionalNotes, SWEDISH, SWISS, assemble_regional,
 };
 use crate::project::MapKind;
 use freemapper_adapter_api::permits::inner_zone;
@@ -174,6 +174,12 @@ pub mod hint_key {
     pub const MONUMENTS_NO: &str = "permits-hint-monuments-no";
     /// No args: the map area has forest in Norway, whose owners are many (ADR 0275).
     pub const FOREST_NO: &str = "permits-hint-forest-no";
+    /// No args: a protected area lies on the map in Belgium (ADR 0285).
+    pub const PROTECTED_AREAS_BE: &str = "permits-hint-protected-areas-be";
+    /// No args: protected heritage lies on the map in Belgium (ADR 0285).
+    pub const MONUMENTS_BE: &str = "permits-hint-monuments-be";
+    /// No args: the map area has forest in Belgium, whose owners are many (ADR 0285).
+    pub const FOREST_BE: &str = "permits-hint-forest-be";
     /// No args: a protected area lies on the map in Finland (ADR 0279).
     pub const PROTECTED_AREAS_FI: &str = "permits-hint-protected-areas-fi";
     /// No args: protected cultural heritage lies on the map in Finland (ADR 0279).
@@ -1200,6 +1206,12 @@ fn regional_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]
     }
     if regional
         .iter()
+        .any(|f| f.country.as_deref() == Some(BELGIAN))
+    {
+        return belgian_hints(forest, operated, regional);
+    }
+    if regional
+        .iter()
         .any(|f| f.country.as_deref() == Some(FINNISH))
     {
         return finnish_hints(forest, operated, regional);
@@ -1495,6 +1507,41 @@ fn danish_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) 
     }
     if regional.iter().any(|f| f.monuments > 0) {
         hints.push(Hint::new(hint_key::MONUMENTS_DK, &[]));
+    }
+    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
+        hints.push(Hint::new(
+            hint_key::PARK_OPERATOR,
+            &[("operator", operator)],
+        ));
+    }
+    let schools = [
+        "amenity=school",
+        "amenity=kindergarten",
+        "amenity=college",
+        "amenity=university",
+    ];
+    for operator in runners(operated, &schools) {
+        hints.push(Hint::new(
+            hint_key::SCHOOL_OPERATOR,
+            &[("operator", operator)],
+        ));
+    }
+    once(hints)
+}
+
+/// The hints of a map area in Belgium (ADR 0285): the protected areas and the protected heritage
+/// where the data show some, the forest of a forest map, and the operators OSM names for a park or
+/// a school. The municipalities come from the sources of the regions, but the notes name no office of them.
+fn belgian_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
+    let mut hints = Vec::new();
+    if regional.iter().any(|f| f.nature_objects) {
+        hints.push(Hint::new(hint_key::PROTECTED_AREAS_BE, &[]));
+    }
+    if forest {
+        hints.push(Hint::new(hint_key::FOREST_BE, &[]));
+    }
+    if regional.iter().any(|f| f.monuments > 0) {
+        hints.push(Hint::new(hint_key::MONUMENTS_BE, &[]));
     }
     for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
         hints.push(Hint::new(
@@ -5767,6 +5814,82 @@ mod tests {
                 vec![
                     operated("way/1", "leisure=park", "Helsingin kaupunki"),
                     operated("way/2", "amenity=school", "Opetusvirasto"),
+                ],
+                vec![empty()],
+            ),
+        );
+        assert_eq!(
+            keys(&found),
+            [hint_key::PARK_OPERATOR, hint_key::SCHOOL_OPERATOR]
+        );
+    }
+
+    fn belgian_input(
+        source: &str,
+        section: PermitSection,
+        findings: Vec<PermitFinding>,
+    ) -> RegionalInput {
+        RegionalInput {
+            adapter: "belgium".into(),
+            source: RegionalSource {
+                country: Some("be".into()),
+                ..regional_source(source, section)
+            },
+            findings: read(findings),
+        }
+    }
+
+    /// A Belgian map area gets only the hints that apply (ADR 0285): a protected area brings the
+    /// hint on protected areas, a monument the hint on monuments, the forest map the hint on the
+    /// owners of forest, a park or a school the operator OSM names, and none of the hints of
+    /// other countries.
+    #[test]
+    fn a_belgian_map_area_gets_only_what_applies() {
+        let natura = belgian_input(
+            "vl-natuur",
+            PermitSection::ProtectedObjects,
+            vec![polish_object(
+                ProtectedObjectKind::Natura2000Be,
+                "Zwin",
+                square(13.0, 52.0, 13.1, 52.1),
+            )],
+        );
+        let monument = belgian_input(
+            "vl-erfgoed",
+            PermitSection::Monuments,
+            vec![area(
+                FindingKind::Monument {
+                    kind: "beschermd monument".into(),
+                    link: None,
+                },
+                square(13.0, 52.0, 13.05, 52.05),
+            )],
+        );
+        let empty = || belgian_input("vl-natuur", PermitSection::ProtectedObjects, vec![]);
+        let found = notes(MapKind::Sprint, &polish(vec![], vec![empty()]));
+        assert!(keys(&found).is_empty(), "{:?}", keys(&found));
+        let found = notes(MapKind::Sprint, &polish(vec![], vec![natura]));
+        assert_eq!(keys(&found), [hint_key::PROTECTED_AREAS_BE]);
+        let found = notes(MapKind::Sprint, &polish(vec![], vec![monument]));
+        assert_eq!(keys(&found), [hint_key::MONUMENTS_BE]);
+        let found = notes(MapKind::Forest, &polish(vec![], vec![empty()]));
+        assert_eq!(keys(&found), [hint_key::FOREST_BE]);
+        let operated = |id: &str, object: &str, operator: &str| {
+            let mut f = finding(
+                OsmFindingKind::Operated,
+                id,
+                object,
+                square(13.0, 52.0, 13.1, 52.1),
+            );
+            f.operator = Some(operator.into());
+            f
+        };
+        let found = notes(
+            MapKind::Sprint,
+            &polish(
+                vec![
+                    operated("way/1", "leisure=park", "Stad Gent"),
+                    operated("way/2", "amenity=school", "Onderwijs"),
                 ],
                 vec![empty()],
             ),

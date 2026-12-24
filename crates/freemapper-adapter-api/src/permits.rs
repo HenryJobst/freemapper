@@ -456,6 +456,11 @@ pub enum ProtectedObjectKind {
     /// A Finnish nature reserve (luonnonsuojelualue) of the State or of private land, or a
     /// wilderness area (erämaa-alue, ADR 0279).
     ProtectedAreaFi,
+    /// A Belgian Natura 2000 area of one of the three regions (ADR 0285).
+    Natura2000Be,
+    /// A Belgian nature reserve, a nationally or regionally protected nature area, a national
+    /// park or a Ramsar site of one of the three regions (ADR 0285).
+    ProtectedAreaBe,
 }
 
 /// The functions and protections of forest the notes know.
@@ -1098,6 +1103,19 @@ mod tests {
         for (kind, name) in [
             (ProtectedObjectKind::Natura2000Fi, "natura2000-fi"),
             (ProtectedObjectKind::ProtectedAreaFi, "protected-area-fi"),
+        ] {
+            assert!(kind.needs_nature_authority(), "{kind:?}");
+            assert_eq!(serde_json::to_value(kind).unwrap(), name);
+        }
+    }
+
+    /// The Belgian kinds have kebab-case names of their own and name the nature authority
+    /// (ADR 0285).
+    #[test]
+    fn the_belgian_kinds_name_the_nature_authority_and_are_kebab_case() {
+        for (kind, name) in [
+            (ProtectedObjectKind::Natura2000Be, "natura2000-be"),
+            (ProtectedObjectKind::ProtectedAreaBe, "protected-area-be"),
         ] {
             assert!(kind.needs_nature_authority(), "{kind:?}");
             assert_eq!(serde_json::to_value(kind).unwrap(), name);

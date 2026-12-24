@@ -22,6 +22,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::{
     PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
 };
@@ -45,13 +46,16 @@ use crate::rasters::{BelgianRasters, FLANDERS_WMS, PROVIDER, Regions, Territory}
 pub const BELGIUM: &str = "belgium";
 
 /// The hosts of the data: the services of Digitaal Vlaanderen (the open LiDAR portal among them),
-/// UrbIS (Brussels) and the SPW.
-pub const HOSTS: [&str; 5] = [
+/// UrbIS (Brussels) and the SPW, and the services of the permit notes (ADR 0285).
+pub const HOSTS: [&str; 8] = [
     "geo.api.vlaanderen.be",
     "remotesensing.vlaanderen.be",
     "geoservices-urbis.irisnet.be",
     "geoservices-vector.irisnet.be",
     "geoservices.wallonie.be",
+    crate::permits::HOSTS[0],
+    crate::permits::HOSTS[1],
+    crate::permits::HOSTS[2],
 ];
 
 /// The credit of the data of Flanders: the licence asks for the source.
@@ -143,6 +147,7 @@ pub struct Belgium {
     rasters: GuardedRasters,
     clouds: GuardedClouds,
     buildings: BelgianBuildings,
+    permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
 }
 
@@ -181,7 +186,7 @@ impl Belgium {
                 }),
             },
             declared: Declared {
-                revision: 1,
+                revision: 2,
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
             },
@@ -195,8 +200,9 @@ impl Belgium {
             },
             buildings: BelgianBuildings {
                 policy: policy.clone(),
-                regions,
+                regions: regions.clone(),
             },
+            permits: crate::permits::sources(&regions),
             policy,
             boundary: projected(feature(&features, "belgium"), Crs::Utm33),
         }
@@ -322,6 +328,11 @@ impl RegionAdapter for Belgium {
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {
         Some(&self.rasters)
+    }
+
+    /// The municipalities, protected areas and protected heritage of the regions (ADR 0285).
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     /// The laser point clouds of Flanders, converted into UTM 31.
@@ -597,7 +608,25 @@ mod tests {
                 "remotesensing.vlaanderen.be",
                 "geoservices-urbis.irisnet.be",
                 "geoservices-vector.irisnet.be",
-                "geoservices.wallonie.be"
+                "geoservices.wallonie.be",
+                "www.mercator.vlaanderen.be",
+                "ows.environnement.brussels",
+                "gis.urban.brussels"
+            ]
+        );
+        let sources: Vec<_> = be.permit_sources().iter().map(|s| s.info().key).collect();
+        assert_eq!(
+            sources,
+            [
+                "vl-bestuur",
+                "vl-natuur",
+                "vl-erfgoed",
+                "bxl-communes",
+                "bxl-nature",
+                "bxl-patrimoine",
+                "wal-limites",
+                "wal-nature",
+                "wal-patrimoine"
             ]
         );
         assert_eq!(be.info().coverage, Coverage::Rasters);
