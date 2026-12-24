@@ -28,7 +28,7 @@ terms of use of the geographic web services. The GRB open data licence asks for 
 | Others | `DHMV_II_HILL_25cm`, `DHMV_II_SVF_25cm`, `DHMVI_DTM_5m` | hillshade, sky-view factor, the older 5 m model (fallback where DHMV II is missing, not yet checked) |
 | Orthophoto | WMS 1.3.0 `https://geo.api.vlaanderen.be/OMW/wms`, layers `OMWRGB26VL` (2026) down to `OMWRGB00_03VL`, `_vdc` variants | CRS offered: 31370, 3812, 25831, 4326; a 800 x 800 px JPEG of 200 m in 31370 came back (195 KB) |
 | Buildings, GRB | WFS 2.0.0 `https://geo.api.vlaanderen.be/GRB/wfs`, type `GRB:GBG` (buildings), also `GRB:GVP`, `GRB:TRN`, `GRB:WBN`, `GRB:WGR`, `GRB:WRL`, `GRB:KNW` | `outputFormat=application/json&srsName=EPSG:25831` works; `bbox` with a CRS suffix; property `TYPE` / `LBLTYPE` (here `bijgebouw`) |
-| Point clouds | EODaS Open LiDAR portal | LAZ tiles of 500 m, read since ADR 0283 (index: WFS `openlidar:LiDAR_DHMV_II_LAZtiles`) |
+| Point clouds | EODaS Open LiDAR portal | LAZ tiles of 500 m, read since ADR 0283 (index: WFS `openlidar:LiDAR_DHMV_II_LAZtiles`); off unless `FREEMAPPER_BE_LIDAR=1` (ADR 0286): the metadata licence (DHMV II) is for tasks of the public good after registration |
 
 ## Wallonia (SPW)
 
