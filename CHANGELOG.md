@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Ordnersperre (ADR 0090, Nachtrag): Nach dem Ruhezustand des Rechners konnte ein zweiter Lauf den Projektordner übernehmen, obwohl der erste weiterarbeitete. Ein neuer Start wartet jetzt bei einer verlassen wirkenden Sperre etwa 5 Sekunden, ob der erste Lauf sich noch meldet.
 - Ansichten der Trainingskarte: Ließ sich eine Ansicht nicht erstellen oder sichern, war eine andere schon ersetzt. Jetzt wird erst geschrieben, wenn alle fertig und die alten Dateien gesichert sind.
 - Höhenlinien: Wurde `derive` nach einer Änderung des Kartengebiets abgebrochen, konnten die Höhenlinien des alten Gebiets in die Karte kommen, wo es kein nDOM gibt. Der Export verlangt jetzt ein neues `derive`.
 - Österreich (ADR 0228, Nachtrag): Fällt der Gebäudedienst aus, bleiben amtliche Gebäude erhalten, die für dieses Gebiet schon gespeichert sind; bisher ersetzten die OSM-Gebäude sie. Eine Warnung nennt das Datum.

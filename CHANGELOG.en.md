@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Folder lock (ADR 0090, addendum): after the computer slept, a second run could take over the project folder although the first one went on. A new start that finds a lock that looks abandoned now waits about 5 seconds to see whether the first run still answers.
 - Views of the training map: when one view could not be made or backed up, another had already been replaced. Now nothing is written until all are ready and the old files are backed up.
 - Contours: when `derive` was stopped after a change of the map area, the contours of the old area could reach the map where there is no nDSM. The export now asks for a new `derive`.
 - Austria (ADR 0228, addendum): when the building service is down, official buildings already stored for this area stay; before, the OSM buildings replaced them. A warning names their date.
