@@ -164,6 +164,17 @@ mod tests {
     }
 
     #[test]
+    fn the_corners_of_the_pieces_follow_the_pixel_size() {
+        let coarse = GridSpec {
+            pixel_size: 2.0,
+            ..grid(3, 3)
+        };
+        let last = pieces(&coarse, 2)[3];
+        assert_eq!((last.west, last.north), (500_004.0, 5_999_996.0));
+        assert_eq!((last.pixel_size, last.width, last.height), (2.0, 1, 1));
+    }
+
+    #[test]
     fn an_answer_counts_only_with_the_size_and_the_place_asked_for() {
         let asked = grid(2, 2);
         let answer = |g: GridSpec| encode_float_geotiff(&Raster::filled(g, 7.0)).unwrap();

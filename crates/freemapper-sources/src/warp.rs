@@ -616,4 +616,35 @@ mod tests {
         let got = sample(&src, 103.7, 197.6, Resample::Bilinear).unwrap();
         assert!((got - 10.0).abs() < 1e-5, "{got}");
     }
+
+    #[test]
+    fn a_whole_sample_is_bilinear_and_falls_back_to_the_nearest_cell_at_a_hole() {
+        let grid = GridSpec {
+            west: 100.0,
+            north: 200.0,
+            pixel_size: 2.0,
+            width: 2,
+            height: 2,
+        };
+        let mut src = Raster::filled(grid, 0.0_f32);
+        src.data = vec![1.0, 2.0, 3.0, 5.0];
+        for (e, n, z) in [
+            (101.0, 199.0, Some(1.0)),
+            (102.0, 198.0, Some(2.75)),
+            // A quarter of the way east, three quarters south.
+            (101.5, 197.5, Some(2.9375)),
+            // The outer half of the corner cells is not lost.
+            (100.5, 199.5, Some(1.0)),
+            (103.5, 196.5, Some(5.0)),
+            (99.9, 198.0, None),
+            (104.0, 198.0, None),
+            (102.0, 200.1, None),
+            (102.0, 196.0, None),
+        ] {
+            assert_eq!(sample_whole(&src, e, n), z, "{e} {n}");
+        }
+        src.data[3] = f32::NAN;
+        assert_eq!(sample_whole(&src, 101.5, 197.5), Some(3.0));
+        assert_eq!(sample_whole(&src, 103.0, 197.0), None);
+    }
 }
