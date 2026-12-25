@@ -673,8 +673,9 @@ mod tests {
             .failing
             .borrow_mut()
             .push(format!("{API}/jobs/j1"));
-        let (tiles, _) = fetch_with(&fetcher, FetchMode::Online, scratch.path());
-        assert!(tiles.is_err() || tiles.unwrap().is_empty());
+        let (tiles, notes) = fetch_with(&fetcher, FetchMode::Online, scratch.path());
+        // Only a failed job is passed over; anything else ends the run.
+        assert!(tiles.is_err(), "{notes:?}");
         let error = offers(&fetcher, &["L4134C1".to_string()], Duration::ZERO);
         assert!(error.is_err(), "{error:?}");
     }
