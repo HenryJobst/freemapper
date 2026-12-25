@@ -258,12 +258,9 @@ cadastres. Pamplona (Plaza del Castillo) stored 493 buildings from Navarre. Dono
 stored 288 buildings from Gipuzkoa. Both maps credit the regional cadastre, and the footprints
 line up with the orthophoto. Both runs reported the 5 m terrain warning.
 
-## Portugal (not in this stage)
+## Portugal
 
-Probes of 2026-12-07: orthophoto 25 cm (DGT OGC API and WMS `ortos2018`), land cover (COS 2018 to 2025), the
-cadastre of parcels (`cadastro`) and contour lines and spot heights as vectors. There is **no open terrain model
-service**: the 2 m and 0.5 m LiDAR models are downloads behind a DGT account and cover the coast and a few
-municipalities only. A map without terrain would be a preview like Thuringia. Issue #227 is the place for it.
+Portugal has its own adapter (ADR 0249) and [source reference](portugal-reference.md).
 
 ## Ceuta and Melilla
 

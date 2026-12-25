@@ -12,8 +12,6 @@ commercial use is allowed. The STAC collections state the licence as `proprietar
 catalogue's word for "the terms of swisstopo", not a restriction. ATTRIBUTION.txt and the PDF credit
 line carry `© swisstopo`.
 
-- Open question: the exact wording of the source line is the user's call before the first release.
-
 ## Services (all probed)
 
 | Product | Service | Notes |
@@ -23,7 +21,7 @@ line carry `© swisstopo`.
 | Point cloud swissSURFACE3D | collection `ch.swisstopo.swisssurface3d` | `.las.zip` per km² (about 140 MB each, LAS 1.2 in LV95; read since ADR 0213: converted to UTM 32, stored as LAZ of 40 to 70 MB, return numbers above 5 clamped) |
 | Orthophoto SWISSIMAGE | WMS `https://wms.geo.admin.ch/`, layer `ch.swisstopo.images-swissimage` | answers EPSG:25832 and 2056 and 4326; up to 10000 px a side; JPEG |
 | Orthophoto tiles | collection `ch.swisstopo.swissimage-dop10` | 0.1 m, 70 MB per km² (not used: the WMS is smaller) |
-| Vector swissTLM3D | collection `ch.swisstopo.swisstlm3d` | one national download, 3.2 GB as zip (shapefile), Range works; layers up to 1.4 GB uncompressed, no spatial index (not read in this stage) |
+| Vector swissTLM3D | collection `ch.swisstopo.swisstlm3d` | one national download, 3.2 GB as zip (shapefile), Range works; layers up to 1.4 GB uncompressed, no spatial index; read for the land cover and the buildings (ADR 0209, 0211) |
 | Buildings swissBUILDINGS3D 3.0 | collection `ch.swisstopo.swissbuildings3d_3_0` | per sheet, GDB or CityGML (not read in this stage) |
 | Coordinate service `reframe` | `https://geodesy.geo.admin.ch/reframe/wgs84tolv95` | used once to check the LV95 formulas |
 | OSM | `https://download.geofabrik.de/europe/switzerland/switzerland-latest.osm.pbf` | 552 MB |
@@ -77,10 +75,8 @@ notes read and the attribute of the name:
 | `ch.bafu.wrz-wildruhezonen_portal` | `wrz_name`, with `grundlage` (legal basis), `best_de` (the rule) and `schutzs_de` |
 
 Not read: `ch.bafu.schutzgebiete-schweizerischer_nationalpark` (the identify service has no table for it),
-`ch.pronatura.naturschutzgebiete` (reserves of a private association), `ch.astra.ivs-nat` (historical traffic routes),
-and the layers of the federal monument inventory. The layer `ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill` is
-a time series (`is_current_jahr`) and gives 145 municipalities for a box of 5 km, so the administrative units wait for
-a decision of their own.
+`ch.pronatura.naturschutzgebiete` (reserves of a private association), `ch.astra.ivs-nat` (historical traffic routes).
+The administrative units and the cultural property are in the next section (ADR 0222, 0225).
 
 Wording of the acts, read on `fedlex.data.admin.ch` on 30 November 2026 (HTML of the consolidated versions: WaG
 of 1 August 2025, NHG of 1 August 2025, JSG of 1 February 2025): NHG art. 6 para. 1 ("in besonderem Masse die

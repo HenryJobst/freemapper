@@ -163,4 +163,5 @@ orthophoto (`data/orthophoto-wms.jpg`, 2639 × 2180 pixels in Coimbra; buildings
 and stopped with exit code 1 and the list of 4 tiles (Sintra `MDT-2m-090204`, `-090205`, `-091204`, `-091205`;
 Coimbra `MDT-2m-174360`, `-174361`, `-175360`, `-175361`), each with its page, the absolute tile folder and
 `terrain-tiles.md` in the project (English, and German with `--lang de`). The OSM extract is not downloaded before
-the terrain is there, because the rasters come first. A run with downloaded tiles waits for the owner's account.
+the terrain is there, because the rasters come first. The examples Coimbra and Sintra were made later with
+downloaded tiles.

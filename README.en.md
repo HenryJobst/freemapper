@@ -80,10 +80,10 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Northern Ireland\* | usable | Schoolyard, sprint and forest maps with terrain from LiDAR where it was flown, otherwise from a coarse 50 m model. No orthophoto, permit notes available. [Manual](docs/manual/en.md#northern-ireland), [Examples](examples/international.en.md#northern-ireland) |
 | Portugal\* | usable | Schoolyard, sprint and forest maps for the mainland. You download the terrain model yourself after a free registration. No permit notes yet. [Manual](docs/manual/en.md#portugal), [Examples](examples/international.en.md#portugal) |
 | Netherlands\* | usable | Schoolyard, sprint and forest maps for the European Netherlands with open data from PDOK (no key). Laser point clouds of the AHN for the vegetation and permit notes (Natura 2000, monuments, municipalities). [Manual](docs/manual/en.md#netherlands), [Examples](examples/international.en.md#netherlands) |
-| Denmark\* | usable | Schoolyard, sprint and forest maps with terrain model, surface model and orthophoto from Datafordeler. Needs a free API key (`FREEMAPPER_DK_TOKEN`). Buildings and land use from GeoDanmark, paths from OpenStreetMap, permit notes on Natura 2000 areas and ancient monuments, no point clouds yet. [Manual](docs/manual/en.md#denmark) |
-| Norway | usable | Schoolyard, sprint and forest maps with terrain and surface model from Kartverket (0.25 m, no key). Buildings, paths and land use from OpenStreetMap. No orthophoto, permit notes for protected areas, counties and municipalities, no point clouds yet. [Manual](docs/manual/en.md#norway) |
-| Belgium | usable | Schoolyard, sprint and forest maps for all of Belgium with terrain, orthophoto and buildings from Digitaal Vlaanderen (Flanders) and UrbIS (Brussels), no key. Wallonia: orthophoto and buildings of the SPW; you download the terrain yourself. Paths and land use from OpenStreetMap. Point clouds only in Flanders; permit notes per region (municipalities, protected areas, heritage). [Manual](docs/manual/en.md#belgium) |
-| Finland\* | usable | Schoolyard, sprint and forest maps with terrain model (2 m) and orthophoto (25 cm) from the Maanmittauslaitos, in UTM 35N. Needs a free API key (`FREEMAPPER_FI_TOKEN`). Buildings and land use from the topographic database, vegetation from laser point clouds, paths from OpenStreetMap, permit notes from Syke and the Museovirasto. [Manual](docs/manual/en.md#finland) |
+| Denmark\* | usable | Schoolyard, sprint and forest maps with terrain model, surface model and orthophoto from Datafordeler. Needs a free API key (`FREEMAPPER_DK_TOKEN`). Buildings and land use from GeoDanmark, paths from OpenStreetMap, permit notes on Natura 2000 areas and ancient monuments, no point clouds yet. [Manual](docs/manual/en.md#denmark), [Examples](examples/international.en.md#denmark) |
+| Norway\* | usable | Schoolyard, sprint and forest maps with terrain and surface model from Kartverket (0.25 m, no key). Buildings, paths and land use from OpenStreetMap. No orthophoto, permit notes for protected areas, counties and municipalities, no point clouds yet. [Manual](docs/manual/en.md#norway), [Examples](examples/international.en.md#norway) |
+| Belgium\* | usable | Schoolyard, sprint and forest maps for all of Belgium with terrain, orthophoto and buildings from Digitaal Vlaanderen (Flanders) and UrbIS (Brussels), no key. Wallonia: orthophoto and buildings of the SPW; you download the terrain yourself. Paths and land use from OpenStreetMap. Point clouds only in Flanders and only on request; permit notes per region (municipalities, protected areas, heritage). [Manual](docs/manual/en.md#belgium), [Examples](examples/international.en.md#belgium) |
+| Finland\* | usable | Schoolyard, sprint and forest maps with terrain model (2 m) and orthophoto (25 cm) from the Maanmittauslaitos, in UTM 35N. Needs a free API key (`FREEMAPPER_FI_TOKEN`). Buildings and land use from the topographic database, vegetation from laser point clouds, paths from OpenStreetMap, permit notes from Syke and the Museovirasto. [Manual](docs/manual/en.md#finland), [Examples](examples/international.en.md#finland) |
 
 
 \* Limitations:
@@ -163,7 +163,7 @@ shows it in full size, the link below it opens it as a PDF, and the check print 
 | Rhineland-Palatinate | [Reichsburg and Cochem old town](https://github.com/HenryJobst/freemapper/tree/main/examples/rheinland-pfalz-cochem/) | <a href="examples/rheinland-pfalz-cochem/preview.webp"><img src="examples/rheinland-pfalz-cochem/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-training.pdf">PDF</a> · <a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-candidates.pdf">check print</a> · <a href="examples/rheinland-pfalz-cochem/layers.en.md">layers</a> |
 
 All examples with previews, how the areas were chosen and how many objects each map has are in the
-[examples overview](https://github.com/HenryJobst/freemapper/blob/main/examples/README.en.md), with a forest map for every state too (1:10 000). The same area in the three content profiles
+[examples overview](https://github.com/HenryJobst/freemapper/blob/main/examples/README.en.md), with a forest map for every state too (1:10 000). The maps from other countries are in the [overview of the countries](https://github.com/HenryJobst/freemapper/blob/main/examples/international.en.md). The same area in the three content profiles
 `safe`, `balanced` and `full` is on the [comparison page](https://github.com/HenryJobst/freemapper/blob/main/examples/compare.en.md).
 
 ## Choosing the area in the browser
@@ -287,14 +287,15 @@ Or choose the area on the map, [in the browser](#choosing-the-area-in-the-browse
 
 - `freemapper fetch <dir>` – downloads, for map area plus buffer, the orthophoto, terrain model and nDSM
   of the responsible state, the ALKIS buildings and land use, and Geofabrik's OSM extract of the state
-  (180–300 MB the first time, afterwards only when it is more than 7 days old) into the cache. Only
+  (the first time about 20 to 500 MB in Germany, up to 1.4 GB in other countries, afterwards only when it is more than 7 days old) into the cache. Only
   what was republished is downloaded again; `--offline` uses data fetched before. Where each state's
   data comes from is listed under [Regions](#regions).
 - `freemapper derive <dir>` – computes orthophoto, hillshade, slope, local relief and nDSM (height above
   ground: hedges, walls, trees, playground equipment) templates from them, and contour lines (schoolyard
   1 m, sprint 2 m; every fifth an index contour), small knolls, depressions, earth banks and cliffs as
   candidates; in Brandenburg, Berlin, North Rhine-Westphalia,
-  Rhineland-Palatinate, Saarland and Bavaria also the vegetation from laser point clouds.
+  Rhineland-Palatinate, Saarland, Bavaria, Sweden, Switzerland, France, the Netherlands and Finland also the vegetation
+  from laser point clouds (in Flanders only on request).
 - `freemapper export <dir>` – writes the OOM map with the buildings as finished map objects (symbol 521,
   with provenance: ALKIS object id and data currency). Buildings up to the buffer around the map area
   are included; underground parts, structures such as chimneys and very small buildings are left out,
@@ -449,7 +450,7 @@ IOF school symbol set 2019 for schoolyards, ISOM 2017-2 for forest maps); it rep
 
 The files have not been checked in OCAD yet. What to check is listed in
 [`docs/ocad/test-checklist.md`](https://github.com/HenryJobst/freemapper/blob/main/docs/ocad/test-checklist.md), e.g. whether "Replace" when loading the
-symbol set keeps the sheet symbols (991–994) and whether OCAD lists the seven candidate layers
+symbol set keeps the sheet symbols (991–994) and whether OCAD lists the eight candidate layers
 (`<name>-candidates-<layer>.ocd`) as hidden background maps and shows them aligned when switched on (else
 open them as background maps by hand). Folder names with umlauts are written in ASCII for the OCAD
 files ("Straußberg" → "Straussberg").
@@ -482,7 +483,7 @@ The workflow the agent follows:
 1. `find_place` – searches the school by name and lists the matches; a match with an area becomes the
    map area.
 2. `create_project` – creates the project folder (absolute path or `~/…`), map kind and scale optional.
-3. `estimate_download` – tells how much will be downloaded (about 300 MB OSM extract the first time).
+3. `estimate_download` – tells how much will be downloaded (the first time mostly the OSM extract, up to 1.4 GB depending on the region).
 4. `start_pipeline` – starts downloading, computing and writing in the background and returns a job id
    (with `ocad: true` also the OCAD starting point, with `pdf: true` the map PDF, with `pdf_candidates: true` the PDF with candidates, with `training: true` the training map).
 5. `project_status` – polls the progress until the job has finished or failed.

@@ -9,15 +9,16 @@ Samples (tiny test responses only) are in `work/<state>/` next to this file; all
 
 | State | Verdict | Effort | Why |
 |---|---|---|---|
-| NRW | ready | low | Same AAA-suite `ave:` WFS as Hesse/Saxony; DGM1/DOM1 GeoTIFF tiles by plain HTTP; WMS+WCS; dl-de/zero (no attribution) |
-| Niedersachsen | ready | low-medium | Same AAA-suite `ave:` WFS; DOP/DGM1/DOM1 are Cloud-Optimized GeoTIFFs found via STAC (range reads); CC BY 4.0 |
-| Rheinland-Pfalz | ready | medium | `ave:` WFS on a different server (no `NutzungFlurstueck`, uses `ave:Nutzung`); DGM1/DOM1 1 km tif tiles; DOP via WMS or 155 MB JP2; dl-de/by-2-0 |
+| NRW | done (`nordrhein-westfalen-reference.md`) | low | Same AAA-suite `ave:` WFS as Hesse/Saxony; DGM1/DOM1 GeoTIFF tiles by plain HTTP; WMS+WCS; dl-de/zero (no attribution) |
+| Niedersachsen | done (`niedersachsen-reference.md`) | low-medium | Same AAA-suite `ave:` WFS; DOP/DGM1/DOM1 are Cloud-Optimized GeoTIFFs found via STAC (range reads); CC BY 4.0 |
+| Rheinland-Pfalz | done (`rheinland-pfalz-reference.md`) | medium | `ave:` WFS on a different server (no `NutzungFlurstueck`, uses `ave:Nutzung`); DGM1/DOM1 1 km tif tiles; DOP via WMS or 155 MB JP2; dl-de/by-2-0 |
 | Baden-Wuerttemberg | done 2026-11-13 (ADR 0119, `baden-wuerttemberg-reference.md`) | medium-high | The row of 2026-11-08 was wrong in four points: there is an open ALKIS WFS with buildings and land use (GeoServer views, not the simplified schema), the 2 km zips are deflated and still readable by range per member, DGM1 is XYZ text, and the flight date of the orthophoto is in an open WFS. Orthophoto from the WMS, DGM1 and nDOM1 from the zips |
 | Bayern | done 2026-11-14 (ADR 0123, `bayern-reference.md`) | high | The cadastre has no service: buildings are read from the LoD2 tiles (CityGML per 2 km), land use from the Shapefile of each Kreis. The row of 2026-11-08 said "no WFS"; that holds for the cadastre, and an open ATKIS WFS exists. The surface model is the DOM20 of 20 cm, cached reduced to 1 m |
 | Bremen | done 2026-11-13 (ADR 0121, `bremen-reference.md`) | medium | The row of 2026-11-08 was wrong in three points: the full ALKIS with buildings and land use is open as a WFS on the LGLN's server, DOM1 has a download next to the rendered WMS, and both height archives are read by range per tile. Orthophoto from a WMS with a layer per flight and city |
 | Saarland | done 2026-11-12 (ADR 0111, `saarland-reference.md`) | medium | All services answered on 2026-11-12. DOP20, DGM1, DOM1 and ALKIS simplified are dl-de/by-2-0 by the LVGL catalogue; heights come as district zips with 1 km tiles (range requests), ALKIS from a WFS with upper-case attribute names. The line of 2026-11-08 below is kept as found then |
 
-Recommended order: NRW, Niedersachsen, Rheinland-Pfalz, Baden-Wuerttemberg, Bremen, Bayern, Saarland.
+All seven are built. The recommended order of 2026-11-08 was: NRW, Niedersachsen, Rheinland-Pfalz, Baden-Wuerttemberg, Bremen,
+Bayern, Saarland.
 
 ---
 

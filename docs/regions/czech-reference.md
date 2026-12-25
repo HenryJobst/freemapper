@@ -13,13 +13,13 @@ act 200/1994), **ZABAGED, the orthophotos of the Czech Republic, the state map s
 names and the control points**. The terrain and surface models (DMR 4G/5G, DMP 1G) are published as open
 data on the same terms (ATOM services in the national open-data catalogue).
 
-- Credit: `© ČÚZK`, as the services themselves state (`copyrightText`, `accessInformation`). The licence
+- Credit: `© ČÚZK (CC BY 4.0)`; the services themselves state `© ČÚZK` (`copyrightText`, `accessInformation`). The licence
   asks for the source, a link to the licence and a note when the work was changed; ATTRIBUTION.txt and
   the PDF credit line carry all three.
 - Open question: in 2025 a few people on the OSM mailing list `talk-cz` doubted that the orthophoto
   **WMS** falls under CC BY 4.0. The official terms above name the orthophoto explicitly, so the open
-  orthophoto data are covered; the tiles we ask for are the same data. We keep the doubt on record and
-  ask the user to confirm the credit text before the first release.
+  orthophoto data are covered; the tiles we ask for are the same data. We keep the doubt on record
+  (ADR 0197).
 
 ## Services (all probed)
 
@@ -35,7 +35,8 @@ data on the same terms (ATOM services in the national open-data catalogue).
 | OSM | `https://download.geofabrik.de/europe/czech-republic/czech-republic-latest.osm.pbf` | redirect to a dated file |
 | Cadastral map WMS | `https://services.cuzk.gov.cz/wms/wms.asp` | view only, not used |
 
-Hosts to name: `ags.cuzk.gov.cz`, `atom.cuzk.gov.cz`, `services.cuzk.gov.cz`, `download.geofabrik.de`
+Hosts to name: `ags.cuzk.gov.cz`, `gis.nature.cz`, `geoportal.npu.cz`, `download.geofabrik.de`; the adapter does not ask
+`atom.cuzk.gov.cz` and `services.cuzk.gov.cz`
 (the old host name `ags.cuzk.cz` redirects; metadata records still quote it).
 
 ## Checked with a request
@@ -52,8 +53,8 @@ Hosts to name: `ags.cuzk.gov.cz`, `atom.cuzk.gov.cz`, `services.cuzk.gov.cz`, `d
 - **One service stack for everything**: heights, orthophoto, buildings, land cover and roads come from
   the same host and the same licence; no sheet index is needed (the services mosaic). That is simpler
   than Poland, whose reader has to pick sheets per year.
-- The DMR 5G service is a 2 m raster resampled from the TIN. The LAZ point cloud gives the 1 m local
-  relief and the vegetation density; both are reachable.
+- The DMR 5G service is a 2 m raster resampled from the TIN. The LAZ point cloud, which would give the
+  1 m local relief and the vegetation density, is not read yet.
 - RÚIAN parcels have been outdated since 10 December 2021 (no transfer from the cadastre, ČÚZK notice).
   Use RÚIAN for buildings and administrative units, not for parcels.
 - Not yet checked: the flight years of the orthophoto. The permit sources are in the section "Permits probed" below.

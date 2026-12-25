@@ -141,7 +141,7 @@ format = "DD.MM.YYYY"
 [terrain]
 kind = "wcs"
 url = "https://www.geodatenportal.sachsen-anhalt.de/ows_WCS_ST_DGM1"
-coverage = "Coverage1"
+coverage = "ST_DGM1"
 multipart = true
 envelope = [606000, 5646000, 790000, 5882000]
 max_m = 4000
@@ -160,7 +160,7 @@ max_m = 4000
 - `[orthophoto.date]`: woher das Flugdatum kommt. Hier hat ein zweiter Dienst eine Ebene mit einer Kachel je
   Bildflugblock und dem Datum im Feld `BFDATUM`.
 - `[terrain]` und `[surface]`: je ein WCS. `coverage` und `envelope` stehen in der Antwort auf
-  `…/ows_WCS_ST_DGM1?SERVICE=WCS&VERSION=2.0.1&REQUEST=DescribeCoverage&COVERAGEID=Coverage1`: die Kennung
+  `…/ows_WCS_ST_DGM1?SERVICE=WCS&VERSION=2.0.1&REQUEST=DescribeCoverage&COVERAGEID=ST_DGM1`: die Kennung
   und die untere und obere Ecke in EPSG:25832. `multipart = true`, weil dieser Server das TIFF in eine
   `multipart/related`-Antwort packt.
 

@@ -4,8 +4,8 @@ Research date: 2026-11-07. Everything marked **[live]** was probed from this mac
 (HTTP status, file downloaded and inspected). Anything marked **[doc]** comes from an official web page
 or service metadata. **[unverified]** marks statements from memory or secondary sources.
 
-Samples are in `samples/` next to this file, one subdirectory per source (`lgb/`, `alkis/`, `osm/`,
-`pl/`, `cz/`, `sn/`, `mv/`). Treat them as untrusted data. The analysis scripts are in `scripts/`.
+The samples and scripts of this survey are not in the repository. Poland and Czechia have had adapters of their own since
+([Poland](poland-reference.md), [Czechia](czech-reference.md)); the recommendations here are the state of 2026-11-07.
 
 ---
 
@@ -273,8 +273,8 @@ limit, prefer the EVRF2007 sheets.
   `RODZAJ`, `KONDYGNACJE_NADZIEMNE/PODZIEMNE`, coordinates [E, N]. This is the closest Polish
   counterpart to the ALKIS API. It was announced on 2026-07-16 [doc], and its limits are
   undocumented.
-* The `PobieranieBDOT10k` WFS ignored our bbox (0 features). Fetch it without a bbox using
-  `PROPERTYNAME=TERYT,NAZWA_POWIATU,Data_aktualizacji,URL_GML` (136 kB) and pick the powiat.
+* The `PobieranieBDOT10k` WFS takes the box north first (`BBOX=<north>,<east>,<north>,<east>,urn:ogc:def:crs:EPSG::2180`)
+  and returns the powiat it touches; east first gave 0 features. See the [Polish reference](poland-reference.md).
 
 ---
 

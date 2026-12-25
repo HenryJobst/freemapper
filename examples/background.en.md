@@ -5,7 +5,7 @@
 ## How the examples were made
 
 Each supported state has an example: an area from which freemapper can derive a lot (an old town, a palace or a
-park with relief, dense buildings, stairs, walls and hedges). All examples are sprint maps at 1:4000 (ISSprOM 2019),
+park with relief, dense buildings, stairs, walls and hedges). The town examples described here are sprint maps at 1:4000 (ISSprOM 2019),
 made with `freemapper run --pdf --pdf-candidates --ocad --training` and the default content profile `balanced`;
 Sanssouci, Viktoriapark, Monschau, Cochem and Saarlouis also with `--content-set vegetation=candidates`. The preview
 and the PDF of each example show the training map, ready to print and run on. Next to it is the check print, which
@@ -19,7 +19,7 @@ and the street survey (buildings, streets with curbs, water, parks, forest, cano
 fences, hedges, trees, stairs and paths from OSM as well, and the contours. **Candidates** are what stays uncertain,
 mostly out-of-bounds areas (520) and control sites (531), plus banks, cliffs and knolls from the terrain model (group
 `landforms`). The light level adds what it takes off the base map (ADR 0157): hidden lines and objects below the
-minimum size. The candidates come as seven candidate layers by kind, `templates/candidates-<layer>.omap`
+minimum size. The candidates come as candidate layers by kind (seven, eight in newer examples), `templates/candidates-<layer>.omap`
 (ADR 0156), hidden when the map opens. Every layer holds the outline of the map area; it counts once. The PDF
 `<name>-candidates.pdf` draws them too; `<name>.pdf` from `--pdf` shows only the map objects. Both come from OSM, from
 ALKIS and from the terrain model, in Berlin also from the Geoportal Berlin, and in Potsdam from the city map tree points (Bäume der Stadtkarte).
@@ -28,15 +28,15 @@ both together. Contours run through ways and paved areas,
 as ISSprOM 101 draws them, and stop only at stairs, small landforms and below cliffs; north lines stop at ways, so
 they count in pieces.
 
-The group `vegetation` is off in every profile, because the point clouds are large. Five examples switch it on as
-candidates: Sanssouci, Viktoriapark, Monschau, Cochem and Saarlouis. There the check print shows what the laser
+Today the group `vegetation` goes to the candidates in every profile (ADR 0237). It was off when the German examples were
+made; five switched it on: Sanssouci, Viktoriapark, Monschau, Cochem and Saarlouis. There the check print shows what the laser
 points say about the vegetation: runnable forest (405) under the tree crowns, open land (401) and the green shades
 406, 408 and 410. Sanssouci has 173 forest areas, 75 areas of open land and 205 green areas, Monschau 182, 196 and
 638, Cochem 126, 73 and 404, Saarlouis 201, 70 and 125, Viktoriapark 63, 50 and 107. The park turns white where trees
 stand and stays yellow where there is lawn. Every flight was made without leaves; the green shades follow how much
 stands between 0.8 and 3 m (ADR 0138). Areas that shall not be entered (520) hold no vegetation: the areas end at them, as they do at
-buildings, water and paved areas. The group does not change the map objects. Saxony offers no point clouds at
-present, and freemapper does not read any for the other states yet.
+buildings, water and paved areas. The group does not change the map objects. freemapper reads point clouds for Bavaria too;
+Saxony offers none at present, and there is no source for the other states yet.
 
 Rivers, canals, ponds and harbour basins from ALKIS are on the map as uncrossable water (301.1) with a bank line
 (301.6). Ponds, fountains, springs and streams from OSM go onto the map with `balanced` too; bridges from OSM stay
@@ -49,7 +49,7 @@ through buildings. Only passages nobody can reach stay candidates. Lübeck has 9
 arcades from ALKIS, Wismar 113 canopies and carports. In Saxony and Saxony-Anhalt ALKIS has neither canopies nor
 passages. The canopies there come from OSM only, 26 in Bautzen and 15 in Quedlinburg.
 
-In Brandenburg freemapper also loads the full ALKIS (NAS) from the LGB. In Sanssouci that gives 270 wall lines (515),
+In Brandenburg and five more states freemapper also loads the full ALKIS (NAS). In Sanssouci that gives 270 wall lines (515),
 107 fences (518), 133 hedges (410.1) and 125 embankment tops (104), with `balanced` on the map. Where one of these lines
 lies on another symbol, the light level moves it, or the stretch that lies there, into the candidate layers; 224 wall
 lines, 71 fences, 119 hedges and 111 embankment tops stay on the map. ALKIS often records both edges of a wall.
@@ -124,13 +124,14 @@ slopes stay legible), elsewhere every 5 m; `freemapper.toml` names it as `[conto
 | File | Content |
 |---|---|
 | `<name>.omap` | the OOM starter project (OpenOrienteering Mapper) |
-| `templates/candidates-<layer>.omap` | the candidates in seven layers: `terrain`, `water`, `vegetation`, `paths`, `barriers`, `features`, `out-of-bounds` |
-| `ocad/<name>.ocd`, `ocad/<name>-candidates-<layer>.ocd` | the OCAD starting point (OCAD 12), the candidates as seven background maps |
+| `templates/candidates-<layer>.omap` | the candidates by kind, in newer examples also `laser-vegetation`: `terrain`, `water`, `vegetation`, `paths`, `barriers`, `features`, `out-of-bounds` |
+| `ocad/<name>.ocd`, `ocad/<name>-candidates-<layer>.ocd` | the OCAD starting point (OCAD 12), the candidates as background maps |
 | `<name>-candidates.pdf` | the check print: map objects and every candidate, true to position, without a scale bar |
 | `<name>-training.omap`, `<name>-training.pdf` | the training map: map and candidates, cleaned up for printing and running |
 | `preview.webp` | preview of the training map |
 | `preview-thumb.webp` | a small copy of the preview for this overview, made with `scripts/thumbnails.sh` |
-| `<name>.pdf`, `<name>-safe.pdf`, `<name>-full.pdf`, `preview-safe.webp`, `preview-balanced.webp`, `preview-full.webp`, `preview-candidates.webp` | only in Cochem: the same area in the three content profiles, without candidates, the previews and a preview of the check print, see the [comparison page](compare.en.md) |
+| `<name>.pdf` | the map without candidates; for Cochem, the MTBO examples and most examples abroad |
+| `<name>-safe.pdf`, `<name>-full.pdf`, `preview-safe.webp`, `preview-balanced.webp`, `preview-full.webp`, `preview-candidates.webp` | only in Cochem: the same area in the three content profiles, without candidates, the previews and a preview of the check print, see the [comparison page](compare.en.md) |
 | `freemapper.toml` | the project: area, scale and the fetched data versions |
 | `ATTRIBUTION.txt` | the attribution of the data sources |
 | `permits.md`, `permits.json` | the permit notes, in German: administrative units, protected areas, operators, classified roads and, where the state has services of its own, Bezirk, forest administration, water protection areas and forest functions (made with `freemapper permits` on 14 November 2026; a hint, not legal advice) |
@@ -166,7 +167,7 @@ little relief.
 In Saarland two rectangles ran, both in Saarlouis. The second lies 180 m further west and takes in the Vauban
 island in the old arm of the Saar and the ramparts in the Stadtgarten. Saarlouis was the first example made with
 the content profile `balanced`, which draws the objects of the cadastre and the registers straight onto the map. Its
-map has 31 symbols, among them 21 stairs from OpenStreetMap, and 721 candidates are left, most of them vegetation.
+map has 31 symbols, among them 21 stairs from OpenStreetMap, and 721 candidates were left, most of them vegetation.
 Since the land uses of Saarland are read in both spellings, 118 street areas and the Saar from ALKIS are on the
 map. All examples have been rebuilt with this profile since.
 
@@ -179,7 +180,7 @@ In Bremen four rectangles ran: the old town with the Wallanlagen, the university
 Havenwelten in Bremerhaven. The university had the most symbols (44 with the candidates), the old town the most
 map objects (2498) and candidates (534). The old town won: the town moat and the Weser, the rampart as a park
 with contours and the dense old town are on one sheet, and 64 stairs, 13 retaining walls and 16 embankment tops
-come from the full ALKIS, which only Brandenburg has besides.
+come from the full ALKIS.
 
 In Bavaria one rectangle ran for the sprint map, the old town of Regensburg. The arms of the Danube with their
 islands, the Stone Bridge and the dense old town are on one sheet. Bavaria has no service for its cadastre; the

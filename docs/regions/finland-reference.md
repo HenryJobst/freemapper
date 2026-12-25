@@ -51,7 +51,8 @@ Both services are GeoServers (WFS 2.0.0, `outputFormat=application/json`, `srsNa
 ## What follows for the build
 
 - Stage 1 (ADR 0276): terrain and orthophoto. Stage 2 (ADR 0277): buildings and land use from `maastotiedot`. Stage 3 (ADR 0278): laser
-  point clouds. Stage 4 (ADR 0279): permit notes. Stage 5: examples and publication.
+  point clouds. Stage 4 (ADR 0279): permit notes. Stage 5: the examples Porvoo and Nuuksio. The nDSM
+  comes from the laser points (ADR 0282), because the NLS publishes no surface model.
 - Hosts to name: `avoin-paikkatieto.maanmittauslaitos.fi`, `avoin-karttakuva.maanmittauslaitos.fi`,
   `download.geofabrik.de`, `paikkatiedot.ymparisto.fi`, `geoserver.museovirasto.fi`.
 

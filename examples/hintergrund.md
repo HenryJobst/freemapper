@@ -5,7 +5,7 @@
 ## So wurden die Beispiele erzeugt
 
 Für jedes unterstützte Bundesland gibt es ein Beispiel: ein Gebiet, aus dem freemapper besonders viel ableiten kann
-(Altstadt, Schloss oder Park mit Relief, dichte Bebauung, Treppen, Mauern und Hecken). Alle Beispiele sind
+(Altstadt, Schloss oder Park mit Relief, dichte Bebauung, Treppen, Mauern und Hecken). Die hier beschriebenen Stadtbeispiele sind
 Sprintkarten im Maßstab 1:4000 (ISSprOM 2019), erzeugt mit `freemapper run --pdf --pdf-candidates --ocad --training`
 und dem Standard-Inhaltsprofil `balanced`; Sanssouci, Viktoriapark, Monschau, Cochem und Saarlouis zusätzlich mit
 `--content-set vegetation=candidates`. Vorschau und PDF jedes Beispiels zeigen die Trainingskarte, die man so drucken
@@ -20,7 +20,7 @@ Straßenbefahrung (Gebäude, Straßen mit Bordsteinen, Gewässer, Parks, Wald, �
 Mauern, Zäune, Hecken, Bäume, Treppen und Wege auch aus OSM und die Höhenlinien. **Kandidaten** sind, was unsicher
 bleibt, vor allem Sperrflächen (520) und Kontrollstandorte (531), dazu Böschungen, Felswände und Kuppen aus dem
 Geländemodell (Gruppe `landforms`). Dazu kommt, was die leichte Bereinigung von der Grundkarte nimmt (ADR 0157):
-verdeckte Linien und Objekte unter der Mindestgröße. Die Kandidaten liegen in sieben Kandidaten-Layern nach Art bei,
+verdeckte Linien und Objekte unter der Mindestgröße. Die Kandidaten liegen in Kandidaten-Layern nach Art bei (sieben, in neueren Beispielen acht),
 `templates/candidates-<layer>.omap` (ADR 0156), die beim Öffnen ausgeblendet sind. Den Umriss des Kartengebiets hat
 jeder Layer; er zählt einmal. Das PDF
 `<name>-candidates.pdf` zeichnet sie mit; `<name>.pdf` aus `--pdf` zeigt nur die Kartenobjekte. Beide kommen aus OSM,
@@ -29,16 +29,16 @@ Stadtkarte. **Symbole** zählt die verschiedenen Symbole in beiden zusammen. Hö
 (101) durch Wege und befestigte Flächen und enden nur an Treppen, kleinen Geländeformen und unter Felsen;
 Nordlinien enden an Wegen und zählen deshalb in Stücken.
 
-Die Gruppe `vegetation` ist in jedem Profil aus, denn die Punktwolken sind groß. Fünf Beispiele schalten sie als
-Kandidaten ein: Sanssouci, Viktoriapark, Monschau, Cochem und Saarlouis. Dort zeigt der Prüfausdruck, was die
+Die Gruppe `vegetation` geht heute in jedem Profil in die Kandidaten (ADR 0237). Als die deutschen Beispiele entstanden,
+war sie aus; fünf schalteten sie ein: Sanssouci, Viktoriapark, Monschau, Cochem und Saarlouis. Dort zeigt der Prüfausdruck, was die
 Laserpunkte über den Bewuchs sagen: gut belaufbaren Wald (405) unter den Baumkronen, offenes Gelände (401) und die
 Grünabstufungen 406, 408 und 410. In Sanssouci sind das 173 Waldflächen, 75 Flächen offenes Gelände und 205 grüne
 Flächen, in Monschau 182, 196 und 638, in Cochem 126, 73 und 404, in Saarlouis 201, 70 und 125, im Viktoriapark 63,
 50 und 107. Der Park wird dadurch weiß, wo Bäume stehen, und bleibt gelb, wo Wiese ist. Alle Befliegungen fanden
 ohne Laub statt; die Grünabstufungen folgen dem, was zwischen 0,8 und 3 m steht (ADR 0138). In Sperrflächen (520) gibt es
 keine Vegetation: Die Flächen enden an ihnen, ebenso an Gebäuden, Wasser und Pflasterflächen. Die Kartenobjekte
-ändern sich durch die Gruppe nicht. Sachsen bietet zurzeit keine Punktwolken an, für die übrigen Bundesländer liest
-freemapper noch keine.
+ändern sich durch die Gruppe nicht. Auch für Bayern liest freemapper Punktwolken; Sachsen bietet zurzeit keine an, für die
+übrigen Bundesländer gibt es noch keine Quelle.
 
 Flüsse, Kanäle, Teiche und Hafenbecken aus ALKIS stehen als unpassierbares Gewässer (301.1) mit Uferlinie (301.6) in
 der Karte. Teiche, Brunnen, Quellen und Bäche aus OSM kommen mit `balanced` ebenfalls in die Karte, Brücken aus OSM
@@ -52,7 +52,7 @@ Durchfahrten und Arkaden in Gebäuden. Nur Durchgänge, die niemand erreicht, bl
 Sachsen-Anhalt führt ALKIS weder Überdachungen noch Durchfahrten. Die Überdachungen dort kommen nur aus OSM, in
 Bautzen 26, in Quedlinburg 15.
 
-In Brandenburg lädt freemapper zusätzlich das vollständige ALKIS (NAS) der LGB. In Sanssouci ergibt das 270 Mauerlinien
+In Brandenburg und fünf weiteren Bundesländern lädt freemapper zusätzlich das vollständige ALKIS (NAS). In Sanssouci ergibt das 270 Mauerlinien
 (515), 107 Zäune (518), 133 Hecken (410.1) und 125 Böschungsoberkanten (104), mit `balanced` in der Karte. Liegt
 eine dieser Linien auf einem anderen Symbol, legt die leichte Bereinigung sie oder das Stück, das dort liegt, in die
 Kandidaten-Layer; in der Karte bleiben 224 Mauerlinien, 71 Zäune, 119 Hecken und 111 Böschungsoberkanten.
@@ -132,13 +132,14 @@ interval_m`.
 | Datei | Inhalt |
 |---|---|
 | `<name>.omap` | das OOM-Startprojekt (OpenOrienteering Mapper) |
-| `templates/candidates-<layer>.omap` | die Kandidaten in sieben Layern: `terrain`, `water`, `vegetation`, `paths`, `barriers`, `features`, `out-of-bounds` |
-| `ocad/<name>.ocd`, `ocad/<name>-candidates-<layer>.ocd` | der OCAD-Ausgangsstand (OCAD 12), die Kandidaten als sieben Hintergrundkarten |
+| `templates/candidates-<layer>.omap` | die Kandidaten nach Art, in neueren Beispielen auch `laser-vegetation`: `terrain`, `water`, `vegetation`, `paths`, `barriers`, `features`, `out-of-bounds` |
+| `ocad/<name>.ocd`, `ocad/<name>-candidates-<layer>.ocd` | der OCAD-Ausgangsstand (OCAD 12), die Kandidaten als Hintergrundkarten |
 | `<name>-candidates.pdf` | der Prüfausdruck: Kartenobjekte und alle Kandidaten, lagetreu, ohne Maßstabsleiste |
 | `<name>-training.omap`, `<name>-training.pdf` | die Trainingskarte: Karte und Kandidaten, zum Drucken und Laufen bereinigt |
 | `preview.webp` | Vorschau der Trainingskarte |
 | `preview-thumb.webp` | kleine Fassung der Vorschau für diese Übersicht, erzeugt mit `scripts/thumbnails.sh` |
-| `<name>.pdf`, `<name>-safe.pdf`, `<name>-full.pdf`, `preview-safe.webp`, `preview-balanced.webp`, `preview-full.webp`, `preview-candidates.webp` | nur in Cochem: dasselbe Gebiet in den drei Inhaltsprofilen, ohne Kandidaten, die Vorschauen und eine Vorschau des Prüfausdrucks, siehe [Gegenüberstellung](vergleich.md) |
+| `<name>.pdf` | die Karte ohne Kandidaten; bei Cochem, den MTBO- und den meisten Auslandsbeispielen |
+| `<name>-safe.pdf`, `<name>-full.pdf`, `preview-safe.webp`, `preview-balanced.webp`, `preview-full.webp`, `preview-candidates.webp` | nur in Cochem: dasselbe Gebiet in den drei Inhaltsprofilen, ohne Kandidaten, die Vorschauen und eine Vorschau des Prüfausdrucks, siehe [Gegenüberstellung](vergleich.md) |
 | `freemapper.toml` | das Projekt: Gebiet, Maßstab und die abgerufenen Datenstände |
 | `ATTRIBUTION.txt` | die Namensnennung der Datenquellen |
 | `permits.md`, `permits.json` | die Hinweise zu Genehmigungen: Verwaltung, Schutzgebiete, Betreiber, klassifizierte Straßen und, wo das Bundesland eigene Dienste hat, Bezirk, Forstverwaltung, Wasserschutzgebiete und Waldfunktionen (erzeugt mit `freemapper permits` am 14. November 2026; ein Hinweis, keine Rechtsauskunft) |
@@ -175,7 +176,7 @@ Koblenz zeigt Rhein und Mosel am Deutschen Eck, kam aber nur auf 23 Symbole und 
 Im Saarland liefen zwei Rechtecke, beide in Saarlouis. Das zweite liegt 180 m weiter westlich und nimmt die
 Vauban-Insel im Saar-Altarm und die Wälle im Stadtgarten mit. Saarlouis war das erste Beispiel mit dem
 Inhaltsprofil `balanced`, das die Objekte aus Kataster und Registern gleich in die Karte zeichnet. Seine Karte hat
-31 Symbole, darunter 21 Treppen aus OpenStreetMap, und es bleiben 721 Kandidaten, die meisten davon Vegetation.
+31 Symbole, darunter 21 Treppen aus OpenStreetMap, und es blieben 721 Kandidaten, die meisten davon Vegetation.
 Seit die Nutzungsarten des Saarlands in beiden Schreibweisen gelesen werden, stehen 118 Straßenflächen und die Saar
 aus ALKIS in der Karte. Inzwischen sind alle Beispiele mit diesem Profil neu gebaut.
 
@@ -188,7 +189,7 @@ In Bremen liefen vier Rechtecke: die Altstadt mit den Wallanlagen, die Universit
 Havenwelten in Bremerhaven. Die Universität hatte die meisten Symbole (44 mit den Kandidaten), die Altstadt die
 meisten Kartenobjekte (2498) und Kandidaten (534). Die Altstadt hat gewonnen: Stadtgraben und Weser, der Wall als
 Park mit Höhenlinien und die dichte Bebauung stehen auf einem Blatt, und 64 Treppen, 13 Stützmauern und
-16 Böschungsoberkanten kommen aus dem vollständigen ALKIS, das sonst nur Brandenburg hat.
+16 Böschungsoberkanten kommen aus dem vollständigen ALKIS.
 
 In Bayern lief für die Sprintkarte ein Rechteck, die Regensburger Altstadt. Donauarme und Wöhrde, die Steinerne
 Brücke und die dichte Bebauung stehen auf einem Blatt. Bayern hat keinen Dienst für sein Kataster; die 1821 Gebäude

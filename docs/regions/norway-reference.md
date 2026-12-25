@@ -1,7 +1,7 @@
 # Norway: reference of the Kartverket and Geonorge services
 
-Probed live on 2026-12-22 with plain `curl`, no key and no login unless a row says so. This is a
-first source check, not an adapter: nothing here is built yet.
+Probed live on 2026-12-22 with plain `curl`, no key and no login unless a row says so. The
+adapter `norway` is built on these sources (ADR 0274, 0275); the tables keep the first probe, the status is at the end.
 
 ## Verdict
 
@@ -26,10 +26,10 @@ first source check, not an adapter: nothing here is built yet.
 | Municipality | `https://ws.geonorge.no/kommuneinfo/v1/punkt?nord=…&ost=…&koordsys=4258` | JSON with `kommunenavn`, `kommunenummer`, `fylkesnavn` |
 | Nature reserves | ArcGIS `https://kart.miljodirektoratet.no/arcgis/rest/services/vern/MapServer` | layers `naturvern_omrade` (0), `naturvern_klasser_omrade` (1), `foreslatt_naturvern_omrade` (4) |
 | Cultural heritage | WFS `https://wfs.geonorge.no/skwms1/wfs.kulturminner` | types `Enkeltminne`, `Lokalitet`, `Sikringssone` |
-| Administrative units | WFS `https://wfs.geonorge.no/skwms1/wfs.administrative_enheter` | capabilities answer; type names not read yet |
+| Administrative units | WFS `https://wfs.geonorge.no/skwms1/wfs.administrative_enheter` | types `app:Fylke` and `app:Kommune`, GML 3.2 only, box in EPSG:25833; read for the permit notes (ADR 0275) |
 | OSM | `https://download.geofabrik.de/europe/norway-latest.osm.pbf` | reachable (range request answered 206); size not read |
 
-Hosts to name: `wcs.geonorge.no`, `ws.geonorge.no`, `wfs.geonorge.no`, `kart.miljodirektoratet.no`,
+Hosts to name: `wcs.geonorge.no`, `wfs.geonorge.no`, `kart.miljodirektoratet.no`,
 `download.geofabrik.de`.
 
 ## Orthophoto: none
@@ -56,7 +56,7 @@ settled. Until it is, buildings, land use and paths come from OSM.
 3. Licence of the terrain model: settled 2026-12-23. The catalogue records `Høyde DOM1` (35e66707-942c-4aa2-9945-d769c2aeba35) and `DTM1` (fd96e6c3-eff6-437c-8fd6-e7c4718b1bf8) name Creative Commons BY 4.0, open data. The credit line is `Kilde: Kartverket (CC BY 4.0)`.
 4. Land use: decided 2026-12-23, not built. NIBIO `AR50` WFS `https://wfs.nibio.no/cgi-bin/ar50_2` is open (NLOD, type `ms:AR50`, GML 3.2 only, `application/json` is refused) and works, but it is made for 1:50 000: in the 1.2 km × 0.9 km of the Sognsvann example it holds 12 areas, 11 of them forest (`arealtype` 30), with a vertex every 14 to 22 m (3.8 mm on paper at 1:4000, 1.5 mm at 1:10 000), and three areas can weigh 6.5 MB. OSM is finer and the polygon edges would lie tens of metres off. The large-scale data are closed: `FKB-AR5`, `FKB-Arealbruk`, `DMK` and `Dyrkbar jord` are Norge digitalt only; SR16 (16 m forest resource) is open but a WMS picture only.
 5. Other candidates from the catalogue (facet `dataaccess` = `Åpne data`, none read yet): NVDB Vegnett Pluss (roads, download), SR16 forest resource map 16 m, SSB `Bygninger på rutenett`, Riksantikvaren `Freda bygninger` and `SEFRAK-bygninger` (WFS).
-6. Administrative units and monuments: read the type names and test a `GetFeature`.
+6. Monuments: not read. The Riksantikvaren asks for written permission before the data are passed on, so the notes carry a hint (ADR 0275).
 7. UTM zone: settled 2026-12-23. The WCS reprojects to `EPSG:25832` to `EPSG:25835` (a km² at Kirkenes in 25835 and in 25834 gave 3 MB each), so a map lies in zone 32 (west of 12° E), 33, 34 (up to 24° E) or 35.
 
 ## Status after stage 1 (2026-12-22)
@@ -65,10 +65,10 @@ Built and checked end to end on Frognerparken, Oslo (sprint map, UTM 32N):
 
 - Terrain `las_dtm` and surface `las_dom` from `wcs.geonorge.no`, read in 1 km pieces onto a 1 m grid.
 - A tiled TIFF whose tile byte counts (tag 325) are all 0 is an area without laser data and reads as no height.
-- Map CRS by centre longitude: UTM 32N below 12° E, 33N below 18° E, else 34N (UTM 35N is not in freemapper-core yet).
+- Map CRS by centre longitude: UTM 32N below 12° E, 33N below 18° E, 34N below 24° E, else 35N.
 - No orthophoto and no FKB: both need a GeoID account or a Norge digitalt licence (ADR 0274).
-- Still open: point clouds (`hoydedata.no`), the licence
-  wording of the height models, and the open land-use candidates (AR50, NVDB, SR16, Freda bygninger).
+- Still open: point clouds (`hoydedata.no`) and the other open data sets of point 5 (NVDB, SR16, Freda bygninger). The
+  licence is settled (CC BY 4.0) and AR50 is rejected, see points 3 and 4.
 
 ## Examples (2026-12-23)
 

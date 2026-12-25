@@ -25,7 +25,8 @@ the City of Vienna (`mapsneu.wien.gv.at`).
 | OSM | `https://download.geofabrik.de/europe/austria/austria-latest.osm.pbf` | 817 MB |
 | Cadastre (DKM) as INSPIRE | `https://data.bev.gv.at/download/Kataster/gpkg/inspire/AT-INSPIRE_BEV_CP_epsg3416_20230403.gpkg` | 18 GB, one file, EPSG:3416 (not read in this stage) |
 
-Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `download.geofabrik.de`.
+Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `dservices3.arcgis.com`, `data.wien.gv.at`, `dservices7.arcgis.com`,
+`www.statistik.at`, `download.geofabrik.de`.
 
 ## The tiles of the heights
 
@@ -75,8 +76,7 @@ Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `download.geofabrik.de`.
 
 - **BEV, DLM Bauwerke** (`data.bev.gv.at/download/DLM/DLM_20250325/DLM_8000_BAUWERK_20250325.gpkg`): the footprints of
   the whole country as a LoD1 block model with the number of the address register, CC BY 4.0, 2.59 GB, `Accept-Ranges`
-  on, no key. The CRS is EPSG:31255 (MGI / Austria GK Central), so a datum transformation is needed that freemapper does
-  not have yet. The table is `BWK_8100_BAUWERK_F`. The file is not read: the adapter asks the WMS below. The older "Bauten" set (15 MB) holds points and lines
+  on, no key. The CRS is EPSG:31255 (MGI / Austria GK Central), so reading the file would need a datum transformation. The table is `BWK_8100_BAUWERK_F`. The file is not read: the adapter asks the WMS below. The older "Bauten" set (15 MB) holds points and lines
   only. Measured on 30 November 2026 on the whole file (stand 25 March 2025; no newer one under the usual names):
   - 4 500 061 footprints; `DEL_FLAG` marks 487 as deleted (still visible in the orthophoto) and 2 053 as not deleted
     but not yet visible in it (new buildings); a read would drop the first. The geometries are 929 MB of the 2.59 GB (30 columns of heights and

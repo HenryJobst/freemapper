@@ -16,8 +16,8 @@ the Natural Earth 1:10m map subunits, with the sea up to
 | Great Britain | [Ordnance Survey Terrain 50][terrain50] | 50 m | National ZIP, about 162 MB, cached on first use. Fills the parts of the map without LiDAR, or all of it. |
 
 LiDAR products use the Open Government Licence with their respective attributions. The
-adapter records the selected dataset in the project and attributes it on the map. A partially
-covered LiDAR window retains its missing cells. Resampling keeps the native cell size in the
+adapter records the selected dataset in the project and attributes it on the map. Where the
+LiDAR leaves cells open, OS Terrain 50 fills them, and a warning names the share with coarse heights. Resampling keeps the native cell size in the
 map's ETRS89 / UTM zone. Terrain 50 produces 10 m contours by default and does not
 generate detailed terrain candidates from its coarse grid. The horizontal transformation uses the [OSTN15 GeoTIFF][ostn15]
 from PROJ-data (BSD-2-Clause). Elevations keep their source vertical datum.

@@ -103,7 +103,7 @@ but an adapter has `[alkis]`, `[orthophoto]` or both.
 
 | Key | Type | `wfs` | `ogc-api-features` | Meaning and limits |
 |---|---|---|---|---|
-| `kind` | text | yes | yes | `wfs` or `ogc-api-features`. |
+| `kind` | text | yes | yes | `wfs`, `ogc-api-features` or `stac-gpkg` (land cover only). |
 | `crs` | whole number | no | no | The CRS the service is asked in. Default: `[adapter] crs`. |
 | `name` | text | no | – | The name of the service in messages; at most 80. Default: `<names.en> ALKIS`. |
 | `url` | URL | yes | – | The WFS, without a query. |
@@ -140,7 +140,7 @@ A table that names a backend has one key:
 |---|---|---|
 | `backend` | text | The name of a raster backend built into freemapper: 2 to 32 lower-case letters, digits and hyphens. A name the program does not have is `manifest.backend-missing`. `kind = "backend"` may stand beside it; any other key may not. |
 
-`[orthophoto]` of ten backends (`geosn`, `hvbg`, `lvermgeo-rp`, `lgl-bw`, `lvermgeo-sh`, `lvgl`, `geobasis-nrw`,
+`[orthophoto]` of eleven backends (`tlbg`, `geosn`, `hvbg`, `lvermgeo-rp`, `lgl-bw`, `lvermgeo-sh`, `lvgl`, `geobasis-nrw`,
 `ldbv`, `lgln`, `lgv`) states where the backend asks for the orthophoto, with the same keys as a WMS (issue #273). Each key
 is optional; one left out is the one of the built-in manifest of the state, so a folder that replaces a state
 (ADR 0188) states only what moved. The code keeps the CRS, the name of the info layer and the way the answers are read.
@@ -152,7 +152,7 @@ is optional; one left out is the one of the built-in manifest of the state, so a
 | `layer` | text | The layer of the orthophoto: 1 to 100 letters, digits and `_.:-`. |
 | `max_px` | integer | The largest side of one request in pixels, 256 to 10000. |
 
-Thirteen backends state more addresses in `endpoints`, a table of names and addresses (`[orthophoto.endpoints]` or an
+Fifteen backends state more addresses in `endpoints`, a table of names and addresses (`[orthophoto.endpoints]` or an
 inline table), each a https address on a host of `[net] hosts`, without a query (issue #273). A name the backend does
 not ask is `manifest.unknown-key`; a name left out is the one of the built-in manifest. A manifest that uses `endpoints`, or the keys `url`, `layer` and `max_px` of a backend, needs freemapper 0.29.0 or later (`min_freemapper`). The code keeps what it does
 with the files: the tile lists, the coverages and extents of the services, and the names of the layers and years.
@@ -165,7 +165,8 @@ with the files: the tile lists, the coverages and extents of the services, and t
 | `laiv-mv` | `overview`, `dop-wcs`, `dgm-wcs`, `dom-wcs` | the tile index of the Downloadportal and the three WCS |
 | `geobremen` | `wms`, `files` | the WMS of the orthophotos (its layers come from its capabilities) and the file server |
 | `lgb` (Brandenburg, Berlin) | `data`, `currency` | the folder of the tile archives (orthophoto, DGM, bDOM) and of the nDOM point clouds, and the folder of the currency lists (CSV) |
-| `lantmateriet` (Sweden, in `[terrain]`) | `stac-hojd`, `stac-vektor` | the STAC APIs of the height products and of the vector products |
+| `lantmateriet` (Sweden, in `[terrain]`) | `stac-hojd`, `stac-vektor`, `stac-bild` | the STAC APIs of the height products, of the vector products and of the orthophotos |
+| `tlbg` (Thuringia) | `heights` | the page where freemapper checks whether the download host serves the heights again |
 | `lgl-bw` (Baden-Württemberg) | `flights`, `files` | the WFS of the flight tiles of the orthophoto and the file server (archives of DGM1 and nDOM1) |
 | `lvgl` (Saarland) | `share` | the share with the DGM1 and DOM1 archives |
 | `lvermgeo-rp` (Rhineland-Palatinate) | `tile-list`, `data` | the WFS with the tile list of the laser scan and the file server (DGM1, DOM1 and their Metalinks) |
@@ -245,7 +246,8 @@ features and small waters, and one with the landscape model (`model = "basis-dlm
 
 ## `[[extra.trees]]`
 
-At most 32: the tree cadastres of cities, read from an Opendatasoft GeoJSON export.
+At most 32: the tree cadastres of cities, read from an Opendatasoft GeoJSON export, an OGC API, a CSV
+file or a WFS with GeoJSON.
 
 | Key | Type | Required | Meaning and limits |
 |---|---|---|---|
@@ -275,7 +277,7 @@ one by one (issue #273); `adapters probe` asks every `url`.
 
 | Key | Type | Required | Meaning and limits |
 |---|---|---|---|
-| `key` | text | yes | The name of the source: lower-case letters, digits and hyphens, at most 40; one per source. The program stores its layers as `<key>-<layer>.geojson`. |
+| `key` | text | yes | The name of the source: lower-case letters, digits and hyphens, at most 40; unique in the manifest. The program stores its layers as `<key>-<layer>.geojson`. |
 | `label` | `{ en, de }` | yes | Who publishes it, the same words for all sources of one portal; at most 200 characters each. |
 | `what` | `{ en, de }` | yes | What the source holds, short; at most 300 characters each. |
 | `credit` | text | yes | The credit line or licence text, verbatim as the publisher gives it; at most 400. The notes print it. |
@@ -317,7 +319,7 @@ A source of the permit notes that is one shapefile in a zip for the whole state.
 `gml`, `native_crs` or `offices`. `layers` holds exactly one layer, with `key` and `reading` as above but without
 `type_name`; the program reads the `.shp` and `.dbf` of the zip, keeps the records whose box meets the map area and
 of every record only the attributes the reading names. A zip is kept in the download cache and downloaded again
-only when the server has a newer one (at most 50 MB). Both tables together hold at most 12 sources; the
+only when the server has a newer one (at most 50 MB). The tables of all five kinds together hold at most 12 sources; the
 sources of `[[permits.wfs]]` come first in the notes, then those of `[[permits.shapefile]]`, each in the order of the
 manifest. `adapters probe` asks the zip with a HEAD.
 
@@ -466,5 +468,5 @@ Warnings:
 The manifests of the built-in states are in
 [`crates/adapters/de/manifests/`](https://github.com/HenryJobst/freemapper/tree/main/crates/adapters/de/manifests). Saxony-Anhalt declares every source as a
 service. Saarland declares the cadastre and names a backend for the rasters. Hamburg uses an OGC API with a WFS
-fallback. Brandenburg has the full ALKIS (`[[extra.nas]]`) and a tree cadastre. Berlin has no `[alkis]`: its
+fallback. Brandenburg has the full ALKIS (`[[extra.nas]]`) and two tree cadastres. Berlin has no `[alkis]`: its
 cadastre is code.
