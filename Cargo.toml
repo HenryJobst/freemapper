@@ -63,8 +63,8 @@ geo = "0.33.1"
 geo-types = "0.7.20"
 geojson = "1.0.0"
 osmpbf = "0.3.8"
-# Pinned: newer releases are younger than two weeks.
-las = { version = "=0.11.1", features = ["laz"] }
+# Pinned: raise it by hand to a release at least two weeks old (ADR 0012).
+las = { version = "=0.11.2", features = ["laz"] }
 # The decoder of the Brotli-packed octree nodes of the AHN point clouds (ADR 0265).
 brotli-decompressor = "6.4.2"
 # The compressor of `las`, to write COPC tiles in tests.
@@ -80,9 +80,9 @@ minisign-verify = "=0.3.0"
 pdf-writer = "0.15.0"
 quick-xml = "0.42.0"
 rust-embed = { version = "8.13.0", features = ["debug-embed", "mime-guess"] }
-# Pinned: newer releases are younger than two weeks. rmcp-macros is held at 3.6.0 in
-# Cargo.lock only (rmcp asks for ^3.6.0), so build with --locked.
-rmcp = { version = "=3.6.0", features = ["server", "transport-io", "macros"] }
+# Pinned: raise it by hand to a release at least two weeks old (ADR 0012). rmcp-macros is held at
+# 3.13.0 in Cargo.lock only (rmcp asks for ^3.13.0), so build with --locked.
+rmcp = { version = "=3.13.0", features = ["server", "transport-io", "macros"] }
 schemars = "1.2.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["float_roundtrip", "raw_value"] }
@@ -96,16 +96,16 @@ tiff = "0.11.3"
 tiny-skia = { version = "0.12.0", default-features = false, features = ["std", "simd"] }
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "io-std", "net", "signal"] }
 toml = "1.2.1"
-# Pinned: newer releases are younger than two weeks.
-ureq = "=3.4.2"
+# Pinned: 3.6 builds the C library aws-lc for TLS instead of ring, which the static Linux builds do without.
+ureq = "=3.5.2"
 # Windows only: the volume serial number of a folder (GetFileInformationByHandle) without
 # unsafe code of our own; already in Cargo.lock through same-file.
 winapi-util = "=0.1.11"
 # Lenient TIFF LZW (chunks without an end code); already in Cargo.lock through tiff.
 weezl = "0.1.12"
 world_magnetic_model = "1.2025.0"
-# Pinned: newer releases are younger than two weeks.
-zip = { version = "=9.0.5", default-features = false, features = ["deflate"] }
+# Pinned: raise it by hand to a release at least two weeks old (ADR 0012).
+zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
 
 # The tests run the whole pipeline (rasters, geometry, image files) and take minutes unoptimized.
 # The dependencies are built once and then cached, so they get the full optimization. Our own

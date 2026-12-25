@@ -3812,8 +3812,8 @@ mod tests {
 
     fn no_timeout() -> ureq::unversioned::transport::NextTimeout {
         ureq::unversioned::transport::NextTimeout {
-            after: ureq::unversioned::transport::time::Duration::NotHappening,
             reason: ureq::Timeout::Resolve,
+            ..Default::default()
         }
     }
 
