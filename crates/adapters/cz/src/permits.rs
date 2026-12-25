@@ -14,16 +14,17 @@
 //! to the district and `okres.vusc` to the region; the capital has no district and its ORP names
 //! its region.
 
+use freemapper_sources::geojson_page::{geometry_of, property, read_page_and_more};
 use std::path::Path;
 
 use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
     AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
     ProtectedObjectKind, Wording,
 };
-use geo_types::{Geometry, Rect};
+use geo_types::Rect;
 use serde_json::{Value, json};
 
 /// The host of the AOPK map services.
@@ -265,41 +266,6 @@ fn query_url(
     )
 }
 
-/// The features of one answer and whether more follow (`exceededTransferLimit`, which ArcGIS
-/// writes at the top and in `properties`). An error object in a 200 answer is an error.
-fn read_page(url: &str, bytes: &[u8]) -> Result<(Vec<Value>, bool), FetchError> {
-    let wrong = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let mut value: Value = serde_json::from_slice(bytes).map_err(|e| {
-        let start = one_line(
-            &String::from_utf8_lossy(&bytes[..bytes.len().min(200)]),
-            200,
-        );
-        wrong(format!("the answer is not GeoJSON ({e}): {start}"))
-    })?;
-    if let Some(error) = value.get("error") {
-        let message = error
-            .get("message")
-            .and_then(Value::as_str)
-            .unwrap_or("unknown error");
-        return Err(wrong(format!(
-            "the service answered with an error: {message}"
-        )));
-    }
-    let more = [
-        &value["exceededTransferLimit"],
-        &value["properties"]["exceededTransferLimit"],
-    ]
-    .iter()
-    .any(|v| v.as_bool() == Some(true));
-    match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok((features, more)),
-        _ => Err(wrong("the answer is not a FeatureCollection".to_string())),
-    }
-}
-
 /// Every feature of `layer` in `bbox`, page by page.
 fn fetch_layer(
     fetcher: &dyn Fetcher,
@@ -314,7 +280,7 @@ fn fetch_layer(
     for _ in 0..MAX_PAGES {
         let url = query_url(service, layer, fields, geometry, bbox, features.len());
         let (page, more) = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
-            read_page(&url, bytes)
+            read_page_and_more(&url, bytes)
         })?;
         let empty = page.is_empty();
         features.extend(page);
@@ -328,22 +294,9 @@ fn fetch_layer(
     })
 }
 
-/// The text of the property `key`, trimmed; `None` when it is missing, not text or blank.
-fn property(feature: &Value, key: &str) -> Option<String> {
-    let text = feature.get("properties")?.get(key)?.as_str()?.trim();
-    (!text.is_empty()).then(|| text.to_string())
-}
-
 /// A whole number property; RÚIAN writes its codes as numbers.
 fn number(feature: &Value, key: &str) -> Option<i64> {
     feature.get("properties")?.get(key)?.as_i64()
-}
-
-/// The geometry of a feature as GeoJSON in WGS 84, longitude first.
-fn geometry_of(feature: &Value) -> Option<Geometry<f64>> {
-    let geometry =
-        serde_json::from_value::<geojson::Geometry>(feature.get("geometry")?.clone()).ok()?;
-    Geometry::<f64>::try_from(geometry).ok()
 }
 
 /// The protected areas and objects of the AOPK.
@@ -1037,9 +990,9 @@ mod tests {
     #[test]
     fn an_answer_that_is_no_collection_is_an_error() {
         let url = "https://example.org/q";
-        assert!(read_page(url, b"<html>down</html>").is_err());
-        assert!(read_page(url, br#"{"type":"x"}"#).is_err());
-        let (features, more) = read_page(url, br#"{"features":[]}"#).unwrap();
+        assert!(read_page_and_more(url, b"<html>down</html>").is_err());
+        assert!(read_page_and_more(url, br#"{"type":"x"}"#).is_err());
+        let (features, more) = read_page_and_more(url, br#"{"features":[]}"#).unwrap();
         assert!(features.is_empty() && !more);
     }
 
@@ -1047,11 +1000,11 @@ mod tests {
     fn the_transfer_limit_says_more_follow_wherever_it_is_written() {
         let url = "https://example.org/q";
         let top = br#"{"features":[],"exceededTransferLimit":true}"#;
-        assert!(read_page(url, top).unwrap().1);
+        assert!(read_page_and_more(url, top).unwrap().1);
         let inner = br#"{"features":[],"properties":{"exceededTransferLimit":true}}"#;
-        assert!(read_page(url, inner).unwrap().1);
+        assert!(read_page_and_more(url, inner).unwrap().1);
         let no = br#"{"features":[],"exceededTransferLimit":false}"#;
-        assert!(!read_page(url, no).unwrap().1);
+        assert!(!read_page_and_more(url, no).unwrap().1);
     }
 
     #[test]

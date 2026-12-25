@@ -9,6 +9,7 @@
 //! The permit notes come from the GDOŚ and the PRG ([`crate::permits`], ADR 0175). The adapter
 //! asks the two hosts of GUGiK, the host of the GDOŚ and the host of the NID and no other ([`HOSTS`]).
 
+use freemapper_sources::boundary::projected_text;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -32,7 +33,6 @@ use freemapper_adapter_api::rasters::{
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
-use geo::MapCoords;
 use geo_types::MultiPolygon;
 
 use crate::bdot10k::{self, Gap};
@@ -161,24 +161,6 @@ const VOIVODESHIPS: [(&str, &str, f64, &str); 16] = [
     ),
 ];
 
-/// The first geometry of an embedded GeoJSON feature in WGS 84, projected to EPSG:25833.
-fn project(text: &str) -> MultiPolygon<f64> {
-    let geojson: geojson::GeoJson = text.parse().expect("embedded boundary is GeoJSON");
-    let geojson::GeoJson::Feature(feature) = geojson else {
-        panic!("embedded boundary is a feature");
-    };
-    let geometry = feature.geometry.expect("embedded boundary has a geometry");
-    let wgs84 =
-        MultiPolygon::try_from(geometry.value).expect("embedded boundary is a MultiPolygon");
-    wgs84.map_coords(|c| {
-        let p = Crs::Utm33.forward(LatLon { lat: c.y, lon: c.x });
-        geo_types::Coord {
-            x: p.easting,
-            y: p.northing,
-        }
-    })
-}
-
 /// Poland as one region.
 pub struct Polska {
     info: RegionInfo,
@@ -266,10 +248,10 @@ impl Polska {
                     agency: "GUGiK".into(),
                 }),
             },
-            boundary: project(POLAND_BOUNDARY),
+            boundary: projected_text(POLAND_BOUNDARY),
             extracts: VOIVODESHIPS
                 .iter()
-                .map(|(.., text)| project(text))
+                .map(|(.., text)| projected_text(text))
                 .collect(),
         }
     }

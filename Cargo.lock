@@ -1959,6 +1959,7 @@ dependencies = [
  "freemapper-contract",
  "freemapper-fs",
  "freemapper-georef",
+ "geo",
  "geo-types",
  "geojson",
  "image",

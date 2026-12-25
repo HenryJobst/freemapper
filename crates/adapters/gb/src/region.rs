@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use freemapper_sources::boundary::projected;
 use std::{collections::BTreeMap, sync::Arc};
 
 use freemapper_adapter_api::adapter::RegionAdapter;
@@ -16,8 +17,8 @@ use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{Crs, LatLon};
-use geo::{MapCoords, unary_union};
-use geo_types::{Coord, MultiPolygon};
+use geo::unary_union;
+use geo_types::MultiPolygon;
 use geojson::{Feature, FeatureCollection};
 
 use crate::permits::PermitConfig;
@@ -125,21 +126,6 @@ pub fn register(
         boundary,
         extracts: extracts.features.iter().map(projected).collect(),
     }))
-}
-
-fn projected(feature: &Feature) -> MultiPolygon<f64> {
-    let geometry = feature.geometry.as_ref().expect("embedded geometry");
-    let polygons = MultiPolygon::try_from(&geometry.value).expect("embedded multipolygon");
-    polygons.map_coords(|point| {
-        let p = Crs::Utm33.forward(LatLon {
-            lat: point.y,
-            lon: point.x,
-        });
-        Coord {
-            x: p.easting,
-            y: p.northing,
-        }
-    })
 }
 
 fn extract_info(feature: &Feature) -> OsmExtractInfo {

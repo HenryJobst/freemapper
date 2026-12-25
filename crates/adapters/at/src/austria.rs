@@ -10,6 +10,7 @@
 //! come from OpenStreetMap (ADR 0215). The adapter asks the two hosts of the services
 //! ([`HOSTS`]).
 
+use freemapper_sources::boundary::projected_text;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -31,7 +32,6 @@ use freemapper_adapter_api::rasters::{
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
-use geo::MapCoords;
 use geo_types::MultiPolygon;
 
 use crate::boundaries;
@@ -79,24 +79,6 @@ const EXTRACT_BOUNDARY: &str = include_str!("../data/extract.geojson");
 /// of writing (checked 29 November 2026).
 const EXTRACT: (&str, f64) = ("europe/austria/austria", 817.0);
 
-/// The first geometry of an embedded GeoJSON feature in WGS 84, projected to EPSG:25833.
-pub(crate) fn project(text: &str) -> MultiPolygon<f64> {
-    let geojson: geojson::GeoJson = text.parse().expect("embedded boundary is GeoJSON");
-    let geojson::GeoJson::Feature(feature) = geojson else {
-        panic!("embedded boundary is a feature");
-    };
-    let geometry = feature.geometry.expect("embedded boundary has a geometry");
-    let wgs84 =
-        MultiPolygon::try_from(geometry.value).expect("embedded boundary is a MultiPolygon");
-    wgs84.map_coords(|c| {
-        let p = Crs::Utm33.forward(LatLon { lat: c.y, lon: c.x });
-        geo_types::Coord {
-            x: p.easting,
-            y: p.northing,
-        }
-    })
-}
-
 /// Austria as one region.
 pub struct Austria {
     info: RegionInfo,
@@ -137,8 +119,8 @@ impl Austria {
             },
             buildings: StateBuildings {
                 policy: policy.clone(),
-                tirol: project(TIROL),
-                wien: project(WIEN),
+                tirol: projected_text(TIROL),
+                wien: projected_text(WIEN),
             },
             permits: permits::sources(),
             policy,
@@ -172,8 +154,8 @@ impl Austria {
                 // for Austria (the page asks a WMS in the browser).
                 preview: None,
             },
-            boundary: project(BOUNDARY),
-            extract: project(EXTRACT_BOUNDARY),
+            boundary: projected_text(BOUNDARY),
+            extract: projected_text(EXTRACT_BOUNDARY),
         }
     }
 }

@@ -9,6 +9,7 @@
 //! per answer and has no paging, so a full answer is an error and not a silent cut: a map area
 //! is far smaller than what 200 areas of one layer fill.
 
+use freemapper_sources::geojson_page::{geometry_of, property};
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -19,7 +20,7 @@ use freemapper_adapter_api::permits::{
     AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
     ProtectedObjectKind, Wording,
 };
-use geo_types::{Geometry, Rect};
+use geo_types::Rect;
 use serde_json::{Map, Value, json};
 
 /// The host of the service.
@@ -356,12 +357,6 @@ fn fetch_layer(
     Ok(page)
 }
 
-/// The text of the property `key`, trimmed; `None` when it is missing, not text or blank.
-fn property(feature: &Value, key: &str) -> Option<String> {
-    let text = feature.get("properties")?.get(key)?.as_str()?.trim();
-    (!text.is_empty()).then(|| text.to_string())
-}
-
 /// What the notes read of an area: the name, with the kind of inventory before it, and for a
 /// park the category and for a wildlife quiet zone the legal basis, and nothing else the layer
 /// holds.
@@ -397,13 +392,6 @@ fn slim(layer: &Layer, feature: Value) -> Option<(String, Value)> {
             "properties": kept,
         }),
     ))
-}
-
-/// The geometry of a feature as GeoJSON in WGS 84, longitude first.
-fn geometry_of(feature: &Value) -> Option<Geometry<f64>> {
-    let geometry =
-        serde_json::from_value::<geojson::Geometry>(feature.get("geometry")?.clone()).ok()?;
-    Geometry::<f64>::try_from(geometry).ok()
 }
 
 /// The kind of the areas of a layer; `None` for a layer or a park category the notes do not know.

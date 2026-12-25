@@ -192,6 +192,34 @@ pub fn sample(src: &Raster<f32>, easting: f64, northing: f64, how: Resample) -> 
     Some((sum / weight) as f32)
 }
 
+/// The height of `src` at a position in its own grid, bilinear between the four cells around it, or
+/// the nearest cell when one of the four holds nothing; `None` outside `src` and on NoData.
+/// [`sample`] weighs the remaining cells instead, which moves the heights along a hole.
+pub fn sample_whole(src: &Raster<f32>, easting: f64, northing: f64) -> Option<f32> {
+    let g = &src.grid;
+    let fx = (easting - g.west) / g.pixel_size;
+    let fy = (g.north - northing) / g.pixel_size;
+    if !(0.0..f64::from(g.width)).contains(&fx) || !(0.0..f64::from(g.height)).contains(&fy) {
+        return None;
+    }
+    let nearest = src.get(fx as u32, fy as u32);
+    let (gx, gy) = (fx - 0.5, fy - 0.5);
+    let (x0, y0) = (gx.floor(), gy.floor());
+    let (tx, ty) = (gx - x0, gy - y0);
+    let at = |dx: f64, dy: f64| {
+        let x = (x0 + dx).clamp(0.0, f64::from(g.width - 1)) as u32;
+        let y = (y0 + dy).clamp(0.0, f64::from(g.height - 1)) as u32;
+        src.get(x, y)
+    };
+    let (a, b, c, d) = (at(0.0, 0.0), at(1.0, 0.0), at(0.0, 1.0), at(1.0, 1.0));
+    if [a, b, c, d].iter().any(|z| z.is_nan()) {
+        return (!nearest.is_nan()).then_some(nearest);
+    }
+    let top = f64::from(a) * (1.0 - tx) + f64::from(b) * tx;
+    let bottom = f64::from(c) * (1.0 - tx) + f64::from(d) * tx;
+    Some((top * (1.0 - ty) + bottom * ty) as f32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

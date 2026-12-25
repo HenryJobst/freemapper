@@ -31,6 +31,7 @@
 //! The fetch asks both layers, the second without geometry, and stores the name of the
 //! directorate in each district, so a stored district says all the notes print.
 
+use freemapper_sources::geojson_page::{geometry_of, property};
 use std::path::Path;
 
 use freemapper_adapter_api::error::FetchError;
@@ -42,7 +43,7 @@ use freemapper_adapter_api::permits::{
     ProtectedObjectKind, Wording,
 };
 use freemapper_georef::crs::{LatLon, Pl1992};
-use geo_types::{Geometry, Rect};
+use geo_types::Rect;
 use quick_xml::events::Event;
 use serde_json::{Value, json};
 
@@ -398,19 +399,6 @@ impl PermitSource for Gdos {
             })
             .collect()
     }
-}
-
-/// The text of the property `key`, trimmed; `None` when it is missing, not text or blank.
-fn property(feature: &Value, key: &str) -> Option<String> {
-    let text = feature.get("properties")?.get(key)?.as_str()?.trim();
-    (!text.is_empty()).then(|| text.to_string())
-}
-
-/// The geometry of a feature as GeoJSON in WGS 84, longitude first.
-fn geometry_of(feature: &Value) -> Option<Geometry<f64>> {
-    let geometry =
-        serde_json::from_value::<geojson::Geometry>(feature.get("geometry")?.clone()).ok()?;
-    Geometry::<f64>::try_from(geometry).ok()
 }
 
 /// The buffer zone of a park is a feature of its own, named like the park with "- otulina".
@@ -1086,6 +1074,7 @@ fn title_case(name: &str) -> String {
 mod tests {
     use super::*;
     use freemapper_adapter_api::testing::MapFetcher;
+    use geo_types::Geometry;
     use geo_types::{Coord, Point};
 
     const GDOS_FIXTURES: [(&str, &str); 11] = [

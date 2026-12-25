@@ -18,13 +18,14 @@
 use std::path::Path;
 
 use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
     AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
     ProtectedObjectKind, Wording,
 };
 use freemapper_georef::crs::{Crs, LatLon, ProjectedPoint};
+use freemapper_sources::geojson_page::{geometry_of, property, read_page};
 use freemapper_sources::geojson_wfs::{GeoJsonWfs, ProjectedBox, get_projected_features};
 use geo_types::{Coord, Geometry, Rect};
 use serde_json::{Value, json};
@@ -126,44 +127,6 @@ fn box_url(bbox: &Rect<f64>) -> String {
         bbox.max().x,
         bbox.max().y,
     )
-}
-
-/// The features of one answer. The service answers an error as JSON with an `error` member.
-fn read_page(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
-    let wrong = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let mut value: Value = serde_json::from_slice(bytes).map_err(|e| {
-        let start = one_line(
-            &String::from_utf8_lossy(&bytes[..bytes.len().min(200)]),
-            200,
-        );
-        wrong(format!("the answer is not GeoJSON ({e}): {start}"))
-    })?;
-    if let Some(error) = value.get("error") {
-        return Err(wrong(format!(
-            "the service answered an error: {}",
-            one_line(&error.to_string(), 200)
-        )));
-    }
-    match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok(features),
-        _ => Err(wrong("the answer is not a FeatureCollection".to_string())),
-    }
-}
-
-/// The text of the property `key`, trimmed; `None` when it is missing, not text or blank.
-fn property(feature: &Value, key: &str) -> Option<String> {
-    let text = feature.get("properties")?.get(key)?.as_str()?.trim();
-    (!text.is_empty()).then(|| text.to_string())
-}
-
-/// The geometry of a feature as GeoJSON in WGS 84, longitude first.
-fn geometry_of(feature: &Value) -> Option<Geometry<f64>> {
-    let geometry =
-        serde_json::from_value::<geojson::Geometry>(feature.get("geometry")?.clone()).ok()?;
-    Geometry::<f64>::try_from(geometry).ok()
 }
 
 /// A feature cut down to its shape, its name and its form of protection; a feature without a

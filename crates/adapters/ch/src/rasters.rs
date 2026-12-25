@@ -26,6 +26,7 @@ use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto, write_heights};
 use freemapper_sources::stac::{self, StacItem};
 use freemapper_sources::tiff_range::{TiledTiff, read_blocks, read_layout};
+use freemapper_sources::warp::sample_whole;
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
 
 use crate::lv95::Lv95;
@@ -321,33 +322,6 @@ fn read_window(
     Ok((window, date))
 }
 
-/// The height of `src` (in LV95) at a position, bilinear between the four cells around it, or
-/// the nearest cell when one of the four holds nothing; `None` outside the window or on NoData.
-fn sample(src: &Raster<f32>, easting: f64, northing: f64) -> Option<f32> {
-    let g = &src.grid;
-    let fx = (easting - g.west) / g.pixel_size;
-    let fy = (g.north - northing) / g.pixel_size;
-    if !(0.0..f64::from(g.width)).contains(&fx) || !(0.0..f64::from(g.height)).contains(&fy) {
-        return None;
-    }
-    let nearest = src.get(fx as u32, fy as u32);
-    let (gx, gy) = (fx - 0.5, fy - 0.5);
-    let (x0, y0) = (gx.floor(), gy.floor());
-    let (tx, ty) = (gx - x0, gy - y0);
-    let at = |dx: f64, dy: f64| {
-        let x = (x0 + dx).clamp(0.0, f64::from(g.width - 1)) as u32;
-        let y = (y0 + dy).clamp(0.0, f64::from(g.height - 1)) as u32;
-        src.get(x, y)
-    };
-    let (a, b, c, d) = (at(0.0, 0.0), at(1.0, 0.0), at(0.0, 1.0), at(1.0, 1.0));
-    if [a, b, c, d].iter().any(|z| z.is_nan()) {
-        return (!nearest.is_nan()).then_some(nearest);
-    }
-    let top = f64::from(a) * (1.0 - tx) + f64::from(b) * tx;
-    let bottom = f64::from(c) * (1.0 - tx) + f64::from(d) * tx;
-    Some((top * (1.0 - ty) + bottom * ty) as f32)
-}
-
 /// The window `src` (in LV95) on `grid` of the project CRS `crs`: the warp runs backwards, every
 /// cell of the project grid is projected to LV95 and read there. `NaN` where `src` holds nothing.
 pub fn warp_into_project(src: &Raster<f32>, grid: GridSpec, crs: Crs) -> Raster<f32> {
@@ -359,7 +333,7 @@ pub fn warp_into_project(src: &Raster<f32>, grid: GridSpec, crs: Crs) -> Raster<
             let Some(at) = Lv95::of_project(crs, e, n) else {
                 continue;
             };
-            if let Some(z) = sample(src, at.easting, at.northing) {
+            if let Some(z) = sample_whole(src, at.easting, at.northing) {
                 out.set(x, y, z);
             }
         }
@@ -1045,7 +1019,7 @@ mod tests {
             }
         }
         for (e, n) in [(11.3, 18.4), (10.6, 19.1), (13.4, 16.7)] {
-            let z = sample(&window, e, n).unwrap();
+            let z = sample_whole(&window, e, n).unwrap();
             assert!(
                 (f64::from(z) - (e + 100.0 * n)).abs() < 1e-3,
                 "({e}, {n}): {z}"
@@ -1053,25 +1027,25 @@ mod tests {
         }
         // The last half cell on each side still has a value, from the cell that is there.
         for (e, n) in [(13.9, 16.1), (10.1, 19.9), (13.9, 19.9), (10.1, 16.1)] {
-            let z = sample(&window, e, n).unwrap();
+            let z = sample_whole(&window, e, n).unwrap();
             assert!(
                 (f64::from(z) - (e + 100.0 * n)).abs() < 51.0,
                 "({e}, {n}): {z}"
             );
         }
-        let corner = sample(&window, 13.9, 16.1).unwrap();
+        let corner = sample_whole(&window, 13.9, 16.1).unwrap();
         assert_eq!(corner, window.get(7, 7));
-        let corner = sample(&window, 10.1, 19.9).unwrap();
+        let corner = sample_whole(&window, 10.1, 19.9).unwrap();
         assert_eq!(corner, window.get(0, 0));
         // Outside: east, west, south and north of the window.
-        assert_eq!(sample(&window, 14.1, 18.0), None);
-        assert_eq!(sample(&window, 9.9, 18.0), None);
-        assert_eq!(sample(&window, 12.0, 15.9), None);
-        assert_eq!(sample(&window, 12.0, 20.1), None);
+        assert_eq!(sample_whole(&window, 14.1, 18.0), None);
+        assert_eq!(sample_whole(&window, 9.9, 18.0), None);
+        assert_eq!(sample_whole(&window, 12.0, 15.9), None);
+        assert_eq!(sample_whole(&window, 12.0, 20.1), None);
         // A hole: no value on it, the cell itself beside it.
         window.set(3, 3, f32::NAN);
-        assert_eq!(sample(&window, 11.75, 18.25), None);
-        let beside = sample(&window, 12.1, 18.25).unwrap();
+        assert_eq!(sample_whole(&window, 11.75, 18.25), None);
+        let beside = sample_whole(&window, 12.1, 18.25).unwrap();
         assert!((f64::from(beside) - (f64::from(window.get(4, 3)))).abs() < 1e-3);
     }
 
