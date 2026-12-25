@@ -8,6 +8,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Linien am Kartenrand (ADR 0109): Eine Treppe mit `incline=down`, die der Kartenrand schneidet, zeigte bergab statt bergauf. Ein Zaun oder eine Mauer rund um ein Grundstück wurde am Kartenrand zusätzlich an einer Ecke geteilt, an der nichts endet.
+- Schweiz, swissTLM3D: Der Blick in den Kopf einer gepackten Datei konnte mehrere hundert Megabyte Speicher belegen; er liest nur noch die gebrauchten Bytes.
 - Äquidistanz: Ein winziger Wert wie 0,000000001 m füllte den Speicher, bis das Programm abbrach. Erlaubt sind jetzt 0,25 bis 100 m, in der Kommandozeile, über MCP, auf der Gebietsseite, im Fenster und in der `freemapper.toml`.
 - Luftbild: Die Suche nach Fels auf Wald- und Sprintkarten hielt das Luftbild doppelt im Speicher. Bei 4 km × 4 km spart das gut 1 GiB.
 - Großbritannien (ADR 0231, Nachtrag): Hatte nur ein kleiner Teil der Karte LiDAR, blieb der Rest ohne Höhen. Jetzt füllt OS Terrain 50 die Lücken, und eine Warnung nennt den Anteil mit groben Höhen.

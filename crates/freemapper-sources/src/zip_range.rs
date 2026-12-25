@@ -361,7 +361,9 @@ pub fn read_member_head(
     let mut bytes = match member.method {
         0 => data,
         // A cut deflate stream is an error that still holds what it unpacked before the cut.
-        8 => miniz_oxide::inflate::decompress_to_vec(&data).unwrap_or_else(|error| error.output),
+        // The limit keeps a megabyte that unpacks to a gigabyte out of the memory.
+        8 => miniz_oxide::inflate::decompress_to_vec_with_limit(&data, len)
+            .unwrap_or_else(|error| error.output),
         method => {
             return Err(refused(
                 url,
@@ -846,6 +848,7 @@ mod tests {
         let head =
             read_member_head(&fetcher, "https://example.org/bomb.zip", &members[0], 100).unwrap();
         assert_eq!(head, vec![0_u8; 100]);
+        assert!(head.capacity() < 1 << 20, "{} bytes held", head.capacity());
     }
 
     #[test]

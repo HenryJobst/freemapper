@@ -429,6 +429,19 @@ fn symbol_sport(set: &SymbolSet) -> Sport {
     }
 }
 
+/// Clipping a ring also cuts it at one of its corners, where nothing ends: the two pieces that
+/// meet there become one again.
+fn join_at_the_ring_start(pieces: &mut Vec<geo_types::LineString<f64>>) {
+    let meet = (0..pieces.len())
+        .flat_map(|a| (0..pieces.len()).map(move |b| (a, b)))
+        .find(|&(a, b)| a != b && pieces[a].0.last() == pieces[b].0.first());
+    if let Some((a, b)) = meet {
+        let rest = std::mem::replace(&mut pieces[b], geo_types::LineString(Vec::new()));
+        pieces[a].0.extend(rest.0.into_iter().skip(1));
+        pieces.remove(b);
+    }
+}
+
 /// Objects for the features within `buffer_m` of `map_area` (EPSG:25833) whose rule has `target`,
 /// tagged with their provenance (`source`: `osm`, `geoportal-berlin/<layer>`) and `currency`.
 /// Features from other sources carry `freemapper:*` tags (their `freemapper:source_id`, …) that
@@ -517,9 +530,15 @@ pub fn osm_objects(
     let inside = |line: geo_types::LineString<f64>| -> Vec<geo_types::LineString<f64>> {
         match clip.filter(|_| leaves_clip(&line)) {
             Some(clip) => {
-                clip.to_polygon()
+                let ring = line.is_closed();
+                let mut pieces = clip
+                    .to_polygon()
                     .clip(&geo_types::MultiLineString(vec![line]), false)
-                    .0
+                    .0;
+                if ring {
+                    join_at_the_ring_start(&mut pieces);
+                }
+                pieces
             }
             None => vec![line],
         }
@@ -586,6 +605,9 @@ pub fn osm_objects(
             continue;
         }
         let too_short = too_short.get(&index);
+        // A stairway runs uphill; OSM's `incline=down` counts along the way.
+        let downhill = (found.code == "532" || found.code.starts_with("532."))
+            && value(&feature.tags, "incline") == Some("down");
         let pieces = match (&feature.geometry, found.draw) {
             (OsmGeometry::Line(_), Draw::Line)
                 if too_short.is_some_and(|pieces| pieces.iter().all(|short| *short)) =>
@@ -600,7 +622,7 @@ pub fn osm_objects(
                     {
                         continue;
                     }
-                    let coords = piece
+                    let mut coords = piece
                         .coords()
                         .map(|c| {
                             georef.projected_to_map(ProjectedPoint {
@@ -609,6 +631,9 @@ pub fn osm_objects(
                             })
                         })
                         .collect::<Result<Vec<_>, _>>()?;
+                    if downhill {
+                        coords.reverse();
+                    }
                     pieces.push((MapObjectKind::Path, coords));
                 }
                 pieces
@@ -639,9 +664,7 @@ pub fn osm_objects(
             }
             (OsmGeometry::Line(points), Draw::Line) => {
                 let mut coords = points.iter().map(to_map).collect::<Result<Vec<_>, _>>()?;
-                // A stairway runs uphill; OSM's `incline=down` counts along the way.
-                let stairway = found.code == "532" || found.code.starts_with("532.");
-                if stairway && value(&feature.tags, "incline") == Some("down") {
+                if downhill {
                     coords.reverse();
                 }
                 let closed = coords.len() > 3 && coords.first() == coords.last();
@@ -2479,6 +2502,42 @@ mod tests {
         // A value list as the key of a comparison is an error.
         let toml = "[[rule]]\nwhen = [\"a|b>=2\"]\ndraw = \"line\"\nsprint = \"506\"";
         assert!(Rules::from_toml(toml).is_err());
+    }
+
+    /// ADR 0109: the line of a stairway runs uphill, also where the map edge cuts it.
+    #[test]
+    fn a_stairway_cut_at_the_map_edge_still_runs_uphill() {
+        let first_x = |tags: &[(&str, &str)]| {
+            let stairs = line("way/9", tags, vec![at(0.0, 0.0), at(0.0, 0.0074)]);
+            let (objects, _) = objects_of(&[stairs], MapKind::Forest, Target::Map);
+            assert_eq!(objects.len(), 1);
+            let xs: Vec<i32> = objects[0].coords.iter().map(|c| c.x).collect();
+            (xs[0], *xs.last().unwrap())
+        };
+        let (from, to) = first_x(&[("highway", "steps"), ("incline", "up")]);
+        assert!(from < to, "up: along the way, {from} {to}");
+        let down = first_x(&[("highway", "steps"), ("incline", "down")]);
+        assert_eq!(down, (to, from));
+    }
+
+    /// The map edge cuts a fence round a large yard; where OSM starts the ring is no cut.
+    #[test]
+    fn a_ring_cut_at_the_map_edge_is_not_cut_at_its_first_point() {
+        let ring = |start: usize| {
+            let corners = [
+                at(-0.0002, 0.0002),
+                at(-0.0002, 0.0074),
+                at(0.0002, 0.0074),
+                at(0.0002, 0.0002),
+            ];
+            let points = (0..=4).map(|i| corners[(start + i) % 4]).collect();
+            let fence = line("way/8", &[("barrier", "fence")], points);
+            let (objects, _) = objects_of(&[fence], MapKind::Sprint, Target::Candidates);
+            objects.iter().map(|o| o.coords.len()).collect::<Vec<_>>()
+        };
+        assert_eq!(ring(1), [4], "starts outside");
+        assert_eq!(ring(0), [4], "starts inside");
+        assert_eq!(ring(3), [4], "starts inside, at the other corner");
     }
 
     #[test]
