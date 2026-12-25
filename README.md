@@ -124,8 +124,8 @@ nach in einer festen Version ein, statt den Code zu kopieren.
 
 ## Status
 
-Aktuelle Version ist [v0.37.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.37.0) vom
-20. Dezember 2026 (was sich geändert hat, steht in den [Änderungen](CHANGELOG.md)).
+Aktuelle Version ist [v0.38.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.38.0) vom
+25. Dezember 2026 (was sich geändert hat, steht in den [Änderungen](CHANGELOG.md)).
 
 freemapper ist noch in Entwicklung.
 

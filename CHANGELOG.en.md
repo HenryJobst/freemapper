@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-25
+
 ### Fixed
 
 - Folder lock (ADR 0090, addendum): after the computer slept, a second run could take over the project folder although the first one went on. A new start that finds a lock that looks abandoned now waits about 5 seconds to see whether the first run still answers.
@@ -45,7 +47,6 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Dependencies: `rmcp` 3.13.0, `zip` 9.9.0, `ureq` 3.5.2 and `las` 0.11.2. The two exceptions for security advisories on `rmcp` are gone; the affected code was never part of freemapper.
 - Landforms: large town maps are made faster. The check of banks and cliffs against buildings, ways and water works out exact distances only for objects nearby. On a synthetic map with 20,000 buildings and 1,000 landforms this step takes 0.7 instead of 140 seconds; the result is the same.
 - Belgium, point clouds (ADR 0286): The laser point clouds of Flanders are off by default. The metadata of the DHMV II allow their use only for tasks of the public good after registration; whoever wants them sets `FREEMAPPER_BE_LIDAR=1`. The orthophoto of UrbIS is CC BY 4.0: the credit line of Brussels names it.
-
 - Example `mtbo-rauener-berge` (#560 f): map, training map, PDFs and OCAD are built again with the new symbols (502.1, 717 to 719, 823 to 830, 841). The warnings of the training map fall from 41.3 mm to 15.9 mm of overlapping network lines or gaps that are too small, and from five to one dashed section below the minimum length. Permit notes are still missing: Forst Brandenburg and the BfN did not answer during the build.
 - Belgium, example maps: the three examples are rebuilt and carry the credit line of the licence formulas (Brussels has 2703 instead of 2702 objects).
 - Finland examples (Porvoo, Nuuksio): derived again with the nDSM from the laser points (ADR 0282); the warning about a missing surface model is gone and the `nDSM` layer is added.
@@ -68,7 +69,6 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Belgium, point clouds (ADR 0283): Flanders reads the laser point clouds of the DHMV II (Open LiDAR portal, about 30 MB per 500 m tile, converted to UTM 31 in the cache) for the vegetation of forest and sprint maps. Brussels and Wallonia have none: no single tile can be fetched. The licence of the portal is described in two ways and not settled; winter flights understate thickets.
 - Norway, permit notes (ADR 0275, addendum): The notes now name the county (fylke) and the municipality (kommune) of the map area with their number. The source is the WFS of the administrative units of Kartverket (CC BY 4.0, no key); the service answers GML only, so freemapper asks it in EPSG:25833 and turns the areas into WGS 84. New host: `wfs.geonorge.no`.
 - Belgium (ADR 0280): schoolyard, sprint and forest maps for all of Belgium, in UTM 31N. Flanders reads the terrain and surface model (DHMV II, 1 m), orthophoto and buildings (GRB) from Digitaal Vlaanderen, Brussels the terrain, orthophoto (5 cm) and buildings from UrbIS, Wallonia the orthophoto and buildings (PICC) from the SPW. The terrain of Wallonia is a download by the person (GeoTIFFs of the MNT 2021-2022 into the folder `belgium/mnt-wallonia` of the cache); without the files the run stops and names the area, the page and the folder. Paths and land use come from OpenStreetMap (extract 0.7 GB). An area that touches two regions is refused for the rasters. The shared TIFF reader now reads 64-bit heights and the transformation matrix as well.
-
 - Belgium, example maps: two sprint maps (the old towns of Bruges in Flanders and of Brussels) and a forest map in the Meerdaalwoud near Leuven, with training map, check print, OCAD files and layer pages, see [examples outside Germany](examples/international.en.md#belgium). Wallonia has no example, because the person downloads its terrain themselves.
 - Finland, examples: two example maps, a sprint map of the old town of Porvoo (1:4000) and a forest map in the Nuuksio forest (1:15,000), each with the training map, the check print, OCAD files and permit notes. The example overview and the test of the examples know them.
 - Norway, example maps: a sprint map in the old town of Bergen and a forest map in the Nordmarka at Sognsvann (Oslo), with training map, check print, OCAD files and layer pages, see [examples outside Germany](examples/international.en.md#norway).
@@ -88,7 +88,6 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Sponsoring: `.github/FUNDING.yml` shows the "Sponsor" button on GitHub, and the READMEs have a "Support the project" section linking to GitHub Sponsors.
 - The Netherlands, permit notes (ADR 0268): `freemapper permits` now works for an area in the Netherlands. The notes name the Natura 2000 areas of the RVO, the national monuments and protected townscapes and villages of the RCE and the provinces and municipalities of the CBS, all from PDOK and without a new host. They say that a Natura 2000 area can need a permit, that work on a national monument needs an environmental permit of the municipality and that an event usually needs a permit of the mayor; they cite no articles. Not in the data: national parks outside Natura 2000, monuments of provinces and municipalities, archaeological sites and the owners of forest.
 - The Netherlands, point clouds (ADR 0265): the vegetation now comes from the laser points of the AHN (AHN5 where it has flown the area, else AHN4). The points lie as Potree octrees on `basisdata.nl`, which sends every file on to `fsn1.your-objectstorage.com`; the adapter names both hosts (revision 2). freemapper reads only the nodes under the map, converts them from RD New to UTM 31 (0.1 m off at most) and keeps LAZ tiles in the cache. A square kilometre of town reads about 560 MB and takes several minutes. New dependency: `brotli-decompressor`. The Utrecht and Kaapse Bossen examples now have the layer "Vegetation (laser)".
-
 - MTBO: the brown point symbols (small knoll, depression, pit, broken ground, landform) carry a white mask of 0.1 mm, so that they stay readable on the orange areas 824 and 826 as ISMTBOM asks. The mask has a colour of its own between the orange and the other colours (#560, ADR 0267).
 
 ### Fixed
