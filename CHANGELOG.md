@@ -8,6 +8,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Äquidistanz: Ein winziger Wert wie 0,000000001 m füllte den Speicher, bis das Programm abbrach. Erlaubt sind jetzt 0,25 bis 100 m, in der Kommandozeile, über MCP, auf der Gebietsseite, im Fenster und in der `freemapper.toml`.
+- Luftbild: Die Suche nach Fels auf Wald- und Sprintkarten hielt das Luftbild doppelt im Speicher. Bei 4 km × 4 km spart das gut 1 GiB.
 - Großbritannien (ADR 0231, Nachtrag): Hatte nur ein kleiner Teil der Karte LiDAR, blieb der Rest ohne Höhen. Jetzt füllt OS Terrain 50 die Lücken, und eine Warnung nennt den Anteil mit groben Höhen.
 - Kataster- und Kartendienste: Antwortet ein Dienst unvollständig (kürzere Seiten als verlangt, abgeschnittenes GML, Seiten ohne Ende), fehlten die übrigen Objekte ohne Hinweis. freemapper liest jetzt weiter oder meldet einen Fehler.
 - Ein Kataster-Objekt mit mehreren leeren Linien ließ das Programm abstürzen; es wird jetzt übersprungen und genannt. Die Kachelsuche in Schweden und der Schweiz versucht es nach einer kurzen Störung noch einmal.

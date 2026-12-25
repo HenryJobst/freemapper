@@ -63,7 +63,7 @@ The suite contract had the kind `forest` without drawing scales (freemapper-core
 - **Area page.** The page selects each kind's default scale (`default_scales`), 1:15 000 for a forest map.
 - **Contour interval from the relief.** `derive::contours::contour_interval_for`: a forest map gets 2.5 m when the
   5th to 95th percentile of the smoothed terrain inside the map area spans less than 15 m, else 5 m; every fifth line
-  is an index contour. `contour_interval_m` in `freemapper.toml` wins; 0, a negative value or NaN is refused when
+  is an index contour. `contour_interval_m` in `freemapper.toml` wins; a value outside 0.25 to 100 m (2026-12-25, before: 0 and less) is refused when
   the project loads. `contours.geojson` stores an interval that is not the kind's as `interval_m`, which the export
   reads for the index contours and the margin ("Äquidistanz 2,5 m"). Files of schoolyard and sprint projects stay
   byte for byte as before.

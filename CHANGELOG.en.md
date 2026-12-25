@@ -8,6 +8,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Contour interval: a tiny value such as 0.000000001 m filled the memory until the program stopped. 0.25 to 100 m are allowed now, on the command line, through MCP, on the area page, in the window and in `freemapper.toml`.
+- Orthophoto: the search for rock on forest and sprint maps held the orthophoto in memory twice. On 4 km × 4 km this saves a good 1 GiB.
 - Great Britain (ADR 0231, addendum): when only a small part of the map had LiDAR, the rest had no heights. OS Terrain 50 now fills the gaps, and a warning names the share with coarse heights.
 - Cadastre and map services: when a service answered in part (shorter pages than asked for, GML cut off, pages without an end), the other objects were missing without a word. freemapper now reads on or reports an error.
 - A cadastre object with several empty lines crashed the program; it is now skipped and named. The tile search in Sweden and Switzerland tries again after a short outage.
