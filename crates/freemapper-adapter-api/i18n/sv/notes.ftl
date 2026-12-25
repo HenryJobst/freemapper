@@ -82,6 +82,7 @@ warning-model-tiles-missing = { $model }: { $state ->
     } { $names }; mallarna förblir tomma där
 warning-no-surface-stored = ingen ytmodell sparad; kör `freemapper fetch` online för nDSM-mallen
 warning-surface-older-than-orthophoto = ytmodellen (bDOM { $surface }) är äldre än ortofotot ({ $photo }); nya byggnader kan saknas i nDSM
+warning-orthophoto-gaps = ortofotot saknar bild för { $percent } % av kartområdet; där är det vitt
 progress-surface-kept = freemapper behåller ytmodellen som hämtades { $fetched } för nDSM-mallen
 progress-surface-tiles-kept = freemapper behåller den cachade ytmodellen för { $count ->
         [one] rutan
@@ -132,6 +133,7 @@ progress-alkis-buildings-download = laddar ner { $cadastre }-byggnader
 progress-alkis-buildings = { $count } { $cadastre }-byggnader
 warning-alkis-no-buildings = inga { $cadastre }-byggnader hittades i kartområdet
 warning-buildings-service-down-osm = { $cadastre }-byggnaderna kunde inte läsas ({ $error }); byggnaderna kommer i stället från OpenStreetMap
+warning-buildings-service-down-kept = { $cadastre }-byggnaderna kunde inte läsas ({ $error }); byggnaderna som hämtades { $fetched } behålls
 progress-alkis-skipped = hoppade över { $count } { $cadastre }-objekt: { $list }
 warning-alkis-buildings-changed = { $cadastre }-byggnaderna har ändrats hos källan ({ $changes })
 progress-alkis-no-land-use-stored = ingen { $cadastre }-markanvändning sparad; kör `freemapper fetch` online för kandidater till förbjudna områden

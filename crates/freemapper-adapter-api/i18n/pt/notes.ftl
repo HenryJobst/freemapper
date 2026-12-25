@@ -76,6 +76,7 @@ warning-model-tiles-missing = o { $model } não tem { $count ->
     }; os modelos ficam aí vazios
 warning-no-surface-stored = nenhum modelo de superfície guardado; executa `freemapper fetch` com rede para obter o modelo nDSM
 warning-surface-older-than-orthophoto = o modelo de superfície (bDOM { $surface }) é mais antigo do que a ortofoto ({ $photo }); podem faltar edifícios novos no nDSM
+warning-orthophoto-gaps = a ortofoto não tem imagem para { $percent } % da área do mapa; aí fica branca
 progress-surface-kept = o freemapper mantém o modelo de superfície obtido em { $fetched } para o modelo nDSM
 progress-surface-tiles-kept = o freemapper mantém na cache o modelo de superfície { $count ->
         [one] do mosaico
@@ -128,6 +129,7 @@ progress-alkis-buildings-download = a descarregar edifícios { $cadastre }
 progress-alkis-buildings = { $count } edifícios { $cadastre }
 warning-alkis-no-buildings = nenhum edifício { $cadastre } encontrado na área do mapa
 warning-buildings-service-down-osm = não foi possível ler os edifícios { $cadastre } ({ $error }); os edifícios vêm do OpenStreetMap
+warning-buildings-service-down-kept = não foi possível ler os edifícios { $cadastre } ({ $error }); mantêm-se os edifícios descarregados em { $fetched }
 progress-alkis-skipped = ignorados { $count } objetos { $cadastre }: { $list }
 warning-alkis-buildings-changed = os edifícios { $cadastre } mudaram na origem ({ $changes })
 progress-alkis-no-land-use-stored = nenhum uso do solo { $cadastre } guardado; executa `freemapper fetch` com rede para obter candidatos de zonas proibidas

@@ -372,13 +372,14 @@ fn fetch_tile(fetcher: &dyn Fetcher, url: &str) -> Result<Option<RgbImage>, Fetc
 }
 
 /// The orthophoto of `bbox` as `out` (JPEG) with its world file, joined from the tiles of the
-/// open service. The tile matrix set is the grid of the map, so no pixel is resampled.
+/// open service. The tile matrix set is the grid of the map, so no pixel is resampled. Where the
+/// service lacks a tile the image is white; returned is the share of it, in thousandths.
 pub fn download_orthophoto(
     fetcher: &dyn Fetcher,
     bbox: &BoundingBox,
     root: &Path,
     out: &Path,
-) -> Result<(), FetchError> {
+) -> Result<u32, FetchError> {
     let (zoom, cols, rows) = zoom_for(bbox).ok_or_else(|| {
         refused(
             TILES,
@@ -406,13 +407,16 @@ pub fn download_orthophoto(
     let px_north = ((MATRIX_NORTH - bbox.max_n) / pixel + 1.0e-6).floor();
     let px_south = ((MATRIX_NORTH - bbox.min_n) / pixel - 1.0e-6).ceil();
     let (width, height) = ((px_east - px_west) as u32, (px_south - px_north) as u32);
-    let mut image = RgbImage::new(width, height);
+    let mut image = RgbImage::from_pixel(width, height, image::Rgb([255; 3]));
+    let mut white = 0_u64;
     for y in 0..height {
         let py = px_north as u32 + y;
         for x in 0..width {
             let px = px_west as u32 + x;
             if let Some(tile) = tiles.get(&(px / TILE_PX, py / TILE_PX)) {
                 image.put_pixel(x, y, *tile.get_pixel(px % TILE_PX, py % TILE_PX));
+            } else {
+                white += 1;
             }
         }
     }
@@ -438,7 +442,7 @@ pub fn download_orthophoto(
         &out.with_extension("jgw"),
         grid.world_file().as_bytes(),
     )?;
-    Ok(())
+    Ok((white * 1000 / (u64::from(width) * u64::from(height))) as u32)
 }
 
 /// The rasters of the NLS: requested for the area and stored in the project folder.
@@ -484,13 +488,23 @@ impl RasterBackend for NlsRasters {
         project.records().ndsm_tiles.clear();
         // The tiles name no flight date; a stored image is renewed after 30 days.
         let flight = || None;
+        let white = std::cell::Cell::new(0);
         fetch_orthophoto_with(
             env,
             project,
             bbox,
             ("WMTS", "NLS", &flight, None),
-            &|fetcher, bbox, root, out| download_orthophoto(fetcher, bbox, root, out),
+            &|fetcher, bbox, root, out| {
+                white.set(download_orthophoto(fetcher, bbox, root, out)?);
+                Ok(())
+            },
         )?;
+        if white.get() > 0 {
+            (env.progress)(freemapper_adapter_api::note!(
+                "warning-orthophoto-gaps",
+                percent = format!("{:.1}", f64::from(white.get()) / 10.0)
+            ));
+        }
         let root = project.dir().to_path_buf();
         (env.progress)(freemapper_adapter_api::note!(
             "progress-model-read",
@@ -1002,6 +1016,30 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_missing_tile_is_white_and_its_share_is_counted() {
+        let fetcher = MapFetcher::default();
+        let (cols, rows) = tile_range(&area(), 15);
+        for row in rows.0..=rows.1 {
+            fetcher.insert(&tile_url(15, cols.0, row), tile([250, 0, 0]));
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("orthophoto.jpg");
+        let white = download_orthophoto(&fetcher, &area(), dir.path(), &out).unwrap();
+        let boundary = MATRIX_WEST + f64::from(cols.0 + 1) * 64.0;
+        let expected = (385_100.0 - boundary) / 100.0 * 1000.0;
+        assert!((f64::from(white) - expected).abs() <= 1.0, "{white}");
+        let image = image::open(&out).unwrap().to_rgb8();
+        assert!(image.get_pixel(399, 200).0.iter().all(|v| *v > 240));
+        for col in cols.0..=cols.1 {
+            for row in rows.0..=rows.1 {
+                fetcher.insert(&tile_url(15, col, row), tile([250, 0, 0]));
+            }
+        }
+        let whole = download_orthophoto(&fetcher, &area(), dir.path(), &out).unwrap();
+        assert_eq!(whole, 0);
+    }
+
+    #[test]
     fn an_area_without_any_tile_is_an_error_that_names_the_country() {
         let dir = tempfile::tempdir().unwrap();
         let error = download_orthophoto(
@@ -1015,15 +1053,22 @@ pub(crate) mod tests {
         assert!(error.contains("covers Finland only"), "{error}");
     }
 
-    #[test]
-    fn a_fetch_stores_the_terrain_and_asks_for_no_surface_model() {
+    /// What a fetch leaves and says when the service has the orthophoto up to the column
+    /// `last_col` (all of it without one).
+    fn fetched(
+        last_col: Option<u32>,
+    ) -> (
+        tempfile::TempDir,
+        TestProject,
+        Vec<freemapper_adapter_api::note::Note>,
+    ) {
         use freemapper_adapter_api::cache::CacheDir;
         let map = MapFetcher::default();
         insert_job(&map, "successful");
         map.insert(FILE, model_file());
         let (cols, rows) = tile_range(&area(), 15);
         for row in rows.0..=rows.1 {
-            for col in cols.0..=cols.1 {
+            for col in cols.0..=last_col.unwrap_or(cols.1) {
                 map.insert(&tile_url(15, col, row), tile([10, 120, 10]));
             }
         }
@@ -1060,6 +1105,23 @@ pub(crate) mod tests {
         NlsRasters::new()
             .fetch(&mut env, &mut project, &area())
             .unwrap();
+        (scratch, project, lines.into_inner())
+    }
+
+    #[test]
+    fn a_fetch_names_the_gaps_of_the_orthophoto() {
+        let (_scratch, project, notes) = fetched(Some(tile_range(&area(), 15).0.0));
+        assert!(project.orthophoto.is_some());
+        assert!(
+            notes.iter().any(|n| n.id() == "warning-orthophoto-gaps"),
+            "{notes:?}"
+        );
+    }
+
+    #[test]
+    fn a_fetch_stores_the_terrain_and_asks_for_no_surface_model() {
+        let (scratch, project, lines) = fetched(None);
+        let lines = std::cell::RefCell::new(lines);
         assert!(scratch.path().join(TERRAIN_RELPATH).exists());
         assert!(project.terrain.as_ref().unwrap().covers(&area()));
         assert!(project.orthophoto.is_some());

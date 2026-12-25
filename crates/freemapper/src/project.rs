@@ -1468,7 +1468,8 @@ fn service_did_not_answer(error: &ProjectError) -> bool {
 /// [`fetch_buildings_into`], and for a region that falls back to OSM
 /// ([`buildings_fall_back_to_osm`]) a service that does not answer is a warning: the file of the
 /// buildings stays as it is (an empty one if there is none), no record is returned, and the
-/// second value is `true`, so that the fetch of the OSM extract keeps its buildings.
+/// second value is `true`, so that the fetch of the OSM extract keeps its buildings. Official
+/// buildings stored for the area are kept instead (`previous`), and the second value is `false`.
 fn fetch_buildings_or_fall_back(
     dir: &Path,
     fetcher: &dyn Fetcher,
@@ -1482,12 +1483,24 @@ fn fetch_buildings_or_fall_back(
         Err(error)
             if buildings_fall_back_to_osm(&area.region_bbox) && service_did_not_answer(&error) =>
         {
+            let path = dir.join(BUILDINGS_RELPATH);
+            // The record of buildings from OSM names no region.
+            if let Some(official) = previous.filter(|record| {
+                !record.regions.is_empty() && record.covers(&area.bbox) && path.exists()
+            }) {
+                progress(note!(
+                    "warning-buildings-service-down-kept",
+                    cadastre = cadastre_name(&area.region_bbox),
+                    error = error.to_string(),
+                    fetched = official.fetched.to_string()
+                ));
+                return Ok((None, false));
+            }
             progress(note!(
                 "warning-buildings-service-down-osm",
                 cadastre = cadastre_name(&area.region_bbox),
                 error = error.to_string()
             ));
-            let path = dir.join(BUILDINGS_RELPATH);
             if !path.exists() {
                 write_inside(dir, &path, br#"{"features":[],"type":"FeatureCollection"}"#)?;
             }
@@ -3146,11 +3159,6 @@ pub fn derive_project_cancellable(
     stop_if(cancelled)?;
     let black_deg = project.map_kind.slope_black_deg();
     write_gray_png(&slope_shade(&slope_deg(&dtm), black_deg), dir, &slope_path)?;
-    let relief_path = dir.join(RELIEF_RELPATH);
-    progress(note!("progress-writing", path = RELIEF_RELPATH));
-    stop_if(cancelled)?;
-    let relief = local_relief(&dtm, project.map_kind.relief_sigma_m());
-    write_gray_png(&relief_shade(&relief, RELIEF_SPAN_M), dir, &relief_path)?;
 
     progress(note!("progress-writing", path = CONTOURS_RELPATH));
     stop_if(cancelled)?;
@@ -3253,6 +3261,14 @@ pub fn derive_project_cancellable(
         )?;
         Some(vegetation_path)
     };
+    // Last of the terrain templates: contours, landforms and vegetation name no area of their own,
+    // so after a derive that stopped before them the export must find a template of the old area
+    // (`check_template`).
+    let relief_path = dir.join(RELIEF_RELPATH);
+    progress(note!("progress-writing", path = RELIEF_RELPATH));
+    stop_if(cancelled)?;
+    let relief = local_relief(&dtm, project.map_kind.relief_sigma_m());
+    write_gray_png(&relief_shade(&relief, RELIEF_SPAN_M), dir, &relief_path)?;
 
     let mut written = vec![hillshade_path, slope_path, relief_path];
     if has_orthophoto {
@@ -7518,6 +7534,41 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         );
     }
 
+    /// Contours carry no area of their own, so a template written after them has to show that the
+    /// derive for a new area did not finish.
+    #[test]
+    fn contours_of_the_old_area_do_not_reach_the_map_after_a_cancelled_derive() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir, cache) = fetched_school(&fetcher);
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        // Without the nDSM, the template that is written last.
+        project.ndsm_tiles.clear();
+        project.save(dir.path()).unwrap();
+        derive_project(dir.path(), &cache, &mut |_| {}).unwrap();
+        export_starter_project(dir.path(), false).unwrap();
+        project = ProjectFile::load(dir.path()).unwrap();
+        project.buffer_m -= 10.0;
+        project.save(dir.path()).unwrap();
+        for step in [CONTOURS_RELPATH, LANDFORMS_RELPATH] {
+            let flag = std::cell::Cell::new(false);
+            let error = derive_project_cancellable(
+                dir.path(),
+                &cache,
+                &mut |line| flag.set(flag.get() || line.to_string().contains(step)),
+                &|| flag.get(),
+            )
+            .unwrap_err();
+            assert!(matches!(error, ProjectError::Cancelled), "{error}");
+            let result = export_starter_project(dir.path(), true);
+            assert!(
+                matches!(result, Err(ProjectError::TemplateOutdated(_))),
+                "{step}: {result:?}"
+            );
+        }
+        derive_project(dir.path(), &cache, &mut |_| {}).unwrap();
+        export_starter_project(dir.path(), true).unwrap();
+    }
+
     /// The fetched and derived school project.
     fn derived_school(fetcher: &MapFetcher) -> (tempfile::TempDir, tempfile::TempDir) {
         let (dir, cache_dir, cache) = fetched_school(fetcher);
@@ -7705,6 +7756,37 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             false,
         );
         assert!(matches!(again, Err(ProjectError::MapExists(_))));
+    }
+
+    /// The views belong together: when one cannot be replaced, the others stay as they are.
+    #[test]
+    fn a_training_view_that_cannot_be_replaced_leaves_the_others_alone() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = sprint_with_paving_and_fence(&fetcher);
+        let documents = starter_documents(dir.path()).unwrap();
+        let views = ["no:518", "brown-only"].map(|v| crate::View::parse(v).unwrap());
+        let [first, second] = views
+            .each_ref()
+            .map(|v| training_view_paths(dir.path(), v, false).map);
+        std::fs::write(&first, "my first view").unwrap();
+        // A folder in the place of the second map cannot be backed up.
+        std::fs::create_dir(&second).unwrap();
+        let export = || {
+            export_training_views(
+                dir.path(),
+                &documents,
+                &views,
+                true,
+                false,
+                PdfSources::Auto,
+                false,
+            )
+        };
+        assert!(export().is_err());
+        assert_eq!(std::fs::read_to_string(&first).unwrap(), "my first view");
+        std::fs::remove_dir(&second).unwrap();
+        assert_eq!(export().unwrap().len(), 2);
+        assert_ne!(std::fs::read_to_string(&first).unwrap(), "my first view");
     }
 
     #[test]
@@ -14336,6 +14418,57 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             lines.iter().all(|l| !l.contains("come from OpenStreetMap")),
             "{lines:?}"
         );
+    }
+
+    /// Official buildings stored for the same area are better than those of OSM.
+    #[test]
+    fn stored_official_buildings_outlast_a_service_that_does_not_answer() {
+        let area = FetchArea::new(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040), Crs::Utm33);
+        let run = |regions: Vec<AdapterId>, grown: f64| {
+            let record = AlkisRecord {
+                datasets: Vec::new(),
+                bbox: [
+                    area.bbox.min_e + grown,
+                    area.bbox.min_n,
+                    area.bbox.max_e,
+                    area.bbox.max_n,
+                ],
+                fetched: "2026-12-01".parse().unwrap(),
+                latest_update: None,
+                count: 1,
+                regions,
+            };
+            let cache_dir = tempfile::tempdir().unwrap();
+            let cache = CacheDir::new(cache_dir.path().to_path_buf());
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join(BUILDINGS_RELPATH);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, "official").unwrap();
+            let mut ids = Vec::new();
+            let (new, osm) = fetch_buildings_or_fall_back(
+                dir.path(),
+                &MapFetcher::default(),
+                &cache,
+                &area,
+                FetchMode::Online,
+                Some(&record),
+                &mut |note| ids.push(note.id().to_string()),
+            )
+            .unwrap();
+            assert!(new.is_none());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "official");
+            (osm, ids)
+        };
+        let austria = || vec![AdapterId::built_in("austria")];
+        let (osm, ids) = run(austria(), 0.0);
+        assert!(!osm, "the stored buildings stay");
+        assert_eq!(ids.last().unwrap(), "warning-buildings-service-down-kept");
+        // Stored for a smaller area, or taken from OSM before: OSM stands in.
+        for (regions, grown) in [(austria(), 5.0), (Vec::new(), 0.0)] {
+            let (osm, ids) = run(regions, grown);
+            assert!(osm);
+            assert_eq!(ids.last().unwrap(), "warning-buildings-service-down-osm");
+        }
     }
 
     /// A service that answers is no reason to ask OSM for the buildings.

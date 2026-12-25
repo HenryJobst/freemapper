@@ -82,6 +82,7 @@ warning-model-tiles-missing = { $model }: { $count ->
     }; pohjat jäävät siellä tyhjiksi
 warning-no-surface-stored = pintamallia ei ole tallennettu; aja `freemapper fetch` verkossa nDSM-pohjaa varten
 warning-surface-older-than-orthophoto = pintamalli (bDOM { $surface }) on ortokuvaa ({ $photo }) vanhempi; uusia rakennuksia voi puuttua nDSM:stä
+warning-orthophoto-gaps = ortokuvassa ei ole kuvaa { $percent } %:lle kartta-alueesta; se on siellä valkoinen
 progress-surface-kept = freemapper säilyttää päivänä { $fetched } haetun pintamallin nDSM-pohjaa varten
 progress-surface-tiles-kept = freemapper säilyttää välimuistissa olevan pintamallin { $count ->
         [one] ruudulle
@@ -132,6 +133,7 @@ progress-alkis-buildings-download = ladataan { $cadastre }-rakennuksia
 progress-alkis-buildings = { $count } { $cadastre }-rakennusta
 warning-alkis-no-buildings = kartta-alueelta ei löytynyt { $cadastre }-rakennuksia
 warning-buildings-service-down-osm = { $cadastre }-rakennuksia ei voitu lukea ({ $error }); rakennukset tulevat sen sijaan OpenStreetMapista
+warning-buildings-service-down-kept = { $cadastre }-rakennuksia ei voitu lukea ({ $error }); { $fetched } haetut rakennukset säilytettiin
 progress-alkis-skipped = ohitettiin { $count } { $cadastre }-kohdetta: { $list }
 warning-alkis-buildings-changed = { $cadastre }-rakennukset muuttuivat lähteessä ({ $changes })
 progress-alkis-no-land-use-stored = { $cadastre }-maankäyttöä ei ole tallennettu; aja `freemapper fetch` verkossa kiellettyjen alueiden ehdokkaita varten

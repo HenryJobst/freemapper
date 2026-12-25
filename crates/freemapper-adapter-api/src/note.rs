@@ -289,7 +289,8 @@ mod tests {
     }
 
     /// The `src/` folders of the workspace crates that emit notes, from this crate's folder.
-    const EMITTING_CRATES: [&str; 12] = [
+    const EMITTING_CRATES: [&str; 13] = [
+        "../adapters/fi/src",
         "../adapters/gb/src",
         "../adapters/ni/src",
         "../adapters/es/src",

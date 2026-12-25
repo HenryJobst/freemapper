@@ -75,6 +75,7 @@ warning-model-tiles-missing = { $model }: trūkst { $count ->
     }; veidnes tur paliek tukšas
 warning-no-surface-stored = virsmas modelis nav saglabāts; nDSM veidnei palaidiet `freemapper fetch` tiešsaistē
 warning-surface-older-than-orthophoto = virsmas modelis (bDOM { $surface }) ir vecāks par ortofoto ({ $photo }); nDSM var trūkt jaunu ēku
+warning-orthophoto-gaps = ortofoto nav attēla { $percent } % kartes apgabala; tur tas ir balts
 progress-surface-kept = freemapper nDSM veidnei patur { $fetched } lejupielādēto virsmas modeli
 progress-surface-tiles-kept = freemapper nDSM veidnei patur kešoto virsmas modeli { $count ->
         [one] flīzei
@@ -125,6 +126,7 @@ progress-alkis-buildings-download = lejupielādē { $cadastre } ēkas
 progress-alkis-buildings = { $cadastre } ēkas: { $count }
 warning-alkis-no-buildings = kartes apgabalā netika atrastas { $cadastre } ēkas
 warning-buildings-service-down-osm = neizdevās nolasīt { $cadastre } ēkas ({ $error }); ēkas tiek ņemtas no OpenStreetMap
+warning-buildings-service-down-kept = neizdevās nolasīt { $cadastre } ēkas ({ $error }); paturētas { $fetched } lejupielādētās ēkas
 progress-alkis-skipped = izlaisti { $cadastre } objekti: { $count }: { $list }
 warning-alkis-buildings-changed = { $cadastre } ēkas avotā mainījušās ({ $changes })
 progress-alkis-no-land-use-stored = nav saglabātas { $cadastre } zemes izmantošanas; aizliegto zonu kandidātiem palaidiet `freemapper fetch` tiešsaistē

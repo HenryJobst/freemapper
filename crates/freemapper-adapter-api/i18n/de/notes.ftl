@@ -77,6 +77,7 @@ warning-model-tiles-missing = { $model }: { $state ->
     } { $names }; die Vorlagen bleiben dort leer
 warning-no-surface-stored = Kein Oberflächenmodell gespeichert; rufen Sie `freemapper fetch` mit Netzverbindung auf, um die nDSM-Vorlage zu erhalten
 warning-surface-older-than-orthophoto = Das Oberflächenmodell (bDOM { $surface }) ist älter als das Orthophoto ({ $photo }); neue Gebäude können im nDSM fehlen
+warning-orthophoto-gaps = das Luftbild hat für { $percent } % des Kartengebiets kein Bild; dort ist es weiß
 progress-surface-kept = freemapper behält das am { $fetched } geladene Oberflächenmodell für die nDSM-Vorlage
 progress-surface-tiles-kept = freemapper behält das zwischengespeicherte Oberflächenmodell der { $count ->
         [one] Kachel
@@ -133,6 +134,7 @@ progress-alkis-buildings = { $count ->
     }
 warning-alkis-no-buildings = Im Kartengebiet wurden keine { $cadastre }-Gebäude gefunden
 warning-buildings-service-down-osm = Die { $cadastre }-Gebäude konnten nicht gelesen werden ({ $error }); die Gebäude stammen stattdessen aus OpenStreetMap
+warning-buildings-service-down-kept = Die { $cadastre }-Gebäude konnten nicht gelesen werden ({ $error }); die am { $fetched } geladenen Gebäude bleiben
 progress-alkis-skipped = { $count ->
         [one] 1 { $cadastre }-Objekt
        *[other] { $count } { $cadastre }-Objekte

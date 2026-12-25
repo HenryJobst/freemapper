@@ -131,8 +131,14 @@ struct Offer {
     published: Option<NaiveDate>,
 }
 
-/// Starts the job for `sheets`, waits for it and returns the files it made. A job that fails
-/// (the service says so when it has none of the sheets) gives no file and is no error here.
+/// Whether `error` says that the job itself failed: the service has none of the sheets, or it has
+/// a fault. It does not say which.
+fn job_failed(error: &FetchError) -> bool {
+    matches!(error, FetchError::Http { message, .. } if message.starts_with("the job failed"))
+}
+
+/// Starts the job for `sheets`, waits for it and returns the files it made. A sheet without data
+/// is missing among them; when the service has none of the sheets, the job fails ([`job_failed`]).
 fn offers(
     fetcher: &dyn Fetcher,
     sheets: &[String],
@@ -144,14 +150,7 @@ fn offers(
         .get("jobID")
         .and_then(serde_json::Value::as_str)
         .ok_or_else(|| refused(&url, "the answer names no job"))?;
-    if let Err(error) = wait_for_job(fetcher, job, pause) {
-        return match error {
-            FetchError::Http { ref message, .. } if message.starts_with("the job failed") => {
-                Ok(Vec::new())
-            }
-            other => Err(other),
-        };
-    }
+    wait_for_job(fetcher, job, pause)?;
     let results = format!("{API}/jobs/{job}/results");
     let value = json(&results, &fetcher.get(&results)?)?;
     let mut offers = Vec::new();
@@ -320,7 +319,27 @@ impl PointCloudBackend for NlsClouds {
         }
         if env.mode != FetchMode::Offline {
             for chunk in missing.chunks(MAX_SHEETS) {
-                let found = offers(env.fetcher, chunk, Duration::from_secs(POLL_SECS))?;
+                let found = match offers(env.fetcher, chunk, Duration::from_secs(POLL_SECS)) {
+                    Err(error) if job_failed(&error) => {
+                        for sheet in chunk {
+                            (env.progress)(freemapper_adapter_api::note!(
+                                "warning-point-cloud-unavailable-skipped",
+                                tile = sheet,
+                                reason = error.to_string()
+                            ));
+                        }
+                        continue;
+                    }
+                    found => found?,
+                };
+                for sheet in chunk {
+                    if !found.iter().any(|offer| offer.sheet == *sheet) {
+                        (env.progress)(freemapper_adapter_api::note!(
+                            "progress-point-cloud-not-published",
+                            tile = sheet
+                        ));
+                    }
+                }
                 for offer in found {
                     (env.progress)(freemapper_adapter_api::note!(
                         "progress-downloading",
@@ -631,15 +650,18 @@ mod tests {
     #[test]
     fn a_job_that_found_nothing_leaves_the_sheet_out_and_is_no_error() {
         let scratch = tempfile::tempdir().unwrap();
-        let (tiles, _) = fetch_with(&served("failed", ""), FetchMode::Online, scratch.path());
+        let (tiles, notes) = fetch_with(&served("failed", ""), FetchMode::Online, scratch.path());
         assert!(tiles.unwrap().is_empty());
+        // Whether the sheet has no data or the service a fault, the person learns of it.
+        assert_eq!(notes, ["warning-point-cloud-unavailable-skipped"]);
         // A name the service made up is no sheet and leaves nothing on the disk.
-        let (tiles, _) = fetch_with(
+        let (tiles, notes) = fetch_with(
             &served("successful", &result("../../x")),
             FetchMode::Online,
             scratch.path(),
         );
         assert!(tiles.unwrap().is_empty());
+        assert_eq!(notes, ["progress-point-cloud-not-published"]);
     }
 
     #[test]

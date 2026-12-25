@@ -75,6 +75,7 @@ warning-model-tiles-missing = { $model }: { $state ->
     } { $names }; mallid jäävad seal tühjaks
 warning-no-surface-stored = pinnamudelit pole salvestatud; nDSM-i malli jaoks tuleb käivitada `freemapper fetch` võrguühendusega
 warning-surface-older-than-orthophoto = pinnamudel (bDOM { $surface }) on ortofotost ({ $photo }) vanem; nDSM-ist võivad uued hooned puududa
+warning-orthophoto-gaps = ortofotol puudub pilt { $percent } % kaardialast; seal on see valge
 progress-surface-kept = freemapper kasutab nDSM-i malli jaoks kuupäeval { $fetched } alla laaditud pinnamudelit
 progress-surface-tiles-kept = freemapper kasutab nDSM-i malli jaoks { $count ->
         [one] ruudu
@@ -125,6 +126,7 @@ progress-alkis-buildings-download = { $cadastre }-i hoonete allalaadimine
 progress-alkis-buildings = { $count } { $cadastre }-i hoonet
 warning-alkis-no-buildings = kaardialal ei leitud { $cadastre }-i hooneid
 warning-buildings-service-down-osm = { $cadastre } hooneid ei õnnestunud lugeda ({ $error }); hooned pärinevad selle asemel OpenStreetMapist
+warning-buildings-service-down-kept = { $cadastre } hooneid ei õnnestunud lugeda ({ $error }); alles jäid { $fetched } laaditud hooned
 progress-alkis-skipped = jäeti vahele { $count } { $cadastre }-i objekti: { $list }
 warning-alkis-buildings-changed = { $cadastre }-i hooned muutusid allikas ({ $changes })
 progress-alkis-no-land-use-stored = { $cadastre }-i maakasutust pole salvestatud; keelualade kandidaatide jaoks tuleb käivitada `freemapper fetch` võrguühendusega

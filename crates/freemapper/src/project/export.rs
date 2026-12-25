@@ -1094,8 +1094,9 @@ pub fn export_training_views(
     }
     let (training, _, _) = build_training(dir, &project, documents);
     let ocad_dir = dir.join(OCAD_DIR);
-    let mut written = Vec::new();
-    for (view, files) in planned {
+    // Every view is made and every old file set aside before the first one is replaced.
+    let mut made = Vec::new();
+    for (view, files) in &planned {
         let document = training_view(&training, view);
         let map_bytes = document_bytes(&document)?;
         let drawn: Vec<&MapObject> = document
@@ -1113,23 +1114,27 @@ pub fn export_training_views(
             }
             None => None,
         };
+        made.push((files, map_bytes, pdf_bytes, ocad_file));
+    }
+    for (_, files) in &planned {
         if files.map.exists() {
             back_up(dir, &files.map, &files.map.with_extension("omap.bak"))?;
         }
+        if let Some(path) = files.ocad.as_ref().filter(|path| path.exists()) {
+            back_up(dir, path, &path.with_extension("ocd.bak"))?;
+        }
+    }
+    for (files, map_bytes, pdf_bytes, ocad_file) in made {
         write_inside(dir, &files.map, &map_bytes)?;
         write_inside(dir, &files.pdf, &pdf_bytes)?;
         if let Some((path, bytes, backgrounds)) = ocad_file {
             std::fs::create_dir_all(&ocad_dir)
                 .map_err(|e| ProjectError::Io(ocad_dir.clone(), e))?;
-            if path.exists() {
-                back_up(dir, path, &path.with_extension("ocd.bak"))?;
-            }
             write_inside(dir, path, &bytes)?;
             backgrounds.copy(dir)?;
         }
-        written.push(files);
     }
-    Ok(written)
+    Ok(planned.into_iter().map(|(_, files)| files).collect())
 }
 
 pub(super) fn write_pdf_file(

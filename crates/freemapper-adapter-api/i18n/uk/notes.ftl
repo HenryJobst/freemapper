@@ -84,6 +84,7 @@ warning-model-tiles-missing = у { $model } { $state ->
     } { $names }; шаблони там залишаються порожніми
 warning-no-surface-stored = модель поверхні не збережено; запустіть `freemapper fetch` з мережею, щоб отримати шаблон nDSM
 warning-surface-older-than-orthophoto = модель поверхні (bDOM { $surface }) старіша за ортофото ({ $photo }); у nDSM можуть бути відсутні нові будівлі
+warning-orthophoto-gaps = на ортофото немає зображення для { $percent } % області карти; там воно біле
 progress-surface-kept = freemapper зберігає модель поверхні, завантажену { $fetched }, для шаблона nDSM
 progress-surface-tiles-kept = freemapper зберігає кешовану модель поверхні для { $count ->
         [one] плитки
@@ -138,6 +139,7 @@ progress-alkis-buildings-download = завантаження будівель { 
 progress-alkis-buildings = будівель { $cadastre }: { $count }
 warning-alkis-no-buildings = на території карти не знайдено будівель { $cadastre }
 warning-buildings-service-down-osm = не вдалося прочитати будівлі { $cadastre } ({ $error }); натомість будівлі беруться з OpenStreetMap
+warning-buildings-service-down-kept = не вдалося прочитати будівлі { $cadastre } ({ $error }); залишено будівлі, завантажені { $fetched }
 progress-alkis-skipped = пропущено об'єктів { $cadastre }: { $count }: { $list }
 warning-alkis-buildings-changed = будівлі { $cadastre } змінилися в постачальника ({ $changes })
 progress-alkis-no-land-use-stored = землекористування { $cadastre } не збережено; запустіть `freemapper fetch` з мережею, щоб отримати кандидатів заборонених зон

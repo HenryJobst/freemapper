@@ -75,6 +75,7 @@ warning-model-tiles-missing = { $model } heeft geen { $count ->
     }; de templates blijven daar leeg
 warning-no-surface-stored = geen oppervlaktemodel opgeslagen; voer `freemapper fetch` online uit voor de nDSM-template
 warning-surface-older-than-orthophoto = het oppervlaktemodel (bDOM { $surface }) is ouder dan de orthofoto ({ $photo }); nieuwe gebouwen kunnen in de nDSM ontbreken
+warning-orthophoto-gaps = de orthofoto heeft geen beeld voor { $percent } % van het kaartgebied; daar is hij wit
 progress-surface-kept = freemapper behoudt het oppervlaktemodel van { $fetched } voor de nDSM-template
 progress-surface-tiles-kept = freemapper behoudt het gecachete oppervlaktemodel van { $count ->
         [one] tegel
@@ -125,6 +126,7 @@ progress-alkis-buildings-download = { $cadastre }-gebouwen worden gedownload
 progress-alkis-buildings = { $count } { $cadastre }-gebouwen
 warning-alkis-no-buildings = geen { $cadastre }-gebouwen gevonden in het kaartgebied
 warning-buildings-service-down-osm = de { $cadastre }-gebouwen konden niet worden gelezen ({ $error }); de gebouwen komen in plaats daarvan uit OpenStreetMap
+warning-buildings-service-down-kept = de { $cadastre }-gebouwen konden niet worden gelezen ({ $error }); de op { $fetched } opgehaalde gebouwen blijven staan
 progress-alkis-skipped = { $count } { $cadastre }-objecten overgeslagen: { $list }
 warning-alkis-buildings-changed = { $cadastre }-gebouwen zijn bij de bron gewijzigd ({ $changes })
 progress-alkis-no-land-use-stored = geen { $cadastre }-grondgebruik opgeslagen; voer `freemapper fetch` online uit voor kandidaten buiten het kaartgebied

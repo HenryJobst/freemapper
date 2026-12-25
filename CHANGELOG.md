@@ -8,6 +8,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Ansichten der Trainingskarte: Ließ sich eine Ansicht nicht erstellen oder sichern, war eine andere schon ersetzt. Jetzt wird erst geschrieben, wenn alle fertig und die alten Dateien gesichert sind.
+- Höhenlinien: Wurde `derive` nach einer Änderung des Kartengebiets abgebrochen, konnten die Höhenlinien des alten Gebiets in die Karte kommen, wo es kein nDOM gibt. Der Export verlangt jetzt ein neues `derive`.
+- Österreich (ADR 0228, Nachtrag): Fällt der Gebäudedienst aus, bleiben amtliche Gebäude erhalten, die für dieses Gebiet schon gespeichert sind; bisher ersetzten die OSM-Gebäude sie. Eine Warnung nennt das Datum.
+- Finnland (ADR 0278, Nachtrag): Fehlen Kartenblätter der Punktwolke, nennt der Lauf sie. Fehlen Kacheln des Luftbilds, nennt eine Warnung den Anteil, und die Lücke ist weiß statt schwarz.
 - Linien am Kartenrand (ADR 0109): Eine Treppe mit `incline=down`, die der Kartenrand schneidet, zeigte bergab statt bergauf. Ein Zaun oder eine Mauer rund um ein Grundstück wurde am Kartenrand zusätzlich an einer Ecke geteilt, an der nichts endet.
 - Schweiz, swissTLM3D: Der Blick in den Kopf einer gepackten Datei konnte mehrere hundert Megabyte Speicher belegen; er liest nur noch die gebrauchten Bytes.
 - Äquidistanz: Ein winziger Wert wie 0,000000001 m füllte den Speicher, bis das Programm abbrach. Erlaubt sind jetzt 0,25 bis 100 m, in der Kommandozeile, über MCP, auf der Gebietsseite, im Fenster und in der `freemapper.toml`.

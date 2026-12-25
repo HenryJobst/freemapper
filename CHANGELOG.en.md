@@ -8,6 +8,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Views of the training map: when one view could not be made or backed up, another had already been replaced. Now nothing is written until all are ready and the old files are backed up.
+- Contours: when `derive` was stopped after a change of the map area, the contours of the old area could reach the map where there is no nDSM. The export now asks for a new `derive`.
+- Austria (ADR 0228, addendum): when the building service is down, official buildings already stored for this area stay; before, the OSM buildings replaced them. A warning names their date.
+- Finland (ADR 0278, addendum): when sheets of the point cloud are missing, the run names them. When tiles of the orthophoto are missing, a warning names the share, and the gap is white instead of black.
 - Lines at the map edge (ADR 0109): a stairway tagged `incline=down` that the map edge cuts pointed downhill instead of uphill. A fence or wall round a yard was cut at the map edge and also at a corner where nothing ends.
 - Switzerland, swissTLM3D: looking into the header of a packed file could take several hundred megabytes of memory; it now reads only the bytes it needs.
 - Contour interval: a tiny value such as 0.000000001 m filled the memory until the program stopped. 0.25 to 100 m are allowed now, on the command line, through MCP, on the area page, in the window and in `freemapper.toml`.

@@ -82,6 +82,7 @@ warning-model-tiles-missing = { $model }: { $state ->
     } { $names }; šablonai ten lieka tušti
 warning-no-surface-stored = paviršiaus modelis neišsaugotas; nDSM šablonui paleiskite `freemapper fetch` su tinklo ryšiu
 warning-surface-older-than-orthophoto = paviršiaus modelis (bDOM { $surface }) senesnis už ortofoto ({ $photo }); nDSM gali trūkti naujų pastatų
+warning-orthophoto-gaps = ortofotografijoje nėra vaizdo { $percent } % žemėlapio ploto; ten ji balta
 progress-surface-kept = freemapper nDSM šablonui palieka { $fetched } atsisiųstą paviršiaus modelį
 progress-surface-tiles-kept = freemapper nDSM šablonui palieka talpykloje esantį paviršiaus modelį { $count ->
         [one] plytelės
@@ -141,6 +142,7 @@ progress-alkis-buildings = { $count ->
     }
 warning-alkis-no-buildings = žemėlapio plote { $cadastre } pastatų nerasta
 warning-buildings-service-down-osm = nepavyko nuskaityti { $cadastre } pastatų ({ $error }); pastatai imami iš OpenStreetMap
+warning-buildings-service-down-kept = nepavyko nuskaityti { $cadastre } pastatų ({ $error }); palikti { $fetched } atsisiųsti pastatai
 progress-alkis-skipped = praleista { $count ->
         [one] { $count } { $cadastre } objektas
         [few] { $count } { $cadastre } objektai

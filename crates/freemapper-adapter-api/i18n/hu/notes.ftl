@@ -78,6 +78,7 @@ warning-model-tiles-missing = { $model }: { $state ->
     }: { $names }; a sablonok ott üresek maradnak
 warning-no-surface-stored = nincs eltárolt felszínmodell; az nDSM-sablonhoz futtassa a `freemapper fetch` parancsot online
 warning-surface-older-than-orthophoto = a felszínmodell (bDOM { $surface }) régebbi az ortofotónál ({ $photo }); az nDSM-ből hiányozhatnak az új épületek
+warning-orthophoto-gaps = az ortofotón a térképterület { $percent } %-ához nincs kép; ott fehér
 progress-surface-kept = a freemapper az nDSM-sablonhoz megtartja a(z) { $fetched } napon letöltött felszínmodellt
 progress-surface-tiles-kept = a freemapper az nDSM-sablonhoz megtartja a gyorsítótárazott felszínmodell { $count ->
         [one] csempéjét
@@ -128,6 +129,7 @@ progress-alkis-buildings-download = { $cadastre }-épületek letöltése
 progress-alkis-buildings = { $count } { $cadastre }-épület
 warning-alkis-no-buildings = a térképterületen nincs { $cadastre }-épület
 warning-buildings-service-down-osm = a(z) { $cadastre }-épületek nem olvashatók be ({ $error }); az épületek helyette az OpenStreetMapból származnak
+warning-buildings-service-down-kept = a(z) { $cadastre }-épületek nem olvashatók be ({ $error }); a { $fetched } napon letöltött épületek megmaradnak
 progress-alkis-skipped = { $count } { $cadastre }-elem kihagyva: { $list }
 warning-alkis-buildings-changed = az { $cadastre }-épületek megváltoztak a forrásnál ({ $changes })
 progress-alkis-no-land-use-stored = nincs eltárolt { $cadastre }-földhasználat; a tiltott területek jelöltjeihez futtassa a `freemapper fetch` parancsot online

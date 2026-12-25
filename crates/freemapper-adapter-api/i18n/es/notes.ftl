@@ -76,6 +76,7 @@ warning-model-tiles-missing = { $model } no tiene { $count ->
     }; las plantillas quedan vacías allí
 warning-no-surface-stored = no hay ningún modelo de superficie guardado; ejecuta `freemapper fetch` con conexión para la plantilla nDSM
 warning-surface-older-than-orthophoto = el modelo de superficie (bDOM { $surface }) es más antiguo que la ortofoto ({ $photo }); puede que falten edificios nuevos en el nDSM
+warning-orthophoto-gaps = la ortofoto no tiene imagen para el { $percent } % de la zona del mapa; allí queda en blanco
 progress-surface-kept = freemapper conserva el modelo de superficie descargado el { $fetched } para la plantilla nDSM
 progress-surface-tiles-kept = freemapper conserva el modelo de superficie en caché de { $count ->
         [one] la tesela
@@ -128,6 +129,7 @@ progress-alkis-buildings-download = descargando los edificios de { $cadastre }
 progress-alkis-buildings = { $count } edificios de { $cadastre }
 warning-alkis-no-buildings = no se encontraron edificios de { $cadastre } en el área del mapa
 warning-buildings-service-down-osm = no se pudieron leer los edificios de { $cadastre } ({ $error }); los edificios proceden de OpenStreetMap
+warning-buildings-service-down-kept = no se pudieron leer los edificios de { $cadastre } ({ $error }); se conservan los edificios descargados el { $fetched }
 progress-alkis-skipped = se omitieron { $count } elementos de { $cadastre }: { $list }
 warning-alkis-buildings-changed = los edificios de { $cadastre } cambiaron en el origen ({ $changes })
 progress-alkis-no-land-use-stored = no hay usos del suelo de { $cadastre } guardados; ejecuta `freemapper fetch` con conexión para los candidatos de zonas prohibidas
