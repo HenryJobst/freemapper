@@ -1467,7 +1467,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "base64",
  "chrono",
@@ -1524,7 +1524,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapter-api"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-contract",
@@ -1541,7 +1541,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-at"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1557,7 +1557,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-be"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1574,7 +1574,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-ch"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1592,7 +1592,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-cz"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1607,7 +1607,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-de"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper",
@@ -1633,7 +1633,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-dk"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1648,7 +1648,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-es"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1667,7 +1667,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-fi"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1683,7 +1683,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-fr"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1701,7 +1701,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-gb"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1722,7 +1722,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-ni"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1744,7 +1744,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-nl"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "brotli-decompressor",
  "chrono",
@@ -1762,7 +1762,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-no"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1777,7 +1777,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-pl"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper",
@@ -1796,7 +1796,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-pt"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1814,7 +1814,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-adapters-se"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1835,7 +1835,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-cli"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -1902,7 +1902,7 @@ source = "git+https://github.com/HenryJobst/freemapper-core?tag=v0.49.0#1f71c093
 
 [[package]]
 name = "freemapper-manifest"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "freemapper-adapter-api",
@@ -1946,7 +1946,7 @@ dependencies = [
 
 [[package]]
 name = "freemapper-sources"
-version = "0.37.0"
+version = "0.38.0"
 dependencies = [
  "chrono",
  "crc32fast",
