@@ -182,19 +182,7 @@ pub fn decode_asc(body: &[u8]) -> Result<Raster<f32>, String> {
 
 /// The pieces of `grid`: sub-grids of at most [`MAX_CELLS`] cells a side that tile it.
 fn pieces_of(grid: &GridSpec) -> Vec<GridSpec> {
-    let mut out = Vec::new();
-    for top in (0..grid.height).step_by(MAX_CELLS as usize) {
-        for left in (0..grid.width).step_by(MAX_CELLS as usize) {
-            out.push(GridSpec {
-                west: grid.west + f64::from(left) * grid.pixel_size,
-                north: grid.north - f64::from(top) * grid.pixel_size,
-                pixel_size: grid.pixel_size,
-                width: MAX_CELLS.min(grid.width - left),
-                height: MAX_CELLS.min(grid.height - top),
-            });
-        }
-    }
-    out
+    freemapper_sources::height_pieces::pieces(grid, MAX_CELLS)
 }
 
 /// The box in the zone of the coverage ([`native`]) that holds `piece` of a map in `crs`, with the

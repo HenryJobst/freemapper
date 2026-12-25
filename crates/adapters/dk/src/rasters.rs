@@ -12,16 +12,16 @@ use std::path::Path;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::fetch::{FetchMode, Fetcher, get_with_retries, one_line};
+use freemapper_adapter_api::fetch::{FetchMode, Fetcher, get_with_retries};
 use freemapper_adapter_api::note::Note;
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterKind};
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
-use freemapper_sources::float_tiff::{decode_float_tiff, require_stored};
 use freemapper_sources::height_model::HeightModel;
+use freemapper_sources::height_pieces;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto, write_heights};
+use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto};
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
 
 /// The id of the provider.
@@ -103,21 +103,7 @@ pub fn coverage_url(model: Model, piece: &GridSpec) -> String {
 
 /// The pieces of `grid`: sub-grids of at most [`PIECE_PX`] pixels a side that tile it.
 pub fn pieces(grid: &GridSpec) -> Vec<GridSpec> {
-    let step = PIECE_PX as usize;
-    let mut out = Vec::new();
-    for top in (0..grid.height).step_by(step) {
-        let height = PIECE_PX.min(grid.height - top);
-        for left in (0..grid.width).step_by(step) {
-            out.push(GridSpec {
-                west: grid.west + f64::from(left) * grid.pixel_size,
-                north: grid.north - f64::from(top) * grid.pixel_size,
-                pixel_size: grid.pixel_size,
-                width: PIECE_PX.min(grid.width - left),
-                height,
-            });
-        }
-    }
-    out
+    height_pieces::pieces(grid, PIECE_PX)
 }
 
 /// A value below this or from [`NO_DATA_FROM`] up is no height (the service writes -9999 or the
@@ -129,39 +115,9 @@ const NO_DATA_FROM: f32 = 1.0e30;
 /// a page of a proxy, an image of another size or place). The server writes the corner of the
 /// box to a few millimetres, so a corner within a centimetre counts as the one asked for.
 pub fn decode_piece(bytes: &[u8], piece: &GridSpec, url: &str) -> Result<Raster<f32>, FetchError> {
-    let refused = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let mut raster = decode_float_tiff(bytes).map_err(|e| {
-        let start = one_line(
-            &String::from_utf8_lossy(&bytes[..bytes.len().min(300)]),
-            300,
-        );
-        refused(format!("no height model in the answer ({e}): {start}"))
-    })?;
-    let got = raster.grid;
-    if (got.width, got.height) != (piece.width, piece.height) {
-        return Err(refused(format!(
-            "{} × {} pixels instead of {} × {}",
-            got.width, got.height, piece.width, piece.height
-        )));
-    }
-    if (got.west - piece.west).abs() > 0.01
-        || (got.north - piece.north).abs() > 0.01
-        || (got.pixel_size - piece.pixel_size).abs() > 1.0e-3
-    {
-        return Err(refused(format!(
-            "the image lies elsewhere than asked: {got:?} instead of {piece:?}"
-        )));
-    }
-    raster.grid = *piece;
-    for z in &mut raster.data {
-        if *z < NO_DATA_BELOW || *z >= NO_DATA_FROM {
-            *z = f32::NAN;
-        }
-    }
-    Ok(raster)
+    height_pieces::decode_piece(bytes, piece, url, |z| {
+        (NO_DATA_BELOW..NO_DATA_FROM).contains(&z)
+    })
 }
 
 /// The model over `bbox` (the CRS of the map) on the 1 m grid of the area, read from the service
@@ -172,26 +128,19 @@ pub fn read_model(
     model: Model,
     bbox: &BoundingBox,
 ) -> Result<Raster<f32>, FetchError> {
-    let grid = GridSpec::covering(bbox, 1.0);
-    let mut all = Raster::filled(grid, f32::NAN);
-    for piece in pieces(&grid) {
-        let url = coverage_url(model, &piece);
-        let part = get_with_retries(fetcher, &url, |bytes| decode_piece(bytes, &piece, &url))?;
-        all.paste(&part).map_err(|e| FetchError::Http {
-            url: url.clone(),
-            message: e.to_string(),
-        })?;
-    }
-    if all.data.iter().all(|z| z.is_nan()) {
-        return Err(FetchError::Http {
-            url: DHM_WCS.to_string(),
-            message: format!(
-                "the {} holds no height inside the map area; it covers Denmark only",
-                model.label()
-            ),
-        });
-    }
-    Ok(all)
+    let nothing = format!(
+        "the {} holds no height inside the map area; it covers Denmark only",
+        model.label()
+    );
+    height_pieces::read_pieces(
+        GridSpec::covering(bbox, 1.0),
+        PIECE_PX,
+        (DHM_WCS, &nothing),
+        |piece| {
+            let url = coverage_url(model, piece);
+            get_with_retries(fetcher, &url, |bytes| decode_piece(bytes, piece, &url)).map(Some)
+        },
+    )
 }
 
 /// [`read_model`] written as a Float32 GeoTIFF `out` with its world file. Offline, the model
@@ -204,17 +153,10 @@ pub fn fetch_model(
     root: &Path,
     out: &Path,
 ) -> Result<HeightModel, FetchError> {
-    if mode == FetchMode::Offline {
-        let area = GridSpec::covering(bbox, 1.0).bounds();
-        require_stored(out, &area, model.label())?;
-        return Ok(HeightModel::default());
-    }
-    write_heights(
-        &read_model(fetcher, model, bbox)?,
-        root,
-        out,
-        model.source(),
-    )
+    let names = (model.label(), model.source());
+    height_pieces::store_model(mode, names, bbox, root, out, || {
+        read_model(fetcher, model, bbox)
+    })
 }
 
 /// The rasters of Datafordeler: requested for the area and stored in the project folder.

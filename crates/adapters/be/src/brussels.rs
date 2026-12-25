@@ -15,13 +15,14 @@ use freemapper_adapter_api::error::FetchError;
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::float_tiff::decode_float_tiff;
+use freemapper_sources::height_pieces::read_pieces;
 use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::wms::ORTHOPHOTO_PIXEL_M;
 use serde_json::{Value, json};
 
 use crate::grb::PAGE;
 
-use crate::flanders::{pieces, source_box, warp_piece};
+use crate::flanders::{PIECE_PX, source_box, warp_piece};
 use crate::grb::fetch_pages;
 use crate::lambert_ortho::{fetch_lambert_orthophoto, held, not_an_image, refused};
 
@@ -148,32 +149,25 @@ pub fn read_terrain(
     bbox: &BoundingBox,
     crs: Crs,
 ) -> Result<Raster<f32>, FetchError> {
-    let grid = GridSpec::covering(bbox, 1.0);
-    let mut all = Raster::filled(grid, f32::NAN);
-    for piece in pieces(&grid) {
-        let Some(source) = source_box(&piece, crs) else {
-            continue;
-        };
-        let url = terrain_url(&source);
-        // The service holds Brussels only; a piece wholly beyond answers 404.
-        let Some(part) = held(get_with_retries(fetcher, &url, |bytes| {
-            decode_terrain(bytes, &url)
-        }))?
-        else {
-            continue;
-        };
-        all.paste(&warp_piece(&part, &piece, crs))
-            .map_err(|e| refused(&url, e.to_string()))?;
-    }
-    if all.data.iter().all(|z| z.is_nan()) {
-        return Err(refused(
-            URBIS_WCS,
-            format!(
-                "the {TERRAIN_LABEL} holds no height inside the map area; it covers the Brussels-Capital Region only"
-            ),
-        ));
-    }
-    Ok(all)
+    let nothing = format!(
+        "the {TERRAIN_LABEL} holds no height inside the map area; it covers the Brussels-Capital Region only"
+    );
+    read_pieces(
+        GridSpec::covering(bbox, 1.0),
+        PIECE_PX,
+        (URBIS_WCS, &nothing),
+        |piece| {
+            let Some(source) = source_box(piece, crs) else {
+                return Ok(None);
+            };
+            let url = terrain_url(&source);
+            // The service holds Brussels only; a piece wholly beyond answers 404.
+            let part = held(get_with_retries(fetcher, &url, |bytes| {
+                decode_terrain(bytes, &url)
+            }))?;
+            Ok(part.map(|part| warp_piece(&part, piece, crs)))
+        },
+    )
 }
 
 /// The orthophoto of `bbox` (the CRS `crs` of the map) as the JPEG `out` with its world file

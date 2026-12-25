@@ -27,11 +27,12 @@ use freemapper_adapter_api::rasters::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::BoundingBox;
-use freemapper_sources::float_tiff::{decode_float_tiff, require_stored};
+use freemapper_sources::float_tiff::decode_float_tiff;
 use freemapper_sources::height_model::HeightModel;
+use freemapper_sources::height_pieces::store_model;
 use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::raster_fetch::{
-    TERRAIN_RELPATH, fetch_orthophoto_with, height_record, warn_uncovered, write_heights,
+    TERRAIN_RELPATH, fetch_orthophoto_with, height_record, warn_uncovered,
 };
 use image::RgbImage;
 
@@ -302,16 +303,10 @@ pub fn fetch_model(
     root: &Path,
     out: &Path,
 ) -> Result<HeightModel, FetchError> {
-    if mode == FetchMode::Offline {
-        require_stored(
-            out,
-            &GridSpec::covering(bbox, 1.0).bounds(),
-            "terrain model (NLS)",
-        )?;
-        return Ok(HeightModel::default());
-    }
-    let model = read_model(fetcher, bbox, Duration::from_secs(POLL_SECS))?;
-    write_heights(&model, root, out, "NLS korkeusmalli 2 m")
+    let names = ("terrain model (NLS)", "NLS korkeusmalli 2 m");
+    store_model(mode, names, bbox, root, out, || {
+        read_model(fetcher, bbox, Duration::from_secs(POLL_SECS))
+    })
 }
 
 /// The metres of a pixel at `zoom`.

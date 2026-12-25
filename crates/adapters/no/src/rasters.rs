@@ -11,7 +11,7 @@ use std::path::Path;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::fetch::{FetchMode, Fetcher, get_with_retries, one_line};
+use freemapper_adapter_api::fetch::{FetchMode, Fetcher, get_with_retries};
 use freemapper_adapter_api::note::Note;
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
@@ -20,10 +20,10 @@ use freemapper_adapter_api::rasters::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
-use freemapper_sources::float_tiff::{decode_float_tiff, require_stored};
 use freemapper_sources::height_model::HeightModel;
+use freemapper_sources::height_pieces;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{fetch_area_heights, write_heights};
+use freemapper_sources::raster_fetch::fetch_area_heights;
 
 /// The id of the provider.
 pub const PROVIDER: &str = "kartverket";
@@ -103,22 +103,7 @@ pub fn coverage_url(model: Model, crs: Crs, piece: &GridSpec) -> String {
 
 /// The pieces of `grid`: sub-grids of at most [`PIECE_PX`] pixels a side that tile it.
 pub fn pieces(grid: &GridSpec) -> Vec<GridSpec> {
-    let spans = |len: u32| {
-        (0..len)
-            .step_by(PIECE_PX as usize)
-            .map(move |start| (start, PIECE_PX.min(len - start)))
-    };
-    spans(grid.height)
-        .flat_map(|(top, height)| {
-            spans(grid.width).map(move |(left, width)| GridSpec {
-                west: grid.west + f64::from(left) * grid.pixel_size,
-                north: grid.north - f64::from(top) * grid.pixel_size,
-                pixel_size: grid.pixel_size,
-                width,
-                height,
-            })
-        })
-        .collect()
+    height_pieces::pieces(grid, PIECE_PX)
 }
 
 /// Whether `bytes` is a tiled TIFF that names the size of `piece` and has no data in any tile
@@ -171,42 +156,10 @@ fn header_only(bytes: &[u8], piece: &GridSpec) -> bool {
 /// a page of a proxy, an image of another size or place). The server writes the corner of the
 /// box to a few millimetres, so a corner within a centimetre counts as the one asked for.
 pub fn decode_piece(bytes: &[u8], piece: &GridSpec, url: &str) -> Result<Raster<f32>, FetchError> {
-    let refused = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
     if header_only(bytes, piece) {
         return Ok(Raster::filled(*piece, f32::NAN));
     }
-    let mut raster = decode_float_tiff(bytes).map_err(|e| {
-        let start = one_line(
-            &String::from_utf8_lossy(&bytes[..bytes.len().min(200)]),
-            200,
-        );
-        refused(format!("no height model in the answer ({e}): {start}"))
-    })?;
-    let got = raster.grid;
-    if (got.width, got.height) != (piece.width, piece.height) {
-        return Err(refused(format!(
-            "{} × {} pixels instead of {} × {}",
-            got.width, got.height, piece.width, piece.height
-        )));
-    }
-    if (got.west - piece.west).abs() > 0.01
-        || (got.north - piece.north).abs() > 0.01
-        || (got.pixel_size - piece.pixel_size).abs() > 1.0e-3
-    {
-        return Err(refused(format!(
-            "the image lies elsewhere than asked: {got:?} instead of {piece:?}"
-        )));
-    }
-    raster.grid = *piece;
-    for z in &mut raster.data {
-        if !HEIGHT_RANGE.contains(z) {
-            *z = f32::NAN;
-        }
-    }
-    Ok(raster)
+    height_pieces::decode_piece(bytes, piece, url, |z| HEIGHT_RANGE.contains(&z))
 }
 
 /// The model over `bbox` (the CRS `crs`) on the 1 m grid of the area, read from the service in
@@ -218,27 +171,20 @@ pub fn read_model(
     crs: Crs,
     bbox: &BoundingBox,
 ) -> Result<Raster<f32>, FetchError> {
-    let grid = GridSpec::covering(bbox, 1.0);
-    let mut all = Raster::filled(grid, f32::NAN);
-    for piece in pieces(&grid) {
-        let url = coverage_url(model, crs, &piece);
-        let part = get_with_retries(fetcher, &url, |bytes| decode_piece(bytes, &piece, &url))?;
-        all.paste(&part).map_err(|e| FetchError::Http {
-            url: url.clone(),
-            message: e.to_string(),
-        })?;
-    }
-    if all.data.iter().all(|z| z.is_nan()) {
-        return Err(FetchError::Http {
-            url: model.service().to_string(),
-            message: format!(
-                "the {} holds no height inside the map area; it covers the land that Kartverket \
-                 has surveyed with a laser",
-                model.label()
-            ),
-        });
-    }
-    Ok(all)
+    let nothing = format!(
+        "the {} holds no height inside the map area; it covers the land that Kartverket \
+         has surveyed with a laser",
+        model.label()
+    );
+    height_pieces::read_pieces(
+        GridSpec::covering(bbox, 1.0),
+        PIECE_PX,
+        (model.service(), &nothing),
+        |piece| {
+            let url = coverage_url(model, crs, piece);
+            get_with_retries(fetcher, &url, |bytes| decode_piece(bytes, piece, &url)).map(Some)
+        },
+    )
 }
 
 /// [`read_model`] written as a Float32 GeoTIFF `out` with its world file. Offline, the model
@@ -252,17 +198,10 @@ pub fn fetch_model(
     root: &Path,
     out: &Path,
 ) -> Result<HeightModel, FetchError> {
-    if mode == FetchMode::Offline {
-        let area = GridSpec::covering(bbox, 1.0).bounds();
-        require_stored(out, &area, model.label())?;
-        return Ok(HeightModel::default());
-    }
-    write_heights(
-        &read_model(fetcher, model, crs, bbox)?,
-        root,
-        out,
-        model.source(),
-    )
+    let names = (model.label(), model.source());
+    height_pieces::store_model(mode, names, bbox, root, out, || {
+        read_model(fetcher, model, crs, bbox)
+    })
 }
 
 /// The rasters of Kartverket: requested for the area and stored in the project folder.
@@ -366,6 +305,7 @@ pub(crate) mod tests {
     use freemapper_adapter_api::project::{RasterProject, RasterRecords};
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
     use freemapper_adapter_api::testing::MapFetcher;
+    use freemapper_sources::float_tiff::decode_float_tiff;
     use freemapper_sources::float_tiff::encode_float_geotiff;
 
     const OSLO_DTM: &[u8] = include_bytes!("../tests/fixtures/dtm-oslo-100m.tif");
