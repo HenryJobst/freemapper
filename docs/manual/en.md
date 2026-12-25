@@ -824,7 +824,8 @@ freemapper run dammheide --training
   run into a brown area, as in the Bode valley or at the Bastei. The ISOM 2017-2 knows only 5 m and 2.5 m;
   `derive` names the 10 m in a line, and `--contour-interval 5` keeps 5 m. You set the interval yourself with
   `--contour-interval 2.5` on `init`, `derive` or `run`, in the field "Contour interval" on the area page, or as
-  `contour_interval_m = 2.5` in `freemapper.toml`; `auto` ("automatic" on the page) gives the choice back. For a
+  `contour_interval_m = 2.5` in `freemapper.toml`; 0.25 to 100 m are allowed, and `auto` ("automatic" on the page)
+  gives the choice back. For a
   finished map then run `freemapper run <folder> --force` (or `derive` and `export --force`). The margin names the
   interval ("Contour interval 2.5 m"; "Äquidistanz 2,5 m" in a German map). When it is not the default, `derive` also writes it into `freemapper.toml` as
   `[contours] interval_m`, where freemapper-print reads it.

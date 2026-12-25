@@ -8,6 +8,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Lines at the map edge (ADR 0109): a stairway tagged `incline=down` that the map edge cuts pointed downhill instead of uphill. A fence or wall round a yard was cut at the map edge and also at a corner where nothing ends.
+- Switzerland, swissTLM3D: looking into the header of a packed file could take several hundred megabytes of memory; it now reads only the bytes it needs.
+- Contour interval: a tiny value such as 0.000000001 m filled the memory until the program stopped. 0.25 to 100 m are allowed now, on the command line, through MCP, on the area page, in the window and in `freemapper.toml`.
+- Orthophoto: the search for rock on forest and sprint maps held the orthophoto in memory twice. On 4 km × 4 km this saves a good 1 GiB.
 - Great Britain (ADR 0231, addendum): when only a small part of the map had LiDAR, the rest had no heights. OS Terrain 50 now fills the gaps, and a warning names the share with coarse heights.
 - Cadastre and map services: when a service answered in part (shorter pages than asked for, GML cut off, pages without an end), the other objects were missing without a word. freemapper now reads on or reports an error.
 - A cadastre object with several empty lines crashed the program; it is now skipped and named. The tile search in Sweden and Switzerland tries again after a short outage.
@@ -32,6 +36,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Dependencies: `rmcp` 3.13.0, `zip` 9.9.0, `ureq` 3.5.2 and `las` 0.11.2. The two exceptions for security advisories on `rmcp` are gone; the affected code was never part of freemapper.
+- Landforms: large town maps are made faster. The check of banks and cliffs against buildings, ways and water works out exact distances only for objects nearby. On a synthetic map with 20,000 buildings and 1,000 landforms this step takes 0.7 instead of 140 seconds; the result is the same.
 - Belgium, point clouds (ADR 0286): The laser point clouds of Flanders are off by default. The metadata of the DHMV II allow their use only for tasks of the public good after registration; whoever wants them sets `FREEMAPPER_BE_LIDAR=1`. The orthophoto of UrbIS is CC BY 4.0: the credit line of Brussels names it.
 
 - Example `mtbo-rauener-berge` (#560 f): map, training map, PDFs and OCAD are built again with the new symbols (502.1, 717 to 719, 823 to 830, 841). The warnings of the training map fall from 41.3 mm to 15.9 mm of overlapping network lines or gaps that are too small, and from five to one dashed section below the minimum length. Permit notes are still missing: Forst Brandenburg and the BfN did not answer during the build.

@@ -8,6 +8,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Linien am Kartenrand (ADR 0109): Eine Treppe mit `incline=down`, die der Kartenrand schneidet, zeigte bergab statt bergauf. Ein Zaun oder eine Mauer rund um ein Grundstück wurde am Kartenrand zusätzlich an einer Ecke geteilt, an der nichts endet.
+- Schweiz, swissTLM3D: Der Blick in den Kopf einer gepackten Datei konnte mehrere hundert Megabyte Speicher belegen; er liest nur noch die gebrauchten Bytes.
+- Äquidistanz: Ein winziger Wert wie 0,000000001 m füllte den Speicher, bis das Programm abbrach. Erlaubt sind jetzt 0,25 bis 100 m, in der Kommandozeile, über MCP, auf der Gebietsseite, im Fenster und in der `freemapper.toml`.
+- Luftbild: Die Suche nach Fels auf Wald- und Sprintkarten hielt das Luftbild doppelt im Speicher. Bei 4 km × 4 km spart das gut 1 GiB.
 - Großbritannien (ADR 0231, Nachtrag): Hatte nur ein kleiner Teil der Karte LiDAR, blieb der Rest ohne Höhen. Jetzt füllt OS Terrain 50 die Lücken, und eine Warnung nennt den Anteil mit groben Höhen.
 - Kataster- und Kartendienste: Antwortet ein Dienst unvollständig (kürzere Seiten als verlangt, abgeschnittenes GML, Seiten ohne Ende), fehlten die übrigen Objekte ohne Hinweis. freemapper liest jetzt weiter oder meldet einen Fehler.
 - Ein Kataster-Objekt mit mehreren leeren Linien ließ das Programm abstürzen; es wird jetzt übersprungen und genannt. Die Kachelsuche in Schweden und der Schweiz versucht es nach einer kurzen Störung noch einmal.
@@ -32,6 +36,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Abhängigkeiten: `rmcp` 3.13.0, `zip` 9.9.0, `ureq` 3.5.2 und `las` 0.11.2. Die beiden Ausnahmen für Sicherheitsmeldungen zu `rmcp` entfallen; der betroffene Code war in freemapper nie enthalten.
+- Geländeformen: Große Stadtkarten entstehen schneller. Der Abgleich der Böschungen und Felswände mit Gebäuden, Wegen und Gewässern rechnet genaue Abstände nur noch für nahe Objekte. In einer nachgebauten Karte mit 20 000 Gebäuden und 1000 Geländeformen braucht dieser Schritt 0,7 statt 140 Sekunden; das Ergebnis ist gleich.
 - Belgien, Punktwolken (ADR 0286): Die Laser-Punktwolken Flanderns sind standardmäßig aus. Die Metadaten des DHMV II erlauben die Nutzung nur für Aufgaben des Gemeinwohls nach Registrierung; wer sie nutzen will, setzt `FREEMAPPER_BE_LIDAR=1`. Das Orthofoto von UrbIS steht unter CC BY 4.0: Die Quellenzeile Brüssels nennt es.
 
 - Beispiel `mtbo-rauener-berge` (#560 f): Karte, Trainingskarte, PDFs und OCAD sind mit den neuen Symbolen (502.1, 717 bis 719, 823 bis 830, 841) neu erzeugt. Die Warnungen der Trainingskarte sinken von 41,3 mm auf 15,9 mm überlappende Netzlinien oder zu kleine Lücken und von fünf auf einen zu kurzen gestrichelten Abschnitt. Genehmigungshinweise fehlen noch: Forst Brandenburg und das BfN antworteten bei der Erzeugung nicht.

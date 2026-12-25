@@ -98,7 +98,7 @@ pub enum ProjectError {
     MapExists(PathBuf),
     #[error("invalid scale 1:{0}")]
     InvalidScale(u32),
-    #[error("invalid contour interval {0} m; it must be more than 0")]
+    #[error("invalid contour interval {0} m; it must lie between 0.25 m and 100 m")]
     InvalidContourInterval(f64),
     #[error("invalid steepness threshold {0}°; it must lie between 15° and 80°")]
     InvalidSteepSlope(f64),
@@ -1198,9 +1198,13 @@ pub fn set_content(
     Ok(project)
 }
 
-/// Refuses a contour interval that is no positive number.
+/// The contour intervals a project may ask for, in metres. A tiny one would trace more lines than
+/// the memory holds.
+const CONTOUR_INTERVAL_RANGE_M: std::ops::RangeInclusive<f64> = 0.25..=100.0;
+
+/// Refuses a contour interval outside 0.25 to 100 m.
 pub fn check_contour_interval(interval_m: f64) -> Result<(), ProjectError> {
-    if interval_m.is_finite() && interval_m > 0.0 {
+    if CONTOUR_INTERVAL_RANGE_M.contains(&interval_m) {
         Ok(())
     } else {
         Err(ProjectError::InvalidContourInterval(interval_m))
@@ -3074,7 +3078,7 @@ pub fn derive_project_cancellable(
             .map_err(|e| ProjectError::Io(orthophoto.with_extension("jgw"), e))?;
         let image = crate::derive::orthophoto::open_large_image(&orthophoto)
             .map_err(DeriveError::Image)?
-            .to_rgb8();
+            .into_rgb8();
         let grid = GridSpec::from_world_file(&world, image.width(), image.height())
             .map_err(DeriveError::from)?;
         let seen = crate::derive::rock_seen::rock_seen(&image, &grid);
@@ -15612,7 +15616,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         );
         let read = freemapper_contract::Sidecar::parse(&sidecar).unwrap();
         assert_eq!(read.contour_interval_m(), Some(2.5));
-        for bad in ["0.0", "-2.5", "nan"] {
+        for bad in ["0.0", "-2.5", "nan", "1e-9", "100.5"] {
             let text = std::fs::read_to_string(dir.path().join(PROJECT_FILE_NAME))
                 .unwrap()
                 .replace(
@@ -15930,7 +15934,9 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert_eq!(parse_contour_interval("auto").unwrap(), None);
         assert_eq!(parse_contour_interval(" 2,5 ").unwrap(), Some(2.5));
         assert_eq!(parse_contour_interval("5").unwrap(), Some(5.0));
-        for bad in ["0", "-1", "nan", "inf", "fünf", ""] {
+        assert_eq!(parse_contour_interval("0.25").unwrap(), Some(0.25));
+        assert_eq!(parse_contour_interval("100").unwrap(), Some(100.0));
+        for bad in ["0", "0.24", "100.5", "-1", "nan", "inf", "fünf", ""] {
             assert!(parse_contour_interval(bad).is_err(), "{bad}");
         }
         let dir = tempfile::tempdir().unwrap();

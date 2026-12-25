@@ -2,8 +2,10 @@
 
 //! Landform candidates from the landforms of `derive` (ADR 0104).
 
-use geo::{Contains as _, Distance as _, InterpolateLine as _, Length as _, MapCoords as _};
-use geo_types::{MultiPolygon, Polygon};
+use geo::{
+    BoundingRect, Contains as _, Distance as _, InterpolateLine as _, Length as _, MapCoords as _,
+};
+use geo_types::{LineString, MultiPolygon, Point, Polygon, Rect};
 
 use crate::build::content::LANDFORM_KEY;
 use crate::crs::ProjectedPoint;
@@ -80,6 +82,51 @@ pub struct Landforms {
     pub currency: Option<String>,
 }
 
+/// Geometries with their bounding boxes. The exact distance to every building of a town, metre by
+/// metre along every bank, takes minutes, so the boxes pick the few that can be near.
+struct Boxed<'a, G>(Vec<(Option<Rect<f64>>, &'a G)>);
+
+impl<'a, G: BoundingRect<f64>> Boxed<'a, G> {
+    fn new(items: impl IntoIterator<Item = &'a G>) -> Self {
+        Self(
+            items
+                .into_iter()
+                .map(|g| (g.bounding_rect().into(), g))
+                .collect(),
+        )
+    }
+
+    /// Every geometry that may lie within `metres` of something inside `bounds`, and a few more.
+    /// One without a box is always among them.
+    fn near(&self, bounds: Option<Rect<f64>>, metres: f64) -> Vec<&'a G> {
+        // The rounding of the exact distance must not lose a geometry at the limit.
+        let reach = metres + 0.01;
+        self.0
+            .iter()
+            .filter(|(own, _)| match (own, &bounds) {
+                (Some(a), Some(b)) => {
+                    a.min().x - reach <= b.max().x
+                        && b.min().x - reach <= a.max().x
+                        && a.min().y - reach <= b.max().y
+                        && b.min().y - reach <= a.max().y
+                }
+                _ => true,
+            })
+            .map(|(_, g)| *g)
+            .collect()
+    }
+}
+
+/// Whether most of `line`, sampled every metre, is `near`.
+fn mostly(line: &LineString<f64>, near: impl Fn(&Point<f64>) -> bool) -> bool {
+    let samples = (geo::Euclidean.length(line) / 1.0).ceil().max(1.0) as usize;
+    let close = (0..=samples)
+        .filter_map(|k| geo::Euclidean.point_at_ratio_from_start(line, k as f64 / samples as f64))
+        .filter(|p| near(p))
+        .count();
+    2 * close > samples + 1
+}
+
 /// Candidate objects for `landforms` (knolls 109, 110, depressions 111, banks 104, cliffs 201,
 /// retaining walls 515) within `buffer_m` of `map_area`, each tagged [`LANDFORM_KEY`] so the
 /// content settings place them as the group `landforms`. `drawn` are the objects of the map and
@@ -139,11 +186,6 @@ pub fn landform_objects(
                 .collect()
         })
         .unwrap_or_default();
-    let near_building = |p: &geo_types::Point<f64>| {
-        footprints
-            .iter()
-            .any(|f| geo::Euclidean.distance(p, f) <= LANDFORM_CLEARANCE_M)
-    };
     let land = |keep: &dyn Fn(&LandUse) -> bool| -> Vec<&geo_types::MultiPolygon<f64>> {
         land_use
             .iter()
@@ -156,36 +198,49 @@ pub fn landform_objects(
             || TRAFFIC_LAND_USE.contains(&l.nutzart.as_str())
             || l.bez.as_deref() == Some(ALLOTMENT_LAND_USE)
     });
-    let traffic = land(&|l| TRAFFIC_LAND_USE.contains(&l.nutzart.as_str()));
-    // Whether most of `line`, sampled every metre, is `near`.
-    let mostly = |line: &geo_types::LineString<f64>,
-                  near: &dyn Fn(&geo_types::Point<f64>) -> bool| {
-        let samples = (geo::Euclidean.length(line) / 1.0).ceil().max(1.0) as usize;
-        let close = (0..=samples)
-            .filter_map(|k| {
-                geo::Euclidean.point_at_ratio_from_start(line, k as f64 / samples as f64)
-            })
-            .filter(|p| near(p))
-            .count();
-        2 * close > samples + 1
+    let built = Boxed::new(built);
+    let traffic = Boxed::new(land(&|l| TRAFFIC_LAND_USE.contains(&l.nutzart.as_str())));
+    let buildings = Boxed::new(footprints);
+    let water = Boxed::new(water);
+    let drawn_lines = Boxed::new(&drawn_lines);
+    let near_building = |p: &Point<f64>, metres: f64| {
+        buildings
+            .near(p.bounding_rect().into(), metres)
+            .iter()
+            .any(|f| geo::Euclidean.distance(p, *f) <= metres)
     };
-    // A bank is a repeat when most of it lies along a drawn line or the water.
-    let repeats = |line: &geo_types::LineString<f64>| {
-        mostly(line, &|p| {
-            geo::Euclidean.distance(p, water) <= LANDFORM_CLEARANCE_M
-                || drawn_lines
-                    .iter()
-                    .any(|l| geo::Euclidean.distance(p, l) <= LANDFORM_CLEARANCE_M)
+    // A bank at the edge of a building says nothing about the ground.
+    let along_buildings = |line: &LineString<f64>| {
+        let buildings = buildings.near(line.bounding_rect(), LANDFORM_CLEARANCE_M);
+        mostly(line, |p| {
+            buildings
+                .iter()
+                .any(|f| geo::Euclidean.distance(p, *f) <= LANDFORM_CLEARANCE_M)
         })
     };
-    let along_roads = |line: &geo_types::LineString<f64>| {
-        mostly(line, &|p| {
+    // A bank is a repeat when most of it lies along a drawn line or the water.
+    let repeats = |line: &LineString<f64>| {
+        let water = water.near(line.bounding_rect(), LANDFORM_CLEARANCE_M);
+        let lines = drawn_lines.near(line.bounding_rect(), LANDFORM_CLEARANCE_M);
+        mostly(line, |p| {
+            water
+                .iter()
+                .any(|w| geo::Euclidean.distance(p, *w) <= LANDFORM_CLEARANCE_M)
+                || lines
+                    .iter()
+                    .any(|l| geo::Euclidean.distance(p, *l) <= LANDFORM_CLEARANCE_M)
+        })
+    };
+    let along_roads = |line: &LineString<f64>| {
+        let traffic = traffic.near(line.bounding_rect(), CLIFF_TRAFFIC_M);
+        let buildings = buildings.near(line.bounding_rect(), CLIFF_BUILDING_M);
+        mostly(line, |p| {
             traffic
                 .iter()
                 .any(|t| geo::Euclidean.distance(p, *t) <= CLIFF_TRAFFIC_M)
-                || footprints
+                || buildings
                     .iter()
-                    .any(|f| geo::Euclidean.distance(p, f) <= CLIFF_BUILDING_M)
+                    .any(|f| geo::Euclidean.distance(p, *f) <= CLIFF_BUILDING_M)
         })
     };
     // The rock faces: a bank or cliff that runs along them is the edge of the black area.
@@ -194,11 +249,13 @@ pub fn landform_objects(
         .filter(|f| f.kind.is_area())
         .map(|f| Polygon::new(f.points.clone().into(), vec![]))
         .collect();
-    let in_a_face = |line: &geo_types::LineString<f64>| {
-        mostly(line, &|p| {
+    let faces = Boxed::new(&faces);
+    let in_a_face = |line: &LineString<f64>| {
+        let faces = faces.near(line.bounding_rect(), LANDFORM_CLEARANCE_M);
+        mostly(line, |p| {
             faces
                 .iter()
-                .any(|f| geo::Euclidean.distance(p, f) <= LANDFORM_CLEARANCE_M)
+                .any(|f| geo::Euclidean.distance(p, *f) <= LANDFORM_CLEARANCE_M)
         })
     };
     let mut objects = Vec::new();
@@ -248,16 +305,28 @@ pub fn landform_objects(
             continue;
         }
         match &geometry {
-            geo_types::Geometry::Point(p) if near_building(p) => continue,
+            geo_types::Geometry::Point(p) if near_building(p, LANDFORM_CLEARANCE_M) => continue,
             // A line goes only when most of it is at a building: a terrace bank may end there.
-            geo_types::Geometry::LineString(l) if mostly(l, &near_building) => continue,
-            geo_types::Geometry::Point(p) if geo::Euclidean.distance(p, water) == 0.0 => continue,
-            geo_types::Geometry::Point(p) if built.iter().any(|b| b.contains(p)) => continue,
+            geo_types::Geometry::LineString(l) if along_buildings(l) => continue,
+            geo_types::Geometry::Point(p)
+                if water
+                    .near(p.bounding_rect().into(), 0.0)
+                    .iter()
+                    .any(|w| geo::Euclidean.distance(p, *w) == 0.0) =>
+            {
+                continue;
+            }
+            geo_types::Geometry::Point(p)
+                if built
+                    .near(p.bounding_rect().into(), 0.0)
+                    .iter()
+                    .any(|b| b.contains(p)) =>
+            {
+                continue;
+            }
             geo_types::Geometry::Point(p)
                 if landform == LandformKind::Depression
-                    && footprints
-                        .iter()
-                        .any(|f| geo::Euclidean.distance(p, f) <= DEPRESSION_CLEARANCE_M) =>
+                    && near_building(p, DEPRESSION_CLEARANCE_M) =>
             {
                 continue;
             }
@@ -406,4 +475,42 @@ fn boulders_and_clusters(
         });
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn square(x: f64, y: f64) -> Polygon<f64> {
+        Rect::new((x, y), (x + 10.0, y + 10.0)).to_polygon()
+    }
+
+    /// The four squares lie exactly 2 m left, right, below and above the line.
+    #[test]
+    fn the_boxes_keep_everything_in_reach_and_drop_the_rest() {
+        let line = LineString::from(vec![(0.0, 0.0), (20.0, 20.0)]);
+        let reached = [
+            square(-12.0, 5.0),
+            square(22.0, 5.0),
+            square(5.0, -12.0),
+            square(5.0, 22.0),
+        ];
+        let away = [
+            square(-12.1, 5.0),
+            square(22.1, 5.0),
+            square(5.0, -12.1),
+            square(5.0, 22.1),
+        ];
+        let boxed = Boxed::new(reached.iter().chain(&away));
+        let near = boxed.near(line.bounding_rect(), 2.0);
+        assert_eq!(near, reached.iter().collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_geometry_without_a_box_is_always_checked() {
+        let empty = Polygon::new(LineString::new(vec![]), vec![]);
+        let point = Point::new(0.0, 0.0);
+        let boxed = Boxed::new([&empty]);
+        assert_eq!(boxed.near(point.bounding_rect().into(), 1.0), [&empty]);
+    }
 }
