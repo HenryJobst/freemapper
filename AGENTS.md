@@ -92,7 +92,7 @@ Belgium is usable for schoolyard, sprint and forest maps, maps in UTM 31N. It ha
 Great Britain is usable for schoolyard, sprint and forest maps in England, Scotland and Wales. Buildings, paths
 and land use come from regional OpenStreetMap extracts from Geofabrik. The terrain is the Environment Agency 1 m LiDAR in
 England, the Welsh Government 1 m LiDAR in Wales and the Scottish Land LiDAR Programme 0.5 m tiles where published.
-Where a map has no LiDAR coverage it uses the 50 m OS Terrain 50 archive (about 162 MB, downloaded once into the
+Where a map, or a part of it, has no LiDAR it uses the 50 m OS Terrain 50 archive and names the share in a `warning:` line (pass it on) (about 162 MB, downloaded once into the
 cache). There is no orthophoto. The area must lie wholly in Great Britain. Permit notes list local authorities
 from the Office for National Statistics, Sites of Special Scientific Interest from Natural England, Natural Resources
 Wales and NatureScot, and Scheduled Monuments and Listed Buildings from Historic England, Cadw and Historic Environment Scotland. The

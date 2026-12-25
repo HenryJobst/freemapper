@@ -53,7 +53,7 @@ water, 14 overhead cables, 26 civil structures.
 - Points of overlapping flight lines are all kept; derive counts shares of returns, so overlap does not move them.
 - The vertical datum (NAP) is that of the terrain model, so heights above ground agree.
 - Open: requests in parallel (needs a shared fetcher), the grid correction of RDNAPTRANS2018, AHN6 where it is
-  published, a map across the line between AHN5 and AHN4 takes one cloud for the whole area.
+  published.
 
 ## Addendum 2026-12-23: bounds on what the listing claims
 
@@ -63,3 +63,20 @@ hierarchy were capped. And a node reserved `points × bytes per point` (up to 4 
 unpacked. Now `firstChunkSize` must lie between one entry and `MAX_ENTRY_BYTES` (16 MiB), a node may unpack to at
 most `MAX_NODE_BYTES` (256 MiB), and the buffer reserves at most `MAX_ENTRY_BYTES` and grows with the bytes
 that really arrive. A real node is far below both bounds.
+
+## Addendum 2026-12-24: the cloud is chosen for each square of 100 m
+
+One detailed node anywhere under the map was enough for a cloud to serve the whole area. Beside the edge of a flight the
+map then had no returns, nothing said so, and the files passed for complete on the next map as well. The clouds do
+meet inside the country: AHN5 covers only the west, and AHN4 changes from north to south near y = 468 750 in RD New.
+
+- Each square of 100 m takes the newest cloud with a node of 200 m or less over its middle, else the newest with
+  such a node touching it (a shore). An older cloud is asked only for the squares the newer ones leave open, and only
+  its nodes there are read. A choice per tile of 1 km would not do: between AHN4 north and south neither has all.
+- One file per tile holds the returns of all its clouds: `ahn-645-5773-w1s1e3n3.laz`. Files named after a single
+  cloud (`ahn5-…`) are not read any more, because nobody can tell whether they are complete. No release wrote them.
+- A tile without a return in any cloud is not stored, and a warning names it. In open water that is right.
+- At the edge of a flight a strip can stay thin: a node says that its cell holds returns, not that it is full. The
+  strip is no wider than a node (180 m).
+- Checked live on 2026-12-24 across the edge of AHN5 (RD 210 837 / 575 000, 400 m × 100 m): AHN5 fills the west, AHN4
+  north the east, and every strip of 50 m has 68 000 to 180 000 returns.

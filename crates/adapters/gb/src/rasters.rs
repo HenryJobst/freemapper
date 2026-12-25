@@ -12,6 +12,8 @@ use freemapper_adapter_api::fetch::{
     FetchMode, Fetcher, download_with_retries, get_limited_with_retries,
 };
 use freemapper_adapter_api::fs::fresh_part_name;
+use freemapper_adapter_api::note;
+use freemapper_adapter_api::note::{Arg, Note, model};
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
@@ -21,7 +23,6 @@ use freemapper_adapter_api::rasters::{
 use freemapper_adapter_api::records::{
     AdapterId, EstimateItem, Part, Store, WcsRecord, stored_bbox,
 };
-use freemapper_adapter_api::{note, note::model};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
 use freemapper_sources::float_tiff::{require_stored, write_float_raster};
 use freemapper_sources::raster::{GridSpec, Raster};
@@ -44,6 +45,8 @@ const ARCHIVE: &str = "terrain50.zip";
 const SHIFT_GRID: &str = "ostn15.tif";
 const TERRAIN_PATH: &str = "data/dgm1.tif";
 const COARSE: &str = "OS Terrain 50";
+/// Between the two models of a mixed terrain.
+const AND: &str = " and ";
 const ENGLISH: &str = "Environment Agency LiDAR DTM 1 m";
 const WELSH: &str = "Welsh Government LiDAR DTM 1 m";
 const SCOTTISH: &str = "Scottish Land LiDAR DTM 0.5 m";
@@ -209,34 +212,45 @@ impl RasterBackend for BritishTerrain {
         })?;
         (env.progress)(note!("progress-model-read", model = model(source.label())));
         let native = source.read(&self.sources, &fetcher, &bounds.buffered(2.0), &cache)?;
-        let mut raster = warp(&native, crs, bbox, &shift);
-        let label = if raster.data.iter().any(|z| z.is_finite()) {
-            source.label()
-        } else {
+        let empty = |pixel| Raster::filled(GridSpec::covering(bbox, pixel), f32::NAN);
+        let mut raster = empty(native.grid.pixel_size);
+        let lidar = fill(&mut raster, &native, crs, &shift);
+        let mut label = source.label().to_string();
+        if lidar < raster.data.len() {
             (env.progress)(note!("progress-model-read", model = model(COARSE)));
-            let url = self.sources.terrain50.as_str();
-            let native = cached(
-                &fetcher,
-                &cache.join(ARCHIVE),
-                url,
-                250_000_000,
-                env.progress,
-                |path| {
-                    let file = fs::File::open(path).map_err(|e| FetchError::Io(path.into(), e))?;
-                    let invalid = |e: terrain50::TerrainError| bad_data(url, e.to_string());
-                    Terrain50::open(file)
-                        .map_err(invalid)?
-                        .read_window(&bounds.buffered(50.0))
-                        .map_err(invalid)?
-                        .ok_or_else(|| bad_data(url, "no terrain for the map area"))
-                },
-            )?;
-            raster = warp(&native, crs, bbox, &shift);
-            if !raster.data.iter().any(|z| z.is_finite()) {
-                return Err(bad_data(url, "no terrain for the map area").into());
+            match self.coarse(&fetcher, &cache, &bounds, env.progress) {
+                Ok(native) => {
+                    if lidar == 0 {
+                        raster = empty(native.grid.pixel_size);
+                    }
+                    let coarse = fill(&mut raster, &native, crs, &shift);
+                    if lidar + coarse == 0 {
+                        let url = &self.sources.terrain50;
+                        return Err(bad_data(url, "no terrain for the map area").into());
+                    }
+                    if coarse > 0 {
+                        label = if lidar == 0 {
+                            COARSE.to_string()
+                        } else {
+                            format!("{label}{AND}{COARSE}")
+                        };
+                        // Where neither has a height, that is said below.
+                        let share = coarse as f64 * 100.0 / raster.data.len() as f64;
+                        (env.progress)(note!(
+                            "warning-terrain-coarse-terrain-fifty-share",
+                            percent = format!("{:.1}", share.max(0.1))
+                        ));
+                    }
+                }
+                Err(FetchError::Cancelled) => return Err(FetchError::Cancelled.into()),
+                // The LiDAR alone still makes a map; its gap is named below.
+                Err(error) if lidar > 0 => {
+                    (env.progress)(note!("warning-error", error = Arg::error(error)));
+                }
+                Err(error) => return Err(error.into()),
             }
-            COARSE
-        };
+        }
+        let label = label.as_str();
         warn_uncovered(env.progress, label, uncovered_permille(&raster));
         write_float_raster(&raster, &dir, &out, label)?;
         let records = project.records();
@@ -269,7 +283,41 @@ impl RasterBackend for BritishTerrain {
     }
 }
 
-pub(crate) fn credit(source: &str) -> Option<&'static str> {
+impl BritishTerrain {
+    /// OS Terrain 50 around `bounds`, from the national archive in the cache.
+    fn coarse(
+        &self,
+        fetcher: &dyn Fetcher,
+        cache: &Path,
+        bounds: &BoundingBox,
+        progress: &mut dyn FnMut(Note),
+    ) -> Result<Raster<f32>, FetchError> {
+        let url = self.sources.terrain50.as_str();
+        cached(
+            fetcher,
+            &cache.join(ARCHIVE),
+            url,
+            250_000_000,
+            progress,
+            |path| {
+                let file = fs::File::open(path).map_err(|e| FetchError::Io(path.into(), e))?;
+                let invalid = |e: terrain50::TerrainError| bad_data(url, e.to_string());
+                Terrain50::open(file)
+                    .map_err(invalid)?
+                    .read_window(&bounds.buffered(50.0))
+                    .map_err(invalid)?
+                    .ok_or_else(|| bad_data(url, "no terrain for the map area"))
+            },
+        )
+    }
+}
+
+/// The credits of the terrain recorded as `source`, one for each model in it.
+pub(crate) fn credits(source: &str) -> Vec<&'static str> {
+    source.split(AND).filter_map(credit).collect()
+}
+
+fn credit(source: &str) -> Option<&'static str> {
     match source {
         ENGLISH => Some("© Environment Agency copyright and/or database right 2022"),
         WELSH => Some("Contains Welsh Government LiDAR data © Crown copyright"),
@@ -293,7 +341,7 @@ fn cached<T>(
     path: &Path,
     url: &str,
     limit: u64,
-    progress: &mut dyn FnMut(freemapper_adapter_api::note::Note),
+    progress: &mut dyn FnMut(Note),
     read: impl Fn(&Path) -> Result<T, FetchError>,
 ) -> Result<T, FetchError> {
     if path
@@ -334,11 +382,16 @@ fn national_bounds(crs: Crs, bbox: &BoundingBox, shift: &Ostn15) -> Option<Bound
     Some(bounds)
 }
 
-fn warp(native: &Raster<f32>, crs: Crs, bbox: &BoundingBox, shift: &Ostn15) -> Raster<f32> {
-    let grid = GridSpec::covering(bbox, native.grid.pixel_size);
-    let mut raster = Raster::filled(grid, f32::NAN);
+/// Fills the pixels of `raster` (in `crs`) that have no height yet from `native` (in the National
+/// Grid) and returns how many got one.
+fn fill(raster: &mut Raster<f32>, native: &Raster<f32>, crs: Crs, shift: &Ostn15) -> usize {
+    let grid = raster.grid;
+    let mut filled = 0;
     for y in 0..grid.height {
         for x in 0..grid.width {
+            if raster.get(x, y).is_finite() {
+                continue;
+            }
             let at = ProjectedPoint {
                 easting: grid.west + (f64::from(x) + 0.5) * grid.pixel_size,
                 northing: grid.north - (f64::from(y) + 0.5) * grid.pixel_size,
@@ -352,10 +405,11 @@ fn warp(native: &Raster<f32>, crs: Crs, bbox: &BoundingBox, shift: &Ostn15) -> R
                 )
             {
                 raster.set(x, y, z);
+                filled += 1;
             }
         }
     }
-    raster
+    filled
 }
 
 fn english_window(
@@ -583,14 +637,14 @@ mod tests {
     #[test]
     fn the_credit_of_every_source_is_known_and_others_have_none() {
         for label in [ENGLISH, WELSH, SCOTTISH, COARSE] {
-            assert!(credit(label).is_some(), "{label}");
+            assert_eq!(credits(label).len(), 1, "{label}");
         }
-        assert!(credit("Somewhere else").is_none());
-        assert!(credit("").is_none());
-        assert!(credit(ENGLISH).unwrap().contains("Environment Agency"));
-        assert!(credit(WELSH).unwrap().contains("Welsh Government"));
-        assert!(credit(SCOTTISH).unwrap().contains("Scottish"));
-        assert!(credit(COARSE).unwrap().contains("OS data"));
+        assert!(credits("Somewhere else").is_empty());
+        assert!(credits("").is_empty());
+        assert!(credits(ENGLISH)[0].contains("Environment Agency"));
+        assert!(credits(WELSH)[0].contains("Welsh Government"));
+        assert!(credits(SCOTTISH)[0].contains("Scottish"));
+        assert!(credits(COARSE)[0].contains("OS data"));
     }
 
     #[test]
@@ -653,7 +707,7 @@ mod tests {
 
     fn ascii_tile(west: u32, south: u32, height: &str) -> Vec<u8> {
         format!(
-            "ncols 200\nnrows 200\nxllcorner {west}\nyllcorner {south}\ncellsize 50\n{}",
+            "ncols 200\nnrows 200\nxllcorner {west}\nyllcorner {south}\ncellsize 50\nnodata_value -9999\n{}",
             format!("{height} ").repeat(40_000)
         )
         .into_bytes()
@@ -1213,10 +1267,61 @@ mod tests {
     }
 
     #[test]
-    fn an_area_only_partly_covered_is_stored_and_the_gap_is_warned_about() {
+    fn the_coarse_model_fills_what_the_lidar_leaves_open() {
         let scratch = tempfile::tempdir().unwrap();
         let mut project = project(scratch.path(), region(120.0, 180.0));
-        // The model begins in the middle of the area.
+        // The LiDAR begins in the middle of the area.
+        let fetcher = english_london(531_866.0);
+        with_terrain50(&fetcher, "4242.5");
+        let mut notes = Vec::new();
+        let bbox = london();
+        fetch(&fetcher, &mut project, FetchMode::Online, &bbox, &mut notes).unwrap();
+        let raster = stored(&project);
+        assert_eq!(raster.grid, GridSpec::covering(&bbox, 1.0));
+        assert!(raster.data.iter().all(|z| z.is_finite()));
+        let coarse = raster.data.iter().filter(|z| **z == 4242.5).count();
+        assert!(coarse > 0 && coarse < raster.data.len(), "{coarse}");
+        let warnings: Vec<_> = notes.iter().filter(|n| n.is_warning()).collect();
+        assert_eq!(warnings.len(), 1);
+        assert_eq!(
+            warnings[0].id(),
+            "warning-terrain-coarse-terrain-fifty-share"
+        );
+        let percent = format!("{:.1}", coarse as f64 * 100.0 / raster.data.len() as f64);
+        assert!(
+            warnings[0].contains(&format!("{percent} % of")),
+            "{percent}"
+        );
+        let source = project.terrain.as_ref().unwrap().source.clone().unwrap();
+        assert_eq!(source, format!("{ENGLISH} and {COARSE}"));
+        assert_eq!(credits(&source).len(), 2);
+    }
+
+    /// Beside the coast neither model has a height: that is a gap and no coarse share.
+    #[test]
+    fn a_coarse_model_without_heights_there_adds_nothing() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = project(scratch.path(), region(120.0, 180.0));
+        let fetcher = english_london(531_866.0);
+        with_terrain50(&fetcher, "-9999");
+        let mut notes = Vec::new();
+        let bbox = london();
+        fetch(&fetcher, &mut project, FetchMode::Online, &bbox, &mut notes).unwrap();
+        let warnings: Vec<_> = notes.iter().filter(|n| n.is_warning()).collect();
+        assert_eq!(
+            warnings.iter().map(|n| n.id()).collect::<Vec<_>>(),
+            ["warning-terrain-area-uncovered"]
+        );
+        assert_eq!(
+            project.terrain.as_ref().unwrap().source.as_deref(),
+            Some(ENGLISH)
+        );
+    }
+
+    #[test]
+    fn without_the_coarse_model_the_lidar_stays_and_the_gap_is_warned_about() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = project(scratch.path(), region(120.0, 180.0));
         let fetcher = english_london(531_866.0);
         let mut notes = Vec::new();
         let bbox = london();
@@ -1226,13 +1331,11 @@ mod tests {
         assert!(missing > 0 && missing < raster.data.len());
         let percent = format!("{:.1}", missing as f64 * 100.0 / raster.data.len() as f64);
         let warnings: Vec<_> = notes.iter().filter(|n| n.is_warning()).collect();
-        assert_eq!(warnings.len(), 1);
-        assert_eq!(warnings[0].id(), "warning-terrain-area-uncovered");
-        assert!(
-            warnings[0].contains(&format!("{ENGLISH} has no heights for {percent} % of")),
-            "{}",
-            percent
+        assert_eq!(
+            warnings.iter().map(|n| n.id()).collect::<Vec<_>>(),
+            ["warning-error", "warning-terrain-area-uncovered"]
         );
+        assert!(warnings[1].contains(&format!("{ENGLISH} has no heights for {percent} % of")));
         assert_eq!(
             project.terrain.as_ref().unwrap().source.as_deref(),
             Some(ENGLISH)
@@ -1275,6 +1378,9 @@ mod tests {
             .collect();
         assert_eq!(read.len(), 2);
         assert!(read[0].contains(ENGLISH) && read[1].contains(COARSE));
+        let warning = notes.iter().find(|n| n.is_warning()).unwrap();
+        assert_eq!(warning.id(), "warning-terrain-coarse-terrain-fifty-share");
+        assert!(warning.contains("100.0 % of"));
         // A cached archive is used without asking again.
         let cached = project.dir.join("cache/greatbritain").join(ARCHIVE);
         assert!(cached.is_file());

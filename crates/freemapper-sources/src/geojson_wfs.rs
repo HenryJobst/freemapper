@@ -9,7 +9,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use crate::fetch::{FetchError, Fetcher, get_limited_with_retries};
-use crate::wfs::parse_gml_with_points;
+use crate::wfs::{number_matched, parse_gml_with_points};
 
 /// Features asked for per request.
 const PAGE_SIZE: usize = 500;
@@ -132,7 +132,8 @@ pub fn get_projected_features(
 }
 
 /// All features of `type_name` inside `bbox`, in the order the service gives them. Pages of
-/// 500 until one has fewer, at most 20: a 20th full page is an error with its URL. Each answer
+/// 500 until one has fewer and the service names no more, at most 20: after that an error with
+/// the URL. Each answer
 /// streams into the file `part` (removed afterwards), so one over 50 MB is stopped while it is
 /// read and refused with the URL.
 pub fn get_features(
@@ -169,30 +170,49 @@ pub fn get_gml_features(
     )
 }
 
+/// The features of one answer, and how many the service says it has in all.
+type Page = (Vec<Value>, Option<usize>);
+
 /// The paging of [`get_features`]: `url` gives the page that starts at a feature, `read` turns
-/// one answer into its features.
+/// one answer into its features. A page with fewer than asked for is the last, unless the service
+/// says it has more (`numberMatched`): then the next one follows, and an answer that ends before
+/// that number is an error.
 fn pages(
     fetcher: &dyn Fetcher,
     url: impl Fn(usize) -> String,
     part: &Path,
-    read: fn(&str, &[u8]) -> Result<Vec<Value>, FetchError>,
+    read: fn(&str, &[u8]) -> Result<Page, FetchError>,
 ) -> Result<Vec<Value>, FetchError> {
-    let mut features = Vec::new();
+    let mut features: Vec<Value> = Vec::new();
     for page_number in 1..=MAX_PAGES {
         let url = url(features.len());
-        let page =
+        let (page, matched) =
             get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| read(&url, bytes))?;
         let short = page.len() < PAGE_SIZE;
+        // An empty page, or the one before again from a service that ignores `startIndex`.
+        let nothing_new = features.ends_with(&page);
+        if short && let Some(matched) = matched.filter(|_| nothing_new) {
+            if features.len() < matched {
+                return Err(FetchError::Http {
+                    url,
+                    message: format!(
+                        "the service sent {} of {matched} features and no more",
+                        features.len()
+                    ),
+                });
+            }
+            return Ok(features);
+        }
         features.extend(page);
-        if short {
+        if short && matched.is_none_or(|matched| features.len() >= matched) {
             return Ok(features);
         }
         if page_number == MAX_PAGES {
             return Err(FetchError::Http {
                 url,
                 message: format!(
-                    "the service sent more than {MAX_PAGES} full pages ({} features); stopped",
-                    MAX_PAGES * PAGE_SIZE
+                    "the service sent more than {MAX_PAGES} pages ({} features); stopped",
+                    features.len()
                 ),
             });
         }
@@ -201,29 +221,31 @@ fn pages(
 }
 
 /// The features of a GML 3.2 FeatureCollection.
-fn read_gml_page(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
+fn read_gml_page(url: &str, bytes: &[u8]) -> Result<Page, FetchError> {
     let not_gml = |message: String| FetchError::Http {
         url: url.to_string(),
         message,
     };
     let text =
         std::str::from_utf8(bytes).map_err(|e| not_gml(format!("the answer is not UTF-8: {e}")))?;
-    parse_gml_with_points(text).map_err(|e| not_gml(e.to_string()))
+    let features = parse_gml_with_points(text).map_err(|e| not_gml(e.to_string()))?;
+    Ok((features, number_matched(text)))
 }
 
 /// The `features` of a GeoJSON FeatureCollection.
-fn read_page(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
+fn read_page(url: &str, bytes: &[u8]) -> Result<Page, FetchError> {
     let not_geojson = |message: String| FetchError::Http {
         url: url.to_string(),
         message,
     };
     let mut value: Value = serde_json::from_slice(bytes)
         .map_err(|e| not_geojson(format!("the answer is not GeoJSON: {e}")))?;
+    let matched = value["numberMatched"].as_u64().map(|n| n as usize);
     match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok(features),
+        Some(Value::Array(features)) => Ok((features, matched)),
         // Hamburg's services answer an empty box with a collection that has no `features`.
         None if value.get("type").and_then(Value::as_str) == Some("FeatureCollection") => {
-            Ok(Vec::new())
+            Ok((Vec::new(), matched))
         }
         _ => Err(not_geojson(
             "the answer is not a FeatureCollection".to_string(),
@@ -368,6 +390,65 @@ mod tests {
         let features = get_features(&fetcher, &BFN, "t", &BOX, &part()).unwrap();
         assert_eq!(features.len(), 503);
         assert_eq!(fetcher.calls.get(), 2);
+    }
+
+    fn matched(n: usize, first: usize, of: &str) -> Vec<u8> {
+        let mut page: Value = serde_json::from_slice(&collection(first + n)).unwrap();
+        page["features"].as_array_mut().unwrap().drain(..first);
+        page["numberMatched"] = serde_json::from_str(of).unwrap();
+        page.to_string().into_bytes()
+    }
+
+    /// A service may send fewer features to a page than asked for; the number it says it has
+    /// tells whether more follow.
+    #[test]
+    fn a_short_page_is_not_the_last_while_the_service_has_more() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&query_url(&BFN, "t", &BOX, 0), matched(100, 0, "150"));
+        fetcher.insert(&query_url(&BFN, "t", &BOX, 100), matched(50, 100, "150"));
+        let features = get_features(&fetcher, &BFN, "t", &BOX, &part()).unwrap();
+        assert_eq!(features.len(), 150);
+        assert_eq!(fetcher.calls.get(), 2);
+        // A number that is not known leaves the short page the last.
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix("https://", matched(100, 0, "\"unknown\""));
+        let features = get_features(&fetcher, &BFN, "t", &BOX, &part()).unwrap();
+        assert_eq!((features.len(), fetcher.calls.get()), (100, 1));
+    }
+
+    #[test]
+    fn an_answer_that_stops_before_its_number_is_an_error() {
+        // The next page is empty, or the same page again.
+        for next in [matched(0, 0, "200"), matched(100, 0, "200")] {
+            let fetcher = MapFetcher::default();
+            fetcher.insert(&query_url(&BFN, "t", &BOX, 0), matched(100, 0, "200"));
+            fetcher.insert(&query_url(&BFN, "t", &BOX, 100), next);
+            let err = get_features(&fetcher, &BFN, "t", &BOX, &part()).unwrap_err();
+            assert!(err.to_string().contains("100 of 200 features"), "{err}");
+        }
+    }
+
+    #[test]
+    fn an_empty_answer_that_names_no_feature_is_complete() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&query_url(&BFN, "t", &BOX, 0), matched(0, 0, "0"));
+        let features = get_features(&fetcher, &BFN, "t", &BOX, &part()).unwrap();
+        assert!(features.is_empty());
+    }
+
+    #[test]
+    fn the_number_of_a_gml_answer_counts_too() {
+        let fetcher = MapFetcher::default();
+        let page = |n| {
+            String::from_utf8(gml_collection(n))
+                .unwrap()
+                .replace("numberReturned", "numberMatched=\"5\" numberReturned")
+                .into_bytes()
+        };
+        fetcher.insert(&query_url(&FOREST, "t", &BOX, 0), page(3));
+        fetcher.insert(&query_url(&FOREST, "t", &BOX, 3), page(2));
+        let features = get_gml_features(&fetcher, &FOREST, "t", &BOX, &part()).unwrap();
+        assert_eq!(features.len(), 5);
     }
 
     /// A service that ignores `startIndex` sends the same full page again and again.

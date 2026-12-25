@@ -8,6 +8,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Great Britain (ADR 0231, addendum): when only a small part of the map had LiDAR, the rest had no heights. OS Terrain 50 now fills the gaps, and a warning names the share with coarse heights.
+- Cadastre and map services: when a service answered in part (shorter pages than asked for, GML cut off, pages without an end), the other objects were missing without a word. freemapper now reads on or reports an error.
+- A cadastre object with several empty lines crashed the program; it is now skipped and named. The tile search in Sweden and Switzerland tries again after a short outage.
+- Netherlands: a map across the line between two flights (AHN5 and AHN4, or AHN4 north and south) had vegetation on one side only, and nothing said so. freemapper now chooses the point cloud for each square of 100 m and names the tiles without points (ADR 0265, addendum).
 - Gaps in the terrain (ADR 0288): when a part of the map had no heights, only Sweden, Great Britain and Northern Ireland said so. Now every country outside Germany names the share without heights, that is without contours, hillshade and slope. The sea counts too, because the data do not tell it from a gap.
 - Belgium, terrain of Wallonia (ADR 0280, addendum): the message also recommended the files per province, but freemapper read each file whole and stopped at 256 MiB. It now reads only the blocks under the map, and the message names only the download by area. A file that cannot be read is named with the reason.
 - Spain (ADR 0251, addendum): when the file list of the CNIG did not answer, or answered with a page without files, the next run replaced the 2 m terrain with the 5 m model and deleted the surface model. Now the files in the folder count, and stored 2 m heights stay. There were also two lists with two target folders for the same files; `terrain-tiles.md` with the cache as its target remains. Each file serves where it lies, also when others are missing, and the Canary Islands take part. Files in `data/second-coverage/` of the project still count.

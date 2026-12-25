@@ -16,6 +16,9 @@ pub use freemapper_adapter_api::error::AlkisError;
 
 /// Features per page; a 1 km tile holds about 800 buildings.
 const PAGE_LIMIT: u32 = 10_000;
+/// The most pages of one collection. A service may cap its pages far below [`PAGE_LIMIT`]; with
+/// 1000 features each this is still half a million, more than a map area holds.
+const MAX_PAGES: usize = 500;
 /// `rellage` value of building parts below ground.
 const UNDERGROUND: &str = "Unter der Erdoberfläche";
 
@@ -95,8 +98,9 @@ pub fn feature_collection(features: Vec<Value>) -> String {
 }
 
 /// Downloads all pages of a collection endpoint in `bbox` as one GeoJSON FeatureCollection.
-/// Paging stops at an empty page or a `next` link seen before; a feature repeated on a later page
-/// (same `oid`) is kept once.
+/// Paging stops at an empty page; a feature repeated on a later page (same `oid`) is kept once.
+/// Fewer features than the service names (`numberMatched`), a `next` link that leads back or no end
+/// after 500 pages are errors: part of an area must not pass for all of it.
 pub fn fetch_collection(
     fetcher: &dyn Fetcher,
     endpoint: &str,
@@ -124,15 +128,31 @@ pub fn collection_features_in(
     let mut features: Vec<Value> = Vec::new();
     let mut seen_oids = std::collections::HashSet::new();
     let mut visited = Vec::new();
+    // Counts every feature sent, also one sent twice: so does `numberMatched`.
+    let mut sent = 0;
+    let mut matched = None;
     let mut next = Some(collection_url_in(endpoint, bbox, crs));
     while let Some(url) = next.take() {
+        let all_there = matched.is_some_and(|matched| sent >= matched);
+        if visited.contains(&url) {
+            if all_there {
+                break;
+            }
+            return Err(
+                invalid(format!("{url}: the link to the next page leads back to it")).into(),
+            );
+        }
+        if visited.len() == MAX_PAGES {
+            return Err(invalid(format!("{endpoint}: more than {MAX_PAGES} pages")).into());
+        }
         let bytes = get_with_retries(fetcher, &url, |bytes| Ok(bytes.to_vec()))?;
         let page: Value =
             serde_json::from_slice(&bytes).map_err(|e| invalid(format!("{url}: {e}")))?;
         let page_features = page["features"]
             .as_array()
             .ok_or_else(|| invalid(format!("{url}: no features")))?;
-        let empty = page_features.is_empty();
+        sent += page_features.len() as u64;
+        matched = page["numberMatched"].as_u64().or(matched);
         for feature in page_features {
             let new = match feature["properties"]["oid"].as_str() {
                 Some(oid) => seen_oids.insert(oid.to_string()),
@@ -143,7 +163,7 @@ pub fn collection_features_in(
             }
         }
         visited.push(url);
-        if empty {
+        if page_features.is_empty() {
             break;
         }
         next = page["links"]
@@ -152,8 +172,13 @@ pub fn collection_features_in(
             .flatten()
             .find(|link| link["rel"] == "next")
             .and_then(|link| link["href"].as_str())
-            .map(str::to_string)
-            .filter(|href| !visited.contains(href));
+            .map(str::to_string);
+    }
+    if let Some(matched) = matched.filter(|matched| sent < *matched) {
+        return Err(invalid(format!(
+            "{endpoint}: the service sent {sent} of {matched} features"
+        ))
+        .into());
     }
     Ok(features)
 }
@@ -331,14 +356,59 @@ mod tests {
         assert_eq!(oids, ["a", "b", "c"]);
     }
 
+    const ITEMS: &str = "https://example.invalid/items";
+
+    /// [`page`] of a service that says it has `matched` features.
+    fn numbered(oids: &[&str], next: Option<&str>, matched: u64) -> Vec<u8> {
+        let mut page: Value = serde_json::from_slice(&page(oids, next)).unwrap();
+        page["numberMatched"] = matched.into();
+        page.to_string().into_bytes()
+    }
+
     #[test]
-    fn a_next_link_seen_before_ends_the_paging() {
+    fn a_next_link_seen_before_is_an_error_unless_all_features_are_there() {
         let fetcher = MapFetcher::default();
-        let first = collection_url_in("https://example.invalid/items", &bbox(), Crs::Utm33);
+        let first = collection_url(ITEMS, &bbox());
         fetcher.insert(&first, page(&["a"], Some(&first)));
-        let features =
-            collection_features(&fetcher, "https://example.invalid/items", &bbox()).unwrap();
+        let err = collection_features(&fetcher, ITEMS, &bbox()).unwrap_err();
+        assert!(err.to_string().contains("leads back"), "{err}");
+        fetcher.insert(&first, numbered(&["a"], Some(&first), 1));
+        let features = collection_features(&fetcher, ITEMS, &bbox()).unwrap();
         assert_eq!(features.len(), 1);
+    }
+
+    #[test]
+    fn fewer_features_than_the_service_has_are_an_error() {
+        let fetcher = MapFetcher::default();
+        let first = collection_url(ITEMS, &bbox());
+        // A feature the service lists twice counts twice in its number.
+        fetcher.insert(&first, numbered(&["a", "a"], None, 2));
+        assert_eq!(
+            collection_features(&fetcher, ITEMS, &bbox()).unwrap().len(),
+            1
+        );
+        fetcher.insert(&first, numbered(&["a", "a"], None, 3));
+        let err = collection_features(&fetcher, ITEMS, &bbox()).unwrap_err();
+        assert!(err.to_string().contains("2 of 3 features"), "{err}");
+    }
+
+    #[test]
+    fn links_without_an_end_stop_at_the_cap() {
+        /// Each page links to one that was not there before.
+        struct Endless(std::cell::Cell<usize>);
+        impl Fetcher for Endless {
+            fn get(&self, _: &str) -> Result<Vec<u8>, FetchError> {
+                let n = self.0.get() + 1;
+                self.0.set(n);
+                assert!(n <= MAX_PAGES, "no end");
+                let next = format!("https://example.invalid/p{n}");
+                Ok(page(&[&n.to_string()], Some(&next)))
+            }
+        }
+        let endless = Endless(std::cell::Cell::new(0));
+        let err = collection_features(&endless, ITEMS, &bbox()).unwrap_err();
+        assert!(err.to_string().contains("pages"), "{err}");
+        assert_eq!(endless.0.get(), MAX_PAGES);
     }
 
     #[test]

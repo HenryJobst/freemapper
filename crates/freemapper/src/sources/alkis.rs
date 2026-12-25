@@ -284,13 +284,13 @@ mod tests {
     }
 
     #[test]
-    fn fetch_stops_on_repeated_next_link() {
+    fn a_repeated_next_link_is_an_error_after_one_request() {
         let fetcher = MapFetcher::default();
         let first = buildings_url(&BBOX);
         fetcher.insert(&first, page(&[wohnhaus("A")], Some(&first)));
-        let text = fetch_buildings(&fetcher, &BBOX).unwrap();
+        let error = fetch_buildings(&fetcher, &BBOX).unwrap_err();
         assert_eq!(fetcher.calls.get(), 1);
-        assert_eq!(oids(&text), ["A"]);
+        assert!(error.to_string().contains("leads back"), "{error}");
     }
 
     #[test]

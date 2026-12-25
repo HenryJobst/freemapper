@@ -2318,7 +2318,7 @@ and roads of the BGT (CC0). Paths come from OpenStreetMap; freemapper downloads 
 What each source gives:
 
 - **Point clouds.** The laser points of the AHN are not on PDOK. They lie as Potree octrees on `basisdata.nl`
-  (AHN5, where it has flown the area, else AHN4), and that host sends every file on to the object store
+  (for each square of 100 m AHN5 where it was flown, else AHN4), and that host sends every file on to the object store
   `fsn1.your-objectstorage.com`; both hosts are named by the adapter. freemapper reads only the nodes under the map,
   converts them from RD New to UTM 31 (0.1 m off at most, which is far below a 5 m cell of the vegetation) and keeps
   them as LAZ tiles in the cache. The AHN does not tell vegetation from other objects; classes 1 (everything above
@@ -2527,8 +2527,8 @@ names the services (ADR 0276, 0277, 0278, 0279). Examples: [Porvoo](../../exampl
 freemapper makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses
 ETRS89 / UTM 29N, 30N or 31N according to its centre. Terrain comes from 1 m LiDAR in England and
 Wales and from 0.5 m Scottish Land LiDAR tiles where published. OSTN15 aligns the elevations with
-OpenStreetMap. Where the requested area has no usable LiDAR samples, the 50 m OS Terrain 50
-archive is used. It costs about 162 MB on the first download and is kept in the cache. The map
+OpenStreetMap. Where the area, or a part of it, has no LiDAR, the 50 m OS Terrain 50 archive
+fills the heights, and a warning names the share. The archive costs about 162 MB on the first download and is kept in the cache. The map
 has no aerial imagery. See the [British examples](../../examples/international.en.md#england)
 and [source reference](../regions/great-britain-reference.md).
 

@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 
 use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::Fetcher;
+use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
 use serde_json::Value;
 
 /// The most pages one search follows. The answer has no total, so a catalogue that links its
@@ -144,9 +144,10 @@ fn pages(
     );
     let mut items = Vec::new();
     for _ in 0..MAX_PAGES {
-        let body = fetcher.get(&url)?;
-        let answer: Value = serde_json::from_slice(&body)
-            .map_err(|e| http(&url, format!("the answer is no JSON: {e}")))?;
+        let answer: Value = get_with_retries(fetcher, &url, |body| {
+            serde_json::from_slice(body)
+                .map_err(|e| http(&url, format!("the answer is no JSON: {e}")))
+        })?;
         let Some(features) = answer.get("features").and_then(Value::as_array) else {
             return Err(http(
                 &url,
@@ -204,6 +205,16 @@ mod tests {
             "assets":{{"data":{{"href":"https://dl.example.org/{id}.tif","type":"image/tiff","file:size":298640561}},
             "info":{{"href":"https://dl.example.org/{id}_info.json"}}}}}}"#
         )
+    }
+
+    #[test]
+    fn a_connection_that_breaks_once_is_asked_again() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&first_url(), page(&[&item("617_38")], None));
+        fetcher.flaky.borrow_mut().insert(BASE.to_string(), 1);
+        let items = search(&fetcher, BASE, "dtm-cog", BBOX, 100).unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(fetcher.calls.get(), 2);
     }
 
     #[test]
