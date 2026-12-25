@@ -2358,7 +2358,7 @@ services and the licence terms (ADR 0262).
 
 ### Denmark
 
-Denmark is a preview: the terrain model, the surface model and the orthophoto come from Datafordeler, the data portal
+Denmark is usable: the terrain model, the surface model and the orthophoto come from Datafordeler, the data portal
 of the Agency for Data Supply and Infrastructure (SDFI). Buildings and land use come from GeoDanmark, also from
 Datafordeler. Paths come from OpenStreetMap; freemapper downloads the extract of the country for that once (about
 500 MB). A map lies in ETRS89 / UTM 32N for the

@@ -2467,7 +2467,7 @@ Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
 
 ### Dänemark
 
-Dänemark ist eine Vorschau: Gelände, Oberflächenmodell und Luftbild kommen von Datafordeler, dem Datenportal der
+Dänemark ist nutzbar: Gelände, Oberflächenmodell und Luftbild kommen von Datafordeler, dem Datenportal der
 Styrelsen for Dataforsyning og Infrastruktur (SDFI). Gebäude und Landnutzung kommen von GeoDanmark, ebenfalls von
 Datafordeler. Wege kommen aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes (etwa 500 MB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 32N,
 auch auf Bornholm, wo UTM 32N noch gilt (der Maßstabsfehler bleibt unter 0,2 %).

@@ -43,6 +43,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Denmark: no longer a preview but usable (README, manual, `AGENTS.md`). The point cloud service of Datafordeler does not answer, so for now the green levels there do not come from laser data. `AGENTS.md` now also calls Czechia, Switzerland and Austria usable, as the README and the manual have for some time.
 - Internal: what several country adapters had as a copy (requests with a key, height models in pieces, pages of the permit notes, embedded boundaries, the conversion of point clouds) is now once in `freemapper-sources`. Maps do not change.
 - Dependencies: `rmcp` 3.13.0, `zip` 9.9.0, `ureq` 3.5.2 and `las` 0.11.2. The two exceptions for security advisories on `rmcp` are gone; the affected code was never part of freemapper.
 - Landforms: large town maps are made faster. The check of banks and cliffs against buildings, ways and water works out exact distances only for objects nearby. On a synthetic map with 20,000 buildings and 1,000 landforms this step takes 0.7 instead of 140 seconds; the result is the same.

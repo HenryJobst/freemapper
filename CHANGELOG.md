@@ -43,6 +43,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Dänemark: nicht mehr Vorschau, sondern nutzbar (README, Handbuch, `AGENTS.md`). Der Punktwolken-Dienst von Datafordeler antwortet nicht, deshalb kommen die Grünstufen dort vorerst nicht aus Laserdaten. `AGENTS.md` nennt jetzt auch Tschechien, die Schweiz und Österreich nutzbar, wie README und Handbuch schon länger.
 - Intern: Was mehrere Länder-Adapter als Kopie hatten (Abruf mit Schlüssel, Höhenmodelle in Teilstücken, Seiten der Genehmigungshinweise, eingebettete Grenzen, Umwandlung der Punktwolken), steht einmal in `freemapper-sources`. Karten ändern sich dadurch nicht.
 - Abhängigkeiten: `rmcp` 3.13.0, `zip` 9.9.0, `ureq` 3.5.2 und `las` 0.11.2. Die beiden Ausnahmen für Sicherheitsmeldungen zu `rmcp` entfallen; der betroffene Code war in freemapper nie enthalten.
 - Geländeformen: Große Stadtkarten entstehen schneller. Der Abgleich der Böschungen und Felswände mit Gebäuden, Wegen und Gewässern rechnet genaue Abstände nur noch für nahe Objekte. In einer nachgebauten Karte mit 20 000 Gebäuden und 1000 Geländeformen braucht dieser Schritt 0,7 statt 140 Sekunden; das Ergebnis ist gleich.
