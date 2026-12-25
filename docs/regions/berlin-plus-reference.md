@@ -42,7 +42,9 @@ Recommended order: **Plan 1** (`2026-11-09-berlin-plus.md`) = sources 1, 2, 3, 5
 
 ---
 
-## 1. What freemapper uses in Berlin today (from the repo, read-only)
+## 1. What freemapper used in Berlin on 2026-11-08 (from the repo, read-only)
+
+Berlin has been a region adapter since; its code is in `crates/adapters/de/src/`.
 
 - `docs/regions/berlin-reference.md` §0, spec `docs/superpowers/specs/2026-11-07-freemapper-design.md` §4.1:
   rasters from LGB (DOP20, DGM1, bDOM → nDSM), ALKIS from the Berlin WFS: buildings

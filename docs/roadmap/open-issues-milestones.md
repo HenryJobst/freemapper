@@ -1,6 +1,6 @@
 # Meilensteinplan für offene Issues
 
-Stand: 2026-12-11. Die Reihenfolge ist ein Vorschlag nach Dringlichkeit, Nutzerwirkung und Abhängigkeiten.
+Stand: 2026-12-25 (W02 und W22 sind erledigt, die übrige Planung ist vom 2026-12-11). Die Reihenfolge ist ein Vorschlag nach Dringlichkeit, Nutzerwirkung und Abhängigkeiten.
 
 ## Planung
 
@@ -15,7 +15,7 @@ Stand: 2026-12-11. Die Reihenfolge ist ein Vorschlag nach Dringlichkeit, Nutzerw
 | Woche | GitHub-Meilenstein | Issues | Ziel / Abhängigkeit |
 |---|---|---|---|
 | W01 | Lizenzlage klären | #255 | AdV-GR 4.1 anhand von Primärquellen prüfen und Lizenz-/Credit-Angaben aktualisieren; Frist 01.01.2027. |
-| W02 | Betriebszuverlässigkeit | #523, #513, #500, #493 | Überlebende Mutanten mit Tests abdecken; Fehlermeldungen bei Dienstausfall um den Statusseiten-Link ergänzen. |
+| W02 | Betriebszuverlässigkeit (erledigt) | #523, #513, #500, #493 | Überlebende Mutanten mit Tests abdecken; Fehlermeldungen bei Dienstausfall um den Statusseiten-Link ergänzen. |
 | W03 | Native Oberfläche aktualisieren | #516 | CPUI nach Ablauf der Zwei-Wochen-Frist aktualisieren und die GUI-Regressionsprüfungen durchführen. |
 | W04 | Native Bedienung und Plattformen | #517, #453 | Pinch-Zoom nach #516 umsetzen; GUI auf den noch ungeprüften Plattformen praktisch starten und bedienen. |
 | W05 | Vorschau und Trainingskartenfehler | #236, #276 | Objektzahlen vor dem Lauf sichtbar machen; die helle Fläche in der Ansicht „Ohne Wege“ beheben. |
@@ -35,7 +35,7 @@ Stand: 2026-12-11. Die Reihenfolge ist ein Vorschlag nach Dringlichkeit, Nutzerw
 | W19 | Sentinel-2-Vorlage | #223 | Quelle, Szenenauswahl und Lizenz klären; danach optionalen Download als eigenständigen Schritt umsetzen. |
 | W20 | Online-Vorlagen | #222 | Machbarkeit in OpenOrienteering Mapper und plattformübergreifendes Verhalten nachweisen; dann minimalen Online-Modus umsetzen. |
 | W21 | Symbolzuordnung überschreibbar | #235 | Projektformat und Regeln für Geometrie, Symbolsatz und Mindestabstände festlegen; zunächst einen Adapter/Klassentyp durchgehend unterstützen. |
-| W22 | MTBO-Kartenart | #220 | Norm und Symbolsatzrechte klären, dann minimalen OSM-Wege-Prototyp mit Maßstabs- und Kartenartprüfung liefern. |
+| W22 | MTBO-Kartenart (erledigt) | #220 | Norm und Symbolsatzrechte klären, dann minimalen OSM-Wege-Prototyp mit Maßstabs- und Kartenartprüfung liefern. |
 | W23 | Indoor-Karten (ISInOM 2027) | #530, #531, #537, #532, #533, #534, #535, #536 | Neue Kartenart nach ISInOM 2027 (CC BY 4.0, verbindlich ab 01.01.2027): erst Entscheidung und Symbolsatz, dann Kartenart und Etagenblatt, danach Import (GeoJSON/DXF, IFC) und Prüfregeln, zuletzt Ausgabe und Dokumentation. Stufenweise; Reihenfolge innerhalb des Meilensteins nach Abhängigkeiten. |
 
 ### Abgleich für W23
@@ -49,10 +49,10 @@ Stand: 2026-12-11. Die Reihenfolge ist ein Vorschlag nach Dringlichkeit, Nutzerw
 
 ## Prioritätsstufen
 
-1. **Jetzt zuerst:** #255, #523, #513, #500, #493.
+1. **Jetzt zuerst:** #255.
 2. **Native GUI und direkte Bedienbarkeit:** #516, #517, #453, #236, #276.
 3. **Bestehende Kartenqualität:** #142, #196, #472, #225.
 4. **Ausgabe und Interoperabilität:** #233, #230, #226, #232, #224, #221.
-5. **Datenabdeckung und neue Fähigkeiten:** #227, #200, #189, #205, #237, #223, #222, #235, #220, #530–#536 und #537 (Indoor).
+5. **Datenabdeckung und neue Fähigkeiten:** #227, #200, #189, #205, #237, #223, #222, #235, #530–#536 und #537 (Indoor).
 
 Die Reihenfolge innerhalb der Stufen berücksichtigt Abhängigkeiten. Sie sollte nach jedem Wochenfenster anhand erledigter Arbeit, neuem Nutzerfeedback und der offenen Frist von #255 überprüft werden.

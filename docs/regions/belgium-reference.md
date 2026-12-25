@@ -1,6 +1,6 @@
 # Belgium: reference of the regional services
 
-First probe on 2026-12-22 (capabilities and one small request per service; no key, no login, https
+The adapter `belgium` is built (ADR 0280, 0283 to 0286). First probe on 2026-12-22 (capabilities and one small request per service; no key, no login, https
 only). Belgium has no national geodata service: Flanders, Wallonia and the Brussels-Capital Region
 each run their own, with different interfaces and licences. The adapter is therefore three
 sub-sources behind one country outline, not one source as in the Netherlands.
@@ -9,11 +9,11 @@ sub-sources behind one country outline, not one source as in the Netherlands.
 
 | | Flanders | Wallonia | Brussels |
 |---|---|---|---|
-| Terrain model | WCS, 1 m DTM (DHMV II) | **no raw WCS**: ArcGIS map service returns a rendered PNG; the raw LiDAR 2021-2022 comes by a download request | WCS `urbisgrid__Altitude2019` (not yet requested) |
-| Surface model | WCS, 1 m DSM | same as the terrain | not seen |
+| Terrain model | WCS, 1 m DTM (DHMV II) | **no raw WCS**: ArcGIS map service returns a rendered PNG; the raw LiDAR 2021-2022 comes by a download request | WCS `urbisgrid__Altitude2019`, 1 m DTM |
+| Surface model | WCS, 1 m DSM | same as the terrain (not read) | none |
 | Orthophoto | WMS `OMW`, yearly, EPSG:25831 | ArcGIS MapServer `ORTHO_LAST` (4096 px) | WCS `urbisgrid__Ortho` (raster, not WMS) |
-| Buildings | WFS `GRB:GBG` | PICC (`TOPOGRAPHIE/PICC_VDIFF`, not yet read) | WFS `urbisvector:Buildings` |
-| Licence | free open data licence of Flanders (credit required) | to confirm per product | "Open Data" (UrbIS); parcel class from FPS Finance has its own terms |
+| Buildings | WFS `GRB:GBG` | PICC (`TOPOGRAPHIE/PICC_VDIFF`, layer 11) | WFS `urbisvector:Buildings` |
+| Licence | free open data licence of Flanders (credit required) | MNT CC BY 4.0; the services ask for the source | vectors and terrain CC0, orthophotos CC BY 4.0 (ADR 0286) |
 
 ## Flanders (Digitaal Vlaanderen)
 
@@ -40,36 +40,27 @@ Hosts `geoservices.wallonie.be` (ArcGIS Server 11.5 and a GeoServer for the WFS)
   download request (tiles via `RELIEF/LIDAR_MAILLES`). This is the main risk of the whole adapter: it needs a download
   that probably only a person can do, as for Portugal.
 - Orthophoto: `IMAGERIE/ORTHO_LAST` (latest campaign), also per season (`ORTHO_2025_PRINTEMPS`, ...); `maxImageWidth` 4096.
-- Buildings: `TOPOGRAPHIE/PICC_VDIFF` (PICC, the large-scale plan); not yet read for layers and licence.
+- Buildings: `TOPOGRAPHIE/PICC_VDIFF` (PICC, the large-scale plan), layer 11.
 - The GeoServer WFS (`/geoserver/wfs`) states `Fees` NONE and `AccessConstraints` NONE; the types seen are orthophoto footprints; the
   topographic types are not yet listed.
-- Licence of the MNT/MNS: not stated by the service; a CC BY 4.0 notice was found only for another product. To confirm in the catalogue
-  record `a004e570-99d6-4fe5-b83d-49b774409278` of the Géoportail.
+- Licence of the MNT: CC BY 4.0 by the catalogue record `a004e570-99d6-4fe5-b83d-49b774409278` of the Géoportail; the service
+  itself does not state it.
 
 ## Brussels-Capital Region (Paradigm / UrbIS)
 
 - Raster: GeoServer `https://geoservices-urbis.irisnet.be/geoserver/urbisgrid/ows` offers **WCS only** (WMS and WFS are disabled on this
   workspace). Coverages seen: `urbisgrid__Altitude2019`, `urbisgrid__Hillshade2019`, `urbisgrid__Ortho` (and 2004, 2009, 2012). `Fees` NONE, `AccessConstraints` NONE.
-  Not yet requested: CRS, resolution, whether `Altitude2019` is terrain or surface, and why the 2021 LiDAR (9 October 2021) is not in it.
+  `Altitude2019` is a terrain model; the 2021 LiDAR (9 October 2021) is not in it.
 - Vector: WFS `https://geoservices-vector.irisnet.be/geoserver/urbisvector/wfs` (another host), types `Buildings`, `StreetSurfaces`,
   `StreetAxes`, `ContourLines`, `Blocks`, `Bridges`, `Railways`, `Tunnels`, `CadastralParcels`, ...
-- Licence: "Open Data" for UrbIS; the class with parcel data comes from FPS Finance and has its own licence. To read in the technical sheet before use.
+- Licence: the vectors and the terrain model are CC0, the orthophotos CC BY 4.0 (ADR 0286). The class with parcel data comes from
+  FPS Finance under a licence of its own and is not read.
 
-## Not yet checked
+## Hosts
 
-- Licence texts: Flemish open data licence v1.02, SPW (MNT, PICC), UrbIS and the FPS Finance parcels.
-- Land use per region (GRB `WBN`/`TRN`/`GVP` for Flanders; Wallonia `OCCUPATION_SOL`; Brussels `Blocks`/`StreetSurfaces`), paths from OSM.
-- OSM extract: Geofabrik `europe/belgium-latest.osm.pbf` (size not read).
-- Point clouds in the three regions; the German-speaking community (Eupen) is Wallonia.
-- Maps near a regional border, near the Dutch, German, Luxembourg and French border (the map CRS would be UTM 31N, EPSG:25831, for most of the country; the east, Eupen, lies in 32N).
-- Hosts to name later: `geo.api.vlaanderen.be`, `geoservices.wallonie.be`, `geoservices-urbis.irisnet.be`, `geoservices-vector.irisnet.be`, `download.geofabrik.de`, `www.mercator.vlaanderen.be`, `ows.environnement.brussels`, `gis.urban.brussels`.
-
-## What this means for the build
-
-- Flanders can follow the Netherlands pattern: WCS + WFS + WMS with CRS conversion done by the server for the vectors and the orthophoto; the DTM needs a 31370 to UTM warp and a multipart reader.
-- Wallonia has no open height service, so its terrain stage is a download-by-person stage (like Portugal) or a rendered-only fallback; decide with the user.
-- Brussels is small and is best done with the WCS and the vector WFS after the two open questions above.
-- Suggested order: Flanders (stage 1), Brussels (stage 2), Wallonia (stage 3 after the terrain question), then point clouds and permits.
+`geo.api.vlaanderen.be`, `remotesensing.vlaanderen.be`, `www.mercator.vlaanderen.be`, `geoservices-urbis.irisnet.be`,
+`geoservices-vector.irisnet.be`, `ows.environnement.brussels`, `gis.urban.brussels`, `geoservices.wallonie.be`,
+`download.geofabrik.de`. Every map lies in UTM 31N (EPSG:25831), also in the east, where zone 32N begins.
 
 ## State of the adapter (2026-12-22, ADR 0280)
 
@@ -88,8 +79,8 @@ What the live checks of the build showed, in place of the open questions above:
   an area download in the Géoportail basket. `RELIEF/LIDAR_MAILLES` indexes the LAZ point clouds, not raster tiles. So the terrain is a
   folder (`<cache>/belgium/mnt-wallonia/`) into which a person puts GeoTIFFs in Lambert 72 or Lambert 2008 (EPSG:3812, constants
   in `lambert2008.rs`, checked against four PICC buildings to 5 cm); a fetch without them stops and names the area to ask for.
-- **Open:** the licence text of the UrbIS rasters (only "Open Data licence" is stated), the terms of the SPW web services
-  for the PICC and the orthophoto (credit "© SPW" meanwhile), permit notes.
+- **Settled since (ADR 0285, 0286):** the licences of the UrbIS rasters, the terms of the SPW services (a programme may read
+  them and names the source) and the permit notes (below). Open: the answer of Digitaal Vlaanderen on the point clouds.
 
 ## Maps across a region border (ADR 0284, checked 2026-12-24)
 
@@ -129,6 +120,6 @@ and ignores a CQL filter; ArcGIS takes `geometry=minx,miny,maxx,maxy&inSR=4326&f
   49 sites in a test box), `FAUNE_FLORE/CONSNAT/MapServer` (1 forest reserves, 2 State reserves, 3 approved reserves, 5
   natural parks, 6 Ramsar; `NOM`), `AMENAGEMENT_TERRITOIRE/BC_PAT/MapServer` (0 monuments, 1 sites, 2 ensembles, 3
   archaeological sites, 4 protection zones; `LIENDOC`). Forest of public owners: `FAUNE_FLORE/LIMITES_DNF/MapServer/0`
-  (not read). The terms: `LicServicesSPW.pdf` (not read in full; its download failed); the nature data forbid passing
-  them on through a web service and allow static media.
+  (not read). The terms (ADR 0286): `LicServicesSPW` does not forbid reading by a programme; `DataSPW-CGU` forbids passing
+  the data on through a web service, which does not cover a static file such as the notes.
 - The notes name no owner of forest: no region has an open layer of private forest.

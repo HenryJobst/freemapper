@@ -3,8 +3,8 @@
 [English version](en.md) · [Glossar](../glossary.md) · [README](../../README.md)
 
 Dieses Handbuch ist für Kartierer und Übungsleiter gedacht, die eine Orientierungslaufkarte erstellen
-wollen, ohne sich mit Geodaten oder der Kommandozeile zu beschäftigen. Es gilt für alle fünfzehn Bundesländer, die
-freemapper kennt; was es je Bundesland gibt, steht in [Kapitel 13](#13-regionen-und-grenzgebiete). Lesbarer ist es auf
+wollen, ohne sich mit Geodaten oder der Kommandozeile zu beschäftigen. Es gilt für die 15 nutzbaren Bundesländer, für Thüringen
+als Vorschau und für die weiteren Länder; was es wo gibt, steht in [Kapitel 13](#13-regionen-und-grenzgebiete). Lesbarer ist es auf
 der Website: <https://freemapper.de/handbuch/freemapper/>.
 
 ## Inhalt
@@ -35,11 +35,11 @@ Schulhofkarte (1:1000), Sprintkarte (1:500 bis 1:8000, üblich 1:3000, 1:4000 un
 Gebäude und Flächennutzung aus dem Liegenschaftskataster (ALKIS). Dazu kommen Daten aus
 OpenStreetMap (OSM).
 
-- **Fertig gezeichnet** wird nur, was verlässlich ist: Gebäude, Gewässer aus dem Kataster, auf
-  Sprint- und Schulhofkarten auch befestigte Flächen (Straßen, Plätze) und Wege mit bekannter Oberfläche.
-- **Als Vorlage** kommt alles, was Sie selbst beurteilen müssen: Luftbild, Höhenschummerung, Hangneigung,
-  lokales Relief, Höhe über Grund (nDOM), Höhenlinien, Kuppen und Böschungen aus dem Gelände, Zäune, Hecken, Bänke, Spielgeräte, Sperrgebiete, Teiche, Bäche,
-  Brunnen und Brücken.
+- **Auf der Karte** stehen im Standardprofil `balanced` Gebäude, Gewässer, Straßen, Wege, Höhenlinien, Mauern,
+  Zäune, Hecken, Bäume, Treppen und Böschungen aus Kataster, Registern und OpenStreetMap.
+- **Als Vorlage oder Kandidat** kommt, was Sie selbst beurteilen müssen: Luftbild, Höhenschummerung, Hangneigung,
+  lokales Relief, Höhe über Grund (nDOM), Kuppen, Böschungen und Felswände aus dem Geländemodell, Vegetation aus
+  Laserdaten, Bänke, Spielgeräte und die meisten Sperrgebiete.
 - Gezeichnet und im Gelände geprüft wird weiterhin von Ihnen, in **OpenOrienteering Mapper (OOM)** oder
   **OCAD**.
 
@@ -53,16 +53,17 @@ Auf Wunsch erzeugt freemapper zusätzlich die **druckfertige Karte als PDF**, ei
 - Internet für das erste Laden.
 - Freien Speicherplatz:
   - Beim ersten Mal lädt freemapper den OSM-Auszug des Bundeslandes, für Brandenburg und Berlin etwa 300 MB,
-    für Sachsen etwa 270 MB, für Sachsen-Anhalt etwa 180 MB, für Hamburg etwa 55 MB, für Hessen etwa 350 MB, für Schleswig-Holstein etwa 160 MB (ohne Hamburg), für Mecklenburg-Vorpommern etwa 130 MB, für Niedersachsen etwa 510 MB (mit Bremen), für Rheinland-Pfalz etwa 275 MB, für das Saarland etwa 55 MB, für Bremen etwa 20 MB. In Nordrhein-Westfalen und Baden-Württemberg sind es die Auszüge der Regierungsbezirke mit je 130 bis 225 MB, bei einem Gebiet an einer Bezirksgrenze zwei davon. Der Auszug wird für
+    für Sachsen etwa 270 MB, für Sachsen-Anhalt etwa 180 MB, für Hamburg etwa 55 MB, für Hessen etwa 350 MB, für Schleswig-Holstein etwa 160 MB (ohne Hamburg), für Mecklenburg-Vorpommern etwa 130 MB, für Niedersachsen etwa 510 MB (mit Bremen), für Rheinland-Pfalz etwa 275 MB, für das Saarland etwa 55 MB, für Bremen etwa 20 MB. In Nordrhein-Westfalen, Baden-Württemberg und Bayern sind es die Auszüge der Regierungsbezirke mit je 80 bis 250 MB, bei einem Gebiet an einer Bezirksgrenze zwei davon; für Thüringen etwa 160 MB. Die Größen anderer Länder stehen in Kapitel 13. Der Auszug wird für
     alle Projekte wiederverwendet.
-  - Dazu kommen je Karte meist 10–100 MB.
+  - Dazu kommen je Karte meist 10–100 MB. Wo es Laserpunktwolken gibt, sind es etwa 5 bis 600 MB je km² mehr;
+    `--content-set vegetation=off` lässt sie weg.
   - Vor jedem Laden prüft freemapper den freien Platz im Zwischenspeicher und im Projektordner. Liegen
     beide auf verschiedenen Laufwerken, prüft es jedes für sich. Auf jedem Laufwerk lässt es 1 GB frei.
     Reicht der Platz nicht für alles, lässt freemapper das Oberflächenmodell (die nDOM-Vorlage) aus und,
     wenn schon ein älterer OSM-Auszug da ist, auch dessen Aktualisierung. Für jeden ausgelassenen Teil
     warnt es. Kartendaten, Geländemodell und Luftbild braucht jede Karte. Passen sie nicht, bricht
     freemapper ab, bevor es etwas lädt.
-- Ein Gebiet in **Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg, Bremen oder Bayern**. Thüringen ist eine Vorschau ohne Gelände: Kataster und Luftbild laufen, doch der Server des Landes für die Höhendaten zeigt nur eine Wartungsseite. Die Karte hat deshalb keine Höhenlinien, keine Schummerung, keine Hangneigung und keine Geländekandidaten, die Randangaben nennen keine Äquidistanz, und ein Lauf sagt das einmal; eine Waldkarte ist dort nicht möglich (ADR 0226, 0227). Schweden ist nutzbar: Geländemodell, Laserpunktwolken, Luftbild und Gebäude der Lantmäteriet, mit einem kostenlosen Geotorget-Konto ([Schweden](#schweden)). Die Schweiz ist nutzbar: Geländemodell, Oberflächenmodell und Luftbild der swisstopo, ohne Schlüssel ([Schweiz](#schweiz)). Österreich ist nutzbar: Geländemodell und Oberflächenmodell des BEV, ohne Schlüssel, und das Luftbild von basemap.at ([Österreich](#österreich)). Frankreich ist nutzbar: Gelände, Luftbild, Gebäude und Landnutzung vom IGN, ohne Schlüssel ([Frankreich](#frankreich)). Spanien ist nutzbar: Geländemodell (5 m) und Luftbild vom IGN und Gebäude aus den Katastern, ohne Schlüssel ([Spanien](#spanien)). Portugal ist nutzbar: Luftbild und Landbedeckung der DGT ohne Konto, das 2-m-Geländemodell laden Sie nach einer kostenlosen Anmeldung selbst herunter ([Portugal](#portugal)). Die Niederlande sind nutzbar: Gelände- und Oberflächenmodell, Luftbild, Gebäude und Landnutzung von PDOK, ohne Schlüssel ([Niederlande](#niederlande)). Belgien ist nutzbar: Flandern und Brüssel aus eigenen offenen Diensten, Wallonien mit einem Geländemodell, das du selbst herunterlädst ([Belgien](#belgien)). Polen ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit dem Kataster EGiB, Orthofoto und Gelände von GUGiK, und das Gebiet muss ganz in Polen liegen. Gebäude und Landnutzung kommen in Polen aus dem Kataster EGiB; wo er nichts liefert (Gemeinden ohne Katasterdienst, Städte mit leeren Nutzungsklassen), füllt BDOT10k auf, wofür das GML-Archiv des Powiats (7 bis 89 MB) in den Cache geladen wird. Eine Waldkarte in Polen übernimmt außerdem die Straßen und Wege aus BDOT10k als Kandidaten, wo OpenStreetMap im Umkreis von 10 m keinen hat; dafür liest freemapper nur zwei Dateien des Archivs (etwa 2 MB). Tschechien ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit Gelände-, Oberflächenmodell und Luftbild des ČÚZK, den Gebäuden aus dem Register RÚIAN und der Landnutzung aus ZABAGED; das Gebiet muss ganz in Tschechien liegen, und der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen. Alle Dienste sind offen unter CC BY 4.0 und brauchen keinen Schlüssel. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein interpolierter Erdboden ist; die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die Hinweise zu Genehmigungen kommen von AOPK, RÚIAN und NPÚ (ADR 0201).
+- Ein Gebiet in **Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg, Bremen oder Bayern**. Thüringen ist eine Vorschau ohne Gelände: Kataster und Luftbild laufen, doch der Server des Landes für die Höhendaten zeigt nur eine Wartungsseite. Die Karte hat deshalb keine Höhenlinien, keine Schummerung, keine Hangneigung und keine Geländekandidaten, die Randangaben nennen keine Äquidistanz, und ein Lauf sagt das einmal; eine Waldkarte ist dort nicht möglich (ADR 0226, 0227). Schweden ist nutzbar: Geländemodell, Laserpunktwolken, Luftbild und Gebäude der Lantmäteriet, mit einem kostenlosen Geotorget-Konto ([Schweden](#schweden)). Die Schweiz ist nutzbar: Geländemodell, Oberflächenmodell und Luftbild der swisstopo, ohne Schlüssel ([Schweiz](#schweiz)). Österreich ist nutzbar: Geländemodell und Oberflächenmodell des BEV, ohne Schlüssel, und das Luftbild von basemap.at ([Österreich](#österreich)). Frankreich ist nutzbar: Gelände, Luftbild, Gebäude und Landnutzung vom IGN, ohne Schlüssel ([Frankreich](#frankreich)). Spanien ist nutzbar: Geländemodell (5 m, mit selbst geladenen Dateien 2 m) und Luftbild vom IGN und Gebäude aus den Katastern, ohne Schlüssel ([Spanien](#spanien)). Portugal ist nutzbar: Luftbild und Landbedeckung der DGT ohne Konto, das 2-m-Geländemodell laden Sie nach einer kostenlosen Anmeldung selbst herunter ([Portugal](#portugal)). Die Niederlande sind nutzbar: Gelände- und Oberflächenmodell, Luftbild, Gebäude und Landnutzung von PDOK, ohne Schlüssel ([Niederlande](#niederlande)). Belgien ist nutzbar: Flandern und Brüssel aus eigenen offenen Diensten, Wallonien mit einem Geländemodell, das Sie selbst herunterladen ([Belgien](#belgien)). Dänemark und Finnland sind nutzbar, jeweils mit einem kostenlosen API-Schlüssel ([Dänemark](#dänemark), [Finnland](#finnland)). Norwegen, Großbritannien und Nordirland sind ohne Luftbild nutzbar ([Norwegen](#norwegen), [Großbritannien](#großbritannien), [Nordirland](#nordirland)). Polen ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit dem Kataster EGiB, Orthofoto und Gelände von GUGiK, und das Gebiet muss ganz in Polen liegen. Gebäude und Landnutzung kommen in Polen aus dem Kataster EGiB; wo er nichts liefert (Gemeinden ohne Katasterdienst, Städte mit leeren Nutzungsklassen), füllt BDOT10k auf, wofür das GML-Archiv des Powiats (7 bis 89 MB) in den Cache geladen wird. Eine Waldkarte in Polen übernimmt außerdem die Straßen und Wege aus BDOT10k als Kandidaten, wo OpenStreetMap im Umkreis von 10 m keinen hat; dafür liest freemapper nur zwei Dateien des Archivs (etwa 2 MB). Tschechien ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit Gelände-, Oberflächenmodell und Luftbild des ČÚZK, den Gebäuden aus dem Register RÚIAN und der Landnutzung aus ZABAGED; das Gebiet muss ganz in Tschechien liegen, und der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen. Alle Dienste sind offen unter CC BY 4.0 und brauchen keinen Schlüssel. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein interpolierter Erdboden ist; die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die Hinweise zu Genehmigungen kommen von AOPK, RÚIAN und NPÚ (ADR 0201).
 - Optional einen KI-Assistenten, z. B. Claude. Dann müssen Sie keine Befehle tippen.
 
 ## 3. Installation
@@ -74,7 +75,7 @@ freemapper ist ein einzelnes Programm ohne Installer.
    - **Windows:** `freemapper-…-windows-x86_64.zip`
    - **Mac mit Apple-Chip** (M1 und neuer): `freemapper-…-macos-arm64.tar.gz`
    - **Mac mit Intel-Prozessor:** `freemapper-…-macos-x86_64.tar.gz`
-   - **Linux:** `freemapper-…-linux-x86_64.tar.gz`
+   - **Linux:** `freemapper-…-linux-x86_64.tar.gz` (ARM-Rechner: `linux-arm64`)
 
    Die `.gz`-Dateien und `freemapper-update.json` auf der Seite sind für `freemapper update`; Sie brauchen sie nicht.
 2. Entpacken Sie das Archiv mit einem Doppelklick. Legen Sie den Ordner an einen festen Ort,
@@ -287,7 +288,8 @@ Windows die PowerShell, im Ordner mit freemapper.
    ./freemapper select kreuzgymnasium
    ```
 
-   Unter Windows: `.\freemapper.exe select kreuzgymnasium`.
+   Unter Windows: `.\freemapper.exe select kreuzgymnasium`. `gui` statt `select` macht dasselbe im
+   Programmfenster (Kapitel 6).
 2. Alles laden, berechnen und die Karte schreiben:
 
    ```sh
@@ -503,7 +505,7 @@ die beiden Optionen schon an. Es gibt `--ocad`, `--pdf`, `--pdf-candidates`, `--
 `open_area_selector` übergeben. „Hinweise zu Genehmigungen“ wählt nur der KI-Assistent vor (`permits`);
 `select` hat dafür keinen Schalter. „Vorhandene Karte ersetzen“ hat keine Voreinstellung.
 
-Die Seite spricht Deutsch oder Englisch: in der Sprache des Programms (Kapitel 15), sonst in der des Browsers. Sie ruft keine Adresse außerhalb Ihres
+Die Seite spricht alle Sprachen des Programms (Kapitel 15): die gewählte, sonst die des Browsers, sonst Englisch. Sie ruft keine Adresse außerhalb Ihres
 Rechners auf, außer den Kartenkacheln im Hintergrund (über den lokalen Server) und den Luftbild-Diensten,
 wenn Sie sie einschalten.
 
@@ -738,7 +740,8 @@ hinausreicht, bekommt es an dieser Kante keine Uferlinie; Inseln behalten ihre. 
 schmaler als 2 m sind, kommen nur in die Kandidaten. Die Höhenlinien enden am Ufer dieses Gewässers, in den
 Kandidaten, im Prüfausdruck und auf der Trainingskarte.
 
-Aus OSM kommen weitere Kandidaten:
+Aus OSM kommen weitere Objekte; ob sie auf der Karte stehen oder Kandidaten bleiben, bestimmt das
+Inhaltsprofil (Kapitel 8):
 
 - Teiche, Becken, Schwimmbecken im Freien und Brunnenbecken als Fläche (301). Liegt eine solche Fläche mindestens zur
   Hälfte im Gewässer aus dem Kataster, lässt freemapper sie weg, auch einen See mit Inseln.
@@ -755,7 +758,7 @@ Karte bekommt diese Flächen erst mit `run --force`.
 
 Meer, das nicht im Kataster steht, bleibt weiß. freemapper liest die Küstenlinie aus OSM nicht.
 
-**OSM-Daten auf Sprintkarten.** Neben dem Wasser liefert OSM diese Kandidaten (Regeln in
+**OSM-Daten auf Sprintkarten.** Neben dem Wasser liefert OSM diese Objekte (das Inhaltsprofil bestimmt, welche davon auf die Karte kommen; Regeln in
 `assets/rules/osm-candidates.toml`; bestehende Karten bekommen sie mit `run --force`):
 
 - Durchgänge durch Gebäude und Arkaden (`tunnel=building_passage`, `covered=yes`) als Streifen entlang des
@@ -829,7 +832,8 @@ Namensnennung. Lassen Sie die Namensnennung auf der gedruckten Karte stehen (Kap
 gehören zur Karte und liegen im Kartenteil „default part“. Unterbrechen Sie sie in OOM, wo sie kleine Objekte
 verdecken, etwa Steine, Wegenden oder Mauerecken.
 
-Wie das Ergebnis aussieht, zeigen die Beispielprojekte im Repository, eines je Bundesland:
+Wie das Ergebnis aussieht, zeigen die Beispielprojekte im Repository, eine Sprint- und eine Waldkarte je Bundesland
+und Beispiele aus anderen Ländern:
 [`examples/`](https://github.com/HenryJobst/freemapper/blob/main/examples/README.md). Dort liegen OOM-Karte, OCAD-Ausgangsstand, Trainingskarte und Prüfausdruck; die Vorschaubilder zeigen die Trainingskarte.
 
 ### Waldkarten
@@ -855,8 +859,8 @@ freemapper run dammheide --training
   auch wenn ALKIS die Fläche als Park oder Erholungsfläche führt.
 - **Grün** gibt es nur, wo OSM es angibt: Gebüsch (`natural=scrub`) wird Kandidat 406, dichtes Gebüsch 408.
   Wiesen und Grasland werden Kandidaten 401, Heide und Lichtungen 403. Aus dem nDOM leitet freemapper kein Grün
-  ab. Die Vegetation aus Laserpunktwolken (Gruppe `vegetation`) können Sie wie bei Sprintkarten einschalten; in
-  Berlin wurde ohne Laub beflogen, dort findet sie wenig.
+  ab. Die Vegetation aus Laserpunktwolken (Gruppe `vegetation`) kommt wie bei Sprintkarten als Kandidat, `--content-set vegetation=off`
+  schaltet sie ab; in Berlin wurde ohne Laub beflogen, dort findet sie wenig.
 - **Höhenlinien** liegen alle 5 m, in flachem Gelände alle 2,5 m und in steilem alle 10 m. Flach ist ein Gebiet,
   wenn zwischen dem 5. und dem 95. Perzentil seiner Geländehöhen weniger als 15 m liegen. Steil ist es, wenn
   Linien im Abstand von 5 m auf mehr als einem Zehntel der Fläche enger als 0,35 mm auf der Karte lägen (vergrößert
@@ -894,13 +898,13 @@ Für ein schnelles Training nehmen Sie die Trainingskarte (`--training`, Kapitel
 
 ### MTBO-Karten
 
-Wähle beim Anlegen eines Projekts in der Browser- oder Desktop-App unter **Sportart** MTBO. Den
-**Kartentyp** wählst du unabhängig davon. Auf der Kommandozeile geht das zum Beispiel mit
+Wählen Sie beim Anlegen eines Projekts in der Browser- oder Desktop-App unter **Sportart** MTBO. Den
+**Kartentyp** wählen Sie unabhängig davon. Auf der Kommandozeile geht das zum Beispiel mit
 `freemapper init karte --geojson gebiet.geojson --kind schoolyard --sport mtbo`. In MCP heißt
 das Feld `sport`. Der Kartentyp bestimmt den Maßstabsbereich und die Geländeverarbeitung.
 MTBO braucht ein Geländemodell.
 
-Den vorgeschlagenen Maßstab je Kombination setzt du über eine Umgebungsvariable
+Den vorgeschlagenen Maßstab je Kombination setzen Sie über eine Umgebungsvariable
 `FREEMAPPER_DEFAULT_SCALE_<SPORT>_<KIND>`. Zum Beispiel setzt
 `FREEMAPPER_DEFAULT_SCALE_MTBO_FOREST=10000` den Standard für MTBO-Waldkarten auf 1:10000.
 Für Fuß-OL lautet der Sportname `FOOT`. Die Einstellung gilt für neue Projekte in CLI, MCP und
@@ -910,8 +914,8 @@ ignoriert. Beim Schulhof ist 1:1000 fest vorgegeben.
 Die Vorschau zeichnet die acht Fahrklassen 815–822 nach ISMTBOM 2022 Revision 4. Die angegebene Breite
 oder die OSM-Wegeklasse entscheidet, ob ein Weg breit oder schmal gezeichnet wird. Für die Geschwindigkeit
 zählt die langsamste Einstufung aus `mtb:scale`, `tracktype`, `surface` und `smoothness`. Geeignete
-befestigte Straßen mit bekanntem Belag erhalten 502. Wege mit Zugangsbeschränkungen, Einbahnregelungen
-oder unzureichenden Daten landen samt Quell-Tags in `templates/candidates-paths.omap`. Beim allgemeinen
+befestigte Straßen mit bekanntem Belag erhalten 502. Wege ohne offene Fahrtrichtung
+oder mit unzureichenden Daten landen samt Quell-Tags in `templates/candidates-paths.omap`. Beim allgemeinen
 Zugang hat `bicycle` Vorrang vor `vehicle` und `access`. Ein Weg, der in mindestens einer Richtung
 befahrbar ist, wird mit seiner Fahrklasse gezeichnet: Einbahnregelungen, `:forward`/`:backward` und
 Fahrspurlisten sperren nur die andere Richtung, eine Bedingung (`no @ (wet)`) bleibt in den Tags des
@@ -920,7 +924,7 @@ Objekts. Ein Einbahnweg trägt die Notiz `mtbo-access=one direction only, along 
 Richtung, ein nicht lesbarer Wert oder eine Bedingung ohne Regel bleibt zur Prüfung. Der Kartenhintergrund
 verwendet die Symbole des gewählten Kartentyps. Der Symbolsatz enthält außerdem 502.1 (unbefestigte Straße),
 823 (Wegende), 717 bis 719 (Hindernis, Verbotene Stelle, Gefährliche Stelle, violett), 824 bis 826 (Flächen mit erlaubter Fahrt abseits der Wege) und 827 bis 830 (schmale
-Schneisen), die du in Mapper selbst setzt; der Kartenbau zeichnet sie nicht. Den Einbahn-Pfeil 841 setzt der
+Schneisen), die Sie in Mapper selbst setzen; der Kartenbau zeichnet sie nicht. Den Einbahn-Pfeil 841 setzt der
 Kartenbau an Einbahnwegen. Die braunen Punktsymbole (109 bis 112, 113.1, 113.6 und 115) tragen eine weiße
 Maske von 0,1 mm, die die ISMTBOM unter ihnen auf den Flächen 824 und 826 verlangt; auf Weiß, Gelb und Grün
 sieht man sie nicht.
@@ -928,13 +932,14 @@ sieht man sie nicht.
 Wege mit einem OSM-Hindernisknoten wie einer Schranke, einer Umlaufsperre oder einem Poller mit
 Fahrradzutrittsverbot kommen ebenfalls zu den Wegekandidaten. Dort stehen die Knoten-ID und die
 relevanten Tags am Weg.
-Lade die Daten mit `fetch` neu, um diese Angaben in einem älteren Projekt zu ergänzen.
+Laden Sie die Daten mit `fetch` neu, um diese Angaben in einem älteren Projekt zu ergänzen.
 
 `--training` lässt diese Prüfwege und isolierte gestrichelte Wege unter der Mindestlänge weg. Der Export
 meldet zu kurze gestrichelte Abschnitte, die in der Karte erhalten bleiben, sowie zu enge Abstände
-im Wegenetz und zwischen Gebäuden. Prüfe Zugang, Fahrgeschwindigkeit, Anschlüsse und
-die Erlaubnis zum Fahren abseits von Wegen im Gelände, bevor du die Karte zum Training nutzt. Das
-[synthetische Beispiel](../../examples/mtbo-preview/README.md) zeigt die Ausgabe.
+im Wegenetz und zwischen Gebäuden. Prüfen Sie Zugang, Fahrgeschwindigkeit, Anschlüsse und
+die Erlaubnis zum Fahren abseits von Wegen im Gelände, bevor Sie die Karte zum Training nutzen. Das
+[synthetische Beispiel](../../examples/mtbo-preview/README.md) zeigt die Ausgabe, ein Beispiel mit echten Daten sind die
+[Rauener Berge](../../examples/mtbo-rauener-berge/).
 
 ## 8. Was die Vorlagen zeigen
 
@@ -949,7 +954,7 @@ Quelle: GeoSN, dl-de/by-2-0, Daten geändert.
 | **Hangneigung:** je dunkler, desto steiler. Hilft bei Böschungen und Treppen. | [![Hangneigung](images/slope-thumb.webp)](images/slope.jpg) |
 | **Lokales Relief:** das Gelände minus sein geglättetes Mittel (über etwa 5 m auf Sprintkarten, 3 m auf Schulhofkarten, 8 m auf Waldkarten). Hell ist höher als die Umgebung, dunkel tiefer; das allgemeine Gefälle ist weg. Zeigt Hügel, Mulden, Böschungen und Gräben, die die Schummerung am Hang verschluckt. | – |
 
-Dazu kommen die **Höhenlinien** im Kandidaten-Layer Gelände: auf Schulhofkarten alle 1 m, auf Sprintkarten
+Dazu kommen die **Höhenlinien**, im Standardprofil auf der Karte, mit `safe` im Kandidaten-Layer Gelände: auf Schulhofkarten alle 1 m, auf Sprintkarten
 alle 2 m, auf Waldkarten alle 5 m, in flachem Gelände alle 2,5 m oder in steilem alle 10 m ([Waldkarten](#waldkarten)), jede fünfte als
 Zählkurve. Sie sind aus dem Geländemodell berechnet und geglättet. Für die
 Karte sind sie ein Entwurf, kein fertiges Ergebnis.
@@ -965,7 +970,8 @@ Aus dem Geländemodell kommen weitere Kandidaten, die die Höhenlinien nicht zei
   freemapper sie als Block (204), ab 2 m als großen Block (205), ohne Drehung. Die Höhe wird bei 6 m abgeschnitten.
   Das Gelände einer Felsenstadt wie Adršpach (520 von 522 Kuppen im Fels, die meisten über 4 m) wird so zu einem
   Feld aus schwarzen Punkten, wie echte Karten es zeigen. Eine Felsfläche, die OpenStreetMap nicht hat, bleibt
-  bei braunen Kuppen.   Stehen drei oder mehr Blöcke so dicht, dass ihre Symbole die Mindestlücke von 0,15 mm unterschreiten (0,55 mm von
+  bei braunen Kuppen.
+  Stehen drei oder mehr Blöcke so dicht, dass ihre Symbole die Mindestlücke von 0,15 mm unterschreiten (0,55 mm von
   Mitte zu Mitte, bei 1:10 000 also 5,5 m), werden sie zu einem Blockhaufen (207) in ihrer Mitte zusammengefasst. Mit dem Geländemodell von heute passiert das
   fast nie: Die Kuppen stehen mindestens 5,4 m auseinander.
 - **Felswandflächen** (206): Ein zusammenhängender Fleck, der mindestens 70° steil ist, zeichnet freemapper als
@@ -1002,8 +1008,9 @@ Geländemodell hat einen Höhenwert je Meter. Mauern, die schmaler als etwa eine
 und Straßendämme erscheinen als Böschung. Prüfen Sie jeden Kandidaten im Gelände. Eine Böschung kann sich als
 Mauer herausstellen, eine Felswand als Treppe. Alles aus dem Geländemodell gehört zur Gruppe `landforms`
 (siehe unten), auch Böschungen, Felswände und Stützmauern: Mit `full` oder `--content-set landforms=map`
-kommen sie direkt auf die Karte. `slopes=map` holt nur die Böschungen aus ALKIS und OpenStreetMap, in Bayern
-auch die Wälle, Felsen und Höhleneingänge aus dem Landschaftsmodell.
+kommen sie direkt auf die Karte. `slopes=map` holt nur die Böschungen aus ALKIS und OpenStreetMap und, wo freemapper das Landschaftsmodell liest
+(Bayern, Hessen, Mecklenburg-Vorpommern, Rheinland-Pfalz, Sachsen-Anhalt und Schleswig-Holstein), auch dessen Wälle,
+Felsen und Höhleneingänge.
 
 **Steilheitsschwelle.** Ab welcher Hangneigung ein Stück Gelände als steil gilt, wenn freemapper nach Böschungen und
 Felswänden sucht, ist einstellbar: `--steep-slope <Grad>` bei `init`, `derive` oder `run`, auf der Gebietsseite im Feld
@@ -1032,9 +1039,9 @@ sie bei jeder Schwelle.
 
 ### Vegetation aus Laserpunktwolken
 
-In Brandenburg, Berlin, Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland, in Bayern und in Frankreich ([Frankreich](#frankreich)) kann freemapper die
-Vegetation aus den klassifizierten Laserpunktwolken der LGB, des Geoportals Berlin, von Geobasis NRW, vom LVermGeo
-RP, vom LVGL, der Bayerischen Vermessungsverwaltung bzw. vom IGN ableiten:
+In Brandenburg, Berlin, Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland, in Bayern, in Frankreich, Schweden, der
+Schweiz, den Niederlanden, Finnland und, mit `FREEMAPPER_BE_LIDAR=1`, in Flandern kann freemapper die Vegetation aus
+den klassifizierten Laserpunktwolken der Vermessungsämter ableiten:
 offenes Gelände (401), gut belaufbaren Wald (405), die Grünabstufungen 406, 408 und 410 sowie Unterwuchs (407,
 409). Gemessen wird, wie viele Laserpunkte in jeder 3-m-Zelle in Bodennähe ankommen und wie viele in den
 Höhen hängen bleiben, die einen Läufer bremsen. Das zeigt mehr als das nDOM, das nur die Kronen sieht. Die
@@ -1147,17 +1154,18 @@ freemapper spart das Zeichnen der Grundlage, nicht den Gang ins Gelände. Prüfe
 - **Befestigte Flächen** (Sprint): In Sachsen enthalten Straßenflächen auch Grün- und Baumstreifen am Rand.
   In Berlin schneidet freemapper die vermessenen Grünstreifen aus (Kapitel 13); Baumscheiben und Grün, das
   die Straßenbefahrung nicht kennt, bleiben darin. In beiden Bundesländern sind Plätze nur Kandidaten.
-- **Überdachungen und Durchfahrten:** In jedem Bundesland außer Sachsen und Sachsen-Anhalt sind Überdachungen und
-  Carports aus ALKIS Kartenobjekte (522), Durchfahrten und Arkaden Kandidaten (Kapitel 13). Gibt es die
+- **Überdachungen und Durchfahrten:** In jedem Bundesland außer Sachsen, Sachsen-Anhalt und Baden-Württemberg sind
+  Überdachungen und Carports aus ALKIS Kartenobjekte (522), im Standardprofil auch Durchfahrten und Arkaden (Kapitel 13). Gibt es die
   Überdachungen noch? Ist eine Durchfahrt offen, oder hat sie ein Tor?
 - **Zäune, Mauern, Hecken:** Sie stammen aus OSM und dem nDOM, in Berlin auch aus ALKIS und der
-  Straßenbefahrung, in Brandenburg und Bremen auch aus dem vollständigen ALKIS. Sind sie passierbar? Gibt es Tore?
+  Straßenbefahrung, in Brandenburg, Bremen, Hessen, Mecklenburg-Vorpommern, Niedersachsen und Nordrhein-Westfalen
+  auch aus dem vollständigen ALKIS. Sind sie passierbar? Gibt es Tore?
 - **Sperrgebiete:** Privatgrundstücke, Kleingärten, Bahngelände, auf Schulhofkarten alles außerhalb des
   Schulgeländes.
 - **Berlin** (Kapitel 13):
   - Überdachungen und Carports aus ALKIS sind Kartenobjekte (522). Gibt es sie noch? Wo eine Überdachung an
     ein Gebäude stößt, schneidet freemapper sie an der Wand ab. Dabei können schmale Reste bleiben.
-  - Durchfahrten und Arkaden sind nur Kandidaten. Ist der Durchgang offen, oder hat er ein Tor?
+  - Durchfahrten und Arkaden stehen im Standardprofil auf der Karte, mit `safe` nur in den Kandidaten. Ist der Durchgang offen, oder hat er ein Tor?
   - Treppen: Die Laufrichtung kommt aus dem Geländemodell. Steigt eine Treppe darin um weniger als 0,3 m,
     rät freemapper. Liegt sie an einem Gebäude oder Denkmal, führt sie darauf zu, sonst läuft sie über ihre
     kurze Seite. Solche Treppen tragen den Tag `freemapper:direction=guessed`. Prüfen Sie sie zuerst. Kurze
@@ -1193,7 +1201,7 @@ freemapper spart das Zeichnen der Grundlage, nicht den Gang ins Gelände. Prüfe
     Lücke im Kataster. Prüfen Sie im Luftbild, ob dort Land ist.
   - Gewässer aus dem Kataster sind immer unpassierbar (301), denn das Kataster kennt keine Tiefe.
     Flaches Wasser, das man durchqueren kann, wird passierbares Gewässer (302).
-  - Gewässer aus OSM sind nur Kandidaten. Gibt es den Teich und den Brunnen noch? Führt der Graben
+  - Gewässer aus OSM stehen im Standardprofil auf der Karte, mit `safe` nur in den Kandidaten. Gibt es den Teich und den Brunnen noch? Führt der Graben
     Wasser?
 - **Brandenburg** (Kapitel 13):
   - Das vollständige ALKIS führt eine Mauer oft als ihre zwei Kanten (`Mauerkante, links` und `Mauerkante,
@@ -1482,9 +1490,8 @@ brauchen Sie weiter, und fragen müssen Sie auch.
 
 ### Hinweise erstellen
 
-Die Hinweise entstehen nur auf Ihren Wunsch, und nur dann fragt freemapper das BfN und das BKG, für ein
-Kartengebiet in Berlin auch das Geoportal Berlin, in Hamburg das Geoportal Hamburg, in Brandenburg und
-Nordrhein-Westfalen die Forstverwaltung.
+Die Hinweise entstehen nur auf Ihren Wunsch, und nur dann fragt freemapper das BfN und das BKG und die offenen Dienste
+des Bundeslands, in anderen Ländern stattdessen die Dienste des Landes.
 
 - Im Terminal, nachdem die Karte einmal geladen wurde:
 
@@ -1498,8 +1505,8 @@ Nordrhein-Westfalen die Forstverwaltung.
 - Dem KI-Assistenten sagen Sie zum Beispiel: „Erstelle für das Projekt auch die Hinweise zu Genehmigungen.“
   Er zeigt Ihnen den Text, sobald er fertig ist.
 
-`permits` fragt die beiden Dienste des Bundes, in Berlin auch das Geoportal Berlin, in Hamburg das Geoportal
-Hamburg, in Brandenburg den Landesbetrieb Forst, und liest den OSM-Auszug, der schon im Zwischenspeicher liegt. In Nordrhein-Westfalen lädt
+`permits` fragt in Deutschland die beiden Dienste des Bundes und die offenen Dienste des Bundeslands (Tabelle unter
+„Datenquellen und Lizenzen“), im Ausland die Dienste des Landes, und liest den OSM-Auszug, der schon im Zwischenspeicher liegt. In Nordrhein-Westfalen lädt
 es drei Dateien für das ganze Bundesland, zwei von Wald und Holz NRW und die Wasserschutzgebiete, zusammen etwa
 32 MB; in Brandenburg die Wasserschutzgebiete des LfU, etwa 4 MB. Diese Dateien hebt freemapper im
 Zwischenspeicher auf (Ordner `permits`) und lädt sie nur neu, wenn der Server eine neuere hat. Ist der Server
@@ -1552,8 +1559,8 @@ Am Anfang steht der Hinweis, dass es keine Rechtsauskunft ist. Dann folgen diese
   zuständig (siehe den Hinweis zum Ordnungsamt).
 - In Berlin folgen nach „Verwaltung“ bis zu fünf Abschnitte aus dem Geoportal Berlin (siehe unten, „Berlin“).
 - In Hamburg folgen bis zu fünf Abschnitte aus dem Geoportal Hamburg (siehe unten, „Hamburg“).
-- In Brandenburg, Berlin, Hamburg und Nordrhein-Westfalen folgt „Forstverwaltung“, in Nordrhein-Westfalen auch
-  „Staatswald“ (siehe unten, „Forstverwaltung“).
+- In Brandenburg, Berlin, Hamburg, Nordrhein-Westfalen, im Saarland, in Sachsen und in Schleswig-Holstein folgt
+  „Forstverwaltung“, in Nordrhein-Westfalen und Schleswig-Holstein auch „Staatswald“ (siehe unten, „Forstverwaltung“).
 - „Hinweise“ sagt, wen ein Fund meist betrifft, zum Beispiel: „Schutzgebiete betreffen die untere
   Naturschutzbehörde (meist der Landkreis Märkisch-Oderland).“ oder „Im Naturschutzgebiet gilt meist ein
   Wegegebot.“ Die Hinweise nennen die Art der Stelle und die Einheit, nie eine Person oder eine Adresse.
@@ -1686,13 +1693,14 @@ und gesperrte Waldflächen bekommen je einen Hinweis, wen man fragt oder was man
 ### Forstverwaltung
 
 Für eine Veranstaltung im Wald brauchen Sie die Zustimmung der Waldbesitzer. In mehreren Bundesländern ist eine
-organisierte Veranstaltung im Wald außerdem der Forstbehörde anzuzeigen oder von ihr zu genehmigen. Sechs
+organisierte Veranstaltung im Wald außerdem der Forstbehörde anzuzeigen oder von ihr zu genehmigen. Sieben
 Bundesländer veröffentlichen die Bereiche ihrer Forstdienststellen offen:
 
 | Bundesland | Dienststelle und Einheit | Quelle |
 |---|---|---|
 | Brandenburg | Oberförsterei und Revier des Landesbetriebs Forst Brandenburg | WFS des Landesbetriebs (`www.brandenburg-forst.de`) |
 | Berlin | Forstamt und Revier der Berliner Forsten | Geoportal Berlin (`gdi.berlin.de`) |
+| Hamburg | Revierförsterei | Geoportal Hamburg (`geodienste.hamburg.de`) |
 | Nordrhein-Westfalen | Regionalforstamt und Forstbetriebsbezirk des Landesbetriebs Wald und Holz NRW, dazu der Staatswald | zwei Dateien auf `www.opengeodata.nrw.de` |
 | Saarland | Revier des SaarForst Landesbetriebs (nur im Staatswald) | Geoportal Saarland (`geoportal.saarland.de`) |
 | Sachsen | Forstbezirk und Revier des Staatsbetriebs Sachsenforst (zuständig im Staatswald; für anderen Wald die untere Forstbehörde des Landkreises oder der kreisfreien Stadt) | zwei Kartendienste von Sachsenforst (`www.forsten.sachsen.de`), an Punkten abgefragt |
@@ -1785,8 +1793,8 @@ Zeilen stehen, wenn Sie `permits.md` weitergeben.
 An die Dienste des Bundes, an die Geoportale Berlin und Hamburg und an den Landesbetrieb Forst Brandenburg sendet
 freemapper nur das Rechteck um das Kartengebiet und seine feste Kennung (User-Agent). Von Wald und Holz NRW lädt
 es die Dateien für das ganze Bundesland und schneidet sie selbst zu; dorthin geht nur die Kennung. An Sachsenforst
-gehen statt des Rechtecks die abgefragten Punkte, an die BfG das Rechteck. Andere Server
-fragt es für die Hinweise nicht. Die Dienste eines Bundeslandes fragt es nur für ein Kartengebiet, das dort
+gehen statt des Rechtecks die abgefragten Punkte, an die BfG das Rechteck. Weitere Server fragt es nur, soweit
+die Tabelle oben sie nennt, außerhalb Deutschlands die im Abschnitt des Landes genannten. Die Dienste eines Bundeslandes fragt es nur für ein Kartengebiet, das dort
 liegt, und nur über die Hosts, die der Adapter dieses Bundeslandes nennt. `adapters
 allow-host` gilt für die Dienste des Bundes nicht.
 
@@ -1865,8 +1873,8 @@ wie in Deutschland.
 
 | Bundesland | Daten von | Besonderheiten |
 |---|---|---|
-| Brandenburg | LGB (auch das vollständige ALKIS), Landeshauptstadt Potsdam (Bäume) | Luftbild, Gelände und nDOM in 1-km-Kacheln; das nDOM ist ein Laser-nDOM mit 20 cm Auflösung; Überdachungen als Kartenobjekte; Zäune, Mauerkanten, Hecken, Denkmäler, Brunnen und Gräben als Kandidaten, auf Sprintkarten auch Böschungsoberkanten und Brücken; in Potsdam die Bäume der Stadtkarte (siehe unten) |
-| Berlin | LGB (Raster), Geoportal Berlin (ALKIS, Baumkataster, K5, Straßenbefahrung, Beleuchtung, Brunnen, Gebäudehöhen) | das nDOM wird aus dem Luftbild-Oberflächenmodell berechnet: etwas weicher, ohne dünne Objekte wie Laternen, dafür mit parkenden Autos; dazu Überdachungen als Kartenobjekte, Treppen, Mauern, Zäune, Hecken und Bäume als Kandidaten und die K5 als Vorlage; die vermessenen Grünstreifen sind aus den Straßenflächen ausgeschnitten, Bordsteine, Geländer, Möblierung, Laternen und Brunnen kommen als Kandidaten, Gebäude tragen ihre Grundrissaktualität (siehe unten) |
+| Brandenburg | LGB (auch das vollständige ALKIS), Landeshauptstadt Potsdam (Bäume) | Luftbild, Gelände und nDOM in 1-km-Kacheln; das nDOM ist ein Laser-nDOM mit 20 cm Auflösung; Überdachungen als Kartenobjekte; dazu Zäune, Mauerkanten, Hecken, Denkmäler, Brunnen und Gräben, auf Sprintkarten auch Böschungsoberkanten und Brücken (das Inhaltsprofil bestimmt, was davon auf die Karte kommt, Kapitel 8); in Potsdam die Bäume der Stadtkarte (siehe unten) |
+| Berlin | LGB (Raster), Geoportal Berlin (ALKIS, Baumkataster, K5, Straßenbefahrung, Beleuchtung, Brunnen, Gebäudehöhen) | das nDOM wird aus dem Luftbild-Oberflächenmodell berechnet: etwas weicher, ohne dünne Objekte wie Laternen, dafür mit parkenden Autos; dazu Überdachungen als Kartenobjekte, Treppen, Mauern, Zäune, Hecken und Bäume (das Inhaltsprofil bestimmt, was davon auf die Karte kommt, Kapitel 8) und die K5 als Vorlage; die vermessenen Grünstreifen sind aus den Straßenflächen ausgeschnitten, Bordsteine, Geländer, Möblierung, Laternen und Brunnen kommen als Kandidaten, Gebäude tragen ihre Grundrissaktualität (siehe unten) |
 | Sachsen | GeoSN | Luftbild aus dem Kartendienst; das nDOM hat nur 1 m Auflösung, Hecken und schmale Mauern sind oft nur angedeutet; unterirdische Bauwerke sind nicht ausfilterbar |
 | Sachsen-Anhalt | LVermGeo | Die Karte liegt in UTM-Zone 32 (EPSG:25832), wie alle Daten des Bundeslandes; Luftbild aus dem Kartendienst, Gelände- und Oberflächenmodell mit 1 m; das nDOM ist wie in Sachsen grob |
 | Hamburg | LGV | Zone 32 wie Sachsen-Anhalt; Luftbild von 2026, Gelände- und Oberflächenmodell aber von 2022: Neubauten der letzten Jahre fehlen im nDOM |
@@ -1880,13 +1888,14 @@ wie in Deutschland.
 | Baden-Württemberg | LGL | Zone 32 (EPSG:25832) für das ganze Bundesland. Das Luftbild kommt aus dem Kartendienst (WMS); das Flugdatum nennt ein zweiter Dienst je 1-km-Kachel, und es gilt das der Kachel in der Mitte des Gebiets. Der Kartendienst endet an der Landesgrenze, dahinter ist das Luftbild weiß. Gelände: DGM1 mit 1 m aus dem Laserscan. Oberfläche: das nDOM1 des LGL, die Höhe über dem Gelände, berechnet aus den Luftbildern eines Sommerflugs. Es zeigt die Bäume belaubt und stammt meist vom selben Flug wie das Luftbild oder vom Flug davor. Das LGL stellt beide Modelle als Archive je 2-km-Block bereit; freemapper liest daraus nur die 1-km-Kacheln des Gebiets, je etwa 3,5 MB, und hebt sie im Cache auf. Fehlt dem nDOM1 eine Kachel, bleibt die nDOM-Vorlage dort leer, und freemapper nennt die Kachel. Das Kataster kommt aus dem ALKIS-Dienst des LGL. Er kennt nur ganze Gebäude, also keine Überdachungen und Durchfahrten aus dem Kataster, und keine eigene Klasse für das Grün neben der Straße: Straßenflächen schließen es ein. OSM kommt aus den Auszügen der vier Regierungsbezirke. |
 | Bremen | Landesamt GeoInformation Bremen (auch das vollständige ALKIS) | Zone 32 (EPSG:25832) für das ganze Bundesland, also für Bremen und Bremerhaven. Das Luftbild kommt aus dem Kartendienst (WMS), der je Bildflug und Stadt eine Ebene hat; freemapper nimmt für jede Stadt den neuesten Farbflug (2025 in beiden Städten, 10 cm). Der Dienst nennt nur das Jahr des Flugs; im Projekteintrag steht deshalb „Bildflugjahr“ beim Datum. Gelände und Oberfläche: DGM1 und DOM1 mit 1 m aus den Laserscans von 2017 (Bremen) und 2015 (Bremerhaven), ohne Laub geflogen. Sie sind acht bis zehn Jahre älter als das Luftbild, und freemapper warnt bei jedem Laden: Neubauten und junge Bäume fehlen im nDOM, abgerissene Gebäude stehen noch darin. Das Landesamt stellt die Modelle als ein Archiv je Stadt bereit (0,3 bis 1,2 GB); freemapper liest daraus nur die 1-km-Kacheln des Gebiets, je etwa 3,5 MB, und hebt sie im Cache auf. Drei der vier Archive schreiben die Höhen auf ganze Meter statt auf die Zellmitten; die Modelle liegen dadurch einen halben Meter nach Nordosten versetzt. Die Archive enthalten keine Kacheln aus Niedersachsen: Reicht die Karte über die Landesgrenze, etwa von Huchting nach Stuhr, ist das Luftbild dort weiß, und die Vorlagen bleiben leer. freemapper warnt beim Laden. Bremen hat kein vereinfachtes ALKIS. freemapper liest das vollständige ALKIS, das das LGLN in Niedersachsen für Bremen betreibt, und formt daraus Gebäude, Bauteile, Überdachungen und Nutzung mit denselben Bezeichnungen wie in den anderen Bundesländern. Das sind eine Anfrage je Nutzungsart und damit etwa 30 Anfragen je Karte. Plätze ohne Funktion nur als Kandidaten. Aus demselben Dienst kommen die vermessenen Linien des vollständigen ALKIS wie in Brandenburg (unten), in Bremen vor allem Treppen, Rampen, Stützmauern, Denkmäler, Böschungsoberkanten und Brücken. Die Gebietsseite zeigt das Luftbild nur für die Stadt Bremen, nicht für Bremerhaven; die Karte bekommt es in beiden Städten. |
 | Bayern | Bayerische Vermessungsverwaltung (LDBV) | Zone 32 (EPSG:25832) für das ganze Bundesland, auch östlich von 12° O (Regensburg, Passau). Das Luftbild kommt aus dem Kartendienst (WMS, DOP20) mit dem Datum des Bildflugs. Gelände: DGM1 mit 1 m als 1-km-Kacheln, je etwa 2,8 MB; die Kacheln tragen kein Datum. Oberfläche: Ein Oberflächenmodell mit 1 m gibt es nicht. freemapper nimmt das DOM20 (20 cm, berechnet aus den Luftbildern des Bildflugs, 32 bis 56 MB je km²). Es liest nur die 51-m-Blöcke, die das Kartengebiet braucht, verkleinert sie auf 1 m und hebt nur die verkleinerte Kachel auf; eine spätere Karte in derselben Kachel liest nur die Blöcke, die noch fehlen (ADR 0141). Ihr Datum ist das des Bildflugs. Bayern hat für sein Kataster keinen Dienst, nur Dateien. Die Gebäude liest freemapper aus den LoD2-Kacheln, einer Datei je 2-km-Quadrat: auf dem Land etwa 3 MB, in der Regensburger Altstadt 60 bis 110 MB, im Zentrum von München 160 MB. Daraus kommen Gebäude und Überdachungen; Brücken und Mauern in LoD2 lässt freemapper weg. Die Daten nennen keine Lage zur Erdoberfläche. Was LoD2 von einer Tiefgarage führt, steht über dem Boden, und freemapper zeichnet es als Gebäude. Die Nutzung kommt aus der Datei des Landkreises oder der kreisfreien Stadt (2 bis 13 MB); liegt das Gebiet näher als 500 m an einer Kreisgrenze, lädt freemapper beide Dateien. Alle Dateien liegen danach im Cache. Bei jedem Laden fragt freemapper den Server, ob eine Datei neuer ist, und lädt sie nur dann erneut. Treppen, Stützmauern und Böschungen aus dem Kataster gibt es in Bayern nicht. Quellen, Höhlen, Türme, Brunnen, Denkmäler, Zäune und auf Waldkarten fehlende Wege kommen als Kandidaten aus dem Landschaftsmodell (ATKIS Basis-DLM, weiter unten in diesem Kapitel). Bewuchs aus Laserpunktwolken gibt es auf Wunsch (Kapitel 8). OSM kommt aus den Auszügen der sieben Regierungsbezirke. |
+| Thüringen (Vorschau) | Landesvermessung Thüringen (TLBG) | Zone 32 (EPSG:25832). Kataster und Luftbild; ein Gelände gibt es noch nicht, weil der Server für die Höhendaten nur eine Wartungsseite zeigt. Waldkarten sind dort nicht möglich. |
 
-**Überdachungen und Durchfahrten in jedem Bundesland.** ALKIS führt Überdachungen und Carports als Bauwerke neben
+**Überdachungen und Durchfahrten.** ALKIS führt Überdachungen und Carports als Bauwerke neben
 den Gebäuden, Durchfahrten und Arkaden als Bauteile. freemapper liest sie aus den Gebäuden, die es ohnehin
 lädt, ohne zusätzlichen Download. Überdachungen und Carports werden Kartenobjekte (522) auf beiden
-Kartenarten, an den Gebäuden abgeschnitten wie in Berlin. Durchfahrten und Arkaden werden Kandidaten 522, das
-Gebäude bleibt ganz. Unterirdische lässt freemapper weg. Datenstand ist das Datum des ALKIS-Objekts. Sachsen
-und Sachsen-Anhalt führen in diesen Daten keine Überdachungen und Durchfahrten, Karten dort bekommen also
+Kartenarten, an den Gebäuden abgeschnitten wie in Berlin. Durchfahrten und Arkaden (522) kommen im Standardprofil auch auf die
+Karte, mit `safe` in die Kandidaten; das Gebäude bleibt ganz. Unterirdische lässt freemapper weg. Datenstand ist das Datum des ALKIS-Objekts. Sachsen,
+Sachsen-Anhalt und Baden-Württemberg führen in diesen Daten keine Überdachungen und Durchfahrten, Karten dort bekommen also
 keine. Berlin nimmt sie aus seinen eigenen Ebenen (unten). Eine vorhandene Karte bekommt die Überdachungen
 erst mit `run --force`.
 
@@ -2132,7 +2141,7 @@ arbeitet `export` ohne Internet und ohne Zwischenspeicher.
 und Erholungsfläche“ mit `bez` „Kleingarten“. Parks, Sportanlagen und Spielplätze derselben Nutzung bleiben
 offen.
 
-**Koordinatensystem:** Brandenburg, Berlin, Sachsen und Mecklenburg-Vorpommern liefern in UTM-Zone 33, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, das Saarland, Baden-Württemberg, Bremen und Bayern in Zone 32. Bayern bleibt auch östlich von 12° O in Zone 32, wie die Daten des Bundeslands.
+**Koordinatensystem:** Brandenburg, Berlin, Sachsen und Mecklenburg-Vorpommern liefern in UTM-Zone 33, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, das Saarland, Baden-Württemberg, Bremen, Bayern und Thüringen in Zone 32. Bayern bleibt auch östlich von 12° O in Zone 32, wie die Daten des Bundeslands.
 Jede Karte bekommt die Zone des Bundeslandes, in dem ihre Mitte liegt; OOM und OCAD zeigen sie in der
 Georeferenz an. Verschieben Sie ein Kartengebiet über die Zonengrenze oder in ein anderes Bundesland, lädt freemapper alles
 neu.
@@ -2168,8 +2177,8 @@ Tschechien ist nutzbar. Das Gelände (DMR 5G, 2-m-Raster), das Oberflächenmodel
 Kataster ČÚZK. Alle Dienste liegen auf `ags.cuzk.gov.cz`, sind offen und brauchen weder Schlüssel noch Konto; die Daten
 stehen unter CC BY 4.0, die Quellenangabe lautet „© ČÚZK (CC BY 4.0)“. Die Dienste liefern fertige Mosaike, ein
 Kachelindex wie in Polen ist nicht nötig. Der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen, und das
-Gebiet muss ganz in Tschechien liegen. Für die Vegetationsdichte einer Waldkarte liest freemapper die Laserpunktwolke
-des DMR 5G. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein
+Gebiet muss ganz in Tschechien liegen. Laserpunktwolken liest freemapper in
+Tschechien noch nicht; Vegetation aus Laserdaten gibt es dort nicht. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein
 interpolierter Erdboden ist. Die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die
 Hinweise zu Genehmigungen stehen im Abschnitt „Hinweise zu Genehmigungen in Tschechien“ weiter vorn; die Quellen und
 Dienste sind in `docs/regions/czech-reference.md` festgehalten.
@@ -2190,20 +2199,23 @@ gibt es keine Laserdaten und kein nDSM.
 
 Vom Luftbild lädt freemapper nur den Ausschnitt unter der Karte: rund 110 MB je km², über 3 km² eine gröbere
 Stufe (rund 0,32 m statt 0,16 m) mit rund 28 MB je km². Die neueste Befliegung zählt, ältere füllen Lücken. Auf dem
-Luftbild können Menschen und Fahrzeuge zu erkennen sein. Ob du eine Karte mit diesem Bild veröffentlichst, ist deine
-Entscheidung nach den Bedingungen, die du bei Geotorget angenommen hast.
+Luftbild können Menschen und Fahrzeuge zu erkennen sein. Ob Sie eine Karte mit diesem Bild veröffentlichen, ist Ihre
+Entscheidung nach den Bedingungen, die Sie bei Geotorget angenommen haben.
+
+Nennt der Katalog einen neueren Stand, lädt freemapper Gebäude und Marktäcke neu. Klappt das nicht, gilt der vorhandene
+Stand, mit einer Warnung.
 
 Die Downloads der Lantmäteriet brauchen ein privates Konto bei Geotorget, das diese Produkte bestellt hat: Markhöjdmodell
 Nedladdning, Laserdata Skog, Marktäcke, Byggnad und Ortofoto Nedladdning. Für die private Nutzung sind sie kostenlos,
 nötig sind Registrierung und Bestellung; für Byggnad und Ortofoto prüft die Lantmäteriet den Antrag, bevor sie
 freischaltet. Ohne diese beiden entsteht die Karte trotzdem: mit Gebäuden aus OpenStreetMap und ohne Luftbild, und eine
-Warnung nennt das fehlende Produkt. Das Konto richtest du einmal ein:
+Warnung nennt das fehlende Produkt. Das Konto richten Sie einmal ein:
 
-1. Lege auf `geotorget.lantmateriet.se` ein privates Konto an (E-Mail-Adresse und Passwort). Die Seite ist schwedisch;
+1. Legen Sie auf `geotorget.lantmateriet.se` ein privates Konto an (E-Mail-Adresse und Passwort). Die Seite ist schwedisch;
    ein Browser-Übersetzer hilft.
-2. Melde dich an, such die Produkte in der Produktliste und bestelle jedes. Die Bestellung gilt einmalig für das
+2. Melden Sie sich an, suchen Sie die Produkte in der Produktliste und bestellen Sie jedes. Die Bestellung gilt einmalig für das
    Konto.
-3. Gib freemapper das Konto über zwei Umgebungsvariablen. freemapper liest das Konto nur dort und schreibt es in keine
+3. Geben Sie freemapper das Konto über zwei Umgebungsvariablen. freemapper liest das Konto nur dort und schreibt es in keine
    Datei und keine Meldung. In der Shell (macOS und Linux; die Zeilen in `~/.zshrc` oder `~/.bashrc` machen es
    dauerhaft):
 
@@ -2220,7 +2232,7 @@ Fehlen die Variablen, bricht ein Abruf in Schweden ab, bevor er das Netz fragt, 
 Produkte. Das Geländemodell liest freemapper per Bereichsabruf aus den 10-km-Kacheln, eine Karte kostet also wenige MB.
 Eine Kachel der Laserpunktwolke hat 80 bis 125 MB (2,5 km Kantenlänge) und bleibt im Zwischenspeicher. Die
 Lantmäteriet veröffentlicht ihre Download-Grenzen nicht. Lehnt sie einen Download mit HTTP 429 ab, endet der Lauf mit
-einem Hinweis auf die Grenze des Kontos; starte ihn später neu, Heruntergeladenes bleibt im Zwischenspeicher. Ein Konto
+einem Hinweis auf die Grenze des Kontos; starten Sie ihn später neu, Heruntergeladenes bleibt im Zwischenspeicher. Ein Konto
 ohne eines der ersten drei Produkte bekommt einen Fehler, der das Produkt nennt. Fehlt dem Katalog eine Geländekachel für einen Teil des
 Gebiets, nennt eine Warnung den fehlenden Anteil, und dort gibt es keine Höhenlinien. Die Bodenbedeckung (`Marktäcke`)
 wird als Wald, Bebauung, Wasser und Platz gezeichnet; die Klasse „offene Fläche“ sagt zu wenig darüber, was dort wächst,
@@ -2262,11 +2274,11 @@ Oberflächenmodell swissSURFACE3D (das nDOM, also Bäume und Vegetation) und das
 swisstopo, die sie als Open Government Data ohne Schlüssel und ohne Konto bereitstellt (Quellenangabe „© swisstopo“).
 Die Bodenbedeckung kommt aus swissTLM3D, den Vektordaten der swisstopo (ADR 0209, ADR 0210): Wald, Gebüsch, Sumpf und
 Wasser werden zur Flächennutzung. Nackter Fels, Geröll und Blockfelder (auch mit lockerem Baumbestand) sind Kartenobjekte (ADR 0220): nackter Fels (214), Geröllboden (210) und Blockfeld (208). Wo das Gelände eine
-Felswand zeigt (206, ein Kandidat), spart die Fläche sie aus; prüfe den Rest am Luftbild und im Gelände, eine
+Felswand zeigt (206, ein Kandidat), spart die Fläche sie aus; prüfen Sie den Rest am Luftbild und im Gelände, eine
 Felsfläche kann auch ein Absatz sein. Gletscher und Schnee bleiben weg: Die Symbolsätze haben dafür nichts. Auch die Gebäude kommen aus swissTLM3D (ADR 0211): Gebäude, Türme, Kapellen und
 Gewächshäuser als Gebäude, offene Gebäude und Flugdächer als Überdachungen; Tanks, große Mauern, Baustellen und unterirdische
 Gebäude bleiben weg. Grundrisse, die sich überlappen oder berühren, sind eine Fläche (in der Berner Altstadt liegt ein Fünftel der Grundrissfläche über einem anderen), eine Häuserzeile ist also ein Block. In dieser Altstadt hat swissTLM3D 760 Grundrisse, wo OpenStreetMap 284 hat. Die Wege kommen aus OpenStreetMap
-(ADR 0206, ADR 0208). Die Laser-Punktwolken der swissSURFACE3D (ADR 0213) speisen die Vegetation von Waldkarten (`--content-set vegetation=candidates` oder `map`): freemapper lädt die `.las.zip` jedes Quadratkilometers (etwa 140 MB je km²), rechnet die Punkte nach UTM 32 um und legt sie als Datei von 40 bis 70 MB im Cache ab. Eine Kachel, die sich nicht lesen lässt, wird mit einer Warnung übersprungen. Die Genehmigungshinweise für Gebiete in der Schweiz stehen am Ende dieses Kapitels.
+(ADR 0206, ADR 0208). Die Laser-Punktwolken der swissSURFACE3D (ADR 0213) speisen die Vegetation (standardmäßig Kandidat, `vegetation=off` schaltet sie ab): freemapper lädt die `.las.zip` jedes Quadratkilometers (etwa 140 MB je km²), rechnet die Punkte nach UTM 32 um und legt sie als Datei von 40 bis 70 MB im Cache ab. Eine Kachel, die sich nicht lesen lässt, wird mit einer Warnung übersprungen. Die Genehmigungshinweise für die Schweiz stehen im nächsten Abschnitt.
 
 Die Programmtexte gibt es auf Deutsch, Französisch und Italienisch (`--lang fr`, `--lang it`).
 
@@ -2326,6 +2338,35 @@ Besonderheiten der Daten:
 Das Kartengebiet muss vollständig in Frankreich liegen; Küstengewässer zählen dazu. Quellenangabe: „© IGN (Licence
 Ouverte 2.0)“, mit Gebäuden und Landnutzung „© IGN, ASP (Licence Ouverte 2.0)“, jeweils mit dem Tag des Abrufs, und „© OpenStreetMap contributors, ODbL“. Die
 [Quellenreferenz](../regions/france-reference.md) nennt Dienste und Ebenen (ADR 0235).
+
+#### Genehmigungshinweise in Frankreich
+
+Für ein Gebiet in Frankreich kommen die Hinweise aus vier Quellen der Géoplateforme des IGN, alle auf `data.geopf.fr` und
+offen ohne Konto (ADR 0241, 0242), nicht vom BfN und vom BKG:
+
+- **Schutzgebiete** des INPN (Muséum national d'histoire naturelle, Licence Ouverte 2.0): Nationalparks (Kernzone und
+  Anschlussgebiet), nationale und regionale Naturschutzgebiete, Natura-2000-Gebiete für Lebensräume und für Vögel,
+  Biotopschutzverordnungen, biologische Reservate, regionale Naturparks, Flächen des Conservatoire du littoral und die
+  ZNIEFF vom Typ I und II. Eine ZNIEFF ist ein Inventar ohne rechtlichen Schutz: Sie wird zur Information aufgeführt und
+  löst keinen Hinweis zu Schutzgebieten aus. Jeder Eintrag nennt den Verwalter in Klammern.
+- **Öffentliche Wälder** des ONF (Licence Ouverte 2.0): die Wälder des Staates (forêt domaniale) und die Gemeinde- und
+  anderen öffentlichen Wälder unter Forstregime, mit ihrem Namen. Private Wälder stehen in keiner offenen Ebene, und die
+  Agenturen des ONF gibt es nur über unverschlüsseltes http, das freemapper nicht verwendet; der Hinweis nennt den ONF
+  und rät, die Eigentümer privater Wälder zu fragen.
+- **Denkmäler und Stätten** aus den Servituten des Géoportail de l'Urbanisme: geschützte historische Denkmäler und ihre
+  Umgebung (abords, in der Regel 500 m Radius), klassifizierte und eingetragene Stätten und bemerkenswerte
+  Kulturerbestätten, mit ihren Namen. Die Servituten sind die, die Behörden hochgeladen haben; die Liste ist daher nicht
+  vollständig und kann veraltet sein. Das Denkmalregister (Mérimée) hat keinen Dienst mit Lagedaten, und archäologische
+  Stätten stehen nicht in den Daten. Die Hinweise sagen das bei jedem Gebiet in Frankreich. Den Lizenztext nennt der Dienst nicht,
+  daher nennt die Quellenangabe nur die Quelle.
+- **Verwaltungseinheiten**: Region, Département und Gemeinde aus ADMIN EXPRESS des IGN (Licence Ouverte 2.0), mit dem INSEE-Code.
+
+Die Hinweise nennen den Code de l'environnement (Nationalparks, Naturschutzgebiete, Biotopschutzverordnungen, die
+Prüfung der Auswirkungen einer Veranstaltung auf ein Natura-2000-Gebiet), den Code forestier und den ONF, den Code du
+patrimoine (die Zustimmung des Architecte des Bâtiments de France für Arbeiten in der Umgebung eines Denkmals) und den
+Code du sport (Anmeldung oder Genehmigung einer Veranstaltung auf öffentlichen Straßen) und nennen den Verwalter des
+Gebiets, die DREAL, die Agentur des ONF, die UDAP und die Mairie als Stellen, die man fragt. Sie sind ein Hinweis, keine
+Rechtsberatung.
 
 ### Spanien
 
@@ -2465,9 +2506,29 @@ vereinfacht auf etwa 25 m. Quellenangabe: „Bron: PDOK (Kadaster, Rijkswatersta
 Tag des Abrufs und „© OpenStreetMap contributors, ODbL“. Die
 [Quellenreferenz](../regions/netherlands-reference.md) nennt Dienste und Lizenzbedingungen (ADR 0262).
 
+#### Genehmigungshinweise in den Niederlanden
+
+Für ein Gebiet in den Niederlanden kommen die Hinweise aus drei Diensten von PDOK auf `service.pdok.nl`, offen ohne
+Konto (ADR 0268), nicht vom BfN und vom BKG:
+
+- **Natura-2000-Gebiete** der RVO (Public Domain Mark), für Lebensräume und Vögel zusammen, mit ihren Namen. Die
+  Nationalparks und Naturschutzgebiete außerhalb von Natura 2000, das Natuurnetwerk Nederland und die geschützten
+  Naturdenkmäler stehen nicht in den Daten.
+- **Denkmäler** der RCE (CC BY 4.0): Rijksmonumente (nationale Denkmäler), geschützte Stadt- und Dorfbilder
+  (beschermd stads- of dorpsgezicht) und Welterbe, jeweils mit einem Link auf ihren Eintrag. Denkmäler einer Provinz
+  oder Gemeinde und archäologische Stätten stehen nicht in den Daten, und eine Karte liest höchstens 10 000 Denkmäler.
+- **Verwaltungseinheiten**: Provinz und Gemeinde aus den Gebietseinteilungen des CBS (CC BY 4.0), mit dem CBS-Code.
+
+Die Hinweise nennen das Umweltgesetz (Omgevingswet) für die Genehmigung oder Prüfung, die ein Natura-2000-Gebiet
+brauchen kann, mit der Provinz als üblicher zuständiger Behörde, die Umgebungsgenehmigung (omgevingsvergunning) der
+Gemeinde für Arbeiten an einem Rijksmonument, die Eigentümer des Waldes auf einer Waldkarte und die
+Veranstaltungsgenehmigung (evenementenvergunning) des Bürgermeisters nach der allgemeinen örtlichen Verordnung (APV).
+Sie zitieren keine Paragrafen und zeigen nicht, welche Regel an einem bestimmten Ort gilt. Für die Eigentümer des
+Waldes gibt es keine offene Quelle.
+
 ### Dänemark
 
-Dänemark ist eine Vorschau: Gelände, Oberflächenmodell und Luftbild kommen von Datafordeler, dem Datenportal der
+Dänemark ist nutzbar: Gelände, Oberflächenmodell und Luftbild kommen von Datafordeler, dem Datenportal der
 Styrelsen for Dataforsyning og Infrastruktur (SDFI). Gebäude und Landnutzung kommen von GeoDanmark, ebenfalls von
 Datafordeler. Wege kommen aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes (etwa 500 MB). Eine Karte liegt für das ganze Land in ETRS89 / UTM 32N,
 auch auf Bornholm, wo UTM 32N noch gilt (der Maßstabsfehler bleibt unter 0,2 %).
@@ -2486,8 +2547,8 @@ Was jede Quelle liefert:
 - **Luftbild.** Das GeoDanmark-Orthofoto vom Frühjahr, die Ebene `orto_foraar_12_5` mit 12,5-cm-Zellen. Die 10-cm-Ebene `orto_foraar_10` hat nur um Kopenhagen Bilder und ist sonst weiß.
 - **Gebäude und Landnutzung.** Der WFS von GeoDanmark Vektor liefert die Grundrisse der Gebäude, dazu Wald, Gehölz
   (auch Schutzpflanzungen), Heide, Feuchtgebiet, Seen und Sanddünen. GeoDanmark nennt keine Nutzung der Gebäude (die
-  steht im BBR); sie erscheinen als Gebäude ohne bekannte Funktion. Antwortet der Gebäudedienst nicht, nimmt freemapper
-  die Gebäude aus OpenStreetMap und sagt das in einer Warnzeile.
+  steht im BBR); sie erscheinen als Gebäude ohne bekannte Funktion. Antwortet der Gebäudedienst nicht, bleiben amtliche
+  Gebäude, die für das Gebiet schon gespeichert sind; sonst kommen sie aus OpenStreetMap. Eine Warnung sagt, was gilt.
 
 Grenzen und Lücken:
 
@@ -2525,9 +2586,9 @@ der sie liegt, in ETRS89 / UTM 31N für das ganze Land:
   Vegetation ein Kandidat aus anderen Quellen. Namensnennung: „LiDAR, ruwe remote sensing data DHMV II, Digitaal Vlaanderen“.
 - **Brüssel.** Geländemodell (1 m), Orthofoto (5 cm, mit 20 cm gelesen) und Gebäude von UrbIS. Ein Oberflächenmodell gibt es
   dort nicht, die Karte hat also kein nDOM.
-- **Wallonien.** Orthofoto und Gebäude (PICC) des SPW. Das Geländemodell (MNT 2021-2022, 50 cm, CC BY 4.0) lädst du selbst
-  herunter: Der SPW gibt es nur als Dateien aus. Bestelle die Fläche im Korb des Géoportail; die ZIPs je Provinz haben
-  12 bis 56 GB und lohnen sich für eine Karte nicht. Lege die GeoTIFFs (Lambert 72 oder Lambert 2008) in den Ordner `belgium/mnt-wallonia` des Caches. Ein
+- **Wallonien.** Orthofoto und Gebäude (PICC) des SPW. Das Geländemodell (MNT 2021-2022, 50 cm, CC BY 4.0) laden Sie selbst
+  herunter: Der SPW gibt es nur als Dateien aus. Bestellen Sie die Fläche im Korb des Géoportail; die ZIPs je Provinz haben
+  12 bis 56 GB und lohnen sich für eine Karte nicht. Legen Sie die GeoTIFFs (Lambert 72 oder Lambert 2008) in den Ordner `belgium/mnt-wallonia` des Caches. Ein
   Lauf ohne sie hält nach dem Orthofoto an und nennt die Fläche in Lambert 2008 und in Grad, die Seite und den Ordner.
 - **Wege und Landnutzung** kommen für alle drei aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes
   (etwa 0,7 GB).
@@ -2604,10 +2665,11 @@ Was jede Quelle liefert:
   100 km² haben. Wo keine Höhe vorliegt, etwa im Meer, bleibt es leer. Ein Oberflächenmodell gibt es nicht; den nDSM
   rechnet freemapper aus den Laserpunkten (siehe unten).
 - **Luftbild.** Die Ebene `ortokuva` des offenen Kachel-Dienstes mit 25-cm-Zellen, auf dem Raster der Karte und ohne
-  Umrechnung. Eine große Karte nimmt eine gröbere Stufe (höchstens 1600 Kacheln).
+  Umrechnung. Eine große Karte nimmt eine gröbere Stufe (höchstens 1600 Kacheln). Fehlen Kacheln, nennt eine Warnung den
+  Anteil; die Lücke ist weiß.
 - **Punktwolken.** Die Laserdaten (0,5 Punkte je m², LAZ) holt freemapper über denselben Dateidienst nach dem Blatt
   der Karte (Blattschnitt 1:5000, 3 km × 3 km, etwa 5 MB je km²) und legt sie im Zwischenspeicher ab; aus ihnen
-  entsteht die Vegetation als Kandidat, wie in anderen Ländern. Ein Blatt ohne Daten (Meer) fehlt still. Die Punkte
+  entsteht die Vegetation als Kandidat, wie in anderen Ländern. Ein Blatt ohne Daten (Meer) nennt der Lauf in einer Zeile. Die Punkte
   liegen schon in ETRS-TM35FIN, es wird nichts umgerechnet. Weil der NLS kein Oberflächenmodell veröffentlicht, gilt der höchste Punkt je Zelle
   als Oberfläche; daraus entsteht der nDSM wie in Schweden (ADR 0282). Ohne Punktwolken (`vegetation=off`) gibt es keinen nDSM.
 - **Gebäude und Landnutzung.** Die Topografische Datenbank (Maastotietokanta) des NLS über ihre OGC API Features.
@@ -2616,7 +2678,7 @@ Was jede Quelle liefert:
   als Flächen (`jarvi`, `virtavesialue`), Fels, Blockfelder und Sand (`kallioalue`, `kivikko`, `hietikko`), Äcker und
   Wiesen (`maatalousmaa`, `niitty`), Friedhöfe, Sport- und Erholungsflächen und Parks. Die Datenbank hat keine
   Waldfläche: der Wald der Karte kommt aus OpenStreetMap. Antwortet der Dienst nicht oder lehnt er den Schlüssel ab,
-  warnt der Lauf und nimmt die Gebäude aus OpenStreetMap.
+  bleiben gespeicherte amtliche Gebäude, sonst kommen sie aus OpenStreetMap; eine Warnung sagt, was gilt.
 
 - **Genehmigungshinweise.** `permits` nennt die Natura-2000-Gebiete, die Naturschutz- und Wildnisgebiete des Finnischen
   Umweltinstituts (Syke, `paikkatiedot.ymparisto.fi`) und das geschützte Kulturerbe des Museovirasto
@@ -2723,8 +2785,9 @@ Wien – data.wien.gv.at (CC BY 3.0 AT)“). Überall sonst kommen sie aus dem K
 Bauwerke des DLM). Ein Gebiet nimmt eine Quelle ganz. Liegt es näher als 1 km an der Landesgrenze von Tirol oder Wien,
 gilt das BEV, damit sich die Quellen nicht mischen (ADR 0223, ADR 0228). Auf dem Land hat das BEV bis zu 40 % mehr
 Gebäude als OpenStreetMap. Ein Quadratkilometer kostet bis zu 1 MB, ein Gebiet von 2 km Seitenlänge eine Anfrage.
-Überlappende Grundrisse werden zu einer Fläche vereint. Antwortet der Dienst für Gebäude nicht, nimmt freemapper die
-Gebäude aus OpenStreetMap und gibt eine Warnung aus. Der nächste Lauf fragt den Dienst wieder. Das Kataster (18 GB)
+Überlappende Grundrisse werden zu einer Fläche vereint. Antwortet der Dienst für Gebäude nicht, bleiben amtliche
+Gebäude, die für das Gebiet schon gespeichert sind, und eine Warnung nennt ihr Datum. Sonst kommen die Gebäude aus
+OpenStreetMap, ebenfalls mit Warnung. Der nächste Lauf fragt den Dienst wieder. Das Kataster (18 GB)
 liest freemapper nicht.
 
 Das Gelände wird per Bereichsanfrage aus den 50-km-Kacheln des neuesten Jahrgangs gelesen. Jede Kachel ist 8 bis
@@ -2754,55 +2817,6 @@ Denkmäler“ liest, nennen das Landeskonservatorat des Bundesdenkmalamts als St
 Zerstörung oder Veränderung eines geschützten Denkmals bewilligungspflichtig ist. Nicht gelesen werden Wasserschutzgebiete
 und Schutzwälder; die Hinweise zu Waldbesitzern und Straßen fehlen noch.
 
-#### Genehmigungshinweise in den Niederlanden
-
-Für ein Gebiet in den Niederlanden kommen die Hinweise aus drei Diensten von PDOK auf `service.pdok.nl`, offen ohne
-Konto (ADR 0268), nicht vom BfN und vom BKG:
-
-- **Natura-2000-Gebiete** der RVO (Public Domain Mark), für Lebensräume und Vögel zusammen, mit ihren Namen. Die
-  Nationalparks und Naturschutzgebiete außerhalb von Natura 2000, das Natuurnetwerk Nederland und die geschützten
-  Naturdenkmäler stehen nicht in den Daten.
-- **Denkmäler** der RCE (CC BY 4.0): Rijksmonumente (nationale Denkmäler), geschützte Stadt- und Dorfbilder
-  (beschermd stads- of dorpsgezicht) und Welterbe, jeweils mit einem Link auf ihren Eintrag. Denkmäler einer Provinz
-  oder Gemeinde und archäologische Stätten stehen nicht in den Daten, und eine Karte liest höchstens 10 000 Denkmäler.
-- **Verwaltungseinheiten**: Provinz und Gemeinde aus den Gebietseinteilungen des CBS (CC BY 4.0), mit dem CBS-Code.
-
-Die Hinweise nennen das Umweltgesetz (Omgevingswet) für die Genehmigung oder Prüfung, die ein Natura-2000-Gebiet
-brauchen kann, mit der Provinz als üblicher zuständiger Behörde, die Umgebungsgenehmigung (omgevingsvergunning) der
-Gemeinde für Arbeiten an einem Rijksmonument, die Eigentümer des Waldes auf einer Waldkarte und die
-Veranstaltungsgenehmigung (evenementenvergunning) des Bürgermeisters nach der allgemeinen örtlichen Verordnung (APV).
-Sie zitieren keine Paragrafen und zeigen nicht, welche Regel an einem bestimmten Ort gilt. Für die Eigentümer des
-Waldes gibt es keine offene Quelle.
-
-#### Genehmigungshinweise in Frankreich
-
-Für ein Gebiet in Frankreich kommen die Hinweise aus vier Quellen der Géoplateforme des IGN, alle auf `data.geopf.fr` und
-offen ohne Konto (ADR 0241, 0242), nicht vom BfN und vom BKG:
-
-- **Schutzgebiete** des INPN (Muséum national d'histoire naturelle, Licence Ouverte 2.0): Nationalparks (Kernzone und
-  Anschlussgebiet), nationale und regionale Naturschutzgebiete, Natura-2000-Gebiete für Lebensräume und für Vögel,
-  Biotopschutzverordnungen, biologische Reservate, regionale Naturparks, Flächen des Conservatoire du littoral und die
-  ZNIEFF vom Typ I und II. Eine ZNIEFF ist ein Inventar ohne rechtlichen Schutz: Sie wird zur Information aufgeführt und
-  löst keinen Hinweis zu Schutzgebieten aus. Jeder Eintrag nennt den Verwalter in Klammern.
-- **Öffentliche Wälder** des ONF (Licence Ouverte 2.0): die Wälder des Staates (forêt domaniale) und die Gemeinde- und
-  anderen öffentlichen Wälder unter Forstregime, mit ihrem Namen. Private Wälder stehen in keiner offenen Ebene, und die
-  Agenturen des ONF gibt es nur über unverschlüsseltes http, das freemapper nicht verwendet; der Hinweis nennt den ONF
-  und rät, die Eigentümer privater Wälder zu fragen.
-- **Denkmäler und Stätten** aus den Servituten des Géoportail de l'Urbanisme: geschützte historische Denkmäler und ihre
-  Umgebung (abords, in der Regel 500 m Radius), klassifizierte und eingetragene Stätten und bemerkenswerte
-  Kulturerbestätten, mit ihren Namen. Die Servituten sind die, die Behörden hochgeladen haben; die Liste ist daher nicht
-  vollständig und kann veraltet sein. Das Denkmalregister (Mérimée) hat keinen Dienst mit Lagedaten, und archäologische
-  Stätten stehen nicht in den Daten. Die Hinweise sagen das bei jedem Gebiet in Frankreich. Den Lizenztext nennt der Dienst nicht,
-  daher nennt die Quellenangabe nur die Quelle.
-- **Verwaltungseinheiten**: Region, Département und Gemeinde aus ADMIN EXPRESS des IGN (Licence Ouverte 2.0), mit dem INSEE-Code.
-
-Die Hinweise nennen den Code de l'environnement (Nationalparks, Naturschutzgebiete, Biotopschutzverordnungen, die
-Prüfung der Auswirkungen einer Veranstaltung auf ein Natura-2000-Gebiet), den Code forestier und den ONF, den Code du
-patrimoine (die Zustimmung des Architecte des Bâtiments de France für Arbeiten in der Umgebung eines Denkmals) und den
-Code du sport (Anmeldung oder Genehmigung einer Veranstaltung auf öffentlichen Straßen) und nennen den Verwalter des
-Gebiets, die DREAL, die Agentur des ONF, die UDAP und die Mairie als Stellen, die man fragt. Sie sind ein Hinweis, keine
-Rechtsberatung.
-
 ### Eigene Adapter
 
 Die Bundesländer oben sind ins Programm eingebaut. Ein weiteres Bundesland oder Land lässt sich als Ordner
@@ -2821,7 +2835,8 @@ mit einer Warnung ignoriert. `freemapper adapters list` zeigt jeden Adapter mit 
 Prüfung und den Servern, die er anfragt, und nennt in der letzten Zeile Ihren Adapterordner. Ein Ordner mit
 einem Fehler wird ausgelassen, mit einer Warnung, die Datei und Zeile nennt; die anderen Adapter laden
 trotzdem. Was am Manifest nicht stimmt, steht in der Warnung auf Englisch, mit einem festen Code in eckigen
-Klammern. Ein Adapter aus einem Ordner kann keinen eingebauten ersetzen. Liegt er auf dem Gebiet eines anderen
+Klammern. Ein Adapter in Ihrem Adapterordner mit der Kennung eines eingebauten ersetzt diesen, mit einer Warnung
+(siehe „Eine Adresse selbst ändern“). Liegt er mit eigener Kennung auf dem Gebiet eines anderen
 Adapters, nennt die Liste diesen: Eine Karte dort bekommt die Objekte beider.
 
 Die Gebietsseite und der KI-Assistent lesen den Adapterordner beim Start. Läuft eines von beiden schon, wenn
@@ -2946,8 +2961,7 @@ in einem Projekt (`--adapters-from-project`) ersetzt nie einen eingebauten Adapt
 KI-Assistent über MCP lesen nur Ihren eigenen Ordner.
 
 Was ein Ordner nicht ersetzen kann: Im Export steht nur, was das Manifest beschreibt. Adressen, die noch im Code
-eines Bundeslands stehen, bleiben, wie sie sind: die Schichten Berlins, die das Programm mit Code abruft, die
-Baumkataster, die Punktwolken und die Quellen der Genehmigungshinweise, die keine Manifesttabelle beschreibt. Der
+eines Bundeslands stehen, bleiben, wie sie sind: die Schichten Berlins, die das Programm mit Code abruft, und die Quellen der Genehmigungshinweise, die keine Manifesttabelle beschreibt. Der
 Adapter Polens ist Code und hat kein Manifest zum Exportieren. Ist der umgezogene Dienst einer davon, melden
 Sie ihn (Kapitel 17) und helfen Sie sich bis zur nächsten Version mit `allow-host`.
 
@@ -2961,7 +2975,7 @@ erst, wenn Sie zugestimmt haben.
   Überdachungen, weist freemapper darauf hin.
 - **Neu schreiben:** `--force` ersetzt die Karte. Die alte bleibt als `.omap.bak` erhalten.
   Gibt es schon eine Sicherung mit anderem Inhalt, heißt sie danach `.omap.bak.1`, die nächste `.omap.bak.2`
-  und so weiter. `.omap.bak` ist immer die jüngste. Das gilt auch für die Trainingskarte und die OCAD-Karten
+  und so weiter. `.omap.bak` ist immer die jüngste. Das gilt auch für die Trainingskarte, ihre Ansichten und die OCAD-Karten
   (`.ocd.bak.1`). freemapper löscht keine Sicherung; nicht mehr benötigte können Sie selbst löschen.
 - **Trainingskarte:** Auch sie bleibt bei einem erneuten `run --training`, wie sie ist. freemapper baut sie aus den
   Daten, Ihre Korrekturen in OOM kommen also nicht in sie hinein. Um nur die Trainingskarte neu zu schreiben, löschen
@@ -3006,7 +3020,8 @@ Sprachen so: Das sind Einzelheiten zu Servern und Dateiformaten. Die wichtigsten
 
 | Meldung (Anfang) | Bedeutung | Was tun |
 |---|---|---|
-| `Das Kartengebiet liegt außerhalb der unterstützten Bundesländer` (englisch: `the map area lies outside the supported states`) | Das Gebiet liegt nicht in Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg oder Bremen. | Ein anderes Gebiet wählen; weitere Bundesländer folgen. |
+| `Das Kartengebiet liegt außerhalb der unterstützten Bundesländer` (englisch: `the map area lies outside the supported states`) | Das Gebiet liegt in keiner Region, für die freemapper Datenquellen hat; `freemapper adapters list` zeigt sie. | Ein anderes Gebiet wählen. |
+| `Das Kartengebiet liegt auf beiden Seiten einer Landesgrenze` (englisch: `the map area lies on both sides of a country border`) | Karten über diese Grenze gibt es noch nicht. | Das Gebiet innerhalb eines Landes zeichnen. |
 | `Ein anderer freemapper-Lauf verwendet diesen Ordner (seit …` (englisch: `another freemapper run is using this folder`) | Ein zweites freemapper (ein Terminal, ein KI-Assistent oder die Gebietsseite) arbeitet in diesem Projektordner. Die Datei `.freemapper-run.lock` im Ordner zeigt es an. | Warten Sie, bis der andere Lauf fertig ist, oder beenden Sie ihn. Ein abgebrochener Lauf lässt die Datei zurück; nach einer Minute ohne Lebenszeichen wird sie von selbst ersetzt. |
 | `Das Kartengebiet mit Puffer misst … m, mehr als 4000 m je Seite` (englisch: `map area plus buffer is … more than 4000 m per side`) | Das Gebiet ist zu groß. | Kleiner zeichnen oder in mehrere Karten teilen, oder die Grenze erhöhen (siehe „Große Gebiete“ unten). |
 | `Das Luftbild dieses Kartengebiets bräuchte etwa … MiB zum Dekodieren` (englisch: `the orthophoto of this map area would need about … MiB to decode`) | Das Gebiet liegt unter der Seitengrenze, sein Luftbild (0,2 m je Pixel) ist aber größer als die Grenze zum Dekodieren. Der Lauf endet vor dem Download. | Die Grenze mit `FREEMAPPER_MAX_IMAGE_MIB` erhöhen oder das Gebiet verkleinern. |
@@ -3022,8 +3037,8 @@ Sprachen so: Das sind Einzelheiten zu Servern und Dateiformaten. Die wichtigsten
 | `Das Kartengebiet reicht über die Grenze des Bundeslands hinaus` (englisch: `the map area reaches beyond the state border`) | Ein Teil des Gebiets liegt im Nachbarbundesland. Luftbild und Höhenmodelle kommen aus dem Bundesland der Gebietsmitte, ALKIS und OSM aus beiden Bundesländern. | Die Vorlagen bleiben leer, wo Luftbild und Höhenmodelle dieses Bundeslandes enden. Den Teil von Hand zeichnen. |
 | `Warnung: Ein Teil des Kartengebiets liegt außerhalb der unterstützten Bundesländer` (englisch: `warning: part of the map area lies outside the supported states`) | Ein Teil des Gebiets liegt außerhalb aller unterstützten Bundesländer: im Ausland, auf dem Meer oder in einem Bundesland, das freemapper noch nicht unterstützt. Das ist nur noch Thüringen, dessen Kataster und Luftbild bereit sind, dem aber die Höhendaten fehlen (eine Karte dort entsteht ohne Gelände und sagt das). Zum Meer gehören die Ostsee vor Schleswig-Holstein und Mecklenburg-Vorpommern und das schleswig-holsteinische Wattenmeer, etwa zwischen Föhr und Dagebüll. Die Landesgrenzen dieser beiden Bundesländer lassen dieses Wasser aus. Dort gibt es keine Landesdaten, das Luftbild kann weiß sein, und ALKIS liefert weder Gebäude noch Nutzung. freemapper meldet das beim Laden, nicht schon bei der Größenschätzung. Ein Streifen bis 50 m hinter der Grenze löst die Warnung nicht aus. | Den Teil von Hand zeichnen oder das Gebiet verschieben. |
 | `Warnung: … hat für … % des Kartengebiets keine Höhen (Meer, Ausland oder Datenlücke) …` (englisch: `warning: … has no heights for … % of the map area (sea, abroad or a gap in the data) …`) | Das Geländemodell des Landes hat dort keine Werte. Auf dem Meer und jenseits der Grenze ist das normal; sonst fehlt eine Befliegung. | An der Küste nichts. Sonst dort Höhenlinien und Geländeformen von Hand zeichnen oder das Gebiet verschieben. |
-| `Warnung: Für diese Region gibt es noch kein Geländemodell; die Karte hat keine Vorlagen für Schummerung, Hangneigung, Relief und nDOM, keine Höhenlinien und keine Geländekandidaten …` | Die Region hat keine Höhendaten (heute Thüringen). Die Karte entsteht aus Luftbild, Kataster und OpenStreetMap; die Randangaben nennen keine Äquidistanz. Eine Waldkarte bricht beim Abruf ab mit `Fehler: Eine Waldkarte braucht ein Geländemodell, und diese Region hat noch keines`. |
-| `Warnung: Der Download-Server von Thüringen (geoportal.geoportal-th.de) zeigt statt der Höhendaten eine Wartungsseite` | Der Server des Landes ist seit der ersten Erkundung nicht zurückgekehrt. Der Abruf fragt ihn einmal nach einer Beschreibung der Höhendaten; liefert er die Datei wieder, kann freemapper die Kacheln aber noch nicht lesen, sagt die Warnung das. |
+| `Warnung: Für diese Region gibt es noch kein Geländemodell; die Karte hat keine Vorlagen für Schummerung, Hangneigung, Relief und nDOM, keine Höhenlinien und keine Geländekandidaten …` (englisch: `warning: this region has no terrain model yet …`) | Die Region hat keine Höhendaten (heute Thüringen). Die Karte entsteht aus Luftbild, Kataster und OpenStreetMap; die Randangaben nennen keine Äquidistanz. Eine Waldkarte bricht beim Abruf ab mit `Fehler: Eine Waldkarte braucht ein Geländemodell, und diese Region hat noch keines`. | Nichts; in Thüringen eine Sprint- oder Schulhofkarte erstellen. |
+| `Warnung: Der Download-Server von Thüringen (geoportal.geoportal-th.de) zeigt statt der Höhendaten eine Wartungsseite` (englisch: `warning: the download host of Thuringia … shows a maintenance page instead of the height data`) | Der Server des Landes ist seit der ersten Erkundung nicht zurückgekehrt. Der Abruf fragt ihn einmal nach einer Beschreibung der Höhendaten; liefert er die Datei wieder, kann freemapper die Kacheln aber noch nicht lesen, sagt die Warnung das. | Nichts. |
 | `Warnung: Für die Kachel 726_5434 liegt auf dem Server keine Gebäudedatei; der Karte können dort Gebäude fehlen` (englisch: `warning: no building file for tile 726_5434 on the server; the map may lack buildings there`) | Bayern: Für ein 2-km-Quadrat im Bundesland hat der Server keine Gebäudedatei. Für Quadrate ohne Gebäude führt er eine leere Datei; fehlt sie ganz, wurde sie vermutlich verschoben. Die Karte entsteht ohne die Gebäude dieses Quadrats. freemapper fragt bei jedem Laden mit Netzverbindung erneut nach der Datei. | Später erneut laden. Bleibt die Warnung, bitte als Issue melden. |
 | `Warnung: Ob <Adresse> noch aktuell ist, ließ sich nicht prüfen (…); freemapper verwendet die Datei aus dem Zwischenspeicher und fragt für die übrigen Dateien dieses Servers nicht mehr nach` (englisch: `warning: could not check whether <address> is still current (…); using the cached file, and the other cached files of this server without asking`) | Bayern: Der Server hat nicht geantwortet, als freemapper fragte, ob eine Datei im Cache noch die aktuelle ist. Die Karte entsteht mit den Dateien aus dem Cache. Die Warnung kommt je Datenart höchstens einmal. | Nichts. Für den neuesten Stand später erneut laden. |
 | `Das Herunterladen von … ist gescheitert` / `ungültige ALKIS-Daten` (englisch: `download of … failed` oder `invalid ALKIS data`) | Ein Server war nicht erreichbar oder hat Unsinn geschickt. | Später erneut versuchen. Bereits geladene Daten bleiben erhalten. |
@@ -3087,19 +3102,19 @@ Sprachen so: Das sind Einzelheiten zu Servern und Dateiformaten. Die wichtigsten
 | `Warnung: Berliner Ebene … nicht verfügbar (data/berlin leads out of the project folder)` (englisch: `warning: Berlin … unavailable (data/berlin leads out of the project folder)`) | Der Ordner `data/berlin` im Projekt ist ein Link auf einen Ort außerhalb des Projektordners. freemapper schreibt und löscht dort keine Berliner Ebene, also fehlen die Berliner Kandidaten. | Den Link durch einen normalen Ordner ersetzen und erneut laden. |
 | `…: a link leads out of the project folder, so freemapper writes nothing there` | Der genannte Ordner (`data`, `templates` oder `ocad`) oder der Ordner der genannten Datei ist ein Link auf einen Ort außerhalb des Projektordners. Das kommt bei Projektordnern von anderen vor. freemapper bricht ab, bevor es dort etwas schreibt. Ist nur eine einzelne Datei im Projekt ein Link, ersetzt freemapper ihn durch eine normale Datei und macht weiter. | Den Link durch einen normalen Ordner ersetzen und den Befehl erneut ausführen. |
 | `…: a link or outside the project folder, so freemapper does not copy it` | Eine Datei, die freemapper kopieren würde, ist ein Link oder liegt außerhalb des Projektordners. Als Warnung (`…; the OCAD map gets no background from it`) betrifft es ein Vorlagenbild oder seine World-Datei: Der OCAD-Karte fehlt diese Hintergrundkarte, der Rest wird geschrieben. Als Fehler betrifft es die Kartendatei vor ihrer Sicherung `.omap.bak` oder `.ocd.bak`. | Den Link durch die echte Datei ersetzen und den Befehl erneut ausführen. |
-| `Die vollständigen ALKIS-Bauwerke (NAS) werden geladen` (englisch: `downloading the full ALKIS structures (NAS)`) | Fortschrittsmeldung: In Brandenburg und Bremen lädt freemapper das vollständige ALKIS, etwa 1 MB je km². Danach nennt jede Ebene ihre Zahl, z. B. `780 ALKIS NAS sonstiges-bauwerk features` im Park Sanssouci. | Warten. |
+| `Die vollständigen ALKIS-Bauwerke (NAS) werden geladen` (englisch: `downloading the full ALKIS structures (NAS)`) | Fortschrittsmeldung: In Brandenburg, Bremen, Hessen, Mecklenburg-Vorpommern, Niedersachsen und Nordrhein-Westfalen lädt freemapper das vollständige ALKIS, etwa 1 MB je km². Danach nennt jede Ebene ihre Zahl, z. B. `780 ALKIS NAS sonstiges-bauwerk features` im Park Sanssouci. | Warten. |
 | `Warnung: ALKIS-NAS-Ebene … nicht verfügbar (…); die gespeicherte Ebene bleibt` / `…; Ebene übersprungen` (englisch: `warning: ALKIS NAS … unavailable (…); keeping the stored layer` / `…; layer skipped`) | Eine Ebene des vollständigen ALKIS (z. B. `sonstiges-bauwerk`) ließ sich nicht laden. In der Klammer steht der Grund, z. B. `LGB ALKIS (NAS) answered adv:AX_… with an exception report: …`. Mit `keeping the stored layer` bleibt die gespeicherte Ebene, die das Gebiet noch abdeckt. Mit `layer skipped` fehlen ihre Kandidaten. Das Laden geht weiter. | Später erneut laden. |
 | `… returned … of … features; choose a smaller area` | Steht in der Klammer der Warnung davor. Das Gebiet enthält mehr Objekte, als der Dienst in einer Antwort schickt, auch nachdem freemapper es vier Stufen tief geviertelt hat. | Das Gebiet kleiner zeichnen oder auf mehrere Karten aufteilen. |
 | `… Objekte der ALKIS-NAS-Ebene … übersprungen: …` (englisch: `skipped … ALKIS NAS … features: …`) | Einzelne Objekte einer Ebene des vollständigen ALKIS haben eine Geometrie, die freemapper nicht lesen kann, z. B. `unsupported GML element Clothoid` oder `no geometry`. freemapper nennt sie und lässt sie weg. | Nichts. Fehlen viele, einen Fehler melden. |
-| ``Keine vollständigen ALKIS-Bauwerke gespeichert; rufen Sie `freemapper fetch` mit Netzverbindung auf …`` (englisch: ``no full ALKIS structures stored; run `freemapper fetch` online …``) | Offline: Für das Gebiet in Brandenburg oder Bremen sind keine Ebenen des vollständigen ALKIS gespeichert. | Einmal online laden. |
-| `Die gespeicherten vollständigen ALKIS-Ebenen werden entfernt: Das Kartengebiet liegt nicht mehr in einem Bundesland mit NAS-Dienst` (englisch: `removing the stored full ALKIS layers: the map area is no longer in a state with a NAS service`) | Das Gebiet liegt nicht mehr in Brandenburg oder Bremen. freemapper löscht die gespeicherten Ebenen des vollständigen ALKIS. | Nichts. |
+| ``Keine vollständigen ALKIS-Bauwerke gespeichert; rufen Sie `freemapper fetch` mit Netzverbindung auf …`` (englisch: ``no full ALKIS structures stored; run `freemapper fetch` online …``) | Offline: Für das Gebiet sind keine Ebenen des vollständigen ALKIS gespeichert. | Einmal online laden. |
+| `Die gespeicherten vollständigen ALKIS-Ebenen werden entfernt: Das Kartengebiet liegt nicht mehr in einem Bundesland mit NAS-Dienst` (englisch: `removing the stored full ALKIS layers: the map area is no longer in a state with a NAS service`) | Das Gebiet liegt nicht mehr in Brandenburg, Bremen, Hessen, Mecklenburg-Vorpommern, Niedersachsen oder Nordrhein-Westfalen. freemapper löscht die gespeicherten Ebenen des vollständigen ALKIS. | Nichts. |
 | `Warnung: Vollständige ALKIS-Ebenen übersprungen (data/alkis-nas führt aus dem Projektordner hinaus)` (englisch: `warning: full ALKIS layers skipped (data/alkis-nas leads out of the project folder)`) | Der Ordner `data/alkis-nas` im Projekt ist ein Link auf einen Ort außerhalb des Projektordners. freemapper schreibt und löscht dort keine Ebene, also fehlen die Kandidaten des vollständigen ALKIS. Derselbe Grund kann in der Klammer von `warning: ALKIS NAS … unavailable` stehen. | Den Link durch einen normalen Ordner ersetzen und erneut laden. |
-| `Die Objekte des ATKIS Basis-DLM werden geladen` (englisch: `downloading the objects of the ATKIS Basis-DLM`) | Fortschrittsmeldung: In Bayern lädt freemapper Objekte des Landschaftsmodells. Danach nennt je Ebene eine Zeile `… Objekte in der Ebene dlm-… des ATKIS Basis-DLM` ihre Zahl. Die Meldungen der Zeilen darüber gibt es hier mit „ATKIS Basis-DLM“ statt „ALKIS NAS“; sie bedeuten dasselbe. |
-| `Die städtischen Baumkataster werden geladen` (englisch: `downloading the city tree cadastres`) | Fortschrittsmeldung: freemapper lädt die Potsdamer Bäume. Danach nennt `… potsdam trees` ihre Zahl, z. B. `1964 potsdam trees` im Park Sanssouci. | Warten. |
-| `Warnung: Baumkataster potsdam nicht verfügbar (…); das gespeicherte bleibt` / `…; Bäume übersprungen` (englisch: `warning: potsdam tree cadastre unavailable (…); keeping the stored one` / `…; trees skipped`) | Die Potsdamer Bäume ließen sich nicht laden. Es reicht, wenn einer der drei Datensätze fehlschlägt. Mit `keeping the stored one` bleiben die gespeicherten Bäume, die das Gebiet noch abdecken. Mit `trees skipped` fehlen die Baumkandidaten. Steht `data/trees leads out of the project folder` in der Klammer, ist dieser Ordner ein Link auf einen Ort außerhalb des Projekts. | Später erneut laden. Einen verlinkten Ordner vorher durch einen normalen ersetzen. |
+| `Die Objekte des ATKIS Basis-DLM werden geladen` (englisch: `downloading the objects of the ATKIS Basis-DLM`) | Fortschrittsmeldung: In Bayern, Hessen, Mecklenburg-Vorpommern, Rheinland-Pfalz, Sachsen-Anhalt und Schleswig-Holstein lädt freemapper Objekte des Landschaftsmodells. Danach nennt je Ebene eine Zeile `… Objekte in der Ebene dlm-… des ATKIS Basis-DLM` ihre Zahl. Die Meldungen der Zeilen darüber gibt es hier mit „ATKIS Basis-DLM“ statt „ALKIS NAS“; sie bedeuten dasselbe. | Warten. |
+| `Die städtischen Baumkataster werden geladen` (englisch: `downloading the city tree cadastres`) | Fortschrittsmeldung: freemapper lädt das Baumkataster der Stadt (Potsdam, Frankfurt (Oder), Hamburg, Lübeck, Kiel, Norderstedt, Leipzig, Köln, Dortmund, Frankfurt am Main). Danach nennt `… potsdam trees` ihre Zahl, z. B. `1964 potsdam trees` im Park Sanssouci. | Warten. |
+| `Warnung: Baumkataster potsdam nicht verfügbar (…); das gespeicherte bleibt` / `…; Bäume übersprungen` (englisch: `warning: potsdam tree cadastre unavailable (…); keeping the stored one` / `…; trees skipped`) | Das Baumkataster der genannten Stadt (hier Potsdam) ließ sich nicht laden. Hat es mehrere Datensätze, reicht es, wenn einer fehlschlägt. Mit `keeping the stored one` bleiben die gespeicherten Bäume, die das Gebiet noch abdecken. Mit `trees skipped` fehlen die Baumkandidaten. Steht `data/trees leads out of the project folder` in der Klammer, ist dieser Ordner ein Link auf einen Ort außerhalb des Projekts. | Später erneut laden. Einen verlinkten Ordner vorher durch einen normalen ersetzen. |
 | `… Bäume aus potsdam übersprungen: …` (englisch: `skipped … potsdam trees: …`) | Einzelne Bäume ließen sich nicht lesen, z. B. `no point`. freemapper nennt sie und lässt sie weg. | Nichts. |
-| ``Kein städtisches Baumkataster gespeichert; rufen Sie `freemapper fetch` mit Netzverbindung auf …`` (englisch: ``no city tree cadastre stored; run `freemapper fetch` online …``) | Offline: Für das Gebiet sind keine Potsdamer Bäume gespeichert. | Einmal online laden. |
-| `Die gespeicherten Baumkataster werden entfernt: Das Kartengebiet liegt nicht mehr in einer Stadt mit Baumkataster` (englisch: `removing the stored tree cadastres: the map area is no longer in a city with one`) | Das Gebiet liegt nicht mehr in Potsdam. freemapper löscht die gespeicherten Bäume. | Nichts. |
+| ``Kein städtisches Baumkataster gespeichert; rufen Sie `freemapper fetch` mit Netzverbindung auf …`` (englisch: ``no city tree cadastre stored; run `freemapper fetch` online …``) | Offline: Für das Gebiet sind keine Bäume aus dem Baumkataster gespeichert. | Einmal online laden. |
+| `Die gespeicherten Baumkataster werden entfernt: Das Kartengebiet liegt nicht mehr in einer Stadt mit Baumkataster` (englisch: `removing the stored tree cadastres: the map area is no longer in a city with one`) | Das Gebiet liegt in keiner Stadt mehr, deren Baumkataster freemapper liest. freemapper löscht die gespeicherten Bäume. | Nichts. |
 | `Warnung: Die Kartenvorlage K5 ist nicht verfügbar (…); übersprungen` (englisch: `warning: the K5 map template is unavailable (…); skipped`) | Die K5 ließ sich nicht laden. Die Vorlage fehlt, das Laden geht weiter. | Später erneut laden. |
 | `k5 gibt es noch nicht; rufen Sie freemapper fetch oder run auf …` (englisch: `k5 is not made yet; run freemapper fetch or run …`) | Assistent oder Vorschau fragen nach der K5-Vorlage, aber es gibt sie nicht: Das Gebiet liegt nicht in Berlin, es wurde noch nicht geladen, oder das Laden schlug fehl. | In Berlin `fetch` oder `run` ausführen. |
 | `Warnung: Das Kartengebiet liegt jetzt in den Daten eines anderen Bundeslands` (englisch: `warning: the map area now lies in another state's data`) | Das Gebiet liegt jetzt bei einem anderen Anbieter. | Nichts; freemapper lädt alles neu. |
@@ -3108,7 +3123,7 @@ Sprachen so: Das sind Einzelheiten zu Servern und Dateiformaten. Die wichtigsten
 | `Die Karte gibt es schon (sie kann Ihre Arbeit enthalten)` (englisch: `map already exists (it may contain your work)`) | Es gibt schon eine Karte. | `--force` nur benutzen, wenn sie ersetzt werden soll. |
 | `Der Karte fehlen die ALKIS-Überdachungen und Carports (522), die inzwischen Kartenobjekte sind` (englisch: `The map lacks the ALKIS canopies and carports (522) that are now map objects`) | Die Karte stammt aus der Zeit vor den ALKIS-Überdachungen. freemapper hat die Karte behalten, die Überdachungen fehlen darin. | Mit `run --force` neu schreiben. Die alte Karte bleibt als `.omap.bak`. Oder die Überdachungen aus den Kandidaten von Hand übernehmen. |
 | `Warnung: … hat sich beim Anbieter geändert` (englisch: `warning: … changed upstream`) | Der Anbieter hat neue Daten veröffentlicht. | Nichts; die Vorlagen sind jetzt aktuell. |
-| `Warnung: Aus Platzmangel lässt freemapper … weg` (englisch: `warning: freemapper skips the … for lack of disk space`) | Für diesen Teil (Oberflächenmodell, Aktualisierung des OSM-Auszugs, die Berliner Ebenen mit Bauwerken, Bäumen, Straßenbefahrung und Registern, die Berliner K5, in Brandenburg das vollständige ALKIS und die Stadtbaumkataster oder in Bayern die Objekte des Landschaftsmodells) ist auf dem Datenträger kein Platz, wenn 1 GB frei bleiben soll. freemapper lässt ihn aus. Ein gespeichertes Oberflächenmodell desselben Gebiets bleibt, ebenso der ältere OSM-Auszug und die gespeicherten Berliner Ebenen, Ebenen des vollständigen ALKIS und Bäume. Die Meldung nennt, wie viel der Teil braucht und wie viel frei ist. | Platz schaffen und `freemapper fetch` erneut ausführen. |
+| `Warnung: Aus Platzmangel lässt freemapper … weg` (englisch: `warning: freemapper skips the … for lack of disk space`) | Für diesen Teil (Oberflächenmodell, Aktualisierung des OSM-Auszugs, die Berliner Ebenen mit Bauwerken, Bäumen, Straßenbefahrung und Registern, die Berliner K5, das vollständige ALKIS, die Stadtbaumkataster oder die Objekte des Landschaftsmodells) ist auf dem Datenträger kein Platz, wenn 1 GB frei bleiben soll. freemapper lässt ihn aus. Ein gespeichertes Oberflächenmodell desselben Gebiets bleibt, ebenso der ältere OSM-Auszug und die gespeicherten Berliner Ebenen, Ebenen des vollständigen ALKIS und Bäume. Die Meldung nennt, wie viel der Teil braucht und wie viel frei ist. | Platz schaffen und `freemapper fetch` erneut ausführen. |
 | `freemapper behält das am … geladene Oberflächenmodell für die nDSM-Vorlage` / `freemapper behält das zwischengespeicherte Oberflächenmodell der Kachel(n) … für die nDSM-Vorlage` (englisch: `freemapper keeps the surface model fetched on … for the nDSM template` / `freemapper keeps the cached surface model of tile(s) … for the nDSM template`) | Folgt auf die Meldung davor: Das Oberflächenmodell eines früheren Abrufs (bzw. die genannten Kacheln aus dem Zwischenspeicher) deckt das Gebiet noch ab, die nDOM-Vorlage kommt weiter daraus. | Nichts. |
 | `Der Speicherplatz reicht nicht für …` (englisch: `not enough disk space for the …`) | Für Kartendaten, Geländemodell oder Luftbild ist kein Platz. Ohne sie entsteht keine Karte, deshalb bricht freemapper ab, bevor es etwas lädt. | Platz schaffen oder den Zwischenspeicher mit `--cache-dir` auf ein anderes Laufwerk legen, dann erneut starten. |
 | `Der Datenträger ist voll, deshalb konnte freemapper … nicht schreiben` (englisch: `the disk is full, so freemapper could not write …`) | Der Datenträger lief beim Schreiben voll, etwa weil ein anderes Programm gleichzeitig Platz belegt hat. freemapper löscht die halbe Datei, im Zwischenspeicher bleibt nichts Kaputtes. | Platz schaffen und erneut versuchen. |
@@ -3180,6 +3195,8 @@ in die Randangaben, in die Kartennotizen und in `ATTRIBUTION.txt`, z. B.:
 - `Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (Daten geändert, <Jahr>)` und derselbe Lizenzhinweis wie bei Rheinland-Pfalz (Baden-Württemberg; `<Jahr>` ist das Jahr des Downloads, der Lizenzhinweis steht nur in `ATTRIBUTION.txt` und in den Kartennotizen)
 - `© GeoBasis-DE / Landesamt GeoInformation Bremen (<Jahr>), CC BY 4.0, Daten geändert` und derselbe Lizenzlink wie bei Niedersachsen (Bremen; `<Jahr>` ist das Jahr des Downloads)
 - `Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (Daten verändert), Lizenz: CC BY 4.0` und derselbe Lizenzlink wie bei Niedersachsen (Bayern; die Vermessungsverwaltung nennt kein Jahr)
+- `Geobasisdaten: © GDI-Th, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), verändert` (Thüringen)
+- Die Quellenangaben der anderen Länder stehen in ihren Abschnitten in Kapitel 13.
 - `Erstellt mit freemapper – https://github.com/HenryJobst/freemapper`
 
 Lassen Sie diese Zeilen auf gedruckten und veröffentlichten Karten stehen.

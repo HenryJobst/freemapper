@@ -1,5 +1,8 @@
 # Schweden: Dienste, Lizenzen und was ein Adapter bräuchte
 
+> **Stand:** Der Adapter `sweden` ist gebaut (ADR 0203 bis 0206, 0254, 0255). Der Text unten ist die Recherche davor; was
+> sich seitdem geändert hat, steht in den Nachträgen in §0.
+
 Recherche vom 2026-11-16 für einen möglichen Regionsadapter für Schweden, die erste Region außerhalb
 Deutschlands auf dem neuen Schema. Alle Anfragen wurden mit `curl` und ohne personenbezogene Daten gestellt.
 **Es wurde kein Konto angelegt**: alles, was eine Anmeldung braucht, ist von außen aufgenommen, das
@@ -27,7 +30,8 @@ Behörde: Lantmäteriet (Kartografie, Kataster und Grundbuch). Vertrieb: Geotorg
   Produkte *värdefulla datamängder* („wertvolle Datensätze“, nach der EU-Richtlinie über hochwertige
   Datensätze), nicht *öppna data*. Eine Person oder eine Organisation braucht ein Konto, ein *systemkonto*, eine
   Berechtigung je Produkt und für mehrere Produkte einen geprüften Zweck und akzeptierte Bedingungen. Downloads
-  tragen ein OAuth2-Bearer-Token [doc], und der Asset-Host antwortet ohne eines mit `401` [live]. Es gibt keine
+  tragen laut Dokumentation ein OAuth2-Bearer-Token [doc] (der Adapter meldet sich mit HTTP Basic aus dem
+  Geotorget-Konto an), und der Asset-Host antwortet ohne eines mit `401` [live]. Es gibt keine
   schlüsselfreie Download-URL und kein schlüsselfreies WMS für Höhen, Orthofoto oder Vektoren. Nach dem Bericht
   eines schwedischen Orientierungsläufers lassen sich außerdem je Vorgang nur wenige Kacheln laden
   [unverified] — für eine Karte heißt das Handarbeit (§2). Schlüsselfrei sind dagegen Bodenbedeckung und
@@ -52,8 +56,8 @@ Behörde: Lantmäteriet (Kartografie, Kataster und Grundbuch). Vertrieb: Geotorg
   dahin kann Schweden keine Region im Sinne der 15 deutschen sein — siehe §8 und §9.
 
 **Nachtrag vom 2026-11-28, nach der Umsetzung (ADR 0203 bis 0206, Adapter `sweden`).** Mit dem Konto des
-Betreibers an echten Dateien gemessen [live]; die Empfehlung „kein Manifest“ gilt für das Zusammenspiel von
-Manifest und Wrapper weiter:
+Betreibers an echten Dateien gemessen [live]; die Empfehlung „kein Manifest“ ist überholt, der Adapter hat
+eines (`crates/adapters/se/manifests/sweden/manifest.toml`):
 
 * Die Laserdaten (Laserdata Skog) sind COPC-LAZ-Kacheln und lassen sich mit der Rust-Bibliothek `las` lesen.
   Eine Kachel hat 122 bis 125 MB (an zwei Kacheln gemessen), nicht die geschätzten 82 MB.
@@ -66,11 +70,12 @@ Manifest und Wrapper weiter:
   optional.
 * Der Download einer ganzen Kommune, Provinz oder des Landes über `kommun-lan-rike` antwortet ohne Bestellung
   mit `403`. Die Kacheln und das Zip je Gebiet lassen sich mit dem Konto laden.
-* Der Gebäude-Download (Byggnad) und das Orthofoto sind beantragt und noch nicht freigegeben. Gebäude kommen
-  bis dahin aus OpenStreetMap (ADR 0206).
-* **Nachtrag 2026-12-16:** Beide sind freigeschaltet und eingebaut (ADR 0254). Die Orthofoto-COGs sind verlustfrei:
+* **Nachtrag 2026-12-16:** Der Gebäude-Download (Byggnad) und das Orthofoto sind freigeschaltet und eingebaut (ADR 0254).
+  Wer sie nicht bestellt hat, bekommt die Gebäude aus OpenStreetMap und eine Karte ohne Orthofoto. Die Orthofoto-COGs sind verlustfrei:
   Deflate mit horizontalem Prädiktor, 512-px-Blöcke, 8 Bit RGBI, fünf Übersichtsstufen. Byggnad ist eine
   GeoPackage je Gemeinde mit der Tabelle `byggnad` (Geometriespalte `geometri`, MultiPolygone).
+* **Nachtrag (ADR 0255):** Das nDSM entsteht aus den Laserpunkten (Laserdata Skog), ohne das kostenpflichtige
+  Oberflächenmodell.
 * Der OSM-Auszug von Schweden ist über 1 GB groß. Ihn für das ganze Land zu lesen, dauerte mit Gebäuden über
   6 Stunden bei 17 GB Speicherspitze; auf das Kartengebiet beschränkt sind es unter 4 Minuten bei 6 GB.
 
@@ -626,6 +631,8 @@ liegen unter `https://www.lantmateriet.se/geodata_data/demodata_testdata/GEO-dem
 
 ## 8. Was freemapper bräuchte
 
+> Stand vor der Umsetzung (2026-11-16), siehe die Nachträge in §0.
+
 Jeder Punkt unten wurde am 2026-11-16 gegen den Code geprüft; Datei- und Symbolnamen stammen aus diesem
 Repository.
 
@@ -712,6 +719,8 @@ Grenze würde also einmal von Hand daraus geschnitten und eingecheckt, oder der 
 
 ## 9. Aufwand und Optionen
 
+> Stand vor der Umsetzung (2026-11-16). Gebaut ist Option A.
+
 Grobe Größen, in den Einheiten, in denen die deutschen Adapter gebaut wurden; alle drei sind Schätzungen, keine
 Messungen.
 
@@ -740,6 +749,8 @@ Offene Fragen, bevor A beginnt:
 ---
 
 ## 10. Nicht geprüft
+
+> Stand vor der Umsetzung (2026-11-16). Die Anmeldung und die Kompression der Orthofotos sind seitdem geklärt (§0).
 
 * Die Token-Anfrage mit echten Client-Zugangsdaten: Endpunkt, Form und Lebensdauer stehen in der
   Portal-Dokumentation (§4), ein Aufruf mit gültigen Daten ist aber nicht geprüft, und ob `dl1` ein Token für

@@ -6,7 +6,8 @@ A guide for people who want freemapper to make maps in a state or region it does
 
 ## 1. Who this is for, and what you need
 
-freemapper gets the data of a region through a region adapter. The German states it covers are built in. A
+freemapper gets the data of a region through a region adapter. The German states and more
+regions in Europe are built in (`freemapper adapters list`). A
 further region is a folder with a text file, `manifest.toml`, that names the services of the region, and a
 boundary file. If the services are standard ones, that is all, and you write no code.
 
@@ -21,8 +22,8 @@ find out four things:
 - The rasters: an orthophoto, a terrain model (DGM1) and, if there is one, a surface model (DOM1) at 1 m.
 - A boundary of the region as a polygon.
 
-A map is drawn in EPSG:25832 or EPSG:25833, so the region must lie where UTM zone 32 or 33 fits: Germany and
-its neighbours.
+A map from a manifest is drawn in EPSG:25832 or EPSG:25833, so the region must lie where UTM zone 32 or 33 fits: Germany
+and its neighbours. Other zones need an adapter with code.
 
 ## 2. Decide: manifest only, manifest plus backend, or code
 
@@ -129,7 +130,7 @@ Fetch a few features of each for a small box and look at them: they need `oid`, 
 
 If the state also has a WFS with the full ALKIS (NAS), `[[extra.nas]]` adds structures, vegetation features
 and small waters. With `model = "basis-dlm"` the same table names the landscape model of the state (ATKIS
-Basis-DLM) instead: its objects are candidates of the lowest rank. A city's tree cadastre on an Opendatasoft portal goes into `[[extra.trees]]`.
+Basis-DLM) instead: its objects are candidates of the lowest rank. A city's tree cadastre (Opendatasoft, OGC API, CSV or WFS with GeoJSON) goes into `[[extra.trees]]`.
 
 ## 6. The rasters
 
@@ -149,8 +150,8 @@ request:
 
 ### As a backend
 
-When a source is not a service, the three tables say `backend = "<name>"` and nothing else,
-and the code lives in the adapter crate of the country, for Germany `crates/adapters/de`. A backend implements
+When a source is not a service, the three tables say `backend = "<name>"`, and for some backends addresses (`url`, `layer`, `max_px`,
+`endpoints`), and the code lives in the adapter crate of the country, for Germany `crates/adapters/de`. A backend implements
 one trait:
 
 ```rust
@@ -284,8 +285,8 @@ Services move, and flight years change. What an adapter needs over time:
   address yourself"). A folder in your adapter folder with the id of a
   built-in state takes its place (once, with the note `adapter.replaces-built-in`; a project folder does not,
   and one that declares services needs a `provider` of its own); `adapters list` shows it as `user` and the JSON
-  says `replaces_built_in`. Addresses that still sit in the code of the state (tree cadastres, point clouds,
-  the layers Berlin fetches by code) are not in the manifest and stay as they are. When the built-in adapter has
+  says `replaces_built_in`. Addresses that still sit in the code of the state (such as the layers
+  Berlin fetches by code) are not in the manifest and stay as they are. When the built-in adapter has
   a higher `revision` than your folder, `adapters check` (`check.built-in-newer`) and every start
   (`adapter.replacement-outdated`) say so: export again and carry your changes over.
 - The short way for a built-in state: `freemapper sources list <id>` shows its addresses with their paths,

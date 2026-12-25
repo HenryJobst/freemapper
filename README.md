@@ -83,10 +83,10 @@ in OOM oder OCAD.
 | Nordirland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände aus LiDAR, wo es beflogen wurde, sonst aus einem groben 50-m-Modell. Kein Luftbild, Genehmigungshinweise vorhanden. [Handbuch](docs/manual/de.md#nordirland), [Beispiele](examples/international.md#nordirland) |
 | Portugal\* | nutzbar | Schulhof-, Sprint- und Waldkarten für das Festland. Das Geländemodell lädt man nach einer kostenlosen Anmeldung selbst herunter. Noch ohne Genehmigungshinweise. [Handbuch](docs/manual/de.md#portugal), [Beispiele](examples/international.md#portugal) |
 | Niederlande\* | nutzbar | Schulhof-, Sprint- und Waldkarten für die europäischen Niederlande mit offenen Daten von PDOK (ohne Schlüssel). Mit Laser-Punktwolken des AHN für die Vegetation und Genehmigungshinweisen (Natura 2000, Denkmäler, Gemeinden). [Handbuch](docs/manual/de.md#niederlande), [Beispiele](examples/international.md#niederlande) |
-| Dänemark\* | Vorschau | Schulhof-, Sprint- und Waldkarten mit Gelände, Oberflächenmodell und Luftbild von Datafordeler. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_DK_TOKEN`). Gebäude und Landnutzung von GeoDanmark, Wege aus OpenStreetMap, Genehmigungshinweise zu Natura-2000-Gebieten und Fortidsminder, noch ohne Punktwolken. [Handbuch](docs/manual/de.md#dänemark) |
-| Norwegen | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell von Kartverket (0,25 m, ohne Schlüssel). Gebäude, Wege und Landnutzung aus OpenStreetMap. Kein Luftbild, Genehmigungshinweise für Schutzgebiete, Fylker und Kommunen, noch ohne Punktwolken. [Handbuch](docs/manual/de.md#norwegen) |
-| Belgien | nutzbar | Schulhof-, Sprint- und Waldkarten für ganz Belgien mit Gelände, Orthofoto und Gebäuden von Digitaal Vlaanderen (Flandern) und UrbIS (Brüssel), ohne Schlüssel. Wallonien: Orthofoto und Gebäude des SPW; das Gelände lädst du selbst herunter. Wege und Landnutzung aus OpenStreetMap. Punktwolken nur in Flandern; Genehmigungshinweise je Region (Gemeinden, Schutzgebiete, Kulturerbe). [Handbuch](docs/manual/de.md#belgien) |
-| Finnland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände (2 m) und Luftbild (25 cm) des Maanmittauslaitos, in UTM 35N. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_FI_TOKEN`). Gebäude und Landnutzung aus der Topografischen Datenbank, Wege aus OpenStreetMap, Vegetation aus Laser-Punktwolken, Genehmigungshinweise aus Syke und Museovirasto. [Handbuch](docs/manual/de.md#finnland) |
+| Dänemark\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände, Oberflächenmodell und Luftbild von Datafordeler. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_DK_TOKEN`). Gebäude und Landnutzung von GeoDanmark, Wege aus OpenStreetMap, Genehmigungshinweise zu Natura-2000-Gebieten und Fortidsminder, noch ohne Punktwolken. [Handbuch](docs/manual/de.md#dänemark), [Beispiele](examples/international.md#dänemark) |
+| Norwegen\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell von Kartverket (0,25 m, ohne Schlüssel). Gebäude, Wege und Landnutzung aus OpenStreetMap. Kein Luftbild, Genehmigungshinweise für Schutzgebiete, Fylker und Kommunen, noch ohne Punktwolken. [Handbuch](docs/manual/de.md#norwegen), [Beispiele](examples/international.md#norwegen) |
+| Belgien\* | nutzbar | Schulhof-, Sprint- und Waldkarten für ganz Belgien mit Gelände, Orthofoto und Gebäuden von Digitaal Vlaanderen (Flandern) und UrbIS (Brüssel), ohne Schlüssel. Wallonien: Orthofoto und Gebäude des SPW; das Gelände lädt man selbst herunter. Wege und Landnutzung aus OpenStreetMap. Punktwolken nur in Flandern und nur auf Wunsch; Genehmigungshinweise je Region (Gemeinden, Schutzgebiete, Kulturerbe). [Handbuch](docs/manual/de.md#belgien), [Beispiele](examples/international.md#belgien) |
+| Finnland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände (2 m) und Luftbild (25 cm) des Maanmittauslaitos, in UTM 35N. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_FI_TOKEN`). Gebäude und Landnutzung aus der Topografischen Datenbank, Wege aus OpenStreetMap, Vegetation aus Laser-Punktwolken, Genehmigungshinweise aus Syke und Museovirasto. [Handbuch](docs/manual/de.md#finnland), [Beispiele](examples/international.md#finnland) |
 
 \* Einschränkungen:
 
@@ -94,13 +94,13 @@ in OOM oder OCAD.
 - Schweden: nötig ist ein kostenloses Geotorget-Konto; das nDSM entsteht aus den Laserpunkten.
 - Österreich: Denkmäler nur als allgemeiner Hinweis, ohne ihre Lage.
 - Großbritannien: kein Luftbild, Gebäude nur aus OpenStreetMap; wo LiDAR fehlt, nur grobes 50-m-Gelände.
-- Spanien: Das 5-m-Gelände dient als Ersatz. Optionale 2-m-Dateien (MDT02, MDS02), die Sie selbst herunterladen, ersetzen es dort, wo sie liegen. Keine Genehmigungshinweise.
+- Spanien: Das 5-m-Gelände dient als Ersatz. Optionale 2-m-Dateien (MDT02, MDS02), die man selbst herunterlädt, ersetzen es dort, wo sie liegen. Keine Genehmigungshinweise.
 - Nordirland: kein Luftbild, Gebäude nur aus OpenStreetMap; abseits der LiDAR-Gebiete nur grobes 50-m-Gelände.
 - Portugal: das Geländemodell lädt man nach einer Anmeldung selbst herunter; kein Oberflächenmodell, keine Genehmigungshinweise.
 - Niederlande: die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,35 GB), und die Punktwolken brauchen Minuten je km².
 - Dänemark: ohne API-Schlüssel von Datafordeler läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (500 MB).
 - Norwegen: kein Luftbild (Norge i bilder verlangt ein GeoID-Konto); die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,4 GB).
-- Belgien: eine Fläche darf über Regionsgrenzen reichen (Flandern, Brüssel, Wallonien), dann ohne nDOM; in Wallonien hält die erste Karte an, bis du das Gelände (GeoTIFF des SPW) in den Ordner gelegt hast; die erste Karte lädt den OpenStreetMap-Auszug des Landes (0,7 GB).
+- Belgien: eine Fläche darf über Regionsgrenzen reichen (Flandern, Brüssel, Wallonien), dann ohne nDOM; in Wallonien hält die erste Karte an, bis das Gelände (GeoTIFF des SPW) von Hand in den Ordner gelegt ist; die erste Karte lädt den OpenStreetMap-Auszug des Landes (0,7 GB).
 - Finnland: ohne API-Schlüssel des Maanmittauslaitos läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (780 MB).
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
@@ -165,7 +165,7 @@ zeigt sie in voller Größe, der Link darunter öffnet sie als PDF, daneben steh
 | Rheinland-Pfalz | [Reichsburg und Altstadt Cochem](https://github.com/HenryJobst/freemapper/tree/main/examples/rheinland-pfalz-cochem/) | <a href="examples/rheinland-pfalz-cochem/preview.webp"><img src="examples/rheinland-pfalz-cochem/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-training.pdf">PDF</a> · <a href="examples/rheinland-pfalz-cochem/rheinland-pfalz-cochem-candidates.pdf">Prüfausdruck</a> · <a href="examples/rheinland-pfalz-cochem/layers.md">Ebenen</a> |
 
 Alle Beispiele mit Vorschau, wie die Gebiete ausgewählt wurden und wie viele Objekte jede Karte hat, stehen in
-der [Beispielübersicht](https://github.com/HenryJobst/freemapper/blob/main/examples/README.md), dort auch eine Waldkarte für jedes Bundesland (1:10 000). Dasselbe Gebiet in den drei Inhaltsprofilen
+der [Beispielübersicht](https://github.com/HenryJobst/freemapper/blob/main/examples/README.md), dort auch eine Waldkarte für jedes Bundesland (1:10 000). Die Karten aus anderen Ländern zeigt die [Übersicht der Länder](https://github.com/HenryJobst/freemapper/blob/main/examples/international.md). Dasselbe Gebiet in den drei Inhaltsprofilen
 `safe`, `balanced` und `full` zeigt die [Gegenüberstellung](https://github.com/HenryJobst/freemapper/blob/main/examples/vergleich.md).
 
 ## Gebiet im Browser wählen
@@ -294,14 +294,15 @@ Oder das Gebiet auf der Karte wählen, [im Browser](#gebiet-im-browser-wählen) 
 
 - `freemapper fetch <ordner>` – lädt für Kartengebiet plus Puffer Luftbild, Geländemodell und nDOM des
   zuständigen Bundeslandes, die ALKIS-Gebäude und -Nutzung sowie den OSM-Auszug des Bundeslandes von Geofabrik
-  (beim ersten Mal 180–300 MB, danach nur, wenn er mehr als 7 Tage alt ist) in den Zwischenspeicher.
+  (beim ersten Mal in Deutschland etwa 20 bis 500 MB, in anderen Ländern bis 1,4 GB, danach nur, wenn er mehr als 7 Tage alt ist) in den Zwischenspeicher.
   Neu geladen wird nur, was neu veröffentlicht wurde; `--offline` nutzt nur bereits geladene Daten.
   Woher die Daten je Bundesland kommen, steht unter [Regionen](#regionen).
 - `freemapper derive <ordner>` – berechnet daraus Luftbild, Schummerung, Hangneigung, lokales Relief
   und das nDOM (Höhe über Grund: Hecken, Mauern, Bäume, Spielgeräte) als Vorlagen sowie Höhenlinien
   (Schulhof 1 m, Sprint 2 m; jede fünfte als Zählkurve), kleine Kuppen, Senken, Erdböschungen und
   Felswände als Kandidaten; in Brandenburg, Berlin,
-  Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland und in Bayern auch die Vegetation aus Laserpunktwolken.
+  Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland, in Bayern, Schweden, der Schweiz, Frankreich, den Niederlanden
+  und Finnland auch die Vegetation aus Laserpunktwolken (in Flandern nur auf Wunsch).
 - `freemapper export <ordner>` – schreibt die OOM-Karte mit den Gebäuden als fertigen Kartenobjekten
   (Symbol 521, mit Herkunft: ALKIS-Objekt-ID und Datenstand). Übernommen werden Gebäude bis zum Puffer
   um das Kartengebiet; unterirdische Bauteile und Bauwerke wie Schornsteine entfallen, sehr kleine
@@ -463,7 +464,7 @@ für Sprint, IOF-Schulsatz 2019 für Schulhof, ISOM 2017-2 für Waldkarten), der
 
 Die Dateien sind noch nicht in OCAD geprüft. Was zu prüfen ist, steht in
 [`docs/ocad/test-checklist.md`](https://github.com/HenryJobst/freemapper/blob/main/docs/ocad/test-checklist.md), z. B. ob „Ersetzen“ beim Laden des
-Symbolsatzes die Randangaben-Symbole (991–994) behält und ob OCAD die sieben Kandidaten-Layer
+Symbolsatzes die Randangaben-Symbole (991–994) behält und ob OCAD die acht Kandidaten-Layer
 (`<name>-candidates-<layer>.ocd`) als ausgeblendete Hintergrundkarten führt und eingeblendet deckungsgleich zeigt
 (sonst als Hintergrundkarte von Hand öffnen). Ordnernamen mit Umlauten werden für die
 OCAD-Dateien in ASCII geschrieben („Straußberg“ → „Straussberg“).
@@ -498,7 +499,7 @@ Ablauf, wie der Agent ihn geht:
    Kartengebiet.
 2. `create_project` – legt den Projektordner an (absoluter Pfad oder `~/…`), Kartenart und Maßstab
    wählbar.
-3. `estimate_download` – sagt, wie viel geladen werden muss (beim ersten Mal etwa 300 MB OSM-Auszug).
+3. `estimate_download` – sagt, wie viel geladen werden muss (beim ersten Mal vor allem der OSM-Auszug, je nach Region bis 1,4 GB).
 4. `start_pipeline` – startet Laden, Berechnen und Schreiben im Hintergrund und gibt eine Job-ID zurück
    (mit `ocad: true` auch den OCAD-Ausgangsstand, mit `pdf: true` das PDF der Karte, mit `pdf_candidates: true` das PDF mit Kandidaten, mit `training: true` die Trainingskarte).
 5. `project_status` – fragt den Fortschritt ab, bis der Job fertig oder fehlgeschlagen ist.

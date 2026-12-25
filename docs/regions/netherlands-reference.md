@@ -1,9 +1,9 @@
 # Netherlands: reference of the PDOK services
 
 Probed live on 2026-12-20. No key, no login, only https. PDOK (Publieke Dienstverlening Op de
-Kaart, run by Kadaster for the Dutch government) serves every product below. Every service answers
-in **EPSG:25831** (ETRS89 / UTM 31N) as well as in RD New (EPSG:28992), so the adapter needs no
-projection of its own: it asks for the CRS of the map and gets the answer in it.
+Kaart, run by Kadaster for the Dutch government) serves every product below. The rasters
+and the BAG answer in **EPSG:25831** (ETRS89 / UTM 31N) as well as in RD New (EPSG:28992), so the adapter asks for the CRS
+of the map. The BGT answers in degrees, and the point clouds lie in RD New, which the adapter converts itself (`rd.rs`).
 
 ## Licence
 
@@ -27,7 +27,6 @@ projection of its own: it asks for the CRS of the map and gets the answer in it.
 | Buildings BAG | WFS `https://service.pdok.nl/lv/bag/wfs/v2_0`, type `bag:pand` | WFS 2.0.0, `outputFormat=application/json`, `srsName=EPSG:25831` works; properties `identificatie`, `bouwjaar`, `status`, `gebruiksdoel` (comma list), `oppervlakte_min`, `oppervlakte_max`, `aantal_verblijfsobjecten` |
 | Land use and paths BGT | OGC API Features `https://api.pdok.nl/lv/bgt/ogc/v1` (links point to `https://api.pdok.nl/kadaster/bgt/ogc/v1`) | collections `wegdeel`, `onbegroeidterreindeel`, `begroeidterreindeel`, `waterdeel`, `ondersteunendwegdeel`, `spoor`, `pand`, `overigbouwwerk`, `scheiding_lijn`, `scheiding_vlak`, `straatmeubilair` and more; `?f=json&limit=&bbox=` in WGS 84 degrees; `next` link with a `cursor`; `wegdeel` has `functie` (`voetpad`, …) and `fysiek_voorkomen` (`open verharding`, …) |
 | OSM | `https://download.geofabrik.de/europe/netherlands-latest.osm.pbf` | 301 then 307 to a dated file, 1.4 GB |
-
 | Point clouds AHN (not on PDOK) | `https://basisdata.nl/hwh-ahn/AHN_POTREE/<AHN5\|AHN4_N\|AHN4_S\|AHN3\|AHN2>/pointclouds/{metadata.json,hierarchy.bin,octree.bin}` | every file answers `307` to `https://fsn1.your-objectstorage.com/hwh-ahn/AHN_POTREE/…`; `Range` works on both; Potree 2.0, Brotli nodes, RD New (EPSG:28992); a node of 200 m or less holds the full density and shows where a cloud was flown (AHN5 only in the west so far, AHN4 north and south meet near y = 468 750); classes 1, 2, 6, 9, 14, 26; AHN data are CC0 (ADR 0265) |
 
 Hosts to name: `service.pdok.nl`, `api.pdok.nl`, `basisdata.nl`, `fsn1.your-objectstorage.com` (the target of the

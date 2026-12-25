@@ -3,7 +3,8 @@
 [Deutsche Version](de.md) · [Glossary](../glossary.md) · [README](../../README.en.md)
 
 This manual is for mappers and coaches who want to make an orienteering map without dealing with
-geodata or the command line. It covers all fifteen German states freemapper knows; what each state offers is in
+geodata or the command line. It covers the fifteen usable German states, Thuringia as a preview and
+the other countries; what each offers is in
 [chapter 13](#13-regions-and-border-areas). It reads more easily on the website:
 <https://freemapper.de/en/handbuch/freemapper/>.
 
@@ -34,11 +35,11 @@ map (1:1000), sprint map (1:500 to 1:8000, usually 1:3000, 1:4000 or 1:5000) or 
 1:7500, 1:10 000 or 1:15 000). The geodata includes the orthophoto, the terrain model, and the
 buildings and land use from the cadastre (ALKIS). Data from OpenStreetMap (OSM) is added.
 
-- **Drawn as finished map objects** is only what is reliable: buildings, water from the cadastre, and on
-  sprint and schoolyard maps also paved areas (streets, squares) and paths with a known surface.
-- **Given as templates** is everything you have to judge yourself: orthophoto, hillshade, slope, local
-  relief, height above ground (nDSM), contours, knolls and banks from the terrain, fences, hedges, benches, playground equipment, out-of-bounds areas,
-  ponds, streams, fountains and bridges.
+- **On the map**, with the default profile `balanced`: buildings, water, streets, paths, contours, walls, fences,
+  hedges, trees, stairs and banks from the cadastre, registers and OpenStreetMap.
+- **As templates or candidates** comes what you have to judge yourself: orthophoto, hillshade, slope, local relief,
+  height above ground (nDSM), knolls, banks and cliffs from the terrain model, vegetation from laser data, benches,
+  playground equipment and most out-of-bounds areas.
 - You still draw and check the map in the terrain, in **OpenOrienteering Mapper (OOM)** or **OCAD**.
 
 On request freemapper also writes the **print-ready map as a PDF**, a **check print** with every candidate and a **training map** that you print and run on as it is (chapter 10).
@@ -50,16 +51,17 @@ On request freemapper also writes the **print-ready map as a PDF**, a **check pr
 - An internet connection for the first download.
 - Free disk space:
   - The first time, freemapper downloads the OSM extract of the state: about 300 MB for Brandenburg
-    and Berlin, about 270 MB for Saxony, about 180 MB for Saxony-Anhalt, about 55 MB for Hamburg, about 350 MB for Hesse, about 160 MB for Schleswig-Holstein (without Hamburg), about 130 MB for Mecklenburg-Vorpommern, about 510 MB for Lower Saxony (with Bremen), about 275 MB for Rhineland-Palatinate, about 55 MB for Saarland, about 20 MB for Bremen. In North Rhine-Westphalia and Baden-Württemberg these are the extracts of the Regierungsbezirke, 130 to 225 MB each, two of them for an area on a district border. The extract
+    and Berlin, about 270 MB for Saxony, about 180 MB for Saxony-Anhalt, about 55 MB for Hamburg, about 350 MB for Hesse, about 160 MB for Schleswig-Holstein (without Hamburg), about 130 MB for Mecklenburg-Vorpommern, about 510 MB for Lower Saxony (with Bremen), about 275 MB for Rhineland-Palatinate, about 55 MB for Saarland, about 20 MB for Bremen. In North Rhine-Westphalia, Baden-Württemberg and Bavaria these are the extracts of the Regierungsbezirke, 80 to 250 MB each, two of them for an area on a district border; about 160 MB for Thuringia. The sizes for other countries are in chapter 13. The extract
     is reused by all projects.
-  - On top of that, each map usually needs 10–100 MB.
+  - On top of that, each map usually needs 10–100 MB. Where laser point clouds exist, it is about 5 to 600 MB per km²
+    more; `--content-set vegetation=off` leaves them out.
   - Before each download freemapper checks the free space of the cache and the project folder. When
     they are on different drives, it checks each one. It keeps 1 GB free on every drive. If not
     everything fits, freemapper leaves out the surface model (the nDSM template) and, when an older
     OSM extract is cached, the update of that extract. It warns for each part it leaves out. Every map
     needs the map data, the terrain model and the orthophoto. If those do not fit, freemapper stops
     before it downloads anything.
-- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is usable: terrain model, laser point clouds, orthophoto and buildings from Lantmäteriet, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is usable: terrain, orthophoto, buildings and land use from IGN, without a key, and permit notes ([France](#france)). Spain is usable: terrain model (5 m) and orthophoto from IGN and buildings from the Catastro, without a key ([Spain](#spain)). Portugal is usable: orthophoto and land cover from the DGT without an account; you download the 2 m terrain model yourself after a free login ([Portugal](#portugal)). The Netherlands are usable: terrain and surface model, orthophoto, buildings and land use from PDOK, without a key ([Netherlands](#netherlands)). Belgium is usable: Flanders and Brussels from their own open services, Wallonia with a terrain model you download yourself ([Belgium](#belgium)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
+- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen or Bavaria**. Thuringia is a preview without terrain: its cadastre and orthophoto work, but the height-data server of the state serves only a maintenance page. The map therefore has no contours, hillshade, slope or terrain candidates, the sheet names no contour interval, and a run says so once; a forest map is not possible there (ADR 0226, 0227). Sweden is usable: terrain model, laser point clouds, orthophoto and buildings from Lantmäteriet, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is usable: terrain, orthophoto, buildings and land use from IGN, without a key, and permit notes ([France](#france)). Spain is usable: terrain model (5 m, or 2 m with files you download yourself) and orthophoto from IGN and buildings from the Catastro, without a key ([Spain](#spain)). Portugal is usable: orthophoto and land cover from the DGT without an account; you download the 2 m terrain model yourself after a free login ([Portugal](#portugal)). The Netherlands are usable: terrain and surface model, orthophoto, buildings and land use from PDOK, without a key ([Netherlands](#netherlands)). Belgium is usable: Flanders and Brussels from their own open services, Wallonia with a terrain model you download yourself ([Belgium](#belgium)). Denmark and Finland are usable, each with a free API key ([Denmark](#denmark), [Finland](#finland)). Norway, Great Britain and Northern Ireland are usable without an orthophoto ([Norway](#norway), [Great Britain](#great-britain), [Northern Ireland](#northern-ireland)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
 - Optionally an AI assistant such as Claude, so you do not have to type commands.
 
 ## 3. Installation
@@ -71,7 +73,7 @@ freemapper is a single program without an installer.
    - **Windows:** `freemapper-…-windows-x86_64.zip`
    - **Mac with Apple chip** (M1 and newer): `freemapper-…-macos-arm64.tar.gz`
    - **Mac with Intel processor:** `freemapper-…-macos-x86_64.tar.gz`
-   - **Linux:** `freemapper-…-linux-x86_64.tar.gz`
+   - **Linux:** `freemapper-…-linux-x86_64.tar.gz` (ARM computers: `linux-arm64`)
 
    The `.gz` files and `freemapper-update.json` on that page are for `freemapper update`; you do not need them.
 2. Unpack the archive with a double click. Put the folder in a fixed place, e.g. `Documents/freemapper`.
@@ -488,7 +490,7 @@ options already. The switches are `--ocad`, `--pdf`, `--pdf-candidates`, `--trai
 `open_area_selector`. Only the AI assistant can preset "Permit notes" (`permits`); `select` has no switch for
 it. "Replace the existing map" has no default.
 
-The page speaks German or English: the language of the program (chapter 15), else that of the browser. It calls no address outside your computer,
+The page speaks every language of the program (chapter 15): the one chosen, else that of the browser, else English. It calls no address outside your computer,
 apart from the background map tiles (through the local server) and the orthophoto services when you switch
 them on.
 
@@ -706,7 +708,7 @@ run across the water. Where the water reaches beyond the map area and buffer, it
 that edge; islands keep theirs. Water with a mean width under 2 m goes into the candidates only. The
 contours stop at the shore of this water, in the candidates, on the check print and on the training map.
 
-OSM adds more candidates:
+OSM adds more objects; the content profile decides whether they are on the map or stay candidates (chapter 8):
 
 - Ponds, basins, outdoor swimming pools and fountain basins as areas (301). If at least half of such an
   area lies in water from the cadastre, freemapper leaves it out, also a lake with islands.
@@ -723,7 +725,7 @@ relation's own tags decide; its ways need none. A map made earlier gets these ar
 
 Sea that is not in the cadastre stays white. freemapper does not read the OSM coastline.
 
-**OSM data on sprint maps.** Besides water, OSM supplies these candidates (rules in
+**OSM data on sprint maps.** Besides water, OSM supplies these objects (the content profile decides which of them go onto the map; rules in
 `assets/rules/osm-candidates.toml`; existing maps get them with `run --force`):
 
 - Passages through buildings and arcades (`tunnel=building_passage`, `covered=yes`) on sprint maps as a strip
@@ -793,7 +795,8 @@ attribution. Keep the attribution on printed maps (chapter 16). The **north line
 in the map part "default part". Break them in OOM where they hide small objects, such as boulders, path ends
 or wall corners.
 
-The example projects in the repository show what the result looks like, one per state:
+The example projects in the repository show what the result looks like, a sprint and a forest map per state
+and examples from other countries:
 [`examples/`](https://github.com/HenryJobst/freemapper/blob/main/examples/README.en.md). Each has the OOM map, the OCAD starting point, the training map and the check print; the preview images show the training map.
 
 ### Forest maps
@@ -817,7 +820,8 @@ freemapper run dammheide --training
   calls the land a park or a recreation area.
 - **Green** comes only where OSM says so: scrub (`natural=scrub`) becomes candidate 406, dense scrub 408. Meadows
   and grassland become candidates 401, heath and clearings 403. freemapper takes no green from the nDSM. The
-  vegetation from laser point clouds (group `vegetation`) can be switched on as for sprint maps; Berlin was flown
+  vegetation from laser point clouds (group `vegetation`) comes as candidates, as for sprint maps, and
+  `--content-set vegetation=off` switches it off; Berlin was flown
   without leaves, so it finds little there.
 - **Contours** lie every 5 m, every 2.5 m in flat land and every 10 m in steep land. An area is flat when its
   terrain heights between the 5th and the 95th percentile span less than 15 m. It is steep when on more than a
@@ -871,8 +875,7 @@ maps use 1:1000.
 The preview draws the eight riding classes 815–822 of ISMTBOM 2022 Revision 4. For mapped paths, width
 or the OSM highway class distinguishes wide tracks from narrow paths. The slowest indication from
 `mtb:scale`, `tracktype`, `surface` and `smoothness` determines the speed class. Suitable paved roads
-with a known surface use 502. Access restrictions, one-way travel and missing or insufficient
-evidence send the way to `templates/candidates-paths.omap` with its source tags. For basic access,
+with a known surface use 502. Ways with no open direction or insufficient evidence go to `templates/candidates-paths.omap` with their source tags. For basic access,
 `bicycle` takes precedence over `vehicle`, then `access`. A way that can be ridden in at least one
 direction is drawn with its riding class: one-way travel, `:forward`/`:backward` restrictions and lane
 lists close only the other direction, and a conditional restriction (`no @ (wet)`) stays in the tags
@@ -892,7 +895,8 @@ tags. Run `fetch` again to add this information to a project fetched with an old
 `--training` omits those survey lines and isolated dashed ways below their minimum lengths. The export
 reports short dashed sections that remain on the map, as well as tight gaps in the network and between
 buildings. Check access, riding speed, junctions
-and off-track permissions in the field before using the map for training. See the [synthetic example](../../examples/mtbo-preview/README.md).
+and off-track permissions in the field before using the map for training. See the [synthetic example](../../examples/mtbo-preview/README.md)
+and, with real data, the [Rauener Berge](../../examples/mtbo-rauener-berge/).
 
 ## 8. What the templates show
 
@@ -907,7 +911,7 @@ dl-de/by-2-0, Daten geändert.
 | **Slope:** the darker, the steeper. Helps with banks and stairs. | [![Slope](images/slope-thumb.webp)](images/slope.jpg) |
 | **Local relief:** the terrain minus its smoothed mean (over about 5 m on sprint maps, 3 m on schoolyard maps, 8 m on forest maps). Light is higher than the surroundings, dark lower; the general fall of the ground is gone. Shows mounds, hollows, banks and ditches that the hillshade hides on a slope. | – |
 
-The terrain layer of the candidates also holds the **contours**: every 1 m on schoolyard maps, every 2 m on sprint maps,
+The **contours** are on the map with the default profile, and in the terrain layer of the candidates with `safe`: every 1 m on schoolyard maps, every 2 m on sprint maps,
 every 5 m, in flat land every 2.5 m or in steep land every 10 m on forest maps ([Forest maps](#forest-maps)), every fifth one an index contour. They are computed from the terrain model and smoothed. For the map
 they are a draft, not a finished result.
 
@@ -921,7 +925,8 @@ From the terrain model come further candidates the contours miss:
   `natural=bare_rock`, symbol 214) is a rock tower or a block, not a knoll of the ground. From 1 m high freemapper
   draws it as a boulder (204), from 2 m as a large boulder (205), without rotation. The height is cut off at 6 m.
   The terrain of a rock town such as Adršpach (520 of 522 knolls on rock, most above 4 m) becomes a field of black
-  dots, as real maps show it. A rock area that OpenStreetMap lacks keeps its brown knolls.   When three or more boulders stand so close that their symbols would leave less than the minimum gap of 0.15 mm
+  dots, as real maps show it. A rock area that OpenStreetMap lacks keeps its brown knolls.
+  When three or more boulders stand so close that their symbols would leave less than the minimum gap of 0.15 mm
   (0.55 mm centre to centre, 5.5 m at 1:10 000), they are merged into one boulder cluster (207) at their centre. With today's terrain model this hardly ever
   happens: the knolls stand at least 5.4 m apart.
 - **Rock face areas** (206): a connected patch at least 70° steep is drawn as a black area in plan shape when it is at
@@ -955,8 +960,9 @@ kinked step is split into pieces that follow it. The terrain
 model has one height per metre, so it misses walls narrower than about a metre and shows road embankments
 as banks. Check each one in the terrain. A bank may turn out to be a wall, a cliff a staircase. Everything from the terrain model belongs to the group
 `landforms` (see below), banks, cliffs and retaining walls too: with `full` or `--content-set landforms=map` they
-go straight onto the map. `slopes=map` takes only the banks of ALKIS and OpenStreetMap, in Bavaria also the
-earth walls, rocks and cave entrances of the landscape model.
+go straight onto the map. `slopes=map` takes only the banks of ALKIS and OpenStreetMap and, where freemapper reads the landscape model
+(Bavaria, Hesse, Mecklenburg-Vorpommern, Rhineland-Palatinate, Saxony-Anhalt and Schleswig-Holstein), its
+earth walls, rocks and cave entrances.
 
 **Steepness threshold.** The slope angle from which a patch of terrain counts as steep when freemapper looks for
 earth banks and cliffs can be set: `--steep-slope <degrees>` on `init`, `derive` or `run`, in the field "Steepness
@@ -984,9 +990,9 @@ of a steep patch and no wall; freemapper drops it at every threshold.
 
 ### Vegetation from laser point clouds
 
-In Brandenburg, Berlin, North Rhine-Westphalia, Rhineland-Palatinate, Saarland, Bavaria and France ([France](#france)) freemapper can derive
-the vegetation from the classified laser point clouds of LGB, the Geoportal Berlin, Geobasis NRW, LVermGeo RP,
-LVGL, the Bayerische Vermessungsverwaltung and IGN: open land
+In Brandenburg, Berlin, North Rhine-Westphalia, Rhineland-Palatinate, Saarland, Bavaria, France, Sweden, Switzerland, the
+Netherlands, Finland and, with `FREEMAPPER_BE_LIDAR=1`, Flanders freemapper can derive the vegetation from the classified
+laser point clouds of the survey agencies: open land
 (401), runnable forest (405), the green shades 406, 408 and 410, and undergrowth (407, 409). It counts in every
 3 m cell how many laser returns reach the ground and how many stay at the heights that slow a runner. That
 shows more than the nDSM, which only sees the crowns. The green shades follow the layer a runner moves through:
@@ -1092,17 +1098,18 @@ freemapper saves you drawing the base, not the walk through the terrain. Check a
 - **Paved areas** (sprint): in Saxony, street areas include the grass and tree strips at their edges. In
   Berlin freemapper cuts out the surveyed green strips (chapter 13); tree pits and green that the street
   survey does not know stay inside. In both states squares are only candidates.
-- **Canopies and passages:** in every state except Saxony and Saxony-Anhalt, canopies and carports from
-  ALKIS are map objects (522), and building passages and arcades are candidates (chapter 13). Are the canopies
+- **Canopies and passages:** in every state except Saxony, Saxony-Anhalt and Baden-Württemberg, canopies and carports from
+  ALKIS are map objects (522), and with the default profile so are building passages and arcades (chapter 13). Are the canopies
   still there? Is a passage open, or does it have a gate?
 - **Fences, walls, hedges:** they come from OSM and the nDSM, in Berlin also from ALKIS and the street
-  survey, in Brandenburg and Bremen also from the full ALKIS. Can they be crossed? Are there gates?
+  survey, in Brandenburg, Bremen, Hesse, Mecklenburg-Vorpommern, Lower Saxony and North Rhine-Westphalia
+  also from the full ALKIS. Can they be crossed? Are there gates?
 - **Out-of-bounds areas:** private grounds, allotment gardens, railway land, and on schoolyard maps
   everything outside the school grounds.
 - **Berlin** (chapter 13):
   - Canopies and carports from ALKIS are map objects (522). Are they still there? Where a canopy meets a
     building, freemapper cuts it at the wall. This can leave narrow slivers.
-  - Building passages and arcades are only candidates. Is the passage open, or does it have a gate?
+  - Building passages and arcades are on the map with the default profile, and only among the candidates with `safe`. Is the passage open, or does it have a gate?
   - Stairs: the walking direction comes from the terrain model. If a stair rises less than 0.3 m in it,
     freemapper guesses. A stair at a building or monument leads up to it, any other one runs across its
     short side. These stairs carry the tag `freemapper:direction=guessed`. Check them first. Short stairs
@@ -1137,7 +1144,7 @@ freemapper saves you drawing the base, not the walk through the terrain. Check a
     cadastre. Check in the orthophoto whether there is land.
   - Water from the cadastre is always uncrossable (301), because the cadastre has no depth. Shallow
     water that you can wade through becomes a crossable body of water (302).
-  - Water from OSM comes as candidates only. Are the pond and the fountain still there? Does the ditch
+  - Water from OSM is on the map with the default profile, and only among the candidates with `safe`. Are the pond and the fountain still there? Does the ditch
     carry water?
 - **Brandenburg** (chapter 13):
   - The full ALKIS often records a wall as its two edges (`Mauerkante, links` and `Mauerkante, rechts`).
@@ -1414,9 +1421,8 @@ still have to ask them.
 
 ### Making the notes
 
-The notes are made only when you ask for them, and only then does freemapper ask the BfN and the BKG, for a
-map area in Berlin also the Geoportal Berlin, in Hamburg the Geoportal Hamburg, in Brandenburg and North
-Rhine-Westphalia the forest administration.
+The notes are made only when you ask for them, and only then does freemapper ask the BfN and the BKG and the open
+services of the state, or in other countries the services of the country instead.
 
 - In the terminal, after the map was fetched once:
 
@@ -1430,8 +1436,8 @@ Rhine-Westphalia the forest administration.
 - Tell the AI assistant, for example: "Also make the permit notes for the project." It shows you the text
   once it is done.
 
-`permits` asks the two federal services, in Berlin also the Geoportal Berlin, in Hamburg the Geoportal Hamburg,
-in Brandenburg the Landesbetrieb Forst, and reads the OSM extract that is already in the cache. In North Rhine-Westphalia it downloads two files of
+In Germany `permits` asks the two federal services and the open services of the state (table under "Data sources and
+licences"), abroad the services of the country, and reads the OSM extract that is already in the cache. In North Rhine-Westphalia it downloads
 three files for the whole state, two of Wald und Holz NRW and the water protection areas, about 32 MB together;
 in Brandenburg the water protection areas of the LfU, about 4 MB. freemapper keeps these files in the cache
 (folder `permits`) and downloads them again only when the server has a newer one. When the server cannot be
@@ -1481,8 +1487,8 @@ It starts with the note that it is not legal advice. These sections follow:
   roads without a number are not named; the Gemeinde is in charge of them (see the hint on the Ordnungsamt).
 - In Berlin up to five sections from the Geoportal Berlin follow "Administrative units" (see "Berlin" below).
 - In Hamburg up to five sections from the Geoportal Hamburg follow (see "Hamburg" below).
-- In Brandenburg, Berlin, Hamburg and North Rhine-Westphalia "Forest administration" follows, in North Rhine-Westphalia
-  also "State forest" (see "Forest administration" below).
+- In Brandenburg, Berlin, Hamburg, North Rhine-Westphalia, Saarland, Saxony and Schleswig-Holstein "Forest
+  administration" follows, in North Rhine-Westphalia and Schleswig-Holstein also "State forest" (see "Forest administration" below).
 - "Hints" says whom a finding usually concerns, for example: "Protected areas concern the lower nature
   conservation authority (untere Naturschutzbehörde), usually the Landkreis Märkisch-Oderland." or "In a
   nature reserve you usually have to keep to the paths." The hints name the kind of office and the unit, never
@@ -1610,13 +1616,14 @@ forest, protected forest, natural forest and closed forest areas each get a hint
 ### Forest administration
 
 An event in the forest needs the consent of the forest owners. In several states an organised event in the
-forest must also be reported to the forest authority or allowed by it. Six states publish the areas of their
+forest must also be reported to the forest authority or allowed by it. Seven states publish the areas of their
 forest offices openly:
 
 | State | Office and unit | Source |
 |---|---|---|
 | Brandenburg | Oberförsterei and Revier of the Landesbetrieb Forst Brandenburg | WFS of the Landesbetrieb (`www.brandenburg-forst.de`) |
 | Berlin | Forstamt and Revier of the Berliner Forsten | Geoportal Berlin (`gdi.berlin.de`) |
+| Hamburg | Revierförsterei | Geoportal Hamburg (`geodienste.hamburg.de`) |
 | North Rhine-Westphalia | Regionalforstamt and Forstbetriebsbezirk of the Landesbetrieb Wald und Holz NRW, and the state forest | two files on `www.opengeodata.nrw.de` |
 | Saarland | Revier of the SaarForst Landesbetrieb (state forest only) | Geoportal Saarland (`geoportal.saarland.de`) |
 | Saxony | Forstbezirk and Revier of the Staatsbetrieb Sachsenforst (in charge in the state forest; for other forest the lower forest authority of the Landkreis or the kreisfreie Stadt) | two map services of Sachsenforst (`www.forsten.sachsen.de`), asked at points |
@@ -1705,7 +1712,8 @@ name of the service, its terms of use and its access note. Keep the lines when y
 freemapper sends the federal services, the Geoportale Berlin and Hamburg and the Landesbetrieb Forst Brandenburg only the
 rectangle around the map area and its fixed name (User-Agent). From Wald und Holz NRW it downloads the files for
 the whole state and cuts them itself; only the name goes there. Sachsenforst gets the points asked instead of the
-rectangle, the BfG the rectangle. It asks no other server for the notes. It asks
+rectangle, the BfG the rectangle. It asks other servers only as far as the table above names
+them, and outside Germany those named in the section of the country. It asks
 the services of a state only for a map area that lies there, and only through the hosts the adapter of that
 state names. `adapters allow-host` does not apply to the federal
 services.
@@ -1781,8 +1789,8 @@ stored, as in Germany.
 
 | State | Data from | Particulars |
 |---|---|---|
-| Brandenburg | LGB (also the full ALKIS), Landeshauptstadt Potsdam (trees) | orthophoto, terrain and nDSM in 1 km tiles; the nDSM is a laser nDSM at 20 cm; canopies as map objects; fences, wall edges, hedges, monuments, fountains and ditches as candidates, on sprint maps also embankment tops and bridges; in Potsdam the trees of the city map (see below) |
-| Berlin | LGB (rasters), Geoportal Berlin (ALKIS, tree cadastre, K5, street survey, lighting, fountains, building heights) | the nDSM is computed from the image-based surface model: a bit softer, without thin objects such as lamp posts, but with parked cars; also canopies as map objects, stairs, walls, fences, hedges and trees as candidates, and the K5 as a template; the surveyed green strips are cut out of the street areas, curbs, railings, furniture, lamps and fountains come as candidates, and buildings carry their footprint date (see below) |
+| Brandenburg | LGB (also the full ALKIS), Landeshauptstadt Potsdam (trees) | orthophoto, terrain and nDSM in 1 km tiles; the nDSM is a laser nDSM at 20 cm; canopies as map objects; also fences, wall edges, hedges, monuments, fountains and ditches, on sprint maps embankment tops and bridges too (the content profile decides which of them go onto the map, chapter 8); in Potsdam the trees of the city map (see below) |
+| Berlin | LGB (rasters), Geoportal Berlin (ALKIS, tree cadastre, K5, street survey, lighting, fountains, building heights) | the nDSM is computed from the image-based surface model: a bit softer, without thin objects such as lamp posts, but with parked cars; also canopies as map objects, stairs, walls, fences, hedges and trees (the content profile decides which of them go onto the map, chapter 8), and the K5 as a template; the surveyed green strips are cut out of the street areas, curbs, railings, furniture, lamps and fountains come as candidates, and buildings carry their footprint date (see below) |
 | Saxony | GeoSN | orthophoto from the map service; the nDSM has only 1 m resolution, so hedges and narrow walls often show faintly; underground structures cannot be filtered out |
 | Saxony-Anhalt | LVermGeo | the map is in UTM zone 32 (EPSG:25832), like all of the state's data; orthophoto from the map service, terrain and surface model at 1 m; the nDSM is as coarse as in Saxony |
 | Hamburg | LGV | zone 32 like Saxony-Anhalt; orthophoto from 2026, but terrain and surface model from 2022: buildings of the last years are missing from the nDSM |
@@ -1796,13 +1804,14 @@ stored, as in Germany.
 | Baden-Württemberg | LGL | Zone 32 (EPSG:25832) for the whole state. The orthophoto comes from the map service (WMS); a second service gives the flight date per 1 km tile, and the date of the tile at the centre of the area counts. The map service ends at the state border, and the orthophoto is white beyond it. Terrain: DGM1 at 1 m from the laser scan. Surface: the nDOM1 of the LGL, the height above the terrain, computed from the aerial images of a summer flight. It shows the trees in leaf and usually comes from the flight of the orthophoto or the one before it. The LGL publishes both models as one archive per 2 km block; freemapper reads only the 1 km tiles of the area out of them, about 3.5 MB each, and keeps them in the cache. Where the nDOM1 lacks a tile, the nDSM template stays empty, and freemapper names the tile. The cadastre comes from the ALKIS service of the LGL. It holds whole buildings only, so no canopies and passages come from the cadastre, and it has no class of its own for the green beside a street: street areas include it. OSM comes from the extracts of the four Regierungsbezirke. |
 | Bremen | Landesamt GeoInformation Bremen (also the full ALKIS) | Zone 32 (EPSG:25832) for the whole state, that is Bremen and Bremerhaven. The orthophoto comes from the map service (WMS), which has one layer per flight and city; freemapper takes the newest colour flight of each city (2025 in both, 10 cm). The service names the year of a flight only, so the project entry says "Bildflugjahr" next to the date. Terrain and surface: DGM1 and DOM1 at 1 m from the laser scans of 2017 (Bremen) and 2015 (Bremerhaven), flown without leaves. They are eight to ten years older than the orthophoto, and freemapper warns at every fetch: new buildings and young trees are missing from the nDSM, and demolished buildings are still in it. The agency offers the models as one archive per city (0.3 to 1.2 GB); freemapper reads only the 1 km tiles of the area out of them, about 3.5 MB each, and keeps them in the cache. Three of the four archives write the heights at whole metres, not at the cell centres, so those models lie half a metre off to the north-east. The archives hold no tiles of Lower Saxony: where the map reaches beyond the state border, for example from Huchting into Stuhr, the orthophoto is white and the templates stay empty. freemapper warns when it fetches. Bremen has no simplified ALKIS. freemapper reads the full ALKIS, which the LGLN in Lower Saxony runs for Bremen, and derives buildings, building parts, canopies and land use with the same names as in the other states. That is one request per land use class, about 30 requests per map. Squares without a function only as candidates. The same service gives the surveyed lines of the full ALKIS as in Brandenburg (below), in Bremen mostly stairs, ramps, retaining walls, monuments, embankment tops and bridges. The area page shows the aerial photo of the city of Bremen only, not of Bremerhaven; the map gets it in both cities. |
 | Bavaria | Bayerische Vermessungsverwaltung (LDBV) | Zone 32 (EPSG:25832) for the whole state, also east of 12° E (Regensburg, Passau). The orthophoto comes from the map service (WMS, DOP20) with the date of the flight. Terrain: DGM1 at 1 m as 1 km tiles of about 2.8 MB; the tiles carry no date. Surface: there is no surface model at 1 m. freemapper takes the DOM20 (20 cm, computed from the aerial pictures of the flight, 32 to 56 MB per km²). It reads only the blocks of 51 m that the map area needs, reduces them to 1 m and keeps only the reduced tile; a later map in the same tile reads only the blocks it lacks (ADR 0141). Its date is that of the flight. Bavaria has no service for its cadastre, only files. freemapper reads the buildings from the LoD2 tiles, one file per 2 km square: about 3 MB in the country, 60 to 110 MB in the old town of Regensburg, 160 MB in the centre of Munich. Buildings and canopies come from them; freemapper leaves out the bridges and walls LoD2 holds. The data names no position to the surface. What LoD2 holds of an underground garage stands above the ground, and freemapper draws it as a building. The land use comes from the file of the Landkreis or kreisfreie Stadt (2 to 13 MB); when the area lies within 500 m of a Kreis border, freemapper downloads both files. All files stay in the cache. At every fetch freemapper asks the server whether a file is newer and downloads it again only then. Bavaria has no stairs, retaining walls or embankments from the cadastre. Springs, caves, towers, fountains, monuments, fences and, on forest maps, missing paths come as candidates from the landscape model (ATKIS Basis-DLM, further down in this chapter). Vegetation from laser point clouds is there on request (chapter 8). OSM comes from the extracts of the seven Regierungsbezirke. |
+| Thuringia (preview) | the state survey (TLBG) | Zone 32 (EPSG:25832). Cadastre and orthophoto; there is no terrain yet, because the server for the height data shows only a maintenance page. Forest maps are not possible there. |
 
-**Canopies and passages in every state.** ALKIS records canopies and carports as structures next to the
+**Canopies and passages.** ALKIS records canopies and carports as structures next to the
 buildings, and building passages and arcades as building parts. freemapper reads them from the buildings it
 already fetches, with no extra download. Canopies and carports become map objects (522) on both map kinds, cut
-at the buildings as in Berlin. Building passages and arcades become 522 candidates, and the building stays
-whole. Underground ones are left out. The data currency is the date of the ALKIS object. Saxony and
-Saxony-Anhalt record no canopies or passages in this data, so maps there get none. Berlin takes them from its
+at the buildings as in Berlin. Building passages and arcades (522) go onto the map too with the default profile, and
+to the candidates with `safe`; the building stays whole. Underground ones are left out. The data currency is the date of the ALKIS object. Saxony,
+Saxony-Anhalt and Baden-Württemberg record no canopies or passages in this data, so maps there get none. Berlin takes them from its
 own layers (below). An existing map gets the canopies only with `run --force`.
 
 **Brandenburg and Bremen: full ALKIS; Potsdam trees.** In Brandenburg freemapper also reads the full ALKIS from the
@@ -2034,7 +2043,7 @@ und Erholungsfläche" with `bez` "Kleingarten". Parks, sports grounds and playgr
 open.
 
 **Coordinate system:** Brandenburg, Berlin, Saxony and Mecklenburg-Vorpommern deliver in UTM zone 33, Saxony-Anhalt, Hamburg,
-Hesse, Schleswig-Holstein, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen and Bavaria in zone 32. Bavaria stays in zone 32 east of 12° E too, like the state's data. Each map gets the zone of the state holding its centre; OOM and OCAD show it in the
+Hesse, Schleswig-Holstein, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen, Bavaria and Thuringia in zone 32. Bavaria stays in zone 32 east of 12° E too, like the state's data. Each map gets the zone of the state holding its centre; OOM and OCAD show it in the
 georeferencing. If you move a map area across the zone line or into another state, freemapper fetches
 everything again.
 
@@ -2069,7 +2078,7 @@ Czechia is usable. The terrain (DMR 5G, a 2 m raster), the surface model (DMP 1G
 Cadastre ČÚZK. All services sit on `ags.cuzk.gov.cz`, are open and need no key or account; the data are under CC BY 4.0
 and the credit reads "© ČÚZK (CC BY 4.0)". The services deliver finished mosaics, so no sheet index is needed as in
 Poland. The OSM extract of the whole country (about 910 MB) is loaded once, and the area must lie entirely in Czechia.
-For the vegetation density of a forest map freemapper reads the laser point cloud of the DMR 5G. Contours wriggle in
+freemapper does not read laser point clouds in Czechia yet, so there is no vegetation from laser data. Contours wriggle in
 densely built old towns because the terrain model there is an interpolated ground. The RÚIAN parcels have been outdated
 since December 2021 and are not used. The permit notes are in the section "Permit notes in Czechia" earlier; the
 sources and services are recorded in `docs/regions/czech-reference.md`.
@@ -2091,6 +2100,9 @@ Of the orthophoto freemapper downloads only the part under the map: about 110 MB
 level (about 0.32 m instead of 0.16 m) of about 28 MB per km². The newest flight counts, older ones fill gaps. The
 photo can show people and vehicles. Whether you publish a map with it is your decision, under the terms you accepted
 in Geotorget.
+
+When the catalogue names a newer state, freemapper downloads the buildings and Marktäcke again. If that fails, the stored
+state stays, with a warning.
 
 The downloads of Lantmäteriet need a private account at Geotorget that has ordered these products: Markhöjdmodell
 Nedladdning, Laserdata Skog, Marktäcke, Byggnad and Ortofoto Nedladdning. They are free for private use; all it takes
@@ -2164,8 +2176,8 @@ rock, scree and boulder fields (also where trees stand loosely on them) are map 
 (214), stony ground (210) and boulder field (208). Where the terrain shows a rock face (206, a candidate), the area
 leaves it out; check the rest against the orthophoto and in the terrain, a rock area may be a cliff as well. Glaciers and snow are left out: the symbol sets have nothing for them.
 The buildings come from swissTLM3D too (ADR 0211): buildings, towers, chapels and greenhouses as buildings, open buildings and roofs on posts as canopies; tanks, large walls, sites under construction and underground buildings are left out. Footprints that overlap or touch are one area (in the old town of Bern a fifth of the footprint area lies over another), so a row of houses is one block. In that old town swissTLM3D has 760 footprints where OpenStreetMap has 284. The paths come from OpenStreetMap (ADR 0206, ADR 0208).
-The laser point clouds of swissSURFACE3D (ADR 0213) feed the vegetation of forest maps (`--content-set vegetation=candidates` or `map`): freemapper downloads the `.las.zip` of each square kilometre (about 140 MB per km², kept only as a converted file of 40 to 70 MB in the cache), moves the points into UTM 32 and reads them like any other cloud. A tile that cannot be read is skipped with a warning.
-The permit notes of Swiss areas are described at the end of this chapter.
+The laser point clouds of swissSURFACE3D (ADR 0213) feed the vegetation (candidates by default, `vegetation=off` switches it off): freemapper downloads the `.las.zip` of each square kilometre (about 140 MB per km², kept only as a converted file of 40 to 70 MB in the cache), moves the points into UTM 32 and reads them like any other cloud. A tile that cannot be read is skipped with a warning.
+The permit notes for Switzerland are described in the next section.
 
 The program texts exist in German, French and Italian (`--lang fr`, `--lang it`).
 
@@ -2224,6 +2236,34 @@ Quirks of the data:
 The map area must lie wholly in France; coastal waters count. Credits: “© IGN (Licence Ouverte 2.0)”, with buildings and land use “© IGN, ASP (Licence Ouverte 2.0)”, each with the day the
 data were read, and “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/france-reference.md)
 names the services and layers (ADR 0235).
+
+#### Permit notes in France
+
+For an area in France the notes come from four sources of the Géoplateforme of IGN, all on `data.geopf.fr` and open
+without an account (ADR 0241, 0242), not from the BfN and the BKG:
+
+- **Protected areas** of the INPN (Muséum national d'histoire naturelle, Licence Ouverte 2.0): national parks (core
+  zone and area of adhesion), national and regional nature reserves, Natura 2000 sites for habitats and for birds,
+  biotope protection orders, biological reserves, regional nature parks, land of the Conservatoire du littoral and the
+  ZNIEFF of type I and II. A ZNIEFF is an inventory without a legal protection: it is listed for information and brings
+  no hint on protected areas. Each entry names the manager in brackets.
+- **Public forests** of the ONF (Licence Ouverte 2.0): the forests of the State (forêt domaniale) and the communal and
+  other public forests under the forest regime, with their name. Private forests are in no open layer, and the
+  agencies of the ONF are served only over plain http, which freemapper does not use; the hint names the ONF and says
+  to ask the owners of private forest.
+- **Monuments and sites** from the servitudes of the Géoportail de l'Urbanisme: protected historic monuments and their
+  abords (as a rule a radius of 500 m), classified and inscribed sites and remarkable heritage sites, with their
+  names. The servitudes are those the authorities uploaded, so the list is not complete and can be out of date; the
+  register of the monuments (Mérimée) has no service with positions, and archaeological sites are not in the data. The
+  notes say this in every case in France. The licence text is not stated by the service, so the credit names the
+  source only.
+- **Administrative units**: region, department and commune from ADMIN EXPRESS of IGN (Licence Ouverte 2.0), with the INSEE code.
+
+The hints name the Code de l'environnement (national parks, nature reserves, biotope orders, the assessment of the
+effects of an event on a Natura 2000 site), the Code forestier and the ONF, the Code du patrimoine (the agreement of
+the Architecte des Bâtiments de France for works in the abords) and the Code du sport (declaration or authorisation of
+an event on public roads), and name the manager of the area, the DREAL, the ONF agency, the UDAP and the mairie as the
+places to ask. They are a pointer, not legal advice.
 
 ### Spain
 
@@ -2344,7 +2384,7 @@ What each source gives:
 
 Points to know:
 
-- The vegetation comes from the laser points of the AHN (see below). Permit notes: see
+- The vegetation comes from the laser points of the AHN (see above). Permit notes: see
   [Permit notes in the Netherlands](#permit-notes-in-the-netherlands).
 - A map in the Lower Saxony or North Rhine-Westphalia at the border asks the cadastre of the Netherlands too, and
   the rasters end at the border (the map says so in a warning).
@@ -2356,9 +2396,28 @@ about 25 m. Credits: “Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Ne
 read, and “© OpenStreetMap contributors, ODbL”. The [source reference](../regions/netherlands-reference.md) names the
 services and the licence terms (ADR 0262).
 
+#### Permit notes in the Netherlands
+
+For an area in the Netherlands the notes come from three services of PDOK on `service.pdok.nl`, open without an
+account (ADR 0268), not from the BfN and the BKG:
+
+- **Natura 2000 areas** of the RVO (public domain mark), for habitats and birds together, with their names. The
+  national parks and nature reserves outside Natura 2000, the Nature Network Netherlands and the protected nature
+  monuments are not in the data.
+- **Monuments** of the RCE (CC BY 4.0): national monuments (rijksmonumenten), protected townscapes and villages
+  (beschermd stads- of dorpsgezicht) and world heritage, each with a link to its entry. Monuments of a province or a
+  municipality and archaeological sites are not in the data, and a map reads at most 10 000 monuments.
+- **Administrative units**: province and municipality from the area divisions of the CBS (CC BY 4.0), with the CBS code.
+
+The hints name the Environment Act (Omgevingswet) for the permit or the assessment a Natura 2000 area can need, with the
+province as the usual competent authority, the environmental permit (omgevingsvergunning) of the municipality for work
+on a national monument, the owners of forest on a forest map and the event permit (evenementenvergunning) of the mayor
+under the general local bylaw (APV). They cite no articles and do not show which rule applies to a given place. There is
+no open source for the owners of forest.
+
 ### Denmark
 
-Denmark is a preview: the terrain model, the surface model and the orthophoto come from Datafordeler, the data portal
+Denmark is usable: the terrain model, the surface model and the orthophoto come from Datafordeler, the data portal
 of the Agency for Data Supply and Infrastructure (SDFI). Buildings and land use come from GeoDanmark, also from
 Datafordeler. Paths come from OpenStreetMap; freemapper downloads the extract of the country for that once (about
 500 MB). A map lies in ETRS89 / UTM 32N for the
@@ -2377,8 +2436,8 @@ What each source gives:
 - **Orthophoto.** The GeoDanmark orthophoto of the spring flight, the layer `orto_foraar_12_5` at 12.5 cm. The 10 cm layer `orto_foraar_10` holds images only around Copenhagen and is white elsewhere.
 - **Buildings and land use.** The WFS of GeoDanmark Vektor gives the footprints of the buildings, and forest, scrub
   (shelter belts too), heath, wetland, lakes and sand dunes. GeoDanmark names no use of a building (that is in the
-  BBR); they appear as buildings of no known function. When the service of the buildings does not answer, freemapper
-  takes the buildings from OpenStreetMap and says so in a warning line.
+  BBR); they appear as buildings of no known function. When the service of the buildings does not answer,
+  official buildings already stored for the area stay; otherwise they come from OpenStreetMap. A warning says which.
 
 Limits and gaps:
 
@@ -2492,18 +2551,19 @@ What each source gives:
   100 km². Where it has no height, such as the sea, it stays empty. There is no surface model; the nDSM comes from the
   laser points (see below).
 - **Orthophoto.** The layer `ortokuva` of the open tile service with 25 cm cells, on the grid of the map and without a
-  conversion. A large map takes a coarser zoom (at most 1600 tiles).
+  conversion. A large map takes a coarser zoom (at most 1600 tiles). When tiles are missing, a warning names the share;
+  the gap is white.
 - **Point clouds.** freemapper gets the laser data (0.5 points per m², LAZ) from the same file service by the sheet of
   the map (sheet grid 1:5000, 3 km by 3 km, about 5 MB per km²) and keeps them in the cache; the vegetation candidate
-  comes from them, as in other countries. A sheet without data (the sea) is left out without a message. The points are
+  comes from them, as in other countries. The run names a sheet without data (the sea) in a line. The points are
   in ETRS-TM35FIN already, so nothing is converted. The NLS publishes no surface model, so the highest point per cell stands for the surface and gives the nDSM, as in Sweden (ADR 0282). Without point clouds (`vegetation=off`) there is no nDSM.
 - **Buildings and land use.** The topographic database (Maastotietokanta) of the NLS, through its OGC API Features.
   Buildings are the collection `rakennus`; the database tells their use only as a code, so each is a building of no
   known use. Land use comes from the collections for bog and marsh (`suo`, `soistuma`), lakes and rivers as areas
   (`jarvi`, `virtavesialue`), rock, boulder fields and sand (`kallioalue`, `kivikko`, `hietikko`), fields and meadows
   (`maatalousmaa`, `niitty`), cemeteries, sports and recreation areas and parks. The database has no forest area:
-  the wood on the map comes from OpenStreetMap. When the service does not answer or refuses the key, the run warns
-  and takes the buildings from OpenStreetMap.
+  the wood on the map comes from OpenStreetMap. When the service does not answer or refuses the key, stored
+  official buildings stay, otherwise they come from OpenStreetMap; a warning says which.
 
 - **Permit notes.** `permits` names the Natura 2000 areas, the nature reserves and wilderness areas of the Finnish
   Environment Institute (Syke, `paikkatiedot.ymparisto.fi`) and the protected cultural heritage of the Museovirasto
@@ -2607,8 +2667,9 @@ not ask for thousands of tiles (ADR 0216). Paths and land use come from OpenStre
 ("© BEV (CC BY 4.0)", the building areas of the DLM). An area takes one source as a whole. When it lies within 1 km of
 the border of Tirol or Vienna, the BEV applies, so that the sources do not mix (ADR 0223, ADR 0228). In the country the
 BEV has up to 40 % more buildings than OpenStreetMap. A square kilometre costs up to 1 MB, an area of 2 km on a side one
-request. Footprints that overlap are merged into one area. When the service of buildings does not answer, freemapper
-takes the buildings from OpenStreetMap and prints a warning. The next run asks the service again. freemapper does not
+request. Footprints that overlap are merged into one area. When the service of buildings does not answer, official
+buildings already stored for the area stay, and a warning names their date. Otherwise the buildings come from
+OpenStreetMap, also with a warning. The next run asks the service again. freemapper does not
 read the cadastre (18 GB).
 
 The terrain is read by range from the 50 km tiles of the newest release. Each tile is 8 to 13 GB, but freemapper
@@ -2639,53 +2700,6 @@ so for every area in Austria, so that nobody reads "no monuments", name the regi
 needs a permit. Not read: water protection areas and protected forests; the hints on forest owners and roads are
 missing too.
 
-#### Permit notes in the Netherlands
-
-For an area in the Netherlands the notes come from three services of PDOK on `service.pdok.nl`, open without an
-account (ADR 0268), not from the BfN and the BKG:
-
-- **Natura 2000 areas** of the RVO (public domain mark), for habitats and birds together, with their names. The
-  national parks and nature reserves outside Natura 2000, the Nature Network Netherlands and the protected nature
-  monuments are not in the data.
-- **Monuments** of the RCE (CC BY 4.0): national monuments (rijksmonumenten), protected townscapes and villages
-  (beschermd stads- of dorpsgezicht) and world heritage, each with a link to its entry. Monuments of a province or a
-  municipality and archaeological sites are not in the data, and a map reads at most 10 000 monuments.
-- **Administrative units**: province and municipality from the area divisions of the CBS (CC BY 4.0), with the CBS code.
-
-The hints name the Environment Act (Omgevingswet) for the permit or the assessment a Natura 2000 area can need, with the
-province as the usual competent authority, the environmental permit (omgevingsvergunning) of the municipality for work
-on a national monument, the owners of forest on a forest map and the event permit (evenementenvergunning) of the mayor
-under the general local bylaw (APV). They cite no articles and do not show which rule applies to a given place. There is
-no open source for the owners of forest.
-
-#### Permit notes in France
-
-For an area in France the notes come from four sources of the Géoplateforme of IGN, all on `data.geopf.fr` and open
-without an account (ADR 0241, 0242), not from the BfN and the BKG:
-
-- **Protected areas** of the INPN (Muséum national d'histoire naturelle, Licence Ouverte 2.0): national parks (core
-  zone and area of adhesion), national and regional nature reserves, Natura 2000 sites for habitats and for birds,
-  biotope protection orders, biological reserves, regional nature parks, land of the Conservatoire du littoral and the
-  ZNIEFF of type I and II. A ZNIEFF is an inventory without a legal protection: it is listed for information and brings
-  no hint on protected areas. Each entry names the manager in brackets.
-- **Public forests** of the ONF (Licence Ouverte 2.0): the forests of the State (forêt domaniale) and the communal and
-  other public forests under the forest regime, with their name. Private forests are in no open layer, and the
-  agencies of the ONF are served only over plain http, which freemapper does not use; the hint names the ONF and says
-  to ask the owners of private forest.
-- **Monuments and sites** from the servitudes of the Géoportail de l'Urbanisme: protected historic monuments and their
-  abords (as a rule a radius of 500 m), classified and inscribed sites and remarkable heritage sites, with their
-  names. The servitudes are those the authorities uploaded, so the list is not complete and can be out of date; the
-  register of the monuments (Mérimée) has no service with positions, and archaeological sites are not in the data. The
-  notes say this in every case in France. The licence text is not stated by the service, so the credit names the
-  source only.
-- **Administrative units**: region, department and commune from ADMIN EXPRESS of IGN (Licence Ouverte 2.0), with the INSEE code.
-
-The hints name the Code de l'environnement (national parks, nature reserves, biotope orders, the assessment of the
-effects of an event on a Natura 2000 site), the Code forestier and the ONF, the Code du patrimoine (the agreement of
-the Architecte des Bâtiments de France for works in the abords) and the Code du sport (declaration or authorisation of
-an event on public roads), and name the manager of the area, the DREAL, the ONF agency, the UDAP and the mairie as the
-places to ask. They are a pointer, not legal advice.
-
 ### Adapters of your own
 
 The states above are built into the program. A further state or country can be added as a folder, if its
@@ -2702,8 +2716,9 @@ boundary file. freemapper reads such folders from your adapter folder:
 The variable `FREEMAPPER_ADAPTER_DIR` names another folder by its absolute path; a relative path is ignored
 with a warning. `freemapper adapters list` shows every adapter with where it comes from, the day it was last
 checked and the servers it asks, and names your adapter folder in its last line. A folder with a mistake is
-left out with a warning that names the file and the line; the other adapters still load. An adapter from a
-folder cannot replace a built-in one. If it lies on the ground of another adapter, the list names that one: a
+left out with a warning that names the file and the line; the other adapters still load. An adapter in
+your adapter folder with the id of a built-in one replaces it, with a warning (see "Correcting an address yourself"). If
+it has an id of its own and lies on the ground of another adapter, the list names that one: a
 map there gets the objects of both.
 
 The area page and the AI assistant read the adapter folder when they start. If one of them is already running
@@ -2749,7 +2764,7 @@ The area page and the AI assistant read the allowed hosts when they start. If th
 the page (or quit the assistant) and start it again after the command; until then it refuses the host as before.
 
 Take the host from the message and check that it belongs to the agency of the state. Report the move (chapter
-16), so that the next version brings the host. Once a new version brings the host, the next `find`, `init`,
+17), so that the next version brings the host. Once a new version brings the host, the next `find`, `init`,
 `fetch`, `derive`, `export` or `run` says in a warning that your entry is no longer needed and removes it. The area page and the AI assistant
 through MCP never change the file.
 
@@ -2821,9 +2836,8 @@ export again and carry your changes over. A folder in a project (`--adapters-fro
 built-in adapter, and the area page and the AI assistant through MCP read only your own folder.
 
 What a folder cannot replace: only what the manifest declares is in the export. Addresses that still sit in the
-code of a state stay as they are: the layers of Berlin that the program fetches by code, the tree cadastres,
-the point clouds and the permit sources that no manifest table describes. Poland's adapter is code and has no
-manifest to export. If the moved service is one of those, report it (chapter 16) and use `allow-host` until the
+code of a state stay as they are: the layers of Berlin that the program fetches by code and the permit sources that no manifest table describes. Poland's adapter is code and has no
+manifest to export. If the moved service is one of those, report it (chapter 17) and use `allow-host` until the
 next release.
 
 An assistant that moved a service for you proposes the change, shows it and writes it only after you agreed.
@@ -2835,7 +2849,7 @@ An assistant that moved a service for you proposes the change, shows it and writ
   freemapper tells you.
 - **Write it again:** `--force` replaces the map. The old one is kept as `.omap.bak`.
   If there is already a backup with other content, it is renamed to `.omap.bak.1`, the next one to `.omap.bak.2`
-  and so on. `.omap.bak` is always the newest. The same holds for the training map and the OCAD maps
+  and so on. `.omap.bak` is always the newest. The same holds for the training map, its views and the OCAD maps
   (`.ocd.bak.1`). freemapper deletes no backup; you can delete those you no longer need.
 - **Training map:** it too stays as it is on another `run --training`. freemapper builds it from the data, so your
   corrections in OOM do not reach it. To write only the training map again, delete `<name>-training.omap` and call
@@ -2875,7 +2889,8 @@ language. The most important messages, in their English wording:
 
 | Message (start) | Meaning | What to do |
 |---|---|---|
-| `the map area lies outside the supported states` | The area is not in Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg or Bremen. | Choose another area; more states will follow. |
+| `the map area lies outside the supported states` | The area is in no region freemapper has data sources for; `freemapper adapters list` shows them. | Choose another area. |
+| `the map area lies on both sides of a country border` | Maps across this border are not supported yet. | Draw the area inside one country. |
 | `another freemapper run is using this folder (since …` | A second freemapper (a terminal, an AI assistant or the area page) works in this project folder. The file `.freemapper-run.lock` in the folder shows it. | Wait until the other run is done, or stop it. A run that was killed leaves the file behind; after a minute without a sign of life it is replaced automatically. |
 | `map area plus buffer is … more than 4000 m per side` | The area is too large. | Draw it smaller or split it into several maps, or raise the limit (see "Large areas" below). |
 | `the orthophoto of this map area would need about … MiB to decode` | The area is below the side limit, but its orthophoto (0.2 m per pixel) is larger than the decoding cap. The run stops before the download. | Raise the cap with `FREEMAPPER_MAX_IMAGE_MIB`, or reduce the area. |
@@ -2891,8 +2906,8 @@ language. The most important messages, in their English wording:
 | `the map area reaches beyond the state border` | Part of the area lies in the neighbouring state. The orthophoto and height models come from the state holding the centre, ALKIS and OSM from both states. | The templates stay empty where that state's orthophoto and height models end. Draw that part by hand. |
 | `warning: part of the map area lies outside the supported states` | Part of the area lies outside every supported state: abroad, at sea or in a German state freemapper does not support yet. That is only Thuringia now, whose cadastre and orthophoto are ready but whose height data are missing (a map there has no terrain and says so). The sea includes the Baltic off Schleswig-Holstein and Mecklenburg-Vorpommern and the Schleswig-Holstein Wadden Sea, for example between Föhr and Dagebüll. The boundaries of these two states leave that water out. There are no state data there, the orthophoto can be white, and ALKIS gives no buildings or land use. freemapper reports this when it fetches, not in the size estimate. A strip of up to 50 m beyond the border does not trigger the warning. | Draw that part by hand or move the area. |
 | `warning: … has no heights for … % of the map area (sea, abroad or a gap in the data) …` | The terrain model of the country holds no values there. At sea and beyond the border that is normal; elsewhere a survey is missing. | At the coast nothing. Elsewhere draw contours and landforms by hand there, or move the area. |
-| `warning: this region has no terrain model yet; the map has no hillshade, slope, relief or nDSM template, no contours and no terrain candidates …` | The region has no height data (Thuringia today). The map is made of the orthophoto, the cadastre and OpenStreetMap; the sheet names no contour interval. A forest map stops at the fetch with `error: a forest map needs a terrain model, and this region has none yet`. |
-| `warning: the download host of Thuringia (geoportal.geoportal-th.de) shows a maintenance page instead of the height data` | The host of the state has not been back since the first survey. The fetch asks it once for a description of the height data; when it serves the file again but freemapper cannot read the tiles yet, the warning says so. |
+| `warning: this region has no terrain model yet; the map has no hillshade, slope, relief or nDSM template, no contours and no terrain candidates …` | The region has no height data (Thuringia today). The map is made of the orthophoto, the cadastre and OpenStreetMap; the sheet names no contour interval. A forest map stops at the fetch with `error: a forest map needs a terrain model, and this region has none yet`. | Nothing; in Thuringia make a sprint or schoolyard map. |
+| `warning: the download host of Thuringia (geoportal.geoportal-th.de) shows a maintenance page instead of the height data` | The host of the state has not been back since the first survey. The fetch asks it once for a description of the height data; when it serves the file again but freemapper cannot read the tiles yet, the warning says so. | Nothing. |
 | `warning: no building file for tile 726_5434 on the server; the map may lack buildings there` | Bavaria: the server has no building file for a 2 km square inside the state. For squares without buildings it keeps an empty file; when the file is missing altogether, it was probably moved. The map is made without the buildings of that square. freemapper asks for the file again at every fetch with a network connection. | Fetch again later. If the warning stays, please report it as an issue. |
 | `warning: could not check whether <address> is still current (…); using the cached file, and the other cached files of this server without asking` | Bavaria: the server did not answer when freemapper asked whether a cached file is still the current one. The map is made with the files in the cache. The warning comes at most once per kind of data. | Nothing. Fetch again later for the newest state. |
 | `download of … failed` or `invalid ALKIS data` | A server was unreachable or sent nonsense. | Try again later. Data fetched before is kept. |
@@ -2956,19 +2971,19 @@ language. The most important messages, in their English wording:
 | `warning: Berlin … unavailable (data/berlin leads out of the project folder)` | The folder `data/berlin` in the project is a link to a place outside the project folder. freemapper writes and deletes no Berlin layer there, so the Berlin candidates are missing. | Replace the link with a normal folder and fetch again. |
 | `…: a link leads out of the project folder, so freemapper writes nothing there` | The named folder (`data`, `templates` or `ocad`) or the folder of the named file is a link to a place outside the project folder. This happens with project folders from someone else. freemapper stops before it writes anything there. If only a single file in the project is a link, freemapper replaces it with a normal file and goes on. | Replace the link with a normal folder and run the command again. |
 | `…: a link or outside the project folder, so freemapper does not copy it` | A file freemapper would copy is a link or lies outside the project folder. As a warning (`…; the OCAD map gets no background from it`), it concerns a template image or its world file: the OCAD map lacks that background, the rest is written. As an error, it concerns the map file before its backup `.omap.bak` or `.ocd.bak`. | Replace the link with the real file and run the command again. |
-| `downloading the full ALKIS structures (NAS)` | Progress message: in Brandenburg and Bremen freemapper fetches the full ALKIS, about 1 MB per km². Then each layer gives its count, e.g. `780 ALKIS NAS sonstiges-bauwerk features` at Park Sanssouci. | Wait. |
+| `downloading the full ALKIS structures (NAS)` | Progress message: in Brandenburg, Bremen, Hesse, Mecklenburg-Vorpommern, Lower Saxony and North Rhine-Westphalia freemapper fetches the full ALKIS, about 1 MB per km². Then each layer gives its count, e.g. `780 ALKIS NAS sonstiges-bauwerk features` at Park Sanssouci. | Wait. |
 | `warning: ALKIS NAS … unavailable (…); keeping the stored layer` / `…; layer skipped` | A full ALKIS layer (e.g. `sonstiges-bauwerk`) could not be fetched. The brackets give the reason, e.g. `LGB ALKIS (NAS) answered adv:AX_… with an exception report: …`. With `keeping the stored layer` the stored layer, which still covers the area, stays. With `layer skipped` its candidates are missing. The fetch goes on. | Fetch again later. |
 | `… returned … of … features; choose a smaller area` | Stands in the brackets of the warning above. The area holds more objects than the service sends in one answer, even after freemapper split it into quarters four levels deep. | Draw the area smaller or split it into several maps. |
 | `skipped … ALKIS NAS … features: …` | Single objects of a full ALKIS layer have a geometry freemapper cannot read, e.g. `unsupported GML element Clothoid` or `no geometry`. freemapper names them and leaves them out. | Nothing. If many are missing, report a bug. |
-| ``no full ALKIS structures stored; run `freemapper fetch` online …`` | Offline: no full ALKIS layers are stored for the area in Brandenburg or Bremen. | Fetch once online. |
-| `removing the stored full ALKIS layers: the map area is no longer in a state with a NAS service` | The area no longer lies in Brandenburg or Bremen. freemapper deletes the stored full ALKIS layers. | Nothing. |
+| ``no full ALKIS structures stored; run `freemapper fetch` online …`` | Offline: no full ALKIS layers are stored for the area. | Fetch once online. |
+| `removing the stored full ALKIS layers: the map area is no longer in a state with a NAS service` | The area no longer lies in Brandenburg, Bremen, Hesse, Mecklenburg-Vorpommern, Lower Saxony or North Rhine-Westphalia. freemapper deletes the stored full ALKIS layers. | Nothing. |
 | `warning: full ALKIS layers skipped (data/alkis-nas leads out of the project folder)` | The folder `data/alkis-nas` in the project is a link to a place outside the project folder. freemapper writes and deletes no layer there, so the full ALKIS candidates are missing. The same reason can stand in the brackets of `warning: ALKIS NAS … unavailable`. | Replace the link with a normal folder and fetch again. |
-| `downloading the objects of the ATKIS Basis-DLM` | Progress message: in Bavaria freemapper fetches objects of the landscape model. After it a line per layer, `… ATKIS Basis-DLM dlm-… features`, gives their number. The messages of the rows above come here with "ATKIS Basis-DLM" in place of "ALKIS NAS"; they mean the same. |
-| `downloading the city tree cadastres` | Progress message: freemapper fetches the Potsdam trees. Then `… potsdam trees` gives their number, e.g. `1964 potsdam trees` at Park Sanssouci. | Wait. |
-| `warning: potsdam tree cadastre unavailable (…); keeping the stored one` / `…; trees skipped` | The Potsdam trees could not be fetched. One of the three datasets failing is enough. With `keeping the stored one` the stored trees, which still cover the area, stay. With `trees skipped` the tree candidates are missing. With `data/trees leads out of the project folder` in the brackets, that folder is a link to a place outside the project. | Fetch again later. Replace a linked folder with a normal one first. |
+| `downloading the objects of the ATKIS Basis-DLM` | Progress message: in Bavaria, Hesse, Mecklenburg-Vorpommern, Rhineland-Palatinate, Saxony-Anhalt and Schleswig-Holstein freemapper fetches objects of the landscape model. After it a line per layer, `… ATKIS Basis-DLM dlm-… features`, gives their number. The messages of the rows above come here with "ATKIS Basis-DLM" in place of "ALKIS NAS"; they mean the same. | Wait. |
+| `downloading the city tree cadastres` | Progress message: freemapper fetches the tree cadastre of the city (Potsdam, Frankfurt (Oder), Hamburg, Lübeck, Kiel, Norderstedt, Leipzig, Köln, Dortmund, Frankfurt am Main). Then `… potsdam trees` gives their number, e.g. `1964 potsdam trees` at Park Sanssouci. | Wait. |
+| `warning: potsdam tree cadastre unavailable (…); keeping the stored one` / `…; trees skipped` | The tree cadastre of the named city (Potsdam here) could not be fetched. If it has several datasets, one of them failing is enough. With `keeping the stored one` the stored trees, which still cover the area, stay. With `trees skipped` the tree candidates are missing. With `data/trees leads out of the project folder` in the brackets, that folder is a link to a place outside the project. | Fetch again later. Replace a linked folder with a normal one first. |
 | `skipped … potsdam trees: …` | Single trees could not be read, e.g. `no point`. freemapper names them and leaves them out. | Nothing. |
-| ``no city tree cadastre stored; run `freemapper fetch` online …`` | Offline: no Potsdam trees are stored for the area. | Fetch once online. |
-| `removing the stored tree cadastres: the map area is no longer in a city with one` | The area no longer lies in Potsdam. freemapper deletes the stored trees. | Nothing. |
+| ``no city tree cadastre stored; run `freemapper fetch` online …`` | Offline: no trees of a city cadastre are stored for the area. | Fetch once online. |
+| `removing the stored tree cadastres: the map area is no longer in a city with one` | The area is no longer in a city whose tree cadastre freemapper reads. freemapper deletes the stored trees. | Nothing. |
 | `warning: the K5 map template is unavailable (…); skipped` | The K5 could not be fetched. The template is missing, the fetch goes on. | Fetch again later. |
 | `k5 is not made yet; run freemapper fetch or run …` | The assistant or the preview asks for the K5 template, but there is none: the area is not in Berlin, it was not fetched yet, or the fetch failed. | In Berlin, run `fetch` or `run`. |
 | `warning: the map area now lies in another state's data` | The area now lies with another provider. | Nothing; freemapper fetches everything again. |
@@ -2977,7 +2992,7 @@ language. The most important messages, in their English wording:
 | `map already exists (it may contain your work)` | A map exists already. | Use `--force` only if it should be replaced. |
 | `The map lacks the ALKIS canopies and carports (522) that are now map objects` | The map dates from before the ALKIS canopies. freemapper kept the map, and the canopies are not in it. | Write it again with `run --force`. The old map stays as `.omap.bak`. Or copy the canopies over by hand. |
 | `warning: … changed upstream` | The provider published new data. | Nothing; the templates are current now. |
-| `warning: freemapper skips the … for lack of disk space` | The disk has no room for this part (the surface model, the update of the OSM extract, the Berlin layers with structures, trees, street survey and registers, the Berlin K5, the full ALKIS structures and the tree cadastres in Brandenburg, or the objects of the landscape model in Bavaria) once 1 GB stays free. freemapper leaves it out. A stored surface model of the same area stays, and so do the older OSM extract and the stored Berlin, full ALKIS and tree layers. The message says how much the part needs and how much is free. | Free some space and run `freemapper fetch` again. |
+| `warning: freemapper skips the … for lack of disk space` | The disk has no room for this part (the surface model, the update of the OSM extract, the Berlin layers with structures, trees, street survey and registers, the Berlin K5, the full ALKIS structures, the tree cadastres, or the objects of the landscape model) once 1 GB stays free. freemapper leaves it out. A stored surface model of the same area stays, and so do the older OSM extract and the stored Berlin, full ALKIS and tree layers. The message says how much the part needs and how much is free. | Free some space and run `freemapper fetch` again. |
 | `freemapper keeps the surface model fetched on … for the nDSM template` / `freemapper keeps the cached surface model of tile(s) … for the nDSM template` | Follows the message above: the surface model of an earlier fetch (or the named tiles in the cache) still covers the area, and the nDSM template keeps coming from it. | Nothing. |
 | `not enough disk space for the …` | There is no room for the map data, the terrain model or the orthophoto. Without them there is no map, so freemapper stops before it downloads anything. | Free some space, or put the cache on another drive with `--cache-dir`, then start again. |
 | `the disk is full, so freemapper could not write …` | The disk filled up while freemapper wrote a file, for example because another program used space at the same time. freemapper deletes the half-written file, so nothing broken stays in the cache. | Free some space and try again. |
@@ -3049,6 +3064,8 @@ peripheral information, the map notes and `ATTRIBUTION.txt`, for example:
 - `Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0 (Daten geändert, <year>)` and the same licence note as for Rhineland-Palatinate (Baden-Württemberg; `<year>` is the download year, and the licence note goes only into `ATTRIBUTION.txt` and the map notes)
 - `© GeoBasis-DE / Landesamt GeoInformation Bremen (<year>), CC BY 4.0, Daten geändert` and the same licence link as for Lower Saxony (Bremen; `<year>` is the download year)
 - `Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (Daten verändert), Lizenz: CC BY 4.0` and the same licence link as for Lower Saxony (Bavaria; the agency names no year)
+- `Geobasisdaten: © GDI-Th, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), verändert` (Thuringia)
+- The credit lines of the other countries are in their sections in chapter 13.
 - `Created with freemapper – https://github.com/HenryJobst/freemapper`
 
 Keep these lines on printed and published maps.

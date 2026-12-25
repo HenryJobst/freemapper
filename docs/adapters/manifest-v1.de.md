@@ -107,7 +107,7 @@ kann fehlen, aber ein Adapter hat `[alkis]`, `[orthophoto]` oder beide.
 
 | Schlüssel | Typ | `wfs` | `ogc-api-features` | Bedeutung und Grenzen |
 |---|---|---|---|---|
-| `kind` | Text | ja | ja | `wfs` oder `ogc-api-features`. |
+| `kind` | Text | ja | ja | `wfs`, `ogc-api-features` oder `stac-gpkg` (nur Bodenbedeckung). |
 | `crs` | ganze Zahl | nein | nein | Das Koordinatensystem, in dem der Dienst gefragt wird. Vorgabe: `[adapter] crs`. |
 | `name` | Text | nein | – | Der Name des Dienstes in Meldungen; höchstens 80. Vorgabe: `<names.en> ALKIS`. |
 | `url` | URL | ja | – | Der WFS, ohne Abfrage. |
@@ -142,9 +142,9 @@ Eine Tabelle, die ein Backend nennt, hat einen Schlüssel:
 
 | Schlüssel | Typ | Bedeutung und Grenzen |
 |---|---|---|
-| `backend` | Text | Der Name eines Rasterbackends, das in freemapper eingebaut ist: 2 bis 32 Kleinbuchstaben, Ziffern und Bindestriche. Ein Name, den das Programm nicht hat, ist `manifest.backend-missing`. `kind = "backend"` darf daneben stehen, kein anderer Schlüssel. |
+| `backend` | Text | Der Name eines Rasterbackends, das in freemapper eingebaut ist: 2 bis 32 Kleinbuchstaben, Ziffern und Bindestriche. Ein Name, den das Programm nicht hat, ist `manifest.backend-missing`. `kind = "backend"` darf daneben stehen, dazu bei manchen Backends Adressen (`url`, `layer`, `max_px`, `endpoints`, siehe unten). |
 
-`[orthophoto]` von zehn Backends (`geosn`, `hvbg`, `lvermgeo-rp`, `lgl-bw`, `lvermgeo-sh`, `lvgl`, `geobasis-nrw`,
+`[orthophoto]` von elf Backends (`tlbg`, `geosn`, `hvbg`, `lvermgeo-rp`, `lgl-bw`, `lvermgeo-sh`, `lvgl`, `geobasis-nrw`,
 `ldbv`, `lgln`, `lgv`) nennt, wo das Backend das Orthofoto abfragt, mit denselben Schlüsseln wie ein WMS (Issue #273). Jeder
 Schlüssel ist optional; was fehlt, nimmt das Backend aus dem eingebauten Manifest des Bundeslands, ein Ordner, der ein
 Bundesland ersetzt (ADR 0188), nennt also nur, was umgezogen ist. Das Koordinatensystem, den Namen der Info-Ebene und
@@ -157,7 +157,7 @@ außerhalb dieser Liste nimmt in keiner Tabelle einen.
 | `layer` | Text | Die Ebene des Orthofotos: 1 bis 100 Buchstaben, Ziffern und `_.:-`. |
 | `max_px` | Ganzzahl | Die längste Seite einer Anfrage in Pixeln, 256 bis 10000. |
 
-Dreizehn Backends nennen weitere Adressen in `endpoints`, einer Tabelle aus Namen und Adressen (`[orthophoto.endpoints]`
+Fünfzehn Backends nennen weitere Adressen in `endpoints`, einer Tabelle aus Namen und Adressen (`[orthophoto.endpoints]`
 oder eine Inline-Tabelle), jede eine https-Adresse auf einem Host aus `[net] hosts`, ohne Query (Issue #273). Ein Name,
 den das Backend nicht abfragt, ist `manifest.unknown-key`; was fehlt, nimmt das Backend aus dem eingebauten Manifest. Ein Manifest, das `endpoints` oder die Schlüssel `url`, `layer` und `max_px` eines Backends nutzt, braucht freemapper 0.29.0 oder neuer (`min_freemapper`).
 Der Code behält, was er mit den Dateien tut: die Kachellisten, die Coverages und Ausdehnungen der Dienste sowie die
@@ -171,7 +171,8 @@ Namen der Ebenen und Jahre.
 | `laiv-mv` | `overview`, `dop-wcs`, `dgm-wcs`, `dom-wcs` | dem Kachelindex des Downloadportals und den drei WCS |
 | `geobremen` | `wms`, `files` | dem WMS der Orthofotos (die Ebenen kommen aus seinen Capabilities) und dem Dateiserver |
 | `lgb` (Brandenburg, Berlin) | `data`, `currency` | dem Ordner der Kachelarchive (Orthofoto, DGM, bDOM) und der nDOM-Punktwolken und dem Ordner der Aktualitätslisten (CSV) |
-| `lantmateriet` (Schweden, in `[terrain]`) | `stac-hojd`, `stac-vektor` | den STAC-APIs der Höhenprodukte und der Vektorprodukte |
+| `lantmateriet` (Schweden, in `[terrain]`) | `stac-hojd`, `stac-vektor`, `stac-bild` | den STAC-APIs der Höhenprodukte, der Vektorprodukte und der Orthofotos |
+| `tlbg` (Thüringen) | `heights` | der Seite, an der freemapper prüft, ob der Downloadhost die Höhendaten wieder liefert |
 | `lgl-bw` (Baden-Württemberg) | `flights`, `files` | dem WFS der Befliegungskacheln des Orthofotos und dem Dateiserver (Archive von DGM1 und nDOM1) |
 | `lvgl` (Saarland) | `share` | der Freigabe mit den Archiven von DGM1 und DOM1 |
 | `lvermgeo-rp` (Rheinland-Pfalz) | `tile-list`, `data` | dem WFS mit der Kachelliste der Laserbefliegung und dem Dateiserver (DGM1, DOM1 und ihre Metalinks) |
@@ -253,7 +254,8 @@ nennt beide.
 
 ## `[[extra.trees]]`
 
-Höchstens 32: die Baumkataster von Städten, gelesen aus einem GeoJSON-Export von Opendatasoft.
+Höchstens 32: die Baumkataster von Städten, gelesen aus einem GeoJSON-Export von Opendatasoft, einer OGC API, einer
+CSV-Datei oder einem WFS mit GeoJSON.
 
 | Schlüssel | Typ | Pflicht | Bedeutung und Grenzen |
 |---|---|---|---|
@@ -326,8 +328,8 @@ Host aus `[net] hosts`, keine Abfrage), `crs` ist das KBS ihrer Positionen (2583
 `output_format`, `gml`, `native_crs` und `offices`. `layers` hat genau eine Schicht mit `key` und `reading` wie oben,
 aber ohne `type_name`; das Programm liest `.shp` und `.dbf` der Zip-Datei, behält die Datensätze, deren Rechteck das
 Kartengebiet trifft, und von jedem nur die Attribute, die die Leseart nennt. Die Zip-Datei liegt im Download-Cache und
-wird nur neu geladen, wenn der Server eine neuere hat (höchstens 50 MB). Beide Tabellen zusammen halten höchstens
-12 Quellen; die Quellen von `[[permits.wfs]]` kommen in den Hinweisen zuerst, dann die von `[[permits.shapefile]]`,
+wird nur neu geladen, wenn der Server eine neuere hat (höchstens 50 MB). Alle fünf Tabellen `[[permits.…]]` zusammen
+halten höchstens 12 Quellen; die Quellen von `[[permits.wfs]]` kommen in den Hinweisen zuerst, dann die von `[[permits.shapefile]]`,
 je in der Reihenfolge des Manifests. `adapters probe` fragt die Zip-Datei mit einem HEAD an.
 
 ## `[[permits.geojson]]`
@@ -477,5 +479,5 @@ Warnungen:
 Die Manifeste der eingebauten Bundesländer liegen in
 [`crates/adapters/de/manifests/`](https://github.com/HenryJobst/freemapper/tree/main/crates/adapters/de/manifests). Sachsen-Anhalt deklariert jede Quelle
 als Dienst. Das Saarland deklariert das Kataster und nennt ein Backend für die Raster. Hamburg nutzt eine OGC
-API mit einem WFS als Ersatz. Brandenburg hat das volle ALKIS (`[[extra.nas]]`) und ein Baumkataster. Berlin hat
+API mit einem WFS als Ersatz. Brandenburg hat das volle ALKIS (`[[extra.nas]]`) und zwei Baumkataster. Berlin hat
 kein `[alkis]`: Sein Kataster ist Code.

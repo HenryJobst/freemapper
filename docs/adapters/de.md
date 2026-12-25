@@ -6,8 +6,8 @@ für Schritt, die [Referenz](manifest-v1.de.md) führt jeden Schlüssel des Mani
 
 ## 1. Für wen das ist und was Sie brauchen
 
-freemapper bekommt die Daten einer Region über einen Regionsadapter. Die deutschen Bundesländer, die es
-abdeckt, sind eingebaut. Eine weitere Region ist ein Ordner mit einer Textdatei, `manifest.toml`, die die
+freemapper bekommt die Daten einer Region über einen Regionsadapter. Die deutschen Bundesländer und weitere
+Regionen in Europa sind eingebaut (`freemapper adapters list`). Eine weitere Region ist ein Ordner mit einer Textdatei, `manifest.toml`, die die
 Dienste der Region nennt, und einer Grenzdatei. Sind die Dienste Standarddienste, ist das alles, und Sie
 schreiben keinen Code.
 
@@ -24,8 +24,8 @@ dem Anfang vier Dinge:
   mit 1 m.
 - Eine Grenze der Region als Polygon.
 
-Eine Karte wird in EPSG:25832 oder EPSG:25833 gezeichnet. Die Region muss also dort liegen, wo UTM-Zone 32
-oder 33 passt: in Deutschland und bei seinen Nachbarn.
+Eine Karte aus einem Manifest wird in EPSG:25832 oder EPSG:25833 gezeichnet. Die Region muss also dort liegen, wo
+UTM-Zone 32 oder 33 passt: in Deutschland und bei seinen Nachbarn. Andere Zonen brauchen einen Adapter mit Code.
 
 ## 2. Entscheiden: nur Manifest, Manifest mit Backend oder Code
 
@@ -140,7 +140,7 @@ Klasse in `nutzart` und `bez`, die Funktion eines Gebäudes in `gebnutzbez` und 
 
 Hat das Bundesland außerdem einen WFS mit dem vollen ALKIS (NAS), ergänzt `[[extra.nas]]` Bauwerke,
 Vegetationsmerkmale und kleine Gewässer. Mit `model = "basis-dlm"` nennt dieselbe Tabelle stattdessen das
-Landschaftsmodell des Bundeslands (ATKIS Basis-DLM): Seine Objekte sind Kandidaten mit dem niedrigsten Rang. Das Baumkataster einer Stadt auf einem Opendatasoft-Portal gehört in
+Landschaftsmodell des Bundeslands (ATKIS Basis-DLM): Seine Objekte sind Kandidaten mit dem niedrigsten Rang. Das Baumkataster einer Stadt (Opendatasoft, OGC API, CSV oder WFS mit GeoJSON) gehört in
 `[[extra.trees]]`.
 
 ## 6. Die Raster
@@ -163,8 +163,8 @@ Grenzen einer Anfrage:
 
 ### Als Backend
 
-Ist eine Quelle kein Dienst, sagen die drei Tabellen `backend = "<Name>"` und sonst nichts,
-und der Code liegt im Adapter-Crate des Landes, für Deutschland `crates/adapters/de`. Ein Backend
+Ist eine Quelle kein Dienst, sagen die drei Tabellen `backend = "<Name>"`, dazu bei manchen Backends Adressen (`url`, `layer`, `max_px`,
+`endpoints`), und der Code liegt im Adapter-Crate des Landes, für Deutschland `crates/adapters/de`. Ein Backend
 implementiert ein Trait:
 
 ```rust
@@ -307,10 +307,20 @@ Dienste ziehen um, und Flugjahre wechseln. Was ein Adapter über die Zeit brauch
   Ihrem Adapterordner mit der Kennung eines eingebauten Landes tritt an dessen Stelle (einmal, mit dem Hinweis
   `adapter.replaces-built-in`; ein Projektordner tut das nicht, und einer, der Dienste erklärt, braucht einen
   eigenen `provider`); `adapters list` zeigt ihn als `user`, das JSON sagt `replaces_built_in`.
-  Adressen, die noch im Code des Landes stehen (Baumkataster, Punktwolken, die Schichten, die Berlin mit Code
-  abruft), stehen nicht im Manifest und bleiben, wie sie sind. Hat der eingebaute Adapter eine höhere
+  Adressen, die noch im Code des Landes stehen (etwa die Schichten, die Berlin mit Code abruft), stehen nicht im Manifest und bleiben, wie sie sind. Hat der eingebaute Adapter eine höhere
   `revision` als Ihr Ordner, sagen es `adapters check` (`check.built-in-newer`) und jeder Start
   (`adapter.replacement-outdated`): exportieren Sie neu und übernehmen Sie Ihre Änderungen.
+- Der kurze Weg für ein eingebautes Bundesland: `freemapper sources list <Kennung>` zeigt seine Adressen mit ihren
+  Pfaden, `freemapper sources set <Kennung> <Pfad> <URL>` korrigiert eine in Ihrem eigenen Adapterordner (den Ordner legt
+  der Befehl bei Bedarf aus dem eingebauten Manifest an, und er schreibt nur, wenn das ganze Manifest die Prüfung
+  besteht). `--add-host` ergänzt den Host der neuen Adresse in `[net] hosts`, `freemapper sources diff <Kennung>` zeigt
+  die Unterschiede zum eingebauten Manifest, `freemapper sources schema` listet die Schlüssel, die eine Adresse
+  enthalten. Einen Host, den das Manifest nicht nennt, ergänzt freemapper nie unbemerkt.
+- Ohne Ihr Zutun: Eine signierte Liste von Korrekturen (`freemapper sources update`, im Einstellungsordner abgelegt,
+  `sources corrections` zeigt sie) ändert Adressen der eingebauten Manifeste, wenn ein Dienst umgezogen und noch kein
+  Release erschienen ist. Eine Korrektur nennt den Adapter, den Pfad der Adresse, die Adresse, die dort noch stehen muss
+  (`from`), und die neue (`to`); danach muss das ganze Manifest seine Prüfung samt den Hostregeln bestehen. Ihr eigener
+  Adapterordner ersetzt das eingebaute Manifest, und die Liste rührt ihn nie an.
 - Ein neuer Schlüssel des Formats braucht ein neueres freemapper. Setzen Sie `min_freemapper` auf die
   Version, die den Schlüssel eingeführt hat, damit ein älteres Programm „braucht ein neueres freemapper“ sagt
   und nicht „unbekannter Schlüssel“.
