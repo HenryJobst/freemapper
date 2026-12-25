@@ -18,7 +18,7 @@ warning-terrain-coarse-osni = Põhja-Iirimaa kõrgused pärinevad mudelist OSNI 
 warning-terrain-coarse-osni-share = { $percent } % kaardialast ei ole Põhja-Iirimaa LiDAR-i; kõrgused pärinevad seal mudelist OSNI 50 m DTM, kus on üks kõrgus iga 50 m järel, nii et isohüpsid, reljeefvarjutus ja kalle näitavad seal ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma
 warning-terrain-coarse-terrain-fifty-share = { $percent } % kaardialast ei ole LiDAR-i; kõrgused pärinevad seal mudelist OS Terrain 50, kus on üks kõrgus iga 50 m järel, nii et isohüpsid, reljeefvarjutus ja kalle näitavad seal ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma
 warning-catastro-tiles-missing = { $cadastre } ei vastanud { $percent } % kaardiala kohta; seal võivad hooned puududa
-warning-beyond-coverage = osa kaardialast jääb toetatud liidumaadest välja. See asub välismaal, merel või liidumaal, mida freemapper veel ei toeta, näiteks Tüüringis. Liidumaadel pole seal andmeid, seetõttu võib ortofoto olla valge ning ALKIS ei anna hooneid ega maakasutust
+warning-beyond-coverage = osa kaardialast jääb toetatud liidumaadest välja. See asub välismaal või merel. Liidumaadel pole seal andmeid, seetõttu võib ortofoto olla valge ning ALKIS ei anna hooneid ega maakasutust
 # A warning whose text is an error.
 warning-error = { $error }
 

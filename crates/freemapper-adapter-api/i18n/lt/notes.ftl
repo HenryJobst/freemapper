@@ -18,7 +18,7 @@ warning-terrain-coarse-osni = Šiaurės Airijos aukščiai paimti iš OSNI 50 m 
 warning-terrain-coarse-osni-share = { $percent } % žemėlapio ploto neturi Šiaurės Airijos LiDAR duomenų; aukščiai ten paimti iš OSNI 50 m DTM, kuriame yra vienas aukštis kas 50 m, todėl izolinijos, šešėliuotas reljefas ir nuolydis ten rodo tik bendrą reljefo formą, o šlaitai, kauburėliai, duobės ir nedideli kalneliai prarandami
 warning-terrain-coarse-terrain-fifty-share = { $percent } % žemėlapio ploto neturi LiDAR duomenų; aukščiai ten paimti iš OS Terrain 50, kuriame yra vienas aukštis kas 50 m, todėl izolinijos, šešėliuotas reljefas ir nuolydis ten rodo tik bendrą reljefo formą, o šlaitai, kauburėliai, duobės ir nedideli kalneliai prarandami
 warning-catastro-tiles-missing = { $cadastre } neatsakė dėl { $percent } % žemėlapio ploto; ten gali trūkti pastatų
-warning-beyond-coverage = dalis žemėlapio ploto yra už palaikomų federalinių žemių ribų: užsienyje, jūroje arba federalinėje žemėje, kurios freemapper dar nepalaiko, pavyzdžiui, Tiuringijoje. Ten federalinės žemės duomenų neturi, todėl ortofoto gali būti baltas, o ALKIS nepateikia nei pastatų, nei žemės naudojimo
+warning-beyond-coverage = dalis žemėlapio ploto yra už palaikomų federalinių žemių ribų: užsienyje arba jūroje. Ten federalinės žemės duomenų neturi, todėl ortofoto gali būti baltas, o ALKIS nepateikia nei pastatų, nei žemės naudojimo
 # A warning whose text is an error.
 warning-error = { $error }
 

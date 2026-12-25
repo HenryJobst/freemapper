@@ -18,7 +18,7 @@ warning-terrain-coarse-osni = as altitudes da Irlanda do Norte vêm do OSNI 50 m
 warning-terrain-coarse-osni-share = { $percent } % da área do mapa não tem LiDAR da Irlanda do Norte; as altitudes aí vêm do OSNI 50 m DTM, com uma altitude a cada 50 m, por isso as curvas de nível, o sombreado e o declive mostram aí apenas a forma geral do terreno, e taludes, montículos, covas e pequenas colinas perdem-se
 warning-terrain-coarse-terrain-fifty-share = { $percent } % da área do mapa não tem LiDAR; as altitudes aí vêm de OS Terrain 50, com uma altitude a cada 50 m, por isso as curvas de nível, o sombreado e o declive mostram aí apenas a forma geral do terreno, e taludes, montículos, covas e pequenas colinas perdem-se
 warning-catastro-tiles-missing = o { $cadastre } não respondeu para { $percent } % da área do mapa; lá podem faltar edifícios
-warning-beyond-coverage = parte da área do mapa fica fora dos estados federados suportados. Fica no estrangeiro, no mar ou num estado federado que o freemapper ainda não suporta, como a Turíngia. Os estados federados não têm dados aí, por isso a ortofoto pode ficar branca e o ALKIS não dá edifícios nem uso do solo
+warning-beyond-coverage = parte da área do mapa fica fora dos estados federados suportados. Fica no estrangeiro ou no mar. Os estados federados não têm dados aí, por isso a ortofoto pode ficar branca e o ALKIS não dá edifícios nem uso do solo
 # A warning whose text is an error.
 warning-error = { $error }
 

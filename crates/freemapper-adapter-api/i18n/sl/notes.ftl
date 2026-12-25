@@ -18,7 +18,7 @@ warning-terrain-coarse-osni = višine Severne Irske izhajajo iz OSNI 50 m DTM z 
 warning-terrain-coarse-osni-share = { $percent } % območja karte nima LiDAR-ja Severne Irske; višine tam izhajajo iz OSNI 50 m DTM z eno višino na vsakih 50 m, zato plastnice, senčenje in naklon tam kažejo le grobo obliko terena, brežine, griči, jame in majhni hribi pa se izgubijo
 warning-terrain-coarse-terrain-fifty-share = { $percent } % območja karte nima LiDAR-ja; višine tam izhajajo iz OS Terrain 50 z eno višino na vsakih 50 m, zato plastnice, senčenje in naklon tam kažejo le grobo obliko terena, brežine, griči, jame in majhni hribi pa se izgubijo
 warning-catastro-tiles-missing = { $cadastre } se ni odzval za { $percent } % območja zemljevida; tam lahko manjkajo stavbe
-warning-beyond-coverage = del območja karte leži zunaj podprtih zveznih dežel. Leži v tujini, na morju ali v zvezni deželi, ki je freemapper še ne podpira, na primer v Turingiji. Dežele tam nimajo podatkov, zato je ortofoto lahko bel, ALKIS pa ne da stavb ali rabe tal
+warning-beyond-coverage = del območja karte leži zunaj podprtih zveznih dežel. Leži v tujini ali na morju. Dežele tam nimajo podatkov, zato je ortofoto lahko bel, ALKIS pa ne da stavb ali rabe tal
 # A warning whose text is an error.
 warning-error = { $error }
 

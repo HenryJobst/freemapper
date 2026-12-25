@@ -3969,7 +3969,7 @@ mod tests {
         );
     }
 
-    const BEYOND_COVERAGE_WARNING: &str = "warning: part of the map area lies outside the supported states. It lies abroad, at sea or in a state freemapper does not support yet, such as Thuringia. The states have no data there, so the orthophoto can be white and ALKIS gives no buildings or land use";
+    const BEYOND_COVERAGE_WARNING: &str = "warning: part of the map area lies outside the supported states. It lies abroad or at sea. The states have no data there, so the orthophoto can be white and ALKIS gives no buildings or land use";
 
     use super::*;
     use freemapper_adapters_de::berlin;

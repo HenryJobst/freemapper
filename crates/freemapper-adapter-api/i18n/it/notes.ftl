@@ -18,7 +18,7 @@ warning-terrain-coarse-osni = le quote dell'Irlanda del Nord provengono dall'OSN
 warning-terrain-coarse-osni-share = il { $percent } % dell'area della mappa non ha LiDAR dell'Irlanda del Nord; le quote lì provengono dall'OSNI 50 m DTM, con una quota ogni 50 m, quindi curve di livello, ombreggiatura e pendenza mostrano lì solo la forma generale del terreno, e scarpate, collinette, buche e piccole alture vanno perse
 warning-terrain-coarse-terrain-fifty-share = il { $percent } % dell'area della mappa non ha LiDAR; le quote lì provengono da OS Terrain 50, con una quota ogni 50 m, quindi curve di livello, ombreggiatura e pendenza mostrano lì solo la forma generale del terreno, e scarpate, collinette, buche e piccole alture vanno perse
 warning-catastro-tiles-missing = il { $cadastre } non ha risposto per il { $percent } % dell’area della mappa; lì possono mancare edifici
-warning-beyond-coverage = una parte dell'area della carta si trova fuori dai Land supportati. Si trova all'estero, in mare o in un Land che freemapper non supporta ancora, come la Turingia. Lì i Land non hanno dati, quindi l'ortofoto può essere bianca e ALKIS non fornisce edifici né uso del suolo
+warning-beyond-coverage = una parte dell'area della carta si trova fuori dai Land supportati. Si trova all'estero o in mare. Lì i Land non hanno dati, quindi l'ortofoto può essere bianca e ALKIS non fornisce edifici né uso del suolo
 # A warning whose text is an error.
 warning-error = { $error }
 

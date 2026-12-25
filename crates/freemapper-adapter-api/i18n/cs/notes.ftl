@@ -18,7 +18,7 @@ warning-terrain-coarse-osni = výšky Severního Irska pocházejí z OSNI 50 m D
 warning-terrain-coarse-osni-share = { $percent } % území mapy nemá LiDAR Severního Irska; výšky tam pocházejí z OSNI 50 m DTM s jednou výškou každých 50 m, takže vrstevnice, stínování a sklon tam ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
 warning-terrain-coarse-terrain-fifty-share = { $percent } % území mapy nemá LiDAR; výšky tam pocházejí z OS Terrain 50 s jednou výškou každých 50 m, takže vrstevnice, stínování a sklon tam ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
 warning-catastro-tiles-missing = { $cadastre } neodpověděl pro { $percent } % území mapy; budovy tam mohou chybět
-warning-beyond-coverage = část území mapy leží mimo podporované spolkové země. Leží v zahraničí, na moři nebo ve spolkové zemi, kterou freemapper zatím nepodporuje, například v Durynsku. Spolkové země tam nemají data, takže ortofoto může být bílé a ALKIS nedodá budovy ani využití pozemků
+warning-beyond-coverage = část území mapy leží mimo podporované spolkové země. Leží v zahraničí nebo na moři. Spolkové země tam nemají data, takže ortofoto může být bílé a ALKIS nedodá budovy ani využití pozemků
 # A warning whose text is an error.
 warning-error = { $error }
 
