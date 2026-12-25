@@ -16,6 +16,7 @@ pub mod float_tiff;
 pub mod geojson_wfs;
 pub mod gpkg;
 pub mod height_model;
+pub mod keyed;
 pub mod layer_file;
 pub mod metalink;
 pub mod nas;

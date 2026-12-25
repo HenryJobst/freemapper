@@ -40,7 +40,7 @@ use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, GeoJson};
 
 use crate::cloud::NlsClouds;
-use crate::keyed::{KEY_ENV, KeyedFetcher};
+use crate::keyed::{KEY_ENV, keyed};
 use crate::maastotiedot::FiCadastre;
 use crate::rasters::{FILES_HOST, NlsRasters, PROVIDER, TILES_HOST};
 
@@ -266,7 +266,7 @@ impl PointCloudBackend for GuardedClouds {
         bbox: &BoundingBox,
     ) -> Result<Vec<PointCloudTile>, AdapterError> {
         let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = KeyedFetcher::new(&policed, self.key.as_ref());
+        let keyed = keyed(&policed, self.key.as_ref());
         let mut guarded = AdapterEnv {
             fetcher: &keyed,
             regions: env.regions,
@@ -312,7 +312,7 @@ impl RasterBackend for GuardedRasters {
         bbox: &BoundingBox,
     ) -> Result<(), AdapterError> {
         let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = KeyedFetcher::new(&policed, self.key.as_ref());
+        let keyed = keyed(&policed, self.key.as_ref());
         let mut guarded = AdapterEnv {
             fetcher: &keyed,
             regions: env.regions,

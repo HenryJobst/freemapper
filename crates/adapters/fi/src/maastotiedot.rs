@@ -21,7 +21,7 @@ use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::BoundingBox;
 use serde_json::{Value, json};
 
-use crate::keyed::KeyedFetcher;
+use crate::keyed::keyed;
 
 /// The collections of the topographic database.
 pub const COLLECTIONS: &str =
@@ -52,7 +52,7 @@ pub const LAND_COLLECTIONS: [&str; 12] = [
 
 /// The request for one page of `collection` inside `bbox` (the box of a map, in UTM 35N, which is
 /// EPSG:3067 under another number), as GeoJSON in EPSG:3067, starting at the page that `next`
-/// names (`None`: the first). It names no key: [`KeyedFetcher`] adds it.
+/// names (`None`: the first). It names no key: [`keyed`] adds it.
 pub fn url(collection: &str, bbox: &BoundingBox, next: Option<&str>) -> String {
     let mut url = format!(
         "{COLLECTIONS}/{collection}/items?f=json&limit={PAGE}\
@@ -224,7 +224,7 @@ impl AlkisSource for FiCadastre {
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
         let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = KeyedFetcher::new(&policed, self.key.as_ref());
+        let keyed = keyed(&policed, self.key.as_ref());
         let features = fetch_collection(&keyed, "rakennus", &area.bbox)?;
         Ok(buildings(&features, area.crs))
     }
@@ -235,7 +235,7 @@ impl AlkisSource for FiCadastre {
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
         let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = KeyedFetcher::new(&policed, self.key.as_ref());
+        let keyed = keyed(&policed, self.key.as_ref());
         let mut out = Vec::new();
         for collection in LAND_COLLECTIONS {
             let features = fetch_collection(&keyed, collection, &area.bbox)?;

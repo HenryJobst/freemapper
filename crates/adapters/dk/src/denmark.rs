@@ -36,7 +36,7 @@ use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, GeoJson};
 
 use crate::geodanmark::DkCadastre;
-use crate::keyed::{KEY_ENV, KeyedFetcher};
+use crate::keyed::{KEY_ENV, keyed};
 use crate::permits;
 use crate::rasters::{DhmRasters, PROVIDER};
 
@@ -253,7 +253,7 @@ impl RasterBackend for GuardedRasters {
         bbox: &BoundingBox,
     ) -> Result<(), AdapterError> {
         let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = KeyedFetcher::new(&policed, self.key.as_ref());
+        let keyed = keyed(&policed, self.key.as_ref());
         let mut guarded = AdapterEnv {
             fetcher: &keyed,
             regions: env.regions,

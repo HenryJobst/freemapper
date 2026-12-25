@@ -15,7 +15,7 @@ use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use serde_json::{Value, json};
 
-use crate::keyed::KeyedFetcher;
+use crate::keyed::keyed;
 
 /// The WFS of GeoDanmark Vektor at Datafordeler.
 pub const GEODKV_WFS: &str = "https://wfs.datafordeler.dk/GEODKV/GEODKV_WFS/1.0.0/WFS";
@@ -39,7 +39,7 @@ pub const LAND_TYPES: [&str; 6] = [
 
 /// The request for one page of `type_name` (current objects only) inside `bbox` (in `crs`), as
 /// GeoJSON in the same CRS, in a stable order, from object number `start` on. It names no key:
-/// [`KeyedFetcher`] adds it.
+/// [`keyed`] adds it.
 pub fn url(type_name: &str, bbox: &BoundingBox, crs: Crs, start: usize) -> String {
     let epsg = crs.epsg();
     format!(
@@ -200,7 +200,7 @@ impl AlkisSource for DkCadastre {
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
         let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = KeyedFetcher::new(&policed, self.key.as_ref());
+        let keyed = keyed(&policed, self.key.as_ref());
         let features = fetch_type(&keyed, "bygning", &area.bbox, area.crs)?;
         Ok(buildings(&features, area.crs))
     }
@@ -211,7 +211,7 @@ impl AlkisSource for DkCadastre {
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
         let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = KeyedFetcher::new(&policed, self.key.as_ref());
+        let keyed = keyed(&policed, self.key.as_ref());
         let mut out = Vec::new();
         for type_name in LAND_TYPES {
             let features = fetch_type(&keyed, type_name, &area.bbox, area.crs)?;
