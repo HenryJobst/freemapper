@@ -14,16 +14,17 @@
 //! or a biosphere park is a feature of its own in the layer of its kind and is kept: some parks
 //! (Kalkalpen, Gesäuse) have only zones in the layer.
 
+use freemapper_sources::geojson_page::{geometry_of, property, read_page};
 use std::path::Path;
 
 use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
     FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo, ProtectedObjectKind,
     Wording,
 };
-use geo_types::{Geometry, Rect};
+use geo_types::Rect;
 use serde_json::{Map, Value, json};
 
 /// The host of the service (ArcGIS Online of the Umweltbundesamt).
@@ -173,38 +174,6 @@ fn slim(feature: Value) -> Option<Value> {
         "geometry": feature.get("geometry").filter(|g| !g.is_null())?,
         "properties": kept,
     }))
-}
-
-/// The features of one answer. The service answers an error as XML with the code 200.
-pub(crate) fn read_page(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
-    let wrong = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let mut value: Value = serde_json::from_slice(bytes).map_err(|e| {
-        let start = one_line(
-            &String::from_utf8_lossy(&bytes[..bytes.len().min(200)]),
-            200,
-        );
-        wrong(format!("the answer is not GeoJSON ({e}): {start}"))
-    })?;
-    match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok(features),
-        _ => Err(wrong("the answer is not a FeatureCollection".to_string())),
-    }
-}
-
-/// The text of the property `key`, trimmed; `None` when it is missing, not text or blank.
-pub(crate) fn property(feature: &Value, key: &str) -> Option<String> {
-    let text = feature.get("properties")?.get(key)?.as_str()?.trim();
-    (!text.is_empty()).then(|| text.to_string())
-}
-
-/// The geometry of a feature as GeoJSON in WGS 84, longitude first.
-pub(crate) fn geometry_of(feature: &Value) -> Option<Geometry<f64>> {
-    let geometry =
-        serde_json::from_value::<geojson::Geometry>(feature.get("geometry")?.clone()).ok()?;
-    Geometry::<f64>::try_from(geometry).ok()
 }
 
 /// The name of an area: the name of the park or the reserve and, for a zone, its name, where it

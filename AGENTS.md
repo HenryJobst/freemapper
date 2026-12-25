@@ -409,7 +409,7 @@ Rules:
   then it answers as before.
 - One job (`start_pipeline` or `permits_for_area`) runs at a time per server, and one run per project folder across
   all processes. Both are refused while the area page of that folder is open. A second run on
-  the same folder fails until the first ends; a lock left by a crashed run is taken over after 60 seconds.
+  the same folder fails until the first ends; a lock left by a crashed run is taken over after 60 seconds (the next start then waits about 5 seconds to be sure).
 - An existing map is kept, because it may hold the user's own work. Pass `force: true` only after asking; the old
   file stays as `<name>.omap.bak` (an older backup with other content becomes `<name>.omap.bak.1`, `.2` and so on). The same holds for the training map: without `force` a run keeps it, and its
   `result` says so. `force` replaces both maps. The MCP tools cannot delete files; to renew only the training map,

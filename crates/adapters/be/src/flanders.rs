@@ -11,6 +11,7 @@ use freemapper_adapter_api::error::FetchError;
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
 use freemapper_sources::float_tiff::decode_float_tiff;
+use freemapper_sources::height_pieces;
 use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::warp::{Resample, sample};
 use freemapper_sources::wcs::{exception_text, multipart_tiff};
@@ -63,25 +64,7 @@ impl Model {
 
 /// The pieces of `grid`: sub-grids of at most [`PIECE_PX`] pixels a side that tile it.
 pub fn pieces(grid: &GridSpec) -> Vec<GridSpec> {
-    let mut out = Vec::new();
-    let mut top = 0;
-    while top < grid.height {
-        let height = PIECE_PX.min(grid.height - top);
-        let mut left = 0;
-        while left < grid.width {
-            let width = PIECE_PX.min(grid.width - left);
-            out.push(GridSpec {
-                west: grid.west + f64::from(left) * grid.pixel_size,
-                north: grid.north - f64::from(top) * grid.pixel_size,
-                pixel_size: grid.pixel_size,
-                width,
-                height,
-            });
-            left += width;
-        }
-        top += height;
-    }
-    out
+    height_pieces::pieces(grid, PIECE_PX)
 }
 
 /// The box in Lambert 72 that holds `piece` (a grid in `crs`) and a margin of 3 m around it, rounded
@@ -189,36 +172,26 @@ pub fn read_model(
     bbox: &BoundingBox,
     crs: Crs,
 ) -> Result<Raster<f32>, FetchError> {
-    let grid = GridSpec::covering(bbox, 1.0);
-    let mut all = Raster::filled(grid, f32::NAN);
-    for piece in pieces(&grid) {
-        let Some(source) = source_box(&piece, crs) else {
-            continue;
-        };
-        let url = coverage_url(model, &source);
-        // The service holds Flanders and Brussels; a piece beyond answers 404.
-        let Some(part) = held(get_with_retries(fetcher, &url, |bytes| {
-            decode_answer(bytes, &url)
-        }))?
-        else {
-            continue;
-        };
-        all.paste(&warp_piece(&part, &piece, crs))
-            .map_err(|e| FetchError::Http {
-                url: url.clone(),
-                message: e.to_string(),
-            })?;
-    }
-    if all.data.iter().all(|z| z.is_nan()) {
-        return Err(FetchError::Http {
-            url: DHMV_WCS.to_string(),
-            message: format!(
-                "the {} holds no height inside the map area; it covers Flanders only",
-                model.label()
-            ),
-        });
-    }
-    Ok(all)
+    let nothing = format!(
+        "the {} holds no height inside the map area; it covers Flanders only",
+        model.label()
+    );
+    height_pieces::read_pieces(
+        GridSpec::covering(bbox, 1.0),
+        PIECE_PX,
+        (DHMV_WCS, &nothing),
+        |piece| {
+            let Some(source) = source_box(piece, crs) else {
+                return Ok(None);
+            };
+            let url = coverage_url(model, &source);
+            // The service holds Flanders and Brussels; a piece beyond answers 404.
+            let part = held(get_with_retries(fetcher, &url, |bytes| {
+                decode_answer(bytes, &url)
+            }))?;
+            Ok(part.map(|part| warp_piece(&part, piece, crs)))
+        },
+    )
 }
 
 #[cfg(test)]

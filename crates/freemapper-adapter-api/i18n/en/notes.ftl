@@ -75,6 +75,7 @@ warning-model-tiles-missing = the { $model } has no { $count ->
     }; the templates stay empty there
 warning-no-surface-stored = no surface model stored; run `freemapper fetch` online for the nDSM template
 warning-surface-older-than-orthophoto = the surface model (bDOM { $surface }) is older than the orthophoto ({ $photo }); new buildings may be missing in the nDSM
+warning-orthophoto-gaps = the orthophoto has no image for { $percent } % of the map area; it is white there
 progress-surface-kept = freemapper keeps the surface model fetched on { $fetched } for the nDSM template
 progress-surface-tiles-kept = freemapper keeps the cached surface model of { $count ->
         [one] tile
@@ -125,6 +126,7 @@ progress-alkis-buildings-download = downloading { $cadastre } buildings
 progress-alkis-buildings = { $count } { $cadastre } buildings
 warning-alkis-no-buildings = no { $cadastre } buildings found in the map area
 warning-buildings-service-down-osm = the { $cadastre } buildings could not be read ({ $error }); the buildings come from OpenStreetMap instead
+warning-buildings-service-down-kept = the { $cadastre } buildings could not be read ({ $error }); kept the buildings fetched on { $fetched }
 progress-alkis-skipped = skipped { $count } { $cadastre } features: { $list }
 warning-alkis-buildings-changed = { $cadastre } buildings changed upstream ({ $changes })
 progress-alkis-no-land-use-stored = no { $cadastre } land use stored; run `freemapper fetch` online for out-of-bounds candidates

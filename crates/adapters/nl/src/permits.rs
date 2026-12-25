@@ -13,17 +13,18 @@
 //! - The monument points are limited to 1000 a page, and a town holds many more, so they are
 //!   read page by page (`POINT_PAGES` at most).
 
+use freemapper_sources::geojson_page::{geometry_of, property, read_page, slim};
 use std::path::Path;
 
 use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
     AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
     ProtectedObjectKind, Wording,
 };
-use geo_types::{Geometry, Rect};
-use serde_json::{Value, json};
+use geo_types::Rect;
+use serde_json::Value;
 
 /// The credit line of the Natura 2000 areas (public domain mark).
 pub const CREDIT_NATURA: &str = "Bron: RVO, Natura 2000, via PDOK (Public Domain Mark 1.0)";
@@ -148,25 +149,6 @@ fn box_url(service: &str, type_name: &str, bbox: &Rect<f64>, start: usize) -> St
     )
 }
 
-/// The features of one answer. The service answers an error as XML.
-fn read_page(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
-    let wrong = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let mut value: Value = serde_json::from_slice(bytes).map_err(|e| {
-        let start = one_line(
-            &String::from_utf8_lossy(&bytes[..bytes.len().min(200)]),
-            200,
-        );
-        wrong(format!("the answer is not GeoJSON ({e}): {start}"))
-    })?;
-    match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok(features),
-        _ => Err(wrong("the answer is not a FeatureCollection".to_string())),
-    }
-}
-
 /// One page of features, each cut down by `slim` (a feature without a shape is dropped there).
 /// The second value is the number of features the service sent, before the cut.
 fn fetch_page(
@@ -179,34 +161,6 @@ fn fetch_page(
         get_limited_with_retries(fetcher, url, part, MAX_BYTES, |bytes| read_page(url, bytes))?;
     let sent = features.len();
     Ok((features.into_iter().filter_map(slim).collect(), sent))
-}
-
-/// The text of the property `key`, trimmed; `None` when it is missing, not text or blank.
-fn property(feature: &Value, key: &str) -> Option<String> {
-    let text = feature.get("properties")?.get(key)?.as_str()?.trim();
-    (!text.is_empty()).then(|| text.to_string())
-}
-
-/// The geometry of a feature as GeoJSON in WGS 84, longitude first.
-fn geometry_of(feature: &Value) -> Option<Geometry<f64>> {
-    let geometry =
-        serde_json::from_value::<geojson::Geometry>(feature.get("geometry")?.clone()).ok()?;
-    Geometry::<f64>::try_from(geometry).ok()
-}
-
-/// A feature cut down to its shape and the properties `keys` that are there.
-fn slim(feature: Value, keys: &[&str]) -> Option<Value> {
-    let mut kept = serde_json::Map::new();
-    for key in keys {
-        if let Some(value) = property(&feature, key) {
-            kept.insert((*key).to_string(), json!(value));
-        }
-    }
-    Some(json!({
-        "type": "Feature",
-        "geometry": feature.get("geometry").filter(|g| !g.is_null())?,
-        "properties": kept,
-    }))
 }
 
 /// The Natura 2000 areas of the RVO.
@@ -396,6 +350,7 @@ mod tests {
     use geo_types::coord;
 
     use super::*;
+    use serde_json::json;
 
     fn rect() -> Rect<f64> {
         Rect::new(

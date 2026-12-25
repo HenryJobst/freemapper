@@ -9,6 +9,7 @@
 //! the land use of ZABAGED), and the sources of the permit notes ([`crate::permits`], ADR 0201).
 //! The adapter asks the host of the ČÚZK services and those of the AOPK and the NPÚ ([`HOSTS`]).
 
+use freemapper_sources::boundary::projected_text;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -30,7 +31,6 @@ use freemapper_adapter_api::rasters::{
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
-use geo::MapCoords;
 use geo_types::MultiPolygon;
 
 use crate::cadastre::CzCadastre;
@@ -58,24 +58,6 @@ const EXTRACT_BOUNDARY: &str = include_str!("../data/extract.geojson");
 /// The extract of Geofabrik: the path without `-latest.osm.pbf`, and its size in MB at the time
 /// of writing (checked 26 November 2026).
 const EXTRACT: (&str, f64) = ("europe/czech-republic/czech-republic", 910.0);
-
-/// The first geometry of an embedded GeoJSON feature in WGS 84, projected to EPSG:25833.
-fn project(text: &str) -> MultiPolygon<f64> {
-    let geojson: geojson::GeoJson = text.parse().expect("embedded boundary is GeoJSON");
-    let geojson::GeoJson::Feature(feature) = geojson else {
-        panic!("embedded boundary is a feature");
-    };
-    let geometry = feature.geometry.expect("embedded boundary has a geometry");
-    let wgs84 =
-        MultiPolygon::try_from(geometry.value).expect("embedded boundary is a MultiPolygon");
-    wgs84.map_coords(|c| {
-        let p = Crs::Utm33.forward(LatLon { lat: c.y, lon: c.x });
-        geo_types::Coord {
-            x: p.easting,
-            y: p.northing,
-        }
-    })
-}
 
 /// Czechia as one region.
 pub struct Cesko {
@@ -157,8 +139,8 @@ impl Cesko {
                 }),
             },
             permits: crate::permits::sources(),
-            boundary: project(CZECHIA_BOUNDARY),
-            extract: project(EXTRACT_BOUNDARY),
+            boundary: projected_text(CZECHIA_BOUNDARY),
+            extract: projected_text(EXTRACT_BOUNDARY),
         }
     }
 }

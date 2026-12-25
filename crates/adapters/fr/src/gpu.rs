@@ -30,7 +30,8 @@ use freemapper_adapter_api::permits::{
 use geo_types::Rect;
 use serde_json::{Value, json};
 
-use crate::permits::{WFS, fetch_features, geometry_of, property};
+use crate::permits::{WFS, fetch_features};
+use freemapper_sources::geojson_page::{geometry_of, property};
 
 /// The credit line: the servitudes of the Géoportail de l'Urbanisme are open data of the ministry
 /// in charge of urban planning, served by IGN. The licence text is not given by the service, so

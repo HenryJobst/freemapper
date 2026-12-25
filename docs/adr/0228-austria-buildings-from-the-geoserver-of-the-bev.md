@@ -75,4 +75,7 @@ more (Bregenzerwald), nearly every OSM building has a BEV footprint beside it.
   differ from those of a later run, so a printed map is made after the warning has gone.
 - Open: the newer release of the GeoPackage (the server shows the current state, the file the one of 25 March 2025).
 
+Addendum 2026-12-25: official buildings stored for the same area stay when the service is down, with a warning that
+names their date; the OSM buildings stand in only where none are stored.
+
 Source: `docs/regions/austria-reference.md`.

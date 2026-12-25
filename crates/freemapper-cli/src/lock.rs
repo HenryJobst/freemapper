@@ -3,10 +3,13 @@
 //! One run per project folder across processes (ADR 0090, closing the gap named in ADR 0009).
 //!
 //! `<project>/.freemapper-run.lock` is created exclusively by whoever starts a run, a fetch, a
-//! derive, an export or an area save. The holder touches the file every 10 seconds; a lock
-//! nobody touched for 60 seconds is stale and is taken over. There is no check whether a process
-//! with the stored id still lives: that needs `unsafe` or a platform crate, and a crashed
-//! holder costs at most one minute.
+//! derive, an export or an area save. The holder touches the file every 2 seconds; a lock
+//! nobody touched for 60 seconds is stale. After the computer slept, the lock of a run that goes
+//! on looks stale as well, so whoever finds a stale one waits for the next touch before taking it
+//! over. There is no check whether a process with the stored id still lives: that needs `unsafe`
+//! or a platform crate, and a crashed holder costs at most one minute and that wait. A lock of the
+//! system (`File::try_lock`) is no help: on Windows it keeps others from reading the file, and
+//! some network drives have none.
 //!
 //! The file holds `{pid, started, who}` and nothing else (no path, no user name). The lock path
 //! is fixed; no request names it. A lock path that is a link is replaced, never followed, and a
@@ -33,7 +36,7 @@ pub const LOCK_NAME: &str = ".freemapper-run.lock";
 pub const STALE_AFTER: Duration = Duration::from_secs(60);
 
 /// How often the holder touches the file.
-pub const HEARTBEAT: Duration = Duration::from_secs(10);
+pub const HEARTBEAT: Duration = Duration::from_secs(2);
 
 /// How often a claim is tried again after a stale lock was removed or a rival was faster.
 const ATTEMPTS: usize = 4;
@@ -266,6 +269,18 @@ fn inspect(path: &Path, now: &dyn Fn() -> SystemTime) -> Result<Seen, LockError>
     })
 }
 
+/// Whether the holder of the stale lock `path` touches it, or gives it back, within two and a half
+/// heartbeats: it lives, and the computer has only slept.
+fn stirs(path: &Path, heartbeat: Duration) -> bool {
+    let touched = || std::fs::metadata(path).and_then(|m| m.modified()).ok();
+    let before = touched();
+    let step = heartbeat / 10;
+    (0..25).any(|_| {
+        std::thread::sleep(step);
+        touched() != before
+    })
+}
+
 /// [`acquire`] with the clock that judges staleness and the heartbeat interval injected.
 fn acquire_with(
     dir: &Path,
@@ -311,6 +326,7 @@ fn acquire_with(
             Seen::Live { who, since_seconds } => {
                 return Err(LockError::Held { who, since_seconds });
             }
+            Seen::Stale if stirs(&path, heartbeat) => {}
             Seen::Junk | Seen::Stale => {
                 // Look again right before removing: the holder may have touched it meanwhile.
                 if !matches!(inspect(&path, now)?, Seen::Live { .. }) {
@@ -442,7 +458,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         foreign_lock(dir.path(), "cli"); // a crashed holder: the file stays
         age_it(&lock_path(dir.path()), 61);
-        let second = acquire(dir.path(), Who::Mcp).unwrap();
+        let beat = Duration::from_millis(20);
+        let second = acquire_with(dir.path(), Who::Mcp, &SystemTime::now, beat).unwrap();
         assert!(
             std::fs::read_to_string(lock_path(dir.path()))
                 .unwrap()
@@ -460,7 +477,7 @@ mod tests {
         let at = |seconds: u64| move || written + Duration::from_secs(seconds);
         let refused = acquire_with(dir.path(), Who::Mcp, &at(59), HEARTBEAT);
         assert!(matches!(refused, Err(LockError::Held { .. })));
-        let taken = acquire_with(dir.path(), Who::Mcp, &at(61), HEARTBEAT);
+        let taken = acquire_with(dir.path(), Who::Mcp, &at(61), Duration::from_millis(20));
         assert!(taken.is_ok());
     }
 
@@ -475,7 +492,15 @@ mod tests {
         file.set_modified(SystemTime::now() + Duration::from_secs(3600))
             .unwrap();
         drop(file);
-        assert!(acquire(dir.path(), Who::Mcp).is_ok());
+        assert!(
+            acquire_with(
+                dir.path(),
+                Who::Mcp,
+                &SystemTime::now,
+                Duration::from_millis(20)
+            )
+            .is_ok()
+        );
     }
 
     #[test]
@@ -570,6 +595,21 @@ mod tests {
             .unwrap_or_default();
         assert!(age < Duration::from_secs(5), "touched again: {age:?}");
         drop(lock);
+    }
+
+    /// After the computer slept the file looks abandoned until the holder touches it again.
+    #[test]
+    fn a_holder_that_slept_keeps_its_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let beat = Duration::from_millis(400);
+        let held = acquire_with(dir.path(), Who::Cli, &SystemTime::now, beat).unwrap();
+        age_it(&lock_path(dir.path()), 3600);
+        let rival = acquire_with(dir.path(), Who::Mcp, &SystemTime::now, beat);
+        assert!(
+            matches!(&rival, Err(LockError::Held { who, .. }) if who == "cli"),
+            "{rival:?}"
+        );
+        assert_eq!(read_limited(&lock_path(dir.path())).unwrap(), held.content);
     }
 
     #[test]

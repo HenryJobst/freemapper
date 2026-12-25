@@ -28,7 +28,7 @@ use freemapper_adapter_api::permits::{
 use geo_types::Rect;
 use serde_json::{Value, json};
 
-use crate::permits::{geometry_of, property, read_page};
+use freemapper_sources::geojson_page::{geometry_of, property, read_page};
 
 /// The host of the service.
 pub const STATISTIK_HOST: &str = "www.statistik.at";

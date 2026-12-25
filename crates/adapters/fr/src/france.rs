@@ -4,6 +4,7 @@
 //! relation 1403916 with the territorial waters (ODbL), the OSM extracts are the 22 regional ones of
 //! Geofabrik. Both are embedded as GeoJSON in WGS 84 and projected to EPSG:25833.
 
+use freemapper_sources::boundary::projected;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -30,8 +31,7 @@ use freemapper_adapter_api::rasters::{
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
-use geo::MapCoords;
-use geo_types::{Coord, MultiPolygon};
+use geo_types::MultiPolygon;
 use geojson::{Feature, FeatureCollection, GeoJson};
 
 use crate::cadastre::FrCadastre;
@@ -51,18 +51,6 @@ const OUTLINE: &str = include_str!("../data/france.geojson");
 /// The clipping polygons of the regional Geofabrik extracts, WGS 84, with their paths and sizes
 /// (checked 4 December 2026).
 const EXTRACTS: &str = include_str!("../data/extracts.geojson");
-
-fn projected(feature: &Feature) -> MultiPolygon<f64> {
-    let geometry = feature.geometry.as_ref().expect("embedded geometry");
-    let polygons = MultiPolygon::try_from(&geometry.value).expect("embedded multipolygon");
-    polygons.map_coords(|c| {
-        let p = Crs::Utm33.forward(LatLon { lat: c.y, lon: c.x });
-        Coord {
-            x: p.easting,
-            y: p.northing,
-        }
-    })
-}
 
 fn extract_info(feature: &Feature) -> OsmExtractInfo {
     let property = |name| feature.property(name).expect("embedded extract property");

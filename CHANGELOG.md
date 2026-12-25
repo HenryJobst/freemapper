@@ -8,6 +8,11 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Ordnersperre (ADR 0090, Nachtrag): Nach dem Ruhezustand des Rechners konnte ein zweiter Lauf den Projektordner übernehmen, obwohl der erste weiterarbeitete. Ein neuer Start wartet jetzt bei einer verlassen wirkenden Sperre etwa 5 Sekunden, ob der erste Lauf sich noch meldet.
+- Ansichten der Trainingskarte: Ließ sich eine Ansicht nicht erstellen oder sichern, war eine andere schon ersetzt. Jetzt wird erst geschrieben, wenn alle fertig und die alten Dateien gesichert sind.
+- Höhenlinien: Wurde `derive` nach einer Änderung des Kartengebiets abgebrochen, konnten die Höhenlinien des alten Gebiets in die Karte kommen, wo es kein nDOM gibt. Der Export verlangt jetzt ein neues `derive`.
+- Österreich (ADR 0228, Nachtrag): Fällt der Gebäudedienst aus, bleiben amtliche Gebäude erhalten, die für dieses Gebiet schon gespeichert sind; bisher ersetzten die OSM-Gebäude sie. Eine Warnung nennt das Datum.
+- Finnland (ADR 0278, Nachtrag): Fehlen Kartenblätter der Punktwolke, nennt der Lauf sie. Fehlen Kacheln des Luftbilds, nennt eine Warnung den Anteil, und die Lücke ist weiß statt schwarz.
 - Linien am Kartenrand (ADR 0109): Eine Treppe mit `incline=down`, die der Kartenrand schneidet, zeigte bergab statt bergauf. Ein Zaun oder eine Mauer rund um ein Grundstück wurde am Kartenrand zusätzlich an einer Ecke geteilt, an der nichts endet.
 - Schweiz, swissTLM3D: Der Blick in den Kopf einer gepackten Datei konnte mehrere hundert Megabyte Speicher belegen; er liest nur noch die gebrauchten Bytes.
 - Äquidistanz: Ein winziger Wert wie 0,000000001 m füllte den Speicher, bis das Programm abbrach. Erlaubt sind jetzt 0,25 bis 100 m, in der Kommandozeile, über MCP, auf der Gebietsseite, im Fenster und in der `freemapper.toml`.
@@ -36,6 +41,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Intern: Was mehrere Länder-Adapter als Kopie hatten (Abruf mit Schlüssel, Höhenmodelle in Teilstücken, Seiten der Genehmigungshinweise, eingebettete Grenzen, Umwandlung der Punktwolken), steht einmal in `freemapper-sources`. Karten ändern sich dadurch nicht.
 - Abhängigkeiten: `rmcp` 3.13.0, `zip` 9.9.0, `ureq` 3.5.2 und `las` 0.11.2. Die beiden Ausnahmen für Sicherheitsmeldungen zu `rmcp` entfallen; der betroffene Code war in freemapper nie enthalten.
 - Geländeformen: Große Stadtkarten entstehen schneller. Der Abgleich der Böschungen und Felswände mit Gebäuden, Wegen und Gewässern rechnet genaue Abstände nur noch für nahe Objekte. In einer nachgebauten Karte mit 20 000 Gebäuden und 1000 Geländeformen braucht dieser Schritt 0,7 statt 140 Sekunden; das Ergebnis ist gleich.
 - Belgien, Punktwolken (ADR 0286): Die Laser-Punktwolken Flanderns sind standardmäßig aus. Die Metadaten des DHMV II erlauben die Nutzung nur für Aufgaben des Gemeinwohls nach Registrierung; wer sie nutzen will, setzt `FREEMAPPER_BE_LIDAR=1`. Das Orthofoto von UrbIS steht unter CC BY 4.0: Die Quellenzeile Brüssels nennt es.

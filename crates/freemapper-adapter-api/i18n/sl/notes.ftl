@@ -75,6 +75,7 @@ warning-model-tiles-missing = { $model } nima { $count ->
     }; predloge tam ostanejo prazne
 warning-no-surface-stored = model površja ni shranjen; za predlogo nDSM zaženi `freemapper fetch` z omrežjem
 warning-surface-older-than-orthophoto = model površja (bDOM { $surface }) je starejši od ortofota ({ $photo }); novih stavb v nDSM morda ni
+warning-orthophoto-gaps = ortofoto nima slike za { $percent } % območja karte; tam je bel
 progress-surface-kept = freemapper za predlogo nDSM ohrani model površja, prenesen { $fetched }
 progress-surface-tiles-kept = freemapper za predlogo nDSM ohrani predpomnjeni model površja { $count ->
         [one] ploščice
@@ -126,6 +127,7 @@ progress-alkis-buildings-download = prenašam stavbe { $cadastre }
 progress-alkis-buildings = stavb { $cadastre }: { $count }
 warning-alkis-no-buildings = na območju karte ni najdenih stavb { $cadastre }
 warning-buildings-service-down-osm = stavb { $cadastre } ni bilo mogoče prebrati ({ $error }); stavbe so namesto tega iz OpenStreetMap
+warning-buildings-service-down-kept = stavb { $cadastre } ni bilo mogoče prebrati ({ $error }); ohranjene so stavbe, prenesene { $fetched }
 progress-alkis-skipped = preskočeni objekti { $cadastre } ({ $count }): { $list }
 warning-alkis-buildings-changed = stavbe { $cadastre } so se pri ponudniku spremenile ({ $changes })
 progress-alkis-no-land-use-stored = raba tal { $cadastre } ni shranjena; za kandidate prepovedanih območij zaženi `freemapper fetch` z omrežjem

@@ -192,6 +192,34 @@ pub fn sample(src: &Raster<f32>, easting: f64, northing: f64, how: Resample) -> 
     Some((sum / weight) as f32)
 }
 
+/// The height of `src` at a position in its own grid, bilinear between the four cells around it, or
+/// the nearest cell when one of the four holds nothing; `None` outside `src` and on NoData.
+/// [`sample`] weighs the remaining cells instead, which moves the heights along a hole.
+pub fn sample_whole(src: &Raster<f32>, easting: f64, northing: f64) -> Option<f32> {
+    let g = &src.grid;
+    let fx = (easting - g.west) / g.pixel_size;
+    let fy = (g.north - northing) / g.pixel_size;
+    if !(0.0..f64::from(g.width)).contains(&fx) || !(0.0..f64::from(g.height)).contains(&fy) {
+        return None;
+    }
+    let nearest = src.get(fx as u32, fy as u32);
+    let (gx, gy) = (fx - 0.5, fy - 0.5);
+    let (x0, y0) = (gx.floor(), gy.floor());
+    let (tx, ty) = (gx - x0, gy - y0);
+    let at = |dx: f64, dy: f64| {
+        let x = (x0 + dx).clamp(0.0, f64::from(g.width - 1)) as u32;
+        let y = (y0 + dy).clamp(0.0, f64::from(g.height - 1)) as u32;
+        src.get(x, y)
+    };
+    let (a, b, c, d) = (at(0.0, 0.0), at(1.0, 0.0), at(0.0, 1.0), at(1.0, 1.0));
+    if [a, b, c, d].iter().any(|z| z.is_nan()) {
+        return (!nearest.is_nan()).then_some(nearest);
+    }
+    let top = f64::from(a) * (1.0 - tx) + f64::from(b) * tx;
+    let bottom = f64::from(c) * (1.0 - tx) + f64::from(d) * tx;
+    Some((top * (1.0 - ty) + bottom * ty) as f32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -587,5 +615,45 @@ mod tests {
         src.set(2, 1, f32::NAN);
         let got = sample(&src, 103.7, 197.6, Resample::Bilinear).unwrap();
         assert!((got - 10.0).abs() < 1e-5, "{got}");
+    }
+
+    #[test]
+    fn a_whole_sample_is_bilinear_and_falls_back_to_the_nearest_cell_at_a_hole() {
+        let grid = GridSpec {
+            west: 100.0,
+            north: 200.0,
+            pixel_size: 2.0,
+            width: 2,
+            height: 2,
+        };
+        let mut src = Raster::filled(grid, 0.0_f32);
+        src.data = vec![1.0, 2.0, 3.0, 5.0];
+        for (e, n, z) in [
+            (101.0, 199.0, Some(1.0)),
+            (102.0, 198.0, Some(2.75)),
+            // A quarter of the way east, three quarters south.
+            (101.5, 197.5, Some(2.9375)),
+            // The outer half of the corner cells is not lost.
+            (100.5, 199.5, Some(1.0)),
+            (103.5, 196.5, Some(5.0)),
+            (99.9, 198.0, None),
+            (104.0, 198.0, None),
+            (102.0, 200.1, None),
+            (102.0, 196.0, None),
+        ] {
+            assert_eq!(sample_whole(&src, e, n), z, "{e} {n}");
+        }
+        // Between the second and the third cell in both directions.
+        let wide = GridSpec {
+            width: 3,
+            height: 3,
+            ..grid
+        };
+        let mut plane = Raster::filled(wide, 0.0_f32);
+        plane.data = vec![0.0, 1.0, 2.0, 10.0, 11.0, 12.0, 20.0, 21.0, 22.0];
+        assert_eq!(sample_whole(&plane, 103.5, 195.5), Some(18.75));
+        src.data[3] = f32::NAN;
+        assert_eq!(sample_whole(&src, 101.5, 197.5), Some(3.0));
+        assert_eq!(sample_whole(&src, 103.0, 197.0), None);
     }
 }

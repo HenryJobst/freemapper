@@ -82,6 +82,7 @@ warning-model-tiles-missing = { $model } har ingen { $count ->
     }; malene forblir tomme der
 warning-no-surface-stored = ingen overflatemodell lagret; kjør `freemapper fetch` tilkoblet for nDSM-malen
 warning-surface-older-than-orthophoto = overflatemodellen (bDOM { $surface }) er eldre enn ortofotoet ({ $photo }); nye bygninger kan mangle i nDSM
+warning-orthophoto-gaps = ortofotoet har ikke bilde for { $percent } % av kartområdet; der er det hvitt
 progress-surface-kept = freemapper beholder overflatemodellen som ble hentet { $fetched } for nDSM-malen
 progress-surface-tiles-kept = freemapper beholder den bufrede overflatemodellen for { $count ->
         [one] flis
@@ -132,6 +133,7 @@ progress-alkis-buildings-download = laster ned { $cadastre }-bygninger
 progress-alkis-buildings = { $count } { $cadastre }-bygninger
 warning-alkis-no-buildings = ingen { $cadastre }-bygninger funnet i kartområdet
 warning-buildings-service-down-osm = { $cadastre }-bygningene kunne ikke leses ({ $error }); bygningene kommer i stedet fra OpenStreetMap
+warning-buildings-service-down-kept = { $cadastre }-bygningene kunne ikke leses ({ $error }); bygningene som ble hentet { $fetched }, er beholdt
 progress-alkis-skipped = hoppet over { $count } { $cadastre }-objekter: { $list }
 warning-alkis-buildings-changed = { $cadastre }-bygninger er endret hos leverandøren ({ $changes })
 progress-alkis-no-land-use-stored = ingen { $cadastre }-arealbruk lagret; kjør `freemapper fetch` tilkoblet for forbudsområdekandidater

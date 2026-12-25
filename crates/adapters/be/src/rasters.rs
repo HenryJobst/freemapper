@@ -19,11 +19,10 @@ use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterKind};
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
-use freemapper_sources::float_tiff::require_stored;
 use freemapper_sources::height_model::HeightModel;
-use freemapper_sources::raster::GridSpec;
+use freemapper_sources::height_pieces::store_model;
 use freemapper_sources::raster_fetch::{
-    fetch_area_heights, fetch_orthophoto_with, fetch_wms_orthophoto, write_heights,
+    fetch_area_heights, fetch_orthophoto_with, fetch_wms_orthophoto,
 };
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
 use geo::Contains;
@@ -179,17 +178,10 @@ fn fetch_flemish_model(
     crs: Crs,
     (root, out): (&Path, &Path),
 ) -> Result<HeightModel, FetchError> {
-    if mode == FetchMode::Offline {
-        let area = GridSpec::covering(bbox, 1.0).bounds();
-        require_stored(out, &area, model.label())?;
-        return Ok(HeightModel::default());
-    }
-    write_heights(
-        &flanders::read_model(fetcher, model, bbox, crs)?,
-        root,
-        out,
-        model.source(),
-    )
+    let names = (model.label(), model.source());
+    store_model(mode, names, bbox, root, out, || {
+        flanders::read_model(fetcher, model, bbox, crs)
+    })
 }
 
 fn fetch_brussels_terrain(
@@ -199,17 +191,10 @@ fn fetch_brussels_terrain(
     crs: Crs,
     (root, out): (&Path, &Path),
 ) -> Result<HeightModel, FetchError> {
-    if mode == FetchMode::Offline {
-        let area = GridSpec::covering(bbox, 1.0).bounds();
-        require_stored(out, &area, brussels::TERRAIN_LABEL)?;
-        return Ok(HeightModel::default());
-    }
-    write_heights(
-        &brussels::read_terrain(fetcher, bbox, crs)?,
-        root,
-        out,
-        brussels::TERRAIN_SOURCE,
-    )
+    let names = (brussels::TERRAIN_LABEL, brussels::TERRAIN_SOURCE);
+    store_model(mode, names, bbox, root, out, || {
+        brussels::read_terrain(fetcher, bbox, crs)
+    })
 }
 
 fn fetch_walloon_terrain(
@@ -219,17 +204,13 @@ fn fetch_walloon_terrain(
     crs: Crs,
     (root, out): (&Path, &Path),
 ) -> Result<HeightModel, FetchError> {
-    if mode == FetchMode::Offline {
-        let area = GridSpec::covering(bbox, 1.0).bounds();
-        require_stored(out, &area, walloon_terrain::TERRAIN_LABEL)?;
-        return Ok(HeightModel::default());
-    }
-    write_heights(
-        &walloon_terrain::read_terrain(folder, bbox, crs)?,
-        root,
-        out,
+    let names = (
+        walloon_terrain::TERRAIN_LABEL,
         walloon_terrain::TERRAIN_SOURCE,
-    )
+    );
+    store_model(mode, names, bbox, root, out, || {
+        walloon_terrain::read_terrain(folder, bbox, crs)
+    })
 }
 
 /// The rasters of Belgium: requested for the area and stored in the project folder.
@@ -375,17 +356,10 @@ impl BelgianRasters {
             "belgium",
             (across::TERRAIN_LABEL, across::TERRAIN_LABEL),
             &mut |_, out: &Path, _progress: &mut dyn FnMut(Note)| {
-                if mode == FetchMode::Offline {
-                    let area = GridSpec::covering(bbox, 1.0).bounds();
-                    require_stored(out, &area, across::TERRAIN_LABEL)?;
-                    return Ok(HeightModel::default());
-                }
-                write_heights(
-                    &across::terrain(fetcher, regions, touched, (bbox, crs), &folder)?,
-                    &root,
-                    out,
-                    across::TERRAIN_SOURCE,
-                )
+                let names = (across::TERRAIN_LABEL, across::TERRAIN_SOURCE);
+                store_model(mode, names, bbox, &root, out, || {
+                    across::terrain(fetcher, regions, touched, (bbox, crs), &folder)
+                })
             },
             &mut |_, _, _, _| {},
         );

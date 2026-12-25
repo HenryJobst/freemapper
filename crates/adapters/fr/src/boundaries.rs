@@ -23,7 +23,8 @@ use freemapper_adapter_api::permits::{
 use geo_types::Rect;
 use serde_json::{Value, json};
 
-use crate::permits::{WFS, box_url, fetch_features, geometry_of, property, read_page};
+use crate::permits::{WFS, box_url, fetch_features};
+use freemapper_sources::geojson_page::{geometry_of, property, read_page};
 
 /// The credit line of ADMIN EXPRESS.
 pub const CREDIT: &str =

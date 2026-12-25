@@ -494,7 +494,7 @@ Unter den Einstellungen steht der Block „Karte erzeugen“. Er braucht kein Te
 zweiter Lauf, vom Terminal, von einem KI-Assistenten oder aus einem zweiten Browserfenster, hört mit der
 Meldung „Ein anderer freemapper-Lauf verwendet diesen Ordner (seit …, gestartet von …)“ auf. Warten Sie, bis
 der erste fertig ist, oder brechen Sie ihn ab. Nach einem Absturz gilt die Sperre nach 60 Sekunden als
-verwaist. Läuft ein Lauf eines anderen Projekts, startet der neue nicht, denn die Projekte teilen sich den
+verwaist; der nächste Start wartet dann etwa 5 Sekunden, ob sich der erste Lauf noch meldet. Läuft ein Lauf eines anderen Projekts, startet der neue nicht, denn die Projekte teilen sich den
 Zwischenspeicher.
 
 **Voreinstellungen** setzen Sie beim Start der Seite: `freemapper select mein-schulhof --pdf --ocad` hakt

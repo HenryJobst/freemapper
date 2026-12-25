@@ -25,19 +25,20 @@
 //! `bbox=lon,lat,lon,lat,EPSG:4326` (the WFS 1.1 of Bruxelles Environnement) or as an envelope
 //! (ArcGIS); with `srsName=EPSG:4326` the shapes come back longitude first.
 
+use freemapper_sources::geojson_page::{geometry_of, property, read_page, slim};
 use std::path::Path;
 use std::sync::Arc;
 
 use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_limited_with_retries};
 use freemapper_adapter_api::info::Country;
 use freemapper_adapter_api::permits::{
     AdminUnitLevel, FindingKind, PermitFinding, PermitSection, PermitSource, PermitSourceInfo,
     ProtectedObjectKind, Wording,
 };
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
-use geo_types::{Geometry, Rect};
-use serde_json::{Value, json};
+use geo_types::Rect;
+use serde_json::Value;
 
 use crate::rasters::{Regions, Territory};
 
@@ -119,57 +120,9 @@ struct Layer {
     finding: fn(&Value, &str) -> Option<FindingKind>,
 }
 
-/// The features of one answer. The services answer an error as XML or as JSON without features.
-fn read_page(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
-    let wrong = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let mut value: Value = serde_json::from_slice(bytes).map_err(|e| {
-        let start = one_line(
-            &String::from_utf8_lossy(&bytes[..bytes.len().min(200)]),
-            200,
-        );
-        wrong(format!("the answer is not GeoJSON ({e}): {start}"))
-    })?;
-    match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok(features),
-        _ => Err(wrong("the answer is not a FeatureCollection".to_string())),
-    }
-}
-
-/// The text of the property `key`, trimmed; `None` when it is missing, not text or blank.
-fn property(feature: &Value, key: &str) -> Option<String> {
-    let text = feature.get("properties")?.get(key)?.as_str()?.trim();
-    (!text.is_empty()).then(|| text.to_string())
-}
-
 /// The first of `keys` the feature has as text.
 fn first(feature: &Value, keys: &[&str]) -> Option<String> {
     keys.iter().find_map(|key| property(feature, key))
-}
-
-/// The geometry of a feature as GeoJSON in WGS 84, longitude first.
-fn geometry_of(feature: &Value) -> Option<Geometry<f64>> {
-    let geometry =
-        serde_json::from_value::<geojson::Geometry>(feature.get("geometry")?.clone()).ok()?;
-    Geometry::<f64>::try_from(geometry).ok()
-}
-
-/// A feature cut down to its shape and the properties `keys` that are there; a feature without a
-/// shape is dropped.
-fn slim(feature: Value, keys: &[&str]) -> Option<Value> {
-    let mut kept = serde_json::Map::new();
-    for key in keys {
-        if let Some(value) = property(&feature, key) {
-            kept.insert((*key).to_string(), json!(value));
-        }
-    }
-    Some(json!({
-        "type": "Feature",
-        "geometry": feature.get("geometry").filter(|g| !g.is_null())?,
-        "properties": kept,
-    }))
 }
 
 /// The address of a page of the publisher: `https` and below `prefix` (the data write `http`
@@ -891,6 +844,8 @@ mod tests {
     use geo_types::coord;
 
     use super::*;
+    use geo_types::Geometry;
+    use serde_json::json;
 
     fn regions() -> Arc<Regions> {
         Arc::new(crate::belgium::test_regions())
@@ -1313,7 +1268,7 @@ mod tests {
         assert!(error.to_string().contains("not GeoJSON"), "{error}");
         assert!(error.to_string().contains("ExceptionReport"), "{error}");
         let error = read_page(url, br#"{"error": {"code": 400}}"#).unwrap_err();
-        assert!(error.to_string().contains("FeatureCollection"), "{error}");
+        assert!(error.to_string().contains("400"), "{error}");
     }
 
     #[test]

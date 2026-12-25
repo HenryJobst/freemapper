@@ -8,6 +8,11 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Folder lock (ADR 0090, addendum): after the computer slept, a second run could take over the project folder although the first one went on. A new start that finds a lock that looks abandoned now waits about 5 seconds to see whether the first run still answers.
+- Views of the training map: when one view could not be made or backed up, another had already been replaced. Now nothing is written until all are ready and the old files are backed up.
+- Contours: when `derive` was stopped after a change of the map area, the contours of the old area could reach the map where there is no nDSM. The export now asks for a new `derive`.
+- Austria (ADR 0228, addendum): when the building service is down, official buildings already stored for this area stay; before, the OSM buildings replaced them. A warning names their date.
+- Finland (ADR 0278, addendum): when sheets of the point cloud are missing, the run names them. When tiles of the orthophoto are missing, a warning names the share, and the gap is white instead of black.
 - Lines at the map edge (ADR 0109): a stairway tagged `incline=down` that the map edge cuts pointed downhill instead of uphill. A fence or wall round a yard was cut at the map edge and also at a corner where nothing ends.
 - Switzerland, swissTLM3D: looking into the header of a packed file could take several hundred megabytes of memory; it now reads only the bytes it needs.
 - Contour interval: a tiny value such as 0.000000001 m filled the memory until the program stopped. 0.25 to 100 m are allowed now, on the command line, through MCP, on the area page, in the window and in `freemapper.toml`.
@@ -36,6 +41,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Internal: what several country adapters had as a copy (requests with a key, height models in pieces, pages of the permit notes, embedded boundaries, the conversion of point clouds) is now once in `freemapper-sources`. Maps do not change.
 - Dependencies: `rmcp` 3.13.0, `zip` 9.9.0, `ureq` 3.5.2 and `las` 0.11.2. The two exceptions for security advisories on `rmcp` are gone; the affected code was never part of freemapper.
 - Landforms: large town maps are made faster. The check of banks and cliffs against buildings, ways and water works out exact distances only for objects nearby. On a synthetic map with 20,000 buildings and 1,000 landforms this step takes 0.7 instead of 140 seconds; the result is the same.
 - Belgium, point clouds (ADR 0286): The laser point clouds of Flanders are off by default. The metadata of the DHMV II allow their use only for tasks of the public good after registration; whoever wants them sets `FREEMAPPER_BE_LIDAR=1`. The orthophoto of UrbIS is CC BY 4.0: the credit line of Brussels names it.

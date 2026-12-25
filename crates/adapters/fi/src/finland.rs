@@ -10,6 +10,7 @@
 //! Survey with the API key of the person ([`crate::keyed`]); buildings and land use from
 //! its topographic database; paths from OpenStreetMap.
 
+use freemapper_sources::boundary::projected;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -35,12 +36,11 @@ use freemapper_adapter_api::rasters::{
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
-use geo::MapCoords;
-use geo_types::{Coord, MultiPolygon};
+use geo_types::MultiPolygon;
 use geojson::{Feature, GeoJson};
 
 use crate::cloud::NlsClouds;
-use crate::keyed::{KEY_ENV, KeyedFetcher};
+use crate::keyed::{KEY_ENV, keyed};
 use crate::maastotiedot::FiCadastre;
 use crate::rasters::{FILES_HOST, NlsRasters, PROVIDER, TILES_HOST};
 
@@ -61,18 +61,6 @@ pub const CREDIT: &str = "Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)
 
 /// The outline of the country with its OSM extract, WGS 84.
 const OUTLINE: &str = include_str!("../data/finland.geojson");
-
-fn projected(feature: &Feature) -> MultiPolygon<f64> {
-    let geometry = feature.geometry.as_ref().expect("embedded geometry");
-    let polygons = MultiPolygon::try_from(&geometry.value).expect("embedded multipolygon");
-    polygons.map_coords(|c| {
-        let p = Crs::Utm33.forward(LatLon { lat: c.y, lon: c.x });
-        Coord {
-            x: p.easting,
-            y: p.northing,
-        }
-    })
-}
 
 fn extract_info(feature: &Feature) -> OsmExtractInfo {
     let property = |name| feature.property(name).expect("embedded extract property");
@@ -266,7 +254,7 @@ impl PointCloudBackend for GuardedClouds {
         bbox: &BoundingBox,
     ) -> Result<Vec<PointCloudTile>, AdapterError> {
         let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = KeyedFetcher::new(&policed, self.key.as_ref());
+        let keyed = keyed(&policed, self.key.as_ref());
         let mut guarded = AdapterEnv {
             fetcher: &keyed,
             regions: env.regions,
@@ -312,7 +300,7 @@ impl RasterBackend for GuardedRasters {
         bbox: &BoundingBox,
     ) -> Result<(), AdapterError> {
         let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = KeyedFetcher::new(&policed, self.key.as_ref());
+        let keyed = keyed(&policed, self.key.as_ref());
         let mut guarded = AdapterEnv {
             fetcher: &keyed,
             regions: env.regions,

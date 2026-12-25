@@ -75,6 +75,7 @@ warning-model-tiles-missing = { $model }: v rámci { $state ->
     } { $names }; podklady tam zůstanou prázdné
 warning-no-surface-stored = není uložen žádný model povrchu; pro podklad nDSM spusťte online `freemapper fetch`
 warning-surface-older-than-orthophoto = model povrchu (bDOM { $surface }) je starší než ortofoto ({ $photo }); v nDSM mohou chybět nové budovy
+warning-orthophoto-gaps = ortofoto nemá pro { $percent } % mapové oblasti žádný snímek; tam je bílé
 progress-surface-kept = freemapper pro podklad nDSM ponechává model povrchu stažený { $fetched }
 progress-surface-tiles-kept = freemapper pro podklad nDSM ponechává model povrchu z mezipaměti pro { $count ->
         [one] dlaždici
@@ -127,6 +128,7 @@ progress-alkis-buildings-download = stahuji budovy { $cadastre }
 progress-alkis-buildings = budov { $cadastre }: { $count }
 warning-alkis-no-buildings = v území mapy nebyly nalezeny žádné budovy { $cadastre }
 warning-buildings-service-down-osm = budovy { $cadastre } se nepodařilo načíst ({ $error }); budovy pocházejí místo toho z OpenStreetMap
+warning-buildings-service-down-kept = budovy { $cadastre } se nepodařilo načíst ({ $error }); ponechány budovy načtené { $fetched }
 progress-alkis-skipped = přeskočeno prvků { $cadastre } ({ $count }): { $list }
 warning-alkis-buildings-changed = budovy { $cadastre } se u zdroje změnily ({ $changes })
 progress-alkis-no-land-use-stored = není uloženo žádné využití pozemků { $cadastre }; pro kandidáty zakázaného prostoru spusťte online `freemapper fetch`

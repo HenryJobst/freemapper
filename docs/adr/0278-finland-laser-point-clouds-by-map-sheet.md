@@ -43,3 +43,9 @@ The vegetation candidates and forest maps need classified laser points. The Nati
 A sheet is kept only when it starts as a LAS file does (`LASF`); before, a maintenance page with status 200 stayed in
 the cache as `<sheet>.laz`. A cached sheet is not renewed: only a new job tells the day of the scan, a scan is
 years apart from the next, and the credit names its day.
+
+## Addendum 2026-12-25: a sheet without data is named
+
+A sheet that the service leaves out of its result gets a progress line, and a job that ends `failed` a `warning:` per
+sheet with the reason, because a fault of the service looks the same. Missing orthophoto tiles are white, and a
+warning names their share.

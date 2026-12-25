@@ -7,6 +7,7 @@
 //! The buildings come from the national and regional cadastres ([`EsCadastre`]), land use
 //! from OSM ([`Coverage::Rasters`]), and the terrain and orthophoto from IGN.
 
+use freemapper_sources::boundary::projected;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -30,8 +31,7 @@ use freemapper_adapter_api::rasters::{
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
-use geo::MapCoords;
-use geo_types::{Coord, MultiPolygon};
+use geo_types::MultiPolygon;
 use geojson::{Feature, FeatureCollection, GeoJson};
 
 use crate::cadastre::{self, EsCadastre};
@@ -58,18 +58,6 @@ const OUTLINE: &str = include_str!("../data/spain.geojson");
 
 /// The clipping polygons of the regional Geofabrik extracts, WGS 84, with their paths and sizes.
 const EXTRACTS: &str = include_str!("../data/extracts.geojson");
-
-fn projected(feature: &Feature) -> MultiPolygon<f64> {
-    let geometry = feature.geometry.as_ref().expect("embedded geometry");
-    let polygons = MultiPolygon::try_from(&geometry.value).expect("embedded multipolygon");
-    polygons.map_coords(|c| {
-        let p = Crs::Utm33.forward(LatLon { lat: c.y, lon: c.x });
-        Coord {
-            x: p.easting,
-            y: p.northing,
-        }
-    })
-}
 
 fn extract_info(feature: &Feature) -> OsmExtractInfo {
     let property = |name| feature.property(name).expect("embedded extract property");

@@ -12,6 +12,7 @@
 //! (ADR 0208). The laser point clouds ([`crate::cloud`], ADR 0213) serve the vegetation. The
 //! adapter asks the two hosts of the federal geoportal ([`HOSTS`]).
 
+use freemapper_sources::boundary::projected_text;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -36,7 +37,6 @@ use freemapper_adapter_api::rasters::{
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
-use geo::MapCoords;
 use geo_types::MultiPolygon;
 
 use crate::cloud::SwisstopoClouds;
@@ -72,24 +72,6 @@ const EXTRACT_BOUNDARY_LI: &str = include_str!("../data/extract-liechtenstein.ge
 /// of writing (checked 29 November 2026).
 const EXTRACT: (&str, f64) = ("europe/switzerland/switzerland", 552.0);
 const EXTRACT_LI: (&str, f64) = ("europe/liechtenstein/liechtenstein", 3.5);
-
-/// The first geometry of an embedded GeoJSON feature in WGS 84, projected to EPSG:25833.
-fn project(text: &str) -> MultiPolygon<f64> {
-    let geojson: geojson::GeoJson = text.parse().expect("embedded boundary is GeoJSON");
-    let geojson::GeoJson::Feature(feature) = geojson else {
-        panic!("embedded boundary is a feature");
-    };
-    let geometry = feature.geometry.expect("embedded boundary has a geometry");
-    let wgs84 =
-        MultiPolygon::try_from(geometry.value).expect("embedded boundary is a MultiPolygon");
-    wgs84.map_coords(|c| {
-        let p = Crs::Utm33.forward(LatLon { lat: c.y, lon: c.x });
-        geo_types::Coord {
-            x: p.easting,
-            y: p.northing,
-        }
-    })
-}
 
 /// Switzerland as one region.
 pub struct Switzerland {
@@ -185,9 +167,9 @@ impl Switzerland {
                     agency: "swisstopo".into(),
                 }),
             },
-            boundary: project(BOUNDARY),
-            extract: project(EXTRACT_BOUNDARY),
-            extract_li: project(EXTRACT_BOUNDARY_LI),
+            boundary: projected_text(BOUNDARY),
+            extract: projected_text(EXTRACT_BOUNDARY),
+            extract_li: projected_text(EXTRACT_BOUNDARY_LI),
         }
     }
 }

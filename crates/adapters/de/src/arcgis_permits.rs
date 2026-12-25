@@ -6,6 +6,7 @@
 //! of layers with the readings of [`wfs_permits`](crate::wfs_permits) serves the states whose
 //! services are REST only.
 
+use freemapper_sources::geojson_page::read_page_and_more;
 use std::path::Path;
 
 use freemapper_adapter_api::permits::{DeclaredWfs, PermitFinding, PermitSource, PermitSourceInfo};
@@ -54,7 +55,7 @@ pub(crate) fn features(
     for page in 0..MAX_PAGES {
         let url = query_url(base, layer, out_fields, bbox, page * PAGE);
         let (found, more) = get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
-            read_page(&url, bytes)
+            read_page_and_more(&url, bytes)
         })?;
         features.extend(found);
         if !more {
@@ -62,30 +63,6 @@ pub(crate) fn features(
         }
     }
     Ok(features)
-}
-
-/// The features of one page and whether more follow (`exceededTransferLimit`, which ArcGIS
-/// writes at the top and in `properties`).
-pub(crate) fn read_page(url: &str, bytes: &[u8]) -> Result<(Vec<Value>, bool), FetchError> {
-    let wrong = |message: &str| FetchError::Http {
-        url: url.to_string(),
-        message: message.to_string(),
-    };
-    let mut value: Value =
-        serde_json::from_slice(bytes).map_err(|_| wrong("the answer is not GeoJSON"))?;
-    if let Some(error) = value.get("error") {
-        return Err(wrong(&format!("the service answers an error: {error}")));
-    }
-    let more = [
-        &value["exceededTransferLimit"],
-        &value["properties"]["exceededTransferLimit"],
-    ]
-    .iter()
-    .any(|v| v.as_bool() == Some(true));
-    match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok((features, more)),
-        _ => Err(wrong("the answer is not a FeatureCollection")),
-    }
 }
 
 /// One layer of a REST table: its key (a plain name), its number in the map service and its
@@ -254,7 +231,7 @@ mod tests {
 
     #[test]
     fn an_error_answer_is_an_error() {
-        assert!(read_page("u", br#"{"error":{"code":400,"message":"x"}}"#).is_err());
-        assert!(read_page("u", b"<html>").is_err());
+        assert!(read_page_and_more("u", br#"{"error":{"code":400,"message":"x"}}"#).is_err());
+        assert!(read_page_and_more("u", b"<html>").is_err());
     }
 }
