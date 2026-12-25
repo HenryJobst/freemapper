@@ -174,6 +174,9 @@ mod tests {
         .unwrap();
         let mut reader = las::Reader::from_path(&to).unwrap();
         assert!(reader.header().point_format().is_compressed);
+        // Ten metres below the lowest corner of the moved box.
+        let at = reader.header().transforms();
+        assert_eq!((at.x.offset, at.y.offset), (1090.0, 5190.0));
         let header = reader.header().clone();
         let mut chunk = las::PointDataBuilder::new().for_header(&header).build();
         reader.fill_points(10, &mut chunk).unwrap();

@@ -189,6 +189,18 @@ mod tests {
             ..asked
         };
         assert!(read(far).unwrap_err().to_string().contains("elsewhere"));
+        let south = GridSpec {
+            north: asked.north - 1.0,
+            ..asked
+        };
+        let finer = GridSpec {
+            pixel_size: 0.5,
+            ..asked
+        };
+        for wrong in [south, finer] {
+            let error = read(wrong).unwrap_err().to_string();
+            assert!(error.contains("elsewhere"), "{error}");
+        }
         assert!(decode_sized(&answer(far), &asked, "u").is_ok());
         let wrong = read(grid(3, 2)).unwrap_err().to_string();
         assert!(wrong.contains("3 × 2 pixels instead of 2 × 2"), "{wrong}");

@@ -643,6 +643,15 @@ mod tests {
         ] {
             assert_eq!(sample_whole(&src, e, n), z, "{e} {n}");
         }
+        // Between the second and the third cell in both directions.
+        let wide = GridSpec {
+            width: 3,
+            height: 3,
+            ..grid
+        };
+        let mut plane = Raster::filled(wide, 0.0_f32);
+        plane.data = vec![0.0, 1.0, 2.0, 10.0, 11.0, 12.0, 20.0, 21.0, 22.0];
+        assert_eq!(sample_whole(&plane, 103.5, 195.5), Some(18.75));
         src.data[3] = f32::NAN;
         assert_eq!(sample_whole(&src, 101.5, 197.5), Some(3.0));
         assert_eq!(sample_whole(&src, 103.0, 197.0), None);
