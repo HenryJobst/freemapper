@@ -1202,7 +1202,7 @@ pub fn set_content(
 /// the memory holds.
 const CONTOUR_INTERVAL_RANGE_M: std::ops::RangeInclusive<f64> = 0.25..=100.0;
 
-/// Refuses a contour interval outside [`CONTOUR_INTERVAL_RANGE_M`].
+/// Refuses a contour interval outside 0.25 to 100 m.
 pub fn check_contour_interval(interval_m: f64) -> Result<(), ProjectError> {
     if CONTOUR_INTERVAL_RANGE_M.contains(&interval_m) {
         Ok(())
