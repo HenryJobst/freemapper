@@ -1963,6 +1963,7 @@ dependencies = [
  "geo-types",
  "geojson",
  "image",
+ "las",
  "miniz_oxide 0.9.1",
  "proptest",
  "quick-xml 0.42.0",

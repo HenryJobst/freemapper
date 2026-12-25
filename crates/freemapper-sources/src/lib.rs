@@ -21,6 +21,7 @@ pub mod height_model;
 pub mod height_pieces;
 pub mod keyed;
 pub mod layer_file;
+pub mod laz_move;
 pub mod metalink;
 pub mod nas;
 pub mod ogc_api;

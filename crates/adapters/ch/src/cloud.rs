@@ -22,6 +22,7 @@ use freemapper_adapter_api::pointcloud::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_sources::laz_move;
 use freemapper_sources::stac;
 
 use crate::lv95::Lv95;
@@ -41,12 +42,6 @@ const MAX_ZIP_BYTES: u64 = 600 << 20;
 
 /// The most a laser file may have unpacked.
 const MAX_LAS_BYTES: u64 = 2 << 30;
-
-/// The highest return number the header of a LAS 1.2 file can count.
-const MAX_RETURN_NUMBER: u8 = 5;
-
-/// The returns converted at a time.
-const CHUNK_POINTS: u64 = 1 << 20;
 
 /// The side of a tile in metres.
 const TILE_M: f64 = 1000.0;
@@ -127,78 +122,13 @@ fn unpack(zip: &Path, out: &Path, max: u64) -> Result<(), String> {
 /// same returns with the same classes, echoes and times, their positions moved, their heights
 /// kept.
 fn convert(from: &Path, to: &Path) -> Result<(), String> {
-    let mut reader = las::Reader::from_path(from).map_err(|e| e.to_string())?;
-    let source = reader.header().clone();
-    let bounds = source.bounds();
-    // The box of the converted tile: the corners of the box in LV95, moved.
-    let corners = [
-        (bounds.min.x, bounds.min.y),
-        (bounds.min.x, bounds.max.y),
-        (bounds.max.x, bounds.min.y),
-        (bounds.max.x, bounds.max.y),
-    ]
-    .map(|(easting, northing)| Lv95 { easting, northing }.to_project(Crs::Utm32));
-    let low = |f: fn(&freemapper_georef::crs::ProjectedPoint) -> f64| {
-        corners.iter().map(f).fold(f64::INFINITY, f64::min)
-    };
-    let (west, south) = (low(|p| p.easting), low(|p| p.northing));
-    let transform = |scale: f64, offset: f64| las::Transform { scale, offset };
-    let mut builder = las::Builder::from((1, 2));
-    // Compressed: a tile of 372 MB is about 80 MB as LAZ. `Writer::from_path` decides it by the
-    // extension, which a part file does not have, so the writer is made from the file itself.
-    builder.point_format = las::point::Format {
-        is_compressed: true,
-        ..*source.point_format()
-    };
-    builder.transforms = las::Vector {
-        // Whole metres below the lowest corner, so that no return is below the offset.
-        x: transform(0.01, (west - 10.0).floor()),
-        y: transform(0.01, (south - 10.0).floor()),
-        z: source.transforms().z,
-    };
-    let header = builder.into_header().map_err(|e| e.to_string())?;
-    let file = File::create(to).map_err(|e| e.to_string())?;
-    let mut writer =
-        las::Writer::new(std::io::BufWriter::new(file), header).map_err(|e| e.to_string())?;
-    let result = move_returns(&mut reader, &source, &mut writer);
-    if result.is_err() {
-        // A writer that is dropped half way finishes its chunk once more, which the compressor of
-        // the `laz` crate cannot do after an error (it panics on a position below its start); the
-        // part file is deleted by the caller anyway.
-        std::mem::forget(writer);
-    }
-    result
-}
-
-/// Reads the returns of `reader` chunk by chunk and writes them moved into `writer`, then closes
-/// the writer.
-fn move_returns(
-    reader: &mut las::Reader,
-    source: &las::Header,
-    writer: &mut las::Writer<std::io::BufWriter<File>>,
-) -> Result<(), String> {
-    let mut chunk = las::PointDataBuilder::new().for_header(source).build();
-    while reader
-        .fill_points(CHUNK_POINTS, &mut chunk)
-        .map_err(|e| e.to_string())?
-        > 0
-    {
-        for point in chunk.points() {
-            let mut point = point.map_err(|e| e.to_string())?;
-            let moved = Lv95 {
-                easting: point.x,
-                northing: point.y,
-            }
-            .to_project(Crs::Utm32);
-            point.x = moved.easting;
-            point.y = moved.northing;
-            // The header of a LAS 1.2 file counts five returns at most; the files of swisstopo
-            // hold some of 6 and 7. `derive` asks only whether a return was the only one.
-            point.return_number = point.return_number.min(MAX_RETURN_NUMBER);
-            writer.write_point(point).map_err(|e| e.to_string())?;
+    laz_move::convert(from, to, |p| {
+        Lv95 {
+            easting: p.easting,
+            northing: p.northing,
         }
-    }
-    writer.close().map_err(|e| e.to_string())
+        .to_project(Crs::Utm32)
+    })
 }
 
 /// The tile `id` converted into `path`: downloaded, unpacked and moved, through part files that
@@ -237,42 +167,6 @@ fn make(env: &mut AdapterEnv<'_>, url: &str, id: &str, path: &Path) -> Result<()
     result
 }
 
-/// Offline: the converted tiles in `dir` whose box meets `bbox`.
-fn cached_tiles(dir: &Path, bbox: &BoundingBox) -> Vec<PointCloudTile> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut tiles: Vec<PointCloudTile> = entries
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let path = entry.path();
-            let id = path
-                .file_name()?
-                .to_str()?
-                .strip_suffix(".laz")?
-                .to_string();
-            if !is_name(&id) {
-                return None;
-            }
-            let b = las::Reader::from_path(&path).ok()?.header().bounds();
-            let meets = b.max.x >= bbox.min_e
-                && b.min.x <= bbox.max_e
-                && b.max.y >= bbox.min_n
-                && b.min.y <= bbox.max_n;
-            meets.then(|| PointCloudTile {
-                record: PointCloudRecord {
-                    tile: id,
-                    url: String::new(),
-                    published: None,
-                },
-                path,
-            })
-        })
-        .collect();
-    tiles.sort_by(|a, b| a.record.tile.cmp(&b.record.tile));
-    tiles
-}
-
 impl PointCloudBackend for SwisstopoClouds {
     fn info(&self) -> &PointCloudInfo {
         &self.info
@@ -285,7 +179,7 @@ impl PointCloudBackend for SwisstopoClouds {
     ) -> Result<Vec<PointCloudTile>, AdapterError> {
         let dir = self.dir(env.cache);
         if env.mode == freemapper_adapter_api::fetch::FetchMode::Offline {
-            return Ok(cached_tiles(&dir, bbox));
+            return Ok(laz_move::cached_tiles(&dir, bbox, is_name));
         }
         let Some(lv95) = area_in_lv95(Crs::Utm32, bbox) else {
             return Ok(Vec::new());
@@ -361,7 +255,7 @@ impl PointCloudBackend for SwisstopoClouds {
         };
         let count = cells(lv95.min_e, lv95.max_e) * cells(lv95.min_n, lv95.max_n);
         // A converted tile of the cache that lies under the area is not downloaded again.
-        let held = cached_tiles(&self.dir(env.cache), &area.map_bbox).len();
+        let held = laz_move::cached_tiles(&self.dir(env.cache), &area.map_bbox, is_name).len();
         (0..count)
             .map(|n| EstimateItem {
                 what: "swisstopo point cloud (swissSURFACE3D, 1 km tile)".to_string(),

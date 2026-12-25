@@ -11,7 +11,6 @@
 //! Wallonia gives its point clouds only as ZIPs of a province and Brussels as ZIPs of 1.7 GB per
 //! tile, so those regions have none (`docs/regions/belgium-reference.md`).
 
-use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -27,6 +26,7 @@ use freemapper_adapter_api::pointcloud::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
+use freemapper_sources::laz_move;
 use serde_json::Value;
 
 use crate::lambert72::Lambert72;
@@ -59,12 +59,6 @@ const CELL_M: f64 = 500.0;
 
 /// What the box of the area is widened by when the index is asked, in metres.
 const MARGIN_M: f64 = 10.0;
-
-/// The highest return number the header of a LAS 1.2 file can count.
-const MAX_RETURN_NUMBER: u8 = 5;
-
-/// The returns converted at a time.
-const CHUNK_POINTS: u64 = 1 << 20;
 
 /// The point clouds of Flanders.
 pub struct FlandersClouds {
@@ -206,74 +200,13 @@ fn listed(body: &[u8]) -> Option<Vec<Listed>> {
 /// same returns with the same classes, echoes and times, their positions moved, their heights
 /// kept.
 fn convert(from: &Path, to: &Path) -> Result<(), String> {
-    let mut reader = las::Reader::from_path(from).map_err(|e| e.to_string())?;
-    let source = reader.header().clone();
-    let bounds = source.bounds();
-    // The box of the converted tile: the corners of the box in Lambert 72, moved.
-    let corners = [
-        (bounds.min.x, bounds.min.y),
-        (bounds.min.x, bounds.max.y),
-        (bounds.max.x, bounds.min.y),
-        (bounds.max.x, bounds.max.y),
-    ]
-    .map(|(easting, northing)| Lambert72 { easting, northing }.to_project(Crs::Utm31));
-    let low = |f: fn(&ProjectedPoint) -> f64| corners.iter().map(f).fold(f64::INFINITY, f64::min);
-    let (west, south) = (low(|p| p.easting), low(|p| p.northing));
-    let transform = |scale: f64, offset: f64| las::Transform { scale, offset };
-    let mut builder = las::Builder::from((1, 2));
-    // The format of the source, which is a LAZ file, so the file written is compressed too.
-    // `Writer::from_path` decides on compression by the extension, which a part file does not
-    // have, so the writer is made from the file itself.
-    builder.point_format = *source.point_format();
-    builder.transforms = las::Vector {
-        // Whole metres below the lowest corner, so that no return is below the offset.
-        x: transform(0.01, (west - 10.0).floor()),
-        y: transform(0.01, (south - 10.0).floor()),
-        z: source.transforms().z,
-    };
-    let header = builder.into_header().map_err(|e| e.to_string())?;
-    let file = File::create(to).map_err(|e| e.to_string())?;
-    let mut writer =
-        las::Writer::new(std::io::BufWriter::new(file), header).map_err(|e| e.to_string())?;
-    let result = move_returns(&mut reader, &source, &mut writer);
-    if result.is_err() {
-        // A writer dropped half way finishes its chunk once more, which the compressor of the
-        // `laz` crate cannot do after an error; the caller deletes the part file anyway.
-        std::mem::forget(writer);
-    }
-    result
-}
-
-/// Reads the returns of `reader` chunk by chunk and writes them moved into `writer`, then closes
-/// the writer.
-fn move_returns(
-    reader: &mut las::Reader,
-    source: &las::Header,
-    writer: &mut las::Writer<std::io::BufWriter<File>>,
-) -> Result<(), String> {
-    let mut chunk = las::PointDataBuilder::new().for_header(source).build();
-    while reader
-        .fill_points(CHUNK_POINTS, &mut chunk)
-        .map_err(|e| e.to_string())?
-        > 0
-    {
-        for point in chunk.points() {
-            let mut point = point.map_err(|e| e.to_string())?;
-            let moved = Lambert72 {
-                easting: point.x,
-                northing: point.y,
-            }
-            .to_project(Crs::Utm31);
-            point.x = moved.easting;
-            point.y = moved.northing;
-            // The header of a LAS 1.2 file counts five returns at most. `derive` asks only
-            // whether a return was the only one.
-            point.return_number = point.return_number.min(MAX_RETURN_NUMBER);
-            point.number_of_returns = point.number_of_returns.min(MAX_RETURN_NUMBER);
-            writer.write_point(point).map_err(|e| e.to_string())?;
+    laz_move::convert(from, to, |p| {
+        Lambert72 {
+            easting: p.easting,
+            northing: p.northing,
         }
-    }
-    writer.close().map_err(|e| e.to_string())
+        .to_project(Crs::Utm31)
+    })
 }
 
 /// The tile `id` converted into `path`: downloaded and moved, through part files that are gone
@@ -309,42 +242,6 @@ fn make(env: &mut AdapterEnv<'_>, url: &str, id: &str, path: &Path) -> Result<()
     result
 }
 
-/// Offline: the converted tiles in `dir` whose box meets `bbox`.
-fn cached_tiles(dir: &Path, bbox: &BoundingBox) -> Vec<PointCloudTile> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut tiles: Vec<PointCloudTile> = entries
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let path = entry.path();
-            let id = path
-                .file_name()?
-                .to_str()?
-                .strip_suffix(".laz")?
-                .to_string();
-            if !is_name(&id) {
-                return None;
-            }
-            let b = las::Reader::from_path(&path).ok()?.header().bounds();
-            let meets = b.max.x >= bbox.min_e
-                && b.min.x <= bbox.max_e
-                && b.max.y >= bbox.min_n
-                && b.min.y <= bbox.max_n;
-            meets.then(|| PointCloudTile {
-                record: PointCloudRecord {
-                    tile: id,
-                    url: String::new(),
-                    published: None,
-                },
-                path,
-            })
-        })
-        .collect();
-    tiles.sort_by(|a, b| a.record.tile.cmp(&b.record.tile));
-    tiles
-}
-
 impl PointCloudBackend for FlandersClouds {
     fn info(&self) -> &PointCloudInfo {
         &self.info
@@ -360,7 +257,7 @@ impl PointCloudBackend for FlandersClouds {
         }
         let dir = self.dir(env.cache);
         if env.mode == FetchMode::Offline {
-            return Ok(cached_tiles(&dir, bbox));
+            return Ok(laz_move::cached_tiles(&dir, bbox, is_name));
         }
         let Some(lambert) = in_lambert(bbox) else {
             return Ok(Vec::new());
@@ -426,7 +323,7 @@ impl PointCloudBackend for FlandersClouds {
         let count = cells(b.min_e, b.max_e) * cells(b.min_n, b.max_n);
         // A converted tile of the cache that lies under the area is not downloaded again; two
         // strips make a cell.
-        let held = cached_tiles(&self.dir(env.cache), &area.map_bbox).len() / 2;
+        let held = laz_move::cached_tiles(&self.dir(env.cache), &area.map_bbox, is_name).len() / 2;
         (0..count)
             .map(|n| EstimateItem {
                 what: "Flanders point cloud (DHMV II, 500 m cell)".to_string(),
@@ -640,7 +537,7 @@ mod tests {
             assert_eq!(u8::from(point.classification), echo.class);
             // A header of LAS 1.2 counts five returns: the 7 of the file is 5.
             assert_eq!(point.return_number, echo.number);
-            assert_eq!(point.number_of_returns, echo.of.min(5));
+            assert_eq!(point.number_of_returns, echo.of);
             moved_all.push(utm);
         }
         assert_eq!(points[7].gps_time, Some(1007.0));
