@@ -513,4 +513,50 @@ mod tests {
         let boxed = Boxed::new([&empty]);
         assert_eq!(boxed.near(point.bounding_rect().into(), 1.0), [&empty]);
     }
+
+    /// A line that is near for exactly half of its samples is not mostly near.
+    #[test]
+    fn mostly_is_more_than_half() {
+        let line = LineString::from(vec![(0.0, 0.0), (9.0, 0.0)]);
+        // Ten samples, at 0, 1, …, 9.
+        assert!(!mostly(&line, |p| p.x() < 4.5));
+        assert!(mostly(&line, |p| p.x() < 5.5));
+    }
+
+    #[test]
+    fn a_knoll_in_the_water_goes_and_one_beside_it_stays() {
+        let centre = crate::crs::LatLon {
+            lat: 52.5786,
+            lon: 13.8810,
+        };
+        let georef = Georeferencing::new(centre, 15_000, "2026-11-08".parse().unwrap()).unwrap();
+        let at = georef.map_to_projected(MapCoord::new(0, 0));
+        let (e, n) = (at.easting, at.northing);
+        let knoll = |dx: f64, dy: f64| Landform {
+            kind: LandformKind::Knoll,
+            points: vec![(e + dx, n + dy)],
+            rotation_deg: 0.0,
+            height_m: 1.5,
+        };
+        // The box of the triangle holds both knolls, the triangle only the first.
+        let water = MultiPolygon::from(Polygon::new(
+            vec![(e, n), (e + 100.0, n), (e, n + 100.0)].into(),
+            vec![],
+        ));
+        let set = SymbolSet::isom_2017_2(1.0);
+        let area = Rect::new((e - 200.0, n - 200.0), (e + 200.0, n + 200.0)).to_polygon();
+        let drawn = |water: &MultiPolygon<f64>| {
+            let landforms = Landforms {
+                forms: vec![knoll(20.0, 20.0), knoll(80.0, 80.0)],
+                source: "x".to_string(),
+                currency: None,
+            };
+            landform_objects(&landforms, &[], &[], water, &[], &area, 0.0, &georef, &set).unwrap()
+        };
+        assert_eq!(drawn(&MultiPolygon::new(vec![])).len(), 2);
+        let kept = drawn(&water);
+        assert_eq!(kept.len(), 1);
+        let found = georef.map_to_projected(kept[0].coords[0]);
+        assert!((found.easting - e - 80.0).abs() < 1.0, "{found:?}");
+    }
 }
