@@ -6,7 +6,7 @@ note-warning = brīdinājums: { $text }
 
 warning-other-zone = kartes apgabals atrodas UTM zonā { $zone } (EPSG:{ $epsg }); freemapper visu lejupielādē no jauna šajā zonā
 warning-other-state = kartes apgabals tagad atrodas citas federālās zemes datos; freemapper visu lejupielādē no jauna
-warning-no-orthophoto = šim reģionam nav ortofoto; kartei nav ortofoto sagataves
+warning-no-orthophoto = šim kartes apgabalam nav ortofoto; kartei nav ortofoto sagataves
 warning-no-terrain = šim reģionam vēl nav reljefa modeļa; kartei nav ēnojuma, nogāzes, reljefa vai nDSM sagataves, nav augstuma līniju un reljefa kandidātu (nogāžu, pauguru, ieplaku, klinšu sienu), un kāpņu virzienu nosaka pēc garākās malas
 warning-tlbg-heights-down = Tīringenes lejupielādes serveris (geoportal.geoportal-th.de) augstuma datu vietā rāda apkopes lapu
 warning-tlbg-heights-unread = Tīringenes lejupielādes serveris atkal sniedz augstuma datus, bet freemapper vēl nespēj nolasīt flīzes; ziņojiet par to https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = Tīringenes lejupielādes serveris neatbild (
 warning-terrain-area-uncovered = { $model } nav augstumu { $percent } % kartes apgabala (jūra, ārvalstis vai datu trūkums); tur nav augstuma līniju, ēnojuma vai nogāzes
 warning-terrain-general-model = { $percent } % kartes apgabala nav LiDAR HD reljefa modeļa; augstumi tur ņemti no IGN vispārīgā augstumu modeļa, kas var būt rupjāks
 warning-terrain-coarse-source = Spānijas reljefa modeļa šūnas izmērs ir 5 m (IGN, no PNOA-LiDAR); horizontāles, reljefa ēnojums un slīpums ir rupjāki nekā no 1 m modeļa, un nelielas nogāzes, pauguri un bedres zūd
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = Ziemeļīrijas augstumi nāk no OSNI 50 m DTM ar vienu augstumu ik pēc 50 m; horizontāles, reljefa ēnojums un slīpums rāda tikai reljefa vispārējo formu, un nogāzes, pauguri, bedres un mazi kalni zūd
 warning-terrain-coarse-osni-share = { $percent } % kartes teritorijas nav Ziemeļīrijas LiDAR; augstumi tur nāk no OSNI 50 m DTM ar vienu augstumu ik pēc 50 m, tāpēc horizontāles, reljefa ēnojums un slīpums tur rāda tikai reljefa vispārējo formu, un nogāzes, pauguri, bedres un mazi kalni zūd
 warning-terrain-coarse-terrain-fifty-share = { $percent } % kartes teritorijas nav LiDAR; augstumi tur nāk no OS Terrain 50 ar vienu augstumu ik pēc 50 m, tāpēc horizontāles, reljefa ēnojums un slīpums tur rāda tikai reljefa vispārējo formu, un nogāzes, pauguri, bedres un mazi kalni zūd

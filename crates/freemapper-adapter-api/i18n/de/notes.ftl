@@ -4,7 +4,7 @@ note-warning = Warnung: { $text }
 
 warning-other-zone = Das Kartengebiet liegt in UTM-Zone { $zone } (EPSG:{ $epsg }); freemapper lädt alles in dieser Zone neu
 warning-other-state = Das Kartengebiet liegt jetzt in den Daten eines anderen Bundeslands; freemapper lädt alles neu
-warning-no-orthophoto = Für diese Region gibt es kein Orthofoto; die Karte hat keine Orthofoto-Vorlage
+warning-no-orthophoto = Für diesen Kartenausschnitt gibt es kein Orthofoto; die Karte hat keine Orthofoto-Vorlage
 warning-no-terrain = Für diese Region gibt es noch kein Geländemodell; die Karte hat keine Vorlagen für Schummerung, Hangneigung, Relief und nDOM, keine Höhenlinien und keine Geländekandidaten (Böschungen, Kuppen, Senken, Felswände), und Treppen bekommen ihre Richtung von der langen Seite
 warning-tlbg-heights-down = Der Download-Server von Thüringen (geoportal.geoportal-th.de) zeigt statt der Höhendaten eine Wartungsseite
 warning-tlbg-heights-unread = Der Download-Server von Thüringen liefert seine Höhendaten wieder, aber freemapper kann die Kacheln noch nicht lesen; melden Sie es unter https://github.com/HenryJobst/freemapper/issues
@@ -12,6 +12,8 @@ warning-tlbg-heights-unreachable = Der Download-Server von Thüringen antwortet 
 warning-terrain-area-uncovered = { $model } hat für { $percent } % des Kartengebiets keine Höhen (Meer, Ausland oder Datenlücke); dort gibt es keine Höhenlinien, Schummerung oder Neigung
 warning-terrain-general-model = { $percent } % des Kartengebiets haben kein Geländemodell aus LiDAR HD; die Höhen dort kommen aus dem allgemeinen Höhenmodell des IGN, das gröber sein kann
 warning-terrain-coarse-source = Das Geländemodell Spaniens hat eine Zellgröße von 5 m (IGN, aus PNOA-LiDAR); Höhenlinien, Schummerung und Neigung sind gröber als aus einem 1-m-Modell, und kleine Böschungen, Kuppen und Gruben gehen verloren
+warning-terrain-coarse-rer-share = { $percent } % des Kartenausschnitts haben kein LiDAR-Geländemodell mit 0,5 m; die Höhen kommen dort aus dem 5-m-Modell der Region, Höhenlinien, Schummerung und Hangneigung sind dort gröber, kleine Böschungen, Kuppen und Senken fehlen
+warning-orthophoto-rer-share = Für { $percent } % des Kartenausschnitts gibt es kein offenes Orthofoto der Emilia-Romagna; die Vorlage ist dort weiß
 warning-terrain-coarse-osni = Die Höhen in Nordirland kommen aus dem OSNI 50 m DTM mit einer Höhe alle 50 m; Höhenlinien, Schummerung und Neigung zeigen nur die grobe Form des Geländes, und Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren
 warning-terrain-coarse-osni-share = { $percent } % des Kartengebiets haben kein LiDAR aus Nordirland; die Höhen dort kommen aus dem OSNI 50 m DTM mit einer Höhe alle 50 m, deshalb zeigen Höhenlinien, Schummerung und Neigung dort nur die grobe Form des Geländes, und Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren
 warning-terrain-coarse-terrain-fifty-share = { $percent } % des Kartengebiets haben kein LiDAR; die Höhen dort kommen aus OS Terrain 50 mit einer Höhe alle 50 m, deshalb zeigen Höhenlinien, Schummerung und Neigung dort nur die grobe Form des Geländes, und Böschungen, Kuppen, Gruben und kleine Hügel gehen verloren

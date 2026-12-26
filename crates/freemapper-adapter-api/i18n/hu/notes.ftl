@@ -6,7 +6,7 @@ note-warning = figyelmeztetés: { $text }
 
 warning-other-zone = a térképterület a { $zone } UTM-zónában fekszik (EPSG:{ $epsg }); a freemapper ebben a zónában mindent újra letölt
 warning-other-state = a térképterület most egy másik tartomány adataihoz tartozik; a freemapper mindent újra letölt
-warning-no-orthophoto = ehhez a régióhoz nincs ortofotó; a térképnek nincs ortofotó-sablonja
+warning-no-orthophoto = ehhez a térképkivágáshoz nincs ortofotó; a térképnek nincs ortofotó-sablonja
 warning-no-terrain = ennek a területnek még nincs domborzatmodellje; a térképen nincs árnyékolás-, lejtés-, relief- és nDSM-sablon, nincsenek szintvonalak és terepjelöltek (rézsűk, halmok, mélyedések, sziklafalak), a lépcsők iránya pedig a hosszabbik oldalból adódik
 warning-tlbg-heights-down = Türingia letöltési kiszolgálója (geoportal.geoportal-th.de) a magassági adatok helyett karbantartási oldalt mutat
 warning-tlbg-heights-unread = Türingia letöltési kiszolgálója újra adja a magassági adatokat, de a freemapper még nem tudja beolvasni a csempéket; jelezze itt: https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = Türingia letöltési kiszolgálója nem vál
 warning-terrain-area-uncovered = A(z) { $model } a térképterület { $percent } %-ához nem tartalmaz magasságot (tenger, külföld vagy adathiány); ott nincsenek szintvonalak, domborzatárnyékolás és lejtés
 warning-terrain-general-model = A térképterület { $percent } %-án nincs LiDAR HD domborzatmodell; ott a magasságok az IGN általános magassági modelljéből származnak, amely durvább lehet
 warning-terrain-coarse-source = Spanyolország terepmodelljének cellamérete 5 m (IGN, PNOA-LiDAR-ból); a szintvonalak, a domborzatárnyékolás és a lejtés durvábbak, mint egy 1 m-es modellből, és az apró rézsűk, dombok és gödrök elvesznek
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = Észak-Írország magasságai az OSNI 50 m DTM-ből származnak, 50 méterenként egy magassággal; a szintvonalak, a domborzatárnyékolás és a lejtés csak a terep durva formáját mutatják, a rézsűk, dombocskák, gödrök és kis dombok elvesznek
 warning-terrain-coarse-osni-share = a térképterület { $percent } %-án nincs észak-írországi LiDAR; a magasságok ott az OSNI 50 m DTM-ből származnak, 50 méterenként egy magassággal, ezért a szintvonalak, a domborzatárnyékolás és a lejtés ott csak a terep durva formáját mutatják, a rézsűk, dombocskák, gödrök és kis dombok elvesznek
 warning-terrain-coarse-terrain-fifty-share = a térképterület { $percent } %-án nincs LiDAR; a magasságok ott az OS Terrain 50 modellből származnak, 50 méterenként egy magassággal, ezért a szintvonalak, a domborzatárnyékolás és a lejtés ott csak a terep durva formáját mutatják, a rézsűk, dombocskák, gödrök és kis dombok elvesznek

@@ -6,7 +6,7 @@ note-warning = hoiatus: { $text }
 
 warning-other-zone = kaardiala asub UTM-tsoonis { $zone } (EPSG:{ $epsg }); freemapper laadib kõik selles tsoonis uuesti alla
 warning-other-state = kaardiala asub nüüd teise liidumaa andmetes; freemapper laadib kõik uuesti alla
-warning-no-orthophoto = sellel piirkonnal pole ortofotot; kaardil pole ortofoto mallikihti
+warning-no-orthophoto = selle kaardiala kohta pole ortofotot; kaardil pole ortofoto mallikihti
 warning-no-terrain = sellel piirkonnal pole veel maastikumudelit; kaardil puudub reljeefvarjutuse, kallde, reljeefi ja nDSM-i mall, samuti kõrgusjooned ja maastikukandidaadid (kallakud, künkad, lohud, kaljuseinad), ning trepid saavad suuna pikemalt küljelt
 warning-tlbg-heights-down = Tüüringi allalaadimisserver (geoportal.geoportal-th.de) näitab kõrgusandmete asemel hooldusteadet
 warning-tlbg-heights-unread = Tüüringi allalaadimisserver pakub kõrgusandmeid taas, kuid freemapper ei oska plaate veel lugeda; teatage sellest aadressil https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = Tüüringi allalaadimisserver ei vasta ({ $er
 warning-terrain-area-uncovered = { $model } ei sisalda { $percent } % kaardiala kohta kõrgusi (meri, välismaa või andmelünk); seal pole kõrgusjooni, reljeefivarjutust ega kallet
 warning-terrain-general-model = { $percent } % kaardialast puudub LiDAR HD maastikumudel; sealsed kõrgused pärinevad IGN-i üldisest kõrgusmudelist, mis võib olla jämedam
 warning-terrain-coarse-source = Hispaania maastikumudeli rakusuurus on 5 m (IGN, PNOA-LiDAR-ist); isohüpsid, reljeefvarjutus ja kalle on jämedamad kui 1 m mudelil ning väikesed kallakud, künkad ja lohud lähevad kaduma
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = Põhja-Iirimaa kõrgused pärinevad mudelist OSNI 50 m DTM, kus on üks kõrgus iga 50 m järel; isohüpsid, reljeefvarjutus ja kalle näitavad ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma
 warning-terrain-coarse-osni-share = { $percent } % kaardialast ei ole Põhja-Iirimaa LiDAR-i; kõrgused pärinevad seal mudelist OSNI 50 m DTM, kus on üks kõrgus iga 50 m järel, nii et isohüpsid, reljeefvarjutus ja kalle näitavad seal ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma
 warning-terrain-coarse-terrain-fifty-share = { $percent } % kaardialast ei ole LiDAR-i; kõrgused pärinevad seal mudelist OS Terrain 50, kus on üks kõrgus iga 50 m järel, nii et isohüpsid, reljeefvarjutus ja kalle näitavad seal ainult maapinna üldkuju ning kallakud, künkad, lohud ja väikesed mäed lähevad kaduma

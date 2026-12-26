@@ -1485,6 +1485,7 @@ dependencies = [
  "freemapper-adapters-fi",
  "freemapper-adapters-fr",
  "freemapper-adapters-gb",
+ "freemapper-adapters-it",
  "freemapper-adapters-ni",
  "freemapper-adapters-nl",
  "freemapper-adapters-no",
@@ -1718,6 +1719,22 @@ dependencies = [
  "tiff",
  "toml",
  "zip",
+]
+
+[[package]]
+name = "freemapper-adapters-it"
+version = "0.38.0"
+dependencies = [
+ "chrono",
+ "freemapper-adapter-api",
+ "freemapper-georef",
+ "freemapper-sources",
+ "geo",
+ "geo-types",
+ "geojson",
+ "image",
+ "tempfile",
+ "tiff",
 ]
 
 [[package]]

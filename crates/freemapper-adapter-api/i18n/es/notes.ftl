@@ -6,7 +6,7 @@ note-warning = aviso: { $text }
 
 warning-other-zone = el área del mapa está en la zona UTM { $zone } (EPSG:{ $epsg }); freemapper vuelve a descargar todo en esa zona
 warning-other-state = el área del mapa está ahora en los datos de otro estado federado; freemapper vuelve a descargar todo
-warning-no-orthophoto = esta región no tiene ortofoto; el mapa no tiene plantilla de ortofoto
+warning-no-orthophoto = no hay ortofoto para esta zona del mapa; el mapa no tiene plantilla de ortofoto
 warning-no-terrain = esta región aún no tiene modelo del terreno; el mapa no tiene plantilla de sombreado, pendiente, relieve ni nDSM, ni curvas de nivel, ni candidatos de terreno (taludes, montículos, depresiones, paredes rocosas), y las escaleras toman su dirección del lado largo
 warning-tlbg-heights-down = el servidor de descarga de Turingia (geoportal.geoportal-th.de) muestra una página de mantenimiento en lugar de los datos de altura
 warning-tlbg-heights-unread = el servidor de descarga de Turingia vuelve a ofrecer sus datos de altura, pero freemapper aún no sabe leer las teselas; infórmelo en https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = el servidor de descarga de Turingia no respon
 warning-terrain-area-uncovered = { $model } no tiene alturas para el { $percent } % del área del mapa (mar, extranjero o falta de datos); allí no hay curvas de nivel, sombreado ni pendiente
 warning-terrain-general-model = { $percent } % del área del mapa no tiene modelo del terreno LiDAR HD; allí las alturas vienen del modelo de elevación general del IGN, que puede ser más grueso
 warning-terrain-coarse-source = El modelo de terreno de España tiene una celda de 5 m (IGN, de PNOA-LiDAR); las curvas de nivel, el sombreado y la pendiente son más toscos que con un modelo de 1 m, y se pierden los pequeños taludes, montículos y hoyos
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = las alturas de Irlanda del Norte proceden del OSNI 50 m DTM, con una altura cada 50 m; las curvas de nivel, el sombreado y la pendiente solo muestran la forma general del terreno, y se pierden taludes, montículos, hoyos y colinas pequeñas
 warning-terrain-coarse-osni-share = el { $percent } % de la zona del mapa no tiene LiDAR de Irlanda del Norte; las alturas allí proceden del OSNI 50 m DTM, con una altura cada 50 m, así que las curvas de nivel, el sombreado y la pendiente solo muestran allí la forma general del terreno, y se pierden taludes, montículos, hoyos y colinas pequeñas
 warning-terrain-coarse-terrain-fifty-share = el { $percent } % de la zona del mapa no tiene LiDAR; las alturas allí proceden de OS Terrain 50, con una altura cada 50 m, así que las curvas de nivel, el sombreado y la pendiente solo muestran allí la forma general del terreno, y se pierden taludes, montículos, hoyos y colinas pequeñas

@@ -6,7 +6,7 @@ note-warning = opozorilo: { $text }
 
 warning-other-zone = območje karte leži v coni UTM { $zone } (EPSG:{ $epsg }); freemapper znova prenese vse v tej coni
 warning-other-state = območje karte zdaj leži v podatkih druge zvezne dežele; freemapper znova prenese vse
-warning-no-orthophoto = za to regijo ni ortofota; zemljevid nima predloge z ortofotom
+warning-no-orthophoto = za ta izrez zemljevida ni ortofota; zemljevid nima predloge z ortofotom
 warning-no-terrain = ta regija še nima modela terena; zemljevid nima predloge senčenja, naklona, reliefa ali nDSM, nima plastnic in kandidatov terena (brežin, gričev, vdolbin, skalnih sten), stopnice pa dobijo smer po daljši stranici
 warning-tlbg-heights-down = strežnik za prenos Turingije (geoportal.geoportal-th.de) namesto višinskih podatkov kaže stran o vzdrževanju
 warning-tlbg-heights-unread = strežnik za prenos Turingije spet ponuja višinske podatke, vendar freemapper ploščic še ne zna brati; sporočite to na https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = strežnik za prenos Turingije ne odgovarja ({
 warning-terrain-area-uncovered = { $model } nima višin za { $percent } % območja zemljevida (morje, tujina ali vrzel v podatkih); tam ni plastnic, senčenja ali naklona
 warning-terrain-general-model = { $percent } % območja zemljevida nima modela terena LiDAR HD; višine so tam iz splošnega višinskega modela IGN, ki je lahko bolj grob
 warning-terrain-coarse-source = Model reliefa Španije ima celico 5 m (IGN, iz PNOA-LiDAR); plastnice, senčenje in naklon so bolj grobi kot iz modela 1 m, majhne brežine, griči in jame pa se izgubijo
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = višine Severne Irske izhajajo iz OSNI 50 m DTM z eno višino na vsakih 50 m; plastnice, senčenje in naklon kažejo le grobo obliko terena, brežine, griči, jame in majhni hribi pa se izgubijo
 warning-terrain-coarse-osni-share = { $percent } % območja karte nima LiDAR-ja Severne Irske; višine tam izhajajo iz OSNI 50 m DTM z eno višino na vsakih 50 m, zato plastnice, senčenje in naklon tam kažejo le grobo obliko terena, brežine, griči, jame in majhni hribi pa se izgubijo
 warning-terrain-coarse-terrain-fifty-share = { $percent } % območja karte nima LiDAR-ja; višine tam izhajajo iz OS Terrain 50 z eno višino na vsakih 50 m, zato plastnice, senčenje in naklon tam kažejo le grobo obliko terena, brežine, griči, jame in majhni hribi pa se izgubijo

@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Italy, Emilia-Romagna (ADR 0289): schoolyard, sprint and forest maps from the open data of the region. The terrain comes from the 0.5 m LiDAR models, in the gaps from the 5 m model; a warning names the share. The orthophoto comes from the open flights, buildings, paths and land use from OpenStreetMap. No nDSM, point clouds or permit notes yet. New host: `servizigis.regione.emilia-romagna.it`. The warning of a map without an orthophoto now speaks of the map area, not of the region.
+
 ### Fixed
 
 - The OCAD files of a sprint map always hold the walkable-area symbol, the candidate files too. From 0.55.1 on, freemapper-core recognises a sprint map at 1:1000 by it and reads its symbols at their standard size instead of a quarter of it.

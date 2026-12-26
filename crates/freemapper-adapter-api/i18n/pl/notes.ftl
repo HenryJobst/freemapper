@@ -6,7 +6,7 @@ note-warning = ostrzeżenie: { $text }
 
 warning-other-zone = obszar mapy leży w strefie UTM { $zone } (EPSG:{ $epsg }); freemapper pobiera wszystko ponownie w tej strefie
 warning-other-state = obszar mapy leży teraz w danych innego kraju związkowego; freemapper pobiera wszystko ponownie
-warning-no-orthophoto = dla tego regionu nie ma ortofotomapy; mapa nie ma szablonu z ortofotomapą
+warning-no-orthophoto = dla tego obszaru mapy nie ma ortofotomapy; mapa nie ma szablonu z ortofotomapą
 warning-no-terrain = ten region nie ma jeszcze modelu terenu; mapa nie ma szablonu cieniowania, nachylenia, rzeźby ani nDSM, nie ma warstwic ani kandydatów terenowych (skarp, pagórków, zagłębień, ścian skalnych), a schody dostają kierunek od dłuższego boku
 warning-tlbg-heights-down = serwer pobierania Turyngii (geoportal.geoportal-th.de) pokazuje stronę konserwacji zamiast danych wysokościowych
 warning-tlbg-heights-unread = serwer pobierania Turyngii znów udostępnia dane wysokościowe, ale freemapper nie umie jeszcze odczytać kafli; zgłoś to na https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = serwer pobierania Turyngii nie odpowiada ({ $
 warning-terrain-area-uncovered = { $model } nie ma wysokości dla { $percent } % obszaru mapy (morze, zagranica lub luka w danych); nie ma tam warstwic, cieniowania ani nachylenia
 warning-terrain-general-model = { $percent } % obszaru mapy nie ma modelu terenu z LiDAR HD; wysokości pochodzą tam z ogólnego modelu wysokościowego IGN, który może być mniej dokładny
 warning-terrain-coarse-source = Model terenu Hiszpanii ma oczko 5 m (IGN, z PNOA-LiDAR); warstwice, cieniowanie i nachylenie są mniej szczegółowe niż z modelu 1 m, a małe skarpy, pagórki i zagłębienia giną
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = wysokości Irlandii Północnej pochodzą z OSNI 50 m DTM, z jedną wysokością co 50 m; warstwice, cieniowanie i nachylenie pokazują tylko ogólny kształt terenu, a skarpy, pagórki, zagłębienia i małe wzgórza giną
 warning-terrain-coarse-osni-share = { $percent } % obszaru mapy nie ma LiDAR Irlandii Północnej; wysokości pochodzą tam z OSNI 50 m DTM, z jedną wysokością co 50 m, więc warstwice, cieniowanie i nachylenie pokazują tam tylko ogólny kształt terenu, a skarpy, pagórki, zagłębienia i małe wzgórza giną
 warning-terrain-coarse-terrain-fifty-share = { $percent } % obszaru mapy nie ma LiDAR; wysokości pochodzą tam z OS Terrain 50, z jedną wysokością co 50 m, więc warstwice, cieniowanie i nachylenie pokazują tam tylko ogólny kształt terenu, a skarpy, pagórki, zagłębienia i małe wzgórza giną

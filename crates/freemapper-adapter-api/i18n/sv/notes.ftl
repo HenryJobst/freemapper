@@ -6,7 +6,7 @@ note-warning = varning: { $text }
 
 warning-other-zone = kartområdet ligger i UTM-zon { $zone } (EPSG:{ $epsg }); freemapper hämtar allt på nytt i den zonen
 warning-other-state = kartområdet ligger nu i en annan delstats data; freemapper hämtar allt på nytt
-warning-no-orthophoto = den här regionen saknar ortofoto; kartan har ingen ortofotomall
+warning-no-orthophoto = det finns inget ortofoto för det här kartutsnittet; kartan har ingen ortofotomall
 warning-no-terrain = den här regionen har ännu ingen terrängmodell; kartan har ingen skuggrelief-, lutnings-, relief- eller nDSM-mall, inga höjdkurvor och inga terrängkandidater (slänter, knallar, sänkor, bergväggar), och trappor får sin riktning från långsidan
 warning-tlbg-heights-down = nedladdningsservern för Thüringen (geoportal.geoportal-th.de) visar en underhållssida i stället för höjddata
 warning-tlbg-heights-unread = nedladdningsservern för Thüringen levererar höjddata igen, men freemapper kan ännu inte läsa rutorna; rapportera det på https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = nedladdningsservern för Thüringen svarar in
 warning-terrain-area-uncovered = { $model } har inga höjder för { $percent } % av kartområdet (hav, utland eller lucka i data); där finns inga höjdkurvor, skuggning eller lutning
 warning-terrain-general-model = { $percent } % av kartområdet saknar terrängmodell från LiDAR HD; höjderna där kommer från IGN:s allmänna höjdmodell, som kan vara grövre
 warning-terrain-coarse-source = Terrängmodellen för Spanien har en cellstorlek på 5 m (IGN, från PNOA-LiDAR); höjdkurvor, skuggning och lutning är grövre än från en 1 m-modell, och små slänter, kullar och gropar går förlorade
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = höjderna i Nordirland kommer från OSNI 50 m DTM med en höjd var 50:e meter; höjdkurvor, skuggning och lutning visar bara terrängens grova form, och slänter, kullar, gropar och små höjder går förlorade
 warning-terrain-coarse-osni-share = { $percent } % av kartområdet saknar LiDAR från Nordirland; höjderna där kommer från OSNI 50 m DTM med en höjd var 50:e meter, så höjdkurvor, skuggning och lutning visar bara terrängens grova form där, och slänter, kullar, gropar och små höjder går förlorade
 warning-terrain-coarse-terrain-fifty-share = { $percent } % av kartområdet saknar LiDAR; höjderna där kommer från OS Terrain 50 med en höjd var 50:e meter, så höjdkurvor, skuggning och lutning visar bara terrängens grova form där, och slänter, kullar, gropar och små höjder går förlorade

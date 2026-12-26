@@ -64,7 +64,7 @@ lattice. The surface model is kept only where the terrain is LiDAR, so the nDSM 
 - A map wholly off the LiDAR: `the heights of Northern Ireland come from the OSNI 50 m DTM …`.
 - A map partly on it: `… % of the map area has no LiDAR of Northern Ireland …` with the share. A gap of a few pixels
   is written as 0.1 %, never as 0.0 %.
-- Every map: `this region has no orthophoto`.
+- Every map: `there is no orthophoto for this map area`.
 
 ### Known gaps
 

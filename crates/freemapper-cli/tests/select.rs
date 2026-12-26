@@ -241,6 +241,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             "denmark",
             "norway",
             "finland",
+            "emiliaromagna",
         ]
     );
     assert_eq!(
@@ -253,7 +254,8 @@ fn adapters_endpoint_lists_the_states_with_previews() {
         let preview = &adapter["preview"];
         // Sweden, Great Britain and Northern Ireland have no orthophotos. Austria uses map tiles.
         // Denmark has them, but the service takes the API key in the address, which a page must
-        // not carry (ADR 0270). Norway has none (ADR 0273).
+        // not carry (ADR 0270). Norway has none (ADR 0273); the flights of Emilia-Romagna are no
+        // mosaic of the region (ADR 0289).
         if matches!(
             adapter["id"].as_str(),
             Some(
@@ -264,6 +266,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
                     | "denmark"
                     | "norway"
                     | "finland"
+                    | "emiliaromagna"
             )
         ) {
             assert!(preview.is_null(), "{preview}");

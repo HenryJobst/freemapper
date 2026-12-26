@@ -7,6 +7,9 @@
 # knows.
 
 [default.extend-words]
+# Italian: the municipality (`Comune di Bologna`, ADR 0289) and its layer names (`comune_bo_2023_rgb`).
+Comune = "Comune"
+comune = "comune"
 # The Instituto Geográfico Nacional of Spain, named in full in the sources of Spain.
 Instituto = "Instituto"
 # French terms of the permit notes of France (ADR 0241, 0242): `abords` (the zone around a monument),

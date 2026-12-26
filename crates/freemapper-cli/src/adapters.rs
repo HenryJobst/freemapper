@@ -699,14 +699,14 @@ land_use_type = "ave:NutzungFlurstueck"
         let adapters = project_dir(project.path());
         write(&adapters, "projectadapter", &manifest("projectadapter"));
         let without = assemble(Some(user.path()), None);
-        assert_eq!(without.registry.len(), 32);
+        assert_eq!(without.registry.len(), 33);
         assert_eq!(
             ids(&without).last().map(String::as_str),
             Some("useradapter")
         );
         assert!(report_lines(&without).is_empty());
         let with = assemble(Some(user.path()), Some(&adapters));
-        assert_eq!(ids(&with)[31..], ["useradapter", "projectadapter"]);
+        assert_eq!(ids(&with)[32..], ["useradapter", "projectadapter"]);
         assert_eq!(
             (
                 source_of(&with, "hamburg"),
@@ -727,7 +727,7 @@ land_use_type = "ave:NutzungFlurstueck"
             ]
         );
         // Neither folder: only built-in adapters.
-        assert_eq!(assemble(None, None).registry.len(), 31);
+        assert_eq!(assemble(None, None).registry.len(), 32);
     }
 
     #[test]
@@ -741,7 +741,7 @@ land_use_type = "ave:NutzungFlurstueck"
         );
         let assembled = assemble(Some(user.path()), None);
         // The state keeps its place and its count: the folder took its place.
-        assert_eq!(assembled.registry.len(), 31);
+        assert_eq!(assembled.registry.len(), 32);
         assert_eq!(
             assembled.registry.get("hamburg").unwrap().info().names.en,
             "Sample hamburg"
@@ -780,7 +780,7 @@ land_use_type = "ave:NutzungFlurstueck"
         let adapters = project_dir(project.path());
         write(&adapters, "hamburg", &manifest("hamburg"));
         let assembled = assemble(Some(user.path()), Some(&adapters));
-        assert_eq!(assembled.registry.len(), 31);
+        assert_eq!(assembled.registry.len(), 32);
         let lines = report_lines(&assembled);
         assert!(
             lines.iter().any(|l| l.contains("[adapter.duplicate]")),
@@ -808,7 +808,7 @@ land_use_type = "ave:NutzungFlurstueck"
         }
         write(&adapters, "fine", &manifest("fine"));
         let assembled = assemble(None, Some(&adapters));
-        assert_eq!(ids(&assembled)[31..], ["fine"]);
+        assert_eq!(ids(&assembled)[32..], ["fine"]);
         let lines = warning_lines(&assembled);
         assert_eq!(lines.len(), 4, "{lines:?}");
         for line in &lines {
@@ -841,7 +841,7 @@ land_use_type = "ave:NutzungFlurstueck"
         write(user.path(), "zweiter", &manifest("zweiter"));
         let assembled = assemble(Some(user.path()), None);
         let lines = list_lines(&assembled, Some(user.path()), "en");
-        assert_eq!(lines.len(), 34);
+        assert_eq!(lines.len(), 35);
         assert!(
             lines[4]
                 .starts_with("hamburg  Hamburg  built in  revision 2  checked 2026-11-15  hosts: "),
@@ -849,51 +849,51 @@ land_use_type = "ave:NutzungFlurstueck"
             lines[4]
         );
         assert_eq!(
-            lines[31],
+            lines[32],
             "useradapter  Sample useradapter  from your folder  revision 3  checked 2026-10-01  hosts: geo.example.org  shares ground with: Brandenburg"
         );
         // An adapter on the ground of another names it.
         assert_eq!(
-            lines[32],
+            lines[33],
             "zweiter  Sample zweiter  from your folder  revision 3  checked 2026-10-01  hosts: geo.example.org  shares ground with: Brandenburg, Sample useradapter"
         );
         assert_eq!(
-            lines[33],
+            lines[34],
             format!("Your adapters are read from {}", user.path().display())
         );
         // The German list has the German names.
         let german = list_lines(&assembled, Some(user.path()), "de");
         assert!(german[2].starts_with("saxony  Sachsen  "), "{}", german[2]);
         assert!(
-            german[31].starts_with("useradapter  Beispiel useradapter  "),
-            "{}",
-            german[31]
-        );
-        assert!(
-            german[32].ends_with(": Brandenburg, Beispiel useradapter"),
+            german[32].starts_with("useradapter  Beispiel useradapter  "),
             "{}",
             german[32]
         );
+        assert!(
+            german[33].ends_with(": Brandenburg, Beispiel useradapter"),
+            "{}",
+            german[33]
+        );
         let json: serde_json::Value =
             serde_json::from_str(&list_json(&assembled, Some(user.path()))).unwrap();
-        assert_eq!(json["adapters"].as_array().unwrap().len(), 33);
+        assert_eq!(json["adapters"].as_array().unwrap().len(), 34);
         assert_eq!(
-            json["adapters"][31]["overlaps"],
+            json["adapters"][32]["overlaps"],
             serde_json::json!(["brandenburg"])
         );
         assert_eq!(
-            json["adapters"][32]["overlaps"],
+            json["adapters"][33]["overlaps"],
             serde_json::json!(["brandenburg", "useradapter"])
         );
         assert_eq!(json["adapters"][0]["overlaps"], serde_json::json!([]));
         assert_eq!(json["adapters"][0]["id"], "brandenburg");
         assert_eq!(json["adapters"][0]["source"], "built-in");
         assert_eq!(json["adapters"][0]["provider"], "lgb");
-        assert_eq!(json["adapters"][31]["source"], "user");
-        assert_eq!(json["adapters"][31]["revision"], 3);
-        assert_eq!(json["adapters"][31]["last_verified"], "2026-10-01");
-        assert_eq!(json["adapters"][31]["hosts"][0], "geo.example.org");
-        assert_eq!(json["adapters"][31]["names"]["de"], "Beispiel useradapter");
+        assert_eq!(json["adapters"][32]["source"], "user");
+        assert_eq!(json["adapters"][32]["revision"], 3);
+        assert_eq!(json["adapters"][32]["last_verified"], "2026-10-01");
+        assert_eq!(json["adapters"][32]["hosts"][0], "geo.example.org");
+        assert_eq!(json["adapters"][32]["names"]["de"], "Beispiel useradapter");
         assert_eq!(json["warnings"].as_array().unwrap().len(), 0);
         assert_eq!(json["user_dir"], user.path().display().to_string());
     }
