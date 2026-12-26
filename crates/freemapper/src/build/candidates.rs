@@ -3663,4 +3663,26 @@ mod tests {
         let ids: Vec<_> = objects.iter().map(|o| Some(o.symbol_id)).collect();
         assert_eq!(ids, vec![set.id_for_code("301"), set.id_for_code("311")]);
     }
+
+    #[test]
+    fn mtbo_rules_want_every_riding_highway() {
+        let mtbo = Rules::embedded().with_sport(Sport::Mtbo);
+        // No rule of the file takes a road drawn as an area; MTBO needs it all the same.
+        let trunk_road = tags(&[("highway", "road"), ("area", "yes")]);
+        assert!(mtbo.wants(&trunk_road, MapKind::Forest));
+        assert!(!Rules::embedded().wants(&trunk_road, MapKind::Forest));
+        assert!(!mtbo.wants(&tags(&[("name", "x")]), MapKind::Forest));
+    }
+
+    /// Lines exactly [`TOUCH_M`] apart, the upper one first, are one run.
+    #[test]
+    fn pieces_exactly_the_touch_distance_apart_are_one_run() {
+        let piece = |y: f64| LimitedPiece {
+            feature: 0,
+            code: "528".to_string(),
+            min_m: 1.0,
+            line: vec![(0.0, y), (10.0, y)].into(),
+        };
+        assert_eq!(run_lengths(&[piece(TOUCH_M), piece(0.0)]), [20.0, 20.0]);
+    }
 }

@@ -559,4 +559,36 @@ mod tests {
         let found = georef.map_to_projected(kept[0].coords[0]);
         assert!((found.easting - e - 80.0).abs() < 1.0, "{found:?}");
     }
+
+    /// A bank along the shore repeats the drawn water; one far from it stays.
+    #[test]
+    fn a_bank_along_the_water_goes_and_one_away_from_it_stays() {
+        let centre = crate::crs::LatLon {
+            lat: 52.5786,
+            lon: 13.8810,
+        };
+        let georef = Georeferencing::new(centre, 15_000, "2026-11-08".parse().unwrap()).unwrap();
+        let at = georef.map_to_projected(MapCoord::new(0, 0));
+        let (e, n) = (at.easting, at.northing);
+        let bank = |dy: f64| Landform {
+            kind: LandformKind::Bank,
+            points: vec![(e, n + dy), (e + 60.0, n + dy)],
+            rotation_deg: 0.0,
+            height_m: 1.5,
+        };
+        let water =
+            MultiPolygon::from(Rect::new((e - 10.0, n - 30.0), (e + 70.0, n - 1.0)).to_polygon());
+        let set = SymbolSet::isom_2017_2(1.0);
+        let area = Rect::new((e - 200.0, n - 200.0), (e + 200.0, n + 200.0)).to_polygon();
+        let landforms = Landforms {
+            forms: vec![bank(0.0), bank(80.0)],
+            source: "x".to_string(),
+            currency: None,
+        };
+        let kept =
+            landform_objects(&landforms, &[], &[], &water, &[], &area, 0.0, &georef, &set).unwrap();
+        assert_eq!(kept.len(), 1);
+        let found = georef.map_to_projected(kept[0].coords[0]);
+        assert!((found.northing - n - 80.0).abs() < 1.0, "{found:?}");
+    }
 }
