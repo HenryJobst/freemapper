@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- The warning about a map area outside the states no longer names Thuringia as not supported.
+
 ## [0.38.0] - 2026-12-25
 
 ### Fixed

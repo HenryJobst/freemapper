@@ -137,7 +137,4 @@ exclude_re = [
     # The length in conflict is a sum of measured pieces of the training map: no input gives
     # exactly 0.1, so `>` and `>=` agree.
     "project/export\\.rs:874:46: replace > with >= in build_training$",
-    # With `anchor * 1` the search finds the same symbol again and again: it never ends, and the
-    # timeout is what catches it.
-    "omap/symbol_set\\.rs:323:31: replace \\+ with \\* in SymbolSet::with_mtbo_routes$",
 ]
