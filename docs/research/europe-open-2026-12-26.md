@@ -21,6 +21,9 @@ erneut geprüft.
 | 5 | Luxemburg | LiDAR 2024 (DGM, DOM, LAZ), Orthofoto 10 cm [A] | CC0 [A] | Orthofoto JP2, kleine Szene |
 | 6 | Lettland | LAS landesweit klassifiziert [A], DGM offen nur 20 m | CC BY 4.0 / CC0 | DGM selbst rechnen, große Kacheln, Orthofoto offen |
 
+Italien ist in [italy-2026-12-26.md](italy-2026-12-26.md) vertieft: dort liegt Trentino vor Südtirol, und Emilia-Romagna
+rückt nach vorn.
+
 Später: Kroatien (LiDAR nur auf Antrag), Emilia-Romagna, Friaul, Sardinien (Lücken im Gelände), Irland
 (Teilgebiete, kein offenes Orthofoto gefunden), Andorra (keine Nachnutzungslizenz genannt), Rumänien (regional,
 Formular), Bulgarien (Lizenz und Herkunft unklar, nur http).
