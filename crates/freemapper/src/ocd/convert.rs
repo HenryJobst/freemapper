@@ -1029,6 +1029,43 @@ mod tests {
     }
 
     #[test]
+    fn a_slanted_line_is_cut_where_it_crosses_the_border() {
+        // Crosses x = -2 m at a quarter of its length, y = 0.5 m of paper there (OCAD's y axis points up).
+        let line = vec![
+            MapCoord::new(-3_000_000, -1_000_000),
+            MapCoord::new(1_000_000, 1_000_000),
+        ];
+        let (file, _) = convert(vec![path("505.1", line)]);
+        let first = file.objects[0].coords[0];
+        assert_eq!(first.0, -200_000);
+        assert!((first.1 - 50_000).abs() < 300, "{first:?}");
+    }
+
+    #[test]
+    fn a_curve_across_the_border_becomes_segments_along_the_curve() {
+        let mut coords = vec![
+            MapCoord::new(0, 0),
+            MapCoord::new(1_000_000, 1_000_000),
+            MapCoord::new(3_000_000, 1_000_000),
+            MapCoord::new(4_000_000, 0),
+        ];
+        coords[0].flags = FLAG_CURVE_START;
+        let (file, _) = convert(vec![path("505.1", coords)]);
+        let line = &file.objects[0].coords;
+        assert!(
+            line.iter()
+                .all(|c| c.0.abs() <= 200_000 && c.1.abs() <= 200_000)
+        );
+        assert!(line.iter().all(|c| c.2 == 0), "no control points left");
+        // The curve at t = 1/8: (0.418 m, -0.328 m) of paper.
+        let p = line[1];
+        assert!(
+            (p.0 - 41_800).abs() < 300 && (p.1 + 32_800).abs() < 300,
+            "{p:?}"
+        );
+    }
+
+    #[test]
     fn dropped_parts_are_counted() {
         let mut line = vec![MapCoord::new(0, 0), MapCoord::new(5_000, 0)];
         line[1].flags = FLAG_HOLE;
