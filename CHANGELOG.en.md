@@ -12,6 +12,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- OCAD output (#659): An area or line that reached beyond OCAD's drawing area (±2 m of paper around the origin) was missing from the `.ocd` altogether, including its part on the map. That left out the sea of the Gamla Stan sprint map. Areas (with their holes) and lines are now cut at the drawing area; a part that crosses the border loses its Bézier curves and becomes short segments.
 - The OCAD files of a sprint map always hold the walkable-area symbol, the candidate files too. From 0.55.1 on, freemapper-core recognises a sprint map at 1:1000 by it and reads its symbols at their standard size instead of a quarter of it.
 - The warning about a map area outside the states no longer names Thuringia as not supported.
 

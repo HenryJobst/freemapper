@@ -12,6 +12,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- OCAD-Ausgabe (#659): Eine Fläche oder Linie, die über den Zeichenbereich von OCAD (±2 m Papier um den Ursprung) hinausreichte, fehlte in der `.ocd` ganz, auch ihr Teil auf der Karte. So fehlte die Meeresfläche der Sprintkarte Gamla Stan. Flächen (samt Löchern) und Linien werden jetzt am Zeichenbereich abgeschnitten; ein Teil, der den Rand kreuzt, verliert dabei seine Bézierkurven und besteht aus kurzen Strecken.
 - Die OCAD-Dateien einer Sprintkarte enthalten immer das Symbol der belaufbaren Fläche, auch die Kandidatendateien. Daran erkennt freemapper-core ab 0.55.1 eine Sprintkarte in 1:1000 und liest ihre Symbole in Normgröße statt mit einem Viertel davon.
 - Die Warnung zu einem Kartengebiet außerhalb der Bundesländer nennt Thüringen nicht mehr als nicht unterstützt.
 
