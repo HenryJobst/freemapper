@@ -134,6 +134,11 @@ pub fn mosaic(
     Ok((image, empty))
 }
 
+/// `part` of `all` in thousandths, rounded up: a single pixel is not nothing.
+fn permille(part: u64, all: u64) -> u64 {
+    (part * 1000).div_ceil(all)
+}
+
 /// The orthophoto of `bbox` into the project folder, or none where no flight covers the map.
 pub fn fetch(
     env: &mut AdapterEnv<'_>,
@@ -153,7 +158,7 @@ pub fn fetch(
         if empty == pixels {
             return Err(FetchError::NotFound(NOTHING.to_string()));
         }
-        uncovered.set((empty * 1000).div_ceil(pixels));
+        uncovered.set(permille(empty, pixels));
         let mut jpeg = Vec::new();
         image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 90)
             .encode(
@@ -348,6 +353,91 @@ mod tests {
         result.unwrap();
         assert!(project.orthophoto.is_none());
         assert_eq!(fetcher.log.borrow().len(), 0);
+    }
+
+    #[test]
+    fn the_uncovered_share_is_rounded_up() {
+        assert_eq!(permille(1250, 2500), 500);
+        assert_eq!(permille(1, 1_000_000), 1);
+        assert_eq!(permille(0, 7), 0);
+    }
+
+    #[test]
+    fn a_full_cover_has_no_warning() {
+        let fetcher = MapFetcher::default();
+        serve(&fetcher, |_| (RED, RED));
+        let dir = tempfile::tempdir().unwrap();
+        let mut project = TestProject {
+            dir: dir.path().to_path_buf(),
+            ..TestProject::default()
+        };
+        let (result, notes) = with_env_notes(&fetcher, |env| fetch(env, &mut project, &area()));
+        result.unwrap();
+        assert!(
+            notes.iter().all(|n| !n.starts_with("warning-")),
+            "{notes:?}"
+        );
+    }
+
+    #[test]
+    fn a_service_that_is_gone_is_an_error() {
+        let fetcher = MapFetcher::default();
+        let dir = tempfile::tempdir().unwrap();
+        let mut project = TestProject {
+            dir: dir.path().to_path_buf(),
+            ..TestProject::default()
+        };
+        let (result, _) = with_env_notes(&fetcher, |env| fetch(env, &mut project, &area()));
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn the_probe_covers_the_longer_side_with_256_pixels() {
+        for (east, north, size) in [
+            (1000.0, 100.0, "WIDTH=250&HEIGHT=25&"),
+            (100.0, 1000.0, "WIDTH=25&HEIGHT=250&"),
+        ] {
+            let fetcher = MapFetcher::default();
+            let bbox = BoundingBox {
+                max_e: 686_000.0 + east,
+                max_n: 4_929_000.0 + north,
+                ..area()
+            };
+            assert!(flights_under(&fetcher, &bbox).is_err());
+            let url = fetcher.log.borrow()[0].clone();
+            assert!(url.contains(size), "{url}");
+        }
+    }
+
+    #[test]
+    fn a_large_map_is_put_together_from_its_pieces() {
+        // 500 m are 2500 px, more than one GetMap holds, in either direction.
+        for (east, north) in [(500.0, 10.0), (10.0, 500.0)] {
+            let bbox = BoundingBox {
+                max_e: 686_000.0 + east,
+                max_n: 4_929_000.0 + north,
+                ..area()
+            };
+            let grid = GridSpec::covering(&bbox, ORTHOPHOTO_PIXEL_M);
+            let probe = GridSpec::covering(&bbox, 2.0);
+            let fetcher = MapFetcher::default();
+            for (name, layer) in FLIGHTS {
+                for (piece, url) in png_pieces(&service(name, layer), &probe) {
+                    fetcher.insert(&url, png(&piece, |_| RED));
+                }
+                for (piece, url) in png_pieces(&service(name, layer), &grid) {
+                    let first = piece.west == grid.west && piece.north == grid.north;
+                    fetcher.insert(&url, png(&piece, |_| if first { RED } else { BLUE }));
+                }
+            }
+            let (image, empty) = mosaic(&fetcher, &bbox, &grid).unwrap();
+            assert_eq!(empty, 0);
+            assert_eq!(image.get_pixel(0, 0).0, [200, 0, 0]);
+            assert_eq!(
+                image.get_pixel(grid.width - 1, grid.height - 1).0,
+                [0, 0, 200]
+            );
+        }
     }
 
     #[test]

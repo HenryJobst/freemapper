@@ -96,7 +96,7 @@ pub fn decode_piece(bytes: &[u8], piece: &GridSpec, url: &str) -> Result<Raster<
         .or_else(|_| decoder.get_tag_u64_vec(Tag::StripByteCounts))
         .map_err(|e| refused(e.to_string()))?;
     let (block_w, block_h) = decoder.chunk_dimensions();
-    if block_w == 0 || block_h == 0 {
+    if block_w.min(block_h) == 0 {
         return Err(refused(format!("blocks of {block_w} x {block_h} px")));
     }
     let across = piece.width.div_ceil(block_w);
@@ -452,6 +452,204 @@ pub(crate) mod tests {
         bytes[at + 8..at + 12].fill(0);
         let raster = decode_piece(&bytes, &piece(), "u").unwrap();
         assert!(raster.data.iter().all(|z| z.is_nan()));
+    }
+
+    /// A float GeoTIFF in tiles of 16 px, as the services write them: `encode_float_geotiff`
+    /// writes none.
+    fn tiled_tiff(grid: GridSpec, height: impl Fn(u32, u32) -> f32) -> Vec<u8> {
+        const TILE: u32 = 16;
+        let (across, down) = (grid.width.div_ceil(TILE), grid.height.div_ceil(TILE));
+        let tiles = across * down;
+        let size = TILE * TILE * 4;
+        let mut bytes = b"II*\0\0\0\0\0".to_vec();
+        for tile in 0..tiles {
+            for i in 0..TILE * TILE {
+                let (x, y) = (
+                    tile % across * TILE + i % TILE,
+                    tile / across * TILE + i / TILE,
+                );
+                bytes.extend(height(x, y).to_le_bytes());
+            }
+        }
+        let offsets = bytes.len() as u32;
+        (0..tiles).for_each(|t| bytes.extend((8 + t * size).to_le_bytes()));
+        let counts = bytes.len() as u32;
+        (0..tiles).for_each(|_| bytes.extend(size.to_le_bytes()));
+        let scale = bytes.len() as u32;
+        for v in [grid.pixel_size, grid.pixel_size, 0.0] {
+            bytes.extend(v.to_le_bytes());
+        }
+        let tie = bytes.len() as u32;
+        for v in [0.0, 0.0, 0.0, grid.west, grid.north, 0.0] {
+            bytes.extend(f64::to_le_bytes(v));
+        }
+        let ifd = bytes.len() as u32;
+        bytes[4..8].copy_from_slice(&ifd.to_le_bytes());
+        // (tag, type, count, value): 3 = SHORT, 4 = LONG, 12 = DOUBLE.
+        let entries: [(u16, u16, u32, u32); 13] = [
+            (256, 4, 1, grid.width),
+            (257, 4, 1, grid.height),
+            (258, 3, 1, 32),
+            (259, 3, 1, 1),
+            (262, 3, 1, 1),
+            (277, 3, 1, 1),
+            (322, 4, 1, TILE),
+            (323, 4, 1, TILE),
+            (324, 4, tiles, offsets),
+            (325, 4, tiles, counts),
+            (339, 3, 1, 3),
+            (33550, 12, 3, scale),
+            (33922, 12, 6, tie),
+        ];
+        bytes.extend((entries.len() as u16).to_le_bytes());
+        for (tag, kind, count, value) in entries {
+            bytes.extend(tag.to_le_bytes());
+            bytes.extend(kind.to_le_bytes());
+            bytes.extend(count.to_le_bytes());
+            bytes.extend(value.to_le_bytes());
+        }
+        bytes.extend([0; 4]);
+        bytes
+    }
+
+    #[test]
+    fn every_tile_lands_at_its_place() {
+        let grid = GridSpec {
+            width: 40,
+            height: 20,
+            ..piece()
+        };
+        let height = |x: u32, y: u32| (1 + x + 100 * y) as f32;
+        let raster = decode_piece(&tiled_tiff(grid, height), &grid, "u").unwrap();
+        for y in 0..grid.height {
+            for x in 0..grid.width {
+                assert_eq!(raster.get(x, y), height(x, y), "{x} {y}");
+            }
+        }
+    }
+
+    #[test]
+    fn an_answer_that_differs_in_one_measure_is_refused() {
+        let p = piece();
+        let others = [
+            GridSpec { width: 99, ..p },
+            GridSpec {
+                west: p.west + 1.0,
+                ..p
+            },
+            GridSpec {
+                north: p.north + 1.0,
+                ..p
+            },
+            GridSpec {
+                pixel_size: 2.0,
+                ..p
+            },
+        ];
+        for other in others {
+            assert!(decode_piece(REGGIO, &other, "u").is_err(), "{other:?}");
+        }
+    }
+
+    #[test]
+    fn the_five_metre_model_is_read_at_the_centre_of_each_pixel() {
+        let mut wanted = Raster::filled(
+            GridSpec {
+                pixel_size: 2.0,
+                width: 50,
+                height: 50,
+                ..piece()
+            },
+            f32::NAN,
+        );
+        let g = wanted.grid;
+        let margin = BoundingBox {
+            min_e: g.west - 5.0,
+            min_n: g.north - 105.0,
+            max_e: g.west + 105.0,
+            max_n: g.north + 5.0,
+        };
+        let coarse = GridSpec::covering(&margin, 5.0);
+        // A plane that rises to the east and, twice as steeply, to the south.
+        let plane = |e: f64, n: f64| (100.0 + (e - g.west) + 2.0 * (g.north - n)) as f32;
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            &coverage_url(COARSE.0, COARSE.1, &coarse),
+            tiff(coarse, |x, y| {
+                plane(
+                    coarse.west + (f64::from(x) + 0.5) * 5.0,
+                    coarse.north - (f64::from(y) + 0.5) * 5.0,
+                )
+            }),
+        );
+        assert_eq!(coarse_fill(&fetcher, &mut wanted).unwrap(), 2500);
+        // The centre of pixel (10, 20) lies 21 m east and 41 m south of the corner.
+        assert!(
+            (wanted.get(10, 20) - 203.0).abs() < 0.01,
+            "{}",
+            wanted.get(10, 20)
+        );
+    }
+
+    #[test]
+    fn a_single_coarse_cell_is_still_named() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            &url_of(FINE[0]),
+            tiff(piece(), |x, y| if (x, y) == (7, 7) { 0.0 } else { 50.0 }),
+        );
+        fetcher.insert(
+            &coverage_url(COARSE.0, COARSE.1, &coarse_grid()),
+            tiff(coarse_grid(), |_, _| 60.0),
+        );
+        // 1 of 10 000 cells rounds to 0 thousandths, but is not nothing.
+        assert_eq!(read_terrain(&fetcher, &area()).unwrap().1, 1);
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join(TERRAIN_RELPATH);
+        let (_, notes) = crate::testing::with_env_notes(&fetcher, |env| {
+            fetch_terrain(env, &area(), dir.path(), &out).unwrap()
+        });
+        assert!(
+            notes
+                .iter()
+                .any(|n| n == "warning-terrain-coarse-rer-share"),
+            "{notes:?}"
+        );
+    }
+
+    #[test]
+    fn a_fine_terrain_has_no_warning() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&url_of(FINE[0]), REGGIO.to_vec());
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join(TERRAIN_RELPATH);
+        let (_, notes) = crate::testing::with_env_notes(&fetcher, |env| {
+            fetch_terrain(env, &area(), dir.path(), &out).unwrap()
+        });
+        assert!(
+            !notes.iter().any(|n| n.starts_with("warning-")),
+            "{notes:?}"
+        );
+    }
+
+    #[test]
+    fn the_estimate_grows_with_the_area() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = freemapper_adapter_api::cache::CacheDir::new(dir.path().to_path_buf());
+        let bbox = BoundingBox {
+            min_e: 600_000.0,
+            min_n: 4_900_000.0,
+            max_e: 602_000.0,
+            max_n: 4_903_000.0,
+        };
+        let area = EstimateArea {
+            bbox_25833: bbox,
+            map_bbox: bbox,
+            today: chrono::NaiveDate::from_ymd_opt(2026, 12, 26).unwrap(),
+        };
+        let items = RerRasters::new().estimate(&area, &EstimateEnv { cache: &cache });
+        let megabytes: Vec<f64> = items.iter().map(|i| i.megabytes).collect();
+        assert_eq!(megabytes, [24.0, 48.0]);
     }
 
     #[test]
