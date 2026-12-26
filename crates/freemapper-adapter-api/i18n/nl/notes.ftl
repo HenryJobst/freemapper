@@ -6,7 +6,7 @@ note-warning = waarschuwing: { $text }
 
 warning-other-zone = het kaartgebied ligt in UTM-zone { $zone } (EPSG:{ $epsg }); freemapper haalt alles opnieuw op in die zone
 warning-other-state = het kaartgebied ligt nu in de gegevens van een andere deelstaat; freemapper haalt alles opnieuw op
-warning-no-orthophoto = voor deze regio bestaat geen orthofoto; de kaart heeft geen orthofotosjabloon
+warning-no-orthophoto = voor dit kaartgebied bestaat geen orthofoto; de kaart heeft geen orthofotosjabloon
 warning-no-terrain = deze regio heeft nog geen terreinmodel; de kaart heeft geen schaduwreliëf-, helling-, reliëf- of nDSM-sjabloon, geen hoogtelijnen en geen terreinkandidaten (taluds, heuvels, kuilen, rotswanden), en trappen krijgen hun richting van de lange zijde
 warning-tlbg-heights-down = de downloadserver van Thüringen (geoportal.geoportal-th.de) toont een onderhoudspagina in plaats van de hoogtegegevens
 warning-tlbg-heights-unread = de downloadserver van Thüringen levert de hoogtegegevens weer, maar freemapper kan de tegels nog niet lezen; meld het op https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = de downloadserver van Thüringen antwoordt ni
 warning-terrain-area-uncovered = { $model } heeft geen hoogten voor { $percent } % van het kaartgebied (zee, buitenland of een gat in de gegevens); daar zijn geen hoogtelijnen, reliëfschaduw of helling
 warning-terrain-general-model = { $percent } % van het kaartgebied heeft geen terreinmodel uit LiDAR HD; de hoogten daar komen uit het algemene hoogtemodel van IGN, dat grover kan zijn
 warning-terrain-coarse-source = Het terreinmodel van Spanje heeft een celgrootte van 5 m (IGN, uit PNOA-LiDAR); hoogtelijnen, schaduwreliëf en helling zijn grover dan met een model van 1 m, en kleine taluds, heuveltjes en kuilen gaan verloren
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = de hoogten van Noord-Ierland komen uit het OSNI 50 m DTM, met één hoogte per 50 m; hoogtelijnen, schaduwreliëf en helling tonen alleen de grove vorm van het terrein, en taluds, heuveltjes, kuilen en kleine heuvels gaan verloren
 warning-terrain-coarse-osni-share = { $percent } % van het kaartgebied heeft geen LiDAR van Noord-Ierland; de hoogten daar komen uit het OSNI 50 m DTM, met één hoogte per 50 m, dus hoogtelijnen, schaduwreliëf en helling tonen daar alleen de grove vorm van het terrein, en taluds, heuveltjes, kuilen en kleine heuvels gaan verloren
 warning-terrain-coarse-terrain-fifty-share = { $percent } % van het kaartgebied heeft geen LiDAR; de hoogten daar komen uit OS Terrain 50, met één hoogte per 50 m, dus hoogtelijnen, schaduwreliëf en helling tonen daar alleen de grove vorm van het terrein, en taluds, heuveltjes, kuilen en kleine heuvels gaan verloren

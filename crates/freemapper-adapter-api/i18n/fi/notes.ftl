@@ -6,7 +6,7 @@ note-warning = varoitus: { $text }
 
 warning-other-zone = kartta-alue on UTM-vyöhykkeellä { $zone } (EPSG:{ $epsg }); freemapper hakee kaiken uudelleen tässä vyöhykkeessä
 warning-other-state = kartta-alue on nyt toisen osavaltion tiedoissa; freemapper hakee kaiken uudelleen
-warning-no-orthophoto = tälle alueelle ei ole ortokuvaa; kartalla ei ole ortokuvapohjaa
+warning-no-orthophoto = tälle karttarajaukselle ei ole ortokuvaa; kartalla ei ole ortokuvapohjaa
 warning-no-terrain = tällä alueella ei ole vielä maastomallia; kartalla ei ole rinnevarjostus-, kaltevuus-, reliefi- tai nDSM-pohjaa, ei korkeuskäyriä eikä maastoehdokkaita (törmät, kumpareet, painanteet, kallioseinämät), ja portaiden suunta otetaan pitkältä sivulta
 warning-tlbg-heights-down = Thüringenin latauspalvelin (geoportal.geoportal-th.de) näyttää korkeustietojen sijaan huoltosivun
 warning-tlbg-heights-unread = Thüringenin latauspalvelin tarjoaa korkeustietonsa taas, mutta freemapper ei vielä osaa lukea ruutuja; ilmoita asiasta osoitteessa https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = Thüringenin latauspalvelin ei vastaa ({ $err
 warning-terrain-area-uncovered = { $model } ei sisällä korkeuksia { $percent } %:lle karttaalueesta (meri, ulkomaat tai aukko aineistossa); siellä ei ole korkeuskäyriä, rinnevarjostusta eikä kaltevuutta
 warning-terrain-general-model = { $percent } %:lla karttaalueesta ei ole LiDAR HD -maastomallia; korkeudet tulevat siellä IGN:n yleisestä korkeusmallista, joka voi olla karkeampi
 warning-terrain-coarse-source = Espanjan maastomallin ruutukoko on 5 m (IGN, PNOA-LiDAR-aineistosta); korkeuskäyrät, rinnevarjostus ja kaltevuus ovat karkeampia kuin 1 m:n mallista, ja pienet töyräät, kumpareet ja kuopat katoavat
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = Pohjois-Irlannin korkeudet tulevat OSNI 50 m DTM -mallista, jossa on yksi korkeus 50 metrin välein; korkeuskäyrät, rinnevarjostus ja kaltevuus näyttävät vain maaston karkean muodon, ja töyräät, kumpareet, kuopat ja pienet mäet katoavat
 warning-terrain-coarse-osni-share = { $percent } % kartta-alueesta on ilman Pohjois-Irlannin LiDAR-aineistoa; korkeudet tulevat siellä OSNI 50 m DTM -mallista, jossa on yksi korkeus 50 metrin välein, joten korkeuskäyrät, rinnevarjostus ja kaltevuus näyttävät siellä vain maaston karkean muodon, ja töyräät, kumpareet, kuopat ja pienet mäet katoavat
 warning-terrain-coarse-terrain-fifty-share = { $percent } % kartta-alueesta on ilman LiDAR-aineistoa; korkeudet tulevat siellä OS Terrain 50 -mallista, jossa on yksi korkeus 50 metrin välein, joten korkeuskäyrät, rinnevarjostus ja kaltevuus näyttävät siellä vain maaston karkean muodon, ja töyräät, kumpareet, kuopat ja pienet mäet katoavat

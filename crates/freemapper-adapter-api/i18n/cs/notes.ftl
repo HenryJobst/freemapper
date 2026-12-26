@@ -6,7 +6,7 @@ note-warning = upozornění: { $text }
 
 warning-other-zone = území mapy leží v zóně UTM { $zone } (EPSG:{ $epsg }); freemapper v této zóně stáhne vše znovu
 warning-other-state = území mapy nyní leží v datech jiné spolkové země; freemapper stáhne vše znovu
-warning-no-orthophoto = pro tuto oblast neexistuje ortofoto; mapa nemá šablonu s ortofotem
+warning-no-orthophoto = pro tento výřez mapy není ortofoto; mapa nemá šablonu s ortofotem
 warning-no-terrain = tato oblast zatím nemá výškový model; mapa nemá šablonu stínovaného reliéfu, sklonu, reliéfu ani nDSM, žádné vrstevnice a žádné kandidáty terénu (svahy, pahorky, prohlubně, skalní stěny) a schody dostanou směr podle delší strany
 warning-tlbg-heights-down = stahovací server Durynska (geoportal.geoportal-th.de) místo výškových dat ukazuje stránku o údržbě
 warning-tlbg-heights-unread = stahovací server Durynska zase poskytuje výšková data, ale freemapper dlaždice zatím neumí číst; nahlaste to na https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = stahovací server Durynska neodpovídá ({ $e
 warning-terrain-area-uncovered = { $model } nemá výšky pro { $percent } % území mapy (moře, zahraničí nebo mezera v datech); nejsou tam vrstevnice, stínování ani sklon
 warning-terrain-general-model = { $percent } % území mapy nemá model terénu LiDAR HD; výšky tam pocházejí z obecného výškového modelu IGN, který může být hrubší
 warning-terrain-coarse-source = Model terénu Španělska má buňku 5 m (IGN, z PNOA-LiDAR); vrstevnice, stínování a sklon jsou hrubší než z modelu 1 m a drobné svahy, kupky a jámy se ztrácejí
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = výšky Severního Irska pocházejí z OSNI 50 m DTM s jednou výškou každých 50 m; vrstevnice, stínování a sklon ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
 warning-terrain-coarse-osni-share = { $percent } % území mapy nemá LiDAR Severního Irska; výšky tam pocházejí z OSNI 50 m DTM s jednou výškou každých 50 m, takže vrstevnice, stínování a sklon tam ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí
 warning-terrain-coarse-terrain-fifty-share = { $percent } % území mapy nemá LiDAR; výšky tam pocházejí z OS Terrain 50 s jednou výškou každých 50 m, takže vrstevnice, stínování a sklon tam ukazují jen hrubý tvar terénu a svahy, kupky, jámy a malé kopce se ztrácejí

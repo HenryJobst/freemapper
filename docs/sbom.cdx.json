@@ -382,6 +382,26 @@
       "version": "0.38.0"
     },
     {
+      "bom-ref": "path+file://./crates/adapters/it#freemapper-adapters-it@0.38.0",
+      "description": "The region adapter of Italy: what freemapper needs to map Italy",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/HenryJobst/freemapper"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "AGPL-3.0-or-later"
+        }
+      ],
+      "name": "freemapper-adapters-it",
+      "purl": "pkg:cargo/freemapper-adapters-it@0.38.0?download_url=file://../adapters/it",
+      "scope": "required",
+      "type": "library",
+      "version": "0.38.0"
+    },
+    {
       "bom-ref": "path+file://./crates/adapters/ni#freemapper-adapters-ni@0.38.0",
       "description": "Data sources for the Northern Ireland region adapter",
       "externalReferences": [
@@ -16939,6 +16959,20 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
         "path+file://./crates/freemapper-adapter-api#0.38.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.49.0#freemapper-georef@0.49.0",
+        "path+file://./crates/freemapper-sources#0.38.0",
+        "registry+https://github.com/rust-lang/crates.io-index#geo@0.33.1",
+        "registry+https://github.com/rust-lang/crates.io-index#geo-types@0.7.20",
+        "registry+https://github.com/rust-lang/crates.io-index#geojson@1.0.0",
+        "registry+https://github.com/rust-lang/crates.io-index#image@0.25.10",
+        "registry+https://github.com/rust-lang/crates.io-index#tiff@0.11.3"
+      ],
+      "ref": "path+file://./crates/adapters/it#freemapper-adapters-it@0.38.0"
+    },
+    {
+      "dependsOn": [
+        "registry+https://github.com/rust-lang/crates.io-index#chrono@0.4.45",
+        "path+file://./crates/freemapper-adapter-api#0.38.0",
         "git+https://github.com/HenryJobst/freemapper-core?tag=v0.49.0#freemapper-fs@0.49.0",
         "git+https://github.com/HenryJobst/freemapper-core?tag=v0.49.0#freemapper-georef@0.49.0",
         "path+file://./crates/freemapper-sources#0.38.0",
@@ -17049,6 +17083,7 @@
         "path+file://./crates/adapters/fi#freemapper-adapters-fi@0.38.0",
         "path+file://./crates/adapters/fr#freemapper-adapters-fr@0.38.0",
         "path+file://./crates/adapters/gb#freemapper-adapters-gb@0.38.0",
+        "path+file://./crates/adapters/it#freemapper-adapters-it@0.38.0",
         "path+file://./crates/adapters/ni#freemapper-adapters-ni@0.38.0",
         "path+file://./crates/adapters/nl#freemapper-adapters-nl@0.38.0",
         "path+file://./crates/adapters/no#freemapper-adapters-no@0.38.0",

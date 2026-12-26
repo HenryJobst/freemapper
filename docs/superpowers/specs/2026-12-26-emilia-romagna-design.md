@@ -22,6 +22,8 @@ No nDSM (no surface model service found), no point clouds, no permit notes (seco
 
 No use of the AGEA orthophotos (restricted use). No silent 5 m terrain.
 
+Changed after the first live map (2026-12-26): land use from OpenStreetMap too, not from the region (ADR 0289).
+
 ## Constraints
 
 Sources checked 2026-12-26, all anonymous:
@@ -43,7 +45,7 @@ Sources checked 2026-12-26, all anonymous:
 
 ## Design
 
-- Crate `crates/adapters/it`, adapter `emilia-romagna`, country `it`, maps in UTM 32N, outline from OSM.
+- Crate `crates/adapters/it`, adapter `emiliaromagna`, country `it`, maps in UTM 32N, outline from OSM.
 - Terrain on the 1 m grid: the fine services in the order above (newest first) fill the cells that are still
   empty; what stays empty comes from the 5 m model, read at its own grid and interpolated bilinearly.
   A cell of exactly 0 counts as empty (a real height of exactly 0.000 m in a float LiDAR grid is not a case).

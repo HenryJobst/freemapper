@@ -1561,7 +1561,7 @@ pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
         // the BEV (ADR 0223, 0228).
         Some(Country::At) => "BEV/Tirol/Wien",
         // No cadastre: the buildings and the land use come from OpenStreetMap.
-        Some(Country::Gb | Country::GbNir | Country::No) => "OpenStreetMap",
+        Some(Country::Gb | Country::GbNir | Country::It | Country::No) => "OpenStreetMap",
         // The buildings and the land use of the topographic database of the survey.
         Some(Country::Fi) => "Maanmittauslaitos",
         // The buildings and the land use of GeoDanmark Vektor.
@@ -2957,6 +2957,10 @@ fn derive_orthophoto(
             build_orthophoto_from_image(&wms, bbox, dir, orthophoto)?;
         }
         OrthophotoInput::Absent => {
+            // A template of an earlier map area would show another place.
+            for stale in [orthophoto.to_path_buf(), orthophoto.with_extension("jgw")] {
+                freemapper_fs::remove_inside(dir, &stale);
+            }
             progress(note!("warning-no-orthophoto"));
             return Ok(false);
         }
@@ -4072,6 +4076,11 @@ mod tests {
             max_n: 6_601_000.0,
         };
         let mut lines = Vec::new();
+        // One of an earlier map area.
+        let stale = dir.path().join(ORTHOPHOTO_RELPATH);
+        std::fs::create_dir_all(stale.parent().unwrap()).unwrap();
+        std::fs::write(&stale, b"jpeg").unwrap();
+        std::fs::write(stale.with_extension("jgw"), b"world").unwrap();
         let written = derive_orthophoto(
             Ok(OrthophotoInput::Absent),
             None,
@@ -4082,7 +4091,7 @@ mod tests {
         )
         .unwrap();
         assert!(!written);
-        assert!(!dir.path().join(ORTHOPHOTO_RELPATH).exists());
+        assert!(!stale.exists() && !stale.with_extension("jgw").exists());
         assert_eq!(lines, ["warning-no-orthophoto"]);
     }
 

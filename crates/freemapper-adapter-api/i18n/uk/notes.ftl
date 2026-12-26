@@ -6,7 +6,7 @@ note-warning = попередження: { $text }
 
 warning-other-zone = територія карти лежить у зоні UTM { $zone } (EPSG:{ $epsg }); freemapper знову завантажує все в цій зоні
 warning-other-state = територія карти тепер потрапила в дані іншої федеральної землі; freemapper знову завантажує все
-warning-no-orthophoto = для цього регіону немає ортофотоплану; карта не має підкладки з ортофотопланом
+warning-no-orthophoto = для цієї ділянки карти немає ортофотоплану; карта не має підкладки з ортофотопланом
 warning-no-terrain = для цього регіону ще немає моделі рельєфу; на карті немає шаблонів відмивання, нахилу, рельєфу та nDSM, немає горизонталей і кандидатів рельєфу (укоси, горбки, западини, скельні стіни), а напрям сходів береться за довшою стороною
 warning-tlbg-heights-down = сервер завантаження Тюрингії (geoportal.geoportal-th.de) показує сторінку обслуговування замість даних про висоти
 warning-tlbg-heights-unread = сервер завантаження Тюрингії знову віддає дані про висоти, але freemapper поки не вміє читати тайли; повідомте про це на https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = сервер завантаження Тюр�
 warning-terrain-area-uncovered = Для { $percent } % області мапи в { $model } немає висот (море, закордон або прогалина в даних); там немає горизонталей, відмивки та нахилу
 warning-terrain-general-model = Для { $percent } % області мапи немає моделі рельєфу LiDAR HD; висоти там узято із загальної моделі висот IGN, яка може бути грубішою
 warning-terrain-coarse-source = Модель рельєфу Іспанії має комірку 5 м (IGN, з PNOA-LiDAR); горизонталі, відмивка рельєфу й нахил грубіші, ніж за моделлю 1 м, а невеликі уступи, горби та ями втрачаються
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = висоти Північної Ірландії взято з OSNI 50 m DTM, де одна висота припадає на кожні 50 м; горизонталі, відмивка рельєфу й нахил показують лише загальну форму місцевості, а уступи, горби, ями та невеликі пагорби втрачаються
 warning-terrain-coarse-osni-share = { $percent } % території карти не має лідарної зйомки Північної Ірландії; висоти там взято з OSNI 50 m DTM, де одна висота припадає на кожні 50 м, тому горизонталі, відмивка рельєфу й нахил показують там лише загальну форму місцевості, а уступи, горби, ями та невеликі пагорби втрачаються
 warning-terrain-coarse-terrain-fifty-share = { $percent } % території карти не має лідарної зйомки; висоти там взято з OS Terrain 50, де одна висота припадає на кожні 50 м, тому горизонталі, відмивка рельєфу й нахил показують там лише загальну форму місцевості, а уступи, горби, ями та невеликі пагорби втрачаються

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (inline, autonomous). Steps use checkboxes.
 
-**Goal:** Region adapter `emilia-romagna` for freemapper (#657).
+**Goal:** Region adapter `emiliaromagna` for freemapper (#657).
 
 **Architecture:** New crate `crates/adapters/it`, modelled on `crates/adapters/no` (guarded backend) and
 `crates/adapters/pt` (land use as `AlkisSource`, buildings from OSM).

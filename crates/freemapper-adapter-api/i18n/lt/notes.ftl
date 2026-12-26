@@ -6,7 +6,7 @@ note-warning = įspėjimas: { $text }
 
 warning-other-zone = žemėlapio plotas yra UTM zonoje { $zone } (EPSG:{ $epsg }); freemapper iš naujo atsisiunčia viską šioje zonoje
 warning-other-state = žemėlapio plotas dabar yra kitos federalinės žemės duomenų ribose; freemapper iš naujo atsisiunčia viską
-warning-no-orthophoto = šiam regionui ortofotografijos nėra; žemėlapis neturi ortofotografijos šablono
+warning-no-orthophoto = šiam žemėlapio plotui ortofotografijos nėra; žemėlapis neturi ortofotografijos šablono
 warning-no-terrain = šis regionas dar neturi reljefo modelio; žemėlapyje nėra šešėliavimo, nuolydžio, reljefo ar nDSM šablono, nėra aukščio linijų ir reljefo kandidatų (šlaitų, kauburių, įdubų, uolų sienų), o laiptų kryptis imama pagal ilgesnę pusę
 warning-tlbg-heights-down = Tiuringijos atsisiuntimo serveris (geoportal.geoportal-th.de) vietoj aukščio duomenų rodo priežiūros puslapį
 warning-tlbg-heights-unread = Tiuringijos atsisiuntimo serveris vėl teikia aukščio duomenis, bet freemapper dar nemoka nuskaityti plytelių; praneškite apie tai adresu https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = Tiuringijos atsisiuntimo serveris neatsako ({
 warning-terrain-area-uncovered = { $model } neturi aukščių { $percent } % žemėlapio ploto (jūra, užsienis arba duomenų spraga); ten nėra horizontalių, šešėliavimo ar nuolydžio
 warning-terrain-general-model = { $percent } % žemėlapio ploto neturi LiDAR HD reljefo modelio; ten aukščiai imami iš bendrojo IGN aukščių modelio, kuris gali būti grubesnis
 warning-terrain-coarse-source = Ispanijos reljefo modelio langelio dydis yra 5 m (IGN, iš PNOA-LiDAR); izolinijos, šešėliuotas reljefas ir nuolydis yra grubesni nei iš 1 m modelio, o maži šlaitai, kauburėliai ir duobės dingsta
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = Šiaurės Airijos aukščiai paimti iš OSNI 50 m DTM, kuriame yra vienas aukštis kas 50 m; izolinijos, šešėliuotas reljefas ir nuolydis rodo tik bendrą reljefo formą, o šlaitai, kauburėliai, duobės ir nedideli kalneliai prarandami
 warning-terrain-coarse-osni-share = { $percent } % žemėlapio ploto neturi Šiaurės Airijos LiDAR duomenų; aukščiai ten paimti iš OSNI 50 m DTM, kuriame yra vienas aukštis kas 50 m, todėl izolinijos, šešėliuotas reljefas ir nuolydis ten rodo tik bendrą reljefo formą, o šlaitai, kauburėliai, duobės ir nedideli kalneliai prarandami
 warning-terrain-coarse-terrain-fifty-share = { $percent } % žemėlapio ploto neturi LiDAR duomenų; aukščiai ten paimti iš OS Terrain 50, kuriame yra vienas aukštis kas 50 m, todėl izolinijos, šešėliuotas reljefas ir nuolydis ten rodo tik bendrą reljefo formą, o šlaitai, kauburėliai, duobės ir nedideli kalneliai prarandami

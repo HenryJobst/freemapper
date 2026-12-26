@@ -6,7 +6,7 @@ note-warning = warning: { $text }
 
 warning-other-zone = the map area lies in UTM zone { $zone } (EPSG:{ $epsg }); freemapper fetches everything again in that zone
 warning-other-state = the map area now lies in another state's data; freemapper fetches everything again
-warning-no-orthophoto = this region has no orthophoto; the map has no orthophoto template
+warning-no-orthophoto = there is no orthophoto for this map area; the map has no orthophoto template
 warning-no-terrain = this region has no terrain model yet; the map has no hillshade, slope, relief or nDSM template, no contours and no terrain candidates (banks, knolls, depressions, rock faces), and stairs get their direction from the long side
 warning-tlbg-heights-down = the download host of Thuringia (geoportal.geoportal-th.de) shows a maintenance page instead of the height data
 warning-tlbg-heights-unread = the download host of Thuringia serves its height data again, but freemapper cannot read the tiles yet; report it at https://github.com/HenryJobst/freemapper/issues
@@ -14,6 +14,8 @@ warning-tlbg-heights-unreachable = the download host of Thuringia gives no answe
 warning-terrain-area-uncovered = { $model } has no heights for { $percent } % of the map area (sea, abroad or a gap in the data); there are no contours, hillshade or slope there
 warning-terrain-general-model = { $percent } % of the map area has no LiDAR HD terrain model; the heights there come from the general elevation model of IGN, which may be coarser
 warning-terrain-coarse-source = The terrain model of Spain has a cell size of 5 m (IGN, from PNOA-LiDAR); contours, hillshade and slope are coarser than from a 1 m model, and small banks, knolls and pits are lost
+warning-terrain-coarse-rer-share = { $percent } % of the map area has no 0.5 m LiDAR terrain model; the heights there come from the 5 m model of the region, so contours, hillshade and slope are coarser there and small banks, knolls and pits are lost
+warning-orthophoto-rer-share = { $percent } % of the map area has no open orthophoto of Emilia-Romagna; the orthophoto template is white there
 warning-terrain-coarse-osni = the heights of Northern Ireland come from the OSNI 50 m DTM, with one height every 50 m; contours, hillshade and slope show only the broad shape of the ground, and banks, knolls, pits and small hills are lost
 warning-terrain-coarse-osni-share = { $percent } % of the map area has no LiDAR of Northern Ireland; the heights there come from the OSNI 50 m DTM, with one height every 50 m, so contours, hillshade and slope show only the broad shape of the ground there, and banks, knolls, pits and small hills are lost
 warning-terrain-coarse-terrain-fifty-share = { $percent } % of the map area has no LiDAR; the heights there come from OS Terrain 50, with one height every 50 m, so contours, hillshade and slope show only the broad shape of the ground there, and banks, knolls, pits and small hills are lost

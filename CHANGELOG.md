@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Italien, Emilia-Romagna (ADR 0289): Schulhof-, Sprint- und Waldkarten mit den offenen Daten der Region. Das Gelände kommt aus den LiDAR-Modellen mit 0,5 m, in den Lücken aus dem 5-m-Modell; eine Warnung nennt den Anteil. Das Luftbild stammt aus den offenen Befliegungen, Gebäude, Wege und Landnutzung aus OpenStreetMap. Noch ohne nDOM, Punktwolken und Genehmigungshinweise. Neuer Host: `servizigis.regione.emilia-romagna.it`. Die Warnung zu einer Karte ohne Luftbild spricht jetzt vom Kartenausschnitt statt von der Region.
+
 ### Behoben
 
 - Die OCAD-Dateien einer Sprintkarte enthalten immer das Symbol der belaufbaren Fläche, auch die Kandidatendateien. Daran erkennt freemapper-core ab 0.55.1 eine Sprintkarte in 1:1000 und liest ihre Symbole in Normgröße statt mit einem Viertel davon.
