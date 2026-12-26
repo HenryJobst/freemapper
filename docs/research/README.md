@@ -8,6 +8,7 @@ Hier liegen die Recherchen, auf denen Entscheidungen und Pläne von freemapper b
 | [Geodaten-Kandidaten nach Land](geodaten-kandidaten-2026-12-08.md) | Amtliche und abgeleitete Quellen für bestehende Lücken, mit Abrufproben, weiteren Ebenen und einem Quellenverbund für die Niederlande | 9.12.2026 |
 | [OL-Länder außerhalb Europas](outside-europe-2026-12-25.md) | Datenquellen, Lizenzen und Rangfolge für Neuseeland, USA, Japan, Kanada, Australien, Hongkong und weitere | 25.12.2026 |
 | [Europa: fehlende Länder und Lücken](europe-open-2026-12-26.md) | Datenquellen und Rangfolge für Estland, Südtirol/Trentino, Slowenien, Slowakei, Luxemburg, Lettland und weitere | 26.12.2026 |
+| [italy-2026-12-26](italy-2026-12-26.md) | Italien je Region: Gelände, Punktwolken, Orthofoto, Lizenzen, Rangfolge | 26.12.2026 |
 | [wald-und-sprint-behoerden](wald-und-sprint-behoerden/waldschutz-forstbehoerden-recherche.md) | Schutzstatus des Waldes, Forstverwaltung, Behörden und Eigentümerdaten je Kartenbereich: offene Quellen, Lücken, Entwurf für `permits.md` | 10.11.2026 |
 | [osm-sprint-census](osm-sprint-census/osm-census-report.md) | Welche OSM-Daten ein Sprintkarte nutzt und welche nicht (Viktoriapark gegen Lübeck), Empfehlungen | 9.11.2026 |
 | [states-plus](states-plus/STATES-PLUS-SURVEY.md) | Weitere Datenquellen für Sprintkarten je Bundesland (Roadmap und Läufe) | 9.11.2026 |
