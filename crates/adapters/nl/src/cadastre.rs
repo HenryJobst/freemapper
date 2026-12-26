@@ -108,11 +108,11 @@ pub fn fetch_buildings(
         let url = pand_url(bbox, crs, page * PAGE);
         let (features, _) =
             get_with_retries(fetcher, &url, |body| topography::read_page(body, &url))?;
-        let full = features.len() >= PAGE;
-        out.extend(features);
-        if !full {
+        // PDOK sends short pages with more to follow; `startIndex` still counts in full pages.
+        if features.is_empty() {
             return Ok(out);
         }
+        out.extend(features);
     }
     Err(FetchError::Http {
         url: BAG_WFS.to_string(),
@@ -272,25 +272,21 @@ mod tests {
     }
 
     #[test]
-    fn the_buildings_are_read_page_by_page_until_a_page_is_not_full() {
+    fn a_short_page_is_not_the_last_one_only_an_empty_page_is() {
         use freemapper_adapter_api::testing::MapFetcher;
         let fetcher = MapFetcher::default();
-        let full: Vec<Value> = (0..PAGE)
-            .map(|i| pand(&i.to_string(), "Pand in gebruik", Some("woonfunctie")))
-            .collect();
         let collection = |features: Vec<Value>| {
             json!({"type": "FeatureCollection", "features": features})
                 .to_string()
                 .into_bytes()
         };
-        fetcher.insert(&pand_url(&bbox(), Crs::Utm31, 0), collection(full));
-        fetcher.insert(
-            &pand_url(&bbox(), Crs::Utm31, PAGE),
-            collection(vec![pand("last", "Pand in gebruik", None)]),
-        );
+        let named = |id| pand(id, "Pand in gebruik", None);
+        fetcher.insert(&pand_url(&bbox(), Crs::Utm31, 0), collection(vec![named("a")]));
+        fetcher.insert(&pand_url(&bbox(), Crs::Utm31, PAGE), collection(vec![named("b")]));
+        fetcher.insert(&pand_url(&bbox(), Crs::Utm31, 2 * PAGE), collection(vec![]));
         let all = fetch_buildings(&fetcher, &bbox(), Crs::Utm31).unwrap();
-        assert_eq!(all.len(), PAGE + 1);
-        assert_eq!(fetcher.log.borrow().len(), 2);
+        assert_eq!(all.len(), 2);
+        assert_eq!(fetcher.log.borrow().len(), 3);
     }
 
     #[test]
