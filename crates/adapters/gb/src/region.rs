@@ -342,7 +342,7 @@ mod tests {
         for (lat, lon, what) in [
             (51.5, -0.1, "Environment Agency LiDAR DTM 1 m"),
             (51.48, -3.18, "Welsh Government LiDAR DTM 1 m"),
-            (55.95, -3.19, "Scottish Land LiDAR DTM 0.5 m"),
+            (55.95, -3.19, "Scottish Public Sector LiDAR DTM"),
         ] {
             let items = adapter.estimate(&area(at(lat, lon)), &env);
             assert_eq!(items.len(), 2);

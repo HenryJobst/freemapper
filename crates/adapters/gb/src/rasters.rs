@@ -49,15 +49,40 @@ const COARSE: &str = "OS Terrain 50";
 const AND: &str = " and ";
 const ENGLISH: &str = "Environment Agency LiDAR DTM 1 m";
 const WELSH: &str = "Welsh Government LiDAR DTM 1 m";
-const SCOTTISH: &str = "Scottish Land LiDAR DTM 0.5 m";
+const SCOTTISH: &str = "Scottish Public Sector LiDAR DTM";
+/// What a project fetched before the phases were read names its Scottish terrain.
+const SCOTTISH_NATIONAL: &str = "Scottish Land LiDAR DTM 0.5 m";
 
 #[derive(serde::Deserialize)]
 pub(crate) struct TerrainSources {
     pub england_wcs: String,
     pub wales_cog: String,
-    pub scotland_tile: String,
+    /// The Scottish surveys, the newest first: a cell takes the first that has a height.
+    pub scotland: Vec<Survey>,
     pub terrain50: String,
     pub ostn15: String,
+}
+
+/// One Scottish LiDAR survey of the remote sensing portal.
+#[derive(serde::Deserialize)]
+pub(crate) struct Survey {
+    /// The address of a tile, with `{tile}` for its name.
+    pub url: String,
+    pub tile: Tiling,
+    /// Cell size of its files, in metres.
+    pub pixel: f64,
+}
+
+/// How a survey cuts its files and names them after the national grid.
+#[derive(serde::Deserialize, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Tiling {
+    /// `NT2573`.
+    Kilometre,
+    /// `NT27NE`: a quarter of a 10 km square.
+    Quadrant,
+    /// `NT27`.
+    Ten,
 }
 
 #[derive(Clone, Copy)]
@@ -83,8 +108,17 @@ impl Source {
         }
     }
 
+    /// How many surveys it has to be asked for, one after the other.
+    fn surveys(self, sources: &TerrainSources) -> usize {
+        match self {
+            Self::Scotland => sources.scotland.len(),
+            Self::England | Self::Wales => 1,
+        }
+    }
+
     fn read(
         self,
+        survey: usize,
         sources: &TerrainSources,
         fetcher: &dyn Fetcher,
         bounds: &BoundingBox,
@@ -93,12 +127,15 @@ impl Source {
         match self {
             Self::England => english_window(fetcher, &sources.england_wcs, bounds, dir),
             Self::Wales => cog_window(fetcher, [sources.wales_cog.clone()], bounds, self.pixel()),
-            Self::Scotland => cog_window(
-                fetcher,
-                scottish_tiles(&sources.scotland_tile, bounds),
-                bounds,
-                self.pixel(),
-            ),
+            Self::Scotland => {
+                let survey = &sources.scotland[survey];
+                cog_window(
+                    fetcher,
+                    scottish_tiles(survey, bounds),
+                    bounds,
+                    survey.pixel,
+                )
+            }
         }
     }
 }
@@ -211,10 +248,17 @@ impl RasterBackend for BritishTerrain {
             )
         })?;
         (env.progress)(note!("progress-model-read", model = model(source.label())));
-        let native = source.read(&self.sources, &fetcher, &bounds.buffered(2.0), &cache)?;
         let empty = |pixel| Raster::filled(GridSpec::covering(bbox, pixel), f32::NAN);
-        let mut raster = empty(native.grid.pixel_size);
-        let lidar = fill(&mut raster, &native, crs, &shift);
+        let mut raster = empty(source.pixel());
+        let mut lidar = 0;
+        for survey in 0..source.surveys(&self.sources) {
+            if lidar == raster.data.len() {
+                break;
+            }
+            let bounds = bounds.buffered(2.0);
+            let native = source.read(survey, &self.sources, &fetcher, &bounds, &cache)?;
+            lidar += fill(&mut raster, &native, crs, &shift);
+        }
         let mut label = source.label().to_string();
         if lidar < raster.data.len() {
             (env.progress)(note!("progress-model-read", model = model(COARSE)));
@@ -321,9 +365,9 @@ fn credit(source: &str) -> Option<&'static str> {
     match source {
         ENGLISH => Some("© Environment Agency copyright and/or database right 2022"),
         WELSH => Some("Contains Welsh Government LiDAR data © Crown copyright"),
-        SCOTTISH => {
-            Some("Crown copyright Scottish Government © Crown copyright and database right (2025)")
-        }
+        SCOTTISH | SCOTTISH_NATIONAL => Some(
+            "Crown copyright Scottish Government, SEPA and Scottish Water © Crown copyright and database right (2025)",
+        ),
         COARSE => Some("Contains OS data © Crown copyright and database right 2026"),
         _ => None,
     }
@@ -476,17 +520,41 @@ fn english_window(
     })
 }
 
-fn scottish_tiles(template: &str, bounds: &BoundingBox) -> Vec<String> {
-    let indexes = |min: f64, max: f64| (min / 1000.0).floor() as u32..(max / 1000.0).ceil() as u32;
+/// The addresses of the tiles of `survey` under `bounds`.
+fn scottish_tiles(survey: &Survey, bounds: &BoundingBox) -> Vec<String> {
+    let side = match survey.tile {
+        Tiling::Kilometre => 1000,
+        Tiling::Quadrant => 5000,
+        Tiling::Ten => 10_000,
+    };
+    let indexes = |min: f64, max: f64| {
+        (min / f64::from(side)).floor() as u32..(max / f64::from(side)).ceil() as u32
+    };
     let mut urls = Vec::new();
     for north in indexes(bounds.min_n, bounds.max_n) {
         for east in indexes(bounds.min_e, bounds.max_e) {
-            if let Some(tile) = terrain50::kilometre_name(east * 1000, north * 1000) {
-                urls.push(template.replace("{tile}", &tile.to_ascii_uppercase()));
+            if let Some(tile) = scottish_name(survey.tile, east * side, north * side) {
+                urls.push(survey.url.replace("{tile}", &tile));
             }
         }
     }
     urls
+}
+
+/// The name of the tile whose south-west corner is `east`, `north` in metres of the national grid.
+fn scottish_name(tiling: Tiling, east: u32, north: u32) -> Option<String> {
+    let name = terrain50::kilometre_name(east, north)?.to_ascii_uppercase();
+    // Two letters, then the two digits of the easting and the two of the northing.
+    let ten = format!("{}{}{}", &name[..2], &name[2..3], &name[4..5]);
+    Some(match tiling {
+        Tiling::Kilometre => name,
+        Tiling::Ten => ten,
+        Tiling::Quadrant => {
+            let ns = if north % 10_000 < 5000 { 'S' } else { 'N' };
+            let ew = if east % 10_000 < 5000 { 'W' } else { 'E' };
+            format!("{ten}{ns}{ew}")
+        }
+    })
 }
 
 fn cog_window(
@@ -504,7 +572,8 @@ fn cog_window(
             Err(error) => return Err(error),
         };
         let sheet = layout.grid();
-        if sheet.pixel_size != pixel {
+        // The files of phase 1 state 0.999994 m and a corner some millimetres off.
+        if (sheet.pixel_size - pixel).abs() > 1e-4 {
             return Err(bad_data(&url, format!("expected {pixel} m cells")));
         }
         let indices = layout.blocks_under(bounds);
@@ -512,9 +581,17 @@ fn cog_window(
         for (index, values) in read_blocks(fetcher, &url, &layout, &indices)? {
             let x = index as u32 % across * layout.block_width;
             let y = index as u32 / across * layout.block_height;
+            let snapped = |v: f64| {
+                let on_grid = (v / pixel).round() * pixel;
+                if (on_grid - v).abs() < 0.01 {
+                    on_grid
+                } else {
+                    v
+                }
+            };
             let block = GridSpec {
-                west: sheet.west + f64::from(x) * pixel,
-                north: sheet.north - f64::from(y) * pixel,
+                west: snapped(sheet.west) + f64::from(x) * pixel,
+                north: snapped(sheet.north) - f64::from(y) * pixel,
                 pixel_size: pixel,
                 width: layout.block_width.min(sheet.width - x),
                 height: layout.block_height.min(sheet.height - y),
@@ -552,7 +629,18 @@ mod tests {
         TerrainSources {
             england_wcs: format!("{HOST}/wcs"),
             wales_cog: format!("{HOST}/wales.tif"),
-            scotland_tile: format!("{HOST}/scotland/{{tile}}.tif"),
+            scotland: vec![
+                Survey {
+                    url: format!("{HOST}/scotland/{{tile}}.tif"),
+                    tile: Tiling::Kilometre,
+                    pixel: 0.5,
+                },
+                Survey {
+                    url: format!("{HOST}/phase/{{tile}}.tif"),
+                    tile: Tiling::Ten,
+                    pixel: 1.0,
+                },
+            ],
             terrain50: format!("{HOST}/terrain50.zip"),
             ostn15: format!("{HOST}/ostn15.tif"),
         }
@@ -897,6 +985,25 @@ mod tests {
         }
     }
 
+    fn survey(url: &str, tile: Tiling) -> Survey {
+        Survey {
+            url: url.into(),
+            tile,
+            pixel: 1.0,
+        }
+    }
+
+    #[test]
+    fn the_older_surveys_name_their_tiles_by_ten_and_five_kilometre_squares() {
+        let name = |tiling, east, north| scottish_name(tiling, east, north).unwrap();
+        assert_eq!(name(Tiling::Kilometre, 325_000, 673_000), "NT2573");
+        assert_eq!(name(Tiling::Ten, 320_000, 670_000), "NT27");
+        assert_eq!(name(Tiling::Quadrant, 325_000, 675_000), "NT27NE");
+        assert_eq!(name(Tiling::Quadrant, 320_000, 670_000), "NT27SW");
+        assert_eq!(name(Tiling::Quadrant, 325_000, 670_000), "NT27SE");
+        assert_eq!(name(Tiling::Quadrant, 320_000, 675_000), "NT27NW");
+    }
+
     #[test]
     fn the_scottish_tiles_are_the_kilometre_squares_under_the_area() {
         let bounds = BoundingBox {
@@ -906,7 +1013,7 @@ mod tests {
             max_n: 674_100.0,
         };
         assert_eq!(
-            scottish_tiles("t/{tile}.tif", &bounds),
+            scottish_tiles(&survey("t/{tile}.tif", Tiling::Kilometre), &bounds),
             [
                 "t/NT2573.tif",
                 "t/NT2673.tif",
@@ -921,7 +1028,10 @@ mod tests {
             max_e: 326_000.0,
             max_n: 674_000.0,
         };
-        assert_eq!(scottish_tiles("{tile}", &exact), ["NT2573"]);
+        assert_eq!(
+            scottish_tiles(&survey("{tile}", Tiling::Kilometre), &exact),
+            ["NT2573"]
+        );
         // Outside the national grid there is no tile.
         let sea = BoundingBox {
             min_e: 900_000.0,
@@ -929,7 +1039,7 @@ mod tests {
             max_e: 900_500.0,
             max_n: 100_500.0,
         };
-        assert!(scottish_tiles("{tile}", &sea).is_empty());
+        assert!(scottish_tiles(&survey("{tile}", Tiling::Kilometre), &sea).is_empty());
     }
 
     fn cog(grid: &GridSpec, f: impl Fn(u32, u32) -> f32) -> Vec<u8> {
@@ -1679,6 +1789,54 @@ mod tests {
                 .borrow()
                 .iter()
                 .any(|u| u.ends_with(&format!("{name}.tif")))
+        );
+    }
+
+    #[test]
+    fn an_older_survey_fills_where_the_national_programme_has_no_tile() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = project(scratch.path(), region(520.0, 580.0));
+        let bbox = area_at(55.95, -3.19);
+        let shift = Ostn15::decode(&shift_grid(-3.5, 56.2)).unwrap();
+        let centre = shift
+            .to_national_grid(
+                Crs::Utm30
+                    .inverse(ProjectedPoint {
+                        easting: (bbox.min_e + bbox.max_e) / 2.0,
+                        northing: (bbox.min_n + bbox.max_n) / 2.0,
+                    })
+                    .unwrap(),
+            )
+            .unwrap();
+        let corner = (
+            (centre.easting - 100.0).floor(),
+            (centre.northing - 100.0).floor(),
+        );
+        let ten = scottish_name(
+            Tiling::Ten,
+            (centre.easting / 1000.0).floor() as u32 * 1000,
+            (centre.northing / 1000.0).floor() as u32 * 1000,
+        )
+        .unwrap();
+        // A corner a few millimetres off the grid, as the files of phase 1 have it.
+        let grid = GridSpec {
+            west: corner.0 + 0.003,
+            north: corner.1 + 200.0,
+            pixel_size: 1.0,
+            width: 200,
+            height: 200,
+        };
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&format!("{HOST}/ostn15.tif"), shift_grid(-3.5, 56.2));
+        fetcher.insert(&format!("{HOST}/phase/{ten}.tif"), cog(&grid, |_, _| 42.0));
+        let mut notes = Vec::new();
+        fetch(&fetcher, &mut project, FetchMode::Online, &bbox, &mut notes).unwrap();
+        let raster = stored(&project);
+        assert_eq!(raster.grid, GridSpec::covering(&bbox, 0.5));
+        assert!((raster.get(100, 100) - 42.0).abs() < 0.05);
+        assert_eq!(
+            project.terrain.as_ref().unwrap().source.as_deref(),
+            Some(SCOTTISH)
         );
     }
 }
