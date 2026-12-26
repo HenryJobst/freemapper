@@ -804,4 +804,34 @@ mod tests {
         // 17 mm in: 10 mm along the first leg, 7 mm up the second.
         assert_eq!((marks[1].0.x, marks[1].0.y), (11_000, 7_500));
     }
+
+    #[test]
+    fn only_access_keys_have_conditions_that_matter() {
+        let tags = |key: &str| -> Tags { vec![(key.into(), "30 @ (wet)".into())] };
+        assert_eq!(access_notes(&tags("maxspeed:conditional")), Some(vec![]));
+        assert_eq!(
+            access_notes(&tags("mtb:conditional")),
+            Some(vec!["mtb:conditional=30 @ (wet)".into()])
+        );
+    }
+
+    /// `surface=unpaved` says nothing about the class; the other tags still do.
+    #[test]
+    fn a_broad_surface_does_not_hide_the_other_evidence() {
+        let tags: Tags = [("surface", "unpaved"), ("tracktype", "grade2")]
+            .iter()
+            .map(|&(k, v)| (k.into(), v.into()))
+            .collect();
+        assert_eq!(way_symbol(&tags, "track"), Some("817"));
+    }
+
+    #[test]
+    fn a_chevron_of_a_ride_to_the_west_is_not_turned() {
+        let line = [
+            crate::omap::MapCoord::new(20_000, 500),
+            crate::omap::MapCoord::new(0, 500),
+        ];
+        let marks = one_way_marks(&line, true);
+        assert!(marks[0].1.abs() < 1e-9, "{marks:?}");
+    }
 }

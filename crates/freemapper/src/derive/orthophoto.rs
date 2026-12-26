@@ -383,4 +383,13 @@ mod tests {
         let err = build_orthophoto(&[], &bbox, dir.path(), &dir.path().join("o.jpg")).unwrap_err();
         assert!(matches!(err, DeriveError::NoTiles), "{err:?}");
     }
+
+    #[test]
+    fn the_cap_is_4096_mib_unless_the_variable_names_another() {
+        // The environment of a test run cannot be changed safely; without the variable the
+        // default holds.
+        if std::env::var_os(super::IMAGE_LIMIT_ENV).is_none() {
+            assert_eq!(super::image_limit_mib(), 4096);
+        }
+    }
 }

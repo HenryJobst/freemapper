@@ -1578,4 +1578,63 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn the_mtbo_gap_is_half_a_millimetre_enlarged_with_the_symbols() {
+        let set = SymbolSet::ismtbom_2022(10_000, 1.5);
+        assert_eq!(gap_for(&set, MapKind::Forest, 10_000), PaperMm(0.75));
+    }
+
+    /// Two buildings side by side, the second `gap` mm right of the first.
+    fn buildings_apart(gap: f64) -> Footprints {
+        let building = |from: f64, to: f64| {
+            let footprint = MultiPolygon::from(Rect::new((from, 0.0), (to, 1.0)).to_polygon());
+            Arc::new(Footprint {
+                class: Class::Building,
+                bounds: footprint.bounding_rect(),
+                footprint,
+                centre: MultiLineString(Vec::new()),
+                half_width: 0.0,
+                length: 0.0,
+            })
+        };
+        Footprints {
+            items: vec![building(-1.0, 0.0), building(gap, gap + 1.0)],
+            mtbo_gap: None,
+        }
+    }
+
+    #[test]
+    fn a_building_gap_counts_between_touching_and_the_passage_minimum() {
+        let count =
+            |gap: f64, minimum: f64| mtbo_building_gaps(&buildings_apart(gap), PaperMm(minimum));
+        // Touching and overlapping walls are no passage.
+        assert_eq!(count(0.0, 1.0), 0);
+        assert_eq!(count(TOLERANCE_MM, 1.0), 0);
+        assert_eq!(count(0.5, 1.0), 1);
+        // Within the tolerance of the minimum the passage is wide enough.
+        assert_eq!(count(0.999, 1.0), 0);
+        assert_eq!(count(1.5, 1.0), 0);
+        // Exactly the tolerance below the minimum.
+        let minimum = 1.0;
+        assert_eq!(count(minimum - TOLERANCE_MM, minimum), 0);
+    }
+
+    #[test]
+    fn the_conflicts_of_one_object_are_those_of_the_set_that_name_it() {
+        let set = isom();
+        let objects = [
+            line(&set, "505", &[(0.0, 0.0), (20.0, 0.0)]),
+            line(&set, "505", &[(0.0, 0.4), (20.0, 0.4)]),
+            line(&set, "505", &[(0.0, 30.0), (20.0, 30.0)]),
+        ];
+        let objects: Vec<&MapObject> = objects.iter().collect();
+        let footprints = Footprints::of(&objects, &set);
+        let all = conflicts(&footprints, MapKind::Forest, SCALE);
+        assert_eq!(all.len(), 1, "{all:?}");
+        for i in [0, 1] {
+            assert_eq!(conflicts_of(&footprints, i, MapKind::Forest, SCALE), all);
+        }
+        assert!(conflicts_of(&footprints, 2, MapKind::Forest, SCALE).is_empty());
+    }
 }

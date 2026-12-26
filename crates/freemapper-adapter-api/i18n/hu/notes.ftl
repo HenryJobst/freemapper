@@ -18,7 +18,7 @@ warning-terrain-coarse-osni = Észak-Írország magasságai az OSNI 50 m DTM-bő
 warning-terrain-coarse-osni-share = a térképterület { $percent } %-án nincs észak-írországi LiDAR; a magasságok ott az OSNI 50 m DTM-ből származnak, 50 méterenként egy magassággal, ezért a szintvonalak, a domborzatárnyékolás és a lejtés ott csak a terep durva formáját mutatják, a rézsűk, dombocskák, gödrök és kis dombok elvesznek
 warning-terrain-coarse-terrain-fifty-share = a térképterület { $percent } %-án nincs LiDAR; a magasságok ott az OS Terrain 50 modellből származnak, 50 méterenként egy magassággal, ezért a szintvonalak, a domborzatárnyékolás és a lejtés ott csak a terep durva formáját mutatják, a rézsűk, dombocskák, gödrök és kis dombok elvesznek
 warning-catastro-tiles-missing = a { $cadastre } a térképterület { $percent } %-ára nem válaszolt; ott épületek hiányozhatnak
-warning-beyond-coverage = a térképterület egy része a támogatott tartományokon kívül esik. Külföldön, a tengeren vagy olyan tartományban van, amelyet a freemapper még nem támogat, például Türingiában. Ott a tartományoknak nincs adatuk, ezért az ortofotó lehet fehér, az ALKIS pedig nem ad épületeket és földhasználatot
+warning-beyond-coverage = a térképterület egy része a támogatott tartományokon kívül esik. Külföldön vagy a tengeren van. Ott a tartományoknak nincs adatuk, ezért az ortofotó lehet fehér, az ALKIS pedig nem ad épületeket és földhasználatot
 # A warning whose text is an error.
 warning-error = { $error }
 

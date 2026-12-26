@@ -1454,4 +1454,15 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn the_mtbo_north_lines_are_0_12_mm_enlarged_with_the_symbols() {
+        for (scale, enlargement, width) in [(15000, 1.0, "120"), (10000, 1.5, "180")] {
+            let set = SymbolSet::ismtbom_2022(scale, enlargement);
+            assert_eq!(
+                first_attr(&set.symbols_xml, r#" code="601.1""#, "line_width"),
+                width
+            );
+        }
+    }
 }

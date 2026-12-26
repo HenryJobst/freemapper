@@ -8322,4 +8322,48 @@ pub(crate) mod tests {
         finish(&mut model);
         assert!(colours_drawn(&mut window_for(model)) > 8);
     }
+
+    /// The default scale of a sport can be one the kind does not list (an environment variable
+    /// names it): the list offers it, and choosing it confirms it.
+    #[test]
+    fn the_sport_of_a_new_project_brings_its_default_scale() {
+        const KEY: &str = "FREEMAPPER_DEFAULT_SCALE_MTBO_SPRINT";
+        const NAME: &str = "gui::tests::the_sport_of_a_new_project_brings_its_default_scale";
+        if std::env::var_os(KEY).is_none() {
+            // The variable is set for a process of its own.
+            let child = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([NAME, "--exact"])
+                .env(KEY, "5500")
+                .output()
+                .unwrap();
+            let out = String::from_utf8_lossy(&child.stdout);
+            assert!(child.status.success(), "{out}");
+            assert!(out.contains("1 passed"), "{out}");
+            return;
+        }
+        let (_root, window) = window_without_project();
+        let mut driven = Driven::new(window);
+        driven.ignore_tiles();
+        driven.window.model.set_draft_kind(MapKind::Sprint);
+        driven.frame();
+        let before = driven.window.revision;
+        let foot = driven.window.text("page-foot");
+        let mtbo = driven.window.text("page-mtbo");
+        driven.click(&foot);
+        driven.click(&mtbo);
+        assert_eq!(driven.window.model.draft().sport, Sport::Mtbo);
+        assert_eq!(driven.window.model.draft().scale, 5500);
+        assert!(
+            driven.window.revision > before,
+            "the frames are drawn again"
+        );
+        driven.click("5500");
+        driven.click("4000");
+        assert_eq!(driven.window.model.draft().scale, 4000);
+        assert!(!driven.window.model.draft().accept_unusual_scale);
+        driven.click("4000");
+        driven.click("5500");
+        assert_eq!(driven.window.model.draft().scale, 5500);
+        assert!(driven.window.model.draft().accept_unusual_scale);
+    }
 }

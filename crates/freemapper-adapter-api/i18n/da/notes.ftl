@@ -18,7 +18,7 @@ warning-terrain-coarse-osni = højderne i Nordirland kommer fra OSNI 50 m DTM me
 warning-terrain-coarse-osni-share = { $percent } % af kortområdet har ingen LiDAR fra Nordirland; højderne der kommer fra OSNI 50 m DTM med én højde for hver 50 m, så højdekurver, skyggerelief og hældning viser kun terrænets grove form der, og skrænter, knolde, huller og små bakker går tabt
 warning-terrain-coarse-terrain-fifty-share = { $percent } % af kortområdet har ingen LiDAR; højderne der kommer fra OS Terrain 50 med én højde for hver 50 m, så højdekurver, skyggerelief og hældning viser kun terrænets grove form der, og skrænter, knolde, huller og små bakker går tabt
 warning-catastro-tiles-missing = { $cadastre } svarede ikke for { $percent } % af kortområdet; der kan mangle bygninger der
-warning-beyond-coverage = en del af kortområdet ligger uden for de understøttede delstater. Den ligger i udlandet, på havet eller i en delstat, freemapper endnu ikke understøtter, for eksempel Thüringen. Delstaterne har ingen data dér, så ortofotoet kan være hvidt, og ALKIS giver ingen bygninger eller arealanvendelse
+warning-beyond-coverage = en del af kortområdet ligger uden for de understøttede delstater. Den ligger i udlandet eller på havet. Delstaterne har ingen data dér, så ortofotoet kan være hvidt, og ALKIS giver ingen bygninger eller arealanvendelse
 # A warning whose text is an error.
 warning-error = { $error }
 

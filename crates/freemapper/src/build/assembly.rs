@@ -2612,4 +2612,40 @@ mod tests {
             .collect();
         assert_eq!(found, [f.id("207")]);
     }
+
+    /// ISMTBOM 2022 Rev. 4 §4.8: a forest map for MTBO has its north lines a ground distance
+    /// apart, 500 m at 1:7500 and 1000 m otherwise.
+    #[test]
+    fn mtbo_forest_north_lines_are_a_ground_distance_apart() {
+        // 1:7500 → 500 m, 1:10 000 → 1000 m.
+        for (scale, mm) in [(7_500, 500.0 / 7.5), (10_000, 100.0)] {
+            let f = fixture(MapKind::Forest);
+            let mut frame = frame(&f);
+            frame.georef = Georeferencing::new(
+                f.georef.ref_geographic,
+                scale,
+                "2026-11-08".parse().unwrap(),
+            )
+            .unwrap();
+            frame.symbol_set = MapKind::Forest.symbol_set_for(crate::project::Sport::Mtbo, scale);
+            let (e, n) = (
+                frame.georef.ref_projected.easting,
+                frame.georef.ref_projected.northing,
+            );
+            frame.clip = BoundingBox {
+                min_e: e - 2_000.0,
+                min_n: n - 200.0,
+                max_e: e + 2_000.0,
+                max_n: n + 200.0,
+            };
+            let safe = ContentSettings::with_profile(Profile::Safe);
+            let built = build(frame, Stored::default(), &safe).unwrap();
+            let xs: Vec<i32> = built.map.iter().map(|o| o.coords[0].x).collect();
+            assert!(xs.len() >= 3, "{xs:?}");
+            for pair in xs.windows(2) {
+                let apart = f64::from(pair[1] - pair[0]) / 1000.0;
+                assert!((apart - mm).abs() < 0.01, "1:{scale}: {apart} mm, not {mm}");
+            }
+        }
+    }
 }
