@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Die OCAD-Dateien einer Sprintkarte enthalten immer das Symbol der belaufbaren Fläche, auch die Kandidatendateien. Daran erkennt freemapper-core ab 0.55.1 eine Sprintkarte in 1:1000 und liest ihre Symbole in Normgröße statt mit einem Viertel davon.
 - Die Warnung zu einem Kartengebiet außerhalb der Bundesländer nennt Thüringen nicht mehr als nicht unterstützt.
 
 ## [0.38.0] - 2026-12-25

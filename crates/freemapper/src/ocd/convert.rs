@@ -144,8 +144,9 @@ fn symbol_table(
     full_set: bool,
 ) -> SymbolTable {
     let mut used: BTreeMap<u32, BTreeSet<u8>> = BTreeMap::new();
-    if full_set {
-        for &id in placeholders.keys() {
+    for (&id, placeholder) in placeholders {
+        // 990 is the walkable area of a sprint map, which every file of it holds (`build_ocd`).
+        if full_set || placeholder.code == "990" {
             used.entry(id).or_default().insert(TextAlign::Left as u8);
         }
     }
@@ -516,7 +517,8 @@ fn build_ocd(
         objects.extend(converted);
     }
     // Candidate layers and training maps hold only the symbols their objects use; the base map
-    // holds the whole standard (`full_set`).
+    // holds the whole standard (`full_set`). The walkable-area symbol of a sprint map is in every
+    // file: the OCAD reader tells a sprint map from a schoolyard map at 1:1000 by it.
     let mut used: BTreeSet<i32> = objects.iter().map(|o| o.symbol).collect();
     // An area's outline is used wherever the area is.
     let borders: Vec<i32> = table
@@ -529,6 +531,7 @@ fn build_ocd(
         })
         .collect();
     used.extend(borders);
+    used.insert(990_000);
     for symbol in table
         .symbols
         .iter()
@@ -656,6 +659,20 @@ mod tests {
             coords,
             tags: Vec::new(),
         }
+    }
+
+    /// The OCAD reader tells a sprint map from a schoolyard map at 1:1000 by the walkable-area
+    /// symbol, so every sprint file holds it, also one without such an object (candidate layers).
+    #[test]
+    fn every_sprint_file_holds_the_walkable_area_symbol() {
+        let holds = |kind: MapKind, scale| {
+            let mut map = doc(Vec::new());
+            map.symbol_set = kind.symbol_set(scale);
+            let (bytes, _) = map_to_ocd(&map, kind, &[]).unwrap();
+            read(&bytes).symbols.iter().any(|s| s.number == 990_000)
+        };
+        assert!(holds(MapKind::Sprint, 1000));
+        assert!(!holds(MapKind::Schoolyard, 1000));
     }
 
     fn convert(objects: Vec<MapObject>) -> (ReadFile, OcdReport) {
