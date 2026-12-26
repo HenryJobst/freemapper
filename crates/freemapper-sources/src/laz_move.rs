@@ -12,7 +12,7 @@ use freemapper_georef::crs::{BoundingBox, ProjectedPoint};
 /// The returns read at a time, so that a tile never lies in the memory as a whole.
 const CHUNK_POINTS: u64 = 1 << 20;
 
-/// The highest number of a return the header of a LAS 1.2 file can count.
+/// The highest number of a return the header of a LAS 1.2 file can count (1.4 counts 15).
 const MAX_RETURN_NUMBER: u8 = 5;
 
 /// Writes the returns of the LAS or LAZ file `from` (told apart by the extension) into the LAZ
@@ -37,7 +37,9 @@ pub fn convert(
     let low = |f: fn(&ProjectedPoint) -> f64| corners.iter().map(f).fold(f64::INFINITY, f64::min);
     let (west, south) = (low(|p| p.easting), low(|p| p.northing));
     let transform = |scale: f64, offset: f64| las::Transform { scale, offset };
-    let mut builder = las::Builder::from((1, 2));
+    // The formats 6 and up (LAS 1.4, as COPC files have them) do not fit a 1.2 header.
+    let extended = source.point_format().is_extended;
+    let mut builder = las::Builder::from((1, if extended { 4 } else { 2 }));
     // `Writer::from_path` decides on compression by the extension, which a part file does not
     // have, so the format says it and the writer is made from the file itself.
     builder.point_format = las::point::Format {
@@ -54,7 +56,8 @@ pub fn convert(
     let file = File::create(to).map_err(|e| e.to_string())?;
     let mut writer =
         las::Writer::new(std::io::BufWriter::new(file), header).map_err(|e| e.to_string())?;
-    let result = move_returns(&mut reader, &source, &mut writer, project);
+    let max_return = if extended { 15 } else { MAX_RETURN_NUMBER };
+    let result = move_returns(&mut reader, &source, &mut writer, project, max_return);
     if result.is_err() {
         // A writer that is dropped half way finishes its chunk once more, which the compressor of
         // the `laz` crate cannot do after an error (it panics on a position below its start); the
@@ -71,6 +74,7 @@ fn move_returns(
     source: &las::Header,
     writer: &mut las::Writer<std::io::BufWriter<File>>,
     project: impl Fn(ProjectedPoint) -> ProjectedPoint,
+    max_return: u8,
 ) -> Result<(), String> {
     let mut chunk = las::PointDataBuilder::new().for_header(source).build();
     while reader
@@ -88,7 +92,7 @@ fn move_returns(
             point.y = moved.northing;
             // Some files hold a sixth and a seventh return. `derive` asks only whether a return
             // was the only one.
-            point.return_number = point.return_number.min(MAX_RETURN_NUMBER);
+            point.return_number = point.return_number.min(max_return);
             writer.write_point(point).map_err(|e| e.to_string())?;
         }
     }
