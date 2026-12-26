@@ -281,8 +281,14 @@ mod tests {
                 .into_bytes()
         };
         let named = |id| pand(id, "Pand in gebruik", None);
-        fetcher.insert(&pand_url(&bbox(), Crs::Utm31, 0), collection(vec![named("a")]));
-        fetcher.insert(&pand_url(&bbox(), Crs::Utm31, PAGE), collection(vec![named("b")]));
+        fetcher.insert(
+            &pand_url(&bbox(), Crs::Utm31, 0),
+            collection(vec![named("a")]),
+        );
+        fetcher.insert(
+            &pand_url(&bbox(), Crs::Utm31, PAGE),
+            collection(vec![named("b")]),
+        );
         fetcher.insert(&pand_url(&bbox(), Crs::Utm31, 2 * PAGE), collection(vec![]));
         let all = fetch_buildings(&fetcher, &bbox(), Crs::Utm31).unwrap();
         assert_eq!(all.len(), 2);

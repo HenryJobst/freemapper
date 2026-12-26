@@ -12,6 +12,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Nightly service check and the outage notice on freemapper.de: German services that the checking machine abroad cannot reach counted as down. A failed connection no longer counts as an outage; `adapters probe` shows it as `unreachable`.
+- Netherlands: buildings were missing from the map, often most of them. The PDOK services send pages with fewer than 1000 objects although more follow, and freemapper stopped after the first. The monument points of the permit notes were affected too. To reload, call `run` again and replace the map with `--force`.
+- Switzerland: where swisstopo has flown the laser tiles again (since 2024, around Zurich for one), the vegetation was missing without any message. The new files (`.copc.laz`) are read now; an unknown format gives a warning.
+- Scotland: outside the newest LiDAR programme the terrain came from the 50 m model. freemapper now reads the earlier surveys of 0.5 and 1 m too (ADR 0290).
 - The OCAD files of a sprint map always hold the walkable-area symbol, the candidate files too. From 0.55.1 on, freemapper-core recognises a sprint map at 1:1000 by it and reads its symbols at their standard size instead of a quarter of it.
 - The warning about a map area outside the states no longer names Thuringia as not supported.
 

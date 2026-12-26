@@ -12,6 +12,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Nachtprüfung der Dienste und Störungshinweis auf freemapper.de: Deutsche Dienste, die der Prüfrechner im Ausland nicht erreicht, galten als gestört. Ein Verbindungsfehler zählt nicht mehr als Ausfall; `adapters probe` zeigt ihn als `unreachable`.
+- Niederlande: Auf der Karte fehlten Gebäude, oft die meisten. Die PDOK-Dienste schicken Seiten mit weniger als 1000 Objekten, obwohl weitere folgen; freemapper hörte nach der ersten auf. Betroffen waren auch die Denkmalpunkte der Genehmigungshinweise. Zum Neuladen `run` erneut aufrufen und die Karte mit `--force` ersetzen.
+- Schweiz: Wo swisstopo die Laserkacheln neu beflogen hat (seit 2024, etwa bei Zürich), fehlte die Vegetation ohne jede Meldung. Die neuen Dateien (`.copc.laz`) werden jetzt gelesen; ein unbekanntes Format gibt eine Warnung.
+- Schottland: Das Gelände kam außerhalb des neuesten LiDAR-Programms aus dem 50-m-Modell. Jetzt liest freemapper auch die früheren Befliegungen mit 0,5 und 1 m (ADR 0290).
 - Die OCAD-Dateien einer Sprintkarte enthalten immer das Symbol der belaufbaren Fläche, auch die Kandidatendateien. Daran erkennt freemapper-core ab 0.55.1 eine Sprintkarte in 1:1000 und liest ihre Symbole in Normgröße statt mit einem Viertel davon.
 - Die Warnung zu einem Kartengebiet außerhalb der Bundesländer nennt Thüringen nicht mehr als nicht unterstützt.
 

@@ -2278,7 +2278,7 @@ Felswand zeigt (206, ein Kandidat), spart die Fläche sie aus; prüfen Sie den R
 Felsfläche kann auch ein Absatz sein. Gletscher und Schnee bleiben weg: Die Symbolsätze haben dafür nichts. Auch die Gebäude kommen aus swissTLM3D (ADR 0211): Gebäude, Türme, Kapellen und
 Gewächshäuser als Gebäude, offene Gebäude und Flugdächer als Überdachungen; Tanks, große Mauern, Baustellen und unterirdische
 Gebäude bleiben weg. Grundrisse, die sich überlappen oder berühren, sind eine Fläche (in der Berner Altstadt liegt ein Fünftel der Grundrissfläche über einem anderen), eine Häuserzeile ist also ein Block. In dieser Altstadt hat swissTLM3D 760 Grundrisse, wo OpenStreetMap 284 hat. Die Wege kommen aus OpenStreetMap
-(ADR 0206, ADR 0208). Die Laser-Punktwolken der swissSURFACE3D (ADR 0213) speisen die Vegetation (standardmäßig Kandidat, `vegetation=off` schaltet sie ab): freemapper lädt die `.las.zip` jedes Quadratkilometers (etwa 140 MB je km²), rechnet die Punkte nach UTM 32 um und legt sie als Datei von 40 bis 70 MB im Cache ab. Eine Kachel, die sich nicht lesen lässt, wird mit einer Warnung übersprungen. Die Genehmigungshinweise für die Schweiz stehen im nächsten Abschnitt.
+(ADR 0206, ADR 0208). Die Laser-Punktwolken der swissSURFACE3D (ADR 0213) speisen die Vegetation (standardmäßig Kandidat, `vegetation=off` schaltet sie ab): freemapper lädt die Kachel jedes Quadratkilometers (`.copc.laz` oder `.las.zip`, etwa 140 bis 160 MB je km²), rechnet die Punkte nach UTM 32 um und legt sie als Datei von 40 bis 70 MB im Cache ab. Eine Kachel, die sich nicht lesen lässt, wird mit einer Warnung übersprungen. Die Genehmigungshinweise für die Schweiz stehen im nächsten Abschnitt.
 
 Die Programmtexte gibt es auf Deutsch, Französisch und Italienisch (`--lang fr`, `--lang it`).
 
@@ -2725,8 +2725,9 @@ nennt die Dienste (ADR 0276, 0277, 0278, 0279). Beispiele: [Porvoo](../../exampl
 
 freemapper erstellt Schulhof-, Sprint- und Waldkarten in England, Schottland und Wales.
 Je nach Kartenmitte liegt die Karte in ETRS89 / UTM 29N, 30N oder 31N. Die Geländedaten
-stammen aus 1-m-LiDAR in England und Wales und aus den verfügbaren 0,5-m-Kacheln des
-Scottish Land LiDAR Programme. OSTN15 richtet das Gelände an OpenStreetMap aus. Wo LiDAR
+stammen aus 1-m-LiDAR in England und Wales und in Schottland aus den LiDAR-Befliegungen des
+Remote Sensing Portal: zuerst die 0,5-m-Kacheln des Scottish Land LiDAR Programme, sonst frühere
+Befliegungen mit 0,5 oder 1 m. OSTN15 richtet das Gelände an OpenStreetMap aus. Wo LiDAR
 fehlt, auch in einem Teil der Karte, füllt OS Terrain 50 die Höhen, und eine Warnung nennt den Anteil. Das 50-m-Archiv
 belegt rund 162 MB im Cache und wird einmal geladen. Luftbilder sind nicht eingebunden.
 Siehe die [britischen Beispielkarten](../../examples/international.md#england) und die
