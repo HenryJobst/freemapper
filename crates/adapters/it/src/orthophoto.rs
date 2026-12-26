@@ -112,14 +112,14 @@ pub fn mosaic(
     let white = Rgb([255, 255, 255]);
     let mut image = RgbImage::from_pixel(grid.width, grid.height, white);
     let mut covered = vec![false; grid.width as usize * grid.height as usize];
-    for (at, service) in flights.iter().enumerate() {
+    for service in &flights {
         for (piece, url) in png_pieces(service, grid) {
             let x0 = ((piece.west - grid.west) / grid.pixel_size).round() as u32;
             let y0 = ((grid.north - piece.north) / grid.pixel_size).round() as u32;
             let index =
                 |x: u32, y: u32| (y0 + y) as usize * grid.width as usize + (x0 + x) as usize;
             // A newer flight may hold every pixel of the piece already.
-            if at > 0 && (0..piece.height).all(|y| (0..piece.width).all(|x| covered[index(x, y)])) {
+            if (0..piece.height).all(|y| (0..piece.width).all(|x| covered[index(x, y)])) {
                 continue;
             }
             for (x, y, p) in image_of(fetcher, &piece, &url)?.enumerate_pixels() {

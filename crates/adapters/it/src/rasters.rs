@@ -83,10 +83,11 @@ pub fn decode_piece(bytes: &[u8], piece: &GridSpec, url: &str) -> Result<Raster<
         message: format!("no height model in the answer: {message}"),
     };
     let got = tiff_grid(Cursor::new(bytes)).map_err(refused)?;
+    let near = |a: f64, b: f64, by: f64| (a - b).abs() <= by;
     if (got.width, got.height) != (piece.width, piece.height)
-        || (got.west - piece.west).abs() > 0.01
-        || (got.north - piece.north).abs() > 0.01
-        || (got.pixel_size - piece.pixel_size).abs() > 1.0e-3
+        || !near(got.west, piece.west, 0.01)
+        || !near(got.north, piece.north, 0.01)
+        || !near(got.pixel_size, piece.pixel_size, 1.0e-3)
     {
         return Err(refused(format!("{got:?} instead of {piece:?}")));
     }
