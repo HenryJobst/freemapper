@@ -1462,4 +1462,12 @@ mod tests {
         let absolute = std::env::temp_dir().join("x");
         assert_eq!(resolve(absolute.to_str().unwrap()).unwrap(), absolute);
     }
+
+    #[test]
+    fn the_sport_of_a_call_is_taken_or_refused() {
+        use freemapper::project::Sport;
+        assert_eq!(map_sport(None), Ok(Sport::Foot));
+        assert_eq!(map_sport(Some("mtbo")), Ok(Sport::Mtbo));
+        assert!(map_sport(Some("ski")).unwrap_err().contains("ski"));
+    }
 }

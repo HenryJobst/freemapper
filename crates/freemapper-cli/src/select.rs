@@ -1895,4 +1895,30 @@ pub(crate) mod tests {
         assert_eq!(answer["running"]["state"], "running", "{answer}");
         assert_eq!(answer["running"]["job_id"], id);
     }
+
+    /// The scale of the flags holds for a project of the kind and sport of the flags only.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_scale_of_the_flags_holds_for_their_kind_and_sport_only() {
+        let defaults = Defaults {
+            kind: MapKind::Sprint,
+            scale: Some(3000),
+            ..plain_defaults()
+        };
+        for (kind, sport, scale) in [
+            ("sprint", "foot", 3000),
+            ("sprint", "mtbo", 4000),
+            ("forest", "foot", 15000),
+        ] {
+            let (selector, dir) = page_with(defaults.clone(), None).await;
+            let body = format!(
+                r#"{{"area":{{"type":"Polygon","coordinates":[[[13.844,52.540],[13.846,52.540],[13.846,52.541],[13.844,52.541],[13.844,52.540]]]}},"kind":"{kind}","sport":"{sport}"}}"#
+            );
+            let origin = origin_of(&selector.url);
+            let (status, _, answer) =
+                request(&selector.url, "POST", "api/save", json_post(&origin), body).await;
+            assert_eq!(status, 200, "{answer}");
+            let project = freemapper::project::ProjectFile::load(&dir.path().join("p")).unwrap();
+            assert_eq!(project.scale_denominator, scale, "{kind} {sport}");
+        }
+    }
 }
