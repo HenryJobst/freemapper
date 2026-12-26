@@ -125,4 +125,19 @@ exclude_re = [
     "freemapper-sources/src/float_tiff\\.rs.*replace < with <= in decode_float_tiff_from$",
     # Exactly 1 % of a map without a height is a count that a test cannot hit with a real file.
     "adapters/be/src/walloon_terrain\\.rs.*replace > with >= in read_terrain$",
+    # `apart` only spares `run_lengths` a distance: whenever its bounding boxes are apart, `ends_on`
+    # is false too, so an `apart` that says so less often (`&&` for `||`) joins the same pieces.
+    "build/candidates\\.rs:87[345]:17: replace \\|\\| with && in run_lengths$",
+    # No adapter has the coverage `OsmOnly` and a manifest cannot declare one, so the branch that
+    # asks for the sport of such a map is never reached.
+    "project\\.rs:3040:26: replace == with != in derive_project_cancellable$",
+    # For a map that does not use the forest terrain `contour_interval_for` returns the interval of
+    # the kind, which is what the other arm takes.
+    "replace match guard project\\.map_kind\\.uses_forest_terrain\\(\\) with true in derive_project_cancellable$",
+    # The length in conflict is a sum of measured pieces of the training map: no input gives
+    # exactly 0.1, so `>` and `>=` agree.
+    "project/export\\.rs:874:46: replace > with >= in build_training$",
+    # With `anchor * 1` the search finds the same symbol again and again: it never ends, and the
+    # timeout is what catches it.
+    "omap/symbol_set\\.rs:323:31: replace \\+ with \\* in SymbolSet::with_mtbo_routes$",
 ]
