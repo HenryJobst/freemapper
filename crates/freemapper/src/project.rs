@@ -18845,7 +18845,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .warnings
             .iter()
             .map(|note| note.id())
-            .filter(|id| id.starts_with("warning-training-mtbo"))
+            .filter(|id| id.contains("training-mtbo"))
             .collect::<Vec<_>>()
         };
         assert_eq!(warnings(vec![way(0)]), Vec::<&str>::new());
