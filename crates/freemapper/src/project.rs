@@ -18753,4 +18753,140 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             "progress-nas-removing"
         );
     }
+
+    /// Only the old combined kind `mtbo` is read as another one.
+    #[test]
+    fn an_unknown_map_kind_is_not_taken_for_the_old_mtbo_one() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let file = dir.path().join(PROJECT_FILE_NAME);
+        let text = std::fs::read_to_string(&file).unwrap().replacen(
+            "map_kind = \"schoolyard\"",
+            "map_kind = \"bogus\"",
+            1,
+        );
+        assert!(text.contains("bogus"), "{text}");
+        std::fs::write(&file, text).unwrap();
+        assert!(matches!(
+            ProjectFile::load(dir.path()),
+            Err(ProjectError::Toml(_))
+        ));
+    }
+
+    #[test]
+    fn the_ocad_export_counts_what_a_candidate_layer_leaves_out() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = derived_school(&fetcher);
+        let mut documents = starter_documents(dir.path()).unwrap();
+        let before = export::export_ocad_from(dir.path(), &documents, true).unwrap();
+        let symbol_id = documents
+            .candidates
+            .symbol_set
+            .id_for_code("505.1")
+            .unwrap();
+        let line = |coords| MapObject {
+            symbol_id,
+            kind: MapObjectKind::Path,
+            coords,
+            tags: Vec::new(),
+        };
+        // A line of no length, which OCAD cannot take, and a line with a part of no length.
+        let flat = line(vec![MapCoord::new(0, 0), MapCoord::new(0, 0)]);
+        let mut holed = vec![MapCoord::new(0, 0), MapCoord::new(5_000, 0)];
+        holed[1].flags = crate::omap::coord::FLAG_HOLE;
+        holed.extend([MapCoord::new(0, 2_000), MapCoord::new(0, 2_000)]);
+        documents.candidates.parts[0]
+            .objects
+            .extend([flat, line(holed)]);
+        let after = export::export_ocad_from(dir.path(), &documents, true).unwrap();
+        assert_eq!(after.skipped, before.skipped + 1);
+        assert_eq!(after.dropped_parts, before.dropped_parts + 1);
+    }
+
+    #[test]
+    fn the_mtbo_training_map_warns_about_narrow_gaps_only_where_there_are_some() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = forest_with_ways(&fetcher, &[]);
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.sport = Sport::Mtbo;
+        project.save(dir.path()).unwrap();
+        let mut documents = starter_documents(dir.path()).unwrap();
+        let set = documents.map.symbol_set.clone();
+        let path = |code: &str, coords: Vec<MapCoord>| MapObject {
+            symbol_id: set.id_for_code(code).unwrap(),
+            kind: MapObjectKind::Path,
+            coords,
+            tags: Vec::new(),
+        };
+        let way = |y: i32| path("815", vec![MapCoord::new(0, y), MapCoord::new(15_000, y)]);
+        let building = |from: i32| {
+            path(
+                "521",
+                crate::omap::closed_ring(&[
+                    (from, 9_000),
+                    (from + 2_000, 9_000),
+                    (from + 2_000, 11_000),
+                    (from, 11_000),
+                ]),
+            )
+        };
+        let mut warnings = |objects: Vec<MapObject>| {
+            documents.training.map = objects;
+            documents.training.candidates = Vec::new();
+            export::export_training_from(
+                dir.path(),
+                &documents,
+                true,
+                false,
+                PdfSources::Auto,
+                false,
+            )
+            .unwrap()
+            .warnings
+            .iter()
+            .map(|note| note.id())
+            .filter(|id| id.starts_with("warning-training-mtbo"))
+            .collect::<Vec<_>>()
+        };
+        assert_eq!(warnings(vec![way(0)]), Vec::<&str>::new());
+        assert_eq!(
+            warnings(vec![way(0), way(1_450), building(0), building(3_200)]),
+            [
+                "warning-training-mtbo-way-gaps",
+                "warning-training-mtbo-building-gaps"
+            ]
+        );
+    }
+
+    /// A forest map draws no register trees, so only the other kinds read the stored ones.
+    #[test]
+    fn the_stored_trees_are_read_for_every_map_but_a_forest_one() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = derived_school(&fetcher);
+        let file = dir.path().join("data/trees/potsdam.geojson");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, "no GeoJSON").unwrap();
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        let record = AlkisRecord {
+            bbox: [0.0, 0.0, 1e7, 1e7],
+            fetched: "2026-11-08".parse().unwrap(),
+            latest_update: None,
+            count: 1,
+            regions: Vec::new(),
+            datasets: Vec::new(),
+        };
+        project.tree_layers.insert("potsdam".to_string(), record);
+        project.save(dir.path()).unwrap();
+        assert!(matches!(
+            starter_documents(dir.path()),
+            Err(ProjectError::StoredCandidates { .. })
+        ));
+
+        project.map_kind = MapKind::Forest;
+        project.scale_denominator = MapKind::Forest.default_scale();
+        project.save(dir.path()).unwrap();
+        if let Err(error) = starter_documents(dir.path()) {
+            panic!("{error}");
+        }
+    }
 }

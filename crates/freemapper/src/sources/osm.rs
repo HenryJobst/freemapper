@@ -2434,4 +2434,46 @@ mod tests {
         assert!(matches!(err, FetchError::CorruptExtract { .. }), "{err:?}");
         assert!(extracts(&cache).is_empty(), "{:?}", extracts(&cache));
     }
+
+    /// A way is read only when it has tags and they are wanted.
+    #[test]
+    fn a_way_needs_tags_and_the_filter_has_to_want_them() {
+        use crate::fetch::test_support::osm_pbf_with;
+
+        let pbf = osm_pbf_with(
+            &[(1, 52.5, 13.3, &[]), (2, 52.5001, 13.3001, &[])],
+            &[
+                (10, &[1, 2], &[("highway", "path")]),
+                (11, &[1, 2], &[("barrier", "fence")]),
+                (12, &[1, 2], &[]),
+            ],
+            // Members of a relation are read too, whatever their own tags say.
+            &[(
+                20,
+                &[(11, "outer"), (12, "outer")],
+                &[("type", "multipolygon")],
+            )],
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ways.osm.pbf");
+        std::fs::write(&path, pbf).unwrap();
+        let area = crate::area::GeoBox {
+            min_lat: 52.0,
+            min_lon: 13.0,
+            max_lat: 53.0,
+            max_lon: 14.0,
+        };
+        // The filter takes the paths, the relation and, to show that a way without tags never
+        // gets in, the empty list.
+        let wanted = |tags: &[(String, String)]| {
+            tags.iter()
+                .all(|(key, _)| key == "highway" || key == "type")
+        };
+        let ids: Vec<String> = read_extract(&path, &area, &wanted)
+            .unwrap()
+            .into_iter()
+            .map(|f| f.id)
+            .collect();
+        assert_eq!(ids, ["way/10"]);
+    }
 }
