@@ -389,6 +389,43 @@ when = ["natural=scrub"]
 draw = "area"
 forest = "406"
 
+# The same land cover on a sprint map, as candidates for the training map, and cultivated land
+# (#672). A forest map never gets here for the tags above; it takes farmland from the last rule.
+[[rule]]
+when = ["natural=grassland"]
+draw = "area"
+sprint = "401"
+
+[[rule]]
+when = ["natural=heath"]
+draw = "area"
+sprint = "403"
+
+[[rule]]
+when = ["landuse=clearing"]
+draw = "area"
+sprint = "403"
+
+[[rule]]
+when = ["natural=scrub", "density=dense"]
+draw = "area"
+sprint = "408"
+
+[[rule]]
+when = ["landcover=scrub", "density=dense"]
+draw = "area"
+sprint = "408"
+
+[[rule]]
+when = ["natural=scrub"]
+draw = "area"
+sprint = "406"
+
+[[rule]]
+when = ["landuse=farmland"]
+draw = "area"
+sprint = "412"
+
 # Closed ways (sprint only, ADR 0073): a private or closed way is no path to run on but part of an
 # area that shall not be entered (ISSprOM 4.5, 520). The way is the centre line, the strip along it
 # (2 m for footways, 3 m for service roads and tracks, or the `width` tag) the candidate. `foot=yes`,

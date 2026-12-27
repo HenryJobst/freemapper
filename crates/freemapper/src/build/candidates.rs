@@ -1883,8 +1883,10 @@ mod tests {
         ]);
         for kind in [MapKind::Sprint, MapKind::Schoolyard] {
             assert_eq!(
-                rules.symbol_for(&tags(&[("natural", "scrub")]), &ring, kind),
-                None
+                rules
+                    .symbol_for(&tags(&[("natural", "scrub")]), &ring, kind)
+                    .map(|m| m.code),
+                (kind == MapKind::Sprint).then(|| "406".to_string())
             );
             assert_eq!(
                 rules
@@ -3128,6 +3130,32 @@ mod tests {
 
     fn ring() -> OsmGeometry {
         OsmGeometry::Line(square())
+    }
+
+    /// Land cover a sprint map takes from OSM as candidates, private ground first (#672).
+    #[test]
+    fn sprint_land_cover_is_open_land_scrub_and_cultivated_land() {
+        let code = |t: &[(&str, &str)]| sprint_code(t, &ring()).map(|c| c.0);
+        for (t, expected) in [
+            (&[("natural", "grassland")][..], "401"),
+            (&[("natural", "heath")], "403"),
+            (&[("landuse", "clearing")], "403"),
+            (&[("natural", "scrub")], "406"),
+            (&[("natural", "scrub"), ("density", "dense")], "408"),
+            (&[("landcover", "scrub"), ("density", "dense")], "408"),
+            (&[("landuse", "farmland")], "412"),
+            (&[("landuse", "farmland"), ("access", "private")], "520"),
+        ] {
+            assert_eq!(code(t), Some(expected.to_string()), "{t:?}");
+            let school = sprint_school_code(t);
+            assert!(school.is_none() || expected == "520", "{t:?} {school:?}");
+        }
+    }
+
+    fn sprint_school_code(t: &[(&str, &str)]) -> Option<String> {
+        Rules::embedded()
+            .symbol_for(&tags(t), &ring(), MapKind::Schoolyard)
+            .map(|m| m.code)
     }
 
     #[test]
