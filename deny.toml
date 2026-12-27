@@ -31,6 +31,10 @@ allow = [
 yanked = "deny"
 # Each ignore names the advisory, why it does not reach this program, and when to look again.
 ignore = [
+    # Linux only, the accessibility connection of the window of `freemapper gui`: a local program can cut it off from
+    # the D-Bus, so a screen reader loses the window; no data is reached. Fixed in zbus 6.9, but accesskit_unix
+    # (through cpui) still asks for zbus 5. Look again when a release of accesskit_unix takes zbus 6.9 or later.
+    { id = "RUSTSEC-2026-0724", reason = "zbus 5 of accesskit_unix: a local peer can cut off the accessibility bus; no fixed version fits yet" },
     # Only at build time: askama reads its templates with it when world_magnetic_model is compiled; nothing of it is
     # in the program. Look again when world_magnetic_model moves to a newer askama.
     { id = "RUSTSEC-2026-0374", reason = "basic-toml is unmaintained, build dependency of askama only" },
