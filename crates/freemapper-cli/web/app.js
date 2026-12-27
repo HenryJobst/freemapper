@@ -402,7 +402,7 @@ function showPreview() {
       const note = item.cached
         ? ` (${t("page-cached")})`
         : item.fits === false ? ` (${t("page-no-room")})` : "";
-      li.textContent = `${item.what}: ${item.megabytes} MB${note}`;
+      li.textContent = `${item.what}: ${megabytes(item.megabytes)}${note}`;
       li.classList.toggle("warning", !item.cached && item.fits === false);
       return li;
     }),

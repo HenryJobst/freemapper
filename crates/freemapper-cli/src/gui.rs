@@ -3014,11 +3014,8 @@ impl Window {
                             } else {
                                 String::new()
                             };
-                            let line = ui.text(format!(
-                                "{}: {} MB{note}",
-                                item.what,
-                                decimal(&lang, &item.megabytes.to_string())
-                            ));
+                            let size = megabytes_text(&lang, item.megabytes);
+                            let line = ui.text(format!("{}: {size}{note}", item.what));
                             if !item.cached && !item.fits {
                                 line.text_color(Color::hex(0x00b9_1c1c)).text_sm();
                             } else {
