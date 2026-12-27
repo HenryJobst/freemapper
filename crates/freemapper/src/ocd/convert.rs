@@ -290,32 +290,30 @@ fn flatten(part: &[MapCoord], pts: &[(f64, f64)]) -> Vec<(f64, f64)> {
     out
 }
 
-/// The part of the segment `a`–`b` inside the drawing area (Liang–Barsky) and whether it
-/// reaches `b`.
 type Point = (f64, f64);
 
+/// The part of the segment `a`–`b` inside the drawing area (Liang–Barsky) and whether it
+/// reaches `b`.
 fn clip_segment(a: Point, b: Point) -> Option<(Point, Point, bool)> {
     let m = f64::from(MAX_COORD);
     let (dx, dy) = (b.0 - a.0, b.1 - a.1);
     let (mut t0, mut t1) = (0.0_f64, 1.0_f64);
     for (p, q) in [(-dx, a.0 + m), (dx, m - a.0), (-dy, a.1 + m), (dy, m - a.1)] {
-        if p == 0.0 {
-            if q < 0.0 {
+        if p < 0.0 {
+            let r = q / p;
+            if r > t1 {
                 return None;
             }
-        } else {
+            t0 = t0.max(r);
+        } else if p > 0.0 {
             let r = q / p;
-            if p < 0.0 {
-                if r > t1 {
-                    return None;
-                }
-                t0 = t0.max(r);
-            } else {
-                if r < t0 {
-                    return None;
-                }
-                t1 = t1.min(r);
+            if r < t0 {
+                return None;
             }
+            t1 = t1.min(r);
+        } else if q < 0.0 {
+            // Parallel to this border and outside it.
+            return None;
         }
     }
     let at = |t: f64| (a.0 + t * dx, a.1 + t * dy);
@@ -357,7 +355,7 @@ fn clip_ring(ring: &[(f64, f64)]) -> Vec<(f64, f64)> {
     let m = f64::from(MAX_COORD);
     let mut poly = ring.to_vec();
     for (axis, sign) in [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)] {
-        let value = |p: (f64, f64)| sign * if axis == 0 { p.0 } else { p.1 };
+        let value = |p: (f64, f64)| sign * [p.0, p.1][axis];
         let Some(&last) = poly.last() else { break };
         let mut next = Vec::with_capacity(poly.len() + 4);
         let mut prev = last;
