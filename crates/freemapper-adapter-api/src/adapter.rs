@@ -127,7 +127,7 @@ pub trait RegionAdapter: Send + Sync {
     }
 
     /// Whether the source of the buildings carries a restriction on publication. A project of
-    /// open sources only takes the buildings of OpenStreetMap then (ADR 0290).
+    /// open sources only takes the buildings of OpenStreetMap then (ADR 0292).
     fn buildings_restricted(&self) -> bool {
         false
     }

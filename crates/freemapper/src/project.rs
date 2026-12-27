@@ -532,7 +532,7 @@ pub struct ProjectFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub green_thresholds_pct: Option<[f64; 5]>,
     /// Leaves out the sources that carry a restriction on publication, so that the map can be
-    /// passed on (ADR 0290): Byggnad and Ortofoto in Sweden, the point clouds of Flanders.
+    /// passed on (ADR 0292): Byggnad and Ortofoto in Sweden, the point clouds of Flanders.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub open_sources_only: bool,
     /// Paper frames to print, set on the area page; none when absent.
@@ -16150,6 +16150,16 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(!leaves_out_buildings(&project, &germany));
         assert!(!wants_point_clouds(&project, &flanders));
         assert!(wants_point_clouds(&project, &sweden));
+        // What a raster backend is told.
+        for only in [true, false] {
+            project.open_sources_only = only;
+            let in_dir = ProjectDir {
+                dir: dir.path(),
+                project: &mut project,
+                region_bbox: sweden,
+            };
+            assert_eq!(RasterProject::open_sources_only(&in_dir), only);
+        }
     }
 
     #[test]

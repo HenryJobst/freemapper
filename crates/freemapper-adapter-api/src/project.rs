@@ -39,8 +39,43 @@ pub trait RasterProject {
     fn crs(&self) -> Crs;
 
     /// Whether the project leaves out the sources that carry a restriction on publication
-    /// (ADR 0290). A backend with such a raster does not fetch it then and drops what it stored.
+    /// (ADR 0292). A backend with such a raster does not fetch it then and drops what it stored.
     fn open_sources_only(&self) -> bool {
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A project that implements nothing a trait default gives.
+    struct Bare;
+
+    impl RasterProject for Bare {
+        fn records(&mut self) -> RasterRecords<'_> {
+            unimplemented!()
+        }
+
+        fn save(&mut self) -> Result<(), AdapterError> {
+            unimplemented!()
+        }
+
+        fn dir(&self) -> &Path {
+            unimplemented!()
+        }
+
+        fn region_bbox(&self) -> BoundingBox {
+            unimplemented!()
+        }
+
+        fn crs(&self) -> Crs {
+            unimplemented!()
+        }
+    }
+
+    #[test]
+    fn a_project_takes_every_source_unless_it_says_otherwise() {
+        assert!(!Bare.open_sources_only());
     }
 }
