@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- Brandenburg: the permit notes name the Forstamt and Revier, the forest functions, the Naturdenkmale and the protected landscape parts again (ADR 0293). The Landesbetrieb Forst has moved its services to a new geoportal; the old addresses have not answered since mid-December. The forest offices are no longer called Oberförsterei there. New manifest keys: `feature_info`, `office_after`, `unit_after`.
+
 ## [0.39.0] - 2026-12-27
 
 ### Added

@@ -509,6 +509,8 @@ fn districts_green_spaces_and_a_unit_named_by_its_feature_are_declared() {
             administration_from: Some("BEZIRK".into()),
             prefix: "Revier ".into(),
             office: "REVIER".into(),
+            office_after: None,
+            unit_after: None,
             unit: None,
             rules: Default::default(),
         }
@@ -623,6 +625,8 @@ fn a_unit_within_an_office_a_water_authority_and_a_note_are_declared() {
             administration_from: None,
             prefix: "Amt ".into(),
             office: "AMT".into(),
+            office_after: None,
+            unit_after: None,
             unit: Some(("REVIER".into(), "Revier ".into())),
             rules: Default::default(),
         }

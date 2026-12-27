@@ -557,6 +557,10 @@ pub struct DeclaredWfs {
     /// The source is a WMS asked at points (`[[permits.getfeatureinfo]]`, issue #273, ADR 0139):
     /// every layer has a [`DeclaredQuery`] and no feature type.
     pub getfeatureinfo: bool,
+    /// The `[[permits.wfs]]` source is a QGIS WMS asked for all features of the map box in one
+    /// GetFeatureInfo, with their geometry: every `type_name` is a WMS layer and `output_format`
+    /// the `INFO_FORMAT` (ADR 0293).
+    pub feature_info: bool,
     /// The service answers GML 3.2 only (ADR 0137).
     pub gml: bool,
     /// The EPSG number of the CRS the service is asked and answers in, where it is not WGS 84
@@ -629,6 +633,10 @@ pub enum DeclaredReading {
         administration_from: Option<String>,
         prefix: String,
         office: String,
+        /// The office name is what follows this text in the attribute, up to the next `<`.
+        office_after: Option<String>,
+        /// The name of the smaller unit is what follows the first of this text.
+        unit_after: Option<String>,
         /// The attribute and the prefix of a smaller unit within the office (a Revier).
         unit: Option<(String, String)>,
         /// What an office name gets as its prefix.

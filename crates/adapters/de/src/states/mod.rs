@@ -1592,7 +1592,10 @@ mod tests {
                 "brandenburg" => (
                     &[
                         "reviere",
+                        "naturwald",
                         "waldfunktionen",
+                        "erholungswald-rechtlich",
+                        "nicht-betretbar",
                         "baudenkmale",
                         "bodendenkmale",
                         "naturdenkmale",

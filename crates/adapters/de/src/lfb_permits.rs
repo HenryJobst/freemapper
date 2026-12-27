@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The fixtures of Brandenburg's permit sources (ADR 0124), read through the tables its manifest
-//! declares (issue #273): the Reviere and the forest functions of the Landesbetrieb Forst
-//! Brandenburg (LFB) and the water protection areas of the LfU. The tests of the Reviere read
-//! the answers of the LFB: the INSPIRE WFS is a GeoServer that answers GML 3.2 only (`gml32`; it
-//! refuses `application/json`) and writes the positions latitude first.
+//! The fixtures of Brandenburg's permit sources (ADR 0124, 0293), read through the tables its
+//! manifest declares: the Reviere and the forest functions of the Landesbetrieb Forst
+//! Brandenburg (LFB) and the water protection areas of the LfU. The LFB answers from QGIS map
+//! services, asked for all features of the map box in one GetFeatureInfo; a Revier carries its
+//! number and names its Forstamt only in the link of the contact.
 
 mod tests {
     use std::path::Path;
@@ -27,7 +27,7 @@ mod tests {
     }
 
     const REVIERE: &str =
-        include_str!("../../../../tests/fixtures/permits-brandenburg/reviere.gml");
+        include_str!("../../../../tests/fixtures/permits-brandenburg/reviere.geojson");
 
     /// The box of the map area around Strausberg the fixture was recorded for.
     fn strausberg() -> Rect<f64> {
@@ -36,11 +36,10 @@ mod tests {
 
     fn fetched() -> Vec<Value> {
         let fetcher = MapFetcher::default();
-        // Only a query in GML for the type of the Reviere is answered.
+        // Only the query of the Reviere with the box as its filter is answered.
         fetcher.insert_prefix(
-            "https://www.brandenburg-forst.de/geoserver/IFUEK/ows?service=WFS&version=2.0.0\
-             &request=GetFeature&outputFormat=gml32&srsName=urn:ogc:def:crs:EPSG::4326\
-             &typeNames=IFUEK:AM.ForestManagementArea&",
+            "https://www.brandenburg-forst.de/ogc/fs?SERVICE=WMS&VERSION=1.3.0\
+             &REQUEST=GetFeatureInfo&LAYERS=rev&QUERY_LAYERS=rev&",
             REVIERE.as_bytes().to_vec(),
         );
         let part = tempfile::tempdir().unwrap();
@@ -48,19 +47,18 @@ mod tests {
             .fetch(&fetcher, &strausberg(), &part.path().join("x.part"))
             .unwrap();
         assert_eq!(layers.len(), 1);
-        assert_eq!(fetcher.calls.get(), 1, "one page");
+        assert_eq!(fetcher.calls.get(), 1, "one query");
         layers.remove(0)
     }
 
-    /// The answer of the LFB, latitude first, becomes Reviere as longitude, latitude that keep
-    /// only the numbers and names of the Revier and its Oberförsterei.
+    /// The answer of the LFB becomes Reviere that keep only the Revier and the contact link.
     #[test]
     fn reviere_are_stored_with_their_names_only() {
         let features = fetched();
         assert_eq!(features.len(), 3);
         for feature in &features {
             let keys: Vec<&String> = feature["properties"].as_object().unwrap().keys().collect();
-            assert_eq!(keys, ["foa_name", "rev_name"], "{feature}");
+            assert_eq!(keys, ["Kontakt", "Revier"], "{feature}");
             let first = &feature["geometry"]["coordinates"][0][0][0];
             let (lon, lat) = (first[0].as_f64().unwrap(), first[1].as_f64().unwrap());
             assert!(
@@ -71,14 +69,14 @@ mod tests {
     }
 
     #[test]
-    fn a_revier_names_its_oberfoersterei() {
+    fn a_revier_names_its_forstamt() {
         let found = sources()[0].findings("reviere", &fetched());
         let kinds: Vec<&FindingKind> = found.iter().map(|f| &f.kind).collect();
         let expected: Vec<FindingKind> = ["Rehfelde", "Neuenhagen", "Strausberg"]
             .iter()
             .map(|revier| FindingKind::ForestUnit {
                 administration: "Landesbetrieb Forst Brandenburg".into(),
-                office: "Oberförsterei Märkisch-Oderland".into(),
+                office: "Forstamt Märkisch-Oderland".into(),
                 unit: Some(format!("Revier {revier}")),
             })
             .collect();
@@ -86,32 +84,10 @@ mod tests {
         assert!(sources()[0].findings("other", &fetched()).is_empty());
     }
 
-    /// Stored before the swap to longitude first, or in the default CRS of the service, a
-    /// Revier is still read in place.
     #[test]
-    fn a_revier_in_the_default_crs_is_read_in_place() {
-        let feature = serde_json::json!({
-            "type": "Feature",
-            "properties": {"foa_name": "Barnim", "rev_name": "Werneuchen"},
-            "geometry": {"type": "Polygon", "coordinates": [[
-                [421000.0, 5821000.0], [422000.0, 5821000.0],
-                [422000.0, 5822000.0], [421000.0, 5821000.0]
-            ]]},
-        });
-        let found = sources()[0].findings("reviere", &[feature]);
-        assert_eq!(found.len(), 1);
-        for c in geo::CoordsIter::coords_iter(&found[0].geometry) {
-            assert!(
-                (13.8..13.9).contains(&c.x) && (52.5..52.6).contains(&c.y),
-                "{c:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn a_revier_without_its_oberfoersterei_is_left_out() {
+    fn a_revier_without_the_link_of_its_forstamt_is_left_out() {
         let mut features = fetched();
-        features[0]["properties"]["foa_name"] = Value::String(" ".into());
+        features[0]["properties"]["Kontakt"] = Value::String("kein Link".into());
         assert_eq!(sources()[0].findings("reviere", &features).len(), 2);
     }
 
@@ -148,9 +124,9 @@ mod tests {
                 _ => None,
             })
             .collect();
-        // The probe of 2026-11-14 found these four.
+        // The probe of 2026-12-27 found these three.
         assert!(
-            units.contains("Oberförsterei Märkisch-Oderland / Revier Strausberg"),
+            units.contains("Forstamt Märkisch-Oderland / Revier Strausberg"),
             "{units:?}"
         );
         assert!(units.len() >= 3, "{units:?}");
@@ -161,6 +137,30 @@ mod tests {
                     "{c:?}"
                 );
             }
+        }
+    }
+
+    /// The box is the filter, longitude first, at about 5 m per pixel: a coarser request makes
+    /// the service leave the layers out without a word.
+    #[test]
+    fn the_query_asks_for_the_box_at_a_fine_scale() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            "https://www.brandenburg-forst.de/ogc/fs?",
+            br#"{"type":"FeatureCollection","features":[]}"#.to_vec(),
+        );
+        let part = tempfile::tempdir().unwrap();
+        sources()[0]
+            .fetch(&fetcher, &strausberg(), &part.path().join("x.part"))
+            .unwrap();
+        let url = fetcher.log.borrow()[0].clone();
+        for wanted in [
+            "&CRS=CRS:84&BBOX=13.82,52.52,13.9,52.58&",
+            "&WIDTH=1083&HEIGHT=1336&",
+            "&INFO_FORMAT=application/json&",
+            "&FILTER_GEOM=POLYGON((13.82%2052.52,13.9%2052.52,13.9%2052.58,13.82%2052.58,13.82%2052.52))",
+        ] {
+            assert!(url.contains(wanted), "{url}");
         }
     }
 }

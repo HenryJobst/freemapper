@@ -435,11 +435,9 @@ mod tests {
         br#"{"type":"FeatureCollection","features":[]}"#.to_vec()
     }
 
-    /// The host of Brandenburg's forest services: the forest offices answer GML (ADR 0124), the
-    /// forest functions GeoJSON (ADR 0130).
+    /// The host of Brandenburg's forest services, QGIS map services that answer GeoJSON (ADR
+    /// 0293).
     const BRANDENBURG_FOREST: &str = "https://www.brandenburg-forst.de/";
-    const BRANDENBURG_OFFICES: &str = "https://www.brandenburg-forst.de/geoserver/IFUEK/";
-    const BRANDENBURG_FUNCTIONS: &str = "https://www.brandenburg-forst.de/geoserver/IWFK/";
     /// The monuments of Brandenburg's BLDAM, GML 3.2 (ADR 0144).
     const BRANDENBURG_MONUMENTS: &str = "https://gis-bldam-brandenburg.de/";
     /// The biotope register of Brandenburg's LfU, GeoJSON (ADR 0146).
@@ -529,8 +527,7 @@ mod tests {
         fetch_vg250(&probe, &bbox, &part);
         fetch_bfn(&probe, &bbox, &part);
         // The map area lies in Brandenburg, whose forest offices answer GML (ADR 0124).
-        fetcher.insert_prefix(BRANDENBURG_OFFICES, empty_gml_collection());
-        fetcher.insert_prefix(BRANDENBURG_FUNCTIONS, empty_collection());
+        fetcher.insert_prefix(BRANDENBURG_FOREST, empty_collection());
         fetcher.insert(BRANDENBURG_WATER, empty_shape_zip());
         fetcher.insert_prefix(BRANDENBURG_MONUMENTS, empty_gml_collection());
         fetcher.insert_prefix(BRANDENBURG_BIOTOPES, empty_collection());
@@ -964,11 +961,11 @@ mod tests {
                 regional.insert(url);
             }
         }
-        // One query per layer of Brandenburg's sources: the Reviere (tried again, as an empty
-        // JSON is no GML), the five forest functions, the water protection zip, the first
-        // layer of each of the two monument services, which stop there for the same reason
-        // (ADR 0144), and the two layers each of the Naturdenkmale and the biotopes (ADR 0146).
-        assert_eq!(regional.len(), 13, "{log:?}");
+        // One query per layer of Brandenburg's sources: the Reviere, the six forest functions,
+        // the water protection zip, the first layer of each of the two monument services, which
+        // stop there as an empty JSON is no GML (ADR 0144), the three layers of the
+        // Naturdenkmale and the two of the biotopes (ADR 0146).
+        assert_eq!(regional.len(), 15, "{log:?}");
     }
 
     /// A classified road is read from the extract as a line and kept when it crosses the map

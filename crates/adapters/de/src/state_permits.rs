@@ -199,7 +199,13 @@ mod tests {
                 include_str!("../manifests/brandenburg/manifest.toml"),
             )
         };
-        let one = |layer: &str, file: &str| read(brandenburg(), "waldfunktionen", layer, file);
+        let one = |layer: &str, file: &str| {
+            let source = match layer {
+                "naturwald" | "nicht-betretbar" | "erholungswald-rechtlich" => layer,
+                _ => "waldfunktionen",
+            };
+            read(brandenburg(), source, layer, file)
+        };
         assert_eq!(
             one("naturwald", fixture!("brandenburg-naturwald.geojson")),
             ["Fünfeichen", "Dubrow"].map(|n| FindingKind::ForestFunction {
