@@ -825,7 +825,8 @@ impl HttpFetcher {
             let response = ask(&current)?;
             let status = response.status().as_u16();
             if !matches!(status, 301 | 302 | 303 | 307 | 308) {
-                return Ok((response, (redirects > 0).then_some(current)));
+                let moved = current != url;
+                return Ok((response, moved.then_some(current)));
             }
             if redirects == policy.max_redirects {
                 return Err(not_allowed(format!(
@@ -976,7 +977,7 @@ impl Fetcher for HttpFetcher {
         Ok(bytes)
     }
 
-    /// Up to [`PARALLEL_RANGES`] requests at once, one thread each; a thread holds one answer
+    /// Up to eight requests at once, one thread each; a thread holds one answer
     /// until it is taken, so the memory stays bounded however slow `take` is. After an error
     /// the threads end with the request they have open.
     fn get_ranges(
@@ -992,14 +993,17 @@ impl Fetcher for HttpFetcher {
                 .map(|lane| {
                     let (send, answer) = std::sync::mpsc::sync_channel(1);
                     scope.spawn(move || {
-                        for range in ranges.iter().skip(lane).step_by(lanes) {
-                            let got =
-                                range_with_retries(url, *range, || self.get_range(url, *range));
-                            let failed = got.is_err();
-                            if send.send(got).is_err() || failed {
-                                break;
-                            }
-                        }
+                        // Stops after a failed range, and when the reader is gone.
+                        ranges
+                            .iter()
+                            .skip(lane)
+                            .step_by(lanes)
+                            .try_for_each(|range| {
+                                let got =
+                                    range_with_retries(url, *range, || self.get_range(url, *range));
+                                let good = got.is_ok();
+                                send.send(got).ok().filter(|()| good)
+                            })
                     });
                     answer
                 })

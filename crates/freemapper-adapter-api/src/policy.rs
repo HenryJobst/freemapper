@@ -560,6 +560,29 @@ mod tests {
     }
 
     #[test]
+    fn a_read_of_ranges_is_judged_by_the_policy_and_passed_on() {
+        let inner = crate::testing::MapFetcher::default();
+        inner.insert("https://geo.example.org/f", b"0123456789".to_vec());
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let fetcher = PolicyFetcher::new(&inner, &policy);
+        let ranges = [ByteRange::From { start: 2, len: 3 }];
+        let mut got = Vec::new();
+        let mut take = |_, bytes| {
+            got.push(bytes);
+            Ok(())
+        };
+        fetcher
+            .get_ranges("https://geo.example.org/f", &ranges, &mut take)
+            .unwrap();
+        assert!(
+            fetcher
+                .get_ranges("https://other.example.org/f", &ranges, &mut take)
+                .is_err()
+        );
+        assert_eq!(got, [b"234".to_vec()]);
+    }
+
+    #[test]
     fn national_policy_allows_only_the_two_hosts() {
         let policy = UrlPolicy::national();
         assert!(
