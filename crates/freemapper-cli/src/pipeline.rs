@@ -1022,6 +1022,12 @@ mod tests {
         let lines = training_warnings(&outcome);
         assert_eq!(lines.len(), 1, "{lines:?}");
         assert!(lines[0].contains('3'), "{lines:?}");
+        outcome.ocad_report = Some(OcdReport {
+            objects: 5,
+            skipped: 0,
+            dropped_parts: 2,
+        });
+        assert_eq!(training_warnings(&outcome).len(), 1);
     }
 
     fn all_off() -> RunOptions {
