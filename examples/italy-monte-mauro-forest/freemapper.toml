@@ -1,0 +1,31 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-12-27"
+buffer_m = 100.0
+crs = 25832
+provider = "rer"
+title = "Monte Mauro"
+map_language = "de"
+tiles = []
+
+[map_area]
+coordinates = [[[11.6805, 44.23], [11.6955, 44.23], [11.6955, 44.2381], [11.6805, 44.2381], [11.6805, 44.23]]]
+type = "Polygon"
+
+[buildings]
+bbox = [713947.0, 4900813.0, 715375.0, 4901953.0]
+fetched = "2026-12-27"
+count = 19
+
+[osm]
+extract = "2026-12-25"
+area = [44.22910169, 11.67924624, 44.23899831, 11.69675376]
+count = 74
+
+[orthophoto]
+fetched = "2026-12-27"
+bbox = [713947.595, 4900813.282, 715374.973, 4901952.228]
+
+[terrain]
+fetched = "2026-12-27"
+bbox = [713947.595, 4900813.282, 715374.973, 4901952.228]
