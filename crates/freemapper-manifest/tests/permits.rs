@@ -1095,6 +1095,26 @@ fn the_names_of_forest_offices_follow_the_rules_a_layer_declares() {
         ))),
         [("manifest.value", "office_exceptions".to_string())]
     );
+    // A marker has 1 to 40 characters; a single space is one.
+    let long = "m".repeat(40);
+    for key in ["office_after", "unit_after"] {
+        for marker in [" ", long.as_str()] {
+            assert!(
+                parse(
+                    &with(&layer(&format!(", {key} = \"{marker}\""))),
+                    Path::new("sample")
+                )
+                .is_ok(),
+                "{key} = {marker:?}"
+            );
+        }
+        for marker in [String::new(), "m".repeat(41)] {
+            assert_eq!(
+                refused(&layer(&format!(", {key} = \"{marker}\""))),
+                [("manifest.value", format!("permits.wfs.layers.{key}"))]
+            );
+        }
+    }
     // Other readings have no office.
     for key in [
         "office_unless = \"x\"",
