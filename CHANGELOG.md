@@ -11,6 +11,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Trainingskarte (#142): Konnte das PDF nicht geschrieben werden, etwa bei voller Platte, blieb die Karte ohne PDF liegen, und spätere Läufe behielten sie so. Jetzt entsteht die Trainingskarte nur zusammen mit ihrem PDF und gegebenenfalls ihrer `.ocd`.
 - Trainingskarte (#142): Was in der Trainings-`.ocd` fehlt, nennt jetzt eine Warnung mit Anzahl.
 - Gebietsseite und Fenster (#142): Sie sagen jetzt, wenn eine vorhandene Trainingskarte behalten wurde.
+- Brandenburg: Die Genehmigungshinweise nennen wieder Forstamt und Revier, die Waldfunktionen, die Naturdenkmale und die geschützten Landschaftsbestandteile (ADR 0293). Der Landesbetrieb Forst hat seine Dienste auf ein neues Geoportal umgestellt; die alten Adressen antworten seit Mitte Dezember nicht mehr. Die Forstämter heißen dort nicht mehr Oberförsterei. Neue Manifest-Schlüssel: `feature_info`, `office_after`, `unit_after`.
 
 ## [0.39.0] - 2026-12-27
 

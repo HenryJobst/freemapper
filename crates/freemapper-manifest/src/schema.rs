@@ -281,6 +281,7 @@ pub(crate) struct RawPermitWfs {
     /// A shapefile's CRS.
     pub crs: Option<Spanned<i64>>,
     pub gml: Option<Spanned<bool>>,
+    pub feature_info: Option<Spanned<bool>>,
     pub native_crs: Option<Spanned<i64>>,
     pub offices: Option<Text>,
     pub note: Option<Text>,
@@ -334,6 +335,8 @@ pub(crate) struct RawPermitLayer {
     pub office_unless: Option<Text>,
     pub office_exceptions: Option<Vec<RawOfficeException>>,
     pub office_renames: Option<Vec<RawOfficeRename>>,
+    pub office_after: Option<Text>,
+    pub unit_after: Option<Text>,
     /// A source asked at points: the WMS, its layers and whether they do not overlap.
     pub url: Option<Text>,
     pub wms_layers: Option<Text>,

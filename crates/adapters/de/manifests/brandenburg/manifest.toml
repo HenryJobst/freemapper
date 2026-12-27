@@ -87,35 +87,74 @@ fields = { kind = "GATTUNG", id = "BAUMNUMMER", species = "GA_LANG", crown = "KR
 attribution = "Quelle: © GeoDaten-KVA / Stadt Frankfurt (Oder), dl-de/by-2-0"
 max_bytes = 268435456
 
-# The Reviere and the forest functions of the Landesbetrieb Forst Brandenburg (issue #273). The Reviere come as GML 3.2
-# (the service refuses GeoJSON), the forest functions as GeoJSON.
+# The Reviere and the forest functions of the Landesbetrieb Forst Brandenburg (issue #273, ADR 0293):
+# QGIS map services, asked for all features of the map box in one GetFeatureInfo. A Revier names its
+# Forstamt only in the link of the contact.
 [[permits.wfs]]
 key = "reviere"
 label = { en = "Landesbetrieb Forst Brandenburg", de = "Landesbetrieb Forst Brandenburg" }
-what = { en = "forest districts (Reviere) with their Oberförsterei", de = "Forstreviere mit ihrer Oberförsterei" }
+what = { en = "forest districts (Reviere) with their Forstamt", de = "Forstreviere mit ihrem Forstamt" }
 credit = "Landesbetrieb Forst Brandenburg, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)"
 sections = ["forest-units"]
-url = "https://www.brandenburg-forst.de/geoserver/IFUEK/ows"
-output_format = "gml32"
-gml = true
+url = "https://www.brandenburg-forst.de/ogc/fs"
+output_format = "application/json"
+feature_info = true
 layers = [
-    { key = "reviere", type_name = "IFUEK:AM.ForestManagementArea", reading = "unit", administration = "Landesbetrieb Forst Brandenburg", prefix = "Oberförsterei ", office = "foa_name", unit_attribute = "rev_name", unit_prefix = "Revier " },
+    { key = "reviere", type_name = "rev", reading = "unit", administration = "Landesbetrieb Forst Brandenburg", prefix = "Forstamt ", office = "Kontakt", office_after = "Ansprechpartner Forstamt ", unit_attribute = "Revier", unit_prefix = "Revier ", unit_after = " " },
+]
+
+[[permits.wfs]]
+key = "naturwald"
+label = { en = "Landesbetrieb Forst Brandenburg", de = "Landesbetrieb Forst Brandenburg" }
+what = { en = "forest functions: Naturwald", de = "Waldfunktion Naturwald" }
+credit = "Landesbetrieb Forst Brandenburg, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)"
+sections = ["forest-functions"]
+url = "https://www.brandenburg-forst.de/ogc/wfk_fb42_1"
+output_format = "application/json"
+feature_info = true
+layers = [
+    { key = "naturwald", type_name = "wfk_7200", reading = "function", function = "natural", name = "name" },
 ]
 
 [[permits.wfs]]
 key = "waldfunktionen"
 label = { en = "Landesbetrieb Forst Brandenburg", de = "Landesbetrieb Forst Brandenburg" }
-what = { en = "forest functions (Naturwald, Totalreservat, closed areas, Erholungswald)", de = "Waldfunktionen (Naturwald, Totalreservat, nicht betretbare Flächen, Erholungswald)" }
+what = { en = "forest functions (Totalreservat, Erholungswald)", de = "Waldfunktionen (Totalreservat, Erholungswald)" }
 credit = "Landesbetrieb Forst Brandenburg, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)"
 sections = ["forest-functions"]
-url = "https://www.brandenburg-forst.de/geoserver/IWFK/ows"
+url = "https://www.brandenburg-forst.de/ogc/wfk_fb32_2"
 output_format = "application/json"
+feature_info = true
 layers = [
-    { key = "naturwald", type_name = "IWFK:wfk_nwr", reading = "function", function = "natural", name = "name" },
-    { key = "totalreservat", type_name = "IWFK:lfu_trv", reading = "function", function = "natural", name = "sg_name" },
-    { key = "nicht-betretbar", type_name = "IWFK:wfk_nbt", reading = "function", function = "closed", name = "rechtsgrund" },
-    { key = "erholungswald", type_name = "IWFK:wfk_ewf", reading = "function", function = "recreation", name = "name" },
-    { key = "erholungswald-rechtlich", type_name = "IWFK:wfk_ewr", reading = "function", function = "recreation", name = "name" },
+    { key = "totalreservat", type_name = "wfk_6100", reading = "function", function = "natural", name = "sg_name" },
+    { key = "erholungswald", type_name = "wfk_8101", reading = "function", function = "recreation", name = "name" },
+    { key = "erholungswald-2", type_name = "wfk_8102", reading = "function", function = "recreation", name = "name" },
+]
+
+[[permits.wfs]]
+key = "erholungswald-rechtlich"
+label = { en = "Landesbetrieb Forst Brandenburg", de = "Landesbetrieb Forst Brandenburg" }
+what = { en = "forest functions: Erholungswald by ordinance", de = "Erholungswald mit Rechtsbindung" }
+credit = "Landesbetrieb Forst Brandenburg, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)"
+sections = ["forest-functions"]
+url = "https://www.brandenburg-forst.de/ogc/wfk_fb32_1"
+output_format = "application/json"
+feature_info = true
+layers = [
+    { key = "erholungswald-rechtlich", type_name = "wfk_8200", reading = "function", function = "recreation", name = "name" },
+]
+
+[[permits.wfs]]
+key = "nicht-betretbar"
+label = { en = "Landesbetrieb Forst Brandenburg", de = "Landesbetrieb Forst Brandenburg" }
+what = { en = "forest functions: closed areas", de = "Waldfunktion nicht betretbare Flächen" }
+credit = "Landesbetrieb Forst Brandenburg, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)"
+sections = ["forest-functions"]
+url = "https://www.brandenburg-forst.de/ogc/wfk_fb31_3"
+output_format = "application/json"
+feature_info = true
+layers = [
+    { key = "nicht-betretbar", type_name = "wfk_9200", reading = "function", function = "closed", name = "rechtsgr" },
 ]
 
 # The Baudenkmale and the Bodendenkmale of the BLDAM, GML 3.2, asked in its CRS (a box in WGS 84 finds nothing there) (issue #273).
@@ -160,11 +199,13 @@ what = { en = "Naturdenkmale and geschützte Landschaftsbestandteile of the Land
 credit = "Landesbetrieb Forst Brandenburg, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)"
 gaps = { en = "the data are of the end of 2017, later ones are missing", de = "Die Daten haben den Stand Ende 2017, spätere fehlen" }
 sections = ["protected-objects"]
-url = "https://www.brandenburg-forst.de/geoserver/IWFK/ows"
+url = "https://www.brandenburg-forst.de/ogc/wfk_fb32_2"
 output_format = "application/json"
+feature_info = true
 layers = [
-    { key = "naturdenkmale", type_name = "IWFK:lkrs_nd_pu", reading = "object", object = "natural-monument", name = "name", citation = "rvo_rgl" },
-    { key = "landschaftsbestandteile", type_name = "IWFK:lkrs_glb_fl", reading = "object", object = "protected-landscape-part", name = "name", citation = "rvo_rgl" },
+    { key = "naturdenkmale", type_name = "wfk_6700_pu", reading = "object", object = "natural-monument", name = "name", citation = "rvo_rgl" },
+    { key = "flaechennaturdenkmale", type_name = "wfk_6700_fl", reading = "object", object = "natural-monument", name = "name", citation = "rvo_rgl" },
+    { key = "landschaftsbestandteile", type_name = "wfk_6620", reading = "object", object = "protected-landscape-part", name = "name", citation = "rvo_rgl" },
 ]
 
 [[permits.wfs]]

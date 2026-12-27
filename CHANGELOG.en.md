@@ -11,6 +11,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Training map (#142): when the PDF could not be written, on a full disk for example, the map was left without it, and later runs kept it that way. The training map is now written only together with its PDF and, when asked for, its `.ocd`.
 - Training map (#142): a warning now counts what the training `.ocd` leaves out.
 - Area page and window (#142): they now say when an existing training map was kept.
+- Brandenburg: the permit notes name the Forstamt and Revier, the forest functions, the Naturdenkmale and the protected landscape parts again (ADR 0293). The Landesbetrieb Forst has moved its services to a new geoportal; the old addresses have not answered since mid-December. The forest offices are no longer called Oberförsterei there. New manifest keys: `feature_info`, `office_after`, `unit_after`.
 
 ## [0.39.0] - 2026-12-27
 

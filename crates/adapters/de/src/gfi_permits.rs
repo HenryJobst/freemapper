@@ -188,7 +188,7 @@ fn point_url(query: &Query, point: Coord<f64>) -> String {
 
 /// The features of one answer, a GeoJSON FeatureCollection (an ArcGIS server writes
 /// `"geometry": null`).
-fn read_answer(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
+pub(crate) fn read_answer(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
     let not_geojson = |message: &str| FetchError::Http {
         url: url.to_string(),
         message: message.to_string(),

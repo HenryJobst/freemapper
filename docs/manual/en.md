@@ -1621,7 +1621,7 @@ forest offices openly:
 
 | State | Office and unit | Source |
 |---|---|---|
-| Brandenburg | Oberförsterei and Revier of the Landesbetrieb Forst Brandenburg | WFS of the Landesbetrieb (`www.brandenburg-forst.de`) |
+| Brandenburg | Forstamt and Revier of the Landesbetrieb Forst Brandenburg | map services of the Landesbetrieb (`www.brandenburg-forst.de`) |
 | Berlin | Forstamt and Revier of the Berliner Forsten | Geoportal Berlin (`gdi.berlin.de`) |
 | Hamburg | Revierförsterei | Geoportal Hamburg (`geodienste.hamburg.de`) |
 | North Rhine-Westphalia | Regionalforstamt and Forstbetriebsbezirk of the Landesbetrieb Wald und Holz NRW, and the state forest | two files on `www.opengeodata.nrw.de` |
@@ -1703,7 +1703,7 @@ phone numbers. freemapper takes none of it: it keeps only the names of the offic
 | Land NRW: water protection areas, set and planned (North Rhine-Westphalia only) | `www.opengeodata.nrw.de` | `Land NRW, Datenlizenz Deutschland – Zero – Version 2.0 (https://www.govdata.de/dl-de/zero-2-0)` |
 | HLNUG: drinking water and medicinal spring protection areas (Hesse only) | `geodienste-umwelt.hessen.de` | `Lizenz: Creative Commons BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.de). Quellenvermerk für Daten: „Darstellung auf der Grundlage von Daten des Hessischen Landesamtes für Naturschutz, Umwelt und Geologie (HLNUG)“.` |
 | LINFOS: Naturwaldzellen, wilderness development areas (North Rhine-Westphalia only) | `www.wfs.nrw.de` | `Open Data - Dieses Angebot vom Landesamt für Natur, Umwelt und Verbraucherschutz Nordrhein-Westfalen ist lizensiert unter der Datenlizenz Deutschland Namensnennung 2.0 (https://www.govdata.de/dl-de/by-2-0). Datensätze unter dieser Lizenz müssen bei Weiterverwendung mit dem Quellenverweis „Land NRW“ versehen werden.` |
-| Landesbetrieb Forst Brandenburg: forest districts (Reviere) with their Oberförsterei (Brandenburg only) | `www.brandenburg-forst.de` | `Landesbetrieb Forst Brandenburg, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)` |
+| Landesbetrieb Forst Brandenburg: forest districts (Reviere) with their Forstamt, forest functions, Naturdenkmale and protected landscape parts (Brandenburg only) | `www.brandenburg-forst.de` | `Landesbetrieb Forst Brandenburg, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)` |
 | Wald und Holz NRW: forest districts (Forstbetriebsbezirke) with their Regionalforstamt, state forest (North Rhine-Westphalia only) | `www.opengeodata.nrw.de` | `Landesbetrieb Wald und Holz Nordrhein-Westfalen, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)` |
 
 `<year>` is the year of the fetch. The BfN gives no credit line of its own; freemapper built this one from the
