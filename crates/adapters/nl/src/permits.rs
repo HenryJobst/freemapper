@@ -11,7 +11,8 @@
 //!   `lon,lat,lon,lat,EPSG:4326` finds nothing at PDOK. With `srsName=EPSG:4326` the shapes
 //!   come back longitude first in WGS 84; without it they come in RD New.
 //! - The monument points are limited to 1000 a page, and a town holds many more, so they are
-//!   read page by page (`POINT_PAGES` at most).
+//!   read page by page up to the first empty one (`POINT_PAGES` at most); a short page is not
+//!   the last.
 
 use freemapper_sources::geojson_page::{geometry_of, property, read_page, slim};
 use std::path::Path;
@@ -316,7 +317,8 @@ impl PermitSource for Heritage {
             let url = box_url(HERITAGE_WFS, "ps-ch:rce_inspire_points", bbox, page * PAGE);
             let (found, sent) = fetch_page(fetcher, &url, part, |f| slim(f, &HERITAGE_KEYS))?;
             points.extend(found);
-            if sent < PAGE {
+            // A short page is not the last one: PDOK sends fewer than asked for.
+            if sent == 0 {
                 break;
             }
         }
@@ -559,7 +561,7 @@ mod tests {
     }
 
     #[test]
-    fn monument_points_are_read_page_by_page_until_a_short_page() {
+    fn monument_points_are_read_page_by_page_until_an_empty_page() {
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
             &format!("{HERITAGE_WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=ps-ch:rce_inspire_polygons"),
@@ -576,6 +578,7 @@ mod tests {
             &url(2 * PAGE),
             collection(vec![point("nlps-rijksmonumenten", "")]),
         );
+        fetcher.insert(&url(3 * PAGE), collection(Vec::new()));
         let dir = tempfile::tempdir().unwrap();
         let layers = sources()[2]
             .fetch(&fetcher, &rect(), &dir.path().join("a.part"))
@@ -588,7 +591,7 @@ mod tests {
             .iter()
             .filter(|u| u.contains(points))
             .count();
-        assert_eq!(asked, 3);
+        assert_eq!(asked, 4);
     }
 
     #[test]

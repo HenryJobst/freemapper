@@ -21,9 +21,49 @@ hosts = [
 [terrain]
 england_wcs = "https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs"
 wales_cog = "https://dmwproductionblob.blob.core.windows.net/cogs/lidar/wales_dtm_32bit_cog.tif"
-scotland_tile = "https://srsp-open-data.s3.amazonaws.com/lidar/national-lidar-programme/dtm/27700/gridded/{tile}_50cm_DTM_ScotlandNationalLiDAR.tif"
 terrain50 = "https://api.os.uk/downloads/v1/products/Terrain50/downloads?area=GB&format=ASCII+Grid+and+GML+%28Grid%29&redirect"
 ostn15 = "https://cdn.proj.org/uk_os_OSTN15_NTv2_OSGBtoETRS.tif"
+
+# The Scottish surveys, the newest first.
+[[terrain.scotland]]
+url = "https://srsp-open-data.s3.amazonaws.com/lidar/national-lidar-programme/dtm/27700/gridded/{tile}_50cm_DTM_ScotlandNationalLiDAR.tif"
+tile = "kilometre"
+pixel = 0.5
+
+[[terrain.scotland]]
+url = "https://srsp-open-data.s3.amazonaws.com/lidar/phase-6/dtm/27700/gridded/{tile}_50CM_DTM_PHASE6.tif"
+tile = "quadrant"
+pixel = 0.5
+
+[[terrain.scotland]]
+url = "https://srsp-open-data.s3.amazonaws.com/lidar/phase-5/dtm/27700/gridded/{tile}_50CM_DTM_PHASE5.tif"
+tile = "quadrant"
+pixel = 0.5
+
+[[terrain.scotland]]
+url = "https://srsp-open-data.s3.amazonaws.com/lidar/phase-4/dtm/27700/gridded/{tile}_50CM_DTM_PHASE4.tif"
+tile = "quadrant"
+pixel = 0.5
+
+[[terrain.scotland]]
+url = "https://srsp-open-data.s3.amazonaws.com/lidar/phase-3/dtm/27700/gridded/{tile}_50CM_DTM_PHASE3.tif"
+tile = "quadrant"
+pixel = 0.5
+
+[[terrain.scotland]]
+url = "https://srsp-open-data.s3.amazonaws.com/lidar/outer-hebrides/2019/dtm/50cm/27700/gridded/{tile}_50CM_DTM_OUTERHEBRIDES2019.tif"
+tile = "quadrant"
+pixel = 0.5
+
+[[terrain.scotland]]
+url = "https://srsp-open-data.s3.amazonaws.com/lidar/phase-2/dtm/27700/gridded/{tile}_1M_DTM_PHASE2.tif"
+tile = "ten"
+pixel = 1.0
+
+[[terrain.scotland]]
+url = "https://srsp-open-data.s3.amazonaws.com/lidar/phase-1/dtm/27700/gridded/{tile}_1M_DTM_PHASE1.tif"
+tile = "ten"
+pixel = 1.0
 
 [permits]
 ons_councils_arcgis = "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/Local_Authority_Districts_May_2026_Boundaries_UK_BFC/FeatureServer/0"

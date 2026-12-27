@@ -1,0 +1,31 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-27"
+buffer_m = 50.0
+crs = 25832
+provider = "rer"
+title = "Brisighella"
+map_language = "de"
+tiles = []
+
+[map_area]
+coordinates = [[[11.769, 44.2197], [11.778, 44.2197], [11.778, 44.2247], [11.769, 44.2247], [11.769, 44.2197]]]
+type = "Polygon"
+
+[buildings]
+bbox = [721115.0, 4899953.0, 721953.0, 4900634.0]
+fetched = "2026-12-27"
+count = 305
+
+[osm]
+extract = "2026-12-25"
+area = [44.21925084, 11.76837325, 44.22514916, 11.77862675]
+count = 342
+
+[orthophoto]
+fetched = "2026-12-27"
+bbox = [721115.006, 4899953.844, 721952.663, 4900633.513]
+
+[terrain]
+fetched = "2026-12-27"
+bbox = [721115.006, 4899953.844, 721952.663, 4900633.513]

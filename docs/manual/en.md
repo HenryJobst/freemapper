@@ -2176,7 +2176,7 @@ rock, scree and boulder fields (also where trees stand loosely on them) are map 
 (214), stony ground (210) and boulder field (208). Where the terrain shows a rock face (206, a candidate), the area
 leaves it out; check the rest against the orthophoto and in the terrain, a rock area may be a cliff as well. Glaciers and snow are left out: the symbol sets have nothing for them.
 The buildings come from swissTLM3D too (ADR 0211): buildings, towers, chapels and greenhouses as buildings, open buildings and roofs on posts as canopies; tanks, large walls, sites under construction and underground buildings are left out. Footprints that overlap or touch are one area (in the old town of Bern a fifth of the footprint area lies over another), so a row of houses is one block. In that old town swissTLM3D has 760 footprints where OpenStreetMap has 284. The paths come from OpenStreetMap (ADR 0206, ADR 0208).
-The laser point clouds of swissSURFACE3D (ADR 0213) feed the vegetation (candidates by default, `vegetation=off` switches it off): freemapper downloads the `.las.zip` of each square kilometre (about 140 MB per km², kept only as a converted file of 40 to 70 MB in the cache), moves the points into UTM 32 and reads them like any other cloud. A tile that cannot be read is skipped with a warning.
+The laser point clouds of swissSURFACE3D (ADR 0213) feed the vegetation (candidates by default, `vegetation=off` switches it off): freemapper downloads the tile of each square kilometre (`.copc.laz` or `.las.zip`, about 140 to 160 MB per km², kept only as a converted file of 40 to 70 MB in the cache), moves the points into UTM 32 and reads them like any other cloud. A tile that cannot be read is skipped with a warning.
 The permit notes for Switzerland are described in the next section.
 
 The program texts exist in German, French and Italian (`--lang fr`, `--lang it`).
@@ -2610,7 +2610,8 @@ names the services (ADR 0276, 0277, 0278, 0279). Examples: [Porvoo](../../exampl
 
 freemapper makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses
 ETRS89 / UTM 29N, 30N or 31N according to its centre. Terrain comes from 1 m LiDAR in England and
-Wales and from 0.5 m Scottish Land LiDAR tiles where published. OSTN15 aligns the elevations with
+Wales. In Scotland it comes from the LiDAR surveys of the remote sensing portal: the 0.5 m tiles
+of the Scottish Land LiDAR Programme first, else earlier surveys of 0.5 or 1 m. OSTN15 aligns the elevations with
 OpenStreetMap. Where the area, or a part of it, has no LiDAR, the 50 m OS Terrain 50 archive
 fills the heights, and a warning names the share. The archive costs about 162 MB on the first download and is kept in the cache. The map
 has no aerial imagery. See the [British examples](../../examples/international.en.md#england)

@@ -4,7 +4,8 @@
 //! issue #286).
 //!
 //! A service counts as down only after [`NIGHTS`] nights in a row in which it failed or moved:
-//! one bad night can be a maintenance window or a datacentre the agency blocks. The nightly
+//! one bad night can be a maintenance window. A connection that never came about (`unreachable`)
+//! is no bad night: agencies block data centres abroad, such as that of the nightly run. The nightly
 //! workflow keeps the result on the branch `status`; the website reads it from there.
 
 use std::collections::BTreeMap;
@@ -30,7 +31,7 @@ pub struct Status {
 pub struct Service {
     pub host: String,
     pub adapters: Vec<String>,
-    /// What the last probe said: `ok`, `slow`, `moved` or `error`.
+    /// What the last probe said: `ok`, `slow`, `moved`, `unreachable` or `error`.
     pub status: String,
     pub detail: Option<String>,
     #[serde(default)]
@@ -182,6 +183,14 @@ mod tests {
         let second = night(&first, Answer::Slow, "d2");
         assert!(!second.services[URL].down);
         assert_eq!(second.services[URL].bad_nights, 0);
+    }
+
+    #[test]
+    fn a_service_the_runner_cannot_connect_to_is_not_down() {
+        let first = night(&Status::default(), Answer::Unreachable, "d1");
+        let second = night(&first, Answer::Unreachable, "d2");
+        assert!(!second.services[URL].down);
+        assert!(second.down_by_adapter.is_empty());
     }
 
     #[test]
