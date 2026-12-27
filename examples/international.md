@@ -24,11 +24,11 @@ Gelände, Oberflächenmodell und Luftbild kommen vom ČÚZK, Gebäude aus dem Re
 
 ## Schweden
 
-Diese Beispiele nutzen nur offene Quellen: Gelände, Laserpunktwolke und Bodenbedeckung der Lantmäteriet, Wege und Gebäude aus OpenStreetMap. Das Gebäuderegister Byggnad und das Luftbild Ortofoto unterliegen einer Veröffentlichungsbeschränkung. freemapper nutzt sie für deine eigenen Karten (ADR 0253), diese Beispiele lassen sie weg: Sie haben kein Luftbild, und die Gebäude sind so vollständig wie OpenStreetMap.
+Diese Beispiele nutzen nur offene Quellen: Gelände, Laserpunktwolke und Bodenbedeckung der Lantmäteriet, Wege und Gebäude aus OpenStreetMap. Das Gebäuderegister Byggnad und das Luftbild Ortofoto unterliegen einer Veröffentlichungsbeschränkung. freemapper nutzt sie für deine eigenen Karten (ADR 0254), diese Beispiele lassen sie weg (`--open-sources-only`): Sie haben kein Luftbild, und die Gebäude sind so vollständig wie OpenStreetMap.
 
 | Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
 |---|---|---|---:|---:|---:|
-| <a href="sverige-gamla-stan-sprint/preview.webp"><img src="sverige-gamla-stan-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-training.pdf">PDF</a> · <a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-candidates.pdf">Prüfausdruck</a> · <a href="sverige-gamla-stan-sprint/layers.md">Ebenen</a> | Sprint 1:4000 | [Gamla stan, Stockholm](sverige-gamla-stan-sprint/): Altstadt auf einer Insel, enge Gassen, Schloss und Wasser ringsum, 0,7 × 0,45 km | 723 | 114 | 35 |
+| <a href="sverige-gamla-stan-sprint/preview.webp"><img src="sverige-gamla-stan-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-training.pdf">PDF</a> · <a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-candidates.pdf">Prüfausdruck</a> · <a href="sverige-gamla-stan-sprint/layers.md">Ebenen</a> | Sprint 1:4000 | [Gamla stan, Stockholm](sverige-gamla-stan-sprint/): Altstadt auf einer Insel, enge Gassen, Schloss und Wasser ringsum, 0,7 × 0,45 km | 806 | 316 | 39 |
 | <a href="sverige-tyresta-forest/preview.webp"><img src="sverige-tyresta-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-tyresta-forest/sverige-tyresta-forest-training.pdf">PDF</a> · <a href="sverige-tyresta-forest/sverige-tyresta-forest-candidates.pdf">Prüfausdruck</a> · <a href="sverige-tyresta-forest/layers.md">Ebenen</a> | Wald 1:10 000 | [Tyresta](sverige-tyresta-forest/): Seen, Bruchtal und ein Mosaik aus Wald und offenem Gelände südöstlich von Stockholm, 1,2 × 0,9 km | 132 | 144 | 22 |
 
 ## Schweiz

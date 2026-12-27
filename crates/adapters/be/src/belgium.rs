@@ -358,6 +358,11 @@ impl RegionAdapter for Belgium {
     /// The laser point clouds of Flanders, converted into UTM 31, only when the person turned them
     /// on with [`LIDAR_ENV`]: the licence of the DHMV II point clouds is for tasks of the public
     /// good after a registration (ADR 0286).
+    /// The licence of the Flemish point clouds covers tasks of the public good only (ADR 0286).
+    fn point_cloud_restricted(&self) -> bool {
+        true
+    }
+
     fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
         self.clouds_on.then(|| self.clouds())
     }
@@ -495,6 +500,8 @@ mod tests {
     fn the_adapter_offers_the_point_clouds_only_when_they_are_on() {
         assert!(Belgium::with_clouds(&[], false).point_cloud().is_none());
         assert!(Belgium::with_clouds(&[], true).point_cloud().is_some());
+        assert!(Belgium::with_clouds(&[], true).point_cloud_restricted());
+        assert!(!Belgium::with_clouds(&[], true).buildings_restricted());
     }
 
     #[test]

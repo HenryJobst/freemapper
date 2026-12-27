@@ -126,6 +126,17 @@ pub trait RegionAdapter: Send + Sync {
         false
     }
 
+    /// Whether the source of the buildings carries a restriction on publication. A project of
+    /// open sources only takes the buildings of OpenStreetMap then (ADR 0292).
+    fn buildings_restricted(&self) -> bool {
+        false
+    }
+
+    /// [`Self::buildings_restricted`] for the point clouds, which such a project does without.
+    fn point_cloud_restricted(&self) -> bool {
+        false
+    }
+
     /// The dataset of an ALKIS object within a region that credits several datasets.
     fn alkis_dataset(&self, _oid: &str) -> Option<&'static str> {
         None

@@ -2101,6 +2101,11 @@ level (about 0.32 m instead of 0.16 m) of about 28 MB per km². The newest fligh
 photo can show people and vehicles. Whether you publish a map with it is your decision, under the terms you accepted
 in Geotorget.
 
+Byggnad and Ortofoto carry a restriction on publication. To pass a map on, call `init`, `fetch` or `run` with
+`--open-sources-only`: the buildings then come from OpenStreetMap and the map has no orthophoto. The choice is saved in
+`freemapper.toml`, `--open-sources-only false` takes it back. Replace an existing map with
+`run <dir> --open-sources-only --force`. In Flanders the switch leaves out the point clouds.
+
 When the catalogue names a newer state, freemapper downloads the buildings and Marktäcke again. If that fails, the stored
 state stays, with a warning.
 

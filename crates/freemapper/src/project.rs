@@ -531,6 +531,10 @@ pub struct ProjectFile {
     /// [`DEFAULT_THRESHOLDS_PCT`] holds (ADR 0240).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub green_thresholds_pct: Option<[f64; 5]>,
+    /// Leaves out the sources that carry a restriction on publication, so that the map can be
+    /// passed on (ADR 0292): Byggnad and Ortofoto in Sweden, the point clouds of Flanders.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub open_sources_only: bool,
     /// Paper frames to print, set on the area page; none when absent.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub paper_frames: Vec<PaperFrame>,
@@ -1038,6 +1042,7 @@ pub fn init_project_for_sport(
         steep_slope_deg: None,
         face_slope_deg: None,
         green_thresholds_pct: None,
+        open_sources_only: false,
         paper_frames: Vec::new(),
         contours: None,
         tiles: Vec::new(),
@@ -1414,6 +1419,35 @@ pub fn set_green_thresholds(
     Ok(project)
 }
 
+/// Leaves restricted sources out of the project in `dir`, or takes them again. The next `fetch`
+/// acts on it.
+pub fn set_open_sources_only(dir: &Path, only: bool) -> Result<ProjectFile, ProjectError> {
+    let mut project = ProjectFile::load(dir)?;
+    check_folders(dir, &WRITTEN_FOLDERS)?;
+    if project.open_sources_only != only {
+        project.open_sources_only = only;
+        project.save(dir)?;
+    }
+    Ok(project)
+}
+
+/// Whether the project leaves out the buildings of its region, because their source carries a
+/// restriction on publication.
+fn leaves_out_buildings(project: &ProjectFile, region_bbox: &BoundingBox) -> bool {
+    project.open_sources_only
+        && raster_region_in(registry(), region_bbox)
+            .is_some_and(|adapter| adapter.buildings_restricted())
+}
+
+/// Whether the project asks for point clouds it may have: it wants the vegetation, and a
+/// project of open sources only gets none where they are restricted.
+pub(crate) fn wants_point_clouds(project: &ProjectFile, region_bbox: &BoundingBox) -> bool {
+    project.wants_vegetation()
+        && !(project.open_sources_only
+            && raster_region_in(registry(), region_bbox)
+                .is_some_and(|adapter| adapter.point_cloud_restricted()))
+}
+
 /// Whether a map of `region_bbox` (EPSG:25833) is made from OSM alone: its region supplies
 /// the OSM extracts and nothing else ([`Coverage::OsmOnly`]), so no raster is fetched or derived.
 pub(crate) fn osm_only(region_bbox: &BoundingBox) -> bool {
@@ -1508,6 +1542,28 @@ fn fetch_buildings_or_fall_back(
         }
         other => Ok((other?, false)),
     }
+}
+
+/// The buildings of the register an earlier fetch stored leave the project; the fetch of the
+/// OSM extract stores those of OSM in their place.
+fn drop_restricted_buildings(
+    dir: &Path,
+    project: &mut ProjectFile,
+    progress: &mut dyn FnMut(Note),
+) -> Result<(), ProjectError> {
+    progress(note!("warning-open-sources-buildings"));
+    let path = dir.join(BUILDINGS_RELPATH);
+    // The record of buildings from OSM names no region; those stay.
+    let official = project
+        .buildings
+        .as_ref()
+        .is_some_and(|record| !record.regions.is_empty());
+    if official || !path.exists() {
+        write_inside(dir, &path, br#"{"features":[],"type":"FeatureCollection"}"#)?;
+        project.buildings = None;
+        project.save(dir)?;
+    }
+    Ok(())
 }
 
 /// Stores the OSM buildings `features` as the buildings of the project in [`BUILDINGS_RELPATH`]
@@ -1716,6 +1772,10 @@ impl RasterProject for ProjectDir<'_> {
     fn crs(&self) -> Crs {
         self.project.crs()
     }
+
+    fn open_sources_only(&self) -> bool {
+        self.project.open_sources_only
+    }
 }
 
 /// Each error of a raster fetch is the engine's error it stands for, so the caller words it as
@@ -1885,9 +1945,13 @@ fn fetch_project_parts(
         crs: project.crs(),
         bbox: project.bbox()?,
     };
-    let previous = project.buildings.as_ref();
-    let (buildings, osm_buildings) =
-        fetch_buildings_or_fall_back(dir, fetcher, cache, &area, mode, previous, progress)?;
+    let (buildings, osm_buildings) = if leaves_out_buildings(&project, &area.region_bbox) {
+        drop_restricted_buildings(dir, &mut project, progress)?;
+        (None, false)
+    } else {
+        let previous = project.buildings.as_ref();
+        fetch_buildings_or_fall_back(dir, fetcher, cache, &area, mode, previous, progress)?
+    };
     stop_if(cancelled)?;
     if let Some(record) = buildings {
         project.buildings = Some(record);
@@ -2169,7 +2233,7 @@ fn point_cloud_source(
     let region = raster_region_in(registry(), region_bbox)?;
     let backend = region
         .point_cloud_in(project.crs())
-        .filter(|_| project.wants_vegetation())?;
+        .filter(|_| wants_point_clouds(project, region_bbox))?;
     Some((region, backend))
 }
 
@@ -2327,7 +2391,10 @@ fn fetch_osm_into(
     let area = project.area()?.geo_box(project.buffer_m);
     // A region without a register of buildings keeps the ones of the extract (ADR 0206), and so
     // does one whose service of buildings did not answer ([`fetch_buildings_or_fall_back`]).
-    let buildings = osm_buildings || buildings_from_osm(&project.region_bbox()?);
+    let region_bbox = project.region_bbox()?;
+    let buildings = osm_buildings
+        || buildings_from_osm(&region_bbox)
+        || leaves_out_buildings(project, &region_bbox);
     let mut extracts = Vec::new();
     for source in extracts_for(&project.region_bbox()?, progress) {
         let mode = if skip_update && cached_extract_date(cache, &source).is_some() {
@@ -3861,6 +3928,7 @@ pub mod golden {
             steep_slope_deg: None,
             face_slope_deg: None,
             green_thresholds_pct: None,
+            open_sources_only: false,
             paper_frames: Vec::new(),
             contours: None,
             tiles: Vec::new(),
@@ -6793,6 +6861,7 @@ mod tests {
             steep_slope_deg: None,
             face_slope_deg: None,
             green_thresholds_pct: None,
+            open_sources_only: false,
             paper_frames: Vec::new(),
             contours: None,
             tiles: vec![TileRecord {
@@ -15935,6 +16004,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let other = ProjectFile {
             face_slope_deg: Some(75.0),
             green_thresholds_pct: None,
+            open_sources_only: false,
             ..project.clone()
         };
         assert_ne!(
@@ -16051,6 +16121,68 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(fetches_tree_registers(MapKind::Sprint));
         assert!(fetches_tree_registers(MapKind::Schoolyard));
         assert!(!fetches_tree_registers(MapKind::Forest));
+    }
+
+    #[test]
+    fn open_sources_only_is_saved_and_kept_out_of_a_default_project() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let file = dir.path().join(PROJECT_FILE_NAME);
+        set_open_sources_only(dir.path(), true).unwrap();
+        assert!(ProjectFile::load(dir.path()).unwrap().open_sources_only);
+        set_open_sources_only(dir.path(), false).unwrap();
+        let text = std::fs::read_to_string(file).unwrap();
+        assert!(!text.contains("open_sources_only"), "{text}");
+    }
+
+    #[test]
+    fn open_sources_only_leaves_out_the_restricted_sources_of_their_region() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        let sweden = lon_lat_box(18.06, 59.32, 18.08, 59.33);
+        let flanders = lon_lat_box(3.72, 51.05, 3.73, 51.06);
+        let germany = project.region_bbox().unwrap();
+        assert!(!leaves_out_buildings(&project, &sweden));
+        assert!(wants_point_clouds(&project, &flanders));
+        project.open_sources_only = true;
+        assert!(leaves_out_buildings(&project, &sweden));
+        assert!(!leaves_out_buildings(&project, &germany));
+        assert!(!wants_point_clouds(&project, &flanders));
+        assert!(wants_point_clouds(&project, &sweden));
+        // What a raster backend is told.
+        for only in [true, false] {
+            project.open_sources_only = only;
+            let in_dir = ProjectDir {
+                dir: dir.path(),
+                project: &mut project,
+                region_bbox: sweden,
+            };
+            assert_eq!(RasterProject::open_sources_only(&in_dir), only);
+        }
+    }
+
+    #[test]
+    fn the_buildings_of_a_register_are_dropped_and_those_of_osm_stay() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        let path = dir.path().join(BUILDINGS_RELPATH);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        for (regions, kept) in [(vec!["sweden".parse().unwrap()], false), (Vec::new(), true)] {
+            std::fs::write(&path, b"buildings").unwrap();
+            project.buildings = Some(AlkisRecord {
+                regions,
+                fetched: crate::clock::today(),
+                latest_update: None,
+                count: 1,
+                bbox: [0.0, 0.0, 1.0, 1.0],
+                datasets: Vec::new(),
+            });
+            drop_restricted_buildings(dir.path(), &mut project, &mut |_| {}).unwrap();
+            assert_eq!(project.buildings.is_some(), kept);
+            assert_eq!(std::fs::read(&path).unwrap() == b"buildings", kept);
+        }
     }
 
     #[test]

@@ -906,10 +906,13 @@ cli-face-slope-auto = Väggräns i freemapper.toml: standard (70°)
 cli-green-thresholds-saved = Gröna trösklar sparade i freemapper.toml: { $percent } %; derive klassificerar punktmolnen med dem
 cli-green-thresholds-auto = Gröna trösklar i freemapper.toml: standard (20,35,50,35,56)
 cli-map-language-saved = Kantens språk sparat i freemapper.toml: { $language }; nästa export skriver kanten på det
+cli-open-sources-on = Endast öppna källor används; sparat i freemapper.toml
+cli-open-sources-off = Begränsade källor används igen; sparat i freemapper.toml
 help-arg-contour-interval = Ekvidistans i meter, t.ex. `2.5`, eller `auto` för kartsortens (en skogskarta: 5 m, 2,5 m där det är flackt, 10 m där det är brant). Sparas i freemapper.toml; derive drar höjdkurvorna med den
 help-arg-steep-slope = Lutningsvinkel i grader från vilken terrängen räknas som brant när slänter och klippor eftersöks, t.ex. `55`, eller `auto` för standarden 27°. Höj den (55 till 65) i klipplabyrinter och raviner, där nästan varje sluttning är brant och slänter och klippor flyter ihop till en fläck. Sparas i freemapper.toml; derive letar efter slänter och klippor med den
 help-arg-face-slope = Lutningsvinkel i grader från vilken terrängen är en klippvägg (svart yta, symbol 206), t.ex. `75`, eller `auto` för standarden 70°. 65 ger fler och större ytor, även på branta sluttningar; 75 lämnar bara riktiga väggar. Sparas i freemapper.toml; derive letar efter klippväggar med den
 help-arg-map-language = Språk för texterna i kartkanten (skalrad, källrader): `de` eller `en`. Utan värde tar `init` programmets språk. Sparas i freemapper.toml; nästa export skriver kanten på det
+help-arg-open-sources-only = Använd bara källor utan publiceringsbegränsning, så att kartan kan lämnas vidare: i Sverige utan Byggnad (byggnader från OpenStreetMap) och Ortofoto (inget ortofoto), i Flandern utan punktmoln `false` tar med dem igen. Sparas i freemapper.toml
 help-arg-green-thresholds = Procenttal från vilka punktmolnen ger grön vegetation: 406, 408, 410 efter ekona mellan 0,8 och 3 m, t.ex. `20,35,50` (standard), eventuellt följda av värdena för 407 och 409 efter undervegetationen, t.ex. `20,35,50,35,56`; decimaler med punkt; `auto` ger standardvärdena. Lägre värden ger mer grönt. Sparas i freemapper.toml; derive klassificerar med dem
 cli-content-saved = Innehållsinställningen sparad i freemapper.toml: { $summary }
 cli-content-invalid = Kan inte läsa innehållsinställningen: { $detail }
@@ -922,6 +925,7 @@ mcp-param-create-project-steep-slope = Lutningsvinkel i grader från vilken terr
 mcp-param-create-project-face-slope = Lutningsvinkel i grader från vilken terrängen är en klippvägg (svart yta, symbol 206), t.ex. 75; 0 går tillbaka till standarden 70°. 65 ger fler och större ytor, även på branta sluttningar; 75 lämnar bara riktiga väggar. Sparas i projektet; nästa derive letar efter klippväggar med den.
 mcp-param-create-project-green-thresholds = Procenttal från vilka punktmolnen ger grön vegetation: 406, 408, 410 efter ekona mellan 0,8 och 3 m, t.ex. "20,35,50" (standard), eventuellt följda av värdena för 407 och 409 efter undervegetationen, t.ex. "20,35,50,35,56"; decimaler med punkt; "auto" ger standardvärdena. Lägre värden ger mer grönt. Sparas i freemapper.toml; derive klassificerar med dem
 mcp-param-create-project-map-language = Språk för texterna i kartkanten (skalrad, källrader): "de" eller "en". Utan värde tar init programmets språk. Sparas i freemapper.toml; nästa export skriver kanten på det
+mcp-param-create-project-open-sources-only = Använd bara källor utan publiceringsbegränsning, så att kartan kan lämnas vidare: i Sverige utan Byggnad (byggnader från OpenStreetMap) och Ortofoto (inget ortofoto), i Flandern utan punktmoln.
 mcp-param-start-pipeline-content = Ändra vad som hamnar direkt på kartan före körningen: "safe", "balanced" eller "full". Sparas i projektet. Standard: projektets inställning, annars balanced.
 mcp-param-start-pipeline-content-set = Grupper som skickas någon annanstans än profilen säger, som "group=place" med place map, candidates eller off, t.ex. "fences=candidates". Sparas i projektet.
 mcp-param-start-pipeline-contour-interval = Ekvidistans i meter, t.ex. 2.5; 0 går tillbaka till det automatiska valet (kartsortens; en skogskarta får 2,5 m i flack mark och 10 m i brant mark). Sparas i projektet; nästa derive drar höjdkurvorna med den.
@@ -929,6 +933,7 @@ mcp-param-start-pipeline-steep-slope = Lutningsvinkel i grader från vilken terr
 mcp-param-start-pipeline-face-slope = Lutningsvinkel i grader från vilken terrängen är en klippvägg (svart yta, symbol 206), t.ex. 75; 0 går tillbaka till standarden 70°. 65 ger fler och större ytor, även på branta sluttningar; 75 lämnar bara riktiga väggar. Sparas i projektet; nästa derive letar efter klippväggar med den.
 mcp-param-start-pipeline-green-thresholds = Procenttal från vilka punktmolnen ger grön vegetation: 406, 408, 410 efter ekona mellan 0,8 och 3 m, t.ex. "20,35,50" (standard), eventuellt följda av värdena för 407 och 409 efter undervegetationen, t.ex. "20,35,50,35,56"; decimaler med punkt; "auto" ger standardvärdena. Lägre värden ger mer grönt. Sparas i freemapper.toml; derive klassificerar med dem
 mcp-param-start-pipeline-map-language = Språk för texterna i kartkanten (skalrad, källrader): "de" eller "en". Utan värde tar init programmets språk. Sparas i freemapper.toml; nästa export skriver kanten på det
+mcp-param-start-pipeline-open-sources-only = Använd bara källor utan publiceringsbegränsning, så att kartan kan lämnas vidare: i Sverige utan Byggnad (byggnader från OpenStreetMap) och Ortofoto (inget ortofoto), i Flandern utan punktmoln.
 mcp-error-content = Kan inte läsa innehållsinställningen: { $detail }
 
 ## Permit notes (`freemapper permits`, `run --permits`, ADR 0117). The ids `permits-hint-*`

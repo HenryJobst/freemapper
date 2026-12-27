@@ -33,7 +33,7 @@ label = "Sweden"
 licence = "cc-by-4.0"
 text = "© Lantmäteriet (CC BY 4.0; laser data: terms of Geotorget)"
 short = "© Lantmäteriet"
-note = "Terrain model, land cover, buildings and orthophoto: CC BY 4.0. The STAC catalogue gives the laser data (Laserdata Skog) the licence \"other\"; its terms are in Geotorget."
+note = "Data of Lantmäteriet: CC BY 4.0, except the laser data: the STAC catalogue gives Laserdata Skog the licence \"other\"; its terms are in Geotorget."
 
 # The land cover of Marktäcke, one GeoPackage per municipality.
 [alkis]

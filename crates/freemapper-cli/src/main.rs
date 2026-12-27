@@ -56,7 +56,7 @@ use freemapper::project::{
     fetch_project, init_project_for_sport, kept_map_lacks_paper_frames, map_path,
     parse_contour_interval, parse_face_slope, parse_green_thresholds, parse_steep_slope,
     set_content, set_contour_interval, set_face_slope, set_green_thresholds, set_map_language,
-    set_steep_slope, starter_documents, write_paper_frame_template,
+    set_open_sources_only, set_steep_slope, starter_documents, write_paper_frame_template,
 };
 
 use text::{n, text, v};
@@ -129,6 +129,8 @@ enum Commands {
         #[command(flatten)]
         content: ContentArgs,
         #[command(flatten)]
+        open: OpenSourcesArgs,
+        #[command(flatten)]
         contours: ContourArgs,
         #[command(flatten)]
         adapters: AdapterArgs,
@@ -187,6 +189,8 @@ enum Commands {
         /// Use the cache only, without network access.
         #[arg(long)]
         offline: bool,
+        #[command(flatten)]
+        open: OpenSourcesArgs,
         #[command(flatten)]
         cache: CacheArgs,
         #[command(flatten)]
@@ -254,6 +258,8 @@ enum Commands {
         content: ContentArgs,
         #[command(flatten)]
         contours: ContourArgs,
+        #[command(flatten)]
+        open: OpenSourcesArgs,
         #[command(flatten)]
         cache: CacheArgs,
         #[command(flatten)]
@@ -878,6 +884,37 @@ impl ContentArgs {
 
 /// The contour interval (ADR 0116): saved in `freemapper.toml`, used by the next derive.
 #[derive(clap::Args)]
+struct OpenSourcesArgs {
+    /// Use only sources without a restriction on publication, so that the map can be passed on:
+    /// in Sweden without Byggnad (buildings from OpenStreetMap) and Ortofoto (no orthophoto), in
+    /// Flanders without the point clouds. `false` takes them again. Saved in freemapper.toml
+    #[arg(
+        long = "open-sources-only",
+        value_name = "BOOL",
+        num_args = 0..=1,
+        default_missing_value = "true"
+    )]
+    open_sources_only: Option<bool>,
+}
+
+impl OpenSourcesArgs {
+    /// Saves the choice asked for; nothing when none was asked.
+    fn save(&self, dir: &std::path::Path) -> anyhow::Result<()> {
+        let Some(only) = self.open_sources_only else {
+            return Ok(());
+        };
+        set_open_sources_only(dir, only)?;
+        let id = if only {
+            "cli-open-sources-on"
+        } else {
+            "cli-open-sources-off"
+        };
+        println!("{}", text(id, &[]));
+        Ok(())
+    }
+}
+
+#[derive(clap::Args)]
 struct ContourArgs {
     /// Contour interval in metres, e.g. `2.5`, or `auto` for the map kind's (a forest map: 5 m,
     /// 2.5 m where it is flat, 10 m where it is steep). Saved in freemapper.toml; derive traces
@@ -1343,6 +1380,7 @@ fn run(
             title,
             content,
             contours,
+            open,
             adapters: _,
         } => {
             let area = area.area(part.map(|p| p as usize))?;
@@ -1377,6 +1415,7 @@ fn run(
             );
             content.save(&dir)?;
             contours.save(&dir)?;
+            open.save(&dir)?;
             text::keep_map_language(&dir);
             if let Some(note) = project.map_kind.scale_note(project.scale_denominator) {
                 println!("{}", pipeline::line(&note));
@@ -1493,9 +1532,11 @@ fn run(
             dir,
             offline,
             cache,
+            open,
             adapters: _,
         } => {
             let _lock = lock_folder(&dir)?;
+            open.save(&dir)?;
             let project = fetch_project(
                 &dir,
                 &freemapper::fetch::project_fetcher(&freemapper::fetch::process_env),
@@ -1539,6 +1580,7 @@ fn run(
             permits,
             content,
             contours,
+            open,
             cache,
             adapters: _,
         } => {
@@ -1547,6 +1589,7 @@ fn run(
             let _lock = lock_folder(&dir)?;
             content.save(&dir)?;
             contours.save(&dir)?;
+            open.save(&dir)?;
             let options = pipeline::RunOptions {
                 force,
                 offline,

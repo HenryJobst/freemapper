@@ -906,10 +906,13 @@ cli-face-slope-auto = Face threshold in freemapper.toml: default (70°)
 cli-green-thresholds-saved = Green thresholds saved in freemapper.toml: { $percent } %; derive classifies the point clouds with them
 cli-green-thresholds-auto = Green thresholds in freemapper.toml: default (20,35,50,35,56)
 cli-map-language-saved = Map margin language saved in freemapper.toml: { $language }; the next export writes the margin in it
+cli-open-sources-on = Only open sources are used; saved in freemapper.toml
+cli-open-sources-off = Restricted sources are used again; saved in freemapper.toml
 help-arg-contour-interval = Contour interval in metres, e.g. `2.5`, or `auto` for the map kind's (a forest map: 5 m, 2.5 m where it is flat, 10 m where it is steep). Saved in freemapper.toml; derive traces the contours at it
 help-arg-steep-slope = Slope angle in degrees from which the terrain counts as steep when earth banks and cliffs are looked for, e.g. `55`, or `auto` for the default of 27°. Raise it (55 to 65) in rock towns and gorges, where almost every slope is steep and banks and cliffs run together into one patch. Saved in freemapper.toml; derive looks for banks and cliffs with it
 help-arg-face-slope = Slope angle in degrees from which the ground is a rock face (black area, symbol 206), e.g. `75`, or `auto` for the default of 70°. 65 gives more and larger faces, also on steep slopes; 75 keeps only true walls. Saved in freemapper.toml; derive looks for rock faces with it
 help-arg-map-language = Language of the texts on the map margin (scale line, credit lines): `de` or `en`. Without it `init` takes the language of the program. Saved in freemapper.toml; the next export writes the margin in it
+help-arg-open-sources-only = Use only sources without a restriction on publication, so that the map can be passed on: in Sweden without Byggnad (buildings from OpenStreetMap) and Ortofoto (no orthophoto), in Flanders without the point clouds. `false` takes them again. Saved in freemapper.toml
 help-arg-green-thresholds = Percentages from which the point clouds give green vegetation: 406, 408, 410 by the returns between 0.8 and 3 m, e.g. `20,35,50` (the default), optionally followed by those of 407 and 409 by the undergrowth, e.g. `20,35,50,35,56`; `auto` gives the defaults. Lower values give more green. Saved in freemapper.toml; derive classifies with them
 cli-content-saved = Content setting saved in freemapper.toml: { $summary }
 cli-content-invalid = Cannot read the content setting: { $detail }
@@ -922,6 +925,7 @@ mcp-param-create-project-steep-slope = Slope angle in degrees from which the ter
 mcp-param-create-project-face-slope = Slope angle in degrees from which the ground is a rock face (black area, symbol 206), e.g. 75; 0 goes back to the default of 70°. 65 gives more and larger faces, also on steep slopes; 75 keeps only true walls. Saved in the project; the next derive looks for rock faces with it.
 mcp-param-create-project-green-thresholds = Percentages from which the point clouds give green vegetation, e.g. "20,35,50" (406, 408, 410) or "20,35,50,35,56" (with 407 and 409); "auto" goes back to these defaults. Lower values give more green. Saved in the project; the next derive classifies with them.
 mcp-param-create-project-map-language = Language of the texts on the map margin (scale line, credit lines): "de" or "en". Without it a new project takes the language of the program. Saved in the project; the next export writes the margin in it.
+mcp-param-create-project-open-sources-only = Use only sources without a restriction on publication, so that the map can be passed on: in Sweden without Byggnad and Ortofoto, in Flanders without the point clouds. Saved in the project. Default: the project's setting, else false.
 mcp-param-start-pipeline-content = Change what goes straight onto the map before the run: "safe", "balanced" or "full". Saved in the project. Default: the project's setting, else balanced.
 mcp-param-start-pipeline-content-set = Groups sent somewhere else than the profile says, as "group=place" with place map, candidates or off, e.g. "fences=candidates". Saved in the project.
 mcp-param-start-pipeline-contour-interval = Contour interval in metres, e.g. 2.5; 0 goes back to the automatic choice (the map kind's; a forest map gets 2.5 m in flat land and 10 m in steep land). Saved in the project; the next derive traces the contours at it.
@@ -929,6 +933,7 @@ mcp-param-start-pipeline-steep-slope = Slope angle in degrees from which the ter
 mcp-param-start-pipeline-face-slope = Slope angle in degrees from which the ground is a rock face (black area, symbol 206), e.g. 75; 0 goes back to the default of 70°. 65 gives more and larger faces, also on steep slopes; 75 keeps only true walls. Saved in the project; the next derive looks for rock faces with it.
 mcp-param-start-pipeline-green-thresholds = Percentages from which the point clouds give green vegetation, e.g. "20,35,50" (406, 408, 410) or "20,35,50,35,56" (with 407 and 409); "auto" goes back to these defaults. Lower values give more green. Saved in the project; the next derive classifies with them.
 mcp-param-start-pipeline-map-language = Language of the texts on the map margin (scale line, credit lines): "de" or "en". Without it a new project takes the language of the program. Saved in the project; the next export writes the margin in it.
+mcp-param-start-pipeline-open-sources-only = Use only sources without a restriction on publication, so that the map can be passed on: in Sweden without Byggnad and Ortofoto, in Flanders without the point clouds. Saved in the project. Default: the project's setting, else false.
 mcp-error-content = Cannot read the content setting: { $detail }
 
 ## Permit notes (`freemapper permits`, `run --permits`, ADR 0117). The ids `permits-hint-*`
