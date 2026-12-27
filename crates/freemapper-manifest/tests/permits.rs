@@ -118,6 +118,24 @@ fn a_native_crs_and_gaps_and_gml_are_read() {
 }
 
 #[test]
+fn a_source_with_feature_info_has_no_gml_and_no_native_crs() {
+    let table = |extra: &str| {
+        format!(
+            "{HEAD}feature_info = true\n{extra}layers = [{{ key = \"a\", type_name = \"a\", reading = \"object\", object = \"natural-monument\" }}]\n"
+        )
+    };
+    let manifest = parse(&with(&table("")), Path::new("sample")).unwrap();
+    assert!(manifest.permits[0].feature_info);
+    for extra in ["gml = true\n", "native_crs = 25832\n"] {
+        assert_eq!(
+            refused(&table(extra)),
+            [("manifest.unknown-key", "feature_info".to_string())],
+            "{extra}"
+        );
+    }
+}
+
+#[test]
 fn what_is_wrong_is_named_with_its_key() {
     let layer =
         |extra: &str| format!("{HEAD}layers = [{{ key = \"a\", type_name = \"x:a\", {extra} }}]\n");
