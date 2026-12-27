@@ -588,16 +588,17 @@ impl AhnClouds {
         sinks: &mut [Sink],
     ) -> Result<(), FetchError> {
         let octree_url = url(octree.dataset, "octree.bin");
-        for (from, to, members) in groups(&octree.nodes) {
-            let block = get_range_with_retries(
-                fetcher,
-                &octree_url,
-                ByteRange::From {
-                    start: from,
-                    len: to - from,
-                },
-            )?;
-            for node in &octree.nodes[members] {
+        let groups = groups(&octree.nodes);
+        let ranges: Vec<_> = groups
+            .iter()
+            .map(|(from, to, _)| ByteRange::From {
+                start: *from,
+                len: to - from,
+            })
+            .collect();
+        fetcher.get_ranges(&octree_url, &ranges, &mut |i, block| {
+            let (from, _, members) = &groups[i];
+            for node in &octree.nodes[members.clone()] {
                 let start = (node.offset - from) as usize;
                 let bytes = block
                     .get(start..start + node.size as usize)
@@ -623,8 +624,8 @@ impl AhnClouds {
                     }
                 }
             }
-        }
-        Ok(())
+            Ok(())
+        })
     }
 }
 

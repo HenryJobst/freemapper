@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-27
+
 ### Added
 
 - Switch `--open-sources-only` for `init`, `fetch` and `run`, through MCP `open_sources_only` (ADR 0292): freemapper leaves out the sources with a restriction on publication, so that the map can be passed on. In Sweden the buildings come from OpenStreetMap and the map has no orthophoto; in Flanders there are no point clouds. The choice is saved in `freemapper.toml`; `--open-sources-only false` takes it back. The Gamla Stan example is rebuilt with it and shows the sea again.
@@ -13,6 +15,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Netherlands: loading the laser point cloud took many minutes even for small maps. freemapper now reads eight parts at once and asks the redirecting server only once (ADR 0291). The tiles are the same.
 - OCAD output (#659): An area or line that reached beyond OCAD's drawing area (±2 m of paper around the origin) was missing from the `.ocd` altogether, including its part on the map. That left out the sea of the Gamla Stan sprint map. Areas (with their holes) and lines are now cut at the drawing area; a part that crosses the border loses its Bézier curves and becomes short segments.
 - Nightly service check and the outage notice on freemapper.de: German services that the checking machine abroad cannot reach counted as down. A failed connection no longer counts as an outage; `adapters probe` shows it as `unreachable`.
 - Netherlands: buildings were missing from the map, often most of them. The PDOK services send pages with fewer than 1000 objects although more follow, and freemapper stopped after the first. The monument points of the permit notes were affected too. To reload, call `run` again and replace the map with `--force`.
