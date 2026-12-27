@@ -24,6 +24,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - OpenStreetMap-Auszüge werden schneller gelesen: Nach dem ersten Durchgang liest freemapper nur noch die Blöcke, in denen die gesuchten Wege und ihre Punkte liegen. Das spart vor allem bei Ländern mit großen Auszügen (Niederlande, Norwegen) viel Zeit bei jeder Karte. Das Ergebnis ist dasselbe.
 - Die OCAD-Dateien einer Sprintkarte enthalten immer das Symbol der belaufbaren Fläche, auch die Kandidatendateien. Daran erkennt freemapper-core ab 0.55.1 eine Sprintkarte in 1:1000 und liest ihre Symbole in Normgröße statt mit einem Viertel davon.
 - Die Warnung zu einem Kartengebiet außerhalb der Bundesländer nennt Thüringen nicht mehr als nicht unterstützt.
+- Bekannt, noch nicht behoben (RUSTSEC-2026-0724): Unter Linux kann ein anderes lokales Programm dem Fenster von `freemapper gui` die Verbindung für Screenreader kappen. Die Reparatur in `zbus` 6.9 passt noch nicht zu den übrigen Abhängigkeiten.
 
 ## [0.38.0] - 2026-12-25
 
