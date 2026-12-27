@@ -136,6 +136,8 @@ fn convert(from: &Path, to: &Path) -> Result<(), String> {
 fn make(env: &mut AdapterEnv<'_>, url: &str, id: &str, path: &Path) -> Result<(), FetchError> {
     let dir = path.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(dir).map_err(|e| FetchError::Io(dir.to_path_buf(), e))?;
+    // The flights since 2024 come as COPC (LAZ), the older ones as LAS in a zip.
+    let zipped = url.ends_with(".zip");
     let zip = dir.join(format!("{id}.zip.part"));
     let las_file = dir.join(format!("{id}.las.part"));
     let laz = dir.join(format!("{id}.laz.part"));
@@ -143,10 +145,16 @@ fn make(env: &mut AdapterEnv<'_>, url: &str, id: &str, path: &Path) -> Result<()
         url: url.to_string(),
         message,
     };
+    let source = if zipped { &zip } else { &las_file };
     let result = env
         .fetcher
-        .download_to(url, &zip, MAX_ZIP_BYTES, env.progress)
-        .and_then(|()| unpack(&zip, &las_file, MAX_LAS_BYTES).map_err(corrupt))
+        .download_to(url, source, MAX_ZIP_BYTES, env.progress)
+        .and_then(|()| {
+            if !zipped {
+                return Ok(());
+            }
+            unpack(&zip, &las_file, MAX_LAS_BYTES).map_err(corrupt)
+        })
         .and_then(|()| {
             // The download is gone before the long step, which needs the room.
             let _ = std::fs::remove_file(&zip);
@@ -194,12 +202,20 @@ impl PointCloudBackend for SwisstopoClouds {
         let mut fetched = Vec::new();
         for item in &items {
             let id = item.id.as_str();
-            let Some(asset) = item
-                .assets
-                .iter()
-                .find(|(name, _)| name.ends_with(".las.zip"))
-                .map(|(_, asset)| asset)
-            else {
+            let Some(asset) = [".copc.laz", ".las.zip"].iter().find_map(|kind| {
+                item.assets
+                    .iter()
+                    .find(|(name, _)| name.ends_with(kind))
+                    .map(|(_, asset)| asset)
+            }) else {
+                (env.progress)(freemapper_adapter_api::note!(
+                    "warning-point-cloud-unavailable-skipped",
+                    tile = cell(item),
+                    reason = Arg::error(FetchError::CorruptArchive {
+                        url: format!("{STAC_API}/collections/{COLLECTION}/items/{id}"),
+                        message: "no laser file in a format freemapper reads".to_string(),
+                    })
+                ));
                 continue;
             };
             if !is_name(id) {
@@ -705,6 +721,82 @@ mod tests {
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
         assert_eq!(left, ["swisssurface3d_2023_2599-1198.laz"]);
+    }
+
+    /// An item whose only asset is `{id}_2056_5728.{kind}`.
+    fn item_of(id: &str, kind: &str, href: &str) -> String {
+        item(id, "2024-01-01T00:00:00Z", href).replace("las.zip\":", &format!("{kind}\":"))
+    }
+
+    /// The returns as the flights of 2024 have them: LAZ 1.4 of format 6.
+    fn copc_bytes(echoes: &[Echo]) -> Vec<u8> {
+        let scratch = tempfile::tempdir().unwrap();
+        let path = scratch.path().join("tile.laz");
+        let mut builder = las::Builder::from((1, 4));
+        builder.point_format = las::point::Format::new(6).unwrap();
+        builder.point_format.is_compressed = true;
+        let transform = |offset| las::Transform {
+            scale: 0.01,
+            offset,
+        };
+        builder.transforms = las::Vector {
+            x: transform(2_599_000.0),
+            y: transform(1_198_000.0),
+            z: transform(0.0),
+        };
+        let mut writer = las::Writer::from_path(&path, builder.into_header().unwrap()).unwrap();
+        for e in echoes {
+            writer
+                .write_point(las::Point {
+                    x: e.x,
+                    y: e.y,
+                    z: e.z,
+                    classification: las::point::Classification::new(e.class).unwrap(),
+                    return_number: e.number,
+                    number_of_returns: e.of,
+                    gps_time: Some(1.0),
+                    ..Default::default()
+                })
+                .unwrap();
+        }
+        writer.close().unwrap();
+        std::fs::read(&path).unwrap()
+    }
+
+    #[test]
+    fn a_tile_of_a_newer_flight_comes_as_a_copc_file() {
+        let scratch = tempfile::tempdir().unwrap();
+        let fetcher = MapFetcher::default();
+        let url = "https://data.geo.admin.ch/tile-2599-1198.copc.laz";
+        fetcher.insert_prefix(
+            &format!("{STAC_API}/search?collections={COLLECTION}"),
+            catalogue(&[item_of(ID, "copc.laz", url)]),
+        );
+        let mut returns = echoes();
+        returns[0].number = 7;
+        returns[0].of = 9;
+        fetcher.insert(url, copc_bytes(&returns));
+        let (result, notes) = fetch_with(&fetcher, FetchMode::Online, scratch.path(), &area());
+        let tiles = result.unwrap();
+        assert_eq!(tiles.len(), 1, "{notes:?}");
+        let (header, points) = read(&tiles[0].path);
+        assert_eq!((header.version().major, header.version().minor), (1, 4));
+        assert_eq!(points.len(), returns.len());
+        // Format 6 counts up to 15 returns: nothing is clamped.
+        assert_eq!(points[0].return_number, 7);
+    }
+
+    #[test]
+    fn a_tile_in_a_format_that_cannot_be_read_is_named_in_a_warning() {
+        let scratch = tempfile::tempdir().unwrap();
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            &format!("{STAC_API}/search?collections={COLLECTION}"),
+            catalogue(&[item_of(ID, "xyz.zip", URL)]),
+        );
+        let (result, notes) = fetch_with(&fetcher, FetchMode::Online, scratch.path(), &area());
+        assert!(result.unwrap().is_empty());
+        assert_eq!(notes, ["warning-point-cloud-unavailable-skipped"]);
     }
 
     #[test]

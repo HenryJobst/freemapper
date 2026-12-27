@@ -11,6 +11,7 @@ use chrono::NaiveDate;
 use freemapper_adapter_api::fetch::{download_with_retries, get_patiently};
 use freemapper_adapter_api::info::OsmExtractInfo;
 use freemapper_adapter_api::records::AdapterId;
+use rayon::iter::{ParallelBridge, ParallelIterator};
 
 use crate::adapters::{RegionAdapter, Registry, registry};
 use crate::area::GeoBox;
@@ -72,75 +73,91 @@ fn sorted_tags<'a>(tags: impl Iterator<Item = (&'a str, &'a str)>) -> Tags {
 /// the segment is longer than that.
 const WAYS_REACH_DEGREES: f64 = 0.1;
 
-/// The ways of the area: a wanted way with a node in `inside` (the nodes near the area), and every way of `members`, which
-/// can reach round the area without a node in it. A country holds millions of buildings; only
-/// those of the area are kept.
+/// Where a blob of an extract lies and what a later pass can find in it. The ways and the
+/// positions of their nodes are read from the few blobs that can hold them instead of the whole
+/// extract, which of a country takes minutes to unpack.
+struct BlobIndex {
+    offset: osmpbf::ByteOffset,
+    ways: bool,
+    /// The lowest and the highest node id.
+    node_ids: Option<(i64, i64)>,
+}
+
+/// What `map` finds in the blobs at `offsets`, read in parallel and in no order.
+fn read_blobs<T: Send>(
+    path: &Path,
+    offsets: Vec<osmpbf::ByteOffset>,
+    map: impl Fn(osmpbf::Element<'_>) -> Option<T> + Sync,
+) -> Result<Vec<T>, OsmError> {
+    let mut reader = osmpbf::BlobReader::seekable_from_path(path).map_err(in_file(path))?;
+    offsets
+        .into_iter()
+        .map(move |offset| reader.blob_from_offset(offset))
+        .par_bridge()
+        .map(|blob| match blob?.decode()? {
+            osmpbf::BlobDecode::OsmData(block) => {
+                Ok(block.elements().filter_map(&map).collect::<Vec<T>>())
+            }
+            _ => Ok(Vec::new()),
+        })
+        .try_reduce(Vec::new, |mut all, more| {
+            all.extend(more);
+            Ok(all)
+        })
+        .map_err(|e: osmpbf::Error| in_file(path)(e))
+}
+
+/// The ways of the area: a wanted way with a node in `inside` (the nodes near the area), and every
+/// way of `members`, which can reach round the area without a node in it. A country holds millions
+/// of buildings; only those of the area are kept.
 fn read_ways(
     path: &Path,
+    blobs: &[BlobIndex],
     members: &std::collections::HashSet<i64>,
     inside: &std::collections::HashSet<i64>,
     wanted: TagFilter<'_>,
 ) -> Result<Vec<(i64, Tags, Vec<i64>)>, OsmError> {
-    use osmpbf::Element;
-    osmpbf::ElementReader::from_path(path)
-        .map_err(in_file(path))?
-        .par_map_reduce(
-            |element| match element {
-                Element::Way(w) => {
-                    let tags = sorted_tags(w.tags());
-                    let refs: Vec<i64> = w.refs().collect();
-                    let of_area = !tags.is_empty()
-                        && wanted(&tags)
-                        && refs.iter().any(|r| inside.contains(r));
-                    if of_area || members.contains(&w.id()) {
-                        vec![(w.id(), tags, refs)]
-                    } else {
-                        Vec::new()
-                    }
-                }
-                _ => Vec::new(),
-            },
-            Vec::new,
-            |mut all, more| {
-                all.extend(more);
-                all
-            },
-        )
-        .map_err(in_file(path))
+    let offsets = blobs.iter().filter(|b| b.ways).map(|b| b.offset).collect();
+    read_blobs(path, offsets, |element| {
+        let osmpbf::Element::Way(w) = element else {
+            return None;
+        };
+        let member = members.contains(&w.id());
+        // Most ways lie far off: nothing is copied from them.
+        if !member && !w.refs().any(|r| inside.contains(&r)) {
+            return None;
+        }
+        let tags = sorted_tags(w.tags());
+        (member || (!tags.is_empty() && wanted(&tags))).then(|| (w.id(), tags, w.refs().collect()))
+    })
 }
 
 /// The positions of the nodes of `ways`, also those outside the area.
 fn read_coords(
     path: &Path,
+    blobs: &[BlobIndex],
     ways: &[(i64, Tags, Vec<i64>)],
 ) -> Result<std::collections::HashMap<i64, LatLon>, OsmError> {
     use osmpbf::Element;
-    let needed: std::collections::HashSet<i64> = ways
+    let needed: std::collections::BTreeSet<i64> = ways
         .iter()
         .flat_map(|(_, _, refs)| refs.iter().copied())
         .collect();
-    let at = |id: i64, lat: f64, lon: f64| {
-        if needed.contains(&id) {
-            vec![(id, LatLon { lat, lon })]
-        } else {
-            Vec::new()
-        }
-    };
-    let found = osmpbf::ElementReader::from_path(path)
-        .map_err(in_file(path))?
-        .par_map_reduce(
-            |element| match element {
-                Element::Node(n) => at(n.id(), n.lat(), n.lon()),
-                Element::DenseNode(n) => at(n.id(), n.lat(), n.lon()),
-                _ => Vec::new(),
-            },
-            Vec::new,
-            |mut all, more| {
-                all.extend(more);
-                all
-            },
-        )
-        .map_err(in_file(path))?;
+    let offsets = blobs
+        .iter()
+        .filter(|b| {
+            b.node_ids
+                .is_some_and(|(low, high)| needed.range(low..=high).next().is_some())
+        })
+        .map(|b| b.offset)
+        .collect();
+    let at =
+        |id: i64, lat: f64, lon: f64| needed.contains(&id).then_some((id, LatLon { lat, lon }));
+    let found = read_blobs(path, offsets, |element| match element {
+        Element::Node(n) => at(n.id(), n.lat(), n.lon()),
+        Element::DenseNode(n) => at(n.id(), n.lat(), n.lon()),
+        _ => None,
+    })?;
     Ok(found.into_iter().collect())
 }
 
@@ -155,7 +172,7 @@ fn ways_reach(area: &GeoBox) -> GeoBox {
 }
 
 /// What the first read keeps of a node: the node itself when it is wanted, and its id when it
-/// lies inside `reach`.
+/// lies inside `reach`, which holds the area.
 fn scanned_node<'a>(
     id: i64,
     lat: f64,
@@ -164,17 +181,15 @@ fn scanned_node<'a>(
     wanted_node: &dyn Fn(i64, f64, f64, Tags) -> Option<(i64, OsmFeature)>,
     reach: &GeoBox,
 ) -> (Vec<(i64, OsmFeature)>, Vec<Relation>, Vec<i64>) {
-    let inside = if reach.contains(LatLon { lat, lon }) {
-        vec![id]
-    } else {
-        Vec::new()
-    };
+    if !reach.contains(LatLon { lat, lon }) {
+        return Default::default();
+    }
     (
         wanted_node(id, lat, lon, sorted_tags(tags))
             .into_iter()
             .collect(),
         Vec::new(),
-        inside,
+        vec![id],
     )
 }
 
@@ -245,28 +260,63 @@ pub(crate) fn read_extract_with_way_nodes(
         })
     };
     let reach = ways_reach(area);
-    let (mut nodes, mut relations, inside) = osmpbf::ElementReader::from_path(path)
+    let scanned = |element: Element<'_>| match element {
+        Element::Node(n) => scanned_node(n.id(), n.lat(), n.lon(), n.tags(), &node, &reach),
+        Element::DenseNode(n) => scanned_node(n.id(), n.lat(), n.lon(), n.tags(), &node, &reach),
+        Element::Relation(r) => (Vec::new(), relation(&r).into_iter().collect(), Vec::new()),
+        Element::Way(_) => Default::default(),
+    };
+    type Scan = (
+        Vec<(i64, OsmFeature)>,
+        Vec<Relation>,
+        Vec<i64>,
+        Vec<BlobIndex>,
+    );
+    fn join(mut all: Scan, more: Scan) -> Scan {
+        all.0.extend(more.0);
+        all.1.extend(more.1);
+        all.2.extend(more.2);
+        all.3.extend(more.3);
+        all
+    }
+    let (mut nodes, mut relations, inside, blobs) = osmpbf::BlobReader::seekable_from_path(path)
         .map_err(in_file(path))?
-        .par_map_reduce(
-            |element| match element {
-                Element::Node(n) => scanned_node(n.id(), n.lat(), n.lon(), n.tags(), &node, &reach),
-                Element::DenseNode(n) => {
-                    scanned_node(n.id(), n.lat(), n.lon(), n.tags(), &node, &reach)
+        .par_bridge()
+        .map(|blob| {
+            let blob = blob?;
+            let mut scan = Scan::default();
+            if let osmpbf::BlobDecode::OsmData(block) = blob.decode()? {
+                let mut ways = false;
+                let mut node_ids: Option<(i64, i64)> = None;
+                for element in block.elements() {
+                    let node_id = match &element {
+                        Element::Node(n) => Some(n.id()),
+                        Element::DenseNode(n) => Some(n.id()),
+                        Element::Way(_) => {
+                            ways = true;
+                            None
+                        }
+                        Element::Relation(_) => None,
+                    };
+                    if let Some(id) = node_id {
+                        let (low, high) = node_ids.unwrap_or((id, id));
+                        node_ids = Some((low.min(id), high.max(id)));
+                    }
+                    let (more_nodes, more_relations, more_inside) = scanned(element);
+                    scan.0.extend(more_nodes);
+                    scan.1.extend(more_relations);
+                    scan.2.extend(more_inside);
                 }
-                Element::Relation(r) => {
-                    (Vec::new(), relation(&r).into_iter().collect(), Vec::new())
-                }
-                Element::Way(_) => (Vec::new(), Vec::new(), Vec::new()),
-            },
-            || (Vec::new(), Vec::new(), Vec::new()),
-            |(mut nodes, mut relations, mut inside), (more_nodes, more_relations, more_inside)| {
-                nodes.extend(more_nodes);
-                relations.extend(more_relations);
-                inside.extend(more_inside);
-                (nodes, relations, inside)
-            },
-        )
-        .map_err(in_file(path))?;
+                scan.3.extend(blob.offset().map(|offset| BlobIndex {
+                    offset,
+                    ways,
+                    node_ids,
+                }));
+            }
+            Ok(scan)
+        })
+        .try_reduce(Scan::default, |a, b| Ok(join(a, b)))
+        .map_err(|e: osmpbf::Error| in_file(path)(e))?;
     nodes.sort_by_key(|(id, _)| *id);
     relations.sort_by_key(|r| r.id);
 
@@ -275,8 +325,8 @@ pub(crate) fn read_extract_with_way_nodes(
         .flat_map(|r| r.members.iter().map(|(way, _)| *way))
         .collect();
     let inside: std::collections::HashSet<i64> = inside.into_iter().collect();
-    let mut ways = read_ways(path, &members, &inside, wanted)?;
-    let coords = read_coords(path, &ways)?;
+    let mut ways = read_ways(path, &blobs, &members, &inside, wanted)?;
+    let coords = read_coords(path, &blobs, &ways)?;
     ways.sort_by_key(|(id, _, _)| *id);
 
     // Relations first: which outer ways they draw already.
@@ -1006,6 +1056,19 @@ mod tests {
     }
 
     /// The ways of the fixture with their tags and nodes.
+    /// Every blob of the fixture, as if each could hold anything.
+    fn fixture_blobs() -> Vec<BlobIndex> {
+        osmpbf::BlobReader::seekable_from_path(FIXTURE_PBF)
+            .unwrap()
+            .filter_map(|blob| blob.unwrap().offset())
+            .map(|offset| BlobIndex {
+                offset,
+                ways: true,
+                node_ids: Some((i64::MIN, i64::MAX)),
+            })
+            .collect()
+    }
+
     fn fixture_ways() -> Vec<(i64, Tags, Vec<i64>)> {
         let mut ways = Vec::new();
         osmpbf::ElementReader::from_path(FIXTURE_PBF)
@@ -1030,12 +1093,12 @@ mod tests {
         let none = std::collections::HashSet::new();
         let path = Path::new(FIXTURE_PBF);
         assert!(
-            read_ways(path, &none, &none, &everything)
+            read_ways(path, &fixture_blobs(), &none, &none, &everything)
                 .unwrap()
                 .is_empty()
         );
         let inside = std::collections::HashSet::from([refs[0]]);
-        let read = read_ways(path, &none, &inside, &everything).unwrap();
+        let read = read_ways(path, &fixture_blobs(), &none, &inside, &everything).unwrap();
         assert!(read.iter().any(|(read_id, _, _)| read_id == id));
         assert!(read.iter().all(|(_, _, r)| r.contains(&refs[0])));
         assert!(read.len() < ways.len());
@@ -1048,14 +1111,21 @@ mod tests {
         let (id, _, _) = ways[0].clone();
         let none = std::collections::HashSet::new();
         let members = std::collections::HashSet::from([id]);
-        let read = read_ways(Path::new(FIXTURE_PBF), &members, &none, &nothing).unwrap();
+        let read = read_ways(
+            Path::new(FIXTURE_PBF),
+            &fixture_blobs(),
+            &members,
+            &none,
+            &nothing,
+        )
+        .unwrap();
         assert_eq!(read.iter().map(|(i, _, _)| *i).collect::<Vec<_>>(), [id]);
     }
 
     #[test]
     fn the_positions_of_the_nodes_of_the_ways_are_read_and_no_others() {
         let ways: Vec<_> = fixture_ways().into_iter().take(1).collect();
-        let coords = read_coords(Path::new(FIXTURE_PBF), &ways).unwrap();
+        let coords = read_coords(Path::new(FIXTURE_PBF), &fixture_blobs(), &ways).unwrap();
         let wanted: std::collections::HashSet<i64> = ways[0].2.iter().copied().collect();
         assert_eq!(
             coords
@@ -1064,7 +1134,11 @@ mod tests {
                 .collect::<std::collections::HashSet<_>>(),
             wanted
         );
-        assert!(read_coords(Path::new(FIXTURE_PBF), &[]).unwrap().is_empty());
+        assert!(
+            read_coords(Path::new(FIXTURE_PBF), &fixture_blobs(), &[])
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -2475,5 +2549,42 @@ mod tests {
             .map(|f| f.id)
             .collect();
         assert_eq!(ids, ["way/10"]);
+    }
+
+    /// The later passes read only the blobs that can hold what they look for: a way and its
+    /// nodes spread over several blobs still come out whole, also the node far outside the area.
+    #[test]
+    fn a_way_over_several_blobs_keeps_every_node() {
+        use crate::fetch::test_support::osm_pbf_with;
+
+        let mut pbf = osm_pbf_with(&[(1, 52.5, 13.3, &[])], &[], &[]);
+        pbf.extend(osm_pbf_with(&[(50, 10.0, 10.0, &[])], &[], &[]));
+        pbf.extend(osm_pbf_with(&[(900, 0.0, 0.0, &[])], &[], &[]));
+        pbf.extend(osm_pbf_with(
+            &[],
+            &[(10, &[1, 900], &[("highway", "path")])],
+            &[],
+        ));
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("blobs.osm.pbf");
+        std::fs::write(&path, pbf).unwrap();
+        let area = GeoBox {
+            min_lat: 52.0,
+            min_lon: 13.0,
+            max_lat: 53.0,
+            max_lon: 14.0,
+        };
+        let features = read_extract(&path, &area, &|_| true).unwrap();
+        assert_eq!(features.len(), 1);
+        assert_eq!(
+            features[0].geometry,
+            OsmGeometry::Line(vec![
+                LatLon {
+                    lat: 52.5,
+                    lon: 13.3
+                },
+                LatLon { lat: 0.0, lon: 0.0 },
+            ])
+        );
     }
 }

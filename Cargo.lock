@@ -1509,6 +1509,7 @@ dependencies = [
  "osmpbf",
  "pdf-writer",
  "quick-xml 0.42.0",
+ "rayon",
  "serde",
  "serde_json",
  "sha2",

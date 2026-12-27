@@ -40,6 +40,9 @@ pub enum Status {
     Slow,
     /// The service sent the request somewhere the adapter does not name.
     Moved,
+    /// No connection from where the probe runs. Agencies block data centres abroad, so this says
+    /// nothing about the service and counts as no outage.
+    Unreachable,
     Error,
 }
 
@@ -49,6 +52,7 @@ impl Status {
             Self::Ok => "ok",
             Self::Slow => "slow",
             Self::Moved => "moved",
+            Self::Unreachable => "unreachable",
             Self::Error => "error",
         }
     }
@@ -324,6 +328,9 @@ fn outcome(target: &Target, answer: Result<(), FetchError>, took: Duration) -> O
         }
         Err(FetchError::NotFound(_)) => (Status::Error, Some("404 not found".to_string())),
         // The bare message: the probe asks once, so the text about repeated asking does not fit.
+        Err(FetchError::Http { message, .. }) if no_connection(&message) => {
+            (Status::Unreachable, Some(message))
+        }
         Err(FetchError::Http { message, .. }) => (Status::Error, Some(message)),
         Err(error) => (Status::Error, Some(error.to_string())),
     };
@@ -335,6 +342,11 @@ fn outcome(target: &Target, answer: Result<(), FetchError>, took: Duration) -> O
         detail,
         millis: took.as_millis() as u64,
     }
+}
+
+/// The messages of the HTTP client for a connection that never came about.
+fn no_connection(message: &str) -> bool {
+    message.contains("timeout: connect") || message.contains("Network is unreachable")
 }
 
 fn host_of(url: &str) -> String {
@@ -842,5 +854,30 @@ url = "https://a.example.org/las"
                 "https://wfs.example.org/service".to_string()
             )]
         );
+    }
+
+    #[test]
+    fn a_connection_that_never_came_about_is_not_an_error_of_the_service() {
+        let target = Target {
+            url: "https://a.example.org/x".into(),
+            adapters: vec!["demo".into()],
+            places: vec![],
+        };
+        for (message, expected) in [
+            ("timeout: connect", Status::Unreachable),
+            (
+                "io: Network is unreachable (os error 101)",
+                Status::Unreachable,
+            ),
+            ("http status: 503", Status::Error),
+            ("timeout: global", Status::Error),
+        ] {
+            let error = FetchError::Http {
+                url: target.url.clone(),
+                message: message.into(),
+            };
+            let got = outcome(&target, Err(error), Duration::from_secs(1));
+            assert_eq!(got.status, expected, "{message}");
+        }
     }
 }
