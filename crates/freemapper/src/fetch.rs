@@ -58,6 +58,9 @@ pub(crate) use freemapper_adapter_api::cache::STALE_PART_AGE;
 /// five times as fast as one; sixteen were no faster (ADR 0291).
 const PARALLEL_RANGES: usize = 8;
 
+/// The idle connections an agent keeps over all hosts.
+const MAX_IDLE_CONNECTIONS: usize = 20;
+
 /// The most bytes of the body of a redirect that are read; a longer one costs the connection.
 const MAX_REDIRECT_BODY: u64 = 64 << 10;
 
@@ -716,7 +719,7 @@ impl HttpFetcher {
                 // So that each of the parallel range reads keeps its connection, on the host
                 // and on the one it redirects to.
                 .max_idle_connections_per_host(PARALLEL_RANGES)
-                .max_idle_connections(2 * PARALLEL_RANGES + 4);
+                .max_idle_connections(MAX_IDLE_CONNECTIONS);
             let config = match trust {
                 None if by_hand => config.max_redirects(0),
                 None => config,
@@ -3675,6 +3678,34 @@ mod tests {
             .unwrap_err();
         assert!(matches!(err, FetchError::Cancelled), "{err}");
         assert_eq!(taken.get(), 2);
+    }
+
+    #[test]
+    fn the_wrappers_of_a_bound_fetcher_pass_a_read_of_ranges_on() {
+        let (url, most) = ranged();
+        let ranges: Vec<_> = (0..4).map(|i| ten_bytes_from(i * 10)).collect();
+        let base = url.trim_end_matches("/octree.bin");
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let http = HttpFetcher::stubbed(policy.clone(), base);
+        let cancel = CancelCheck {
+            inner: &http,
+            cancelled: &|| false,
+        };
+        let adapter = freemapper_adapter_api::policy::PolicyFetcher::new(&cancel, &policy);
+        let mut got = Vec::new();
+        adapter
+            .get_ranges(
+                "https://geo.example.org/octree.bin",
+                &ranges,
+                &mut |_, bytes| {
+                    got.push(bytes[0]);
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(got, [0, 10, 20, 30]);
+        // Read at once, so the call reached the fetcher that does that.
+        assert!(most.load(std::sync::atomic::Ordering::SeqCst) > 1);
     }
 
     #[test]
