@@ -35,7 +35,8 @@ use freemapper::places::{find_places, lookup_url, place_area};
 use freemapper::project::{
     MapKind, PaperFrame, ProjectFile, Sport, SportScale, check_contour_interval, check_face_slope,
     check_paper_frames, check_steep_slope, init_project_for_sport, map_path, set_contour_interval,
-    set_face_slope, set_map_area_with_content, set_paper_frames, set_steep_slope,
+    set_face_slope, set_map_area_with_content, set_open_sources_only, set_paper_frames,
+    set_steep_slope,
 };
 pub use freemapper_web::open_browser;
 use freemapper_web::{LocalServer, ServeOptions, embedded};
@@ -564,6 +565,7 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
             "steep_slope_deg": project.steep_slope_deg,
             "face_slope_deg": project.face_slope_deg,
             "paper_frames": project.paper_frames,
+            "open_sources_only": project.open_sources_only,
         }),
         None => json!({
             "exists": false,
@@ -583,6 +585,7 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
             "steep_slope_deg": null,
             "face_slope_deg": null,
             "paper_frames": [],
+            "open_sources_only": false,
         }),
     };
     answer["version"] = json!(program_version());
@@ -760,14 +763,19 @@ async fn preview(
         let area = area_of(&body, &lang)?;
         // An existing project keeps its buffer; a new one gets the buffer of the kind chosen
         // on the page.
-        let buffer_m = match saved_project(&state, &lang)? {
+        let saved = saved_project(&state, &lang)?;
+        // The box of the page, saved or not; a request without it takes the saved setting.
+        let open_sources = body["open_sources_only"]
+            .as_bool()
+            .unwrap_or_else(|| saved.as_ref().is_some_and(|p| p.open_sources_only));
+        let buffer_m = match saved {
             Some(project) => project.buffer_m,
             None => match body["kind"].as_str() {
                 Some(kind) => parse_kind(kind, &lang)?.default_buffer_m(),
                 None => state.defaults.kind.default_buffer_m(),
             },
         };
-        let preview = preview_area(&area, buffer_m, &state.cache, today);
+        let preview = preview_area(&area, buffer_m, &state.cache, today, open_sources);
         Ok(preview_json(&preview, &state.cache, &state.dir, &lang))
     })
     .await;
@@ -920,6 +928,8 @@ async fn save(
                 Some(Some(slope))
             }
         };
+        // `open_sources_only`: absent keeps the setting.
+        let open_sources = body.get("open_sources_only").and_then(Value::as_bool);
         let area = area_of(&body, &lang)?;
         let mut zone_changed = false;
         let mut provider_changed = false;
@@ -988,6 +998,9 @@ async fn save(
         }
         if let Some(slope) = face {
             set_face_slope(dir, slope).map_err(|e| message(&e, &lang))?;
+        }
+        if let Some(only) = open_sources {
+            set_open_sources_only(dir, only).map_err(|e| message(&e, &lang))?;
         }
         if let Some(frames) = &frames {
             set_paper_frames(dir, frames).map_err(|e| message(&e, &lang))?;

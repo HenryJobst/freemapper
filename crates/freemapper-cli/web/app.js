@@ -233,6 +233,8 @@ let contourInterval = null;
 let steepSlope = null;
 /** The face slope chosen on the page in degrees; `null` is the default (70°). */
 let faceSlope = null;
+/** Whether the box "Only open sources" is ticked. */
+let openSourcesOnly = false;
 // True while a run goes on: the area, the settings and "Save" are locked.
 let busy = false;
 // The area and source as last saved or loaded; a different one needs a save before a run.
@@ -242,7 +244,7 @@ let savedSignature = null;
 let conflict = false;
 
 function signature() {
-  return JSON.stringify({ area, sourceId, content: contentKey(content), contour: contourInterval, steep: steepSlope, face: faceSlope });
+  return JSON.stringify({ area, sourceId, content: contentKey(content), contour: contourInterval, steep: steepSlope, face: faceSlope, open: openSourcesOnly });
 }
 
 /** The signature of the area that `project` holds, as `signature()` gives it once shown. */
@@ -255,6 +257,7 @@ function savedSignatureOf(project) {
     contour: project ? (project.contour_interval_m ?? null) : null,
     steep: project ? (project.steep_slope_deg ?? null) : null,
     face: project ? (project.face_slope_deg ?? null) : null,
+    open: Boolean(project && project.open_sources_only),
   });
 }
 
@@ -282,6 +285,7 @@ function updateControls() {
   $("contour").disabled = busy;
   $("steep").disabled = busy;
   $("face").disabled = busy;
+  $("open-sources").disabled = busy;
   $("paper-keep").disabled = busy || !$("paper-format").value;
   for (const button of $("paper-frames").querySelectorAll("button")) button.disabled = busy;
   for (const control of $("content-section").querySelectorAll("input, select")) {
@@ -343,7 +347,7 @@ async function updatePreview() {
   $("save").disabled = true;
   notifyRun();
   try {
-    const body = { area, source_id: sourceId };
+    const body = { area, source_id: sourceId, open_sources_only: openSourcesOnly };
     if (project && !project.exists) body.kind = $("kind").value;
     const answer = await api("api/preview", body);
     if (request !== previewRequest) return;
@@ -939,6 +943,13 @@ $("contour").addEventListener("change", () => {
   notifyRun();
 });
 
+$("open-sources").addEventListener("change", () => {
+  openSourcesOnly = $("open-sources").checked;
+  // The download estimate depends on it.
+  updatePreview();
+  notifyRun();
+});
+
 // The steep slopes offered on the page (ADR 0198); a stored other one stays selectable.
 const STEEP_SLOPES = [45, 55, 65];
 
@@ -1056,6 +1067,7 @@ async function saveArea(explicit = false, framesOnly = false) {
       if (contourInterval !== (project.contour_interval_m ?? null)) body.contour_interval_m = contourInterval;
       if (steepSlope !== (project.steep_slope_deg ?? null)) body.steep_slope_deg = steepSlope;
       if (faceSlope !== (project.face_slope_deg ?? null)) body.face_slope_deg = faceSlope;
+      if (openSourcesOnly !== Boolean(project.open_sources_only)) body.open_sources_only = openSourcesOnly;
       if (!project.exists) {
         body.kind = $("kind").value;
         body.sport = $("sport").value;
@@ -1079,6 +1091,7 @@ async function saveArea(explicit = false, framesOnly = false) {
       project.contour_interval_m = contourInterval;
       project.steep_slope_deg = steepSlope;
       project.face_slope_deg = faceSlope;
+      project.open_sources_only = openSourcesOnly;
     }
     setMessage(
       t(
@@ -1168,6 +1181,8 @@ function showSettings() {
   fillContours(project.contour_interval_m ?? null);
   fillSteepSlopes(project.steep_slope_deg ?? null);
   fillFaceSlopes(project.face_slope_deg ?? null);
+  openSourcesOnly = Boolean(project.open_sources_only);
+  $("open-sources").checked = openSourcesOnly;
   updateControls();
   $("settings-fixed").hidden = !project.exists;
 }

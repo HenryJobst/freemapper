@@ -81,8 +81,11 @@ pub fn estimate_download(
         cache,
         today,
         alkis_cached,
-        crate::project::wants_point_clouds(&project, &bbox),
+        project.wants_vegetation(),
     );
+    if project.open_sources_only {
+        leave_out_restricted(&mut estimate, &bbox);
+    }
     crate::project::mark_stored(&mut estimate, dir, &project, &map_bbox);
     Ok(estimate)
 }
@@ -242,6 +245,33 @@ pub(crate) fn estimate_area(
     }
 }
 
+/// Takes out of `estimate` what a project of open sources only does not download in the region
+/// of `bbox` (ADR 0292).
+pub(crate) fn leave_out_restricted(estimate: &mut DownloadEstimate, bbox: &BoundingBox) {
+    let Some(adapter) = raster_region_in(registry(), bbox) else {
+        return;
+    };
+    estimate.items.retain(|item| match item.part {
+        Part::Orthophoto => !adapter.orthophoto_restricted(),
+        Part::PointCloud => !adapter.point_cloud_restricted(),
+        _ => true,
+    });
+    // The land use still comes from the register, the buildings from the OSM extract.
+    if adapter.buildings_restricted() {
+        let name = crate::project::cadastre_name(bbox);
+        let both = format!("{name} buildings and land use");
+        for item in estimate.items.iter_mut().filter(|item| item.what == both) {
+            item.what = format!("{name} land use");
+        }
+    }
+    estimate.total_megabytes = estimate
+        .items
+        .iter()
+        .filter(|i| !i.cached)
+        .map(|i| i.megabytes)
+        .sum();
+}
+
 /// A data tile (LGB 1 km, GeoSN 2 km) as drawn on a web map: corners south-west, south-east,
 /// north-east, north-west.
 #[derive(Debug, Clone, PartialEq)]
@@ -266,7 +296,14 @@ pub struct AreaPreview {
 }
 
 /// The preview of `area` with `buffer_m` around it; ALKIS data counts as not downloaded yet.
-pub fn preview_area(area: &MapArea, buffer_m: f64, cache: &Cache, today: NaiveDate) -> AreaPreview {
+/// `open_sources_only`: the estimate leaves out the restricted sources (ADR 0292).
+pub fn preview_area(
+    area: &MapArea,
+    buffer_m: f64,
+    cache: &Cache,
+    today: NaiveDate,
+    open_sources_only: bool,
+) -> AreaPreview {
     let bbox = area.projected_bbox().buffered(buffer_m);
     // The size counts in the map's CRS, where the templates are built.
     let map_bbox = area.projected_bbox_in(map_crs(&bbox)).buffered(buffer_m);
@@ -303,7 +340,11 @@ pub fn preview_area(area: &MapArea, buffer_m: f64, cache: &Cache, today: NaiveDa
             in_place: Vec::new(),
         }
     } else {
-        estimate_area(&bbox, &map_bbox, cache, today, false, true)
+        let mut estimate = estimate_area(&bbox, &map_bbox, cache, today, false, true);
+        if open_sources_only {
+            leave_out_restricted(&mut estimate, &bbox);
+        }
+        estimate
     };
     AreaPreview {
         tiles: outlines,
@@ -582,12 +623,38 @@ mod tests {
         .unwrap()
     }
 
+    /// ADR 0292: what a project of open sources only does not download is not estimated.
+    #[test]
+    fn an_estimate_of_open_sources_leaves_out_the_restricted_downloads() {
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        let of = |area: &crate::area::MapArea, only: bool| {
+            preview_area(area, 20.0, &cache, today(), only).estimate
+        };
+        let stockholm = square(18.070, 59.323, 0.002);
+        let what = |estimate: &DownloadEstimate| -> Vec<String> {
+            estimate.items.iter().map(|i| i.what.clone()).collect()
+        };
+        let (all, open) = (of(&stockholm, false), of(&stockholm, true));
+        assert!(what(&all).contains(&"Lantmäteriet orthophoto".to_string()));
+        assert!(what(&all).contains(&"Lantmäteriet buildings and land use".to_string()));
+        assert!(!what(&open).contains(&"Lantmäteriet orthophoto".to_string()));
+        assert!(what(&open).contains(&"Lantmäteriet land use".to_string()));
+        assert_eq!(open.items.len(), all.items.len() - 1);
+        let sum: f64 = open.items.iter().map(|i| i.megabytes).sum();
+        assert!((open.total_megabytes - sum).abs() < 1e-9, "{open:?}");
+        assert!(open.total_megabytes < all.total_megabytes);
+        // A region without such a source is estimated alike.
+        let dresden = square(13.818, 51.043, 0.002);
+        assert_eq!(of(&dresden, true), of(&dresden, false));
+    }
+
     #[test]
     fn saxony_estimate() {
         let cache_dir = tempfile::tempdir().unwrap();
         let cache = Cache::new(cache_dir.path().to_path_buf());
         let dresden = square(13.818, 51.043, 0.002);
-        let preview = preview_area(&dresden, 20.0, &cache, today());
+        let preview = preview_area(&dresden, 20.0, &cache, today(), false);
         let what: Vec<&str> = preview
             .estimate
             .items
@@ -636,7 +703,7 @@ mod tests {
         let cache = Cache::new(cache_dir.path().to_path_buf());
         // The Latina, Halle.
         let halle = square(11.9716, 51.4783, 0.002);
-        let preview = preview_area(&halle, 20.0, &cache, today());
+        let preview = preview_area(&halle, 20.0, &cache, today(), false);
         assert!(!preview.outside_coverage);
         let what: Vec<&str> = preview
             .estimate
@@ -681,7 +748,7 @@ mod tests {
         ))
         .unwrap();
         assert!(area.projected_bbox().buffered(20.0).width() <= crate::project::MAX_AREA_SIDE_M);
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         assert!(
             preview.too_large,
             "{} × {}",
@@ -696,7 +763,7 @@ mod tests {
         let cache_dir = tempfile::tempdir().unwrap();
         let cache = Cache::new(cache_dir.path().to_path_buf());
         let eppendorf = square(9.9820, 53.5880, 0.002);
-        let preview = preview_area(&eppendorf, 20.0, &cache, today());
+        let preview = preview_area(&eppendorf, 20.0, &cache, today(), false);
         let what: Vec<&str> = preview
             .estimate
             .items
@@ -723,7 +790,7 @@ mod tests {
         })
         .unwrap();
         let area = square(p.lon, p.lat, 0.002);
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         let items = &preview.estimate.items;
         let find = |what: &str| {
             items
@@ -769,7 +836,7 @@ mod tests {
         assert!(tiles.len() >= 2, "{tiles:?}");
         let n = tiles.len() as f64;
         let item = |what: &str, cache: &Cache| {
-            let preview = preview_area(&area, 20.0, cache, today());
+            let preview = preview_area(&area, 20.0, cache, today(), false);
             preview
                 .estimate
                 .items
@@ -816,7 +883,7 @@ mod tests {
         let cache = Cache::new(cache_dir.path().to_path_buf());
         // Hildegard-von-Bingen-Gymnasium, Köln: inside the tile 354/5642.
         let area = utm32_area(354_600.0, 5_642_550.0);
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         let items = &preview.estimate.items;
         let bbox = area.projected_bbox().buffered(20.0);
         let km2 = bbox.width() * bbox.height() / 1e6;
@@ -858,7 +925,7 @@ mod tests {
             .unwrap();
         let area = utm32_area(c.easting, c.northing);
         assert!(area.projected_bbox().min_e < 0.0);
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         assert!(
             !preview.too_large && !preview.outside_coverage,
             "{preview:?}"
@@ -885,7 +952,7 @@ mod tests {
         })
         .unwrap();
         let area = square(p.lon - 0.006, p.lat - 0.004, 0.012);
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         let items = &preview.estimate.items;
         for (label, megabytes) in [("Köln", 225.2), ("Düsseldorf", 217.2)] {
             let what =
@@ -913,7 +980,7 @@ mod tests {
         // Two tiles side by side: the tile border 355 km east lies inside the area.
         let area = utm32_area(354_900.0, 5_642_400.0);
         let item = |what: &str, cache: &Cache| {
-            let preview = preview_area(&area, 20.0, cache, today());
+            let preview = preview_area(&area, 20.0, cache, today(), false);
             find_item(&preview.estimate.items, what).clone()
         };
         let before = item("terrain model (Geobasis NRW DGM1)", &cache);
@@ -996,7 +1063,7 @@ mod tests {
         for (name, _) in &names {
             std::fs::write(dir.join(format!("dgm1/{name}.missing")), b"").unwrap();
         }
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         let item = find_item(&preview.estimate.items, "terrain model (Geobasis NRW DGM1)");
         assert!(item.megabytes == 0.0 && item.cached, "{item:?}");
     }
@@ -1026,7 +1093,7 @@ mod tests {
         let area = utm32_area(400_300.0, 5_579_500.0);
         assert!(area.projected_bbox().max_e < 0.0);
         let item = |cache: &Cache| {
-            let preview = preview_area(&area, 20.0, cache, today());
+            let preview = preview_area(&area, 20.0, cache, today(), false);
             assert!(
                 !preview.too_large && !preview.outside_coverage,
                 "{preview:?}"
@@ -1149,7 +1216,7 @@ mod tests {
             .buffered(20.0);
         let area_tiles = tiles_covering(&map_bbox);
         let dgm1 = |cache: &Cache| {
-            let preview = preview_area(&area, 20.0, cache, today());
+            let preview = preview_area(&area, 20.0, cache, today(), false);
             find_item(&preview.estimate.items, "terrain model (LVermGeo RP DGM1)").clone()
         };
         // Before a run: the tiles that touch the state.
@@ -1200,7 +1267,7 @@ mod tests {
             .filter(|t| tile_touches(**t, regions::HAMBURG))
             .count();
         assert!(touching < all.len());
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         let find = |what: &str| {
             preview
                 .estimate
@@ -1243,7 +1310,7 @@ mod tests {
             .filter(|t| crate::sources::region::tile_touches(**t, regions::SCHLESWIG_HOLSTEIN))
             .count();
         assert!(touching < all.len());
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         let find = |prefix: &str| {
             preview
                 .estimate
@@ -1276,7 +1343,7 @@ mod tests {
         std::fs::create_dir_all(root.join("dgm1")).unwrap();
         let list = include_str!("../../../tests/fixtures/schleswig-holstein-overview-dgm1.json");
         let dgm1 = || {
-            preview_area(&area, 20.0, &cache, today())
+            preview_area(&area, 20.0, &cache, today(), false)
                 .estimate
                 .items
                 .into_iter()
@@ -1315,7 +1382,7 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(50));
         };
         let dgm1 = || {
-            preview_area(&area, 20.0, &cache, today())
+            preview_area(&area, 20.0, &cache, today(), false)
                 .estimate
                 .items
                 .into_iter()
@@ -1372,7 +1439,7 @@ mod tests {
         )
         .unwrap();
         let dgm1 = |cache: &Cache| {
-            preview_area(&area, 20.0, cache, today())
+            preview_area(&area, 20.0, cache, today(), false)
                 .estimate
                 .items
                 .into_iter()
@@ -1390,7 +1457,7 @@ mod tests {
         let cache = Cache::new(cache_dir.path().to_path_buf());
         // The Kaiser-Wilhelm- und Ratsgymnasium, Hannover (25832 E 551900 / N 5803300).
         let area = utm32_area(551_800.0, 5_803_200.0);
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         assert!(
             !preview.too_large && !preview.outside_coverage,
             "{preview:?}"
@@ -1435,7 +1502,7 @@ mod tests {
             n = ne.lat
         ))
         .unwrap();
-        let preview = preview_area(&large, 20.0, &cache, today());
+        let preview = preview_area(&large, 20.0, &cache, today(), false);
         assert!(!preview.too_large, "{preview:?}");
         let bbox = large.projected_bbox().buffered(20.0);
         let km2 = bbox.width() * bbox.height() / 1e6;
@@ -1455,7 +1522,7 @@ mod tests {
         })
         .unwrap();
         let area = square(p.lon, p.lat, 0.002);
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         let items = &preview.estimate.items;
         let find = |what: &str| {
             items
@@ -1498,7 +1565,7 @@ mod tests {
         })
         .unwrap();
         let area = square(p.lon, p.lat, 0.002);
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         let items = &preview.estimate.items;
         let find = |what: &str| {
             items
@@ -1554,7 +1621,7 @@ mod tests {
             std::fs::create_dir_all(root.join(folder)).unwrap();
             std::fs::write(root.join(folder).join(file), b"x").unwrap();
         }
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         for prefix in ["terrain model", "surface model"] {
             let item = preview
                 .estimate
@@ -1579,7 +1646,7 @@ mod tests {
         let area = square(p.lon, p.lat, 0.002);
         let tiles = zone_32_tiles(&area.projected_bbox().buffered(20.0));
         let item = |what: &str, cache: &Cache| {
-            preview_area(&area, 20.0, cache, today())
+            preview_area(&area, 20.0, cache, today(), false)
                 .estimate
                 .items
                 .into_iter()
@@ -1622,7 +1689,7 @@ mod tests {
         let area = square(p.lon, p.lat, 0.002);
         let tiles = zone_32_tiles(&area.projected_bbox().buffered(20.0)).len() as f64;
         assert!((1.0..=4.0).contains(&tiles), "{tiles}");
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         let mb = |what: &str| {
             preview
                 .estimate
@@ -1647,7 +1714,7 @@ mod tests {
         .unwrap();
         let area = square(p.lon, p.lat, 0.002);
         let list = |cache: &Cache| {
-            let preview = preview_area(&area, 20.0, cache, today());
+            let preview = preview_area(&area, 20.0, cache, today(), false);
             let item = preview
                 .estimate
                 .items
@@ -1677,7 +1744,7 @@ mod tests {
             northing: 5_709_900.0,
         })
         .unwrap();
-        let preview = preview_area(&square(p.lon, p.lat, 0.003), 20.0, &cache, today());
+        let preview = preview_area(&square(p.lon, p.lat, 0.003), 20.0, &cache, today(), false);
         let osm: Vec<&str> = preview
             .estimate
             .items
@@ -1693,7 +1760,7 @@ mod tests {
         let cache_dir = tempfile::tempdir().unwrap();
         let cache = Cache::new(cache_dir.path().to_path_buf());
         let area = fixture_area("clara-zetkin-schule.geojson");
-        let preview = preview_area(&area, 20.0, &cache, today());
+        let preview = preview_area(&area, 20.0, &cache, today(), false);
         assert!(!preview.too_large);
         assert_eq!(preview.estimate.tiles, ["33421-5821"]);
         assert_eq!(preview.tiles.len(), 1);
@@ -1727,12 +1794,12 @@ mod tests {
                 lat + 0.005
             );
             let area = crate::area::MapArea::from_geojson(&text).unwrap();
-            let preview = preview_area(&area, 20.0, &cache, today());
+            let preview = preview_area(&area, 20.0, &cache, today(), false);
             assert!(preview.outside_coverage, "{lon} {lat}");
             assert!(preview.tiles.is_empty() && preview.estimate.items.is_empty());
         }
         let school = fixture_area("clara-zetkin-schule.geojson");
-        assert!(!preview_area(&school, 20.0, &cache, today()).outside_coverage);
+        assert!(!preview_area(&school, 20.0, &cache, today(), false).outside_coverage);
     }
 
     #[test]
@@ -1743,7 +1810,7 @@ mod tests {
             r#"{"type":"Polygon","coordinates":[[[13.7,52.5],[13.9,52.5],[13.9,52.6],[13.7,52.6],[13.7,52.5]]]}"#,
         )
         .unwrap();
-        let preview = preview_area(&area, 50.0, &cache, today());
+        let preview = preview_area(&area, 50.0, &cache, today(), false);
         assert!(preview.too_large);
         assert!(preview.tiles.is_empty() && preview.estimate.items.is_empty());
         assert!(preview.width_m > 10_000.0);
@@ -2152,7 +2219,8 @@ mod tests {
             northing: 5_571_740.0,
         })
         .unwrap();
-        let hesse = preview_area(&square(p.lon, p.lat, 0.002), 20.0, &cache, today()).estimate;
+        let hesse =
+            preview_area(&square(p.lon, p.lat, 0.002), 20.0, &cache, today(), false).estimate;
         assert_eq!(
             of(&hesse.items, "orthophoto (HVBG WMS)"),
             (Part::Orthophoto, Store::Project)

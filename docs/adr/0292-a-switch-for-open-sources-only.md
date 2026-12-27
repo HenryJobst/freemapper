@@ -22,7 +22,8 @@ rebuilt with an account that had not ordered them.
 
 ## Consequences
 
-A map of an existing project changes only with a new `fetch` and `export --force`. The estimate of the download
-still names the Swedish orthophoto. The area page has no box for the switch.
+The area page and the native window have a box for the switch, saved with the area. The estimate of the download
+and the check of the free disk space leave the restricted downloads out (`orthophoto_restricted`,
+`point_cloud_restricted`). A map of an existing project changes only with a new `fetch` and `export --force`.
 
 A new source with a restriction on publication has to say so in its adapter.

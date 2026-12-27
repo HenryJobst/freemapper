@@ -145,6 +145,11 @@ impl RegionAdapter for SwedenAdapter {
         true
     }
 
+    /// Ortofoto carries a restriction on publication (ADR 0254, 0292).
+    fn orthophoto_restricted(&self) -> bool {
+        true
+    }
+
     /// Byggnad carries a restriction on publication (ADR 0254, 0292).
     fn buildings_restricted(&self) -> bool {
         true

@@ -2185,6 +2185,9 @@ fn check_space(
         alkis_cached,
         project.wants_vegetation(),
     );
+    if project.open_sources_only {
+        crate::layers::leave_out_restricted(&mut estimate, region_bbox);
+    }
     mark_stored(&mut estimate, dir, project, bbox);
     let plan = match crate::space::plan(&estimate, cache.root(), dir, cache.disk_space()) {
         Ok(plan) => plan,

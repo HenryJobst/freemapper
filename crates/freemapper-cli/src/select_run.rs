@@ -331,7 +331,13 @@ fn prepare(state: &AppState, mut options: RunOptions, lang: &Lang) -> Result<Pre
         && let Ok(area) = project.area()
     {
         let today = chrono::Local::now().date_naive();
-        let preview = preview_area(&area, project.buffer_m, &state.cache, today);
+        let preview = preview_area(
+            &area,
+            project.buffer_m,
+            &state.cache,
+            today,
+            project.open_sources_only,
+        );
         let estimate = estimate_json(&preview.estimate, &state.cache, &state.dir, lang);
         if estimate["disk"]["stops"] == true {
             let messages: Vec<&str> = estimate["disk"]["messages"]

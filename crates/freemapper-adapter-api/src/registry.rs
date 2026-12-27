@@ -471,6 +471,7 @@ mod tests {
     fn an_adapter_has_no_restricted_source_unless_it_says_otherwise() {
         assert!(!plain("anywhere").buildings_restricted());
         assert!(!plain("anywhere").point_cloud_restricted());
+        assert!(!plain("anywhere").orthophoto_restricted());
     }
 
     fn plain(id: &'static str) -> Arc<dyn RegionAdapter> {
