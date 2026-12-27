@@ -37,7 +37,7 @@ water, 14 overhead cables, 26 civil structures.
   Helmert transformation of EPSG "Amersfoort to ETRS89 (8)" (0.25 m). It leaves out the grid of RDNAPTRANS2018; against
   it the result is 0.11 m off at most at six points over the country (a test pins it with `cct` and `cs2cs`). A cell
   of the vegetation measure is 5 m.
-- The reads are sequential (a fetcher is not shared between threads). Nodes whose bytes lie less than 256 KB apart
+- The reads were sequential (ADR 0291 reads eight ranges at once). Nodes whose bytes lie less than 256 KB apart
   in `octree.bin` are read with one request (at most 16 MB): a request costs about 0.1 s and 1 MB about 0.1 s, so the
   lost bytes are cheaper than the requests. For the 0.48 km² of the old town of Utrecht that is 1255 requests and 271 MB
   instead of 3490 requests and 85 MB.
@@ -52,7 +52,8 @@ water, 14 overhead cables, 26 civil structures.
   return above the ground that is not a building, water or a structure. Whether they fit Dutch forest is not checked.
 - Points of overlapping flight lines are all kept; derive counts shares of returns, so overlap does not move them.
 - The vertical datum (NAP) is that of the terrain model, so heights above ground agree.
-- Open: requests in parallel (needs a shared fetcher), the grid correction of RDNAPTRANS2018, AHN6 where it is
+- Requests in parallel came with ADR 0291.
+- Open: the grid correction of RDNAPTRANS2018, AHN6 where it is
   published.
 
 ## Addendum 2026-12-23: bounds on what the listing claims

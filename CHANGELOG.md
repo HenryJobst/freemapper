@@ -12,6 +12,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Niederlande: Das Laden der Laserpunktwolke dauerte selbst bei kleinen Karten viele Minuten. freemapper liest jetzt acht Teile gleichzeitig und fragt den Weiterleitungsserver nur noch einmal (ADR 0291). Die Kacheln sind dieselben.
 - OCAD-Ausgabe (#659): Eine Fläche oder Linie, die über den Zeichenbereich von OCAD (±2 m Papier um den Ursprung) hinausreichte, fehlte in der `.ocd` ganz, auch ihr Teil auf der Karte. So fehlte die Meeresfläche der Sprintkarte Gamla Stan. Flächen (samt Löchern) und Linien werden jetzt am Zeichenbereich abgeschnitten; ein Teil, der den Rand kreuzt, verliert dabei seine Bézierkurven und besteht aus kurzen Strecken.
 - Nachtprüfung der Dienste und Störungshinweis auf freemapper.de: Deutsche Dienste, die der Prüfrechner im Ausland nicht erreicht, galten als gestört. Ein Verbindungsfehler zählt nicht mehr als Ausfall; `adapters probe` zeigt ihn als `unreachable`.
 - Niederlande: Auf der Karte fehlten Gebäude, oft die meisten. Die PDOK-Dienste schicken Seiten mit weniger als 1000 Objekten, obwohl weitere folgen; freemapper hörte nach der ersten auf. Betroffen waren auch die Denkmalpunkte der Genehmigungshinweise. Zum Neuladen `run` erneut aufrufen und die Karte mit `--force` ersetzen.

@@ -3,6 +3,7 @@
 //! Tile download with a shared on-disk cache keyed by tile and publication date.
 
 use crate::note::{Note, note};
+use std::collections::HashMap;
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -22,7 +23,10 @@ pub use freemapper_adapter_api::error::CurrencyCsvError;
 pub use freemapper_adapter_api::error::FetchError;
 pub(crate) use freemapper_adapter_api::error::tile_names;
 pub use freemapper_adapter_api::error::{HostNotNamed, Remedy};
-pub use freemapper_adapter_api::fetch::{ATTEMPTS, ByteRange, FetchMode, FetchedTile, Fetcher};
+use freemapper_adapter_api::fetch::range_with_retries;
+pub use freemapper_adapter_api::fetch::{
+    ATTEMPTS, ByteRange, FetchMode, FetchedTile, Fetcher, TakeRange,
+};
 #[cfg(test)]
 pub(crate) use freemapper_adapter_api::fetch::{
     download_with_retries, get_limited_with_retries, get_with_retries,
@@ -49,6 +53,16 @@ use ureq::unversioned::transport::{
 const MAX_DOWNLOAD_BYTES: u64 = 512 * 1024 * 1024;
 
 pub(crate) use freemapper_adapter_api::cache::STALE_PART_AGE;
+
+/// The most ranges of a file asked for at once. Eight read the point cloud of the Netherlands
+/// five times as fast as one; sixteen were no faster (ADR 0291).
+const PARALLEL_RANGES: usize = 8;
+
+/// The idle connections an agent keeps over all hosts.
+const MAX_IDLE_CONNECTIONS: usize = 20;
+
+/// The most bytes of the body of a redirect that are read; a longer one costs the connection.
+const MAX_REDIRECT_BODY: u64 = 64 << 10;
 
 /// A [`Fetcher`] that refuses every request once `cancelled` says so, with
 /// [`FetchError::Cancelled`]. The fetch code asks it before each request, so a cancel takes
@@ -101,6 +115,19 @@ impl Fetcher for CancelCheck<'_> {
         self.inner.get_range(url, range)
     }
 
+    fn get_ranges(
+        &self,
+        url: &str,
+        ranges: &[ByteRange],
+        take: &mut TakeRange<'_>,
+    ) -> Result<(), FetchError> {
+        self.check()?;
+        self.inner.get_ranges(url, ranges, &mut |i, bytes| {
+            self.check()?;
+            take(i, bytes)
+        })
+    }
+
     fn download_to(
         &self,
         url: &str,
@@ -147,6 +174,15 @@ impl Fetcher for BoundCancelCheck<'_> {
 
     fn get_range(&self, url: &str, range: ByteRange) -> Result<Vec<u8>, FetchError> {
         self.checked().get_range(url, range)
+    }
+
+    fn get_ranges(
+        &self,
+        url: &str,
+        ranges: &[ByteRange],
+        take: &mut TakeRange<'_>,
+    ) -> Result<(), FetchError> {
+        self.checked().get_ranges(url, ranges, take)
     }
 
     fn download_to(
@@ -516,6 +552,10 @@ pub struct HttpFetcher {
     built: Built,
     /// The `Authorization` header values by host, for the hosts that want them. Never printed.
     credentials: Vec<(String, String)>,
+    /// Where the ranges of an address were redirected to. A file read range by range is then
+    /// asked at its target right away: the server that only redirects the point clouds of the
+    /// Netherlands lets about one request in fifty wait 20 s.
+    moved: Mutex<HashMap<String, String>>,
     /// The fetchers bound to a policy so far. Each is kept for the next request under the same
     /// policy, so its open connections are used again.
     bound: Mutex<Vec<(UrlPolicy, Arc<HttpFetcher>)>>,
@@ -675,7 +715,11 @@ impl HttpFetcher {
             let config = ureq::Agent::config_builder()
                 .timeout_connect(Some(connect))
                 .timeout_recv_response(Some(response))
-                .timeout_recv_body(Some(body));
+                .timeout_recv_body(Some(body))
+                // So that each of the parallel range reads keeps its connection, on the host
+                // and on the one it redirects to.
+                .max_idle_connections_per_host(PARALLEL_RANGES)
+                .max_idle_connections(MAX_IDLE_CONNECTIONS);
             let config = match trust {
                 None if by_hand => config.max_redirects(0),
                 None => config,
@@ -712,6 +756,7 @@ impl HttpFetcher {
                 guard,
             },
             credentials: Vec::new(),
+            moved: Mutex::new(HashMap::new()),
             bound: Mutex::new(Vec::new()),
             #[cfg(test)]
             stub: None,
@@ -741,6 +786,19 @@ impl HttpFetcher {
         plain: bool,
         send: &Send<'_>,
     ) -> Result<Response, FetchError> {
+        self.follow(url, large, plain, send)
+            .map(|(response, _)| response)
+    }
+
+    /// [`Self::open`], with the address the answer came from when the redirects that were
+    /// followed by hand led away from `url`.
+    fn follow(
+        &self,
+        url: &str,
+        large: bool,
+        plain: bool,
+        send: &Send<'_>,
+    ) -> Result<(Response, Option<String>), FetchError> {
         let ask = |current: &str| -> Result<Response, FetchError> {
             let agents = self.agents(current);
             let agent = if large { &agents.large } else { &agents.normal };
@@ -752,7 +810,7 @@ impl HttpFetcher {
             Ok(response)
         };
         let Some(policy) = &self.policy else {
-            return ask(url);
+            return Ok((ask(url)?, None));
         };
         policy
             .check_url(url)
@@ -767,7 +825,8 @@ impl HttpFetcher {
             let response = ask(&current)?;
             let status = response.status().as_u16();
             if !matches!(status, 301 | 302 | 303 | 307 | 308) {
-                return Ok(response);
+                let moved = current != url;
+                return Ok((response, moved.then_some(current)));
             }
             if redirects == policy.max_redirects {
                 return Err(not_allowed(format!(
@@ -786,6 +845,11 @@ impl HttpFetcher {
             policy
                 .check_url(&next)
                 .map_err(|refused| policy.refusal(refused, Some(url)))?;
+            // The body is read to its end, or the connection is closed instead of being kept
+            // for the next request. A service that redirects every range (the point clouds of
+            // the Netherlands) would get a new TLS connection each time.
+            let mut rest = response.into_body().into_reader().take(MAX_REDIRECT_BODY);
+            let _ = std::io::copy(&mut rest, &mut std::io::sink());
             current = next;
         }
     }
@@ -828,6 +892,15 @@ impl Fetcher for Bound {
 
     fn get_range(&self, url: &str, range: ByteRange) -> Result<Vec<u8>, FetchError> {
         self.0.get_range(url, range)
+    }
+
+    fn get_ranges(
+        &self,
+        url: &str,
+        ranges: &[ByteRange],
+        take: &mut TakeRange<'_>,
+    ) -> Result<(), FetchError> {
+        self.0.get_ranges(url, ranges, take)
     }
 
     fn download_to(
@@ -876,42 +949,74 @@ impl Fetcher for HttpFetcher {
     }
 
     /// Asks for `range` only; a server that answers with the whole file (not 206) is refused
-    /// before its body is read, so a 1 GB archive is never downloaded by accident.
+    /// before its body is read, so a 1 GB archive is never downloaded by accident. The target
+    /// of a redirect is kept for the further ranges of `url`; when it fails (a signed link that
+    /// ran out), `url` is asked again.
     fn get_range(&self, url: &str, range: ByteRange) -> Result<Vec<u8>, FetchError> {
         let (header, limit) = match range {
             ByteRange::From { len: 0, .. } | ByteRange::Last(0) => return Ok(Vec::new()),
             ByteRange::From { start, len } => (format!("bytes={start}-{}", start + len - 1), len),
             ByteRange::Last(n) => (format!("bytes=-{n}"), n),
         };
-        let mut response = self.open(url, false, false, &|agent, target, auth| {
-            authorized(
-                agent
-                    .get(target)
-                    .header("User-Agent", USER_AGENT)
-                    .header("Range", &header),
-                auth,
-            )
-            .call()
-        })?;
-        if response.status() != 206 {
-            return Err(FetchError::RangeIgnored {
-                url: url.to_string(),
-                range: header,
-                status: response.status().as_u16(),
-            });
+        let moved = || {
+            self.moved
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+        };
+        let known = moved().get(url).cloned();
+        if let Some(target) = known {
+            if let Ok((bytes, _)) = self.range_at(&target, &header, limit) {
+                return Ok(bytes);
+            }
+            moved().remove(url);
         }
-        // One byte more than asked, so an oversized answer shows.
-        let mut bytes = Vec::new();
-        response
-            .body_mut()
-            .as_reader()
-            .take(limit + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|e| FetchError::Http {
-                url: url.to_string(),
-                message: e.to_string(),
-            })?;
+        let (bytes, target) = self.range_at(url, &header, limit)?;
+        if let Some(target) = target {
+            moved().insert(url.to_string(), target);
+        }
         Ok(bytes)
+    }
+
+    /// Up to eight requests at once, one thread each; a thread holds one answer
+    /// until it is taken, so the memory stays bounded however slow `take` is. After an error
+    /// the threads end with the request they have open.
+    fn get_ranges(
+        &self,
+        url: &str,
+        ranges: &[ByteRange],
+        take: &mut TakeRange<'_>,
+    ) -> Result<(), FetchError> {
+        let lanes = PARALLEL_RANGES.min(ranges.len());
+        std::thread::scope(|scope| {
+            // Lane `n` reads every range whose index leaves `n` by the count of lanes.
+            let answers: Vec<_> = (0..lanes)
+                .map(|lane| {
+                    let (send, answer) = std::sync::mpsc::sync_channel(1);
+                    scope.spawn(move || {
+                        // Stops after a failed range, and when the reader is gone.
+                        ranges
+                            .iter()
+                            .skip(lane)
+                            .step_by(lanes)
+                            .try_for_each(|range| {
+                                let got =
+                                    range_with_retries(url, *range, || self.get_range(url, *range));
+                                let good = got.is_ok();
+                                send.send(got).ok().filter(|()| good)
+                            })
+                    });
+                    answer
+                })
+                .collect();
+            for i in 0..ranges.len() {
+                let bytes = answers[i % lanes].recv().map_err(|e| FetchError::Http {
+                    url: url.to_string(),
+                    message: e.to_string(),
+                })??;
+                take(i, bytes)?;
+            }
+            Ok(())
+        })
     }
 
     fn download_to(
@@ -978,6 +1083,45 @@ impl Fetcher for HttpFetcher {
 }
 
 impl HttpFetcher {
+    /// One request for the range `header` of `url`, at most `limit` bytes; with the bytes the
+    /// address they came from when that is not `url`.
+    fn range_at(
+        &self,
+        url: &str,
+        header: &str,
+        limit: u64,
+    ) -> Result<(Vec<u8>, Option<String>), FetchError> {
+        let (mut response, target) = self.follow(url, false, false, &|agent, target, auth| {
+            authorized(
+                agent
+                    .get(target)
+                    .header("User-Agent", USER_AGENT)
+                    .header("Range", header),
+                auth,
+            )
+            .call()
+        })?;
+        if response.status() != 206 {
+            return Err(FetchError::RangeIgnored {
+                url: url.to_string(),
+                range: header.to_string(),
+                status: response.status().as_u16(),
+            });
+        }
+        // One byte more than asked, so an oversized answer shows.
+        let mut bytes = Vec::new();
+        response
+            .body_mut()
+            .as_reader()
+            .take(limit + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|e| FetchError::Http {
+                url: url.to_string(),
+                message: e.to_string(),
+            })?;
+        Ok((bytes, target))
+    }
+
     /// One try of [`Fetcher::get`]; with `identity` the answer is asked without compression.
     fn get_once(&self, url: &str, identity: bool) -> Result<Vec<u8>, FetchError> {
         let response = self.open(url, false, false, &|agent, target, auth| {
@@ -3435,6 +3579,214 @@ mod tests {
         )
         .unwrap_err();
         assert!(err.to_string().contains("got 11 bytes"), "{err}");
+    }
+
+    /// A server of the bytes 0..=255 that answers each connection on its own thread, the lower
+    /// ranges later, and keeps the most requests it had open at once. A range from 200 on is 404.
+    fn ranged() -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/octree.bin", listener.local_addr().unwrap());
+        let (open, most) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let seen = Arc::clone(&most);
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let (open, seen) = (Arc::clone(&open), Arc::clone(&seen));
+                std::thread::spawn(move || {
+                    let mut stream = stream;
+                    let mut request = [0u8; 2048];
+                    let n = stream.read(&mut request).unwrap_or(0);
+                    let request = String::from_utf8_lossy(&request[..n]).to_lowercase();
+                    let range = request.split("range: bytes=").nth(1).unwrap_or_default();
+                    let range = range.split("\r\n").next().unwrap_or_default();
+                    let (from, to) = range.split_once('-').unwrap_or(("0", "0"));
+                    let (from, to): (usize, usize) =
+                        (from.parse().unwrap_or(0), to.parse().unwrap_or(0));
+                    seen.fetch_max(open.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+                    std::thread::sleep(Duration::from_millis(100u64.saturating_sub(from as u64)));
+                    open.fetch_sub(1, Ordering::SeqCst);
+                    let body: Vec<u8> = (from..=to).map(|b| b as u8).collect();
+                    let status = if from < 200 {
+                        "206 Partial Content"
+                    } else {
+                        "404 Not Found"
+                    };
+                    let _ = write!(
+                        stream,
+                        "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = stream.write_all(&body);
+                });
+            }
+        });
+        (url, most)
+    }
+
+    fn ten_bytes_from(start: u64) -> ByteRange {
+        ByteRange::From { start, len: 10 }
+    }
+
+    #[test]
+    fn ranges_are_read_at_once_and_handed_over_in_order() {
+        let (url, most) = ranged();
+        let ranges: Vec<_> = (0..19).map(|i| ten_bytes_from(i * 10)).collect();
+        let mut got = Vec::new();
+        HttpFetcher::local()
+            .get_ranges(&url, &ranges, &mut |i, bytes| {
+                got.push((i, bytes[0], bytes.len()));
+                Ok(())
+            })
+            .unwrap();
+        let expected: Vec<_> = (0..19).map(|i| (i, (i * 10) as u8, 10)).collect();
+        assert_eq!(got, expected);
+        let most = most.load(std::sync::atomic::Ordering::SeqCst);
+        assert!((2..=PARALLEL_RANGES).contains(&most), "{most} at once");
+    }
+
+    #[test]
+    fn a_failed_range_ends_the_read() {
+        let (url, _) = ranged();
+        // The third range is not there; the many after it must not keep the read waiting.
+        let ranges: Vec<_> = [0, 10, 200]
+            .into_iter()
+            .chain((2..19).map(|i| i * 10))
+            .map(ten_bytes_from)
+            .collect();
+        let mut taken = Vec::new();
+        let err = HttpFetcher::local()
+            .get_ranges(&url, &ranges, &mut |i, _| {
+                taken.push(i);
+                Ok(())
+            })
+            .unwrap_err();
+        assert!(matches!(err, FetchError::NotFound(_)), "{err}");
+        assert_eq!(taken, [0, 1]);
+    }
+
+    #[test]
+    fn a_cancel_ends_the_read_of_many_ranges() {
+        let (url, _) = ranged();
+        let ranges: Vec<_> = (0..19).map(|i| ten_bytes_from(i * 10)).collect();
+        let taken = std::cell::Cell::new(0);
+        let http = HttpFetcher::local();
+        let cancel = CancelCheck {
+            inner: &http,
+            cancelled: &|| taken.get() == 2,
+        };
+        let err = cancel
+            .get_ranges(&url, &ranges, &mut |_, _| {
+                taken.set(taken.get() + 1);
+                Ok(())
+            })
+            .unwrap_err();
+        assert!(matches!(err, FetchError::Cancelled), "{err}");
+        assert_eq!(taken.get(), 2);
+    }
+
+    #[test]
+    fn the_wrappers_of_a_bound_fetcher_pass_a_read_of_ranges_on() {
+        let (url, most) = ranged();
+        let ranges: Vec<_> = (0..4).map(|i| ten_bytes_from(i * 10)).collect();
+        let base = url.trim_end_matches("/octree.bin");
+        let policy = UrlPolicy::new(["geo.example.org"]).unwrap();
+        let http = HttpFetcher::stubbed(policy.clone(), base);
+        let cancel = CancelCheck {
+            inner: &http,
+            cancelled: &|| false,
+        };
+        let adapter = freemapper_adapter_api::policy::PolicyFetcher::new(&cancel, &policy);
+        let mut got = Vec::new();
+        adapter
+            .get_ranges(
+                "https://geo.example.org/octree.bin",
+                &ranges,
+                &mut |_, bytes| {
+                    got.push(bytes[0]);
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(got, [0, 10, 20, 30]);
+        // Read at once, so the call reached the fetcher that does that.
+        assert!(most.load(std::sync::atomic::Ordering::SeqCst) > 1);
+    }
+
+    #[test]
+    fn a_followed_redirect_keeps_its_connection() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let connections = Arc::new(AtomicUsize::new(0));
+        let accepted = Arc::clone(&connections);
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                accepted.fetch_add(1, Ordering::SeqCst);
+                std::thread::spawn(move || {
+                    let mut stream = stream;
+                    let mut request = [0u8; 2048];
+                    while let Ok(n @ 1..) = stream.read(&mut request) {
+                        let answer = if request[..n].starts_with(b"GET /here") {
+                            "HTTP/1.1 206 Partial Content\r\nContent-Length: 2\r\n\r\nok"
+                        } else {
+                            "HTTP/1.1 307 Temporary Redirect\r\nLocation: /here\r\n\
+                             Content-Length: 5\r\n\r\nmoved"
+                        };
+                        if stream.write_all(answer.as_bytes()).is_err() {
+                            break;
+                        }
+                    }
+                });
+            }
+        });
+        let fetcher = HttpFetcher::stubbed(UrlPolicy::new(["geo.example.org"]).unwrap(), &base);
+        for _ in 0..3 {
+            let range = ByteRange::From { start: 0, len: 2 };
+            let got = fetcher.get_range("https://geo.example.org/there", range);
+            assert_eq!(got.unwrap(), b"ok");
+        }
+        assert_eq!(connections.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn a_redirect_of_ranges_is_asked_once_until_its_target_fails() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let log = Arc::clone(&asked);
+        std::thread::spawn(move || {
+            // The first target answers two ranges and is gone then; the redirect names a new one.
+            let (mut moves, mut served) = (0, 0);
+            for stream in listener.incoming().flatten() {
+                let mut stream = stream;
+                let mut request = [0u8; 2048];
+                let n = stream.read(&mut request).unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..n]).into_owned();
+                let path = request.split(' ').nth(1).unwrap_or_default().to_string();
+                log.lock().unwrap().push(path.clone());
+                let head = if path == "/file" {
+                    moves += 1;
+                    format!("307 Temporary Redirect\r\nLocation: /at{moves}\r\nContent-Length: 0")
+                } else if path == "/at1" && served == 2 {
+                    "403 Forbidden\r\nContent-Length: 0".to_string()
+                } else {
+                    served += 1;
+                    "206 Partial Content\r\nContent-Length: 2".to_string()
+                };
+                let body = if head.starts_with("206") { "ok" } else { "" };
+                let _ = write!(stream, "HTTP/1.1 {head}\r\nConnection: close\r\n\r\n{body}");
+            }
+        });
+        let fetcher = HttpFetcher::stubbed(UrlPolicy::new(["geo.example.org"]).unwrap(), &base);
+        for _ in 0..4 {
+            let range = ByteRange::From { start: 0, len: 2 };
+            let got = fetcher.get_range("https://geo.example.org/file", range);
+            assert_eq!(got.unwrap(), b"ok");
+        }
+        assert_eq!(
+            *asked.lock().unwrap(),
+            ["/file", "/at1", "/at1", "/at1", "/file", "/at2", "/at2"]
+        );
     }
 
     #[test]
