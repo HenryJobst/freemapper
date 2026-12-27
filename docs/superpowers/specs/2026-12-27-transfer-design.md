@@ -1,6 +1,6 @@
 # Design: freemapper-transfer, projects to an Android tablet and back
 
-Status: draft, waiting for the user's approval.
+Approved by the user on 2026-12-27.
 
 ## Intent
 
