@@ -116,10 +116,16 @@ impl OcadGeoref {
     /// OCAD coordinate (0.01 mm) of a freemapper paper coordinate; `None` outside the drawing
     /// area.
     fn coord(&self, georef: &Georeferencing, c: MapCoord) -> Option<OcdCoord> {
-        let (x, y) = self.paper_mm(georef.map_to_projected(c));
-        let (x, y) = ((x * 100.0).round(), (y * 100.0).round());
+        let (x, y) = self.coord_f(georef, c);
         let inside = |v: f64| v.abs() <= f64::from(MAX_COORD);
         (inside(x) && inside(y)).then(|| OcdCoord::new(x as i32, y as i32))
+    }
+
+    /// OCAD position (0.01 mm, rounded) of a freemapper paper coordinate, also outside the
+    /// drawing area.
+    fn coord_f(&self, georef: &Georeferencing, c: MapCoord) -> (f64, f64) {
+        let (x, y) = self.paper_mm(georef.map_to_projected(c));
+        ((x * 100.0).round(), (y * 100.0).round())
     }
 }
 
@@ -257,6 +263,160 @@ fn part_coords(
     Some(out)
 }
 
+/// Curve segments per Bézier curve when a part is cut at the drawing area.
+const CURVE_STEPS: usize = 8;
+
+/// The points of a part as a polyline: each curve (start, two control points, end) becomes
+/// `CURVE_STEPS` straight segments.
+fn flatten(part: &[MapCoord], pts: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    let mut out = Vec::with_capacity(pts.len());
+    let mut i = 0;
+    while i < pts.len() {
+        out.push(pts[i]);
+        if part[i].flags & FLAG_CURVE_START != 0 && i + 3 < pts.len() {
+            let (p0, p1, p2, p3) = (pts[i], pts[i + 1], pts[i + 2], pts[i + 3]);
+            for k in 1..=CURVE_STEPS {
+                let t = k as f64 / CURVE_STEPS as f64;
+                let u = 1.0 - t;
+                let b = |a: f64, b: f64, c: f64, d: f64| {
+                    u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d
+                };
+                out.push((b(p0.0, p1.0, p2.0, p3.0), b(p0.1, p1.1, p2.1, p3.1)));
+            }
+            i += 3;
+        }
+        i += 1;
+    }
+    out
+}
+
+type Point = (f64, f64);
+
+/// The part of the segment `a`–`b` inside the drawing area (Liang–Barsky) and whether it
+/// reaches `b`.
+fn clip_segment(a: Point, b: Point) -> Option<(Point, Point, bool)> {
+    let m = f64::from(MAX_COORD);
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let (mut t0, mut t1) = (0.0_f64, 1.0_f64);
+    for (p, q) in [(-dx, a.0 + m), (dx, m - a.0), (-dy, a.1 + m), (dy, m - a.1)] {
+        if p < 0.0 {
+            let r = q / p;
+            if r > t1 {
+                return None;
+            }
+            t0 = t0.max(r);
+        } else if p > 0.0 {
+            let r = q / p;
+            if r < t0 {
+                return None;
+            }
+            t1 = t1.min(r);
+        } else if q < 0.0 {
+            // Parallel to this border and outside it.
+            return None;
+        }
+    }
+    let at = |t: f64| (a.0 + t * dx, a.1 + t * dy);
+    let start = if t0 <= 0.0 { a } else { at(t0) };
+    let end = if t1 >= 1.0 { b } else { at(t1) };
+    Some((start, end, t1 >= 1.0))
+}
+
+/// The pieces of a polyline inside the drawing area.
+fn clip_polyline(pts: &[(f64, f64)]) -> Vec<Vec<(f64, f64)>> {
+    let mut pieces = Vec::new();
+    let mut current: Vec<(f64, f64)> = Vec::new();
+    for w in pts.windows(2) {
+        match clip_segment(w[0], w[1]) {
+            Some((start, end, reaches_end)) => {
+                if current.is_empty() {
+                    current.push(start);
+                }
+                current.push(end);
+                if !reaches_end {
+                    pieces.push(std::mem::take(&mut current));
+                }
+            }
+            None => {
+                if !current.is_empty() {
+                    pieces.push(std::mem::take(&mut current));
+                }
+            }
+        }
+    }
+    if !current.is_empty() {
+        pieces.push(current);
+    }
+    pieces
+}
+
+/// A ring cut at the drawing area (Sutherland–Hodgman); empty when nothing is inside.
+fn clip_ring(ring: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    let m = f64::from(MAX_COORD);
+    let mut poly = ring.to_vec();
+    for (axis, sign) in [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)] {
+        let value = |p: (f64, f64)| sign * [p.0, p.1][axis];
+        let Some(&last) = poly.last() else { break };
+        let mut next = Vec::with_capacity(poly.len() + 4);
+        let mut prev = last;
+        for &cur in &poly {
+            let (vc, vp) = (value(cur), value(prev));
+            if (vc <= m) != (vp <= m) {
+                let t = (m - vp) / (vc - vp);
+                next.push((prev.0 + t * (cur.0 - prev.0), prev.1 + t * (cur.1 - prev.1)));
+            }
+            if vc <= m {
+                next.push(cur);
+            }
+            prev = cur;
+        }
+        poly = next;
+    }
+    poly
+}
+
+/// OCAD coordinates of float points, rounded, without repeated points.
+fn round_points(pts: &[(f64, f64)]) -> Vec<OcdCoord> {
+    let m = f64::from(MAX_COORD);
+    let mut out: Vec<OcdCoord> = Vec::with_capacity(pts.len());
+    for &(x, y) in pts {
+        let c = OcdCoord::new(x.round().clamp(-m, m) as i32, y.round().clamp(-m, m) as i32);
+        if out.last().is_none_or(|l| (l.x, l.y) != (c.x, c.y)) {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// The pieces of one ring or line part inside the drawing area. A part wholly inside stays as it
+/// is, with its curves; one that crosses the border is cut as a polyline (curves become short
+/// segments). A ring gives at most one piece, a line any number.
+fn clipped_parts(
+    ocad: &OcadGeoref,
+    georef: &Georeferencing,
+    part: &[MapCoord],
+    ring: bool,
+) -> Vec<Vec<OcdCoord>> {
+    if let Some(inside) = part_coords(ocad, georef, part) {
+        return vec![inside];
+    }
+    let pts: Vec<(f64, f64)> = part.iter().map(|&c| ocad.coord_f(georef, c)).collect();
+    let pts = flatten(part, &pts);
+    if ring {
+        let clipped = round_points(&clip_ring(&pts));
+        if clipped.is_empty() {
+            Vec::new()
+        } else {
+            vec![clipped]
+        }
+    } else {
+        clip_polyline(&pts)
+            .iter()
+            .map(|piece| round_points(piece))
+            .collect()
+    }
+}
+
 /// Twice the enclosed area of a ring (shoelace formula), in (0.01 mm)².
 fn doubled_area(ring: &[OcdCoord]) -> i64 {
     ring.iter()
@@ -305,8 +465,12 @@ fn objects_of(
             let number = table.numbers[&(object.symbol_id, TextAlign::Left)];
             let mut coords = Vec::new();
             for (i, part) in parts(&object.coords).into_iter().enumerate() {
-                let Some(mut ring) = part_coords(ocad, georef, part) else {
-                    return (Vec::new(), 0);
+                let Some(mut ring) = clipped_parts(ocad, georef, part, true).pop() else {
+                    // A hole wholly outside the drawing area is gone with that area.
+                    if i == 0 {
+                        return (Vec::new(), 0);
+                    }
+                    continue;
                 };
                 if distinct(&ring) < 3 || doubled_area(&ring) == 0 {
                     if i == 0 {
@@ -328,19 +492,24 @@ fn objects_of(
         }
         (MapObjectKind::Path, PlaceholderKind::Line { .. }) => {
             let number = table.numbers[&(object.symbol_id, TextAlign::Left)];
-            let all = parts(&object.coords);
-            let lines: Vec<OcdObject> = all
-                .iter()
-                .filter_map(|part| part_coords(ocad, georef, part))
-                .filter(|line| distinct(line) >= 2)
-                .map(|coords| OcdObject {
-                    symbol: number,
-                    kind: OcdObjectKind::Line,
-                    coords,
-                })
-                .collect();
+            let mut lines = Vec::new();
+            let mut lost = 0;
+            for part in parts(&object.coords) {
+                let before = lines.len();
+                lines.extend(
+                    clipped_parts(ocad, georef, part, false)
+                        .into_iter()
+                        .filter(|line| distinct(line) >= 2)
+                        .map(|coords| OcdObject {
+                            symbol: number,
+                            kind: OcdObjectKind::Line,
+                            coords,
+                        }),
+                );
+                lost += usize::from(lines.len() == before);
+            }
             if !lines.is_empty() {
-                dropped += all.len() - lines.len();
+                dropped += lost;
             }
             lines
         }
@@ -817,6 +986,269 @@ mod tests {
             }
         );
         assert!(file.objects.is_empty());
+    }
+
+    #[test]
+    fn an_area_beyond_the_drawing_area_keeps_its_inside_part() {
+        // 4 m × 4 m of paper around the origin; the drawing area is ±2 m.
+        let mut coords = closed_ring(&square(-4_000_000, -1_000_000, 8_000_000));
+        coords.extend(closed_ring(&square(-500_000, -500_000, 1_000_000)));
+        // A hole wholly outside leaves no trace.
+        coords.extend(closed_ring(&square(3_000_000, 0, 500_000)));
+        let (file, report) = convert(vec![path("521", coords)]);
+        assert_eq!(report.objects, 1);
+        let o = &file.objects[0];
+        let xs = |c: &[(i32, i32, u8, u8)]| c.iter().map(|p| p.0.abs().max(p.1.abs())).max();
+        assert_eq!(xs(&o.coords), Some(200_000));
+        let holes = o.coords.iter().filter(|c| c.3 & Y_HOLE != 0).count();
+        assert_eq!(holes, 1);
+    }
+
+    #[test]
+    fn a_line_beyond_the_drawing_area_is_cut() {
+        // Out to the right, back in below, and out to the left again: two pieces inside.
+        let line = vec![
+            MapCoord::new(-3_000_000, 0),
+            MapCoord::new(0, 0),
+            MapCoord::new(3_000_000, 0),
+            MapCoord::new(3_000_000, 500_000),
+            MapCoord::new(-1_000_000, 500_000),
+        ];
+        let (file, report) = convert(vec![path("505.1", line)]);
+        assert_eq!(report.objects, 2);
+        let first = &file.objects[0].coords;
+        assert_eq!(first.first().map(|c| c.0), Some(-200_000));
+        assert_eq!(first.last().map(|c| c.0), Some(200_000));
+        let second = &file.objects[1].coords;
+        assert_eq!(second.first().map(|c| c.0), Some(200_000));
+        // OCAD's origin is rounded to whole metres, so the end lies near, not at, -1 m of paper.
+        let end = second.last().map(|c| c.0).unwrap();
+        assert!((end + 100_000).abs() < 100, "{end}");
+    }
+
+    #[test]
+    fn a_slanted_line_is_cut_where_it_crosses_the_border() {
+        // Crosses x = -2 m at a quarter of its length, y = 0.5 m of paper there (OCAD's y axis points up).
+        let line = vec![
+            MapCoord::new(-3_000_000, -1_000_000),
+            MapCoord::new(1_000_000, 1_000_000),
+        ];
+        let (file, _) = convert(vec![path("505.1", line)]);
+        let first = file.objects[0].coords[0];
+        assert_eq!(first.0, -200_000);
+        assert!((first.1 - 50_000).abs() < 300, "{first:?}");
+    }
+
+    #[test]
+    fn a_curve_across_the_border_becomes_segments_along_the_curve() {
+        let mut coords = vec![
+            MapCoord::new(0, 0),
+            MapCoord::new(1_000_000, 1_000_000),
+            MapCoord::new(3_000_000, 1_000_000),
+            MapCoord::new(4_000_000, 0),
+        ];
+        coords[0].flags = FLAG_CURVE_START;
+        let (file, _) = convert(vec![path("505.1", coords)]);
+        let line = &file.objects[0].coords;
+        assert!(
+            line.iter()
+                .all(|c| c.0.abs() <= 200_000 && c.1.abs() <= 200_000)
+        );
+        assert!(line.iter().all(|c| c.2 == 0), "no control points left");
+        // The curve at t = 1/8: (0.418 m, -0.328 m) of paper.
+        let p = line[1];
+        assert!(
+            (p.0 - 41_800).abs() < 300 && (p.1 + 32_800).abs() < 300,
+            "{p:?}"
+        );
+    }
+
+    const M: f64 = 200_000.0;
+
+    fn near(a: Point, b: Point) -> bool {
+        (a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6
+    }
+
+    fn same_points(got: &[Point], want: &[Point]) -> bool {
+        let key = |p: &Point| (p.0.round() as i64, p.1.round() as i64);
+        let mut got: Vec<_> = got.iter().map(key).collect();
+        let mut want: Vec<_> = want.iter().map(key).collect();
+        got.sort_unstable();
+        got.dedup();
+        want.sort_unstable();
+        want.dedup();
+        got == want
+    }
+
+    fn de_casteljau(p: [Point; 4], t: f64) -> Point {
+        let mix = |a: Point, b: Point| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+        let (a, b, c) = (mix(p[0], p[1]), mix(p[1], p[2]), mix(p[2], p[3]));
+        mix(mix(a, b), mix(b, c))
+    }
+
+    fn coords_of(pts: &[Point], curve_at: Option<usize>) -> Vec<MapCoord> {
+        let mut coords: Vec<MapCoord> = pts
+            .iter()
+            .map(|p| MapCoord::new(p.0 as i32, p.1 as i32))
+            .collect();
+        if let Some(i) = curve_at {
+            coords[i].flags = FLAG_CURVE_START;
+        }
+        coords
+    }
+
+    #[test]
+    fn flatten_follows_the_curve_and_keeps_the_rest() {
+        let pts = [
+            (10.0, 5.0),
+            (0.0, 0.0),
+            (30.0, 70.0),
+            (90.0, 130.0),
+            (120.0, 20.0),
+            (150.0, 40.0),
+        ];
+        let out = flatten(&coords_of(&pts, Some(1)), &pts);
+        assert_eq!(out.len(), 1 + 1 + CURVE_STEPS + 1);
+        assert_eq!(out[0], pts[0]);
+        assert_eq!(out[1], pts[1]);
+        for k in 1..=CURVE_STEPS {
+            let want = de_casteljau(
+                [pts[1], pts[2], pts[3], pts[4]],
+                k as f64 / CURVE_STEPS as f64,
+            );
+            assert!(near(out[1 + k], want), "{k}: {:?} vs {want:?}", out[1 + k]);
+        }
+        assert_eq!(out[out.len() - 1], pts[5]);
+    }
+
+    #[test]
+    fn flatten_leaves_straight_and_incomplete_parts_alone() {
+        let pts = [(0.0, 0.0), (1.0, 2.0), (3.0, 4.0), (5.0, 6.0), (7.0, 8.0)];
+        assert_eq!(flatten(&coords_of(&pts, None), &pts), pts);
+        // A curve start without its three following points is no curve.
+        assert_eq!(flatten(&coords_of(&pts[..3], Some(0)), &pts[..3]), pts[..3]);
+        assert_eq!(flatten(&coords_of(&pts[..4], Some(1)), &pts[..4]), pts[..4]);
+    }
+
+    #[test]
+    fn clip_segment_cases() {
+        let inside = clip_segment((0.0, 0.0), (100.0, -100.0));
+        assert_eq!(inside, Some(((0.0, 0.0), (100.0, -100.0), true)));
+        assert_eq!(clip_segment((300_000.0, 0.0), (300_000.0, 100.0)), None);
+        assert_eq!(clip_segment((0.0, -300_000.0), (100.0, -300_000.0)), None);
+        // Along the border it still counts as inside.
+        assert!(clip_segment((-M, 0.0), (-M, 100.0)).is_some());
+        assert!(clip_segment((0.0, M), (100.0, M)).is_some());
+        let (s, e, reaches) = clip_segment((-300_000.0, 0.0), (0.0, 0.0)).unwrap();
+        assert!(near(s, (-M, 0.0)) && near(e, (0.0, 0.0)) && reaches);
+        let (s, e, reaches) = clip_segment((0.0, 0.0), (300_000.0, 0.0)).unwrap();
+        assert!(near(s, (0.0, 0.0)) && near(e, (M, 0.0)) && !reaches);
+        let (s, e, reaches) =
+            clip_segment((-300_000.0, -300_000.0), (300_000.0, 300_000.0)).unwrap();
+        assert!(near(s, (-M, -M)) && near(e, (M, M)) && !reaches);
+        let (s, e, reaches) = clip_segment((-250_000.0, 0.0), (0.0, 250_000.0)).unwrap();
+        assert!(near(s, (-M, 50_000.0)) && near(e, (-50_000.0, M)) && !reaches);
+        // Passes the corner outside.
+        assert_eq!(
+            clip_segment((-300_000.0, 150_000.0), (-150_000.0, 300_000.0)),
+            None
+        );
+        // Touches the corner in one point, in both directions.
+        for (a, b) in [
+            ((-300_000.0, 100_000.0), (-100_000.0, 300_000.0)),
+            ((-100_000.0, 300_000.0), (-300_000.0, 100_000.0)),
+        ] {
+            let (s, e, reaches) = clip_segment(a, b).unwrap();
+            assert!(
+                near(s, (-M, M)) && near(e, (-M, M)) && !reaches,
+                "{s:?} {e:?}"
+            );
+        }
+        // Ends on the border.
+        let (_, e, reaches) = clip_segment((0.0, 0.0), (M, 0.0)).unwrap();
+        assert!(near(e, (M, 0.0)) && reaches);
+    }
+
+    #[test]
+    fn clip_polyline_pieces() {
+        let inside = [(0.0, 0.0), (100_000.0, 0.0), (100_000.0, 100_000.0)];
+        assert_eq!(clip_polyline(&inside), vec![inside.to_vec()]);
+        let out_and_in = [
+            (0.0, 0.0),
+            (300_000.0, 0.0),
+            (300_000.0, 100_000.0),
+            (0.0, 100_000.0),
+        ];
+        let pieces = clip_polyline(&out_and_in);
+        assert_eq!(pieces.len(), 2);
+        assert!(same_points(&pieces[0], &[(0.0, 0.0), (M, 0.0)]));
+        assert!(same_points(&pieces[1], &[(M, 100_000.0), (0.0, 100_000.0)]));
+        assert!(clip_polyline(&[(300_000.0, 0.0), (400_000.0, 0.0)]).is_empty());
+    }
+
+    #[test]
+    fn clip_ring_cases() {
+        let big = [
+            (-300_000.0, -300_000.0),
+            (300_000.0, -300_000.0),
+            (300_000.0, 300_000.0),
+            (-300_000.0, 300_000.0),
+        ];
+        assert!(same_points(
+            &clip_ring(&big),
+            &[(-M, -M), (M, -M), (M, M), (-M, M)]
+        ));
+        let inside = [(0.0, 0.0), (100_000.0, 0.0), (0.0, 100_000.0)];
+        assert!(same_points(&clip_ring(&inside), &inside));
+        // Half outside to the right, to the top, to the left and to the bottom.
+        let tri = [(0.0, 0.0), (600_000.0, 0.0), (0.0, 150_000.0)];
+        let want = [(0.0, 0.0), (M, 0.0), (M, 100_000.0), (0.0, 150_000.0)];
+        assert!(same_points(&clip_ring(&tri), &want));
+        let swap = |p: &Point| (p.1, p.0);
+        let (tri_y, want_y): (Vec<Point>, Vec<Point>) = (
+            tri.iter().map(swap).collect(),
+            want.iter().map(swap).collect(),
+        );
+        assert!(same_points(&clip_ring(&tri_y), &want_y));
+        let neg = |p: &Point| (-p.0, -p.1);
+        let (tri_n, want_n): (Vec<Point>, Vec<Point>) = (
+            tri.iter().map(neg).collect(),
+            want.iter().map(neg).collect(),
+        );
+        assert!(same_points(&clip_ring(&tri_n), &want_n));
+        let (tri_yn, want_yn): (Vec<Point>, Vec<Point>) = (
+            tri_y.iter().map(neg).collect(),
+            want_y.iter().map(neg).collect(),
+        );
+        assert!(same_points(&clip_ring(&tri_yn), &want_yn));
+        // Wholly outside on each side.
+        for shift in [
+            (500_000.0, 0.0),
+            (-500_000.0, 0.0),
+            (0.0, 500_000.0),
+            (0.0, -500_000.0),
+        ] {
+            let away: Vec<Point> = inside
+                .iter()
+                .map(|p| (p.0 + shift.0, p.1 + shift.1))
+                .collect();
+            assert!(clip_ring(&away).is_empty(), "{shift:?}");
+        }
+    }
+
+    #[test]
+    fn round_points_clamps_and_drops_repeats() {
+        let coords = |pts: &[Point]| -> Vec<(i32, i32)> {
+            round_points(pts).iter().map(|c| (c.x, c.y)).collect()
+        };
+        assert_eq!(
+            coords(&[(1.4, 2.6), (1.2, 2.5), (300_000.0, -300_000.0)]),
+            [(1, 3), (200_000, -200_000)]
+        );
+        assert_eq!(
+            coords(&[(0.0, 0.0), (1.0, 1.0), (0.0, 0.0)]),
+            [(0, 0), (1, 1), (0, 0)]
+        );
     }
 
     #[test]
