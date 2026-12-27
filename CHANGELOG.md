@@ -6,6 +6,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+## [0.39.0] - 2026-12-27
+
 ### Neu
 
 - Italien, Emilia-Romagna (ADR 0289): Schulhof-, Sprint- und Waldkarten mit den offenen Daten der Region. Das Gelände kommt aus den LiDAR-Modellen mit 0,5 m, in den Lücken aus dem 5-m-Modell; eine Warnung nennt den Anteil. Das Luftbild stammt aus den offenen Befliegungen, Gebäude, Wege und Landnutzung aus OpenStreetMap. Noch ohne nDOM, Punktwolken und Genehmigungshinweise. Neuer Host: `servizigis.regione.emilia-romagna.it`. Die Warnung zu einer Karte ohne Luftbild spricht jetzt vom Kartenausschnitt statt von der Region. Zwei Beispielkarten: Brisighella (Sprint) und Monte Mauro in der Vena del Gesso (Wald).
