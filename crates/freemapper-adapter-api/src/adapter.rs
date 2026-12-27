@@ -132,6 +132,11 @@ pub trait RegionAdapter: Send + Sync {
         false
     }
 
+    /// [`Self::buildings_restricted`] for the orthophoto, which such a project does without.
+    fn orthophoto_restricted(&self) -> bool {
+        false
+    }
+
     /// [`Self::buildings_restricted`] for the point clouds, which such a project does without.
     fn point_cloud_restricted(&self) -> bool {
         false

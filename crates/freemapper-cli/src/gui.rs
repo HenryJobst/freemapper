@@ -18,7 +18,8 @@ use freemapper::project::{
     MapKind, PaperFrame, PdfSources, ProjectError, ProjectFile, ScaleClass, Sport, SportScale,
     check_contour_interval, check_face_slope, check_paper_frames, check_steep_slope,
     init_project_for_sport, map_path, set_content, set_contour_interval, set_face_slope,
-    set_map_area_with_content, set_paper_frames, set_steep_slope, usual_scales_text,
+    set_map_area_with_content, set_open_sources_only, set_paper_frames, set_steep_slope,
+    usual_scales_text,
 };
 
 use crate::estimate::estimate_json;
@@ -352,12 +353,13 @@ fn value_of(key: i64) -> Option<f64> {
 }
 
 /// The terrain settings of a project: what `derive` traces and looks for. `None` is the automatic
-/// choice of each.
+/// choice of each. With them the switch for open sources only, which is saved the same way.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub(crate) struct Terrain {
     pub(crate) contour: Option<f64>,
     pub(crate) steep: Option<f64>,
     pub(crate) face: Option<f64>,
+    pub(crate) open_sources: bool,
 }
 
 impl Terrain {
@@ -369,6 +371,7 @@ impl Terrain {
                 contour: project.contour_interval_m,
                 steep: project.steep_slope_deg,
                 face: project.face_slope_deg,
+                open_sources: project.open_sources_only,
             },
         )
     }
@@ -632,6 +635,9 @@ impl Model {
         if new.face != old.face {
             set_face_slope(&self.dir, new.face)?;
         }
+        if new.open_sources != old.open_sources {
+            set_open_sources_only(&self.dir, new.open_sources)?;
+        }
         self.stored_terrain = new;
         if self.frames != self.stored_frames {
             set_paper_frames(&self.dir, &self.frames)?;
@@ -811,7 +817,13 @@ impl Model {
             self.draft.kind.default_buffer_m()
         };
         let today = chrono::Local::now().date_naive();
-        let preview = preview_area(area, buffer_m, &self.cache, today);
+        let preview = preview_area(
+            area,
+            buffer_m,
+            &self.cache,
+            today,
+            self.terrain.open_sources,
+        );
         let problem = if preview.outside_coverage {
             Some(ProjectError::OutsideCoverage)
         } else if preview.too_large {
@@ -946,7 +958,13 @@ impl Model {
             return Ok(()); // the run itself reports a broken area
         };
         let today = chrono::Local::now().date_naive();
-        let preview = preview_area(&area, project.buffer_m, &self.cache, today);
+        let preview = preview_area(
+            &area,
+            project.buffer_m,
+            &self.cache,
+            today,
+            project.open_sources_only,
+        );
         let estimate = estimate_json(&preview.estimate, &self.cache, &self.dir, &self.lang);
         if estimate["disk"]["stops"] != true {
             return Ok(());
@@ -2779,7 +2797,22 @@ impl Window {
             &degrees,
         );
         ui.text(self.text("page-face-slope-hint")).muted().text_sm();
+        let label = self.text("page-open-sources");
+        ui.checkbox(&mut terrain.open_sources, &label);
+        ui.text(self.text("page-open-sources-hint"))
+            .muted()
+            .text_sm();
+        let sources_changed = terrain.open_sources != self.model.terrain().open_sources;
         *self.model.terrain_mut() = terrain;
+        if sources_changed {
+            // The download of the area depends on it.
+            self.check_saved();
+            if let Some((area, _)) = self.chosen.take() {
+                let check = self.model.check_area(&area);
+                self.chosen = Some((area, check));
+            }
+            self.revision += 1;
+        }
     }
 
     /// The paper frames: the format and orientation of the one being placed, the kept ones.
@@ -2981,11 +3014,8 @@ impl Window {
                             } else {
                                 String::new()
                             };
-                            let line = ui.text(format!(
-                                "{}: {} MB{note}",
-                                item.what,
-                                decimal(&lang, &item.megabytes.to_string())
-                            ));
+                            let size = megabytes_text(&lang, item.megabytes);
+                            let line = ui.text(format!("{}: {size}{note}", item.what));
                             if !item.cached && !item.fits {
                                 line.text_color(Color::hex(0x00b9_1c1c)).text_sm();
                             } else {
@@ -4265,11 +4295,13 @@ pub(crate) mod tests {
             contour: Some(2.5),
             steep: Some(65.0),
             face: Some(75.0),
+            open_sources: true,
         };
 
         model.save_terrain().unwrap();
 
         assert_eq!(stored_terrain(&dir), (Some(2.5), Some(65.0), Some(75.0)));
+        assert!(ProjectFile::load(&dir).unwrap().open_sources_only);
     }
 
     #[test]

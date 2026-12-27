@@ -2026,3 +2026,22 @@ fn the_coverage_outlines_come_as_rings_of_longitude_and_latitude() {
     assert_eq!(thuringia["names"]["de"], "Thüringen");
     assert!(!thuringia["rings"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn the_page_saves_the_box_for_open_sources_and_keeps_it_without_one() {
+    let (_dir, _cache, project, selector) = page_on_a_project();
+    assert_eq!(selector.project()["open_sources_only"], false);
+    let save = |body: Value| {
+        let seen = selector.project()["revision"].as_str().unwrap().to_owned();
+        let (status, saved) = selector.post_with_revision("api/save", body, Some(&seen));
+        assert_eq!(status, 200, "{saved}");
+        std::fs::read_to_string(project.join("freemapper.toml")).unwrap()
+    };
+    let text = save(json!({ "area": school_area(), "open_sources_only": true }));
+    assert!(text.contains("open_sources_only = true"), "{text}");
+    assert_eq!(selector.project()["open_sources_only"], true);
+    let text = save(json!({ "area": school_area() }));
+    assert!(text.contains("open_sources_only = true"), "{text}");
+    let text = save(json!({ "area": school_area(), "open_sources_only": false }));
+    assert!(!text.contains("open_sources_only"), "{text}");
+}

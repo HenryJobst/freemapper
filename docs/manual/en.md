@@ -2104,7 +2104,7 @@ in Geotorget.
 Byggnad and Ortofoto carry a restriction on publication. To pass a map on, call `init`, `fetch` or `run` with
 `--open-sources-only`: the buildings then come from OpenStreetMap and the map has no orthophoto. The choice is saved in
 `freemapper.toml`, `--open-sources-only false` takes it back. Replace an existing map with
-`run <dir> --open-sources-only --force`. In Flanders the switch leaves out the point clouds.
+`run <dir> --open-sources-only --force`. In Flanders the switch leaves out the point clouds. On the area page and in the window it is the box “Open sources only”, saved with the area.
 
 When the catalogue names a newer state, freemapper downloads the buildings and Marktäcke again. If that fails, the stored
 state stays, with a warning.
