@@ -53,6 +53,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0291](0291-parallel-range-reads.md) | Ranges of a file are read in parallel | Accepted, extends ADR 0265 | 2026-12-27 |
 | [0293](0293-qgis-map-services-asked-for-the-whole-box.md) | QGIS map services asked for the whole map box | Accepted, extends ADR 0124 and ADR 0139 | 2026-12-27 |
 | [0292](0292-a-switch-for-open-sources-only.md) | A switch for open sources only | Accepted, extends ADR 0254 and ADR 0286 | 2026-12-27 |
+| [0294](0294-wood-and-land-cover-from-osm-on-sprint-maps.md) | Wood and land cover from OSM on sprint maps | Accepted, extends ADR 0069 | 2026-12-27 |
 | [0289](0289-emilia-romagna-first-italian-region.md) | Emilia-Romagna, the first Italian region | Accepted | 2026-12-26 |
 | [0288](0288-gaps-of-the-terrain-are-named.md) | Gaps of the terrain are counted and named | Accepted | 2026-12-24 |
 | [0287](0287-language-of-the-map-margin.md) | The language of the map margin is a setting of the project | Accepted | 2026-12-24 |

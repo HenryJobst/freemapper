@@ -228,6 +228,21 @@ sprint = "401"
 # A park in a forest is forest; its lawns are tagged as such.
 forest = "-"
 
+# A garden open to the public is a park (#672); a private one is 520 above, any other is not drawn.
+[[rule]]
+when = ["leisure=garden", "garden:type=public"]
+draw = "area"
+schoolyard = "401"
+sprint = "401"
+forest = "-"
+
+[[rule]]
+when = ["leisure=garden", "access=yes|public|permissive"]
+draw = "area"
+schoolyard = "401"
+sprint = "401"
+forest = "-"
+
 [[rule]]
 when = ["landuse=grass|meadow|village_green|recreation_ground"]
 draw = "area"

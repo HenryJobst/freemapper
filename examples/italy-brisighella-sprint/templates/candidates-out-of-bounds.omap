@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map xmlns="http://openorienteering.org/apps/mapper/xml/v2" version="9">
 <notes>© OpenStreetMap contributors, ODbL
-© Regione Emilia-Romagna, Comune di Bologna, Comune di Modena (CC BY 4.0), 2026-12-27
+© Regione Emilia-Romagna, Comune di Bologna, Comune di Modena (CC BY 4.0), 2026-12-28
 Created with freemapper – https://github.com/HenryJobst/freemapper</notes>
 <georeferencing scale="4000" grid_scale_factor="1.000204" auxiliary_scale_factor="1" declination="4.14" grivation="2.2">
 <projected_crs id="EPSG"><spec language="PROJ.4">+init=epsg:25832</spec><parameter>25832</parameter><ref_point x="721533.82" y="4900293.669"/></projected_crs>

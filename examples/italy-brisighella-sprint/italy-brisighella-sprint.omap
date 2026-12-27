@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map xmlns="http://openorienteering.org/apps/mapper/xml/v2" version="9">
 <notes>© OpenStreetMap contributors, ODbL
-© Regione Emilia-Romagna, Comune di Bologna, Comune di Modena (CC BY 4.0), 2026-12-27
+© Regione Emilia-Romagna, Comune di Bologna, Comune di Modena (CC BY 4.0), 2026-12-28
 Created with freemapper – https://github.com/HenryJobst/freemapper</notes>
 <georeferencing scale="4000" grid_scale_factor="1.000204" auxiliary_scale_factor="1" declination="4.14" grivation="2.2">
 <projected_crs id="EPSG"><spec language="PROJ.4">+init=epsg:25832</spec><parameter>25832</parameter><ref_point x="721533.82" y="4900293.669"/></projected_crs>
@@ -595,7 +595,7 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <part name="base"><objects count="1">
 <object type="1" symbol="189"><tags><t k="freemapper:source">base</t></tags><coords count="5">-107866 -88900;107873 -88900;107873 88895;-107866 88895;-107866 -88900 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 </objects></part>
-<part name="default part"><objects count="957">
+<part name="default part"><objects count="960">
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 63108;-90000 88895;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 60661;-90000 61662;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 11177;-90000 60046;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
@@ -943,6 +943,9 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <object type="1" symbol="141"><tags><t k="freemapper:source">alkis</t><t k="freemapper:source_id">way/1529337358</t></tags><coords count="5">-104909 -63142;-102343 -62249;-103187 -59832;-105755 -60725;-104909 -63142 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="141"><tags><t k="freemapper:source">alkis</t><t k="freemapper:source_id">way/1529337359</t></tags><coords count="9">-96235 -66952;-95480 -67499;-94430 -66057;-96994 -64201;-98045 -65640;-97122 -66309;-97425 -66724;-96538 -67367;-96235 -66952 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="141"><tags><t k="freemapper:source">alkis</t><t k="freemapper:source_id">way/1529337360</t></tags><coords count="9">-100166 -70929;-98798 -69819;-99057 -69503;-97708 -68408;-99937 -65679;-102064 -67408;-100852 -68891;-101441 -69369;-100166 -70929 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="81"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">relation/12400828</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="39">42346 43027;39926 48282;45944 45755;51703 41052;56845 37491;60006 34174;63844 34696;58930 40034;54031 46964;51598 53418;51582 63448;57620 63627;57089 75288;58211 82765;62061 82617;58435 72851;60154 57982;65628 49559;69946 43351;74462 37618;80175 37040;83539 38106;86965 42281;90520 48252;91585 49319;96881 56637;104317 66257;107426 69230;106712 50632;101534 45619;96466 33631;89990 28418;78353 20988;71780 21366;63156 26574;57126 30297;51549 33390;48766 37778;42346 43027 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="81"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/1385288763</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="4">105632 22538;102820 24423;105780 26377;105632 22538 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="81"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/1511467047</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="12">12001 -75142;5768 -71553;5915 -70901;18336 -73726;21746 -83022;21137 -85818;18917 -85733;19371 -83544;17914 -77712;14636 -73993;12563 -73337;12001 -75142 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="120"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/42282196</t><t k="freemapper:osm">highway=path; surface=ground</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="3">-96821 -52772;-71730 -49056;-70644 -48904;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="111"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/81152378</t><t k="freemapper:osm">highway=service; surface=asphalt</t><t k="freemapper:currency">2026-12-25</t><t k="freemapper:also">osm/way/1018847322</t></tags><coords count="12">-2187 85086;-2658 81235;-3392 79884;-5320 79514;-15794 79889;-17725 79586;-18738 79595;-28107 79465;-34521 80318;-37490 81196;-38550 83358;-38281 86472;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="111"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/81152424</t><t k="freemapper:osm">highway=service; surface=asphalt</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="3">-10490 49752;-11263 48502;-11640 47939;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
@@ -1566,7 +1569,7 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <object type="4" symbol="187" h_align="1" v_align="0"><tags><t k="freemapper:source">sheet</t><t k="freemapper:sheet">scale-bar</t></tags><coords count="1">-57866 111395;</coords><text>200</text></object>
 <object type="4" symbol="187" h_align="0" v_align="0"><tags><t k="freemapper:source">sheet</t><t k="freemapper:sheet">scale-bar</t></tags><coords count="1">-56366 113895;</coords><text>m</text></object>
 <object type="4" symbol="187" h_align="0" v_align="0"><tags><t k="freemapper:source">sheet</t></tags><coords count="1">-107866 119895;</coords><text>© OpenStreetMap-Mitwirkende, ODbL</text></object>
-<object type="4" symbol="187" h_align="0" v_align="0"><tags><t k="freemapper:source">sheet</t></tags><coords count="1">-107866 122395;</coords><text>© Regione Emilia-Romagna, Comune di Bologna, Comune di Modena (CC BY 4.0), 2026-12-27</text></object>
+<object type="4" symbol="187" h_align="0" v_align="0"><tags><t k="freemapper:source">sheet</t></tags><coords count="1">-107866 122395;</coords><text>© Regione Emilia-Romagna, Comune di Bologna, Comune di Modena (CC BY 4.0), 2026-12-28</text></object>
 <object type="4" symbol="187" h_align="0" v_align="0"><tags><t k="freemapper:source">sheet</t></tags><coords count="1">-107866 124895;</coords><text>Erstellt mit freemapper – https://github.com/HenryJobst/freemapper</text></object>
 </objects></part>
 </parts>

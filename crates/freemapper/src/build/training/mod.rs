@@ -94,8 +94,8 @@ const OPEN_LAND_CODE: &str = "401";
 /// The land use of a park, green space or other recreation ground (`freemapper:nutzart` starts
 /// with it).
 const PARK_NUTZART: &str = "Sport-, Freizeit- und Erholungsfläche";
-/// An OSM park (`freemapper:osm` holds it).
-const OSM_PARK: &str = "leisure=park";
+/// An OSM park or public garden (`freemapper:osm` holds one of them).
+const OSM_PARKS: [&str; 2] = ["leisure=park", "leisure=garden"];
 /// A cell of the tree cover with a smaller share of ground under trees is open ground.
 const OPEN_BELOW_SHARE: f32 = 0.5;
 /// The window of tree cover read round a park reaches this far past it, beyond the blur of the
@@ -485,7 +485,7 @@ fn drop_trees_in_forest(objects: &mut Vec<MapObject>, symbol_set: &SymbolSet) ->
 fn is_park(object: &MapObject) -> bool {
     object.tags.iter().any(|(k, v)| {
         (k == "freemapper:nutzart" && v.starts_with(PARK_NUTZART))
-            || (k == "freemapper:osm" && tag_holds(v, OSM_PARK))
+            || (k == "freemapper:osm" && OSM_PARKS.iter().any(|park| tag_holds(v, park)))
     })
 }
 

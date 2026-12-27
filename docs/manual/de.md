@@ -722,6 +722,13 @@ Wald. Sie können die Fläche in OOM löschen, das ist aber nicht vorgesehen. Da
 Graustufendruck nahe an den Wegflächen und am Papierweiß; drucken Sie Sprintkarten deshalb farbig. Die
 Schulhofkarte hat keine belaufbare Fläche.
 
+**Wald und Bewuchs aus OSM** (Sprintkarten): Wald (`landuse=forest`, `natural=wood`) zeichnet freemapper als 405
+in die Karte, soweit dort keine Landnutzung aus dem Kataster liegt. Kandidaten sind Wiese (401), Heide und
+Lichtungen (403), Gebüsch (406, mit `density=dense` 408) und Ackerland (412); die Trainingskarte zeigt sie.
+Öffentliche Gärten (`garden:type=public` oder `access=yes`) zählen wie Parks. Privates Land bleibt 520. 412 allein ist kein Betretungsverbot, dafür müsste 709 darüber liegen. Was in OSM fehlt,
+bleibt belaufbare Fläche, auch wenn das Luftbild dort Grün zeigt. In Ländern ohne Landnutzung aus dem Kataster
+fehlen deshalb auch Sperrgebiete, die in OSM nicht als privat getaggt sind; ergänzen Sie sie vor Ort.
+
 **Parks** sind gelb. Grünanlagen, Parks, Siedlungsgrün und Grünland aus dem Kataster werden zu offenem
 Gelände (401) in der Karte, Wald und Gehölz zu Wald (405), Heide zu 403. Friedhöfe und anderes
 Landwirtschaftsland, Moor und Sumpf sind Kandidaten, ebenso Parks und Rasen aus OSM, soweit dort kein

@@ -3138,6 +3138,9 @@ mod tests {
         let code = |t: &[(&str, &str)]| sprint_code(t, &ring()).map(|c| c.0);
         for (t, expected) in [
             (&[("natural", "grassland")][..], "401"),
+            (&[("leisure", "garden"), ("garden:type", "public")], "401"),
+            (&[("leisure", "garden"), ("access", "yes")], "401"),
+            (&[("leisure", "garden"), ("access", "private")], "520"),
             (&[("natural", "heath")], "403"),
             (&[("landuse", "clearing")], "403"),
             (&[("natural", "scrub")], "406"),
@@ -3148,7 +3151,11 @@ mod tests {
         ] {
             assert_eq!(code(t), Some(expected.to_string()), "{t:?}");
             let school = sprint_school_code(t);
-            assert!(school.is_none() || expected == "520", "{t:?} {school:?}");
+            let garden = t[0] == ("leisure", "garden");
+            assert!(
+                school.is_none() || expected == "520" || garden,
+                "{t:?} {school:?}"
+            );
         }
     }
 
