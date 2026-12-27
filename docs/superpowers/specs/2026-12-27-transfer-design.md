@@ -112,7 +112,9 @@ If the versions do not fit, app and desktop say which of the two must be updated
 
 ## App
 
-- Kotlin with plain Android views, from Android 8 (API 26). The scanner is an open-source ZXing library that works
+- Designed with the `impeccable` skill and its Android rules (user, 2026-12-27): Material 3 for structure and controls,
+  the suite's signage look for colours and pictograms; `PRODUCT.md` and `DESIGN.md` in the app's repository.
+- Kotlin with Material Components for Views, from Android 8 (API 26). The scanner is an open-source ZXing library that works
   without Google services. Permissions: camera (asked at the first scan), network. German and English.
 - Start screen: scan or type address and code; below it the fetched projects, each with *Send back* and *Open Mapper*
   (starts OOM; it cannot open a file in it).
