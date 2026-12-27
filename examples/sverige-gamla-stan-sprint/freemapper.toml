@@ -5,6 +5,7 @@ buffer_m = 50.0
 crs = 25833
 provider = "lantmateriet"
 title = "Gamla stan"
+open_sources_only = true
 tiles = []
 
 [map_area]
@@ -13,20 +14,36 @@ type = "Polygon"
 
 [buildings]
 bbox = [674303.0, 6579925.0, 675163.0, 6580505.0]
-fetched = "2026-11-29"
+fetched = "2026-12-27"
 count = 431
 
 [land_use]
 bbox = [674303.0, 6579925.0, 675163.0, 6580505.0]
-fetched = "2026-11-29"
+fetched = "2026-12-27"
 count = 15
 
 [osm]
-extract = "2026-11-27"
+extract = "2026-12-26"
 area = [59.32205084, 18.06361961, 59.32694916, 18.07838039]
-count = 512
+count = 645
 
 [terrain]
-fetched = "2026-11-29"
+fetched = "2026-12-27"
 bbox = [674303.073, 6579925.563, 675162.943, 6580504.796]
 date = "2023-04-27T00:00:00Z"
+
+[[point_clouds]]
+tile = "21c031-65775_6725_25"
+url = ""
+
+[[point_clouds]]
+tile = "21c031-65775_6750_25"
+url = ""
+
+[[point_clouds]]
+tile = "21c031-65800_6725_25"
+url = ""
+
+[[point_clouds]]
+tile = "21c031-65800_6750_25"
+url = ""

@@ -24,7 +24,9 @@ use freemapper_georef::crs::{BoundingBox, ProjectedPoint, utm33_inverse};
 use freemapper_sources::float_tiff::write_float_raster;
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{TERRAIN_RELPATH, fetch_orthophoto_with, height_record};
+use freemapper_sources::raster_fetch::{
+    TERRAIN_RELPATH, drop_wms_orthophoto, fetch_orthophoto_with, height_record,
+};
 use freemapper_sources::stac;
 use freemapper_sources::tiff_range::{TiledTiff, read_blocks, read_layout};
 
@@ -282,6 +284,14 @@ impl LantmaterietBackend {
         project: &mut dyn RasterProject,
         bbox: &BoundingBox,
     ) -> Result<(), AdapterError> {
+        // Ortofoto carries a restriction on publication.
+        if project.open_sources_only() {
+            drop_wms_orthophoto(project);
+            (env.progress)(freemapper_adapter_api::note!(
+                "warning-open-sources-orthophoto"
+            ));
+            return Ok(());
+        }
         let outcome = self.try_orthophoto(env, project, bbox);
         match outcome {
             Err(AdapterError::Fetch(error))
@@ -411,6 +421,7 @@ impl RasterBackend for LantmaterietBackend {
 
 #[cfg(test)]
 mod tests {
+    use freemapper_sources::raster_fetch::WMS_ORTHOPHOTO_RELPATH;
     use std::cell::Cell;
     use std::path::{Path, PathBuf};
 
@@ -577,9 +588,14 @@ mod tests {
         orthophoto: Option<WmsRecord>,
         terrain: Option<WcsRecord>,
         surface: Option<WcsRecord>,
+        open_sources_only: bool,
     }
 
     impl RasterProject for TestProject {
+        fn open_sources_only(&self) -> bool {
+            self.open_sources_only
+        }
+
         fn records(&mut self) -> RasterRecords<'_> {
             RasterRecords {
                 tiles: &mut self.tiles,
@@ -643,6 +659,7 @@ mod tests {
             orthophoto: None,
             terrain: None,
             surface: None,
+            open_sources_only: false,
         };
         let (result, lines) = fetch_with(fetcher, scratch, mode, area, &mut project);
         (result, lines, project)
@@ -1125,6 +1142,37 @@ mod tests {
         result.unwrap();
         assert!(project.orthophoto.is_none());
         assert!(project.terrain.is_some());
+    }
+
+    #[test]
+    fn a_project_of_open_sources_drops_the_photo_and_asks_for_none() {
+        let fetcher = served_with_photo();
+        let scratch = tempfile::tempdir().unwrap();
+        let dir = scratch.path().join("project");
+        let stored = dir.join(WMS_ORTHOPHOTO_RELPATH);
+        std::fs::create_dir_all(stored.parent().unwrap()).unwrap();
+        std::fs::write(&stored, b"photo").unwrap();
+        let mut project = TestProject {
+            dir,
+            tiles: Vec::new(),
+            ndsm_tiles: Vec::new(),
+            orthophoto: None,
+            terrain: None,
+            surface: None,
+            open_sources_only: true,
+        };
+        // The photo's file is not served: asking for it would fail the fetch.
+        let (result, lines) = fetch_with(
+            &fetcher,
+            scratch.path(),
+            FetchMode::Online,
+            &area(),
+            &mut project,
+        );
+        result.unwrap();
+        assert!(project.orthophoto.is_none() && project.terrain.is_some());
+        assert!(!stored.exists());
+        assert!(lines.contains(&"warning-open-sources-orthophoto".to_string()));
     }
 
     #[test]

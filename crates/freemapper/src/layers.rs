@@ -81,7 +81,7 @@ pub fn estimate_download(
         cache,
         today,
         alkis_cached,
-        project.wants_vegetation(),
+        crate::project::wants_point_clouds(&project, &bbox),
     );
     crate::project::mark_stored(&mut estimate, dir, &project, &map_bbox);
     Ok(estimate)

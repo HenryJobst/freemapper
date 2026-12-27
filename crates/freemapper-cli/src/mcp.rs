@@ -18,7 +18,7 @@ use freemapper::places::{find_places, place_area};
 use freemapper::project::{
     MapKind, ProjectFile, Sport, check_contour_interval, check_face_slope, check_steep_slope,
     init_project_for_sport, parse_green_thresholds, set_content, set_contour_interval,
-    set_face_slope, set_green_thresholds, set_map_language, set_steep_slope,
+    set_face_slope, set_green_thresholds, set_map_language, set_open_sources_only, set_steep_slope,
 };
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -131,6 +131,7 @@ struct Settings {
     face_slope: Option<f64>,
     green_thresholds: Option<String>,
     map_language: Option<MapLanguageParam>,
+    open_sources_only: Option<bool>,
 }
 
 /// The language of the map margin as a tool asks for it.
@@ -176,6 +177,9 @@ impl Settings {
         save_green_thresholds(dir, self.green_thresholds.as_deref())?;
         if let Some(language) = self.map_language {
             set_map_language(dir, Some(language.into())).map_err(|e| describe(&e))?;
+        }
+        if let Some(only) = self.open_sources_only {
+            set_open_sources_only(dir, only).map_err(|e| describe(&e))?;
         }
         Ok(())
     }
@@ -235,6 +239,10 @@ struct CreateProject {
     /// it a new project takes the language of the program. Saved in the project; the next
     /// export writes the margin in it.
     map_language: Option<MapLanguageParam>,
+    /// Use only sources without a restriction on publication, so that the map can be passed on:
+    /// in Sweden without Byggnad and Ortofoto, in Flanders without the point clouds. Saved in the
+    /// project. Default: the project's setting, else false.
+    open_sources_only: Option<bool>,
 }
 
 #[derive(Deserialize, rmcp::schemars::JsonSchema)]
@@ -308,6 +316,10 @@ struct StartPipeline {
     /// it a new project takes the language of the program. Saved in the project; the next
     /// export writes the margin in it.
     map_language: Option<MapLanguageParam>,
+    /// Use only sources without a restriction on publication, so that the map can be passed on:
+    /// in Sweden without Byggnad and Ortofoto, in Flanders without the point clouds. Saved in the
+    /// project. Default: the project's setting, else false.
+    open_sources_only: Option<bool>,
     /// Also write the permit notes (permits.md and permits.json) after the map: administrative
     /// units, protected areas and who runs the land. A failure there is a warning, not a failed
     /// job. Default false.
@@ -701,6 +713,7 @@ impl FreemapperServer {
             face_slope: req.face_slope,
             green_thresholds: req.green_thresholds,
             map_language: req.map_language,
+            open_sources_only: req.open_sources_only,
         };
         if let Err(e) = settings.check() {
             return failure(e);
@@ -823,6 +836,7 @@ impl FreemapperServer {
             face_slope: req.face_slope,
             green_thresholds: req.green_thresholds,
             map_language: req.map_language,
+            open_sources_only: req.open_sources_only,
         };
         if let Err(e) = settings.check() {
             return failure(e);
@@ -1239,6 +1253,7 @@ mod tests {
             face_slope: None,
             green_thresholds: None,
             map_language,
+            open_sources_only: None,
         };
         settings(None).save(&project).unwrap();
         assert_eq!(ProjectFile::load(&project).unwrap().map_language, None);

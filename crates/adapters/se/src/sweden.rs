@@ -145,6 +145,11 @@ impl RegionAdapter for SwedenAdapter {
         true
     }
 
+    /// Byggnad carries a restriction on publication (ADR 0254, 0292).
+    fn buildings_restricted(&self) -> bool {
+        true
+    }
+
     fn bounds(&self) -> BoundingBox {
         self.manifest.bounds()
     }
@@ -342,6 +347,14 @@ mod tests {
         // The buildings are those of Byggnad, those of OSM when the account may not have them.
         assert!(!adapter.buildings_from_osm());
         assert!(adapter.buildings_fall_back_to_osm());
+    }
+
+    #[test]
+    fn its_buildings_are_restricted_and_its_point_clouds_are_not() {
+        let registry = registry();
+        let adapter = adapter(&registry);
+        assert!(adapter.buildings_restricted());
+        assert!(!adapter.point_cloud_restricted());
     }
 
     #[test]

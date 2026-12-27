@@ -37,4 +37,10 @@ pub trait RasterProject {
 
     /// The CRS of the map.
     fn crs(&self) -> Crs;
+
+    /// Whether the project leaves out the sources that carry a restriction on publication
+    /// (ADR 0290). A backend with such a raster does not fetch it then and drops what it stored.
+    fn open_sources_only(&self) -> bool {
+        false
+    }
 }

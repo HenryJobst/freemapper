@@ -24,11 +24,11 @@ Terrain, surface model and orthophoto come from ČÚZK, buildings from the regis
 
 ## Sweden
 
-These examples use only open sources: terrain, laser point cloud and land cover from Lantmäteriet, paths and buildings from OpenStreetMap. The building register Byggnad and the orthophoto Ortofoto carry a restriction on publication. freemapper uses them for your own maps (ADR 0253), these examples leave them out: they have no orthophoto, and the buildings are as complete as OpenStreetMap is.
+These examples use only open sources: terrain, laser point cloud and land cover from Lantmäteriet, paths and buildings from OpenStreetMap. The building register Byggnad and the orthophoto Ortofoto carry a restriction on publication. freemapper uses them for your own maps (ADR 0254), these examples leave them out (`--open-sources-only`): they have no orthophoto, and the buildings are as complete as OpenStreetMap is.
 
 | Preview | Kind | Area | Map objects | Candidates | Symbols |
 |---|---|---|---:|---:|---:|
-| <a href="sverige-gamla-stan-sprint/preview.webp"><img src="sverige-gamla-stan-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-training.pdf">PDF</a> · <a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-candidates.pdf">Check print</a> · <a href="sverige-gamla-stan-sprint/layers.en.md">Layers</a> | Sprint 1:4000 | [Gamla stan, Stockholm](sverige-gamla-stan-sprint/): old town on an island, narrow lanes, the palace and water all around, 0.7 × 0.45 km | 723 | 114 | 35 |
+| <a href="sverige-gamla-stan-sprint/preview.webp"><img src="sverige-gamla-stan-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-training.pdf">PDF</a> · <a href="sverige-gamla-stan-sprint/sverige-gamla-stan-sprint-candidates.pdf">Check print</a> · <a href="sverige-gamla-stan-sprint/layers.en.md">Layers</a> | Sprint 1:4000 | [Gamla stan, Stockholm](sverige-gamla-stan-sprint/): old town on an island, narrow lanes, the palace and water all around, 0.7 × 0.45 km | 806 | 316 | 39 |
 | <a href="sverige-tyresta-forest/preview.webp"><img src="sverige-tyresta-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="sverige-tyresta-forest/sverige-tyresta-forest-training.pdf">PDF</a> · <a href="sverige-tyresta-forest/sverige-tyresta-forest-candidates.pdf">Check print</a> · <a href="sverige-tyresta-forest/layers.en.md">Layers</a> | Forest 1:10 000 | [Tyresta](sverige-tyresta-forest/): lakes, a fissure valley and a mosaic of forest and open ground south-east of Stockholm, 1.2 × 0.9 km | 132 | 144 | 22 |
 
 ## Switzerland

@@ -920,10 +920,13 @@ cli-face-slope-auto = Prag sten v freemapper.toml: privzeto (70°)
 cli-green-thresholds-saved = Pragovi zelenja shranjeni v freemapper.toml: { $percent } %; derive z njimi razvrsti oblake točk
 cli-green-thresholds-auto = Pragovi zelenja v freemapper.toml: privzeti (20,35,50,35,56)
 cli-map-language-saved = Jezik roba zemljevida shranjen v freemapper.toml: { $language }; naslednji izvoz napiše rob v njem
+cli-open-sources-on = Uporabljajo se samo odprti viri; shranjeno v freemapper.toml
+cli-open-sources-off = Omejeni viri se znova uporabljajo; shranjeno v freemapper.toml
 help-arg-contour-interval = Ekvidistanca plastnic v metrih, npr. `2.5`, ali `auto` za tisto, ki velja za vrsto karte (gozdna karta: 5 m, 2,5 m kjer je ravno, 10 m kjer je strmo). Shranjeno v freemapper.toml; derive izriše plastnice z njo
 help-arg-steep-slope = Naklon pobočja v stopinjah, od katerega se teren pri iskanju brežin in prepadov šteje za strmega, npr. `55`, ali `auto` za privzetih 27°. Zvišaj ga (55 do 65) v skalnih mestih in soteskah, kjer je strmo skoraj vsako pobočje, brežine in prepadi pa se zlijejo v eno liso. Shrani se v freemapper.toml; derive z njim išče brežine in prepade
 help-arg-face-slope = Naklon pobočja v stopinjah, od katerega je teren skalna stena (črna ploskev, znak 206), npr. `75`, ali `auto` za privzetih 70°. 65 da več in večjih ploskev, tudi na strmih pobočjih; 75 pusti samo prave stene. Shrani se v freemapper.toml; derive z njim išče skalne stene
 help-arg-map-language = Jezik besedil na robu zemljevida (vrstica merila, vrstice virov): `de` ali `en`. Brez vrednosti `init` prevzame jezik programa. Shrani se v freemapper.toml; naslednji izvoz napiše rob v njem
+help-arg-open-sources-only = Uporabi samo vire brez omejitve objave, da je karto mogoče posredovati: na Švedskem brez Byggnad (stavbe iz OpenStreetMap) in Ortofoto (brez ortofota), v Flandriji brez oblakov točk. `false`: freemapper.toml
 help-arg-green-thresholds = Odstotki, od katerih oblaki točk dajo zeleno rastje: 406, 408, 410 po odbojih med 0,8 in 3 m, npr. `20,35,50` (privzeto), po želji z vrednostma za 407 in 409 po podrasti, npr. `20,35,50,35,56`; decimalke s piko; `auto` vrne privzete. Nižje vrednosti dajo več zelene. Shrani se v freemapper.toml; derive razvršča z njimi
 cli-content-saved = Nastavitev vsebine shranjena v freemapper.toml: { $summary }
 cli-content-invalid = Nastavitve vsebine ni mogoče prebrati: { $detail }
@@ -936,6 +939,7 @@ mcp-param-create-project-steep-slope = Naklon pobočja v stopinjah, od katerega 
 mcp-param-create-project-face-slope = Naklon pobočja v stopinjah, od katerega je teren skalna stena (črna ploskev, znak 206), npr. 75; 0 vrne privzetih 70°. 65 da več in večjih ploskev, tudi na strmih pobočjih; 75 pusti samo prave stene. Shrani se v projekt; naslednji derive z njim išče skalne stene.
 mcp-param-create-project-green-thresholds = Odstotki, od katerih oblaki točk dajo zeleno rastje: 406, 408, 410 po odbojih med 0,8 in 3 m, npr. "20,35,50" (privzeto), po želji z vrednostma za 407 in 409 po podrasti, npr. "20,35,50,35,56"; decimalke s piko; "auto" vrne privzete. Nižje vrednosti dajo več zelene. Shrani se v freemapper.toml; derive razvršča z njimi
 mcp-param-create-project-map-language = Jezik besedil na robu zemljevida (vrstica merila, vrstice virov): "de" ali "en". Brez vrednosti init prevzame jezik programa. Shrani se v freemapper.toml; naslednji izvoz napiše rob v njem
+mcp-param-create-project-open-sources-only = Uporabi samo vire brez omejitve objave, da je karto mogoče posredovati: na Švedskem brez Byggnad (stavbe iz OpenStreetMap) in Ortofoto (brez ortofota), v Flandriji brez oblakov točk.
 mcp-param-start-pipeline-content = Pred zagonom spremeni, kaj pride neposredno na karto: "safe", "balanced" ali "full". Shranjeno v projektu. Privzeto: nastavitev projekta, sicer balanced.
 mcp-param-start-pipeline-content-set = Skupine, poslane drugam, kot določa profil, kot "group=place" s place map, candidates ali off, npr. "fences=candidates". Shranjeno v projektu.
 mcp-param-start-pipeline-contour-interval = Ekvidistanca plastnic v metrih, npr. 2.5; 0 se vrne k samodejni izbiri (po vrsti karte; gozdna karta dobi 2,5 m v ravnini in 10 m v strmem svetu). Shranjeno v projektu; naslednji derive izriše plastnice z njo.
@@ -943,6 +947,7 @@ mcp-param-start-pipeline-steep-slope = Naklon pobočja v stopinjah, od katerega 
 mcp-param-start-pipeline-face-slope = Naklon pobočja v stopinjah, od katerega je teren skalna stena (črna ploskev, znak 206), npr. 75; 0 vrne privzetih 70°. 65 da več in večjih ploskev, tudi na strmih pobočjih; 75 pusti samo prave stene. Shrani se v projekt; naslednji derive z njim išče skalne stene.
 mcp-param-start-pipeline-green-thresholds = Odstotki, od katerih oblaki točk dajo zeleno rastje: 406, 408, 410 po odbojih med 0,8 in 3 m, npr. "20,35,50" (privzeto), po želji z vrednostma za 407 in 409 po podrasti, npr. "20,35,50,35,56"; decimalke s piko; "auto" vrne privzete. Nižje vrednosti dajo več zelene. Shrani se v freemapper.toml; derive razvršča z njimi
 mcp-param-start-pipeline-map-language = Jezik besedil na robu zemljevida (vrstica merila, vrstice virov): "de" ali "en". Brez vrednosti init prevzame jezik programa. Shrani se v freemapper.toml; naslednji izvoz napiše rob v njem
+mcp-param-start-pipeline-open-sources-only = Uporabi samo vire brez omejitve objave, da je karto mogoče posredovati: na Švedskem brez Byggnad (stavbe iz OpenStreetMap) in Ortofoto (brez ortofota), v Flandriji brez oblakov točk.
 mcp-error-content = Nastavitve vsebine ni mogoče prebrati: { $detail }
 
 ## Permit notes (`freemapper permits`, `run --permits`, ADR 0117). The ids `permits-hint-*`

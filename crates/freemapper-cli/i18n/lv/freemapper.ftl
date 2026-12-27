@@ -913,10 +913,13 @@ cli-face-slope-auto = Sienu slieksnis failā freemapper.toml: noklusējums (70°
 cli-green-thresholds-saved = Zaļuma sliekšņi saglabāti failā freemapper.toml: { $percent } %; derive ar tiem klasificē punktu mākoņus
 cli-green-thresholds-auto = Zaļuma sliekšņi failā freemapper.toml: noklusējuma (20,35,50,35,56)
 cli-map-language-saved = Kartes malas valoda saglabāta failā freemapper.toml: { $language }; nākamā eksportēšana malu uzrakstīs tajā
+cli-open-sources-on = Tiek izmantoti tikai atvērtie avoti; saglabāts freemapper.toml
+cli-open-sources-off = Ierobežotie avoti atkal tiek izmantoti; saglabāts freemapper.toml
 help-arg-contour-interval = Horizontāļu intervāls metros, piem., `2.5`, vai `auto` kartes veida noklusējumam (meža karte: 5 m, 2,5 m, kur līdzens, 10 m, kur stāvs). Saglabāts failā freemapper.toml; derive velk horizontāles ar to
 help-arg-steep-slope = Nogāzes leņķis grādos, no kura reljefs tiek uzskatīts par stāvu, meklējot nogāzes un klintis, piem., `55`, vai `auto` noklusējuma 27° vērtībai. Palieliniet to (55 līdz 65) klinšu pilsētās un aizās, kur gandrīz katra nogāze ir stāva un nogāzes ar klintīm saplūst vienā plankumā. Tiek saglabāts failā freemapper.toml; derive ar to meklē nogāzes un klintis
 help-arg-face-slope = Nogāzes leņķis grādos, no kura reljefs ir klints siena (melna platība, apzīmējums 206), piem., `75`, vai `auto` noklusējuma 70° vērtībai. 65 dod vairāk un lielākas platības, arī stāvās nogāzēs; 75 atstāj tikai īstas sienas. Tiek saglabāts failā freemapper.toml; derive ar to meklē klints sienas
 help-arg-map-language = Kartes malas tekstu valoda (mēroga rinda, avotu rindas): `de` vai `en`. Bez vērtības `init` ņem programmas valodu. Tiek saglabāta failā freemapper.toml; nākamā eksportēšana malu uzrakstīs tajā
+help-arg-open-sources-only = Izmantot tikai avotus bez publicēšanas ierobežojuma, lai karti varētu nodot tālāk: Zviedrijā bez Byggnad (ēkas no OpenStreetMap) un Ortofoto (bez ortofoto), Flandrijā bez punktu mākoņiem. `false`: freemapper.toml
 help-arg-green-thresholds = Procenti, no kuriem punktu mākoņi dod zaļu veģetāciju: 406, 408, 410 pēc atstarojumiem starp 0,8 un 3 m, piem., `20,35,50` (noklusējums), pēc izvēles kopā ar 407 un 409 vērtībām pēc pameža, piem., `20,35,50,35,56`; decimāldaļas ar punktu; `auto` atjauno noklusējumu. Mazākas vērtības dod vairāk zaļā. Tiek saglabāts failā freemapper.toml; derive klasificē ar tiem
 cli-content-saved = Satura iestatījums saglabāts failā freemapper.toml: { $summary }
 cli-content-invalid = Nevar nolasīt satura iestatījumu: { $detail }
@@ -929,6 +932,7 @@ mcp-param-create-project-steep-slope = Nogāzes leņķis grādos, no kura reljef
 mcp-param-create-project-face-slope = Nogāzes leņķis grādos, no kura reljefs ir klints siena (melna platība, apzīmējums 206), piem., 75; 0 atgriež noklusējuma 70° vērtību. 65 dod vairāk un lielākas platības, arī stāvās nogāzēs; 75 atstāj tikai īstas sienas. Tiek saglabāts projektā; nākamais derive ar to meklē klints sienas.
 mcp-param-create-project-green-thresholds = Procenti, no kuriem punktu mākoņi dod zaļu veģetāciju: 406, 408, 410 pēc atstarojumiem starp 0,8 un 3 m, piem., "20,35,50" (noklusējums), pēc izvēles kopā ar 407 un 409 vērtībām pēc pameža, piem., "20,35,50,35,56"; decimāldaļas ar punktu; "auto" atjauno noklusējumu. Mazākas vērtības dod vairāk zaļā. Tiek saglabāts failā freemapper.toml; derive klasificē ar tiem
 mcp-param-create-project-map-language = Kartes malas tekstu valoda (mēroga rinda, avotu rindas): "de" vai "en". Bez vērtības init ņem programmas valodu. Tiek saglabāta failā freemapper.toml; nākamā eksportēšana malu uzrakstīs tajā
+mcp-param-create-project-open-sources-only = Izmantot tikai avotus bez publicēšanas ierobežojuma, lai karti varētu nodot tālāk: Zviedrijā bez Byggnad (ēkas no OpenStreetMap) un Ortofoto (bez ortofoto), Flandrijā bez punktu mākoņiem.
 mcp-param-start-pipeline-content = Mainīt pirms palaišanas, kas nonāk tieši kartē: "safe", "balanced" vai "full". Saglabāts projektā. Noklusējums: projekta iestatījums, citādi balanced.
 mcp-param-start-pipeline-content-set = Grupas, kas nosūtītas citur, nekā norāda profils, kā "group=place", kur place ir map, candidates vai off, piem., "fences=candidates". Saglabāts projektā.
 mcp-param-start-pipeline-contour-interval = Horizontāļu intervāls metros, piem., 2.5; 0 atgriež automātisko izvēli (kartes veida noklusējums; meža karte iegūst 2,5 m līdzenumā un 10 m stāvā apvidū). Saglabāts projektā; nākamais derive velk horizontāles ar to.
@@ -936,6 +940,7 @@ mcp-param-start-pipeline-steep-slope = Nogāzes leņķis grādos, no kura reljef
 mcp-param-start-pipeline-face-slope = Nogāzes leņķis grādos, no kura reljefs ir klints siena (melna platība, apzīmējums 206), piem., 75; 0 atgriež noklusējuma 70° vērtību. 65 dod vairāk un lielākas platības, arī stāvās nogāzēs; 75 atstāj tikai īstas sienas. Tiek saglabāts projektā; nākamais derive ar to meklē klints sienas.
 mcp-param-start-pipeline-green-thresholds = Procenti, no kuriem punktu mākoņi dod zaļu veģetāciju: 406, 408, 410 pēc atstarojumiem starp 0,8 un 3 m, piem., "20,35,50" (noklusējums), pēc izvēles kopā ar 407 un 409 vērtībām pēc pameža, piem., "20,35,50,35,56"; decimāldaļas ar punktu; "auto" atjauno noklusējumu. Mazākas vērtības dod vairāk zaļā. Tiek saglabāts failā freemapper.toml; derive klasificē ar tiem
 mcp-param-start-pipeline-map-language = Kartes malas tekstu valoda (mēroga rinda, avotu rindas): "de" vai "en". Bez vērtības init ņem programmas valodu. Tiek saglabāta failā freemapper.toml; nākamā eksportēšana malu uzrakstīs tajā
+mcp-param-start-pipeline-open-sources-only = Izmantot tikai avotus bez publicēšanas ierobežojuma, lai karti varētu nodot tālāk: Zviedrijā bez Byggnad (ēkas no OpenStreetMap) un Ortofoto (bez ortofoto), Flandrijā bez punktu mākoņiem.
 mcp-error-content = Nevar nolasīt satura iestatījumu: { $detail }
 
 ## Permit notes (`freemapper permits`, `run --permits`, ADR 0117). The ids `permits-hint-*`

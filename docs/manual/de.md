@@ -2202,6 +2202,11 @@ Stufe (rund 0,32 m statt 0,16 m) mit rund 28 MB je km². Die neueste Befliegung 
 Luftbild können Menschen und Fahrzeuge zu erkennen sein. Ob Sie eine Karte mit diesem Bild veröffentlichen, ist Ihre
 Entscheidung nach den Bedingungen, die Sie bei Geotorget angenommen haben.
 
+Byggnad und Ortofoto unterliegen einer Veröffentlichungsbeschränkung. Wollen Sie eine Karte weitergeben, rufen Sie `init`,
+`fetch` oder `run` mit `--open-sources-only` auf: Die Gebäude kommen dann aus OpenStreetMap, und die Karte hat kein
+Luftbild. Die Wahl steht in `freemapper.toml`, `--open-sources-only false` nimmt sie zurück. Eine vorhandene Karte
+ersetzen Sie mit `run <Ordner> --open-sources-only --force`. In Flandern lässt der Schalter die Punktwolken weg.
+
 Nennt der Katalog einen neueren Stand, lädt freemapper Gebäude und Marktäcke neu. Klappt das nicht, gilt der vorhandene
 Stand, mit einer Warnung.
 

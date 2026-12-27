@@ -1362,6 +1362,8 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         steep_slope_deg,
         face_slope_deg,
         green_thresholds_pct,
+        // What it leaves out changes the files under `data/` and `templates/`.
+        open_sources_only: _,
         title: _,
         paper_frames: _,
         tiles: _,

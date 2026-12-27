@@ -914,10 +914,13 @@ cli-face-slope-auto = Prah stien vo freemapper.toml: predvolený (70°)
 cli-green-thresholds-saved = Prahy zelene uložené do freemapper.toml: { $percent } %; derive podľa nich vyhodnocuje mračná bodov
 cli-green-thresholds-auto = Prahy zelene vo freemapper.toml: predvolené (20,35,50,35,56)
 cli-map-language-saved = Jazyk okraja mapy uložený do freemapper.toml: { $language }; ďalší export napíše okraj v ňom
+cli-open-sources-on = Používajú sa iba otvorené zdroje; uložené v freemapper.toml
+cli-open-sources-off = Obmedzené zdroje sa opäť používajú; uložené v freemapper.toml
 help-arg-contour-interval = Interval vrstevníc v metroch, napr. `2.5`, alebo `auto` podľa druhu mapy (lesná mapa: 5 m, 2,5 m v rovine, 10 m v strmom teréne). Uložené vo freemapper.toml; derive vedie vrstevnice podľa neho
 help-arg-steep-slope = Uhol svahu v stupňoch, od ktorého sa terén pri hľadaní zemných stupňov a skalných stien považuje za strmý, napr. `55`, alebo `auto` pre predvolených 27°. Zvýš ho (55 až 65) v skalných mestách a roklinách, kde je strmý takmer každý svah a stupne so stenami splývajú do jednej škvrny. Uložené vo freemapper.toml; derive podľa neho hľadá stupne a steny
 help-arg-face-slope = Uhol svahu v stupňoch, od ktorého je terén skalnou stenou (čierna plocha, značka 206), napr. `75`, alebo `auto` pre predvolených 70°. 65 dáva viac a väčších plôch, aj na strmých svahoch; 75 nechá len skutočné steny. Uloží sa do freemapper.toml; derive podľa neho hľadá skalné steny
 help-arg-map-language = Jazyk textov na okraji mapy (riadok mierky, riadky zdrojov): `de` alebo `en`. Bez zadania `init` prevezme jazyk programu. Ukladá sa do freemapper.toml; ďalší export napíše okraj v ňom
+help-arg-open-sources-only = Použiť iba zdroje bez obmedzenia zverejnenia, aby sa mapa dala odovzdať ďalej: vo Švédsku bez Byggnad (budovy z OpenStreetMap) a Ortofoto (bez ortofota), vo Flámsku bez mračien bodov. `false`: freemapper.toml
 help-arg-green-thresholds = Percentá, od ktorých mračná bodov dávajú zelenú vegetáciu: 406, 408, 410 podľa odrazov medzi 0,8 a 3 m, napr. `20,35,50` (predvolené), voliteľne s hodnotami pre 407 a 409 podľa podrastu, napr. `20,35,50,35,56`; desatinné miesta s bodkou; `auto` dá predvolené. Nižšie hodnoty dávajú viac zelene. Ukladá sa do freemapper.toml; derive podľa nich vyhodnocuje
 cli-content-saved = Nastavenie obsahu uložené vo freemapper.toml: { $summary }
 cli-content-invalid = Nastavenie obsahu sa nedá prečítať: { $detail }
@@ -930,6 +933,7 @@ mcp-param-create-project-steep-slope = Uhol svahu v stupňoch, od ktorého sa te
 mcp-param-create-project-face-slope = Uhol svahu v stupňoch, od ktorého je terén skalnou stenou (čierna plocha, značka 206), napr. 75; 0 vráti predvolených 70°. 65 dáva viac a väčších plôch, aj na strmých svahoch; 75 nechá len skutočné steny. Uloží sa do projektu; nasledujúci derive podľa neho hľadá skalné steny.
 mcp-param-create-project-green-thresholds = Percentá, od ktorých mračná bodov dávajú zelenú vegetáciu: 406, 408, 410 podľa odrazov medzi 0,8 a 3 m, napr. "20,35,50" (predvolené), voliteľne s hodnotami pre 407 a 409 podľa podrastu, napr. "20,35,50,35,56"; desatinné miesta s bodkou; "auto" dá predvolené. Nižšie hodnoty dávajú viac zelene. Ukladá sa do freemapper.toml; derive podľa nich vyhodnocuje
 mcp-param-create-project-map-language = Jazyk textov na okraji mapy (riadok mierky, riadky zdrojov): "de" alebo "en". Bez zadania init prevezme jazyk programu. Ukladá sa do freemapper.toml; ďalší export napíše okraj v ňom
+mcp-param-create-project-open-sources-only = Použiť iba zdroje bez obmedzenia zverejnenia, aby sa mapa dala odovzdať ďalej: vo Švédsku bez Byggnad (budovy z OpenStreetMap) a Ortofoto (bez ortofota), vo Flámsku bez mračien bodov.
 mcp-param-start-pipeline-content = Zmeniť pred behom, čo ide rovno na mapu: "safe", "balanced" alebo "full". Uložené v projekte. Predvolene: nastavenie projektu, inak balanced.
 mcp-param-start-pipeline-content-set = Skupiny poslané inam, než hovorí profil, ako "group=place" s place map, candidates alebo off, napr. "fences=candidates". Uložené v projekte.
 mcp-param-start-pipeline-contour-interval = Interval vrstevníc v metroch, napr. 2.5; 0 sa vráti k automatickej voľbe (podľa druhu mapy; lesná mapa má 2,5 m v rovine a 10 m v strmom teréne). Uložené v projekte; ďalší derive vedie vrstevnice podľa neho.
@@ -937,6 +941,7 @@ mcp-param-start-pipeline-steep-slope = Uhol svahu v stupňoch, od ktorého sa te
 mcp-param-start-pipeline-face-slope = Uhol svahu v stupňoch, od ktorého je terén skalnou stenou (čierna plocha, značka 206), napr. 75; 0 vráti predvolených 70°. 65 dáva viac a väčších plôch, aj na strmých svahoch; 75 nechá len skutočné steny. Uloží sa do projektu; nasledujúci derive podľa neho hľadá skalné steny.
 mcp-param-start-pipeline-green-thresholds = Percentá, od ktorých mračná bodov dávajú zelenú vegetáciu: 406, 408, 410 podľa odrazov medzi 0,8 a 3 m, napr. "20,35,50" (predvolené), voliteľne s hodnotami pre 407 a 409 podľa podrastu, napr. "20,35,50,35,56"; desatinné miesta s bodkou; "auto" dá predvolené. Nižšie hodnoty dávajú viac zelene. Ukladá sa do freemapper.toml; derive podľa nich vyhodnocuje
 mcp-param-start-pipeline-map-language = Jazyk textov na okraji mapy (riadok mierky, riadky zdrojov): "de" alebo "en". Bez zadania init prevezme jazyk programu. Ukladá sa do freemapper.toml; ďalší export napíše okraj v ňom
+mcp-param-start-pipeline-open-sources-only = Použiť iba zdroje bez obmedzenia zverejnenia, aby sa mapa dala odovzdať ďalej: vo Švédsku bez Byggnad (budovy z OpenStreetMap) a Ortofoto (bez ortofota), vo Flámsku bez mračien bodov.
 mcp-error-content = Nastavenie obsahu sa nedá prečítať: { $detail }
 
 ## Permit notes (`freemapper permits`, `run --permits`, ADR 0117). The ids `permits-hint-*`
