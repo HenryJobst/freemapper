@@ -12,15 +12,12 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
-<<<<<<< HEAD
 - OCAD-Ausgabe (#659): Eine Fläche oder Linie, die über den Zeichenbereich von OCAD (±2 m Papier um den Ursprung) hinausreichte, fehlte in der `.ocd` ganz, auch ihr Teil auf der Karte. So fehlte die Meeresfläche der Sprintkarte Gamla Stan. Flächen (samt Löchern) und Linien werden jetzt am Zeichenbereich abgeschnitten; ein Teil, der den Rand kreuzt, verliert dabei seine Bézierkurven und besteht aus kurzen Strecken.
-=======
 - Nachtprüfung der Dienste und Störungshinweis auf freemapper.de: Deutsche Dienste, die der Prüfrechner im Ausland nicht erreicht, galten als gestört. Ein Verbindungsfehler zählt nicht mehr als Ausfall; `adapters probe` zeigt ihn als `unreachable`.
 - Niederlande: Auf der Karte fehlten Gebäude, oft die meisten. Die PDOK-Dienste schicken Seiten mit weniger als 1000 Objekten, obwohl weitere folgen; freemapper hörte nach der ersten auf. Betroffen waren auch die Denkmalpunkte der Genehmigungshinweise. Zum Neuladen `run` erneut aufrufen und die Karte mit `--force` ersetzen.
 - Schweiz: Wo swisstopo die Laserkacheln neu beflogen hat (seit 2024, etwa bei Zürich), fehlte die Vegetation ohne jede Meldung. Die neuen Dateien (`.copc.laz`) werden jetzt gelesen; ein unbekanntes Format gibt eine Warnung.
 - Schottland: Das Gelände kam außerhalb des neuesten LiDAR-Programms aus dem 50-m-Modell. Jetzt liest freemapper auch die früheren Befliegungen mit 0,5 und 1 m (ADR 0290).
 - OpenStreetMap-Auszüge werden schneller gelesen: Nach dem ersten Durchgang liest freemapper nur noch die Blöcke, in denen die gesuchten Wege und ihre Punkte liegen. Das spart vor allem bei Ländern mit großen Auszügen (Niederlande, Norwegen) viel Zeit bei jeder Karte. Das Ergebnis ist dasselbe.
->>>>>>> github/main
 - Die OCAD-Dateien einer Sprintkarte enthalten immer das Symbol der belaufbaren Fläche, auch die Kandidatendateien. Daran erkennt freemapper-core ab 0.55.1 eine Sprintkarte in 1:1000 und liest ihre Symbole in Normgröße statt mit einem Viertel davon.
 - Die Warnung zu einem Kartengebiet außerhalb der Bundesländer nennt Thüringen nicht mehr als nicht unterstützt.
 
