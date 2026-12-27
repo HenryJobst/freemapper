@@ -557,6 +557,24 @@ fn scottish_name(tiling: Tiling, east: u32, north: u32) -> Option<String> {
     })
 }
 
+/// How far the cells of a file may be off the stated size: the files of phase 1 state 0.999994 m.
+/// 2^-13 m, exact as a number.
+const PIXEL_TOLERANCE: f64 = 0.000_122_070_312_5;
+
+/// How far a corner may be off the cell grid and still belong on it: phase 1 is some millimetres off.
+/// 2^-6 m, exact as a number.
+const CORNER_TOLERANCE: f64 = 0.015_625;
+
+/// `v` on the grid of `pixel` cells where it is close to it, else as it is.
+fn snapped(v: f64, pixel: f64) -> f64 {
+    let on_grid = (v / pixel).round() * pixel;
+    if (on_grid - v).abs() < CORNER_TOLERANCE {
+        on_grid
+    } else {
+        v
+    }
+}
+
 fn cog_window(
     fetcher: &dyn Fetcher,
     urls: impl IntoIterator<Item = String>,
@@ -572,8 +590,7 @@ fn cog_window(
             Err(error) => return Err(error),
         };
         let sheet = layout.grid();
-        // The files of phase 1 state 0.999994 m and a corner some millimetres off.
-        if (sheet.pixel_size - pixel).abs() > 1e-4 {
+        if (sheet.pixel_size - pixel).abs() > PIXEL_TOLERANCE {
             return Err(bad_data(&url, format!("expected {pixel} m cells")));
         }
         let indices = layout.blocks_under(bounds);
@@ -581,17 +598,9 @@ fn cog_window(
         for (index, values) in read_blocks(fetcher, &url, &layout, &indices)? {
             let x = index as u32 % across * layout.block_width;
             let y = index as u32 / across * layout.block_height;
-            let snapped = |v: f64| {
-                let on_grid = (v / pixel).round() * pixel;
-                if (on_grid - v).abs() < 0.01 {
-                    on_grid
-                } else {
-                    v
-                }
-            };
             let block = GridSpec {
-                west: snapped(sheet.west) + f64::from(x) * pixel,
-                north: snapped(sheet.north) - f64::from(y) * pixel,
+                west: snapped(sheet.west, pixel) + f64::from(x) * pixel,
+                north: snapped(sheet.north, pixel) - f64::from(y) * pixel,
                 pixel_size: pixel,
                 width: layout.block_width.min(sheet.width - x),
                 height: layout.block_height.min(sheet.height - y),
@@ -1136,6 +1145,40 @@ mod tests {
         }
         fetcher.insert(&format!("{HOST}/broken.tif"), b"not a tiff at all".to_vec());
         assert!(cog_window(&fetcher, [format!("{HOST}/broken.tif")], &bounds, 1.0).is_err());
+    }
+
+    #[test]
+    fn a_corner_close_to_the_cell_grid_is_put_on_it_and_another_stays() {
+        assert_eq!(snapped(1000.004, 0.5), 1000.0);
+        assert_eq!(snapped(1000.496, 0.5), 1000.5);
+        assert_eq!(snapped(2039.997, 1.0), 2040.0);
+        assert_eq!(snapped(1000.25, 0.5), 1000.25);
+        let edge = 1000.0 + CORNER_TOLERANCE;
+        assert_eq!(snapped(edge, 0.5), edge);
+    }
+
+    #[test]
+    fn cells_off_by_no_more_than_the_tolerance_are_read() {
+        let grid = |pixel_size| GridSpec {
+            west: 1000.0,
+            north: 2040.0,
+            pixel_size,
+            width: 40,
+            height: 30,
+        };
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            &format!("{HOST}/a.tif"),
+            cog(&grid(1.0 + PIXEL_TOLERANCE), |_, _| 7.0),
+        );
+        let bounds = BoundingBox {
+            min_e: 1000.0,
+            min_n: 2010.0,
+            max_e: 1040.0,
+            max_n: 2040.0,
+        };
+        let window = cog_window(&fetcher, [format!("{HOST}/a.tif")], &bounds, 1.0).unwrap();
+        assert_eq!(window.get(0, 0), 7.0);
     }
 
     /// A project folder with the records of the rasters.
