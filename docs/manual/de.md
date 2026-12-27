@@ -1698,7 +1698,7 @@ Bundesländer veröffentlichen die Bereiche ihrer Forstdienststellen offen:
 
 | Bundesland | Dienststelle und Einheit | Quelle |
 |---|---|---|
-| Brandenburg | Oberförsterei und Revier des Landesbetriebs Forst Brandenburg | WFS des Landesbetriebs (`www.brandenburg-forst.de`) |
+| Brandenburg | Forstamt und Revier des Landesbetriebs Forst Brandenburg | Kartendienste des Landesbetriebs (`www.brandenburg-forst.de`) |
 | Berlin | Forstamt und Revier der Berliner Forsten | Geoportal Berlin (`gdi.berlin.de`) |
 | Hamburg | Revierförsterei | Geoportal Hamburg (`geodienste.hamburg.de`) |
 | Nordrhein-Westfalen | Regionalforstamt und Forstbetriebsbezirk des Landesbetriebs Wald und Holz NRW, dazu der Staatswald | zwei Dateien auf `www.opengeodata.nrw.de` |
@@ -1783,7 +1783,7 @@ Bezirks, auch in `data/permits/`.
 | Land NRW: Wasserschutzgebiete, festgesetzt und geplant (nur in Nordrhein-Westfalen) | `www.opengeodata.nrw.de` | `Land NRW, Datenlizenz Deutschland – Zero – Version 2.0 (https://www.govdata.de/dl-de/zero-2-0)` |
 | HLNUG: Trinkwasser- und Heilquellenschutzgebiete (nur in Hessen) | `geodienste-umwelt.hessen.de` | `Lizenz: Creative Commons BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.de). Quellenvermerk für Daten: „Darstellung auf der Grundlage von Daten des Hessischen Landesamtes für Naturschutz, Umwelt und Geologie (HLNUG)“.` |
 | LINFOS: Naturwaldzellen, Wildnisentwicklungsgebiete (nur in Nordrhein-Westfalen) | `www.wfs.nrw.de` | `Open Data - Dieses Angebot vom Landesamt für Natur, Umwelt und Verbraucherschutz Nordrhein-Westfalen ist lizensiert unter der Datenlizenz Deutschland Namensnennung 2.0 (https://www.govdata.de/dl-de/by-2-0). Datensätze unter dieser Lizenz müssen bei Weiterverwendung mit dem Quellenverweis „Land NRW“ versehen werden.` |
-| Landesbetrieb Forst Brandenburg: Forstreviere mit ihrer Oberförsterei (nur in Brandenburg) | `www.brandenburg-forst.de` | `Landesbetrieb Forst Brandenburg, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)` |
+| Landesbetrieb Forst Brandenburg: Forstreviere mit ihrem Forstamt, Waldfunktionen, Naturdenkmale und geschützte Landschaftsbestandteile (nur in Brandenburg) | `www.brandenburg-forst.de` | `Landesbetrieb Forst Brandenburg, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)` |
 | Wald und Holz NRW: Forstbetriebsbezirke mit ihrem Regionalforstamt, Staatswald (nur in Nordrhein-Westfalen) | `www.opengeodata.nrw.de` | `Landesbetrieb Wald und Holz Nordrhein-Westfalen, Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0)` |
 
 `<Jahr>` ist das Jahr des Abrufs. Das BfN gibt keinen eigenen Quellenvermerk vor; diese Zeile hat freemapper

@@ -118,6 +118,24 @@ fn a_native_crs_and_gaps_and_gml_are_read() {
 }
 
 #[test]
+fn a_source_with_feature_info_has_no_gml_and_no_native_crs() {
+    let table = |extra: &str| {
+        format!(
+            "{HEAD}feature_info = true\n{extra}layers = [{{ key = \"a\", type_name = \"a\", reading = \"object\", object = \"natural-monument\" }}]\n"
+        )
+    };
+    let manifest = parse(&with(&table("")), Path::new("sample")).unwrap();
+    assert!(manifest.permits[0].feature_info);
+    for extra in ["gml = true\n", "native_crs = 25832\n"] {
+        assert_eq!(
+            refused(&table(extra)),
+            [("manifest.unknown-key", "feature_info".to_string())],
+            "{extra}"
+        );
+    }
+}
+
+#[test]
 fn what_is_wrong_is_named_with_its_key() {
     let layer =
         |extra: &str| format!("{HEAD}layers = [{{ key = \"a\", type_name = \"x:a\", {extra} }}]\n");
@@ -509,6 +527,8 @@ fn districts_green_spaces_and_a_unit_named_by_its_feature_are_declared() {
             administration_from: Some("BEZIRK".into()),
             prefix: "Revier ".into(),
             office: "REVIER".into(),
+            office_after: None,
+            unit_after: None,
             unit: None,
             rules: Default::default(),
         }
@@ -623,6 +643,8 @@ fn a_unit_within_an_office_a_water_authority_and_a_note_are_declared() {
             administration_from: None,
             prefix: "Amt ".into(),
             office: "AMT".into(),
+            office_after: None,
+            unit_after: None,
             unit: Some(("REVIER".into(), "Revier ".into())),
             rules: Default::default(),
         }
@@ -1091,6 +1113,26 @@ fn the_names_of_forest_offices_follow_the_rules_a_layer_declares() {
         ))),
         [("manifest.value", "office_exceptions".to_string())]
     );
+    // A marker has 1 to 40 characters; a single space is one.
+    let long = "m".repeat(40);
+    for key in ["office_after", "unit_after"] {
+        for marker in [" ", long.as_str()] {
+            assert!(
+                parse(
+                    &with(&layer(&format!(", {key} = \"{marker}\""))),
+                    Path::new("sample")
+                )
+                .is_ok(),
+                "{key} = {marker:?}"
+            );
+        }
+        for marker in [String::new(), "m".repeat(41)] {
+            assert_eq!(
+                refused(&layer(&format!(", {key} = \"{marker}\""))),
+                [("manifest.value", format!("permits.wfs.layers.{key}"))]
+            );
+        }
+    }
     // Other readings have no office.
     for key in [
         "office_unless = \"x\"",

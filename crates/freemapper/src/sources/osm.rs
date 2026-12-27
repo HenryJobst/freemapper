@@ -1102,6 +1102,10 @@ mod tests {
         assert!(read.iter().any(|(read_id, _, _)| read_id == id));
         assert!(read.iter().all(|(_, _, r)| r.contains(&refs[0])));
         assert!(read.len() < ways.len());
+        // A tagged way in the area that is not wanted is left out.
+        let nothing = |_: &[(String, String)]| false;
+        let unwanted = read_ways(path, &fixture_blobs(), &none, &inside, &nothing).unwrap();
+        assert!(unwanted.is_empty());
     }
 
     #[test]

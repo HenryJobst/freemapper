@@ -30,3 +30,7 @@ paths = [
   # variable `FREEMAPPER_DK_TOKEN` and is never written to a file.
   '''crates/adapters/dk/src/(denmark|keyed)\.rs''',
 ]
+# The second layer of the recreation forests of Brandenburg is `key = "erholungswald-2"` in the
+# adapter manifest; the generic-api-key rule matches the field name and the digit. Only this
+# exact value is allowed, wherever it stands.
+regexes = ['''^erholungswald-2$''']

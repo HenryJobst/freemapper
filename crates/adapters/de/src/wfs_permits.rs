@@ -22,7 +22,8 @@ use serde_json::Value;
 
 use crate::berlin_permits::geometry;
 use crate::crs::{Crs, LatLon, ProjectedPoint};
-use crate::fetch::{FetchError, Fetcher};
+use crate::fetch::{FetchError, Fetcher, get_limited_with_retries};
+use crate::gfi_permits::read_answer;
 
 /// How the name of a forest office becomes the name the notes give it, where the prefix alone is
 /// not enough: a name that holds `unless` (in any case) stays as it is, and a name of
@@ -88,6 +89,10 @@ pub enum Reading {
         administration_from: Option<&'static str>,
         prefix: &'static str,
         office: &'static str,
+        /// The office name is what follows this text in the attribute, up to the next `<`.
+        office_after: Option<&'static str>,
+        /// The name of the unit is what follows the first of this text in its attribute.
+        unit_after: Option<&'static str>,
         /// The attribute and the prefix of a smaller unit within the office (a Revier).
         unit: Option<(&'static str, &'static str)>,
         rules: OfficeRules,
@@ -259,6 +264,8 @@ pub struct TableSource {
     layers: &'static [Layer],
     /// The service answers GML 3.2 only (ADR 0137), read by [`get_gml_features`].
     gml: bool,
+    /// The service is a QGIS WMS asked for the whole box ([`feature_info_url`]).
+    feature_info: bool,
     /// The service is asked and answers in this CRS rather than in WGS 84 (ADR 0144).
     native: Option<Crs>,
 }
@@ -299,6 +306,7 @@ pub fn source(
         },
         layers,
         gml: false,
+        feature_info: false,
         native: None,
     })
 }
@@ -341,6 +349,7 @@ pub fn gml_source(
         },
         layers,
         gml: true,
+        feature_info: false,
         native: None,
     })
 }
@@ -385,6 +394,7 @@ pub fn native_source(
         },
         layers,
         gml,
+        feature_info: false,
         native: Some(native),
     })
 }
@@ -482,6 +492,8 @@ pub(crate) fn reading(declared: &DeclaredReading) -> Reading {
             administration_from,
             prefix,
             office,
+            office_after,
+            unit_after,
             unit,
             rules,
         } => Reading::Unit {
@@ -489,6 +501,8 @@ pub(crate) fn reading(declared: &DeclaredReading) -> Reading {
             administration_from: administration_from.as_deref().map(kept),
             prefix: kept(prefix),
             office: kept(office),
+            office_after: office_after.as_deref().map(kept),
+            unit_after: unit_after.as_deref().map(kept),
             unit: unit.as_ref().map(pair),
             rules: office_rules(rules),
         },
@@ -578,6 +592,49 @@ pub(crate) fn reading(declared: &DeclaredReading) -> Reading {
     }
 }
 
+/// The text that follows `marker` in `raw`, up to the next `<`: the name a service writes only
+/// into a link.
+fn after_in_link(raw: &str, marker: &str) -> Option<String> {
+    let (_, rest) = raw.split_once(marker)?;
+    let name = rest.split('<').next().unwrap_or(rest).trim();
+    (!name.is_empty()).then(|| name.to_string())
+}
+
+/// The most features one GetFeatureInfo of a box asks for; a full answer may be cut, so it is
+/// refused.
+const FEATURE_COUNT: usize = 1000;
+
+/// The largest answer of one such query.
+const MAX_BYTES: u64 = 50 << 20;
+
+/// Metres per pixel of a GetFeatureInfo of a box. QGIS leaves out a layer whose scale limits the
+/// request does not meet, without a word: a coarse pixel finds nothing.
+const METRES_PER_PIXEL: f64 = 5.0;
+
+/// The GetFeatureInfo that answers every feature of `layer` in `bbox`, with its geometry
+/// (a QGIS server: `FILTER_GEOM` and `WITH_GEOMETRY`).
+fn feature_info_url(base: &str, format: &str, layer: &str, bbox: &LatLonBox) -> String {
+    let LatLonBox {
+        min_lat: s,
+        min_lon: w,
+        max_lat: n,
+        max_lon: e,
+    } = *bbox;
+    let pixels = |degrees: f64, metres_per_degree: f64| {
+        (degrees * metres_per_degree / METRES_PER_PIXEL)
+            .round()
+            .clamp(100.0, 4000.0) as u32
+    };
+    let width = pixels(e - w, 111_320.0 * f64::midpoint(s, n).to_radians().cos());
+    let height = pixels(n - s, 111_320.0);
+    format!(
+        "{base}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS={layer}&QUERY_LAYERS={layer}\
+         &STYLES=&CRS=CRS:84&BBOX={w},{s},{e},{n}&WIDTH={width}&HEIGHT={height}\
+         &INFO_FORMAT={format}&FEATURE_COUNT={FEATURE_COUNT}&WITH_GEOMETRY=true\
+         &FILTER_GEOM=POLYGON(({w}%20{s},{e}%20{s},{e}%20{n},{w}%20{n},{w}%20{s}))"
+    )
+}
+
 /// The source of a declared table.
 pub(crate) fn declared_source(declared: &DeclaredWfs) -> Box<dyn PermitSource> {
     if declared.shapefile {
@@ -632,6 +689,7 @@ pub(crate) fn declared_source(declared: &DeclaredWfs) -> Box<dyn PermitSource> {
         },
         layers,
         gml: declared.gml,
+        feature_info: declared.feature_info,
         native: declared.native_crs.and_then(Crs::from_epsg),
     })
 }
@@ -657,7 +715,25 @@ impl PermitSource for TableSource {
         self.layers
             .iter()
             .map(|(_, type_name, reading)| {
-                let features = if let (Some(crs), Some(projected)) = (self.native, &projected) {
+                let features = if self.feature_info {
+                    let url = feature_info_url(
+                        self.service.base,
+                        self.service.output_format,
+                        type_name,
+                        &bbox,
+                    );
+                    let features =
+                        get_limited_with_retries(fetcher, &url, part, MAX_BYTES, |bytes| {
+                            read_answer(&url, bytes)
+                        })?;
+                    if features.len() >= FEATURE_COUNT {
+                        return Err(FetchError::Http {
+                            url,
+                            message: format!("{FEATURE_COUNT} features or more; the rest is cut"),
+                        });
+                    }
+                    features
+                } else if let (Some(crs), Some(projected)) = (self.native, &projected) {
                     get_projected_features(
                         fetcher,
                         &self.service,
@@ -870,6 +946,8 @@ pub(crate) fn finding(reading: Reading, feature: &Value) -> Option<PermitFinding
             administration_from,
             prefix,
             office,
+            office_after,
+            unit_after,
             unit,
             rules,
         } => FindingKind::ForestUnit {
@@ -877,9 +955,19 @@ pub(crate) fn finding(reading: Reading, feature: &Value) -> Option<PermitFinding
                 Some(attribute) => format!("{administration}{}", text(feature, attribute)?),
                 None => administration.to_string(),
             },
-            office: office_name(&text(feature, office)?, prefix, rules),
+            office: office_name(
+                &match office_after {
+                    Some(marker) => after_in_link(&text(feature, office)?, marker)?,
+                    None => text(feature, office)?,
+                },
+                prefix,
+                rules,
+            ),
             unit: unit.and_then(|(attribute, prefix)| {
-                text(feature, attribute).map(|name| format!("{prefix}{name}"))
+                text(feature, attribute).map(|name| {
+                    let short = unit_after.and_then(|m| name.split_once(m)).map(|(_, s)| s);
+                    format!("{prefix}{}", short.unwrap_or(&name))
+                })
             }),
         },
         Reading::District { name } => FindingKind::District {
@@ -1400,7 +1488,11 @@ mod tests {
             [
                 (
                     "naturdenkmale",
-                    &["naturdenkmale", "landschaftsbestandteile"][..]
+                    &[
+                        "naturdenkmale",
+                        "flaechennaturdenkmale",
+                        "landschaftsbestandteile"
+                    ][..]
                 ),
                 ("biotope", &["flaechen", "punkte"][..])
             ]
@@ -1419,16 +1511,12 @@ mod tests {
                 .unwrap();
         }
         let urls = asked.0.into_inner();
-        assert_eq!(urls.len(), 4);
+        assert_eq!(urls.len(), 5);
+        let forest = "https://www.brandenburg-forst.de/ogc/wfk_fb32_2?";
         for (url, (base, type_name)) in urls.iter().zip([
-            (
-                "https://www.brandenburg-forst.de/geoserver/IWFK/ows",
-                "IWFK:lkrs_nd_pu",
-            ),
-            (
-                "https://www.brandenburg-forst.de/geoserver/IWFK/ows",
-                "IWFK:lkrs_glb_fl",
-            ),
+            (forest, "LAYERS=wfk_6700_pu&"),
+            (forest, "LAYERS=wfk_6700_fl&"),
+            (forest, "LAYERS=wfk_6620&"),
             (
                 "https://inspire.brandenburg.de/services/bbk_wfs",
                 "app:bbk_fl",
