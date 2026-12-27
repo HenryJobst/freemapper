@@ -26,7 +26,13 @@ fn british_projects_use_the_local_utm_zone_and_lidar_source() {
     let date = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
     let cache = Cache::new(root.path().join("cache"));
     for (place, lon, lat, epsg, source) in [
-        ("Harris", -6.9, 57.9, 25829, "Scottish Land LiDAR DTM 0.5 m"),
+        (
+            "Harris",
+            -6.9,
+            57.9,
+            25829,
+            "Scottish Public Sector LiDAR DTM",
+        ),
         (
             "Cardiff",
             -3.18,
