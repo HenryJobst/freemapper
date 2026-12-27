@@ -45,6 +45,25 @@ pub trait Fetcher {
         Ok(bytes[start as usize..end as usize].to_vec())
     }
 
+    /// Reads `ranges` of `url` and hands each to `take`, with its index, in the order of
+    /// `ranges`; each is retried as [`get_range_with_retries`] does, and the first error ends the
+    /// read. A fetcher may ask for several at once, this one asks one after another; a fetcher
+    /// that wraps another passes the call on.
+    fn get_ranges(
+        &self,
+        url: &str,
+        ranges: &[ByteRange],
+        take: &mut TakeRange<'_>,
+    ) -> Result<(), FetchError> {
+        for (i, range) in ranges.iter().enumerate() {
+            take(
+                i,
+                range_with_retries(url, *range, || self.get_range(url, *range))?,
+            )?;
+        }
+        Ok(())
+    }
+
     /// Downloads `url` into the file `path`, reporting the size; large files stream instead of
     /// being held in memory. More than `max_bytes` is [`FetchError::TooLarge`], and `path` is
     /// removed.
@@ -83,6 +102,9 @@ pub trait Fetcher {
         None
     }
 }
+
+/// What [`Fetcher::get_ranges`] hands each range to: its index and its bytes.
+pub type TakeRange<'a> = dyn FnMut(usize, Vec<u8>) -> Result<(), FetchError> + 'a;
 
 /// A part of a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -148,6 +170,29 @@ mod tests {
         fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
             Err(FetchError::NotFound(url.to_owned()))
         }
+    }
+
+    #[test]
+    fn ranges_are_read_one_after_another_by_default() {
+        let fetcher = crate::testing::MapFetcher::default();
+        fetcher.insert("https://example.org/f", b"0123456789".to_vec());
+        // The first try of the first range fails; it is asked again.
+        fetcher
+            .flaky
+            .borrow_mut()
+            .insert("https://example.org/f".to_string(), 1);
+        let ranges = [
+            ByteRange::From { start: 6, len: 2 },
+            ByteRange::From { start: 1, len: 3 },
+        ];
+        let mut got = Vec::new();
+        fetcher
+            .get_ranges("https://example.org/f", &ranges, &mut |i, bytes| {
+                got.push((i, bytes));
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(got, [(0, b"67".to_vec()), (1, b"123".to_vec())]);
     }
 
     #[test]
@@ -508,9 +553,18 @@ pub fn get_range_with_retries(
     url: &str,
     range: ByteRange,
 ) -> Result<Vec<u8>, FetchError> {
+    range_with_retries(url, range, || fetcher.get_range(url, range))
+}
+
+/// The rules of [`get_range_with_retries`] around `ask`, one request for `range` of `url`.
+pub fn range_with_retries(
+    url: &str,
+    range: ByteRange,
+    ask: impl Fn() -> Result<Vec<u8>, FetchError>,
+) -> Result<Vec<u8>, FetchError> {
     let mut attempt = 1;
     loop {
-        let result = fetcher.get_range(url, range).and_then(|bytes| {
+        let result = ask().and_then(|bytes| {
             let fits = match range {
                 ByteRange::From { len, .. } => bytes.len() as u64 == len,
                 ByteRange::Last(n) => !bytes.is_empty() && bytes.len() as u64 <= n,

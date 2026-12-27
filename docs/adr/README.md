@@ -50,6 +50,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0268](0268-netherlands-permit-notes-from-pdok.md) | Permit notes of the Netherlands from PDOK | Accepted, extends ADR 0262 | 2026-12-21 |
 | [0282](0282-finland-ndsm-from-the-laser-points.md) | Finland, the nDSM from the laser points | Accepted, extends ADR 0278 | 2026-12-23 |
 | [0290](0290-all-scottish-lidar-surveys.md) | All Scottish LiDAR surveys, newest first | Accepted, extends ADR 0231 | 2026-12-26 |
+| [0291](0291-parallel-range-reads.md) | Ranges of a file are read in parallel | Accepted, extends ADR 0265 | 2026-12-27 |
 | [0289](0289-emilia-romagna-first-italian-region.md) | Emilia-Romagna, the first Italian region | Accepted | 2026-12-26 |
 | [0288](0288-gaps-of-the-terrain-are-named.md) | Gaps of the terrain are counted and named | Accepted | 2026-12-24 |
 | [0287](0287-language-of-the-map-margin.md) | The language of the map margin is a setting of the project | Accepted | 2026-12-24 |

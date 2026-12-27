@@ -12,6 +12,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Netherlands: loading the laser point cloud took many minutes even for small maps. freemapper now reads eight parts at once and asks the redirecting server only once (ADR 0291). The tiles are the same.
 - Nightly service check and the outage notice on freemapper.de: German services that the checking machine abroad cannot reach counted as down. A failed connection no longer counts as an outage; `adapters probe` shows it as `unreachable`.
 - Netherlands: buildings were missing from the map, often most of them. The PDOK services send pages with fewer than 1000 objects although more follow, and freemapper stopped after the first. The monument points of the permit notes were affected too. To reload, call `run` again and replace the map with `--force`.
 - Switzerland: where swisstopo has flown the laser tiles again (since 2024, around Zurich for one), the vegetation was missing without any message. The new files (`.copc.laz`) are read now; an unknown format gives a warning.

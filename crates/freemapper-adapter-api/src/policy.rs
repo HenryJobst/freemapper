@@ -17,7 +17,7 @@ use std::path::Path;
 use chrono::NaiveDate;
 
 use crate::error::{FetchError, HostNotNamed, Remedy};
-use crate::fetch::{ByteRange, Fetcher};
+use crate::fetch::{ByteRange, Fetcher, TakeRange};
 use crate::note::Note;
 
 /// A URL or a host a policy refuses.
@@ -486,6 +486,15 @@ impl Fetcher for PolicyFetcher<'_> {
 
     fn get_range(&self, url: &str, range: ByteRange) -> Result<Vec<u8>, FetchError> {
         self.through(url)?.get_range(url, range)
+    }
+
+    fn get_ranges(
+        &self,
+        url: &str,
+        ranges: &[ByteRange],
+        take: &mut TakeRange<'_>,
+    ) -> Result<(), FetchError> {
+        self.through(url)?.get_ranges(url, ranges, take)
     }
 
     fn download_to(
