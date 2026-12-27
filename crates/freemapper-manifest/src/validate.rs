@@ -2428,6 +2428,7 @@ impl Check<'_> {
                 let foreign = [
                     ("output_format", source.output_format.is_some()),
                     ("gml", source.gml.is_some()),
+                    ("feature_info", source.feature_info.is_some()),
                     ("native_crs", source.native_crs.is_some()),
                     ("offices", source.offices.is_some()),
                     ("crs", (points || rest) && source.crs.is_some()),
@@ -2510,6 +2511,15 @@ impl Check<'_> {
                     None => Some(None),
                 };
                 let gml = source.gml.as_ref().is_some_and(|gml| *gml.get_ref());
+                if source.feature_info.is_some() && (gml || source.native_crs.is_some()) {
+                    self.fail(
+                        "manifest.unknown-key",
+                        &source.key.span(),
+                        "feature_info",
+                        "a source with `feature_info` has no `gml` or `native_crs`",
+                    );
+                    fine = false;
+                }
                 (output_format, native_crs, offices, Some(gml))
             };
             let note = match &source.note {
@@ -2611,6 +2621,7 @@ impl Check<'_> {
                     geojson,
                     arcgis: rest,
                     getfeatureinfo: points,
+                    feature_info: source.feature_info.as_ref().is_some_and(|f| *f.get_ref()),
                     gml,
                     native_crs,
                     offices,
@@ -2691,7 +2702,7 @@ impl Check<'_> {
 
     /// The keys of `layer` that do not belong to its reading, as findings.
     fn foreign(&mut self, layer: &RawPermitLayer, allowed: &[&str]) -> bool {
-        let given: [(&str, bool); 30] = [
+        let given: [(&str, bool); 32] = [
             ("name", layer.name.is_some()),
             ("zone", layer.zone.is_some()),
             ("citation", layer.citation.is_some()),
@@ -2730,6 +2741,8 @@ impl Check<'_> {
             ("office_unless", layer.office_unless.is_some()),
             ("office_exceptions", layer.office_exceptions.is_some()),
             ("office_renames", layer.office_renames.is_some()),
+            ("office_after", layer.office_after.is_some()),
+            ("unit_after", layer.unit_after.is_some()),
             (
                 "code_attribute",
                 layer.code_attribute.is_some() || layer.codes.is_some(),
@@ -3110,6 +3123,8 @@ impl Check<'_> {
                             "office_unless",
                             "office_exceptions",
                             "office_renames",
+                            "office_after",
+                            "unit_after",
                         ],
                     )
                 } else {
@@ -3162,6 +3177,25 @@ impl Check<'_> {
                     layer.administration_attribute.as_ref(),
                     &format!("{k}.administration_attribute"),
                 );
+                // A marker may be a space, which `text` refuses as empty.
+                let mut marker = |value: &Option<Text>, name: &str| match value {
+                    Some(v) if (1..=40).contains(&v.get_ref().chars().count()) => {
+                        Some(Some(v.get_ref().clone()))
+                    }
+                    Some(v) => {
+                        self.fail(
+                            "manifest.value",
+                            &v.span(),
+                            &format!("{k}.{name}"),
+                            "a marker has 1 to 40 characters",
+                        );
+                        None
+                    }
+                    None => Some(None),
+                };
+                let office_after = marker(&layer.office_after, "office_after");
+                let unit_after = marker(&layer.unit_after, "unit_after");
+                let markers = office_after.zip(unit_after);
                 match (
                     clean,
                     label,
@@ -3170,6 +3204,7 @@ impl Check<'_> {
                     administration_from,
                     unit,
                     rules,
+                    markers,
                 ) {
                     (
                         true,
@@ -3179,15 +3214,18 @@ impl Check<'_> {
                         Some(administration_from),
                         Some(unit),
                         Some(rules),
+                        Some((office_after, unit_after)),
                     ) if reading == "unit" => Some(DeclaredReading::Unit {
                         administration: label,
                         administration_from,
                         prefix,
                         office,
+                        office_after,
+                        unit_after,
                         unit,
                         rules,
                     }),
-                    (true, Some(label), Some(prefix), Some(office), _, _, Some(rules)) => {
+                    (true, Some(label), Some(prefix), Some(office), _, _, Some(rules), _) => {
                         Some(DeclaredReading::StateForest {
                             owner: label,
                             prefix,
