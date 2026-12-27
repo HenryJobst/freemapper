@@ -436,6 +436,7 @@ page-result-title-done = Karte izveidota
 page-result-title-failed = Palaišana neizdevās
 page-result-title-cancelled = Palaišana atcelta
 page-kept-map = Esošā karte tika atstāta nemainīta. „Aizstāt esošo karti“ izveido to no jauna un vecā paliek kā .omap.bak.
+page-kept-training = Esošā treniņu karte tika atstāta nemainīta. „Aizstāt esošo karti“ no jauna izveido karti un treniņu karti, un vecās paliek kā .bak.
 page-no-files = Faili netika izveidoti.
 page-opened-folder = Mape ir atvērta.
 page-open-failed = { $message } Mape: { $dir }

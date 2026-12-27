@@ -429,6 +429,7 @@ page-result-title-done = Kaart gemaakt
 page-result-title-failed = Run mislukt
 page-result-title-cancelled = Run geannuleerd
 page-kept-map = De bestaande kaart is ongemoeid gelaten. "Bestaande kaart vervangen" maakt haar opnieuw en bewaart de oude als .omap.bak.
+page-kept-training = De bestaande trainingskaart is ongemoeid gelaten. "Bestaande kaart vervangen" maakt de kaart en de trainingskaart opnieuw en bewaart de oude als .bak.
 page-no-files = Er zijn geen bestanden gemaakt.
 page-opened-folder = De map is geopend.
 page-open-failed = { $message } Map: { $dir }

@@ -6,6 +6,12 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- Training map (#142): when the PDF could not be written, on a full disk for example, the map was left without it, and later runs kept it that way. The training map is now written only together with its PDF and, when asked for, its `.ocd`.
+- Training map (#142): a warning now counts what the training `.ocd` leaves out.
+- Area page and window (#142): they now say when an existing training map was kept.
+
 ## [0.39.0] - 2026-12-27
 
 ### Added

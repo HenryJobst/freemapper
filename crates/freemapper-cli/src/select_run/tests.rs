@@ -70,6 +70,7 @@ impl PipelineRunner for StubRunner {
                 bytes: 10,
             }],
             kept_map: options.force,
+            kept_training: options.force,
             permits_md: None,
         })
     }
@@ -426,6 +427,7 @@ async fn force_counts_only_when_a_map_exists() {
     let done = page.wait_for("done").await;
     assert!(page.runner.seen.lock().unwrap()[1].force);
     assert_eq!(done["kept_map"], true);
+    assert_eq!(done["kept_training"], true);
 }
 
 #[derive(Debug)]

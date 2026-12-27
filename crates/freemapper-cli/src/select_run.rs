@@ -239,6 +239,7 @@ pub(crate) fn status_json(status: &JobStatus) -> Value {
         "warnings": status.warnings,
         "files": files,
         "kept_map": status.report.as_ref().is_some_and(|r| r.kept_map),
+        "kept_training": status.report.as_ref().is_some_and(|r| r.kept_training),
         "summary": status.report.as_ref().map(|r| r.summary.as_str()),
         "error": status.error,
     })

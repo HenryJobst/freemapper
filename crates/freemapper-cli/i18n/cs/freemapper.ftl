@@ -440,6 +440,7 @@ page-result-title-done = Mapa vytvořena
 page-result-title-failed = Běh selhal
 page-result-title-cancelled = Běh zrušen
 page-kept-map = Existující mapa zůstala beze změny. „Nahradit existující mapu“ ji vytvoří znovu a starou ponechá jako .omap.bak.
+page-kept-training = Existující tréninková mapa zůstala beze změny. „Nahradit existující mapu“ vytvoří mapu i tréninkovou mapu znovu a staré ponechá jako .bak.
 page-no-files = Nebyly vytvořeny žádné soubory.
 page-opened-folder = Složka je otevřená.
 page-open-failed = { $message } Složka: { $dir }

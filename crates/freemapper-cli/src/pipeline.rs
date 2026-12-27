@@ -200,6 +200,8 @@ pub struct RunReport {
     pub files: Vec<ResultFile>,
     /// An existing map was left alone.
     pub kept_map: bool,
+    /// An existing training map was left alone.
+    pub kept_training: bool,
     /// The text of `permits.md`, for a job of the MCP tool `permits_for_area` alone.
     pub permits_md: Option<String>,
 }
@@ -625,12 +627,14 @@ pub fn run(
         }
     }
     let kept_map = matches!(outcome.map, MapOutcome::Kept { .. });
+    let kept_training = matches!(outputs.training, Some(Ok(Training::Kept { .. })));
     let files = result_files(dir, &outcome, &outputs, permits.as_ref());
     Ok(RunReport {
         summary,
         warnings: warnings.into_inner(),
         files,
         kept_map,
+        kept_training,
         permits_md: None,
     })
 }
@@ -691,6 +695,7 @@ pub fn permits_job(
         warnings,
         files,
         kept_map: false,
+        kept_training: false,
         permits_md: Some(markdown),
     })
 }
@@ -955,6 +960,18 @@ pub fn training_summary(outcome: &TrainingOutcome) -> String {
 /// conflict length left when the give-way step stopped at its last round.
 pub fn training_warnings(outcome: &TrainingOutcome) -> Vec<String> {
     let mut lines: Vec<String> = outcome.warnings.iter().map(line).collect();
+    if let Some(ocad) = outcome
+        .ocad_report
+        .filter(|r| r.skipped > 0 || r.dropped_parts > 0)
+    {
+        lines.push(crate::text::warning(&text(
+            "cli-ocad-left-out",
+            &[
+                ("skipped", n(ocad.skipped)),
+                ("dropped", n(ocad.dropped_parts)),
+            ],
+        )));
+    }
     lines.extend(apart_left_warning(
         outcome.report.apart_left,
         &crate::text::lang(),
@@ -984,7 +1001,28 @@ fn apart_left_warning(length: f64, lang: &Lang) -> Option<String> {
 mod tests {
     use super::*;
     use freemapper::measure::PaperMm;
-    use freemapper::project::{FreeEnd, MapKind, TrainingReport};
+    use freemapper::project::{FreeEnd, MapKind, OcdReport, TrainingReport};
+
+    #[test]
+    fn the_training_ocad_file_says_what_it_left_out() {
+        let mut outcome = TrainingOutcome {
+            map: "m".into(),
+            pdf: "p".into(),
+            ocad: None,
+            ocad_report: Some(OcdReport::default()),
+            report: TrainingReport::default(),
+            warnings: Vec::new(),
+        };
+        assert!(training_warnings(&outcome).is_empty());
+        outcome.ocad_report = Some(OcdReport {
+            objects: 5,
+            skipped: 3,
+            dropped_parts: 0,
+        });
+        let lines = training_warnings(&outcome);
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(lines[0].contains('3'), "{lines:?}");
+    }
 
     fn all_off() -> RunOptions {
         parse(RunRequest::default(), &Lang::english()).unwrap()
@@ -1378,6 +1416,7 @@ mod tests {
             map: training_map_path(dir),
             pdf: training_pdf_path(dir),
             ocad: Some(dir.join("ocad/p-training.ocd")),
+            ocad_report: None,
             report,
             warnings: Vec::new(),
         }
