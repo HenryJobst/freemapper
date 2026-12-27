@@ -1065,6 +1065,194 @@ mod tests {
         );
     }
 
+    const M: f64 = 200_000.0;
+
+    fn near(a: Point, b: Point) -> bool {
+        (a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6
+    }
+
+    fn same_points(got: &[Point], want: &[Point]) -> bool {
+        let key = |p: &Point| (p.0.round() as i64, p.1.round() as i64);
+        let mut got: Vec<_> = got.iter().map(key).collect();
+        let mut want: Vec<_> = want.iter().map(key).collect();
+        got.sort_unstable();
+        got.dedup();
+        want.sort_unstable();
+        want.dedup();
+        got == want
+    }
+
+    fn de_casteljau(p: [Point; 4], t: f64) -> Point {
+        let mix = |a: Point, b: Point| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+        let (a, b, c) = (mix(p[0], p[1]), mix(p[1], p[2]), mix(p[2], p[3]));
+        mix(mix(a, b), mix(b, c))
+    }
+
+    fn coords_of(pts: &[Point], curve_at: Option<usize>) -> Vec<MapCoord> {
+        let mut coords: Vec<MapCoord> = pts
+            .iter()
+            .map(|p| MapCoord::new(p.0 as i32, p.1 as i32))
+            .collect();
+        if let Some(i) = curve_at {
+            coords[i].flags = FLAG_CURVE_START;
+        }
+        coords
+    }
+
+    #[test]
+    fn flatten_follows_the_curve_and_keeps_the_rest() {
+        let pts = [
+            (10.0, 5.0),
+            (0.0, 0.0),
+            (30.0, 70.0),
+            (90.0, 130.0),
+            (120.0, 20.0),
+            (150.0, 40.0),
+        ];
+        let out = flatten(&coords_of(&pts, Some(1)), &pts);
+        assert_eq!(out.len(), 1 + 1 + CURVE_STEPS + 1);
+        assert_eq!(out[0], pts[0]);
+        assert_eq!(out[1], pts[1]);
+        for k in 1..=CURVE_STEPS {
+            let want = de_casteljau(
+                [pts[1], pts[2], pts[3], pts[4]],
+                k as f64 / CURVE_STEPS as f64,
+            );
+            assert!(near(out[1 + k], want), "{k}: {:?} vs {want:?}", out[1 + k]);
+        }
+        assert_eq!(out[out.len() - 1], pts[5]);
+    }
+
+    #[test]
+    fn flatten_leaves_straight_and_incomplete_parts_alone() {
+        let pts = [(0.0, 0.0), (1.0, 2.0), (3.0, 4.0), (5.0, 6.0), (7.0, 8.0)];
+        assert_eq!(flatten(&coords_of(&pts, None), &pts), pts);
+        // A curve start without its three following points is no curve.
+        assert_eq!(flatten(&coords_of(&pts[..3], Some(0)), &pts[..3]), pts[..3]);
+        assert_eq!(flatten(&coords_of(&pts[..4], Some(1)), &pts[..4]), pts[..4]);
+    }
+
+    #[test]
+    fn clip_segment_cases() {
+        let inside = clip_segment((0.0, 0.0), (100.0, -100.0));
+        assert_eq!(inside, Some(((0.0, 0.0), (100.0, -100.0), true)));
+        assert_eq!(clip_segment((300_000.0, 0.0), (300_000.0, 100.0)), None);
+        assert_eq!(clip_segment((0.0, -300_000.0), (100.0, -300_000.0)), None);
+        // Along the border it still counts as inside.
+        assert!(clip_segment((-M, 0.0), (-M, 100.0)).is_some());
+        assert!(clip_segment((0.0, M), (100.0, M)).is_some());
+        let (s, e, reaches) = clip_segment((-300_000.0, 0.0), (0.0, 0.0)).unwrap();
+        assert!(near(s, (-M, 0.0)) && near(e, (0.0, 0.0)) && reaches);
+        let (s, e, reaches) = clip_segment((0.0, 0.0), (300_000.0, 0.0)).unwrap();
+        assert!(near(s, (0.0, 0.0)) && near(e, (M, 0.0)) && !reaches);
+        let (s, e, reaches) =
+            clip_segment((-300_000.0, -300_000.0), (300_000.0, 300_000.0)).unwrap();
+        assert!(near(s, (-M, -M)) && near(e, (M, M)) && !reaches);
+        let (s, e, reaches) = clip_segment((-250_000.0, 0.0), (0.0, 250_000.0)).unwrap();
+        assert!(near(s, (-M, 50_000.0)) && near(e, (-50_000.0, M)) && !reaches);
+        // Passes the corner outside.
+        assert_eq!(
+            clip_segment((-300_000.0, 150_000.0), (-150_000.0, 300_000.0)),
+            None
+        );
+        // Touches the corner in one point, in both directions.
+        for (a, b) in [
+            ((-300_000.0, 100_000.0), (-100_000.0, 300_000.0)),
+            ((-100_000.0, 300_000.0), (-300_000.0, 100_000.0)),
+        ] {
+            let (s, e, reaches) = clip_segment(a, b).unwrap();
+            assert!(
+                near(s, (-M, M)) && near(e, (-M, M)) && !reaches,
+                "{s:?} {e:?}"
+            );
+        }
+        // Ends on the border.
+        let (_, e, reaches) = clip_segment((0.0, 0.0), (M, 0.0)).unwrap();
+        assert!(near(e, (M, 0.0)) && reaches);
+    }
+
+    #[test]
+    fn clip_polyline_pieces() {
+        let inside = [(0.0, 0.0), (100_000.0, 0.0), (100_000.0, 100_000.0)];
+        assert_eq!(clip_polyline(&inside), vec![inside.to_vec()]);
+        let out_and_in = [
+            (0.0, 0.0),
+            (300_000.0, 0.0),
+            (300_000.0, 100_000.0),
+            (0.0, 100_000.0),
+        ];
+        let pieces = clip_polyline(&out_and_in);
+        assert_eq!(pieces.len(), 2);
+        assert!(same_points(&pieces[0], &[(0.0, 0.0), (M, 0.0)]));
+        assert!(same_points(&pieces[1], &[(M, 100_000.0), (0.0, 100_000.0)]));
+        assert!(clip_polyline(&[(300_000.0, 0.0), (400_000.0, 0.0)]).is_empty());
+    }
+
+    #[test]
+    fn clip_ring_cases() {
+        let big = [
+            (-300_000.0, -300_000.0),
+            (300_000.0, -300_000.0),
+            (300_000.0, 300_000.0),
+            (-300_000.0, 300_000.0),
+        ];
+        assert!(same_points(
+            &clip_ring(&big),
+            &[(-M, -M), (M, -M), (M, M), (-M, M)]
+        ));
+        let inside = [(0.0, 0.0), (100_000.0, 0.0), (0.0, 100_000.0)];
+        assert!(same_points(&clip_ring(&inside), &inside));
+        // Half outside to the right, to the top, to the left and to the bottom.
+        let tri = [(0.0, 0.0), (600_000.0, 0.0), (0.0, 150_000.0)];
+        let want = [(0.0, 0.0), (M, 0.0), (M, 100_000.0), (0.0, 150_000.0)];
+        assert!(same_points(&clip_ring(&tri), &want));
+        let swap = |p: &Point| (p.1, p.0);
+        let (tri_y, want_y): (Vec<Point>, Vec<Point>) = (
+            tri.iter().map(swap).collect(),
+            want.iter().map(swap).collect(),
+        );
+        assert!(same_points(&clip_ring(&tri_y), &want_y));
+        let neg = |p: &Point| (-p.0, -p.1);
+        let (tri_n, want_n): (Vec<Point>, Vec<Point>) = (
+            tri.iter().map(neg).collect(),
+            want.iter().map(neg).collect(),
+        );
+        assert!(same_points(&clip_ring(&tri_n), &want_n));
+        let (tri_yn, want_yn): (Vec<Point>, Vec<Point>) = (
+            tri_y.iter().map(neg).collect(),
+            want_y.iter().map(neg).collect(),
+        );
+        assert!(same_points(&clip_ring(&tri_yn), &want_yn));
+        // Wholly outside on each side.
+        for shift in [
+            (500_000.0, 0.0),
+            (-500_000.0, 0.0),
+            (0.0, 500_000.0),
+            (0.0, -500_000.0),
+        ] {
+            let away: Vec<Point> = inside
+                .iter()
+                .map(|p| (p.0 + shift.0, p.1 + shift.1))
+                .collect();
+            assert!(clip_ring(&away).is_empty(), "{shift:?}");
+        }
+    }
+
+    #[test]
+    fn round_points_clamps_and_drops_repeats() {
+        let coords = |pts: &[Point]| -> Vec<(i32, i32)> {
+            round_points(pts).iter().map(|c| (c.x, c.y)).collect()
+        };
+        assert_eq!(
+            coords(&[(1.4, 2.6), (1.2, 2.5), (300_000.0, -300_000.0)]),
+            [(1, 3), (200_000, -200_000)]
+        );
+        assert_eq!(
+            coords(&[(0.0, 0.0), (1.0, 1.0), (0.0, 0.0)]),
+            [(0, 0), (1, 1), (0, 0)]
+        );
+    }
+
     #[test]
     fn dropped_parts_are_counted() {
         let mut line = vec![MapCoord::new(0, 0), MapCoord::new(5_000, 0)];
