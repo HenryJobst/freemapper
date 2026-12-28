@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Dokumentation
+
+- Handbuch und README sagen jetzt, dass `freemapper share` und freemapper-transfer nur für die Weiterbearbeitung mit OpenOrienteering Mapper gedacht sind.
+
 ### Neu
 
 - Der tägliche Lauf für das Download-Badge hält zusätzlich in `update-checks.csv` im Branch `badges` fest, wie oft die Update-Datei bisher abgerufen wurde (ADR 0177). Der Zuwachs pro Tag entspricht ungefähr der Zahl der genutzten Installationen. Das Programm sendet dafür nichts Zusätzliches.
