@@ -694,7 +694,7 @@ to paper white, so print sprint maps in colour. The schoolyard map has no walkab
 
 **Wood and vegetation from OSM** (sprint maps): freemapper draws forest (`landuse=forest`, `natural=wood`) as
 405 on the map where no cadastre land use lies. Grassland (401), heath and clearings (403), scrub (406, with
-`density=dense` 408) and farmland (412) are candidates, and the training map shows them. Public gardens (`garden:type=public` or `access=yes`) count like parks. Private ground stays 520.
+`density=dense` 408) and farmland (412) are candidates, and the training map shows them. Public gardens (`garden:type=public` or `access=yes`) count like parks. Also candidates: café seating (714, solid purple; the training map joins it to a house wall less than 0.4 mm away), parking above ground (501.10) and playgrounds (sand 213, paved 501.10, else 401). Private ground stays 520.
 412 alone does not forbid entry; that takes 709 on top. What OSM does not hold stays walkable area, even where the
 orthophoto shows green. In countries without cadastre land use, out-of-bounds areas that OSM does not tag as private
 are therefore missing too; add them on the ground.

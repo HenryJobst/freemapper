@@ -8,10 +8,11 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
-- Sprintkarten zeigen Wald und Bewuchs aus OpenStreetMap (ADR 0294, #672). Wald kommt als 405 in die Karte, wo keine Landnutzung aus dem Kataster liegt. Wiese (401), Heide und Lichtungen (403), Gebüsch (406, dicht 408) und Ackerland (412) sind Kandidaten und erscheinen in der Trainingskarte; Ackerland auch auf Waldkarten. Bisher blieb all das belaufbare Fläche, vor allem in Ländern ohne Katasterflächen wie Italien. Öffentliche Gärten (`garden:type=public` oder `access=yes`) zählen wie Parks (401); bisher zeichnete freemapper nur private Gärten. Eine vorhandene Karte bekommt die Flächen mit `run --force`.
+- Sprintkarten zeigen Wald und Bewuchs aus OpenStreetMap (ADR 0294, #672). Wald kommt als 405 in die Karte, wo keine Landnutzung aus dem Kataster liegt. Wiese (401), Heide und Lichtungen (403), Gebüsch (406, dicht 408) und Ackerland (412) sind Kandidaten und erscheinen in der Trainingskarte; Ackerland auch auf Waldkarten. Bisher blieb all das belaufbare Fläche, vor allem in Ländern ohne Katasterflächen wie Italien. Öffentliche Gärten (`garden:type=public` oder `access=yes`) zählen wie Parks (401); bisher zeichnete freemapper nur private Gärten. Ebenfalls Kandidaten sind jetzt Außengastronomie (714, volle rosa Fläche), Parkplätze (501.10) und Spielplätze (nach Belag 401, 213 oder 501.10). Eine vorhandene Karte bekommt die Flächen mit `run --force`.
 
 ### Behoben
 
+- PDF: Schraffuren fehlten, so die Sperrfläche 709 und die Unterwuchs-Schraffen 407 und 409. freemapper zeichnet sie jetzt.
 - Brandenburg: Die Genehmigungshinweise nennen wieder Forstamt und Revier, die Waldfunktionen, die Naturdenkmale und die geschützten Landschaftsbestandteile (ADR 0293). Der Landesbetrieb Forst hat seine Dienste auf ein neues Geoportal umgestellt; die alten Adressen antworten seit Mitte Dezember nicht mehr. Die Forstämter heißen dort nicht mehr Oberförsterei. Neue Manifest-Schlüssel: `feature_info`, `office_after`, `unit_after`.
 
 ## [0.39.0] - 2026-12-27

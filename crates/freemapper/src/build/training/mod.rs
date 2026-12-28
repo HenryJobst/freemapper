@@ -117,10 +117,10 @@ const OPEN_LAND_MIN_FOREST: SymbolMm2 = SymbolMm2(0.55 * 0.55);
 /// 403 Rough open land: ISSprOM 2019-2 "Minimum area: 1 mm² (footprint 16 m²)", ISOM 2017-2
 /// "1 mm x 1 mm (footprint 15 m x 15m)".
 const ROUGH_OPEN_LAND_MIN: SymbolMm2 = SymbolMm2(1.0);
-/// The area symbols with a minimum area: open land (401 to 403), forest (405) and the green
-/// shades (406 to 410).
-const MIN_AREA_CODES: [&str; 9] = [
-    "401", "402", "403", "405", "406", "407", "408", "409", "410",
+/// The area symbols with a minimum area: open land (401 to 403), forest (405), the green
+/// shades (406 to 410) and café seating (714).
+const MIN_AREA_CODES: [&str; 10] = [
+    "401", "402", "403", "405", "406", "407", "408", "409", "410", "714",
 ];
 
 /// ISMTBOM 2022 Rev. 4 (§3.3.3 and the symbol pages): minimum width in mm and minimum area in
@@ -317,6 +317,7 @@ pub fn train(
     report.junctions_repaired += repaired;
     junctions.follow(&objects, junctions::ASIDE_TAG, within);
     report.points_moved = move_points(&mut objects, &classes, kind, georef, symbol_set);
+    seating_to_walls(&mut objects, georef, symbol_set);
     // The move can put a tree back into the rim of a forest it stood just outside of.
     report.trees_in_forest += drop_trees_in_forest(&mut objects, symbol_set);
     let (gave_way, cut, mut cut_for) = give_way(&mut objects, &classes, kind, georef, symbol_set);
@@ -371,6 +372,54 @@ pub fn train(
         "the junction keys never reach the map"
     );
     (objects, report)
+}
+
+/// The narrowest passage between two uncrossable features (ISSprOM 2019-2, minimum gaps).
+const PASSAGE_MM: SymbolMm = SymbolMm(0.4);
+
+/// A corner of café seating (714) closer than [`PASSAGE_MM`] to the outline of a building moves
+/// onto it: nobody passes between a terrace and its house, so no gap may suggest it (ADR 0294).
+// shortcut: corners only; a building corner beside the middle of a long side keeps its gap.
+fn seating_to_walls(objects: &mut [MapObject], georef: &Georeferencing, symbol_set: &SymbolSet) {
+    let Some(seating) = symbol_set.id_for_code("714") else {
+        return;
+    };
+    let reach = PASSAGE_MM
+        .on_paper(SymbolScale::drawn_with(
+            symbol_set,
+            georef.scale_denominator,
+        ))
+        .map_units();
+    let xy = |c: &crate::omap::MapCoord| (f64::from(c.x), f64::from(c.y));
+    let walls: Vec<[(f64, f64); 2]> = objects
+        .iter()
+        .filter(|o| {
+            symbol_set
+                .code_for_id(o.symbol_id)
+                .is_some_and(|code| code.split('.').next() == Some("521"))
+        })
+        .flat_map(|o| o.coords.windows(2).map(|w| [xy(&w[0]), xy(&w[1])]))
+        .collect();
+    for object in objects.iter_mut().filter(|o| o.symbol_id == seating) {
+        for c in &mut object.coords {
+            let p = xy(c);
+            let nearest = walls
+                .iter()
+                .map(|&[a, b]| {
+                    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+                    let along = (p.0 - a.0) * dx + (p.1 - a.1) * dy;
+                    let t = (along / (dx * dx + dy * dy).max(1.0)).clamp(0.0, 1.0);
+                    let on = (a.0 + t * dx, a.1 + t * dy);
+                    ((p.0 - on.0).hypot(p.1 - on.1), on)
+                })
+                .min_by(|a, b| a.0.total_cmp(&b.0));
+            if let Some((distance, on)) = nearest
+                && distance < reach
+            {
+                (c.x, c.y) = (on.0.round() as i32, on.1.round() as i32);
+            }
+        }
+    }
 }
 
 /// Step 1: the lines of the networks (stairways among them), of the water and of the landforms
@@ -947,6 +996,7 @@ fn min_areas(kind: MapKind, symbol_set: &SymbolSet, scale: SymbolScale) -> BTree
             "402" => SCATTERED_TREES.min_area_mm2.square_metres(scale),
             "403" => ROUGH_OPEN_LAND_MIN.square_metres(scale),
             "405" => FOREST.min_area_mm2.square_metres(scale),
+            "714" => SymbolMm2(0.25).square_metres(scale),
             _ => min_area_m2(scale),
         };
         if let Some(id) = symbol_set.id_for_code(code) {
@@ -1357,6 +1407,30 @@ pub(crate) mod tests {
             })
             .unwrap();
         Georeferencing::new(centre, scale, "2026-11-08".parse().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn cafe_seating_closes_a_gap_to_a_building_that_is_no_passage() {
+        let set = MapKind::Sprint.symbol_set_for(crate::project::Sport::Foot, 4000);
+        let house = area(&set, "521", (0.0, 0.0), (10.0, 10.0));
+        let near = area(&set, "714", (10.3, 2.0), (12.0, 4.0));
+        let apart = area(&set, "714", (10.5, 6.0), (12.0, 8.0));
+        let tiny = area(&set, "714", (20.0, 0.0), (20.4, 0.4));
+        let (objects, _) = train(
+            vec![house, near, apart, tiny],
+            None,
+            MapKind::Sprint,
+            &georef_at(4000),
+            &set,
+        );
+        let mut left: Vec<i32> = of_code(&set, &objects, "714")
+            .iter()
+            .map(|o| o.coords.iter().map(|c| c.x).min().unwrap())
+            .collect();
+        left.sort_unstable();
+        // 0.3 mm is less than the 0.4 mm of a passage: onto the wall. 0.5 mm stays, and an area
+        // below 0.25 mm² goes.
+        assert_eq!(left, [10_000, 10_500]);
     }
 
     #[test]

@@ -14,6 +14,7 @@ drop = [
     "543",
     "544",
     "545",
+    "714",   # temporary closed area: café seating, which a forest map does not take
     "990",   # walkable area, the base fill of a sprint map
 ]
 

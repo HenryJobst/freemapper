@@ -218,6 +218,38 @@ draw = "area"
 schoolyard = "401"
 sprint = "401"
 
+# Cafe tables are a closed area, solid purple (714); parking is paved and driven on; a playground
+# goes by its surface and is open ground without one (#672). Private ones are 520 above.
+[[rule]]
+when = ["leisure=outdoor_seating"]
+draw = "area"
+sprint = "714"
+forest = "-"
+
+[[rule]]
+when = ["amenity=parking", "parking!=underground|multi-storey|rooftop"]
+draw = "area"
+sprint = "501.10"
+forest = "-"
+
+[[rule]]
+when = ["leisure=playground", "surface=sand"]
+draw = "area"
+sprint = "213"
+forest = "-"
+
+[[rule]]
+when = ["leisure=playground", "surface=asphalt|concrete|paving_stones|paved|tartan|rubber"]
+draw = "area"
+sprint = "501.10"
+forest = "-"
+
+[[rule]]
+when = ["leisure=playground"]
+draw = "area"
+sprint = "401"
+forest = "-"
+
 # Parks, lawns and meadows: open land (401) candidates. Where an ALKIS park, meadow or wood is a map
 # object, the OSM area adds nothing and goes (`build/open_land.rs`, ADR 0069).
 [[rule]]

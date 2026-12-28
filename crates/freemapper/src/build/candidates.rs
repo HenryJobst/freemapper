@@ -3159,6 +3159,40 @@ mod tests {
         }
     }
 
+    /// Areas with a symbol of their own that no rule named (#672).
+    #[test]
+    fn sprint_parking_playground_and_cafe_seating_are_candidates() {
+        for (t, expected) in [
+            (&[("leisure", "outdoor_seating")][..], Some("714")),
+            (&[("amenity", "parking")], Some("501.10")),
+            (
+                &[("amenity", "parking"), ("parking", "surface")],
+                Some("501.10"),
+            ),
+            (&[("amenity", "parking"), ("parking", "underground")], None),
+            (
+                &[("amenity", "parking"), ("access", "private")],
+                Some("520"),
+            ),
+            (&[("leisure", "playground")], Some("401")),
+            (
+                &[("leisure", "playground"), ("surface", "sand")],
+                Some("213"),
+            ),
+            (
+                &[("leisure", "playground"), ("surface", "asphalt")],
+                Some("501.10"),
+            ),
+            (
+                &[("leisure", "playground"), ("surface", "grass")],
+                Some("401"),
+            ),
+        ] {
+            let code = sprint_code(t, &ring()).map(|c| c.0);
+            assert_eq!(code.as_deref(), expected, "{t:?}");
+        }
+    }
+
     fn sprint_school_code(t: &[(&str, &str)]) -> Option<String> {
         Rules::embedded()
             .symbol_for(&tags(t), &ring(), MapKind::Schoolyard)

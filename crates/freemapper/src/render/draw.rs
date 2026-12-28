@@ -7,7 +7,8 @@
 use super::geometry::{self, Part, Pt};
 use super::metrics::{ASCENT, LINE_SPACING, text_width};
 use super::symbols::{
-    Cap, Join, LineDef, Part as SymbolPart, PointDef, PointPattern, RenderSymbols, Symbol, TextDef,
+    Cap, Join, LineDef, LinePattern, Part as SymbolPart, PointDef, PointPattern, RenderSymbols,
+    Symbol, TextDef,
 };
 use crate::omap::{MapCoord, MapObject, MapObjectKind};
 
@@ -140,6 +141,43 @@ fn pattern_points(rings: &[Vec<Pt>], pattern: &PointPattern) -> Vec<Pt> {
     points
 }
 
+/// The lines of `pattern` (through the map origin, like the rows of a point pattern), cut at
+/// the outline of `rings` by the even-odd rule. A line is as wide as the pattern says up to its
+/// ends; OOM also cuts that width at the outline, which shows only at a slant.
+fn pattern_lines(rings: &[Vec<Pt>], pattern: &LinePattern) -> Vec<[Pt; 2]> {
+    let spacing = mm(pattern.line_spacing);
+    let (sin, cos) = pattern.angle.sin_cos();
+    let (along, across) = ((cos, -sin), (sin, cos));
+    let project = |p: Pt, d: Pt| p.0 * d.0 + p.1 * d.1;
+    let (min, max) = rings
+        .iter()
+        .flatten()
+        .map(|&p| project(p, across))
+        .fold((f64::MAX, f64::MIN), |v, p| (v.0.min(p), v.1.max(p)));
+    let offset = mm(pattern.line_offset);
+    let first = ((min - offset) / spacing).floor() as i64;
+    let last = ((max - offset) / spacing).ceil() as i64;
+    let mut segments = Vec::new();
+    for row in first..=last {
+        let b = offset + row as f64 * spacing;
+        let mut cuts = Vec::new();
+        for ring in rings {
+            for k in 0..ring.len() {
+                let (p, q) = (ring[k], ring[(k + 1) % ring.len()]);
+                let (pv, qv) = (project(p, across), project(q, across));
+                if (pv > b) != (qv > b) {
+                    let (pu, qu) = (project(p, along), project(q, along));
+                    cuts.push(pu + (b - pv) / (qv - pv) * (qu - pu));
+                }
+            }
+        }
+        cuts.sort_by(f64::total_cmp);
+        let at = |a: f64| (a * along.0 + b * across.0, a * along.1 + b * across.1);
+        segments.extend(cuts.as_chunks::<2>().0.iter().map(|c| [at(c[0]), at(c[1])]));
+    }
+    segments
+}
+
 /// Nesting depth of symbols (combined parts, point elements) beyond which drawing stops: a
 /// symbol set that refers to itself must not overflow the stack.
 const MAX_DEPTH: u32 = 8;
@@ -156,7 +194,11 @@ fn path_symbol(
         return;
     }
     match symbol {
-        Symbol::Area { color, patterns } => {
+        Symbol::Area {
+            color,
+            patterns,
+            lines,
+        } => {
             let parts = geometry::parts(coords);
             if !parts.first().is_some_and(|p| p.points.len() > 2) {
                 return;
@@ -170,6 +212,22 @@ fn path_symbol(
                 for at in pattern_points(&rings, pattern) {
                     out.extend(point_symbol(&pattern.point, at, 0.0, symbols, depth + 1));
                 }
+            }
+            for pattern in lines {
+                out.extend(
+                    pattern_lines(&rings, pattern)
+                        .into_iter()
+                        .map(|segment| Primitive {
+                            priority: pattern.color,
+                            shape: Shape::Stroke {
+                                path: segment.to_vec(),
+                                closed: false,
+                                width: mm(pattern.width),
+                                cap: Cap::Flat,
+                                join: Join::Miter,
+                            },
+                        }),
+                );
             }
             if *color >= 0 {
                 out.push(Primitive {
@@ -787,6 +845,7 @@ mod tests {
             Symbol::Area {
                 color: 99,
                 patterns: Vec::new(),
+                lines: Vec::new(),
             },
         );
         let p = primitives(&object(&s, "520", MapObjectKind::Path, square(10_000)), &r);
@@ -803,7 +862,10 @@ mod tests {
             .filter(|p| matches!(p.shape, Shape::Fill { .. }))
             .map(|p| p.priority)
             .collect();
-        let Symbol::Area { color, patterns } = &r.symbols[&s.id_for_code("402").unwrap()] else {
+        let Symbol::Area {
+            color, patterns, ..
+        } = &r.symbols[&s.id_for_code("402").unwrap()]
+        else {
             panic!("402 is an area");
         };
         assert_eq!(patterns.len(), 1);
@@ -815,6 +877,29 @@ mod tests {
         // 401 has no pattern.
         let p = primitives(&object(&s, "401", MapObjectKind::Path, square(10_000)), &r);
         assert_eq!(p.len(), 1);
+    }
+
+    #[test]
+    fn out_of_bounds_areas_are_cross_hatched_in_purple() {
+        let (r, s) = set();
+        // 709 on a 10 × 10 mm square: lines 0.25 mm wide at ±45°, 0.8 mm apart, and no fill.
+        let p = primitives(&object(&s, "709", MapObjectKind::Path, square(10_000)), &r);
+        assert!(!p.is_empty());
+        for primitive in &p {
+            assert_eq!(primitive.priority, 0);
+            let Shape::Stroke { path, width, .. } = &primitive.shape else {
+                panic!("{primitive:?}");
+            };
+            assert!((width - 0.25).abs() < 1e-9);
+            let (dx, dy) = (path[1].0 - path[0].0, path[1].1 - path[0].1);
+            assert!((dx.abs() - dy.abs()).abs() < 1e-3, "{path:?}");
+            for &(x, y) in path {
+                assert!((-1e-6..=10.0 + 1e-6).contains(&x), "{path:?}");
+                assert!((-1e-6..=10.0 + 1e-6).contains(&y), "{path:?}");
+            }
+        }
+        // Two directions, each with about 10 × √2 / 0.8 lines.
+        assert!((30..=38).contains(&p.len()), "{}", p.len());
     }
 
     #[test]

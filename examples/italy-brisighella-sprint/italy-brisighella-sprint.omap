@@ -595,16 +595,18 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <part name="base"><objects count="1">
 <object type="1" symbol="189"><tags><t k="freemapper:source">base</t></tags><coords count="5">-107866 -88900;107873 -88900;107873 88895;-107866 88895;-107866 -88900 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 </objects></part>
-<part name="default part"><objects count="960">
-<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 63108;-90000 88895;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<part name="default part"><objects count="963">
+<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 78569;-90000 88895;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 63108;-90000 76307;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 60661;-90000 61662;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 11177;-90000 60046;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
-<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 -51484;-90000 9965;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 7172;-90000 9965;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 -51484;-90000 3043;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-90000 -88900;-90000 -52040;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-60000 48193;-60000 88895;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-60000 45429;-60000 46756;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-60000 37651;-60000 44810;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
-<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-60000 25528;-60000 36541;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-60000 25528;-60000 35699;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-60000 22878;-60000 24857;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-60000 -539;-60000 22293;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">-60000 -88900;-60000 -2235;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
@@ -620,7 +622,8 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">0 34072;0 42562;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">0 14765;0 32861;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">0 10598;0 14141;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
-<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">0 -42339;0 10000;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">0 -36609;0 10000;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">0 -42339;0 -37662;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">0 -62939;0 -42891;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">0 -71211;0 -64202;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">0 -79673;0 -72406;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
@@ -628,7 +631,7 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">30000 -58;30000 88895;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">30000 -7746;30000 -679;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">30000 -40167;30000 -8460;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
-<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">30000 -69294;30000 -40754;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">30000 -69294;30000 -42326;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">30000 -88900;30000 -69999;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">60000 -16970;60000 88895;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="162"><tags><t k="freemapper:source">north-lines</t></tags><coords count="2">60000 -59924;60000 -17619;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>

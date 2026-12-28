@@ -8,10 +8,11 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
-- Sprint maps show wood and vegetation from OpenStreetMap (ADR 0294, #672). Forest goes onto the map as 405 where no cadastre land use lies. Grassland (401), heath and clearings (403), scrub (406, dense 408) and farmland (412) are candidates and appear on the training map; farmland on forest maps too. Until now all of it stayed walkable area, above all in countries without cadastre land use such as Italy. Public gardens (`garden:type=public` or `access=yes`) count like parks (401); until now freemapper drew private gardens only. An existing map gets the areas with `run --force`.
+- Sprint maps show wood and vegetation from OpenStreetMap (ADR 0294, #672). Forest goes onto the map as 405 where no cadastre land use lies. Grassland (401), heath and clearings (403), scrub (406, dense 408) and farmland (412) are candidates and appear on the training map; farmland on forest maps too. Until now all of it stayed walkable area, above all in countries without cadastre land use such as Italy. Public gardens (`garden:type=public` or `access=yes`) count like parks (401); until now freemapper drew private gardens only. Café seating (714, solid purple), parking (501.10) and playgrounds (401, 213 or 501.10 by surface) are candidates now too. An existing map gets the areas with `run --force`.
 
 ### Fixed
 
+- PDF: line patterns were missing, among them the out-of-bounds hatching 709 and the undergrowth stripes 407 and 409. freemapper draws them now.
 - Brandenburg: the permit notes name the Forstamt and Revier, the forest functions, the Naturdenkmale and the protected landscape parts again (ADR 0293). The Landesbetrieb Forst has moved its services to a new geoportal; the old addresses have not answered since mid-December. The forest offices are no longer called Oberförsterei there. New manifest keys: `feature_info`, `office_after`, `unit_after`.
 
 ## [0.39.0] - 2026-12-27
