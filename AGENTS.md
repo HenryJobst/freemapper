@@ -569,6 +569,8 @@ The cache is shared by all projects: macOS `~/Library/Caches/freemapper`, Linux 
 The `.omap` and the `freemapper.toml` that freemapper writes are read by the other programs of the suite. Each has
 its own AGENTS.md:
 
+- [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer/blob/main/AGENTS.md): the Android app that fetches a project from
+  `freemapper share` and sends the changes back. A person installs it on the tablet from <https://freemapper.de/en/app/>.
 - [freemapper-print](https://github.com/HenryJobst/freemapper-print/blob/main/AGENTS.md): print-ready PDFs of the
   map (sheet, margins, scales such as 1:3000 by enlargement).
 - [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan/blob/main/AGENTS.md): course planning

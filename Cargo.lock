@@ -1855,6 +1855,7 @@ dependencies = [
 name = "freemapper-cli"
 version = "0.40.0"
 dependencies = [
+ "anstream",
  "anyhow",
  "axum",
  "base64",

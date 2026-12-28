@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use super::server::Assets;
+use super::server::{Assets, qr_terminal};
 use crate::text::{Lang, share_texts};
 
 fn assets() -> Vec<(String, Vec<u8>)> {
@@ -40,4 +40,34 @@ fn the_pages_use_every_text_and_no_unknown_one() {
         }
     }
     assert_eq!(used, known);
+}
+
+#[test]
+fn the_code_in_the_terminal_holds_every_module() {
+    let url = "http://192.168.178.23:8770/0123456789abcdef0123456789abcdef/";
+    let code = qrcodegen::QrCode::encode_text(url, qrcodegen::QrCodeEcc::Medium).expect("a code");
+    let drawn = qr_terminal(url);
+    let mut dark = BTreeSet::new();
+    for (row, line) in (0..).zip(drawn.lines()) {
+        let cells = line
+            .strip_prefix("\x1b[38;5;16;48;5;231m")
+            .and_then(|rest| rest.strip_suffix("\x1b[0m"))
+            .expect("dark on white");
+        assert_eq!(cells.chars().count(), code.size() as usize + 8);
+        for (x, cell) in (-4..).zip(cells.chars()) {
+            if matches!(cell, '█' | '▀') {
+                dark.insert((x, 2 * row - 4));
+            }
+            if matches!(cell, '█' | '▄') {
+                dark.insert((x, 2 * row - 3));
+            }
+        }
+    }
+    let side = 0..code.size();
+    let expected: BTreeSet<(i32, i32)> = side
+        .clone()
+        .flat_map(|x| side.clone().map(move |y| (x, y)))
+        .filter(|(x, y)| code.get_module(*x, *y))
+        .collect();
+    assert_eq!(dark, expected);
 }

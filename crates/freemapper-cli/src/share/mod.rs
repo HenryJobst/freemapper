@@ -11,6 +11,7 @@ mod network;
 mod returns;
 mod server;
 
+use std::io::IsTerminal as _;
 use std::net::Ipv4Addr;
 use std::path::Path;
 
@@ -35,6 +36,10 @@ pub fn run(dir: &Path, address: Option<Ipv4Addr>, no_browser: bool) -> anyhow::R
                 ],
             )
         );
+        // Only for a person: whoever reads the output through a pipe wants the lines.
+        if std::io::stdout().is_terminal() {
+            anstream::println!("\n{}", server::qr_terminal(&share.tablet.url));
+        }
         println!("{}", text("share-not-encrypted", &[]));
         println!(
             "{}",

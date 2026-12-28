@@ -2902,7 +2902,21 @@ An assistant that moved a service for you proposes the change, shows it and writ
 ### Going on with an Android tablet
 
 With OpenOrienteering Mapper for Android you can edit the map in the terrain. `freemapper share` takes the project to the
-tablet and brings the changes back:
+tablet and brings the changes back.
+
+**Setting up the tablet** (once, Android 8 or newer):
+
+1. Install OpenOrienteering Mapper. The [OOM downloads](https://github.com/OpenOrienteering/mapper/releases/latest) hold files for Android; the one ending in
+   `Android-arm64-v8a.apk` fits almost all tablets.
+2. On the tablet, open [freemapper.de/en/app](https://freemapper.de/en/app/), download the APK file of the app
+   freemapper-transfer and tap it. The first time, Android asks whether the browser may install apps.
+3. Start the app, tap "Choose folder" and open the folder `OOMapper`. If it does not exist yet, create it there.
+   Confirm with "Use this folder" and "Allow".
+
+The [manual of the app](https://github.com/HenryJobst/freemapper-transfer/blob/main/docs/manual/en.md#installing) shows every step with pictures and helps if the
+installation fails. The app is still experimental. It also works without it, see below.
+
+**Sharing the project.** On the computer:
 
 ```sh
 freemapper share my-school
@@ -2910,13 +2924,15 @@ freemapper share my-school
 
 ![Page of freemapper share with QR code, address, code and what came back from the tablet](images/share-en.webp)
 
-A page opens in the browser with a QR code, an address and a code of six digits. Computer and tablet must be in the same
+A page opens in the browser with a QR code, an address and a code of six digits; the terminal shows the same. Computer and tablet must be in the same
 network. Leave the command running until everything is transferred, and stop it with Ctrl+C. For the way back, just start
 it again later. If the firewall of Windows or macOS asks, allow freemapper access on the private network.
 
-**With the app:** [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) reads the QR code, puts the project
-into the folder of OOM and later sends back only the changed files. The app is still in the making. Use the browser until
-it is there.
+![Terminal with the output of freemapper share: address, code and QR code](images/share-terminal-en.webp)
+
+**With the app:** tap "Scan code" and point the camera at the QR code. Then tap "Fetch project"; the app puts the project into
+the folder of OOM. After drawing, save and close the map in OOM and tap "Send back" in the app. It sends only the changed and
+new files.
 
 **Without the app:** type the address into the browser of the tablet, `192.168.178.23:8770` for example, and then the code.
 Download the project as a ZIP file and unpack it into the folder `OOMapper`. To send back, save and close the map in OOM, open

@@ -111,7 +111,8 @@ freemapper is the first step of a tool chain for orienteering maps. The last two
 still under development:
 
 1. freemapper makes the starting point of the map.
-2. The map is drawn in OOM.
+2. The map is drawn in OOM, on the computer or in the terrain on an Android tablet. The app
+   [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) takes it there and back.
 3. [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan) sets the courses in an
    editor in the browser and checks them against the competition rules.
 4. [freemapper-print](https://github.com/HenryJobst/freemapper-print) prints the map sheets, one sheet per
