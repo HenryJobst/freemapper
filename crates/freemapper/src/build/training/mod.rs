@@ -2211,6 +2211,18 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_short_stair_from_a_path_to_a_long_stair_alone_goes() {
+        // The long stair stays, but it is no way to take the symbol of.
+        let set = isom();
+        let path = line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]);
+        let stair = line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]);
+        let long = line(&set, "532", &[(10.6, -5.0), (10.6, 5.0)]);
+        let (out, report) = run(&set, vec![path, stair, long]);
+        assert_eq!(report.too_small, 1, "{report:?}");
+        assert_eq!(of_code(&set, &out, "532").len(), 1, "{out:?}");
+    }
+
+    #[test]
     fn two_short_stairs_do_not_keep_each_other() {
         // The end of the second touches the middle of the first; no way that stays is near.
         let set = isom();
