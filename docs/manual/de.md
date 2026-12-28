@@ -3020,6 +3020,54 @@ erst, wenn Sie zugestimmt haben.
 - **Datenstand:** freemapper lädt nur neu, was neu veröffentlicht wurde. Ändert sich eine Kachel beim
   Anbieter, gibt es eine Warnung „changed upstream“.
 
+### Auf dem Android-Tablet weiterzeichnen
+
+Mit OpenOrienteering Mapper für Android lässt sich die Karte im Gelände bearbeiten. `freemapper share` bringt das Projekt
+aufs Tablet und die Änderungen zurück:
+
+```sh
+freemapper share mein-schulhof
+```
+
+![Seite von freemapper share mit QR-Code, Adresse, Code und dem, was vom Tablet zurückkam](images/share-de.webp)
+
+Im Browser öffnet sich eine Seite mit QR-Code, Adresse und einem sechsstelligen Code. Rechner und Tablet müssen im
+selben Netzwerk sein. Lassen Sie den Befehl laufen, bis alles übertragen ist, und beenden Sie ihn mit Strg+C. Für den
+Rückweg starten Sie ihn später einfach wieder. Fragt die Firewall unter Windows oder macOS, erlauben Sie
+freemapper den Zugriff im privaten Netzwerk.
+
+**Mit der App:** [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) liest den QR-Code, legt das Projekt
+in den Ordner von OOM und schickt später nur die geänderten Dateien zurück. Die App ist noch in Arbeit. Bis es sie gibt,
+nehmen Sie den Browser.
+
+**Ohne App:** Tippen Sie die Adresse im Browser des Tablets ein, zum Beispiel `192.168.178.23:8770`, und dann den Code.
+Laden Sie das Projekt als ZIP-Datei und entpacken Sie es in den Ordner `OOMapper`. Zum Zurückschicken speichern und schließen
+Sie die Karte in OOM, öffnen die Seite wieder und wählen die geänderten Dateien aus.
+
+Was mit einer zurückgeschickten Datei geschieht:
+
+| Lage am Rechner | Ergebnis |
+|---|---|
+| Datei seit dem Holen unverändert | wird ersetzt, die alte bleibt als `.bak` |
+| Datei inzwischen geändert | bleibt; die vom Tablet liegt als `<name>-tablet-<Zeit>` daneben |
+| Datei war noch nicht da, zum Beispiel ein GPS-Track | wird gespeichert |
+| Vorlagen und Kandidaten, die freemapper selbst schreibt | bleiben; die vom Tablet liegt daneben |
+| Datei kam über den Browser | ersetzt nie eine vorhandene, sondern liegt daneben |
+
+Alles, was zurückkommt, bewahrt freemapper zusätzlich unverändert in `returns/` im Projektordner auf und löscht dort nichts.
+Rechnet gerade ein `run`, wartet die Rückgabe, bis er fertig ist.
+
+Beachten Sie:
+
+- Die Übertragung ist nicht verschlüsselt. Nutzen Sie sie im Heimnetz oder über Ihren eigenen Hotspot, nicht in einem
+  offenen WLAN.
+- Ist die Karte am Rechner in OOM offen, während sie ersetzt wird, schließen Sie sie dort ohne Speichern und öffnen sie
+  neu.
+- Nach der Arbeit im Gelände kein `run --force`: Es schreibt die Karte aus den Daten neu. Ihre Arbeit steckt dann nur
+  noch in der Sicherung `.omap.bak`.
+- Findet das Tablet die Adresse nicht, hat der Rechner vielleicht mehrere Netzwerke (VPN, Docker). Nennen Sie die Adresse
+  des WLANs mit `--address`. Manche Gäste-WLANs lassen Geräte nicht miteinander sprechen; dann hilft ein Hotspot.
+
 ## 15. Meldungen und was zu tun ist
 
 freemapper kennt Deutsch und Englisch und 19 weitere Sprachen (siehe unten). Die Sprache kommt aus `--lang de` oder `--lang en`, sonst aus der

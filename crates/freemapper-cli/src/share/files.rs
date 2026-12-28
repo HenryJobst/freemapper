@@ -23,23 +23,24 @@ pub struct SharedFile {
     pub sha256: String,
 }
 
-/// The maps in `dir` and the files in its `templates` folder, sorted by path. Links, hidden files
-/// and backups are left out, and so is a name that is not valid Unicode: no URL could name it.
-pub fn shared_files(dir: &Path) -> anyhow::Result<Vec<SharedFile>> {
-    let mut found = Vec::new();
-    for name in file_names(dir)? {
-        if has_extension(&name, "omap") {
-            found.push(describe(dir, name)?);
-        }
-    }
+/// The paths of the maps in `dir` and the files in its `templates` folder, sorted. Links, hidden
+/// files and backups are left out, and so is a name that is not valid Unicode: no URL could name it.
+pub fn shared_paths(dir: &Path) -> anyhow::Result<Vec<String>> {
+    let mut found = file_names(dir)?;
+    found.retain(|name| has_extension(name, "omap"));
     let templates = dir.join("templates");
     if templates.is_dir() && freemapper_fs::check_folder_inside(dir, &templates).is_ok() {
-        for name in file_names(&templates)? {
-            found.push(describe(dir, format!("templates/{name}"))?);
-        }
+        let names = file_names(&templates)?;
+        found.extend(names.into_iter().map(|name| format!("templates/{name}")));
     }
-    found.sort_by(|a, b| a.path.cmp(&b.path));
+    found.sort();
     Ok(found)
+}
+
+/// [`shared_paths`] with the size and the hash of each file.
+pub fn shared_files(dir: &Path) -> anyhow::Result<Vec<SharedFile>> {
+    let paths = shared_paths(dir)?;
+    paths.into_iter().map(|path| describe(dir, path)).collect()
 }
 
 /// The random id of the project in `dir`, 32 hex digits. The first call writes it; a file that

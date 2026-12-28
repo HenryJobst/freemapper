@@ -9803,6 +9803,37 @@
       "version": "0.1.30"
     },
     {
+      "author": "Project Nayuki",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#qrcodegen@1.8.0",
+      "description": "High-quality QR Code generator library",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://www.nayuki.io/page/qr-code-generator-library"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/nayuki/QR-Code-generator"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4339fc7a1021c9c1621d87f5e3505f2805c8c105420ba2f2a4df86814590c142"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "name": "qrcodegen",
+      "purl": "pkg:cargo/qrcodegen@1.8.0",
+      "scope": "required",
+      "type": "library",
+      "version": "1.8.0"
+    },
+    {
       "author": "Paul Colomiets <paul@colomiets.name>, Colin Kiegel <kiegel@gmx.de>",
       "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#quick-error@2.0.1",
       "description": "    A macro which makes error types pleasant to write. ",
@@ -17154,6 +17185,7 @@
         "git+https://github.com/HenryJobst/freemapper-core?tag=v0.57.0#freemapper-web@0.57.0",
         "registry+https://github.com/rust-lang/crates.io-index#getrandom@0.4.3",
         "registry+https://github.com/rust-lang/crates.io-index#image@0.25.10",
+        "registry+https://github.com/rust-lang/crates.io-index#qrcodegen@1.8.0",
         "registry+https://github.com/rust-lang/crates.io-index#rmcp@3.13.0",
         "registry+https://github.com/rust-lang/crates.io-index#rust-embed@8.13.0",
         "registry+https://github.com/rust-lang/crates.io-index#schemars@1.2.3",
@@ -17163,6 +17195,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#tempfile@3.27.0",
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.54.1",
+        "registry+https://github.com/rust-lang/crates.io-index#tokio-util@0.7.20",
         "registry+https://github.com/rust-lang/crates.io-index#toml@1.2.1+spec-1.1.0",
         "registry+https://github.com/rust-lang/crates.io-index#ureq@3.5.2",
         "registry+https://github.com/rust-lang/crates.io-index#zip@9.9.0"
@@ -19424,6 +19457,9 @@
     },
     {
       "ref": "registry+https://github.com/rust-lang/crates.io-index#pxfm@0.1.30"
+    },
+    {
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#qrcodegen@1.8.0"
     },
     {
       "ref": "registry+https://github.com/rust-lang/crates.io-index#quick-error@2.0.1"

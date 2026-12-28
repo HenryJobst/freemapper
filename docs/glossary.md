@@ -274,6 +274,9 @@ Orienteering Maps 2019 (IOF).
 | Teil (eines Abrufs) | part (of a fetch) | Downloads, die freemapper nur zusammen lädt oder auslässt: Kartendaten (ALKIS, OSM), Geländemodell, Luftbild, Oberflächenmodell, Aktualisierung des OSM-Auszugs. | `Part` |
 | Speicherplan | space plan | Welche Teile eines Abrufs auf die Datenträger passen; fehlt Platz, lässt freemapper die entbehrlichen aus und warnt. | `SpacePlan`, `Shortfall` |
 | Datenträger voll | disk full | Schreibfehler, weil der Datenträger voll ist (ENOSPC); freemapper löscht die halbe Datei und meldet es klar. | `is_storage_full` |
+| Freigabe | share | Ein laufendes `freemapper share`: Es bietet ein Projekt im lokalen Netzwerk einem Tablet an und nimmt Rückgaben an (ADR 0294). | `share::server::Share` |
+| Rückgabe | return | Dateien, die ein Tablet auf einmal zurückschickt. freemapper bewahrt sie in `returns/<Zeit>/` auf und übernimmt sie dann. | `share::returns::Kept` |
+| Ausgangsstand | base | Die SHA-256-Summe, die eine Datei beim Holen durch das Tablet hatte. Nur wenn die Datei am Rechner sie noch hat, ersetzt eine Rückgabe sie. | `ReturnHeader::bases` |
 | Gemeinsame Bibliothek | shared crate | Rust-Crate aus freemapper-core, die mehrere Programme der Suite nutzen; freemapper bindet sie über Git mit festem Release-Tag ein (ADR 0067). | `freemapper_fs` |
 | Programmsprache | program language | Sprache der Programmtexte eines Laufs, eine von 21 (ADR 0092, 0169): aus `--lang`, sonst `FREEMAPPER_LANG`, sonst der Sprache des Systems, sonst Englisch. Nicht die Kartensprache. | `text::lang`, `--lang` |
 | Kartensprache | map language | Sprache der Randangaben der Karte, `de` oder `en` (ADR 0287). Die Quellenangaben bleiben, wie die Lizenz sie verlangt. | `map_language`, `--map-language` |

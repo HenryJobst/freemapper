@@ -12,7 +12,9 @@ use freemapper_omap::{MapDocument, MapObject};
 use serde::{Deserialize, Serialize};
 
 use super::files::{has_extension, project_id, sha256_of};
+use crate::errors::Localize;
 use crate::lock::{self, LockError, Who};
+use crate::text::{FluentValue, Lang, TEXTS, v};
 
 /// The version of the protocol between tablet and desktop.
 pub const PROTOCOL: u32 = 1;
@@ -100,6 +102,51 @@ pub enum ReturnError {
     Failed(String),
 }
 
+impl Kept {
+    /// The name of its folder, which stands for the return in the protocol.
+    pub fn name(&self) -> String {
+        let name = self.folder.file_name().unwrap_or_default();
+        name.to_string_lossy().into_owned()
+    }
+}
+
+impl ReturnError {
+    /// The error's name in the protocol.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::OtherProject => "other-project",
+            Self::OtherProtocol(_) => "other-protocol",
+            Self::NotAccepted(_) => "not-accepted",
+            Self::TooLarge => "too-large",
+            Self::Damaged(_) => "damaged",
+            Self::Busy(_) => "busy",
+            Self::Failed(_) => "failed",
+        }
+    }
+}
+
+impl Localize for ReturnError {
+    fn localize(&self, lang: &Lang) -> String {
+        let text = |id: &str, args: &[(&str, FluentValue)]| TEXTS.text(lang, id, args);
+        match self {
+            Self::OtherProject => text("cli-share-other-project", &[]),
+            Self::OtherProtocol(theirs) => {
+                let id = if *theirs > PROTOCOL {
+                    "cli-share-update-desktop"
+                } else {
+                    "cli-share-update-app"
+                };
+                text(id, &[])
+            }
+            Self::NotAccepted(name) => text("cli-share-not-accepted", &[("name", v(name))]),
+            Self::TooLarge => text("cli-share-too-large", &[]),
+            Self::Damaged(error) => text("cli-share-damaged", &[("error", v(error))]),
+            Self::Busy(error) => error.localize(lang),
+            Self::Failed(error) => error.clone(),
+        }
+    }
+}
+
 fn failed(path: &Path, error: impl std::fmt::Display) -> ReturnError {
     ReturnError::Failed(format!("{}: {error}", path.display()))
 }
@@ -150,33 +197,79 @@ fn keep_at_most(dir: &Path, zip: File, max_bytes: u64) -> Result<Kept, ReturnErr
         return Err(ReturnError::TooLarge);
     }
 
-    let returns = dir.join(RETURNS_DIR);
-    freemapper_fs::check_folder_inside(dir, &returns).map_err(refused)?;
-    std::fs::create_dir_all(&returns).map_err(|e| failed(&returns, e))?;
-    let unfinished = tempfile::Builder::new()
-        .prefix(".unfinished-")
-        .tempdir_in(&returns)
-        .map_err(|e| failed(&returns, e))?;
-    let mut left = max_bytes;
-    for (index, name) in &entries {
-        let mut entry = zip.by_index(*index).map_err(damaged)?;
-        left -= unpack(&mut entry, &unfinished.path().join(name), left)?;
+    let mut unfinished = Unfinished::new(dir, max_bytes)?;
+    for (index, name) in entries {
+        let mut entry = zip.by_index(index).map_err(damaged)?;
+        unfinished.add(name, &mut entry)?;
     }
-    let text = serde_json::to_vec_pretty(&header).map_err(damaged)?;
-    let header_path = unfinished.path().join(HEADER_FILE);
-    freemapper_fs::write_inside(dir, &header_path, &text).map_err(refused)?;
+    unfinished.finish(header)
+}
 
-    let folder = returns.join(free_name(&returns, &now(), ""));
-    std::fs::rename(unfinished.path(), &folder).map_err(|e| failed(&folder, e))?;
-    // The folder has another name now, so there is nothing left to remove.
-    let _ = unfinished.keep();
-    let mut files: Vec<String> = entries.into_iter().map(|(_, name)| name).collect();
-    files.sort();
-    Ok(Kept {
-        folder,
-        header,
-        files,
-    })
+/// Keeps one file `name` that came without the app, so without a base: it never replaces another.
+pub fn keep_file(dir: &Path, name: &str, mut content: File) -> Result<Kept, ReturnError> {
+    if !is_accepted(name) {
+        return Err(ReturnError::NotAccepted(name.to_owned()));
+    }
+    let header = ReturnHeader {
+        protocol: PROTOCOL,
+        project_id: project_id(dir).map_err(|e| ReturnError::Failed(format!("{e:#}")))?,
+        bases: BTreeMap::new(),
+    };
+    let mut unfinished = Unfinished::new(dir, MAX_BYTES)?;
+    unfinished.add(name.to_owned(), &mut content)?;
+    unfinished.finish(header)
+}
+
+/// A return on its way to the disk. Dropped before [`Unfinished::finish`], it leaves nothing.
+struct Unfinished<'a> {
+    dir: &'a Path,
+    returns: PathBuf,
+    folder: tempfile::TempDir,
+    files: Vec<String>,
+    /// How many bytes it may still take.
+    left: u64,
+}
+
+impl<'a> Unfinished<'a> {
+    fn new(dir: &'a Path, max_bytes: u64) -> Result<Self, ReturnError> {
+        let returns = dir.join(RETURNS_DIR);
+        freemapper_fs::check_folder_inside(dir, &returns).map_err(refused)?;
+        std::fs::create_dir_all(&returns).map_err(|e| failed(&returns, e))?;
+        let folder = tempfile::Builder::new()
+            .prefix(".unfinished-")
+            .tempdir_in(&returns)
+            .map_err(|e| failed(&returns, e))?;
+        Ok(Self {
+            dir,
+            returns,
+            folder,
+            files: Vec::new(),
+            left: max_bytes,
+        })
+    }
+
+    /// Adds the file `name`, which [`is_accepted`].
+    fn add(&mut self, name: String, content: &mut impl Read) -> Result<(), ReturnError> {
+        self.left -= unpack(content, &self.folder.path().join(&name), self.left)?;
+        self.files.push(name);
+        Ok(())
+    }
+
+    fn finish(mut self, header: ReturnHeader) -> Result<Kept, ReturnError> {
+        let text = serde_json::to_vec_pretty(&header).map_err(damaged)?;
+        let header_path = self.folder.path().join(HEADER_FILE);
+        freemapper_fs::write_inside(self.dir, &header_path, &text).map_err(refused)?;
+        let folder = self.returns.join(free_name(&self.returns, &now(), ""));
+        std::fs::rename(self.folder.path(), &folder).map_err(|e| failed(&folder, e))?;
+        // The folder has another name now, so there is nothing left to remove.
+        let _ = self.folder.keep();
+        self.files.sort();
+        Ok(Kept {
+            folder,
+            header,
+            files: self.files,
+        })
+    }
 }
 
 fn read_header(zip: &mut zip::ZipArchive<File>) -> Result<ReturnHeader, ReturnError> {
@@ -577,6 +670,19 @@ mod tests {
         apply(project.dir(), &kept).expect("applied");
         assert_eq!(pending(project.dir()), [second]);
         assert!(kept.folder.join("Größe 2.gpx").exists(), "still kept");
+    }
+
+    #[test]
+    fn a_file_from_the_browser_never_replaces_one() {
+        let project = Project::new(&[("park.omap", &map(&[1]))]);
+        let kept = keep_file(project.dir(), "park.omap", file_of(map(&[2]).as_bytes()));
+        let outcomes = apply(project.dir(), &kept.expect("kept")).expect("applied");
+        assert_eq!(outcomes[0].action, Action::Beside);
+        assert_eq!(project.read("park.omap"), map(&[1]));
+        assert!(matches!(
+            keep_file(project.dir(), "../park.omap", file_of(b"")),
+            Err(ReturnError::NotAccepted(_))
+        ));
     }
 
     #[test]
