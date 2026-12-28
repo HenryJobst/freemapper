@@ -113,8 +113,9 @@ freemapper ist der erste Schritt einer Werkzeugkette für Orientierungslauf-Kart
 eigene Projekte und noch in Entwicklung:
 
 1. freemapper liefert den Ausgangsstand der Karte.
-2. Die Karte zeichnet man in OOM, am Rechner oder im Gelände auf einem Android-Tablet. Die App
-   [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) bringt sie hin und zurück.
+2. Die Karte zeichnet man in OOM oder OCAD weiter, am Rechner oder im Gelände. Für OOM bringt die App
+   [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) sie auf ein Android-Tablet und zurück; die OCAD-Datei
+   bearbeitet man mobil mit der OCAD App.
 3. [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan) legt die Bahnen in einem
    Editor im Browser und prüft sie gegen die Wettkampfbestimmungen.
 4. [freemapper-print](https://github.com/HenryJobst/freemapper-print) druckt die Kartenblätter, ein Blatt je
