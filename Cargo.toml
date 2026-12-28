@@ -8,7 +8,7 @@ version = "0.40.0"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/HenryJobst/freemapper"
-rust-version = "1.89"
+rust-version = "1.91"
 
 [workspace.dependencies]
 freemapper = { path = "crates/freemapper" }
@@ -106,6 +106,8 @@ tokio = { version = "1.54.1", features = ["fs", "macros", "rt-multi-thread", "io
 # Streams a file as the body of an answer; axum brings it already.
 tokio-util = { version = "0.7.20", features = ["io"] }
 toml = "1.2.1"
+# Runs the photo model (ONNX) in Rust; no native library.
+tract-onnx = "0.23.12"
 # Pinned: 3.6 builds the C library aws-lc for TLS instead of ring, which the static Linux builds do without.
 ureq = "=3.5.2"
 # Windows only: the volume serial number of a folder (GetFileInformationByHandle) without

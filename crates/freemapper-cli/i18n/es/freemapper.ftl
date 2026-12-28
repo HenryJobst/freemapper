@@ -623,6 +623,7 @@ error-derive-zip = archivo de teselas: { $message }
 error-derive-image = imagen: { $message }
 error-derive-no-tiles = no hay teselas de las que derivar
 error-derive-area-too-large = área del mapa demasiado grande para una plantilla: { $width } × { $height } píxeles (como máximo { $limit } por lado); reduce el área del mapa o buffer_m en freemapper.toml
+error-derive-photo-model = modelo de fotos aéreas: { $message }
 error-raster-world-file = world file no válido: { $message }
 error-raster-misaligned = las tramas no están alineadas en la misma cuadrícula de píxeles: { $message }
 error-raster-pixel-size = las tramas tienen distinto tamaño de píxel: { $message }

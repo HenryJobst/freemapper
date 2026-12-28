@@ -242,6 +242,7 @@ progress-ndsm-not-published = для плитки { $tile } не опублік�
 progress-ndsm-cached = nDSM { $tile } у кеші
 progress-point-cloud-not-published = для плитки { $tile } не опубліковано лазерної хмари точок
 progress-point-cloud-cached = хмара точок { $tile } у кеші
+progress-photo-tiles = модель аерофотознімків: фрагмент { $done } з { $total }
 warning-point-cloud-no-cached = для плитки { $tile } немає кешованої хмари точок; кандидатів рослинності там немає
 warning-point-cloud-unavailable-cached = хмара точок { $tile } недоступна ({ $reason }); використано кешований файл
 warning-point-cloud-unavailable-skipped = хмара точок { $tile } недоступна ({ $reason }); кандидатів рослинності там немає

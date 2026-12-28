@@ -614,6 +614,7 @@ error-derive-zip = tegelarchief: { $message }
 error-derive-image = afbeelding: { $message }
 error-derive-no-tiles = geen tegels om uit af te leiden
 error-derive-area-too-large = kaartgebied te groot voor één template: { $width } × { $height } pixels (hooguit { $limit } per zijde); verklein het kaartgebied of buffer_m in freemapper.toml
+error-derive-photo-model = luchtfotomodel: { $message }
 error-raster-world-file = ongeldig worldfile: { $message }
 error-raster-misaligned = rasters liggen niet op hetzelfde pixelraster: { $message }
 error-raster-pixel-size = rasters hebben verschillende pixelgroottes: { $message }

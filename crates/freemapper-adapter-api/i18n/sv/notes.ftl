@@ -236,6 +236,7 @@ progress-ndsm-not-published = inget nDSM-punktmoln publicerat för rutan { $tile
 progress-ndsm-cached = cachad nDSM { $tile }
 progress-point-cloud-not-published = inget laserpunktmoln publicerat för rutan { $tile }
 progress-point-cloud-cached = cachat punktmoln { $tile }
+progress-photo-tiles = flygfotomodell: ruta { $done } av { $total }
 warning-point-cloud-no-cached = inget cachat punktmoln för rutan { $tile }; inga vegetationskandidater där
 warning-point-cloud-unavailable-cached = punktmolnet { $tile } är inte tillgängligt ({ $reason }); använder den cachade filen
 warning-point-cloud-unavailable-skipped = punktmolnet { $tile } är inte tillgängligt ({ $reason }); inga vegetationskandidater där

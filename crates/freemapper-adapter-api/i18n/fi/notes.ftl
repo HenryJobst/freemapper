@@ -236,6 +236,7 @@ progress-ndsm-not-published = ruudulle { $tile } ei ole julkaistu nDSM-pistepilv
 progress-ndsm-cached = nDSM { $tile } välimuistissa
 progress-point-cloud-not-published = ruudulle { $tile } ei ole julkaistu laserpistepilveä
 progress-point-cloud-cached = pistepilvi { $tile } välimuistissa
+progress-photo-tiles = ilmakuvamalli: ruutu { $done } / { $total }
 warning-point-cloud-no-cached = ruudulle { $tile } ei ole pistepilveä välimuistissa; ei kasvillisuusehdokkaita siellä
 warning-point-cloud-unavailable-cached = pistepilvi { $tile } ei saatavilla ({ $reason }); käytetään välimuistissa olevaa tiedostoa
 warning-point-cloud-unavailable-skipped = pistepilvi { $tile } ei saatavilla ({ $reason }); ei kasvillisuusehdokkaita siellä

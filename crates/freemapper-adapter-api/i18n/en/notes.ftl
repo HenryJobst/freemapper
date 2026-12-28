@@ -229,6 +229,7 @@ progress-ndsm-not-published = no nDSM point cloud published for tile { $tile }
 progress-ndsm-cached = cached nDSM { $tile }
 progress-point-cloud-not-published = no laser point cloud published for tile { $tile }
 progress-point-cloud-cached = cached point cloud { $tile }
+progress-photo-tiles = photo model: tile { $done } of { $total }
 warning-point-cloud-no-cached = no cached point cloud for tile { $tile }; no vegetation candidates there
 warning-point-cloud-unavailable-cached = point cloud { $tile } unavailable ({ $reason }); using the cached file
 warning-point-cloud-unavailable-skipped = point cloud { $tile } unavailable ({ $reason }); no vegetation candidates there

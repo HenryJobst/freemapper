@@ -644,6 +644,10 @@ impl Localize for DeriveError {
             }
             DeriveError::Raster(e) => e.localize(lang),
             DeriveError::NoTiles => text(lang, "error-derive-no-tiles", &[]),
+            DeriveError::Model(message) => {
+                text(lang, "error-derive-photo-model", &[("message", v(message))])
+            }
+            DeriveError::Cancelled => text(lang, "error-cancelled", &[]),
             DeriveError::AreaTooLarge { width, height } => text(
                 lang,
                 "error-derive-area-too-large",
@@ -919,6 +923,8 @@ mod tests {
             DeriveError::Raster(RasterError::Misaligned("a vs b".into())),
             DeriveError::Raster(RasterError::PixelSizeMismatch("0.2 vs 1".into())),
             DeriveError::NoTiles,
+            DeriveError::Model("unexpected output shape".into()),
+            DeriveError::Cancelled,
             DeriveError::AreaTooLarge {
                 width: 30_000,
                 height: 100,

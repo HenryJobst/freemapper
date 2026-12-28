@@ -620,6 +620,7 @@ error-derive-zip = archive de tuiles : { $message }
 error-derive-image = image : { $message }
 error-derive-no-tiles = aucune tuile pour le calcul
 error-derive-area-too-large = zone de carte trop grande pour un seul modèle : { $width } × { $height } pixels ({ $limit } au plus par côté) ; réduisez la zone de la carte ou buffer_m dans freemapper.toml
+error-derive-photo-model = modèle de photo aérienne : { $message }
 error-raster-world-file = fichier de géoréférencement non valide : { $message }
 error-raster-misaligned = les rasters ne sont pas alignés sur la même grille de pixels : { $message }
 error-raster-pixel-size = les rasters ont des tailles de pixel différentes : { $message }

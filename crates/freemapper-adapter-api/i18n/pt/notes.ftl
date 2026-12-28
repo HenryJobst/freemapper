@@ -232,6 +232,7 @@ progress-ndsm-not-published = nenhuma nuvem de pontos nDSM publicada para o mosa
 progress-ndsm-cached = nDSM { $tile } na cache
 progress-point-cloud-not-published = nenhuma nuvem de pontos laser publicada para o mosaico { $tile }
 progress-point-cloud-cached = nuvem de pontos { $tile } na cache
+progress-photo-tiles = modelo de fotografia aérea: mosaico { $done } de { $total }
 warning-point-cloud-no-cached = nenhuma nuvem de pontos na cache para o mosaico { $tile }; sem candidatos de vegetação aí
 warning-point-cloud-unavailable-cached = nuvem de pontos { $tile } indisponível ({ $reason }); a usar o ficheiro da cache
 warning-point-cloud-unavailable-skipped = nuvem de pontos { $tile } indisponível ({ $reason }); sem candidatos de vegetação aí

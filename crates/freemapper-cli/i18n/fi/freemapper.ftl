@@ -614,6 +614,7 @@ error-derive-zip = ruutuarkisto: { $message }
 error-derive-image = kuva: { $message }
 error-derive-no-tiles = ei ruutuja, joista laskea
 error-derive-area-too-large = kartta-alue on liian suuri yhdelle pohjalle: { $width } × { $height } pikseliä (enintään { $limit } sivua kohden); pienennä kartta-aluetta tai arvoa buffer_m tiedostossa freemapper.toml
+error-derive-photo-model = ilmakuvamalli: { $message }
 error-raster-world-file = virheellinen world-tiedosto: { $message }
 error-raster-misaligned = rasterit eivät ole samassa pikseliruudukossa: { $message }
 error-raster-pixel-size = rastereilla on eri pikselikoot: { $message }

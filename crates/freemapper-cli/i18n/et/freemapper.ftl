@@ -614,6 +614,7 @@ error-derive-zip = ruudu-arhiiv: { $message }
 error-derive-image = pilt: { $message }
 error-derive-no-tiles = pole ruute, millest tuletada
 error-derive-area-too-large = kaardiala on ühe malli jaoks liiga suur: { $width } × { $height } pikslit (kuni { $limit } külje kohta); kaardiala või buffer_m failis freemapper.toml tuleb vähendada
+error-derive-photo-model = aerofotomudel: { $message }
 error-raster-world-file = kehtetu world-fail: { $message }
 error-raster-misaligned = rasterid ei ole joondatud samale pikslivõrgule: { $message }
 error-raster-pixel-size = rasteritel on erinev piksli suurus: { $message }

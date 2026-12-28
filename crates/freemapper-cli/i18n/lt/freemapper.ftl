@@ -624,6 +624,7 @@ error-derive-zip = plytelių archyvas: { $message }
 error-derive-image = vaizdas: { $message }
 error-derive-no-tiles = nėra plytelių, iš kurių būtų galima skaičiuoti
 error-derive-area-too-large = žemėlapio plotas per didelis vienam šablonui: { $width } × { $height } pikselių (daugiausia { $limit } vienoje pusėje); sumažinkite žemėlapio plotą arba buffer_m faile freemapper.toml
+error-derive-photo-model = aeronuotraukų modelis: { $message }
 error-raster-world-file = netinkamas world failas: { $message }
 error-raster-misaligned = rasteriai nesulygiuoti pagal tą patį pikselių tinklelį: { $message }
 error-raster-pixel-size = rasteriai turi skirtingus pikselių dydžius: { $message }

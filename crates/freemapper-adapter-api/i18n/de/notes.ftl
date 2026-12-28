@@ -270,6 +270,7 @@ progress-ndsm-not-published = Für die Kachel { $tile } ist keine nDSM-Punktwolk
 progress-ndsm-cached = nDSM { $tile } aus dem Zwischenspeicher
 progress-point-cloud-not-published = Für die Kachel { $tile } ist keine Laserpunktwolke veröffentlicht
 progress-point-cloud-cached = Punktwolke { $tile } aus dem Zwischenspeicher
+progress-photo-tiles = Luftbild-Modell: Kachel { $done } von { $total }
 warning-point-cloud-no-cached = Keine Punktwolke für die Kachel { $tile } im Zwischenspeicher; dort gibt es keine Vegetations-Kandidaten
 warning-point-cloud-unavailable-cached = Punktwolke { $tile } nicht verfügbar ({ $reason }); die Datei aus dem Zwischenspeicher wird verwendet
 warning-point-cloud-unavailable-skipped = Punktwolke { $tile } nicht verfügbar ({ $reason }); dort gibt es keine Vegetations-Kandidaten

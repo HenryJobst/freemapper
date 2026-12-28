@@ -631,6 +631,7 @@ error-derive-zip = archiwum arkuszy: { $message }
 error-derive-image = obraz: { $message }
 error-derive-no-tiles = brak arkuszy, z których można wyliczyć dane
 error-derive-area-too-large = obszar mapy zbyt duży dla jednego szablonu: { $width } × { $height } pikseli (najwyżej { $limit } na bok); zmniejsz obszar mapy lub buffer_m w freemapper.toml
+error-derive-photo-model = model zdjęć lotniczych: { $message }
 error-raster-world-file = nieprawidłowy plik georeferencji: { $message }
 error-raster-misaligned = rastry nie są wyrównane do tej samej siatki pikseli: { $message }
 error-raster-pixel-size = rastry mają różne rozmiary pikseli: { $message }

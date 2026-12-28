@@ -614,6 +614,7 @@ error-derive-zip = csempearchívum: { $message }
 error-derive-image = kép: { $message }
 error-derive-no-tiles = nincs csempe, amelyből számítani lehetne
 error-derive-area-too-large = a térképterület túl nagy egyetlen sablonhoz: { $width } × { $height } képpont (oldalanként legfeljebb { $limit }); csökkentse a térképterületet vagy a buffer_m értékét a freemapper.toml fájlban
+error-derive-photo-model = légifotó-modell: { $message }
 error-raster-world-file = érvénytelen világfájl: { $message }
 error-raster-misaligned = a rasztereket nem ugyanarra a képpontrácsra igazították: { $message }
 error-raster-pixel-size = a rasztereknek különböző a képpontméretük: { $message }

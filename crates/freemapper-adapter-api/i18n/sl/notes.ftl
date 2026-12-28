@@ -230,6 +230,7 @@ progress-ndsm-not-published = za ploščico { $tile } ni objavljenega oblaka to�
 progress-ndsm-cached = predpomnjen nDSM { $tile }
 progress-point-cloud-not-published = za ploščico { $tile } ni objavljenega laserskega oblaka točk
 progress-point-cloud-cached = predpomnjen oblak točk { $tile }
+progress-photo-tiles = model letalskih posnetkov: ploščica { $done } od { $total }
 warning-point-cloud-no-cached = za ploščico { $tile } ni predpomnjenega oblaka točk; tam ni kandidatov vegetacije
 warning-point-cloud-unavailable-cached = oblak točk { $tile } ni na voljo ({ $reason }); uporabljam predpomnjeno datoteko
 warning-point-cloud-unavailable-skipped = oblak točk { $tile } ni na voljo ({ $reason }); tam ni kandidatov vegetacije

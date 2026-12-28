@@ -614,6 +614,7 @@ error-derive-zip = rutarkiv: { $message }
 error-derive-image = bild: { $message }
 error-derive-no-tiles = inga rutor att härleda från
 error-derive-area-too-large = kartområdet är för stort för en mall: { $width } × { $height } pixlar (högst { $limit } per sida); minska kartområdet eller buffer_m i freemapper.toml
+error-derive-photo-model = flygfotomodell: { $message }
 error-raster-world-file = ogiltig world-fil: { $message }
 error-raster-misaligned = rastren ligger inte på samma pixelrutnät: { $message }
 error-raster-pixel-size = rastren har olika pixelstorlekar: { $message }

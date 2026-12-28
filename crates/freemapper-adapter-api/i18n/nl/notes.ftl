@@ -229,6 +229,7 @@ progress-ndsm-not-published = geen nDSM-puntenwolk gepubliceerd voor tegel { $ti
 progress-ndsm-cached = nDSM { $tile } in de cache
 progress-point-cloud-not-published = geen laserpuntenwolk gepubliceerd voor tegel { $tile }
 progress-point-cloud-cached = puntenwolk { $tile } in de cache
+progress-photo-tiles = luchtfotomodel: tegel { $done } van { $total }
 warning-point-cloud-no-cached = geen puntenwolk in de cache voor tegel { $tile }; daar geen vegetatiekandidaten
 warning-point-cloud-unavailable-cached = puntenwolk { $tile } niet beschikbaar ({ $reason }); het gecachete bestand wordt gebruikt
 warning-point-cloud-unavailable-skipped = puntenwolk { $tile } niet beschikbaar ({ $reason }); daar geen vegetatiekandidaten

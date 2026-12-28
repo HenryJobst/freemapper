@@ -622,6 +622,7 @@ error-derive-zip = arquivo de mosaicos: { $message }
 error-derive-image = imagem: { $message }
 error-derive-no-tiles = nenhum mosaico de onde derivar
 error-derive-area-too-large = área do mapa demasiado grande para um só modelo: { $width } × { $height } píxeis (no máximo { $limit } por lado); reduz a área do mapa ou buffer_m em freemapper.toml
+error-derive-photo-model = modelo de fotografia aérea: { $message }
 error-raster-world-file = world file inválido: { $message }
 error-raster-misaligned = os rasters não estão alinhados na mesma grelha de píxeis: { $message }
 error-raster-pixel-size = os rasters têm tamanhos de píxel diferentes: { $message }

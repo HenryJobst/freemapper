@@ -285,6 +285,7 @@ progress-ndsm-not-published = plytelei { $tile } nDSM taškų debesis neskelbiam
 progress-ndsm-cached = talpykloje nDSM { $tile }
 progress-point-cloud-not-published = plytelei { $tile } lazerinių taškų debesis neskelbiamas
 progress-point-cloud-cached = talpykloje taškų debesis { $tile }
+progress-photo-tiles = aeronuotraukų modelis: { $done } plytelė iš { $total }
 warning-point-cloud-no-cached = plytelei { $tile } talpykloje taškų debesies nėra; ten augmenijos kandidatų nėra
 warning-point-cloud-unavailable-cached = taškų debesis { $tile } nepasiekiamas ({ $reason }); naudojamas talpykloje esantis failas
 warning-point-cloud-unavailable-skipped = taškų debesis { $tile } nepasiekiamas ({ $reason }); ten augmenijos kandidatų nėra

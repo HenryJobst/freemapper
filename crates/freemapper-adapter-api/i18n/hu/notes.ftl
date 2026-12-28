@@ -232,6 +232,7 @@ progress-ndsm-not-published = a(z) { $tile } csempéhez nincs közzétett nDSM-p
 progress-ndsm-cached = gyorsítótárazott nDSM: { $tile }
 progress-point-cloud-not-published = a(z) { $tile } csempéhez nincs közzétett lézerpontfelhő
 progress-point-cloud-cached = gyorsítótárazott pontfelhő: { $tile }
+progress-photo-tiles = légifotó-modell: { $done }. csempe, összesen { $total }
 warning-point-cloud-no-cached = a(z) { $tile } csempéhez nincs gyorsítótárazott pontfelhő; ott nincsenek növényzetjelöltek
 warning-point-cloud-unavailable-cached = a(z) { $tile } pontfelhő nem érhető el ({ $reason }); a gyorsítótárazott fájlt használjuk
 warning-point-cloud-unavailable-skipped = a(z) { $tile } pontfelhő nem érhető el ({ $reason }); ott nincsenek növényzetjelöltek

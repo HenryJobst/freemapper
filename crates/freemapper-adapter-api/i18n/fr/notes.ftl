@@ -229,6 +229,7 @@ progress-ndsm-not-published = aucun nuage de points nDSM publié pour la tuile {
 progress-ndsm-cached = nDSM { $tile } mis en cache
 progress-point-cloud-not-published = aucun nuage de points laser publié pour la tuile { $tile }
 progress-point-cloud-cached = nuage de points { $tile } mis en cache
+progress-photo-tiles = modèle de photo aérienne : tuile { $done } sur { $total }
 warning-point-cloud-no-cached = aucun nuage de points en cache pour la tuile { $tile } ; pas de candidats de végétation là-bas
 warning-point-cloud-unavailable-cached = nuage de points { $tile } indisponible ({ $reason }) ; le fichier en cache est utilisé
 warning-point-cloud-unavailable-skipped = nuage de points { $tile } indisponible ({ $reason }) ; pas de candidats de végétation là-bas

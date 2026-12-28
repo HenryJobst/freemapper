@@ -235,6 +235,7 @@ progress-ndsm-not-published = pre dlaždicu { $tile } nie je zverejnené mračno
 progress-ndsm-cached = nDSM { $tile } vo vyrovnávacej pamäti
 progress-point-cloud-not-published = pre dlaždicu { $tile } nie je zverejnené laserové mračno bodov
 progress-point-cloud-cached = mračno bodov { $tile } vo vyrovnávacej pamäti
+progress-photo-tiles = model leteckých snímok: dlaždica { $done } z { $total }
 warning-point-cloud-no-cached = vo vyrovnávacej pamäti nie je mračno bodov pre dlaždicu { $tile }; tam bez kandidátov vegetácie
 warning-point-cloud-unavailable-cached = mračno bodov { $tile } nie je k dispozícii ({ $reason }); používa sa súbor z vyrovnávacej pamäte
 warning-point-cloud-unavailable-skipped = mračno bodov { $tile } nie je k dispozícii ({ $reason }); tam bez kandidátov vegetácie

@@ -229,6 +229,7 @@ progress-ndsm-not-published = ruudu { $tile } nDSM-i punktipilve pole avaldatud
 progress-ndsm-cached = vahemällu salvestatud nDSM { $tile }
 progress-point-cloud-not-published = ruudu { $tile } laserpunktipilve pole avaldatud
 progress-point-cloud-cached = vahemällu salvestatud punktipilv { $tile }
+progress-photo-tiles = aerofotomudel: paan { $done }/{ $total }
 warning-point-cloud-no-cached = ruudu { $tile } punktipilve pole vahemälus; seal pole taimestiku kandidaate
 warning-point-cloud-unavailable-cached = punktipilv { $tile } pole saadaval ({ $reason }); kasutatakse vahemälus olevat faili
 warning-point-cloud-unavailable-skipped = punktipilv { $tile } pole saadaval ({ $reason }); seal pole taimestiku kandidaate

@@ -231,6 +231,7 @@ progress-ndsm-not-published = pro dlaždici { $tile } není zveřejněno žádn�
 progress-ndsm-cached = nDSM { $tile } v mezipaměti
 progress-point-cloud-not-published = pro dlaždici { $tile } není zveřejněno žádné laserové mračno bodů
 progress-point-cloud-cached = mračno bodů { $tile } v mezipaměti
+progress-photo-tiles = model leteckých snímků: dlaždice { $done } z { $total }
 warning-point-cloud-no-cached = pro dlaždici { $tile } není v mezipaměti žádné mračno bodů; tam žádní kandidáti vegetace
 warning-point-cloud-unavailable-cached = mračno bodů { $tile } není k dispozici ({ $reason }); používám soubor z mezipaměti
 warning-point-cloud-unavailable-skipped = mračno bodů { $tile } není k dispozici ({ $reason }); tam žádní kandidáti vegetace

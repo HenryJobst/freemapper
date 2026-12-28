@@ -229,6 +229,7 @@ progress-ndsm-not-published = ingen nDSM-punktsky udgivet for flisen { $tile }
 progress-ndsm-cached = cachet nDSM { $tile }
 progress-point-cloud-not-published = ingen laserpunktsky udgivet for flisen { $tile }
 progress-point-cloud-cached = cachet punktsky { $tile }
+progress-photo-tiles = luftfotomodel: flise { $done } af { $total }
 warning-point-cloud-no-cached = ingen cachet punktsky for flisen { $tile }; ingen vegetationskandidater dér
 warning-point-cloud-unavailable-cached = punktsky { $tile } utilgængelig ({ $reason }); bruger den cachede fil
 warning-point-cloud-unavailable-skipped = punktsky { $tile } utilgængelig ({ $reason }); ingen vegetationskandidater dér

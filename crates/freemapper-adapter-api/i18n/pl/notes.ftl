@@ -235,6 +235,7 @@ progress-ndsm-not-published = brak opublikowanej chmury punktów nDSM dla arkusz
 progress-ndsm-cached = nDSM { $tile } w pamięci podręcznej
 progress-point-cloud-not-published = brak opublikowanej chmury punktów lasera dla arkusza { $tile }
 progress-point-cloud-cached = chmura punktów { $tile } w pamięci podręcznej
+progress-photo-tiles = model zdjęć lotniczych: kafel { $done } z { $total }
 warning-point-cloud-no-cached = brak chmury punktów w pamięci podręcznej dla arkusza { $tile }; brak tam kandydatów roślinności
 warning-point-cloud-unavailable-cached = chmura punktów { $tile } niedostępna ({ $reason }); użyto pliku z pamięci podręcznej
 warning-point-cloud-unavailable-skipped = chmura punktów { $tile } niedostępna ({ $reason }); brak tam kandydatów roślinności

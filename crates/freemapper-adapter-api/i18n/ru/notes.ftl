@@ -238,6 +238,7 @@ progress-ndsm-not-published = для плитки { $tile } не опублик�
 progress-ndsm-cached = nDSM { $tile } в кэше
 progress-point-cloud-not-published = для плитки { $tile } не опубликовано лазерное облако точек
 progress-point-cloud-cached = облако точек { $tile } в кэше
+progress-photo-tiles = модель аэрофотоснимков: фрагмент { $done } из { $total }
 warning-point-cloud-no-cached = в кэше нет облака точек для плитки { $tile }; кандидатов растительности там нет
 warning-point-cloud-unavailable-cached = облако точек { $tile } недоступно ({ $reason }); используется файл из кэша
 warning-point-cloud-unavailable-skipped = облако точек { $tile } недоступно ({ $reason }); кандидатов растительности там нет

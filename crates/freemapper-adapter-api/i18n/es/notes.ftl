@@ -232,6 +232,7 @@ progress-ndsm-not-published = no hay nube de puntos nDSM publicada para la tesel
 progress-ndsm-cached = nDSM { $tile } en caché
 progress-point-cloud-not-published = no hay nube de puntos láser publicada para la tesela { $tile }
 progress-point-cloud-cached = nube de puntos { $tile } en caché
+progress-photo-tiles = modelo de fotos aéreas: tesela { $done } de { $total }
 warning-point-cloud-no-cached = no hay nube de puntos en caché para la tesela { $tile }; allí no hay candidatos de vegetación
 warning-point-cloud-unavailable-cached = nube de puntos { $tile } no disponible ({ $reason }); se usa el archivo en caché
 warning-point-cloud-unavailable-skipped = nube de puntos { $tile } no disponible ({ $reason }); allí no hay candidatos de vegetación

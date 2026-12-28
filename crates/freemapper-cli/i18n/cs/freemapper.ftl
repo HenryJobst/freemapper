@@ -625,6 +625,7 @@ error-derive-zip = archiv dlaždic: { $message }
 error-derive-image = obrázek: { $message }
 error-derive-no-tiles = nejsou dlaždice, ze kterých by se dalo odvodit
 error-derive-area-too-large = území mapy je příliš velké pro jeden podklad: { $width } × { $height } pixelů (nejvýše { $limit } na stranu); zmenšete území mapy nebo buffer_m ve freemapper.toml
+error-derive-photo-model = model leteckých snímků: { $message }
 error-raster-world-file = neplatný world file: { $message }
 error-raster-misaligned = rastry nejsou zarovnány na stejnou pixelovou mřížku: { $message }
 error-raster-pixel-size = rastry mají různou velikost pixelu: { $message }

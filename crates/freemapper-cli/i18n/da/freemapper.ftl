@@ -614,6 +614,7 @@ error-derive-zip = flisearkiv: { $message }
 error-derive-image = billede: { $message }
 error-derive-no-tiles = ingen fliser at udlede fra
 error-derive-area-too-large = kortområdet er for stort til én skabelon: { $width } × { $height } pixel (højst { $limit } pr. side); gør kortområdet eller buffer_m i freemapper.toml mindre
+error-derive-photo-model = luftfotomodel: { $message }
 error-raster-world-file = ugyldig verdensfil: { $message }
 error-raster-misaligned = rastrene er ikke justeret til samme pixelgitter: { $message }
 error-raster-pixel-size = rastrene har forskellige pixelstørrelser: { $message }

@@ -229,6 +229,7 @@ progress-ndsm-not-published = flīzei { $tile } nav publicēts nDSM punktu māko
 progress-ndsm-cached = kešatmiņā nDSM { $tile }
 progress-point-cloud-not-published = flīzei { $tile } nav publicēts lāzera punktu mākonis
 progress-point-cloud-cached = kešatmiņā punktu mākonis { $tile }
+progress-photo-tiles = aerofoto modelis: { $done }. flīze no { $total }
 warning-point-cloud-no-cached = flīzei { $tile } nav kešota punktu mākoņa; tur nav veģetācijas kandidātu
 warning-point-cloud-unavailable-cached = punktu mākonis { $tile } nav pieejams ({ $reason }); tiek izmantots kešotais fails
 warning-point-cloud-unavailable-skipped = punktu mākonis { $tile } nav pieejams ({ $reason }); tur nav veģetācijas kandidātu

@@ -628,6 +628,7 @@ error-derive-zip = arhiv ploščic: { $message }
 error-derive-image = slika: { $message }
 error-derive-no-tiles = ni ploščic za izpeljavo
 error-derive-area-too-large = območje karte je preveliko za eno predlogo: { $width } × { $height } slikovnih pik (največ { $limit } na stran); zmanjšaj območje karte ali buffer_m v freemapper.toml
+error-derive-photo-model = model letalskih posnetkov: { $message }
 error-raster-world-file = neveljavna world datoteka: { $message }
 error-raster-misaligned = rastri niso poravnani na isto mrežo slikovnih pik: { $message }
 error-raster-pixel-size = rastri imajo različne velikosti slikovnih pik: { $message }

@@ -630,6 +630,7 @@ error-derive-zip = архив плиток: { $message }
 error-derive-image = изображение: { $message }
 error-derive-no-tiles = нет плиток для вычисления
 error-derive-area-too-large = область карты слишком велика для одной подложки: { $width } × { $height } пикселей (не более { $limit } по стороне); уменьши область карты или buffer_m в freemapper.toml
+error-derive-photo-model = модель аэрофотоснимков: { $message }
 error-raster-world-file = недопустимый world-файл: { $message }
 error-raster-misaligned = растры не выровнены по одной пиксельной сетке: { $message }
 error-raster-pixel-size = у растров разный размер пикселя: { $message }

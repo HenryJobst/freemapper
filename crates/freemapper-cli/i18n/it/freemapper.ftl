@@ -622,6 +622,7 @@ error-derive-zip = archivio di riquadri: { $message }
 error-derive-image = immagine: { $message }
 error-derive-no-tiles = nessun riquadro da cui derivare
 error-derive-area-too-large = area della carta troppo grande per un solo template: { $width } × { $height } pixel (al massimo { $limit } per lato); riduci l'area della carta o buffer_m in freemapper.toml
+error-derive-photo-model = modello per foto aeree: { $message }
 error-raster-world-file = world file non valido: { $message }
 error-raster-misaligned = i raster non sono allineati alla stessa griglia di pixel: { $message }
 error-raster-pixel-size = i raster hanno dimensioni di pixel diverse: { $message }

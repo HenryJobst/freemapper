@@ -614,6 +614,7 @@ error-derive-zip = Kachelarchiv: { $message }
 error-derive-image = Bild: { $message }
 error-derive-no-tiles = Es gibt keine Kacheln, aus denen sich etwas ableiten lässt
 error-derive-area-too-large = Das Kartengebiet ist zu groß für eine Vorlage: { $width } × { $height } Pixel (höchstens { $limit } je Seite); verkleinern Sie das Kartengebiet oder buffer_m in freemapper.toml
+error-derive-photo-model = Luftbild-Modell: { $message }
 error-raster-world-file = ungültige Weltdatei: { $message }
 error-raster-misaligned = Die Raster liegen nicht auf demselben Pixelgitter: { $message }
 error-raster-pixel-size = Die Raster haben verschiedene Pixelgrößen: { $message }

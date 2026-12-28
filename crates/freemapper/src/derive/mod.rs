@@ -6,6 +6,7 @@ pub mod contours;
 pub mod landforms;
 pub mod ndsm;
 pub mod orthophoto;
+pub mod photo_model;
 pub mod relief;
 pub mod rock_seen;
 pub mod terrain;
@@ -32,6 +33,10 @@ pub enum DeriveError {
         max_raster_side_px()
     )]
     AreaTooLarge { width: u32, height: u32 },
+    #[error("photo model: {0}")]
+    Model(String),
+    #[error("cancelled")]
+    Cancelled,
 }
 
 /// Largest template side in pixels: 4 km of orthophoto at 0.2 m.

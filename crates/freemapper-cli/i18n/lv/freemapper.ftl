@@ -621,6 +621,7 @@ error-derive-zip = flīžu arhīvs: { $message }
 error-derive-image = attēls: { $message }
 error-derive-no-tiles = nav flīžu, no kurām aprēķināt
 error-derive-area-too-large = kartes apgabals ir pārāk liels vienai veidnei: { $width } × { $height } pikseļi (ne vairāk kā { $limit } katrā malā); samaziniet kartes apgabalu vai buffer_m failā freemapper.toml
+error-derive-photo-model = aerofoto modelis: { $message }
 error-raster-world-file = nederīgs world fails: { $message }
 error-raster-misaligned = rastri nav izlīdzināti pēc vienāda pikseļu režģa: { $message }
 error-raster-pixel-size = rastriem ir atšķirīgi pikseļu izmēri: { $message }

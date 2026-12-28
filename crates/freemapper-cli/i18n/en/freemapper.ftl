@@ -614,6 +614,7 @@ error-derive-zip = tile archive: { $message }
 error-derive-image = image: { $message }
 error-derive-no-tiles = no tiles to derive from
 error-derive-area-too-large = map area too large for one template: { $width } × { $height } pixels (at most { $limit } per side); reduce the map area or buffer_m in freemapper.toml
+error-derive-photo-model = photo model: { $message }
 error-raster-world-file = invalid world file: { $message }
 error-raster-misaligned = rasters are not aligned to the same pixel grid: { $message }
 error-raster-pixel-size = rasters have different pixel sizes: { $message }
