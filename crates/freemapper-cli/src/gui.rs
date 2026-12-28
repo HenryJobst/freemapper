@@ -12,14 +12,14 @@ use freemapper::area::MapArea;
 use freemapper::build::content::{ContentSettings, Group, Place, Profile};
 use freemapper::coverage::{Limit, Outlines, Ring};
 use freemapper::fetch::Cache;
-use freemapper::layers::preview_area;
+use freemapper::layers::{add_photo_model, preview_area};
 use freemapper::paper::{Orientation, PaperFormat, ground_size_m};
 use freemapper::project::{
-    MapKind, PaperFrame, PdfSources, ProjectError, ProjectFile, ScaleClass, Sport, SportScale,
-    check_contour_interval, check_face_slope, check_paper_frames, check_steep_slope,
+    MapKind, PaperFrame, PdfSources, PhotoVegetation, ProjectError, ProjectFile, ScaleClass, Sport,
+    SportScale, check_contour_interval, check_face_slope, check_paper_frames, check_steep_slope,
     init_project_for_sport, map_path, set_content, set_contour_interval, set_face_slope,
-    set_map_area_with_content, set_open_sources_only, set_paper_frames, set_steep_slope,
-    usual_scales_text,
+    set_map_area_with_content, set_open_sources_only, set_paper_frames, set_photo_vegetation,
+    set_steep_slope, usual_scales_text,
 };
 
 use crate::estimate::estimate_json;
@@ -353,13 +353,16 @@ fn value_of(key: i64) -> Option<f64> {
 }
 
 /// The terrain settings of a project: what `derive` traces and looks for. `None` is the automatic
-/// choice of each. With them the switch for open sources only, which is saved the same way.
+/// choice of each. With them the switches for open sources only and for the photo model, which are
+/// saved the same way.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub(crate) struct Terrain {
     pub(crate) contour: Option<f64>,
     pub(crate) steep: Option<f64>,
     pub(crate) face: Option<f64>,
     pub(crate) open_sources: bool,
+    /// Kept while the kind of a new project is one the switch does not serve.
+    pub(crate) photo: PhotoVegetation,
 }
 
 impl Terrain {
@@ -372,6 +375,7 @@ impl Terrain {
                 steep: project.steep_slope_deg,
                 face: project.face_slope_deg,
                 open_sources: project.open_sources_only,
+                photo: project.photo_vegetation,
             },
         )
     }
@@ -625,7 +629,12 @@ impl Model {
 
     /// Writes the edited terrain settings that differ from the stored ones.
     fn write_terrain(&mut self) -> Result<(), ProjectError> {
-        let (new, old) = (self.terrain, self.stored_terrain);
+        let (mut new, old) = (self.terrain, self.stored_terrain);
+        // A choice made for a sprint map is hidden on another kind: drop it, do not refuse.
+        if new.photo != old.photo && new.photo.check(self.map_kind()).is_err() {
+            new.photo = old.photo;
+            self.terrain.photo = old.photo;
+        }
         if new.contour != old.contour {
             set_contour_interval(&self.dir, new.contour)?;
         }
@@ -637,6 +646,9 @@ impl Model {
         }
         if new.open_sources != old.open_sources {
             set_open_sources_only(&self.dir, new.open_sources)?;
+        }
+        if new.photo != old.photo {
+            set_photo_vegetation(&self.dir, new.photo)?;
         }
         self.stored_terrain = new;
         if self.frames != self.stored_frames {
@@ -807,23 +819,27 @@ impl Model {
             no_room: None,
             disk_stops: false,
         };
-        // A folder without a project: the buffer of the kind a new one would get.
-        let buffer_m = if self.dir.join("freemapper.toml").exists() {
+        // A folder without a project: the kind a new one would get, and its buffer.
+        let (kind, buffer_m) = if self.dir.join("freemapper.toml").exists() {
             match ProjectFile::load(&self.dir) {
-                Ok(project) => project.buffer_m,
+                Ok(project) => (project.map_kind, project.buffer_m),
                 Err(e) => return none(crate::errors::message(&e, &self.lang)),
             }
         } else {
-            self.draft.kind.default_buffer_m()
+            (self.draft.kind, self.draft.kind.default_buffer_m())
         };
         let today = chrono::Local::now().date_naive();
-        let preview = preview_area(
+        let mut preview = preview_area(
             area,
             buffer_m,
             &self.cache,
             today,
             self.terrain.open_sources,
         );
+        let photo = self.terrain.photo;
+        if photo != PhotoVegetation::Off && photo.check(kind).is_ok() {
+            add_photo_model(&mut preview.estimate, &self.cache);
+        }
         let problem = if preview.outside_coverage {
             Some(ProjectError::OutsideCoverage)
         } else if preview.too_large {
@@ -886,10 +902,12 @@ impl Model {
 
     /// Whether the map is a forest map (a new project: the kind it would get).
     pub(crate) fn is_forest(&self) -> bool {
-        match ProjectFile::load(&self.dir) {
-            Ok(project) => project.map_kind == MapKind::Forest,
-            Err(_) => self.draft.kind == MapKind::Forest,
-        }
+        self.map_kind() == MapKind::Forest
+    }
+
+    /// The kind of the saved project, or the one a new project would get.
+    fn map_kind(&self) -> MapKind {
+        ProjectFile::load(&self.dir).map_or(self.draft.kind, |p| p.map_kind)
     }
 
     /// The options of the run panel, as the window edits them.
@@ -958,13 +976,16 @@ impl Model {
             return Ok(()); // the run itself reports a broken area
         };
         let today = chrono::Local::now().date_naive();
-        let preview = preview_area(
+        let mut preview = preview_area(
             &area,
             project.buffer_m,
             &self.cache,
             today,
             project.open_sources_only,
         );
+        if project.wants_photo_model() {
+            add_photo_model(&mut preview.estimate, &self.cache);
+        }
         let estimate = estimate_json(&preview.estimate, &self.cache, &self.dir, &self.lang);
         if estimate["disk"]["stops"] != true {
             return Ok(());
@@ -2805,9 +2826,12 @@ impl Window {
         ui.text(self.text("page-open-sources-hint"))
             .muted()
             .text_sm();
-        let sources_changed = terrain.open_sources != self.model.terrain().open_sources;
+        self.photo_field(ui, &mut terrain.photo);
+        let before = self.model.terrain();
+        let download_changed =
+            terrain.open_sources != before.open_sources || terrain.photo != before.photo;
         *self.model.terrain_mut() = terrain;
-        if sources_changed {
+        if download_changed {
             // The download of the area depends on it.
             self.check_saved();
             if let Some((area, _)) = self.chosen.take() {
@@ -2816,6 +2840,27 @@ impl Window {
             }
             self.revision += 1;
         }
+    }
+
+    /// Vegetation from the orthophoto: for sprint maps; another kind shows "off" and keeps
+    /// `value`.
+    fn photo_field(&self, ui: &mut Ui<'_>, value: &mut PhotoVegetation) {
+        let options = [
+            (PhotoVegetation::Off, self.text("page-photo-off")),
+            (
+                PhotoVegetation::Candidates,
+                self.text("page-photo-candidates"),
+            ),
+            (PhotoVegetation::Training, self.text("page-photo-training")),
+        ];
+        let sprint = self.model.map_kind() == MapKind::Sprint;
+        let mut shown = if sprint { *value } else { PhotoVegetation::Off };
+        ui.text(self.text("page-photo")).muted();
+        ui.select(&mut shown, &options).disabled(!sprint);
+        if sprint {
+            *value = shown;
+        }
+        ui.text(self.text("page-photo-hint")).muted().text_sm();
     }
 
     /// The paper frames: the format and orientation of the one being placed, the kept ones.
@@ -3545,7 +3590,7 @@ pub(crate) mod tests {
     use freemapper::build::content::{ContentSettings, Group, Place, Profile};
     use freemapper::fetch::Cache;
     use freemapper::paper::{Orientation, PaperFormat};
-    use freemapper::project::{MapKind, PaperFrame, init_project};
+    use freemapper::project::{MapKind, PaperFrame, PhotoVegetation, init_project};
 
     use super::*;
     use crate::gui_map::OSM_MAX_ZOOM;
@@ -4277,6 +4322,122 @@ pub(crate) mod tests {
         )
     }
 
+    /// A saved sprint project.
+    fn sprint_project() -> (tempfile::TempDir, PathBuf) {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("sprint");
+        let date = chrono::NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
+        let area = boxed(THERE.0, THERE.1, THERE.2, THERE.3);
+        init_project(&dir, &area, MapKind::Sprint, None, false, date, None).unwrap();
+        (root, dir)
+    }
+
+    fn stored_photo(dir: &Path) -> PhotoVegetation {
+        ProjectFile::load(dir).unwrap().photo_vegetation
+    }
+
+    #[test]
+    fn the_photo_setting_of_the_project_is_taken_and_a_change_saved() {
+        let (root, dir) = sprint_project();
+        freemapper::project::set_photo_vegetation(&dir, PhotoVegetation::Candidates).unwrap();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        assert_eq!(model.terrain().photo, PhotoVegetation::Candidates);
+
+        model.terrain_mut().photo = PhotoVegetation::Training;
+        assert!(model.terrain_changed());
+        model.save_terrain().unwrap();
+        assert_eq!(stored_photo(&dir), PhotoVegetation::Training);
+
+        model.terrain_mut().photo = PhotoVegetation::Off;
+        model.save_terrain().unwrap();
+        assert_eq!(stored_photo(&dir), PhotoVegetation::Off);
+    }
+
+    #[test]
+    fn a_hidden_photo_choice_is_not_written_into_a_new_forest_map() {
+        let (root, mut window) = window_without_project();
+        window.model.set_draft_kind(MapKind::Sprint);
+        window.model.terrain_mut().photo = PhotoVegetation::Training;
+        window.model.set_draft_kind(MapKind::Forest);
+        window.choose(there());
+
+        assert!(window.save(), "{:?}", window.area_notice());
+
+        let dir = root.path().join("new");
+        assert_eq!(stored_photo(&dir), PhotoVegetation::Off);
+        assert!(!window.model.settings_changed());
+    }
+
+    #[test]
+    fn the_photo_choice_stays_while_the_kind_is_switched_back_and_forth() {
+        let (root, mut window) = window_without_project();
+        window.model.set_draft_kind(MapKind::Sprint);
+        window.model.terrain_mut().photo = PhotoVegetation::Candidates;
+        window.model.set_draft_kind(MapKind::Schoolyard);
+        window.model.set_draft_kind(MapKind::Sprint);
+        window.choose(there());
+
+        assert!(window.save(), "{:?}", window.area_notice());
+
+        let dir = root.path().join("new");
+        assert_eq!(stored_photo(&dir), PhotoVegetation::Candidates);
+    }
+
+    #[test]
+    fn a_hand_written_photo_value_of_another_kind_stays_through_a_save() {
+        let (root, dir) = saved_project();
+        let path = dir.join("freemapper.toml");
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, format!("photo_vegetation = \"training\"\n{text}")).unwrap();
+        let mut model = model_in(&dir, &root.path().join("cache"));
+        model.terrain_mut().contour = Some(2.0);
+
+        model.save_terrain().unwrap();
+
+        assert_eq!(stored_photo(&dir), PhotoVegetation::Training);
+    }
+
+    #[test]
+    fn the_download_of_an_area_counts_the_photo_model_on_sprint_maps_only() {
+        let (_root, mut window) = window_without_project();
+        let area = boxed(THERE.0, THERE.1, THERE.2, THERE.3);
+        for (kind, extra) in [(MapKind::Sprint, 98.0), (MapKind::Forest, 0.0)] {
+            window.model.set_draft_kind(kind);
+            window.model.terrain_mut().photo = PhotoVegetation::Off;
+            let off = window.model.check_area(&area).megabytes;
+            window.model.terrain_mut().photo = PhotoVegetation::Candidates;
+            let on = window.model.check_area(&area).megabytes;
+            assert!((on - off - extra).abs() < 1e-6, "{kind:?}: {on} - {off}");
+        }
+    }
+
+    #[test]
+    fn the_photo_list_shows_off_and_is_disabled_on_other_kinds_than_sprint() {
+        let (_root, mut window) = window_without_project();
+        window.model.set_draft_kind(MapKind::Sprint);
+        window.model.terrain_mut().photo = PhotoVegetation::Candidates;
+        let mut driven = Driven::new(window);
+        click_text(&mut driven, "cli-gui-terrain-heading");
+        for _ in 0..30 {
+            std::thread::sleep(Duration::from_millis(10));
+            driven.frame();
+        }
+        let off = driven.window.text("page-photo-off");
+        let candidates = driven.window.text("page-photo-candidates");
+        let hint = driven.window.text("page-photo-hint");
+        assert!(driven.named(&hint).is_some());
+        assert!(!driven.named(&candidates).unwrap().is_disabled());
+        assert!(driven.named(&off).is_none());
+
+        driven.window.model.set_draft_kind(MapKind::Forest);
+        driven.frame();
+
+        assert!(driven.named(&candidates).is_none());
+        assert!(driven.named(&off).unwrap().is_disabled());
+        let kept = driven.window.model.terrain().photo;
+        assert_eq!(kept, PhotoVegetation::Candidates);
+    }
+
     #[test]
     fn the_terrain_settings_are_the_ones_of_the_project() {
         let (root, dir) = saved_project();
@@ -4300,6 +4461,7 @@ pub(crate) mod tests {
             steep: Some(65.0),
             face: Some(75.0),
             open_sources: true,
+            photo: PhotoVegetation::Off,
         };
 
         model.save_terrain().unwrap();
