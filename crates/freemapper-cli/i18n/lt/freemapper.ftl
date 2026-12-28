@@ -435,6 +435,7 @@ page-result-title-done = Žemėlapis sukurtas
 page-result-title-failed = Paleidimas nepavyko
 page-result-title-cancelled = Paleidimas atšauktas
 page-kept-map = Esamas žemėlapis paliktas nepakeistas. „Pakeisti esamą žemėlapį“ sukuria jį iš naujo, o senąjį palieka kaip .omap.bak.
+page-kept-training = Esamas treniruočių žemėlapis paliktas nepakeistas. „Pakeisti esamą žemėlapį“ iš naujo sukuria žemėlapį ir treniruočių žemėlapį, o senuosius palieka kaip .bak.
 page-no-files = Failų nesukurta.
 page-opened-folder = Aplankas atidarytas.
 page-open-failed = { $message } Aplankas: { $dir }

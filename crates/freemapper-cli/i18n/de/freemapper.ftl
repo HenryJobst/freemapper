@@ -429,6 +429,7 @@ page-result-title-done = Karte erzeugt
 page-result-title-failed = Lauf fehlgeschlagen
 page-result-title-cancelled = Lauf abgebrochen
 page-kept-map = Die vorhandene Karte blieb unverändert. Mit „Vorhandene Karte ersetzen“ entsteht sie neu, die alte bleibt als .omap.bak.
+page-kept-training = Die vorhandene Trainingskarte blieb unverändert. Mit „Vorhandene Karte ersetzen“ entstehen Karte und Trainingskarte neu, die alten bleiben als .bak.
 page-no-files = Es sind keine Dateien entstanden.
 page-opened-folder = Der Ordner ist geöffnet.
 page-open-failed = { $message } Ordner: { $dir }

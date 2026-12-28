@@ -53,6 +53,7 @@ use crate::fetch::Product;
 use crate::fetch::{Cache, FetchError, FetchMode, Fetcher, write_inside};
 use crate::georef::{GeorefError, Georeferencing};
 use crate::measure::SymbolScale;
+pub use crate::ocd::convert::OcdReport;
 use crate::ocd::convert::{Background, WorldFile, map_to_ocd, map_to_ocd_full_set};
 use crate::omap::{
     MapDocument, MapObject, MapPart, OmapError, SymbolSet, TemplateKind, TemplateRef, XmlFormat,
@@ -7913,6 +7914,16 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert_eq!(std::fs::read_to_string(&backup).unwrap(), "my work");
         assert!(std::fs::read(&first.map).unwrap().starts_with(b"<?xml"));
         assert!(std::fs::read(&first.pdf).unwrap().starts_with(b"%PDF-"));
+    }
+
+    /// The map is what makes a later run keep the set, so it is not written without its PDF.
+    #[test]
+    fn a_failed_training_pdf_leaves_no_training_map() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = derived_school(&fetcher);
+        std::fs::create_dir(training_pdf_path(dir.path())).unwrap();
+        assert!(export_training(dir.path(), false, false, PdfSources::Auto, false).is_err());
+        assert!(!training_map_path(dir.path()).exists());
     }
 
     #[test]
