@@ -2178,6 +2178,39 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_short_stair_from_a_path_to_an_area_that_is_not_paved_goes() {
+        // Open land, the same way round as the paved case: only 501 counts.
+        let set = isom();
+        let path = line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]);
+        let stair = line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]);
+        let open = area(&set, "401", (10.6, -5.0), (20.0, 5.0));
+        let (out, report) = run(&set, vec![path, stair, open]);
+        assert_eq!(report.too_small, 1, "{report:?}");
+        assert!(of_code(&set, &out, "532").is_empty(), "{out:?}");
+    }
+
+    #[test]
+    fn a_short_stair_that_ends_short_of_a_paved_area_goes() {
+        let set = isom();
+        let path = line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]);
+        let stair = line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]);
+        let paved = area(&set, "501", (15.0, -5.0), (20.0, 5.0));
+        let (out, report) = run(&set, vec![path, stair, paved]);
+        assert_eq!(report.too_small, 1, "{report:?}");
+        assert!(of_code(&set, &out, "532").is_empty(), "{out:?}");
+    }
+
+    #[test]
+    fn a_short_stair_with_a_way_at_its_second_end_alone_goes() {
+        let set = isom();
+        let stair = line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]);
+        let path = line(&set, "505", &[(10.6, 0.0), (20.0, 0.0)]);
+        let (out, report) = run(&set, vec![stair, path]);
+        assert_eq!(report.too_small, 1, "{report:?}");
+        assert!(of_code(&set, &out, "532").is_empty(), "{out:?}");
+    }
+
+    #[test]
     fn two_short_stairs_do_not_keep_each_other() {
         // The end of the second touches the middle of the first; no way that stays is near.
         let set = isom();
