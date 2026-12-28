@@ -16,9 +16,9 @@ Nicht das Ziel: die Grundkarte füllen, Höhendaten ersetzen, ein eigenes Modell
 
 ## Bedienung
 
-- Eine Einstellung je Projekt: `aerial = "off" | "candidates" | "training"` in `freemapper.toml`, Standard `off`.
-- `--aerial` bei `init`, `derive`, `run`; MCP-Parameter `aerial`.
-- `candidates`: eigener, ausgeblendeter Layer `candidates-aerial.omap`.
+- Eine Einstellung je Projekt: `photo_vegetation = "off" | "candidates" | "training"` in `freemapper.toml`, Standard `off`.
+- `--photo-vegetation` bei `init`, `derive`, `run`; MCP-Parameter `photo_vegetation`. („aerial“ heißt im Fenster schon das Luftbild der Ortsauswahl.)
+- `candidates`: eigener, ausgeblendeter Layer `candidates-photo.omap`.
 - `training`: zusätzlich in die Trainingskarte. Ein eigener Schritt, weil man sie ungeprüft druckt.
 - Zunächst nur Sprintkarten.
 - Gebietsseite und Fenster: dieselbe Einstellung als Auswahl mit drei Werten (Aus, Kandidaten-Layer, auch Trainingskarte), deutsch und englisch, gleich mit der ersten Version.
@@ -39,15 +39,15 @@ Befestigtes, Gebäude, Wasser werden nicht übernommen. Eine Fläche zählt ab e
 ## Nur Lücken füllen
 
 - Kataster, OpenStreetMap, Punktwolken und Gebäude haben Vorrang, das Modell füllt nur, was sonst belaufbare Fläche wäre.
-- Wo ein nDOM vorliegt, entfällt Wald aus dem Modell (die Höhe ist besser), offenes Land nur unter 1 m Höhe.
+- Wo `data/tree-cover.tif` (aus dem nDOM) Bäume zeigt, entsteht kein offenes Land. Wald aus dem Modell bleibt auch dort: freemapper zeichnet aus dem nDOM selbst keinen Wald.
 - Innerhalb von `landuse=residential` wird nichts übernommen (Privatgärten).
 - Flächen unter 100 m² fallen weg.
-- Die Objekte tragen `freemapper:source=aerial-model`.
+- Die Objekte tragen `freemapper:source=photo-model`.
 
 ## Modell und Abhängigkeit
 
 - Die ONNX-Datei (98 MB) liegt als Release-Asset im freemapper-Repository, SHA-256 fest im Programm, Namensnennung des IGN in `ATTRIBUTION.txt`. Geladen beim ersten Einschalten in den Cache, mit Größenangabe.
-- `tract-onnx` 0.23 (cargo-deny: keine Funde). Baut auf allen fünf Release-Zielen. Das Testprogramm ist 18 MB groß, freemapper wächst also von 66 MB auf höchstens rund 84 MB.
+- `tract-onnx` 0.23 (cargo-deny: keine Funde). Braucht Rust 1.91, die zugesagte Mindestversion steigt von 1.89. Baut auf allen fünf Release-Zielen. Das Testprogramm ist 18 MB groß, freemapper wächst also von 66 MB auf höchstens rund 84 MB.
 - Rechnen: Kacheln 512 × 512 bei 0,2 m, 0,43 s je Kachel auf Apple M1 (rund 75 s je km²), etwa 460 MB Arbeitsspeicher.
 
 ## Fehlerfälle
