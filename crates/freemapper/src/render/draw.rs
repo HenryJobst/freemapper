@@ -917,6 +917,14 @@ mod tests {
             .map(|s| s[0].1)
             .collect();
         assert_eq!(heights, [0.5, 2.5, 4.5, 6.5, 8.5]);
+        // An offset far outside the area moves no line off it.
+        for offset in [25_000.0, -25_000.0] {
+            let far = LinePattern {
+                line_offset: offset,
+                ..level.clone()
+            };
+            assert_eq!(pattern_lines(&square, &far).len(), 5, "{offset}");
+        }
     }
 
     #[test]

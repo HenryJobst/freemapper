@@ -882,6 +882,7 @@ mod tests {
                 &[("landuse", "forest")],
                 OsmGeometry::Line(ring(0.03)[..3].to_vec()),
             ),
+            feature(&[("natural", "scrub")], OsmGeometry::Line(ring(0.05))),
             // Nor is a way that only goes there and back.
             feature(
                 &[("landuse", "forest")],

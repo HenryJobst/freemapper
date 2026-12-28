@@ -1416,8 +1416,10 @@ pub(crate) mod tests {
         let near = area(&set, "714", (10.3, 2.0), (12.0, 4.0));
         let apart = area(&set, "714", (10.5, 6.0), (12.0, 8.0));
         let tiny = area(&set, "714", (20.0, 0.0), (20.4, 0.4));
+        // 0.36 mm²: above the 0.25 mm² of 714, below the minimum of other areas.
+        let small = area(&set, "714", (30.0, 0.0), (30.6, 0.6));
         let (objects, _) = train(
-            vec![house, near, apart, tiny],
+            vec![house, near, apart, tiny, small],
             None,
             MapKind::Sprint,
             &georef_at(4000),
@@ -1430,7 +1432,49 @@ pub(crate) mod tests {
         left.sort_unstable();
         // 0.3 mm is less than the 0.4 mm of a passage: onto the wall. 0.5 mm stays, and an area
         // below 0.25 mm² goes.
-        assert_eq!(left, [10_000, 10_500]);
+        assert_eq!(left, [10_000, 10_500, 30_000]);
+    }
+
+    #[test]
+    fn cafe_seating_snaps_onto_the_nearest_point_of_a_slanted_wall() {
+        let set = MapKind::Sprint.symbol_set_for(crate::project::Sport::Foot, 4000);
+        let with = |code: &str, points: &[(f64, f64)]| {
+            let mut object = area(&set, code, (0.0, 0.0), (1.0, 1.0));
+            let ring: Vec<(i32, i32)> = points
+                .iter()
+                .map(|&p| {
+                    let c = at(p);
+                    (c.x, c.y)
+                })
+                .collect();
+            object.coords = closed_ring(&ring);
+            object
+        };
+        // The long wall runs from (1, 1) to (9, 7); the seating corners lie beside it.
+        let house = with("521", &[(1.0, 1.0), (9.0, 7.0), (1.0, 7.0)]);
+        let seating = with(
+            "714",
+            &[
+                (5.18, 3.76),   // 0.3 mm off the middle of the wall
+                (3.3, 2.1),     // 0.5 mm off: a passage
+                (8.308, 6.256), // 0.18 mm off the wall near its end
+                (9.24, 7.18),   // 0.3 mm past the end at (9, 7)
+                (0.6, 7.0),     // exactly 0.4 mm off the corner (1, 7)
+            ],
+        );
+        let mut objects = vec![house, seating];
+        seating_to_walls(&mut objects, &georef_at(4000), &set);
+        let corners: Vec<(i32, i32)> = objects[1].coords[..5].iter().map(|c| (c.x, c.y)).collect();
+        assert_eq!(
+            corners,
+            [
+                (5000, 4000),
+                (3300, 2100),
+                (8200, 6400),
+                (9000, 7000),
+                (600, 7000),
+            ]
+        );
     }
 
     #[test]
@@ -2587,7 +2631,12 @@ pub(crate) mod tests {
             "Landwirtschaft / Grünland",
         );
         let rough = tagged(area(&set, "403", (0.0, 0.0), (10.0, 10.0)), PARK.0, PARK.1);
-        let objects = vec![meadow, rough];
+        let osm_meadow = tagged(
+            area(&set, "401", (0.0, 0.0), (10.0, 10.0)),
+            "freemapper:osm",
+            "landuse=meadow",
+        );
+        let objects = vec![meadow, rough, osm_meadow];
         let (out, report) = run_with(&set, objects.clone(), &tree_cover);
         assert_eq!(out, objects);
         assert_eq!(report.open_land_cut, 0, "{report:?}");

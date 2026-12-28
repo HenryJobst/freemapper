@@ -311,6 +311,11 @@ mod tests {
 
     #[test]
     fn a_candidate_of_each_group_lands_in_its_layer() {
+        // A wall code of no group.
+        assert_eq!(
+            CandidateLayer::of_code("519"),
+            Some(CandidateLayer::Barriers)
+        );
         let f = fixture(MapKind::Sprint);
         let osm = [("freemapper:source", "osm")];
         for (code, expected) in [

@@ -754,8 +754,9 @@ Inhaltsprofil (Kapitel 8):
   Hälfte im Gewässer aus dem Kataster, lässt freemapper sie weg, auch einen See mit Inseln.
 - Bäche und Abzugsgräben (`drain`) als Linie: 305, wenn sie ganzjährig Wasser führen, sonst 306. Gräben
   (`ditch`) sind immer 306. Verrohrte Abschnitte fehlen.
-- Brunnen (311) und Quellen (312) als Punkt, auf Schulhofkarten auch Trinkbrunnen (313). Brunnenpunkte, die
-  im Wasser stehen, lässt freemapper weg, denn meist sind es die Fontänen in einem Becken.
+- Brunnen (311), Quellen (312) und Trinkbrunnen (313) als Punkt. Auf Sprintkarten bleiben Trinkbrunnen in jedem
+  Profil Kandidaten: Ob einer auffällig genug ist, zeigt sich erst vor Ort. Die Trainingskarte zeichnet sie.
+  Brunnenpunkte, die im Wasser stehen, lässt freemapper weg, denn meist sind es die Fontänen in einem Becken.
 - Brücken als befestigte Fläche (501.5), nur auf Sprintkarten. Sie liegen über dem Wasser.
 
 OSM-Flächen, die Multipolygon-Relationen sind, zählen wie Wege: ein See mit Inseln, ein Park mit einer Straße

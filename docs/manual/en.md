@@ -721,9 +721,9 @@ OSM adds more objects; the content profile decides whether they are on the map o
   area lies in water from the cadastre, freemapper leaves it out, also a lake with islands.
 - Streams and drains (`drain`) as lines: 305 if they carry water all year, otherwise 306. Ditches
   (`ditch`) are always 306. Culverted sections are left out.
-- Fountains and wells (311) and springs (312) as points, and on schoolyard maps also drinking fountains
-  (313). freemapper leaves out fountain points that stand in water, because they are mostly the jets in a
-  basin.
+- Fountains and wells (311), springs (312) and drinking fountains (313) as points. On sprint maps drinking
+  fountains stay candidates in every profile: whether one stands out shows only on site. The training map draws
+  them. freemapper leaves out fountain points that stand in water, because they are mostly the jets in a basin.
 - Bridges as paved areas (501.5), on sprint maps only. They lie over the water.
 
 OSM areas that are multipolygon relations count like ways: a lake with islands, a park cut by a road or a

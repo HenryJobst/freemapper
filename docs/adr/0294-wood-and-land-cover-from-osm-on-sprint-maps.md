@@ -25,6 +25,8 @@ sprint map did not ask for OSM forest at all, so no rule change alone would have
 - Café seating is a 714 candidate (ISSprOM names outside restaurant areas there; minimum 0.25 mm²), and the training map
   moves its corners onto a building wall closer than the 0.4 mm of a passage, parking above ground 501.10. A playground follows its surface (213 sand, 501.10
   paved) and is 401 without one. ISSprOM has no playground symbol; 541 of the school set stays on schoolyard maps.
+- Drinking water (313) stays a candidate on a sprint map in every content profile, also with
+  `water-features=map`: whether a tap stands out enough to be drawn shows only on site. The training map draws it.
 - Cultivated land is 412, not 401. freemapper does not add 709, so the field is not marked as out of bounds.
 
 Forest maps keep their rules for wood, grassland, heath and scrub. Farmland, which no rule named before, is now a

@@ -724,6 +724,11 @@ pub fn osm_objects(
                 tags.push((super::mtbo::BARRIER_NODES.into(), barriers.into()));
             }
         }
+        // Whether a tap stands out enough to be drawn shows only on site: a sprint map keeps
+        // drinking water off the base map.
+        if kind == MapKind::Sprint && found.code == "313" {
+            tags.push((super::content::CANDIDATE_ONLY_KEY.into(), "yes".into()));
+        }
         // A feature with a date of its own (Straßenbefahrung) is as old as that.
         tags.push((
             "freemapper:currency".to_string(),
@@ -3160,6 +3165,22 @@ mod tests {
     }
 
     /// Areas with a symbol of their own that no rule named (#672).
+    #[test]
+    fn drinking_water_stays_a_candidate_on_a_sprint_map() {
+        let tap = point("node/1", &[("amenity", "drinking_water")]);
+        for (kind, stays) in [(MapKind::Sprint, true), (MapKind::Schoolyard, false)] {
+            let (found, _) = objects(std::slice::from_ref(&tap), kind);
+            assert_eq!(
+                found[0]
+                    .tags
+                    .iter()
+                    .any(|(k, _)| k == crate::build::content::CANDIDATE_ONLY_KEY),
+                stays,
+                "{kind:?}"
+            );
+        }
+    }
+
     #[test]
     fn sprint_parking_playground_and_cafe_seating_are_candidates() {
         for (t, expected) in [
