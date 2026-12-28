@@ -10,6 +10,8 @@ protocol to it. ADR 0295 has the reasons.
   tests). The port is 8770, or one of the next twenty when it is taken, or any free one.
 - The `Host` header must be `<address>:<port>`. An `Origin` header, if one is sent, must be `http://<address>:<port>`.
   Anything else gets 403.
+- A connection has 15 seconds to send the head of a request, and at most 64 connections are open at once. The server
+  also closes a connection that stays idle for 15 seconds, so a client that reuses one has to be ready to open a new one.
 - Every path below starts with `/<token>/`. The token has 32 hex digits and is new with each start. A wrong token gets 404.
 - The QR code, on the page of the desktop and in its terminal, holds `http://<address>:<port>/<token>/`.
 
