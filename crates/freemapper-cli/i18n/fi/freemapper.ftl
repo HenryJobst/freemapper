@@ -429,6 +429,7 @@ page-result-title-done = Kartta luotu
 page-result-title-failed = Ajo epäonnistui
 page-result-title-cancelled = Ajo peruutettu
 page-kept-map = Nykyinen kartta jätettiin ennalleen. "Korvaa nykyinen kartta" tekee sen uudelleen ja säilyttää vanhan tiedostona .omap.bak.
+page-kept-training = Nykyinen harjoituskartta jätettiin ennalleen. "Korvaa nykyinen kartta" tekee kartan ja harjoituskartan uudelleen ja säilyttää vanhat .bak-tiedostoina.
 page-no-files = Tiedostoja ei luotu.
 page-opened-folder = Kansio on auki.
 page-open-failed = { $message } Kansio: { $dir }

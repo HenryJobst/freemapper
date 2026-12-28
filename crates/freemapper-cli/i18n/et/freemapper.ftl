@@ -429,6 +429,7 @@ page-result-title-done = Kaart loodud
 page-result-title-failed = Käivitus ebaõnnestus
 page-result-title-cancelled = Käivitus tühistati
 page-kept-map = Olemasolev kaart jäeti samaks. „Asenda olemasolevad kaardid“ teeb selle uuesti ja jätab vana alles failina .omap.bak.
+page-kept-training = Olemasolev treeningkaart jäeti samaks. „Asenda olemasolevad kaardid“ teeb kaardi ja treeningkaardi uuesti ja jätab vanad alles .bak-failidena.
 page-no-files = Ühtegi faili ei tehtud.
 page-opened-folder = Kaust on avatud.
 page-open-failed = { $message } Kaust: { $dir }
