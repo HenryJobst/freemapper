@@ -3039,7 +3039,7 @@ freemapper share mein-schulhof
 
 ![Seite von freemapper share mit QR-Code, Adresse, Code und dem, was vom Tablet zurückkam](images/share-de.webp)
 
-Im Browser öffnet sich eine Seite mit QR-Code, Adresse und einem sechsstelligen Code. Rechner und Tablet müssen im
+Im Browser öffnet sich eine Seite mit QR-Code, Adresse und einem sechsstelligen Code; dasselbe steht im Terminal. Rechner und Tablet müssen im
 selben Netzwerk sein. Lassen Sie den Befehl laufen, bis alles übertragen ist, und beenden Sie ihn mit Strg+C. Für den
 Rückweg starten Sie ihn später einfach wieder. Fragt die Firewall unter Windows oder macOS, erlauben Sie
 freemapper den Zugriff im privaten Netzwerk.

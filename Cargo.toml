@@ -67,6 +67,8 @@ osmpbf = "0.3.8"
 # Unpacks the blobs of an OSM extract in parallel; `osmpbf` brings it already.
 rayon = "1.12.0"
 getrandom = "=0.4.3"
+# Colours in the terminal, on Windows too; `clap` brings it already.
+anstream = "1.0.0"
 # The QR code of `freemapper share`; no dependencies of its own.
 qrcodegen = "=1.8.0"
 # Pinned: raise it by hand to a release at least two weeks old (ADR 0012).

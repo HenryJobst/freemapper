@@ -2910,7 +2910,7 @@ freemapper share my-school
 
 ![Page of freemapper share with QR code, address, code and what came back from the tablet](images/share-en.webp)
 
-A page opens in the browser with a QR code, an address and a code of six digits. Computer and tablet must be in the same
+A page opens in the browser with a QR code, an address and a code of six digits; the terminal shows the same. Computer and tablet must be in the same
 network. Leave the command running until everything is transferred, and stop it with Ctrl+C. For the way back, just start
 it again later. If the firewall of Windows or macOS asks, allow freemapper access on the private network.
 

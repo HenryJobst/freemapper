@@ -576,6 +576,31 @@ impl SymbolSet {
             .any(|(from, to)| from == code && to.is_none())
     }
 
+    /// Whether the symbol `id` fills an area: an area symbol, or a combined one with an area
+    /// among its parts (the 521 building with its outline, not the 509 railway of two lines).
+    pub fn draws_area(&self, id: u32) -> bool {
+        match self.symbol_type(id) {
+            Some(4) => true,
+            Some(16) => {
+                let Some((_, rest)) = self
+                    .symbols_xml
+                    .split_once(&format!(r#"<symbol type="16" id="{id}""#))
+                else {
+                    return false;
+                };
+                let body = rest.split("</combined_symbol>").next().unwrap_or(rest);
+                body.contains(r#"<symbol type="4""#)
+                    || body.split(r#"<part symbol=""#).skip(1).any(|part| {
+                        part.split('"')
+                            .next()
+                            .and_then(|id| id.parse().ok())
+                            .is_some_and(|id| self.symbol_type(id) == Some(4))
+                    })
+            }
+            _ => false,
+        }
+    }
+
     /// OOM type of the top-level symbol `id` (1 point, 2 line, 4 area, 8 text, 16 combined).
     pub fn symbol_type(&self, id: u32) -> Option<u32> {
         let marker = format!(r#"" id="{id}""#);
@@ -1033,6 +1058,18 @@ mod tests {
         let plain = SymbolSet::issprom_2019_enlarged(1.0);
         assert_eq!(plain.scale_denominator, 4000);
         assert_eq!(width(&plain), width(&base));
+    }
+
+    #[test]
+    fn areas_are_told_from_lines() {
+        let set = SymbolSet::issprom_2019();
+        let draws = |code: &str| set.draws_area(set.id_for_code(code).unwrap());
+        for code in ["401", "521", "522", "301", "714"] {
+            assert!(draws(code), "{code}");
+        }
+        for code in ["509.1", "518", "418"] {
+            assert!(!draws(code), "{code}");
+        }
     }
 
     /// An alias keeps the kind of geometry: a line code answers with a line symbol, an area code

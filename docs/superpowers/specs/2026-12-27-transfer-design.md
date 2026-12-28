@@ -58,7 +58,7 @@ Desktop on Windows); an MCP tool or a button on the area page.
 - Listens on the address of the default network and a fixed preferred port, the next free one if it is taken;
   `--address <ip>` picks another address, `--no-browser` only prints. It opens a page in the desktop browser with a
   large QR code, the address to type (`192.168.178.23:8770`, say), a six-digit code and the state (fetched, returned,
-  warnings). `Ctrl+C` ends it. The terminal prints the same as text, without a drawn QR code. German and English.
+  warnings). `Ctrl+C` ends it. The terminal prints the same as text, with the QR code (user, 2026-12-28). German and English.
 - The QR code holds a plain web link with the token. The app reads it with its own scanner; any other scanner opens
   the page for the browser way.
 - Shares `*.omap` in the project folder and the files of `templates/`; no `data/`, no backups, no `freemapper.toml`.

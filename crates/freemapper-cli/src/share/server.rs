@@ -317,6 +317,29 @@ fn qr_svg(url: &str) -> String {
     )
 }
 
+/// `url` as a QR code for a terminal: two modules above each other share one character, always
+/// dark on white, whatever colours the terminal has, with the quiet zone around it.
+pub fn qr_terminal(url: &str) -> String {
+    let Ok(code) = qrcodegen::QrCode::encode_text(url, qrcodegen::QrCodeEcc::Medium) else {
+        return String::new();
+    };
+    let (from, to) = (-4, code.size() + 4);
+    let mut lines = String::new();
+    for y in (from..to).step_by(2) {
+        lines.push_str("\x1b[38;5;16;48;5;231m");
+        lines.extend((from..to).map(|x| {
+            match (code.get_module(x, y), code.get_module(x, y + 1)) {
+                (true, true) => '█',
+                (true, false) => '▀',
+                (false, true) => '▄',
+                (false, false) => ' ',
+            }
+        }));
+        lines.push_str("\x1b[0m\n");
+    }
+    lines
+}
+
 fn tablet_routes(prefix: &str, state: &Arc<ShareState>) -> Router {
     let token = prefix.trim_start_matches('/').to_owned();
     Router::new()

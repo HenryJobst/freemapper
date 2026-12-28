@@ -12,6 +12,7 @@ use crate::build::buildings::object_footprints;
 use crate::build::candidate_layers::{CandidateLayer, split};
 use crate::build::contours::Contours;
 use crate::build::landforms::Landforms;
+use crate::build::sheet_edge::cut_at_sheet_edge;
 use crate::build::ticks::read_terrain;
 use crate::build::training::train;
 use crate::build::vegetation::Vegetation;
@@ -1873,8 +1874,17 @@ pub fn place(
     built: &BuiltProject,
     content: &ContentSettings,
 ) -> Result<StarterDocuments, ProjectError> {
-    let placed = built.objects.place(content)?;
+    let mut placed = built.objects.place(content)?;
     let (georef, symbol_set) = (built.objects.georef(), built.objects.symbol_set());
+    // Last, the areas that reach beyond the sheet are cut at its edge (ADR 0296).
+    for list in [
+        &mut placed.map,
+        &mut placed.candidates,
+        &mut placed.training.map,
+        &mut placed.training.candidates,
+    ] {
+        *list = cut_at_sheet_edge(std::mem::take(list), &built.content, symbol_set);
+    }
     let candidates = MapDocument {
         notes: built.notes.clone(),
         georef: georef.clone(),

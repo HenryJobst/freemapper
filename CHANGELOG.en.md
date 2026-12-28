@@ -8,7 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
-- `freemapper share <folder>` shares a project with an Android tablet on the local network and takes the changed files back (ADR 0295, [protocol](docs/transfer-protocol.md)). A page on the computer shows the QR code, address and code for the app [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer), which is still in the making; the browser of the tablet is enough, too. Every return is kept unchanged in `returns/`. A map is replaced only if it has not changed on the computer since it was fetched; otherwise the tablet's map is stored beside it. New dependency: `qrcodegen`; freemapper-core 0.57.0.
+- `freemapper share <folder>` shares a project with an Android tablet on the local network and takes the changed files back (ADR 0295, [protocol](docs/transfer-protocol.md)). A page on the computer and the terminal show the QR code, address and code for the app [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer), which is still in the making; the browser of the tablet is enough, too. Every return is kept unchanged in `returns/`. A map is replaced only if it has not changed on the computer since it was fetched; otherwise the tablet's map is stored beside it. New dependency: `qrcodegen`; freemapper-core 0.57.0.
 
 ### Changed
 
@@ -16,6 +16,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Buildings, canopies and water from OpenStreetMap reached beyond the map edge in OpenOrienteering Mapper and OCAD (ADR 0296). They now end where the PDF ends. An existing map changes only with `--force`.
 - PDF: line patterns were missing, among them the out-of-bounds hatching 709 and the undergrowth stripes 407 and 409. freemapper draws them now.
 - Training map (#142): when the PDF could not be written, on a full disk for example, the map was left without it, and later runs kept it that way. The training map is now written only together with its PDF and, when asked for, its `.ocd`.
 - Training map (#142): a warning now counts what the training `.ocd` leaves out.
