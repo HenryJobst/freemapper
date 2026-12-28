@@ -903,6 +903,23 @@ mod tests {
     }
 
     #[test]
+    fn pattern_lines_lie_a_spacing_apart_from_the_offset() {
+        let square = vec![vec![(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)]];
+        let level = LinePattern {
+            angle: 0.0,
+            line_spacing: 2000.0,
+            line_offset: 500.0,
+            color: 0,
+            width: 250.0,
+        };
+        let heights: Vec<f64> = pattern_lines(&square, &level)
+            .iter()
+            .map(|s| s[0].1)
+            .collect();
+        assert_eq!(heights, [0.5, 2.5, 4.5, 6.5, 8.5]);
+    }
+
+    #[test]
     fn rotation_of_rotatable_points() {
         let (r, _) = set();
         let arrow = PointDef {
