@@ -572,6 +572,7 @@ word-part-photo-model = il modello per le foto aeree
 error-fetch-http = download di { $url } fallito: { $message }
 error-fetch-http-temporary = download di { $url } fallito: { $message }. Il servizio è probabilmente sovraccarico o in manutenzione; freemapper ha provato fino a { $attempts } volte. Riavvii l'esecuzione tra qualche minuto; ciò che è già stato scaricato viene conservato. Interruzioni note dei servizi: https://freemapper.de/
 error-fetch-corrupt-archive = il download di { $url } non è un archivio di riquadri completo: { $message }
+error-fetch-checksum = scaricamento di { $url }: la somma di controllo SHA-256 non corrisponde; il file non viene usato
 error-fetch-corrupt-extract = il download di { $url } non è un estratto OSM completo: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] il riquadro { $tiles } non è coperto dai riquadri pubblicati; riduci l'area della carta o buffer_m in freemapper.toml

@@ -7,6 +7,9 @@
 use std::io::BufRead as _;
 use std::path::{Path, PathBuf};
 
+use freemapper_adapter_api::cache::STALE_PART_AGE;
+use freemapper_adapter_api::fetch::download_with_retries;
+use freemapper_adapter_api::fs::fresh_part_name;
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use sha2::{Digest as _, Sha256};
 
@@ -22,6 +25,8 @@ const FILE_NAME: &str = "freemapper-photo-flair-r34.onnx";
 const SHA256: &str = "c7d19b6b7e3864ae1fba5966c85d4c3c269d1c226cd1f880d15c909d73ffc4b7";
 /// The size the estimate and the progress line show.
 const MODEL_MB: f64 = 98.0;
+/// The length of the file; one of another length is damaged.
+const SIZE: u64 = 97_748_840;
 const MAX_BYTES: u64 = 110_000_000;
 /// The hosts of a release download of GitHub, the redirect included (those of `freemapper
 /// update`).
@@ -38,13 +43,18 @@ pub fn model_path(cache: &Cache) -> PathBuf {
 
 /// The model as a download of the estimate; none when the cache has it.
 pub fn estimate_item(cache: &Cache) -> Option<EstimateItem> {
-    (!model_path(cache).is_file()).then(|| EstimateItem {
+    (!is_whole(&model_path(cache), SIZE)).then(|| EstimateItem {
         what: "aerial photo model of the IGN (shared by all projects)".to_string(),
         megabytes: MODEL_MB,
         cached: false,
         part: Part::PhotoModel,
         store: Store::Cache,
     })
+}
+
+/// Whether the file at `path` has `size` bytes; a damaged one counts as missing.
+fn is_whole(path: &Path, size: u64) -> bool {
+    std::fs::metadata(path).is_ok_and(|file| file.is_file() && file.len() == size)
 }
 
 /// The path of the model, downloaded if the cache has none. `Ok(None)`: `offline` and not there.
@@ -54,19 +64,20 @@ pub fn fetch_model(
     offline: bool,
     progress: &mut dyn FnMut(Note),
 ) -> Result<Option<PathBuf>, FetchError> {
-    fetch_checked(&model_path(cache), SHA256, fetcher, offline, progress)
+    fetch_checked(&model_path(cache), SIZE, SHA256, fetcher, offline, progress)
 }
 
 /// [`fetch_model`] into `path`, for a file with the checksum `sha256`. A file at `path` has been
-/// checked before it got its name.
+/// checked before it got its name, so only its length of `size` bytes is compared.
 fn fetch_checked(
     path: &Path,
+    size: u64,
     sha256: &str,
     fetcher: &dyn Fetcher,
     offline: bool,
     progress: &mut dyn FnMut(Note),
 ) -> Result<Option<PathBuf>, FetchError> {
-    if path.is_file() {
+    if is_whole(path, size) {
         return Ok(Some(path.to_path_buf()));
     }
     if offline {
@@ -78,16 +89,17 @@ fn fetch_checked(
     };
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(io(dir))?;
+        freemapper_fs::remove_stale_cache_parts(dir, STALE_PART_AGE);
     }
     progress(note!(
         "progress-photo-model",
         megabytes = format!("{MODEL_MB:.0}")
     ));
     let policy = UrlPolicy::new(HOSTS).expect("the hosts are DNS names");
-    let part = path.with_extension("part");
-    let result = PolicyFetcher::new(fetcher, &policy)
-        .download_to(MODEL_URL, &part, MAX_BYTES, progress)
-        .and_then(|()| {
+    let part = fresh_part_name(path);
+    let fetcher = PolicyFetcher::new(fetcher, &policy);
+    let result =
+        download_with_retries(&fetcher, MODEL_URL, &part, MAX_BYTES, progress).and_then(|()| {
             let file = std::fs::File::open(&part).map_err(io(&part))?;
             let mut reader = std::io::BufReader::with_capacity(1 << 16, file);
             let mut hasher = Sha256::new();
@@ -106,12 +118,12 @@ fn fetch_checked(
                 .map(|byte| format!("{byte:02x}"))
                 .collect();
             if found != sha256 {
-                return Err(FetchError::CorruptArchive {
+                return Err(FetchError::ChecksumMismatch {
                     url: MODEL_URL.to_string(),
-                    message: "the SHA-256 checksum does not match".to_string(),
                 });
             }
-            std::fs::rename(&part, path).map_err(io(path))
+            freemapper_fs::rename_cache_file(&part, path)
+                .map_err(|(path, e)| FetchError::Io(path, e))
         });
     if result.is_err() {
         let _ = std::fs::remove_file(&part);
@@ -140,22 +152,78 @@ mod tests {
         let fetcher = MapFetcher::default();
         fetcher.insert(MODEL_URL, b"model".to_vec());
         let path = model_path(&cache);
-        let got = fetch_checked(&path, OF_MODEL, &fetcher, false, &mut |_| {}).unwrap();
+        let got = fetch_checked(&path, 5, OF_MODEL, &fetcher, false, &mut |_| {}).unwrap();
         assert_eq!(got, Some(path.clone()));
         assert_eq!(std::fs::read(path).unwrap(), b"model");
-        assert_eq!(estimate_item(&cache), None);
+    }
+
+    /// A file of `length` bytes at the model's place, without writing them.
+    fn put_model(cache: &Cache, length: u64) -> PathBuf {
+        let path = model_path(cache);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::File::create(&path)
+            .unwrap()
+            .set_len(length)
+            .unwrap();
+        path
     }
 
     #[test]
     fn a_present_model_is_not_downloaded_again() {
         let (_dir, cache) = cache();
-        let path = model_path(&cache);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, b"model").unwrap();
+        let path = put_model(&cache, SIZE);
         let fetcher = MapFetcher::default();
         let got = fetch_model(&cache, &fetcher, false, &mut |_| {}).unwrap();
         assert_eq!(got, Some(path));
         assert_eq!(fetcher.calls.get(), 0);
+        assert_eq!(estimate_item(&cache), None);
+    }
+
+    #[test]
+    fn a_damaged_model_counts_as_missing() {
+        let (_dir, cache) = cache();
+        put_model(&cache, 5);
+        let fetcher = MapFetcher::default();
+        assert_eq!(
+            fetch_model(&cache, &fetcher, true, &mut |_| {}).unwrap(),
+            None
+        );
+        assert!(estimate_item(&cache).is_some());
+        fetcher.insert(MODEL_URL, b"model".to_vec());
+        let path = model_path(&cache);
+        std::fs::write(&path, b"mod").unwrap();
+        fetch_checked(&path, 5, OF_MODEL, &fetcher, false, &mut |_| {}).unwrap();
+        assert_eq!(std::fs::read(path).unwrap(), b"model");
+    }
+
+    #[test]
+    fn the_part_of_another_run_is_left_alone_and_a_stale_one_removed() {
+        let (_dir, cache) = cache();
+        let path = model_path(&cache);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let other = path.with_extension("part");
+        std::fs::write(&other, b"half").unwrap();
+        let stale = path.with_extension("1.0.part");
+        std::fs::File::create(&stale)
+            .unwrap()
+            .set_modified(std::time::SystemTime::UNIX_EPOCH)
+            .unwrap();
+        let fetcher = MapFetcher::default();
+        fetcher.insert(MODEL_URL, b"model".to_vec());
+        fetch_checked(&path, 5, OF_MODEL, &fetcher, false, &mut |_| {}).unwrap();
+        assert_eq!(std::fs::read(other).unwrap(), b"half");
+        assert!(!stale.exists());
+    }
+
+    #[test]
+    fn a_broken_connection_is_tried_again() {
+        let (_dir, cache) = cache();
+        let fetcher = MapFetcher::default();
+        fetcher.insert(MODEL_URL, b"model".to_vec());
+        fetcher.flaky.borrow_mut().insert(MODEL_URL.to_string(), 1);
+        let path = model_path(&cache);
+        fetch_checked(&path, 5, OF_MODEL, &fetcher, false, &mut |_| {}).unwrap();
+        assert!(path.is_file());
     }
 
     #[test]
@@ -165,7 +233,7 @@ mod tests {
         fetcher.insert(MODEL_URL, b"something else".to_vec());
         let error = fetch_model(&cache, &fetcher, false, &mut |_| {}).unwrap_err();
         assert!(
-            matches!(error, FetchError::CorruptArchive { .. }),
+            matches!(error, FetchError::ChecksumMismatch { .. }),
             "{error}"
         );
         let models = model_path(&cache).parent().unwrap().to_path_buf();

@@ -566,6 +566,7 @@ word-part-photo-model = a légifotó-modell
 error-fetch-http = a(z) { $url } letöltése sikertelen: { $message }
 error-fetch-http-temporary = a(z) { $url } letöltése sikertelen: { $message }. A szolgáltatás valószínűleg túlterhelt vagy karbantartás alatt áll; a freemapper legfeljebb { $attempts } alkalommal próbálkozott. Indítsa újra a futtatást néhány perc múlva; ami már letöltődött, megmarad. A szolgáltatások ismert kiesései: https://freemapper.de/
 error-fetch-corrupt-archive = a(z) { $url } letöltése nem teljes csempearchívum: { $message }
+error-fetch-checksum = { $url } letöltése: az SHA-256 ellenőrzőösszeg nem egyezik; a fájlt nem használja a program
 error-fetch-corrupt-extract = a(z) { $url } letöltése nem teljes OSM-kivonat: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] a(z) { $tiles } csempét nem fedik le a közzétett csempék; csökkentse a térképterületet vagy a buffer_m értékét a freemapper.toml fájlban

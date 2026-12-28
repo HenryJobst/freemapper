@@ -577,6 +577,7 @@ word-part-photo-model = model pro letecké snímky
 error-fetch-http = stažení { $url } selhalo: { $message }
 error-fetch-http-temporary = stažení { $url } selhalo: { $message }. Služba je pravděpodobně přetížená nebo v údržbě; freemapper se ptal až { $attempts }krát. Spusťte běh za několik minut znovu; co už je stažené, zůstává zachováno. Známé výpadky služeb: https://freemapper.de/
 error-fetch-corrupt-archive = stažení { $url } není úplný archiv dlaždic: { $message }
+error-fetch-checksum = stažení { $url }: kontrolní součet SHA-256 nesouhlasí; soubor se nepoužije
 error-fetch-corrupt-extract = stažení { $url } není úplný výřez OSM: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] dlaždice { $tiles } není pokryta zveřejněnými dlaždicemi; zmenšete území mapy nebo buffer_m ve freemapper.toml

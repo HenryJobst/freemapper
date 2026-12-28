@@ -566,6 +566,7 @@ word-part-photo-model = ilmakuvamalli
 error-fetch-http = osoitteen { $url } lataus epäonnistui: { $message }
 error-fetch-http-temporary = osoitteen { $url } lataus epäonnistui: { $message }. Palvelu on todennäköisesti ylikuormitettu tai huollossa; freemapper yritti enintään { $attempts } kertaa. Käynnistä ajo muutaman minuutin kuluttua uudelleen; jo ladattu säilyy. Palvelujen tunnetut katkokset: https://freemapper.de/
 error-fetch-corrupt-archive = osoitteen { $url } lataus ei ole täydellinen ruutuarkisto: { $message }
+error-fetch-checksum = tiedoston { $url } lataus: SHA-256-tarkistussumma ei täsmää; tiedostoa ei käytetä
 error-fetch-corrupt-extract = osoitteen { $url } lataus ei ole täydellinen OSM-ote: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] julkaistut ruudut eivät kata ruutua { $tiles }; pienennä kartta-aluetta tai arvoa buffer_m tiedostossa freemapper.toml

@@ -572,6 +572,7 @@ word-part-photo-model = le modèle de photos aériennes
 error-fetch-http = le téléchargement de { $url } a échoué : { $message }
 error-fetch-http-temporary = le téléchargement de { $url } a échoué : { $message }. Le service est probablement surchargé ou en maintenance ; freemapper a essayé jusqu'à { $attempts } fois. Relancez l'exécution dans quelques minutes ; ce qui est déjà téléchargé est conservé. Pannes connues des services : https://freemapper.de/
 error-fetch-corrupt-archive = le téléchargement de { $url } n'est pas une archive de tuiles complète : { $message }
+error-fetch-checksum = téléchargement de { $url } : la somme de contrôle SHA-256 ne correspond pas ; le fichier n’est pas utilisé
 error-fetch-corrupt-extract = le téléchargement de { $url } n'est pas un extrait OSM complet : { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] la tuile { $tiles } n'est pas couverte par les tuiles publiées ; réduisez la zone de la carte ou buffer_m dans freemapper.toml

@@ -578,6 +578,7 @@ word-part-photo-model = модель аерофотознімків
 error-fetch-http = завантаження { $url } не вдалося: { $message }
 error-fetch-http-temporary = завантаження { $url } не вдалося: { $message }. Сервіс, імовірно, перевантажений або на обслуговуванні; freemapper намагався до { $attempts } разів. Запустіть виконання знову через кілька хвилин; уже завантажене зберігається. Відомі збої сервісів: https://freemapper.de/
 error-fetch-corrupt-archive = завантаження { $url } не є повним архівом плиток: { $message }
+error-fetch-checksum = завантаження { $url }: контрольна сума SHA-256 не збігається; файл не використовується
 error-fetch-corrupt-extract = завантаження { $url } не є повним витягом OSM: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] плитка { $tiles } не покрита опублікованими плитками; зменште територію карти або buffer_m у freemapper.toml

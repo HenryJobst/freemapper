@@ -572,6 +572,7 @@ word-part-photo-model = o modelo de fotografias aéreas
 error-fetch-http = a descarga de { $url } falhou: { $message }
 error-fetch-http-temporary = a descarga de { $url } falhou: { $message }. O serviço provavelmente está sobrecarregado ou em manutenção; o freemapper tentou até { $attempts } vezes. Execute novamente dentro de alguns minutos; o que já foi descarregado é mantido. Falhas conhecidas dos serviços: https://freemapper.de/
 error-fetch-corrupt-archive = a descarga de { $url } não é um arquivo de mosaicos completo: { $message }
+error-fetch-checksum = descarga de { $url }: a soma de verificação SHA-256 não coincide; o ficheiro não é utilizado
 error-fetch-corrupt-extract = a descarga de { $url } não é um extrato OSM completo: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] o mosaico { $tiles } não é coberto pelos mosaicos publicados; reduz a área do mapa ou buffer_m em freemapper.toml

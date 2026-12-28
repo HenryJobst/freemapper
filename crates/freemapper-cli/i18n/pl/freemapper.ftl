@@ -579,6 +579,7 @@ word-part-photo-model = model zdjęć lotniczych
 error-fetch-http = pobieranie { $url } nie powiodło się: { $message }
 error-fetch-http-temporary = pobieranie { $url } nie powiodło się: { $message }. Usługa jest prawdopodobnie przeciążona lub w trakcie konserwacji; freemapper próbował do { $attempts } razy. Uruchom przebieg ponownie za kilka minut; to, co już pobrano, zostaje zachowane. Znane awarie usług: https://freemapper.de/
 error-fetch-corrupt-archive = pobrany plik { $url } nie jest kompletnym archiwum arkuszy: { $message }
+error-fetch-checksum = pobieranie { $url }: suma kontrolna SHA-256 się nie zgadza; plik nie zostanie użyty
 error-fetch-corrupt-extract = pobrany plik { $url } nie jest kompletnym wyciągiem OSM: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] arkusz { $tiles } nie jest objęty opublikowanymi arkuszami; zmniejsz obszar mapy lub buffer_m w freemapper.toml

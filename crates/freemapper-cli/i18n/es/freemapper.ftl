@@ -573,6 +573,7 @@ word-part-photo-model = el modelo de fotos aéreas
 error-fetch-http = falló la descarga de { $url }: { $message }
 error-fetch-http-temporary = falló la descarga de { $url }: { $message }. El servicio probablemente está sobrecargado o en mantenimiento; freemapper lo intentó hasta { $attempts } veces. Vuelva a ejecutar en unos minutos; lo que ya se descargó se conserva. Interrupciones conocidas de los servicios: https://freemapper.de/
 error-fetch-corrupt-archive = la descarga de { $url } no es un archivo de teselas completo: { $message }
+error-fetch-checksum = descarga de { $url }: la suma de comprobación SHA-256 no coincide; el archivo no se usa
 error-fetch-corrupt-extract = la descarga de { $url } no es un extracto de OSM completo: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] la tesela { $tiles } no está cubierta por las teselas publicadas; reduce el área del mapa o buffer_m en freemapper.toml

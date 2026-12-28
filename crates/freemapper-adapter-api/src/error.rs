@@ -17,6 +17,9 @@ pub enum FetchError {
     Io(PathBuf, std::io::Error),
     #[error("download of {url} is not a complete tile archive: {message}")]
     CorruptArchive { url: String, message: String },
+    /// A downloaded file is not the one the program was built for.
+    #[error("download of {url}: the SHA-256 checksum does not match; the file is not used")]
+    ChecksumMismatch { url: String },
     #[error("download of {url} is not a complete OSM extract: {message}")]
     CorruptExtract { url: String, message: String },
     #[error(

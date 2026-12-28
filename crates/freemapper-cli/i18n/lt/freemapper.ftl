@@ -572,6 +572,7 @@ word-part-photo-model = aerofotonuotraukų modelis
 error-fetch-http = { $url } atsisiuntimas nepavyko: { $message }
 error-fetch-http-temporary = { $url } atsisiuntimas nepavyko: { $message }. Paslauga greičiausiai perkrauta arba vykdoma priežiūra; freemapper bandė iki { $attempts } kartų. Paleiskite vykdymą iš naujo po kelių minučių; jau atsisiųsta išsaugoma. Žinomi paslaugų sutrikimai: https://freemapper.de/
 error-fetch-corrupt-archive = { $url } atsisiuntimas nėra pilnas plytelių archyvas: { $message }
+error-fetch-checksum = { $url } atsisiuntimas: SHA-256 kontrolinė suma nesutampa; failas nenaudojamas
 error-fetch-corrupt-extract = { $url } atsisiuntimas nėra pilna OSM ištrauka: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] plytelė { $tiles } nepatenka į paskelbtas plyteles; sumažinkite žemėlapio plotą arba buffer_m faile freemapper.toml

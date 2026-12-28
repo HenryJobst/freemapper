@@ -566,6 +566,7 @@ word-part-photo-model = het luchtfotomodel
 error-fetch-http = download van { $url } mislukt: { $message }
 error-fetch-http-temporary = download van { $url } mislukt: { $message }. De dienst is waarschijnlijk overbelast of in onderhoud; freemapper heeft maximaal { $attempts } keer geprobeerd. Start de run over enkele minuten opnieuw; wat al is gedownload, blijft bewaard. Bekende storingen van de diensten: https://freemapper.de/
 error-fetch-corrupt-archive = download van { $url } is geen compleet tegelarchief: { $message }
+error-fetch-checksum = download van { $url }: de SHA-256-controlesom klopt niet; het bestand wordt niet gebruikt
 error-fetch-corrupt-extract = download van { $url } is geen compleet OSM-extract: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] tegel { $tiles } wordt niet gedekt door de gepubliceerde tegels; verklein het kaartgebied of buffer_m in freemapper.toml

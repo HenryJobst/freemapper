@@ -578,6 +578,7 @@ word-part-photo-model = model za letalske posnetke
 error-fetch-http = prenos { $url } ni uspel: { $message }
 error-fetch-http-temporary = prenos { $url } ni uspel: { $message }. Storitev je verjetno preobremenjena ali v vzdrževanju; freemapper je poskusil do { $attempts }-krat. Zaženite zagon čez nekaj minut znova; že prenesano se ohrani. Znane izpade storitev: https://freemapper.de/
 error-fetch-corrupt-archive = prenos { $url } ni popoln arhiv ploščic: { $message }
+error-fetch-checksum = prenos { $url }: kontrolna vsota SHA-256 se ne ujema; datoteka ne bo uporabljena
 error-fetch-corrupt-extract = prenos { $url } ni popoln izvleček OSM: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] ploščica { $tiles } ni pokrita z objavljenimi ploščicami; zmanjšaj območje karte ali buffer_m v freemapper.toml

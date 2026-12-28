@@ -566,6 +566,7 @@ word-part-photo-model = flygfotomodellen
 error-fetch-http = nedladdningen av { $url } misslyckades: { $message }
 error-fetch-http-temporary = nedladdningen av { $url } misslyckades: { $message }. Tjänsten är förmodligen överbelastad eller under underhåll; freemapper har frågat upp till { $attempts } gånger. Starta körningen igen om några minuter; det som redan är hämtat bevaras. Kända driftstörningar i tjänsterna: https://freemapper.de/
 error-fetch-corrupt-archive = nedladdningen av { $url } är inte ett komplett rutarkiv: { $message }
+error-fetch-checksum = hämtning av { $url }: SHA-256-kontrollsumman stämmer inte; filen används inte
 error-fetch-corrupt-extract = nedladdningen av { $url } är inte ett komplett OSM-extrakt: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] rutan { $tiles } täcks inte av de publicerade rutorna; minska kartområdet eller buffer_m i freemapper.toml

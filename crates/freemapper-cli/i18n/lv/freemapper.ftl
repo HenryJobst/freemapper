@@ -573,6 +573,7 @@ word-part-photo-model = aerofoto modelis
 error-fetch-http = { $url } lejupielāde neizdevās: { $message }
 error-fetch-http-temporary = { $url } lejupielāde neizdevās: { $message }. Pakalpojums, iespējams, ir pārslogots vai tiek apkopts; freemapper mēģināja līdz { $attempts } reizēm. Palaidiet izpildi vēlreiz pēc dažām minūtēm; jau lejupielādētais tiek saglabāts. Zināmie pakalpojumu traucējumi: https://freemapper.de/
 error-fetch-corrupt-archive = { $url } lejupielāde nav pilns flīžu arhīvs: { $message }
+error-fetch-checksum = { $url } lejupielāde: SHA-256 kontrolsumma nesakrīt; fails netiek izmantots
 error-fetch-corrupt-extract = { $url } lejupielāde nav pilns OSM izvilkums: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] flīze { $tiles } nav iekļauta publicētajās flīzēs; samaziniet kartes apgabalu vai buffer_m failā freemapper.toml

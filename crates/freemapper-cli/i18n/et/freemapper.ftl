@@ -566,6 +566,7 @@ word-part-photo-model = aerofotomudel
 error-fetch-http = { $url } allalaadimine ebaõnnestus: { $message }
 error-fetch-http-temporary = { $url } allalaadimine ebaõnnestus: { $message }. Teenus on tõenäoliselt üle koormatud või hoolduses; freemapper küsis kuni { $attempts } korda. Käivitage käitus mõne minuti pärast uuesti; juba alla laaditu säilib. Teenuste teadaolevad rikked: https://freemapper.de/
 error-fetch-corrupt-archive = { $url } allalaadimine ei ole täielik ruudu-arhiiv: { $message }
+error-fetch-checksum = { $url } allalaadimine: SHA-256 kontrollsumma ei klapi; faili ei kasutata
 error-fetch-corrupt-extract = { $url } allalaadimine ei ole täielik OSM-i väljavõte: { $message }
 error-fetch-tiles-not-covered = { $count ->
         [one] ruut { $tiles } ei ole avaldatud ruutudega kaetud; kaardiala või buffer_m failis freemapper.toml tuleb vähendada

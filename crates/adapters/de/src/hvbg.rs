@@ -696,6 +696,7 @@ fn again(rest: &str, e: &FetchError) -> FetchError {
             url: url.clone(),
             message: message.clone(),
         },
+        FetchError::ChecksumMismatch { url } => FetchError::ChecksumMismatch { url: url.clone() },
         FetchError::CorruptExtract { url, message } => FetchError::CorruptExtract {
             url: url.clone(),
             message: message.clone(),

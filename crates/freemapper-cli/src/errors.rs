@@ -484,6 +484,9 @@ impl Localize for FetchError {
                 "error-fetch-corrupt-archive",
                 &[url(from), ("message", v(message))],
             ),
+            FetchError::ChecksumMismatch { url: from } => {
+                text(lang, "error-fetch-checksum", &[url(from)])
+            }
             FetchError::CorruptExtract { url: from, message } => text(
                 lang,
                 "error-fetch-corrupt-extract",
@@ -833,6 +836,7 @@ mod tests {
                 url: url(),
                 message: "no end record".into(),
             },
+            FetchError::ChecksumMismatch { url: url() },
             FetchError::CorruptExtract {
                 url: url(),
                 message: "short".into(),
