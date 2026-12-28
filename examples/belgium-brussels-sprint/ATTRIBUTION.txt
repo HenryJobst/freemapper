@@ -1,4 +1,4 @@
 © OpenStreetMap contributors, ODbL
-Source : UrbIS (Paradigm, Région de Bruxelles-Capitale), 2026-12-24
+Source : UrbIS (Paradigm, Région de Bruxelles-Capitale), orthophotos CC BY 4.0, 2026-12-28
 
 Created with freemapper – https://github.com/HenryJobst/freemapper

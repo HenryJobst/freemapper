@@ -14,36 +14,40 @@ type = "Polygon"
 
 [buildings]
 bbox = [674303.0, 6579925.0, 675163.0, 6580505.0]
-fetched = "2026-12-27"
+fetched = "2026-12-28"
 count = 431
 
 [land_use]
 bbox = [674303.0, 6579925.0, 675163.0, 6580505.0]
-fetched = "2026-12-27"
+fetched = "2026-12-28"
 count = 15
 
 [osm]
 extract = "2026-12-26"
 area = [59.32205084, 18.06361961, 59.32694916, 18.07838039]
-count = 645
+count = 657
 
 [terrain]
-fetched = "2026-12-27"
+fetched = "2026-12-28"
 bbox = [674303.073, 6579925.563, 675162.943, 6580504.796]
 date = "2023-04-27T00:00:00Z"
 
 [[point_clouds]]
-tile = "21c031-65775_6725_25"
-url = ""
-
-[[point_clouds]]
-tile = "21c031-65775_6750_25"
-url = ""
+tile = "21c031-65800_6750_25"
+url = "https://dl1.lantmateriet.se/hojd/data/pointcloud/sls/21c031/y21c031-65800_6750_25.copc.laz"
+published = "2021-03-23"
 
 [[point_clouds]]
 tile = "21c031-65800_6725_25"
-url = ""
+url = "https://dl1.lantmateriet.se/hojd/data/pointcloud/sls/21c031/y21c031-65800_6725_25.copc.laz"
+published = "2021-03-23"
 
 [[point_clouds]]
-tile = "21c031-65800_6750_25"
-url = ""
+tile = "21c031-65775_6750_25"
+url = "https://dl1.lantmateriet.se/hojd/data/pointcloud/sls/21c031/y21c031-65775_6750_25.copc.laz"
+published = "2021-03-23"
+
+[[point_clouds]]
+tile = "21c031-65775_6725_25"
+url = "https://dl1.lantmateriet.se/hojd/data/pointcloud/sls/21c031/y21c031-65775_6725_25.copc.laz"
+published = "2021-03-23"

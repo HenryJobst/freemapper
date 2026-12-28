@@ -18,6 +18,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Geändert
 
 - Zum Bauen aus dem Quelltext braucht es jetzt Rust 1.91 (bisher 1.89).
+- Beispiele: 33 Sprintkarten und die Waldkarten Nuuksio, Sognsvann und Tyresta mit 0.40.0 neu gebaut; in den drei Waldkarten fehlte im PDF die Schraffur der Sumpfflächen (308). Blankenese bleibt vorerst auf dem alten Stand, weil der Dienst der Stadt Hamburg nicht geantwortet hat.
 
 ## [0.40.0] - 2026-12-28
 

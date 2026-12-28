@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map xmlns="http://openorienteering.org/apps/mapper/xml/v2" version="9">
 <notes>© OpenStreetMap contributors, ODbL
-Kilde: Kartverket (CC BY 4.0), 2026-12-23
+Kilde: Kartverket (CC BY 4.0), 2026-12-28
 Created with freemapper – https://github.com/HenryJobst/freemapper</notes>
 <georeferencing scale="4000" grid_scale_factor="1.000103" auxiliary_scale_factor="1" declination="2.9" grivation="6.1">
 <projected_crs id="EPSG"><spec language="PROJ.4">+init=epsg:25832</spec><parameter>25832</parameter><ref_point x="297495.303" y="6701053.382"/></projected_crs>
@@ -592,7 +592,7 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <symbol type="4" id="189" code="990" name="Walkable area (base fill)"><description>Belaufbare Fläche (Grundfläche): the whole sprint map under every other symbol, in the lower brown of 501.5 on its own colour behind all others. It fills what nothing else maps; a sprint map without it is incomplete. (freemapper)</description><area_symbol inner_color="32" min_area="0" patterns="0"/></symbol>
 </symbols>
 <parts count="1" current="0">
-<part name="candidates"><objects count="76">
+<part name="candidates"><objects count="79">
 <object type="1" symbol="108"><tags><t k="freemapper:source">osm</t></tags><coords count="5">-96282 74603;103335 64480;96266 -74613;-103321 -64493;-96282 74603 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="139"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">relation/7404447</t><t k="freemapper:osm">amenity=parking; access=private</t><t k="freemapper:currency">2026-12-22</t></tags><coords count="13">-58597 52910;-59384 52936;-59664 53960;-57661 54394;-53677 55272;-49615 56455;-49470 55851;-48224 56108;-46610 54771;-48458 54578;-53247 51819;-57452 49854;-58597 52910 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="139"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">relation/7842862</t><t k="freemapper:osm">amenity=parking; access=private</t><t k="freemapper:currency">2026-12-22</t></tags><coords count="16">-12793 19452;-13267 20447;-12916 20633;-13361 21548;-13302 21785;-12737 22027;-12511 22010;-12164 22212;-12013 22442;-12296 22989;-9988 24172;-9507 22527;-8866 21312;-11126 20213;-11927 19835;-12793 19452 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
@@ -668,7 +668,10 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <object type="1" symbol="139"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/672924634</t><t k="freemapper:osm">amenity=parking; access=private</t><t k="freemapper:currency">2026-12-22</t></tags><coords count="8">-93185 79598;-87691 82014;-88001 82568;-88991 84230;-89385 84925;-90295 84492;-94536 82456;-93185 79598 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="139"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/905824554</t><t k="freemapper:osm">amenity=parking; access=private</t><t k="freemapper:currency">2026-12-22</t></tags><coords count="5">3146 -59446;2046 -60724;-1676 -57526;-577 -56248;3146 -59446 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="139"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/974838774</t><t k="freemapper:osm">highway=service; access=no</t><t k="freemapper:currency">2026-12-22</t></tags><coords count="8">16846 80000;16575 80700;27984 85122;27984 85122;29531 85721;29802 85022;28255 84422;16846 80000 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="181"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/1016904004</t><t k="freemapper:osm">leisure=outdoor_seating</t><t k="freemapper:currency">2026-12-22</t></tags><coords count="6">56642 -39801;56937 -39476;57803 -40259;58017 -40451;57704 -40776;56642 -39801 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="181"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/1016904025</t><t k="freemapper:osm">leisure=outdoor_seating</t><t k="freemapper:currency">2026-12-22</t></tags><coords count="15">26330 -23609;24654 -21789;24551 -21235;24671 -20797;25105 -20220;25561 -19969;26154 -19648;26425 -19308;28540 -20115;29289 -20557;27232 -22687;26490 -21952;25776 -22672;26518 -23407;26330 -23609 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="139"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/1291286072</t><t k="freemapper:osm">highway=service; access=private</t><t k="freemapper:currency">2026-12-22</t></tags><coords count="5">-10217 15870;-10493 16352;-9842 16725;-9566 16242;-10217 15870 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="181"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/1509543714</t><t k="freemapper:osm">leisure=outdoor_seating</t><t k="freemapper:currency">2026-12-22</t></tags><coords count="5">82969 71757;82836 71870;84115 72879;84255 72771;82969 71757 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 </objects></part>
 </parts>
 <templates count="0" first_front_template="0">

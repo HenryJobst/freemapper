@@ -1,4 +1,4 @@
-# The layers: portugal-sintra-forest
+# The layers: Sintra
 
 [Examples overview](../README.en.md) · [Deutsch](layers.md)
 

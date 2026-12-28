@@ -1489,7 +1489,7 @@ fn g5_examples_roundtrip() {
         } else if let Some((country, terrain)) = [
             ("england", "Environment Agency LiDAR DTM 1 m"),
             ("wales", "Welsh Government LiDAR DTM 1 m"),
-            ("scotland", "Scottish Land LiDAR DTM 0.5 m"),
+            ("scotland", "Scottish Public Sector LiDAR DTM"),
         ]
         .iter()
         .enumerate()
@@ -1497,6 +1497,12 @@ fn g5_examples_roundtrip() {
             name.starts_with(&format!("{prefix}-"))
                 .then_some((i, *source))
         }) {
+            // The Scottish forest example was built before ADR 0290 renamed the model.
+            let terrain = if name == "scotland-dunino-forest" {
+                "Scottish Land LiDAR DTM 0.5 m"
+            } else {
+                terrain
+            };
             assert_eq!(
                 project.terrain.as_ref().and_then(|r| r.source.as_deref()),
                 Some(terrain)

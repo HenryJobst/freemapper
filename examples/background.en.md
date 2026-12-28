@@ -31,8 +31,8 @@ they count in pieces.
 Today the group `vegetation` goes to the candidates in every profile (ADR 0237). It was off when the German examples were
 made; five switched it on: Sanssouci, Viktoriapark, Monschau, Cochem and Saarlouis. There the check print shows what the laser
 points say about the vegetation: runnable forest (405) under the tree crowns, open land (401) and the green shades
-406, 408 and 410. Sanssouci has 173 forest areas, 75 areas of open land and 205 green areas, Monschau 182, 196 and
-638, Cochem 126, 73 and 404, Saarlouis 201, 70 and 125, Viktoriapark 63, 50 and 107. The park turns white where trees
+406, 408 and 410. Sanssouci has 173 forest areas, 75 areas of open land and 205 green areas, Monschau 177, 196 and
+635, Cochem 126, 74 and 404, Saarlouis 201, 69 and 121, Viktoriapark 90, 45 and 178. The park turns white where trees
 stand and stays yellow where there is lawn. Every flight was made without leaves; the green shades follow how much
 stands between 0.8 and 3 m (ADR 0138). Areas that shall not be entered (520) hold no vegetation: the areas end at them, as they do at
 buildings, water and paved areas. The group does not change the map objects. freemapper reads point clouds for Bavaria too;
@@ -52,7 +52,7 @@ passages. The canopies there come from OSM only, 26 in Bautzen and 15 in Quedlin
 In Brandenburg and five more states freemapper also loads the full ALKIS (NAS). In Sanssouci that gives 270 wall lines (515),
 107 fences (518), 133 hedges (410.1) and 125 embankment tops (104), with `balanced` on the map. Where one of these lines
 lies on another symbol, the light level moves it, or the stretch that lies there, into the candidate layers; 224 wall
-lines, 71 fences, 119 hedges and 111 embankment tops stay on the map. ALKIS often records both edges of a wall.
+lines, 71 fences, 119 hedges and 114 embankment tops stay on the map. ALKIS often records both edges of a wall.
 Where they face each other and lie closer than 0.55 mm on paper, freemapper draws one
 line in the middle; Sanssouci has 14 of these. Thicker walls and edges that face the same way stay double; delete the
 second line in OOM. Where OSM has the same wall, hedge or fence, only the ALKIS line stays, and it names the OSM line
@@ -75,7 +75,7 @@ sidewalks and the paved paths in the park. Traffic barriers (518), walls (515), 
 and ornamental fountains (311) come as well. Advertising columns and street lamps stay candidates as control sites
 (531). Only the training map draws the 67 surveyed carriageways, as paved areas with heavy traffic (501.11); the
 template `templates/candidates-paths.omap` holds them as hidden candidates. Where a survey barrier
-lies on an OSM fence, only the barrier stays, and it names the fence in `freemapper:also`. Of the 602 buildings, 599
+lies on an OSM fence, only the barrier stays, and it names the fence in `freemapper:also`. Of the 667 buildings, 664
 carry the footprint date from the 2022 building heights as `freemapper:currency`.
 
 Allotment gardens (Kleingärten) are out-of-bounds candidates (520) in every state. In Sanssouci this covers one
@@ -90,7 +90,7 @@ and 5 m crowns do not cover half of a group. The Viktoriapark, with measured cro
 402. Of its 1926 cadastre trees, 1179 stay points; the others lie in tree group areas or are dropped by the thinning.
 
 Parks are yellow open land (401). ALKIS parks, green spaces and grassland are map objects, in Sanssouci 27 areas,
-in the Viktoriapark 5. ALKIS woods become forest (405), in Monschau 164 areas. Under everything lies the walkable
+in the Viktoriapark 5. ALKIS woods become forest (405), in Monschau 172 areas. Under everything lies the walkable
 area, one brown area over the whole sheet (symbol 990, map part `base`). It fills whatever nothing else shows. The PDF with candidates leaves out points inside a 520 candidate; in the
 template they carry `freemapper:hidden=520`.
 
@@ -154,8 +154,8 @@ compared on the PDF with every candidate. The areas that show the most won: vari
 
 In Lower Saxony the Großer Garten won, although before the content profiles its map had the fewest map objects. Its
 hedges, parterres, rows of trees and fountains gave the most candidates per map object. With `balanced` they are on
-the map, among them 301 hedges (410.1), 1124 trees (418) and 17 fountains (311). The light level moves hedges that
-lie on a path into the vegetation layer, whole or as a piece (189 objects), and 545 candidates are left.
+the map, among them 300 hedges (410.1), 1124 trees (418) and 17 fountains (311). The light level moves hedges that
+lie on a path into the vegetation layer, whole or as a piece (186 objects), and 558 candidates are left.
 
 In Rhineland-Palatinate eight rectangles ran: Koblenz at the Deutsches Eck, Trier, Speyer, Mainz, Bad Kreuznach and
 Cochem. Bad Kreuznach and Cochem ran twice, because the first rectangle in Bad Kreuznach missed the Nahe and the one
@@ -167,7 +167,7 @@ little relief.
 In Saarland two rectangles ran, both in Saarlouis. The second lies 180 m further west and takes in the Vauban
 island in the old arm of the Saar and the ramparts in the Stadtgarten. Saarlouis was the first example made with
 the content profile `balanced`, which draws the objects of the cadastre and the registers straight onto the map. Its
-map has 31 symbols, among them 21 stairs from OpenStreetMap, and 721 candidates were left, most of them vegetation.
+map has 32 symbols, among them 21 stairs from OpenStreetMap, and 1299 candidates were left, most of them vegetation.
 Since the land uses of Saarland are read in both spellings, 118 street areas and the Saar from ALKIS are on the
 map. All examples have been rebuilt with this profile since.
 
