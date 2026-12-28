@@ -1976,6 +1976,38 @@ pub(super) fn back_up(dir: &Path, map: &Path, backup: &Path) -> Result<(), Proje
     })
 }
 
+/// Keeps a copy of `file` of the project in `dir` as `<file>.bak` before another program part
+/// replaces it, by the same rules as the backup of a map: an older backup with other content is
+/// set aside, and a link is refused.
+pub fn back_up_file(dir: &Path, file: &Path) -> Result<(), ProjectError> {
+    let mut backup = file.as_os_str().to_owned();
+    backup.push(".bak");
+    back_up(dir, file, Path::new(&backup))
+}
+
+/// Whether freemapper writes the file `path` (below the project folder, with `/`) of `templates/`
+/// itself, so that a later run replaces or removes it: a raster template or its world file, a
+/// candidate layer, the paper frames. The case of letters does not matter, as on macOS and Windows.
+pub fn is_own_template(path: &str) -> bool {
+    let path = path.to_ascii_lowercase();
+    if path == PAPER_FRAME_RELPATH
+        || (path.starts_with("templates/candidates") && path.ends_with(".omap"))
+    {
+        return true;
+    }
+    let stem = |path: &str| path.rsplit_once('.').map(|(stem, _)| stem.to_owned());
+    [
+        super::ORTHOPHOTO_RELPATH,
+        super::HILLSHADE_RELPATH,
+        super::SLOPE_RELPATH,
+        super::RELIEF_RELPATH,
+        super::NDSM_RELPATH,
+        super::K5_RELPATH,
+    ]
+    .iter()
+    .any(|own| stem(own) == stem(&path))
+}
+
 /// Renames the backup `backup` to the first free name of `<backup>.1`, `<backup>.2` and so on,
 /// unless it holds the same as `map`. A link is left for the copy to replace.
 fn set_aside(map: &Path, backup: &Path) -> Result<(), (PathBuf, std::io::Error)> {

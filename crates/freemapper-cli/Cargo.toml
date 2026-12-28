@@ -25,6 +25,7 @@ gui = ["dep:cpui", "dep:image"]
 freemapper.workspace = true
 freemapper-fs.workspace = true
 freemapper-manifest.workspace = true
+freemapper-omap.workspace = true
 freemapper-update.workspace = true
 freemapper-web.workspace = true
 freemapper-text.workspace = true
@@ -44,9 +45,11 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
+thiserror.workspace = true
 tokio.workspace = true
 toml.workspace = true
 ureq.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 # The suite's page rules (core ADR 0030), for the test of the area page's assets.

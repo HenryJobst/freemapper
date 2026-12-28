@@ -1865,6 +1865,7 @@ dependencies = [
  "freemapper",
  "freemapper-fs",
  "freemapper-manifest",
+ "freemapper-omap",
  "freemapper-text",
  "freemapper-update",
  "freemapper-web",
@@ -1878,9 +1879,11 @@ dependencies = [
  "serde_json",
  "sha2",
  "tempfile",
+ "thiserror 2.0.21",
  "tokio",
  "toml",
  "ureq",
+ "zip",
 ]
 
 [[package]]

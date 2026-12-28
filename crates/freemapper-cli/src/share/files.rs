@@ -109,7 +109,7 @@ fn is_backup(name: &str) -> bool {
     has_extension(stem, "bak")
 }
 
-fn has_extension(name: &str, extension: &str) -> bool {
+pub(super) fn has_extension(name: &str, extension: &str) -> bool {
     Path::new(name)
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case(extension))

@@ -17148,6 +17148,7 @@
         "path+file://./crates/freemapper#0.39.0",
         "git+https://github.com/HenryJobst/freemapper-core?tag=v0.57.0#freemapper-fs@0.57.0",
         "path+file://./crates/freemapper-manifest#0.39.0",
+        "git+https://github.com/HenryJobst/freemapper-core?tag=v0.57.0#freemapper-omap@0.57.0",
         "git+https://github.com/HenryJobst/freemapper-core?tag=v0.57.0#freemapper-text@0.57.0",
         "git+https://github.com/HenryJobst/freemapper-core?tag=v0.57.0#freemapper-update@0.57.0",
         "git+https://github.com/HenryJobst/freemapper-core?tag=v0.57.0#freemapper-web@0.57.0",
@@ -17160,9 +17161,11 @@
         "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.157",
         "registry+https://github.com/rust-lang/crates.io-index#sha2@0.11.1",
         "registry+https://github.com/rust-lang/crates.io-index#tempfile@3.27.0",
+        "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.21",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.54.1",
         "registry+https://github.com/rust-lang/crates.io-index#toml@1.2.1+spec-1.1.0",
-        "registry+https://github.com/rust-lang/crates.io-index#ureq@3.5.2"
+        "registry+https://github.com/rust-lang/crates.io-index#ureq@3.5.2",
+        "registry+https://github.com/rust-lang/crates.io-index#zip@9.9.0"
       ],
       "ref": "path+file://./crates/freemapper-cli#0.39.0"
     },
