@@ -36,11 +36,13 @@ image = { workspace = true, optional = true }
 chrono.workspace = true
 base64.workspace = true
 dirs.workspace = true
+getrandom.workspace = true
 rmcp.workspace = true
 rust-embed.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 tempfile.workspace = true
 tokio.workspace = true
 toml.workspace = true
@@ -50,7 +52,6 @@ ureq.workspace = true
 # The suite's page rules (core ADR 0030), for the test of the area page's assets.
 freemapper-web = { workspace = true, features = ["page-rules"] }
 minisign-verify.workspace = true
-sha2.workspace = true
 
 [lints]
 workspace = true

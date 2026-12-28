@@ -34,6 +34,7 @@ mod select;
 mod select_page;
 mod select_preview;
 mod select_run;
+mod share;
 mod sources;
 mod terrain_tiles;
 mod text;

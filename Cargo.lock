@@ -1868,6 +1868,7 @@ dependencies = [
  "freemapper-text",
  "freemapper-update",
  "freemapper-web",
+ "getrandom 0.4.3",
  "image",
  "minisign-verify",
  "rmcp",

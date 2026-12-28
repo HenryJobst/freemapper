@@ -66,6 +66,7 @@ geojson = "1.0.0"
 osmpbf = "0.3.8"
 # Unpacks the blobs of an OSM extract in parallel; `osmpbf` brings it already.
 rayon = "1.12.0"
+getrandom = "=0.4.3"
 # Pinned: raise it by hand to a release at least two weeks old (ADR 0012).
 las = { version = "=0.11.2", features = ["laz"] }
 # The decoder of the Brotli-packed octree nodes of the AHN point clouds (ADR 0265).
