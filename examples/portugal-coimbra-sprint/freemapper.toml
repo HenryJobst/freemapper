@@ -13,19 +13,19 @@ type = "Polygon"
 
 [buildings]
 bbox = [548539.0, 4450616.0, 549453.0, 4451444.0]
-fetched = "2026-12-07"
+fetched = "2026-12-28"
 count = 1456
 
 [land_use]
 bbox = [548539.0, 4450616.0, 549453.0, 4451444.0]
-fetched = "2026-12-07"
+fetched = "2026-12-28"
 count = 17
 regions = ["portugal"]
 
 [osm]
-extract = "2026-12-06"
+extract = "2026-12-27"
 area = [40.20455084, -8.42958813, 40.21194916, -8.41891187]
-count = 1996
+count = 2033
 
 [orthophoto]
 fetched = "2026-12-07"
@@ -33,5 +33,5 @@ bbox = [548539.816, 4450616.929, 549452.951, 4451443.642]
 
 [terrain]
 source = "terrain model (DGT MDT-2m, LiDAR 2024)"
-fetched = "2026-12-07"
+fetched = "2026-12-28"
 bbox = [548539.816, 4450616.929, 549452.951, 4451443.642]

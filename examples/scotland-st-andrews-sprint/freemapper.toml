@@ -13,15 +13,15 @@ type = "Polygon"
 
 [buildings]
 bbox = [512078.0, 6243633.0, 512650.0, 6244247.0]
-fetched = "2026-12-03"
+fetched = "2026-12-28"
 count = 450
 
 [osm]
-extract = "2026-12-01"
+extract = "2026-12-25"
 area = [56.33725084, -2.80461036, 56.34274916, -2.79538964]
-count = 410
+count = 439
 
 [terrain]
-source = "Scottish Land LiDAR DTM 0.5 m"
-fetched = "2026-12-03"
+source = "Scottish Public Sector LiDAR DTM"
+fetched = "2026-12-28"
 bbox = [512078.182, 6243633.003, 512649.494, 6244246.362]

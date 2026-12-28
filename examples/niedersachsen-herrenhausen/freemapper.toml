@@ -13,72 +13,72 @@ type = "Polygon"
 
 [buildings]
 bbox = [546937.0, 5804068.0, 547945.0, 5804777.0]
-fetched = "2026-11-16"
+fetched = "2026-12-28"
 latest_update = "2022-07-14"
 count = 190
 regions = ["niedersachsen"]
 
 [land_use]
 bbox = [546937.0, 5804068.0, 547945.0, 5804777.0]
-fetched = "2026-11-16"
-latest_update = "2026-07-06"
+fetched = "2026-12-28"
+latest_update = "2026-12-10"
 count = 174
 regions = ["niedersachsen"]
 
 [nas_layers.bauwerk-gewaesser]
 bbox = [546937.0, 5804068.0, 547945.0, 5804777.0]
-fetched = "2026-11-16"
+fetched = "2026-12-28"
 count = 0
 regions = ["niedersachsen"]
 
 [nas_layers.bauwerk-verkehr]
 bbox = [546937.0, 5804068.0, 547945.0, 5804777.0]
-fetched = "2026-11-16"
+fetched = "2026-12-28"
 latest_update = "2017-12-29"
 count = 4
 regions = ["niedersachsen"]
 
 [nas_layers.sonstiges-bauwerk]
 bbox = [546937.0, 5804068.0, 547945.0, 5804777.0]
-fetched = "2026-11-16"
+fetched = "2026-12-28"
 latest_update = "2022-01-04"
 count = 35
 regions = ["niedersachsen"]
 
 [nas_layers.strukturlinie]
 bbox = [546937.0, 5804068.0, 547945.0, 5804777.0]
-fetched = "2026-11-16"
+fetched = "2026-12-28"
 count = 0
 regions = ["niedersachsen"]
 
 [nas_layers.untergeordnetes-gewaesser]
 bbox = [546937.0, 5804068.0, 547945.0, 5804777.0]
-fetched = "2026-11-16"
+fetched = "2026-12-28"
 count = 0
 regions = ["niedersachsen"]
 
 [nas_layers.vegetationsmerkmal]
 bbox = [546937.0, 5804068.0, 547945.0, 5804777.0]
-fetched = "2026-11-16"
+fetched = "2026-12-28"
 count = 0
 regions = ["niedersachsen"]
 
 [osm]
-extract = "2026-11-15"
+extract = "2026-12-27"
 area = [52.38485591, 9.68974055, 52.39114409, 9.70445945]
-count = 2848
+count = 2895
 
 [orthophoto]
 flight = "06.03.2025"
-fetched = "2026-11-16"
+fetched = "2026-12-28"
 bbox = [546937.531, 5804068.652, 547944.823, 5804776.846]
 
 [terrain]
-fetched = "2026-11-16"
+fetched = "2026-12-28"
 bbox = [546937.531, 5804068.652, 547944.823, 5804776.846]
 date = "2016-04-18"
 
 [surface]
-fetched = "2026-11-16"
+fetched = "2026-12-28"
 bbox = [546937.531, 5804068.652, 547944.823, 5804776.846]
 date = "2016-04-18"

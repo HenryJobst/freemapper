@@ -13,43 +13,43 @@ type = "Polygon"
 
 [buildings]
 bbox = [644769.0, 5772773.0, 645710.0, 5773509.0]
-fetched = "2026-12-20"
-count = 954
+fetched = "2026-12-28"
+count = 2235
 
 [land_use]
 bbox = [644769.0, 5772773.0, 645710.0, 5773509.0]
-fetched = "2026-12-20"
+fetched = "2026-12-28"
 count = 3010
 
 [osm]
-extract = "2026-12-19"
+extract = "2026-12-25"
 area = [52.08655084, 5.11326898, 52.09294916, 5.12673102]
-count = 1481
+count = 1536
 
 [orthophoto]
-fetched = "2026-12-20"
+fetched = "2026-12-28"
 bbox = [644769.91, 5772773.142, 645709.794, 5773508.783]
 
 [terrain]
-fetched = "2026-12-20"
+fetched = "2026-12-28"
 bbox = [644769.91, 5772773.142, 645709.794, 5773508.783]
 
 [surface]
-fetched = "2026-12-20"
+fetched = "2026-12-28"
 bbox = [644769.91, 5772773.142, 645709.794, 5773508.783]
 
 [[point_clouds]]
-tile = "ahn5-644-5772-w7s7e10n10"
-url = "https://basisdata.nl/hwh-ahn/AHN_POTREE/AHN5/pointclouds/octree.bin"
+tile = "ahn-644-5772-w7s7e10n10"
+url = "https://basisdata.nl/hwh-ahn/AHN_POTREE"
 
 [[point_clouds]]
-tile = "ahn5-644-5773-w7s0e10n6"
-url = "https://basisdata.nl/hwh-ahn/AHN_POTREE/AHN5/pointclouds/octree.bin"
+tile = "ahn-644-5773-w7s0e10n6"
+url = "https://basisdata.nl/hwh-ahn/AHN_POTREE"
 
 [[point_clouds]]
-tile = "ahn5-645-5772-w0s7e8n10"
-url = "https://basisdata.nl/hwh-ahn/AHN_POTREE/AHN5/pointclouds/octree.bin"
+tile = "ahn-645-5772-w0s7e8n10"
+url = "https://basisdata.nl/hwh-ahn/AHN_POTREE"
 
 [[point_clouds]]
-tile = "ahn5-645-5773-w0s0e8n6"
-url = "https://basisdata.nl/hwh-ahn/AHN_POTREE/AHN5/pointclouds/octree.bin"
+tile = "ahn-645-5773-w0s0e8n6"
+url = "https://basisdata.nl/hwh-ahn/AHN_POTREE"

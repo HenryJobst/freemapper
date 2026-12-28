@@ -6,9 +6,17 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Documentation
+
+- The manual and the README now say that `freemapper share` and freemapper-transfer are only for going on in OpenOrienteering Mapper.
+
 ### Added
 
 - The daily run for the download badge also records in `update-checks.csv` on the branch `badges` how often the update manifest has been fetched so far (ADR 0177). Its growth per day is about the number of installations in use. The program sends nothing extra for it.
+
+### Changed
+
+- Examples: 33 sprint maps and the forest maps Nuuksio, Sognsvann and Tyresta rebuilt with 0.40.0; the PDFs of the three forest maps lacked the marsh pattern (308). Blankenese stays as before for now, because the service of the city of Hamburg did not answer.
 
 ### Fixed
 

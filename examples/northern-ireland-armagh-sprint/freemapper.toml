@@ -13,15 +13,15 @@ type = "Polygon"
 
 [buildings]
 bbox = [652034.0, 6024415.0, 653057.0, 6025147.0]
-fetched = "2026-12-08"
+fetched = "2026-12-28"
 count = 967
 
 [osm]
-extract = "2026-12-06"
+extract = "2026-12-27"
 area = [54.34485084, -6.66071061, 54.35114916, -6.64528939]
-count = 370
+count = 401
 
 [terrain]
 source = "OpenDataNI LiDAR DTM"
-fetched = "2026-12-08"
+fetched = "2026-12-28"
 bbox = [652034.178, 6024415.451, 653056.163, 6025146.17]

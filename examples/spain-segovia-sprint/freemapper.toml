@@ -13,20 +13,26 @@ type = "Polygon"
 
 [buildings]
 bbox = [405216.0, 4533366.0, 406208.0, 4534033.0]
-fetched = "2026-12-07"
+fetched = "2026-12-28"
 count = 858
 regions = ["spain"]
+datasets = ["spain"]
 
 [osm]
-extract = "2026-12-06"
+extract = "2026-12-24"
 area = [40.94605084, -4.12609468, 40.95194916, -4.11440532]
-count = 893
+count = 947
 
 [orthophoto]
-fetched = "2026-12-07"
+fetched = "2026-12-28"
 bbox = [405216.358, 4533366.578, 406207.242, 4534032.962]
 
 [terrain]
-source = "terrain model (IGN MDT, PNOA-LiDAR)"
-fetched = "2026-12-07"
+source = "terrain model (CNIG MDT02, PNOA-LiDAR)"
+fetched = "2026-12-28"
+bbox = [405216.358, 4533366.578, 406207.242, 4534032.962]
+
+[surface]
+source = "surface model (CNIG MDS02, PNOA-LiDAR)"
+fetched = "2026-12-28"
 bbox = [405216.358, 4533366.578, 406207.242, 4534032.962]

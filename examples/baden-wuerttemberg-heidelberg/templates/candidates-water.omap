@@ -593,9 +593,10 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <symbol type="4" id="189" code="990" name="Walkable area (base fill)"><description>Belaufbare Fläche (Grundfläche): the whole sprint map under every other symbol, in the lower brown of 501.5 on its own colour behind all others. It fills what nothing else maps; a sprint map without it is incomplete. (freemapper)</description><area_symbol inner_color="32" min_area="0" patterns="0"/></symbol>
 </symbols>
 <parts count="1" current="0">
-<part name="candidates"><objects count="2">
+<part name="candidates"><objects count="3">
 <object type="1" symbol="108"><tags><t k="freemapper:source">osm</t></tags><coords count="5">-102225 76416;111394 62296;102214 -76423;-111383 -62305;-102225 76416 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
-<object type="1" symbol="63"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/1155667487</t><t k="freemapper:osm">waterway=ditch</t><t k="freemapper:currency">2026-11-12</t><t k="freemapper:generalized">below the minimum size</t></tags><coords count="2">38957 28037;38644 28083;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/8425933919</t><t k="freemapper:osm">amenity=watering_place</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-27</t></tags><coords count="1">74072 -19371;</coords></object>
+<object type="1" symbol="63"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">way/1155667487</t><t k="freemapper:osm">waterway=ditch</t><t k="freemapper:currency">2026-12-27</t><t k="freemapper:generalized">below the minimum size</t></tags><coords count="2">38957 28037;38644 28083;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 </objects></part>
 </parts>
 <templates count="0" first_front_template="0">

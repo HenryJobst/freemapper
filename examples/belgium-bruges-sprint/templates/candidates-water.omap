@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map xmlns="http://openorienteering.org/apps/mapper/xml/v2" version="9">
 <notes>© OpenStreetMap contributors, ODbL
-Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen, 2026-12-24
+Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen, 2026-12-28
 Created with freemapper – https://github.com/HenryJobst/freemapper</notes>
 <georeferencing scale="4000" grid_scale_factor="0.999603" auxiliary_scale_factor="1" declination="2.3" grivation="2.12">
 <projected_crs id="EPSG"><spec language="PROJ.4">+init=epsg:25831</spec><parameter>25831</parameter><ref_point x="515696.057" y="5673124.248"/></projected_crs>
@@ -592,8 +592,15 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <symbol type="4" id="189" code="990" name="Walkable area (base fill)"><description>Belaufbare Fläche (Grundfläche): the whole sprint map under every other symbol, in the lower brown of 501.5 on its own colour behind all others. It fills what nothing else maps; a sprint map without it is incomplete. (freemapper)</description><area_symbol inner_color="32" min_area="0" patterns="0"/></symbol>
 </symbols>
 <parts count="1" current="0">
-<part name="candidates"><objects count="1">
+<part name="candidates"><objects count="8">
 <object type="1" symbol="108"><tags><t k="freemapper:source">osm</t></tags><coords count="5">-103705 73741;109274 65205;103693 -73749;-109263 -65214;-103705 73741 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/7796630314</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-27</t></tags><coords count="1">34868 15660;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/7891045958</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-27</t><t k="freemapper:generalized">osm/node/11727115883</t></tags><coords count="1">-37313 72216;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/7891096236</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-27</t><t k="freemapper:generalized">osm/node/12798763314</t></tags><coords count="1">62810 26430;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/8719355156</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-27</t><t k="freemapper:generalized">osm/node/793769628</t></tags><coords count="1">20235 -66324;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/9006148027</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-27</t><t k="freemapper:generalized">osm/node/1396130021; osm/node/9006148028</t></tags><coords count="1">-30518 24287;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/9026853403</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-27</t><t k="freemapper:generalized">osm/node/13893879362</t></tags><coords count="1">3574 -31706;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/11242162687</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-27</t><t k="freemapper:generalized">osm/node/6942400833</t></tags><coords count="1">-7043 21588;</coords></object>
 </objects></part>
 </parts>
 <templates count="0" first_front_template="0">
