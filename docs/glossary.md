@@ -344,6 +344,8 @@ gibt; sonst gilt die hier genannte Wendung. / The Polish texts use these terms; 
 | Symbol | symbol | znak (znak mapy) |
 | Höhenlinie | contour | warstwica |
 | Orthofoto | orthophoto | ortofotomapa |
+| Luftbild-Bewuchs | photo vegetation | roślinność z ortofotomapy |
+| Luftbild-Modell | photo model | model zdjęć lotniczych |
 | Geländemodell (DGM) | terrain model (DTM) | numeryczny model terenu (NMT) |
 | Oberflächenmodell (DOM) | surface model (DSM) | numeryczny model pokrycia terenu (NMPT) |
 | Bundesland | state | (Deutschland) kraj związkowy; (Polen) województwo |

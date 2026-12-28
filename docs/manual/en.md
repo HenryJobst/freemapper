@@ -412,7 +412,8 @@ Below the settings sits the block "Create the map". It needs no terminal.
 ![The options below the settings](images/run-options.webp)
 
 *The options with the defaults of the example (PDF, cache only, source lines "freemapper only"). The
-screenshot shows the German page.*
+screenshot shows the German page for a sprint map, with the choice
+[vegetation from the orthophoto](#vegetation-from-the-orthophoto).*
 
 1. **Choose the area** as above. The button "Create map" stays off while there is no area, the preview is
    still computing, the area is too large or outside the supported states, or the disk space is not enough
@@ -633,6 +634,7 @@ at one kind at a time:
 | water | `templates/candidates-water.omap` | brooks, ditches, springs, fountains, ponds | [![water](images/layer-water-thumb.webp)](images/layer-water.webp) |
 | vegetation | `templates/candidates-vegetation.omap` | open land (the green strips of the street survey too), vegetation areas, trees, hedges | [![vegetation](images/layer-vegetation-thumb.webp)](images/layer-vegetation.webp) |
 | laser-vegetation | `templates/candidates-laser-vegetation.omap` | the vegetation classes from the laser point clouds | |
+| photo | `templates/candidates-photo.omap` | the areas estimated from the orthophoto, only with [this setting](#vegetation-from-the-orthophoto) | |
 | paths | `templates/candidates-paths.omap` | paths, streets, paved areas, stairs, passages, bridges | [![paths](images/layer-paths-thumb.webp)](images/layer-paths.webp) |
 | barriers | `templates/candidates-barriers.omap` | walls, fences | [![barriers](images/layer-barriers-thumb.webp)](images/layer-barriers.webp) |
 | features | `templates/candidates-features.omap` | towers, monuments, benches and other street furniture, buildings, canopies | [![features](images/layer-features-thumb.webp)](images/layer-features.webp) |
@@ -1061,6 +1063,71 @@ Reports are welcome, best as an [issue on GitHub](https://github.com/HenryJobst/
 (country, coordinates), the day of the flight if known, the values used, what really grows there (kind of forest,
 thicket, undergrowth, season of the visit) and a screenshot of map and orthophoto at the same place.
 
+### Vegetation from the orthophoto
+
+Where neither the cadastre nor OpenStreetMap nor height data show the vegetation, freemapper can have it estimated
+from the orthophoto. A model of the French mapping agency IGN classifies every pixel of the photo; that gives areas:
+
+| The model sees | Symbol |
+|---|---|
+| coniferous wood, broadleaved wood, scrub | 405 |
+| meadow, field, ploughed land | 401 |
+| vineyard | 414 |
+
+The setting is per project, for sprint maps only, and off at first:
+
+```sh
+freemapper run <folder> --photo-vegetation candidates
+```
+
+| Value | Effect |
+|---|---|
+| `off` (default) | No model, no extra download. |
+| `candidates` | The areas lie in a candidate layer of their own, `templates/candidates-photo.omap`, with `--ocad` also in `ocad/<name>-candidates-photo.ocd`. The check print shows them too. |
+| `training` | Like `candidates`, and the areas also go onto the training map. |
+
+They never go onto the base map. The switch works with `init`, `derive` and `run` and is saved as `photo_vegetation`
+in `freemapper.toml`. Through MCP the parameter has the same name. On the area page and in the program window it is
+under "Map" as "Vegetation from the orthophoto"; on schoolyard and forest maps it is disabled.
+
+**An existing project.** After you turn it on you need `run` (or `fetch` before you compute again):
+freemapper has to download the model and get the residential land from OpenStreetMap. `derive` and `export` alone
+are not enough; the run says so in a warning. An existing map is kept as always. It does not list the new layer; open
+it in OOM with *Templates > Open template…* or write the map anew with `--force`. An existing training map is kept
+too: for `training`, delete `<name>-training.omap` (with `--ocad` also `ocad/<name>-training.ocd`) and call
+`run --training` without `--force`. When you turn the setting off, the next export removes the layer.
+An existing map that already lists it keeps it in its list of templates although the file is gone.
+
+**Gaps only.** The model fills only what would otherwise be walkable area:
+
+- Where the map or another candidate layer already has an area (buildings, cadastre, OpenStreetMap, point clouds),
+  that area stays.
+- On residential land from OpenStreetMap (`landuse=residential`) nothing is added, so that private gardens are not
+  coloured.
+- Where the nDSM shows trees, no open land is added.
+- Areas below 100 m² are left out. A pixel counts from a confidence of 0.6.
+
+If the model finds nothing, there is no layer. The objects carry `freemapper:source=photo-model`.
+
+**What you need for it.** An orthophoto of the area: without one (in Norway, Great Britain and Northern Ireland, for
+example) a warning says so and the map is made without the areas. The first time, freemapper downloads the model,
+98 MB, into the shared cache. It runs on your computer; the orthophoto is not sent anywhere for it. A trial run for
+Brisighella (Italy, a section of about 840 × 680 m) took 92 seconds and needed about 1.4 GB of memory at its peak.
+Larger areas need more.
+
+**Results of a trial.** In Brisighella (a spring photo) it produced 61 areas of wood and 71 of open land. Wooded slopes
+and fields fit well. The limits:
+
+- Vineyards and olive groves came out as open land. Not one area was 414.
+- Where OpenStreetMap has no residential land, private gardens were painted as open land.
+- The model does not see heights. Scrub and thickets come as 405 like wood, with nothing about runnability.
+- Bare trees in photos taken without leaves are underestimated.
+- The model was trained on French imagery. Photos coarser than 0.2 m are scaled up; what that costs has not been
+  measured.
+
+The areas are estimates. Check each one against the orthophoto and in the terrain, and remove private ground before
+you pass a map on or let people run on it.
+
 ### What goes straight onto the map
 
 Not everything freemapper finds is equally reliable. What was surveyed officially (ALKIS, the Berlin
@@ -1401,7 +1468,7 @@ With `--ocad` (or "with an OCAD file"), freemapper writes the folder `ocad/`:
 - `<name>.ocd`: the map in OCAD 12 format, with georeferencing, buildings and the templates as
   background maps;
 - `<name>-candidates-<layer>.ocd`: the candidates, one map per layer (`terrain`, `water`, `vegetation`, `laser-vegetation`, `paths`,
-  `barriers`, `features`, `out-of-bounds`), listed as hidden background maps;
+  `barriers`, `features`, `out-of-bounds`, with [vegetation from the orthophoto](#vegetation-from-the-orthophoto) also `photo`), listed as hidden background maps;
 - the template images with world files.
 
 The base map `<name>.ocd` holds every symbol of the standard of its map kind, so you can keep drawing in OCAD at
@@ -3000,6 +3067,10 @@ language. The most important messages, in their English wording:
 | `--part picks a part of an OSM area and needs --osm` | `--part` only works with `--osm`. | Look up the OSM id and give `--osm <id> --part <n>`. |
 | `MultiPolygon with … parts` | The chosen grounds consist of several parts. | Draw one connected area in the browser. |
 | `warning: no ALKIS buildings found in the map area` | There are no buildings in the area, e.g. in a forest. | Nothing, if that is right. Otherwise fetch again later. |
+| `warning: the aerial photo model is unavailable (…)` or `warning: the aerial photo model is not in the cache (… is missing)` | The model could not be downloaded, is damaged or is missing from the cache. The map is made without the [vegetation from the orthophoto](#vegetation-from-the-orthophoto). | Run `run` or `fetch` online again. |
+| `warning: there is no orthophoto for this map area; the map has no vegetation from the orthophoto` | There is no orthophoto for the area. | Nothing. |
+| `warning: the stored OSM data lack the residential land` | The setting was turned on after the last fetch. | Run `run` or `fetch` again. |
+| `warning: the existing map does not list templates/candidates-photo.omap` | The map was kept; the layer lies beside it. | Load it in OOM with *Templates > Open template…*, or write the map anew with `--force`. |
 | `warning: the map is written, but its preview is missing: …` | The map was written, but `<name>-preview.webp` could not be written, for example because the disk is full or a folder of that name is in the way. The OCAD files and PDFs are still written. | Make room or remove what is in the way, then run again with "Replace the existing map" (`--force`). |
 | `the map area reaches beyond the state border` | Part of the area lies in the neighbouring state. The orthophoto and height models come from the state holding the centre, ALKIS and OSM from both states. | The templates stay empty where that state's orthophoto and height models end. Draw that part by hand. |
 | `warning: part of the map area lies outside the supported states` | Part of the area lies outside every supported state: abroad, at sea or in a German state freemapper does not support yet. That is only Thuringia now, whose cadastre and orthophoto are ready but whose height data are missing (a map there has no terrain and says so). The sea includes the Baltic off Schleswig-Holstein and Mecklenburg-Vorpommern and the Schleswig-Holstein Wadden Sea, for example between Föhr and Dagebüll. The boundaries of these two states leave that water out. There are no state data there, the orthophoto can be white, and ALKIS gives no buildings or land use. freemapper reports this when it fetches, not in the size estimate. A strip of up to 50 m beyond the border does not trigger the warning. | Draw that part by hand or move the area. |
@@ -3164,6 +3235,7 @@ peripheral information, the map notes and `ATTRIBUTION.txt`, for example:
 - `Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (Daten verändert), Lizenz: CC BY 4.0` and the same licence link as for Lower Saxony (Bavaria; the agency names no year)
 - `Geobasisdaten: © GDI-Th, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), verändert` (Thuringia)
 - The credit lines of the other countries are in their sections in chapter 13.
+- `Vegetation estimated from the orthophoto with a model of IGN (FLAIR, Etalab 2.0)` (with [vegetation from the orthophoto](#vegetation-from-the-orthophoto), in `ATTRIBUTION.txt`; the model is under the Licence Ouverte 2.0)
 - `Created with freemapper – https://github.com/HenryJobst/freemapper`
 
 Keep these lines on printed and published maps.

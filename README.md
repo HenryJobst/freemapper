@@ -315,6 +315,7 @@ Oder das Gebiet auf der Karte wählen, [im Browser](#gebiet-im-browser-wählen) 
   Felswände als Kandidaten; in Brandenburg, Berlin,
   Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland, in Bayern, Schweden, der Schweiz, Frankreich, den Niederlanden
   und Finnland auch die Vegetation aus Laserpunktwolken (in Flandern nur auf Wunsch).
+  Auf Wunsch schätzt ein Modell bei Sprintkarten den Bewuchs aus dem Luftbild (`--photo-vegetation`, [Handbuch](docs/manual/de.md#bewuchs-aus-dem-luftbild)); die Flächen sind Kandidaten zum Prüfen.
 - `freemapper export <ordner>` – schreibt die OOM-Karte mit den Gebäuden als fertigen Kartenobjekten
   (Symbol 521, mit Herkunft: ALKIS-Objekt-ID und Datenstand). Übernommen werden Gebäude bis zum Puffer
   um das Kartengebiet; unterirdische Bauteile und Bauwerke wie Schornsteine entfallen, sehr kleine
@@ -535,7 +536,7 @@ freemapper ist frei und bleibt es. Die Entwicklung läuft mit KI-Modellen. Dafü
 
 ## Lizenz und Namensnennung
 
-AGPL-3.0-or-later, siehe [LICENSE](LICENSE). Die Symbolsätze von OpenOrienteering Mapper behalten ihre eigene Lizenz, GPL-3.0 (siehe `assets/symbol-sets/README.md`). Erzeugte Karten enthalten die Pflichtvermerke der
+AGPL-3.0-or-later, siehe [LICENSE](LICENSE). Die Symbolsätze von OpenOrienteering Mapper behalten ihre eigene Lizenz, GPL-3.0 (siehe `assets/symbol-sets/README.md`). Das Modell für den Bewuchs aus dem Luftbild (FLAIR des IGN, Licence Ouverte / Etalab 2.0) lädt freemapper nur auf Wunsch. Die Rust-Abhängigkeiten, darunter `tract` für das Modell, stehen mit ihren Lizenzen in [docs/sbom.cdx.json](docs/sbom.cdx.json). Erzeugte Karten enthalten die Pflichtvermerke der
 Datenquellen, z. B. `© GeoBasis-DE/LGB <Jahr>, dl-de/by-2-0, Daten geändert` und
 `© OpenStreetMap contributors, ODbL`. In Berlin lautet der LGB-Vermerk, wie vom LGB verlangt,
 `© GeoBasis-DE/LGB <Jahr>, dl-de/by-2-0; © Geoportal Berlin, dl-de/zero-2-0, Daten geändert`; wurden

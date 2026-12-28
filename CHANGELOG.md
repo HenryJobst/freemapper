@@ -12,7 +12,12 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Neu
 
+- Sprintkarten können den Bewuchs mit einem Modell aus dem Luftbild schätzen (`--photo-vegetation candidates|training`, MCP `photo_vegetation`, Auswahl auf der Gebietsseite und im Fenster; ADR 0297, #674). Wald (405), offenes Land (401) und Weinberg (414) liegen als Kandidaten in `templates/candidates-photo.omap`, mit `training` auch in der Trainingskarte, nie auf der Grundkarte. Standard ist aus. Beim ersten Mal lädt freemapper das Modell des IGN (98 MB, Etalab 2.0). Die Flächen sind geschätzt: Weinberge und Oliven kamen im Test als offenes Land heraus, und ohne Wohngebiet in OpenStreetMap werden Privatgärten mitgefärbt. Neue Abhängigkeit: `tract`.
 - Der tägliche Lauf für das Download-Badge hält zusätzlich in `update-checks.csv` im Branch `badges` fest, wie oft die Update-Datei bisher abgerufen wurde (ADR 0177). Der Zuwachs pro Tag entspricht ungefähr der Zahl der genutzten Installationen. Das Programm sendet dafür nichts Zusätzliches.
+
+### Geändert
+
+- Zum Bauen aus dem Quelltext braucht es jetzt Rust 1.91 (bisher 1.89).
 
 ## [0.40.0] - 2026-12-28
 

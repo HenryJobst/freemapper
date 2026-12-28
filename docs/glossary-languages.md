@@ -14,6 +14,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | měřítko |
 | contour | vrstevnice |
 | orthophoto | ortofoto |
+| photo vegetation | vegetace z ortofota |
+| photo model | model pro letecké snímky |
 | terrain model | model terénu |
 | surface model | model povrchu |
 | state / region | spolková země (Polish voivodeship: vojvodství) |
@@ -44,6 +46,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | schaal |
 | contour | hoogtelijn |
 | orthophoto | orthofoto |
+| photo vegetation | begroeiing uit de orthofoto |
+| photo model | luchtfotomodel |
 | terrain model | terreinmodel |
 | surface model | oppervlaktemodel |
 | state/region | deelstaat / regio |
@@ -74,6 +78,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | målestok |
 | contour | højdekurve (interval: ækvidistance) |
 | orthophoto | ortofoto |
+| photo vegetation | bevoksning fra ortofoto |
+| photo model | luftfotomodel |
 | terrain model | terrænmodel |
 | surface model | overflademodel |
 | state/region | delstat / region |
@@ -104,6 +110,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | échelle |
 | contour | courbe de niveau (équidistance pour l'intervalle) |
 | orthophoto | orthophotographie |
+| photo vegetation | végétation d'après l'orthophoto |
+| photo model | modèle de photos aériennes |
 | terrain model | modèle de terrain |
 | surface model | modèle de surface |
 | state / region | Land (pl. Länder) pour l'Allemagne, voïvodie pour la Pologne, région en général |
@@ -134,6 +142,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | skala |
 | contour | höjdkurva |
 | orthophoto | ortofoto |
+| photo vegetation | vegetation från ortofoto |
+| photo model | flygfotomodell |
 | terrain model | terrängmodell |
 | surface model | ytmodell |
 | state / region | delstat / region |
@@ -164,6 +174,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | målestokk |
 | contour | høydekurve (interval: ekvidistanse) |
 | orthophoto | ortofoto |
+| photo vegetation | vegetasjon fra ortofoto |
+| photo model | flyfotomodell |
 | terrain model | terrengmodell |
 | surface model | overflatemodell |
 | state / region | delstat / region |
@@ -194,6 +206,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | mittakaava |
 | contour | korkeuskäyrä |
 | orthophoto | ortokuva |
+| photo vegetation | kasvillisuus ortokuvasta |
+| photo model | ilmakuvamalli |
 | terrain model | maastomalli |
 | surface model | pintamalli |
 | state/region | osavaltio / alue |
@@ -224,6 +238,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | mierka |
 | contour | vrstevnica |
 | orthophoto | ortofoto |
+| photo vegetation | vegetácia z ortofota |
+| photo model | model pre letecké snímky |
 | terrain model | model terénu |
 | surface model | model povrchu |
 | state/region | spolková krajina / región |
@@ -254,6 +270,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | mõõtkava |
 | contour | kõrgusjoon |
 | orthophoto | ortofoto |
+| photo vegetation | taimestik ortofotolt |
+| photo model | aerofotomudel |
 | terrain model | maastikumudel |
 | surface model | pinnamudel |
 | state/region | liidumaa / piirkond |
@@ -284,6 +302,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | scala |
 | contour | curva di livello |
 | orthophoto | ortofoto |
+| photo vegetation | vegetazione dall'ortofoto |
+| photo model | modello per le foto aeree |
 | terrain model | modello del terreno |
 | surface model | modello di superficie |
 | state/region | Land (stato federato) / regione |
@@ -314,6 +334,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | merilo |
 | contour | plastnica |
 | orthophoto | ortofoto |
+| photo vegetation | rastje z ortofota |
+| photo model | model za letalske posnetke |
 | terrain model | model reliefa |
 | surface model | model površja |
 | state / region | zvezna dežela / regija |
@@ -344,6 +366,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | méretarány |
 | contour | szintvonal |
 | orthophoto | ortofotó |
+| photo vegetation | növényzet az ortofotóról |
+| photo model | légifotó-modell |
 | terrain model | terepmodell |
 | surface model | felszínmodell |
 | state / region | tartomány (Bundesland) / régió |
@@ -374,6 +398,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | mastelis |
 | contour | horizontalė |
 | orthophoto | ortofoto |
+| photo vegetation | augmenija iš ortofotografijos |
+| photo model | aerofotonuotraukų modelis |
 | terrain model | reljefo modelis |
 | surface model | paviršiaus modelis |
 | state/region | federalinė žemė / regionas (Lenkijoje vaivadija) |
@@ -407,6 +433,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | escala |
 | contour | curva de nivel |
 | orthophoto | ortofoto |
+| photo vegetation | vegetación a partir de la ortofoto |
+| photo model | modelo de fotos aéreas |
 | terrain model | modelo del terreno |
 | surface model | modelo de superficie |
 | state/region | estado federado / región |
@@ -437,6 +465,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | escala |
 | contour | curva de nível |
 | orthophoto | ortofoto |
+| photo vegetation | vegetação a partir da ortofoto |
+| photo model | modelo de fotografias aéreas |
 | terrain model | modelo de terreno |
 | surface model | modelo de superfície |
 | state / region | estado federado (Bundesland); região (outros países) |
@@ -469,6 +499,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | масштаб |
 | contour | горизонталь |
 | orthophoto | ортофотоплан |
+| photo vegetation | растительность по ортофотоплану |
+| photo model | модель аэрофотоснимков |
 | terrain model | модель рельефа |
 | surface model | модель поверхности |
 | state/region | федеральная земля / регион |
@@ -499,6 +531,8 @@ Die Kataloge dieser Sprachen sind maschinell entworfen und nicht von Muttersprac
 | scale | масштаб |
 | contour | горизонталь (contour interval: висота перерізу) |
 | orthophoto | ортофото |
+| photo vegetation | рослинність за ортофотопланом |
+| photo model | модель аерофотознімків |
 | terrain model | модель рельєфу |
 | surface model | модель поверхні |
 | state / region | федеральна земля (Poland: воєводство) / регіон |

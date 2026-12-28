@@ -266,6 +266,17 @@ saved as `green_thresholds_pct`, MCP `green_thresholds`) sets from which share o
 turn green; lower values give more green. Change it only when the person asks or reports too much or too little green:
 `derive`, then `export --force` (replaces the map; ask first), without a new download. All commands that download take `--cache-dir <folder>`.
 
+`--photo-vegetation off|candidates|training` (`init`, `derive`, `run`; MCP `photo_vegetation` of `create_project` and
+`start_pipeline`; saved in `freemapper.toml`, default `off`) has a model of the IGN estimate vegetation from the
+orthophoto, on sprint maps only: wood 405, open land 401, vineyard 414. Ask the person before you turn it on, and
+say what it costs: a model of 98 MB downloaded once into the cache, and more time and memory (a section of about
+840 × 680 m: 92 s for the run, about 1.4 GB peak; more for larger areas). `candidates` writes
+`templates/candidates-photo.omap`; `training` also puts the areas on the training map; nothing goes onto the base map.
+The areas are estimates to be checked: in the trial, vineyards and olive groves came out as open land, and private
+gardens were painted where OpenStreetMap has no residential land. After turning it on for an existing project call
+`run`; `derive` and `export` alone do not give the areas. A kept map does not list the layer and a
+kept training map does not get the areas (see the [manual](docs/manual/en.md#vegetation-from-the-orthophoto)).
+
 `adapters check <dir>` checks the folder of one adapter and asks no server: exit code 0 when it would load
 (warnings or not), 1 with findings, 2 when the check cannot run. `--json` prints `passed`, `adapter`, `findings`
 (each with `severity`, `code`, `file`, `line`, `key`, `message`), `live` and `live_warnings`. `--live --bbox
@@ -377,12 +388,12 @@ states such as `running` or `finished` are the same in both languages. This file
 | Tool | Parameters | What it does |
 |---|---|---|
 | `find_place` | `query` | Searches a school, park or other place by name (OpenStreetMap Nominatim). Use a result with `has_area`; its `osm_id` becomes the map area. |
-| `create_project` | `dir`; `osm_id` or `geojson`; optional `part`, `kind`, `sport`, `scale`, `accept_unusual_scale`, `title`, `content`, `content_set`, `contour_interval`, `steep_slope`, `face_slope`, `green_thresholds`, `map_language`, `open_sources_only` | Creates the project folder with `freemapper.toml`. `kind`: `schoolyard` (default), `sprint` or `forest`. `scale`: schoolyard 1000; sprint 500 to 8000 (default 4000); forest 5000 to 25000 (default 15000). Usual are sprint 3000, 4000, 5000 and forest 7500, 10000, 15000; any other scale in the range is refused with a notice unless `accept_unusual_scale` is true; the notice lists the usual scales, and files at such a scale may lie outside the IOF norm. freemapper enlarges the symbols itself (base scale / scale, 1.0 to 4.0). |
+| `create_project` | `dir`; `osm_id` or `geojson`; optional `part`, `kind`, `sport`, `scale`, `accept_unusual_scale`, `title`, `content`, `content_set`, `contour_interval`, `steep_slope`, `face_slope`, `green_thresholds`, `photo_vegetation`, `map_language`, `open_sources_only` | Creates the project folder with `freemapper.toml`. `kind`: `schoolyard` (default), `sprint` or `forest`. `scale`: schoolyard 1000; sprint 500 to 8000 (default 4000); forest 5000 to 25000 (default 15000). Usual are sprint 3000, 4000, 5000 and forest 7500, 10000, 15000; any other scale in the range is refused with a notice unless `accept_unusual_scale` is true; the notice lists the usual scales, and files at such a scale may lie outside the IOF norm. freemapper enlarges the symbols itself (base scale / scale, 1.0 to 4.0). |
 | `estimate_download` | `dir` | What `start_pipeline` will download, with sizes and what is already cached. |
-| `start_pipeline` | `dir`; optional `force`, `offline`, `ocad`, `pdf`, `pdf_candidates`, `training`, `training_views` (with `training`: the views of `--view`), `pdf_scale_bar`, `pdf_sources`, `permits`, `content`, `content_set`, `contour_interval` (metres, 0: automatic; saved in the project), `steep_slope`, `face_slope`, `green_thresholds`, `map_language` (`de` or `en`, saved in the project), `open_sources_only` | Fetches, derives and writes the project in the background. Returns a job id. With `permits: true` it writes the permit notes after the map; a failure there is a warning, not a failed job. |
+| `start_pipeline` | `dir`; optional `force`, `offline`, `ocad`, `pdf`, `pdf_candidates`, `training`, `training_views` (with `training`: the views of `--view`), `pdf_scale_bar`, `pdf_sources`, `permits`, `content`, `content_set`, `contour_interval` (metres, 0: automatic; saved in the project), `steep_slope`, `face_slope`, `green_thresholds`, `photo_vegetation` (ask the person first), `map_language` (`de` or `en`, saved in the project), `open_sources_only` | Fetches, derives and writes the project in the background. Returns a job id. With `permits: true` it writes the permit notes after the map; a failure there is a warning, not a failed job. |
 | `project_status` | `job_id` | `running`, `finished` or `failed`, with the last progress lines, the warnings, the written files (`files`: kind, path, bytes) and the result or the error. A finished `permits_for_area` job also carries `permits_md`, the text of `permits.md`. |
 | `permits_for_area` | `dir`; optional `offline` | Makes the permit notes of a project (`permits.md`, `permits.json`) in the background. Returns a job id; poll `project_status`. `offline: true` reads only the data an earlier run stored in the project. |
-| `list_layers` | `dir` | The layers of a project: the map, the eight candidate layers (`candidates-terrain`, `candidates-water`, `candidates-vegetation`, `candidates-laser-vegetation`, `candidates-paths`, `candidates-barriers`, `candidates-features`, `candidates-out-of-bounds`), `paper-frame` (only when paper frames were kept on the area page), the raster templates. |
+| `list_layers` | `dir` | The layers of a project: the map, the eight candidate layers (`candidates-terrain`, `candidates-water`, `candidates-vegetation`, `candidates-laser-vegetation`, `candidates-paths`, `candidates-barriers`, `candidates-features`, `candidates-out-of-bounds`), `photo` (only with `photo_vegetation` and areas found), `paper-frame` (only when paper frames were kept on the area page), the raster templates. |
 | `preview_layer` | `dir`, `layer` | A PNG preview (at most 800 px) of `map` (the map objects as the last run drew them, without the candidates), `orthophoto`, `hillshade`, `slope`, `relief`, `ndsm`, or `k5` in Berlin. |
 | `open_area_selector` | `dir`; optional `kind`, `sport`, `scale`, `title`, `open_browser`, `offline`, and the same output switches as `start_pipeline`, `permits` (ticks the box "Permit notes") and `training` (ticks the box "Training map") among them | Opens a page in the browser on this computer where the user draws or picks the area and saves it. Returns the address. |
 | `check_update` | none | Whether a newer freemapper release exists: version, release date, release notes link and download size, or that this one is up to date. Installs nothing. |
@@ -456,6 +467,8 @@ Rules:
   of 0.23.0 or older that a run keeps still names `candidates.omap`; the run fills it with every candidate and
   prints `The map still names templates/candidates.omap; …`. Pass that on. `--force` replaces the map and deletes
   the old file.
+- `templates/candidates-photo.omap`, only with `--photo-vegetation candidates` or `training` and when the model found
+  areas: the vegetation estimated from the orthophoto.
 - `templates/paper-frame.omap`, only when the person kept paper frames on the area page (`select`; there is no
   CLI switch or MCP tool for them): one closed line per frame, the whole sheet (A6 to A2, landscape or portrait)
   at the map's scale, tagged `freemapper:source=paper-frame`, `freemapper:paper` and `freemapper:orientation`.

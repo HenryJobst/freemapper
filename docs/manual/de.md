@@ -422,7 +422,7 @@ Unter den Einstellungen steht der Block „Karte erzeugen“. Er braucht kein Te
 
 ![Die Optionen unter den Einstellungen](images/run-options.webp)
 
-*Die Optionen mit den Voreinstellungen des Beispiels (PDF, nur Zwischenspeicher, Quellenangabe „nur freemapper“).*
+*Die Optionen mit den Voreinstellungen des Beispiels (PDF, nur Zwischenspeicher, Quellenangabe „nur freemapper“), hier für eine Sprintkarte mit der Auswahl [Bewuchs aus dem Luftbild](#bewuchs-aus-dem-luftbild).*
 
 1. **Gebiet wählen** wie oben. Der Knopf „Karte erzeugen“ bleibt aus, solange kein Gebiet gewählt ist, die
    Vorschau noch rechnet, das Gebiet zu groß ist oder außerhalb der unterstützten Bundesländer liegt oder
@@ -658,6 +658,7 @@ können Sie sich eine Art nach der anderen ansehen:
 | Gewässer | `templates/candidates-water.omap` | Bäche, Gräben, Quellen, Brunnen, Teiche | [![water](images/layer-water-thumb.webp)](images/layer-water.webp) |
 | Vegetation | `templates/candidates-vegetation.omap` | offenes Gelände (auch die Grünstreifen der Straßenbefahrung), Vegetationsflächen, Bäume, Hecken | [![vegetation](images/layer-vegetation-thumb.webp)](images/layer-vegetation.webp) |
 | Laser-Vegetation | `templates/candidates-laser-vegetation.omap` | die Vegetationsklassen aus den Laserpunktwolken | |
+| Luftbild-Bewuchs | `templates/candidates-photo.omap` | die geschätzten Flächen aus dem Luftbild, nur mit [dieser Einstellung](#bewuchs-aus-dem-luftbild) | |
 | Wege | `templates/candidates-paths.omap` | Wege, Straßen, befestigte Flächen, Treppen, Durchgänge, Brücken | [![paths](images/layer-paths-thumb.webp)](images/layer-paths.webp) |
 | Barrieren | `templates/candidates-barriers.omap` | Mauern, Zäune | [![barriers](images/layer-barriers-thumb.webp)](images/layer-barriers.webp) |
 | Objekte | `templates/candidates-features.omap` | Türme, Denkmäler, Bänke und andere Stadtmöbel, Gebäude, Überdachungen | [![features](images/layer-features-thumb.webp)](images/layer-features.webp) |
@@ -1117,6 +1118,74 @@ Gebiet (Bundesland oder Land, Koordinaten), Datum der Befliegung, soweit bekannt
 Gelände tatsächlich steht (Waldart, Dickicht, Unterwuchs, Jahreszeit der Begehung) und ein Bildschirmfoto von Karte
 und Orthofoto an derselben Stelle.
 
+### Bewuchs aus dem Luftbild
+
+Wo weder Kataster noch OpenStreetMap noch Höhendaten den Bewuchs zeigen, kann freemapper ihn aus dem Luftbild
+schätzen lassen. Ein Modell des französischen Vermessungsamts IGN bewertet jedes Pixel des Luftbilds; daraus werden
+Flächen:
+
+| Das Modell sieht | Symbol |
+|---|---|
+| Nadelwald, Laubwald, Gebüsch | 405 |
+| Wiese, Acker, gepflügtes Land | 401 |
+| Weinberg | 414 |
+
+Die Einstellung gilt je Projekt, nur für Sprintkarten, und ist zunächst aus:
+
+```sh
+freemapper run <Ordner> --photo-vegetation candidates
+```
+
+| Wert | Wirkung |
+|---|---|
+| `off` (Standard) | Kein Modell, kein zusätzlicher Download. |
+| `candidates` | Die Flächen liegen in einem eigenen Kandidaten-Layer, `templates/candidates-photo.omap`, mit `--ocad` auch in `ocad/<Name>-candidates-photo.ocd`. Der Prüfausdruck zeigt sie mit. |
+| `training` | Wie `candidates`, und die Flächen kommen zusätzlich in die Trainingskarte. |
+
+Auf die Grundkarte kommen sie nie. Der Schalter gilt bei `init`, `derive` und `run` und wird als `photo_vegetation`
+in der `freemapper.toml` gespeichert. Über MCP heißt der Parameter ebenso. Auf der Gebietsseite und im
+Programmfenster finden Sie ihn unter „Karte“ als „Bewuchs aus dem Luftbild“; bei Schulhof- und Waldkarten ist er
+gesperrt.
+
+**Bestehendes Projekt.** Nach dem Einschalten braucht es `run` (oder `fetch`, bevor Sie weiterrechnen):
+freemapper muss das Modell laden und aus OpenStreetMap die Wohngebiete holen. Nur `derive` und `export` genügen
+nicht, der Lauf sagt das in einer Warnung. Eine vorhandene Karte bleibt wie immer erhalten. Sie nennt den neuen
+Layer nicht; öffnen Sie ihn in OOM über *Vorlagen > Vorlage öffnen…* oder schreiben Sie die Karte mit `--force` neu.
+Auch eine vorhandene Trainingskarte bleibt: Für `training` löschen Sie `<Name>-training.omap` (mit `--ocad` auch
+`ocad/<Name>-training.ocd`) und rufen `run --training` ohne `--force` auf. Schalten Sie die Einstellung aus,
+entfernt der nächste Export den Layer.
+Eine vorhandene Karte, die ihn schon nennt, führt ihn weiter in der Liste der Vorlagen, obwohl die Datei fehlt.
+
+**Nur Lücken.** Das Modell füllt nur, was sonst belaufbare Fläche wäre:
+
+- Wo die Karte oder ein anderer Kandidaten-Layer schon eine Fläche hat (Gebäude, Kataster, OpenStreetMap,
+  Punktwolken), bleibt diese.
+- In Wohngebieten aus OpenStreetMap (`landuse=residential`) entsteht nichts, damit keine Privatgärten gefärbt
+  werden.
+- Wo das nDOM Bäume zeigt, entsteht kein offenes Land.
+- Flächen unter 100 m² fallen weg. Ein Pixel zählt erst ab einer Sicherheit von 0,6.
+
+Findet das Modell nichts, entsteht kein Layer. Die Objekte tragen `freemapper:source=photo-model`.
+
+**Was Sie dafür brauchen.** Ein Luftbild des Gebiets: Ohne Luftbild (etwa in Norwegen, Großbritannien und
+Nordirland) sagt das eine Warnung, und die Karte entsteht ohne die Flächen. Beim ersten Mal lädt freemapper das
+Modell, 98 MB, in den gemeinsamen Zwischenspeicher. Gerechnet wird auf Ihrem Rechner; das Luftbild wird dafür
+nirgendwohin geschickt. Ein Probelauf für Brisighella (Italien, Ausschnitt von etwa 840 × 680 m) dauerte 92
+Sekunden und brauchte in der Spitze etwa 1,4 GB Arbeitsspeicher. Größere Gebiete brauchen mehr.
+
+**Ergebnis eines Probelaufs.** In Brisighella (Frühjahrsbild) entstanden 61 Waldflächen und 71 Flächen offenes Land. Bewaldete
+Hänge und Felder passten gut. Die Grenzen:
+
+- Weinberge und Olivenhaine kamen als offenes Land heraus. Keine Fläche wurde 414.
+- Wo OpenStreetMap kein Wohngebiet eingetragen hat, wurden Privatgärten als offenes Land gefärbt.
+- Höhen sieht das Modell nicht. Gebüsch und Dickicht kommen wie Wald als 405, ohne Angabe zur Belaufbarkeit.
+- Kahle Bäume auf Luftbildern ohne Laub werden unterschätzt.
+- Das Modell wurde mit französischen Luftbildern trainiert. Luftbilder gröber als 0,2 m werden hochgerechnet; was
+  das ausmacht, ist nicht gemessen.
+
+Die Flächen sind Schätzungen. Prüfen Sie jede am Luftbild und im Gelände, und entfernen Sie privates Gelände, bevor
+Sie eine Karte weitergeben oder darauf laufen lassen.
+
 ### Was direkt auf die Karte kommt
 
 Nicht alles, was freemapper findet, ist gleich verlässlich. Was amtlich vermessen ist (ALKIS, die Berliner
@@ -1470,7 +1539,8 @@ Mit `--ocad` (oder „mit OCAD-Datei“) entsteht der Ordner `ocad/`:
 - `<name>.ocd`: die Karte im OCAD-12-Format, mit Georeferenz, Gebäuden und den Vorlagen als
   Hintergrundkarten;
 - `<name>-candidates-<layer>.ocd`: die Kandidaten, eine Karte je Layer (`terrain`, `water`, `vegetation`, `laser-vegetation`,
-  `paths`, `barriers`, `features`, `out-of-bounds`), als ausgeblendete Hintergrundkarten eingetragen;
+  `paths`, `barriers`, `features`, `out-of-bounds`, mit [Bewuchs aus dem Luftbild](#bewuchs-aus-dem-luftbild) auch
+  `photo`), als ausgeblendete Hintergrundkarten eingetragen;
 - die Vorlagenbilder mit Weltdateien.
 
 Die Grundkarte `<name>.ocd` enthält alle Symbole des Standards ihres Kartentyps, Sie können also direkt in OCAD
@@ -3135,6 +3205,10 @@ Sprachen so: Das sind Einzelheiten zu Servern und Dateiformaten. Die wichtigsten
 | `--part wählt einen Teil eines OSM-Gebiets und braucht --osm` (englisch: `--part picks a part of an OSM area and needs --osm`) | `--part` gilt nur zusammen mit `--osm`. | Die OSM-Kennung suchen und `--osm <id> --part <n>` angeben. |
 | `MultiPolygon mit … Teilen` (englisch: `MultiPolygon with … parts`) | Das gewählte Gelände besteht aus mehreren Teilen. | Im Browser ein zusammenhängendes Gebiet zeichnen. |
 | `Warnung: Im Kartengebiet wurden keine ALKIS-Gebäude gefunden` (englisch: `warning: no ALKIS buildings found in the map area`) | Im Gebiet gibt es keine Gebäude, z. B. im Wald. | Nichts, wenn das stimmt. Sonst später erneut laden. |
+| `Warnung: Das Luftbild-Modell ist nicht verfügbar (…)` (englisch: `warning: the aerial photo model is unavailable (…)`) oder `Warnung: Das Luftbild-Modell ist nicht im Cache (… fehlt)` | Das Modell ließ sich nicht laden, ist beschädigt oder fehlt im Zwischenspeicher. Die Karte entsteht ohne den [Bewuchs aus dem Luftbild](#bewuchs-aus-dem-luftbild). | Mit Netzverbindung noch einmal `run` oder `fetch`. |
+| `Warnung: Für diesen Kartenausschnitt gibt es kein Orthofoto; die Karte hat keinen Bewuchs aus dem Orthophoto` (englisch: `warning: there is no orthophoto for this map area; the map has no vegetation from the orthophoto`) | Für das Gebiet gibt es kein Luftbild. | Nichts. |
+| `Warnung: die gespeicherten OSM-Daten enthalten die Wohngebiete nicht` (englisch: `warning: the stored OSM data lack the residential land`) | Die Einstellung wurde nach dem letzten Laden eingeschaltet. | `run` oder `fetch` erneut ausführen. |
+| `Warnung: die vorhandene Karte nennt templates/candidates-photo.omap nicht` (englisch: `warning: the existing map does not list templates/candidates-photo.omap`) | Die Karte wurde behalten; der Layer liegt daneben. | In OOM über *Vorlagen > Vorlage öffnen…* laden oder die Karte mit `--force` neu schreiben. |
 | `Warnung: Die Karte ist geschrieben, ihre Vorschau fehlt aber: …` (englisch: `warning: the map is written, but its preview is missing: …`) | Die Karte wurde geschrieben, `<name>-preview.webp` aber nicht, etwa weil die Platte voll ist oder ein Ordner dieses Namens im Weg steht. OCAD-Dateien und PDFs entstehen trotzdem. | Platz schaffen oder das Hindernis entfernen, dann noch einmal mit „Vorhandene Karte ersetzen“ (`--force`) laufen lassen. |
 | `Das Kartengebiet reicht über die Grenze des Bundeslands hinaus` (englisch: `the map area reaches beyond the state border`) | Ein Teil des Gebiets liegt im Nachbarbundesland. Luftbild und Höhenmodelle kommen aus dem Bundesland der Gebietsmitte, ALKIS und OSM aus beiden Bundesländern. | Die Vorlagen bleiben leer, wo Luftbild und Höhenmodelle dieses Bundeslandes enden. Den Teil von Hand zeichnen. |
 | `Warnung: Ein Teil des Kartengebiets liegt außerhalb der unterstützten Bundesländer` (englisch: `warning: part of the map area lies outside the supported states`) | Ein Teil des Gebiets liegt außerhalb aller unterstützten Bundesländer: im Ausland, auf dem Meer oder in einem Bundesland, das freemapper noch nicht unterstützt. Das ist nur noch Thüringen, dessen Kataster und Luftbild bereit sind, dem aber die Höhendaten fehlen (eine Karte dort entsteht ohne Gelände und sagt das). Zum Meer gehören die Ostsee vor Schleswig-Holstein und Mecklenburg-Vorpommern und das schleswig-holsteinische Wattenmeer, etwa zwischen Föhr und Dagebüll. Die Landesgrenzen dieser beiden Bundesländer lassen dieses Wasser aus. Dort gibt es keine Landesdaten, das Luftbild kann weiß sein, und ALKIS liefert weder Gebäude noch Nutzung. freemapper meldet das beim Laden, nicht schon bei der Größenschätzung. Ein Streifen bis 50 m hinter der Grenze löst die Warnung nicht aus. | Den Teil von Hand zeichnen oder das Gebiet verschieben. |
@@ -3299,6 +3373,7 @@ in die Randangaben, in die Kartennotizen und in `ATTRIBUTION.txt`, z. B.:
 - `Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (Daten verändert), Lizenz: CC BY 4.0` und derselbe Lizenzlink wie bei Niedersachsen (Bayern; die Vermessungsverwaltung nennt kein Jahr)
 - `Geobasisdaten: © GDI-Th, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), verändert` (Thüringen)
 - Die Quellenangaben der anderen Länder stehen in ihren Abschnitten in Kapitel 13.
+- `Vegetation estimated from the orthophoto with a model of IGN (FLAIR, Etalab 2.0)` (mit [Bewuchs aus dem Luftbild](#bewuchs-aus-dem-luftbild), in `ATTRIBUTION.txt`; das Modell steht unter der Licence Ouverte 2.0)
 - `Erstellt mit freemapper – https://github.com/HenryJobst/freemapper`
 
 Lassen Sie diese Zeilen auf gedruckten und veröffentlichten Karten stehen.

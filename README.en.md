@@ -308,6 +308,7 @@ Or choose the area on the map, [in the browser](#choosing-the-area-in-the-browse
   candidates; in Brandenburg, Berlin, North Rhine-Westphalia,
   Rhineland-Palatinate, Saarland, Bavaria, Sweden, Switzerland, France, the Netherlands and Finland also the vegetation
   from laser point clouds (in Flanders only on request).
+  On request a model estimates the vegetation from the orthophoto on sprint maps (`--photo-vegetation`, [manual](docs/manual/en.md#vegetation-from-the-orthophoto)); the areas are candidates to check.
 - `freemapper export <dir>` – writes the OOM map with the buildings as finished map objects (symbol 521,
   with provenance: ALKIS object id and data currency). Buildings up to the buffer around the map area
   are included; underground parts, structures such as chimneys and very small buildings are left out,
@@ -519,7 +520,7 @@ freemapper is free and stays free. It is developed with AI models. I pay for ong
 
 ## Licence and attribution
 
-AGPL-3.0-or-later, see [LICENSE](LICENSE). The OpenOrienteering Mapper symbol sets keep their own licence, GPL-3.0 (see `assets/symbol-sets/README.md`). Generated maps carry the required attribution of the data
+AGPL-3.0-or-later, see [LICENSE](LICENSE). The OpenOrienteering Mapper symbol sets keep their own licence, GPL-3.0 (see `assets/symbol-sets/README.md`). freemapper downloads the model for the vegetation from the orthophoto (FLAIR of the IGN, Licence Ouverte / Etalab 2.0) only on request. The Rust dependencies, among them `tract` for the model, are listed with their licences in [docs/sbom.cdx.json](docs/sbom.cdx.json). Generated maps carry the required attribution of the data
 sources, e.g. `© GeoBasis-DE/LGB <year>, dl-de/by-2-0, Daten geändert` and
 `© OpenStreetMap contributors, ODbL`. In Berlin the LGB line reads, as LGB requires,
 `© GeoBasis-DE/LGB <year>, dl-de/by-2-0; © Geoportal Berlin, dl-de/zero-2-0, Daten geändert`; when
