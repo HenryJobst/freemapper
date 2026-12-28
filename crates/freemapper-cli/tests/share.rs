@@ -366,10 +366,13 @@ fn a_return_waits_for_a_run_and_survives_the_end_of_the_share() {
         let (status, answer) = share.post(&format!("{base}return"), &sent);
         assert_eq!(status, 202, "{answer}");
         assert_eq!(answer["state"], "waiting");
+        assert_ne!(answer["lines"][0], serde_json::Value::Null, "{answer}");
         answer["return"].as_str().expect("name").to_owned()
     };
     let first = send("a.gpx");
-    send("b.gpx");
+    // It stands behind the first one, and the share knows it all the same.
+    let second = send("b.gpx");
+    assert_eq!(share.get(&format!("{base}return/{second}")).0, 202);
     assert!(!project.dir.join("a.gpx").exists());
     std::fs::remove_file(&lock).expect("the lock goes");
     let deadline = Instant::now() + Duration::from_secs(20);

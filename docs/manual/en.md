@@ -2924,6 +2924,7 @@ What happens to a file that comes back:
 | no such file yet, a GPS track for example | stored |
 | templates and candidates freemapper writes itself | stay; the tablet's lies beside them |
 | file came through the browser | never replaces one, but lies beside it |
+| map is incomplete, for example because the tablet ran out of space while saving | never replaces one, but lies beside it; the message says so |
 
 freemapper also keeps everything that comes back unchanged in `returns/` in the project folder, and deletes nothing there.
 While a `run` is working, a return waits until it is done.

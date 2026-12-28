@@ -3053,6 +3053,7 @@ Was mit einer zurückgeschickten Datei geschieht:
 | Datei war noch nicht da, zum Beispiel ein GPS-Track | wird gespeichert |
 | Vorlagen und Kandidaten, die freemapper selbst schreibt | bleiben; die vom Tablet liegt daneben |
 | Datei kam über den Browser | ersetzt nie eine vorhandene, sondern liegt daneben |
+| Karte ist unvollständig, zum Beispiel weil der Speicher des Tablets beim Sichern voll war | ersetzt nie eine vorhandene, sondern liegt daneben; die Meldung sagt es |
 
 Alles, was zurückkommt, bewahrt freemapper zusätzlich unverändert in `returns/` im Projektordner auf und löscht dort nichts.
 Rechnet gerade ein `run`, wartet die Rückgabe, bis er fertig ist.

@@ -22,10 +22,11 @@ use rust_embed::RustEmbed;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::files::{has_extension, project_id, shared_files, shared_paths};
+use super::files::{has_extension, is_missing, project_id, shared_files, shared_paths};
 use super::returns::{self, Action, FileOutcome, Kept, PROTOCOL, ReturnError};
 use crate::errors::Localize as _;
 use crate::select::page_lang;
+use crate::select_run::strip_verbatim;
 use crate::text::{Lang, TEXTS, lang, share_texts, v};
 
 #[derive(RustEmbed)]
@@ -147,13 +148,19 @@ impl ShareState {
     /// Applies every kept return that is not applied yet, and says on the terminal what happened.
     fn apply_pending(&self) {
         let _one_at_a_time = self.applying.lock().unwrap_or_else(PoisonError::into_inner);
+        // Once another run holds the project, the later returns wait for the same reason.
+        let mut busy: Option<Arc<ReturnError>> = None;
         for kept in returns::pending(&self.dir) {
-            let result = returns::apply(&self.dir, &kept).map_err(Arc::new);
-            let busy = matches!(&result, Err(e) if matches!(**e, ReturnError::Busy(_)));
-            self.record(&kept, result);
-            if busy {
-                break;
+            let result = match &busy {
+                Some(reason) => Err(Arc::clone(reason)),
+                None => returns::apply(&self.dir, &kept).map_err(Arc::new),
+            };
+            if let Err(reason) = &result
+                && matches!(**reason, ReturnError::Busy(_))
+            {
+                busy = Some(Arc::clone(reason));
             }
+            self.record(&kept, result);
         }
     }
 
@@ -233,7 +240,7 @@ impl Returned {
 fn line(file: &FileOutcome, lang: &Lang) -> String {
     let id = match file.action {
         Action::Replaced => "cli-share-did-replace",
-        Action::Beside if file.unreadable => "cli-share-did-put-unreadable-beside",
+        Action::Beside | Action::Stored if file.unreadable => "cli-share-did-put-unreadable-beside",
         Action::Beside => "cli-share-did-put-beside",
         Action::Unchanged => "cli-share-did-nothing",
         Action::Stored => "cli-share-did-store",
@@ -271,7 +278,7 @@ fn desktop_routes(prefix: &str, state: &Arc<ShareState>, url: &str, address: Str
             })
             .collect();
         Json(json!({
-            "folder": state.dir.display().to_string(),
+            "folder": strip_verbatim(&state.dir.display().to_string()),
             "address": address,
             "code": state.code,
             "locked": progress.wrong_codes >= WRONG_CODES,
@@ -474,9 +481,15 @@ async fn project_zip(State(state): State<Arc<ShareState>>) -> Response {
 fn zip_project(dir: &Path, name: &str) -> anyhow::Result<(File, usize)> {
     let paths = shared_paths(dir)?;
     let mut zip = zip::ZipWriter::new(tempfile::tempfile_in(dir)?);
+    let mut sent = 0;
     for path in &paths {
         let full = dir.join(path);
-        let mut file = File::open(&full).with_context(|| full.display().to_string())?;
+        let mut file = match File::open(&full).with_context(|| full.display().to_string()) {
+            // Taken away after it was listed.
+            Err(e) if is_missing(&e) => continue,
+            file => file?,
+        };
+        sent += 1;
         // The images are packed already.
         let method = if has_extension(path, "omap") {
             zip::CompressionMethod::Deflated
@@ -491,7 +504,7 @@ fn zip_project(dir: &Path, name: &str) -> anyhow::Result<(File, usize)> {
     }
     let mut file = zip.finish()?;
     file.rewind()?;
-    Ok((file, paths.len()))
+    Ok((file, sent))
 }
 
 async fn take_return(
@@ -499,7 +512,9 @@ async fn take_return(
     headers: HeaderMap,
     body: Body,
 ) -> Response {
-    take(state, &page_lang(&headers), body, returns::keep).await
+    let id = state.id.clone();
+    let keep = move |dir: &Path, zip| returns::keep(dir, &id, zip);
+    take(state, &page_lang(&headers), body, keep).await
 }
 
 #[derive(Deserialize)]
@@ -513,7 +528,8 @@ async fn take_upload(
     Query(query): Query<UploadQuery>,
     body: Body,
 ) -> Response {
-    let keep = move |dir: &Path, content| returns::keep_file(dir, &query.name, content);
+    let id = state.id.clone();
+    let keep = move |dir: &Path, content| returns::keep_file(dir, &id, &query.name, content);
     take(state, &page_lang(&headers), body, keep).await
 }
 
@@ -546,7 +562,7 @@ async fn take(
     }
 }
 
-/// The answer for a return that stands behind another one that waits.
+/// The answer for a kept return that could not be read again.
 fn still_waiting(kept: &Kept) -> Response {
     let answer = json!({
         "protocol": PROTOCOL,

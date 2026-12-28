@@ -5,13 +5,13 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
-use std::io::{Read, Write as _};
+use std::io::{Read, Seek as _, SeekFrom, Write as _};
 use std::path::{Path, PathBuf};
 
 use freemapper_omap::{MapDocument, MapObject};
 use serde::{Deserialize, Serialize};
 
-use super::files::{has_extension, project_id, sha256_of};
+use super::files::{has_extension, sha256_of};
 use crate::errors::Localize;
 use crate::lock::{self, LockError, Who};
 use crate::text::{FluentValue, Lang, TEXTS, v};
@@ -27,6 +27,8 @@ const RETURNS_DIR: &str = "returns";
 const HEADER_FILE: &str = "return.json";
 /// Written when a return is applied; a kept return without it is pending.
 const APPLIED_FILE: &str = "applied.json";
+/// What happened to the first files of a return whose others could not be applied yet.
+const BEGUN_FILE: &str = "begun.json";
 
 /// World files besides, these are the files a tablet may send back.
 const ACCEPTED: [&str; 8] = ["omap", "xmap", "ocd", "gpx", "png", "jpg", "pgw", "jgw"];
@@ -159,19 +161,18 @@ fn damaged(error: impl std::fmt::Display) -> ReturnError {
     ReturnError::Damaged(error.to_string())
 }
 
-/// Checks the ZIP file `zip` and unpacks it into a new folder of `returns/` in the project `dir`.
-/// The folder gets its name only when everything is on the disk; a refused return leaves nothing.
-pub fn keep(dir: &Path, zip: File) -> Result<Kept, ReturnError> {
-    keep_at_most(dir, zip, MAX_BYTES)
+/// Checks the ZIP file `zip` and unpacks it into a new folder of `returns/` in the project `dir`
+/// with the random id `id`. The folder gets its name only when everything is on the disk; a refused return leaves nothing.
+pub fn keep(dir: &Path, id: &str, zip: File) -> Result<Kept, ReturnError> {
+    keep_at_most(dir, id, zip, MAX_BYTES)
 }
 
-fn keep_at_most(dir: &Path, zip: File, max_bytes: u64) -> Result<Kept, ReturnError> {
+fn keep_at_most(dir: &Path, id: &str, zip: File, max_bytes: u64) -> Result<Kept, ReturnError> {
     let mut zip = zip::ZipArchive::new(zip).map_err(damaged)?;
     let header = read_header(&mut zip)?;
     if header.protocol != PROTOCOL {
         return Err(ReturnError::OtherProtocol(header.protocol));
     }
-    let id = project_id(dir).map_err(|e| ReturnError::Failed(format!("{e:#}")))?;
     if header.project_id != id {
         return Err(ReturnError::OtherProject);
     }
@@ -206,13 +207,13 @@ fn keep_at_most(dir: &Path, zip: File, max_bytes: u64) -> Result<Kept, ReturnErr
 }
 
 /// Keeps one file `name` that came without the app, so without a base: it never replaces another.
-pub fn keep_file(dir: &Path, name: &str, mut content: File) -> Result<Kept, ReturnError> {
+pub fn keep_file(dir: &Path, id: &str, name: &str, mut content: File) -> Result<Kept, ReturnError> {
     if !is_accepted(name) {
         return Err(ReturnError::NotAccepted(name.to_owned()));
     }
     let header = ReturnHeader {
         protocol: PROTOCOL,
-        project_id: project_id(dir).map_err(|e| ReturnError::Failed(format!("{e:#}")))?,
+        project_id: id.to_owned(),
         bases: BTreeMap::new(),
     };
     let mut unfinished = Unfinished::new(dir, MAX_BYTES)?;
@@ -263,6 +264,9 @@ impl<'a> Unfinished<'a> {
         std::fs::rename(self.folder.path(), &folder).map_err(|e| failed(&folder, e))?;
         // The folder has another name now, so there is nothing left to remove.
         let _ = self.folder.keep();
+        for folder in [&*folder.join("templates"), &folder, &self.returns, self.dir] {
+            sync_folder(folder);
+        }
         self.files.sort();
         Ok(Kept {
             folder,
@@ -270,6 +274,17 @@ impl<'a> Unfinished<'a> {
             files: self.files,
         })
     }
+}
+
+/// Brings the names in `folder` to the disk, so that a power cut does not take a kept return away.
+/// Not every file system can do that, and Windows has no such call, so a failure does not count.
+fn sync_folder(folder: &Path) {
+    #[cfg(unix)]
+    if let Ok(folder) = File::open(folder) {
+        let _ = folder.sync_all();
+    }
+    #[cfg(not(unix))]
+    let _ = folder;
 }
 
 fn read_header(zip: &mut zip::ZipArchive<File>) -> Result<ReturnHeader, ReturnError> {
@@ -378,15 +393,68 @@ pub fn apply(dir: &Path, kept: &Kept) -> Result<Vec<FileOutcome>, ReturnError> {
         LockError::Stuck | LockError::Io(_) => ReturnError::Failed(e.to_string()),
     })?;
     let time = now();
-    let outcomes = kept
-        .files
-        .iter()
-        .map(|path| apply_file(dir, kept, path, &time))
-        .collect::<Result<Vec<_>, _>>()?;
-    let text = serde_json::to_vec_pretty(&outcomes).map_err(damaged)?;
-    let applied = kept.folder.join(APPLIED_FILE);
-    freemapper_fs::write_inside(dir, &applied, &text).map_err(refused)?;
+    let begun = kept.folder.join(BEGUN_FILE);
+    let mut outcomes: Vec<FileOutcome> = std::fs::read(&begun)
+        .ok()
+        .and_then(|text| serde_json::from_slice(&text).ok())
+        .unwrap_or_default();
+    let write = |path: &Path, outcomes: &[FileOutcome]| {
+        let text = serde_json::to_vec_pretty(outcomes).map_err(damaged)?;
+        freemapper_fs::write_inside(dir, path, &text).map_err(refused)
+    };
+    let mut failure = None;
+    for path in &kept.files {
+        if outcomes.iter().any(|done| done.path == *path) {
+            continue;
+        }
+        match apply_file(dir, kept, path, &time) {
+            Ok(outcome) => {
+                outcomes.push(outcome);
+                // The next try would find the file in its place and could no longer say that it
+                // replaced a map. Without this note that is all that is lost.
+                if kept.files.len() > 1 {
+                    let _ = write(&begun, &outcomes);
+                }
+            }
+            Err(error) => failure = failure.or(Some(error)),
+        }
+    }
+    if let Some(error) = failure {
+        return Err(error);
+    }
+    outcomes.sort_by(|a, b| a.path.cmp(&b.path));
+    write(&kept.folder.join(APPLIED_FILE), &outcomes)?;
+    let _ = std::fs::remove_file(&begun);
     Ok(outcomes)
+}
+
+/// Reads the returned map `path`. The reader takes the end of the file for the end of the map, so a
+/// map that OOM could not write to its end would pass as one with fewer objects.
+fn read_whole_map(path: &Path) -> Option<MapDocument> {
+    let mut file = File::open(path).ok()?;
+    let length = file.metadata().ok()?.len();
+    file.seek(SeekFrom::Start(length.saturating_sub(64))).ok()?;
+    let mut end = Vec::new();
+    file.read_to_end(&mut end).ok()?;
+    if !end.trim_ascii_end().ends_with(b"</map>") {
+        return None;
+    }
+    freemapper_omap::read::read_map_file(path).ok()
+}
+
+/// Backs up `target` and says whether it still has the SHA-256 `hash` it had when it was compared:
+/// OOM may have saved it meanwhile, and then nothing may replace it.
+fn back_up_if_unchanged(dir: &Path, target: &Path, hash: &str) -> Result<bool, ReturnError> {
+    freemapper::project::back_up_file(dir, target)
+        .map_err(|e| ReturnError::Failed(e.to_string()))?;
+    let mut backup = target.as_os_str().to_owned();
+    backup.push(".bak");
+    for path in [Path::new(&backup), target] {
+        if sha256_of(path).map_err(|e| failed(path, e))? != hash {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 fn apply_file(dir: &Path, kept: &Kept, path: &str, time: &str) -> Result<FileOutcome, ReturnError> {
@@ -402,8 +470,8 @@ fn apply_file(dir: &Path, kept: &Kept, path: &str, time: &str) -> Result<FileOut
         Ok(_) => Current::Other,
     };
     let is_map = has_extension(path, "omap") || has_extension(path, "xmap");
-    let returned = is_map.then(|| freemapper_omap::read::read_map_file(&from));
-    let unreadable = matches!(returned, Some(Err(_)));
+    let returned = is_map.then(|| read_whole_map(&from)).flatten();
+    let unreadable = is_map && returned.is_none();
     let mut outcome = FileOutcome {
         path: path.to_owned(),
         action: Action::Unchanged,
@@ -416,7 +484,7 @@ fn apply_file(dir: &Path, kept: &Kept, path: &str, time: &str) -> Result<FileOut
     if matches!(&current, Current::File(hash) if *hash == sent) {
         return Ok(outcome);
     }
-    if let Some(Ok(returned)) = &returned
+    if let Some(returned) = &returned
         && matches!(current, Current::File(_))
         && let Ok(before) = freemapper_omap::read::read_map_file(&target)
     {
@@ -431,14 +499,18 @@ fn apply_file(dir: &Path, kept: &Kept, path: &str, time: &str) -> Result<FileOut
         base.is_some_and(|base| base.eq_ignore_ascii_case(hash))
     };
     let copy = |to: &Path| freemapper_fs::copy_inside(dir, &from, to).map_err(refused);
+    let replaces = match &current {
+        Current::File(hash) if !own && !unreadable && is_base(hash) => {
+            back_up_if_unchanged(dir, &target, hash)?
+        }
+        _ => false,
+    };
     match current {
         Current::Missing if !own => {
             copy(&target)?;
             outcome.action = Action::Stored;
         }
-        Current::File(hash) if !own && !unreadable && is_base(&hash) => {
-            freemapper::project::back_up_file(dir, &target)
-                .map_err(|e| ReturnError::Failed(e.to_string()))?;
+        Current::File(_) if replaces => {
             copy(&target)?;
             outcome.action = Action::Replaced;
         }
@@ -531,6 +603,7 @@ fn free_name(folder: &Path, start: &str, end: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::files::project_id;
     use super::*;
     use zip::write::SimpleFileOptions;
 
@@ -576,6 +649,10 @@ mod tests {
             self.dir.path()
         }
 
+        fn id(&self) -> String {
+            project_id(self.dir()).expect("id")
+        }
+
         fn put(&self, path: &str, content: &str) {
             let path = self.dir().join(path);
             std::fs::create_dir_all(path.parent().expect("a folder")).expect("folder");
@@ -603,13 +680,13 @@ mod tests {
             let files = super::super::files::shared_files(self.dir()).expect("files");
             ReturnHeader {
                 protocol: PROTOCOL,
-                project_id: project_id(self.dir()).expect("id"),
+                project_id: self.id(),
                 bases: files.into_iter().map(|f| (f.path, f.sha256)).collect(),
             }
         }
 
         fn send(&self, header: &ReturnHeader, files: &[(&str, &str)]) -> Vec<FileOutcome> {
-            let kept = keep(self.dir(), zip_of(header, files)).expect("kept");
+            let kept = keep(self.dir(), &self.id(), zip_of(header, files)).expect("kept");
             apply(self.dir(), &kept).expect("applied")
         }
 
@@ -635,7 +712,6 @@ mod tests {
     }
 
     fn file_of(bytes: &[u8]) -> File {
-        use std::io::Seek as _;
         let mut file = tempfile::tempfile().expect("file");
         file.write_all(bytes).expect("bytes");
         file.rewind().expect("start");
@@ -651,7 +727,7 @@ mod tests {
         let project = Project::new(&[("park.omap", "old")]);
         let header = project.header();
         let sent = [("Größe 2.gpx", "track"), ("templates/note.png", "image")];
-        let kept = keep(project.dir(), zip_of(&header, &sent)).expect("kept");
+        let kept = keep(project.dir(), &project.id(), zip_of(&header, &sent)).expect("kept");
         assert_eq!(kept.files, ["Größe 2.gpx", "templates/note.png"]);
         assert_eq!(kept.folder.parent(), Some(&*project.dir().join("returns")));
         for (path, content) in sent {
@@ -663,7 +739,7 @@ mod tests {
         }
         assert_eq!(pending(project.dir()), std::slice::from_ref(&kept));
 
-        let second = keep(project.dir(), zip_of(&header, &sent)).expect("kept");
+        let second = keep(project.dir(), &project.id(), zip_of(&header, &sent)).expect("kept");
         assert_ne!(second.folder, kept.folder);
         assert_eq!(pending(project.dir()).len(), 2);
 
@@ -675,12 +751,17 @@ mod tests {
     #[test]
     fn a_file_from_the_browser_never_replaces_one() {
         let project = Project::new(&[("park.omap", &map(&[1]))]);
-        let kept = keep_file(project.dir(), "park.omap", file_of(map(&[2]).as_bytes()));
+        let kept = keep_file(
+            project.dir(),
+            &project.id(),
+            "park.omap",
+            file_of(map(&[2]).as_bytes()),
+        );
         let outcomes = apply(project.dir(), &kept.expect("kept")).expect("applied");
         assert_eq!(outcomes[0].action, Action::Beside);
         assert_eq!(project.read("park.omap"), map(&[1]));
         assert!(matches!(
-            keep_file(project.dir(), "../park.omap", file_of(b"")),
+            keep_file(project.dir(), &project.id(), "../park.omap", file_of(b"")),
             Err(ReturnError::NotAccepted(_))
         ));
     }
@@ -689,7 +770,12 @@ mod tests {
     fn a_return_for_another_project_or_version_is_refused() {
         let project = Project::new(&[]);
         let refused = |header: &ReturnHeader| {
-            let error = keep(project.dir(), zip_of(header, &[("a.gpx", "a")])).expect_err("error");
+            let error = keep(
+                project.dir(),
+                &project.id(),
+                zip_of(header, &[("a.gpx", "a")]),
+            )
+            .expect_err("error");
             assert_eq!(project.names("returns"), Vec::<String>::new());
             error
         };
@@ -720,6 +806,7 @@ mod tests {
         ] {
             let error = keep(
                 project.dir(),
+                &project.id(),
                 zip_of(&header, &[("good.gpx", ""), (path, "")]),
             )
             .expect_err(path);
@@ -730,7 +817,7 @@ mod tests {
         }
         let twice = zip_of(&header, &[("a.gpx", "1"), ("A.gpx", "2")]);
         assert!(matches!(
-            keep(project.dir(), twice),
+            keep(project.dir(), &project.id(), twice),
             Err(ReturnError::NotAccepted(_))
         ));
         assert_eq!(project.names("returns"), Vec::<String>::new());
@@ -748,7 +835,7 @@ mod tests {
             .expect("link");
         let bytes = zip.finish().expect("zip").into_inner();
         assert!(matches!(
-            keep(project.dir(), file_of(&bytes)),
+            keep(project.dir(), &project.id(), file_of(&bytes)),
             Err(ReturnError::NotAccepted(name)) if name == "x.omap"
         ));
     }
@@ -759,7 +846,7 @@ mod tests {
         let project = Project::new(&[]);
         let header = project.header();
         let files = [("a.gpx", "12345"), ("b.gpx", "12345")];
-        let send = |max| keep_at_most(project.dir(), zip_of(&header, &files), max);
+        let send = |max| keep_at_most(project.dir(), &project.id(), zip_of(&header, &files), max);
         assert!(matches!(send(9), Err(ReturnError::TooLarge)));
         assert_eq!(project.names("returns"), Vec::<String>::new());
         assert!(send(10).is_ok());
@@ -783,7 +870,7 @@ mod tests {
             &[("a.gpx", "some track"), ("b.gpx", "b")],
         );
         let refused = |bytes: &[u8]| {
-            let error = keep(project.dir(), file_of(bytes)).expect_err("error");
+            let error = keep(project.dir(), &project.id(), file_of(bytes)).expect_err("error");
             assert!(matches!(error, ReturnError::Damaged(_)), "{error}");
             assert_eq!(project.names("returns"), Vec::<String>::new());
         };
@@ -889,11 +976,63 @@ mod tests {
     #[test]
     fn a_map_nobody_can_read_replaces_nothing() {
         let project = Project::new(&[("park.omap", &map(&[1]))]);
-        let outcome = project.send_one("park.omap", "<map", || {});
-        assert_eq!(outcome.action, Action::Beside);
-        assert!(outcome.unreadable);
-        assert_eq!((outcome.added, outcome.gone), (None, None));
-        assert_eq!(project.read("park.omap"), map(&[1]));
+        // The second one ends between two tags, as when the tablet was full while OOM saved.
+        let whole = map(&[1, 2]);
+        let cut = &whole[..whole.find("</object>").expect("an object") + "</object>".len()];
+        for content in ["<map", cut] {
+            let outcome = project.send_one("park.omap", content, || {});
+            assert_eq!(outcome.action, Action::Beside);
+            assert!(outcome.unreadable);
+            assert_eq!((outcome.added, outcome.gone), (None, None));
+            assert_eq!(project.read("park.omap"), map(&[1]));
+        }
+        let outcome = project.send_one("park.omap", &format!("{whole}\n"), || {});
+        assert_eq!(outcome.action, Action::Replaced);
+    }
+
+    #[test]
+    fn a_map_saved_during_the_comparison_is_not_replaced() {
+        let project = Project::new(&[("park.omap", "saved meanwhile")]);
+        let target = project.dir().join("park.omap");
+        let now = sha256_of(&target).expect("hash");
+        let unchanged = |hash| back_up_if_unchanged(project.dir(), &target, hash).expect("backup");
+        assert!(unchanged(&now));
+        assert!(!unchanged("the hash of the comparison"));
+    }
+
+    #[test]
+    fn what_was_done_before_a_failure_is_still_told_after_it() {
+        let project = Project::new(&[("park.omap", &map(&[1]))]);
+        let header = project.header();
+        // A file where the folder belongs: the second file cannot be stored.
+        project.put("templates", "in the way");
+        let sent = [
+            ("park.omap", &*map(&[2])),
+            ("templates/a.png", "a"),
+            ("z.gpx", "z"),
+        ];
+        let kept = keep(project.dir(), &project.id(), zip_of(&header, &sent)).expect("kept");
+        assert!(matches!(
+            apply(project.dir(), &kept),
+            Err(ReturnError::Failed(_))
+        ));
+        assert_eq!(project.read("park.omap"), map(&[2]));
+        assert_eq!(project.read("z.gpx"), "z", "the others do not wait for it");
+        std::fs::remove_file(project.dir().join("templates")).expect("removed");
+        let again = pending(project.dir());
+        assert_eq!(again, std::slice::from_ref(&kept));
+        let outcomes = apply(project.dir(), &again[0]).expect("applied");
+        let actions: Vec<_> = outcomes.iter().map(|o| (&*o.path, o.action)).collect();
+        assert_eq!(
+            actions,
+            [
+                ("park.omap", Action::Replaced),
+                ("templates/a.png", Action::Stored),
+                ("z.gpx", Action::Stored),
+            ]
+        );
+        assert!(pending(project.dir()).is_empty());
+        assert!(!kept.folder.join(BEGUN_FILE).exists());
     }
 
     #[test]
@@ -917,7 +1056,12 @@ mod tests {
     #[test]
     fn a_return_waits_while_a_run_holds_the_project() {
         let project = Project::new(&[]);
-        let kept = keep(project.dir(), zip_of(&project.header(), &[("a.gpx", "a")])).expect("kept");
+        let kept = keep(
+            project.dir(),
+            &project.id(),
+            zip_of(&project.header(), &[("a.gpx", "a")]),
+        )
+        .expect("kept");
         let lock = lock::acquire(project.dir(), Who::Mcp).expect("lock");
         assert!(matches!(
             apply(project.dir(), &kept),
@@ -954,7 +1098,11 @@ mod tests {
         let project = Project::new(&[]);
         std::os::unix::fs::symlink(elsewhere.path(), project.dir().join("returns")).expect("link");
         assert!(matches!(
-            keep(project.dir(), zip_of(&project.header(), &[("a.gpx", "a")])),
+            keep(
+                project.dir(),
+                &project.id(),
+                zip_of(&project.header(), &[("a.gpx", "a")])
+            ),
             Err(ReturnError::Failed(_))
         ));
         assert_eq!(

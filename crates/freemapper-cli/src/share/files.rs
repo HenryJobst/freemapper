@@ -39,19 +39,38 @@ pub fn shared_paths(dir: &Path) -> anyhow::Result<Vec<String>> {
 
 /// [`shared_paths`] with the size and the hash of each file.
 pub fn shared_files(dir: &Path) -> anyhow::Result<Vec<SharedFile>> {
-    let paths = shared_paths(dir)?;
-    paths.into_iter().map(|path| describe(dir, path)).collect()
+    let mut files = Vec::new();
+    for path in shared_paths(dir)? {
+        match describe(dir, path) {
+            // A map run or OOM took it away after it was listed.
+            Err(e) if is_missing(&e) => {}
+            file => files.push(file?),
+        }
+    }
+    Ok(files)
+}
+
+/// Whether `error` comes from a file that is not there.
+pub(super) fn is_missing(error: &anyhow::Error) -> bool {
+    error
+        .downcast_ref::<std::io::Error>()
+        .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound)
 }
 
 /// The random id of the project in `dir`, 32 hex digits. The first call writes it; a file that
-/// holds something else is replaced.
+/// holds something else is replaced. One that cannot be read is an error: with a new id every tablet
+/// that fetched the project before could no longer send back.
 pub fn project_id(dir: &Path) -> anyhow::Result<String> {
     let path = dir.join(ID_FILE);
-    if freemapper_fs::check_source(dir, &path).is_ok()
-        && let Ok(stored) = std::fs::read_to_string(&path)
-        && is_id(stored.trim())
-    {
-        return Ok(stored.trim().to_owned());
+    match std::fs::read(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(anyhow::Error::new(e).context(path.display().to_string())),
+        Ok(stored) => {
+            let stored = String::from_utf8_lossy(&stored);
+            if freemapper_fs::check_source(dir, &path).is_ok() && is_id(stored.trim()) {
+                return Ok(stored.trim().to_owned());
+            }
+        }
     }
     let mut bytes = [0; 16];
     getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("no random source: {e}"))?;
@@ -94,6 +113,8 @@ fn file_names(folder: &Path) -> anyhow::Result<Vec<String>> {
         if let Ok(name) = entry.file_name().into_string()
             && !name.starts_with('.')
             && !is_backup(&name)
+            // What a map run has not finished writing.
+            && !has_extension(&name, "part")
         {
             names.push(name);
         }
@@ -165,6 +186,7 @@ mod tests {
             "returns/2026-12-28/park.omap",
             "templates/.DS_Store",
             "templates/slope.png.bak",
+            "templates/slope.png.4711.0.part",
             "templates/more/deep.png",
         ] {
             put(dir.path(), path, path);
@@ -227,6 +249,20 @@ mod tests {
 
         let other = tempfile::tempdir().expect("folder");
         assert_ne!(project_id(other.path()).expect("id"), id);
+    }
+
+    #[test]
+    fn a_project_id_that_cannot_be_read_is_not_replaced() {
+        let dir = tempfile::tempdir().expect("folder");
+        std::fs::create_dir_all(dir.path().join(ID_FILE)).expect("folder");
+        assert!(project_id(dir.path()).is_err());
+    }
+
+    #[test]
+    fn only_a_file_that_is_gone_is_missing() {
+        let error = |kind| anyhow::Error::new(std::io::Error::from(kind)).context("park.omap");
+        assert!(is_missing(&error(std::io::ErrorKind::NotFound)));
+        assert!(!is_missing(&error(std::io::ErrorKind::PermissionDenied)));
     }
 
     #[test]

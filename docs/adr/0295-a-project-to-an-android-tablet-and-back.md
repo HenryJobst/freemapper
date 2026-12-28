@@ -27,8 +27,8 @@ the browser as the fallback. A prototype on 2026-12-27 showed that OOM opens and
   deletes that folder. Then it is applied under the project lock (ADR 0090). While a run holds the lock it waits, over the end
   of the share too.
 - A returned file replaces the desktop's only if that one still has the hash it had when the tablet fetched it, and only
-  after a backup. Otherwise it is stored beside it. Files freemapper writes itself, maps that cannot be read and files from
-  the browser never replace anything.
+  after a backup. Otherwise it is stored beside it. Files freemapper writes itself, maps that cannot be read to their end and
+  files from the browser never replace anything. The hash is taken once more after the backup, in case OOM saved meanwhile.
 - `qrcodegen` draws the QR code. It has no dependencies.
 
 ## Consequences
@@ -38,6 +38,9 @@ them in OOM.
 
 The transfer is not encrypted. A certificate for an address in a home network would only bring browser warnings. The page,
 the terminal and the manual say to use one's own network.
+
+A device in the same network can keep the share from answering by opening many connections, also without the token. No
+work is lost then: a return counts as sent only after the answer. A limit belongs in freemapper-core's web server.
 
 `returns/` grows until the person deletes it.
 
