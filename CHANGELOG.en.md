@@ -6,9 +6,11 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-28
+
 ### Added
 
-- `freemapper share <folder>` shares a project with an Android tablet on the local network and takes the changed files back (ADR 0295, [protocol](docs/transfer-protocol.md)). A page on the computer and the terminal show the QR code, address and code for the app [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer), which is still in the making; the browser of the tablet is enough, too. Every return is kept unchanged in `returns/`. A map is replaced only if it has not changed on the computer since it was fetched; otherwise the tablet's map is stored beside it. New dependency: `qrcodegen`; freemapper-core 0.57.0.
+- `freemapper share <folder>` shares a project with an Android tablet on the local network and takes the changed files back (ADR 0295, [protocol](docs/transfer-protocol.md)). A page on the computer and the terminal show the QR code, address and code for the app [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer); the browser of the tablet is enough, too. Every return is kept unchanged in `returns/`. A map is replaced only if it has not changed on the computer since it was fetched; otherwise the tablet's map is stored beside it. New dependency: `qrcodegen`; freemapper-core 0.57.0.
 
 ### Changed
 

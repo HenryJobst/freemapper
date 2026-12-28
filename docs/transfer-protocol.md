@@ -11,7 +11,7 @@ protocol to it. ADR 0295 has the reasons.
 - The `Host` header must be `<address>:<port>`. An `Origin` header, if one is sent, must be `http://<address>:<port>`.
   Anything else gets 403.
 - Every path below starts with `/<token>/`. The token has 32 hex digits and is new with each start. A wrong token gets 404.
-- The QR code holds `http://<address>:<port>/<token>/`.
+- The QR code, on the page of the desktop and in its terminal, holds `http://<address>:<port>/<token>/`.
 
 Without the QR code a person types the address and a code of six digits:
 

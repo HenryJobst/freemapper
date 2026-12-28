@@ -3031,7 +3031,21 @@ erst, wenn Sie zugestimmt haben.
 ### Auf dem Android-Tablet weiterzeichnen
 
 Mit OpenOrienteering Mapper für Android lässt sich die Karte im Gelände bearbeiten. `freemapper share` bringt das Projekt
-aufs Tablet und die Änderungen zurück:
+aufs Tablet und die Änderungen zurück.
+
+**Das Tablet einrichten** (einmal, ab Android 8):
+
+1. Installieren Sie OpenOrienteering Mapper. Die [Downloads von OOM](https://github.com/OpenOrienteering/mapper/releases/latest) enthalten Dateien für Android; auf
+   fast alle Tablets passt die mit `Android-arm64-v8a.apk` am Ende.
+2. Öffnen Sie auf dem Tablet [freemapper.de/app](https://freemapper.de/app/), laden Sie die APK-Datei der App
+   freemapper-transfer und tippen Sie sie an. Beim ersten Mal fragt Android, ob der Browser Apps installieren darf.
+3. Starten Sie die App, tippen Sie auf „Ordner wählen“ und öffnen Sie den Ordner `OOMapper`. Gibt es ihn noch nicht, legen
+   Sie ihn dort an. Bestätigen Sie mit „Diesen Ordner verwenden“ und „Zulassen“.
+
+Das [Handbuch der App](https://github.com/HenryJobst/freemapper-transfer/blob/main/docs/manual/de.md#installieren) zeigt jeden Schritt mit Bildern und hilft, wenn die
+Installation nicht klappt. Es geht auch ohne sie, siehe unten.
+
+**Das Projekt freigeben.** Am Rechner:
 
 ```sh
 freemapper share mein-schulhof
@@ -3044,9 +3058,11 @@ selben Netzwerk sein. Lassen Sie den Befehl laufen, bis alles übertragen ist, u
 Rückweg starten Sie ihn später einfach wieder. Fragt die Firewall unter Windows oder macOS, erlauben Sie
 freemapper den Zugriff im privaten Netzwerk.
 
-**Mit der App:** [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) liest den QR-Code, legt das Projekt
-in den Ordner von OOM und schickt später nur die geänderten Dateien zurück. Die App ist noch in Arbeit. Bis es sie gibt,
-nehmen Sie den Browser.
+![Terminal mit der Ausgabe von freemapper share: Adresse, Code und QR-Code](images/share-terminal-de.webp)
+
+**Mit der App:** Tippen Sie auf „Code scannen“ und richten Sie die Kamera auf den QR-Code. Dann tippen Sie auf „Projekt holen“;
+die App legt das Projekt in den Ordner von OOM. Nach dem Zeichnen speichern und schließen Sie die Karte in OOM und tippen in
+der App auf „Zurückschicken“. Sie schickt nur die geänderten und neuen Dateien.
 
 **Ohne App:** Tippen Sie die Adresse im Browser des Tablets ein, zum Beispiel `192.168.178.23:8770`, und dann den Code.
 Laden Sie das Projekt als ZIP-Datei und entpacken Sie es in den Ordner `OOMapper`. Zum Zurückschicken speichern und schließen
