@@ -8,7 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Dokumentation
 
-- Handbuch und README beschreiben den Weg ins Gelände für alle, die in OCAD kartieren: mit der OCAD App, ohne `freemapper share`.
+- Handbuch und README sagen jetzt, dass `freemapper share` und freemapper-transfer nur für die Weiterbearbeitung mit OpenOrienteering Mapper gedacht sind.
 
 ### Neu
 

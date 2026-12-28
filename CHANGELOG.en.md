@@ -8,7 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Documentation
 
-- The manual and the README describe the way into the terrain for everyone who maps in OCAD: with the OCAD App, without `freemapper share`.
+- The manual and the README now say that `freemapper share` and freemapper-transfer are only for going on in OpenOrienteering Mapper.
 
 ### Added
 

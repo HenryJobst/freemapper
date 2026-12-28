@@ -1416,29 +1416,6 @@ symbol set in OCAD:
 OCAD then replaces the placeholders by number. The OCAD output has not been checked in every OCAD
 version yet; feedback is welcome (chapter 17).
 
-### In the terrain with the OCAD App
-
-If you map in OCAD, use the [OCAD App](https://www.ocad.com/wiki/ocad/en/index.php?title=OCAD_App) in the terrain. It is free and runs on tablets and phones with
-Android and iOS, so also on the iPad. OCAD does the transfer itself; you need neither `freemapper share` nor the app
-freemapper-transfer. You need OCAD Desktop 20.8.0 or newer with a licence, which runs on Windows only.
-
-1. Make the project with `--ocad` and open `ocad/<name>.ocd` in OCAD.
-2. Load the official symbol set (see above) and save the map.
-3. In OCAD, create a transfer project under *OCAD App Data Exchange*. OCAD uploads it to the OCAD Cloud and shows a QR code
-   that you scan with the app. A USB cable works too.
-4. After the work in the terrain, upload the project in the app and import it on the computer in the same window.
-
-Note:
-
-- The background maps go to the device too. OCAD advises you to transfer only those you need; in a forest, for example, the
-  aerial photo is of little help.
-- The import works only into the OCAD file the transfer project was made from. If possible, do not change it on the computer
-  while someone draws in the terrain. If an object was changed on both sides, OCAD reports a conflict.
-- Your work is then in the `.ocd`, not in the `.omap`, so stay with one of the two programs. `run --ocad --force` also
-  writes the `.ocd` anew; your version is then only in the backup `.ocd.bak`.
-
-Nobody has tried this way with a freemapper map yet. The steps follow OCAD's own guide.
-
 ## 12. Permit notes
 
 Whoever plans a race or a training on a map asks for permission first: the municipality for streets and
@@ -2925,8 +2902,8 @@ An assistant that moved a service for you proposes the change, shows it and writ
 ### Going on with an Android tablet
 
 With OpenOrienteering Mapper for Android you can edit the map in the terrain. `freemapper share` takes the project to the
-tablet and brings the changes back. If you map in OCAD, use the OCAD App instead
-([chapter 11](#in-the-terrain-with-the-ocad-app)).
+tablet and brings the changes back. This way and the app freemapper-transfer are only for going on in OOM. The generated OCAD file
+is edited on mobile devices with the OCAD App instead.
 
 **Setting up the tablet** (once, Android 8 or newer):
 

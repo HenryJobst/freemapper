@@ -510,9 +510,8 @@ The cache is shared by all projects: macOS `~/Library/Caches/freemapper`, Linux 
   uncertain objects still need a look in the terrain before an event.
 - The OCAD files carry placeholder symbols; in OCAD the user loads the official symbol set, which replaces them by
   number. The OCAD output has not been checked in OCAD yet.
-- A person who maps in OCAD uses the [OCAD App](https://www.ocad.com/wiki/ocad/en/index.php?title=OCAD_App) in the terrain (Android and iOS), not `share` and
-  freemapper-transfer: OCAD Desktop 20.8.0 or newer (Windows, licence) transfers `ocad/<name>.ocd` itself (manual, chapter 11).
-  Say that nobody has tried this with a freemapper map yet.
+- `share` and freemapper-transfer are only for going on in OOM. The generated OCAD file is edited on mobile
+  devices with the OCAD App instead.
 - The maps carry the credit lines the data licences require. Keep them when the map is passed on. With
   `pdf_sources: "credit-only"` the PDF shows only the freemapper line, and the user must name the sources in
   another way (ATTRIBUTION.txt lists them).

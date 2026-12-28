@@ -114,7 +114,7 @@ eigene Projekte und noch in Entwicklung:
 
 1. freemapper liefert den Ausgangsstand der Karte.
 2. Die Karte zeichnet man in OOM, am Rechner oder im Gelände auf einem Android-Tablet. Die App
-   [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) bringt sie hin und zurück. Wer in OCAD zeichnet, nimmt die OCAD App.
+   [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) bringt sie hin und zurück.
 3. [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan) legt die Bahnen in einem
    Editor im Browser und prüft sie gegen die Wettkampfbestimmungen.
 4. [freemapper-print](https://github.com/HenryJobst/freemapper-print) druckt die Kartenblätter, ein Blatt je
@@ -198,10 +198,8 @@ Seite läuft nur auf diesem Rechner (127.0.0.1). Mehr im
 `freemapper share mein-schulhof` zeigt einen QR-Code, über den ein Android-Tablet im selben Netzwerk das Projekt holt.
 Nach der Arbeit mit OpenOrienteering Mapper kommen die geänderten Dateien auf demselben Weg zurück, ohne dass auf einer Seite
 Arbeit verloren geht. Dafür gibt es die App [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer); ohne
-sie genügt der Browser des Tablets ([Handbuch, Kapitel 14](docs/manual/de.md#auf-dem-android-tablet-weiterzeichnen)).
-
-Wer in OCAD kartiert, erzeugt das Projekt mit `--ocad` und überträgt die Karte aus OCAD in die OCAD App, auch auf ein iPad
-([Handbuch, Kapitel 11](docs/manual/de.md#im-gelände-mit-der-ocad-app)).
+sie genügt der Browser des Tablets ([Handbuch, Kapitel 14](docs/manual/de.md#auf-dem-android-tablet-weiterzeichnen)). Das gilt nur für die Weiterbearbeitung mit
+OOM; die erzeugte OCAD-Datei bearbeitet man mobil stattdessen mit der OCAD App weiter.
 
 ## Gebiet in der Desktop-Anwendung wählen
 
