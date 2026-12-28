@@ -45,7 +45,9 @@ mod shift;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use geo::{Area as _, BooleanOps as _, BoundingRect as _, Buffer as _, Intersects as _};
+use geo::{
+    Area as _, BooleanOps as _, BoundingRect as _, Buffer as _, Contains as _, Intersects as _,
+};
 use geo_types::{Coord, MultiPolygon, Point, Polygon, Rect};
 
 use crate::build::candidates::MIN_LINE_MM;
@@ -1038,7 +1040,7 @@ const STAIR_AS_PATH: &str = "stair below the minimum drawn as path";
 /// continues on a short line stays only when that one stays, so a chain of short pieces holds
 /// when one of its ends meets a line long enough, and two short pieces do not keep each other.
 /// A stairway below its minimum stays only when both ends continue on a road or path that
-/// stays; it is then drawn with the symbol of the longest of them, its geometry and tags kept
+/// stays, or one of them does and the other lies on a paved area (501); it is then drawn with the symbol of the longest of them, its geometry and tags kept
 /// and `freemapper:generalized` added, unless a barrier runs along it ([`barrier_along`]): then
 /// it stays a stairway. A short stairway that does not goes, and what continued
 /// only on it is judged again without it. An area of [`MIN_AREA_CODES`] below its minimum area
@@ -1178,6 +1180,34 @@ pub(crate) fn too_small(
             Class::Road | Class::Path
         )
     };
+    // The paved areas (501) that a short stairway may lead to. By the symbol type: 501 is an
+    // area or a combined symbol, and 501.x are lines too. The type is looked up once per symbol.
+    let paved_symbols: BTreeSet<u32> = objects
+        .iter()
+        .map(|o| o.symbol_id)
+        .collect::<BTreeSet<u32>>()
+        .into_iter()
+        .filter(|&id| {
+            symbol_set
+                .code_for_id(id)
+                .is_some_and(|code| code == "501" || code.starts_with("501."))
+                && matches!(symbol_set.symbol_type(id), Some(4 | 16))
+        })
+        .collect();
+    let paved: Vec<Polygon<f64>> = objects
+        .iter()
+        .filter(|o| paved_symbols.contains(&o.symbol_id))
+        .filter_map(object_polygon)
+        .collect();
+    let on_paved = |end: (f64, f64)| {
+        paved.iter().any(|area| {
+            area.contains(&Point::new(end.0, end.1))
+                || std::iter::once(area.exterior())
+                    .chain(area.interiors())
+                    .flat_map(|ring| ring.0.windows(2))
+                    .any(|w| distance_to_segment(end, (w[0].x, w[0].y), (w[1].x, w[1].y)) <= touch)
+        })
+    };
     // The short stairways that go: found round by round, each round on what stays without them.
     let mut gone = vec![false; objects.len()];
     let stays = loop {
@@ -1198,10 +1228,11 @@ pub(crate) fn too_small(
         }
         let mut more = false;
         for i in (0..objects.len()).filter(|&i| short[i] && stays[i] && is_stair(i)) {
-            let both = touched[i]
-                .iter()
-                .all(|end| end.iter().any(|&j| stays[j] && is_way(j)));
-            if !both {
+            let way = [0, 1].map(|end| touched[i][end].iter().any(|&j| stays[j] && is_way(j)));
+            let coords = &objects[i].coords;
+            let paved = [0, coords.len() - 1].map(|c| on_paved(xy(&coords[c])));
+            let leads = (way[0] || way[1]) && (way[0] || paved[0]) && (way[1] || paved[1]);
+            if !leads {
                 gone[i] = true;
                 more = true;
             }
@@ -2113,6 +2144,37 @@ pub(crate) mod tests {
         let (out, report) = run(&set, objects);
         assert_eq!(out, vec![path]);
         assert_eq!(report.too_small, 1, "{report:?}");
+    }
+
+    #[test]
+    fn a_short_stair_from_a_path_to_a_paved_area_stays_as_path() {
+        let set = isom();
+        let path = line(&set, "505", &[(0.0, 0.0), (10.0, 0.0)]);
+        let stair = line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]);
+        let paved = area(&set, "501", (10.6, -5.0), (20.0, 5.0));
+        let (out, report) = run(&set, vec![path, stair, paved]);
+        assert_eq!(report.too_small, 0, "{report:?}");
+        assert!(of_code(&set, &out, "532").is_empty(), "{out:?}");
+        let end = out
+            .iter()
+            .filter(|o| o.symbol_id == set.id_for_code("505").unwrap())
+            .flat_map(|o| o.coords.iter())
+            .any(|c| (c.x, c.y) == (at((10.6, 0.0)).x, at((10.6, 0.0)).y));
+        assert!(end, "the way reaches the paved area: {out:?}");
+    }
+
+    #[test]
+    fn a_short_stair_between_paved_areas_alone_goes() {
+        // No way to take the symbol of: it stays below the minimum of a stairway.
+        let set = isom();
+        let objects = vec![
+            area(&set, "501", (0.0, -5.0), (10.0, 5.0)),
+            line(&set, "532", &[(10.0, 0.0), (10.6, 0.0)]),
+            area(&set, "501", (10.6, -5.0), (20.0, 5.0)),
+        ];
+        let (out, report) = run(&set, objects);
+        assert_eq!(report.too_small, 1, "{report:?}");
+        assert!(of_code(&set, &out, "532").is_empty(), "{out:?}");
     }
 
     #[test]

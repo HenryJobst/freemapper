@@ -390,3 +390,12 @@ a second round of cuts can take a short piece off a wall that the first round le
 
 The committed examples are not rebuilt by this change; they pick it up the next time they are rebuilt for another
 reason.
+
+## Addendum (2026-12-28): a short stairway to a paved area (issue #682)
+
+A stairway below its minimum length stayed only when both ends continued on a road or path. In the Viktoriapark
+example the stair `way/775368128` (0.65 mm) led from the path `way/30770228` to the edge of a paved area (501.5); it
+went, and the path ended just before the area. A paved area (501, an area or combined symbol) now counts as a
+connection for an end. One end must still be on a road or path; the training map then treats the stairway like one between two ways
+(the symbol of the way, or a stairway where a barrier runs along it).
+This replaces the earlier ruling that such an end stays counted free. The walkable base fill (990) does not count.
