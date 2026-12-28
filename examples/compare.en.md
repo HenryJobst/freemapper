@@ -9,7 +9,7 @@ What freemapper puts straight onto the map and what stays a candidate in the can
 [what to check in the terrain](../docs/manual/en.md#9-what-to-check-in-the-terrain).
 
 This page shows one area, Reichsburg and Cochem old town, in all three profiles. The pictures show the map alone,
-exactly the objects of the OOM file (`--pdf`); the link below opens the PDF. The candidates lie in seven layers by
+exactly the objects of the OOM file (`--pdf`); the link below opens the PDF. The candidates lie in eight layers by
 kind (ADR 0156), which OOM shows hidden when the map opens. In every profile the light level takes hidden lines and
 objects below the minimum size off the map and puts them with the candidates (ADR 0157). All examples are built
 with `balanced`; the other two versions were made from the same data with `freemapper export --force --content
@@ -24,9 +24,9 @@ safe` and `--content full`.
 
 | Profile | Map objects | Candidates |
 |---|---:|---:|
-| `safe` | 1649 | 1278 |
-| `balanced` | 2355 | 545 |
-| `full` | 2817 | 117 |
+| `safe` | 1648 | 1443 |
+| `balanced` | 2458 | 596 |
+| `full` | 2944 | 129 |
 
 All three versions have the same 1156 buildings (521), the forest (405), the Moselle and the railway. The
 difference lies in everything that does not come from the cadastre.
@@ -41,38 +41,40 @@ source:
 
 | Symbol | `safe`: candidates | `balanced`: map |
 |---|---:|---:|
-| 101 contour | 282 | 248 |
-| 102 index contour | 74 | 65 |
+| 101 contour | 378 | 335 |
+| 102 index contour | 94 | 84 |
 | 418 bush or small tree | 233 | 187 |
 | 532.6 stairway | 51 | 38 |
 | 505.1 unpaved footpath | 46 | 46 |
 | 513.2 passable retaining wall | 29 | 26 |
-| 515 impassable wall | 30 | 13 |
+| 515 impassable wall | 21 | 13 |
 
 The map has fewer contours and stairs than `safe` had as candidates: the light level joins contours that meet end to
 end, and it puts stairs at a building or below the minimum size with the candidates. The walls from the terrain
 model stay candidates with `balanced` too.
 
-545 objects stay candidates, most of them estimates: 199 out-of-bounds areas (520) from the ALKIS land use, 113
-earth banks (104) from the terrain model, 77 control sites (531), 46 trees, 24 areas of open land (401), 19 walls
-from the terrain model, 19 monuments (526) and 10 cliffs (201). The light level took 22 more off the map: 15
-stairways (9 at a building, 6 below the minimum size), 3 walls, and 2 hedges and 2 retaining walls.
+596 objects stay candidates, most of them estimates: 199 out-of-bounds areas (520) from the ALKIS land use and
+OpenStreetMap, 103 earth banks (104) from the terrain model, 77 control sites (531), 46 trees, 26 each of areas of
+open land (401), parking areas (501.10) and rock areas (206), 19 monuments (526), 10 walls from the terrain model and
+5 cliffs (201). The light level took 22 more off the map: 15 stairways (9 at a building, 6 below the minimum size),
+3 walls, and 2 hedges and 2 retaining walls.
 
 ## From `balanced` to `full`
 
 `full` puts everything onto the map, as the check print (`--pdf-candidates`) draws it. In Cochem 199
-out-of-bounds areas, the earth banks, 70 control sites, the walls from the terrain model, 16 monuments and the 10
-cliffs come in; of the cliffs, 5 stretches and a top line (201.3) are drawn, and 12 stretches stay candidates
-because they are too low, too short or too close to another cliff. The plots between the houses turn olive green.
-Some points that were candidates in `balanced` are missing from `full` altogether, among them 46 trees, 7 control
-sites and 3 monuments: as map objects they are subject to the ISSprOM minimum distance, and freemapper leaves out
-those that stand too close.
+out-of-bounds areas, the earth banks, 70 control sites, the walls from the terrain model, 16 monuments, 26 parking
+areas, 26 rock areas and the 5 cliffs come in; of the cliffs, 2 stretches and a top line (201.3) are drawn, and 6
+stretches stay candidates because they are too low, too short or too close to another cliff. The plots between the
+houses turn olive green. Some points that were candidates in `balanced` are missing from `full` altogether, among
+them 46 trees, 7 control sites and 3 monuments: they lie in out-of-bounds areas (520), and freemapper draws no points
+there.
 
-117 objects stay candidates. The 24 areas of open land (401), the 12 cliff stretches, a passage that cannot be
-reached (522) and the outline of the map area stay off the map with `full` as well. The light level takes the other
-79 off the map, because more lines lie on each other in `full`: 37 stretches of contours on an earth bank, 13
-stretches of earth banks on a path, a building or another bank, the 15 stairways, 8 walls, and 2 each of hedges,
-retaining walls and small watercourses (305).
+129 objects stay candidates. These stay off the map with `full` as well: 26 areas of open land (401), 7 areas of
+slow-running vegetation (406), 5 vineyards (414), 7 areas of bare rock (214), 2 prominent water features (313), the 6
+cliff stretches, a passage that cannot be reached (522) and the outline of the map area. The light level takes the
+other 74 off the map, because more lines lie on each other in `full`: 36 stretches of contours on an earth bank, 12
+stretches of earth banks on a path, a building or another bank, the 15 stairways, 6 walls, 2 each of hedges and
+retaining walls, and one small watercourse (305).
 
 ## Which profile for what
 
@@ -96,7 +98,7 @@ joins, shifts and leaves out what would otherwise cover something else.
 
 The check print of this example also draws the vegetation from the laser points, which the counts above leave out.
 It leaves out points under a 520 area and passages that cannot be reached (`freemapper:hidden`), so its picture does
-not match the counts in every point. The counts come from `rheinland-pfalz-cochem.omap` and the seven candidate
+not match the counts in every point. The counts come from `rheinland-pfalz-cochem.omap` and the eight candidate
 layers of each version; they count the outline, which every layer has, once.
 
 Made with freemapper – https://github.com/HenryJobst/freemapper

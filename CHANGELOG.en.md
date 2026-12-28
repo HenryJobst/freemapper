@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- Examples: 33 sprint maps and the forest maps Nuuksio, Sognsvann and Tyresta rebuilt with 0.40.0; the PDFs of the three forest maps lacked the marsh pattern (308). Blankenese stays as before for now, because the service of the city of Hamburg did not answer.
+
 ## [0.40.0] - 2026-12-28
 
 ### Added

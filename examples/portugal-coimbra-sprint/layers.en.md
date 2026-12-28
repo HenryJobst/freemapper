@@ -1,4 +1,4 @@
-# The layers: portugal-coimbra-sprint
+# The layers: Coimbra
 
 [Examples overview](../README.en.md) · [Deutsch](layers.md)
 

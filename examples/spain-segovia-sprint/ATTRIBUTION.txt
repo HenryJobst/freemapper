@@ -1,5 +1,5 @@
 © OpenStreetMap contributors, ODbL
-Obra derivada de PNOA y MDT, CC BY 4.0 scne.es, 2026-12-07
-Edificios: © Dirección General del Catastro, 2026-12-07
+Obra derivada de PNOA, MDT02 y MDS02, CC BY 4.0 scne.es, 2026-12-28
+Edificios: © Dirección General del Catastro, 2026-12-28
 
 Created with freemapper – https://github.com/HenryJobst/freemapper

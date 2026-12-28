@@ -33,8 +33,8 @@ Die Gruppe `vegetation` geht heute in jedem Profil in die Kandidaten (ADR 0237).
 war sie aus; fünf schalteten sie ein: Sanssouci, Viktoriapark, Monschau, Cochem und Saarlouis. Dort zeigt der Prüfausdruck, was die
 Laserpunkte über den Bewuchs sagen: gut belaufbaren Wald (405) unter den Baumkronen, offenes Gelände (401) und die
 Grünabstufungen 406, 408 und 410. In Sanssouci sind das 173 Waldflächen, 75 Flächen offenes Gelände und 205 grüne
-Flächen, in Monschau 182, 196 und 638, in Cochem 126, 73 und 404, in Saarlouis 201, 70 und 125, im Viktoriapark 63,
-50 und 107. Der Park wird dadurch weiß, wo Bäume stehen, und bleibt gelb, wo Wiese ist. Alle Befliegungen fanden
+Flächen, in Monschau 177, 196 und 635, in Cochem 126, 74 und 404, in Saarlouis 201, 69 und 121, im Viktoriapark 90,
+45 und 178. Der Park wird dadurch weiß, wo Bäume stehen, und bleibt gelb, wo Wiese ist. Alle Befliegungen fanden
 ohne Laub statt; die Grünabstufungen folgen dem, was zwischen 0,8 und 3 m steht (ADR 0138). In Sperrflächen (520) gibt es
 keine Vegetation: Die Flächen enden an ihnen, ebenso an Gebäuden, Wasser und Pflasterflächen. Die Kartenobjekte
 ändern sich durch die Gruppe nicht. Auch für Bayern liest freemapper Punktwolken; Sachsen bietet zurzeit keine an, für die
@@ -55,7 +55,7 @@ Bautzen 26, in Quedlinburg 15.
 In Brandenburg und fünf weiteren Bundesländern lädt freemapper zusätzlich das vollständige ALKIS (NAS). In Sanssouci ergibt das 270 Mauerlinien
 (515), 107 Zäune (518), 133 Hecken (410.1) und 125 Böschungsoberkanten (104), mit `balanced` in der Karte. Liegt
 eine dieser Linien auf einem anderen Symbol, legt die leichte Bereinigung sie oder das Stück, das dort liegt, in die
-Kandidaten-Layer; in der Karte bleiben 224 Mauerlinien, 71 Zäune, 119 Hecken und 111 Böschungsoberkanten.
+Kandidaten-Layer; in der Karte bleiben 224 Mauerlinien, 71 Zäune, 119 Hecken und 114 Böschungsoberkanten.
 ALKIS führt oft beide Kanten einer Mauer. Liegen sie näher als 0,55 mm auf dem Papier und einander zugewandt, macht
 freemapper daraus eine Linie in der Mitte; in Sanssouci sind das 14 Mittellinien. Dickere Mauern und Kanten, die in
 dieselbe Richtung schauen, bleiben doppelt; die zweite Linie löschen Sie in OOM. Hat OSM dieselbe Mauer, Hecke oder
@@ -79,8 +79,8 @@ befestigten Wege im Park. Dazu kommen Schutzgitter (518), Mauern (515), Wartehal
 Zierbrunnen (311). Litfaßsäulen und Laternen bleiben als Kontrollstandorte (531) Kandidaten. Die 67 vermessenen
 Fahrbahnen zeichnet nur die Trainingskarte, als befestigte Fläche mit starkem Verkehr (501.11); in der Vorlage
 `templates/candidates-paths.omap` stehen sie als verborgene Kandidaten. Liegt ein Schutzgitter der
-Befahrung auf einem OSM-Zaun, bleibt nur das Gitter und nennt den Zaun in `freemapper:also`. Von den 602 Gebäuden
-tragen 599 die Grundrissaktualität aus den Gebäudehöhen von 2022 als `freemapper:currency`.
+Befahrung auf einem OSM-Zaun, bleibt nur das Gitter und nennt den Zaun in `freemapper:also`. Von den 667 Gebäuden
+tragen 664 die Grundrissaktualität aus den Gebäudehöhen von 2022 als `freemapper:currency`.
 
 Kleingärten sind in allen Bundesländern Kandidaten für verbotenes Gebiet (520). In Sanssouci betrifft das eine Anlage am
 Nordrand, in Wismar und Herrenhausen je eine weitere Fläche.
@@ -95,7 +95,7 @@ gemessenen Kronen werden es 42 Wälder 405 und 3 Flächen 402. Von den 1926 Kata
 Punkt, die übrigen liegen in Baumgruppenflächen oder fallen beim Ausdünnen weg.
 
 Parks sind gelbes offenes Gelände (401). Parks, Grünanlagen und Grünland aus ALKIS sind Kartenobjekte, in Sanssouci
-27 Flächen, im Viktoriapark 5. Wald aus ALKIS wird 405, in Monschau 164 Flächen. Unter allem liegt die belaufbare
+27 Flächen, im Viktoriapark 5. Wald aus ALKIS wird 405, in Monschau 172 Flächen. Unter allem liegt die belaufbare
 Fläche, eine braune Fläche über das ganze Blatt (Symbol 990, Kartenteil `base`). Sie füllt alles, was sonst nichts
 zeigt. Punkte in einer Kandidatenfläche 520 zeichnet das PDF mit Kandidaten nicht, in der Vorlage tragen sie
 `freemapper:hidden=520`.
@@ -163,9 +163,9 @@ abwechslungsreiche Bebauung, Relief und viele OSM-Kandidaten.
 
 In Niedersachsen hat der Große Garten gewonnen, obwohl seine Karte vor den Inhaltsprofilen die wenigsten
 Kartenobjekte hatte. Seine Hecken, Parterres, Baumreihen und Fontänen ergaben die meisten Kandidaten je Kartenobjekt.
-Mit `balanced` stehen sie in der Karte, darunter 301 Hecken (410.1), 1124 Bäume (418) und 17 Brunnen (311). Hecken auf
-einem Weg legt die leichte Bereinigung ganz oder als Stück in den Kandidaten-Layer Vegetation (189 Objekte), und es
-bleiben 545 Kandidaten.
+Mit `balanced` stehen sie in der Karte, darunter 300 Hecken (410.1), 1124 Bäume (418) und 17 Brunnen (311). Hecken auf
+einem Weg legt die leichte Bereinigung ganz oder als Stück in den Kandidaten-Layer Vegetation (186 Objekte), und es
+bleiben 558 Kandidaten.
 
 In Rheinland-Pfalz liefen acht Rechtecke: Koblenz am Deutschen Eck, Trier, Speyer, Mainz, Bad Kreuznach und Cochem.
 Bad Kreuznach und Cochem liefen zweimal, denn das erste Rechteck in Bad Kreuznach verfehlte die Nahe, das in Cochem
@@ -176,7 +176,7 @@ Koblenz zeigt Rhein und Mosel am Deutschen Eck, kam aber nur auf 23 Symbole und 
 Im Saarland liefen zwei Rechtecke, beide in Saarlouis. Das zweite liegt 180 m weiter westlich und nimmt die
 Vauban-Insel im Saar-Altarm und die Wälle im Stadtgarten mit. Saarlouis war das erste Beispiel mit dem
 Inhaltsprofil `balanced`, das die Objekte aus Kataster und Registern gleich in die Karte zeichnet. Seine Karte hat
-31 Symbole, darunter 21 Treppen aus OpenStreetMap, und es blieben 721 Kandidaten, die meisten davon Vegetation.
+32 Symbole, darunter 21 Treppen aus OpenStreetMap, und es blieben 1299 Kandidaten, die meisten davon Vegetation.
 Seit die Nutzungsarten des Saarlands in beiden Schreibweisen gelesen werden, stehen 118 Straßenflächen und die Saar
 aus ALKIS in der Karte. Inzwischen sind alle Beispiele mit diesem Profil neu gebaut.
 

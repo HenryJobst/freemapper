@@ -1,4 +1,4 @@
-# Die Ebenen: portugal-coimbra-sprint
+# Die Ebenen: Coimbra
 
 [Beispielübersicht](../README.md) · [English](layers.en.md)
 
