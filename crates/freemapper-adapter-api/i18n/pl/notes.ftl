@@ -244,6 +244,7 @@ progress-photo-model = pobieranie modelu zdjęć lotniczych IGN ({ $megabytes } 
 warning-photo-model-unavailable = model zdjęć lotniczych jest niedostępny ({ $reason }); mapa nie ma roślinności z ortofotomapy
 warning-photo-no-orthophoto = dla tego obszaru mapy nie ma ortofotomapy; mapa nie ma roślinności z ortofotomapy
 warning-photo-no-model = modelu zdjęć lotniczych nie ma w pamięci podręcznej (brak { $path }); mapa nie ma roślinności z ortofotomapy. Uruchom `freemapper fetch` online
+warning-photo-kept-map = istniejąca mapa nie wymienia pliku templates/candidates-photo.omap: otwórz go w programie OpenOrienteering Mapper (Templates > Open template…) lub zapisz mapę od nowa z opcją force (stara pozostanie jako .omap.bak)
 progress-no-point-clouds = brak jeszcze chmur punktów lasera dla roślinności w tym miejscu: kraj związkowy nie publikuje żadnych, które freemapper potrafi odczytać, albo nie w układzie współrzędnych mapy
 warning-point-clouds-not-fetched = wybrano roślinność, ale nie wczytano chmur punktów; uruchom `freemapper fetch`, aby je wczytać
 warning-point-cloud-unreadable = chmura punktów { $tile } nie daje się odczytać ({ $error }); usuń { $path } i uruchom `freemapper fetch`

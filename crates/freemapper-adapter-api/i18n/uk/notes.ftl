@@ -251,6 +251,7 @@ progress-photo-model = завантаження моделі аерофотоз�
 warning-photo-model-unavailable = модель аерофотознімків недоступна ({ $reason }); на карті немає рослинності з ортофото
 warning-photo-no-orthophoto = для цієї ділянки карти немає ортофотоплану; на карті немає рослинності за ортофотопланом
 warning-photo-no-model = моделі аерофотознімків немає в кеші (бракує { $path }); на карті немає рослинності за ортофотопланом. Запустіть `freemapper fetch` з підключенням до мережі
+warning-photo-kept-map = в наявній карті не вказано файл templates/candidates-photo.omap: відкрийте його в OpenOrienteering Mapper (Templates > Open template…) або запишіть карту заново з force (стара залишиться як .omap.bak)
 progress-no-point-clouds = для рослинності тут поки немає лазерних хмар точок: федеральна земля не публікує таких, які freemapper може прочитати, або вони не в системі координат карти
 warning-point-clouds-not-fetched = рослинність вибрано, але хмари точок не завантажено; запустіть `freemapper fetch`, щоб їх завантажити
 warning-point-cloud-unreadable = хмара точок { $tile } не читається ({ $error }); видаліть { $path } і запустіть `freemapper fetch`

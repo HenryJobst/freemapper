@@ -238,6 +238,7 @@ progress-photo-model = lejupielādē IGN aerofoto modeli ({ $megabytes } MB, vie
 warning-photo-model-unavailable = aerofoto modelis nav pieejams ({ $reason }); kartē nav veģetācijas no ortofoto
 warning-photo-no-orthophoto = šim kartes apgabalam nav ortofoto; kartē nav no ortofoto iegūtas veģetācijas
 warning-photo-no-model = aerofoto modelis nav kešatmiņā (trūkst { $path }); kartē nav no ortofoto iegūtas veģetācijas. Palaidiet `freemapper fetch` tiešsaistē
+warning-photo-kept-map = esošajā kartē nav norādīts templates/candidates-photo.omap: atveriet to programmā OpenOrienteering Mapper (Templates > Open template…) vai izveidojiet karti no jauna ar force (vecā saglabājas kā .omap.bak)
 progress-no-point-clouds = šeit vēl nav lāzera punktu mākoņu veģetācijai: federālā zeme nepublicē tādus, ko freemapper var nolasīt, vai ne kartes koordinātu sistēmā
 warning-point-clouds-not-fetched = veģetācija ir izvēlēta, bet punktu mākoņi nav ielādēti; palaidiet `freemapper fetch`, lai tos ielādētu
 warning-point-cloud-unreadable = punktu mākonis { $tile } nav nolasāms ({ $error }); dzēsiet { $path } un palaidiet `freemapper fetch`

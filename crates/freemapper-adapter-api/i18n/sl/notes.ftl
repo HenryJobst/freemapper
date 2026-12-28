@@ -239,6 +239,7 @@ progress-photo-model = prenašanje modela IGN za letalske posnetke ({ $megabytes
 warning-photo-model-unavailable = model za letalske posnetke ni na voljo ({ $reason }); karta nima rastja iz ortofota
 warning-photo-no-orthophoto = za ta izrez zemljevida ni ortofota; zemljevid nima rastja z ortofota
 warning-photo-no-model = modela za letalske posnetke ni v predpomnilniku (manjka { $path }); zemljevid nima rastja z ortofota. Zaženite `freemapper fetch` s povezavo v splet
+warning-photo-kept-map = obstoječa karta ne navaja datoteke templates/candidates-photo.omap: odprite jo v programu OpenOrienteering Mapper (Templates > Open template…) ali karto znova zapišite z možnostjo force (stara ostane kot .omap.bak)
 progress-no-point-clouds = za vegetacijo tu še ni laserskih oblakov točk: zvezna dežela ne objavlja nobenih, ki bi jih freemapper lahko prebral, ali ne v koordinatnem sistemu karte
 warning-point-clouds-not-fetched = vegetacija je izbrana, vendar noben oblak točk ni naložen; za nalaganje zaženi `freemapper fetch`
 warning-point-cloud-unreadable = oblak točk { $tile } ni berljiv ({ $error }); izbriši { $path } in zaženi `freemapper fetch`

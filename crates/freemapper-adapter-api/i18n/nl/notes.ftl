@@ -238,6 +238,7 @@ progress-photo-model = het luchtfotomodel van het IGN downloaden ({ $megabytes }
 warning-photo-model-unavailable = het luchtfotomodel is niet beschikbaar ({ $reason }); de kaart heeft geen begroeiing uit de orthofoto
 warning-photo-no-orthophoto = voor dit kaartgebied bestaat geen orthofoto; de kaart heeft geen begroeiing uit de orthofoto
 warning-photo-no-model = het luchtfotomodel staat niet in de cache ({ $path } ontbreekt); de kaart heeft geen begroeiing uit de orthofoto. Voer `freemapper fetch` online uit
+warning-photo-kept-map = de bestaande kaart noemt templates/candidates-photo.omap niet: open het in OpenOrienteering Mapper (Templates > Open template…) of schrijf de kaart opnieuw met force (de oude blijft bewaard als .omap.bak)
 progress-no-point-clouds = hier nog geen laserpuntenwolken voor de vegetatie: de deelstaat publiceert er geen die freemapper kan lezen, of niet in het coördinatenstelsel van de kaart
 warning-point-clouds-not-fetched = de vegetatie is gekozen, maar er zijn geen puntenwolken geladen; voer `freemapper fetch` uit om ze te laden
 warning-point-cloud-unreadable = puntenwolk { $tile } onleesbaar ({ $error }); verwijder { $path } en voer `freemapper fetch` uit

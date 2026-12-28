@@ -241,6 +241,7 @@ progress-photo-model = az IGN légifotó-modelljének letöltése ({ $megabytes 
 warning-photo-model-unavailable = a légifotó-modell nem érhető el ({ $reason }); a térképen nincs az ortofotóból származó növényzet
 warning-photo-no-orthophoto = ehhez a térképkivágáshoz nincs ortofotó; a térképen nincs ortofotóból származó növényzet
 warning-photo-no-model = a légifotó-modell nincs a gyorsítótárban ({ $path } hiányzik); a térképen nincs ortofotóból származó növényzet. Futtassa online a `freemapper fetch` parancsot
+warning-photo-kept-map = a meglévő térkép nem tartalmazza a templates/candidates-photo.omap fájlt: nyissa meg az OpenOrienteering Mapperben (Templates > Open template…), vagy írja újra a térképet a force kapcsolóval (a régi .omap.bak néven megmarad)
 progress-no-point-clouds = itt a növényzethez még nincs lézerpontfelhő: a tartomány nem tesz közzé olyat, amelyet a freemapper el tud olvasni, vagy nem a térkép koordináta-rendszerében
 warning-point-clouds-not-fetched = a növényzet ki van választva, de nincs pontfelhő betöltve; a betöltéshez futtassa a `freemapper fetch` parancsot
 warning-point-cloud-unreadable = a(z) { $tile } pontfelhő nem olvasható ({ $error }); törölje ezt: { $path }, és futtassa a `freemapper fetch` parancsot

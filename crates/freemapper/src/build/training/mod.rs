@@ -97,7 +97,7 @@ const PARK_NUTZART: &str = "Sport-, Freizeit- und Erholungsfläche";
 /// An OSM park or public garden (`freemapper:osm` holds one of them).
 const OSM_PARKS: [&str; 2] = ["leisure=park", "leisure=garden"];
 /// A cell of the tree cover with a smaller share of ground under trees is open ground.
-const OPEN_BELOW_SHARE: f32 = 0.5;
+pub(crate) const OPEN_BELOW_SHARE: f32 = 0.5;
 /// The window of tree cover read round a park reaches this far past it, beyond the blur of the
 /// outlines (three sigmas of 1.5 m and a cell), so that the open ground at the park's edge is
 /// not cut by the window's edge.

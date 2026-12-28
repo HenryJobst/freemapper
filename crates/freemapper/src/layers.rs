@@ -468,6 +468,18 @@ pub fn list_layers(dir: &Path) -> Vec<Layer> {
         made_by: EXPORT_STEP,
         description: layer.description(),
     }));
+    // The areas of the photo model, only while the export keeps their file.
+    let photo = dir.join(crate::project::PHOTO_LAYER_RELPATH);
+    if photo.exists() {
+        layers.push(Layer {
+            name: "photo",
+            file: photo.display().to_string(),
+            role: LayerRole::Candidates,
+            ready: true,
+            made_by: EXPORT_STEP,
+            description: "candidates to check: vegetation estimated from the orthophoto with a model",
+        });
+    }
     // The paper frames of the area page, only while the export keeps their file.
     let paper_frame = dir.join(crate::project::PAPER_FRAME_RELPATH);
     if paper_frame.exists() {

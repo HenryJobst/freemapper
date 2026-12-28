@@ -55,10 +55,10 @@ use freemapper::project::{
     TrainingOutcome, derive_project, export_candidates_pdf_from, export_map_preview_or_warn,
     export_ocad_from, export_pdf_from, export_starter_project_from, export_training_from,
     export_training_views, fetch_project, init_project_for_sport, kept_map_lacks_paper_frames,
-    map_path, parse_contour_interval, parse_face_slope, parse_green_thresholds, parse_steep_slope,
-    set_content, set_contour_interval, set_face_slope, set_green_thresholds, set_map_language,
-    set_open_sources_only, set_photo_vegetation, set_steep_slope, starter_documents,
-    write_paper_frame_template,
+    kept_map_photo_note, map_path, parse_contour_interval, parse_face_slope,
+    parse_green_thresholds, parse_steep_slope, set_content, set_contour_interval, set_face_slope,
+    set_green_thresholds, set_map_language, set_open_sources_only, set_photo_vegetation,
+    set_steep_slope, starter_documents, write_paper_frame_template, write_photo_layer,
 };
 
 use text::{n, text, v};
@@ -1501,8 +1501,14 @@ fn run(
             let existing = map_path(&dir);
             if (ocad || pdf || pdf_candidates || training) && existing.exists() && !force {
                 kept(&existing);
-                // The kept map is not touched, but its paper frame template follows the project
-                // file, as on every export.
+                // The kept map is not touched, but the layer of the photo model and the paper
+                // frame template follow the project file, as on every export.
+                if write_photo_layer(&dir, &documents)? {
+                    let map_text = String::from_utf8_lossy(&std::fs::read(&existing)?).into_owned();
+                    if let Some(note) = kept_map_photo_note(&documents, &map_text) {
+                        report_note(note);
+                    }
+                }
                 if write_paper_frame_template(&dir, &documents)? {
                     if let Some(note) = documents.paper_frame_note() {
                         report_note(note);

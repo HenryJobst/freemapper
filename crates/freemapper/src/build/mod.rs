@@ -31,6 +31,7 @@ pub mod passages;
 pub mod paved;
 pub mod paved_borders;
 pub mod peripheral;
+pub mod photo_cover;
 pub mod points;
 pub mod sets;
 pub mod sheet_edge;

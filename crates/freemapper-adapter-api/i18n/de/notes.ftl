@@ -279,6 +279,7 @@ progress-photo-model = lade das Luftbild-Modell des IGN ({ $megabytes } MB, einm
 warning-photo-model-unavailable = Das Luftbild-Modell ist nicht verfügbar ({ $reason }); die Karte hat keinen Bewuchs aus dem Orthophoto
 warning-photo-no-orthophoto = Für diesen Kartenausschnitt gibt es kein Orthofoto; die Karte hat keinen Bewuchs aus dem Orthophoto
 warning-photo-no-model = Das Luftbild-Modell ist nicht im Cache ({ $path } fehlt); die Karte hat keinen Bewuchs aus dem Orthophoto. `freemapper fetch` online ausführen
+warning-photo-kept-map = die vorhandene Karte nennt templates/candidates-photo.omap nicht: in OpenOrienteering Mapper öffnen (Vorlagen > Vorlage öffnen…) oder die Karte mit force neu schreiben (die alte bleibt als .omap.bak erhalten)
 progress-no-point-clouds = Hier gibt es noch keine Laserpunktwolken für die Vegetation: Das Bundesland veröffentlicht keine, die freemapper lesen kann, oder nicht im Koordinatensystem der Karte
 warning-point-clouds-not-fetched = Die Vegetation ist gewählt, aber es sind keine Punktwolken geladen; rufen Sie `freemapper fetch` auf, um sie zu laden
 warning-point-cloud-unreadable = Punktwolke { $tile } nicht lesbar ({ $error }); löschen Sie { $path } und rufen Sie `freemapper fetch` auf

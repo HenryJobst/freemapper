@@ -238,6 +238,7 @@ progress-photo-model = IGN-i aerofotomudeli allalaadimine ({ $megabytes } MB, ü
 warning-photo-model-unavailable = aerofotomudel pole saadaval ({ $reason }); kaardil puudub ortofotost saadud taimestik
 warning-photo-no-orthophoto = selle kaardiala kohta pole ortofotot; kaardil pole ortofotolt saadud taimestikku
 warning-photo-no-model = aerofotomudelit pole vahemälus ({ $path } puudub); kaardil pole ortofotolt saadud taimestikku. Käivitage võrgus `freemapper fetch`
+warning-photo-kept-map = olemasolev kaart ei loetle faili templates/candidates-photo.omap: avage see programmis OpenOrienteering Mapper (Templates > Open template…) või kirjutage kaart valikuga force uuesti (vana jääb alles kui .omap.bak)
 progress-no-point-clouds = taimestiku jaoks pole siin veel laserpunktipilvi: liidumaa ei avalda ühtki, mida freemapper suudab lugeda, või need pole kaardi koordinaatsüsteemis
 warning-point-clouds-not-fetched = taimestik on valitud, kuid punktipilvi pole laaditud; nende laadimiseks tuleb käivitada `freemapper fetch`
 warning-point-cloud-unreadable = punktipilve { $tile } ei saa lugeda ({ $error }); tuleb kustutada { $path } ja käivitada `freemapper fetch`

@@ -241,6 +241,7 @@ progress-photo-model = descargando el modelo de fotos aéreas del IGN ({ $megaby
 warning-photo-model-unavailable = el modelo de fotos aéreas no está disponible ({ $reason }); el mapa no tiene vegetación obtenida de la ortofoto
 warning-photo-no-orthophoto = no hay ortofoto para esta zona del mapa; el mapa no tiene vegetación obtenida de la ortofoto
 warning-photo-no-model = el modelo de fotografía aérea no está en la caché (falta { $path }); el mapa no tiene vegetación obtenida de la ortofoto. Ejecute `freemapper fetch` con conexión
+warning-photo-kept-map = el mapa existente no incluye templates/candidates-photo.omap: ábralo en OpenOrienteering Mapper (Templates > Open template…) o vuelva a escribir el mapa con force (el antiguo se conserva como .omap.bak)
 progress-no-point-clouds = aún no hay nubes de puntos láser para la vegetación aquí: el estado federado no publica ninguna que freemapper pueda leer, o no en el sistema de coordenadas del mapa
 warning-point-clouds-not-fetched = se eligió la vegetación, pero no hay nubes de puntos descargadas; ejecuta `freemapper fetch` para descargarlas
 warning-point-cloud-unreadable = nube de puntos { $tile } ilegible ({ $error }); borra { $path } y ejecuta `freemapper fetch`

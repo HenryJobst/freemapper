@@ -3837,6 +3837,9 @@ pub fn run_project_steps_cancellable(
         if kept_map_is_outdated(dir, &documents)? {
             progress(note!("warning-map-kept-outdated"));
         }
+        if let Some(note) = kept_map_photo_note(&documents, &text) {
+            progress(note);
+        }
         MapOutcome::Kept {
             old_candidates,
             references_images: text.contains(ORTHOPHOTO_RELPATH),
@@ -9988,6 +9991,154 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert_eq!(std::fs::read_to_string(&map).unwrap(), named);
     }
 
+    /// A derived sprint project with the setting `setting` and a photo cover that sees wood on
+    /// the whole map area.
+    fn photo_sprint(
+        fetcher: &MapFetcher,
+        setting: PhotoVegetation,
+    ) -> (tempfile::TempDir, tempfile::TempDir) {
+        let (dir, cache_dir) = derived_sprint(fetcher);
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.photo_vegetation = setting;
+        project.save(dir.path()).unwrap();
+        let grid = GridSpec::covering(&project.bbox().unwrap(), 2.0);
+        freemapper_sources::float_tiff::write_float_raster(
+            &Raster::filled(grid, 1.0f32),
+            dir.path(),
+            &dir.path().join(PHOTO_COVER_RELPATH),
+            PHOTO_COVER_RELPATH,
+        )
+        .unwrap();
+        (dir, cache_dir)
+    }
+
+    fn set_photo(dir: &Path, setting: PhotoVegetation) {
+        set_photo_vegetation(dir, setting).unwrap();
+    }
+
+    fn from_photo(object: &MapObject) -> bool {
+        object.tags.iter().any(|(_, v)| v == "photo-model")
+    }
+
+    #[test]
+    fn off_leaves_the_map_documents_unchanged() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Off);
+        let with_raster = starter_documents(dir.path()).unwrap();
+        std::fs::remove_file(dir.path().join(PHOTO_COVER_RELPATH)).unwrap();
+        let without = starter_documents(dir.path()).unwrap();
+        assert!(with_raster.photo.is_empty());
+        for (a, b) in [
+            (&with_raster.map, &without.map),
+            (&with_raster.candidates, &without.candidates),
+        ] {
+            assert_eq!(document_bytes(a).unwrap(), document_bytes(b).unwrap());
+        }
+        assert_eq!(with_raster.attribution_text, without.attribution_text);
+        assert!(!with_raster.training.objects().any(from_photo));
+    }
+
+    #[test]
+    fn the_photo_layer_is_written_named_and_removed_again() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        let layer = dir.path().join(PHOTO_LAYER_RELPATH);
+        let credit = "Vegetation estimated from the orthophoto with a model of IGN";
+        let attribution = || std::fs::read_to_string(dir.path().join("ATTRIBUTION.txt")).unwrap();
+        let listed = || {
+            crate::layers::list_layers(dir.path())
+                .iter()
+                .any(|l| l.name == "photo")
+        };
+
+        let documents = starter_documents(dir.path()).unwrap();
+        assert!(!documents.photo.is_empty() && documents.photo.iter().all(from_photo));
+        // The check print draws them, the map does not.
+        assert!(pdf_objects(&documents, true).0.into_iter().any(from_photo));
+        assert!(!pdf_objects(&documents, false).0.into_iter().any(from_photo));
+        let map = export_starter_project_from(dir.path(), &documents, true).unwrap();
+        let ocad = export_ocad_from(dir.path(), &documents, true).unwrap();
+        let map_xml = std::fs::read_to_string(&map).unwrap();
+        let sidecar = std::fs::read_to_string(dir.path().join(PROJECT_FILE_NAME)).unwrap();
+        let violations = freemapper_contract::check(&map_xml, &sidecar).unwrap();
+        assert!(violations.is_empty(), "{violations:#?}");
+        let mut expected = candidate_layer_files();
+        expected.push(PHOTO_LAYER_RELPATH.to_string());
+        let named = templates_of(&map_xml);
+        assert_eq!(named[named.len() - expected.len()..], expected, "{named:?}");
+        assert!(!map_xml.contains("photo-model"), "never on the base map");
+        let text = std::fs::read_to_string(&layer).unwrap();
+        // The outline of the map area first.
+        let outline = text.find(">osm</t>").unwrap();
+        assert!(outline < text.find(">photo-model</t>").unwrap());
+        assert!(attribution().contains(credit));
+        assert!(listed());
+        let ocd = ocad
+            .candidates
+            .iter()
+            .find(|p| p.to_string_lossy().ends_with("-candidates-photo.ocd"))
+            .unwrap()
+            .clone();
+        assert!(ocd.exists());
+        // A map written before does not name the layer.
+        assert!(kept_map_photo_note(&documents, "<map/>").is_some());
+        assert!(kept_map_photo_note(&documents, &map_xml).is_none());
+
+        // Switched off: the raster of the last derive stays, the layer goes.
+        set_photo(dir.path(), PhotoVegetation::Off);
+        let map = export_starter_project(dir.path(), true).unwrap();
+        assert!(dir.path().join(PHOTO_COVER_RELPATH).exists());
+        assert!(!layer.exists() && !ocd.exists());
+        assert!(
+            !templates_of(&std::fs::read_to_string(map).unwrap())
+                .contains(&PHOTO_LAYER_RELPATH.to_string())
+        );
+        assert!(!attribution().contains(credit));
+        assert!(!listed());
+    }
+
+    #[test]
+    fn only_training_puts_them_on_the_training_map() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        let on_training = || {
+            export_training(dir.path(), true, false, PdfSources::Auto, false).unwrap();
+            let map = std::fs::read_to_string(training_map_path(dir.path())).unwrap();
+            map.contains("photo-model")
+        };
+        assert!(!on_training());
+        set_photo(dir.path(), PhotoVegetation::Training);
+        assert!(on_training());
+    }
+
+    #[test]
+    fn residential_land_of_the_stored_osm_data_takes_no_photo_area() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        let b = ProjectFile::load(dir.path())
+            .unwrap()
+            .area()
+            .unwrap()
+            .geo_box(500.0);
+        let at = |lat, lon| LatLon { lat, lon };
+        let path = dir.path().join(OSM_CANDIDATES_RELPATH);
+        let text = std::fs::read_to_string(&path).unwrap();
+        let mut features = crate::sources::osm::features_from_geojson(&text).unwrap();
+        features.push(crate::sources::osm::OsmFeature {
+            id: "way/9".to_string(),
+            tags: vec![("landuse".to_string(), "residential".to_string())],
+            geometry: crate::sources::osm::OsmGeometry::Line(vec![
+                at(b.min_lat, b.min_lon),
+                at(b.min_lat, b.max_lon),
+                at(b.max_lat, b.max_lon),
+                at(b.max_lat, b.min_lon),
+                at(b.min_lat, b.min_lon),
+            ]),
+        });
+        std::fs::write(&path, crate::sources::osm::features_to_geojson(&features)).unwrap();
+        assert!(starter_documents(dir.path()).unwrap().photo.is_empty());
+    }
+
     #[test]
     fn list_layers_names_paper_frame_only_when_the_file_exists() {
         let dir = tempfile::tempdir().unwrap();
@@ -15326,6 +15477,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             training: Default::default(),
             paper_frames: None,
             paper_frames_left_out: 0,
+            photo: Vec::new(),
         };
         let (map, _) = pdf_objects(&documents, true);
         assert_eq!(map, [&shown]);
@@ -15388,6 +15540,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             ),
             paper_frames: None,
             paper_frames_left_out: 0,
+            photo: Vec::new(),
         };
         // Neither the map nor the check print draws it.
         let (check_print, _) = pdf_objects(&documents, true);
