@@ -361,6 +361,14 @@ pub fn preview_area(
     }
 }
 
+/// Counts the download of the photo model in `estimate` when the cache has none (#674).
+pub fn add_photo_model(estimate: &mut DownloadEstimate, cache: &Cache) {
+    if let Some(item) = crate::sources::photo_model::estimate_item(cache) {
+        estimate.total_megabytes += item.megabytes;
+        estimate.items.push(item);
+    }
+}
+
 /// What a layer is for the mapper.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayerRole {

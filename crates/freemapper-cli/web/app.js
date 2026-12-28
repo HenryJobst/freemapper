@@ -235,6 +235,8 @@ let steepSlope = null;
 let faceSlope = null;
 /** Whether the box "Only open sources" is ticked. */
 let openSourcesOnly = false;
+/** The choice for the areas of the photo model; it counts on sprint maps only. */
+let photoVegetation = "off";
 // True while a run goes on: the area, the settings and "Save" are locked.
 let busy = false;
 // The area and source as last saved or loaded; a different one needs a save before a run.
@@ -243,8 +245,13 @@ let savedSignature = null;
 // on "Save" clears it; until then a run does not save on its own (ensureSaved).
 let conflict = false;
 
+/** The choice as the chosen map kind takes it: "off" except on a sprint map. */
+function photoChoice() {
+  return $("kind").value === "sprint" ? photoVegetation : "off";
+}
+
 function signature() {
-  return JSON.stringify({ area, sourceId, content: contentKey(content), contour: contourInterval, steep: steepSlope, face: faceSlope, open: openSourcesOnly });
+  return JSON.stringify({ area, sourceId, content: contentKey(content), contour: contourInterval, steep: steepSlope, face: faceSlope, open: openSourcesOnly, photo: photoChoice() });
 }
 
 /** The signature of the area that `project` holds, as `signature()` gives it once shown. */
@@ -258,6 +265,7 @@ function savedSignatureOf(project) {
     steep: project ? (project.steep_slope_deg ?? null) : null,
     face: project ? (project.face_slope_deg ?? null) : null,
     open: Boolean(project && project.open_sources_only),
+    photo: project && project.kind === "sprint" ? (project.photo_vegetation || "off") : "off",
   });
 }
 
@@ -286,6 +294,8 @@ function updateControls() {
   $("steep").disabled = busy;
   $("face").disabled = busy;
   $("open-sources").disabled = busy;
+  $("photo").disabled = busy || $("kind").value !== "sprint";
+  $("photo").value = photoChoice();
   $("paper-keep").disabled = busy || !$("paper-format").value;
   for (const button of $("paper-frames").querySelectorAll("button")) button.disabled = busy;
   for (const control of $("content-section").querySelectorAll("input, select")) {
@@ -347,7 +357,7 @@ async function updatePreview() {
   $("save").disabled = true;
   notifyRun();
   try {
-    const body = { area, source_id: sourceId, open_sources_only: openSourcesOnly };
+    const body = { area, source_id: sourceId, open_sources_only: openSourcesOnly, photo_vegetation: photoChoice() };
     if (project && !project.exists) body.kind = $("kind").value;
     const answer = await api("api/preview", body);
     if (request !== previewRequest) return;
@@ -950,6 +960,13 @@ $("open-sources").addEventListener("change", () => {
   notifyRun();
 });
 
+$("photo").addEventListener("change", () => {
+  photoVegetation = $("photo").value;
+  // The download estimate counts the model.
+  updatePreview();
+  notifyRun();
+});
+
 // The steep slopes offered on the page (ADR 0198); a stored other one stays selectable.
 const STEEP_SLOPES = [45, 55, 65];
 
@@ -1068,6 +1085,10 @@ async function saveArea(explicit = false, framesOnly = false) {
       if (steepSlope !== (project.steep_slope_deg ?? null)) body.steep_slope_deg = steepSlope;
       if (faceSlope !== (project.face_slope_deg ?? null)) body.face_slope_deg = faceSlope;
       if (openSourcesOnly !== Boolean(project.open_sources_only)) body.open_sources_only = openSourcesOnly;
+      // Never sent for another kind than sprint, whatever was chosen before.
+      if ($("kind").value === "sprint" && photoChoice() !== (project.photo_vegetation || "off")) {
+        body.photo_vegetation = photoChoice();
+      }
       if (!project.exists) {
         body.kind = $("kind").value;
         body.sport = $("sport").value;
@@ -1092,6 +1113,7 @@ async function saveArea(explicit = false, framesOnly = false) {
       project.steep_slope_deg = steepSlope;
       project.face_slope_deg = faceSlope;
       project.open_sources_only = openSourcesOnly;
+      if (body.photo_vegetation) project.photo_vegetation = body.photo_vegetation;
     }
     setMessage(
       t(
@@ -1183,6 +1205,7 @@ function showSettings() {
   fillFaceSlopes(project.face_slope_deg ?? null);
   openSourcesOnly = Boolean(project.open_sources_only);
   $("open-sources").checked = openSourcesOnly;
+  photoVegetation = project.photo_vegetation || "off";
   updateControls();
   $("settings-fixed").hidden = !project.exists;
 }

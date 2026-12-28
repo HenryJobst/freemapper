@@ -16,7 +16,7 @@ use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use freemapper::fetch::Cache;
-use freemapper::layers::preview_area;
+use freemapper::layers::{add_photo_model, preview_area};
 use freemapper::project::map_path;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -332,13 +332,16 @@ fn prepare(state: &AppState, mut options: RunOptions, lang: &Lang) -> Result<Pre
         && let Ok(area) = project.area()
     {
         let today = chrono::Local::now().date_naive();
-        let preview = preview_area(
+        let mut preview = preview_area(
             &area,
             project.buffer_m,
             &state.cache,
             today,
             project.open_sources_only,
         );
+        if project.wants_photo_model() {
+            add_photo_model(&mut preview.estimate, &state.cache);
+        }
         let estimate = estimate_json(&preview.estimate, &state.cache, &state.dir, lang);
         if estimate["disk"]["stops"] == true {
             let messages: Vec<&str> = estimate["disk"]["messages"]

@@ -29,14 +29,14 @@ use axum::routing::{get, post};
 use freemapper::area::MapArea;
 use freemapper::build::content::{ContentSettings, Group, Place, Profile};
 use freemapper::fetch::{Cache, HttpFetcher};
-use freemapper::layers::{AreaPreview, preview_area};
+use freemapper::layers::{AreaPreview, add_photo_model, preview_area};
 use freemapper::paper::{Orientation, PaperFormat, size_mm};
 use freemapper::places::{find_places, lookup_url, place_area};
 use freemapper::project::{
-    MapKind, PaperFrame, ProjectFile, Sport, SportScale, check_contour_interval, check_face_slope,
-    check_paper_frames, check_steep_slope, init_project_for_sport, map_path, set_contour_interval,
-    set_face_slope, set_map_area_with_content, set_open_sources_only, set_paper_frames,
-    set_steep_slope,
+    MapKind, PaperFrame, PhotoVegetation, ProjectFile, Sport, SportScale, check_contour_interval,
+    check_face_slope, check_paper_frames, check_steep_slope, init_project_for_sport, map_path,
+    set_contour_interval, set_face_slope, set_map_area_with_content, set_open_sources_only,
+    set_paper_frames, set_photo_vegetation, set_steep_slope,
 };
 pub use freemapper_web::open_browser;
 use freemapper_web::{LocalServer, ServeOptions, embedded};
@@ -566,6 +566,7 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
             "face_slope_deg": project.face_slope_deg,
             "paper_frames": project.paper_frames,
             "open_sources_only": project.open_sources_only,
+            "photo_vegetation": project.photo_vegetation,
         }),
         None => json!({
             "exists": false,
@@ -586,6 +587,7 @@ async fn project(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Resp
             "face_slope_deg": null,
             "paper_frames": [],
             "open_sources_only": false,
+            "photo_vegetation": PhotoVegetation::Off,
         }),
     };
     answer["version"] = json!(program_version());
@@ -749,6 +751,20 @@ fn preview_json(preview: &AreaPreview, cache: &Cache, dir: &Path, lang: &Lang) -
     })
 }
 
+/// The `photo_vegetation` of a request of the page; none when it names none.
+fn photo_of(body: &Value, lang: &Lang) -> Result<Option<PhotoVegetation>, String> {
+    let Some(value) = body.get("photo_vegetation") else {
+        return Ok(None);
+    };
+    PhotoVegetation::deserialize(value).map(Some).map_err(|_| {
+        TEXTS.text(
+            lang,
+            "cli-save-bad-photo-vegetation",
+            &[("value", v(value))],
+        )
+    })
+}
+
 async fn preview(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -768,14 +784,28 @@ async fn preview(
         let open_sources = body["open_sources_only"]
             .as_bool()
             .unwrap_or_else(|| saved.as_ref().is_some_and(|p| p.open_sources_only));
-        let buffer_m = match saved {
-            Some(project) => project.buffer_m,
-            None => match body["kind"].as_str() {
-                Some(kind) => parse_kind(kind, &lang)?.default_buffer_m(),
-                None => state.defaults.kind.default_buffer_m(),
-            },
+        let photo = photo_of(&body, &lang)?
+            .or_else(|| saved.as_ref().map(|p| p.photo_vegetation))
+            .unwrap_or_default();
+        let (kind, buffer_m) = match saved {
+            Some(project) => (project.map_kind, project.buffer_m),
+            None => {
+                let kind = match body["kind"].as_str() {
+                    Some(kind) => parse_kind(kind, &lang)?,
+                    None => state.defaults.kind,
+                };
+                (kind, kind.default_buffer_m())
+            }
         };
-        let preview = preview_area(&area, buffer_m, &state.cache, today, open_sources);
+        let mut preview = preview_area(&area, buffer_m, &state.cache, today, open_sources);
+        // The model is read on sprint maps only; an area that cannot be used downloads nothing.
+        if photo != PhotoVegetation::Off
+            && photo.check(kind).is_ok()
+            && !preview.too_large
+            && !preview.outside_coverage
+        {
+            add_photo_model(&mut preview.estimate, &state.cache);
+        }
         Ok(preview_json(&preview, &state.cache, &state.dir, &lang))
     })
     .await;
@@ -930,6 +960,19 @@ async fn save(
         };
         // `open_sources_only`: absent keeps the setting.
         let open_sources = body.get("open_sources_only").and_then(Value::as_bool);
+        // `photo_vegetation`: absent keeps the setting. A kind it is not made for is refused
+        // before anything is written.
+        let photo = photo_of(&body, &lang).map_err(SaveError::Refused)?;
+        if let Some(value) = photo {
+            let kind = match saved_project(&state, &lang)? {
+                Some(project) => project.map_kind,
+                None => match body["kind"].as_str() {
+                    Some(kind) => parse_kind(kind, &lang)?,
+                    None => state.defaults.kind,
+                },
+            };
+            value.check(kind).map_err(|e| message(&e, &lang))?;
+        }
         let area = area_of(&body, &lang)?;
         let mut zone_changed = false;
         let mut provider_changed = false;
@@ -1001,6 +1044,9 @@ async fn save(
         }
         if let Some(only) = open_sources {
             set_open_sources_only(dir, only).map_err(|e| message(&e, &lang))?;
+        }
+        if let Some(value) = photo {
+            set_photo_vegetation(dir, value).map_err(|e| message(&e, &lang))?;
         }
         if let Some(frames) = &frames {
             set_paper_frames(dir, frames).map_err(|e| message(&e, &lang))?;
