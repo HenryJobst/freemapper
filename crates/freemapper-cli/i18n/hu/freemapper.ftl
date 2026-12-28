@@ -429,6 +429,7 @@ page-result-title-done = A térkép elkészült
 page-result-title-failed = A futás sikertelen
 page-result-title-cancelled = A futás megszakítva
 page-kept-map = A meglévő térkép változatlan maradt. A „A meglévő térkép cseréje” újra elkészíti, és a régit .omap.bak néven megtartja.
+page-kept-training = A meglévő edzőtérkép változatlan maradt. A „A meglévő térkép cseréje” újra elkészíti a térképet és az edzőtérképet, a régieket .bak néven megtartja.
 page-no-files = Nem készült fájl.
 page-opened-folder = A mappa meg van nyitva.
 page-open-failed = { $message } Mappa: { $dir }

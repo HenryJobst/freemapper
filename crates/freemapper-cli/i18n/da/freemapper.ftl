@@ -429,6 +429,7 @@ page-result-title-done = Kort oprettet
 page-result-title-failed = Kørsel fejlede
 page-result-title-cancelled = Kørsel annulleret
 page-kept-map = Det eksisterende kort blev ladt, som det er. "Erstat det eksisterende kort" laver det om og beholder det gamle som .omap.bak.
+page-kept-training = Det eksisterende træningskort blev ladt, som det er. "Erstat det eksisterende kort" laver kortet og træningskortet om og beholder de gamle som .bak.
 page-no-files = Der blev ikke lavet nogen filer.
 page-opened-folder = Mappen er åben.
 page-open-failed = { $message } Mappe: { $dir }

@@ -2308,6 +2308,9 @@ impl Window {
                     if report.kept_map {
                         ui.alert(self.text("page-kept-map"));
                     }
+                    if report.kept_training {
+                        ui.alert(self.text("page-kept-training"));
+                    }
                 }
             }
             JobState::Failed => {
@@ -3578,6 +3581,7 @@ pub(crate) mod tests {
                     bytes: 10,
                 }],
                 kept_map: false,
+                kept_training: false,
                 permits_md: None,
             })
         }

@@ -429,6 +429,7 @@ page-result-title-done = Map created
 page-result-title-failed = Run failed
 page-result-title-cancelled = Run cancelled
 page-kept-map = The existing map was left as it is. "Replace the existing map" makes it anew and keeps the old one as .omap.bak.
+page-kept-training = The existing training map was left as it is. "Replace the existing map" makes the map and the training map anew and keeps the old ones as .bak.
 page-no-files = No files were made.
 page-opened-folder = The folder is open.
 page-open-failed = { $message } Folder: { $dir }

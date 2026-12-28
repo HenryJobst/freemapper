@@ -368,6 +368,7 @@ mod tests {
             warnings: Vec::new(),
             files: Vec::new(),
             kept_map: false,
+            kept_training: false,
             permits_md: None,
         }
     }

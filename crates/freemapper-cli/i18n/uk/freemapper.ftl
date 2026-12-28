@@ -441,6 +441,7 @@ page-result-title-done = Карту створено
 page-result-title-failed = Запуск не вдався
 page-result-title-cancelled = Запуск скасовано
 page-kept-map = Наявну карту залишено як є. «Замінити наявну карту» створює її заново й зберігає стару як .omap.bak.
+page-kept-training = Наявну тренувальну карту залишено як є. «Замінити наявну карту» створює заново карту й тренувальну карту, а старі зберігає як .bak.
 page-no-files = Файлів не створено.
 page-opened-folder = Папку відкрито.
 page-open-failed = { $message } Папка: { $dir }

@@ -441,6 +441,7 @@ page-result-title-done = Karta ustvarjena
 page-result-title-failed = Zagon ni uspel
 page-result-title-cancelled = Zagon preklican
 page-kept-map = Obstoječa karta je ostala, kot je. „Zamenjaj obstoječo karto“ jo naredi znova in staro ohrani kot .omap.bak.
+page-kept-training = Obstoječa karta za trening je ostala, kot je. „Zamenjaj obstoječo karto“ na novo naredi karto in karto za trening ter stari ohrani kot .bak.
 page-no-files = Datotek ni bilo ustvarjenih.
 page-opened-folder = Mapa je odprta.
 page-open-failed = { $message } Mapa: { $dir }

@@ -15,6 +15,7 @@ use crate::build::landforms::Landforms;
 use crate::build::ticks::read_terrain;
 use crate::build::training::train;
 use crate::build::vegetation::Vegetation;
+use crate::fsutil::write_files_inside;
 use freemapper_omap::{SymbolColours, View};
 
 /// The stored ALKIS buildings, read once per export: parsed, and the raw features (the Berlin
@@ -836,6 +837,8 @@ pub struct TrainingOutcome {
     pub pdf: PathBuf,
     /// `ocad/<name>-training.ocd`, when OCAD output was asked for.
     pub ocad: Option<PathBuf>,
+    /// What the OCAD training map left out, when one was written.
+    pub ocad_report: Option<OcdReport>,
     /// What the training level did.
     pub report: TrainingReport,
     /// Templates left out of the OCAD training map, and a missing tree cover where the project
@@ -974,8 +977,8 @@ pub fn export_training_from(
     let ocad_files = match &ocad_path {
         Some(path) => {
             let planned = plan_backgrounds(dir, &ocad_dir, &training.templates)?;
-            let (bytes, _) = map_to_ocd(&training, kind, &planned.backgrounds)?;
-            Some((path, bytes, planned))
+            let (bytes, ocd) = map_to_ocd(&training, kind, &planned.backgrounds)?;
+            Some((path, bytes, planned, ocd))
         }
         None => None,
     };
@@ -983,15 +986,21 @@ pub fn export_training_from(
     if map_path.exists() {
         back_up(dir, &map_path, &map_path.with_extension("omap.bak"))?;
     }
-    write_inside(dir, &map_path, &map_bytes)?;
     let pdf = training_pdf_path(dir);
-    write_inside(dir, &pdf, &pdf_bytes)?;
-    if let Some((path, bytes, planned)) = ocad_files {
+    let mut files: Vec<(&Path, &[u8])> = vec![(&pdf, &pdf_bytes)];
+    if let Some((path, bytes, ..)) = &ocad_files {
         std::fs::create_dir_all(&ocad_dir).map_err(|e| ProjectError::Io(ocad_dir.clone(), e))?;
         if path.exists() {
             back_up(dir, path, &path.with_extension("ocd.bak"))?;
         }
-        write_inside(dir, path, &bytes)?;
+        files.push((path, bytes));
+    }
+    // The map goes last: a later run keeps the set when it is there.
+    files.push((&map_path, &map_bytes));
+    write_files_inside(dir, &files).map_err(|(path, e)| ProjectError::Io(path, e))?;
+    let mut ocad_report = None;
+    if let Some((_, _, planned, ocd)) = ocad_files {
+        ocad_report = Some(ocd);
         planned.copy(dir)?;
         warnings.extend(planned.warnings);
     }
@@ -999,6 +1008,7 @@ pub fn export_training_from(
         map: map_path,
         pdf,
         ocad: ocad_path,
+        ocad_report,
         report,
         warnings,
     })
@@ -1125,12 +1135,15 @@ pub fn export_training_views(
         }
     }
     for (files, map_bytes, pdf_bytes, ocad_file) in made {
-        write_inside(dir, &files.map, &map_bytes)?;
-        write_inside(dir, &files.pdf, &pdf_bytes)?;
-        if let Some((path, bytes, backgrounds)) = ocad_file {
+        let mut set: Vec<(&Path, &[u8])> = vec![(&files.pdf, &pdf_bytes)];
+        if let Some((path, bytes, _)) = &ocad_file {
             std::fs::create_dir_all(&ocad_dir)
                 .map_err(|e| ProjectError::Io(ocad_dir.clone(), e))?;
-            write_inside(dir, path, &bytes)?;
+            set.push((path, bytes));
+        }
+        set.push((&files.map, &map_bytes));
+        write_files_inside(dir, &set).map_err(|(path, e)| ProjectError::Io(path, e))?;
+        if let Some((_, _, backgrounds)) = ocad_file {
             backgrounds.copy(dir)?;
         }
     }

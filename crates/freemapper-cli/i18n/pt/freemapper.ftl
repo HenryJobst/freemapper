@@ -435,6 +435,7 @@ page-result-title-done = Mapa criado
 page-result-title-failed = A execução falhou
 page-result-title-cancelled = Execução cancelada
 page-kept-map = O mapa existente ficou como estava. "Substituir o mapa existente" refá-lo e guarda o antigo como .omap.bak.
+page-kept-training = O mapa de treino existente ficou como estava. "Substituir o mapa existente" refaz o mapa e o mapa de treino e guarda os antigos como .bak.
 page-no-files = Não foram criados ficheiros.
 page-opened-folder = A pasta está aberta.
 page-open-failed = { $message } Pasta: { $dir }

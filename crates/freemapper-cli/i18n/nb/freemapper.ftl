@@ -429,6 +429,7 @@ page-result-title-done = Kart laget
 page-result-title-failed = Kjøringen feilet
 page-result-title-cancelled = Kjøringen avbrutt
 page-kept-map = Det eksisterende kartet ble latt stå som det er. "Erstatt det eksisterende kartet" lager det på nytt og beholder det gamle som .omap.bak.
+page-kept-training = Det eksisterende treningskartet ble latt stå som det er. "Erstatt det eksisterende kartet" lager kartet og treningskartet på nytt og beholder de gamle som .bak.
 page-no-files = Ingen filer ble laget.
 page-opened-folder = Mappen er åpen.
 page-open-failed = { $message } Mappe: { $dir }

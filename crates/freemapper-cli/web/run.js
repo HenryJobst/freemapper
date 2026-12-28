@@ -340,7 +340,11 @@ function renderResult(status) {
       : `${t("page-result-failed", { error: status.error || "" })} (${(page().getProject() || {}).version || "freemapper"})`;
   text.classList.toggle("error-text", status.state === "failed");
   const kept = $r("run-kept");
-  kept.textContent = done && status.kept_map ? t("page-kept-map") : "";
+  kept.textContent = done
+    ? [status.kept_map && t("page-kept-map"), status.kept_training && t("page-kept-training")]
+        .filter(Boolean)
+        .join(" ")
+    : "";
   kept.hidden = !kept.textContent;
   const files = status.files || [];
   const list = $r("run-files");

@@ -435,6 +435,7 @@ page-result-title-done = Carta creata
 page-result-title-failed = Esecuzione fallita
 page-result-title-cancelled = Esecuzione annullata
 page-kept-map = La carta esistente è stata lasciata com'è. "Sostituisci la carta esistente" la rifà e conserva quella vecchia come .omap.bak.
+page-kept-training = La carta di allenamento esistente è stata lasciata com'è. "Sostituisci la carta esistente" rifà la carta e quella di allenamento e conserva le vecchie come .bak.
 page-no-files = Non è stato creato alcun file.
 page-opened-folder = La cartella è aperta.
 page-open-failed = { $message } Cartella: { $dir }
