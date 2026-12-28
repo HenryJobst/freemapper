@@ -41,7 +41,7 @@ pub fn model_path(cache: &Cache) -> PathBuf {
     cache.root().join("models").join(FILE_NAME)
 }
 
-/// The path of the model when the cache has it with the bytes of [`SHA256`]. A file of its
+/// The path of the model when the cache has it with the bytes of `SHA256`. A file of its
 /// length with other bytes is deleted, so the next online fetch loads it again.
 pub fn verified_model(cache: &Cache) -> Option<PathBuf> {
     let path = model_path(cache);
