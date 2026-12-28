@@ -559,6 +559,7 @@ word-part-k-five = die Berliner Kartenvorlage K5
 word-part-berlin-layers = die Berliner ALKIS-Bauwerke, das Baumkataster, die Straßenbefahrung und die Punktebenen
 word-part-state-layers = die vollständigen ALKIS-Bauwerke, die Objekte des Landschaftsmodells und die Baumkataster
 word-part-point-cloud = die Laserpunktwolken für die Vegetations-Kandidaten
+word-part-photo-model = das Luftbild-Modell
 
 ## Fehler: Herunterladen
 

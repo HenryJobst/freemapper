@@ -86,6 +86,11 @@ pub fn estimate_download(
     if project.open_sources_only {
         leave_out_restricted(&mut estimate, &bbox);
     }
+    if project.wants_photo_model() {
+        estimate
+            .items
+            .extend(crate::sources::photo_model::estimate_item(cache));
+    }
     crate::project::mark_stored(&mut estimate, dir, &project, &map_bbox);
     Ok(estimate)
 }

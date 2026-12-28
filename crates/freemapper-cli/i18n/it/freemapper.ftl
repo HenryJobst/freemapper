@@ -565,6 +565,7 @@ word-part-k-five = il template della carta K5 di Berlino
 word-part-berlin-layers = le strutture ALKIS di Berlino, il catasto degli alberi, il rilievo stradale e i livelli di punti
 word-part-state-layers = le strutture ALKIS complete, gli oggetti del modello del paesaggio e i catasti degli alberi
 word-part-point-cloud = le nuvole di punti laser per i candidati di vegetazione
+word-part-photo-model = il modello per le foto aeree
 
 ## Errors: downloads
 

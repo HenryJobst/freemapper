@@ -559,6 +559,7 @@ word-part-k-five = de Berlijnse K5-kaarttemplate
 word-part-berlin-layers = de Berlijnse ALKIS-structuren, het boomkadaster, de straatopname en de puntlagen
 word-part-state-layers = de volledige ALKIS-structuren, de objecten van het landschapsmodel en de boomkadasters
 word-part-point-cloud = de laserpuntenwolken voor de vegetatiekandidaten
+word-part-photo-model = het luchtfotomodel
 
 ## Errors: downloads
 

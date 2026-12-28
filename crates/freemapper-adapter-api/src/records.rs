@@ -179,6 +179,8 @@ pub enum Part {
     K5,
     /// The classified laser point clouds: only the vegetation candidates.
     PointCloud,
+    /// The model that reads the vegetation from the orthophoto, for a project that asks for it.
+    PhotoModel,
 }
 
 impl Part {
@@ -197,6 +199,7 @@ impl Part {
             Part::OsmUpdate => "the update of the cached OSM extract",
             Part::K5 => "the Berlin K5 map template",
             Part::PointCloud => "the laser point clouds for the vegetation candidates",
+            Part::PhotoModel => "the aerial photo model",
             Part::ExtraSets => {
                 "the Berlin ALKIS structures, tree cadastre, street survey and point layers"
             }

@@ -68,6 +68,7 @@ use crate::sources::osm::{
     features_to_geojson, fetch_extract, read_extract_with_way_nodes,
 };
 use crate::sources::osm_buildings::{self, is_building as is_osm_building};
+use crate::sources::photo_model;
 use crate::sources::region::{
     no_buildings_warnings, overlaps_in, raster_provider, raster_region_in, region_of_object_id,
     terrain_source,
@@ -907,6 +908,12 @@ impl ProjectFile {
         self.content
             .as_ref()
             .is_none_or(ContentSettings::wants_vegetation)
+    }
+
+    /// Whether the fetch gets the photo model. The setting counts on sprint maps only, also
+    /// in a file written by hand.
+    pub fn wants_photo_model(&self) -> bool {
+        self.photo_vegetation != PhotoVegetation::Off && self.map_kind == MapKind::Sprint
     }
 
     /// Forgets everything fetched for another CRS, and deletes the stored data of it.
@@ -2094,6 +2101,15 @@ fn fetch_project_parts(
     if !osm {
         return Ok(project);
     }
+    fetch_photo_model_into(
+        &project,
+        fetcher,
+        cache,
+        mode,
+        skips(Part::PhotoModel),
+        progress,
+    );
+    stop_if(cancelled)?;
     let skip_update = skips(Part::OsmUpdate);
     let (osm, building_features) = fetch_osm_into(
         dir,
@@ -2240,6 +2256,9 @@ fn check_space(
     if project.open_sources_only {
         crate::layers::leave_out_restricted(&mut estimate, region_bbox);
     }
+    if project.wants_photo_model() {
+        estimate.items.extend(photo_model::estimate_item(cache));
+    }
     mark_stored(&mut estimate, dir, project, bbox);
     let plan = match crate::space::plan(&estimate, cache.root(), dir, cache.disk_space()) {
         Ok(plan) => plan,
@@ -2352,6 +2371,28 @@ fn fetch_point_clouds_into(
             ));
             project.point_clouds = still_cached(&project.point_clouds);
         }
+    }
+}
+
+/// The photo model into the cache, for a project that asks for it. Without it the map comes
+/// without the layer of the photo, so a failure is a warning.
+fn fetch_photo_model_into(
+    project: &ProjectFile,
+    fetcher: &dyn Fetcher,
+    cache: &Cache,
+    mode: FetchMode,
+    skip: bool,
+    progress: &mut dyn FnMut(Note),
+) {
+    if !project.wants_photo_model() || skip {
+        return;
+    }
+    let offline = mode == FetchMode::Offline;
+    if let Err(e) = photo_model::fetch_model(cache, fetcher, offline, progress) {
+        progress(note!(
+            "warning-photo-model-unavailable",
+            reason = Arg::error(e)
+        ));
     }
 }
 
@@ -4809,6 +4850,68 @@ mod tests {
             &project.bbox().unwrap(),
         );
         (dir, cache_dir, cache)
+    }
+
+    /// A sprint project on the ground of `halle_school`, its setting written as a person might
+    /// by hand into a project of `kind`.
+    fn photo_project(
+        fetcher: &MapFetcher,
+        kind: MapKind,
+        setting: PhotoVegetation,
+    ) -> (tempfile::TempDir, tempfile::TempDir, Cache) {
+        let (dir, cache_dir, cache) = halle_school(fetcher);
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.map_kind = kind;
+        project.scale_denominator = kind.allowed_scales()[0];
+        project.photo_vegetation = setting;
+        project.save(dir.path()).unwrap();
+        (dir, cache_dir, cache)
+    }
+
+    fn model_asked(fetcher: &MapFetcher) -> bool {
+        use crate::sources::photo_model::MODEL_URL;
+        fetcher.log.borrow().iter().any(|url| url == MODEL_URL)
+    }
+
+    #[test]
+    fn a_project_without_the_setting_asks_nothing() {
+        for (kind, setting) in [
+            (MapKind::Sprint, PhotoVegetation::Off),
+            (MapKind::Schoolyard, PhotoVegetation::Candidates),
+            (MapKind::Forest, PhotoVegetation::Training),
+        ] {
+            let fetcher = MapFetcher::default();
+            let (dir, _cache_dir, cache) = photo_project(&fetcher, kind, setting);
+            fetch(dir.path(), &fetcher, &cache);
+            assert!(!model_asked(&fetcher), "{kind:?} {setting:?}");
+            let estimate =
+                crate::layers::estimate_download(dir.path(), &cache, crate::clock::today())
+                    .unwrap();
+            assert!(estimate.items.iter().all(|i| i.part != Part::PhotoModel));
+        }
+    }
+
+    #[test]
+    fn a_missing_model_is_estimated_and_its_failure_is_a_warning() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir, cache) =
+            photo_project(&fetcher, MapKind::Sprint, PhotoVegetation::Candidates);
+        let estimate =
+            crate::layers::estimate_download(dir.path(), &cache, crate::clock::today()).unwrap();
+        assert!(
+            estimate
+                .items
+                .iter()
+                .any(|i| i.part == Part::PhotoModel && i.megabytes == 98.0 && !i.cached)
+        );
+        let (_, messages) = fetch(dir.path(), &fetcher, &cache);
+        assert!(model_asked(&fetcher));
+        assert!(
+            messages
+                .iter()
+                .any(|m| m.starts_with("warning: the aerial photo model is unavailable")),
+            "{messages:?}"
+        );
     }
 
     #[test]

@@ -559,6 +559,7 @@ word-part-k-five = a berlini K5-térképsablon
 word-part-berlin-layers = a berlini ALKIS-szerkezetek, a fakataszter, az utcafelmérés és a ponttérképrétegek
 word-part-state-layers = a teljes ALKIS-szerkezetek, a tájmodell objektumai és a fakataszterek
 word-part-point-cloud = a növényzetjelöltekhez tartozó lézerpontfelhők
+word-part-photo-model = a légifotó-modell
 
 ## Errors: downloads
 

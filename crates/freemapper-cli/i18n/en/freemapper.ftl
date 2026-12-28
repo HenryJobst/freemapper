@@ -559,6 +559,7 @@ word-part-k-five = the Berlin K5 map template
 word-part-berlin-layers = the Berlin ALKIS structures, tree cadastre, street survey and point layers
 word-part-state-layers = the full ALKIS structures, the objects of the landscape model and the tree cadastres
 word-part-point-cloud = the laser point clouds for the vegetation candidates
+word-part-photo-model = the aerial photo model
 
 ## Errors: downloads
 

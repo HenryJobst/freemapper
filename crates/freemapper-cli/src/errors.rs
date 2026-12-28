@@ -336,6 +336,7 @@ impl Localize for Part {
             Part::OsmUpdate => "word-part-osm-update",
             Part::K5 => "word-part-k-five",
             Part::PointCloud => "word-part-point-cloud",
+            Part::PhotoModel => "word-part-photo-model",
             Part::ExtraSets => "word-part-berlin-layers",
             Part::StateLayers => "word-part-state-layers",
         };
@@ -798,7 +799,7 @@ mod tests {
         }
     }
 
-    const PARTS: [Part; 9] = [
+    const PARTS: [Part; 10] = [
         Part::MapData,
         Part::Terrain,
         Part::Orthophoto,
@@ -808,6 +809,7 @@ mod tests {
         Part::ExtraSets,
         Part::StateLayers,
         Part::PointCloud,
+        Part::PhotoModel,
     ];
 
     fn fetch_errors() -> Vec<FetchError> {

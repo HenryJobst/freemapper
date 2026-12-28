@@ -559,6 +559,7 @@ word-part-k-five = Berlins K5-kortskabelon
 word-part-berlin-layers = Berlins ALKIS-strukturer, trækatastre, gadeopmåling og punktlag
 word-part-state-layers = de fulde ALKIS-strukturer, landskabsmodellens objekter og trækatastrene
 word-part-point-cloud = laserpunktskyerne til vegetationskandidaterne
+word-part-photo-model = luftfotomodellen
 
 ## Errors: downloads
 

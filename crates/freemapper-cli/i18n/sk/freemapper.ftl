@@ -565,6 +565,7 @@ word-part-k-five = berlínsky mapový podklad K5
 word-part-berlin-layers = berlínske štruktúry ALKIS, kataster stromov, mapovanie ulíc a bodové vrstvy
 word-part-state-layers = úplné štruktúry ALKIS, objekty krajinného modelu a katastre stromov
 word-part-point-cloud = laserové mračná bodov pre kandidátov vegetácie
+word-part-photo-model = model pre letecké snímky
 
 ## Errors: downloads
 

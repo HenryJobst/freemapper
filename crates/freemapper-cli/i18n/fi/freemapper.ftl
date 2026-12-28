@@ -559,6 +559,7 @@ word-part-k-five = Berliinin K5-karttapohja
 word-part-berlin-layers = Berliinin ALKIS-rakenteet, puurekisteri, katukartoitus ja pistetasot
 word-part-state-layers = täydet ALKIS-rakenteet, maastomallin kohteet ja puurekisterit
 word-part-point-cloud = kasvillisuusehdokkaiden laserpistepilvet
+word-part-photo-model = ilmakuvamalli
 
 ## Errors: downloads
 

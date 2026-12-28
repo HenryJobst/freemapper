@@ -559,6 +559,7 @@ word-part-k-five = Berliini K5 kaardi mall
 word-part-berlin-layers = Berliini ALKIS-i rajatised, puukataster, tänavamõõdistus ja punktkihid
 word-part-state-layers = täielikud ALKIS-i rajatised, maastikumudeli objektid ja puukatastrid
 word-part-point-cloud = taimestiku kandidaatide laserpunktipilved
+word-part-photo-model = aerofotomudel
 
 ## Errors: downloads
 

@@ -559,6 +559,7 @@ word-part-k-five = Berlins K5-kartmall
 word-part-berlin-layers = Berlins ALKIS-strukturer, trädkataster, gatuinventering och punktlager
 word-part-state-layers = de fullständiga ALKIS-strukturerna, objekten i landskapsmodellen och trädkatastren
 word-part-point-cloud = laserpunktmolnen för vegetationskandidaterna
+word-part-photo-model = flygfotomodellen
 
 ## Errors: downloads
 

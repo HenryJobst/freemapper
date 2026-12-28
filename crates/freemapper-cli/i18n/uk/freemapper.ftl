@@ -571,6 +571,7 @@ word-part-k-five = шаблон карти K5 Берліна
 word-part-berlin-layers = споруди ALKIS Берліна, кадастр дерев, зйомку вулиць і точкові шари
 word-part-state-layers = повні споруди ALKIS, об'єкти ландшафтної моделі та кадастри дерев
 word-part-point-cloud = лазерні хмари точок для кандидатів рослинності
+word-part-photo-model = модель аерофотознімків
 
 ## Errors: downloads
 

@@ -565,6 +565,7 @@ word-part-k-five = Berlyno K5 žemėlapio šablonas
 word-part-berlin-layers = Berlyno ALKIS statiniai, medžių kadastras, gatvių apžvalga ir taškų sluoksniai
 word-part-state-layers = pilni ALKIS statiniai, kraštovaizdžio modelio objektai ir medžių kadastrai
 word-part-point-cloud = augmenijos kandidatų lazerinių taškų debesys
+word-part-photo-model = aerofotonuotraukų modelis
 
 ## Errors: downloads
 

@@ -566,6 +566,7 @@ word-part-k-five = la plantilla del mapa K5 de Berlín
 word-part-berlin-layers = las estructuras ALKIS de Berlín, el catastro de árboles, el levantamiento de calles y las capas de puntos
 word-part-state-layers = las estructuras ALKIS completas, los objetos del modelo del paisaje y los catastros de árboles
 word-part-point-cloud = las nubes de puntos láser para los candidatos de vegetación
+word-part-photo-model = el modelo de fotos aéreas
 
 ## Errors: downloads
 

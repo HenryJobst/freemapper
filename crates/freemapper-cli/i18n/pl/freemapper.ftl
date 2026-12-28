@@ -572,6 +572,7 @@ word-part-k-five = szablon mapy K5 Berlina
 word-part-berlin-layers = struktury ALKIS Berlina, kataster drzew, pomiar ulic i warstwy punktowe
 word-part-state-layers = pełne struktury ALKIS, obiekty modelu krajobrazu i katastry drzew
 word-part-point-cloud = laserowe chmury punktów dla kandydatów roślinności
+word-part-photo-model = model zdjęć lotniczych
 
 ## Błędy: pobieranie
 

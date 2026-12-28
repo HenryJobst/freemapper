@@ -571,6 +571,7 @@ word-part-k-five = berlinsko predlogo karte K5
 word-part-berlin-layers = berlinske strukture ALKIS, kataster dreves, cestni popis in točkovne sloje
 word-part-state-layers = polne strukture ALKIS, objekte krajinskega modela in katastre dreves
 word-part-point-cloud = laserske oblake točk za kandidate vegetacije
+word-part-photo-model = model za letalske posnetke
 
 ## Errors: downloads
 

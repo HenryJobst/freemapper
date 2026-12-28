@@ -566,6 +566,7 @@ word-part-k-five = Berlīnes K5 kartes veidne
 word-part-berlin-layers = Berlīnes ALKIS struktūras, koku kadastrs, ielu uzmērījums un punktu slāņi
 word-part-state-layers = pilnās ALKIS struktūras, ainavas modeļa objekti un koku kadastri
 word-part-point-cloud = lāzera punktu mākoņi veģetācijas kandidātiem
+word-part-photo-model = aerofoto modelis
 
 ## Errors: downloads
 

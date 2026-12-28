@@ -571,6 +571,7 @@ word-part-k-five = берлинская подложка карты K5
 word-part-berlin-layers = берлинские структуры ALKIS, кадастр деревьев, съёмка улиц и точечные слои
 word-part-state-layers = полные структуры ALKIS, объекты ландшафтной модели и кадастры деревьев
 word-part-point-cloud = лазерные облака точек для кандидатов растительности
+word-part-photo-model = модель аэрофотоснимков
 
 ## Errors: downloads
 
