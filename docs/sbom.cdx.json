@@ -4549,7 +4549,7 @@
     },
     {
       "author": "David Tolnay <dtolnay@gmail.com>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#erased-serde@0.4.12",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#erased-serde@0.4.11",
       "description": "Type-erased Serialize and Serializer traits",
       "externalReferences": [
         {
@@ -4564,7 +4564,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "8c54bb9649de9c5a40d6b8cca14d0f3d5e785b4351af73ba52de5e3b98809075"
+          "content": "1e59b668157f32d3459d4bd634861a06ffa2503a461ca5f0916b9f0252605e66"
         }
       ],
       "licenses": [
@@ -4573,10 +4573,10 @@
         }
       ],
       "name": "erased-serde",
-      "purl": "pkg:cargo/erased-serde@0.4.12",
+      "purl": "pkg:cargo/erased-serde@0.4.11",
       "scope": "required",
       "type": "library",
-      "version": "0.4.12"
+      "version": "0.4.11"
     },
     {
       "author": "Chris Wong <lambda.fairy@gmail.com>, Dan Gohman <dev@sunfishcode.online>",
@@ -7127,7 +7127,7 @@
     },
     {
       "author": "David Tolnay <dtolnay@gmail.com>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#inventory@0.3.29",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#inventory@0.3.25",
       "description": "Typed distributed plugin registration",
       "externalReferences": [
         {
@@ -7142,7 +7142,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "788ca6fc4011e5807409aa60950a718845b4e834e6d6aa65163a23a576bc6a41"
+          "content": "6928282826c822ad91bf1c9a1cb90a30ba1c26770749929b4656cd6be829cd7c"
         }
       ],
       "licenses": [
@@ -7151,10 +7151,10 @@
         }
       ],
       "name": "inventory",
-      "purl": "pkg:cargo/inventory@0.3.29",
+      "purl": "pkg:cargo/inventory@0.3.25",
       "scope": "required",
       "type": "library",
-      "version": "0.3.29"
+      "version": "0.3.25"
     },
     {
       "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#is_terminal_polyfill@1.70.2",
@@ -14692,7 +14692,7 @@
     },
     {
       "author": "Mathieu Poumeyrol <kali@zoy.org>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-core@0.23.12",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-core@0.23.11",
       "description": "Tiny, no-nonsense, self contained, TensorFlow and ONNX inference",
       "externalReferences": [
         {
@@ -14703,7 +14703,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "e0057beec153e39c0e08ea044e450359b6226c78a0b8c9a1d77e232d10d75849"
+          "content": "8799a9ad4034395973948b8cffc4c4d1248fc96dd2b408679eaccd15f6d7d944"
         }
       ],
       "licenses": [
@@ -14712,14 +14712,14 @@
         }
       ],
       "name": "tract-core",
-      "purl": "pkg:cargo/tract-core@0.23.12",
+      "purl": "pkg:cargo/tract-core@0.23.11",
       "scope": "required",
       "type": "library",
-      "version": "0.23.12"
+      "version": "0.23.11"
     },
     {
       "author": "Mathieu Poumeyrol <kali@zoy.org>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-data@0.23.12",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-data@0.23.11",
       "description": "Tiny, no-nonsense, self contained, TensorFlow and ONNX inference",
       "externalReferences": [
         {
@@ -14730,7 +14730,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "b3c53b07a688ed7eafa8e63129d1f6336d87e2303710356e7e60bc5e33fe5122"
+          "content": "6b04003230c4a1b22e7ad8c185583f8a15331b460d501a64d2480e31fd6939c9"
         }
       ],
       "licenses": [
@@ -14739,14 +14739,14 @@
         }
       ],
       "name": "tract-data",
-      "purl": "pkg:cargo/tract-data@0.23.12",
+      "purl": "pkg:cargo/tract-data@0.23.11",
       "scope": "required",
       "type": "library",
-      "version": "0.23.12"
+      "version": "0.23.11"
     },
     {
       "author": "Mathieu Poumeyrol <kali@zoy.org>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-extra@0.23.12",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-extra@0.23.11",
       "description": "Tiny, no-nonsense, self contained, TensorFlow and ONNX inference",
       "externalReferences": [
         {
@@ -14757,7 +14757,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "71be3ee2daa4564e4f1100042ed32899de48dcdf8913a3ceb7a643aa7327a6f8"
+          "content": "6fc2c03c37e38cca8a2d1726941ab06a72c334d8381b2181ae029d113e13ad2d"
         }
       ],
       "licenses": [
@@ -14766,14 +14766,14 @@
         }
       ],
       "name": "tract-extra",
-      "purl": "pkg:cargo/tract-extra@0.23.12",
+      "purl": "pkg:cargo/tract-extra@0.23.11",
       "scope": "required",
       "type": "library",
-      "version": "0.23.12"
+      "version": "0.23.11"
     },
     {
       "author": "Mathieu Poumeyrol <kali@zoy.org>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-hir@0.23.12",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-hir@0.23.11",
       "description": "Tiny, no-nonsense, self contained, TensorFlow and ONNX inference",
       "externalReferences": [
         {
@@ -14784,7 +14784,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "3bcf0775386628d6020926fcc12cf31bd0f7f99f37aa1128cc043016afecae7a"
+          "content": "02ebc78950b54e7c565eb77fe8cbee951672cba4dcf43b0e6c0ed91e0410c002"
         }
       ],
       "licenses": [
@@ -14793,14 +14793,14 @@
         }
       ],
       "name": "tract-hir",
-      "purl": "pkg:cargo/tract-hir@0.23.12",
+      "purl": "pkg:cargo/tract-hir@0.23.11",
       "scope": "required",
       "type": "library",
-      "version": "0.23.12"
+      "version": "0.23.11"
     },
     {
       "author": "Mathieu Poumeyrol <kali@zoy.org>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-linalg@0.23.12",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-linalg@0.23.11",
       "description": "Tiny, no-nonsense, self contained, TensorFlow and ONNX inference",
       "externalReferences": [
         {
@@ -14811,7 +14811,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "4a005c6646c170ecee8dd1669f8e4ebddffd0d4f13dc9f0a7109a8a89b331bc8"
+          "content": "5fd17d8527b69a6f2c17ccd027dd84329770099e2cb46746459ee42e42806972"
         }
       ],
       "licenses": [
@@ -14820,14 +14820,14 @@
         }
       ],
       "name": "tract-linalg",
-      "purl": "pkg:cargo/tract-linalg@0.23.12",
+      "purl": "pkg:cargo/tract-linalg@0.23.11",
       "scope": "required",
       "type": "library",
-      "version": "0.23.12"
+      "version": "0.23.11"
     },
     {
       "author": "Mathieu Poumeyrol <kali@zoy.org>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.12",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.11",
       "description": "Tiny, no-nonsense, self contained, TensorFlow and ONNX inference",
       "externalReferences": [
         {
@@ -14838,7 +14838,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "9b4c06936791e65228be10943cb98eee255229d8275a4509554a921345b11730"
+          "content": "fdec7117f248d8243fecba656c3f6b60283c9012eb932d1fcc40e009789cad89"
         }
       ],
       "licenses": [
@@ -14847,14 +14847,14 @@
         }
       ],
       "name": "tract-nnef",
-      "purl": "pkg:cargo/tract-nnef@0.23.12",
+      "purl": "pkg:cargo/tract-nnef@0.23.11",
       "scope": "required",
       "type": "library",
-      "version": "0.23.12"
+      "version": "0.23.11"
     },
     {
       "author": "Mathieu Poumeyrol <kali@zoy.org>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-onnx-opl@0.23.12",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-onnx-opl@0.23.11",
       "description": "Tiny, no-nonsense, self contained, TensorFlow and ONNX inference",
       "externalReferences": [
         {
@@ -14865,7 +14865,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "457f483ff41126382f9b03b70c812363a45775f454574ef945ddd3e711a58715"
+          "content": "8ff2e6a8daf63905ab610851dc67b68011cbb96dd5cfae4d7e1acefc52877bf0"
         }
       ],
       "licenses": [
@@ -14874,14 +14874,14 @@
         }
       ],
       "name": "tract-onnx-opl",
-      "purl": "pkg:cargo/tract-onnx-opl@0.23.12",
+      "purl": "pkg:cargo/tract-onnx-opl@0.23.11",
       "scope": "required",
       "type": "library",
-      "version": "0.23.12"
+      "version": "0.23.11"
     },
     {
       "author": "Mathieu Poumeyrol <kali@zoy.org>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-onnx@0.23.12",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-onnx@0.23.11",
       "description": "Tiny, no-nonsense, self contained, TensorFlow and ONNX inference",
       "externalReferences": [
         {
@@ -14892,7 +14892,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "e357860311907c1d5b735816d64e50be138799f9e1f3f4aa6e767225cd52e994"
+          "content": "16baa7c8d80bfd43cff4b287eedce660186e151b8d523694d42d10d79fc84613"
         }
       ],
       "licenses": [
@@ -14901,14 +14901,14 @@
         }
       ],
       "name": "tract-onnx",
-      "purl": "pkg:cargo/tract-onnx@0.23.12",
+      "purl": "pkg:cargo/tract-onnx@0.23.11",
       "scope": "required",
       "type": "library",
-      "version": "0.23.12"
+      "version": "0.23.11"
     },
     {
       "author": "Mathieu Poumeyrol <kali@zoy.org>, Louis Chouraki <louis.chouraki@sonos.com>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-transformers@0.23.12",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tract-transformers@0.23.11",
       "description": "Tiny, no-nonsense, self contained, TensorFlow and ONNX inference",
       "externalReferences": [
         {
@@ -14919,7 +14919,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "b71d68a3fec49c7ef915275c32cef7c686383dd29a353f4e6eb0579b64710d5d"
+          "content": "1ef0cd445fa1255e04b390c713a4b7730d5e84a7e911fb24988e4324297d595d"
         }
       ],
       "licenses": [
@@ -14928,10 +14928,10 @@
         }
       ],
       "name": "tract-transformers",
-      "purl": "pkg:cargo/tract-transformers@0.23.12",
+      "purl": "pkg:cargo/tract-transformers@0.23.11",
       "scope": "required",
       "type": "library",
-      "version": "0.23.12"
+      "version": "0.23.11"
     },
     {
       "author": "Elliott Mahler <join.together@gmail.com>",
@@ -15764,37 +15764,6 @@
       "scope": "required",
       "type": "library",
       "version": "2.5.0"
-    },
-    {
-      "author": "Andrew Gallant <jamslam@gmail.com>",
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#walkdir@3.1.1",
-      "description": "Recursively walk a directory.",
-      "externalReferences": [
-        {
-          "type": "documentation",
-          "url": "https://docs.rs/walkdir/"
-        },
-        {
-          "type": "vcs",
-          "url": "https://github.com/BurntSushi/walkdir"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "d99cfc326f8bdfc7d9b8db9c2f02873a493eb56853f75a568893b4a9eaa843c2"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "Unlicense OR MIT"
-        }
-      ],
-      "name": "walkdir",
-      "purl": "pkg:cargo/walkdir@3.1.1",
-      "scope": "required",
-      "type": "library",
-      "version": "3.1.1"
     },
     {
       "author": "The Cranelift Project Developers",
@@ -18665,7 +18634,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#tiff@0.11.3",
         "registry+https://github.com/rust-lang/crates.io-index#tiny-skia@0.12.0",
         "registry+https://github.com/rust-lang/crates.io-index#toml@1.2.1+spec-1.1.0",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-onnx@0.23.12",
+        "registry+https://github.com/rust-lang/crates.io-index#tract-onnx@0.23.11",
         "registry+https://github.com/rust-lang/crates.io-index#ureq@3.5.2",
         "registry+https://github.com/rust-lang/crates.io-index#winapi-util@0.1.11",
         "registry+https://github.com/rust-lang/crates.io-index#world_magnetic_model@1.2025.0",
@@ -19731,7 +19700,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#serde_core@1.0.230",
         "registry+https://github.com/rust-lang/crates.io-index#typeid@1.0.3"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#erased-serde@0.4.12"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#erased-serde@0.4.11"
     },
     {
       "dependsOn": [
@@ -20354,7 +20323,7 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#rustversion@1.0.23"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#inventory@0.3.29"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#inventory@0.3.25"
     },
     {
       "ref": "registry+https://github.com/rust-lang/crates.io-index#is_terminal_polyfill@1.70.2"
@@ -22122,8 +22091,8 @@
         "registry+https://github.com/rust-lang/crates.io-index#derive-new@0.7.0",
         "registry+https://github.com/rust-lang/crates.io-index#downcast-rs@2.0.2",
         "registry+https://github.com/rust-lang/crates.io-index#dyn-clone@1.0.20",
-        "registry+https://github.com/rust-lang/crates.io-index#erased-serde@0.4.12",
-        "registry+https://github.com/rust-lang/crates.io-index#inventory@0.3.29",
+        "registry+https://github.com/rust-lang/crates.io-index#erased-serde@0.4.11",
+        "registry+https://github.com/rust-lang/crates.io-index#inventory@0.3.25",
         "registry+https://github.com/rust-lang/crates.io-index#lazy_static@1.5.1",
         "registry+https://github.com/rust-lang/crates.io-index#log@0.4.35",
         "registry+https://github.com/rust-lang/crates.io-index#maplit@1.0.2",
@@ -22136,10 +22105,10 @@
         "registry+https://github.com/rust-lang/crates.io-index#rustfft@6.4.1",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.230",
         "registry+https://github.com/rust-lang/crates.io-index#smallvec@1.16.5",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-data@0.23.12",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-linalg@0.23.12"
+        "registry+https://github.com/rust-lang/crates.io-index#tract-data@0.23.11",
+        "registry+https://github.com/rust-lang/crates.io-index#tract-linalg@0.23.11"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-core@0.23.12"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-core@0.23.11"
     },
     {
       "dependsOn": [
@@ -22148,7 +22117,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#dyn-clone@1.0.20",
         "registry+https://github.com/rust-lang/crates.io-index#dyn-hash@1.0.0",
         "registry+https://github.com/rust-lang/crates.io-index#half@2.7.1",
-        "registry+https://github.com/rust-lang/crates.io-index#inventory@0.3.29",
+        "registry+https://github.com/rust-lang/crates.io-index#inventory@0.3.25",
         "registry+https://github.com/rust-lang/crates.io-index#itertools@0.15.0",
         "registry+https://github.com/rust-lang/crates.io-index#lazy_static@1.5.1",
         "registry+https://github.com/rust-lang/crates.io-index#libm@0.2.16",
@@ -22162,21 +22131,21 @@
         "registry+https://github.com/rust-lang/crates.io-index#smallvec@1.16.5",
         "registry+https://github.com/rust-lang/crates.io-index#string-interner@0.20.0"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-data@0.23.12"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-data@0.23.11"
     },
     {
       "dependsOn": [
-        "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.12"
+        "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.11"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-extra@0.23.12"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-extra@0.23.11"
     },
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#derive-new@0.7.0",
         "registry+https://github.com/rust-lang/crates.io-index#log@0.4.35",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-core@0.23.12"
+        "registry+https://github.com/rust-lang/crates.io-index#tract-core@0.23.11"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-hir@0.23.12"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-hir@0.23.11"
     },
     {
       "dependsOn": [
@@ -22187,22 +22156,22 @@
         "registry+https://github.com/rust-lang/crates.io-index#dyn-clone@1.0.20",
         "registry+https://github.com/rust-lang/crates.io-index#dyn-hash@1.0.0",
         "registry+https://github.com/rust-lang/crates.io-index#half@2.7.1",
-        "registry+https://github.com/rust-lang/crates.io-index#inventory@0.3.29",
+        "registry+https://github.com/rust-lang/crates.io-index#inventory@0.3.25",
         "registry+https://github.com/rust-lang/crates.io-index#lazy_static@1.5.1",
         "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
         "registry+https://github.com/rust-lang/crates.io-index#log@0.4.35",
         "registry+https://github.com/rust-lang/crates.io-index#minijinja@3.1.0",
         "registry+https://github.com/rust-lang/crates.io-index#num-traits@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#pastey@0.2.3",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-data@0.23.12",
-        "registry+https://github.com/rust-lang/crates.io-index#walkdir@3.1.1"
+        "registry+https://github.com/rust-lang/crates.io-index#tract-data@0.23.11",
+        "registry+https://github.com/rust-lang/crates.io-index#walkdir@2.5.0"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-linalg@0.23.12"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-linalg@0.23.11"
     },
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#byteorder@1.5.0",
-        "registry+https://github.com/rust-lang/crates.io-index#erased-serde@0.4.12",
+        "registry+https://github.com/rust-lang/crates.io-index#erased-serde@0.4.11",
         "registry+https://github.com/rust-lang/crates.io-index#log@0.4.35",
         "registry+https://github.com/rust-lang/crates.io-index#nom@8.0.0",
         "registry+https://github.com/rust-lang/crates.io-index#nom-language@0.1.0",
@@ -22210,10 +22179,10 @@
         "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.157",
         "registry+https://github.com/rust-lang/crates.io-index#simd-adler32@0.3.10",
         "registry+https://github.com/rust-lang/crates.io-index#tar@0.4.47",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-core@0.23.12",
-        "registry+https://github.com/rust-lang/crates.io-index#walkdir@3.1.1"
+        "registry+https://github.com/rust-lang/crates.io-index#tract-core@0.23.11",
+        "registry+https://github.com/rust-lang/crates.io-index#walkdir@2.5.0"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.12"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.11"
     },
     {
       "dependsOn": [
@@ -22222,10 +22191,10 @@
         "registry+https://github.com/rust-lang/crates.io-index#rand@0.10.3",
         "registry+https://github.com/rust-lang/crates.io-index#rand_distr@0.6.0",
         "registry+https://github.com/rust-lang/crates.io-index#rustfft@6.4.1",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-extra@0.23.12",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.12"
+        "registry+https://github.com/rust-lang/crates.io-index#tract-extra@0.23.11",
+        "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.11"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-onnx-opl@0.23.12"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-onnx-opl@0.23.11"
     },
     {
       "dependsOn": [
@@ -22240,21 +22209,21 @@
         "registry+https://github.com/rust-lang/crates.io-index#num-traits@0.2.19",
         "registry+https://github.com/rust-lang/crates.io-index#prost@0.14.6",
         "registry+https://github.com/rust-lang/crates.io-index#smallvec@1.16.5",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-extra@0.23.12",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-hir@0.23.12",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.12",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-onnx-opl@0.23.12",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-transformers@0.23.12"
+        "registry+https://github.com/rust-lang/crates.io-index#tract-extra@0.23.11",
+        "registry+https://github.com/rust-lang/crates.io-index#tract-hir@0.23.11",
+        "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.11",
+        "registry+https://github.com/rust-lang/crates.io-index#tract-onnx-opl@0.23.11",
+        "registry+https://github.com/rust-lang/crates.io-index#tract-transformers@0.23.11"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-onnx@0.23.12"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-onnx@0.23.11"
     },
     {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#float-ord@0.3.2",
         "registry+https://github.com/rust-lang/crates.io-index#rayon@1.12.0",
-        "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.12"
+        "registry+https://github.com/rust-lang/crates.io-index#tract-nnef@0.23.11"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-transformers@0.23.12"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#tract-transformers@0.23.11"
     },
     {
       "dependsOn": [
@@ -22391,15 +22360,6 @@
         "registry+https://github.com/rust-lang/crates.io-index#winapi-util@0.1.11"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#walkdir@2.5.0"
-    },
-    {
-      "dependsOn": [
-        "registry+https://github.com/rust-lang/crates.io-index#cc@1.11.1",
-        "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.191",
-        "registry+https://github.com/rust-lang/crates.io-index#same-file@1.0.6",
-        "registry+https://github.com/rust-lang/crates.io-index#windows-sys@0.101.0"
-      ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#walkdir@3.1.1"
     },
     {
       "ref": "registry+https://github.com/rust-lang/crates.io-index#wasi@0.11.1+wasi-snapshot-preview1"

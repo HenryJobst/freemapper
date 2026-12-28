@@ -202,12 +202,34 @@ mod tests {
         assert!(classify(&photo).pixels().all(|p| p.0[0] == 0));
     }
 
+    /// Every pixel of a pattern that changes on both axes, with a period no tile step divides,
+    /// gets its own class: a tile put or read in the wrong place would show.
     #[test]
     fn a_picture_larger_than_one_tile_has_no_seam() {
-        let photo = RgbImage::from_pixel(1000, 900, Rgb([0, 255, 0]));
-        let cover = classify(&photo);
-        assert_eq!(cover.dimensions(), (1000, 900));
-        assert!(cover.pixels().all(|p| p.0[0] == 2));
+        let colours = [[255, 0, 0], [0, 255, 0], [0, 0, 255]];
+        let class = |x: u32, y: u32| (x / 7 + y / 11) % 3;
+        for (width, height) in [(385, 385), (900, 500)] {
+            let photo = RgbImage::from_fn(width, height, |x, y| Rgb(colours[class(x, y) as usize]));
+            let cover = classify(&photo);
+            assert_eq!(cover.dimensions(), (width, height));
+            for (x, y, pixel) in cover.enumerate_pixels() {
+                assert_eq!(u32::from(pixel.0[0]), class(x, y) + 1, "pixel {x}, {y}");
+            }
+        }
+    }
+
+    #[test]
+    fn progress_comes_every_25_tiles_and_after_the_last() {
+        // 26 tiles in one row.
+        let photo = RgbImage::from_pixel(25 * super::STEP + 1, 1, Rgb([0, 255, 0]));
+        let mut told = Vec::new();
+        tiny()
+            .classify(&photo, &mut |note| told.push(note.to_string()), &|| false)
+            .unwrap();
+        assert_eq!(
+            told,
+            ["photo model: tile 25 of 26", "photo model: tile 26 of 26"]
+        );
     }
 
     #[test]
@@ -227,8 +249,7 @@ mod tests {
     fn a_stop_ends_between_tiles() {
         let photo = RgbImage::from_pixel(1000, 900, Rgb([0, 255, 0]));
         let asked = std::cell::Cell::new(0);
-        let mut told = Vec::new();
-        let result = tiny().classify(&photo, &mut |note| told.push(note.to_string()), &|| {
+        let result = tiny().classify(&photo, &mut |_| {}, &|| {
             asked.set(asked.get() + 1);
             asked.get() > 2
         });

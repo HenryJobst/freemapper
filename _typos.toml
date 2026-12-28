@@ -103,3 +103,7 @@ nd = "nd"
 fnd = "fnd"
 # `ges` inside the German quote of ADR 0146.
 ges = "ges"
+# German words of the German design documents in `docs/superpowers/` (#674).
+Wege = "Wege"
+Programm = "Programm"
+Assistent = "Assistent"

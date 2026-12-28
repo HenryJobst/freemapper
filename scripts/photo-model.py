@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The ONNX files of the photo model (ADR 0012 applies to the packages: torch,
-segmentation-models-pytorch and onnx).
+"""The ONNX files of the photo model.
+
+Made with Python 3.12 and these packages (ADR 0012 applies when they are raised):
+torch 2.16.0, segmentation-models-pytorch 0.6.0, onnx 1.24.0.
 
     photo-model.py export <weights.pth> <out.onnx>   the model freemapper downloads
     photo-model.py tiny <out.onnx>                   the model of the tests
