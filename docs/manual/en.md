@@ -2914,7 +2914,7 @@ tablet and brings the changes back.
    Confirm with "Use this folder" and "Allow".
 
 The [manual of the app](https://github.com/HenryJobst/freemapper-transfer/blob/main/docs/manual/en.md#installing) shows every step with pictures and helps if the
-installation fails. The app is still experimental. It also works without it, see below.
+installation fails. It also works without the app, see below.
 
 **Sharing the project.** On the computer:
 

@@ -3043,7 +3043,7 @@ aufs Tablet und die Änderungen zurück.
    Sie ihn dort an. Bestätigen Sie mit „Diesen Ordner verwenden“ und „Zulassen“.
 
 Das [Handbuch der App](https://github.com/HenryJobst/freemapper-transfer/blob/main/docs/manual/de.md#installieren) zeigt jeden Schritt mit Bildern und hilft, wenn die
-Installation nicht klappt. Die App ist noch experimentell. Es geht auch ohne sie, siehe unten.
+Installation nicht klappt. Es geht auch ohne sie, siehe unten.
 
 **Das Projekt freigeben.** Am Rechner:
 

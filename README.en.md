@@ -194,7 +194,7 @@ needed for that. The page runs on this computer only (127.0.0.1). More in the
 
 `freemapper share my-school` shows a QR code with which an Android tablet in the same network fetches the project. After the
 work with OpenOrienteering Mapper the changed files come back the same way, and no work is lost on either side. The app
-[freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) for it is still experimental; without it the browser of
+[freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) does this; without it the browser of
 the tablet is enough ([manual, chapter 14](docs/manual/en.md#going-on-with-an-android-tablet)).
 
 ## Choosing the area in the desktop app
