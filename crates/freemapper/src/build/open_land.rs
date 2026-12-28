@@ -882,6 +882,11 @@ mod tests {
                 &[("landuse", "forest")],
                 OsmGeometry::Line(ring(0.03)[..3].to_vec()),
             ),
+            // Nor is a way that only goes there and back.
+            feature(
+                &[("landuse", "forest")],
+                OsmGeometry::Line([0, 1, 0].map(|i| ring(0.04)[i]).to_vec()),
+            ),
         ];
         let found = osm_forest_polygons(&features, f_crs());
         assert_eq!(found.len(), 2);
