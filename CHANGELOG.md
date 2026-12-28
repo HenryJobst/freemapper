@@ -6,9 +6,11 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+## [0.40.0] - 2026-12-28
+
 ### Neu
 
-- `freemapper share <Ordner>` gibt ein Projekt im lokalen Netzwerk für ein Android-Tablet frei und nimmt die geänderten Dateien zurück (ADR 0295, [Protokoll](docs/transfer-protocol.md)). Eine Seite am Rechner zeigt QR-Code, Adresse und Code für die App [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer), die noch in Arbeit ist; der Browser des Tablets genügt auch. Jede Rückgabe bleibt unverändert in `returns/`. Eine Karte wird nur ersetzt, wenn sie sich am Rechner seit dem Holen nicht geändert hat, sonst liegt die vom Tablet daneben. Neue Abhängigkeit: `qrcodegen`; freemapper-core 0.57.0.
+- `freemapper share <Ordner>` gibt ein Projekt im lokalen Netzwerk für ein Android-Tablet frei und nimmt die geänderten Dateien zurück (ADR 0295, [Protokoll](docs/transfer-protocol.md)). Eine Seite am Rechner zeigt QR-Code, Adresse und Code für die App [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) (experimentell); der Browser des Tablets genügt auch. Jede Rückgabe bleibt unverändert in `returns/`. Eine Karte wird nur ersetzt, wenn sie sich am Rechner seit dem Holen nicht geändert hat, sonst liegt die vom Tablet daneben. Neue Abhängigkeit: `qrcodegen`; freemapper-core 0.57.0.
 
 ### Geändert
 

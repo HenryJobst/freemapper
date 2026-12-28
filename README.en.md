@@ -124,8 +124,8 @@ step by step, each pinned to a fixed version, instead of copying the code.
 
 ## Status
 
-The current version is [v0.39.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.39.0) of
-27 December 2026 (see the [changes](CHANGELOG.en.md) for what is new).
+The current version is [v0.40.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.40.0) of
+28 December 2026 (see the [changes](CHANGELOG.en.md) for what is new).
 
 freemapper is still under development.
 
@@ -193,8 +193,8 @@ needed for that. The page runs on this computer only (127.0.0.1). More in the
 
 `freemapper share my-school` shows a QR code with which an Android tablet in the same network fetches the project. After the
 work with OpenOrienteering Mapper the changed files come back the same way, and no work is lost on either side. The app
-[freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) for it is in the making; until then the browser of the
-tablet is enough ([manual, chapter 14](docs/manual/en.md#going-on-with-an-android-tablet)).
+[freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) for it is still experimental; without it the browser of
+the tablet is enough ([manual, chapter 14](docs/manual/en.md#going-on-with-an-android-tablet)).
 
 ## Choosing the area in the desktop app
 
