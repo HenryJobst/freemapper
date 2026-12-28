@@ -54,6 +54,17 @@ Befestigtes, Gebäude, Wasser werden nicht übernommen. Eine Fläche zählt ab e
 
 Kein Luftbild, Modell nicht ladbar oder Prüfsumme falsch: eine `warning:`, die Karte entsteht ohne den Layer.
 
+## Dokumentation
+
+Gehört in denselben PR wie der Einbau.
+
+- Handbuch `docs/manual/de.md` und `en.md`: was die Einstellung tut, wann sie sich lohnt und wann nicht (Höhendaten, kahle Bäume, Weinberge im Frühjahr, Oliven), Download, Arbeitsspeicher, Prüfen im Gelände. Screenshots der Gebietsseite neu.
+- `AGENTS.md`: Schalter, MCP-Parameter, Download-Größe. Ein Assistent fragt die Person, bevor er die Einstellung einschaltet.
+- `README.md` und `README.en.md`: ein Satz zur Funktion.
+- ADR, Changelog (DE und EN), Glossar (Begriffe zuerst dort).
+- SBOM und Lizenznachweis: `tract`, Modell des IGN (Etalab 2.0).
+- Website (freemapper-site): erst mit dem Release, das die Funktion enthält.
+
 ## Offen, beim Bauen zu klären
 
 - Schwellen (0,6, 100 m²) an Brisighella nach Augenschein nachstellen.
