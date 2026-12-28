@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map xmlns="http://openorienteering.org/apps/mapper/xml/v2" version="9">
 <notes>© OpenStreetMap contributors, ODbL
+Hansestadt Lübeck, Abteilung Grün und Freiräume, Baumkataster, CC0
 © GeoBasis-DE/LVermGeo SH/CC BY 4.0 (Quelle verändert)
 Lizenz CC BY 4.0 (Namensnennung 4.0 International): https://creativecommons.org/licenses/by/4.0/
 Hansestadt Lübeck, Abteilung Grün und Freiräume, Baumkataster, CC0
@@ -594,7 +595,7 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <symbol type="4" id="189" code="990" name="Walkable area (base fill)"><description>Belaufbare Fläche (Grundfläche): the whole sprint map under every other symbol, in the lower brown of 501.5 on its own colour behind all others. It fills what nothing else maps; a sprint map without it is incomplete. (freemapper)</description><area_symbol inner_color="32" min_area="0" patterns="0"/></symbol>
 </symbols>
 <parts count="1" current="0">
-<part name="candidates"><objects count="18">
+<part name="candidates"><objects count="20">
 <object type="1" symbol="108"><tags><t k="freemapper:source">osm</t></tags><coords count="5">-106446 83696;118349 65796;106430 -83706;-118336 -65808;-106446 83696 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">1.3</t><t k="freemapper:landform">bank</t></tags><coords count="3">-51645 -83887;-52380 -83595;-53753 -83519;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">1.4</t><t k="freemapper:landform">bank</t></tags><coords count="3">-92023 -80384;-91753 -79147;-92008 -77880;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
@@ -604,6 +605,7 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">1.7</t><t k="freemapper:landform">bank</t></tags><coords count="3">-95491 -48258;-95543 -49633;-95859 -50367;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">1.7</t><t k="freemapper:landform">bank</t></tags><coords count="3">-97427 -51531;-96921 -48897;-96109 -48099;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">2.5</t><t k="freemapper:landform">bank</t></tags><coords count="3">-71890 -49448;-71779 -47451;-71959 -46189;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">1.3</t><t k="freemapper:landform">bank</t></tags><coords count="2">102758 -54674;104395 -54515;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">1.5</t><t k="freemapper:landform">bank</t></tags><coords count="2">105033 -54300;109444 -53794;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">2.5</t><t k="freemapper:landform">bank</t></tags><coords count="3">-121879 -12434;-123302 -12948;-123858 -13493;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">2.6</t><t k="freemapper:landform">bank</t></tags><coords count="4">-114737 -7114;-115736 -7509;-117340 -8730;-118614 -9277;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
@@ -613,6 +615,7 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">2.5</t><t k="freemapper:landform">bank</t></tags><coords count="4">118088 36136;115433 37036;112166 37143;109983 37506;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">1.3</t><t k="freemapper:landform">bank</t></tags><coords count="2">109932 38094;110071 40590;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 <object type="1" symbol="7"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">1.4</t><t k="freemapper:landform">bank</t></tags><coords count="5">9876 64290;11234 65133;11758 65104;12131 64607;12652 63176;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="1" symbol="40"><tags><t k="freemapper:source">lvermgeo-sh-dgm1</t><t k="freemapper:height">0.0</t><t k="freemapper:landform">rock-face</t></tags><coords count="10">-72658 17465;-73541 16011;-74366 14053;-76348 7622;-76476 7910;-76248 9419;-74457 14592;-73322 16985;-72785 17626;-72658 17465 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 </objects></part>
 </parts>
 <templates count="0" first_front_template="0">

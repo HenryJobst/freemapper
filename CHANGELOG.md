@@ -14,6 +14,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 - Der tägliche Lauf für das Download-Badge hält zusätzlich in `update-checks.csv` im Branch `badges` fest, wie oft die Update-Datei bisher abgerufen wurde (ADR 0177). Der Zuwachs pro Tag entspricht ungefähr der Zahl der genutzten Installationen. Das Programm sendet dafür nichts Zusätzliches.
 
+### Geändert
+
+- Beispiele: 33 Sprintkarten und die Waldkarten Nuuksio, Sognsvann und Tyresta mit 0.40.0 neu gebaut; in den drei Waldkarten fehlte im PDF die Schraffur der Sumpfflächen (308). Blankenese bleibt vorerst auf dem alten Stand, weil der Dienst der Stadt Hamburg nicht geantwortet hat.
+
 ## [0.40.0] - 2026-12-28
 
 ### Neu

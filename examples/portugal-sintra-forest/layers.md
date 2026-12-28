@@ -1,4 +1,4 @@
-# Die Ebenen: portugal-sintra-forest
+# Die Ebenen: Sintra
 
 [Beispielübersicht](../README.md) · [English](layers.en.md)
 

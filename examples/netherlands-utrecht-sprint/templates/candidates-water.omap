@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map xmlns="http://openorienteering.org/apps/mapper/xml/v2" version="9">
 <notes>© OpenStreetMap contributors, ODbL
-Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland), 2026-12-20
+Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal Nederland), 2026-12-28
 Created with freemapper – https://github.com/HenryJobst/freemapper</notes>
 <georeferencing scale="4000" grid_scale_factor="0.999859" auxiliary_scale_factor="1" declination="2.85" grivation="1.18">
 <projected_crs id="EPSG"><spec language="PROJ.4">+init=epsg:25831</spec><parameter>25831</parameter><ref_point x="645239.827" y="5773140.946"/></projected_crs>
@@ -594,7 +594,7 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <parts count="1" current="0">
 <part name="candidates"><objects count="3">
 <object type="1" symbol="108"><tags><t k="freemapper:source">osm</t></tags><coords count="5">-98883 81516;106497 71281;98869 -81524;-106485 -71290;-98883 81516 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
-<object type="0" symbol="72" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/1976219859</t><t k="freemapper:osm">amenity=fountain</t><t k="freemapper:currency">2026-12-19</t><t k="freemapper:hidden">520</t></tags><coords count="1">-40272 41188;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/6419463905</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t><t k="freemapper:generalized">osm/node/3105562585</t></tags><coords count="1">-9885 -69680;</coords></object>
 <object type="1" symbol="57"><tags><t k="freemapper:source">alkis-nutzung</t><t k="freemapper:source_id">bgt-waterdeel-G0344.5737f26f3c80420fa54d4bf273d5ee21;bgt-waterdeel-G0344.86f189b1ed7a4594b18eda6102aacc72;bgt-waterdeel-W0636.040dd82731ac432bb3605329bb0f39a7;bgt-waterdeel-W0636.8abc85ba262c4934907b5024bf00a233;bgt-waterdeel-W0636.98a5183b2f714d1ea7c884edf03b7b90;bgt-waterdeel-W0636.ea4c43a302654c11ae43427cdddfbfe0;bgt-waterdeel-W0636.ebc0eaa8fe8041d880950d3bba6a27d6</t><t k="freemapper:nutzart">Fließgewässer</t><t k="freemapper:generalized">below the minimum size</t></tags><coords count="3">41574 91127;41634 91107;41640 91126;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
 </objects></part>
 </parts>
