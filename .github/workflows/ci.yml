@@ -254,7 +254,8 @@ jobs:
     # Only after the tests passed: a pull request that does not build takes no twelve runners.
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # A cold build of the model runtime (`tract`) and the baseline take about half an hour.
+    timeout-minutes: 60
     continue-on-error: true
     strategy:
       fail-fast: false
