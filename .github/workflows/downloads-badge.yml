@@ -2,7 +2,8 @@ name: Downloads badge
 
 # The README badge for the downloads of the program (ADR 0177). shields.io cannot tell the release
 # archives from their checksums, so this job counts them and keeps the result on the branch
-# `badges`, which holds nothing else.
+# `badges`, which holds nothing else. It also appends the total of the update checks to
+# `update-checks.csv` there.
 on:
   schedule:
     - cron: "17 4 * * *"
@@ -12,6 +13,10 @@ on:
 
 permissions:
   contents: write
+
+# One run at a time: each takes over the history of the one before.
+concurrency:
+  group: downloads-badge
 
 jobs:
   count:
@@ -26,12 +31,24 @@ jobs:
           DOWNLOADS_LABEL=Downloads bash scripts/downloads.sh "$GITHUB_REPOSITORY" >"$RUNNER_TEMP/badges/downloads.json"
           DOWNLOADS_LABEL=downloads bash scripts/downloads.sh "$GITHUB_REPOSITORY" >"$RUNNER_TEMP/badges/downloads.en.json"
           cat "$RUNNER_TEMP/badges/downloads.json"
+      - name: Append to the history of the update checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          history="$RUNNER_TEMP/badges/update-checks.csv"
+          # The push below replaces the branch: a failed fetch must stop the job, not lose the history.
+          git fetch -q --depth=1 origin badges
+          if [ -n "$(git ls-tree FETCH_HEAD update-checks.csv)" ]; then
+            git show FETCH_HEAD:update-checks.csv >"$history"
+          fi
+          bash scripts/update-checks.sh "$history" "$GITHUB_REPOSITORY"
+          tail -n 2 "$history"
       - name: Publish on the branch badges
         run: |
           cd "$RUNNER_TEMP/badges"
           git init -q -b badges
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add downloads.json downloads.en.json
-          git commit -q -m "chore(badges): download count"
+          git add downloads.json downloads.en.json update-checks.csv
+          git commit -q -m "chore(badges): download count and update checks"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" badges
