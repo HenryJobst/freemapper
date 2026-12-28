@@ -6,9 +6,9 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-5600%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-285k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-15_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-5600%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-285k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-20_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-290%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.91-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-290%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
@@ -315,6 +315,7 @@ Oder das Gebiet auf der Karte wählen, [im Browser](#gebiet-im-browser-wählen) 
   Felswände als Kandidaten; in Brandenburg, Berlin,
   Nordrhein-Westfalen, Rheinland-Pfalz, im Saarland, in Bayern, Schweden, der Schweiz, Frankreich, den Niederlanden
   und Finnland auch die Vegetation aus Laserpunktwolken (in Flandern nur auf Wunsch).
+  Auf Wunsch schätzt ein Modell bei Sprintkarten den Bewuchs aus dem Luftbild (`--photo-vegetation`, [Handbuch](docs/manual/de.md#bewuchs-aus-dem-luftbild)); die Flächen sind Kandidaten zum Prüfen.
 - `freemapper export <ordner>` – schreibt die OOM-Karte mit den Gebäuden als fertigen Kartenobjekten
   (Symbol 521, mit Herkunft: ALKIS-Objekt-ID und Datenstand). Übernommen werden Gebäude bis zum Puffer
   um das Kartengebiet; unterirdische Bauteile und Bauwerke wie Schornsteine entfallen, sehr kleine
@@ -535,7 +536,7 @@ freemapper ist frei und bleibt es. Die Entwicklung läuft mit KI-Modellen. Dafü
 
 ## Lizenz und Namensnennung
 
-AGPL-3.0-or-later, siehe [LICENSE](LICENSE). Die Symbolsätze von OpenOrienteering Mapper behalten ihre eigene Lizenz, GPL-3.0 (siehe `assets/symbol-sets/README.md`). Erzeugte Karten enthalten die Pflichtvermerke der
+AGPL-3.0-or-later, siehe [LICENSE](LICENSE). Die Symbolsätze von OpenOrienteering Mapper behalten ihre eigene Lizenz, GPL-3.0 (siehe `assets/symbol-sets/README.md`). Das Modell für den Bewuchs aus dem Luftbild (FLAIR des IGN, Licence Ouverte / Etalab 2.0) lädt freemapper nur auf Wunsch. Die Rust-Abhängigkeiten, darunter `tract` für das Modell, stehen mit ihren Lizenzen in [docs/sbom.cdx.json](docs/sbom.cdx.json). Erzeugte Karten enthalten die Pflichtvermerke der
 Datenquellen, z. B. `© GeoBasis-DE/LGB <Jahr>, dl-de/by-2-0, Daten geändert` und
 `© OpenStreetMap contributors, ODbL`. In Berlin lautet der LGB-Vermerk, wie vom LGB verlangt,
 `© GeoBasis-DE/LGB <Jahr>, dl-de/by-2-0; © Geoportal Berlin, dl-de/zero-2-0, Daten geändert`; wurden

@@ -57,6 +57,8 @@ zip.workspace = true
 [dev-dependencies]
 # The suite's page rules (core ADR 0030), for the test of the area page's assets.
 freemapper-web = { workspace = true, features = ["page-rules"] }
+# Writes the class raster of the photo model that a test of `export` reads.
+freemapper-sources.workspace = true
 minisign-verify.workspace = true
 
 [lints]

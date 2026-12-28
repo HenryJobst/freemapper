@@ -40,6 +40,7 @@ use crate::derive::ndsm::{
     tree_cover, write_ndsm_png,
 };
 use crate::derive::orthophoto::{build_orthophoto, build_orthophoto_from_image};
+use crate::derive::photo_model::{PhotoModel, photo_cover};
 use crate::derive::relief::{RELIEF_SPAN_M, local_relief, relief_shade};
 use crate::derive::terrain::{
     hillshade, mosaic_dtm, read_float_raster, slope_deg, slope_shade, write_gray_png,
@@ -68,6 +69,7 @@ use crate::sources::osm::{
     features_to_geojson, fetch_extract, read_extract_with_way_nodes,
 };
 use crate::sources::osm_buildings::{self, is_building as is_osm_building};
+use crate::sources::photo_model;
 use crate::sources::region::{
     no_buildings_warnings, overlaps_in, raster_provider, raster_region_in, region_of_object_id,
     terrain_source,
@@ -97,6 +99,8 @@ pub enum ProjectError {
     AlreadyExists(PathBuf),
     #[error("map already exists (it may contain your work); use --force to replace it: {0}")]
     MapExists(PathBuf),
+    #[error("vegetation from the orthophoto is for sprint maps only")]
+    PhotoVegetationKind(MapKind),
     #[error("invalid scale 1:{0}")]
     InvalidScale(u32),
     #[error("invalid contour interval {0} m; it must lie between 0.25 m and 100 m")]
@@ -488,6 +492,34 @@ pub struct PaperFrame {
     pub lat: f64,
 }
 
+/// Vegetation estimated from the orthophoto with a model (#674).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PhotoVegetation {
+    /// Not estimated; nothing is downloaded for it.
+    #[default]
+    Off,
+    /// A candidate layer of its own.
+    Candidates,
+    /// The candidate layer, and the training map takes it in.
+    Training,
+}
+
+impl PhotoVegetation {
+    fn is_off(&self) -> bool {
+        *self == Self::Off
+    }
+
+    /// Refuses the setting on a map kind it is not made for; `off` suits every kind.
+    pub fn check(self, kind: MapKind) -> Result<(), ProjectError> {
+        if self.is_off() || kind == MapKind::Sprint {
+            Ok(())
+        } else {
+            Err(ProjectError::PhotoVegetationKind(kind))
+        }
+    }
+}
+
 /// Contents of `freemapper.toml`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectFile {
@@ -517,6 +549,10 @@ pub struct ProjectFile {
     /// Language of the texts on the map margin (scale line, credit lines); German without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub map_language: Option<MapLanguage>,
+    /// Whether vegetation is estimated from the orthophoto, and where it goes (#674); sprint
+    /// maps only.
+    #[serde(default, skip_serializing_if = "PhotoVegetation::is_off")]
+    pub photo_vegetation: PhotoVegetation,
     /// Slope angle in degrees from which a patch of the terrain counts as steep when `derive`
     /// looks for earth banks and cliffs; without it the default of about 27° holds
     /// (`derive::landforms::steep_gradient`, ADR 0198).
@@ -639,6 +675,9 @@ pub struct OsmRecord {
     /// Geographic box read: min latitude, min longitude, max latitude, max longitude.
     pub area: [f64; 4],
     pub count: usize,
+    /// The features hold the residential land, which only the photo model needs (#674).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub residential: bool,
 }
 
 impl OsmRecord {
@@ -875,6 +914,12 @@ impl ProjectFile {
             .is_none_or(ContentSettings::wants_vegetation)
     }
 
+    /// Whether the fetch gets the photo model. The setting counts on sprint maps only, also
+    /// in a file written by hand.
+    pub fn wants_photo_model(&self) -> bool {
+        self.photo_vegetation != PhotoVegetation::Off && self.map_kind == MapKind::Sprint
+    }
+
     /// Forgets everything fetched for another CRS, and deletes the stored data of it.
     fn drop_fetched(&mut self, dir: &Path) {
         for relpath in [
@@ -888,6 +933,7 @@ impl ProjectFile {
             ROCK_SEEN_RELPATH,
             TREE_COVER_RELPATH,
             SURFACE_RELPATH,
+            PHOTO_COVER_RELPATH,
         ] {
             let path = dir.join(relpath);
             for file in [
@@ -1040,6 +1086,7 @@ pub fn init_project_for_sport(
         title: title.as_deref().and_then(clean_title),
         contour_interval_m: None,
         map_language: None,
+        photo_vegetation: PhotoVegetation::Off,
         steep_slope_deg: None,
         face_slope_deg: None,
         green_thresholds_pct: None,
@@ -1099,6 +1146,9 @@ pub(crate) const ROCK_SEEN_RELPATH: &str = "data/rock-seen.tif";
 /// The share of ground under trees per metre, from the nDSM (`derive::ndsm::tree_cover`); where
 /// derive has no nDSM there is none. The training map reads it for the open land of parks.
 pub(crate) const TREE_COVER_RELPATH: &str = "data/tree-cover.tif";
+/// What the photo model sees in cells of 2 m (`derive/photo_model.rs`): 0 nothing, 1 wood,
+/// 2 open land, 3 vineyard. Only a sprint map with `photo_vegetation` has it (#674).
+pub(crate) const PHOTO_COVER_RELPATH: &str = "data/photo-cover.tif";
 /// Contour lines from `derive` (GeoJSON in the map's CRS), input of the export.
 const CONTOURS_RELPATH: &str = "data/contours.geojson";
 /// Knolls, depressions, banks and cliffs from `derive` (GeoJSON in the map's CRS), input of the
@@ -1257,6 +1307,22 @@ pub fn set_map_language(
     check_folders(dir, &WRITTEN_FOLDERS)?;
     if project.map_language != language {
         project.map_language = language;
+        project.save(dir)?;
+    }
+    Ok(project)
+}
+
+/// Sets whether vegetation is estimated from the orthophoto of the project in `dir`; refused for
+/// other than sprint maps.
+pub fn set_photo_vegetation(
+    dir: &Path,
+    value: PhotoVegetation,
+) -> Result<ProjectFile, ProjectError> {
+    let mut project = ProjectFile::load(dir)?;
+    check_folders(dir, &WRITTEN_FOLDERS)?;
+    value.check(project.map_kind)?;
+    if project.photo_vegetation != value {
+        project.photo_vegetation = value;
         project.save(dir)?;
     }
     Ok(project)
@@ -2043,6 +2109,15 @@ fn fetch_project_parts(
     if !osm {
         return Ok(project);
     }
+    fetch_photo_model_into(
+        &project,
+        fetcher,
+        cache,
+        mode,
+        skips(Part::PhotoModel),
+        progress,
+    );
+    stop_if(cancelled)?;
     let skip_update = skips(Part::OsmUpdate);
     let (osm, building_features) = fetch_osm_into(
         dir,
@@ -2189,6 +2264,9 @@ fn check_space(
     if project.open_sources_only {
         crate::layers::leave_out_restricted(&mut estimate, region_bbox);
     }
+    if project.wants_photo_model() {
+        estimate.items.extend(photo_model::estimate_item(cache));
+    }
     mark_stored(&mut estimate, dir, project, bbox);
     let plan = match crate::space::plan(&estimate, cache.root(), dir, cache.disk_space()) {
         Ok(plan) => plan,
@@ -2301,6 +2379,28 @@ fn fetch_point_clouds_into(
             ));
             project.point_clouds = still_cached(&project.point_clouds);
         }
+    }
+}
+
+/// The photo model into the cache, for a project that asks for it. Without it the map comes
+/// without the layer of the photo, so a failure is a warning.
+fn fetch_photo_model_into(
+    project: &ProjectFile,
+    fetcher: &dyn Fetcher,
+    cache: &Cache,
+    mode: FetchMode,
+    skip: bool,
+    progress: &mut dyn FnMut(Note),
+) {
+    if !project.wants_photo_model() || skip {
+        return;
+    }
+    let offline = mode == FetchMode::Offline;
+    if let Err(e) = photo_model::fetch_model(cache, fetcher, offline, progress) {
+        progress(note!(
+            "warning-photo-model-unavailable",
+            reason = Arg::error(e)
+        ));
     }
 }
 
@@ -2427,6 +2527,7 @@ fn fetch_osm_into(
     let mtbo = project.sport == Sport::Mtbo;
     let barrier_nodes: Option<TagFilter<'_>> =
         mtbo.then_some(&crate::build::mtbo::barrier_needs_survey);
+    let residential = project.wants_photo_model();
     let mut parts = Vec::new();
     for (source, extract) in &extracts {
         progress(note!(
@@ -2435,7 +2536,7 @@ fn fetch_osm_into(
             date = extract.data_date.to_string()
         ));
         let wanted = |tags: &[(String, String)]| {
-            keeps_osm_element(&rules, tags, project.map_kind, buildings)
+            keeps_osm_element(&rules, tags, project.map_kind, buildings, residential)
         };
         let mut selected =
             read_extract_with_way_nodes(&extract.path, &area, &wanted, barrier_nodes)?;
@@ -2455,7 +2556,7 @@ fn fetch_osm_into(
     // A building no rule asks for is no candidate.
     let features: Vec<OsmFeature> = features
         .into_iter()
-        .filter(|f| keeps_osm_element(&rules, &f.tags, project.map_kind, false))
+        .filter(|f| keeps_osm_element(&rules, &f.tags, project.map_kind, false, residential))
         .collect();
     let path = dir.join(OSM_CANDIDATES_RELPATH);
     write_inside(dir, &path, features_to_geojson(&features).as_bytes())?;
@@ -2469,22 +2570,32 @@ fn fetch_osm_into(
         extract: extract_date,
         area: stored_geo_box(&area),
         count: features.len(),
+        residential,
     };
     Ok((record, building_features))
 }
 
+/// Whether `tags` are those of residential land.
+fn is_osm_residential(tags: &[(String, String)]) -> bool {
+    tags.iter()
+        .any(|(k, v)| k == "landuse" && v == "residential")
+}
+
 /// Whether the read of an OSM extract keeps an element with `tags`: the candidates of the rules,
-/// for a sprint map the forest (no rule draws it, ADR 0294) and, for a region whose buildings
-/// come from OSM, the buildings (ADR 0206).
+/// for a sprint map the forest (no rule draws it, ADR 0294), for a region whose buildings come
+/// from OSM the buildings (ADR 0206) and, for the photo model, the residential land (#674; no
+/// rule draws it either).
 fn keeps_osm_element(
     rules: &Rules,
     tags: &[(String, String)],
     kind: MapKind,
     buildings: bool,
+    residential: bool,
 ) -> bool {
     rules.wants(tags, kind)
         || (kind == MapKind::Sprint && is_osm_forest(tags))
         || (buildings && is_osm_building(tags))
+        || (residential && is_osm_residential(tags))
 }
 
 /// The features of several extracts, each OSM object once, nodes first, each kind by id.
@@ -3042,6 +3153,82 @@ fn derive_orthophoto(
     Ok(true)
 }
 
+/// Writes [`PHOTO_COVER_RELPATH`]: what the photo model at `model` sees on the orthophoto
+/// template. Without a template or a model, or with one that does not run, a warning says so
+/// and no raster is written; the caller has removed that of an earlier run.
+fn derive_photo_cover(
+    dir: &Path,
+    bbox: &BoundingBox,
+    orthophoto: Option<&Path>,
+    model: Option<&Path>,
+    expected_model: &Path,
+    progress: &mut dyn FnMut(Note),
+    cancelled: &dyn Fn() -> bool,
+) -> Result<(), ProjectError> {
+    let Some(orthophoto) = orthophoto else {
+        progress(note!("warning-photo-no-orthophoto"));
+        return Ok(());
+    };
+    let Some(model) = model else {
+        progress(note!(
+            "warning-photo-no-model",
+            path = expected_model.display().to_string()
+        ));
+        return Ok(());
+    };
+    stop_if(cancelled)?;
+    progress(note!("progress-writing", path = PHOTO_COVER_RELPATH));
+    let world_path = orthophoto.with_extension("jgw");
+    let world = std::fs::read_to_string(&world_path)
+        .map_err(|e| ProjectError::Io(world_path.clone(), e))?;
+    let cover = PhotoModel::load(model).and_then(|model| {
+        let image = crate::derive::orthophoto::open_large_image(orthophoto)
+            .map_err(DeriveError::Image)?
+            .into_rgb8();
+        let grid = GridSpec::from_world_file(&world, image.width(), image.height())?;
+        photo_cover(&model, &image, &grid, bbox, progress, cancelled)
+    });
+    match cover {
+        Ok(cover) => freemapper_sources::float_tiff::write_float_raster(
+            &cover,
+            dir,
+            &dir.join(PHOTO_COVER_RELPATH),
+            PHOTO_COVER_RELPATH,
+        )?,
+        Err(DeriveError::Cancelled) => return Err(ProjectError::Cancelled),
+        Err(e @ DeriveError::Model(_)) => progress(note!(
+            "warning-photo-model-unavailable",
+            reason = Arg::error(e)
+        )),
+        Err(e) => return Err(e.into()),
+    }
+    Ok(())
+}
+
+/// Warns when the fetch kept the residential land for the photo model and OSM has none in the
+/// map area: private gardens then pass for open land.
+fn warn_without_residential_land(
+    dir: &Path,
+    project: &ProjectFile,
+    progress: &mut dyn FnMut(Note),
+) -> Result<(), ProjectError> {
+    let path = dir.join(OSM_CANDIDATES_RELPATH);
+    if !project.osm.as_ref().is_some_and(|r| r.residential) || !path.exists() {
+        return Ok(());
+    }
+    let text = std::fs::read_to_string(&path).map_err(|e| ProjectError::Io(path.clone(), e))?;
+    let features = crate::sources::osm::features_from_geojson(&text).map_err(|e| {
+        ProjectError::StoredCandidates {
+            path: path.clone(),
+            message: e.to_string(),
+        }
+    })?;
+    if export::residential_land(&features, project.crs()).is_empty() {
+        progress(note!("warning-photo-no-residential-area"));
+    }
+    Ok(())
+}
+
 /// The derive of a map whose region has OSM only: no template, and no forest map.
 fn derive_without_rasters(kind: MapKind) -> Result<Vec<PathBuf>, ProjectError> {
     if kind.uses_forest_terrain() {
@@ -3113,10 +3300,19 @@ pub fn derive_project_cancellable(
     stop_if(cancelled)?;
     let mut project = ProjectFile::load_reporting(dir, progress)?;
     check_folders(dir, &WRITTEN_FOLDERS)?;
+    // Removed before anything can fail or stop: a later step must not take the classes of an
+    // earlier run, of another map area or of a setting since switched off, for current ones.
+    let photo_cover_path = dir.join(PHOTO_COVER_RELPATH);
+    for file in [photo_cover_path.with_extension("tfw"), photo_cover_path] {
+        freemapper_fs::remove_inside(dir, &file);
+    }
     // A region with OSM only has no raster to derive: the export draws the OSM objects.
     if osm_only(&project.region_bbox()?) {
         if project.sport == Sport::Mtbo {
             return Err(project.terrain_required());
+        }
+        if project.wants_photo_model() {
+            progress(note!("warning-photo-no-orthophoto"));
         }
         return derive_without_rasters(project.map_kind);
     }
@@ -3181,6 +3377,25 @@ pub fn derive_project_cancellable(
         )?;
     } else {
         freemapper_fs::remove_inside(dir, &rock_seen_path);
+    }
+
+    if project.wants_photo_model() {
+        warn_without_residential_land(dir, &project, progress)?;
+    }
+    // Without the residential land of the fetch the areas would paint private gardens.
+    let residential = project.osm.as_ref().is_some_and(|r| r.residential);
+    if project.wants_photo_model() && !residential {
+        progress(note!("warning-photo-no-residential"));
+    } else if project.wants_photo_model() {
+        derive_photo_cover(
+            dir,
+            &bbox,
+            has_orthophoto.then_some(orthophoto.as_path()),
+            photo_model::verified_model(cache).as_deref(),
+            &photo_model::model_path(cache),
+            progress,
+            cancelled,
+        )?;
     }
 
     if !has_terrain {
@@ -3667,6 +3882,9 @@ pub fn run_project_steps_cancellable(
         if kept_map_is_outdated(dir, &documents)? {
             progress(note!("warning-map-kept-outdated"));
         }
+        if let Some(note) = kept_map_photo_note(&documents, &text) {
+            progress(note);
+        }
         MapOutcome::Kept {
             old_candidates,
             references_images: text.contains(ORTHOPHOTO_RELPATH),
@@ -3932,6 +4150,7 @@ pub mod golden {
             title: None,
             contour_interval_m: None,
             map_language: None,
+            photo_vegetation: PhotoVegetation::Off,
             steep_slope_deg: None,
             face_slope_deg: None,
             green_thresholds_pct: None,
@@ -4114,12 +4333,19 @@ mod tests {
         let rules = Rules::embedded();
         for wood in [("landuse", "forest"), ("natural", "wood")] {
             let wood = [(wood.0.to_string(), wood.1.to_string())];
-            assert!(keeps_osm_element(&rules, &wood, MapKind::Sprint, false));
+            assert!(keeps_osm_element(
+                &rules,
+                &wood,
+                MapKind::Sprint,
+                false,
+                false
+            ));
             // A schoolyard map has no use for it.
             assert!(!keeps_osm_element(
                 &rules,
                 &wood,
                 MapKind::Schoolyard,
+                false,
                 false
             ));
         }
@@ -4135,24 +4361,24 @@ mod tests {
         let other = tags(&[("foo", "bar")]);
         for buildings in [false, true] {
             assert!(
-                keeps_osm_element(&rules, &path, kind, buildings),
+                keeps_osm_element(&rules, &path, kind, buildings, false),
                 "a path is a candidate"
             );
             assert!(
-                !keeps_osm_element(&rules, &other, kind, buildings),
+                !keeps_osm_element(&rules, &other, kind, buildings, false),
                 "no rule, no building"
             );
             assert!(
-                !keeps_osm_element(&rules, &none, kind, buildings),
+                !keeps_osm_element(&rules, &none, kind, buildings, false),
                 "building=no"
             );
         }
         assert!(
-            !keeps_osm_element(&rules, &house, kind, false),
+            !keeps_osm_element(&rules, &house, kind, false, false),
             "the register has the buildings"
         );
         assert!(
-            keeps_osm_element(&rules, &house, kind, true),
+            keeps_osm_element(&rules, &house, kind, true, false),
             "OSM has the buildings"
         );
     }
@@ -4757,6 +4983,250 @@ mod tests {
             &project.bbox().unwrap(),
         );
         (dir, cache_dir, cache)
+    }
+
+    /// A sprint project on the ground of `halle_school`, its setting written as a person might
+    /// by hand into a project of `kind`.
+    fn photo_project(
+        fetcher: &MapFetcher,
+        kind: MapKind,
+        setting: PhotoVegetation,
+    ) -> (tempfile::TempDir, tempfile::TempDir, Cache) {
+        let (dir, cache_dir, cache) = halle_school(fetcher);
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.map_kind = kind;
+        project.scale_denominator = kind.allowed_scales()[0];
+        project.photo_vegetation = setting;
+        project.save(dir.path()).unwrap();
+        (dir, cache_dir, cache)
+    }
+
+    fn model_asked(fetcher: &MapFetcher) -> bool {
+        use crate::sources::photo_model::MODEL_URL;
+        fetcher.log.borrow().iter().any(|url| url == MODEL_URL)
+    }
+
+    #[test]
+    fn a_project_without_the_setting_asks_nothing() {
+        for (kind, setting) in [
+            (MapKind::Sprint, PhotoVegetation::Off),
+            (MapKind::Schoolyard, PhotoVegetation::Candidates),
+            (MapKind::Forest, PhotoVegetation::Training),
+        ] {
+            let fetcher = MapFetcher::default();
+            let (dir, _cache_dir, cache) = photo_project(&fetcher, kind, setting);
+            fetch(dir.path(), &fetcher, &cache);
+            assert!(!model_asked(&fetcher), "{kind:?} {setting:?}");
+            let estimate =
+                crate::layers::estimate_download(dir.path(), &cache, crate::clock::today())
+                    .unwrap();
+            assert!(estimate.items.iter().all(|i| i.part != Part::PhotoModel));
+        }
+    }
+
+    #[test]
+    fn a_missing_model_is_estimated_and_its_failure_is_a_warning() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir, cache) =
+            photo_project(&fetcher, MapKind::Sprint, PhotoVegetation::Candidates);
+        let estimate =
+            crate::layers::estimate_download(dir.path(), &cache, crate::clock::today()).unwrap();
+        assert!(
+            estimate
+                .items
+                .iter()
+                .any(|i| i.part == Part::PhotoModel && i.megabytes == 98.0 && !i.cached)
+        );
+        let (_, messages) = fetch(dir.path(), &fetcher, &cache);
+        assert!(model_asked(&fetcher));
+        assert!(
+            messages
+                .iter()
+                .any(|m| m.starts_with("warning: the aerial photo model is unavailable")),
+            "{messages:?}"
+        );
+    }
+
+    /// An orthophoto of one colour over `bbox`, as derive stores it.
+    fn write_photo(dir: &Path, bbox: &BoundingBox, colour: [u8; 3]) -> PathBuf {
+        let grid = GridSpec::covering(bbox, 0.2);
+        let path = dir.join(ORTHOPHOTO_RELPATH);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        image::RgbImage::from_pixel(grid.width, grid.height, image::Rgb(colour))
+            .save(&path)
+            .unwrap();
+        std::fs::write(path.with_extension("jgw"), grid.world_file()).unwrap();
+        path
+    }
+
+    fn stale_cover(dir: &Path) -> [PathBuf; 2] {
+        let cover = dir.join(PHOTO_COVER_RELPATH);
+        std::fs::create_dir_all(cover.parent().unwrap()).unwrap();
+        let files = [cover.clone(), cover.with_extension("tfw")];
+        for file in &files {
+            std::fs::write(file, b"old").unwrap();
+        }
+        files
+    }
+
+    /// Edges on even metres, so no cell of 2 m reaches beyond the photo.
+    const SMALL: BoundingBox = BoundingBox {
+        min_e: 706_400.0,
+        min_n: 5_706_800.0,
+        max_e: 706_448.0,
+        max_n: 5_706_830.0,
+    };
+
+    const TINY_MODEL: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/data/tiny-photo-model.onnx"
+    );
+
+    #[test]
+    fn the_photo_cover_is_written_in_cells_of_two_metres() {
+        let dir = tempfile::tempdir().unwrap();
+        let photo = write_photo(dir.path(), &SMALL, [0, 255, 0]);
+        let mut notes = Vec::new();
+        derive_photo_cover(
+            dir.path(),
+            &SMALL,
+            Some(&photo),
+            Some(Path::new(TINY_MODEL)),
+            Path::new(TINY_MODEL),
+            &mut |n| notes.push(n.to_string()),
+            &|| false,
+        )
+        .unwrap();
+        let cover = read_float_raster(&dir.path().join(PHOTO_COVER_RELPATH)).unwrap();
+        assert_eq!(cover.grid, GridSpec::covering(&SMALL, 2.0));
+        assert!(cover.data.iter().all(|&v| v == 2.0), "{:?}", cover.data);
+        assert_eq!(
+            notes,
+            ["writing data/photo-cover.tif", "photo model: tile 1 of 1"]
+        );
+    }
+
+    #[test]
+    fn a_stop_leaves_no_photo_cover() {
+        let dir = tempfile::tempdir().unwrap();
+        let photo = write_photo(dir.path(), &SMALL, [0, 255, 0]);
+        // Before the model is loaded, and between the tiles.
+        for stop_at in [1, 2] {
+            let asked = std::cell::Cell::new(0);
+            let error = derive_photo_cover(
+                dir.path(),
+                &SMALL,
+                Some(&photo),
+                Some(Path::new(TINY_MODEL)),
+                Path::new(TINY_MODEL),
+                &mut |_| {},
+                &|| {
+                    asked.set(asked.get() + 1);
+                    asked.get() >= stop_at
+                },
+            )
+            .unwrap_err();
+            assert!(matches!(error, ProjectError::Cancelled), "{error:?}");
+            assert_eq!(asked.get(), stop_at);
+            assert!(!dir.path().join(PHOTO_COVER_RELPATH).exists());
+        }
+    }
+
+    #[test]
+    fn without_an_orthophoto_the_run_warns_and_goes_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut notes = Vec::new();
+        derive_photo_cover(
+            dir.path(),
+            &SMALL,
+            None,
+            Some(Path::new(TINY_MODEL)),
+            Path::new(TINY_MODEL),
+            &mut |n| notes.push(n.to_string()),
+            &|| false,
+        )
+        .unwrap();
+        assert_eq!(notes.len(), 1, "{notes:?}");
+        assert!(notes[0].contains("no orthophoto"), "{notes:?}");
+        assert!(!dir.path().join(PHOTO_COVER_RELPATH).exists());
+    }
+
+    /// Without the model in the cache, or with a file of its length and other bytes, derive
+    /// warns, writes the rest and leaves no raster of an earlier run. The damaged file goes, so
+    /// the next online fetch loads the model again.
+    #[test]
+    fn without_the_model_the_run_warns_and_goes_on() {
+        use crate::sources::photo_model::model_path;
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir, cache) =
+            photo_project(&fetcher, MapKind::Sprint, PhotoVegetation::Candidates);
+        fetch(dir.path(), &fetcher, &cache);
+        let model = model_path(&cache);
+        for damaged in [false, true] {
+            if damaged {
+                std::fs::create_dir_all(model.parent().unwrap()).unwrap();
+                let file = std::fs::File::create(&model).unwrap();
+                file.set_len(crate::sources::photo_model::SIZE).unwrap();
+            }
+            let stale = stale_cover(dir.path());
+            let mut notes = Vec::new();
+            let written =
+                derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
+            assert!(!written.is_empty());
+            let warning = format!("{} is missing", model.display());
+            assert!(notes.iter().any(|n| n.contains(&warning)), "{notes:?}");
+            assert!(stale.iter().all(|f| !f.exists()));
+            assert!(!model.exists(), "damaged: {damaged}");
+        }
+        // The next online fetch asks for the model again.
+        fetcher.log.borrow_mut().clear();
+        fetch(dir.path(), &fetcher, &cache);
+        assert!(model_asked(&fetcher));
+    }
+
+    /// A model that does not load is a warning, not a failed run.
+    #[test]
+    fn a_model_that_does_not_load_is_a_warning() {
+        let dir = tempfile::tempdir().unwrap();
+        let photo = write_photo(dir.path(), &SMALL, [0, 255, 0]);
+        let model = dir.path().join("broken.onnx");
+        std::fs::write(&model, b"no model").unwrap();
+        let mut notes = Vec::new();
+        derive_photo_cover(
+            dir.path(),
+            &SMALL,
+            Some(&photo),
+            Some(&model),
+            &model,
+            &mut |n| notes.push(n.to_string()),
+            &|| false,
+        )
+        .unwrap();
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.contains("the aerial photo model is unavailable")),
+            "{notes:?}"
+        );
+        assert!(!dir.path().join(PHOTO_COVER_RELPATH).exists());
+    }
+
+    #[test]
+    fn switching_off_removes_the_raster() {
+        for (kind, setting) in [
+            (MapKind::Sprint, PhotoVegetation::Off),
+            (MapKind::Forest, PhotoVegetation::Candidates),
+        ] {
+            let fetcher = MapFetcher::default();
+            let (dir, _cache_dir, cache) = photo_project(&fetcher, kind, setting);
+            fetch(dir.path(), &fetcher, &cache);
+            let stale = stale_cover(dir.path());
+            let mut notes = Vec::new();
+            derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
+            assert!(stale.iter().all(|f| !f.exists()), "{kind:?}");
+            let said = |n: &String| n.contains("photo model") || n.contains("photo-cover");
+            assert!(!notes.iter().any(said), "{notes:?}");
+        }
     }
 
     #[test]
@@ -6881,6 +7351,7 @@ mod tests {
             title: Some("Clara-Zetkin-Schule".to_string()),
             contour_interval_m: None,
             map_language: None,
+            photo_vegetation: PhotoVegetation::Off,
             steep_slope_deg: None,
             face_slope_deg: None,
             green_thresholds_pct: None,
@@ -6938,6 +7409,7 @@ mod tests {
                 extract: NaiveDate::from_ymd_opt(2026, 11, 6).unwrap(),
                 area: [52.5385, 13.8418, 52.5418, 13.8457],
                 count: 7,
+                residential: false,
             }),
             orthophoto: Some(WmsRecord {
                 flight: Some("19.03. + 07.04.2024".to_string()),
@@ -8324,6 +8796,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
                 extract: day,
                 area: [52.0, 13.0, 52.1, 13.1],
                 count: 7,
+                residential: false,
             }),
             ..project.clone()
         };
@@ -9599,6 +10072,377 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             }
         ));
         assert_eq!(std::fs::read_to_string(&map).unwrap(), named);
+    }
+
+    /// A derived sprint project with the setting `setting` and a photo cover that sees wood on
+    /// the whole map area.
+    fn photo_sprint(
+        fetcher: &MapFetcher,
+        setting: PhotoVegetation,
+    ) -> (tempfile::TempDir, tempfile::TempDir) {
+        let (dir, cache_dir) = derived_sprint(fetcher);
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.photo_vegetation = setting;
+        // As a fetch with the setting on records it.
+        project.osm.as_mut().unwrap().residential = true;
+        project.save(dir.path()).unwrap();
+        write_cover(dir.path());
+        (dir, cache_dir)
+    }
+
+    /// A photo cover that sees wood on the whole map area plus buffer.
+    fn write_cover(dir: &Path) {
+        let bbox = ProjectFile::load(dir).unwrap().bbox().unwrap();
+        freemapper_sources::float_tiff::write_float_raster(
+            &Raster::filled(GridSpec::covering(&bbox, 2.0), 1.0f32),
+            dir,
+            &dir.join(PHOTO_COVER_RELPATH),
+            PHOTO_COVER_RELPATH,
+        )
+        .unwrap();
+    }
+
+    fn set_photo(dir: &Path, setting: PhotoVegetation) {
+        set_photo_vegetation(dir, setting).unwrap();
+    }
+
+    fn from_photo(object: &MapObject) -> bool {
+        object.tags.iter().any(|(_, v)| v == "photo-model")
+    }
+
+    #[test]
+    fn off_leaves_the_map_documents_unchanged() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Off);
+        let with_raster = starter_documents(dir.path()).unwrap();
+        std::fs::remove_file(dir.path().join(PHOTO_COVER_RELPATH)).unwrap();
+        let without = starter_documents(dir.path()).unwrap();
+        assert!(with_raster.photo.is_empty());
+        for (a, b) in [
+            (&with_raster.map, &without.map),
+            (&with_raster.candidates, &without.candidates),
+        ] {
+            assert_eq!(document_bytes(a).unwrap(), document_bytes(b).unwrap());
+        }
+        assert_eq!(with_raster.attribution_text, without.attribution_text);
+        assert!(!with_raster.training.objects().any(from_photo));
+    }
+
+    #[test]
+    fn the_photo_layer_is_written_named_and_removed_again() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        let layer = dir.path().join(PHOTO_LAYER_RELPATH);
+        let credit = "Vegetation estimated from the orthophoto with a model of IGN";
+        let attribution = || std::fs::read_to_string(dir.path().join("ATTRIBUTION.txt")).unwrap();
+        let listed = || {
+            crate::layers::list_layers(dir.path())
+                .iter()
+                .any(|l| l.name == "photo")
+        };
+
+        let documents = starter_documents(dir.path()).unwrap();
+        assert!(!documents.photo.is_empty() && documents.photo.iter().all(from_photo));
+        // The check print draws them, the map does not.
+        assert!(pdf_objects(&documents, true).0.into_iter().any(from_photo));
+        assert!(!pdf_objects(&documents, false).0.into_iter().any(from_photo));
+        let map = export_starter_project_from(dir.path(), &documents, true).unwrap();
+        let ocad = export_ocad_from(dir.path(), &documents, true).unwrap();
+        let map_xml = std::fs::read_to_string(&map).unwrap();
+        let sidecar = std::fs::read_to_string(dir.path().join(PROJECT_FILE_NAME)).unwrap();
+        let violations = freemapper_contract::check(&map_xml, &sidecar).unwrap();
+        assert!(violations.is_empty(), "{violations:#?}");
+        let mut expected = candidate_layer_files();
+        expected.push(PHOTO_LAYER_RELPATH.to_string());
+        let named = templates_of(&map_xml);
+        assert_eq!(named[named.len() - expected.len()..], expected, "{named:?}");
+        assert!(!map_xml.contains("photo-model"), "never on the base map");
+        let text = std::fs::read_to_string(&layer).unwrap();
+        let notes = |xml: &str| xml.split("</notes>").next().unwrap().to_string();
+        assert!(notes(&text).contains(credit), "{}", notes(&text));
+        // The outline of the map area first.
+        let outline = text.find(">osm</t>").unwrap();
+        assert!(outline < text.find(">photo-model</t>").unwrap());
+        assert!(attribution().contains(credit));
+        assert!(listed());
+        let ocd = ocad
+            .candidates
+            .iter()
+            .find(|p| p.to_string_lossy().ends_with("-candidates-photo.ocd"))
+            .unwrap()
+            .clone();
+        assert!(ocd.exists());
+        // A map written before does not name the layer.
+        assert!(kept_map_photo_note(&documents, "<map/>").is_some());
+        assert!(kept_map_photo_note(&documents, &map_xml).is_none());
+
+        // Switched off: the raster of the last derive stays, the layer goes.
+        set_photo(dir.path(), PhotoVegetation::Off);
+        let map = export_starter_project(dir.path(), true).unwrap();
+        assert!(dir.path().join(PHOTO_COVER_RELPATH).exists());
+        assert!(!layer.exists() && !ocd.exists());
+        assert!(
+            !templates_of(&std::fs::read_to_string(map).unwrap())
+                .contains(&PHOTO_LAYER_RELPATH.to_string())
+        );
+        assert!(!attribution().contains(credit));
+        assert!(!listed());
+    }
+
+    #[test]
+    fn only_training_puts_them_on_the_training_map() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        let on_training = || {
+            export_training(dir.path(), true, false, PdfSources::Auto, false).unwrap();
+            let map = std::fs::read_to_string(training_map_path(dir.path())).unwrap();
+            let notes = map.split("</notes>").next().unwrap();
+            let credited = notes.contains("a model of IGN (FLAIR, Etalab 2.0)");
+            assert_eq!(credited, map.contains("photo-model"), "{notes}");
+            map.contains("photo-model")
+        };
+        assert!(!on_training());
+        set_photo(dir.path(), PhotoVegetation::Training);
+        assert!(on_training());
+    }
+
+    /// Without residential land in OSM private gardens pass for open land: derive says so, once.
+    #[test]
+    fn derive_warns_when_the_map_area_has_no_residential_land() {
+        let warned = |setting, residential, stored: bool| {
+            let (dir, cache_dir) = fetched_residential(setting, residential);
+            if !stored {
+                std::fs::remove_file(dir.path().join(OSM_CANDIDATES_RELPATH)).unwrap();
+            }
+            let cache = Cache::new(cache_dir.path().to_path_buf());
+            let mut notes = Vec::new();
+            derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
+            notes
+                .iter()
+                .filter(|n| n.contains("no residential land in this map area"))
+                .count()
+        };
+        assert_eq!(warned(PhotoVegetation::Candidates, false, true), 1);
+        assert_eq!(warned(PhotoVegetation::Candidates, true, true), 0);
+        assert_eq!(warned(PhotoVegetation::Off, false, true), 0);
+        assert_eq!(warned(PhotoVegetation::Candidates, false, false), 0);
+    }
+
+    /// The record says the fetch kept the residential land, but the file with it is gone.
+    #[test]
+    fn without_the_stored_osm_file_the_photo_draws_nothing() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        assert!(!starter_documents(dir.path()).unwrap().photo.is_empty());
+        std::fs::remove_file(dir.path().join(OSM_CANDIDATES_RELPATH)).unwrap();
+        assert!(starter_documents(dir.path()).unwrap().photo.is_empty());
+    }
+
+    /// The corners `(west, south, east, north)`, in degrees from the centre of the map area, as
+    /// the nodes of a pbf with ids from `id`.
+    fn ring_nodes(id: i64, corners: [f64; 4]) -> Vec<(i64, f64, f64)> {
+        let c = fixture_area().centroid();
+        let [w, s, e, n] = corners;
+        [(s, w), (s, e), (n, e), (n, w)]
+            .iter()
+            .enumerate()
+            .map(|(i, (lat, lon))| (id + i as i64, c.lat + lat, c.lon + lon))
+            .collect()
+    }
+
+    const RESIDENTIAL_WAY: [f64; 4] = [-0.0012, -0.0008, -0.0002, 0.0008];
+    const RESIDENTIAL_RELATION: [f64; 4] = [0.0002, -0.0008, 0.0012, 0.0008];
+    const RELATION_HOLE: [f64; 4] = [0.0005, -0.0003, 0.0009, 0.0003];
+
+    /// A sprint project with `setting`, fetched from an OSM extract with one path and, with
+    /// `residential`, residential land as a closed way and as a relation with a hole.
+    fn fetched_residential(
+        setting: PhotoVegetation,
+        residential: bool,
+    ) -> (tempfile::TempDir, tempfile::TempDir) {
+        use crate::fetch::test_support::osm_pbf_with;
+        use crate::sources::osm::{EXTRACT_URL, STATE_URL};
+        let fetcher = MapFetcher::default();
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        school_project(dir.path());
+        serve_synthetic_tile(&fetcher, school_tile(), "2026-01-26");
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.map_kind = MapKind::Sprint;
+        project.scale_denominator = 4000;
+        project.photo_vegetation = setting;
+        project.save(dir.path()).unwrap();
+
+        let nodes: Vec<(i64, f64, f64)> = [
+            ring_nodes(1, RESIDENTIAL_WAY),
+            ring_nodes(11, RESIDENTIAL_RELATION),
+            ring_nodes(21, RELATION_HOLE),
+            ring_nodes(31, [-0.0001, -0.0001, 0.0001, 0.0001]),
+        ]
+        .concat();
+        let nodes: Vec<crate::fetch::test_support::PbfNode<'_>> = nodes
+            .iter()
+            .map(|&(id, lat, lon)| (id, lat, lon, &[] as &[(&str, &str)]))
+            .collect();
+        let path: &[(&str, &str)] = &[("highway", "path")];
+        let land: &[(&str, &str)] = &[("landuse", "residential")];
+        let relation: &[(&str, &str)] = &[("type", "multipolygon"), ("landuse", "residential")];
+        let mut ways: Vec<crate::fetch::test_support::PbfWay<'_>> = vec![(100, &[31, 32], path)];
+        let mut relations: Vec<crate::fetch::test_support::PbfRelation<'_>> = Vec::new();
+        if residential {
+            ways.push((101, &[1, 2, 3, 4, 1], land));
+            ways.push((102, &[11, 12, 13, 14, 11], &[]));
+            ways.push((103, &[21, 22, 23, 24, 21], &[]));
+            relations.push((201, &[(102, "outer"), (103, "inner")], relation));
+        }
+        fetcher.insert(STATE_URL, b"timestamp=2026-11-06T21\\:21\\:21Z\n".to_vec());
+        fetcher.insert(EXTRACT_URL, osm_pbf_with(&nodes, &ways, &relations));
+        fetch(dir.path(), &fetcher, &cache);
+        (dir, cache_dir)
+    }
+
+    fn stored_osm_ids(dir: &Path) -> Vec<String> {
+        let text = std::fs::read_to_string(dir.join(OSM_CANDIDATES_RELPATH)).unwrap();
+        crate::sources::osm::features_from_geojson(&text)
+            .unwrap()
+            .into_iter()
+            .map(|f| f.id)
+            .collect()
+    }
+
+    /// The square metres of `corners` that the photo areas of `documents` paint.
+    fn painted_m2(dir: &Path, documents: &StarterDocuments, corners: [f64; 4]) -> f64 {
+        use geo::{Area as _, BooleanOps as _};
+        let crs = ProjectFile::load(dir).unwrap().crs();
+        let georef = &documents.map.georef;
+        let ring: Vec<(f64, f64)> = ring_nodes(1, corners)
+            .iter()
+            .map(|&(_, lat, lon)| {
+                let p = crs.forward(LatLon { lat, lon });
+                (p.easting, p.northing)
+            })
+            .collect();
+        let area = geo_types::Polygon::new(ring.into(), vec![]);
+        documents
+            .photo
+            .iter()
+            .filter_map(crate::build::geometry::object_polygon)
+            .map(|polygon| {
+                use geo::MapCoords as _;
+                let painted = polygon.map_coords(|c| {
+                    let p =
+                        georef.map_to_projected(crate::omap::MapCoord::new(c.x as i32, c.y as i32));
+                    geo_types::coord! { x: p.easting, y: p.northing }
+                });
+                painted.intersection(&area).unsigned_area()
+            })
+            .sum()
+    }
+
+    #[test]
+    fn a_fetch_keeps_the_residential_land_for_the_photo_and_it_stays_unpainted() {
+        let (dir, _cache_dir) = fetched_residential(PhotoVegetation::Candidates, true);
+        assert_eq!(
+            stored_osm_ids(dir.path()),
+            ["way/100", "way/101", "relation/201"]
+        );
+        write_cover(dir.path());
+        let documents = starter_documents(dir.path()).unwrap();
+        for corners in [RESIDENTIAL_WAY, [0.0002, -0.0008, 0.0005, 0.0008]] {
+            let over = painted_m2(dir.path(), &documents, corners);
+            assert!(over < 5.0, "{over}");
+        }
+        // The hole of the relation is no residential land.
+        assert!(painted_m2(dir.path(), &documents, RELATION_HOLE) > 500.0);
+    }
+
+    #[test]
+    fn the_residential_land_is_kept_only_for_the_photo_and_draws_nothing() {
+        let (off, _a) = fetched_residential(PhotoVegetation::Off, true);
+        let (plain, _b) = fetched_residential(PhotoVegetation::Off, false);
+        let stored = |dir: &Path| std::fs::read(dir.join(OSM_CANDIDATES_RELPATH)).unwrap();
+        assert_eq!(stored(off.path()), stored(plain.path()));
+        assert_eq!(stored_osm_ids(off.path()), ["way/100"]);
+        let toml = std::fs::read_to_string(off.path().join(PROJECT_FILE_NAME)).unwrap();
+        assert!(!toml.contains("residential"), "{toml}");
+        // With the setting on and no raster yet, the map and the candidates are the same.
+        let (on, _c) = fetched_residential(PhotoVegetation::Candidates, true);
+        let (on, off) = (
+            starter_documents(on.path()).unwrap(),
+            starter_documents(off.path()).unwrap(),
+        );
+        let objects = |d: &MapDocument| {
+            d.parts
+                .iter()
+                .filter(|p| p.name != SHEET_PART)
+                .flat_map(|p| p.objects.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(objects(&on.map), objects(&off.map));
+        assert_eq!(objects(&on.candidates), objects(&off.candidates));
+    }
+
+    /// Switched on after the fetch, the stored OSM data lack the residential land: no private
+    /// garden may be painted, so derive says to fetch again and the export draws nothing.
+    #[test]
+    fn without_the_residential_land_of_a_fetch_the_photo_draws_nothing() {
+        let (dir, cache_dir) = fetched_residential(PhotoVegetation::Off, true);
+        set_photo(dir.path(), PhotoVegetation::Candidates);
+        write_cover(dir.path());
+        assert!(starter_documents(dir.path()).unwrap().photo.is_empty());
+        let mut notes = Vec::new();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
+        assert!(
+            notes.iter().any(|n| n.contains("residential land")),
+            "{notes:?}"
+        );
+        assert!(!dir.path().join(PHOTO_COVER_RELPATH).exists());
+    }
+
+    /// An export over a kept map writes model areas; `ATTRIBUTION.txt` must name their model.
+    #[test]
+    fn the_photo_layer_beside_a_kept_map_is_credited() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        let file = dir.path().join("ATTRIBUTION.txt");
+        std::fs::write(&file, "my own line\n").unwrap();
+        let documents = starter_documents(dir.path()).unwrap();
+        write_photo_layer(dir.path(), &documents).unwrap();
+        write_photo_layer(dir.path(), &documents).unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(text, format!("my own line\n\n{PHOTO_ATTRIBUTION}\n"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_attribution_is_replaced_and_its_target_neither_read_into_it_nor_written() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        let outside = tempfile::tempdir().unwrap();
+        let victim = victim(outside.path());
+        let file = dir.path().join("ATTRIBUTION.txt");
+        let _ = std::fs::remove_file(&file);
+        std::os::unix::fs::symlink(&victim, &file).unwrap();
+        let documents = starter_documents(dir.path()).unwrap();
+        write_photo_layer(dir.path(), &documents).unwrap();
+        assert_eq!(std::fs::read_to_string(&victim).unwrap(), "precious");
+        assert!(is_regular_file(&file));
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(!text.contains("precious"), "{text}");
+        assert!(text.contains(PHOTO_ATTRIBUTION), "{text}");
+        assert!(text.contains(FREEMAPPER_CREDIT), "{text}");
+    }
+
+    #[test]
+    fn an_unreadable_tree_cover_stops_the_photo_areas() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        std::fs::write(dir.path().join(TREE_COVER_RELPATH), "broken").unwrap();
+        assert!(starter_documents(dir.path()).is_err());
+        set_photo(dir.path(), PhotoVegetation::Off);
+        assert!(starter_documents(dir.path()).is_ok());
     }
 
     #[test]
@@ -14939,6 +15783,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             training: Default::default(),
             paper_frames: None,
             paper_frames_left_out: 0,
+            photo: Vec::new(),
         };
         let (map, _) = pdf_objects(&documents, true);
         assert_eq!(map, [&shown]);
@@ -15001,6 +15846,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             ),
             paper_frames: None,
             paper_frames_left_out: 0,
+            photo: Vec::new(),
         };
         // Neither the map nor the check print draws it.
         let (check_print, _) = pdf_objects(&documents, true);
@@ -16234,6 +17080,50 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert_ne!(project_fingerprint(&german).unwrap(), english);
         let text = std::fs::read_to_string(dir.path().join("freemapper.toml")).unwrap();
         assert!(!text.contains("map_language"), "{text}");
+    }
+
+    #[test]
+    fn the_photo_setting_is_saved_and_kept_out_of_a_default_project() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.map_kind = MapKind::Sprint;
+        project.save(dir.path()).unwrap();
+        let file = dir.path().join("freemapper.toml");
+        let default_text = std::fs::read_to_string(&file).unwrap();
+        assert!(!default_text.contains("photo_vegetation"), "{default_text}");
+        let off = project_fingerprint(&ProjectFile::load(dir.path()).unwrap()).unwrap();
+        set_photo_vegetation(dir.path(), PhotoVegetation::Candidates).unwrap();
+        let loaded = ProjectFile::load(dir.path()).unwrap();
+        assert_eq!(loaded.photo_vegetation, PhotoVegetation::Candidates);
+        assert_ne!(project_fingerprint(&loaded).unwrap(), off);
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("photo_vegetation = \"candidates\""), "{text}");
+        set_photo_vegetation(dir.path(), PhotoVegetation::Off).unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), default_text);
+    }
+
+    #[test]
+    fn a_forest_map_refuses_the_photo_setting() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.map_kind = MapKind::Forest;
+        project.save(dir.path()).unwrap();
+        let file = dir.path().join("freemapper.toml");
+        let before = std::fs::read_to_string(&file).unwrap();
+        for value in [PhotoVegetation::Candidates, PhotoVegetation::Training] {
+            let refused = set_photo_vegetation(dir.path(), value);
+            assert!(
+                matches!(
+                    refused,
+                    Err(ProjectError::PhotoVegetationKind(MapKind::Forest))
+                ),
+                "{value:?}"
+            );
+        }
+        set_photo_vegetation(dir.path(), PhotoVegetation::Off).unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), before);
     }
 
     #[test]

@@ -12,6 +12,7 @@ mod lgv;
 mod lvermgeo_sh;
 pub mod osm;
 pub mod osm_buildings;
+pub mod photo_model;
 pub mod region;
 pub mod trees;
 pub mod wms;

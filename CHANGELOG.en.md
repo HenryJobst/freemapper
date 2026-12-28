@@ -12,10 +12,12 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Sprint maps can have the vegetation estimated from the orthophoto by a model (`--photo-vegetation candidates|training`, MCP `photo_vegetation`, a choice on the area page and in the window; ADR 0297, #674). Wood (405), open land (401) and vineyard (414) lie as candidates in `templates/candidates-photo.omap`, with `training` also on the training map, never on the base map. It is off by default. The first time freemapper downloads the IGN model (98 MB, Etalab 2.0). The areas are estimates: in the test vineyards and olives came out as open land, and without residential land in OpenStreetMap private gardens are coloured too; a warning says when the map area has none. New dependency: `tract`.
 - The daily run for the download badge also records in `update-checks.csv` on the branch `badges` how often the update manifest has been fetched so far (ADR 0177). Its growth per day is about the number of installations in use. The program sends nothing extra for it.
 
 ### Changed
 
+- Building from source now needs Rust 1.91 (before: 1.89).
 - Examples: 33 sprint maps and the forest maps Nuuksio, Sognsvann and Tyresta rebuilt with 0.40.0; the PDFs of the three forest maps lacked the marsh pattern (308). Blankenese stays as before for now, because the service of the city of Hamburg did not answer.
 
 ## [0.40.0] - 2026-12-28

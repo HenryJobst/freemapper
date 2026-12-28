@@ -16,9 +16,10 @@ use freemapper::layers::{
 };
 use freemapper::places::{find_places, place_area};
 use freemapper::project::{
-    MapKind, ProjectFile, Sport, check_contour_interval, check_face_slope, check_steep_slope,
-    init_project_for_sport, parse_green_thresholds, set_content, set_contour_interval,
-    set_face_slope, set_green_thresholds, set_map_language, set_open_sources_only, set_steep_slope,
+    MapKind, PhotoVegetation, ProjectFile, Sport, check_contour_interval, check_face_slope,
+    check_steep_slope, init_project_for_sport, parse_green_thresholds, set_content,
+    set_contour_interval, set_face_slope, set_green_thresholds, set_map_language,
+    set_open_sources_only, set_photo_vegetation, set_steep_slope,
 };
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -132,6 +133,26 @@ struct Settings {
     green_thresholds: Option<String>,
     map_language: Option<MapLanguageParam>,
     open_sources_only: Option<bool>,
+    photo_vegetation: Option<PhotoVegetationParam>,
+}
+
+/// Where vegetation estimated from the orthophoto goes, as a tool asks for it.
+#[derive(Clone, Copy, Deserialize, rmcp::schemars::JsonSchema)]
+#[serde(rename_all = "lowercase")]
+enum PhotoVegetationParam {
+    Off,
+    Candidates,
+    Training,
+}
+
+impl From<PhotoVegetationParam> for PhotoVegetation {
+    fn from(param: PhotoVegetationParam) -> Self {
+        match param {
+            PhotoVegetationParam::Off => Self::Off,
+            PhotoVegetationParam::Candidates => Self::Candidates,
+            PhotoVegetationParam::Training => Self::Training,
+        }
+    }
 }
 
 /// The language of the map margin as a tool asks for it.
@@ -154,8 +175,13 @@ impl From<MapLanguageParam> for freemapper::build::peripheral::MapLanguage {
 impl Settings {
     /// Refuses a value [`Self::save`] would refuse, before anything is written; an error is the
     /// sentence for the user.
-    fn check(&self) -> Result<(), String> {
+    fn check(&self, kind: MapKind) -> Result<(), String> {
         let given = |value: Option<f64>| value.filter(|v| *v != 0.0);
+        if let Some(asked) = self.photo_vegetation {
+            PhotoVegetation::from(asked)
+                .check(kind)
+                .map_err(|e| describe(&e))?;
+        }
         content_request(self.content.as_deref(), &self.content_set, None)?;
         given(self.contour_interval)
             .map_or(Ok(()), check_contour_interval)
@@ -180,6 +206,9 @@ impl Settings {
         }
         if let Some(only) = self.open_sources_only {
             set_open_sources_only(dir, only).map_err(|e| describe(&e))?;
+        }
+        if let Some(asked) = self.photo_vegetation {
+            set_photo_vegetation(dir, asked.into()).map_err(|e| describe(&e))?;
         }
         Ok(())
     }
@@ -243,6 +272,11 @@ struct CreateProject {
     /// in Sweden without Byggnad and Ortofoto, in Flanders without the point clouds. Saved in the
     /// project. Default: the project's setting, else false.
     open_sources_only: Option<bool>,
+    /// Estimate vegetation from the orthophoto with a model, for sprint maps only: "candidates"
+    /// puts it on a candidate layer, "training" also on the training map, "off" leaves it out.
+    /// Saved in the project. Default: the project's setting, else off. Ask the person before you
+    /// turn it on.
+    photo_vegetation: Option<PhotoVegetationParam>,
 }
 
 #[derive(Deserialize, rmcp::schemars::JsonSchema)]
@@ -320,6 +354,11 @@ struct StartPipeline {
     /// in Sweden without Byggnad and Ortofoto, in Flanders without the point clouds. Saved in the
     /// project. Default: the project's setting, else false.
     open_sources_only: Option<bool>,
+    /// Estimate vegetation from the orthophoto with a model, for sprint maps only: "candidates"
+    /// puts it on a candidate layer, "training" also on the training map, "off" leaves it out.
+    /// Saved in the project. Default: the project's setting, else off. Ask the person before you
+    /// turn it on.
+    photo_vegetation: Option<PhotoVegetationParam>,
     /// Also write the permit notes (permits.md and permits.json) after the map: administrative
     /// units, protected areas and who runs the land. A failure there is a warning, not a failed
     /// job. Default false.
@@ -714,8 +753,9 @@ impl FreemapperServer {
             green_thresholds: req.green_thresholds,
             map_language: req.map_language,
             open_sources_only: req.open_sources_only,
+            photo_vegetation: req.photo_vegetation,
         };
-        if let Err(e) = settings.check() {
+        if let Err(e) = settings.check(kind) {
             return failure(e);
         }
         let today = chrono::Local::now().date_naive();
@@ -816,9 +856,10 @@ impl FreemapperServer {
             Ok(dir) => dir,
             Err(e) => return failure(e),
         };
-        if let Err(e) = ProjectFile::load(&dir) {
-            return failure(describe(&e));
-        }
+        let kind = match ProjectFile::load(&dir) {
+            Ok(project) => project.map_kind,
+            Err(e) => return failure(describe(&e)),
+        };
         let page_open = self
             .selectors
             .lock()
@@ -837,8 +878,9 @@ impl FreemapperServer {
             green_thresholds: req.green_thresholds,
             map_language: req.map_language,
             open_sources_only: req.open_sources_only,
+            photo_vegetation: req.photo_vegetation,
         };
-        if let Err(e) = settings.check() {
+        if let Err(e) = settings.check(kind) {
             return failure(e);
         }
         let options = match pipeline::parse(
@@ -1254,6 +1296,7 @@ mod tests {
             green_thresholds: None,
             map_language,
             open_sources_only: None,
+            photo_vegetation: None,
         };
         settings(None).save(&project).unwrap();
         assert_eq!(ProjectFile::load(&project).unwrap().map_language, None);
@@ -1268,6 +1311,58 @@ mod tests {
             Some(MapLanguage::De)
         );
         assert_eq!(MapLanguage::from(MapLanguageParam::En), MapLanguage::En);
+    }
+
+    #[test]
+    fn the_photo_vegetation_of_a_call_is_saved_in_the_project() {
+        use freemapper::project::{MapKind, PhotoVegetation, ProjectFile, init_project};
+        let dir = tempfile::tempdir().unwrap();
+        let project = dir.path().join("p");
+        let area = freemapper::area::MapArea::from_geojson(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../tests/fixtures/clara-zetkin-schule.geojson"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        let date = chrono::NaiveDate::from_ymd_opt(2026, 12, 28).unwrap();
+        init_project(&project, &area, MapKind::Sprint, None, false, date, None).unwrap();
+        let settings = |photo_vegetation| Settings {
+            content: None,
+            content_set: Vec::new(),
+            contour_interval: None,
+            steep_slope: None,
+            face_slope: None,
+            green_thresholds: None,
+            map_language: None,
+            open_sources_only: None,
+            photo_vegetation,
+        };
+        let saved = || ProjectFile::load(&project).unwrap().photo_vegetation;
+        settings(None).save(&project).unwrap();
+        assert_eq!(saved(), PhotoVegetation::Off);
+        settings(Some(PhotoVegetationParam::Candidates))
+            .save(&project)
+            .unwrap();
+        assert_eq!(saved(), PhotoVegetation::Candidates);
+        settings(Some(PhotoVegetationParam::Training))
+            .save(&project)
+            .unwrap();
+        assert_eq!(saved(), PhotoVegetation::Training);
+        settings(Some(PhotoVegetationParam::Off))
+            .save(&project)
+            .unwrap();
+        assert_eq!(saved(), PhotoVegetation::Off);
+        // Refused before anything is written, so a new project is not left behind.
+        let asked = settings(Some(PhotoVegetationParam::Candidates));
+        assert!(asked.check(MapKind::Sprint).is_ok());
+        assert!(asked.check(MapKind::Forest).is_err());
+        assert!(
+            settings(Some(PhotoVegetationParam::Off))
+                .check(MapKind::Forest)
+                .is_ok()
+        );
     }
 
     /// Every tool and parameter description of the macros: the ids and the English text.

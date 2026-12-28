@@ -6,9 +6,9 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.en.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-5600%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-285k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-15_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-5600%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-285k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-20_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.89-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-290%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.91-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-290%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
@@ -308,6 +308,7 @@ Or choose the area on the map, [in the browser](#choosing-the-area-in-the-browse
   candidates; in Brandenburg, Berlin, North Rhine-Westphalia,
   Rhineland-Palatinate, Saarland, Bavaria, Sweden, Switzerland, France, the Netherlands and Finland also the vegetation
   from laser point clouds (in Flanders only on request).
+  On request a model estimates the vegetation from the orthophoto on sprint maps (`--photo-vegetation`, [manual](docs/manual/en.md#vegetation-from-the-orthophoto)); the areas are candidates to check.
 - `freemapper export <dir>` – writes the OOM map with the buildings as finished map objects (symbol 521,
   with provenance: ALKIS object id and data currency). Buildings up to the buffer around the map area
   are included; underground parts, structures such as chimneys and very small buildings are left out,
@@ -519,7 +520,7 @@ freemapper is free and stays free. It is developed with AI models. I pay for ong
 
 ## Licence and attribution
 
-AGPL-3.0-or-later, see [LICENSE](LICENSE). The OpenOrienteering Mapper symbol sets keep their own licence, GPL-3.0 (see `assets/symbol-sets/README.md`). Generated maps carry the required attribution of the data
+AGPL-3.0-or-later, see [LICENSE](LICENSE). The OpenOrienteering Mapper symbol sets keep their own licence, GPL-3.0 (see `assets/symbol-sets/README.md`). freemapper downloads the model for the vegetation from the orthophoto (FLAIR of the IGN, Licence Ouverte / Etalab 2.0) only on request. The Rust dependencies, among them `tract` for the model, are listed with their licences in [docs/sbom.cdx.json](docs/sbom.cdx.json). Generated maps carry the required attribution of the data
 sources, e.g. `© GeoBasis-DE/LGB <year>, dl-de/by-2-0, Daten geändert` and
 `© OpenStreetMap contributors, ODbL`. In Berlin the LGB line reads, as LGB requires,
 `© GeoBasis-DE/LGB <year>, dl-de/by-2-0; © Geoportal Berlin, dl-de/zero-2-0, Daten geändert`; when

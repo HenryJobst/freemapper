@@ -228,7 +228,7 @@ fn forest_cover(
 /// The OSM forest (`landuse=forest`, `natural=wood`) of `features` as polygons in `crs`: closed
 /// ways and multipolygons. A forest map keeps these features for it (rules with `forest = "-"`).
 pub fn osm_forest_polygons(features: &[OsmFeature], crs: Crs) -> Vec<Polygon<f64>> {
-    osm_woods(features, crs)
+    osm_areas(features, crs, is_osm_forest)
         .into_iter()
         .map(|(_, p)| p)
         .collect()
@@ -240,8 +240,13 @@ pub(crate) fn is_osm_forest(tags: &[(String, String)]) -> bool {
         .any(|(k, v)| (k == "landuse" && v == "forest") || (k == "natural" && v == "wood"))
 }
 
-/// The polygons of [`osm_forest_polygons`], each with the id of its feature.
-fn osm_woods(features: &[OsmFeature], crs: Crs) -> Vec<(&str, Polygon<f64>)> {
+/// The areas of `features` whose tags `matches` takes, as polygons in `crs` with the id of their
+/// feature: closed ways and multipolygons.
+pub(crate) fn osm_areas(
+    features: &[OsmFeature],
+    crs: Crs,
+    matches: fn(&[(String, String)]) -> bool,
+) -> Vec<(&str, Polygon<f64>)> {
     let ring = |points: &[LatLon]| {
         LineString::from(
             points
@@ -255,7 +260,7 @@ fn osm_woods(features: &[OsmFeature], crs: Crs) -> Vec<(&str, Polygon<f64>)> {
     };
     features
         .iter()
-        .filter(|f| is_osm_forest(&f.tags))
+        .filter(|f| matches(&f.tags))
         .flat_map(|f| {
             let polygons = match &f.geometry {
                 OsmGeometry::Line(points)
@@ -300,7 +305,7 @@ pub fn osm_wood_objects(
         .filter_map(|p| p.bounding_rect().map(|r| (r, p)))
         .collect();
     let mut objects = Vec::new();
-    for (id, wood) in osm_woods(features, georef.crs()) {
+    for (id, wood) in osm_areas(features, georef.crs(), is_osm_forest) {
         let Some(bounds) = wood.bounding_rect() else {
             continue;
         };

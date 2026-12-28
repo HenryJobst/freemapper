@@ -150,6 +150,9 @@ impl Localize for ProjectError {
                 "error-project-invalid-paper-frame-centre",
                 &[("lon", v(lon)), ("lat", v(lat))],
             ),
+            ProjectError::PhotoVegetationKind(_) => {
+                text(lang, "error-project-photo-vegetation-kind", &[])
+            }
             ProjectError::InvalidScale(scale) => {
                 text(lang, "error-project-invalid-scale", &[("scale", v(scale))])
             }
@@ -333,6 +336,7 @@ impl Localize for Part {
             Part::OsmUpdate => "word-part-osm-update",
             Part::K5 => "word-part-k-five",
             Part::PointCloud => "word-part-point-cloud",
+            Part::PhotoModel => "word-part-photo-model",
             Part::ExtraSets => "word-part-berlin-layers",
             Part::StateLayers => "word-part-state-layers",
         };
@@ -480,6 +484,9 @@ impl Localize for FetchError {
                 "error-fetch-corrupt-archive",
                 &[url(from), ("message", v(message))],
             ),
+            FetchError::ChecksumMismatch { url: from } => {
+                text(lang, "error-fetch-checksum", &[url(from)])
+            }
             FetchError::CorruptExtract { url: from, message } => text(
                 lang,
                 "error-fetch-corrupt-extract",
@@ -641,6 +648,10 @@ impl Localize for DeriveError {
             }
             DeriveError::Raster(e) => e.localize(lang),
             DeriveError::NoTiles => text(lang, "error-derive-no-tiles", &[]),
+            DeriveError::Model(message) => {
+                text(lang, "error-derive-photo-model", &[("message", v(message))])
+            }
+            DeriveError::Cancelled => text(lang, "error-cancelled", &[]),
             DeriveError::AreaTooLarge { width, height } => text(
                 lang,
                 "error-derive-area-too-large",
@@ -791,7 +802,7 @@ mod tests {
         }
     }
 
-    const PARTS: [Part; 9] = [
+    const PARTS: [Part; 10] = [
         Part::MapData,
         Part::Terrain,
         Part::Orthophoto,
@@ -801,6 +812,7 @@ mod tests {
         Part::ExtraSets,
         Part::StateLayers,
         Part::PointCloud,
+        Part::PhotoModel,
     ];
 
     fn fetch_errors() -> Vec<FetchError> {
@@ -824,6 +836,7 @@ mod tests {
                 url: url(),
                 message: "no end record".into(),
             },
+            FetchError::ChecksumMismatch { url: url() },
             FetchError::CorruptExtract {
                 url: url(),
                 message: "short".into(),
@@ -916,6 +929,8 @@ mod tests {
             DeriveError::Raster(RasterError::Misaligned("a vs b".into())),
             DeriveError::Raster(RasterError::PixelSizeMismatch("0.2 vs 1".into())),
             DeriveError::NoTiles,
+            DeriveError::Model("unexpected output shape".into()),
+            DeriveError::Cancelled,
             DeriveError::AreaTooLarge {
                 width: 30_000,
                 height: 100,

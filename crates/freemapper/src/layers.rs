@@ -86,6 +86,11 @@ pub fn estimate_download(
     if project.open_sources_only {
         leave_out_restricted(&mut estimate, &bbox);
     }
+    if project.wants_photo_model() {
+        estimate
+            .items
+            .extend(crate::sources::photo_model::estimate_item(cache));
+    }
     crate::project::mark_stored(&mut estimate, dir, &project, &map_bbox);
     Ok(estimate)
 }
@@ -356,6 +361,14 @@ pub fn preview_area(
     }
 }
 
+/// Counts the download of the photo model in `estimate` when the cache has none (#674).
+pub fn add_photo_model(estimate: &mut DownloadEstimate, cache: &Cache) {
+    if let Some(item) = crate::sources::photo_model::estimate_item(cache) {
+        estimate.total_megabytes += item.megabytes;
+        estimate.items.push(item);
+    }
+}
+
 /// What a layer is for the mapper.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayerRole {
@@ -463,6 +476,18 @@ pub fn list_layers(dir: &Path) -> Vec<Layer> {
         made_by: EXPORT_STEP,
         description: layer.description(),
     }));
+    // The areas of the photo model, only while the export keeps their file.
+    let photo = dir.join(crate::project::PHOTO_LAYER_RELPATH);
+    if photo.exists() {
+        layers.push(Layer {
+            name: "photo",
+            file: photo.display().to_string(),
+            role: LayerRole::Candidates,
+            ready: true,
+            made_by: EXPORT_STEP,
+            description: "candidates to check: vegetation estimated from the orthophoto with a model",
+        });
+    }
     // The paper frames of the area page, only while the export keeps their file.
     let paper_frame = dir.join(crate::project::PAPER_FRAME_RELPATH);
     if paper_frame.exists() {

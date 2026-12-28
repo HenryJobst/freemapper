@@ -195,7 +195,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: rustup toolchain install 1.89.0 --profile minimal
+      - run: rustup toolchain install 1.91.0 --profile minimal
       - run: scripts/check.sh msrv
 
   # Line coverage with a floor and a snapshot (docs/coverage.json). It needs an instrumented build
@@ -254,7 +254,8 @@ jobs:
     # Only after the tests passed: a pull request that does not build takes no twelve runners.
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # A cold build of the model runtime (`tract`) and the baseline take about half an hour.
+    timeout-minutes: 60
     continue-on-error: true
     strategy:
       fail-fast: false

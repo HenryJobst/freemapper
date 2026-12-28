@@ -34,7 +34,7 @@ fn derived_share(part: Part) -> f64 {
         Part::Terrain | Part::Orthophoto | Part::ExtraSets | Part::StateLayers => 1.0,
         Part::Surface => 0.5,
         // The vegetation areas are a small GeoJSON file.
-        Part::PointCloud => 0.0,
+        Part::PointCloud | Part::PhotoModel => 0.0,
     }
 }
 

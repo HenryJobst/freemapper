@@ -2045,3 +2045,112 @@ fn the_page_saves_the_box_for_open_sources_and_keeps_it_without_one() {
     let text = save(json!({ "area": school_area(), "open_sources_only": false }));
     assert!(!text.contains("open_sources_only"), "{text}");
 }
+
+/// `freemapper init` of a project of `kind` in a new folder, and the page on it.
+fn page_on_kind(
+    kind: &str,
+) -> (
+    tempfile::TempDir,
+    tempfile::TempDir,
+    std::path::PathBuf,
+    Selector,
+) {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let project = dir.path().join("school");
+    let status = isolated(Command::new(env!("CARGO_BIN_EXE_freemapper")))
+        .env("FREEMAPPER_LANG", "en")
+        .arg("init")
+        .arg(&project)
+        .args(["--geojson", FIXTURE, "--kind", kind])
+        .stdout(Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let selector = Selector::start(&project, cache.path(), &[]);
+    (dir, cache, project, selector)
+}
+
+#[test]
+fn the_page_saves_the_photo_setting_and_keeps_it_without_one() {
+    let (_dir, _cache, project, selector) = page_on_kind("sprint");
+    let (status, page) = selector.get("");
+    assert_eq!(status, 200);
+    assert!(page.contains(r#"<select id="photo""#), "{page}");
+    assert_eq!(selector.project()["photo_vegetation"], "off");
+    let save = |body: Value| {
+        let (status, saved) = selector.save(body);
+        assert_eq!(status, 200, "{saved}");
+        std::fs::read_to_string(project.join("freemapper.toml")).unwrap()
+    };
+    let text = save(json!({ "area": school_area(), "photo_vegetation": "training" }));
+    assert!(text.contains("photo_vegetation = \"training\""), "{text}");
+    assert_eq!(selector.project()["photo_vegetation"], "training");
+    let text = save(json!({ "area": school_area() }));
+    assert!(text.contains("photo_vegetation = \"training\""), "{text}");
+    let text = save(json!({ "area": school_area(), "photo_vegetation": "off" }));
+    assert!(!text.contains("photo_vegetation"), "{text}");
+    let (status, answer) =
+        selector.save(json!({ "area": school_area(), "photo_vegetation": "yes" }));
+    assert_ne!(status, 200, "{answer}");
+}
+
+#[test]
+fn a_forest_project_refuses_the_photo_setting_and_nothing_is_written() {
+    let (_dir, _cache, project, selector) = page_on_kind("forest");
+    let toml = || std::fs::read_to_string(project.join("freemapper.toml")).unwrap();
+    let before = toml();
+    let (status, answer) = selector.save(json!({
+        "area": rectangle(13.843, 52.539),
+        "contour_interval_m": 2.5,
+        "photo_vegetation": "candidates",
+    }));
+    assert_ne!(status, 200, "{answer}");
+    assert!(answer.to_string().contains("sprint maps only"), "{answer}");
+    assert_eq!(toml(), before);
+    let (status, answer) =
+        selector.save(json!({ "area": school_area(), "photo_vegetation": "off" }));
+    assert_eq!(status, 200, "{answer}");
+}
+
+#[test]
+fn a_new_forest_project_with_the_photo_setting_is_not_created() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let project = dir.path().join("school");
+    let selector = Selector::start(&project, cache.path(), &[]);
+    for kind in ["forest", "schoolyard"] {
+        let (status, answer) = selector.save(json!({
+            "area": school_area(),
+            "kind": kind,
+            "photo_vegetation": "training",
+        }));
+        assert_ne!(status, 200, "{answer}");
+        assert!(!project.join("freemapper.toml").exists());
+    }
+    let (status, answer) = selector.save(json!({
+        "area": school_area(),
+        "kind": "sprint",
+        "photo_vegetation": "candidates",
+    }));
+    assert_eq!(status, 200, "{answer}");
+    assert_eq!(selector.project()["photo_vegetation"], "candidates");
+}
+
+#[test]
+fn the_download_estimate_of_the_page_counts_the_photo_model() {
+    let dir = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let selector = Selector::start(&dir.path().join("school"), cache.path(), &[]);
+    let estimate = |kind: &str, photo: &str| {
+        let (status, answer) = selector.post(
+            "api/preview",
+            json!({ "area": school_area(), "kind": kind, "photo_vegetation": photo }),
+        );
+        assert_eq!(status, 200, "{answer}");
+        answer["estimate"]["total_megabytes"].as_f64().unwrap()
+    };
+    let off = estimate("sprint", "off");
+    assert!((estimate("sprint", "candidates") - off - 98.0).abs() < 1e-6);
+    assert!((estimate("forest", "candidates") - estimate("forest", "off")).abs() < 1e-6);
+}

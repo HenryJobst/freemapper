@@ -16,6 +16,8 @@ Orienteering Maps 2019 (IOF).
 |---|---|---|---|
 | Orientierungslauf (OL) | orienteering | Laufsportart mit Karte und Kompass. | – |
 | OL-Karte | orienteering map | Karte nach IOF-Norm (ISOM/ISSprOM). | `Map` |
+| Luftbild-Bewuchs | photo vegetation | Bewuchs (Wald, offenes Land, Weinberg), den ein Modell aus dem Luftbild schätzt; je Projekt eingestellt: aus, Kandidaten-Layer, auch Trainingskarte. Nur Sprintkarten. | `PhotoVegetation` |
+| Luftbild-Modell | photo model | Das Modell (ONNX-Datei) hinter dem Luftbild-Bewuchs; bewertet jedes Pixel des Luftbilds bei 0,2 m als Wald, offenes Land, Weinberg oder nichts. | `PhotoModel`, `PhotoClass` |
 | Sprintkarte | sprint map | OL-Karte nach ISSprOM, typisch 1:4000 oder 1:3000, städtisches Gelände. | `MapKind::Sprint` |
 | Waldkarte | forest map | OL-Karte nach ISOM 2017-2 für Wald, jeder ganze Maßstab von 1:5000 bis 1:25 000; gebräuchlich sind 1:15 000 (Symbole 100 %), 1:10 000 (150 %) und 1:7500 (200 %), dazwischen und darunter gilt die Symbolvergrößerung (höchstens 300 % bei 1:5000, ADR 0246). Wege aus OSM als Kartenobjekte, Wald als weißes Papier, Höhenlinien alle 5 m oder in flachem Gelände 2,5 m. Die ISSprOM-Codes der Bausteine werden über `isom-aliases.toml` zu ISOM-Codes. | `MapKind::Forest`, `SymbolSet::isom_2017_2` |
 | Schulhofkarte | schoolyard map | OL-Karte für Schulgelände nach „IOF Symbol Set for School Orienteering Maps 2019“, Maßstab 1:1000, ISSprOM-Symbole auf 125 % vergrößert plus 6 Zusatzsymbole. | `MapKind::Schoolyard` |
@@ -342,6 +344,8 @@ gibt; sonst gilt die hier genannte Wendung. / The Polish texts use these terms; 
 | Symbol | symbol | znak (znak mapy) |
 | Höhenlinie | contour | warstwica |
 | Orthofoto | orthophoto | ortofotomapa |
+| Luftbild-Bewuchs | photo vegetation | roślinność z ortofotomapy |
+| Luftbild-Modell | photo model | model zdjęć lotniczych |
 | Geländemodell (DGM) | terrain model (DTM) | numeryczny model terenu (NMT) |
 | Oberflächenmodell (DOM) | surface model (DSM) | numeryczny model pokrycia terenu (NMPT) |
 | Bundesland | state | (Deutschland) kraj związkowy; (Polen) województwo |

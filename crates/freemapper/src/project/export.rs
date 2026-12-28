@@ -12,6 +12,7 @@ use crate::build::buildings::object_footprints;
 use crate::build::candidate_layers::{CandidateLayer, split};
 use crate::build::contours::Contours;
 use crate::build::landforms::Landforms;
+use crate::build::photo_cover::{PHOTO_SOURCE, photo_objects};
 use crate::build::sheet_edge::cut_at_sheet_edge;
 use crate::build::ticks::read_terrain;
 use crate::build::training::train;
@@ -394,6 +395,7 @@ pub(super) fn write_starter_project(
     for (layer, doc) in documents.candidate_layers() {
         write_document(dir, &doc, &dir.join(layer.relpath()))?;
     }
+    write_photo_layer(dir, documents)?;
     write_paper_frame_template(dir, documents)?;
     let old_candidates = dir.join(OLD_CANDIDATES_RELPATH);
     match map_write {
@@ -412,6 +414,64 @@ pub(super) fn write_starter_project(
     let attribution = format!("{attribution_text}\n\n{FREEMAPPER_CREDIT}\n");
     write_inside(dir, &dir.join("ATTRIBUTION.txt"), attribution.as_bytes())?;
     Ok(map_path)
+}
+
+/// Writes the layer of the photo model ([`PHOTO_LAYER_RELPATH`]) of `documents`, or removes it
+/// and its OCAD file when they have none (the setting is off, or derive made no raster). Every
+/// export does this, also one that keeps the map. Returns whether the layer was written.
+pub fn write_photo_layer(dir: &Path, documents: &StarterDocuments) -> Result<bool, ProjectError> {
+    let path = dir.join(PHOTO_LAYER_RELPATH);
+    match documents.photo_layer() {
+        Some(doc) => {
+            write_document(dir, &doc, &path)?;
+            credit_photo_model(dir, documents)?;
+            Ok(true)
+        }
+        None => {
+            freemapper_fs::remove_inside(dir, &path);
+            freemapper_fs::remove_inside(dir, &photo_ocad_path(dir));
+            Ok(false)
+        }
+    }
+}
+
+/// Names the photo model in `ATTRIBUTION.txt` when `documents` hold its areas and the file does
+/// not yet: an export over a kept map writes them without writing the file anew. The line is
+/// added at the end; nothing else in the file changes.
+fn credit_photo_model(dir: &Path, documents: &StarterDocuments) -> Result<(), ProjectError> {
+    if documents.photo.is_empty() {
+        return Ok(());
+    }
+    let path = dir.join("ATTRIBUTION.txt");
+    let fresh = || format!("{}\n\n{FREEMAPPER_CREDIT}\n", documents.attribution_text).into_bytes();
+    // A link would bring a file from elsewhere into the project: it is taken as missing, and the
+    // write replaces the link.
+    let mut text = match crate::fsutil::check_source(dir, &path) {
+        Err(_) => fresh(),
+        Ok(()) => match std::fs::read(&path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => fresh(),
+            Err(e) => return Err(ProjectError::Io(path, e)),
+        },
+    };
+    let line = PHOTO_ATTRIBUTION.as_bytes();
+    if !text.windows(line.len()).any(|w| w == line) {
+        text.extend_from_slice(format!("\n{PHOTO_ATTRIBUTION}\n").as_bytes());
+    }
+    Ok(write_inside(dir, &path, &text)?)
+}
+
+/// `ocad/<name>-candidates-photo.ocd`.
+fn photo_ocad_path(dir: &Path) -> PathBuf {
+    dir.join(OCAD_DIR)
+        .join(format!("{}-candidates-{PHOTO_LAYER}.ocd", ocad_name(dir)))
+}
+
+/// The word on the layer of the photo model for the kept map with the text `map_text`: the layer
+/// was written, and the map does not name it (it is never edited to add it).
+pub fn kept_map_photo_note(documents: &StarterDocuments, map_text: &str) -> Option<Note> {
+    (!documents.photo.is_empty() && !map_text.contains(PHOTO_LAYER_RELPATH))
+        .then(|| note!("warning-photo-kept-map"))
 }
 
 /// Writes the paper frame template ([`PAPER_FRAME_RELPATH`]) of `documents`, or removes it when
@@ -510,8 +570,16 @@ pub fn export_ocad_from(
     }
     let mut candidates = Vec::new();
     let (mut skipped, mut dropped_parts) = (0, 0);
-    for (layer, doc) in documents.candidate_layers() {
-        let file_name = format!("{name}-candidates-{}.ocd", layer.name());
+    let layers = documents
+        .candidate_layers()
+        .into_iter()
+        .map(|(layer, doc)| (layer.name(), doc))
+        .chain(documents.photo_layer().map(|doc| (PHOTO_LAYER, doc)));
+    if documents.photo.is_empty() {
+        freemapper_fs::remove_inside(dir, &photo_ocad_path(dir));
+    }
+    for (layer, doc) in layers {
+        let file_name = format!("{name}-candidates-{layer}.ocd");
         backgrounds.push(Background::Map {
             file_name: file_name.clone(),
             visible: false,
@@ -684,8 +752,9 @@ pub(super) fn pdf_objects(
         .parts
         .iter()
         .partition(|p| p.name == SHEET_PART);
-    let candidate_objects =
-        visible_candidates(documents).take(if candidates { usize::MAX } else { 0 });
+    let candidate_objects = visible_candidates(documents)
+        .chain(&documents.photo)
+        .take(if candidates { usize::MAX } else { 0 });
     let map = own
         .iter()
         .flat_map(|p| &p.objects)
@@ -900,8 +969,14 @@ fn build_training(
         objects: trained,
     });
     parts.extend(part(SHEET_PART).cloned());
+    let mut notes = documents.map.notes.clone();
+    // The areas of the photo model among what the training map starts from (#674).
+    let photo = |o: &MapObject| o.tags.iter().any(|(_, v)| v == PHOTO_SOURCE);
+    if documents.training.candidates.iter().any(photo) {
+        notes = format!("{notes}\n{PHOTO_ATTRIBUTION}");
+    }
     let training = MapDocument {
-        notes: documents.map.notes.clone(),
+        notes,
         georef: georef.clone(),
         symbol_set: symbol_set.clone(),
         parts,
@@ -1355,6 +1430,8 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         #[serde(skip_serializing_if = "Option::is_none")]
         map_language: &'a Option<super::MapLanguage>,
         #[serde(skip_serializing_if = "Option::is_none")]
+        photo_vegetation: Option<super::PhotoVegetation>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         steep_slope_deg: &'a Option<f64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         face_slope_deg: &'a Option<f64>,
@@ -1373,6 +1450,7 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         provider,
         contour_interval_m,
         map_language,
+        photo_vegetation,
         steep_slope_deg,
         face_slope_deg,
         green_thresholds_pct,
@@ -1408,6 +1486,7 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         provider,
         contour_interval_m,
         map_language,
+        photo_vegetation: Some(*photo_vegetation).filter(|p| *p != super::PhotoVegetation::Off),
         steep_slope_deg,
         face_slope_deg,
         green_thresholds_pct,
@@ -1571,6 +1650,9 @@ pub struct StarterDocuments {
     pub(super) paper_frames: Option<MapDocument>,
     /// Stored frames the template map could not hold (beyond the coordinates of OOM).
     pub(super) paper_frames_left_out: usize,
+    /// The areas of the photo model (#674), the candidates of a layer of their own; empty when
+    /// the project has none.
+    pub(super) photo: Vec<MapObject>,
 }
 
 impl StarterDocuments {
@@ -1587,6 +1669,28 @@ impl StarterDocuments {
                 "warning-paper-frames-left-out",
                 count = self.paper_frames_left_out
             )
+        })
+    }
+
+    /// The layer of the photo model: the outline of the map area, then its areas; none without
+    /// areas.
+    pub(super) fn photo_layer(&self) -> Option<MapDocument> {
+        if self.photo.is_empty() {
+            return None;
+        }
+        let outline = self
+            .candidates
+            .parts
+            .iter()
+            .flat_map(|p| &p.objects)
+            .take(1);
+        Some(MapDocument {
+            notes: format!("{}\n{PHOTO_ATTRIBUTION}", self.candidates.notes),
+            parts: vec![MapPart {
+                name: "candidates".to_string(),
+                objects: outline.chain(&self.photo).cloned().collect(),
+            }],
+            ..self.candidates.clone()
         })
     }
 
@@ -1647,6 +1751,66 @@ pub struct BuiltProject {
     /// The paper frames of the project file. They are no part of the fingerprint: a build kept
     /// for the previews of the area page may carry older frames, which only an export writes.
     paper_frames: Vec<PaperFrame>,
+    /// What the areas of the photo model are made from; none without the setting or the raster.
+    photo: Option<PhotoInput>,
+}
+
+/// The stored data of the photo model, placed with every [`place`] because the areas fill what
+/// the map and the candidates leave.
+#[derive(Clone)]
+struct PhotoInput {
+    cover: Raster<u8>,
+    /// The residential land of OSM, in the projected CRS: private gardens stay as they are.
+    residential: Vec<geo_types::Polygon<f64>>,
+    tree_cover: Option<Raster<f32>>,
+    /// Whether the training map takes the areas too.
+    training: bool,
+}
+
+/// The residential land among `features`, in the projected CRS.
+pub(super) fn residential_land(features: &[OsmFeature], crs: Crs) -> Vec<geo_types::Polygon<f64>> {
+    crate::build::open_land::osm_areas(features, crs, |tags| {
+        tags.iter()
+            .any(|(k, v)| k == "landuse" && v == "residential")
+    })
+    .into_iter()
+    .map(|(_, polygon)| polygon)
+    .collect()
+}
+
+/// The [`PhotoInput`] of the project in `dir`, from its stored files and OSM features.
+fn read_photo_input(
+    dir: &Path,
+    project: &ProjectFile,
+    stored: &Stored,
+) -> Result<Option<PhotoInput>, ProjectError> {
+    // The raster of an earlier derive stays until the next one: the setting decides. OSM data
+    // fetched without the setting lack the residential land, which must not be painted.
+    if !project.wants_photo_model() || !project.osm.as_ref().is_some_and(|r| r.residential) {
+        return Ok(None);
+    }
+    // A missing raster is none; one that cannot be read is an error.
+    let read = |relpath: &str| {
+        let path = dir.join(relpath);
+        path.exists().then(|| read_float_raster(&path)).transpose()
+    };
+    let Some(cover) = read(PHOTO_COVER_RELPATH)? else {
+        return Ok(None);
+    };
+    // Without the stored file the residential land is unknown, whatever the record says.
+    let Some((features, _)) = &stored.osm else {
+        return Ok(None);
+    };
+    let residential = residential_land(features, project.crs());
+    Ok(Some(PhotoInput {
+        cover: Raster {
+            grid: cover.grid,
+            data: cover.data.iter().map(|&v| v as u8).collect(),
+        },
+        residential,
+        tree_cover: read(TREE_COVER_RELPATH)?,
+        training: project.photo_vegetation == PhotoVegetation::Training,
+    }))
 }
 
 impl BuiltProject {
@@ -1690,6 +1854,7 @@ pub fn build_project(dir: &Path) -> Result<BuiltProject, ProjectError> {
         ))
     };
     let saved_content = content_settings(&project);
+    let photo = read_photo_input(dir, &project, &stored)?;
     // The objects of the map and the candidates (`build/assembly.rs`).
     let objects = build(
         Frame {
@@ -1794,6 +1959,7 @@ pub fn build_project(dir: &Path) -> Result<BuiltProject, ProjectError> {
         base_part,
         sheet_part,
         paper_frames: project.paper_frames,
+        photo,
     })
 }
 
@@ -1885,6 +2051,50 @@ pub fn place(
     ] {
         *list = cut_at_sheet_edge(std::mem::take(list), &built.content, symbol_set);
     }
+    // The photo model fills only what the map and the candidate layers leave (#674).
+    let photo = built.photo.as_ref().map_or_else(Vec::new, |input| {
+        let known: Vec<MapObject> = placed
+            .map
+            .iter()
+            // The first candidate is the outline of the map area.
+            .chain(placed.candidates.iter().skip(1))
+            .cloned()
+            .collect();
+        let areas = photo_objects(
+            &input.cover,
+            &known,
+            &input.residential,
+            input.tree_cover.as_ref(),
+            georef,
+            symbol_set,
+        );
+        cut_at_sheet_edge(areas, &built.content, symbol_set)
+    });
+    if built.photo.as_ref().is_some_and(|input| input.training) {
+        placed.training.candidates.extend(photo.iter().cloned());
+    }
+    let mut attribution_text = built.attribution_text.clone();
+    let mut templates = built.templates.clone();
+    if !photo.is_empty() {
+        attribution_text = format!("{attribution_text}\n{PHOTO_ATTRIBUTION}");
+        // After the candidate layers, before the paper frames, hidden as they are.
+        let at = templates
+            .iter()
+            .position(|t| t.relpath == PAPER_FRAME_RELPATH)
+            .unwrap_or(templates.len());
+        templates.insert(
+            at,
+            TemplateRef {
+                kind: TemplateKind::Map,
+                relpath: PHOTO_LAYER_RELPATH.to_string(),
+                georeferenced: true,
+                crs_spec: None,
+                visible: false,
+                opacity: CANDIDATE_LAYER_OPACITY,
+                behind_map: false,
+            },
+        );
+    }
     let candidates = MapDocument {
         notes: built.notes.clone(),
         georef: georef.clone(),
@@ -1906,7 +2116,7 @@ pub fn place(
         georef: georef.clone(),
         symbol_set: symbol_set.clone(),
         parts,
-        templates: built.templates.clone(),
+        templates,
     };
     // On the georeferencing and the symbol set of the candidates, as a template map of the map.
     let paper_frames = (!built.paper_frames.is_empty()).then(|| {
@@ -1925,7 +2135,7 @@ pub fn place(
     Ok(StarterDocuments {
         map,
         candidates,
-        attribution_text: built.attribution_text.clone(),
+        attribution_text,
         content: built.content,
         info: built.info.clone(),
         content_settings: content.clone(),
@@ -1933,6 +2143,7 @@ pub fn place(
         light: placed.light,
         paper_frames,
         paper_frames_left_out,
+        photo,
     })
 }
 
@@ -1957,6 +2168,17 @@ pub(crate) const OLD_CANDIDATES_RELPATH: &str = "templates/candidates.omap";
 /// The template map of the paper frames of the area page: freemapper's own output, rewritten by
 /// every export and removed when no frames are stored.
 pub const PAPER_FRAME_RELPATH: &str = freemapper_contract::tags::PAPER_FRAME_FILE;
+
+/// The template map of the areas of the photo model (#674), a candidate layer beside those of
+/// [`CandidateLayer::ALL`].
+pub const PHOTO_LAYER_RELPATH: &str = "templates/candidates-photo.omap";
+
+/// The name of the photo layer in the file names and the layer list.
+pub(crate) const PHOTO_LAYER: &str = "photo";
+
+/// The credit of the photo model, in `ATTRIBUTION.txt` of a project with its areas.
+pub(crate) const PHOTO_ATTRIBUTION: &str =
+    "Vegetation estimated from the orthophoto with a model of IGN (FLAIR, Etalab 2.0)";
 
 /// The opacity of a candidate layer when it is switched on.
 pub(crate) const CANDIDATE_LAYER_OPACITY: f32 = 0.7;
