@@ -34,6 +34,7 @@ mod select;
 mod select_page;
 mod select_preview;
 mod select_run;
+mod share;
 mod sources;
 mod terrain_tiles;
 mod text;
@@ -329,6 +330,18 @@ enum Commands {
         pdf_sources: SourcesArg,
         #[command(flatten)]
         cache: CacheArgs,
+    },
+    /// Share a project with an Android tablet over the local network and take the changed files back.
+    /// Shows a QR code for the app freemapper-transfer; a browser on the tablet works too.
+    Share {
+        /// Project folder.
+        dir: PathBuf,
+        /// Listen on this address of the local network (default: the one of the default network)
+        #[arg(long)]
+        address: Option<std::net::Ipv4Addr>,
+        /// Only print the address of the page; do not open the browser.
+        #[arg(long)]
+        no_browser: bool,
     },
     /// Open the desktop app instead of the browser: choose the area on the map and run the map
     /// build. Needs a build with the `gui` feature.
@@ -671,6 +684,7 @@ impl Commands {
             | Commands::Derive { .. }
             | Commands::Mcp { .. }
             | Commands::Adapters { .. }
+            | Commands::Share { .. }
             | Commands::Sources { .. }
             | Commands::Update { .. } => None,
         }
@@ -1705,6 +1719,11 @@ fn run(
                 anyhow::Ok(())
             })?;
         }
+        Commands::Share {
+            dir,
+            address,
+            no_browser,
+        } => share::run(&dir, address, no_browser)?,
         Commands::Gui { dir, cache } => launch_gui(dir, cache.cache()?, session)?,
         Commands::Find { query, json } => find::run(&query, json)?,
         Commands::Adapters {

@@ -35,20 +35,20 @@ freemapper-sources = { path = "crates/freemapper-sources" }
 # Shared crates of the suite, all pinned to one release tag of freemapper-core (ADR 0067), so the
 # lock file holds a single copy of the core workspace.
 # The views of a finished map (core ADR 0039): which symbols a training view keeps.
-freemapper-omap = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.49.0" }
-freemapper-fs = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.49.0" }
-freemapper-georef = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.49.0" }
-freemapper-web = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.49.0" }
+freemapper-omap = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.57.0" }
+freemapper-fs = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.57.0" }
+freemapper-georef = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.57.0" }
+freemapper-web = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.57.0" }
 # Program texts with Fluent and the language detection of the suite (ADR 0092).
-freemapper-text = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.49.0" }
+freemapper-text = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.57.0" }
 # The suite contract (ADR 0095): the program links the shared types only (map kinds, reserved words); the
 # tests add the fixtures, the vocabulary and the rules.
-freemapper-contract = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.49.0", default-features = false }
+freemapper-contract = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.57.0", default-features = false }
 # The self-update: manifest, signature check, version order and the swap; no network (ADR 0067).
-freemapper-update = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.49.0" }
+freemapper-update = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.57.0" }
 # The compact path writer of the PDF backend (core ADR 0033): freemapper's own PDF writer writes its paths
 # with it; nothing else of the renderer is used.
-freemapper-render = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.49.0" }
+freemapper-render = { git = "https://github.com/HenryJobst/freemapper-core", tag = "v0.57.0" }
 anyhow = "1.0.104"
 cpui = "0.1.4"
 axum = "0.8.9"
@@ -66,6 +66,9 @@ geojson = "1.0.0"
 osmpbf = "0.3.8"
 # Unpacks the blobs of an OSM extract in parallel; `osmpbf` brings it already.
 rayon = "1.12.0"
+getrandom = "=0.4.3"
+# The QR code of `freemapper share`; no dependencies of its own.
+qrcodegen = "=1.8.0"
 # Pinned: raise it by hand to a release at least two weeks old (ADR 0012).
 las = { version = "=0.11.2", features = ["laz"] }
 # The decoder of the Brotli-packed octree nodes of the AHN point clouds (ADR 0265).
@@ -97,7 +100,9 @@ thiserror = "2.0.21"
 tiff = "0.11.3"
 # The raster backend of the map preview (pure Rust, BSD-3-Clause); no PNG support needed.
 tiny-skia = { version = "0.12.0", default-features = false, features = ["std", "simd"] }
-tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "io-std", "net", "signal"] }
+tokio = { version = "1.54.1", features = ["fs", "macros", "rt-multi-thread", "io-std", "net", "signal", "time"] }
+# Streams a file as the body of an answer; axum brings it already.
+tokio-util = { version = "0.7.20", features = ["io"] }
 toml = "1.2.1"
 # Pinned: 3.6 builds the C library aws-lc for TLS instead of ring, which the static Linux builds do without.
 ureq = "=3.5.2"

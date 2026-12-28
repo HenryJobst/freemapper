@@ -2899,6 +2899,52 @@ An assistant that moved a service for you proposes the change, shows it and writ
 - **Data currency:** freemapper only downloads what was republished. If a provider changes a tile, you
   get a "changed upstream" warning.
 
+### Going on with an Android tablet
+
+With OpenOrienteering Mapper for Android you can edit the map in the terrain. `freemapper share` takes the project to the
+tablet and brings the changes back:
+
+```sh
+freemapper share my-school
+```
+
+![Page of freemapper share with QR code, address, code and what came back from the tablet](images/share-en.webp)
+
+A page opens in the browser with a QR code, an address and a code of six digits. Computer and tablet must be in the same
+network. Leave the command running until everything is transferred, and stop it with Ctrl+C. For the way back, just start
+it again later. If the firewall of Windows or macOS asks, allow freemapper access on the private network.
+
+**With the app:** [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) reads the QR code, puts the project
+into the folder of OOM and later sends back only the changed files. The app is still in the making. Use the browser until
+it is there.
+
+**Without the app:** type the address into the browser of the tablet, `192.168.178.23:8770` for example, and then the code.
+Download the project as a ZIP file and unpack it into the folder `OOMapper`. To send back, save and close the map in OOM, open
+the page again and choose the changed files.
+
+What happens to a file that comes back:
+
+| On the computer | Result |
+|---|---|
+| file unchanged since it was fetched | replaced, the old one stays as `.bak` |
+| file changed in the meantime | stays; the tablet's lies beside it as `<name>-tablet-<time>` |
+| no such file yet, a GPS track for example | stored |
+| templates and candidates freemapper writes itself | stay; the tablet's lies beside them |
+| file came through the browser | never replaces one, but lies beside it |
+| map is incomplete, for example because the tablet ran out of space while saving | never replaces one, but lies beside it; the message says so |
+
+freemapper also keeps everything that comes back unchanged in `returns/` in the project folder, and deletes nothing there.
+While a `run` is working, a return waits until it is done.
+
+Note:
+
+- The transfer is not encrypted. Use it in your home network or over your own hotspot, not in an open Wi-Fi.
+- If the map is open in OOM on the computer while it is replaced, close it there without saving and open it again.
+- No `run --force` after the work in the terrain: it writes the map again from the data. Your work is then only in the
+  backup `.omap.bak`.
+- If the tablet does not find the address, the computer may have several networks (VPN, Docker). Name the address of the
+  Wi-Fi with `--address`. Some guest networks do not let devices talk to each other; a hotspot helps then.
+
 ## 15. Messages and what to do
 
 freemapper has German and English texts and 19 more languages (see below). The language comes from `--lang de` or `--lang en`, else from the

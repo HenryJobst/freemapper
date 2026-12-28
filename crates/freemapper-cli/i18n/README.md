@@ -30,6 +30,9 @@ from freemapper-core (core ADR 0030), so far `suite-banner-dismiss`. The page sp
 did before its texts moved here; AGENTS.md, the manual and `scripts/browser-smoke.md` quote its words.
 `src/select_page.rs` checks that every id the page uses exists and that every `page-*` message is used.
 
+The pages of `freemapper share` (`web-share/`) work the same way with ids that start with `share-`;
+`src/share/tests.rs` checks them.
+
 The MCP server's texts have ids that start with `mcp-`: `mcp-tool-<tool>` and `mcp-param-<tool>-<parameter>`
 for the descriptions, whose English text equals the one in `src/mcp.rs`
 (`cargo test -p freemapper-cli print_the_english_descriptions -- --ignored --nocapture` prints them).
