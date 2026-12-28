@@ -802,6 +802,71 @@ fn export_with_outputs_over_a_kept_map_keeps_the_paper_frames_in_step() {
     assert_eq!(std::fs::read_to_string(&map).unwrap(), "edited in OOM");
 }
 
+/// An export over a kept map writes the areas of the photo model, so it names the model too.
+#[test]
+fn export_over_a_kept_map_credits_the_photo_model() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("park");
+    let run = |args: &[&str]| {
+        let output = freemapper().args(args).output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    };
+    let folder = project.to_str().unwrap();
+    run(&[
+        "init",
+        folder,
+        "--geojson",
+        FIXTURE,
+        "--kind",
+        "sprint",
+        "--photo-vegetation",
+        "candidates",
+    ]);
+    run(&["export", folder]);
+    let map = project.join("park.omap");
+    std::fs::write(&map, "edited in OOM").unwrap();
+    let attribution = || std::fs::read_to_string(project.join("ATTRIBUTION.txt")).unwrap();
+    let before = attribution();
+    assert!(!before.contains("IGN"), "{before}");
+
+    // What a fetch and a derive with the setting on leave: the record of the OSM data and the
+    // class raster.
+    let toml = project.join("freemapper.toml");
+    let mut text = std::fs::read_to_string(&toml).unwrap();
+    text.push_str(
+        "\n[osm]\nextract = \"2026-11-06\"\narea = [0.0, 0.0, 1.0, 1.0]\ncount = 0\n\
+         residential = true\n",
+    );
+    std::fs::write(&toml, text).unwrap();
+    let bbox = freemapper::project::ProjectFile::load(&project)
+        .unwrap()
+        .bbox()
+        .unwrap();
+    let grid = freemapper::raster::GridSpec::covering(&bbox, 2.0);
+    let relpath = "data/photo-cover.tif";
+    freemapper_sources::float_tiff::write_float_raster(
+        &freemapper::raster::Raster::filled(grid, 1.0f32),
+        &project,
+        &project.join(relpath),
+        relpath,
+    )
+    .unwrap();
+
+    run(&["export", folder, "--pdf-candidates"]);
+    assert!(project.join("templates/candidates-photo.omap").exists());
+    assert_eq!(std::fs::read_to_string(&map).unwrap(), "edited in OOM");
+    let after = attribution();
+    assert!(after.starts_with(&before), "{after}");
+    assert!(
+        after.contains("a model of IGN (FLAIR, Etalab 2.0)"),
+        "{after}"
+    );
+}
+
 #[test]
 fn export_pdf_writes_the_map_without_candidates() {
     let dir = tempfile::tempdir().unwrap();

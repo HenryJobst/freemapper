@@ -294,6 +294,7 @@ progress-photo-model = atsisiunčiamas IGN aerofotonuotraukų modelis ({ $megaby
 warning-photo-model-unavailable = aerofotonuotraukų modelis nepasiekiamas ({ $reason }); žemėlapyje nėra augmenijos iš ortofoto
 warning-photo-no-orthophoto = šiam žemėlapio plotui ortofotografijos nėra; žemėlapyje nėra augmenijos iš ortofotografijos
 warning-photo-no-model = aeronuotraukų modelio podėlyje nėra (trūksta { $path }); žemėlapyje nėra augmenijos iš ortofotografijos. Paleiskite `freemapper fetch` prisijungę prie interneto
+warning-photo-no-residential = išsaugotuose OSM duomenyse nėra gyvenamųjų teritorijų, todėl žemėlapyje nėra augmenijos iš ortofotografijos; dar kartą paleiskite `freemapper fetch`
 warning-photo-kept-map = esamame žemėlapyje nėra templates/candidates-photo.omap: atverkite jį programoje OpenOrienteering Mapper (Templates > Open template…) arba sukurkite žemėlapį iš naujo su force (senasis lieka kaip .omap.bak)
 progress-no-point-clouds = augmenijai čia lazerinių taškų debesų dar nėra: federalinė žemė neskelbia nė vieno, kurį freemapper gali perskaityti, arba jie ne žemėlapio koordinačių sistemoje
 warning-point-clouds-not-fetched = augmenija pasirinkta, bet taškų debesys neįkelti; paleiskite `freemapper fetch`, kad juos įkeltumėte

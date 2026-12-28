@@ -4,13 +4,16 @@
 //! the gaps: where the map or a candidate layer has an area, on residential land and, for open
 //! land, where the height model shows trees, the photo adds nothing.
 
-use geo::MapCoords as _;
-use geo_types::{Coord, Polygon};
+use geo::orient::Direction;
+use geo::{
+    Area as _, BooleanOps as _, BoundingRect as _, Intersects as _, MapCoords as _, Orient as _,
+};
+use geo_types::{Coord, MultiPolygon, Polygon, Rect};
 
 use crate::build::geometry::object_polygon;
 use crate::build::out_of_bounds::area_object;
 use crate::build::training::OPEN_BELOW_SHARE;
-use crate::derive::vegetation::{VegetationClass, outlines};
+use crate::derive::vegetation::{VegetationClass, outlines_with_holes};
 use crate::georef::Georeferencing;
 use crate::omap::{MapCoord, MapObject, SymbolSet};
 use crate::raster::{GridSpec, Raster};
@@ -27,9 +30,9 @@ const CLASSES: [(u8, &str); 3] = [(1, "405"), (2, "401"), (3, "414")];
 const OPEN: u8 = 2;
 
 /// The areas of `cover` (cells in the projected CRS). `known` are the objects of the map and of
-/// the candidate layers: their areas, but for the walkable base fill, are cut out. `residential`
-/// and `tree_cover` (share of ground under trees) are in the projected CRS too. An area whose
-/// coordinates OOM cannot hold is left out.
+/// the candidate layers: their areas, but for the walkable base fill, are cut out of the outlines,
+/// however small. `residential` and `tree_cover` (share of ground under trees) are in the
+/// projected CRS too. An area whose coordinates OOM cannot hold is left out.
 pub fn photo_objects(
     cover: &Raster<u8>,
     known: &[MapObject],
@@ -39,29 +42,37 @@ pub fn photo_objects(
     symbols: &SymbolSet,
 ) -> Vec<MapObject> {
     let grid = cover.grid;
-    let mut taken = vec![false; cover.data.len()];
-    for object in known {
-        let base_fill = object.tags.iter().any(|(k, v)| {
-            k == freemapper_contract::tags::SOURCE_KEY && v == crate::build::open_land::BASE_SOURCE
-        });
-        if base_fill || !symbols.draws_area(object.symbol_id) {
-            continue;
-        }
-        if let Some(polygon) = object_polygon(object) {
-            let projected = polygon.map_coords(|c| {
+    let mut taken: Vec<Polygon<f64>> = known
+        .iter()
+        .filter(|object| {
+            let base_fill = object.tags.iter().any(|(k, v)| {
+                k == freemapper_contract::tags::SOURCE_KEY
+                    && v == crate::build::open_land::BASE_SOURCE
+            });
+            !base_fill && symbols.draws_area(object.symbol_id)
+        })
+        .filter_map(object_polygon)
+        .map(|polygon| {
+            polygon.map_coords(|c| {
                 let p =
                     georef.map_to_projected(MapCoord::new(c.x.round() as i32, c.y.round() as i32));
                 Coord {
                     x: p.easting,
                     y: p.northing,
                 }
-            });
-            fill(&mut taken, grid, &projected);
-        }
+            })
+        })
+        .collect();
+    taken.extend_from_slice(residential);
+    // The union reads holes by their winding, which map objects and OSM rings do not keep.
+    for polygon in &mut taken {
+        *polygon = polygon.orient(Direction::Default);
     }
-    for polygon in residential {
-        fill(&mut taken, grid, polygon);
-    }
+    let taken: Vec<(Rect<f64>, Polygon<f64>)> = geo::unary_union(&taken)
+        .0
+        .into_iter()
+        .filter_map(|p| Some((p.bounding_rect()?, p)))
+        .collect();
 
     let mut objects = Vec::new();
     for (value, code) in CLASSES {
@@ -69,10 +80,9 @@ pub fn photo_objects(
             continue;
         };
         let mut mask = Raster::filled(grid, None);
-        for (i, (&class, &taken)) in cover.data.iter().zip(&taken).enumerate() {
+        for (i, &class) in cover.data.iter().enumerate() {
             let (x, y) = (i as u32 % grid.width, i as u32 / grid.width);
             if class == value
-                && !taken
                 && !(value == OPEN && tree_cover.is_some_and(|t| under_trees(t, grid, x, y)))
             {
                 mask.set(x, y, Some(VegetationClass::Open));
@@ -82,49 +92,26 @@ pub fn photo_objects(
             freemapper_contract::tags::SOURCE_KEY.to_string(),
             PHOTO_SOURCE.to_string(),
         )];
-        objects.extend(
-            outlines(&mask, VegetationClass::Open, MIN_AREA_M2)
-                .0
+        // Every hole stays: the smallest area is that of a patch.
+        for patch in outlines_with_holes(&mask, VegetationClass::Open, MIN_AREA_M2, 0.0) {
+            let Some(frame) = patch.bounding_rect() else {
+                continue;
+            };
+            let near: Vec<Polygon<f64>> = taken
                 .iter()
-                .filter_map(|p| area_object(p, symbol_id, tags.clone(), georef).ok()),
-        );
+                .filter(|(b, _)| b.intersects(&frame))
+                .map(|(_, p)| p.clone())
+                .collect();
+            let left = MultiPolygon(vec![patch]).difference(&MultiPolygon(near));
+            objects.extend(
+                left.0
+                    .iter()
+                    .filter(|piece| piece.unsigned_area() >= MIN_AREA_M2)
+                    .filter_map(|p| area_object(p, symbol_id, tags.clone(), georef).ok()),
+            );
+        }
     }
     objects
-}
-
-/// Sets the cells of `grid` whose centre lies in `polygon` (even-odd over its rings), row by row.
-fn fill(taken: &mut [bool], grid: GridSpec, polygon: &Polygon<f64>) {
-    let rings = || std::iter::once(polygon.exterior()).chain(polygon.interiors());
-    let (mut south, mut north) = (f64::INFINITY, f64::NEG_INFINITY);
-    for c in polygon.exterior().coords() {
-        (south, north) = (south.min(c.y), north.max(c.y));
-    }
-    let row = |n: f64| ((grid.north - n) / grid.pixel_size).floor();
-    let first = row(north).max(0.0) as u32;
-    let last = (row(south) + 1.0).clamp(0.0, f64::from(grid.height)) as u32;
-    let mut crossings = Vec::new();
-    for y in first..last {
-        let n = grid.north - (f64::from(y) + 0.5) * grid.pixel_size;
-        crossings.clear();
-        for line in rings().flat_map(|r| r.lines()) {
-            let (a, b) = (line.start, line.end);
-            if (a.y > n) != (b.y > n) {
-                crossings.push(a.x + (n - a.y) / (b.y - a.y) * (b.x - a.x));
-            }
-        }
-        crossings.sort_by(f64::total_cmp);
-        for &[from, to] in crossings.as_chunks::<2>().0 {
-            // The first and one past the last column with its centre between the crossings.
-            let column = |e: f64| {
-                ((e - grid.west) / grid.pixel_size - 0.5)
-                    .ceil()
-                    .clamp(0.0, f64::from(grid.width)) as u32
-            };
-            for x in column(from)..column(to) {
-                taken[(y * grid.width + x) as usize] = true;
-            }
-        }
-    }
 }
 
 /// Whether the cell `x`, `y` of `grid` is under trees: more than half of the cells of
@@ -157,7 +144,6 @@ mod tests {
     use crate::build::points::test_support::{Fixture, fixture};
     use crate::crs::ProjectedPoint;
     use crate::project::MapKind;
-    use geo::Area as _;
 
     /// A cover of 100 × 100 cells of 2 m whose north-west corner is the reference point.
     fn cover(f: &Fixture, class_of: impl Fn(u32, u32) -> u8) -> Raster<u8> {
@@ -249,6 +235,8 @@ mod tests {
         assert_eq!(left.len(), 1);
         let area = area_m2(&f, &left[0]);
         assert!((700.0..830.0).contains(&area), "{area}");
+        let over = overlap_m2(&f, &left, &square(&f, (60.0, 30.0), 60.0));
+        assert!(over < 1.0, "{over}");
         // The walkable base fill lies under everything, and a closed line is no area.
         let content = PaperRect {
             min_x: -100_000,
@@ -293,6 +281,58 @@ mod tests {
         // The wood stays: nothing else draws it from the height model.
         assert_eq!(run(1), 1);
         assert_eq!(run(3), 1);
+    }
+
+    /// The ground of `area` (projected CRS) that `objects` paint, in square metres.
+    fn overlap_m2(f: &Fixture, objects: &[MapObject], area: &Polygon<f64>) -> f64 {
+        objects
+            .iter()
+            .map(|o| {
+                let painted = object_polygon(o).unwrap().map_coords(|c| {
+                    let p = f
+                        .georef
+                        .map_to_projected(MapCoord::new(c.x as i32, c.y as i32));
+                    Coord {
+                        x: p.easting,
+                        y: p.northing,
+                    }
+                });
+                painted.intersection(area).unsigned_area()
+            })
+            .sum()
+    }
+
+    /// A shed or a pool of 36 m² in a wood: the smallest area of the photo is that of a patch,
+    /// not of a hole.
+    #[test]
+    fn a_small_known_or_residential_area_inside_wood_stays_free() {
+        let f = fixture(MapKind::Sprint);
+        let shed = square(&f, (57.0, 57.0), 6.0);
+        let cover = patch(&f, 1, 30);
+        let with_known = run(&f, &cover, &[known(&f, "521", &shed)]);
+        let residential = [shed.clone()];
+        let with_residential = photo_objects(&cover, &[], &residential, None, &f.georef, &f.set);
+        for objects in [with_known, with_residential] {
+            assert!(!objects.is_empty());
+            let over = overlap_m2(&f, &objects, &shed);
+            assert!(over < 1.0, "{over}");
+        }
+    }
+
+    #[test]
+    fn a_small_clearing_of_the_model_stays_open() {
+        let f = fixture(MapKind::Sprint);
+        // 8 m × 8 m without a class in 60 m × 60 m of wood.
+        let cover = cover(&f, |x, y| {
+            let inside = |v, from, to| (from..to).contains(&v);
+            let patch = inside(x, 20, 50) && inside(y, 20, 50);
+            let clearing = inside(x, 32, 36) && inside(y, 32, 36);
+            u8::from(patch && !clearing)
+        });
+        let objects = run(&f, &cover, &[]);
+        let middle = square(&f, (66.0, 66.0), 4.0);
+        let over = overlap_m2(&f, &objects, &middle);
+        assert!(over < 1.0, "{over}");
     }
 
     #[test]

@@ -424,6 +424,7 @@ pub fn write_photo_layer(dir: &Path, documents: &StarterDocuments) -> Result<boo
     match documents.photo_layer() {
         Some(doc) => {
             write_document(dir, &doc, &path)?;
+            credit_photo_model(dir, documents)?;
             Ok(true)
         }
         None => {
@@ -432,6 +433,28 @@ pub fn write_photo_layer(dir: &Path, documents: &StarterDocuments) -> Result<boo
             Ok(false)
         }
     }
+}
+
+/// Names the photo model in `ATTRIBUTION.txt` when `documents` hold its areas and the file does
+/// not yet: an export over a kept map writes them without writing the file anew. The line is
+/// added at the end; nothing else in the file changes.
+fn credit_photo_model(dir: &Path, documents: &StarterDocuments) -> Result<(), ProjectError> {
+    if documents.photo.is_empty() {
+        return Ok(());
+    }
+    let path = dir.join("ATTRIBUTION.txt");
+    let mut text = match std::fs::read(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            format!("{}\n\n{FREEMAPPER_CREDIT}\n", documents.attribution_text).into_bytes()
+        }
+        Err(e) => return Err(ProjectError::Io(path, e)),
+    };
+    let line = PHOTO_ATTRIBUTION.as_bytes();
+    if !text.windows(line.len()).any(|w| w == line) {
+        text.extend_from_slice(format!("\n{PHOTO_ATTRIBUTION}\n").as_bytes());
+    }
+    Ok(write_inside(dir, &path, &text)?)
 }
 
 /// `ocad/<name>-candidates-photo.ocd`.
@@ -1734,12 +1757,24 @@ struct PhotoInput {
 }
 
 /// The [`PhotoInput`] of the project in `dir`, from its stored files and OSM features.
-fn read_photo_input(dir: &Path, project: &ProjectFile, stored: &Stored) -> Option<PhotoInput> {
-    // The raster of an earlier derive stays until the next one: the setting decides.
-    if !project.wants_photo_model() {
-        return None;
+fn read_photo_input(
+    dir: &Path,
+    project: &ProjectFile,
+    stored: &Stored,
+) -> Result<Option<PhotoInput>, ProjectError> {
+    // The raster of an earlier derive stays until the next one: the setting decides. OSM data
+    // fetched without the setting lack the residential land, which must not be painted.
+    if !project.wants_photo_model() || !project.osm.as_ref().is_some_and(|r| r.residential) {
+        return Ok(None);
     }
-    let cover = read_float_raster(&dir.join(PHOTO_COVER_RELPATH)).ok()?;
+    // A missing raster is none; one that cannot be read is an error.
+    let read = |relpath: &str| {
+        let path = dir.join(relpath);
+        path.exists().then(|| read_float_raster(&path)).transpose()
+    };
+    let Some(cover) = read(PHOTO_COVER_RELPATH)? else {
+        return Ok(None);
+    };
     let residential = stored.osm.as_ref().map_or_else(Vec::new, |(features, _)| {
         crate::build::open_land::osm_areas(features, project.crs(), |tags| {
             tags.iter()
@@ -1749,15 +1784,15 @@ fn read_photo_input(dir: &Path, project: &ProjectFile, stored: &Stored) -> Optio
         .map(|(_, polygon)| polygon)
         .collect()
     });
-    Some(PhotoInput {
+    Ok(Some(PhotoInput {
         cover: Raster {
             grid: cover.grid,
             data: cover.data.iter().map(|&v| v as u8).collect(),
         },
         residential,
-        tree_cover: read_float_raster(&dir.join(TREE_COVER_RELPATH)).ok(),
+        tree_cover: read(TREE_COVER_RELPATH)?,
         training: project.photo_vegetation == PhotoVegetation::Training,
-    })
+    }))
 }
 
 impl BuiltProject {
@@ -1801,7 +1836,7 @@ pub fn build_project(dir: &Path) -> Result<BuiltProject, ProjectError> {
         ))
     };
     let saved_content = content_settings(&project);
-    let photo = read_photo_input(dir, &project, &stored);
+    let photo = read_photo_input(dir, &project, &stored)?;
     // The objects of the map and the candidates (`build/assembly.rs`).
     let objects = build(
         Frame {

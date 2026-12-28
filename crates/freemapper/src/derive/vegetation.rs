@@ -563,6 +563,16 @@ pub(crate) fn outlines(
     class: VegetationClass,
     min_area_m2: f64,
 ) -> geo_types::MultiPolygon<f64> {
+    outlines_with_holes(classes, class, min_area_m2, min_area_m2)
+}
+
+/// [`outlines`] with a smallest hole of its own.
+pub(crate) fn outlines_with_holes(
+    classes: &Raster<Option<VegetationClass>>,
+    class: VegetationClass,
+    min_area_m2: f64,
+    min_hole_m2: f64,
+) -> geo_types::MultiPolygon<f64> {
     let grid = classes.grid;
     let k = SMOOTH_SUBCELLS;
     let fine = grid.pixel_size / f64::from(k);
@@ -604,7 +614,7 @@ pub(crate) fn outlines(
             let ring = geo_types::LineString::from(l.points).simplify(SIMPLIFY_M);
             geo_types::Polygon::new(ring, vec![])
         })
-        .filter(|p| p.unsigned_area() >= min_area_m2)
+        .filter(|p| p.unsigned_area() >= min_area_m2.min(min_hole_m2))
         .collect();
     // Rings do not cross, so a ring lies inside another when one of its vertices does (an
     // interior point would not do: that of an outline can lie in its own hole).
@@ -626,11 +636,12 @@ pub(crate) fn outlines(
     let depths: Vec<usize> = (0..rings.len()).map(depth).collect();
     let mut polygons: Vec<geo_types::Polygon<f64>> = Vec::new();
     for (i, ring) in rings.iter().enumerate() {
-        if depths[i].is_multiple_of(2) {
+        if depths[i].is_multiple_of(2) && ring.unsigned_area() >= min_area_m2 {
             let holes = rings
                 .iter()
                 .enumerate()
                 .filter(|(j, hole)| depths[*j] == depths[i] + 1 && around(i, &vertex(hole)))
+                .filter(|(_, hole)| hole.unsigned_area() >= min_hole_m2)
                 .map(|(_, hole)| hole.exterior().clone())
                 .collect();
             polygons.push(geo_types::Polygon::new(ring.exterior().clone(), holes));

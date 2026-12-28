@@ -510,7 +510,8 @@ fn drop_trees_in_forest(objects: &mut Vec<MapObject>, symbol_set: &SymbolSet) ->
         .collect();
     let areas: Vec<(Rect<f64>, Polygon<f64>)> = objects
         .iter()
-        .filter(|o| o.symbol_id == forest)
+        // The wood the photo model sees is a guess: no surveyed tree gives way to it.
+        .filter(|o| o.symbol_id == forest && !is_photo_area(o))
         .filter_map(object_polygon)
         .filter_map(|p| Some((p.bounding_rect()?, p)))
         .collect();
@@ -527,6 +528,13 @@ fn drop_trees_in_forest(objects: &mut Vec<MapObject>, symbol_set: &SymbolSet) ->
             .any(|(frame, area)| frame.intersects(&centre) && area.intersects(&centre))
     });
     before - objects.len()
+}
+
+/// Whether `object` is an area of the photo model (`build/photo_cover.rs`).
+fn is_photo_area(object: &MapObject) -> bool {
+    object.tags.iter().any(|(k, v)| {
+        k == freemapper_contract::tags::SOURCE_KEY && v == crate::build::photo_cover::PHOTO_SOURCE
+    })
 }
 
 /// Whether `object` is the open land of a park: from the land use of recreation grounds, or an
@@ -1999,6 +2007,20 @@ pub(crate) mod tests {
         let (out, report) = train(objects, None, MapKind::Sprint, &georef_at(4000), &set);
         let trees = of_code(&set, &out, "418");
         assert!(trees.is_empty(), "{trees:?} {report:?}");
+    }
+
+    /// The photo model's wood is a guess: the trees of a register or of OSM in it stay.
+    #[test]
+    fn a_tree_in_the_wood_of_the_photo_model_stays() {
+        let set = SymbolSet::issprom_2019();
+        let mut wood = area(&set, "405", (0.0, 0.0), (10.0, 10.0));
+        wood.tags.push((
+            freemapper_contract::tags::SOURCE_KEY.to_string(),
+            crate::build::photo_cover::PHOTO_SOURCE.to_string(),
+        ));
+        let objects = vec![wood, point(&set, "418", (5.0, 5.0))];
+        let (out, _) = train(objects, None, MapKind::Sprint, &georef_at(4000), &set);
+        assert_eq!(of_code(&set, &out, "418").len(), 1);
     }
 
     #[test]

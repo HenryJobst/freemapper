@@ -245,6 +245,7 @@ progress-photo-model = laster ned flyfotomodellen til IGN ({ $megabytes } MB, é
 warning-photo-model-unavailable = flyfotomodellen er ikke tilgjengelig ({ $reason }); kartet har ingen vegetasjon fra ortofotoet
 warning-photo-no-orthophoto = det finnes ikke ortofoto for dette kartutsnittet; kartet har ingen vegetasjon fra ortofotoet
 warning-photo-no-model = flyfotomodellen ligger ikke i hurtigbufferen ({ $path } mangler); kartet har ingen vegetasjon fra ortofotoet. Kjør `freemapper fetch` på nett
+warning-photo-no-residential = de lagrede OSM-dataene mangler boligområdene, så kartet får ingen vegetasjon fra ortofotoet; kjør `freemapper fetch` på nytt
 warning-photo-kept-map = det eksisterende kartet nevner ikke templates/candidates-photo.omap: åpne den i OpenOrienteering Mapper (Templates > Open template…), eller skriv kartet på nytt med force (det gamle blir liggende som .omap.bak)
 progress-no-point-clouds = ingen laserpunktskyer for vegetasjonen her ennå: delstaten publiserer ingen freemapper kan lese, eller ikke i kartets koordinatsystem
 warning-point-clouds-not-fetched = vegetasjonen er valgt, men ingen punktskyer er lastet; kjør `freemapper fetch` for å laste dem

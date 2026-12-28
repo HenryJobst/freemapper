@@ -675,6 +675,9 @@ pub struct OsmRecord {
     /// Geographic box read: min latitude, min longitude, max latitude, max longitude.
     pub area: [f64; 4],
     pub count: usize,
+    /// The features hold the residential land, which only the photo model needs (#674).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub residential: bool,
 }
 
 impl OsmRecord {
@@ -2524,6 +2527,7 @@ fn fetch_osm_into(
     let mtbo = project.sport == Sport::Mtbo;
     let barrier_nodes: Option<TagFilter<'_>> =
         mtbo.then_some(&crate::build::mtbo::barrier_needs_survey);
+    let residential = project.wants_photo_model();
     let mut parts = Vec::new();
     for (source, extract) in &extracts {
         progress(note!(
@@ -2532,7 +2536,7 @@ fn fetch_osm_into(
             date = extract.data_date.to_string()
         ));
         let wanted = |tags: &[(String, String)]| {
-            keeps_osm_element(&rules, tags, project.map_kind, buildings)
+            keeps_osm_element(&rules, tags, project.map_kind, buildings, residential)
         };
         let mut selected =
             read_extract_with_way_nodes(&extract.path, &area, &wanted, barrier_nodes)?;
@@ -2552,7 +2556,7 @@ fn fetch_osm_into(
     // A building no rule asks for is no candidate.
     let features: Vec<OsmFeature> = features
         .into_iter()
-        .filter(|f| keeps_osm_element(&rules, &f.tags, project.map_kind, false))
+        .filter(|f| keeps_osm_element(&rules, &f.tags, project.map_kind, false, residential))
         .collect();
     let path = dir.join(OSM_CANDIDATES_RELPATH);
     write_inside(dir, &path, features_to_geojson(&features).as_bytes())?;
@@ -2566,22 +2570,32 @@ fn fetch_osm_into(
         extract: extract_date,
         area: stored_geo_box(&area),
         count: features.len(),
+        residential,
     };
     Ok((record, building_features))
 }
 
+/// Whether `tags` are those of residential land.
+fn is_osm_residential(tags: &[(String, String)]) -> bool {
+    tags.iter()
+        .any(|(k, v)| k == "landuse" && v == "residential")
+}
+
 /// Whether the read of an OSM extract keeps an element with `tags`: the candidates of the rules,
-/// for a sprint map the forest (no rule draws it, ADR 0294) and, for a region whose buildings
-/// come from OSM, the buildings (ADR 0206).
+/// for a sprint map the forest (no rule draws it, ADR 0294), for a region whose buildings come
+/// from OSM the buildings (ADR 0206) and, for the photo model, the residential land (#674; no
+/// rule draws it either).
 fn keeps_osm_element(
     rules: &Rules,
     tags: &[(String, String)],
     kind: MapKind,
     buildings: bool,
+    residential: bool,
 ) -> bool {
     rules.wants(tags, kind)
         || (kind == MapKind::Sprint && is_osm_forest(tags))
         || (buildings && is_osm_building(tags))
+        || (residential && is_osm_residential(tags))
 }
 
 /// The features of several extracts, each OSM object once, nodes first, each kind by id.
@@ -3341,7 +3355,11 @@ pub fn derive_project_cancellable(
         freemapper_fs::remove_inside(dir, &rock_seen_path);
     }
 
-    if project.wants_photo_model() {
+    // Without the residential land of the fetch the areas would paint private gardens.
+    let residential = project.osm.as_ref().is_some_and(|r| r.residential);
+    if project.wants_photo_model() && !residential {
+        progress(note!("warning-photo-no-residential"));
+    } else if project.wants_photo_model() {
         derive_photo_cover(
             dir,
             &bbox,
@@ -4288,12 +4306,19 @@ mod tests {
         let rules = Rules::embedded();
         for wood in [("landuse", "forest"), ("natural", "wood")] {
             let wood = [(wood.0.to_string(), wood.1.to_string())];
-            assert!(keeps_osm_element(&rules, &wood, MapKind::Sprint, false));
+            assert!(keeps_osm_element(
+                &rules,
+                &wood,
+                MapKind::Sprint,
+                false,
+                false
+            ));
             // A schoolyard map has no use for it.
             assert!(!keeps_osm_element(
                 &rules,
                 &wood,
                 MapKind::Schoolyard,
+                false,
                 false
             ));
         }
@@ -4309,24 +4334,24 @@ mod tests {
         let other = tags(&[("foo", "bar")]);
         for buildings in [false, true] {
             assert!(
-                keeps_osm_element(&rules, &path, kind, buildings),
+                keeps_osm_element(&rules, &path, kind, buildings, false),
                 "a path is a candidate"
             );
             assert!(
-                !keeps_osm_element(&rules, &other, kind, buildings),
+                !keeps_osm_element(&rules, &other, kind, buildings, false),
                 "no rule, no building"
             );
             assert!(
-                !keeps_osm_element(&rules, &none, kind, buildings),
+                !keeps_osm_element(&rules, &none, kind, buildings, false),
                 "building=no"
             );
         }
         assert!(
-            !keeps_osm_element(&rules, &house, kind, false),
+            !keeps_osm_element(&rules, &house, kind, false, false),
             "the register has the buildings"
         );
         assert!(
-            keeps_osm_element(&rules, &house, kind, true),
+            keeps_osm_element(&rules, &house, kind, true, false),
             "OSM has the buildings"
         );
     }
@@ -7328,6 +7353,7 @@ mod tests {
                 extract: NaiveDate::from_ymd_opt(2026, 11, 6).unwrap(),
                 area: [52.5385, 13.8418, 52.5418, 13.8457],
                 count: 7,
+                residential: false,
             }),
             orthophoto: Some(WmsRecord {
                 flight: Some("19.03. + 07.04.2024".to_string()),
@@ -8714,6 +8740,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
                 extract: day,
                 area: [52.0, 13.0, 52.1, 13.1],
                 count: 7,
+                residential: false,
             }),
             ..project.clone()
         };
@@ -10000,16 +10027,23 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let (dir, cache_dir) = derived_sprint(fetcher);
         let mut project = ProjectFile::load(dir.path()).unwrap();
         project.photo_vegetation = setting;
+        // As a fetch with the setting on records it.
+        project.osm.as_mut().unwrap().residential = true;
         project.save(dir.path()).unwrap();
-        let grid = GridSpec::covering(&project.bbox().unwrap(), 2.0);
+        write_cover(dir.path());
+        (dir, cache_dir)
+    }
+
+    /// A photo cover that sees wood on the whole map area plus buffer.
+    fn write_cover(dir: &Path) {
+        let bbox = ProjectFile::load(dir).unwrap().bbox().unwrap();
         freemapper_sources::float_tiff::write_float_raster(
-            &Raster::filled(grid, 1.0f32),
-            dir.path(),
-            &dir.path().join(PHOTO_COVER_RELPATH),
+            &Raster::filled(GridSpec::covering(&bbox, 2.0), 1.0f32),
+            dir,
+            &dir.join(PHOTO_COVER_RELPATH),
             PHOTO_COVER_RELPATH,
         )
         .unwrap();
-        (dir, cache_dir)
     }
 
     fn set_photo(dir: &Path, setting: PhotoVegetation) {
@@ -10111,32 +10145,191 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert!(on_training());
     }
 
+    /// The corners `(west, south, east, north)`, in degrees from the centre of the map area, as
+    /// the nodes of a pbf with ids from `id`.
+    fn ring_nodes(id: i64, corners: [f64; 4]) -> Vec<(i64, f64, f64)> {
+        let c = fixture_area().centroid();
+        let [w, s, e, n] = corners;
+        [(s, w), (s, e), (n, e), (n, w)]
+            .iter()
+            .enumerate()
+            .map(|(i, (lat, lon))| (id + i as i64, c.lat + lat, c.lon + lon))
+            .collect()
+    }
+
+    const RESIDENTIAL_WAY: [f64; 4] = [-0.0012, -0.0008, -0.0002, 0.0008];
+    const RESIDENTIAL_RELATION: [f64; 4] = [0.0002, -0.0008, 0.0012, 0.0008];
+    const RELATION_HOLE: [f64; 4] = [0.0005, -0.0003, 0.0009, 0.0003];
+
+    /// A sprint project with `setting`, fetched from an OSM extract with one path and, with
+    /// `residential`, residential land as a closed way and as a relation with a hole.
+    fn fetched_residential(
+        setting: PhotoVegetation,
+        residential: bool,
+    ) -> (tempfile::TempDir, tempfile::TempDir) {
+        use crate::fetch::test_support::osm_pbf_with;
+        use crate::sources::osm::{EXTRACT_URL, STATE_URL};
+        let fetcher = MapFetcher::default();
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        school_project(dir.path());
+        serve_synthetic_tile(&fetcher, school_tile(), "2026-01-26");
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.map_kind = MapKind::Sprint;
+        project.scale_denominator = 4000;
+        project.photo_vegetation = setting;
+        project.save(dir.path()).unwrap();
+
+        let nodes: Vec<(i64, f64, f64)> = [
+            ring_nodes(1, RESIDENTIAL_WAY),
+            ring_nodes(11, RESIDENTIAL_RELATION),
+            ring_nodes(21, RELATION_HOLE),
+            ring_nodes(31, [-0.0001, -0.0001, 0.0001, 0.0001]),
+        ]
+        .concat();
+        let nodes: Vec<crate::fetch::test_support::PbfNode<'_>> = nodes
+            .iter()
+            .map(|&(id, lat, lon)| (id, lat, lon, &[] as &[(&str, &str)]))
+            .collect();
+        let path: &[(&str, &str)] = &[("highway", "path")];
+        let land: &[(&str, &str)] = &[("landuse", "residential")];
+        let relation: &[(&str, &str)] = &[("type", "multipolygon"), ("landuse", "residential")];
+        let mut ways: Vec<crate::fetch::test_support::PbfWay<'_>> = vec![(100, &[31, 32], path)];
+        let mut relations: Vec<crate::fetch::test_support::PbfRelation<'_>> = Vec::new();
+        if residential {
+            ways.push((101, &[1, 2, 3, 4, 1], land));
+            ways.push((102, &[11, 12, 13, 14, 11], &[]));
+            ways.push((103, &[21, 22, 23, 24, 21], &[]));
+            relations.push((201, &[(102, "outer"), (103, "inner")], relation));
+        }
+        fetcher.insert(STATE_URL, b"timestamp=2026-11-06T21\\:21\\:21Z\n".to_vec());
+        fetcher.insert(EXTRACT_URL, osm_pbf_with(&nodes, &ways, &relations));
+        fetch(dir.path(), &fetcher, &cache);
+        (dir, cache_dir)
+    }
+
+    fn stored_osm_ids(dir: &Path) -> Vec<String> {
+        let text = std::fs::read_to_string(dir.join(OSM_CANDIDATES_RELPATH)).unwrap();
+        crate::sources::osm::features_from_geojson(&text)
+            .unwrap()
+            .into_iter()
+            .map(|f| f.id)
+            .collect()
+    }
+
+    /// The square metres of `corners` that the photo areas of `documents` paint.
+    fn painted_m2(dir: &Path, documents: &StarterDocuments, corners: [f64; 4]) -> f64 {
+        use geo::{Area as _, BooleanOps as _};
+        let crs = ProjectFile::load(dir).unwrap().crs();
+        let georef = &documents.map.georef;
+        let ring: Vec<(f64, f64)> = ring_nodes(1, corners)
+            .iter()
+            .map(|&(_, lat, lon)| {
+                let p = crs.forward(LatLon { lat, lon });
+                (p.easting, p.northing)
+            })
+            .collect();
+        let area = geo_types::Polygon::new(ring.into(), vec![]);
+        documents
+            .photo
+            .iter()
+            .filter_map(crate::build::geometry::object_polygon)
+            .map(|polygon| {
+                use geo::MapCoords as _;
+                let painted = polygon.map_coords(|c| {
+                    let p =
+                        georef.map_to_projected(crate::omap::MapCoord::new(c.x as i32, c.y as i32));
+                    geo_types::coord! { x: p.easting, y: p.northing }
+                });
+                painted.intersection(&area).unsigned_area()
+            })
+            .sum()
+    }
+
     #[test]
-    fn residential_land_of_the_stored_osm_data_takes_no_photo_area() {
+    fn a_fetch_keeps_the_residential_land_for_the_photo_and_it_stays_unpainted() {
+        let (dir, _cache_dir) = fetched_residential(PhotoVegetation::Candidates, true);
+        assert_eq!(
+            stored_osm_ids(dir.path()),
+            ["way/100", "way/101", "relation/201"]
+        );
+        write_cover(dir.path());
+        let documents = starter_documents(dir.path()).unwrap();
+        for corners in [RESIDENTIAL_WAY, [0.0002, -0.0008, 0.0005, 0.0008]] {
+            let over = painted_m2(dir.path(), &documents, corners);
+            assert!(over < 5.0, "{over}");
+        }
+        // The hole of the relation is no residential land.
+        assert!(painted_m2(dir.path(), &documents, RELATION_HOLE) > 500.0);
+    }
+
+    #[test]
+    fn the_residential_land_is_kept_only_for_the_photo_and_draws_nothing() {
+        let (off, _a) = fetched_residential(PhotoVegetation::Off, true);
+        let (plain, _b) = fetched_residential(PhotoVegetation::Off, false);
+        let stored = |dir: &Path| std::fs::read(dir.join(OSM_CANDIDATES_RELPATH)).unwrap();
+        assert_eq!(stored(off.path()), stored(plain.path()));
+        assert_eq!(stored_osm_ids(off.path()), ["way/100"]);
+        let toml = std::fs::read_to_string(off.path().join(PROJECT_FILE_NAME)).unwrap();
+        assert!(!toml.contains("residential"), "{toml}");
+        // With the setting on and no raster yet, the map and the candidates are the same.
+        let (on, _c) = fetched_residential(PhotoVegetation::Candidates, true);
+        let (on, off) = (
+            starter_documents(on.path()).unwrap(),
+            starter_documents(off.path()).unwrap(),
+        );
+        let objects = |d: &MapDocument| {
+            d.parts
+                .iter()
+                .filter(|p| p.name != SHEET_PART)
+                .flat_map(|p| p.objects.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(objects(&on.map), objects(&off.map));
+        assert_eq!(objects(&on.candidates), objects(&off.candidates));
+    }
+
+    /// Switched on after the fetch, the stored OSM data lack the residential land: no private
+    /// garden may be painted, so derive says to fetch again and the export draws nothing.
+    #[test]
+    fn without_the_residential_land_of_a_fetch_the_photo_draws_nothing() {
+        let (dir, cache_dir) = fetched_residential(PhotoVegetation::Off, true);
+        set_photo(dir.path(), PhotoVegetation::Candidates);
+        write_cover(dir.path());
+        assert!(starter_documents(dir.path()).unwrap().photo.is_empty());
+        let mut notes = Vec::new();
+        let cache = Cache::new(cache_dir.path().to_path_buf());
+        derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
+        assert!(
+            notes.iter().any(|n| n.contains("residential land")),
+            "{notes:?}"
+        );
+        assert!(!dir.path().join(PHOTO_COVER_RELPATH).exists());
+    }
+
+    /// An export over a kept map writes model areas; `ATTRIBUTION.txt` must name their model.
+    #[test]
+    fn the_photo_layer_beside_a_kept_map_is_credited() {
         let fetcher = MapFetcher::default();
         let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
-        let b = ProjectFile::load(dir.path())
-            .unwrap()
-            .area()
-            .unwrap()
-            .geo_box(500.0);
-        let at = |lat, lon| LatLon { lat, lon };
-        let path = dir.path().join(OSM_CANDIDATES_RELPATH);
-        let text = std::fs::read_to_string(&path).unwrap();
-        let mut features = crate::sources::osm::features_from_geojson(&text).unwrap();
-        features.push(crate::sources::osm::OsmFeature {
-            id: "way/9".to_string(),
-            tags: vec![("landuse".to_string(), "residential".to_string())],
-            geometry: crate::sources::osm::OsmGeometry::Line(vec![
-                at(b.min_lat, b.min_lon),
-                at(b.min_lat, b.max_lon),
-                at(b.max_lat, b.max_lon),
-                at(b.max_lat, b.min_lon),
-                at(b.min_lat, b.min_lon),
-            ]),
-        });
-        std::fs::write(&path, crate::sources::osm::features_to_geojson(&features)).unwrap();
-        assert!(starter_documents(dir.path()).unwrap().photo.is_empty());
+        let file = dir.path().join("ATTRIBUTION.txt");
+        std::fs::write(&file, "my own line\n").unwrap();
+        let documents = starter_documents(dir.path()).unwrap();
+        write_photo_layer(dir.path(), &documents).unwrap();
+        write_photo_layer(dir.path(), &documents).unwrap();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(text, format!("my own line\n\n{PHOTO_ATTRIBUTION}\n"));
+    }
+
+    #[test]
+    fn an_unreadable_tree_cover_stops_the_photo_areas() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        std::fs::write(dir.path().join(TREE_COVER_RELPATH), "broken").unwrap();
+        assert!(starter_documents(dir.path()).is_err());
+        set_photo(dir.path(), PhotoVegetation::Off);
+        assert!(starter_documents(dir.path()).is_ok());
     }
 
     #[test]

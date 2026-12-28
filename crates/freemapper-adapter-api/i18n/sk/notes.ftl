@@ -244,6 +244,7 @@ progress-photo-model = sťahuje sa model IGN pre letecké snímky ({ $megabytes 
 warning-photo-model-unavailable = model pre letecké snímky nie je k dispozícii ({ $reason }); mapa nemá vegetáciu z ortofota
 warning-photo-no-orthophoto = pre tento výrez mapy nie je ortofoto; mapa nemá vegetáciu z ortofota
 warning-photo-no-model = model pre letecké snímky nie je vo vyrovnávacej pamäti (chýba { $path }); mapa nemá vegetáciu z ortofota. Spustite `freemapper fetch` online
+warning-photo-no-residential = uložené údaje OSM neobsahujú obytné plochy, preto mapa nemá vegetáciu z ortofota; spustite znova `freemapper fetch`
 warning-photo-kept-map = existujúca mapa neuvádza templates/candidates-photo.omap: otvorte ho v OpenOrienteering Mapper (Templates > Open template…) alebo nechajte mapu zapísať znova pomocou force (stará zostane ako .omap.bak)
 progress-no-point-clouds = pre vegetáciu tu zatiaľ nie sú laserové mračná bodov: spolková krajina nezverejňuje žiadne, ktoré freemapper vie čítať, alebo nie v súradnicovom systéme mapy
 warning-point-clouds-not-fetched = vegetácia je zvolená, ale nie sú načítané žiadne mračná bodov; načítaš ich cez `freemapper fetch`

@@ -245,6 +245,7 @@ progress-photo-model = ladataan IGN:n ilmakuvamalli ({ $megabytes } Mt, kerran)
 warning-photo-model-unavailable = ilmakuvamalli ei ole saatavilla ({ $reason }); kartassa ei ole ortokuvasta saatua kasvillisuutta
 warning-photo-no-orthophoto = tälle karttarajaukselle ei ole ortokuvaa; kartalla ei ole ortokuvasta saatua kasvillisuutta
 warning-photo-no-model = ilmakuvamalli ei ole välimuistissa ({ $path } puuttuu); kartalla ei ole ortokuvasta saatua kasvillisuutta. Aja `freemapper fetch` verkossa
+warning-photo-no-residential = tallennetuista OSM-tiedoista puuttuvat asuinalueet, joten kartassa ei ole ortokuvasta saatua kasvillisuutta; suorita `freemapper fetch` uudelleen
 warning-photo-kept-map = nykyisessä kartassa ei ole tiedostoa templates/candidates-photo.omap: avaa se OpenOrienteering Mapperissa (Templates > Open template…) tai kirjoita kartta uudelleen force-valinnalla (vanha säilyy nimellä .omap.bak)
 progress-no-point-clouds = kasvillisuudelle ei ole täällä vielä laserpistepilviä: osavaltio ei julkaise sellaisia, jotka freemapper osaa lukea, tai ne eivät ole kartan koordinaattijärjestelmässä
 warning-point-clouds-not-fetched = kasvillisuus on valittu, mutta pistepilviä ei ole ladattu; aja `freemapper fetch` ladataksesi ne

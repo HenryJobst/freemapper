@@ -245,6 +245,7 @@ progress-photo-model = scaricamento del modello per le foto aeree dell’IGN ({ 
 warning-photo-model-unavailable = il modello per le foto aeree non è disponibile ({ $reason }); la mappa non ha vegetazione ricavata dall’ortofoto
 warning-photo-no-orthophoto = non c'è ortofoto per quest'area della mappa; la mappa non ha vegetazione ricavata dall'ortofoto
 warning-photo-no-model = il modello per le foto aeree non è nella cache (manca { $path }); la mappa non ha vegetazione ricavata dall'ortofoto. Eseguire `freemapper fetch` online
+warning-photo-no-residential = i dati OSM salvati non contengono le aree residenziali, quindi la mappa non ha vegetazione dall’ortofoto; eseguire di nuovo `freemapper fetch`
 warning-photo-kept-map = la mappa esistente non elenca templates/candidates-photo.omap: aprilo in OpenOrienteering Mapper (Templates > Open template…) oppure riscrivi la mappa con force (quella vecchia resta come .omap.bak)
 progress-no-point-clouds = ancora nessuna nuvola di punti laser per la vegetazione qui: il Land non ne pubblica che freemapper sappia leggere, oppure non nel sistema di coordinate della carta
 warning-point-clouds-not-fetched = la vegetazione è stata scelta, ma non sono caricate nuvole di punti; esegui `freemapper fetch` per caricarle
