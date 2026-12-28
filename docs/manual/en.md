@@ -1103,7 +1103,8 @@ An existing map that already lists it keeps it in its list of templates although
 - Where the map or another candidate layer already has an area (buildings, cadastre, OpenStreetMap, point clouds),
   that area stays.
 - On residential land from OpenStreetMap (`landuse=residential`) nothing is added, so that private gardens are not
-  coloured.
+  coloured. When OpenStreetMap has no residential land in the map area, a warning says so; then check the areas for
+  private ground.
 - Where the nDSM shows trees, no open land is added.
 - Areas below 100 m² are left out. A pixel counts from a confidence of 0.6.
 
@@ -1113,7 +1114,9 @@ If the model finds nothing, there is no layer. The objects carry `freemapper:sou
 example) a warning says so and the map is made without the areas. The first time, freemapper downloads the model,
 98 MB, into the shared cache. It runs on your computer; the orthophoto is not sent anywhere for it. A trial run for
 Brisighella (Italy, a section of about 840 × 680 m) took 92 seconds and needed about 1.4 GB of memory at its peak.
-Larger areas need more.
+Larger areas need more. The model takes about 75 seconds per km² on an Apple M1, about 20 minutes at the largest
+area (4 km × 4 km), and every `derive` (also in `run`) runs it again. A call by a script or an assistant needs a long
+timeout or has to run in the background.
 
 **Results of a trial.** In Brisighella (a spring photo) it produced 61 areas of wood and 71 of open land. Wooded slopes
 and fields fit well. The limits:

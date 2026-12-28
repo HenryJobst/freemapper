@@ -240,6 +240,7 @@ warning-photo-no-orthophoto = il n'y a pas d'orthophoto pour cette emprise ; la 
 warning-photo-no-model = le modèle de photo aérienne n'est pas dans le cache ({ $path } manque) ; la carte n'a pas de végétation tirée de l'orthophoto. Lancez `freemapper fetch` en ligne
 warning-photo-no-residential = les données OSM enregistrées ne contiennent pas les zones résidentielles, la carte n’a donc pas de végétation tirée de l’orthophoto ; relancez `freemapper fetch`
 warning-photo-kept-map = la carte existante ne mentionne pas templates/candidates-photo.omap : ouvrez-le dans OpenOrienteering Mapper (Templates > Open template…) ou réécrivez la carte avec force (l’ancienne est conservée en .omap.bak)
+warning-photo-no-residential-area = OpenStreetMap n’a pas de zone résidentielle dans cette emprise, des jardins privés peuvent donc être coloriés ; vérifiez que les surfaces tirées de l’orthophoto ne sont pas sur un terrain privé
 progress-no-point-clouds = pas encore de nuages de points laser pour la végétation ici : le Land n'en publie aucun que freemapper puisse lire, ou pas dans le système de coordonnées de la carte
 warning-point-clouds-not-fetched = la végétation est choisie, mais aucun nuage de points n'est chargé ; lancez `freemapper fetch` pour les charger
 warning-point-cloud-unreadable = nuage de points { $tile } illisible ({ $error }) ; supprimez { $path } et lancez `freemapper fetch`

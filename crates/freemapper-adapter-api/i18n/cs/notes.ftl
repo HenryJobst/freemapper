@@ -242,6 +242,7 @@ warning-photo-no-orthophoto = pro tento výřez mapy není ortofoto; mapa nemá 
 warning-photo-no-model = model pro letecké snímky není v mezipaměti (chybí { $path }); mapa nemá vegetaci z ortofota. Spusťte `freemapper fetch` online
 warning-photo-no-residential = uložená data OSM neobsahují obytné plochy, proto mapa nemá vegetaci z ortofota; spusťte znovu `freemapper fetch`
 warning-photo-kept-map = stávající mapa neuvádí templates/candidates-photo.omap: otevřete jej v OpenOrienteering Mapper (Templates > Open template…), nebo nechte mapu vytvořit znovu pomocí force (stará zůstane jako .omap.bak)
+warning-photo-no-residential-area = v tomto výřezu mapy nemá OpenStreetMap žádné obytné plochy, proto mohou být soukromé zahrady vybarveny; zkontrolujte plochy z ortofota, zda neleží na soukromých pozemcích
 progress-no-point-clouds = pro vegetaci zde zatím nejsou laserová mračna bodů: spolková země žádná nezveřejňuje, kterou by freemapper uměl číst, nebo ne v souřadnicovém systému mapy
 warning-point-clouds-not-fetched = vegetace je zvolena, ale nejsou načtena žádná mračna bodů; načtete je příkazem `freemapper fetch`
 warning-point-cloud-unreadable = mračno bodů { $tile } nelze přečíst ({ $error }); smažte { $path } a spusťte `freemapper fetch`

@@ -41,10 +41,38 @@ pub fn model_path(cache: &Cache) -> PathBuf {
     cache.root().join("models").join(FILE_NAME)
 }
 
-/// The path of the model when the cache has it whole.
-pub fn cached_model(cache: &Cache) -> Option<PathBuf> {
+/// The path of the model when the cache has it with the bytes of [`SHA256`]. A file of its
+/// length with other bytes is deleted, so the next online fetch loads it again.
+pub fn verified_model(cache: &Cache) -> Option<PathBuf> {
     let path = model_path(cache);
-    is_whole(&path, SIZE).then_some(path)
+    if !is_whole(&path, SIZE) {
+        return None;
+    }
+    if sha256_of(&path).ok()? != SHA256 {
+        let _ = std::fs::remove_file(&path);
+        return None;
+    }
+    Some(path)
+}
+
+/// The SHA-256 of the file at `path`, in hex.
+fn sha256_of(path: &Path) -> std::io::Result<String> {
+    let mut reader = std::io::BufReader::with_capacity(1 << 16, std::fs::File::open(path)?);
+    let mut hasher = Sha256::new();
+    loop {
+        let chunk = reader.fill_buf()?;
+        if chunk.is_empty() {
+            break;
+        }
+        hasher.update(chunk);
+        let read = chunk.len();
+        reader.consume(read);
+    }
+    Ok(hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect())
 }
 
 /// The model as a download of the estimate; none when the cache has it.
@@ -74,7 +102,8 @@ pub fn fetch_model(
 }
 
 /// [`fetch_model`] into `path`, for a file with the checksum `sha256`. A file at `path` has been
-/// checked before it got its name, so only its length of `size` bytes is compared.
+/// checked before it got its name, so only its length of `size` bytes is compared here; derive checks the bytes again
+/// ([`verified_model`]).
 fn fetch_checked(
     path: &Path,
     size: u64,
@@ -106,23 +135,7 @@ fn fetch_checked(
     let fetcher = PolicyFetcher::new(fetcher, &policy);
     let result =
         download_with_retries(&fetcher, MODEL_URL, &part, MAX_BYTES, progress).and_then(|()| {
-            let file = std::fs::File::open(&part).map_err(io(&part))?;
-            let mut reader = std::io::BufReader::with_capacity(1 << 16, file);
-            let mut hasher = Sha256::new();
-            loop {
-                let chunk = reader.fill_buf().map_err(io(&part))?;
-                if chunk.is_empty() {
-                    break;
-                }
-                hasher.update(chunk);
-                let read = chunk.len();
-                reader.consume(read);
-            }
-            let found: String = hasher
-                .finalize()
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect();
+            let found = sha256_of(&part).map_err(io(&part))?;
             if found != sha256 {
                 return Err(FetchError::ChecksumMismatch {
                     url: MODEL_URL.to_string(),

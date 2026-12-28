@@ -3205,6 +3205,30 @@ fn derive_photo_cover(
     Ok(())
 }
 
+/// Warns when the fetch kept the residential land for the photo model and OSM has none in the
+/// map area: private gardens then pass for open land.
+fn warn_without_residential_land(
+    dir: &Path,
+    project: &ProjectFile,
+    progress: &mut dyn FnMut(Note),
+) -> Result<(), ProjectError> {
+    let path = dir.join(OSM_CANDIDATES_RELPATH);
+    if !project.osm.as_ref().is_some_and(|r| r.residential) || !path.exists() {
+        return Ok(());
+    }
+    let text = std::fs::read_to_string(&path).map_err(|e| ProjectError::Io(path.clone(), e))?;
+    let features = crate::sources::osm::features_from_geojson(&text).map_err(|e| {
+        ProjectError::StoredCandidates {
+            path: path.clone(),
+            message: e.to_string(),
+        }
+    })?;
+    if export::residential_land(&features, project.crs()).is_empty() {
+        progress(note!("warning-photo-no-residential-area"));
+    }
+    Ok(())
+}
+
 /// The derive of a map whose region has OSM only: no template, and no forest map.
 fn derive_without_rasters(kind: MapKind) -> Result<Vec<PathBuf>, ProjectError> {
     if kind.uses_forest_terrain() {
@@ -3355,6 +3379,9 @@ pub fn derive_project_cancellable(
         freemapper_fs::remove_inside(dir, &rock_seen_path);
     }
 
+    if project.wants_photo_model() {
+        warn_without_residential_land(dir, &project, progress)?;
+    }
     // Without the residential land of the fetch the areas would paint private gardens.
     let residential = project.osm.as_ref().is_some_and(|r| r.residential);
     if project.wants_photo_model() && !residential {
@@ -3364,7 +3391,7 @@ pub fn derive_project_cancellable(
             dir,
             &bbox,
             has_orthophoto.then_some(orthophoto.as_path()),
-            photo_model::cached_model(cache).as_deref(),
+            photo_model::verified_model(cache).as_deref(),
             &photo_model::model_path(cache),
             progress,
             cancelled,
@@ -5124,8 +5151,9 @@ mod tests {
         assert!(!dir.path().join(PHOTO_COVER_RELPATH).exists());
     }
 
-    /// Without the model in the cache, or with a file of its length that is no model, derive
-    /// warns, writes the rest and leaves no raster of an earlier run.
+    /// Without the model in the cache, or with a file of its length and other bytes, derive
+    /// warns, writes the rest and leaves no raster of an earlier run. The damaged file goes, so
+    /// the next online fetch loads the model again.
     #[test]
     fn without_the_model_the_run_warns_and_goes_on() {
         use crate::sources::photo_model::model_path;
@@ -5145,14 +5173,42 @@ mod tests {
             let written =
                 derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
             assert!(!written.is_empty());
-            let warning = if damaged {
-                "the aerial photo model is unavailable".to_string()
-            } else {
-                format!("{} is missing", model.display())
-            };
+            let warning = format!("{} is missing", model.display());
             assert!(notes.iter().any(|n| n.contains(&warning)), "{notes:?}");
             assert!(stale.iter().all(|f| !f.exists()));
+            assert!(!model.exists(), "damaged: {damaged}");
         }
+        // The next online fetch asks for the model again.
+        fetcher.log.borrow_mut().clear();
+        fetch(dir.path(), &fetcher, &cache);
+        assert!(model_asked(&fetcher));
+    }
+
+    /// A model that does not load is a warning, not a failed run.
+    #[test]
+    fn a_model_that_does_not_load_is_a_warning() {
+        let dir = tempfile::tempdir().unwrap();
+        let photo = write_photo(dir.path(), &SMALL, [0, 255, 0]);
+        let model = dir.path().join("broken.onnx");
+        std::fs::write(&model, b"no model").unwrap();
+        let mut notes = Vec::new();
+        derive_photo_cover(
+            dir.path(),
+            &SMALL,
+            Some(&photo),
+            Some(&model),
+            &model,
+            &mut |n| notes.push(n.to_string()),
+            &|| false,
+        )
+        .unwrap();
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.contains("the aerial photo model is unavailable")),
+            "{notes:?}"
+        );
+        assert!(!dir.path().join(PHOTO_COVER_RELPATH).exists());
     }
 
     #[test]
@@ -10102,6 +10158,8 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert_eq!(named[named.len() - expected.len()..], expected, "{named:?}");
         assert!(!map_xml.contains("photo-model"), "never on the base map");
         let text = std::fs::read_to_string(&layer).unwrap();
+        let notes = |xml: &str| xml.split("</notes>").next().unwrap().to_string();
+        assert!(notes(&text).contains(credit), "{}", notes(&text));
         // The outline of the map area first.
         let outline = text.find(">osm</t>").unwrap();
         assert!(outline < text.find(">photo-model</t>").unwrap());
@@ -10138,11 +10196,46 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let on_training = || {
             export_training(dir.path(), true, false, PdfSources::Auto, false).unwrap();
             let map = std::fs::read_to_string(training_map_path(dir.path())).unwrap();
+            let notes = map.split("</notes>").next().unwrap();
+            let credited = notes.contains("a model of IGN (FLAIR, Etalab 2.0)");
+            assert_eq!(credited, map.contains("photo-model"), "{notes}");
             map.contains("photo-model")
         };
         assert!(!on_training());
         set_photo(dir.path(), PhotoVegetation::Training);
         assert!(on_training());
+    }
+
+    /// Without residential land in OSM private gardens pass for open land: derive says so, once.
+    #[test]
+    fn derive_warns_when_the_map_area_has_no_residential_land() {
+        let warned = |setting, residential, stored: bool| {
+            let (dir, cache_dir) = fetched_residential(setting, residential);
+            if !stored {
+                std::fs::remove_file(dir.path().join(OSM_CANDIDATES_RELPATH)).unwrap();
+            }
+            let cache = Cache::new(cache_dir.path().to_path_buf());
+            let mut notes = Vec::new();
+            derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
+            notes
+                .iter()
+                .filter(|n| n.contains("no residential land in this map area"))
+                .count()
+        };
+        assert_eq!(warned(PhotoVegetation::Candidates, false, true), 1);
+        assert_eq!(warned(PhotoVegetation::Candidates, true, true), 0);
+        assert_eq!(warned(PhotoVegetation::Off, false, true), 0);
+        assert_eq!(warned(PhotoVegetation::Candidates, false, false), 0);
+    }
+
+    /// The record says the fetch kept the residential land, but the file with it is gone.
+    #[test]
+    fn without_the_stored_osm_file_the_photo_draws_nothing() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        assert!(!starter_documents(dir.path()).unwrap().photo.is_empty());
+        std::fs::remove_file(dir.path().join(OSM_CANDIDATES_RELPATH)).unwrap();
+        assert!(starter_documents(dir.path()).unwrap().photo.is_empty());
     }
 
     /// The corners `(west, south, east, north)`, in degrees from the centre of the map area, as

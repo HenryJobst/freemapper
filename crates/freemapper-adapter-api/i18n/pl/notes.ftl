@@ -246,6 +246,7 @@ warning-photo-no-orthophoto = dla tego obszaru mapy nie ma ortofotomapy; mapa ni
 warning-photo-no-model = modelu zdjęć lotniczych nie ma w pamięci podręcznej (brak { $path }); mapa nie ma roślinności z ortofotomapy. Uruchom `freemapper fetch` online
 warning-photo-no-residential = zapisane dane OSM nie zawierają terenów mieszkaniowych, więc mapa nie ma roślinności z ortofotomapy; uruchom ponownie `freemapper fetch`
 warning-photo-kept-map = istniejąca mapa nie wymienia pliku templates/candidates-photo.omap: otwórz go w programie OpenOrienteering Mapper (Templates > Open template…) lub zapisz mapę od nowa z opcją force (stara pozostanie jako .omap.bak)
+warning-photo-no-residential-area = w tym obszarze mapy OpenStreetMap nie ma terenów mieszkaniowych, więc prywatne ogrody mogą być pokolorowane; sprawdź, czy powierzchnie z ortofotomapy nie leżą na terenie prywatnym
 progress-no-point-clouds = brak jeszcze chmur punktów lasera dla roślinności w tym miejscu: kraj związkowy nie publikuje żadnych, które freemapper potrafi odczytać, albo nie w układzie współrzędnych mapy
 warning-point-clouds-not-fetched = wybrano roślinność, ale nie wczytano chmur punktów; uruchom `freemapper fetch`, aby je wczytać
 warning-point-cloud-unreadable = chmura punktów { $tile } nie daje się odczytać ({ $error }); usuń { $path } i uruchom `freemapper fetch`

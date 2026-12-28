@@ -240,6 +240,7 @@ warning-photo-no-orthophoto = der findes intet ortofoto for dette kortudsnit; ko
 warning-photo-no-model = luftfotomodellen ligger ikke i cachen ({ $path } mangler); kortet har ingen bevoksning fra ortofotoet. Kør `freemapper fetch` online
 warning-photo-no-residential = de gemte OSM-data indeholder ikke boligområderne, så kortet får ingen bevoksning fra ortofotoet; kør `freemapper fetch` igen
 warning-photo-kept-map = det eksisterende kort nævner ikke templates/candidates-photo.omap: åbn den i OpenOrienteering Mapper (Templates > Open template…), eller skriv kortet på ny med force (det gamle bliver liggende som .omap.bak)
+warning-photo-no-residential-area = OpenStreetMap har intet boligområde i dette kortudsnit, så private haver kan være farvet; kontrollér fladerne fra ortofotoet for privat grund
 progress-no-point-clouds = endnu ingen laserpunktskyer til vegetationen her: delstaten udgiver ingen, freemapper kan læse, eller ikke i kortets koordinatsystem
 warning-point-clouds-not-fetched = vegetationen er valgt, men ingen punktskyer er indlæst; kør `freemapper fetch` for at indlæse dem
 warning-point-cloud-unreadable = punktsky { $tile } kan ikke læses ({ $error }); slet { $path }, og kør `freemapper fetch`

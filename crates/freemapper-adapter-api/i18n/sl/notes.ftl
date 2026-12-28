@@ -241,6 +241,7 @@ warning-photo-no-orthophoto = za ta izrez zemljevida ni ortofota; zemljevid nima
 warning-photo-no-model = modela za letalske posnetke ni v predpomnilniku (manjka { $path }); zemljevid nima rastja z ortofota. Zaženite `freemapper fetch` s povezavo v splet
 warning-photo-no-residential = shranjeni podatki OSM ne vsebujejo stanovanjskih območij, zato karta nima rastja z ortofota; znova zaženite `freemapper fetch`
 warning-photo-kept-map = obstoječa karta ne navaja datoteke templates/candidates-photo.omap: odprite jo v programu OpenOrienteering Mapper (Templates > Open template…) ali karto znova zapišite z možnostjo force (stara ostane kot .omap.bak)
+warning-photo-no-residential-area = v tem izrezu zemljevida OpenStreetMap nima stanovanjskih območij, zato so lahko zasebni vrtovi obarvani; preverite, ali površine z ortofota ležijo na zasebnem zemljišču
 progress-no-point-clouds = za vegetacijo tu še ni laserskih oblakov točk: zvezna dežela ne objavlja nobenih, ki bi jih freemapper lahko prebral, ali ne v koordinatnem sistemu karte
 warning-point-clouds-not-fetched = vegetacija je izbrana, vendar noben oblak točk ni naložen; za nalaganje zaženi `freemapper fetch`
 warning-point-cloud-unreadable = oblak točk { $tile } ni berljiv ({ $error }); izbriši { $path } in zaženi `freemapper fetch`

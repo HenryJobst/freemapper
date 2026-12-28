@@ -240,6 +240,7 @@ warning-photo-no-orthophoto = šim kartes apgabalam nav ortofoto; kartē nav no 
 warning-photo-no-model = aerofoto modelis nav kešatmiņā (trūkst { $path }); kartē nav no ortofoto iegūtas veģetācijas. Palaidiet `freemapper fetch` tiešsaistē
 warning-photo-no-residential = saglabātajos OSM datos nav dzīvojamo teritoriju, tāpēc kartē nav veģetācijas no ortofoto; palaidiet `freemapper fetch` vēlreiz
 warning-photo-kept-map = esošajā kartē nav norādīts templates/candidates-photo.omap: atveriet to programmā OpenOrienteering Mapper (Templates > Open template…) vai izveidojiet karti no jauna ar force (vecā saglabājas kā .omap.bak)
+warning-photo-no-residential-area = šajā kartes apgabalā OpenStreetMap nav dzīvojamo teritoriju, tāpēc var būt iekrāsoti privāti dārzi; pārbaudiet, vai no ortofoto iegūtie laukumi neatrodas privātā zemē
 progress-no-point-clouds = šeit vēl nav lāzera punktu mākoņu veģetācijai: federālā zeme nepublicē tādus, ko freemapper var nolasīt, vai ne kartes koordinātu sistēmā
 warning-point-clouds-not-fetched = veģetācija ir izvēlēta, bet punktu mākoņi nav ielādēti; palaidiet `freemapper fetch`, lai tos ielādētu
 warning-point-cloud-unreadable = punktu mākonis { $tile } nav nolasāms ({ $error }); dzēsiet { $path } un palaidiet `freemapper fetch`

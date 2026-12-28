@@ -240,6 +240,7 @@ warning-photo-no-orthophoto = there is no orthophoto for this map area; the map 
 warning-photo-no-model = the aerial photo model is not in the cache ({ $path } is missing); the map has no vegetation from the orthophoto. Run `freemapper fetch` online
 warning-photo-no-residential = the stored OSM data lack the residential land, so the map has no vegetation from the orthophoto; run `freemapper fetch` again
 warning-photo-kept-map = the existing map does not list templates/candidates-photo.omap: open it in OpenOrienteering Mapper (Templates > Open template…), or write the map anew with force (the old one stays as .omap.bak)
+warning-photo-no-residential-area = OpenStreetMap has no residential land in this map area, so private gardens may be coloured; check the areas from the orthophoto for private ground
 progress-no-point-clouds = no laser point clouds for the vegetation here yet: the state publishes none freemapper can read, or not in the map's coordinate system
 warning-point-clouds-not-fetched = the vegetation is chosen, but no point clouds are loaded; run `freemapper fetch` to load them
 warning-point-cloud-unreadable = point cloud { $tile } unreadable ({ $error }); delete { $path } and run `freemapper fetch`

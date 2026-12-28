@@ -240,6 +240,7 @@ warning-photo-no-orthophoto = voor dit kaartgebied bestaat geen orthofoto; de ka
 warning-photo-no-model = het luchtfotomodel staat niet in de cache ({ $path } ontbreekt); de kaart heeft geen begroeiing uit de orthofoto. Voer `freemapper fetch` online uit
 warning-photo-no-residential = de opgeslagen OSM-gegevens bevatten de woongebieden niet, daarom heeft de kaart geen begroeiing uit de orthofoto; voer `freemapper fetch` opnieuw uit
 warning-photo-kept-map = de bestaande kaart noemt templates/candidates-photo.omap niet: open het in OpenOrienteering Mapper (Templates > Open template…) of schrijf de kaart opnieuw met force (de oude blijft bewaard als .omap.bak)
+warning-photo-no-residential-area = OpenStreetMap heeft geen woongebied in dit kaartgebied, daarom kunnen privétuinen gekleurd zijn; controleer of de vlakken uit de orthofoto op privéterrein liggen
 progress-no-point-clouds = hier nog geen laserpuntenwolken voor de vegetatie: de deelstaat publiceert er geen die freemapper kan lezen, of niet in het coördinatenstelsel van de kaart
 warning-point-clouds-not-fetched = de vegetatie is gekozen, maar er zijn geen puntenwolken geladen; voer `freemapper fetch` uit om ze te laden
 warning-point-cloud-unreadable = puntenwolk { $tile } onleesbaar ({ $error }); verwijder { $path } en voer `freemapper fetch` uit

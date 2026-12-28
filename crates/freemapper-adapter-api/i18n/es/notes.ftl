@@ -243,6 +243,7 @@ warning-photo-no-orthophoto = no hay ortofoto para esta zona del mapa; el mapa n
 warning-photo-no-model = el modelo de fotografía aérea no está en la caché (falta { $path }); el mapa no tiene vegetación obtenida de la ortofoto. Ejecute `freemapper fetch` con conexión
 warning-photo-no-residential = los datos de OSM guardados no incluyen las zonas residenciales, por lo que el mapa no tiene vegetación de la ortofoto; ejecute de nuevo `freemapper fetch`
 warning-photo-kept-map = el mapa existente no incluye templates/candidates-photo.omap: ábralo en OpenOrienteering Mapper (Templates > Open template…) o vuelva a escribir el mapa con force (el antiguo se conserva como .omap.bak)
+warning-photo-no-residential-area = OpenStreetMap no tiene zonas residenciales en esta zona del mapa, por lo que puede haber jardines privados coloreados; compruebe si las áreas obtenidas de la ortofoto están en terreno privado
 progress-no-point-clouds = aún no hay nubes de puntos láser para la vegetación aquí: el estado federado no publica ninguna que freemapper pueda leer, o no en el sistema de coordenadas del mapa
 warning-point-clouds-not-fetched = se eligió la vegetación, pero no hay nubes de puntos descargadas; ejecuta `freemapper fetch` para descargarlas
 warning-point-cloud-unreadable = nube de puntos { $tile } ilegible ({ $error }); borra { $path } y ejecuta `freemapper fetch`

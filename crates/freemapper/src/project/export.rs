@@ -12,7 +12,7 @@ use crate::build::buildings::object_footprints;
 use crate::build::candidate_layers::{CandidateLayer, split};
 use crate::build::contours::Contours;
 use crate::build::landforms::Landforms;
-use crate::build::photo_cover::photo_objects;
+use crate::build::photo_cover::{PHOTO_SOURCE, photo_objects};
 use crate::build::sheet_edge::cut_at_sheet_edge;
 use crate::build::ticks::read_terrain;
 use crate::build::training::train;
@@ -969,8 +969,14 @@ fn build_training(
         objects: trained,
     });
     parts.extend(part(SHEET_PART).cloned());
+    let mut notes = documents.map.notes.clone();
+    // The areas of the photo model among what the training map starts from (#674).
+    let photo = |o: &MapObject| o.tags.iter().any(|(_, v)| v == PHOTO_SOURCE);
+    if documents.training.candidates.iter().any(photo) {
+        notes = format!("{notes}\n{PHOTO_ATTRIBUTION}");
+    }
     let training = MapDocument {
-        notes: documents.map.notes.clone(),
+        notes,
         georef: georef.clone(),
         symbol_set: symbol_set.clone(),
         parts,
@@ -1679,6 +1685,7 @@ impl StarterDocuments {
             .flat_map(|p| &p.objects)
             .take(1);
         Some(MapDocument {
+            notes: format!("{}\n{PHOTO_ATTRIBUTION}", self.candidates.notes),
             parts: vec![MapPart {
                 name: "candidates".to_string(),
                 objects: outline.chain(&self.photo).cloned().collect(),
@@ -1760,6 +1767,17 @@ struct PhotoInput {
     training: bool,
 }
 
+/// The residential land among `features`, in the projected CRS.
+pub(super) fn residential_land(features: &[OsmFeature], crs: Crs) -> Vec<geo_types::Polygon<f64>> {
+    crate::build::open_land::osm_areas(features, crs, |tags| {
+        tags.iter()
+            .any(|(k, v)| k == "landuse" && v == "residential")
+    })
+    .into_iter()
+    .map(|(_, polygon)| polygon)
+    .collect()
+}
+
 /// The [`PhotoInput`] of the project in `dir`, from its stored files and OSM features.
 fn read_photo_input(
     dir: &Path,
@@ -1779,15 +1797,11 @@ fn read_photo_input(
     let Some(cover) = read(PHOTO_COVER_RELPATH)? else {
         return Ok(None);
     };
-    let residential = stored.osm.as_ref().map_or_else(Vec::new, |(features, _)| {
-        crate::build::open_land::osm_areas(features, project.crs(), |tags| {
-            tags.iter()
-                .any(|(k, v)| k == "landuse" && v == "residential")
-        })
-        .into_iter()
-        .map(|(_, polygon)| polygon)
-        .collect()
-    });
+    // Without the stored file the residential land is unknown, whatever the record says.
+    let Some((features, _)) = &stored.osm else {
+        return Ok(None);
+    };
+    let residential = residential_land(features, project.crs());
     Ok(Some(PhotoInput {
         cover: Raster {
             grid: cover.grid,

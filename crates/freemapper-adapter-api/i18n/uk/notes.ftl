@@ -253,6 +253,7 @@ warning-photo-no-orthophoto = для цієї ділянки карти нема
 warning-photo-no-model = моделі аерофотознімків немає в кеші (бракує { $path }); на карті немає рослинності за ортофотопланом. Запустіть `freemapper fetch` з підключенням до мережі
 warning-photo-no-residential = у збережених даних OSM немає житлових територій, тому на карті немає рослинності з ортофотоплану; виконайте `freemapper fetch` ще раз
 warning-photo-kept-map = в наявній карті не вказано файл templates/candidates-photo.omap: відкрийте його в OpenOrienteering Mapper (Templates > Open template…) або запишіть карту заново з force (стара залишиться як .omap.bak)
+warning-photo-no-residential-area = в OpenStreetMap на цій ділянці карти немає житлових територій, тому приватні сади можуть бути зафарбовані; перевірте, чи не лежать площі за ортофотопланом на приватній землі
 progress-no-point-clouds = для рослинності тут поки немає лазерних хмар точок: федеральна земля не публікує таких, які freemapper може прочитати, або вони не в системі координат карти
 warning-point-clouds-not-fetched = рослинність вибрано, але хмари точок не завантажено; запустіть `freemapper fetch`, щоб їх завантажити
 warning-point-cloud-unreadable = хмара точок { $tile } не читається ({ $error }); видаліть { $path } і запустіть `freemapper fetch`

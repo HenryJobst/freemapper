@@ -426,6 +426,35 @@ mod tests {
         assert_eq!(cover.data, [1.0, 0.0, 0.0]);
     }
 
+    /// The photo begins 4 m west and 2 m north of the box; the classes change from west to east
+    /// and from north to south.
+    #[test]
+    fn the_cells_lie_where_the_photo_shows_them() {
+        let colours = [[255, 0, 0], [0, 255, 0], [0, 0, 255]];
+        let grid = GridSpec {
+            west: 996.0,
+            north: 2002.0,
+            pixel_size: 0.2,
+            width: 50,
+            height: 50,
+        };
+        let photo = RgbImage::from_fn(grid.width, grid.height, |x, y| {
+            // The centre of the pixel from the north-west corner of the box.
+            let east = (f64::from(x) + 0.5) * 0.2 - 4.0;
+            let south = (f64::from(y) + 0.5) * 0.2 - 2.0;
+            if !(0.0..4.0).contains(&east) || !(0.0..6.0).contains(&south) {
+                return Rgb([128, 128, 128]);
+            }
+            Rgb(colours[((east / 2.0) as usize + (south / 2.0) as usize) % 3])
+        });
+        let bbox = metres(4.0, 6.0);
+        let cover =
+            super::photo_cover(&tiny(), &photo, &grid, &bbox, &mut |_| {}, &|| false).unwrap();
+        assert_eq!((cover.grid.west, cover.grid.north), (1000.0, 2000.0));
+        assert_eq!((cover.grid.width, cover.grid.height), (2, 3));
+        assert_eq!(cover.data, [1.0, 2.0, 2.0, 3.0, 3.0, 1.0]);
+    }
+
     /// A photo finer or coarser than 0.2 m is read at 0.2 m, and what lies beyond it is empty.
     #[test]
     fn a_photo_of_another_pixel_size_is_resampled() {

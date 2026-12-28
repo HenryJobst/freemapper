@@ -4,6 +4,7 @@
 //! the gaps: where the map or a candidate layer has an area, on residential land and, for open
 //! land, where the height model shows trees, the photo adds nothing.
 
+use geo::algorithm::bool_ops::FillRule;
 use geo::orient::Direction;
 use geo::{
     Area as _, BooleanOps as _, BoundingRect as _, Intersects as _, MapCoords as _, Orient as _,
@@ -64,10 +65,16 @@ pub fn photo_objects(
         })
         .collect();
     taken.extend_from_slice(residential);
-    // The union reads holes by their winding, which map objects and OSM rings do not keep.
-    for polygon in &mut taken {
-        *polygon = polygon.orient(Direction::Default);
-    }
+    // The union reads holes by their winding, which map objects and OSM rings do not keep, and
+    // drops a lobe of a ring that crosses itself unless that ring is filled by itself first.
+    let taken: Vec<Polygon<f64>> = taken
+        .iter()
+        .flat_map(|polygon| {
+            polygon
+                .orient(Direction::Default)
+                .union_with_fill_rule(&MultiPolygon::<f64>(Vec::new()), FillRule::NonZero)
+        })
+        .collect();
     let taken: Vec<(Rect<f64>, Polygon<f64>)> = geo::unary_union(&taken)
         .0
         .into_iter()
@@ -257,6 +264,35 @@ mod tests {
             let cover = patch(&f, class, 20);
             let objects = photo_objects(&cover, &[], &residential, None, &f.georef, &f.set);
             assert_eq!(objects, [], "{class}");
+        }
+    }
+
+    /// A ring that crosses itself holds both of its lobes, whatever their winding.
+    #[test]
+    fn both_lobes_of_a_self_crossing_residential_ring_stay_unpainted() {
+        let f = fixture(MapKind::Sprint);
+        let p = f.georef.ref_projected;
+        let at = |east: f64, south: f64| (p.easting + east, p.northing - south);
+        // A figure eight of 20 m: two triangles of 100 m² that meet in the middle.
+        let ring = vec![
+            at(50.0, 50.0),
+            at(70.0, 70.0),
+            at(70.0, 50.0),
+            at(50.0, 70.0),
+        ];
+        let residential = [Polygon::new(ring.into(), vec![])];
+        let cover = patch(&f, 1, 30);
+        let objects = photo_objects(&cover, &[], &residential, None, &f.georef, &f.set);
+        assert!(!objects.is_empty());
+        let middle = at(60.0, 60.0);
+        for side in [at(50.0, 50.0).0, at(70.0, 50.0).0] {
+            let lobe = Polygon::new(
+                vec![(side, at(0.0, 50.0).1), middle, (side, at(0.0, 70.0).1)].into(),
+                vec![],
+            );
+            assert_eq!(lobe.unsigned_area(), 100.0);
+            let over = overlap_m2(&f, &objects, &lobe);
+            assert!(over < 1.0, "{over}");
         }
     }
 

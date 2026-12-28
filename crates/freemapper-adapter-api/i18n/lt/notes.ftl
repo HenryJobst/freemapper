@@ -296,6 +296,7 @@ warning-photo-no-orthophoto = šiam žemėlapio plotui ortofotografijos nėra; �
 warning-photo-no-model = aeronuotraukų modelio podėlyje nėra (trūksta { $path }); žemėlapyje nėra augmenijos iš ortofotografijos. Paleiskite `freemapper fetch` prisijungę prie interneto
 warning-photo-no-residential = išsaugotuose OSM duomenyse nėra gyvenamųjų teritorijų, todėl žemėlapyje nėra augmenijos iš ortofotografijos; dar kartą paleiskite `freemapper fetch`
 warning-photo-kept-map = esamame žemėlapyje nėra templates/candidates-photo.omap: atverkite jį programoje OpenOrienteering Mapper (Templates > Open template…) arba sukurkite žemėlapį iš naujo su force (senasis lieka kaip .omap.bak)
+warning-photo-no-residential-area = šiame žemėlapio plote OpenStreetMap nėra gyvenamųjų teritorijų, todėl gali būti nuspalvinti privatūs sodai; patikrinkite, ar iš ortofotografijos gauti plotai nėra privačioje žemėje
 progress-no-point-clouds = augmenijai čia lazerinių taškų debesų dar nėra: federalinė žemė neskelbia nė vieno, kurį freemapper gali perskaityti, arba jie ne žemėlapio koordinačių sistemoje
 warning-point-clouds-not-fetched = augmenija pasirinkta, bet taškų debesys neįkelti; paleiskite `freemapper fetch`, kad juos įkeltumėte
 warning-point-cloud-unreadable = taškų debesis { $tile } neperskaitomas ({ $error }); ištrinkite { $path } ir paleiskite `freemapper fetch`

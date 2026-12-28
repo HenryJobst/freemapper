@@ -802,6 +802,33 @@ fn export_with_outputs_over_a_kept_map_keeps_the_paper_frames_in_step() {
     assert_eq!(std::fs::read_to_string(&map).unwrap(), "edited in OOM");
 }
 
+/// The photo model is for sprint maps: `derive` and `run` refuse the switch on a forest map
+/// (`init` has its own check) and leave the project as it was.
+#[test]
+fn derive_and_run_refuse_the_photo_model_on_a_forest_map() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("wald");
+    let folder = project.to_str().unwrap();
+    let init = freemapper()
+        .args(["init", folder, "--geojson", FIXTURE, "--kind", "forest"])
+        .output()
+        .unwrap();
+    assert!(init.status.success());
+    let toml = project.join("freemapper.toml");
+    let before = std::fs::read_to_string(&toml).unwrap();
+    for command in ["derive", "run"] {
+        let output = freemapper()
+            .args([command, folder, "--photo-vegetation", "candidates"])
+            .args(["--lang", "en"])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{command}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains("sprint"), "{command}: {stderr}");
+        assert_eq!(std::fs::read_to_string(&toml).unwrap(), before, "{command}");
+    }
+}
+
 /// An export over a kept map writes the areas of the photo model, so it names the model too.
 #[test]
 fn export_over_a_kept_map_credits_the_photo_model() {
@@ -838,10 +865,16 @@ fn export_over_a_kept_map_credits_the_photo_model() {
     let toml = project.join("freemapper.toml");
     let mut text = std::fs::read_to_string(&toml).unwrap();
     text.push_str(
-        "\n[osm]\nextract = \"2026-11-06\"\narea = [0.0, 0.0, 1.0, 1.0]\ncount = 0\n\
+        "\n[osm]\nextract = \"2026-11-06\"\narea = [-180.0, -90.0, 180.0, 90.0]\ncount = 0\n\
          residential = true\n",
     );
     std::fs::write(&toml, text).unwrap();
+    std::fs::create_dir_all(project.join("data")).unwrap();
+    std::fs::write(
+        project.join("data/osm-candidates.geojson"),
+        r#"{"type":"FeatureCollection","features":[]}"#,
+    )
+    .unwrap();
     let bbox = freemapper::project::ProjectFile::load(&project)
         .unwrap()
         .bbox()

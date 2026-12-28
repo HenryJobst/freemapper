@@ -1161,7 +1161,8 @@ Eine vorhandene Karte, die ihn schon nennt, führt ihn weiter in der Liste der V
 - Wo die Karte oder ein anderer Kandidaten-Layer schon eine Fläche hat (Gebäude, Kataster, OpenStreetMap,
   Punktwolken), bleibt diese.
 - In Wohngebieten aus OpenStreetMap (`landuse=residential`) entsteht nichts, damit keine Privatgärten gefärbt
-  werden.
+  werden. Ist im Kartengebiet in OpenStreetMap kein Wohngebiet eingetragen, sagt das eine Warnung; prüfen Sie die
+  Flächen dann auf Privatgrund.
 - Wo das nDOM Bäume zeigt, entsteht kein offenes Land.
 - Flächen unter 100 m² fallen weg. Ein Pixel zählt erst ab einer Sicherheit von 0,6.
 
@@ -1171,7 +1172,10 @@ Findet das Modell nichts, entsteht kein Layer. Die Objekte tragen `freemapper:so
 Nordirland) sagt das eine Warnung, und die Karte entsteht ohne die Flächen. Beim ersten Mal lädt freemapper das
 Modell, 98 MB, in den gemeinsamen Zwischenspeicher. Gerechnet wird auf Ihrem Rechner; das Luftbild wird dafür
 nirgendwohin geschickt. Ein Probelauf für Brisighella (Italien, Ausschnitt von etwa 840 × 680 m) dauerte 92
-Sekunden und brauchte in der Spitze etwa 1,4 GB Arbeitsspeicher. Größere Gebiete brauchen mehr.
+Sekunden und brauchte in der Spitze etwa 1,4 GB Arbeitsspeicher. Größere Gebiete brauchen mehr. Das Modell rechnet
+auf einem Apple M1 etwa 75 Sekunden je km², beim größten Gebiet (4 km × 4 km) etwa 20 Minuten, und jedes `derive`
+(auch in `run`) lässt es erneut rechnen. Ein Aufruf durch ein Skript oder einen Assistenten braucht ein langes
+Zeitlimit oder muss im Hintergrund laufen.
 
 **Ergebnis eines Probelaufs.** In Brisighella (Frühjahrsbild) entstanden 61 Waldflächen und 71 Flächen offenes Land. Bewaldete
 Hänge und Felder passten gut. Die Grenzen:

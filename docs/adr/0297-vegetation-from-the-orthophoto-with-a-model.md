@@ -39,6 +39,11 @@ and texture (#673) need no download but did worse on open land, vineyards and th
 ## Consequences
 
 - The dependency `tract-onnx` (pinned at 0.23.11, ADR 0012) raises the minimum Rust version from 1.89 to 1.91.
+- The release binary for macOS arm64 is about 91.8 MB (measured locally). The design promised at most about 84 MB
+  (from 66 MB); that is not met.
+- The model takes about 75 s per km² on an Apple M1, about 20 minutes at the largest area (4 km × 4 km), and every
+  derive runs it again.
+- Without residential land from OSM in the map area the run warns that the areas need checking for private ground.
 - In a trial on Brisighella (spring photo, release build) the run took 92 s with a peak of about 1.4 GB. 61 areas of
   wood and 71 of open land; wooded slopes and fields fit. Vineyards and olive groves came out as open land, not one
   area was 414. Private gardens were painted where OSM has no residential land.

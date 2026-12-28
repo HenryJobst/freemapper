@@ -270,7 +270,10 @@ turn green; lower values give more green. Change it only when the person asks or
 `start_pipeline`; saved in `freemapper.toml`, default `off`) has a model of the IGN estimate vegetation from the
 orthophoto, on sprint maps only: wood 405, open land 401, vineyard 414. Ask the person before you turn it on, and
 say what it costs: a model of 98 MB downloaded once into the cache, and more time and memory (a section of about
-840 × 680 m: 92 s for the run, about 1.4 GB peak; more for larger areas). `candidates` writes
+840 × 680 m: 92 s for the run, about 1.4 GB peak; more for larger areas). The model needs about 75 s per km² on an
+Apple M1, about 20 minutes at the largest area (4 km × 4 km), and every `derive` (also in `run`) runs it again, so give
+the call a long timeout or run it in the background. When OpenStreetMap has no residential land in the map area, a
+`warning:` line says so; pass it on. `candidates` writes
 `templates/candidates-photo.omap`; `training` also puts the areas on the training map; nothing goes onto the base map.
 The areas are estimates to be checked: in the trial, vineyards and olive groves came out as open land, and private
 gardens were painted where OpenStreetMap has no residential land. After turning it on for an existing project call
