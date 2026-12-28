@@ -2,7 +2,7 @@
 
 `freemapper share <dir>` offers one project on the local network. The Android app
 [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) and the browser of a tablet speak this
-protocol to it. ADR 0294 has the reasons.
+protocol to it. ADR 0295 has the reasons.
 
 ## Server and access
 
