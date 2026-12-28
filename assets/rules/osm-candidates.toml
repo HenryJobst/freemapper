@@ -218,6 +218,38 @@ draw = "area"
 schoolyard = "401"
 sprint = "401"
 
+# Cafe tables are a closed area, solid purple (714); parking is paved and driven on; a playground
+# goes by its surface and is open ground without one (#672). Private ones are 520 above.
+[[rule]]
+when = ["leisure=outdoor_seating"]
+draw = "area"
+sprint = "714"
+forest = "-"
+
+[[rule]]
+when = ["amenity=parking", "parking!=underground|multi-storey|rooftop"]
+draw = "area"
+sprint = "501.10"
+forest = "-"
+
+[[rule]]
+when = ["leisure=playground", "surface=sand"]
+draw = "area"
+sprint = "213"
+forest = "-"
+
+[[rule]]
+when = ["leisure=playground", "surface=asphalt|concrete|paving_stones|paved|tartan|rubber"]
+draw = "area"
+sprint = "501.10"
+forest = "-"
+
+[[rule]]
+when = ["leisure=playground"]
+draw = "area"
+sprint = "401"
+forest = "-"
+
 # Parks, lawns and meadows: open land (401) candidates. Where an ALKIS park, meadow or wood is a map
 # object, the OSM area adds nothing and goes (`build/open_land.rs`, ADR 0069).
 [[rule]]
@@ -226,6 +258,21 @@ draw = "area"
 schoolyard = "401"
 sprint = "401"
 # A park in a forest is forest; its lawns are tagged as such.
+forest = "-"
+
+# A garden open to the public is a park (#672); a private one is 520 above, any other is not drawn.
+[[rule]]
+when = ["leisure=garden", "garden:type=public"]
+draw = "area"
+schoolyard = "401"
+sprint = "401"
+forest = "-"
+
+[[rule]]
+when = ["leisure=garden", "access=yes|public|permissive"]
+draw = "area"
+schoolyard = "401"
+sprint = "401"
 forest = "-"
 
 [[rule]]
@@ -388,6 +435,43 @@ forest = "408"
 when = ["natural=scrub"]
 draw = "area"
 forest = "406"
+
+# The same land cover on a sprint map, as candidates for the training map, and cultivated land
+# (#672). A forest map never gets here for the tags above; it takes farmland from the last rule.
+[[rule]]
+when = ["natural=grassland"]
+draw = "area"
+sprint = "401"
+
+[[rule]]
+when = ["natural=heath"]
+draw = "area"
+sprint = "403"
+
+[[rule]]
+when = ["landuse=clearing"]
+draw = "area"
+sprint = "403"
+
+[[rule]]
+when = ["natural=scrub", "density=dense"]
+draw = "area"
+sprint = "408"
+
+[[rule]]
+when = ["landcover=scrub", "density=dense"]
+draw = "area"
+sprint = "408"
+
+[[rule]]
+when = ["natural=scrub"]
+draw = "area"
+sprint = "406"
+
+[[rule]]
+when = ["landuse=farmland"]
+draw = "area"
+sprint = "412"
 
 # Closed ways (sprint only, ADR 0073): a private or closed way is no path to run on but part of an
 # area that shall not be entered (ISSprOM 4.5, 520). The way is the centre line, the strip along it

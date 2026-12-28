@@ -692,6 +692,13 @@ without this area is incomplete, because where nothing is mapped it would stay w
 delete it in OOM, but that is not intended. In greyscale the lower brown comes close to the path areas and
 to paper white, so print sprint maps in colour. The schoolyard map has no walkable area.
 
+**Wood and vegetation from OSM** (sprint maps): freemapper draws forest (`landuse=forest`, `natural=wood`) as
+405 on the map where no cadastre land use lies. Grassland (401), heath and clearings (403), scrub (406, with
+`density=dense` 408) and farmland (412) are candidates, and the training map shows them. Public gardens (`garden:type=public` or `access=yes`) count like parks. Also candidates: café seating (714, solid purple; the training map joins it to a house wall less than 0.4 mm away), parking above ground (501.10) and playgrounds (sand 213, paved 501.10, else 401). Private ground stays 520.
+412 alone does not forbid entry; that takes 709 on top. What OSM does not hold stays walkable area, even where the
+orthophoto shows green. In countries without cadastre land use, out-of-bounds areas that OSM does not tag as private
+are therefore missing too; add them on the ground.
+
 **Parks** are yellow. Green spaces, parks, settlement green and grassland from the cadastre become open
 land (401) on the map, woods and copses forest (405), heath 403. Cemeteries and other farmland, moor and
 swamp are candidates, and so are parks and lawns from OSM where no cadastre park lies.
@@ -714,9 +721,9 @@ OSM adds more objects; the content profile decides whether they are on the map o
   area lies in water from the cadastre, freemapper leaves it out, also a lake with islands.
 - Streams and drains (`drain`) as lines: 305 if they carry water all year, otherwise 306. Ditches
   (`ditch`) are always 306. Culverted sections are left out.
-- Fountains and wells (311) and springs (312) as points, and on schoolyard maps also drinking fountains
-  (313). freemapper leaves out fountain points that stand in water, because they are mostly the jets in a
-  basin.
+- Fountains and wells (311), springs (312) and drinking fountains (313) as points. On sprint maps drinking
+  fountains stay candidates in every profile: whether one stands out shows only on site. The training map draws
+  them. freemapper leaves out fountain points that stand in water, because they are mostly the jets in a basin.
 - Bridges as paved areas (501.5), on sprint maps only. They lie over the water.
 
 OSM areas that are multipolygon relations count like ways: a lake with islands, a park cut by a road or a

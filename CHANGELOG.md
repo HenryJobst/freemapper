@@ -10,8 +10,13 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 - `freemapper share <Ordner>` gibt ein Projekt im lokalen Netzwerk für ein Android-Tablet frei und nimmt die geänderten Dateien zurück (ADR 0295, [Protokoll](docs/transfer-protocol.md)). Eine Seite am Rechner zeigt QR-Code, Adresse und Code für die App [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer), die noch in Arbeit ist; der Browser des Tablets genügt auch. Jede Rückgabe bleibt unverändert in `returns/`. Eine Karte wird nur ersetzt, wenn sie sich am Rechner seit dem Holen nicht geändert hat, sonst liegt die vom Tablet daneben. Neue Abhängigkeit: `qrcodegen`; freemapper-core 0.57.0.
 
+### Geändert
+
+- Sprintkarten zeigen Wald und Bewuchs aus OpenStreetMap (ADR 0294, #672). Wald kommt als 405 in die Karte, wo keine Landnutzung aus dem Kataster liegt. Wiese (401), Heide und Lichtungen (403), Gebüsch (406, dicht 408) und Ackerland (412) sind Kandidaten und erscheinen in der Trainingskarte; Ackerland auch auf Waldkarten. Bisher blieb all das belaufbare Fläche, vor allem in Ländern ohne Katasterflächen wie Italien. Öffentliche Gärten (`garden:type=public` oder `access=yes`) zählen wie Parks (401); bisher zeichnete freemapper nur private Gärten. Ebenfalls Kandidaten sind jetzt Außengastronomie (714, volle rosa Fläche), Parkplätze (501.10) und Spielplätze (nach Belag 401, 213 oder 501.10). Eine vorhandene Karte bekommt die Flächen mit `run --force`. Trinkbrunnen (313) stehen auf Sprintkarten nur noch als Kandidaten.
+
 ### Behoben
 
+- PDF: Schraffuren fehlten, so die Sperrfläche 709 und die Unterwuchs-Schraffen 407 und 409. freemapper zeichnet sie jetzt.
 - Trainingskarte (#142): Konnte das PDF nicht geschrieben werden, etwa bei voller Platte, blieb die Karte ohne PDF liegen, und spätere Läufe behielten sie so. Jetzt entsteht die Trainingskarte nur zusammen mit ihrem PDF und gegebenenfalls ihrer `.ocd`.
 - Trainingskarte (#142): Was in der Trainings-`.ocd` fehlt, nennt jetzt eine Warnung mit Anzahl.
 - Gebietsseite und Fenster (#142): Sie sagen jetzt, wenn eine vorhandene Trainingskarte behalten wurde.

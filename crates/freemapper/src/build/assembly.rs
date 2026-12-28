@@ -42,6 +42,7 @@ use crate::build::line_cuts::{
 };
 use crate::build::open_land::{
     Cover, OpenLandObjects, drop_open_land_under_alkis, open_land_objects, osm_forest_polygons,
+    osm_wood_objects,
 };
 use crate::build::out_of_bounds::{is_out_of_bounds_part, out_of_bounds_objects};
 use crate::build::passages::{hide_unreachable as hide_unreachable_passages, open_buildings};
@@ -540,7 +541,7 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
         (Some((features, _)), MapKind::Forest) => osm_forest_polygons(features, frame.georef.crs()),
         _ => Vec::new(),
     };
-    let open_land = open_land_objects(
+    let mut open_land = open_land_objects(
         &stored.land_use,
         &map_area,
         &frame.clip,
@@ -552,6 +553,16 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
             rock_faces: &rock_face_polygons(stored.landforms.as_ref()),
         },
     )?;
+    if let (Some((features, extract)), MapKind::Sprint) = (&stored.osm, frame.map_kind) {
+        open_land.map.extend(osm_wood_objects(
+            features,
+            *extract,
+            &stored.land_use,
+            &frame.clip,
+            &frame.georef,
+            &frame.symbol_set,
+        )?);
+    }
     // 520 candidates for the private land around the map area.
     let out_of_bounds = out_of_bounds_objects(
         &stored.land_use,
@@ -1922,6 +1933,49 @@ mod tests {
             .unwrap()
             .place(&safe)
             .unwrap()
+    }
+
+    #[test]
+    fn osm_forest_is_drawn_on_a_sprint_map_where_no_land_use_lies() {
+        // Wood from 20 m west to 20 m east of the reference point, as a closed way.
+        let drawn = |kind: MapKind, land_use: fn(&Fixture) -> Vec<LandUse>| {
+            let f = fixture(kind);
+            let wood = [
+                (-20.0, -20.0),
+                (20.0, -20.0),
+                (20.0, 20.0),
+                (-20.0, 20.0),
+                (-20.0, -20.0),
+            ];
+            let stored = Stored {
+                land_use: land_use(&f),
+                osm: osm_extract(vec![osm_line(&f, "way/7", &[("natural", "wood")], &wood)]),
+                ..Stored::default()
+            };
+            let placed = placed_safe(&f, stored);
+            let east_most = of_source(&placed.map, "way/7")
+                .iter()
+                .inspect(|o| assert_eq!(o.symbol_id, f.id("405")))
+                .flat_map(|o| o.coords.iter().map(|c| c.x))
+                .max();
+            (of_source(&placed.map, "way/7").len(), east_most)
+        };
+        let (count, whole) = drawn(MapKind::Sprint, |_| Vec::new());
+        assert_eq!(count, 1);
+        // A street over the eastern half: the wood ends there.
+        let (count, cut) = drawn(MapKind::Sprint, |f| {
+            vec![parcel(f, "a", "Straßenverkehr", (0.0, -30.0), 60.0)]
+        });
+        assert_eq!(count, 1);
+        assert!(whole > cut, "{whole:?} {cut:?}");
+        // Where the land use covers it all, it says what is there.
+        let covered = drawn(MapKind::Sprint, |f| {
+            vec![parcel(f, "a", "Wohnbaufläche", (-30.0, -30.0), 60.0)]
+        });
+        assert_eq!(covered.0, 0);
+        // A schoolyard map is white already, and a forest map's forest is the white paper.
+        assert_eq!(drawn(MapKind::Schoolyard, |_| Vec::new()).0, 0);
+        assert_eq!(drawn(MapKind::Forest, |_| Vec::new()).0, 0);
     }
 
     #[test]

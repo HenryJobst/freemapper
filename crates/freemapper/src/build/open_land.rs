@@ -5,8 +5,10 @@
 //!
 //! A park is yellow open land (401); tree groups (405, 402) and single trees lie on it, paths,
 //! paving, buildings and water above it by colour priority. Only reliable land uses are map
-//! objects; OSM parks and lawns are candidates where no ALKIS area of this kind lies.
+//! objects; OSM parks and lawns are candidates where no ALKIS area of this kind lies. OSM forest
+//! is 405 on a sprint map where no land use lies (ADR 0294).
 
+use chrono::NaiveDate;
 use geo::{Area as _, BooleanOps as _, BoundingRect as _, Intersects as _};
 use geo_types::{LineString, MultiPolygon, Polygon};
 
@@ -226,11 +228,20 @@ fn forest_cover(
 /// The OSM forest (`landuse=forest`, `natural=wood`) of `features` as polygons in `crs`: closed
 /// ways and multipolygons. A forest map keeps these features for it (rules with `forest = "-"`).
 pub fn osm_forest_polygons(features: &[OsmFeature], crs: Crs) -> Vec<Polygon<f64>> {
-    let is_forest = |f: &OsmFeature| {
-        f.tags
-            .iter()
-            .any(|(k, v)| (k == "landuse" && v == "forest") || (k == "natural" && v == "wood"))
-    };
+    osm_woods(features, crs)
+        .into_iter()
+        .map(|(_, p)| p)
+        .collect()
+}
+
+/// Whether `tags` are those of the OSM forest.
+pub(crate) fn is_osm_forest(tags: &[(String, String)]) -> bool {
+    tags.iter()
+        .any(|(k, v)| (k == "landuse" && v == "forest") || (k == "natural" && v == "wood"))
+}
+
+/// The polygons of [`osm_forest_polygons`], each with the id of its feature.
+fn osm_woods(features: &[OsmFeature], crs: Crs) -> Vec<(&str, Polygon<f64>)> {
     let ring = |points: &[LatLon]| {
         LineString::from(
             points
@@ -244,18 +255,73 @@ pub fn osm_forest_polygons(features: &[OsmFeature], crs: Crs) -> Vec<Polygon<f64
     };
     features
         .iter()
-        .filter(|f| is_forest(f))
-        .flat_map(|f| match &f.geometry {
-            OsmGeometry::Line(points) if points.len() > 3 && points.first() == points.last() => {
-                vec![Polygon::new(ring(points), vec![])]
-            }
-            OsmGeometry::Area(polygons) => polygons
-                .iter()
-                .map(|p| Polygon::new(ring(&p.outer), p.holes.iter().map(|h| ring(h)).collect()))
-                .collect(),
-            _ => vec![],
+        .filter(|f| is_osm_forest(&f.tags))
+        .flat_map(|f| {
+            let polygons = match &f.geometry {
+                OsmGeometry::Line(points)
+                    if points.len() > 3 && points.first() == points.last() =>
+                {
+                    vec![Polygon::new(ring(points), vec![])]
+                }
+                OsmGeometry::Area(polygons) => polygons
+                    .iter()
+                    .map(|p| {
+                        Polygon::new(ring(&p.outer), p.holes.iter().map(|h| ring(h)).collect())
+                    })
+                    .collect(),
+                _ => vec![],
+            };
+            polygons.into_iter().map(|p| (f.id.as_str(), p))
         })
         .collect()
+}
+
+/// 405 areas of a sprint map for the OSM forest where no land use lies (ADR 0294): a region
+/// without a cadastre of the land use has no other source of its woods. Where the land use
+/// covers the ground it says what is there.
+pub fn osm_wood_objects(
+    features: &[OsmFeature],
+    fetched: NaiveDate,
+    land_use: &[LandUse],
+    clip: &BoundingBox,
+    georef: &Georeferencing,
+    symbol_set: &SymbolSet,
+) -> Result<Vec<MapObject>, GeorefError> {
+    let Some(symbol_id) = symbol_set.id_for_code(FOREST_CODE) else {
+        return Ok(Vec::new());
+    };
+    let clip = LandClip::new(
+        clip,
+        SymbolScale::drawn_with(symbol_set, georef.scale_denominator),
+    );
+    let used: Vec<(geo_types::Rect<f64>, &Polygon<f64>)> = land_use
+        .iter()
+        .flat_map(|land| land.footprint.0.iter())
+        .filter_map(|p| p.bounding_rect().map(|r| (r, p)))
+        .collect();
+    let mut objects = Vec::new();
+    for (id, wood) in osm_woods(features, georef.crs()) {
+        let Some(bounds) = wood.bounding_rect() else {
+            continue;
+        };
+        let near = used
+            .iter()
+            .filter(|(r, _)| r.intersects(&bounds))
+            .map(|(_, p)| *p);
+        let free = MultiPolygon(vec![wood]).difference(&geo::unary_union(near));
+        for part in &free.0 {
+            for piece in clipped_pieces(part, &clip, f64::INFINITY) {
+                let tags = [
+                    ("freemapper:source", "osm".to_string()),
+                    ("freemapper:source_id", id.to_string()),
+                    ("freemapper:currency", fetched.to_string()),
+                ];
+                let tags = tags.map(|(k, v)| (k.to_string(), v)).to_vec();
+                objects.push(area_object(&piece, symbol_id, tags, georef)?);
+            }
+        }
+    }
+    Ok(objects)
 }
 
 /// A piece of open land below (`MIN_PIECE_SIDE_MM`)² or with a short side (`short_side`) under
@@ -815,6 +881,12 @@ mod tests {
             feature(
                 &[("landuse", "forest")],
                 OsmGeometry::Line(ring(0.03)[..3].to_vec()),
+            ),
+            feature(&[("natural", "scrub")], OsmGeometry::Line(ring(0.05))),
+            // Nor is a way that only goes there and back.
+            feature(
+                &[("landuse", "forest")],
+                OsmGeometry::Line([0, 1, 0].map(|i| ring(0.04)[i]).to_vec()),
             ),
         ];
         let found = osm_forest_polygons(&features, f_crs());

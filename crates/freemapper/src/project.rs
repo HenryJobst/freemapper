@@ -20,7 +20,7 @@ use crate::build::buildings::building_objects;
 use crate::build::candidates::Rules;
 use crate::build::canopy::{CanopyInput, canopy_objects};
 use crate::build::content::ContentSettings;
-use crate::build::open_land::{BASE_PART, walkable_base};
+use crate::build::open_land::{BASE_PART, is_osm_forest, walkable_base};
 use crate::build::peripheral::{MapLanguage, PaperRect, PeripheralInfo, info_block, is_scale_bar};
 use crate::build::points::{GENERALIZATION_SOURCE, HIDDEN_KEY};
 use crate::build::source_block;
@@ -2455,7 +2455,7 @@ fn fetch_osm_into(
     // A building no rule asks for is no candidate.
     let features: Vec<OsmFeature> = features
         .into_iter()
-        .filter(|f| rules.wants(&f.tags, project.map_kind))
+        .filter(|f| keeps_osm_element(&rules, &f.tags, project.map_kind, false))
         .collect();
     let path = dir.join(OSM_CANDIDATES_RELPATH);
     write_inside(dir, &path, features_to_geojson(&features).as_bytes())?;
@@ -2473,15 +2473,18 @@ fn fetch_osm_into(
     Ok((record, building_features))
 }
 
-/// Whether the read of an OSM extract keeps an element with `tags`: the candidates of the rules
-/// and, for a region whose buildings come from OSM, the buildings (ADR 0206).
+/// Whether the read of an OSM extract keeps an element with `tags`: the candidates of the rules,
+/// for a sprint map the forest (no rule draws it, ADR 0294) and, for a region whose buildings
+/// come from OSM, the buildings (ADR 0206).
 fn keeps_osm_element(
     rules: &Rules,
     tags: &[(String, String)],
     kind: MapKind,
     buildings: bool,
 ) -> bool {
-    rules.wants(tags, kind) || (buildings && is_osm_building(tags))
+    rules.wants(tags, kind)
+        || (kind == MapKind::Sprint && is_osm_forest(tags))
+        || (buildings && is_osm_building(tags))
 }
 
 /// The features of several extracts, each OSM object once, nodes first, each kind by id.
@@ -4104,6 +4107,22 @@ mod tests {
         assert_eq!(lines, ["progress-osm-buildings"]);
         let text = std::fs::read_to_string(dir.path().join(BUILDINGS_RELPATH)).unwrap();
         assert!(text.contains("way/1") && text.contains("Gebäude"), "{text}");
+    }
+
+    #[test]
+    fn a_sprint_map_reads_the_osm_forest() {
+        let rules = Rules::embedded();
+        for wood in [("landuse", "forest"), ("natural", "wood")] {
+            let wood = [(wood.0.to_string(), wood.1.to_string())];
+            assert!(keeps_osm_element(&rules, &wood, MapKind::Sprint, false));
+            // A schoolyard map has no use for it.
+            assert!(!keeps_osm_element(
+                &rules,
+                &wood,
+                MapKind::Schoolyard,
+                false
+            ));
+        }
     }
 
     #[test]

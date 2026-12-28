@@ -117,14 +117,25 @@ pub struct PointPattern {
     pub point: PointDef,
 }
 
+/// A line pattern of an area (the hatching of 709 and 407): parallel lines `line_spacing`
+/// apart at `angle` (0.001 mm, radians).
+#[derive(Debug, Clone, PartialEq)]
+pub struct LinePattern {
+    pub angle: f64,
+    pub line_spacing: f64,
+    pub line_offset: f64,
+    pub color: i32,
+    pub width: f64,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Symbol {
     Line(LineDef),
-    /// An area: its fill colour and its point patterns (402's white dots); line patterns are
-    /// not drawn.
+    /// An area: its fill colour, its point patterns (402's white dots) and its line patterns.
     Area {
         color: i32,
         patterns: Vec<PointPattern>,
+        lines: Vec<LinePattern>,
     },
     Point(PointDef),
     Text(TextDef),
@@ -354,6 +365,19 @@ fn symbol(node: &Node) -> Option<Symbol> {
                         point_distance: c.num("point_distance"),
                         point: point_def(point),
                     })
+                })
+                .collect(),
+            lines: a
+                .children
+                .iter()
+                .filter(|c| c.name == "pattern" && c.num("type") as u32 == 1)
+                .filter(|c| c.num("line_spacing") > 0.0 && c.num("line_width") > 0.0)
+                .map(|c| LinePattern {
+                    angle: c.num("angle"),
+                    line_spacing: c.num("line_spacing"),
+                    line_offset: c.num("line_offset"),
+                    color: c.color("color"),
+                    width: c.num("line_width"),
                 })
                 .collect(),
         }),

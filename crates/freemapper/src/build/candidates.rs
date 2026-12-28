@@ -724,6 +724,11 @@ pub fn osm_objects(
                 tags.push((super::mtbo::BARRIER_NODES.into(), barriers.into()));
             }
         }
+        // Whether a tap stands out enough to be drawn shows only on site: a sprint map keeps
+        // drinking water off the base map.
+        if kind == MapKind::Sprint && found.code == "313" {
+            tags.push((super::content::CANDIDATE_ONLY_KEY.into(), "yes".into()));
+        }
         // A feature with a date of its own (Straßenbefahrung) is as old as that.
         tags.push((
             "freemapper:currency".to_string(),
@@ -1883,8 +1888,10 @@ mod tests {
         ]);
         for kind in [MapKind::Sprint, MapKind::Schoolyard] {
             assert_eq!(
-                rules.symbol_for(&tags(&[("natural", "scrub")]), &ring, kind),
-                None
+                rules
+                    .symbol_for(&tags(&[("natural", "scrub")]), &ring, kind)
+                    .map(|m| m.code),
+                (kind == MapKind::Sprint).then(|| "406".to_string())
             );
             assert_eq!(
                 rules
@@ -3128,6 +3135,89 @@ mod tests {
 
     fn ring() -> OsmGeometry {
         OsmGeometry::Line(square())
+    }
+
+    /// Land cover a sprint map takes from OSM as candidates, private ground first (#672).
+    #[test]
+    fn sprint_land_cover_is_open_land_scrub_and_cultivated_land() {
+        let code = |t: &[(&str, &str)]| sprint_code(t, &ring()).map(|c| c.0);
+        for (t, expected) in [
+            (&[("natural", "grassland")][..], "401"),
+            (&[("leisure", "garden"), ("garden:type", "public")], "401"),
+            (&[("leisure", "garden"), ("access", "yes")], "401"),
+            (&[("leisure", "garden"), ("access", "private")], "520"),
+            (&[("natural", "heath")], "403"),
+            (&[("landuse", "clearing")], "403"),
+            (&[("natural", "scrub")], "406"),
+            (&[("natural", "scrub"), ("density", "dense")], "408"),
+            (&[("landcover", "scrub"), ("density", "dense")], "408"),
+            (&[("landuse", "farmland")], "412"),
+            (&[("landuse", "farmland"), ("access", "private")], "520"),
+        ] {
+            assert_eq!(code(t), Some(expected.to_string()), "{t:?}");
+            let school = sprint_school_code(t);
+            let garden = t[0] == ("leisure", "garden");
+            assert!(
+                school.is_none() || expected == "520" || garden,
+                "{t:?} {school:?}"
+            );
+        }
+    }
+
+    /// Areas with a symbol of their own that no rule named (#672).
+    #[test]
+    fn drinking_water_stays_a_candidate_on_a_sprint_map() {
+        let tap = point("node/1", &[("amenity", "drinking_water")]);
+        for (kind, stays) in [(MapKind::Sprint, true), (MapKind::Schoolyard, false)] {
+            let (found, _) = objects(std::slice::from_ref(&tap), kind);
+            assert_eq!(
+                found[0]
+                    .tags
+                    .iter()
+                    .any(|(k, _)| k == crate::build::content::CANDIDATE_ONLY_KEY),
+                stays,
+                "{kind:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn sprint_parking_playground_and_cafe_seating_are_candidates() {
+        for (t, expected) in [
+            (&[("leisure", "outdoor_seating")][..], Some("714")),
+            (&[("amenity", "parking")], Some("501.10")),
+            (
+                &[("amenity", "parking"), ("parking", "surface")],
+                Some("501.10"),
+            ),
+            (&[("amenity", "parking"), ("parking", "underground")], None),
+            (
+                &[("amenity", "parking"), ("access", "private")],
+                Some("520"),
+            ),
+            (&[("leisure", "playground")], Some("401")),
+            (
+                &[("leisure", "playground"), ("surface", "sand")],
+                Some("213"),
+            ),
+            (
+                &[("leisure", "playground"), ("surface", "asphalt")],
+                Some("501.10"),
+            ),
+            (
+                &[("leisure", "playground"), ("surface", "grass")],
+                Some("401"),
+            ),
+        ] {
+            let code = sprint_code(t, &ring()).map(|c| c.0);
+            assert_eq!(code.as_deref(), expected, "{t:?}");
+        }
+    }
+
+    fn sprint_school_code(t: &[(&str, &str)]) -> Option<String> {
+        Rules::embedded()
+            .symbol_for(&tags(t), &ring(), MapKind::Schoolyard)
+            .map(|m| m.code)
     }
 
     #[test]

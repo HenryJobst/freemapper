@@ -722,6 +722,13 @@ Wald. Sie können die Fläche in OOM löschen, das ist aber nicht vorgesehen. Da
 Graustufendruck nahe an den Wegflächen und am Papierweiß; drucken Sie Sprintkarten deshalb farbig. Die
 Schulhofkarte hat keine belaufbare Fläche.
 
+**Wald und Bewuchs aus OSM** (Sprintkarten): Wald (`landuse=forest`, `natural=wood`) zeichnet freemapper als 405
+in die Karte, soweit dort keine Landnutzung aus dem Kataster liegt. Kandidaten sind Wiese (401), Heide und
+Lichtungen (403), Gebüsch (406, mit `density=dense` 408) und Ackerland (412); die Trainingskarte zeigt sie.
+Öffentliche Gärten (`garden:type=public` oder `access=yes`) zählen wie Parks. Außerdem Kandidaten: Außengastronomie (714, volle rosa Fläche; die Trainingskarte schließt sie an eine Hauswand an, die weniger als 0,4 mm entfernt ist), oberirdische Parkplätze (501.10) und Spielplätze (Sand 213, befestigt 501.10, sonst 401). Privates Land bleibt 520. 412 allein ist kein Betretungsverbot, dafür müsste 709 darüber liegen. Was in OSM fehlt,
+bleibt belaufbare Fläche, auch wenn das Luftbild dort Grün zeigt. In Ländern ohne Landnutzung aus dem Kataster
+fehlen deshalb auch Sperrgebiete, die in OSM nicht als privat getaggt sind; ergänzen Sie sie vor Ort.
+
 **Parks** sind gelb. Grünanlagen, Parks, Siedlungsgrün und Grünland aus dem Kataster werden zu offenem
 Gelände (401) in der Karte, Wald und Gehölz zu Wald (405), Heide zu 403. Friedhöfe und anderes
 Landwirtschaftsland, Moor und Sumpf sind Kandidaten, ebenso Parks und Rasen aus OSM, soweit dort kein
@@ -747,8 +754,9 @@ Inhaltsprofil (Kapitel 8):
   Hälfte im Gewässer aus dem Kataster, lässt freemapper sie weg, auch einen See mit Inseln.
 - Bäche und Abzugsgräben (`drain`) als Linie: 305, wenn sie ganzjährig Wasser führen, sonst 306. Gräben
   (`ditch`) sind immer 306. Verrohrte Abschnitte fehlen.
-- Brunnen (311) und Quellen (312) als Punkt, auf Schulhofkarten auch Trinkbrunnen (313). Brunnenpunkte, die
-  im Wasser stehen, lässt freemapper weg, denn meist sind es die Fontänen in einem Becken.
+- Brunnen (311), Quellen (312) und Trinkbrunnen (313) als Punkt. Auf Sprintkarten bleiben Trinkbrunnen in jedem
+  Profil Kandidaten: Ob einer auffällig genug ist, zeigt sich erst vor Ort. Die Trainingskarte zeichnet sie.
+  Brunnenpunkte, die im Wasser stehen, lässt freemapper weg, denn meist sind es die Fontänen in einem Becken.
 - Brücken als befestigte Fläche (501.5), nur auf Sprintkarten. Sie liegen über dem Wasser.
 
 OSM-Flächen, die Multipolygon-Relationen sind, zählen wie Wege: ein See mit Inseln, ein Park mit einer Straße

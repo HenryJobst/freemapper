@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map xmlns="http://openorienteering.org/apps/mapper/xml/v2" version="9">
 <notes>© OpenStreetMap contributors, ODbL
-© Regione Emilia-Romagna, Comune di Bologna, Comune di Modena (CC BY 4.0), 2026-12-27
+© Regione Emilia-Romagna, Comune di Bologna, Comune di Modena (CC BY 4.0), 2026-12-28
 Created with freemapper – https://github.com/HenryJobst/freemapper</notes>
 <georeferencing scale="4000" grid_scale_factor="1.000204" auxiliary_scale_factor="1" declination="4.14" grivation="2.2">
 <projected_crs id="EPSG"><spec language="PROJ.4">+init=epsg:25832</spec><parameter>25832</parameter><ref_point x="721533.82" y="4900293.669"/></projected_crs>
@@ -592,8 +592,20 @@ The purple line will extend a bit into the finish symbol. This is a shortcoming 
 <symbol type="4" id="189" code="990" name="Walkable area (base fill)"><description>Belaufbare Fläche (Grundfläche): the whole sprint map under every other symbol, in the lower brown of 501.5 on its own colour behind all others. It fills what nothing else maps; a sprint map without it is incomplete. (freemapper)</description><area_symbol inner_color="32" min_area="0" patterns="0"/></symbol>
 </symbols>
 <parts count="1" current="0">
-<part name="candidates"><objects count="1">
+<part name="candidates"><objects count="13">
 <object type="1" symbol="108"><tags><t k="freemapper:source">osm</t></tags><coords count="5">-84657 75747;94672 62782;84649 -75752;-94665 -62787;-84657 75747 18;</coords><pattern rotation="0"><coord x="0" y="0"/></pattern></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/2413467292</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t><t k="freemapper:generalized">osm/node/6418989287</t></tags><coords count="1">-53157 -33874;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/2413498007</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="1">7161 -38903;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/2413498013</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="1">-24687 -52247;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/2413501834</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t><t k="freemapper:generalized">osm/node/2431150249</t></tags><coords count="1">-68353 23022;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/2413502138</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t><t k="freemapper:generalized">osm/node/13834367656</t></tags><coords count="1">-75917 51080;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/2413515704</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="1">-17348 82088;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/2413516741</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="1">49752 -2372;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/2413520606</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="1">93104 -65011;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/6418875248</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="1">12316 -41707;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/12467120712</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="1">-28920 -42269;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/13836359141</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="1">-31529 23647;</coords></object>
+<object type="0" symbol="74" rotation="0"><tags><t k="freemapper:source">osm</t><t k="freemapper:source_id">node/13839905590</t><t k="freemapper:osm">amenity=drinking_water</t><t k="freemapper:candidate-only">yes</t><t k="freemapper:currency">2026-12-25</t></tags><coords count="1">-539 -42777;</coords></object>
 </objects></part>
 </parts>
 <templates count="0" first_front_template="0">
