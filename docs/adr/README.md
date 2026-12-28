@@ -51,6 +51,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0282](0282-finland-ndsm-from-the-laser-points.md) | Finland, the nDSM from the laser points | Accepted, extends ADR 0278 | 2026-12-23 |
 | [0290](0290-all-scottish-lidar-surveys.md) | All Scottish LiDAR surveys, newest first | Accepted, extends ADR 0231 | 2026-12-26 |
 | [0291](0291-parallel-range-reads.md) | Ranges of a file are read in parallel | Accepted, extends ADR 0265 | 2026-12-27 |
+| [0295](0295-a-project-to-an-android-tablet-and-back.md) | A project to an Android tablet and back | Accepted | 2026-12-28 |
 | [0293](0293-qgis-map-services-asked-for-the-whole-box.md) | QGIS map services asked for the whole map box | Accepted, extends ADR 0124 and ADR 0139 | 2026-12-27 |
 | [0292](0292-a-switch-for-open-sources-only.md) | A switch for open sources only | Accepted, extends ADR 0254 and ADR 0286 | 2026-12-27 |
 | [0289](0289-emilia-romagna-first-italian-region.md) | Emilia-Romagna, the first Italian region | Accepted | 2026-12-26 |

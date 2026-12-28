@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-text="share-title">freemapper</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="suite/suite.css">
+<link rel="stylesheet" href="suite/suite-signage.css">
+<link rel="stylesheet" href="assets/share.css">
+</head>
+<body class="frame signage">
+<main>
+  <h1 id="project"></h1>
+  <p data-text="share-browser"></p>
+  <h2 data-text="share-fetch-heading"></h2>
+  <p data-text="share-fetch"></p>
+  <p><a class="button" href="project.zip" data-text="share-fetch-button"></a></p>
+  <h2 data-text="share-send-heading"></h2>
+  <p data-text="share-send"></p>
+  <form id="send">
+    <label for="files" data-text="share-send-label"></label>
+    <input id="files" type="file" multiple required>
+    <button id="send-button" class="primary" type="submit" data-text="share-send-button"></button>
+  </form>
+  <p id="sending" role="status"></p>
+  <ul id="returns" class="log" aria-live="polite"></ul>
+  <p class="hint" data-text="share-not-encrypted"></p>
+</main>
+<script type="module" src="assets/tablet.js"></script>
+</body>
+</html>

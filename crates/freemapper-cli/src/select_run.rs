@@ -91,7 +91,7 @@ fn opener_command(dir: &Path) -> (&'static str, Vec<OsString>) {
 
 /// A Windows verbatim path without its prefix (`\\?\C:\x` becomes `C:\x`): `canonicalize`
 /// returns that form, and the file manager does not take it.
-fn strip_verbatim(path: &str) -> String {
+pub(crate) fn strip_verbatim(path: &str) -> String {
     if let Some(rest) = path.strip_prefix(r"\\?\UNC\") {
         format!(r"\\{rest}")
     } else if let Some(rest) = path.strip_prefix(r"\\?\") {

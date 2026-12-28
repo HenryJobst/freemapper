@@ -19044,4 +19044,45 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             panic!("{error}");
         }
     }
+
+    #[test]
+    fn own_templates_are_known_by_their_path() {
+        for own in [
+            "templates/orthophoto.jpg",
+            "templates/orthophoto.jgw",
+            "templates/Hillshade.PNG",
+            "templates/slope.pgw",
+            "templates/relief.png",
+            "templates/ndsm.png",
+            "templates/k5.png",
+            "templates/candidates.omap",
+            "templates/candidates-paths.omap",
+            "templates/paper-frame.omap",
+        ] {
+            assert!(is_own_template(own), "{own}");
+        }
+        for other in [
+            "park.omap",
+            "slope.png",
+            "templates/note.png",
+            "templates/slope-2.png",
+            "templates/candidates.gpx",
+            "candidates-paths.omap",
+        ] {
+            assert!(!is_own_template(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_file_is_backed_up_under_its_whole_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("track.gpx");
+        for content in ["one", "two"] {
+            std::fs::write(&file, content).unwrap();
+            back_up_file(dir.path(), &file).unwrap();
+        }
+        let read = |name: &str| std::fs::read_to_string(dir.path().join(name)).unwrap();
+        assert_eq!(read("track.gpx.bak"), "two");
+        assert_eq!(read("track.gpx.bak.1"), "one");
+    }
 }

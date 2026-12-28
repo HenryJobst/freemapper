@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-text="share-title">freemapper</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="suite/suite.css">
+<link rel="stylesheet" href="suite/suite-signage.css">
+<link rel="stylesheet" href="assets/share.css">
+</head>
+<body class="frame signage">
+<main>
+  <h1 data-text="share-heading"></h1>
+  <p><code id="folder"></code></p>
+  <p id="stopped" class="notice" role="alert" data-text="share-stopped" hidden></p>
+  <div class="connect">
+    <img id="qr" src="qr.svg" data-alt="share-qr">
+    <div>
+      <h2 data-text="share-scan-heading"></h2>
+      <p data-text="share-scan"></p>
+      <h2 data-text="share-type-heading"></h2>
+      <p data-text="share-type"></p>
+      <dl>
+        <dt data-text="share-address"></dt><dd id="address"></dd>
+        <dt data-text="share-code"></dt><dd id="code"></dd>
+      </dl>
+      <p id="locked" class="notice" role="status" data-text="share-code-locked" hidden></p>
+      <p class="hint" data-text="share-other-network"></p>
+      <p class="hint" data-text="share-not-encrypted"></p>
+    </div>
+  </div>
+  <h2 data-text="share-state"></h2>
+  <p id="connected" role="status"></p>
+  <ul id="returns" class="log" aria-live="polite"></ul>
+  <p id="close-map" class="notice" data-text="share-close-map" hidden></p>
+</main>
+<script type="module" src="assets/desktop.js"></script>
+</body>
+</html>

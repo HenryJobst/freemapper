@@ -118,10 +118,19 @@ pub fn page_lang(accept_language: Option<&str>) -> Lang {
 /// `lang`, for `api/texts` (ADR 0096). A value stays as `{ $name }` in the text; the page fills it
 /// in. These messages have no selectors, so every variable is such a placeholder.
 pub fn page_texts(lang: &Lang) -> BTreeMap<String, String> {
+    texts_for_a_page(lang, &["page-", "suite-"])
+}
+
+/// The messages of the pages of `freemapper share` (`share-*`), like [`page_texts`].
+pub fn share_texts(lang: &Lang) -> BTreeMap<String, String> {
+    texts_for_a_page(lang, &["share-", "suite-"])
+}
+
+fn texts_for_a_page(lang: &Lang, families: &[&str]) -> BTreeMap<String, String> {
     TEXTS
         .message_ids("en")
         .into_iter()
-        .filter(|id| id.starts_with("page-") || id.starts_with("suite-"))
+        .filter(|id| families.iter().any(|family| id.starts_with(family)))
         .map(|id| {
             let names = variables_of(ENGLISH, &id);
             let placeholders: Vec<(&str, FluentValue)> = names
@@ -454,6 +463,10 @@ mod tests {
             ),
             ("current", v("0.33.0")),
             ("usual", v("1:3000, 1:4000, 1:5000")),
+            // What `freemapper share` says.
+            ("address", v("192.168.178.23:8770")),
+            ("added", v(3)),
+            ("gone", v(1)),
             // The adapter warnings the MCP server passes on.
             (
                 "lines",
@@ -465,7 +478,9 @@ mod tests {
 
     /// The id families the Rust code names: `page-` for the area page's sentences the server
     /// writes (a stale save), the others as in `i18n/README.md`.
-    const PREFIXES: [&str; 6] = ["cli-", "error-", "word-", "mcp-", "update-", "page-"];
+    const PREFIXES: [&str; 7] = [
+        "cli-", "error-", "word-", "mcp-", "update-", "page-", "share-",
+    ];
 
     #[test]
     fn every_id_used_in_the_code_exists() {
@@ -494,6 +509,10 @@ mod tests {
             include_str!("update/session.rs"),
             include_str!("update/source.rs"),
             include_str!("sources.rs"),
+            include_str!("share/mod.rs"),
+            include_str!("share/network.rs"),
+            include_str!("share/returns.rs"),
+            include_str!("share/server.rs"),
             include_str!("corrections.rs"),
             include_str!("terrain_tiles.rs"),
         ] {
@@ -533,6 +552,10 @@ mod tests {
             include_str!("update/session.rs"),
             include_str!("update/source.rs"),
             include_str!("sources.rs"),
+            include_str!("share/mod.rs"),
+            include_str!("share/network.rs"),
+            include_str!("share/returns.rs"),
+            include_str!("share/server.rs"),
             include_str!("corrections.rs"),
             include_str!("terrain_tiles.rs"),
         ]
@@ -542,6 +565,7 @@ mod tests {
         .collect();
         // The help and the MCP descriptions are looked up by name; `help.rs` and `mcp.rs` test
         // those. The area page's texts are used by its scripts; `select_page.rs` tests those.
+        // `share/tests.rs` does the same for the pages of `freemapper share`.
         // The texts of the permit notes are partly named by the engine's hints; `permits.rs`
         // tests those.
         for id in english.iter().filter(|id| {
@@ -550,6 +574,7 @@ mod tests {
                 "mcp-tool-",
                 "mcp-param-",
                 "page-",
+                "share-",
                 "suite-",
                 "permits-",
             ]
