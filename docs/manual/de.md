@@ -1485,6 +1485,28 @@ OCAD den offiziellen Symbolsatz:
 OCAD ersetzt die Platzhalter dann nach Nummer. Die OCAD-Ausgabe ist noch nicht in jeder OCAD-Version
 geprüft. Rückmeldungen sind willkommen (Kapitel 17).
 
+### Im Gelände mit der OCAD App
+
+Wer in OCAD kartiert, nimmt für das Gelände die [OCAD App](https://www.ocad.com/wiki/ocad/en/index.php?title=OCAD_App). Sie ist kostenlos und läuft auf Tablets und
+Telefonen mit Android und iOS, also auch auf dem iPad. Die Übertragung macht OCAD selbst; `freemapper share` und die App
+freemapper-transfer brauchen Sie dafür nicht. Nötig ist OCAD Desktop ab Version 20.8.0 mit Lizenz, das nur unter Windows läuft.
+
+1. Erzeugen Sie das Projekt mit `--ocad` und öffnen Sie `ocad/<name>.ocd` in OCAD.
+2. Laden Sie den offiziellen Symbolsatz (siehe oben) und speichern Sie die Karte.
+3. Legen Sie in OCAD unter *OCAD App Data Exchange* ein Transferprojekt an. OCAD lädt es in die OCAD Cloud und zeigt einen
+   QR-Code, den Sie mit der App scannen. Es geht auch per USB-Kabel.
+4. Laden Sie das Projekt nach der Arbeit im Gelände in der App wieder hoch und importieren Sie es am Rechner im selben Fenster.
+
+Beachten Sie:
+
+- Die Hintergrundkarten gehen mit aufs Gerät. OCAD rät, nur die nötigen zu übertragen; im Wald hilft zum Beispiel das Luftbild wenig.
+- Der Import geht nur in die OCAD-Datei, aus der das Transferprojekt stammt. Ändern Sie sie am Rechner möglichst nicht, solange im
+  Gelände gezeichnet wird. Wurde ein Objekt auf beiden Seiten geändert, meldet OCAD einen Konflikt.
+- Ihre Arbeit steht danach in der `.ocd`, nicht in der `.omap`. Bleiben Sie also bei einem der beiden Programme. Ein
+  `run --ocad --force` schreibt auch die `.ocd` neu; Ihre Fassung liegt dann nur noch in der Sicherung `.ocd.bak`.
+
+Mit einer Karte von freemapper ist dieser Weg noch nicht ausprobiert. Die Schritte folgen der Anleitung von OCAD.
+
 ## 12. Hinweise zu Genehmigungen
 
 Wer auf einer Karte einen Lauf oder ein Training plant, fragt vorher um Erlaubnis: die Gemeinde für Straßen
@@ -3031,7 +3053,8 @@ erst, wenn Sie zugestimmt haben.
 ### Auf dem Android-Tablet weiterzeichnen
 
 Mit OpenOrienteering Mapper für Android lässt sich die Karte im Gelände bearbeiten. `freemapper share` bringt das Projekt
-aufs Tablet und die Änderungen zurück.
+aufs Tablet und die Änderungen zurück. Wer in OCAD kartiert, nimmt stattdessen die OCAD App
+([Kapitel 11](#im-gelände-mit-der-ocad-app)).
 
 **Das Tablet einrichten** (einmal, ab Android 8):
 

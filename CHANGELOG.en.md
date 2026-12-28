@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Documentation
+
+- The manual and the README describe the way into the terrain for everyone who maps in OCAD: with the OCAD App, without `freemapper share`.
+
 ### Added
 
 - The daily run for the download badge also records in `update-checks.csv` on the branch `badges` how often the update manifest has been fetched so far (ADR 0177). Its growth per day is about the number of installations in use. The program sends nothing extra for it.

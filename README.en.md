@@ -112,7 +112,7 @@ still under development:
 
 1. freemapper makes the starting point of the map.
 2. The map is drawn in OOM, on the computer or in the terrain on an Android tablet. The app
-   [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) takes it there and back.
+   [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) takes it there and back. If you draw in OCAD, use the OCAD App.
 3. [freemapper-courseplan](https://github.com/HenryJobst/freemapper-courseplan) sets the courses in an
    editor in the browser and checks them against the competition rules.
 4. [freemapper-print](https://github.com/HenryJobst/freemapper-print) prints the map sheets, one sheet per
@@ -196,6 +196,9 @@ needed for that. The page runs on this computer only (127.0.0.1). More in the
 work with OpenOrienteering Mapper the changed files come back the same way, and no work is lost on either side. The app
 [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer) does this; without it the browser of
 the tablet is enough ([manual, chapter 14](docs/manual/en.md#going-on-with-an-android-tablet)).
+
+If you map in OCAD, make the project with `--ocad` and transfer the map from OCAD to the OCAD App, also on an iPad
+([manual, chapter 11](docs/manual/en.md#in-the-terrain-with-the-ocad-app)).
 
 ## Choosing the area in the desktop app
 
