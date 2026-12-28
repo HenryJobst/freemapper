@@ -20,6 +20,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Building from source now needs Rust 1.91 (before: 1.89).
 - Examples: 33 sprint maps and the forest maps Nuuksio, Sognsvann and Tyresta rebuilt with 0.40.0; the PDFs of the three forest maps lacked the marsh pattern (308). Blankenese stays as before for now, because the service of the city of Hamburg did not answer.
 
+### Fixed
+
+- A short stairway between a way and a paved area was missing, and the way ended just before the area (#682). The area now counts as a connection: the stairway is now kept like one between two ways.
+
 ## [0.40.0] - 2026-12-28
 
 ### Added
