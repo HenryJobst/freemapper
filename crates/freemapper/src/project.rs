@@ -97,6 +97,8 @@ pub enum ProjectError {
     AlreadyExists(PathBuf),
     #[error("map already exists (it may contain your work); use --force to replace it: {0}")]
     MapExists(PathBuf),
+    #[error("vegetation from the orthophoto is for sprint maps only")]
+    PhotoVegetationKind(MapKind),
     #[error("invalid scale 1:{0}")]
     InvalidScale(u32),
     #[error("invalid contour interval {0} m; it must lie between 0.25 m and 100 m")]
@@ -488,6 +490,34 @@ pub struct PaperFrame {
     pub lat: f64,
 }
 
+/// Vegetation estimated from the orthophoto with a model (#674).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PhotoVegetation {
+    /// Not estimated; nothing is downloaded for it.
+    #[default]
+    Off,
+    /// A candidate layer of its own.
+    Candidates,
+    /// The candidate layer, and the training map takes it in.
+    Training,
+}
+
+impl PhotoVegetation {
+    fn is_off(&self) -> bool {
+        *self == Self::Off
+    }
+
+    /// Refuses the setting on a map kind it is not made for; `off` suits every kind.
+    pub fn check(self, kind: MapKind) -> Result<(), ProjectError> {
+        if self.is_off() || kind == MapKind::Sprint {
+            Ok(())
+        } else {
+            Err(ProjectError::PhotoVegetationKind(kind))
+        }
+    }
+}
+
 /// Contents of `freemapper.toml`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectFile {
@@ -517,6 +547,10 @@ pub struct ProjectFile {
     /// Language of the texts on the map margin (scale line, credit lines); German without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub map_language: Option<MapLanguage>,
+    /// Whether vegetation is estimated from the orthophoto, and where it goes (#674); sprint
+    /// maps only.
+    #[serde(default, skip_serializing_if = "PhotoVegetation::is_off")]
+    pub photo_vegetation: PhotoVegetation,
     /// Slope angle in degrees from which a patch of the terrain counts as steep when `derive`
     /// looks for earth banks and cliffs; without it the default of about 27° holds
     /// (`derive::landforms::steep_gradient`, ADR 0198).
@@ -1040,6 +1074,7 @@ pub fn init_project_for_sport(
         title: title.as_deref().and_then(clean_title),
         contour_interval_m: None,
         map_language: None,
+        photo_vegetation: PhotoVegetation::Off,
         steep_slope_deg: None,
         face_slope_deg: None,
         green_thresholds_pct: None,
@@ -1257,6 +1292,22 @@ pub fn set_map_language(
     check_folders(dir, &WRITTEN_FOLDERS)?;
     if project.map_language != language {
         project.map_language = language;
+        project.save(dir)?;
+    }
+    Ok(project)
+}
+
+/// Sets whether vegetation is estimated from the orthophoto of the project in `dir`; refused for
+/// other than sprint maps.
+pub fn set_photo_vegetation(
+    dir: &Path,
+    value: PhotoVegetation,
+) -> Result<ProjectFile, ProjectError> {
+    let mut project = ProjectFile::load(dir)?;
+    check_folders(dir, &WRITTEN_FOLDERS)?;
+    value.check(project.map_kind)?;
+    if project.photo_vegetation != value {
+        project.photo_vegetation = value;
         project.save(dir)?;
     }
     Ok(project)
@@ -3932,6 +3983,7 @@ pub mod golden {
             title: None,
             contour_interval_m: None,
             map_language: None,
+            photo_vegetation: PhotoVegetation::Off,
             steep_slope_deg: None,
             face_slope_deg: None,
             green_thresholds_pct: None,
@@ -6881,6 +6933,7 @@ mod tests {
             title: Some("Clara-Zetkin-Schule".to_string()),
             contour_interval_m: None,
             map_language: None,
+            photo_vegetation: PhotoVegetation::Off,
             steep_slope_deg: None,
             face_slope_deg: None,
             green_thresholds_pct: None,
@@ -16234,6 +16287,50 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert_ne!(project_fingerprint(&german).unwrap(), english);
         let text = std::fs::read_to_string(dir.path().join("freemapper.toml")).unwrap();
         assert!(!text.contains("map_language"), "{text}");
+    }
+
+    #[test]
+    fn the_photo_setting_is_saved_and_kept_out_of_a_default_project() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.map_kind = MapKind::Sprint;
+        project.save(dir.path()).unwrap();
+        let file = dir.path().join("freemapper.toml");
+        let default_text = std::fs::read_to_string(&file).unwrap();
+        assert!(!default_text.contains("photo_vegetation"), "{default_text}");
+        let off = project_fingerprint(&ProjectFile::load(dir.path()).unwrap()).unwrap();
+        set_photo_vegetation(dir.path(), PhotoVegetation::Candidates).unwrap();
+        let loaded = ProjectFile::load(dir.path()).unwrap();
+        assert_eq!(loaded.photo_vegetation, PhotoVegetation::Candidates);
+        assert_ne!(project_fingerprint(&loaded).unwrap(), off);
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("photo_vegetation = \"candidates\""), "{text}");
+        set_photo_vegetation(dir.path(), PhotoVegetation::Off).unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), default_text);
+    }
+
+    #[test]
+    fn a_forest_map_refuses_the_photo_setting() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.map_kind = MapKind::Forest;
+        project.save(dir.path()).unwrap();
+        let file = dir.path().join("freemapper.toml");
+        let before = std::fs::read_to_string(&file).unwrap();
+        for value in [PhotoVegetation::Candidates, PhotoVegetation::Training] {
+            let refused = set_photo_vegetation(dir.path(), value);
+            assert!(
+                matches!(
+                    refused,
+                    Err(ProjectError::PhotoVegetationKind(MapKind::Forest))
+                ),
+                "{value:?}"
+            );
+        }
+        set_photo_vegetation(dir.path(), PhotoVegetation::Off).unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), before);
     }
 
     #[test]

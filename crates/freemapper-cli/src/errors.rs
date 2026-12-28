@@ -150,6 +150,9 @@ impl Localize for ProjectError {
                 "error-project-invalid-paper-frame-centre",
                 &[("lon", v(lon)), ("lat", v(lat))],
             ),
+            ProjectError::PhotoVegetationKind(_) => {
+                text(lang, "error-project-photo-vegetation-kind", &[])
+            }
             ProjectError::InvalidScale(scale) => {
                 text(lang, "error-project-invalid-scale", &[("scale", v(scale))])
             }

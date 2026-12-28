@@ -51,13 +51,14 @@ use freemapper::build::content::ContentSettings;
 use freemapper::fetch::{Cache, FetchMode, HttpFetcher};
 use freemapper::places::{find_places, place_area};
 use freemapper::project::{
-    MapKind, MapOutcome, OcadOutcome, PdfSources, ProjectFile, Sport, TrainingOutcome,
-    derive_project, export_candidates_pdf_from, export_map_preview_or_warn, export_ocad_from,
-    export_pdf_from, export_starter_project_from, export_training_from, export_training_views,
-    fetch_project, init_project_for_sport, kept_map_lacks_paper_frames, map_path,
-    parse_contour_interval, parse_face_slope, parse_green_thresholds, parse_steep_slope,
+    MapKind, MapOutcome, OcadOutcome, PdfSources, PhotoVegetation, ProjectFile, Sport,
+    TrainingOutcome, derive_project, export_candidates_pdf_from, export_map_preview_or_warn,
+    export_ocad_from, export_pdf_from, export_starter_project_from, export_training_from,
+    export_training_views, fetch_project, init_project_for_sport, kept_map_lacks_paper_frames,
+    map_path, parse_contour_interval, parse_face_slope, parse_green_thresholds, parse_steep_slope,
     set_content, set_contour_interval, set_face_slope, set_green_thresholds, set_map_language,
-    set_open_sources_only, set_steep_slope, starter_documents, write_paper_frame_template,
+    set_open_sources_only, set_photo_vegetation, set_steep_slope, starter_documents,
+    write_paper_frame_template,
 };
 
 use text::{n, text, v};
@@ -958,6 +959,11 @@ struct ContourArgs {
     /// writes the margin in it
     #[arg(long = "map-language", value_name = "LANG")]
     map_language: Option<MapLanguageArg>,
+    /// Estimate vegetation from the orthophoto with a model, for sprint maps only: `candidates`
+    /// puts it on a candidate layer, `training` also on the training map, `off` (the default)
+    /// leaves it out. Saved in freemapper.toml
+    #[arg(long = "photo-vegetation", value_name = "WHERE")]
+    photo_vegetation: Option<PhotoVegetationArg>,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -971,6 +977,23 @@ impl From<MapLanguageArg> for freemapper::build::peripheral::MapLanguage {
         match arg {
             MapLanguageArg::De => Self::De,
             MapLanguageArg::En => Self::En,
+        }
+    }
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum PhotoVegetationArg {
+    Off,
+    Candidates,
+    Training,
+}
+
+impl From<PhotoVegetationArg> for PhotoVegetation {
+    fn from(arg: PhotoVegetationArg) -> Self {
+        match arg {
+            PhotoVegetationArg::Off => Self::Off,
+            PhotoVegetationArg::Candidates => Self::Candidates,
+            PhotoVegetationArg::Training => Self::Training,
         }
     }
 }
@@ -998,7 +1021,24 @@ impl ContourArgs {
         self.save_steep_slope(dir)?;
         self.save_face_slope(dir)?;
         self.save_green_thresholds(dir)?;
-        self.save_map_language(dir)
+        self.save_map_language(dir)?;
+        self.save_photo_vegetation(dir)
+    }
+
+    /// Saves the photo vegetation asked for; nothing when none was asked.
+    fn save_photo_vegetation(&self, dir: &std::path::Path) -> anyhow::Result<()> {
+        let Some(asked) = self.photo_vegetation else {
+            return Ok(());
+        };
+        let asked = PhotoVegetation::from(asked);
+        set_photo_vegetation(dir, asked)?;
+        let id = match asked {
+            PhotoVegetation::Off => "cli-photo-vegetation-off",
+            PhotoVegetation::Candidates => "cli-photo-vegetation-candidates",
+            PhotoVegetation::Training => "cli-photo-vegetation-training",
+        };
+        println!("{}", text(id, &[]));
+        Ok(())
     }
 
     /// Saves the map language asked for; nothing when none was asked.
@@ -1412,6 +1452,10 @@ fn run(
                 parse_green_thresholds(asked)?;
             }
             let today = chrono::Local::now().date_naive();
+            // Before the project is written: a refused setting leaves no half-made project.
+            if let Some(asked) = contours.photo_vegetation {
+                PhotoVegetation::from(asked).check(kind.into())?;
+            }
             let project = init_project_for_sport(
                 &dir,
                 &area,

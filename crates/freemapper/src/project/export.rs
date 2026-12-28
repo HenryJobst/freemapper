@@ -1355,6 +1355,8 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         #[serde(skip_serializing_if = "Option::is_none")]
         map_language: &'a Option<super::MapLanguage>,
         #[serde(skip_serializing_if = "Option::is_none")]
+        photo_vegetation: Option<super::PhotoVegetation>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         steep_slope_deg: &'a Option<f64>,
         #[serde(skip_serializing_if = "Option::is_none")]
         face_slope_deg: &'a Option<f64>,
@@ -1373,6 +1375,7 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         provider,
         contour_interval_m,
         map_language,
+        photo_vegetation,
         steep_slope_deg,
         face_slope_deg,
         green_thresholds_pct,
@@ -1408,6 +1411,7 @@ pub fn project_fingerprint(project: &ProjectFile) -> Result<String, ProjectError
         provider,
         contour_interval_m,
         map_language,
+        photo_vegetation: Some(*photo_vegetation).filter(|p| *p != super::PhotoVegetation::Off),
         steep_slope_deg,
         face_slope_deg,
         green_thresholds_pct,
