@@ -26,7 +26,7 @@ const SHA256: &str = "c7d19b6b7e3864ae1fba5966c85d4c3c269d1c226cd1f880d15c909d73
 /// The size the estimate and the progress line show.
 const MODEL_MB: f64 = 98.0;
 /// The length of the file; one of another length is damaged.
-const SIZE: u64 = 97_748_840;
+pub(crate) const SIZE: u64 = 97_748_840;
 const MAX_BYTES: u64 = 110_000_000;
 /// The hosts of a release download of GitHub, the redirect included (those of `freemapper
 /// update`).
@@ -39,6 +39,12 @@ const HOSTS: [&str; 3] = [
 /// Where the model lies: `<cache>/models/`.
 pub fn model_path(cache: &Cache) -> PathBuf {
     cache.root().join("models").join(FILE_NAME)
+}
+
+/// The path of the model when the cache has it whole.
+pub fn cached_model(cache: &Cache) -> Option<PathBuf> {
+    let path = model_path(cache);
+    is_whole(&path, SIZE).then_some(path)
 }
 
 /// The model as a download of the estimate; none when the cache has it.

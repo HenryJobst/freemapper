@@ -40,6 +40,7 @@ use crate::derive::ndsm::{
     tree_cover, write_ndsm_png,
 };
 use crate::derive::orthophoto::{build_orthophoto, build_orthophoto_from_image};
+use crate::derive::photo_model::{PhotoModel, photo_cover};
 use crate::derive::relief::{RELIEF_SPAN_M, local_relief, relief_shade};
 use crate::derive::terrain::{
     hillshade, mosaic_dtm, read_float_raster, slope_deg, slope_shade, write_gray_png,
@@ -929,6 +930,7 @@ impl ProjectFile {
             ROCK_SEEN_RELPATH,
             TREE_COVER_RELPATH,
             SURFACE_RELPATH,
+            PHOTO_COVER_RELPATH,
         ] {
             let path = dir.join(relpath);
             for file in [
@@ -1141,6 +1143,9 @@ pub(crate) const ROCK_SEEN_RELPATH: &str = "data/rock-seen.tif";
 /// The share of ground under trees per metre, from the nDSM (`derive::ndsm::tree_cover`); where
 /// derive has no nDSM there is none. The training map reads it for the open land of parks.
 pub(crate) const TREE_COVER_RELPATH: &str = "data/tree-cover.tif";
+/// What the photo model sees in cells of 2 m (`derive/photo_model.rs`): 0 nothing, 1 wood,
+/// 2 open land, 3 vineyard. Only a sprint map with `photo_vegetation` has it (#674).
+pub(crate) const PHOTO_COVER_RELPATH: &str = "data/photo-cover.tif";
 /// Contour lines from `derive` (GeoJSON in the map's CRS), input of the export.
 const CONTOURS_RELPATH: &str = "data/contours.geojson";
 /// Knolls, depressions, banks and cliffs from `derive` (GeoJSON in the map's CRS), input of the
@@ -3134,6 +3139,58 @@ fn derive_orthophoto(
     Ok(true)
 }
 
+/// Writes [`PHOTO_COVER_RELPATH`]: what the photo model at `model` sees on the orthophoto
+/// template. Without a template or a model, or with one that does not run, a warning says so
+/// and no raster is written; the caller has removed that of an earlier run.
+fn derive_photo_cover(
+    dir: &Path,
+    bbox: &BoundingBox,
+    orthophoto: Option<&Path>,
+    model: Option<&Path>,
+    expected_model: &Path,
+    progress: &mut dyn FnMut(Note),
+    cancelled: &dyn Fn() -> bool,
+) -> Result<(), ProjectError> {
+    let Some(orthophoto) = orthophoto else {
+        progress(note!("warning-photo-no-orthophoto"));
+        return Ok(());
+    };
+    let Some(model) = model else {
+        progress(note!(
+            "warning-photo-no-model",
+            path = expected_model.display().to_string()
+        ));
+        return Ok(());
+    };
+    stop_if(cancelled)?;
+    progress(note!("progress-writing", path = PHOTO_COVER_RELPATH));
+    let world_path = orthophoto.with_extension("jgw");
+    let world = std::fs::read_to_string(&world_path)
+        .map_err(|e| ProjectError::Io(world_path.clone(), e))?;
+    let cover = PhotoModel::load(model).and_then(|model| {
+        let image = crate::derive::orthophoto::open_large_image(orthophoto)
+            .map_err(DeriveError::Image)?
+            .into_rgb8();
+        let grid = GridSpec::from_world_file(&world, image.width(), image.height())?;
+        photo_cover(&model, &image, &grid, bbox, progress, cancelled)
+    });
+    match cover {
+        Ok(cover) => freemapper_sources::float_tiff::write_float_raster(
+            &cover,
+            dir,
+            &dir.join(PHOTO_COVER_RELPATH),
+            PHOTO_COVER_RELPATH,
+        )?,
+        Err(DeriveError::Cancelled) => return Err(ProjectError::Cancelled),
+        Err(e @ DeriveError::Model(_)) => progress(note!(
+            "warning-photo-model-unavailable",
+            reason = Arg::error(e)
+        )),
+        Err(e) => return Err(e.into()),
+    }
+    Ok(())
+}
+
 /// The derive of a map whose region has OSM only: no template, and no forest map.
 fn derive_without_rasters(kind: MapKind) -> Result<Vec<PathBuf>, ProjectError> {
     if kind.uses_forest_terrain() {
@@ -3205,10 +3262,19 @@ pub fn derive_project_cancellable(
     stop_if(cancelled)?;
     let mut project = ProjectFile::load_reporting(dir, progress)?;
     check_folders(dir, &WRITTEN_FOLDERS)?;
+    // Removed before anything can fail or stop: a later step must not take the classes of an
+    // earlier run, of another map area or of a setting since switched off, for current ones.
+    let photo_cover_path = dir.join(PHOTO_COVER_RELPATH);
+    for file in [photo_cover_path.with_extension("tfw"), photo_cover_path] {
+        freemapper_fs::remove_inside(dir, &file);
+    }
     // A region with OSM only has no raster to derive: the export draws the OSM objects.
     if osm_only(&project.region_bbox()?) {
         if project.sport == Sport::Mtbo {
             return Err(project.terrain_required());
+        }
+        if project.wants_photo_model() {
+            progress(note!("warning-photo-no-orthophoto"));
         }
         return derive_without_rasters(project.map_kind);
     }
@@ -3273,6 +3339,18 @@ pub fn derive_project_cancellable(
         )?;
     } else {
         freemapper_fs::remove_inside(dir, &rock_seen_path);
+    }
+
+    if project.wants_photo_model() {
+        derive_photo_cover(
+            dir,
+            &bbox,
+            has_orthophoto.then_some(orthophoto.as_path()),
+            photo_model::cached_model(cache).as_deref(),
+            &photo_model::model_path(cache),
+            progress,
+            cancelled,
+        )?;
     }
 
     if !has_terrain {
@@ -4912,6 +4990,159 @@ mod tests {
                 .any(|m| m.starts_with("warning: the aerial photo model is unavailable")),
             "{messages:?}"
         );
+    }
+
+    /// An orthophoto of one colour over `bbox`, as derive stores it.
+    fn write_photo(dir: &Path, bbox: &BoundingBox, colour: [u8; 3]) -> PathBuf {
+        let grid = GridSpec::covering(bbox, 0.2);
+        let path = dir.join(ORTHOPHOTO_RELPATH);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        image::RgbImage::from_pixel(grid.width, grid.height, image::Rgb(colour))
+            .save(&path)
+            .unwrap();
+        std::fs::write(path.with_extension("jgw"), grid.world_file()).unwrap();
+        path
+    }
+
+    fn stale_cover(dir: &Path) -> [PathBuf; 2] {
+        let cover = dir.join(PHOTO_COVER_RELPATH);
+        std::fs::create_dir_all(cover.parent().unwrap()).unwrap();
+        let files = [cover.clone(), cover.with_extension("tfw")];
+        for file in &files {
+            std::fs::write(file, b"old").unwrap();
+        }
+        files
+    }
+
+    /// Edges on even metres, so no cell of 2 m reaches beyond the photo.
+    const SMALL: BoundingBox = BoundingBox {
+        min_e: 706_400.0,
+        min_n: 5_706_800.0,
+        max_e: 706_448.0,
+        max_n: 5_706_830.0,
+    };
+
+    const TINY_MODEL: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/data/tiny-photo-model.onnx"
+    );
+
+    #[test]
+    fn the_photo_cover_is_written_in_cells_of_two_metres() {
+        let dir = tempfile::tempdir().unwrap();
+        let photo = write_photo(dir.path(), &SMALL, [0, 255, 0]);
+        let mut notes = Vec::new();
+        derive_photo_cover(
+            dir.path(),
+            &SMALL,
+            Some(&photo),
+            Some(Path::new(TINY_MODEL)),
+            Path::new(TINY_MODEL),
+            &mut |n| notes.push(n.to_string()),
+            &|| false,
+        )
+        .unwrap();
+        let cover = read_float_raster(&dir.path().join(PHOTO_COVER_RELPATH)).unwrap();
+        assert_eq!(cover.grid, GridSpec::covering(&SMALL, 2.0));
+        assert!(cover.data.iter().all(|&v| v == 2.0), "{:?}", cover.data);
+        assert_eq!(
+            notes,
+            ["writing data/photo-cover.tif", "photo model: tile 1 of 1"]
+        );
+    }
+
+    #[test]
+    fn a_stop_leaves_no_photo_cover() {
+        let dir = tempfile::tempdir().unwrap();
+        let photo = write_photo(dir.path(), &SMALL, [0, 255, 0]);
+        // Before the model is loaded, and between the tiles.
+        for stop_at in [1, 2] {
+            let asked = std::cell::Cell::new(0);
+            let error = derive_photo_cover(
+                dir.path(),
+                &SMALL,
+                Some(&photo),
+                Some(Path::new(TINY_MODEL)),
+                Path::new(TINY_MODEL),
+                &mut |_| {},
+                &|| {
+                    asked.set(asked.get() + 1);
+                    asked.get() >= stop_at
+                },
+            )
+            .unwrap_err();
+            assert!(matches!(error, ProjectError::Cancelled), "{error:?}");
+            assert_eq!(asked.get(), stop_at);
+            assert!(!dir.path().join(PHOTO_COVER_RELPATH).exists());
+        }
+    }
+
+    #[test]
+    fn without_an_orthophoto_the_run_warns_and_goes_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut notes = Vec::new();
+        derive_photo_cover(
+            dir.path(),
+            &SMALL,
+            None,
+            Some(Path::new(TINY_MODEL)),
+            Path::new(TINY_MODEL),
+            &mut |n| notes.push(n.to_string()),
+            &|| false,
+        )
+        .unwrap();
+        assert_eq!(notes.len(), 1, "{notes:?}");
+        assert!(notes[0].contains("no orthophoto"), "{notes:?}");
+        assert!(!dir.path().join(PHOTO_COVER_RELPATH).exists());
+    }
+
+    /// Without the model in the cache, or with a file of its length that is no model, derive
+    /// warns, writes the rest and leaves no raster of an earlier run.
+    #[test]
+    fn without_the_model_the_run_warns_and_goes_on() {
+        use crate::sources::photo_model::model_path;
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir, cache) =
+            photo_project(&fetcher, MapKind::Sprint, PhotoVegetation::Candidates);
+        fetch(dir.path(), &fetcher, &cache);
+        let model = model_path(&cache);
+        for damaged in [false, true] {
+            if damaged {
+                std::fs::create_dir_all(model.parent().unwrap()).unwrap();
+                let file = std::fs::File::create(&model).unwrap();
+                file.set_len(crate::sources::photo_model::SIZE).unwrap();
+            }
+            let stale = stale_cover(dir.path());
+            let mut notes = Vec::new();
+            let written =
+                derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
+            assert!(!written.is_empty());
+            let warning = if damaged {
+                "the aerial photo model is unavailable".to_string()
+            } else {
+                format!("{} is missing", model.display())
+            };
+            assert!(notes.iter().any(|n| n.contains(&warning)), "{notes:?}");
+            assert!(stale.iter().all(|f| !f.exists()));
+        }
+    }
+
+    #[test]
+    fn switching_off_removes_the_raster() {
+        for (kind, setting) in [
+            (MapKind::Sprint, PhotoVegetation::Off),
+            (MapKind::Forest, PhotoVegetation::Candidates),
+        ] {
+            let fetcher = MapFetcher::default();
+            let (dir, _cache_dir, cache) = photo_project(&fetcher, kind, setting);
+            fetch(dir.path(), &fetcher, &cache);
+            let stale = stale_cover(dir.path());
+            let mut notes = Vec::new();
+            derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
+            assert!(stale.iter().all(|f| !f.exists()), "{kind:?}");
+            let said = |n: &String| n.contains("photo model") || n.contains("photo-cover");
+            assert!(!notes.iter().any(said), "{notes:?}");
+        }
     }
 
     #[test]

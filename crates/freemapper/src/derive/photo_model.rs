@@ -10,7 +10,9 @@ use image::{GrayImage, RgbImage};
 use tract_onnx::prelude::*;
 
 use super::DeriveError;
+use crate::crs::BoundingBox;
 use crate::note::{Note, note};
+use crate::raster::{GridSpec, Raster};
 
 /// Side of the square the model reads; the outer [`MARGIN`] of its answer is thrown away.
 const TILE: u32 = 512;
@@ -74,8 +76,28 @@ impl PhotoModel {
         progress: &mut dyn FnMut(Note),
         cancelled: &dyn Fn() -> bool,
     ) -> Result<GrayImage, DeriveError> {
-        let (width, height) = photo.dimensions();
-        let mut cover = GrayImage::new(width, height);
+        let mut cover = GrayImage::new(photo.width(), photo.height());
+        self.classify_pixels(
+            photo.dimensions(),
+            &|x, y| photo.get_pixel(x, y).0,
+            &mut |x, y, class| cover.put_pixel(x, y, image::Luma([class])),
+            progress,
+            cancelled,
+        )?;
+        Ok(cover)
+    }
+
+    /// [`PhotoModel::classify`] for a picture that is read pixel by pixel and whose classes go
+    /// pixel by pixel to `put`, so neither has to be held whole. `put` is not asked for pixels
+    /// without data.
+    fn classify_pixels(
+        &self,
+        (width, height): (u32, u32),
+        pixel: &dyn Fn(u32, u32) -> [u8; 3],
+        put: &mut dyn FnMut(u32, u32, u8),
+        progress: &mut dyn FnMut(Note),
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<(), DeriveError> {
         let total = width.div_ceil(STEP) * height.div_ceil(STEP);
         let mut done = 0;
         for top in (0..height).step_by(STEP as usize) {
@@ -83,7 +105,7 @@ impl PhotoModel {
                 if cancelled() {
                     return Err(DeriveError::Cancelled);
                 }
-                self.classify_tile(photo, left, top, &mut cover)?;
+                self.classify_tile((width, height), pixel, (left, top), put)?;
                 done += 1;
                 if done % TILES_PER_NOTE == 0 || done == total {
                     progress(note!(
@@ -94,26 +116,28 @@ impl PhotoModel {
                 }
             }
         }
-        Ok(cover)
+        Ok(())
     }
 
-    /// Fills the [`STEP`] square of `cover` at `left`, `top` from one tile around it.
+    /// Classifies the [`STEP`] square at `left`, `top` from one tile around it.
     fn classify_tile(
         &self,
-        photo: &RgbImage,
-        left: u32,
-        top: u32,
-        cover: &mut GrayImage,
+        (width, height): (u32, u32),
+        pixel: &dyn Fn(u32, u32) -> [u8; 3],
+        (left, top): (u32, u32),
+        put: &mut dyn FnMut(u32, u32, u8),
     ) -> Result<(), DeriveError> {
-        let (width, height) = photo.dimensions();
         let side = TILE as usize;
         let at = |start: u32, offset: usize, len: u32| {
             reflect(i64::from(start) + offset as i64 - i64::from(MARGIN), len)
         };
+        // Read once per place: a pixel of a resampled photo costs a few reads of the source.
+        let colours: Vec<[u8; 3]> = (0..side * side)
+            .map(|i| pixel(at(left, i % side, width), at(top, i / side, height)))
+            .collect();
         let input: Tensor =
             tract_ndarray::Array4::from_shape_fn((1, 3, side, side), |(_, c, y, x)| {
-                let pixel = photo.get_pixel(at(left, x, width), at(top, y, height));
-                (f32::from(pixel.0[c]) - MEAN[c]) / STD[c]
+                (f32::from(colours[y * side + x][c]) - MEAN[c]) / STD[c]
             })
             .into();
         let output = self.plan.run(tvec!(input.into())).map_err(model_error)?;
@@ -128,17 +152,116 @@ impl PhotoModel {
         }
         for y in top..height.min(top + STEP) {
             for x in left..width.min(left + STEP) {
-                let pixel = photo.get_pixel(x, y).0;
-                if pixel.iter().all(|&v| v >= 252) || pixel.iter().all(|&v| v <= 3) {
+                let (tx, ty) = ((x - left + MARGIN) as usize, (y - top + MARGIN) as usize);
+                let colour = colours[ty * side + tx];
+                if colour.iter().all(|&v| v >= 252) || colour.iter().all(|&v| v <= 3) {
                     continue;
                 }
-                let (tx, ty) = ((x - left + MARGIN) as usize, (y - top + MARGIN) as usize);
                 let logits: [f32; CHANNELS] = std::array::from_fn(|c| scores[[0, c, ty, tx]]);
-                cover.put_pixel(x, y, image::Luma([class_of(&logits)]));
+                put(x, y, class_of(&logits));
             }
         }
         Ok(())
     }
+}
+
+/// Side of a pixel the model reads, in metres.
+const MODEL_PIXEL_M: f64 = 0.2;
+/// Side of a cell of the class raster in metres.
+pub(crate) const COVER_CELL_M: f64 = 2.0;
+/// Pixels of the model along one side of a cell.
+const PIXELS_PER_CELL: u32 = 10;
+
+/// The class of every cell of [`COVER_CELL_M`] over `bbox`: what most of its pixels of 0.2 m
+/// show, 0 (nothing) included; a tie goes to the lower value. `photo` lies on `grid` and is read
+/// at 0.2 m, so the photo is the only large thing in memory.
+pub(crate) fn photo_cover(
+    model: &PhotoModel,
+    photo: &RgbImage,
+    grid: &GridSpec,
+    bbox: &BoundingBox,
+    progress: &mut dyn FnMut(Note),
+    cancelled: &dyn Fn() -> bool,
+) -> Result<Raster<f32>, DeriveError> {
+    let cells = GridSpec::covering(bbox, COVER_CELL_M);
+    // The pixels of each cell that show wood, open land and vineyard.
+    let mut counts = vec![[0_u8; 3]; cells.width as usize * cells.height as usize];
+    model.classify_pixels(
+        (
+            cells.width * PIXELS_PER_CELL,
+            cells.height * PIXELS_PER_CELL,
+        ),
+        &|x, y| {
+            let east = cells.west + f64::from(x) * MODEL_PIXEL_M;
+            let north = cells.north - f64::from(y) * MODEL_PIXEL_M;
+            resampled(photo, grid, east, north)
+        },
+        &mut |x, y, class| {
+            if class > 0 {
+                let cell = (y / PIXELS_PER_CELL * cells.width + x / PIXELS_PER_CELL) as usize;
+                counts[cell][usize::from(class - 1)] += 1;
+            }
+        },
+        progress,
+        cancelled,
+    )?;
+    let data = counts
+        .into_iter()
+        .map(|count| {
+            let all = PIXELS_PER_CELL * PIXELS_PER_CELL;
+            let nothing = all - count.iter().map(|&n| u32::from(n)).sum::<u32>();
+            let mut best = (0_u8, nothing);
+            for (class, n) in (1..).zip(count) {
+                if u32::from(n) > best.1 {
+                    best = (class, u32::from(n));
+                }
+            }
+            f32::from(best.0)
+        })
+        .collect();
+    Ok(Raster { grid: cells, data })
+}
+
+/// The colour of the model's pixel whose north-west corner is at `east`, `north`: white (no
+/// data) with its centre outside the photo, else the mean of bilinear samples, one for a photo
+/// of 0.2 m or coarser and up to 4 × 4 for a finer one.
+fn resampled(photo: &RgbImage, grid: &GridSpec, east: f64, north: f64) -> [u8; 3] {
+    // Position in pixels of the photo, from its north-west corner.
+    let u = |part: f64| (east + part * MODEL_PIXEL_M - grid.west) / grid.pixel_size;
+    let v = |part: f64| (grid.north - north + part * MODEL_PIXEL_M) / grid.pixel_size;
+    let inside = |at: f64, len: u32| at >= 0.0 && at < f64::from(len);
+    if !inside(u(0.5), photo.width()) || !inside(v(0.5), photo.height()) {
+        return [255; 3];
+    }
+    let n = (MODEL_PIXEL_M / grid.pixel_size - 1e-6)
+        .ceil()
+        .clamp(1.0, 4.0) as u32;
+    let mut sum = [0.0_f64; 3];
+    for j in 0..n {
+        for i in 0..n {
+            let x = (u((f64::from(i) + 0.5) / f64::from(n)) - 0.5)
+                .clamp(0.0, f64::from(photo.width() - 1));
+            let y = (v((f64::from(j) + 0.5) / f64::from(n)) - 0.5)
+                .clamp(0.0, f64::from(photo.height() - 1));
+            let (left, top) = (x as u32, y as u32);
+            let (fx, fy) = (x - f64::from(left), y - f64::from(top));
+            for (dx, dy, weight) in [
+                (0, 0, (1.0 - fx) * (1.0 - fy)),
+                (1, 0, fx * (1.0 - fy)),
+                (0, 1, (1.0 - fx) * fy),
+                (1, 1, fx * fy),
+            ] {
+                let pixel = photo.get_pixel(
+                    (left + dx).min(photo.width() - 1),
+                    (top + dy).min(photo.height() - 1),
+                );
+                for (sum, &value) in sum.iter_mut().zip(&pixel.0) {
+                    *sum += weight * f64::from(value);
+                }
+            }
+        }
+    }
+    sum.map(|value| (value / f64::from(n * n)).round() as u8)
 }
 
 /// The value of the class whose channels hold at least [`THRESHOLD`] of the softmax, else 0.
@@ -171,7 +294,9 @@ mod tests {
     use image::{Rgb, RgbImage};
 
     use super::PhotoModel;
+    use crate::crs::BoundingBox;
     use crate::derive::DeriveError;
+    use crate::raster::{GridSpec, Raster};
 
     fn tiny() -> PhotoModel {
         let path = concat!(
@@ -261,6 +386,61 @@ mod tests {
     fn a_file_that_is_no_model_is_refused() {
         let result = PhotoModel::load(env!("CARGO_MANIFEST_DIR").as_ref());
         assert!(matches!(result, Err(DeriveError::Model(_))));
+    }
+
+    /// A photo of `pixel_size` with its north-west corner at 1000, 2000.
+    fn cover_of(photo: &RgbImage, pixel_size: f64, bbox: &BoundingBox) -> Raster<f32> {
+        let grid = GridSpec {
+            west: 1000.0,
+            north: 2000.0,
+            pixel_size,
+            width: photo.width(),
+            height: photo.height(),
+        };
+        super::photo_cover(&tiny(), photo, &grid, bbox, &mut |_| {}, &|| false).unwrap()
+    }
+
+    fn metres(width: f64, height: f64) -> BoundingBox {
+        BoundingBox {
+            min_e: 1000.0,
+            min_n: 2000.0 - height,
+            max_e: 1000.0 + width,
+            max_n: 2000.0,
+        }
+    }
+
+    /// The majority of the 100 pixels of a cell counts, nothing included; a tie leaves it empty.
+    #[test]
+    fn a_cell_takes_what_most_of_its_pixels_show() {
+        // One cell each: 60 % red, 60 % grey (nothing), 50 % red and 50 % grey.
+        let photo = RgbImage::from_fn(30, 10, |x, y| {
+            let red = match x / 10 {
+                0 => y < 6,
+                1 => y < 4,
+                _ => y < 5,
+            };
+            Rgb(if red { [255, 0, 0] } else { [128, 128, 128] })
+        });
+        let cover = cover_of(&photo, 0.2, &metres(6.0, 2.0));
+        assert_eq!((cover.grid.pixel_size, cover.grid.width), (2.0, 3));
+        assert_eq!(cover.data, [1.0, 0.0, 0.0]);
+    }
+
+    /// A photo finer or coarser than 0.2 m is read at 0.2 m, and what lies beyond it is empty.
+    #[test]
+    fn a_photo_of_another_pixel_size_is_resampled() {
+        for pixel_size in [0.1, 0.5] {
+            let side = (4.0_f64 / pixel_size).round() as u32;
+            let photo = RgbImage::from_fn(side, side, |x, _| {
+                Rgb(if x < side / 2 {
+                    [0, 255, 0]
+                } else {
+                    [0, 0, 255]
+                })
+            });
+            let cover = cover_of(&photo, pixel_size, &metres(6.0, 4.0));
+            assert_eq!(cover.data, [2.0, 3.0, 0.0, 2.0, 3.0, 0.0], "{pixel_size}");
+        }
     }
 
     #[test]
