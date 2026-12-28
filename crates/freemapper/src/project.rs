@@ -10322,6 +10322,26 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert_eq!(text, format!("my own line\n\n{PHOTO_ATTRIBUTION}\n"));
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_attribution_is_replaced_and_its_target_neither_read_into_it_nor_written() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Candidates);
+        let outside = tempfile::tempdir().unwrap();
+        let victim = victim(outside.path());
+        let file = dir.path().join("ATTRIBUTION.txt");
+        let _ = std::fs::remove_file(&file);
+        std::os::unix::fs::symlink(&victim, &file).unwrap();
+        let documents = starter_documents(dir.path()).unwrap();
+        write_photo_layer(dir.path(), &documents).unwrap();
+        assert_eq!(std::fs::read_to_string(&victim).unwrap(), "precious");
+        assert!(is_regular_file(&file));
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(!text.contains("precious"), "{text}");
+        assert!(text.contains(PHOTO_ATTRIBUTION), "{text}");
+        assert!(text.contains(FREEMAPPER_CREDIT), "{text}");
+    }
+
     #[test]
     fn an_unreadable_tree_cover_stops_the_photo_areas() {
         let fetcher = MapFetcher::default();

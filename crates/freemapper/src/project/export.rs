@@ -443,12 +443,16 @@ fn credit_photo_model(dir: &Path, documents: &StarterDocuments) -> Result<(), Pr
         return Ok(());
     }
     let path = dir.join("ATTRIBUTION.txt");
-    let mut text = match std::fs::read(&path) {
-        Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            format!("{}\n\n{FREEMAPPER_CREDIT}\n", documents.attribution_text).into_bytes()
-        }
-        Err(e) => return Err(ProjectError::Io(path, e)),
+    let fresh = || format!("{}\n\n{FREEMAPPER_CREDIT}\n", documents.attribution_text).into_bytes();
+    // A link would bring a file from elsewhere into the project: it is taken as missing, and the
+    // write replaces the link.
+    let mut text = match crate::fsutil::check_source(dir, &path) {
+        Err(_) => fresh(),
+        Ok(()) => match std::fs::read(&path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => fresh(),
+            Err(e) => return Err(ProjectError::Io(path, e)),
+        },
     };
     let line = PHOTO_ATTRIBUTION.as_bytes();
     if !text.windows(line.len()).any(|w| w == line) {
