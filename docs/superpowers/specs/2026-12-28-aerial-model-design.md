@@ -21,7 +21,10 @@ Nicht das Ziel: die Grundkarte füllen, Höhendaten ersetzen, ein eigenes Modell
 - `candidates`: eigener, ausgeblendeter Layer `candidates-aerial.omap`.
 - `training`: zusätzlich in die Trainingskarte. Ein eigener Schritt, weil man sie ungeprüft druckt.
 - Zunächst nur Sprintkarten.
-- Gebietsseite: noch nicht (eigener Schritt).
+- Gebietsseite und Fenster: dieselbe Einstellung als Auswahl mit drei Werten (Aus, Kandidaten-Layer, auch Trainingskarte), deutsch und englisch, gleich mit der ersten Version.
+  - Daneben steht, dass beim ersten Mal 98 MB geladen werden und dass die Flächen geschätzt sind.
+  - Bei Schulhof- und Waldkarten ist die Auswahl gesperrt.
+  - Ein vorhandenes Projekt zeigt seinen gespeicherten Wert.
 
 ## Klassen
 
