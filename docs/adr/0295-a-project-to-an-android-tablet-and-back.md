@@ -29,7 +29,8 @@ the browser as the fallback. A prototype on 2026-12-27 showed that OOM opens and
 - A returned file replaces the desktop's only if that one still has the hash it had when the tablet fetched it, and only
   after a backup. Otherwise it is stored beside it. Files freemapper writes itself, maps that cannot be read to their end and
   files from the browser never replace anything. The hash is taken once more after the backup, in case OOM saved meanwhile.
-- `qrcodegen` draws the QR code. It has no dependencies.
+- `qrcodegen` draws the QR code, on the page and in the terminal (black on white, only when the output is a terminal). It has
+  no dependencies.
 
 ## Consequences
 

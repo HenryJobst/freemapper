@@ -8,7 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Neu
 
-- `freemapper share <Ordner>` gibt ein Projekt im lokalen Netzwerk für ein Android-Tablet frei und nimmt die geänderten Dateien zurück (ADR 0295, [Protokoll](docs/transfer-protocol.md)). Eine Seite am Rechner zeigt QR-Code, Adresse und Code für die App [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer), die noch in Arbeit ist; der Browser des Tablets genügt auch. Jede Rückgabe bleibt unverändert in `returns/`. Eine Karte wird nur ersetzt, wenn sie sich am Rechner seit dem Holen nicht geändert hat, sonst liegt die vom Tablet daneben. Neue Abhängigkeit: `qrcodegen`; freemapper-core 0.57.0.
+- `freemapper share <Ordner>` gibt ein Projekt im lokalen Netzwerk für ein Android-Tablet frei und nimmt die geänderten Dateien zurück (ADR 0295, [Protokoll](docs/transfer-protocol.md)). Eine Seite am Rechner und das Terminal zeigen QR-Code, Adresse und Code für die App [freemapper-transfer](https://github.com/HenryJobst/freemapper-transfer), die noch in Arbeit ist; der Browser des Tablets genügt auch. Jede Rückgabe bleibt unverändert in `returns/`. Eine Karte wird nur ersetzt, wenn sie sich am Rechner seit dem Holen nicht geändert hat, sonst liegt die vom Tablet daneben. Neue Abhängigkeit: `qrcodegen`; freemapper-core 0.57.0.
 
 ### Geändert
 
@@ -16,6 +16,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Gebäude, Überdachungen und Gewässer aus OpenStreetMap ragten in OpenOrienteering Mapper und OCAD über den Kartenrand hinaus (ADR 0296). Sie enden jetzt dort, wo auch das PDF endet. Eine vorhandene Karte ändert sich erst mit `--force`.
 - PDF: Schraffuren fehlten, so die Sperrfläche 709 und die Unterwuchs-Schraffen 407 und 409. freemapper zeichnet sie jetzt.
 - Trainingskarte (#142): Konnte das PDF nicht geschrieben werden, etwa bei voller Platte, blieb die Karte ohne PDF liegen, und spätere Läufe behielten sie so. Jetzt entsteht die Trainingskarte nur zusammen mit ihrem PDF und gegebenenfalls ihrer `.ocd`.
 - Trainingskarte (#142): Was in der Trainings-`.ocd` fehlt, nennt jetzt eine Warnung mit Anzahl.
