@@ -3031,7 +3031,8 @@ erst, wenn Sie zugestimmt haben.
 ### Auf dem Android-Tablet weiterzeichnen
 
 Mit OpenOrienteering Mapper für Android lässt sich die Karte im Gelände bearbeiten. `freemapper share` bringt das Projekt
-aufs Tablet und die Änderungen zurück.
+aufs Tablet und die Änderungen zurück. Dieser Weg und die App freemapper-transfer sind nur für die Weiterbearbeitung mit OOM
+gedacht. Die erzeugte OCAD-Datei bearbeitet man mobil stattdessen mit der OCAD App weiter.
 
 **Das Tablet einrichten** (einmal, ab Android 8):
 

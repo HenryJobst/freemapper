@@ -2902,7 +2902,8 @@ An assistant that moved a service for you proposes the change, shows it and writ
 ### Going on with an Android tablet
 
 With OpenOrienteering Mapper for Android you can edit the map in the terrain. `freemapper share` takes the project to the
-tablet and brings the changes back.
+tablet and brings the changes back. This way and the app freemapper-transfer are only for going on in OOM. The generated OCAD file
+is edited on mobile devices with the OCAD App instead.
 
 **Setting up the tablet** (once, Android 8 or newer):
 
