@@ -25,7 +25,9 @@ map already widens openings between fence ends (ADR 0153); that step works on th
 - The gate nodes come in with the OpenStreetMap extract for every kind and sport, next to the MTBO barrier nodes.
 - After the sources are read, every line of symbol 515 or 518 on the base map or among the candidates, from any
   source, that lies within 2 mm on paper of an open gate is cut. The opening is 1.0 mm on paper at the map's scale
-  (with the symbol enlargement), centred on the gate where it lies nearest to the line. Pieces shorter than the
+  (with the symbol enlargement), centred on the gate where it lies nearest to the line. The opening is measured along
+  the line: each piece gives up half of it at its end near the gate. Where two pieces meet at an angle, the straight
+  distance between their new ends is less than 1.0 mm (a test at a Berlin gate: 0.83 mm). Pieces shorter than the
   opening stay too, as the later generalization moves what is below the norm's minimum among the candidates. A closed
   ring cut at its start vertex stays one line. Other lines and the lines out of reach stay as they are.
 - The reach of 2 mm lets an ALKIS fence a few metres off the gate node still open.
@@ -47,5 +49,7 @@ map already widens openings between fence ends (ADR 0153); that step works on th
 - The rule relies on the gate node sitting near the fence line in OpenStreetMap. A gate node far from the fence
   opens nothing; that is a data question, and the report stays silent.
 - The gate node 340279539 of Viktoriapark (Berlin) lies on the OpenStreetMap fence way/1079300350 where that fence runs
-  along a building: the building rule leaves that stretch out, so no opening shows there. Other open gates of the
-  example area open fences that are drawn (`examples/berlin-viktoriapark`).
+  along a building: the building rule leaves that stretch out, so no opening shows there. The other open gates of the
+  example area lie on fences that are candidates (barriers layer), not on the base map: their openings show only in
+  the candidate layers and in `gate-fences`. The base map of `examples/berlin-viktoriapark` is unchanged against
+  `main` (checked on an offline run, 2026-12-29).
