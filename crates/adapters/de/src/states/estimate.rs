@@ -951,4 +951,62 @@ mod tests {
             ]
         );
     }
+
+    /// Thuringia: the orthophoto by the area, and 5 MB per 1 km tile of each height model that
+    /// is not in the cache yet.
+    #[test]
+    fn thuringia_counts_the_tiles_that_are_not_cached() {
+        // The edge between the tiles 683 and 684 near Jena, in zone 32.
+        let corner = |easting: f64, northing: f64| {
+            Crs::Utm33
+                .reproject(Crs::Utm32, ProjectedPoint { easting, northing })
+                .unwrap()
+        };
+        let (low, high) = (
+            corner(683_950.0, 5_647_400.0),
+            corner(684_050.0, 5_647_500.0),
+        );
+        let bbox = BoundingBox {
+            min_e: low.easting.min(high.easting),
+            min_n: low.northing.min(high.northing),
+            max_e: low.easting.max(high.easting),
+            max_n: low.northing.max(high.northing),
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().to_path_buf());
+        let heights = |items: &[EstimateItem]| -> Vec<(String, f64, bool)> {
+            items[1..]
+                .iter()
+                .map(|item| (item.what.clone(), item.megabytes, item.cached))
+                .collect()
+        };
+        let items = tlbg_items(&bbox, &cache);
+        assert_eq!(
+            items.iter().map(|item| item.part).collect::<Vec<_>>(),
+            [Part::Orthophoto, Part::Terrain, Part::Surface]
+        );
+        assert_eq!(
+            heights(&items),
+            [
+                ("terrain model (TLBG DGM1)".to_string(), 10.0, false),
+                ("surface model (TLBG DOM1)".to_string(), 10.0, false),
+            ]
+        );
+        // One tile of the terrain model in the cache: the other is still to fetch.
+        let folder = cache.provider_dir("tlbg").join("dgm1");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("dgm1_683_5647_2020_abc.tif"), b"x").unwrap();
+        assert_eq!(
+            heights(&tlbg_items(&bbox, &cache)),
+            [
+                ("terrain model (TLBG DGM1)".to_string(), 5.0, false),
+                ("surface model (TLBG DOM1)".to_string(), 10.0, false),
+            ]
+        );
+        std::fs::write(folder.join("dgm1_684_5647_2014_abc.tif"), b"x").unwrap();
+        assert_eq!(
+            heights(&tlbg_items(&bbox, &cache))[0],
+            ("terrain model (TLBG DGM1)".to_string(), 0.0, true)
+        );
+    }
 }

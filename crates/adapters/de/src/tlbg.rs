@@ -724,6 +724,8 @@ mod tests {
         assert!(wrong("").contains("no point"));
         assert!(wrong("636000.50 5621999.50 442.00\nnot a line\n").contains("line 2"));
         assert!(wrong("636000.50 5621999.50 442.00 7\n").contains("line 1"));
+        // A point off the grid in the row only, with its column on the grid.
+        assert!(wrong("636000.50 5621999.50 1\n636001.50 5621998.80 1\n").contains("line 2"));
         // A point off the 1 m grid of the first line, and one beyond the tile.
         assert!(wrong("636000.50 5621999.50 1\n636001.20 5621999.50 1\n").contains("line 2"));
         assert!(wrong("637000.50 5621999.50 1\n").contains("outside the tile"));
@@ -917,6 +919,32 @@ mod tests {
         .unwrap_err();
         assert!(error.to_string().contains("no tile"), "{error}");
         assert_eq!(fetcher.log.borrow().len(), asked);
+    }
+
+    /// The month of the survey comes from the centre tile, and from another tile of the area
+    /// when the centre tile has no archive.
+    #[test]
+    fn the_month_comes_from_another_tile_when_the_centre_tile_has_none() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().join("cache"));
+        let fetcher = MapFetcher::default();
+        // The centre of the strip lies in the tile 684; only 683 has an archive.
+        serve_newer(&fetcher, Model::Dgm1, tile(683, 5647), 400.0, "2022-02");
+        let (_, found) = mosaic_of(
+            &fetcher,
+            &cache,
+            FetchMode::Online,
+            Model::Dgm1,
+            &strip(),
+            &mut BTreeMap::new(),
+        )
+        .unwrap();
+        assert_eq!(found.missing, [tile(684, 5647)]);
+        assert!(
+            format!("{:?}", found.date).contains("2022-02"),
+            "{:?}",
+            found.date
+        );
     }
 
     /// A tile inside the state that no survey holds is told as missing; one outside is not.
