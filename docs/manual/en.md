@@ -901,6 +901,10 @@ Ways that reference an OSM barrier node, such as a gate, cycle barrier or bollar
 `bicycle=no`, also go to the paths candidates. The candidate carries the node ID and its relevant
 tags. Run `fetch` again to add this information to a project fetched with an older version.
 
+A gate open to the public (`barrier=gate` with `access=yes` or `permissive`, not locked) opens the fence or wall
+it stands in. On the map, every fence or wall from OpenStreetMap or ALKIS within 2 mm on paper of such a gate gets an
+opening of the norm's 1.0 mm, centred on the gate (ISSprOM 2019-2 §3.3). A gate with conditions stays closed.
+
 `--training` omits those survey lines and isolated dashed ways below their minimum lengths. The export
 reports short dashed sections that remain on the map, as well as tight gaps in the network and between
 buildings. Check access, riding speed, junctions

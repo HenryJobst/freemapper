@@ -12,6 +12,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- A gate open to the public (`barrier=gate` with `access=yes` or `permissive`) opens the fence or wall beside it: on the map, every fence or wall from OpenStreetMap or ALKIS that lies at most 2 mm on paper from such a gate gets an opening of 1.0 mm centred on the gate (ISSprOM 2019-2 §3.3). Gates with conditions stay closed. ADR 0298, #685.
 - Sprint maps can have the vegetation estimated from the orthophoto by a model (`--photo-vegetation candidates|training`, MCP `photo_vegetation`, a choice on the area page and in the window; ADR 0297, #674). Wood (405), open land (401) and vineyard (414) lie as candidates in `templates/candidates-photo.omap`, with `training` also on the training map, never on the base map. It is off by default. The first time freemapper downloads the IGN model (98 MB, Etalab 2.0). The areas are estimates: in the test vineyards and olives came out as open land, and without residential land in OpenStreetMap private gardens are coloured too; a warning says when the map area has none. New dependency: `tract`.
 - The daily run for the download badge also records in `update-checks.csv` on the branch `badges` how often the update manifest has been fetched so far (ADR 0177). Its growth per day is about the number of installations in use. The program sends nothing extra for it.
 

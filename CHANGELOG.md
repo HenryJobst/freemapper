@@ -12,6 +12,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Neu
 
+- Ein Tor, das die Öffentlichkeit passieren darf (`barrier=gate` mit `access=yes` oder `permissive`), öffnet den Zaun oder die Mauer in seiner Nähe: Auf der Karte entsteht an jedem Zaun und jeder Mauer aus OpenStreetMap oder ALKIS, der höchstens 2 mm vom Tor entfernt liegt, eine Öffnung von 1,0 mm mittig am Tor (ISSprOM 2019-2 §3.3). Tore mit Bedingungen bleiben zu. ADR 0298, #685.
 - Sprintkarten können den Bewuchs mit einem Modell aus dem Luftbild schätzen (`--photo-vegetation candidates|training`, MCP `photo_vegetation`, Auswahl auf der Gebietsseite und im Fenster; ADR 0297, #674). Wald (405), offenes Land (401) und Weinberg (414) liegen als Kandidaten in `templates/candidates-photo.omap`, mit `training` auch in der Trainingskarte, nie auf der Grundkarte. Standard ist aus. Beim ersten Mal lädt freemapper das Modell des IGN (98 MB, Etalab 2.0). Die Flächen sind geschätzt: Weinberge und Oliven kamen im Test als offenes Land heraus, und ohne Wohngebiet in OpenStreetMap werden Privatgärten mitgefärbt; eine Warnung sagt, wenn im Kartengebiet keines eingetragen ist. Neue Abhängigkeit: `tract`.
 - Der tägliche Lauf für das Download-Badge hält zusätzlich in `update-checks.csv` im Branch `badges` fest, wie oft die Update-Datei bisher abgerufen wurde (ADR 0177). Der Zuwachs pro Tag entspricht ungefähr der Zahl der genutzten Installationen. Das Programm sendet dafür nichts Zusätzliches.
 

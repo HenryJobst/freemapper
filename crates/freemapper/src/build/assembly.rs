@@ -580,6 +580,24 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
         &frame.georef,
         &frame.symbol_set,
     )?;
+    // A gate open to the public opens every fence and wall within reach of it, from OpenStreetMap
+    // or ALKIS alike, so that the map shows the way through (issue #685, ISSprOM 2019-2 §3.3).
+    let gate_features: &[crate::sources::osm::OsmFeature] = stored
+        .osm
+        .as_ref()
+        .map_or(&[], |(features, _)| features.as_slice());
+    let gates = crate::build::gates::open_gate_maps(gate_features, &frame.georef)?;
+    let fence_ids: Vec<u32> = ["515", "518"]
+        .iter()
+        .filter_map(|code| frame.symbol_set.id_for_code(code))
+        .collect();
+    let scale = SymbolScale::new(frame.map_kind, frame.georef.scale_denominator);
+    let open = |objects: Vec<MapObject>| {
+        crate::build::gates::open_fences(objects, &fence_ids, &gates, scale)
+    };
+    let osm_candidates = open(osm_candidates);
+    let osm_map = open(osm_map);
+    let cadastre = open(cadastre);
     let Stored {
         land_use,
         terrain,

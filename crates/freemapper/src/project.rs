@@ -2525,8 +2525,13 @@ fn fetch_osm_into(
     }
     let rules = Rules::embedded().with_sport(project.sport);
     let mtbo = project.sport == Sport::Mtbo;
-    let barrier_nodes: Option<TagFilter<'_>> =
-        mtbo.then_some(&crate::build::mtbo::barrier_needs_survey);
+    // The nodes that change a fence or wall or a way: barriers that need a survey (MTBO) and gates
+    // open to the public, which open the fence on every map (issue #685).
+    let survey_or_gate = |tags: &[(String, String)]| {
+        (mtbo && crate::build::mtbo::barrier_needs_survey(tags))
+            || crate::build::gates::open_gate(tags)
+    };
+    let barrier_nodes: Option<TagFilter<'_>> = Some(&survey_or_gate);
     let residential = project.wants_photo_model();
     let mut parts = Vec::new();
     for (source, extract) in &extracts {
@@ -2556,7 +2561,11 @@ fn fetch_osm_into(
     // A building no rule asks for is no candidate.
     let features: Vec<OsmFeature> = features
         .into_iter()
-        .filter(|f| keeps_osm_element(&rules, &f.tags, project.map_kind, false, residential))
+        // Gates open to the public stay for the openings of the fences (issue #685); they make no object.
+        .filter(|f| {
+            keeps_osm_element(&rules, &f.tags, project.map_kind, false, residential)
+                || crate::build::gates::open_gate(&f.tags)
+        })
         .collect();
     let path = dir.join(OSM_CANDIDATES_RELPATH);
     write_inside(dir, &path, features_to_geojson(&features).as_bytes())?;

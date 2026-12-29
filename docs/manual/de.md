@@ -943,6 +943,11 @@ Fahrradzutrittsverbot kommen ebenfalls zu den Wegekandidaten. Dort stehen die Kn
 relevanten Tags am Weg.
 Laden Sie die Daten mit `fetch` neu, um diese Angaben in einem älteren Projekt zu ergänzen.
 
+Ein Tor, das die Öffentlichkeit passieren darf (`barrier=gate` mit `access=yes` oder `permissive`, nicht gesperrt),
+öffnet den Zaun oder die Mauer, in der es steht. Auf der Karte bekommt jeder Zaun und jede Mauer aus OpenStreetMap
+oder ALKIS, die höchstens 2 mm auf dem Papier von einem solchen Tor liegt, eine Öffnung von 1,0 mm mittig am Tor
+(ISSprOM 2019-2 §3.3). Ein Tor mit Bedingungen bleibt zu.
+
 `--training` lässt diese Prüfwege und isolierte gestrichelte Wege unter der Mindestlänge weg. Der Export
 meldet zu kurze gestrichelte Abschnitte, die in der Karte erhalten bleiben, sowie zu enge Abstände
 im Wegenetz und zwischen Gebäuden. Prüfen Sie Zugang, Fahrgeschwindigkeit, Anschlüsse und
