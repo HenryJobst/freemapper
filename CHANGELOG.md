@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Dokumentation
 
+- Beispiele für Thüringen: die Sprintkarte „Altstadt Erfurt“ (Zitadelle auf dem Petersberg, Gera) und die Waldkarte „Saaletal bei Jena-Wöllnitz“, beide mit dem Gelände aus dem Open-Data-Server des Landes (#694).
 - Unterstützen geht jetzt auch über [Ko-fi](https://ko-fi.com/freemapper), ohne GitHub-Konto.
 - Handbuch und README sagen jetzt, dass `freemapper share` und freemapper-transfer nur für die Weiterbearbeitung mit OpenOrienteering Mapper gedacht sind.
 

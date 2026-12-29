@@ -1,0 +1,46 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-29"
+buffer_m = 50.0
+crs = 25832
+provider = "tlbg"
+title = "Altstadt Erfurt"
+map_language = "en"
+tiles = []
+
+[map_area]
+coordinates = [[[11.01844, 50.97498], [11.03056, 50.97498], [11.03056, 50.98002], [11.01844, 50.98002], [11.01844, 50.97498]]]
+type = "Polygon"
+
+[buildings]
+bbox = [641637.0, 5648931.0, 642605.0, 5649616.0]
+fetched = "2026-12-29"
+latest_update = "2026-04-29"
+count = 1625
+regions = ["thueringen"]
+
+[land_use]
+bbox = [641637.0, 5648931.0, 642605.0, 5649616.0]
+fetched = "2026-12-29"
+latest_update = "2026-10-02"
+count = 351
+regions = ["thueringen"]
+
+[osm]
+extract = "2026-12-28"
+area = [50.97453084, 11.01772663, 50.98046916, 11.03127337]
+count = 1651
+
+[orthophoto]
+fetched = "2026-12-29"
+bbox = [641637.897, 5648932.0, 642604.044, 5649615.756]
+
+[terrain]
+fetched = "2026-12-29"
+bbox = [641637.897, 5648932.0, 642604.044, 5649615.756]
+date = "2019-12"
+
+[surface]
+fetched = "2026-12-29"
+bbox = [641637.897, 5648932.0, 642604.044, 5649615.756]
+date = "2019-12"

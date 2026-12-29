@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "created": "2026-12-29",
+  "map_kind": "sprint",
+  "area_m2": 477117.621536285,
+  "admin": [
+    {
+      "item": {
+        "level": "land",
+        "name": "Thüringen",
+        "kind": "Freistaat",
+        "ags": "16"
+      },
+      "percent": 100.0,
+      "at_edge": false
+    },
+    {
+      "item": {
+        "level": "kreis",
+        "name": "Erfurt",
+        "kind": "Kreisfreie Stadt",
+        "ags": "16051"
+      },
+      "percent": 100.0,
+      "at_edge": false
+    },
+    {
+      "item": {
+        "level": "gemeinde",
+        "name": "Erfurt",
+        "kind": "Stadt",
+        "ags": "16051000"
+      },
+      "percent": 100.0,
+      "at_edge": false
+    }
+  ],
+  "protected": [],
+  "osm_protected": [
+    {
+      "item": {
+        "osm_id": "way/199962058",
+        "object": "boundary=protected_area",
+        "name": null,
+        "operator": null,
+        "protect_class": "7",
+        "protection_title": "Geschützter Landschaftsbestandteil"
+      },
+      "percent": 3.2,
+      "at_edge": false
+    },
+    {
+      "item": {
+        "osm_id": "way/435606473",
+        "object": "boundary=protected_area",
+        "name": "Petersberg",
+        "operator": null,
+        "protect_class": "7",
+        "protection_title": "Geschützter Landschaftsbestandteil"
+      },
+      "percent": 0.0,
+      "at_edge": true
+    }
+  ],
+  "operators": [
+    {
+      "name": "Stadt Erfurt",
+      "roles": [
+        "operator"
+      ],
+      "objects": [
+        "amenity=school",
+        "tourism=attraction"
+      ]
+    },
+    {
+      "name": "Zweckverband für Kindertageseinrichtungen im Evangelischen Kirchenkreis Erfurt",
+      "roles": [
+        "operator"
+      ],
+      "objects": [
+        "amenity=kindergarten"
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "key": "permits-hint-forest-owner",
+      "args": {
+        "office": "unknown"
+      }
+    },
+    {
+      "key": "permits-hint-order-office",
+      "args": {
+        "gemeinde": "Erfurt"
+      }
+    },
+    {
+      "key": "permits-hint-school-operator",
+      "args": {
+        "operator": "Stadt Erfurt"
+      }
+    },
+    {
+      "key": "permits-hint-school-operator",
+      "args": {
+        "operator": "Zweckverband für Kindertageseinrichtungen im Evangelischen Kirchenkreis Erfurt"
+      }
+    },
+    {
+      "key": "permits-hint-owners-unknown",
+      "args": {}
+    }
+  ],
+  "sources": [
+    {
+      "id": "vg250",
+      "state": "read",
+      "fetched": "2026-12-29",
+      "reason": null,
+      "credit": "© BKG (2026) dl-de/by-2-0, Datenquellen: https://sg.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf"
+    },
+    {
+      "id": "bfn",
+      "state": "read",
+      "fetched": "2026-12-29",
+      "reason": null,
+      "credit": "© Bundesamt für Naturschutz (BfN) (2026), Schutzgebiete in Deutschland; Nutzungsbestimmungen für die Bereitstellung von Geodaten des Bundes (GeoNutzV). Nicht für Planungszwecke geeignet."
+    },
+    {
+      "id": "osm",
+      "state": "read",
+      "fetched": "2026-12-28",
+      "reason": null,
+      "credit": "© OpenStreetMap contributors, ODbL"
+    }
+  ]
+}
