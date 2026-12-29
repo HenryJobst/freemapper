@@ -833,6 +833,37 @@ mod tests {
         assert_eq!(offline, raster);
     }
 
+    /// The two surveys keep their files apart in the cache: the name of a tile and of a
+    /// directory carries the year the survey starts.
+    #[test]
+    fn the_cache_names_the_survey_of_each_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().join("cache"));
+        let fetcher = MapFetcher::default();
+        serve_older(&fetcher, Model::Dgm1, tile(683, 5647), 300.0);
+        serve_newer(&fetcher, Model::Dgm1, tile(684, 5647), 400.0, "2022-02");
+        mosaic_of(
+            &fetcher,
+            &cache,
+            FetchMode::Online,
+            Model::Dgm1,
+            &strip(),
+            &mut BTreeMap::new(),
+        )
+        .unwrap();
+        let names: Vec<String> = std::fs::read_dir(Model::Dgm1.cache_folder(&cache))
+            .unwrap()
+            .map(|file| file.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        let named = |start: &str| names.iter().any(|name| name.starts_with(start));
+        assert!(named("dgm1_683_5647_2014_"), "{names:?}");
+        assert!(named("dgm1_684_5647_2020_"), "{names:?}");
+        assert!(named("directory-683_5647_2014"), "{names:?}");
+        assert!(named("directory-684_5647_2020"), "{names:?}");
+        // The directory of the newer survey that the host lacks is not kept.
+        assert!(!named("directory-683_5647_2020"), "{names:?}");
+    }
+
     /// The surface model of a tile comes from the survey of its terrain, and a tile the terrain
     /// lacks is left out without a word: the terrain said it.
     #[test]
