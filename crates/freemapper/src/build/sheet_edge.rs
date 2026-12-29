@@ -223,4 +223,15 @@ mod tests {
         let o = object(&set, "521", curved);
         assert_eq!(cut(&set, o.clone()), vec![o]);
     }
+
+    #[test]
+    fn a_piece_that_is_only_a_line_has_no_extent() {
+        let piece = |width: f64, height: f64| {
+            let corners = vec![(0.0, 0.0), (width, 0.0), (width, height), (0.0, height)];
+            Polygon::new(corners.into(), vec![])
+        };
+        assert!(has_extent(&piece(1.0, 1.0)));
+        assert!(!has_extent(&piece(0.0, 10.0)));
+        assert!(!has_extent(&piece(10.0, 0.0)));
+    }
 }

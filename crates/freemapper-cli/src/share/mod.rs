@@ -45,9 +45,7 @@ pub fn run(dir: &Path, address: Option<Ipv4Addr>, no_browser: bool) -> anyhow::R
             "{}",
             text("cli-share-running", &[("path", v(dir.display()))])
         );
-        if !no_browser && let Err(e) = freemapper_web::open_browser(&share.desktop.url) {
-            eprintln!("{}", text("cli-select-no-browser", &[("error", v(e))]));
-        }
+        show_page(&share.desktop.url, no_browser, freemapper_web::open_browser);
         tokio::signal::ctrl_c().await?;
         for kept in returns::pending(dir) {
             let folder = v(kept.folder.display());
@@ -55,6 +53,13 @@ pub fn run(dir: &Path, address: Option<Ipv4Addr>, no_browser: bool) -> anyhow::R
         }
         anyhow::Ok(())
     })
+}
+
+/// Opens the page at `url` with `open`, unless the person asked for no browser.
+fn show_page(url: &str, no_browser: bool, open: impl FnOnce(&str) -> std::io::Result<()>) {
+    if !no_browser && let Err(e) = open(url) {
+        eprintln!("{}", text("cli-select-no-browser", &[("error", v(e))]));
+    }
 }
 
 #[cfg(test)]

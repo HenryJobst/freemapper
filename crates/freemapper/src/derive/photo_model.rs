@@ -239,10 +239,9 @@ fn resampled(photo: &RgbImage, grid: &GridSpec, east: f64, north: f64) -> [u8; 3
     let mut sum = [0.0_f64; 3];
     for j in 0..n {
         for i in 0..n {
-            let x = (u((f64::from(i) + 0.5) / f64::from(n)) - 0.5)
-                .clamp(0.0, f64::from(photo.width() - 1));
-            let y = (v((f64::from(j) + 0.5) / f64::from(n)) - 0.5)
-                .clamp(0.0, f64::from(photo.height() - 1));
+            // Beyond the last pixel `get_pixel` below reads the last one again.
+            let x = (u((f64::from(i) + 0.5) / f64::from(n)) - 0.5).max(0.0);
+            let y = (v((f64::from(j) + 0.5) / f64::from(n)) - 0.5).max(0.0);
             let (left, top) = (x as u32, y as u32);
             let (fx, fy) = (x - f64::from(left), y - f64::from(top));
             for (dx, dy, weight) in [
@@ -480,5 +479,54 @@ mod tests {
             [2, 3, 2, 1, 0, 3, 2, 1, 0, 1]
         );
         assert_eq!(super::reflect(-64, 1), 0);
+    }
+
+    /// The grey of the pixel of the model `east`, `south` metres from the north-west corner of a
+    /// photo of `side` × `side` pixels.
+    fn grey_at(
+        side: u32,
+        pixel_size: f64,
+        grey: impl Fn(u32, u32) -> u8,
+        (east, south): (f64, f64),
+    ) -> u8 {
+        let photo = RgbImage::from_fn(side, side, |x, y| Rgb([grey(x, y); 3]));
+        let grid = GridSpec {
+            west: 1000.0,
+            north: 2000.0,
+            pixel_size,
+            width: side,
+            height: side,
+        };
+        super::resampled(&photo, &grid, 1000.0 + east, 2000.0 - south)[0]
+    }
+
+    #[test]
+    fn a_pixel_with_its_centre_on_the_edge_of_the_photo_is_no_data() {
+        let photo = RgbImage::from_pixel(1, 1, Rgb([7; 3]));
+        let grid = GridSpec {
+            west: 0.0,
+            north: 0.0,
+            pixel_size: 0.2,
+            width: 1,
+            height: 1,
+        };
+        assert_eq!(super::resampled(&photo, &grid, 0.1, 0.0), [255; 3]);
+        assert_eq!(super::resampled(&photo, &grid, 0.0, 0.0), [7; 3]);
+    }
+
+    #[test]
+    fn a_pixel_of_the_model_reads_the_photo_under_it() {
+        // Same pixel size: the one pixel, nothing of its neighbours.
+        let dot = |x, y| if (x, y) == (1, 1) { 100 } else { 0 };
+        assert_eq!(grey_at(3, 0.2, dot, (0.2, 0.2)), 100);
+        // Coarser: between four pixels, each by its share of the way.
+        let four = |x, y| [[64, 16], [32, 128]][y as usize][x as usize];
+        assert_eq!(grey_at(2, 0.4, four, (0.2, 0.2)), 53);
+        // Four times as fine: all 16 pixels below it, not only the middle ones.
+        let corner = |x, y| if (x, y) == (0, 0) { 160 } else { 0 };
+        assert_eq!(grey_at(4, 0.05, corner, (0.0, 0.0)), 10);
+        // Twice as fine: the mean of the four pixels below it.
+        let steps = |x: u32, y: u32| (x * 4 + y * y * 16) as u8;
+        assert_eq!(grey_at(4, 0.1, steps, (0.0, 0.0)), 10);
     }
 }

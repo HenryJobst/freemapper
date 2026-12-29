@@ -390,4 +390,37 @@ mod tests {
         let area = area_m2(&f, &objects[0]);
         assert!((300.0..420.0).contains(&area), "{area}");
     }
+
+    #[test]
+    fn a_cell_is_under_trees_when_more_than_half_of_it_is() {
+        // Cells of 2 m, 4 m east of where the tree cover of 0.5 m cells begins.
+        let grid = GridSpec {
+            west: 1004.0,
+            north: 2000.0,
+            pixel_size: 2.0,
+            width: 3,
+            height: 4,
+        };
+        // The cell 1, 3 holds the columns 12 to 15 and the rows 12 to 15.
+        let cover = |trees: u32| {
+            let mut cover = Raster::filled(
+                GridSpec {
+                    west: 1000.0,
+                    north: 2000.0,
+                    pixel_size: 0.5,
+                    width: 20,
+                    height: 20,
+                },
+                0.0_f32,
+            );
+            for i in 0..trees {
+                cover.set(12 + i % 4, 12 + i / 4, 1.0);
+            }
+            cover
+        };
+        assert!(under_trees(&cover(9), grid, 1, 3));
+        assert!(!under_trees(&cover(8), grid, 1, 3));
+        // Where the tree cover ends, nothing is known.
+        assert!(!under_trees(&cover(0), grid, 1, 9));
+    }
 }
