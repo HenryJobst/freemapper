@@ -1,8 +1,8 @@
 name: Mutants nightly
 
-# The mutation tests of a pull request show a surviving mutant but do not stop the merge (ADR 0174).
-# This run takes the lines that main changed in the last day, gives each of twelve runners forty
-# minutes after its baseline and opens an issue when a mutant survived.
+# Pull requests run no mutation tests (ADR 0300). This run takes the lines that main changed in the
+# last day, gives each of twelve runners an hour after its baseline and opens an issue when a mutant
+# survived.
 on:
   schedule:
     - cron: "17 2 * * *"
@@ -19,7 +19,7 @@ env:
 jobs:
   mutants:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -27,7 +27,7 @@ jobs:
     env:
       MUTANTS_SHARD: ${{ matrix.shard }}
       MUTANTS_SHARDS: 12
-      MUTANTS_BUDGET_SECONDS: 2400
+      MUTANTS_BUDGET_SECONDS: 3600
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,4 +71,4 @@ jobs:
             --title "Mutationstests: ein Mutant der letzten 24 Stunden überlebt" \
             --body "Der nächtliche Lauf fand mindestens einen Mutanten, den kein Test fängt. Die Liste steht im Schritt „The mutants that survived“ der fehlgeschlagenen Teile: $RUN_URL
 
-          Mit einem Test beheben, nicht mit einer Ausnahme (ADR 0161, 0174)."
+          Mit einem Test beheben, nicht mit einer Ausnahme (ADR 0161, 0300)."
