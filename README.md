@@ -16,6 +16,7 @@
 <!-- claude-cost:end -->
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-freemapper-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/freemapper)
 
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Trainingskarte Viktoriapark, Berlin-Kreuzberg, von freemapper erzeugt" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (Sprint 1:4000), von freemapper aus offenen Daten erzeugt. Das Bild ist die Trainingskarte, die man so drucken und laufen kann; ein Klick zeigt sie in voller Größe, als <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> zum Drucken. Der <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">Prüfausdruck</a> zeigt alle Kandidaten lagetreu; mehr unter <a href="examples/README.md">Beispiele</a>.</sub></p>
 
@@ -532,7 +533,7 @@ Danach öffnet man die `.omap`-Datei im Projektordner mit OpenOrienteering Mappe
 
 ## Projekt unterstützen
 
-freemapper ist frei und bleibt es. Die Entwicklung läuft mit KI-Modellen. Dafür zahle ich laufende Abonnements bei Anthropic und ChatGPT. Das Badge „KI-Aufwand“ oben zeigt nicht diese Kosten, sondern was dieselbe Nutzung bei Abrechnung nach Token kosten würde. Wer das Projekt nutzt und etwas beitragen möchte, kann es über [GitHub Sponsors](https://github.com/sponsors/HenryJobst) tun, einmalig oder monatlich. Das ist freiwillig; der Funktionsumfang hängt nicht davon ab.
+freemapper ist frei und bleibt es. Die Entwicklung läuft mit KI-Modellen. Dafür zahle ich laufende Abonnements bei Anthropic und ChatGPT. Das Badge „KI-Aufwand“ oben zeigt nicht diese Kosten, sondern was dieselbe Nutzung bei Abrechnung nach Token kosten würde. Wer das Projekt nutzt und etwas beitragen möchte, kann es über [GitHub Sponsors](https://github.com/sponsors/HenryJobst) tun, einmalig oder monatlich. Ohne GitHub-Konto geht es über [Ko-fi](https://ko-fi.com/freemapper). Das ist freiwillig; der Funktionsumfang hängt nicht davon ab.
 
 ## Lizenz und Namensnennung
 
