@@ -6,7 +6,7 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-5600%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-285k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-20_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-5700%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-285k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-20_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
 [![MSRV](https://img.shields.io/badge/MSRV-1.91-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-290%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
@@ -61,7 +61,7 @@ in OOM oder OCAD.
   [Gebiet im Browser wählen](#gebiet-im-browser-wählen) und
   [Gebiet in der Desktop-Anwendung wählen](#gebiet-in-der-desktop-anwendung-wählen)), oder über KI-Agenten
   (MCP-Server).
-- Regionen: die 15 nutzbaren Bundesländer und weitere Länder, siehe [Unterstützte Länder](#unterstützte-länder).
+- Regionen: alle 16 Bundesländer und weitere Länder, siehe [Unterstützte Länder](#unterstützte-länder).
   Die Datenquellen je Bundesland stehen unter [Regionen](#regionen).
 - Kartenarten: Schulhofkarten 1:1000, Sprintkarten 1:500 bis 1:8000 (üblich 1:3000, 1:4000, 1:5000; 1:5000 steht nicht
   in der Norm, freemapper-print warnt dort) und Waldkarten 1:5000 bis 1:25 000 (üblich 1:7500, 1:10 000, 1:15 000).
@@ -72,7 +72,7 @@ in OOM oder OCAD.
 
 | Land | Stand | Gebiet |
 |---|---|---|
-| Deutschland\* | nutzbar | 15 von 16 Bundesländern; Thüringen ist eine Vorschau ohne Gelände ([Tabelle](#regionen)) |
+| Deutschland | nutzbar | alle 16 Bundesländer ([Tabelle](#regionen)) |
 | Polen | nutzbar | Sprint- und Waldkarten für ganz Polen mit Daten von GUGiK (Kataster EGiB) und Genehmigungshinweisen. [Handbuch](docs/manual/de.md#polen), [Beispiele](examples/international.md#polen) |
 | Schweden\* | nutzbar | Daten der Lantmäteriet (kostenloses Geotorget-Konto nötig), Wege aus OpenStreetMap, Genehmigungshinweise zu Schutzgebieten und Denkmälern. [Handbuch](docs/manual/de.md#schweden), [Beispiele](examples/international.md#schweden) |
 | Tschechien | nutzbar | Karten für ganz Tschechien mit Daten des ČÚZK und Genehmigungshinweisen. [Handbuch](docs/manual/de.md#tschechien), [Beispiele](examples/international.md#tschechien) |
@@ -92,7 +92,6 @@ in OOM oder OCAD.
 
 \* Einschränkungen:
 
-- Deutschland: Thüringen ohne Geländemodell, weil der Höhenserver des Landes offline ist.
 - Schweden: nötig ist ein kostenloses Geotorget-Konto; das nDSM entsteht aus den Laserpunkten.
 - Österreich: Denkmäler nur als allgemeiner Hinweis, ohne ihre Lage.
 - Großbritannien: kein Luftbild, Gebäude nur aus OpenStreetMap; wo LiDAR fehlt, nur grobes 50-m-Gelände.
@@ -135,14 +134,12 @@ Aktuelle Version ist [v0.40.0](https://github.com/HenryJobst/freemapper/releases
 freemapper ist noch in Entwicklung.
 
 - **Karten:** Schulhof-, Sprint- und Waldkarten. Welche Länder nutzbar oder erst eine Vorschau sind, steht unter
-  [Unterstützte Länder](#unterstützte-länder), die Daten je Bundesland unter [Regionen](#regionen). Thüringen ist eine
-  Vorschau ohne Gelände.
+  [Unterstützte Länder](#unterstützte-länder), die Daten je Bundesland unter [Regionen](#regionen).
 - **Ausgaben:** Karte für OpenOrienteering Mapper, auf Wunsch PDF, Trainingskarte, OCAD-Ausgangsstand und
   [Hinweise zu Genehmigungen](docs/manual/de.md#12-hinweise-zu-genehmigungen) (keine Rechtsauskunft).
 - **Sprachen:** Deutsch, Englisch, Polnisch und 18 weitere, die maschinell entworfen sind; Korrekturen sind
   willkommen ([Handbuch](docs/manual/de.md), Kapitel 15).
-- **Als Nächstes:** weitere Länder. Die deutschen Bundesländer sind fertig, bis auf das Gelände in Thüringen: Der
-  Server des Landes für die Höhendaten ist außer Betrieb.
+- **Als Nächstes:** weitere Länder. Die deutschen Bundesländer sind fertig.
 - **Mitmachen:** Ein Land, das der Autor nicht selbst einbaut, kann als Beitrag dazukommen
   ([Anleitung](docs/adapters/de.md)).
 
@@ -412,7 +409,7 @@ freemapper run vorstadt
 | Baden-Württemberg | LGL | nDOM1, 1 m (aus den Luftbildern eines Sommerflugs) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle als 1-km-Kacheln aus den 2-km-Archiven; Luftbild jenseits der Landesgrenze weiß; das Kataster kennt keine Überdachungen |
 | Bremen | Landesamt GeoInformation Bremen, auch das vollständige ALKIS | DOM1 − DGM1, 1 m (Laserscan 2017, Bremerhaven 2015) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle acht bis zehn Jahre älter als das Luftbild; Luftbild jenseits der Landesgrenze weiß, Vorlagen dort leer; Treppen, Stützmauern und Brücken aus dem ALKIS |
 | Bayern | Bayerische Vermessungsverwaltung; Gebäude aus den LoD2-Kacheln, Nutzung aus den Dateien der Kreise | DOM20 − DGM1, auf 1 m verkleinert (aus den Luftbildern des Bildflugs) | Karte in UTM-Zone 32 (EPSG:25832), auch östlich von 12° O; das Kataster hat keinen Dienst, freemapper lädt Dateien: Gebäude 3 bis 160 MB je 2-km-Kachel, Nutzung 2 bis 13 MB je Kreis, Oberflächenmodell etwa 45 MB je km²; keine Treppen, Mauern und Böschungen aus dem Kataster |
-| Thüringen (Vorschau, ohne Gelände) | TLBG (GDI-Th), CC BY 4.0; Gebäude und Landnutzung aus dem vereinfachten ALKIS (WFS) | noch keines (der Download-Host des Landes zeigt nur eine Wartungsseite) | Luftbild und Kataster laufen; die Karte hat kein Gelände, der Lauf meldet das einmal, eine Waldkarte ist nicht möglich; das Geländemodell folgt, wenn der Host wieder antwortet (ADR 0226, 0227) |
+| Thüringen | TLBG (GDI-Th), CC BY 4.0; Gebäude und Landnutzung aus dem vereinfachten ALKIS (WFS) | DOM1 und DGM1, 1 m (Laserscan 2014 bis 2025) | Karte in UTM-Zone 32 (EPSG:25832); Höhenmodelle als 1-km-Kacheln, je Kachel aus der neuesten Befliegung (2020 bis 2025, sonst 2014 bis 2019); das Oberflächenmodell stammt aus derselben Befliegung wie das Gelände; Luftbild und Vorlagen jenseits der Landesgrenze leer (ADR 0299) |
 
 In jedem Bundesland außer Sachsen und Sachsen-Anhalt sind die ALKIS-Überdachungen Kartenobjekte und die
 Durchfahrten Kandidaten. An einer Grenze zwischen Bundesländern fragt freemapper das Kataster beider Bundesländer ab und liest beide

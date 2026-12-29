@@ -1,23 +1,23 @@
 # Thuringia: the simplified ALKIS from the WFS of the Geoproxy (deegree: GML only, ASCII class names, no
-# `rellage`, `SORTBY` ignored), a WMS orthophoto, and the heights through code. The height data lie on the
-# download host of the state, which has served only a maintenance page since the first survey: until it answers,
-# a map has no terrain and the run says so (ADR 0226, 0227).
+# `rellage`, `SORTBY` ignored), a WMS orthophoto, and the heights (DGM1 and DOM1, one archive per 1 km tile and
+# survey) from the open-data host of the state, which serves them again since 2026-12-29 (ADR 0299; ADR 0226 and
+# 0227 told of the time without them).
 format = 1
 
 [adapter]
 id = "thueringen"
 provider = "tlbg"
-revision = 1
+revision = 2
 min_freemapper = "0.29.0"
 crs = 25832
 object_id_prefix = "DETH"
 names = { en = "Thuringia", de = "Thüringen" }
 agency = "TLBG"
 maintainers = ["github:HenryJobst"]
-last_verified = "2026-11-30"
+last_verified = "2026-12-29"
 
 [net]
-hosts = ["www.geoproxy.geoportal-th.de", "geoportal.geoportal-th.de"]
+hosts = ["www.geoproxy.geoportal-th.de", "opengeodata.thueringen.de"]
 
 [boundary]
 file = "boundary.geojson"
@@ -55,9 +55,12 @@ layer = "th_dop"
 max_px = 5000
 
 [orthophoto.endpoints]
-heights = "https://geoportal.geoportal-th.de/hoehendaten/Uebersichten/README_Hoehendaten_2020-2025.pdf"
+files = "https://opengeodata.thueringen.de/hoehendaten"
 
 [terrain]
+backend = "tlbg"
+
+[surface]
 backend = "tlbg"
 
 [preview]

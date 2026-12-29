@@ -11,7 +11,8 @@ use freemapper_adapter_api::records::{EstimateItem, Part, Store};
 
 use crate::boundaries::{
     BADEN_WUERTTEMBERG, BAYERN, BERLIN, BRANDENBURG, BREMEN, HAMBURG, NORDRHEIN_WESTFALEN,
-    SAARLAND, SAXONY, SCHLESWIG_HOLSTEIN, provider_tiles, states_touching, tile_touches,
+    SAARLAND, SAXONY, SCHLESWIG_HOLSTEIN, THUERINGEN, provider_tiles, states_touching,
+    tile_touches,
 };
 use crate::crs::BoundingBox;
 use crate::sources::lgb::{Product, ProductTiles as _};
@@ -81,8 +82,7 @@ fn agency_items(agency: Agency, area: &EstimateArea, env: &EstimateEnv<'_>) -> V
         Agency::LglBw => lgl_bw_items(bbox, cache),
         Agency::GeoBremen => geobremen_items(bbox, cache),
         Agency::Ldbv => ldbv_items(bbox, &area.map_bbox, cache),
-        // A run stops before it downloads anything (no height data, `tlbg.rs`): nothing to list.
-        Agency::Tlbg => Vec::new(),
+        Agency::Tlbg => tlbg_items(bbox, cache),
     }
 }
 
@@ -236,6 +236,40 @@ fn lgl_bw_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
         ),
         model_item(Model::Dgm1, Part::Terrain),
         model_item(Model::Ndom1, Part::Surface),
+    ]
+}
+
+/// TLBG: the WMS orthophoto and the height model tiles of the area, one archive each (the
+/// GeoTIFF member of the newer survey has 2.6 MB, the XYZ member of the older 4.7 MB; those
+/// already cached are left out).
+fn tlbg_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+    use crate::tlbg::Model;
+    let tiles: Vec<TileId> = zone_32_tiles(bbox)
+        .into_iter()
+        .filter(|t| tile_touches(*t, THUERINGEN))
+        .collect();
+    let model_item = |model: Model, part: Part| {
+        let open = tiles
+            .iter()
+            .filter(|t| !model.is_cached(cache, **t))
+            .count();
+        EstimateItem {
+            what: model.label().to_string(),
+            megabytes: open as f64 * 5.0,
+            cached: open == 0,
+            part,
+            store: Store::Cache,
+        }
+    };
+    vec![
+        per_km2_item(
+            bbox,
+            "orthophoto (TLBG WMS)",
+            ORTHOPHOTO_MB_PER_KM2,
+            Part::Orthophoto,
+        ),
+        model_item(Model::Dgm1, Part::Terrain),
+        model_item(Model::Dom1, Part::Surface),
     ]
 }
 
@@ -915,6 +949,64 @@ mod tests {
                 row("buildings (LDBV LoD2)", 0.0, true, Part::MapData),
                 row("land use (LDBV)", 0.0, true, Part::MapData),
             ]
+        );
+    }
+
+    /// Thuringia: the orthophoto by the area, and 5 MB per 1 km tile of each height model that
+    /// is not in the cache yet.
+    #[test]
+    fn thuringia_counts_the_tiles_that_are_not_cached() {
+        // The edge between the tiles 683 and 684 near Jena, in zone 32.
+        let corner = |easting: f64, northing: f64| {
+            Crs::Utm33
+                .reproject(Crs::Utm32, ProjectedPoint { easting, northing })
+                .unwrap()
+        };
+        let (low, high) = (
+            corner(683_950.0, 5_647_400.0),
+            corner(684_050.0, 5_647_500.0),
+        );
+        let bbox = BoundingBox {
+            min_e: low.easting.min(high.easting),
+            min_n: low.northing.min(high.northing),
+            max_e: low.easting.max(high.easting),
+            max_n: low.northing.max(high.northing),
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().to_path_buf());
+        let heights = |items: &[EstimateItem]| -> Vec<(String, f64, bool)> {
+            items[1..]
+                .iter()
+                .map(|item| (item.what.clone(), item.megabytes, item.cached))
+                .collect()
+        };
+        let items = tlbg_items(&bbox, &cache);
+        assert_eq!(
+            items.iter().map(|item| item.part).collect::<Vec<_>>(),
+            [Part::Orthophoto, Part::Terrain, Part::Surface]
+        );
+        assert_eq!(
+            heights(&items),
+            [
+                ("terrain model (TLBG DGM1)".to_string(), 10.0, false),
+                ("surface model (TLBG DOM1)".to_string(), 10.0, false),
+            ]
+        );
+        // One tile of the terrain model in the cache: the other is still to fetch.
+        let folder = cache.provider_dir("tlbg").join("dgm1");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("dgm1_683_5647_2020_abc.tif"), b"x").unwrap();
+        assert_eq!(
+            heights(&tlbg_items(&bbox, &cache)),
+            [
+                ("terrain model (TLBG DGM1)".to_string(), 5.0, false),
+                ("surface model (TLBG DOM1)".to_string(), 10.0, false),
+            ]
+        );
+        std::fs::write(folder.join("dgm1_684_5647_2014_abc.tif"), b"x").unwrap();
+        assert_eq!(
+            heights(&tlbg_items(&bbox, &cache))[0],
+            ("terrain model (TLBG DGM1)".to_string(), 0.0, true)
         );
     }
 }
