@@ -763,6 +763,9 @@ mod tests {
         assert_eq!(found.date.as_deref(), Some("2021-03"));
         assert!(Model::Dgm1.is_cached(&cache, tile(683, 5647)));
         assert!(!Model::Dom1.is_cached(&cache, tile(683, 5647)));
+        // Another tile of the same folder is not cached because this one is, and a directory is
+        // no tile.
+        assert!(!Model::Dgm1.is_cached(&cache, tile(683, 5648)));
         // A second run asks the archive for its directory only; offline nothing is asked and
         // there is no date.
         let asked = fetcher.calls.get();
