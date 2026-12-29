@@ -22,6 +22,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- `freemapper share` und die Seiten im Browser: Ein Gerät im Netzwerk kann den Server nicht mehr mit halben Anfragen lahmlegen. Für den Kopf einer Anfrage hat es 15 Sekunden, und höchstens 64 Verbindungen sind gleichzeitig offen (freemapper-core 0.58.0).
 - Eine kurze Treppe zwischen einem Weg und einer befestigten Fläche fehlte, und der Weg endete kurz vor der Fläche (#682). Die Fläche zählt jetzt als Anschluss: Die Treppe bleibt jetzt erhalten wie eine zwischen zwei Wegen.
 
 ## [0.40.0] - 2026-12-28
