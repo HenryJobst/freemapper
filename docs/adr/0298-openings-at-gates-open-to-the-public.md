@@ -27,7 +27,9 @@ map already widens openings between fence ends (ADR 0153); that step works on th
   source, that lies within 2 mm on paper of an open gate is cut. The opening is 1.0 mm on paper at the map's scale
   (with the symbol enlargement), centred on the gate where it lies nearest to the line. The opening is measured along
   the line: each piece gives up half of it at its end near the gate. Where two pieces meet at an angle, the straight
-  distance between their new ends is less than 1.0 mm (a test at a Berlin gate: 0.83 mm). Pieces shorter than the
+  distance between their new ends is less than 1.0 mm (a test at a Berlin gate: 0.83 mm). Where the source already
+  leaves a gap at the gate, the opening adds to it: a Berlin wall with a gap of 0.69 mm opens to 1.69 mm. The norm's
+  1.0 mm is the minimum, so this is intended. Pieces shorter than the
   opening stay too, as the later generalization moves what is below the norm's minimum among the candidates. A closed
   ring cut at its start vertex stays one line. Other lines and the lines out of reach stay as they are.
 - The reach of 2 mm lets an ALKIS fence a few metres off the gate node still open.
