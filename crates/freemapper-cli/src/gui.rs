@@ -366,6 +366,13 @@ pub(crate) struct Terrain {
 }
 
 impl Terrain {
+    /// Whether what a run of the area downloads differs from that with `other`.
+    fn changes_download(&self, other: &Self) -> bool {
+        self.open_sources != other.open_sources || self.photo != other.photo
+    }
+}
+
+impl Terrain {
     /// The settings stored in the project of `dir`; the automatic ones without a project.
     fn stored(dir: &Path) -> Self {
         ProjectFile::load(dir).map_or_else(
@@ -2827,9 +2834,7 @@ impl Window {
             .muted()
             .text_sm();
         self.photo_field(ui, &mut terrain.photo);
-        let before = self.model.terrain();
-        let download_changed =
-            terrain.open_sources != before.open_sources || terrain.photo != before.photo;
+        let download_changed = terrain.changes_download(&self.model.terrain());
         *self.model.terrain_mut() = terrain;
         if download_changed {
             // The download of the area depends on it.
@@ -3763,6 +3768,22 @@ pub(crate) mod tests {
             self.0.lock().unwrap().push(url.to_string());
             if self.1 { Ok(()) } else { Err(()) }
         }
+    }
+
+    #[test]
+    fn the_download_depends_on_open_sources_and_on_the_photo_model() {
+        let before = Terrain::default();
+        assert!(!before.changes_download(&before));
+        let open_sources = Terrain {
+            open_sources: true,
+            ..before
+        };
+        assert!(open_sources.changes_download(&before));
+        let photo = Terrain {
+            photo: PhotoVegetation::Training,
+            ..before
+        };
+        assert!(photo.changes_download(&before));
     }
 
     #[test]
@@ -6108,6 +6129,27 @@ pub(crate) mod tests {
     fn click_text(driven: &mut Driven, id: &str) {
         let label = driven.window.text(id);
         driven.click(&label);
+    }
+
+    /// The download of the area depends on it, so the view is drawn anew.
+    #[test]
+    fn switching_the_open_sources_redraws() {
+        let (_root, _dir, _runner, mut driven) = driven_project();
+        driven.window.choose(there());
+        driven.frame();
+        click_text(&mut driven, "cli-gui-terrain-heading");
+        driven.ignore_tiles();
+        let before = driven.window.revision;
+
+        // The section slides open: clicked too early, the box is not yet where it says.
+        for _ in 0..20 {
+            std::thread::sleep(Duration::from_millis(20));
+            driven.frame();
+        }
+        click_text(&mut driven, "page-open-sources");
+
+        assert!(driven.window.model.terrain().open_sources);
+        assert!(driven.window.revision > before);
     }
 
     #[test]

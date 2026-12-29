@@ -115,19 +115,22 @@ impl Share {
 
 /// The tablet's server on the preferred port or the next free one.
 async fn listen(state: &Arc<ShareState>, address: Ipv4Addr) -> Result<LocalServer, WebError> {
-    let mut port = PREFERRED_PORT;
-    loop {
+    let serve = |port| {
         let options = ServeOptions {
             address,
             port,
             ..ServeOptions::new(CSP)
         };
-        match freemapper_web::serve(|prefix, _| tablet_routes(prefix, state), options).await {
-            Err(WebError::Bind { .. }) if port == PREFERRED_PORT + PORTS_TRIED => port = 0,
-            Err(WebError::Bind { .. }) if port != 0 => port += 1,
+        freemapper_web::serve(|prefix, _| tablet_routes(prefix, state), options)
+    };
+    for port in PREFERRED_PORT..=PREFERRED_PORT + PORTS_TRIED {
+        match serve(port).await {
+            Err(WebError::Bind { .. }) => {}
             other => return other,
         }
     }
+    // All of them are taken: whatever the system gives.
+    serve(0).await
 }
 
 fn six_digits() -> anyhow::Result<String> {
@@ -164,7 +167,12 @@ impl ShareState {
         }
     }
 
-    fn record(&self, kept: &Kept, result: Result<Vec<FileOutcome>, Arc<ReturnError>>) {
+    /// Notes the result of `kept` and returns the lines it said on the terminal.
+    fn record(
+        &self,
+        kept: &Kept,
+        result: Result<Vec<FileOutcome>, Arc<ReturnError>>,
+    ) -> Vec<String> {
         let returned = Returned {
             name: kept.name(),
             time: time_of_day(),
@@ -176,15 +184,19 @@ impl ShareState {
             .iter()
             .position(|r| r.name == returned.name);
         // A return that waits is tried every other second; its reason is said once.
-        if known.is_none() || returned.result.is_ok() {
-            for line in returned.lines(&lang()) {
-                println!("{line}");
-            }
+        let said = if known.is_none() || returned.result.is_ok() {
+            returned.lines(&lang())
+        } else {
+            Vec::new()
+        };
+        for line in &said {
+            println!("{line}");
         }
         match known {
             Some(at) => progress.returns[at] = returned,
             None => progress.returns.push(returned),
         }
+        said
     }
 
     /// The state of the return `name` for the tablet.
@@ -507,10 +519,8 @@ fn zip_project(dir: &Path, name: &str) -> anyhow::Result<(File, usize)> {
     let mut sent = 0;
     for path in &paths {
         let full = dir.join(path);
-        let mut file = match File::open(&full).with_context(|| full.display().to_string()) {
-            // Taken away after it was listed.
-            Err(e) if is_missing(&e) => continue,
-            file => file?,
+        let Some(mut file) = open_listed(&full)? else {
+            continue;
         };
         sent += 1;
         // The images are packed already.
@@ -521,13 +531,26 @@ fn zip_project(dir: &Path, name: &str) -> anyhow::Result<(File, usize)> {
         };
         let options = zip::write::SimpleFileOptions::default()
             .compression_method(method)
-            .large_file(file.metadata()?.len() >= u64::from(u32::MAX));
+            .large_file(needs_zip64(file.metadata()?.len()));
         zip.start_file(format!("{name}/{path}"), options)?;
         std::io::copy(&mut file, &mut zip)?;
     }
     let mut file = zip.finish()?;
     file.rewind()?;
     Ok((file, sent))
+}
+
+/// A file of the list, or `None` when it was taken away after it was listed.
+fn open_listed(full: &Path) -> anyhow::Result<Option<File>> {
+    match File::open(full).with_context(|| full.display().to_string()) {
+        Err(e) if is_missing(&e) => Ok(None),
+        file => Ok(Some(file?)),
+    }
+}
+
+/// Whether a file of `length` bytes needs the large fields of ZIP64.
+fn needs_zip64(length: u64) -> bool {
+    length >= u64::from(u32::MAX)
 }
 
 async fn take_return(
@@ -564,7 +587,7 @@ async fn take(
     body: Body,
     keep: impl FnOnce(&Path, File) -> Result<Kept, ReturnError> + Send + 'static,
 ) -> Response {
-    let received = match receive(&state.dir, body).await {
+    let received = match receive(&state.dir, body, MAX_UPLOAD).await {
         Ok(received) => received,
         Err(error) => return return_refusal(&error, lang),
     };
@@ -599,7 +622,7 @@ fn still_waiting(kept: &Kept) -> Response {
 
 /// Writes `body` to a file without a name in the project folder, where there must be room for it
 /// anyway. It is gone when the connection breaks.
-async fn receive(dir: &Path, mut body: Body) -> Result<File, ReturnError> {
+async fn receive(dir: &Path, mut body: Body, limit: u64) -> Result<File, ReturnError> {
     let failed = |e: std::io::Error| ReturnError::Failed(format!("{}: {e}", dir.display()));
     let mut file = tempfile::tempfile_in(dir).map_err(failed)?;
     let mut size = 0;
@@ -609,7 +632,7 @@ async fn receive(dir: &Path, mut body: Body) -> Result<File, ReturnError> {
             continue;
         };
         size += piece.len() as u64;
-        if size > MAX_UPLOAD {
+        if size > limit {
             return Err(ReturnError::TooLarge);
         }
         file.write_all(&piece).map_err(failed)?;
@@ -626,4 +649,176 @@ async fn return_state(
     state
         .answer(&name, &page_lang(&headers))
         .unwrap_or_else(|| StatusCode::NOT_FOUND.into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Read as _;
+
+    use super::*;
+
+    fn file(path: &str, action: Action) -> FileOutcome {
+        FileOutcome {
+            path: path.to_owned(),
+            action,
+            stored_as: path.to_owned(),
+            new_base: None,
+            added: None,
+            gone: None,
+            unreadable: false,
+        }
+    }
+
+    fn state(dir: &Path) -> Arc<ShareState> {
+        Arc::new(ShareState {
+            dir: dir.to_owned(),
+            name: String::new(),
+            id: String::new(),
+            code: String::new(),
+            progress: Mutex::default(),
+            applying: Mutex::default(),
+        })
+    }
+
+    fn kept() -> Kept {
+        Kept {
+            folder: PathBuf::from("returns/now"),
+            header: returns::ReturnHeader {
+                protocol: PROTOCOL,
+                project_id: String::new(),
+                bases: std::collections::BTreeMap::new(),
+            },
+            files: Vec::new(),
+        }
+    }
+
+    #[tokio::test]
+    async fn the_address_that_was_asked_for_is_the_one_listened_on() {
+        let dir = tempfile::tempdir().expect("folder");
+        // The server refuses "any" address, so it is not swapped for this computer alone.
+        assert!(
+            listen(&state(dir.path()), Ipv4Addr::UNSPECIFIED)
+                .await
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn a_return_that_waits_is_said_once_and_its_result_when_it_is_in() {
+        let dir = tempfile::tempdir().expect("folder");
+        let state = state(dir.path());
+        let waits = || Err(Arc::new(ReturnError::TooLarge));
+        assert_eq!(state.record(&kept(), waits()).len(), 1);
+        assert_eq!(state.record(&kept(), waits()).len(), 0);
+        let done = Ok(vec![file("a.gpx", Action::Stored)]);
+        assert_eq!(state.record(&kept(), done).len(), 1);
+    }
+
+    #[test]
+    fn a_line_tells_an_unreadable_map_and_the_counted_objects() {
+        let lang = Lang::english();
+        for action in [Action::Beside, Action::Stored] {
+            let mut outcome = file("a.omap", action);
+            let readable = line(&outcome, &lang);
+            outcome.unreadable = true;
+            assert_ne!(line(&outcome, &lang), readable);
+        }
+        let mut outcome = file("a.omap", Action::Replaced);
+        let plain = line(&outcome, &lang);
+        (outcome.added, outcome.gone) = (Some(7), Some(3));
+        let counted = line(&outcome, &lang);
+        assert!(
+            counted.starts_with(&plain) && counted.len() > plain.len(),
+            "{counted}"
+        );
+        assert!(counted.contains('7') && counted.contains('3'), "{counted}");
+    }
+
+    #[test]
+    fn a_failure_and_a_return_still_waiting_have_their_status() {
+        let failed = failure(&anyhow::anyhow!("broken"));
+        assert_eq!(failed.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(still_waiting(&kept()).status(), StatusCode::ACCEPTED);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_listed_file_that_cannot_be_opened_is_an_error() {
+        let dir = tempfile::tempdir().expect("folder");
+        std::fs::write(dir.path().join("a"), "a").expect("file");
+        assert!(open_listed(&dir.path().join("a/b.omap")).is_err());
+    }
+
+    #[test]
+    fn an_upload_may_be_a_gibibyte_and_what_the_zip_adds() {
+        assert_eq!(MAX_UPLOAD, 1_090_519_040);
+    }
+
+    #[tokio::test]
+    async fn an_upload_up_to_the_limit_is_kept_and_a_longer_one_refused() {
+        let dir = tempfile::tempdir().expect("folder");
+        let mut kept = String::new();
+        receive(dir.path(), Body::from("12345"), 5)
+            .await
+            .expect("kept")
+            .read_to_string(&mut kept)
+            .expect("content");
+        assert_eq!(kept, "12345");
+        let refused = receive(dir.path(), Body::from("123456"), 5).await;
+        assert!(matches!(refused, Err(ReturnError::TooLarge)), "{refused:?}");
+    }
+
+    #[test]
+    fn the_time_of_day_is_hours_and_minutes() {
+        let time = time_of_day();
+        assert!(
+            chrono::NaiveTime::parse_from_str(&time, "%H:%M").is_ok(),
+            "{time}"
+        );
+    }
+
+    #[test]
+    fn only_a_map_that_was_replaced_counts_as_one() {
+        let returned = |result| Returned {
+            name: String::new(),
+            time: String::new(),
+            result,
+        };
+        for (path, action, expected) in [
+            ("park.omap", Action::Replaced, true),
+            ("park.omap", Action::Beside, false),
+            ("track.gpx", Action::Replaced, false),
+        ] {
+            let files = vec![file(path, action)];
+            assert_eq!(returned(Ok(files)).replaced_map(), expected, "{path}");
+        }
+        assert!(!returned(Err(Arc::new(ReturnError::TooLarge))).replaced_map());
+    }
+
+    #[test]
+    fn the_qr_code_has_four_modules_of_quiet_zone_on_each_side() {
+        let url = "http://192.168.178.23:8770/";
+        let code = qrcodegen::QrCode::encode_text(url, qrcodegen::QrCodeEcc::Medium).expect("code");
+        let side = code.size() + 8;
+        let svg = qr_svg(url);
+        assert!(
+            svg.contains(&format!("viewBox=\"0 0 {side} {side}\"")),
+            "{svg}"
+        );
+    }
+
+    #[test]
+    fn a_listed_file_that_is_gone_is_left_out() {
+        let dir = tempfile::tempdir().expect("folder");
+        let path = dir.path().join("a.omap");
+        assert!(open_listed(&path).expect("gone").is_none());
+        std::fs::write(&path, "a").expect("file");
+        assert!(open_listed(&path).expect("there").is_some());
+    }
+
+    #[test]
+    fn zip64_starts_where_the_old_length_field_ends() {
+        assert!(!needs_zip64(u64::from(u32::MAX) - 1));
+        assert!(needs_zip64(u64::from(u32::MAX)));
+    }
 }

@@ -41,11 +41,7 @@ pub fn shared_paths(dir: &Path) -> anyhow::Result<Vec<String>> {
 pub fn shared_files(dir: &Path) -> anyhow::Result<Vec<SharedFile>> {
     let mut files = Vec::new();
     for path in shared_paths(dir)? {
-        match describe(dir, path) {
-            // A map run or OOM took it away after it was listed.
-            Err(e) if is_missing(&e) => {}
-            file => files.push(file?),
-        }
+        files.extend(describe(dir, path)?);
     }
     Ok(files)
 }
@@ -93,11 +89,17 @@ pub fn sha256_of(path: &Path) -> std::io::Result<String> {
     }
 }
 
-fn describe(dir: &Path, path: String) -> anyhow::Result<SharedFile> {
+/// `None` when a map run or OOM took the file away after it was listed.
+fn describe(dir: &Path, path: String) -> anyhow::Result<Option<SharedFile>> {
     let full: PathBuf = dir.join(&path);
     let read = || Ok::<_, std::io::Error>((std::fs::metadata(&full)?.len(), sha256_of(&full)?));
-    let (size, sha256) = read().with_context(|| full.display().to_string())?;
-    Ok(SharedFile { path, size, sha256 })
+    match read().with_context(|| full.display().to_string()) {
+        Err(e) if is_missing(&e) => Ok(None),
+        read => {
+            let (size, sha256) = read?;
+            Ok(Some(SharedFile { path, size, sha256 }))
+        }
+    }
 }
 
 /// The names of the ordinary files in `folder` that may be shared.
@@ -154,6 +156,35 @@ fn hex(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_listed_path_that_cannot_be_read_is_an_error() {
+        let dir = tempfile::tempdir().expect("folder");
+        std::fs::create_dir(dir.path().join("a.omap")).expect("folder");
+        assert!(describe(dir.path(), "a.omap".to_owned()).is_err());
+    }
+
+    #[test]
+    fn numbered_backups_are_backups() {
+        for backup in ["a.omap.bak", "a.omap.bak.1", "a.omap.BAK.12"] {
+            assert!(is_backup(backup), "{backup}");
+        }
+        for other in ["a.omap", "a.bak.omap", "a.omap.1"] {
+            assert!(!is_backup(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn an_id_is_32_lower_case_hex_digits() {
+        assert!(is_id("0123456789abcdef0123456789abcdef"));
+        for other in [
+            "0123456789abcdef0123456789abcde",
+            "0123456789abcdef0123456789abcdeg",
+            "0123456789ABCDEF0123456789ABCDEF",
+        ] {
+            assert!(!is_id(other), "{other}");
+        }
+    }
 
     fn put(dir: &Path, path: &str, content: &str) {
         let path = dir.join(path);
@@ -263,6 +294,33 @@ mod tests {
         let error = |kind| anyhow::Error::new(std::io::Error::from(kind)).context("park.omap");
         assert!(is_missing(&error(std::io::ErrorKind::NotFound)));
         assert!(!is_missing(&error(std::io::ErrorKind::PermissionDenied)));
+    }
+
+    #[test]
+    fn a_listed_file_that_is_gone_is_not_described() {
+        let dir = tempfile::tempdir().expect("folder");
+        let gone = describe(dir.path(), "gone.omap".to_owned()).expect("no error");
+        assert_eq!(gone, None);
+    }
+
+    /// Writing would succeed here, so only the refused read keeps the id.
+    #[cfg(unix)]
+    #[test]
+    fn a_project_id_without_the_right_to_read_it_is_not_replaced() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let dir = tempfile::tempdir().expect("folder");
+        let id = project_id(dir.path()).expect("id");
+        let path = dir.path().join(ID_FILE);
+        let mode = |mode| {
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).expect("mode");
+        };
+        mode(0o000);
+        // Root reads it all the same.
+        if std::fs::read(&path).is_err() {
+            assert!(project_id(dir.path()).is_err());
+        }
+        mode(0o600);
+        assert_eq!(project_id(dir.path()).expect("id"), id);
     }
 
     #[test]

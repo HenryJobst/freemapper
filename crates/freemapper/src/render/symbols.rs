@@ -467,6 +467,21 @@ mod tests {
     }
 
     #[test]
+    fn a_hatching_without_a_width_is_left_out() {
+        let root = parse(
+            r#"<symbol type="4" id="0"><area_symbol inner_color="-1">
+            <pattern type="1" line_spacing="500" line_width="0" color="0"/>
+            <pattern type="1" line_spacing="500" line_width="100" color="0"/>
+            </area_symbol></symbol>"#,
+        );
+        let Some(Symbol::Area { lines, .. }) = symbol(&root.children[0]) else {
+            panic!("an area");
+        };
+        let widths: Vec<f64> = lines.iter().map(|line| line.width).collect();
+        assert_eq!(widths, [100.0]);
+    }
+
+    #[test]
     fn colours_have_priority_and_cmyk() {
         let (r, _) = symbols();
         assert_eq!(r.colours.len(), 32);

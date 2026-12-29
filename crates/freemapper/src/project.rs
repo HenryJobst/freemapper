@@ -1506,6 +1506,12 @@ fn leaves_out_buildings(project: &ProjectFile, region_bbox: &BoundingBox) -> boo
             .is_some_and(|adapter| adapter.buildings_restricted())
 }
 
+/// Whether the buildings of a map come from the OSM extract: its region has no register of them,
+/// their service did not answer (`fell_back`), or the project leaves them out.
+fn takes_osm_buildings(project: &ProjectFile, region_bbox: &BoundingBox, fell_back: bool) -> bool {
+    fell_back || buildings_from_osm(region_bbox) || leaves_out_buildings(project, region_bbox)
+}
+
 /// Whether the project asks for point clouds it may have: it wants the vegetation, and a
 /// project of open sources only gets none where they are restricted.
 pub(crate) fn wants_point_clouds(project: &ProjectFile, region_bbox: &BoundingBox) -> bool {
@@ -2496,9 +2502,7 @@ fn fetch_osm_into(
     // A region without a register of buildings keeps the ones of the extract (ADR 0206), and so
     // does one whose service of buildings did not answer ([`fetch_buildings_or_fall_back`]).
     let region_bbox = project.region_bbox()?;
-    let buildings = osm_buildings
-        || buildings_from_osm(&region_bbox)
-        || leaves_out_buildings(project, &region_bbox);
+    let buildings = takes_osm_buildings(project, &region_bbox, osm_buildings);
     let mut extracts = Vec::new();
     for source in extracts_for(&project.region_bbox()?, progress) {
         let mode = if skip_update && cached_extract_date(cache, &source).is_some() {
@@ -4236,6 +4240,14 @@ mod tests {
             max_e: w,
             max_n: h,
         }
+    }
+
+    #[test]
+    fn only_residential_land_is_residential() {
+        let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
+        assert!(is_osm_residential(&tags("landuse", "residential")));
+        assert!(!is_osm_residential(&tags("landuse", "forest")));
+        assert!(!is_osm_residential(&tags("highway", "residential")));
     }
 
     #[test]
@@ -16930,6 +16942,66 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 region_bbox: sweden,
             };
             assert_eq!(RasterProject::open_sources_only(&in_dir), only);
+        }
+    }
+
+    #[test]
+    fn the_extract_gives_the_buildings_a_register_does_not() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        let germany = project.region_bbox().unwrap();
+        let sweden = lon_lat_box(18.06, 59.32, 18.08, 59.33);
+        assert!(!takes_osm_buildings(&project, &germany, false));
+        assert!(takes_osm_buildings(&project, &germany, true));
+        assert!(!takes_osm_buildings(&project, &sweden, false));
+        project.open_sources_only = true;
+        assert!(takes_osm_buildings(&project, &sweden, false));
+    }
+
+    #[test]
+    fn open_sources_only_leaves_out_restricted_point_clouds() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(dir.path().join("cache"));
+        let flanders = lon_lat_box(3.72, 51.04, 3.73, 51.05);
+        let today = "2026-11-07".parse().unwrap();
+        let mut estimate =
+            crate::layers::estimate_area(&flanders, &flanders, &cache, today, false, true);
+        // The adapter names them only when the person asked for them.
+        let mut clouds = estimate.items[0].clone();
+        clouds.part = Part::PointCloud;
+        estimate.items.push(clouds);
+        crate::layers::leave_out_restricted(&mut estimate, &flanders);
+        let left = estimate.items.iter().any(|i| i.part == Part::PointCloud);
+        assert!(!left, "{:?}", estimate.items);
+    }
+
+    #[test]
+    fn open_sources_only_names_only_the_land_use_of_a_restricted_register() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(dir.path().join("cache"));
+        let sweden = lon_lat_box(18.06, 59.32, 18.08, 59.33);
+        let today = "2026-11-07".parse().unwrap();
+        let mut estimate =
+            crate::layers::estimate_area(&sweden, &sweden, &cache, today, false, true);
+        let name = cadastre_name(&sweden);
+        let both = format!("{name} buildings and land use");
+        let land_use = format!("{name} land use");
+        let has = |estimate: &crate::layers::DownloadEstimate, what: &str| {
+            estimate.items.iter().any(|item| item.what == what)
+        };
+        assert!(has(&estimate, &both), "{:?}", estimate.items);
+        let others: Vec<String> = estimate
+            .items
+            .iter()
+            .filter(|i| i.what != both && !matches!(i.part, Part::Orthophoto))
+            .map(|i| i.what.clone())
+            .collect();
+        crate::layers::leave_out_restricted(&mut estimate, &sweden);
+        assert!(has(&estimate, &land_use), "{:?}", estimate.items);
+        assert!(!has(&estimate, &both));
+        for what in others {
+            assert!(has(&estimate, &what), "{what}");
         }
     }
 

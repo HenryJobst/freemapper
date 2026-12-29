@@ -359,6 +359,7 @@ mod tests {
         let registry = registry();
         let adapter = adapter(&registry);
         assert!(adapter.buildings_restricted());
+        assert!(adapter.orthophoto_restricted());
         assert!(!adapter.point_cloud_restricted());
     }
 
