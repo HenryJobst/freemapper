@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Documentation
 
+- Examples for Thuringia: the sprint map “Old town of Erfurt” (citadel on the Petersberg, the Gera) and the forest map “Saale valley near Jena-Wöllnitz”, both with the terrain from the open data server of the state (#694).
 - You can now also support the project through [Ko-fi](https://ko-fi.com/freemapper), without a GitHub account.
 - The manual and the README now say that `freemapper share` and freemapper-transfer are only for going on in OpenOrienteering Mapper.
 
