@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Dokumentation
 
+- Unterstützen geht jetzt auch über [Ko-fi](https://ko-fi.com/freemapper), ohne GitHub-Konto.
 - Handbuch und README sagen jetzt, dass `freemapper share` und freemapper-transfer nur für die Weiterbearbeitung mit OpenOrienteering Mapper gedacht sind.
 
 ### Neu

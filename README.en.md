@@ -16,6 +16,7 @@
 <!-- claude-cost:end -->
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-freemapper-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/freemapper)
 
 <p align="center"><a href="examples/berlin-viktoriapark/preview.webp"><img src="examples/berlin-viktoriapark/preview-medium.webp" alt="Training map of Viktoriapark, Berlin-Kreuzberg, made by freemapper" width="760"></a><br><sub>Viktoriapark, Berlin-Kreuzberg (sprint 1:4000), made by freemapper from open data. The image is the training map, ready to print and run on; click for the full size, or take the <a href="examples/berlin-viktoriapark/berlin-viktoriapark-training.pdf">PDF</a> to print. The <a href="examples/berlin-viktoriapark/berlin-viktoriapark-candidates.pdf">check print</a> shows every candidate true to position; more under <a href="examples/README.en.md">examples</a>.</sub></p>
 
@@ -513,7 +514,7 @@ Then open the `.omap` file in the project folder with OpenOrienteering Mapper.
 
 ## Support the project
 
-freemapper is free and stays free. It is developed with AI models. I pay for ongoing subscriptions at Anthropic and ChatGPT for that. The "AI effort" badge above does not show those costs; it shows what the same usage would cost if billed per token. If you use the project and want to contribute, you can do so through [GitHub Sponsors](https://github.com/sponsors/HenryJobst), once or monthly. It is voluntary; no feature depends on it.
+freemapper is free and stays free. It is developed with AI models. I pay for ongoing subscriptions at Anthropic and ChatGPT for that. The "AI effort" badge above does not show those costs; it shows what the same usage would cost if billed per token. If you use the project and want to contribute, you can do so through [GitHub Sponsors](https://github.com/sponsors/HenryJobst), once or monthly. Without a GitHub account, you can use [Ko-fi](https://ko-fi.com/freemapper). It is voluntary; no feature depends on it.
 
 ## Licence and attribution
 
