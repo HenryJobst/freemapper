@@ -7596,8 +7596,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         }
     }
 
-    /// The Carl-Zeiss-Gymnasium in Jena: Thuringia has an orthophoto and a cadastre but no
-    /// height model (ADR 0227).
+    /// The Carl-Zeiss-Gymnasium in Jena, in Thuringia.
     fn jena_project(dir: &Path, kind: MapKind) {
         let area = MapArea::from_geojson(
             r#"{"type":"Polygon","coordinates":[[[11.6075,50.9519],[11.6107,50.9519],[11.6107,50.9543],[11.6075,50.9543],[11.6075,50.9519]]]}"#,
@@ -7605,80 +7604,6 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         .unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
         init_project(dir, &area, kind, None, false, date, None).unwrap();
-    }
-
-    const THURINGIA_HEIGHTS: &str = "https://geoportal.geoportal-th.de/hoehendaten/Uebersichten/README_Hoehendaten_2020-2025.pdf";
-    const THURINGIA_WMS: &str = "https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP?";
-
-    /// The services of Thuringia as they answer today: the orthophoto of the size the area needs
-    /// (one piece) and the maintenance page of the download host.
-    fn serve_thuringia(fetcher: &MapFetcher, project: &ProjectFile) {
-        let grid = crate::raster::GridSpec::covering(&project.bbox().unwrap(), 0.2);
-        assert!(grid.width <= 5000 && grid.height <= 5000, "one piece");
-        fetcher.insert_prefix(
-            THURINGIA_WMS,
-            crate::fetch::test_support::solid_jpeg(grid.width, grid.height, [90, 110, 70]),
-        );
-        fetcher.insert(
-            THURINGIA_HEIGHTS,
-            b"<html>Serviceinformation</html>".to_vec(),
-        );
-        // The cadastre answers an area without a building or a use: no feature.
-        fetcher.insert_prefix(
-            "https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs",
-            br#"<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" numberMatched="0" numberReturned="0"/>"#.to_vec(),
-        );
-    }
-
-    /// A sprint map of Thuringia is made without a terrain model: derive writes the orthophoto
-    /// and nothing that needs heights, says so once, and the map names the orthophoto and no
-    /// hillshade (ADR 0227).
-    #[test]
-    fn a_sprint_map_without_terrain_is_made_of_the_orthophoto_and_the_objects() {
-        let dir = tempfile::tempdir().unwrap();
-        let cache_dir = tempfile::tempdir().unwrap();
-        let cache = Cache::new(cache_dir.path().to_path_buf());
-        jena_project(dir.path(), MapKind::Sprint);
-        let fetcher = MapFetcher::default();
-        serve_thuringia(&fetcher, &ProjectFile::load(dir.path()).unwrap());
-        let mut notes = Vec::new();
-        let project =
-            fetch_project_sources(dir.path(), &fetcher, &cache, FetchMode::Online, &mut |n| {
-                notes.push(n.to_string())
-            })
-            .unwrap();
-        assert!(project.orthophoto.is_some());
-        assert!(project.terrain.is_none() && project.tiles.is_empty());
-        let written =
-            derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
-        assert_eq!(written, [dir.path().join("templates/orthophoto.jpg")]);
-        for relpath in [
-            HILLSHADE_RELPATH,
-            SLOPE_RELPATH,
-            RELIEF_RELPATH,
-            NDSM_RELPATH,
-            CONTOURS_RELPATH,
-            LANDFORMS_RELPATH,
-            ROCK_SEEN_RELPATH,
-        ] {
-            assert!(!dir.path().join(relpath).exists(), "{relpath}");
-        }
-        let said = notes
-            .iter()
-            .filter(|n| n.contains("no terrain model yet"))
-            .count();
-        assert_eq!(said, 1, "{notes:?}");
-        let map = export_starter_project(dir.path(), false).unwrap();
-        let text = std::fs::read_to_string(map).unwrap();
-        assert!(text.contains("orthophoto.jpg"));
-        assert!(!text.contains("hillshade.png") && !text.contains("slope.png"));
-        // The sheet names the scale and no contour interval: there are no contours.
-        assert!(text.contains("<text>Maßstab 1:4000</text>"), "{text}");
-        assert!(!text.contains("Äquidistanz"));
-        // The training map and the PDFs read the terrain only where there is one.
-        export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
-        export_pdf(dir.path(), false, PdfSources::Auto).unwrap();
-        export_candidates_pdf(dir.path(), false, PdfSources::Auto).unwrap();
     }
 
     /// What an earlier derive wrote of the heights goes when the region has none, and the stored
@@ -7731,39 +7656,6 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
                 .unwrap()
                 .is_empty()
         );
-    }
-
-    /// A forest map is made of the terrain: it stops at the fetch, before a request, and a
-    /// project whose kind was changed after the fetch stops at the derive.
-    #[test]
-    fn a_forest_map_without_terrain_stops_before_anything_is_fetched() {
-        let dir = tempfile::tempdir().unwrap();
-        let cache_dir = tempfile::tempdir().unwrap();
-        let cache = Cache::new(cache_dir.path().to_path_buf());
-        jena_project(dir.path(), MapKind::Forest);
-        let fetcher = MapFetcher::default();
-        let error = fetch_project(dir.path(), &fetcher, &cache, FetchMode::Online, &mut |_| {})
-            .unwrap_err();
-        assert!(matches!(error, ProjectError::TerrainRequired), "{error}");
-        assert!(fetcher.log.borrow().is_empty());
-
-        // The sprint map is fetched; the kind then becomes forest.
-        let sprint = tempfile::tempdir().unwrap();
-        jena_project(sprint.path(), MapKind::Sprint);
-        serve_thuringia(&fetcher, &ProjectFile::load(sprint.path()).unwrap());
-        fetch_project_sources(
-            sprint.path(),
-            &fetcher,
-            &cache,
-            FetchMode::Online,
-            &mut |_| {},
-        )
-        .unwrap();
-        let mut project = ProjectFile::load(sprint.path()).unwrap();
-        project.map_kind = MapKind::Forest;
-        project.save(sprint.path()).unwrap();
-        let error = derive_project(sprint.path(), &cache, &mut |_| {}).unwrap_err();
-        assert!(matches!(error, ProjectError::TerrainRequired), "{error}");
     }
 
     #[test]

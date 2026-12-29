@@ -564,11 +564,7 @@ fn recorded_hosts(state: State) -> Vec<String> {
             "https://www.lfu.bayern.de/gdi/wfs/natur/schutzgebiete",
         ],
         // The Geoproxy of the state and the height host the backend asks.
-        State::Thueringen => &[
-            tlbg::WMS.url.as_ref(),
-            tlbg::HEIGHTS,
-            wfs::TLBG.url.as_ref(),
-        ],
+        State::Thueringen => &[tlbg::WMS.url.as_ref(), tlbg::FILES, wfs::TLBG.url.as_ref()],
         _ => &[],
     };
     if !written.is_empty() {

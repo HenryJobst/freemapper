@@ -57,7 +57,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
   area and create the map with all options (see [Choosing the area in the browser](#choosing-the-area-in-the-browser)
   and [Choosing the area in the desktop app](#choosing-the-area-in-the-desktop-app)), or through AI agents
   (MCP server).
-- Regions: the 15 usable German states and further countries, see [Supported countries](#supported-countries).
+- Regions: all 16 German states and further countries, see [Supported countries](#supported-countries).
   The data sources per state are under [Regions](#regions).
 - Map kinds: schoolyard maps 1:1000, sprint maps 1:500 to 1:8000 (usual 1:3000, 1:4000, 1:5000; 1:5000 is not in the
   norm, and freemapper-print warns there) and forest maps 1:5000 to 1:25 000 (usual 1:7500, 1:10 000, 1:15 000).
@@ -68,7 +68,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 
 | Country | Status | Area |
 |---|---|---|
-| Germany\* | usable | 15 of 16 states; Thuringia is a preview without terrain ([table](#regions)) |
+| Germany | usable | all 16 states ([table](#regions)) |
 | Poland | usable | Sprint and forest maps for all of Poland with data from GUGiK (cadastre EGiB) and permit notes. [Manual](docs/manual/en.md#poland), [Examples](examples/international.en.md#poland) |
 | Sweden\* | usable | Data from Lantmäteriet (free Geotorget account needed), paths from OpenStreetMap, permit notes on protected areas and monuments. [Manual](docs/manual/en.md#sweden), [Examples](examples/international.en.md#sweden) |
 | Czechia | usable | Maps for all of Czechia with data from the ČÚZK and permit notes. [Manual](docs/manual/en.md#czechia), [Examples](examples/international.en.md#czechia) |
@@ -89,7 +89,6 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 
 \* Limitations:
 
-- Germany: Thuringia has no terrain model because the state's height server is offline.
 - Sweden: a free Geotorget account is needed; the nDSM comes from the laser points.
 - Austria: monuments only as a general hint, without their position.
 - Great Britain: no aerial imagery, buildings only from OpenStreetMap; where LiDAR is missing, only coarse 50 m terrain.
@@ -132,14 +131,12 @@ The current version is [v0.40.0](https://github.com/HenryJobst/freemapper/releas
 freemapper is still under development.
 
 - **Maps:** schoolyard, sprint and forest maps. [Supported countries](#supported-countries) says which are usable
-  and which are a preview, [Regions](#regions) which data each German state has. Thuringia is a preview without
-  terrain.
+  and which are a preview, [Regions](#regions) which data each German state has.
 - **Output:** a map for OpenOrienteering Mapper, on request a PDF, a training map, an OCAD starting point and
   [permit notes](docs/manual/en.md#12-permit-notes) (not legal advice).
 - **Languages:** German, English, Polish and 18 more that are drafted by machine; corrections are welcome
   ([manual](docs/manual/en.md), chapter 15).
-- **Next:** more countries. The German states are done, except for the terrain in Thuringia: the state's server
-  for the height data is out of service.
+- **Next:** more countries. The German states are done.
 - **Contributing:** a country the author does not add can come in as a contribution
   ([guide](docs/adapters/en.md)).
 
@@ -401,7 +398,7 @@ freemapper run vorstadt
 | Baden-Württemberg | LGL | nDOM1, 1 m (from the aerial images of a summer flight) | map in UTM zone 32 (EPSG:25832); height models as 1 km tiles out of the 2 km archives; orthophoto white beyond the state border; the cadastre has no canopies |
 | Bremen | Landesamt GeoInformation Bremen, also the full ALKIS | DOM1 − DGM1, 1 m (laser scan of 2017, Bremerhaven 2015) | map in UTM zone 32 (EPSG:25832); height models eight to ten years older than the orthophoto; orthophoto white and templates empty beyond the state border; stairs, retaining walls and bridges from the ALKIS |
 | Bavaria | Bayerische Vermessungsverwaltung; buildings from the LoD2 tiles, land use from the files of the Kreise | DOM20 − DGM1, reduced to 1 m (from the aerial pictures of the orthophoto flight) | map in UTM zone 32 (EPSG:25832), also east of 12° E; the cadastre has no service, so freemapper downloads files: 3 to 160 MB of buildings per 2 km tile, 2 to 13 MB of land use per Kreis, surface model about 45 MB per km²; no stairs, walls or embankments from the cadastre |
-| Thuringia (preview, no terrain) | TLBG (GDI-Th), CC BY 4.0; buildings and land use from the simplified ALKIS (WFS) | none yet (the download host of the state serves only a maintenance page) | orthophoto and cadastre work; the map has no terrain, a run says so once, and a forest map is not possible; the terrain model follows when the host answers again (ADR 0226, 0227) |
+| Thuringia | TLBG (GDI-Th), CC BY 4.0; buildings and land use from the simplified ALKIS (WFS) | DOM1 and DGM1, 1 m (laser scan 2014 to 2025) | map in UTM zone 32 (EPSG:25832); height models as 1 km tiles, each from the newest survey (2020 to 2025, else 2014 to 2019); the surface model comes from the same survey as the terrain; orthophoto and templates empty beyond the state border (ADR 0299) |
 
 In every state except Saxony and Saxony-Anhalt, the ALKIS canopies are map objects and the building passages
 candidates. At a state border freemapper queries the cadastre of both states and reads both OSM extracts; the

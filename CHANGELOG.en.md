@@ -12,6 +12,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- Thuringia has terrain now: terrain model (DGM1) and surface model (DOM1) at 1 m from the open-data server of the state (`opengeodata.thueringen.de`, ADR 0299, #694). Each tile comes from the survey of 2020 to 2025 where there is one, else from the one of 2014 to 2019; the surface model from the same survey as the terrain. All 16 German states are usable now, forest maps included, and the notes "no terrain model yet" and about the maintenance page of the state are gone.
 - Sprint maps can have the vegetation estimated from the orthophoto by a model (`--photo-vegetation candidates|training`, MCP `photo_vegetation`, a choice on the area page and in the window; ADR 0297, #674). Wood (405), open land (401) and vineyard (414) lie as candidates in `templates/candidates-photo.omap`, with `training` also on the training map, never on the base map. It is off by default. The first time freemapper downloads the IGN model (98 MB, Etalab 2.0). The areas are estimates: in the test vineyards and olives came out as open land, and without residential land in OpenStreetMap private gardens are coloured too; a warning says when the map area has none. New dependency: `tract`.
 - The daily run for the download badge also records in `update-checks.csv` on the branch `badges` how often the update manifest has been fetched so far (ADR 0177). Its growth per day is about the number of installations in use. The program sends nothing extra for it.
 

@@ -179,7 +179,7 @@ pub const TAKES_ENDPOINTS: [(&str, &[&str]); 15] = [
     ("lvermgeo-sh", &["portal", "atom"]),
     ("geosn", &["index", "dgm1", "dom1"]),
     ("ldbv", &["files"]),
-    ("tlbg", &["heights"]),
+    ("tlbg", &["files"]),
 ];
 
 /// The names of the addresses the raster backend `backend` asks; none for a backend not in

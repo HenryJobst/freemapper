@@ -2016,15 +2016,14 @@ fn the_coverage_outlines_come_as_rings_of_longitude_and_latitude() {
         (-19.0..35.0).contains(&lon) && (27.0..72.0).contains(&lat),
         "{lon} {lat}"
     );
-    let thuringia = coverage["limited"]
-        .as_array()
-        .unwrap()
+    let limited = coverage["limited"].as_array().unwrap();
+    // Thuringia has terrain since ADR 0299, so it is not among the limited regions.
+    assert!(limited.iter().all(|region| region["id"] != "thueringen"));
+    let austria = limited
         .iter()
-        .find(|region| region["id"] == "thueringen")
+        .find(|region| region["limit"] == "cadastre" && region["names"]["de"] == "Österreich")
         .unwrap();
-    assert_eq!(thuringia["limit"], "terrain");
-    assert_eq!(thuringia["names"]["de"], "Thüringen");
-    assert!(!thuringia["rings"].as_array().unwrap().is_empty());
+    assert!(!austria["rings"].as_array().unwrap().is_empty());
 }
 
 #[test]

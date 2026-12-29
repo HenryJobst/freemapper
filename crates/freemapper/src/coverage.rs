@@ -242,15 +242,22 @@ mod tests {
                 .map(|region| region.limit)
                 .collect()
         };
-        assert_eq!(limits(ERFURT), [Limit::NoTerrain]);
+        // Thuringia has terrain since ADR 0299: no state of the country lacks anything.
+        assert_eq!(limits(ERFURT), []);
         assert_eq!(limits(GRAZ), [Limit::NoCadastre]);
         assert_eq!(limits(BERLIN), []);
-        let thuringia = coverage()
+        assert!(
+            coverage()
+                .limited
+                .iter()
+                .all(|region| region.id != "thueringen")
+        );
+        let austria = coverage()
             .limited
             .iter()
-            .find(|region| region.id == "thueringen")
+            .find(|region| inside(&region.rings, GRAZ))
             .unwrap();
-        assert_eq!(thuringia.names.in_lang("de"), "Thüringen");
+        assert_eq!(austria.names.in_lang("de"), "Österreich");
     }
 
     #[test]

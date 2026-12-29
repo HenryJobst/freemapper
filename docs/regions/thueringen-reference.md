@@ -1,10 +1,9 @@
 # Thuringia (TLBG / GDI-Th) data sources for freemapper — live-verified reference
 
-> **Status 2026-11-30:** the adapter is built in without height data (ADR 0226, `crates/adapters/de/src/tlbg.rs`,
-> `manifests/thueringen/`). The download host was still down: `README_Hoehendaten_2020-2025.pdf` answered the 970-byte
-> maintenance page. The BKG's DGM1 is no way around it: it needs a licence activation and costs 8,000 EUR (DGM5: authorities
-> only, DGM25: too coarse). Left to do when the host answers: the tile addresses, the zip layout and the TIFF tags of §15, then
-> the reader.
+> **Status 2026-12-29:** the adapter reads the terrain model (DGM1) and the surface model (DOM1) from the open-data host
+> `opengeodata.thueringen.de` (ADR 0299, `crates/adapters/de/src/tlbg.rs`, `manifests/thueringen/`). The text below was
+> verified on 2026-11-08, when the download host `geoportal.geoportal-th.de` served only a maintenance page; §17 holds what
+> changed. Where the two disagree, §17 wins.
 
 Verified live on 2026-11-08, 01:20–03:00 UTC (Sunday night, Europe/Berlin). Provider: **Thüringer Landesamt für
 Bodenmanagement und Geoinformation (TLBG)**, Erfurt; the data infrastructure is run as **GDI-Th** (Geodateninfrastruktur
@@ -625,3 +624,39 @@ stops at the fetch. At every online fetch the adapter asks the download host onc
 data and reports what it answers (maintenance page, the file again, or no answer); the tile reader follows when the
 host serves the tiles. Still not decided: any paid or licensed height source (BKG DGM1: 8,000 EUR, DGM5 for
 authorities only, DGM25 too coarse, checked 2026-11-30).
+
+---
+
+## 17. The open-data host and the tile archives (2026-12-29)
+
+A member of the community pointed to the file list of the Mapant pipeline for Thuringia
+(`grst/mapant-germany`, `processing_pipeline/thueringen/input/laz_tiles.csv`, 17,127 rows with the tile name, the
+address, the size and the bounds), which names a host that is not in §1: **`https://opengeodata.thueringen.de/hoehendaten/`**
+(Apache behind Caddy, HTTP/2, `Accept-Ranges: bytes`, the directories answer 403, the files 200). The old
+`geoportal.geoportal-th.de/hoehendaten/` still shows the maintenance page. No login, registration or CAPTCHA.
+
+| Product | Survey | Address of a tile (one archive per 1 km) | Size |
+|---|---|---|---|
+| DGM1 | 2020-2025 | `DGM/dgm_2020-2025/dgm1_32_<E>_<N>_1_th_2020-2025.zip` | about 7 MB |
+| DGM1 | 2014-2019 | `DGM/dgm_2014-2019/dgm1_<E>_<N>_1_th_2014-2019.zip` | about 4.7 MB |
+| DOM1 | 2020-2025 | `DOM/dom_2020-2025/dom1_32_<E>_<N>_1_th_2020-2025.zip` | about 7.7 MB |
+| DOM1 | 2014-2019 | `DOM/dom_2014-2019/dom1_<E>_<N>_1_th_2014-2019.zip` | about 4.7 MB |
+| LAZ | 2014-2019 | `LAS/las_2014-2019/las_<E>_<N>_1_th_2014-2019.zip` | 1.7 to 119 MB |
+
+`<E>` and `<N>` are the kilometre of the south-west corner in ETRS89 / UTM 32 (three and four digits). A tile that a survey
+does not have answers 404.
+
+- **Archive of 2020-2025:** `.meta`, `.tif` (GeoTIFF Float32, LZW, 1000 × 1000 px of 1 m, NoData −9999, tie point at the
+  north-west corner, EPSG:25832) and `.xyz` (29 MB, `E N height` at the cell centres, `….50`).
+- **Archive of 2014-2019:** `.meta` and `.xyz` (29 MB; the points are the **south-west corner** of each cell,
+  `636000.00 5621999.00`; the first line is the north-west cell). No GeoTIFF.
+- **Metadata:** `Erfassungsdatum: 2021-03` (a month), `Erfassungsmethode: Airborne Laserscanning`, `Lasergebiet`,
+  `Quasigeoid` (GCG2016 or GCG2011), `Genauigkeit Hoehe: 0.15-0.30m`, copyright `(c) GDI-Th, Freistaat Thueringen`.
+- **Coverage:** the 2014-2019 list names 17,127 tiles, the whole state; `Stand_2014-2019.zip` holds a shapefile with the
+  survey year of each tile. `Stand_2020-2025.zip` holds 19 polygons of the newer flights (`Erfass`, e.g. `2024-02`), with no
+  list of tiles; whether a tile is in the newer survey is told by its address (404 or not).
+- **Description:** `Uebersichten/README_Hoehendaten_2020-2025.pdf` (85 KB, Stand 24.04.2026) gives the formats and the
+  class codes of the laser points (2 ground, 8 water, 20 other, 1 unclassified).
+
+freemapper reads a tile from the newer survey where it exists, else from the older, and takes the surface model of a tile
+from the survey of its terrain (ADR 0299).

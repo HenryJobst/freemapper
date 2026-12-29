@@ -11,7 +11,8 @@ use freemapper_adapter_api::records::{EstimateItem, Part, Store};
 
 use crate::boundaries::{
     BADEN_WUERTTEMBERG, BAYERN, BERLIN, BRANDENBURG, BREMEN, HAMBURG, NORDRHEIN_WESTFALEN,
-    SAARLAND, SAXONY, SCHLESWIG_HOLSTEIN, provider_tiles, states_touching, tile_touches,
+    SAARLAND, SAXONY, SCHLESWIG_HOLSTEIN, THUERINGEN, provider_tiles, states_touching,
+    tile_touches,
 };
 use crate::crs::BoundingBox;
 use crate::sources::lgb::{Product, ProductTiles as _};
@@ -81,8 +82,7 @@ fn agency_items(agency: Agency, area: &EstimateArea, env: &EstimateEnv<'_>) -> V
         Agency::LglBw => lgl_bw_items(bbox, cache),
         Agency::GeoBremen => geobremen_items(bbox, cache),
         Agency::Ldbv => ldbv_items(bbox, &area.map_bbox, cache),
-        // A run stops before it downloads anything (no height data, `tlbg.rs`): nothing to list.
-        Agency::Tlbg => Vec::new(),
+        Agency::Tlbg => tlbg_items(bbox, cache),
     }
 }
 
@@ -236,6 +236,40 @@ fn lgl_bw_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
         ),
         model_item(Model::Dgm1, Part::Terrain),
         model_item(Model::Ndom1, Part::Surface),
+    ]
+}
+
+/// TLBG: the WMS orthophoto and the height model tiles of the area, one archive each (the
+/// GeoTIFF member of the newer survey has 2.6 MB, the XYZ member of the older 4.7 MB; those
+/// already cached are left out).
+fn tlbg_items(bbox: &BoundingBox, cache: &CacheDir) -> Vec<EstimateItem> {
+    use crate::tlbg::Model;
+    let tiles: Vec<TileId> = zone_32_tiles(bbox)
+        .into_iter()
+        .filter(|t| tile_touches(*t, THUERINGEN))
+        .collect();
+    let model_item = |model: Model, part: Part| {
+        let open = tiles
+            .iter()
+            .filter(|t| !model.is_cached(cache, **t))
+            .count();
+        EstimateItem {
+            what: model.label().to_string(),
+            megabytes: open as f64 * 5.0,
+            cached: open == 0,
+            part,
+            store: Store::Cache,
+        }
+    };
+    vec![
+        per_km2_item(
+            bbox,
+            "orthophoto (TLBG WMS)",
+            ORTHOPHOTO_MB_PER_KM2,
+            Part::Orthophoto,
+        ),
+        model_item(Model::Dgm1, Part::Terrain),
+        model_item(Model::Dom1, Part::Surface),
     ]
 }
 

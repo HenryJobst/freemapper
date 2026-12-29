@@ -166,7 +166,7 @@ with the files: the tile lists, the coverages and extents of the services, and t
 | `geobremen` | `wms`, `files` | the WMS of the orthophotos (its layers come from its capabilities) and the file server |
 | `lgb` (Brandenburg, Berlin) | `data`, `currency` | the folder of the tile archives (orthophoto, DGM, bDOM) and of the nDOM point clouds, and the folder of the currency lists (CSV) |
 | `lantmateriet` (Sweden, in `[terrain]`) | `stac-hojd`, `stac-vektor`, `stac-bild` | the STAC APIs of the height products, of the vector products and of the orthophotos |
-| `tlbg` (Thuringia) | `heights` | the page where freemapper checks whether the download host serves the heights again |
+| `tlbg` (Thuringia) | `files` | the file server of the height data (one archive per 1 km tile and survey, DGM1 and DOM1) |
 | `lgl-bw` (Baden-Württemberg) | `flights`, `files` | the WFS of the flight tiles of the orthophoto and the file server (archives of DGM1 and nDOM1) |
 | `lvgl` (Saarland) | `share` | the share with the DGM1 and DOM1 archives |
 | `lvermgeo-rp` (Rhineland-Palatinate) | `tile-list`, `data` | the WFS with the tile list of the laser scan and the file server (DGM1, DOM1 and their Metalinks) |
