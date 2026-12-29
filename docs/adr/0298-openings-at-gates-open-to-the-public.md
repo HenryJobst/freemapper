@@ -29,6 +29,14 @@ map already widens openings between fence ends (ADR 0153); that step works on th
   opening stay too, as the later generalization moves what is below the norm's minimum among the candidates. A closed
   ring cut at its start vertex stays one line. Other lines and the lines out of reach stay as they are.
 - The reach of 2 mm lets an ALKIS fence a few metres off the gate node still open.
+- A fence is judged by its whole line, not by the piece a cut leaves: the minimum length of a line counts every piece
+  of one source (`too_small`, the training map and the base map alike). A piece of a fence that is cut at a gate
+  therefore stays where the whole fence stays.
+- A fence stretch below 3 mm is drawn as a wall, 515, as the norm says for 518 (ISSprOM 2019-2): on the base map, on
+  the training map and in the cut at a gate.
+- Each fence cut at a gate keeps its whole line, without the opening, in the candidate layer `gate-fences`
+  (`templates/candidates-gate-fences.omap`). It is not on the base map, not in the check print and not in the training
+  map. A gate that is shut at times (residents, route) is closed by replacing the pieces with that line.
 
 ## Consequences
 

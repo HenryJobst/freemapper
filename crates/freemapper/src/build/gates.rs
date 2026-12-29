@@ -22,6 +22,13 @@ pub(super) const OPENING_MM: SymbolMm = SymbolMm(1.0);
 /// on the fence in OpenStreetMap; the other sources (ALKIS) may lie a few metres off.
 pub(super) const REACH_MM: SymbolMm = SymbolMm(2.0);
 
+/// The tag of the whole fence kept beside a fence cut at a gate (its line without the opening).
+pub(crate) const GATE_FENCE_KEY: &str = "freemapper:gate-fence";
+
+/// The shortest impassable fence on paper (ISSprOM 2019-2, 518: "Minimum length (isolated): 3 mm").
+/// A shorter fence is presented with the impassable wall (515), which the norm names for it.
+pub(super) const FENCE_MIN_MM: SymbolMm = SymbolMm(3.0);
+
 /// Whether a node is a gate that the public may pass: a gate, lift gate or swing gate that is not
 /// locked and whose `access` (or, without one, `foot`) is open. A gate with conditions stays closed
 /// on the map, as the sport maps keep it.
@@ -63,17 +70,24 @@ pub(crate) fn open_gate_maps(
 /// gate, from any source: the opening is centred on the gate. The pieces that stay are kept, even
 /// the short ones: a stub of a few tenths of a millimetre is left to the later generalization,
 /// which moves what is below the norm's minimum among the candidates. Other objects stay as they are.
+///
+/// Returns the objects for the map and, for each fence that was cut, its whole line as it was
+/// before the cut ([`GATE_FENCE_KEY`]): the candidates of the layer of fences without an opening,
+/// so that a gate that is shut at times can be closed on the map by hand.
 pub(crate) fn open_fences(
     objects: Vec<MapObject>,
-    fence_ids: &[u32],
+    barriers: Barriers,
     gates: &[(f64, f64)],
     scale: SymbolScale,
-) -> Vec<MapObject> {
+) -> (Vec<MapObject>, Vec<MapObject>) {
     if gates.is_empty() {
-        return objects;
+        return (objects, Vec::new());
     }
+    let mut whole = Vec::new();
+    let fence_ids = [barriers.fence, barriers.wall];
     let opening = OPENING_MM.map_units(scale);
     let reach = REACH_MM.map_units(scale);
+    let shortest = FENCE_MIN_MM.map_units(scale);
     let mut out = Vec::with_capacity(objects.len());
     for object in objects {
         if !fence_ids.contains(&object.symbol_id) || !matches!(object.kind, MapObjectKind::Path) {
@@ -94,6 +108,11 @@ pub(crate) fn open_fences(
             out.push(object);
             continue;
         }
+        let mut uncut = object.clone();
+        uncut
+            .tags
+            .push((GATE_FENCE_KEY.to_string(), "whole".to_string()));
+        whole.push(uncut);
         let mut pieces = cut_at_gates(&object.coords, &near, opening);
         // A closed ring starts and ends at one vertex: a stretch that runs over that vertex is one
         // piece, not two stubs.
@@ -105,13 +124,62 @@ pub(crate) fn open_fences(
             }
         }
         for piece in pieces {
+            // A fence stretch below 3 mm would not be drawn: the norm shows it as a wall.
+            let symbol_id =
+                if object.symbol_id == barriers.fence && polyline_length(&piece) < shortest {
+                    barriers.wall
+                } else {
+                    object.symbol_id
+                };
             out.push(MapObject {
                 coords: piece,
+                symbol_id,
                 ..object.clone()
             });
         }
     }
-    out
+    (out, whole)
+}
+
+/// Presents every impassable fence (518) on the map that is below the norm's 3 mm as the wall
+/// (515): a fence that short would not be drawn. Pieces the generalization keeps because their
+/// whole fence is long reach here too.
+pub(crate) fn walls_for_short_fences(
+    objects: &mut [MapObject],
+    symbol_set: &crate::omap::SymbolSet,
+    scale: SymbolScale,
+) {
+    let (Some(fence), Some(wall)) = (symbol_set.id_for_code("518"), symbol_set.id_for_code("515"))
+    else {
+        return;
+    };
+    let shortest = FENCE_MIN_MM.map_units(scale);
+    for object in objects
+        .iter_mut()
+        .filter(|o| o.symbol_id == fence && matches!(o.kind, MapObjectKind::Path))
+    {
+        if polyline_length(&object.coords) < shortest {
+            object.symbol_id = wall;
+        }
+    }
+}
+
+/// The symbol ids of the barriers a gate opens: the impassable fence (518) and wall (515).
+#[derive(Clone, Copy)]
+pub(crate) struct Barriers {
+    pub(crate) fence: u32,
+    pub(crate) wall: u32,
+}
+
+/// The length of a polyline in map units.
+fn polyline_length(points: &[MapCoord]) -> f64 {
+    points
+        .windows(2)
+        .map(|w| {
+            let (dx, dy) = (f64::from(w[1].x - w[0].x), f64::from(w[1].y - w[0].y));
+            dx.hypot(dy)
+        })
+        .sum()
 }
 
 /// The distance from a point to the nearest point of a polyline.
@@ -320,6 +388,12 @@ mod tests {
         );
     }
 
+    fn round(v: f64) -> i32 {
+        v.round() as i32
+    }
+
+    const FENCES: Barriers = Barriers { fence: 7, wall: 8 };
+
     fn fence(id: u32, points: &[(i32, i32)]) -> MapObject {
         MapObject {
             symbol_id: id,
@@ -337,7 +411,7 @@ mod tests {
         let alkis = fence(7, &[(0, 0), (40_000, 0)]);
         // The gate lies 1 mm on paper off the line, within reach.
         let gate = (20_000.0, 1_000.0);
-        let cut = open_fences(vec![alkis], &[7], &[gate], scale);
+        let (cut, _) = open_fences(vec![alkis], FENCES, &[gate], scale);
         assert_eq!(cut.len(), 2, "one piece on each side of the gate");
         let first = cut[0].coords.last().unwrap();
         let second = cut[1].coords.first().unwrap();
@@ -349,11 +423,48 @@ mod tests {
     }
 
     #[test]
+    fn a_stretch_below_three_millimetres_is_drawn_as_a_wall() {
+        // Each side of the gate is 1.5 mm of fence on paper (the shorter one is below 3 mm): the
+        // norm draws it with the impassable wall, so it shows on the base map.
+        let scale = SymbolScale::new(crate::project::MapKind::Sprint, 4000);
+        let shortest = FENCE_MIN_MM.map_units(scale);
+        let half = OPENING_MM.map_units(scale) / 2.0 + 0.5 * shortest;
+        let (cut, _) = open_fences(
+            vec![fence(7, &[(0, 0), (round(2.0 * half), 0)])],
+            FENCES,
+            &[(half, 0.0)],
+            scale,
+        );
+        assert_eq!(cut.len(), 2);
+        assert!(
+            cut.iter().all(|o| o.symbol_id == 8),
+            "the stretches are walls"
+        );
+    }
+
+    #[test]
+    fn a_stretch_of_three_millimetres_or_more_stays_a_fence() {
+        let scale = SymbolScale::new(crate::project::MapKind::Sprint, 4000);
+        let shortest = FENCE_MIN_MM.map_units(scale);
+        let half = OPENING_MM.map_units(scale) / 2.0 + 1.5 * shortest;
+        let (cut, _) = open_fences(
+            vec![fence(7, &[(0, 0), (round(2.0 * half), 0)])],
+            FENCES,
+            &[(half, 0.0)],
+            scale,
+        );
+        assert!(
+            cut.iter().all(|o| o.symbol_id == 7),
+            "the stretches stay fences"
+        );
+    }
+
+    #[test]
     fn a_gate_out_of_reach_leaves_the_fence_whole() {
         let scale = SymbolScale::new(crate::project::MapKind::Sprint, 1000);
-        let cut = open_fences(
+        let (cut, _) = open_fences(
             vec![fence(7, &[(0, 0), (40_000, 0)])],
-            &[7],
+            FENCES,
             &[(20_000.0, 50_000.0)],
             scale,
         );
@@ -364,9 +475,9 @@ mod tests {
     fn other_objects_keep_their_order_and_shape() {
         let scale = SymbolScale::new(crate::project::MapKind::Sprint, 1000);
         let track = fence(9, &[(0, 0), (40_000, 0)]);
-        let cut = open_fences(
+        let (cut, _) = open_fences(
             vec![track.clone(), fence(7, &[(0, 0), (40_000, 0)])],
-            &[7],
+            FENCES,
             &[(20_000.0, 0.0)],
             scale,
         );
@@ -396,7 +507,15 @@ mod tests {
             .windows(2)
             .map(|w| f64::from(w[1].x - w[0].x).hypot(f64::from(w[1].y - w[0].y)))
             .sum();
-        let cut = open_fences(vec![ring], &[137], &[(21_837.0, 5_090.0)], scale);
+        let (cut, _) = open_fences(
+            vec![ring],
+            Barriers {
+                fence: 137,
+                wall: 138,
+            },
+            &[(21_837.0, 5_090.0)],
+            scale,
+        );
         assert_eq!(cut.len(), 1, "one open piece, the gap in the closing side");
         let after: f64 = cut[0]
             .coords

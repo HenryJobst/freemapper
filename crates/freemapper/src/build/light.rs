@@ -589,6 +589,11 @@ fn leave_too_small(
             map.push(object);
         }
     }
+    crate::build::gates::walls_for_short_fences(
+        map,
+        symbol_set,
+        SymbolScale::new(kind, georef.scale_denominator),
+    );
     n
 }
 
@@ -741,7 +746,7 @@ mod tests {
         // The candidate layers put it with the terrain.
         let mut candidates = vec![area(&set, "520", (0.0, 0.0), (1.0, 1.0))];
         candidates.extend(taken);
-        let layer = layers(&candidates, &set)
+        let layer = layers(&candidates, &[], &set)
             .into_iter()
             .find(|(layer, _)| *layer == CandidateLayer::Terrain)
             .unwrap();

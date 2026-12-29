@@ -2297,6 +2297,7 @@ mod tests {
                 "candidates-laser-vegetation",
                 "candidates-paths",
                 "candidates-barriers",
+                "candidates-gate-fences",
                 "candidates-features",
                 "candidates-out-of-bounds",
                 "orthophoto",

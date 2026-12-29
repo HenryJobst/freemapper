@@ -228,6 +228,7 @@ fn init_then_export_creates_starter_project() {
         "templates/candidates-vegetation.omap",
         "templates/candidates-paths.omap",
         "templates/candidates-barriers.omap",
+        "templates/candidates-gate-fences.omap",
         "templates/candidates-features.omap",
         "templates/candidates-out-of-bounds.omap",
         "ATTRIBUTION.txt",

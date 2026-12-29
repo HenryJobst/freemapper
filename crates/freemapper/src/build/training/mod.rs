@@ -1078,6 +1078,11 @@ fn drop_too_small(
     let before = objects.len();
     let mut flags = gone.into_iter();
     objects.retain(|_| !flags.next().unwrap_or(false));
+    crate::build::gates::walls_for_short_fences(
+        objects,
+        symbol_set,
+        SymbolScale::new(kind, georef.scale_denominator),
+    );
     before - objects.len()
 }
 
@@ -1122,12 +1127,32 @@ pub(crate) fn too_small(
         matches!(o.kind, MapObjectKind::Path) && o.coords.len() >= 2 && classes.is_line(o.symbol_id)
     };
     let drawn = |o: &MapObject| -> f64 { parts(&o.coords).iter().map(|p| length(&p.points)).sum() };
+    // The pieces of one way (a fence cut at a gate, some of them drawn as walls) count as one
+    // line: a piece is short only when the whole line is, so a stretch of a long fence stays on
+    // the base map.
+    let cut_key = |o: &MapObject| -> Option<String> {
+        o.tags
+            .iter()
+            .find(|(k, _)| k == "freemapper:source_id")
+            .map(|(_, v)| v.clone())
+    };
+    let mut whole: BTreeMap<String, f64> = BTreeMap::new();
+    for o in objects.iter().filter(|o| is_line(o)) {
+        if let Some(key) = cut_key(o) {
+            *whole.entry(key).or_insert(0.0) += drawn(o);
+        }
+    }
+    let length_of = |o: &MapObject| -> f64 {
+        cut_key(o)
+            .and_then(|key| whole.get(&key).copied())
+            .unwrap_or_else(|| drawn(o))
+    };
     let short: Vec<bool> = objects
         .iter()
         .map(|o| {
             considered(o)
                 && is_line(o)
-                && drawn(o) < min_length(o, classes, symbol_set, scale).0 - TOLERANCE_MM
+                && length_of(o) < min_length(o, classes, symbol_set, scale).0 - TOLERANCE_MM
         })
         .collect();
     let touch =
@@ -2475,6 +2500,56 @@ pub(crate) mod tests {
             "{report:?}"
         );
         assert_eq!(report.free_ends[0].touched, ["t"]);
+    }
+
+    #[test]
+    fn a_fence_below_three_millimetres_on_the_map_is_drawn_as_a_wall() {
+        let set = isom();
+        let fence = line(&set, "518", &[(0.0, 0.0), (0.0, 2.0)]);
+        let long = line(&set, "518", &[(5.0, 0.0), (5.0, 30.0)]);
+        let mut objects = vec![fence, long];
+        crate::build::gates::walls_for_short_fences(
+            &mut objects,
+            &set,
+            SymbolScale::new(MapKind::Forest, SCALE),
+        );
+        assert_eq!(objects[0].symbol_id, set.id_for_code("515").unwrap());
+        assert_eq!(objects[1].symbol_id, set.id_for_code("518").unwrap());
+    }
+
+    #[test]
+    fn a_short_piece_of_a_long_fence_cut_at_a_gate_stays() {
+        // A gate cut leaves a 2 mm stretch of a fence that is 30 mm long as a whole: the stretch
+        // is judged with its whole fence and stays. The same 2 mm fence on its own goes.
+        let set = isom();
+        let classes = Classes::of(&set);
+        let georef = georef_at(SCALE);
+        let tagged = |mut o: MapObject| {
+            o.tags = vec![("freemapper:source_id".to_string(), "way/1".to_string())];
+            o
+        };
+        let stretch = tagged(line(&set, "518", &[(0.0, 0.0), (0.0, 2.0)]));
+        let rest = tagged(line(&set, "518", &[(0.0, 3.0), (0.0, 30.0)]));
+        let whole = too_small(
+            &[stretch.clone(), rest],
+            &classes,
+            MapKind::Forest,
+            &georef,
+            &set,
+            &|_| true,
+            &[],
+        );
+        assert_eq!(whole.gone, vec![false, false]);
+        let alone = too_small(
+            &[stretch],
+            &classes,
+            MapKind::Forest,
+            &georef,
+            &set,
+            &|_| true,
+            &[],
+        );
+        assert_eq!(alone.gone, vec![true]);
     }
 
     #[test]

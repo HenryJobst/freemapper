@@ -612,7 +612,7 @@ Among other files, the project folder then holds:
 | File | What it is |
 |---|---|
 | `<name>.omap` | the map for OpenOrienteering Mapper, georeferenced, with buildings, canopies, water and the peripheral information |
-| `templates/` | the templates: orthophoto, hillshade, slope, local relief, nDSM and the eight candidate layers, in Berlin also the K5 (chapter 13) |
+| `templates/` | the templates: orthophoto, hillshade, slope, local relief, nDSM and the nine candidate layers, in Berlin also the K5 (chapter 13) |
 | `templates/paper-frame.omap` | only when you kept paper frames on the area page: the frames as a hidden template ([chapter 6](#paper-frames)) |
 | `ocad/` | with `--ocad`: the OCAD map and its templates |
 | `<name>.pdf` | with `--pdf`: the print-ready map without candidates |
@@ -637,6 +637,7 @@ at one kind at a time:
 | photo | `templates/candidates-photo.omap` | the areas estimated from the orthophoto, only with [this setting](#vegetation-from-the-orthophoto) | |
 | paths | `templates/candidates-paths.omap` | paths, streets, paved areas, stairs, passages, bridges | [![paths](images/layer-paths-thumb.webp)](images/layer-paths.webp) |
 | barriers | `templates/candidates-barriers.omap` | walls, fences | [![barriers](images/layer-barriers-thumb.webp)](images/layer-barriers.webp) |
+| gate-fences | `templates/candidates-gate-fences.omap` | whole fences and walls whose gate is open on the map; to close a gate (residents, route), switch the layer on and replace the pieces | |
 | features | `templates/candidates-features.omap` | towers, monuments, benches and other street furniture, buildings, canopies | [![features](images/layer-features-thumb.webp)](images/layer-features.webp) |
 | out-of-bounds | `templates/candidates-out-of-bounds.omap` | areas that shall not be entered | [![out-of-bounds](images/layer-out-of-bounds-thumb.webp)](images/layer-out-of-bounds.webp) |
 
@@ -904,6 +905,9 @@ tags. Run `fetch` again to add this information to a project fetched with an old
 A gate open to the public (`barrier=gate` with `access=yes` or `permissive`, not locked) opens the fence or wall
 it stands in. On the map, every fence or wall from OpenStreetMap or ALKIS within 2 mm on paper of such a gate gets an
 opening of the norm's 1.0 mm, centred on the gate (ISSprOM 2019-2 §3.3). A gate with conditions stays closed.
+The whole fence or wall without the opening lies in the layer "gate-fences": if the gate is shut at times,
+switch the layer on and replace the pieces on the map with the whole fence. A fence piece below 3 mm is
+shown as a wall (ISSprOM 2019-2, 518).
 
 `--training` omits those survey lines and isolated dashed ways below their minimum lengths. The export
 reports short dashed sections that remain on the map, as well as tight gaps in the network and between

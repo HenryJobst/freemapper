@@ -28,6 +28,8 @@ pub enum CandidateLayer {
     Paths,
     /// Walls and fences.
     Barriers,
+    /// Whole fences and walls behind a gate that is open on the map: for a gate shut at times.
+    GateFences,
     /// Monuments, street furniture, buildings and canopies.
     Features,
     /// Areas that shall not be entered.
@@ -36,13 +38,14 @@ pub enum CandidateLayer {
 
 impl CandidateLayer {
     /// The layers in the order the map file lists them.
-    pub const ALL: [CandidateLayer; 8] = [
+    pub const ALL: [CandidateLayer; 9] = [
         CandidateLayer::Terrain,
         CandidateLayer::Water,
         CandidateLayer::Vegetation,
         CandidateLayer::LaserVegetation,
         CandidateLayer::Paths,
         CandidateLayer::Barriers,
+        CandidateLayer::GateFences,
         CandidateLayer::Features,
         CandidateLayer::OutOfBounds,
     ];
@@ -56,6 +59,7 @@ impl CandidateLayer {
             CandidateLayer::LaserVegetation => "laser-vegetation",
             CandidateLayer::Paths => "paths",
             CandidateLayer::Barriers => "barriers",
+            CandidateLayer::GateFences => "gate-fences",
             CandidateLayer::Features => "features",
             CandidateLayer::OutOfBounds => "out-of-bounds",
         }
@@ -70,6 +74,7 @@ impl CandidateLayer {
             CandidateLayer::LaserVegetation => "templates/candidates-laser-vegetation.omap",
             CandidateLayer::Paths => "templates/candidates-paths.omap",
             CandidateLayer::Barriers => "templates/candidates-barriers.omap",
+            CandidateLayer::GateFences => "templates/candidates-gate-fences.omap",
             CandidateLayer::Features => "templates/candidates-features.omap",
             CandidateLayer::OutOfBounds => "templates/candidates-out-of-bounds.omap",
         }
@@ -90,6 +95,9 @@ impl CandidateLayer {
                 "candidates to check: paths, streets, paved areas, stairs, passages"
             }
             CandidateLayer::Barriers => "candidates to check: walls, fences",
+            CandidateLayer::GateFences => {
+                "candidates to check: whole fences and walls behind a gate that is open on the map"
+            }
             CandidateLayer::Features => {
                 "candidates to check: towers, monuments, street furniture, buildings, canopies"
             }
@@ -170,9 +178,12 @@ fn is_outline(o: &MapObject, outline_id: Option<u32>) -> bool {
 
 /// The candidates by layer, every layer of [`CandidateLayer::ALL`] in its order, an empty one too.
 /// The outline of the map area comes first in every layer, so that each layer shows the area on
-/// its own; every other candidate is in exactly one layer, in the order of `candidates`.
+/// its own; every other candidate is in exactly one layer, in the order of `candidates`. The
+/// whole fences of `gate_fences` (cut at a gate on the map) go to [`CandidateLayer::GateFences`]
+/// after the outline, and to no other layer.
 pub fn split(
     candidates: &[MapObject],
+    gate_fences: &[MapObject],
     symbol_set: &SymbolSet,
 ) -> Vec<(CandidateLayer, Vec<MapObject>)> {
     let classifier = Classifier::new(symbol_set);
@@ -188,6 +199,12 @@ pub fn split(
         if let Some((_, objects)) = layers.iter_mut().find(|(l, _)| *l == layer) {
             objects.push(object.clone());
         }
+    }
+    if let Some((_, objects)) = layers
+        .iter_mut()
+        .find(|(l, _)| *l == CandidateLayer::GateFences)
+    {
+        objects.extend(gate_fences.iter().cloned());
     }
     layers
 }
@@ -279,6 +296,7 @@ mod tests {
                 "templates/candidates-laser-vegetation.omap",
                 "templates/candidates-paths.omap",
                 "templates/candidates-barriers.omap",
+                "templates/candidates-gate-fences.omap",
                 "templates/candidates-features.omap",
                 "templates/candidates-out-of-bounds.omap",
             ]
@@ -402,7 +420,11 @@ mod tests {
         );
         let pond = object(&f, "301", &[("freemapper:source", "osm")]);
         let border = object(&f, "501.1", &[("freemapper:source", "generalization")]);
-        let layers = split(&[pond.clone(), outline.clone(), border.clone()], &f.set);
+        let layers = split(
+            &[pond.clone(), outline.clone(), border.clone()],
+            &[],
+            &f.set,
+        );
         for (layer, objects) in &layers {
             assert_eq!(objects.first(), Some(&outline), "{layer:?}");
             assert_eq!(objects.iter().filter(|o| **o == outline).count(), 1);
@@ -420,7 +442,7 @@ mod tests {
             ..object(&forest, "101", &[("freemapper:source", "osm")])
         };
         let contour = object(&forest, "101", &[("freemapper:source", "lgb-dgm1")]);
-        let layers = split(&[contour.clone(), outline.clone()], &forest.set);
+        let layers = split(&[contour.clone(), outline.clone()], &[], &forest.set);
         assert!(layers.iter().all(|(_, o)| o.first() == Some(&outline)));
         assert_eq!(layers[0].1, [outline, contour]);
     }
@@ -461,7 +483,7 @@ mod tests {
             let id = format!("node/{i}");
             candidates.push(object(&f, code, &[("freemapper:source_id", id.as_str())]));
         }
-        let layers = split(&candidates, &f.set);
+        let layers = split(&candidates, &[], &f.set);
         let names: Vec<CandidateLayer> = layers.iter().map(|(l, _)| *l).collect();
         assert_eq!(names, CandidateLayer::ALL);
         for (layer, objects) in &layers {
@@ -477,15 +499,26 @@ mod tests {
             union.remove(at);
         }
         assert!(union.is_empty());
-        let features = &layers[6].1;
+        let features = &layers[7].1;
         assert_eq!(features.len(), 3, "the outline and two 531");
+    }
+
+    #[test]
+    fn a_whole_fence_behind_a_gate_goes_only_to_its_own_layer() {
+        let f = fixture(MapKind::Schoolyard);
+        let fence = object(&f, "518", &[("freemapper:source_id", "node/1")]);
+        let layers = split(&[], std::slice::from_ref(&fence), &f.set);
+        for (layer, objects) in &layers {
+            let holds = objects.contains(&fence);
+            assert_eq!(holds, *layer == CandidateLayer::GateFences, "{layer:?}");
+        }
     }
 
     #[test]
     fn every_layer_is_there_without_candidates() {
         let f = fixture(MapKind::Schoolyard);
-        let layers = split(&[], &f.set);
-        assert_eq!(layers.len(), 8);
+        let layers = split(&[], &[], &f.set);
+        assert_eq!(layers.len(), 9);
         assert!(layers.iter().all(|(_, objects)| objects.is_empty()));
     }
 }
