@@ -1316,7 +1316,11 @@ freemapper spart das Zeichnen der Grundlage, nicht den Gang ins Gelände. Prüfe
   Gruppe beansprucht einen Kreis von 5 m Halbmesser oder seine Krone, wenn sie größer ist. Liegt die Hälfte
   davon auf Pflaster, wird die Gruppe befestigte Fläche mit verstreuten Bäumen (501.3), wenn sie mindestens
   9 Bäume aufnimmt. Sonst wird sie Wald (405), wenn die Kronen mindestens die Hälfte der Fläche decken, und
-  sonst offenes Gelände mit verstreuten Bäumen (402). Auf der Sprintkarte zeigt sich der weiße Wald auf dem
+  sonst offenes Gelände mit verstreuten Bäumen (402). Stehen in einer Gruppe Bäume auf Pflaster und Bäume
+  daneben, etwa die Bäume eines Platzes und ein Hain auf dem Rasen nebenan, teilt freemapper sie an der Kante
+  des Pflasters und stuft beide Teile einzeln ein. Ein dichter Hain, dessen Kronen sich fast berühren, wird
+  Wald, auch wenn einzelne Bäume um ihn herum die Deckung der ganzen Gruppe unter die Hälfte drücken. Diese
+  Bäume werden daneben 402. Auf der Sprintkarte zeigt sich der weiße Wald auf dem
   Gelb des Parks oder dem Braun der belaufbaren Fläche ohne Umriss. Auf der Schulhofkarte, deren Grund weiß
   ist, bekommt ein Wald, der nicht zur Hälfte auf offenem Gelände (401 bis 404) liegt, eine deutliche
   Vegetationsgrenze (416) als punktierten Umriss. Wo die Fläche an einem Gebäude, Gewässer, Sperrgebiet,

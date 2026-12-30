@@ -26,6 +26,13 @@ pub struct Contours {
     pub currency: Option<String>,
 }
 
+/// Whether the contour at `height`, traced at `interval`, is an index contour: every fifth one,
+/// counted from zero. The height is `k * interval`, which is no exact multiple in binary for
+/// most intervals (0.7 m, 1.1 m), so the level `k` is counted, not the remainder of the height.
+fn is_index(height: f64, interval: f64) -> bool {
+    ((height / interval).round() as i64).rem_euclid(5) == 0
+}
+
 /// 101/102 candidate objects for `contours`, within `buffer_m` of `map_area`. They stop at the
 /// drawn ALKIS `water`: ISSprOM shows no contours in uncrossable water.
 pub fn contour_objects(
@@ -43,7 +50,6 @@ pub fn contour_objects(
         source,
         currency,
     } = contours;
-    let index_every = 5.0 * interval;
     let id = |code: &str| {
         symbol_set
             .id_for_code(code)
@@ -92,7 +98,7 @@ pub fn contour_objects(
                 tags.push(("freemapper:currency".to_string(), currency.clone()));
             }
             Ok(MapObject {
-                symbol_id: if (line.height / index_every).fract() == 0.0 {
+                symbol_id: if is_index(line.height, *interval) {
                     index
                 } else {
                     contour
@@ -111,4 +117,27 @@ pub fn contour_objects(
         })
         .collect::<Result<_, GeorefError>>()?;
     Ok(objects)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The heights are `k * interval`, as `derive` traces them. Every fifth one is an index
+    /// contour at any interval `--contour-interval` takes, also where `k * interval` is no round
+    /// number in binary (0.7 m, 1.1 m).
+    #[test]
+    fn every_fifth_contour_is_an_index_contour_at_any_interval() {
+        for interval in [0.25, 0.3, 0.7, 1.1, 1.25, 2.5, 3.3, 5.0, 10.0, 100.0] {
+            let wrong: Vec<i64> = (-400..=2000)
+                .filter(|k| is_index(*k as f64 * interval, interval) != (k % 5 == 0))
+                .collect();
+            assert!(
+                wrong.is_empty(),
+                "{interval} m: {} of 2401 levels are wrong, the first at k = {}",
+                wrong.len(),
+                wrong[0]
+            );
+        }
+    }
 }
