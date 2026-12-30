@@ -33,6 +33,7 @@ use crate::permits::osm::OsmFinding;
 use crate::permits::regional::{RegionalInput, RegionalSource};
 use crate::permits::{Missing, PermitsError};
 use crate::project::ProjectFile;
+use freemapper_adapter_api::info::Country;
 
 /// The folder of the raw inputs, relative to the project folder.
 pub const PERMITS_DIR: &str = "data/permits";
@@ -550,10 +551,14 @@ pub(crate) fn load_inputs_as(
             }
             Ok(findings)
         })?;
+        let region = registry
+            .adapters()
+            .find(|a| a.info().id.as_str() == stored.adapter)
+            .map(|a| a.info().country);
         regional.push(RegionalInput {
             adapter: stored.adapter.clone(),
             source: RegionalSource {
-                country: source.country().map(|c| c.code().to_string()),
+                country: hint_country(national, region, source.country()),
                 ..RegionalSource::from(info)
             },
             findings,
@@ -568,6 +573,19 @@ pub(crate) fn load_inputs_as(
     };
     something_read(&inputs)?;
     Ok(inputs)
+}
+
+/// The country whose hints the findings of a source feed, by its code: the one the source
+/// names. A source that names none (Poland) gets the country of its region on a map in Germany,
+/// so that the German hints leave it out; on a map of its own country it stays without one.
+fn hint_country(
+    national: bool,
+    region: Option<Country>,
+    source: Option<Country>,
+) -> Option<String> {
+    source
+        .or(region.filter(|c| national && *c != Country::De))
+        .map(|c| c.code().to_string())
 }
 
 /// [`PermitsError::NothingRead`] when no source of `inputs` was read.
@@ -651,14 +669,13 @@ fn nothing_read(national: bool, [admin, protected, osm]: [Option<&str>; 3]) -> P
     }
 }
 
-/// Writes the permit notes of `project` from `inputs` as [`PERMITS_JSON`] into the project
-/// folder `dir`. [`PermitsError::NothingRead`] (and nothing written) when no source was read.
-pub fn write_permit_notes(
-    dir: &Path,
+/// The permit notes of `project` from `inputs` and their JSON text.
+/// [`PermitsError::NothingRead`] when no source was read.
+fn notes_and_json(
     project: &ProjectFile,
     inputs: &Inputs,
     today: NaiveDate,
-) -> Result<PermitNotes, PermitsError> {
+) -> Result<(PermitNotes, String), PermitsError> {
     something_read(inputs)?;
     let notes = assemble(
         &project.area()?,
@@ -667,10 +684,47 @@ pub fn write_permit_notes(
         inputs,
         today,
     );
-    let mut text = serde_json::to_string_pretty(&notes).expect("the notes serialize");
-    text.push('\n');
-    freemapper_fs::write_inside(dir, &dir.join(PERMITS_JSON), text.as_bytes())
+    let mut json = serde_json::to_string_pretty(&notes).expect("the notes serialize");
+    json.push('\n');
+    Ok((notes, json))
+}
+
+/// Writes the permit notes of `project` from `inputs` as [`PERMITS_JSON`] into the project
+/// folder `dir`. [`PermitsError::NothingRead`] (and nothing written) when no source was read.
+pub fn write_permit_notes(
+    dir: &Path,
+    project: &ProjectFile,
+    inputs: &Inputs,
+    today: NaiveDate,
+) -> Result<PermitNotes, PermitsError> {
+    let (notes, json) = notes_and_json(project, inputs, today)?;
+    freemapper_fs::write_inside(dir, &dir.join(PERMITS_JSON), json.as_bytes())
         .map_err(|(path, e)| PermitsError::Io(path, e))?;
+    Ok(notes)
+}
+
+/// Like [`write_permit_notes`], and writes what `text` makes of the notes as [`PERMITS_MD`]
+/// with them: both files are written beside their places first and then take them, so a text
+/// that cannot be written leaves the notes of the run before. The text takes its place first,
+/// because it is the file a person has open (on Windows nothing replaces an open file); if
+/// the notes then cannot take theirs, the new text lies beside the old notes.
+pub fn write_permit_files(
+    dir: &Path,
+    project: &ProjectFile,
+    inputs: &Inputs,
+    today: NaiveDate,
+    text: &dyn Fn(&PermitNotes) -> String,
+) -> Result<PermitNotes, PermitsError> {
+    let (notes, json) = notes_and_json(project, inputs, today)?;
+    let text = text(&notes);
+    freemapper_fs::write_files_inside(
+        dir,
+        &[
+            (&dir.join(PERMITS_MD), text.as_bytes()),
+            (&dir.join(PERMITS_JSON), json.as_bytes()),
+        ],
+    )
+    .map_err(|(path, e)| PermitsError::Io(path, e))?;
     Ok(notes)
 }
 
@@ -761,5 +815,74 @@ mod tests {
             "{result:?}"
         );
         assert!(!dir.path().join(PERMITS_JSON).exists());
+    }
+
+    #[test]
+    fn a_source_without_a_country_gets_that_of_its_region_on_a_german_map() {
+        // Poland names no country: on a map in Poland its findings feed the general hints.
+        assert_eq!(hint_country(false, Some(Country::Pl), None), None);
+        // On a map in Germany at the border they are those of Poland.
+        assert_eq!(
+            hint_country(true, Some(Country::Pl), None).as_deref(),
+            Some("pl")
+        );
+        // A German state stays without one, and a source that names its country keeps it.
+        assert_eq!(hint_country(true, Some(Country::De), None), None);
+        assert_eq!(
+            hint_country(true, Some(Country::Nl), Some(Country::Nl)).as_deref(),
+            Some("nl")
+        );
+        assert_eq!(hint_country(true, None, None), None);
+    }
+
+    /// The notes and their text are written together: when the text cannot take its place (a
+    /// folder of its name here; on Windows a file open in another program), the notes of the
+    /// run before stay beside the text of the run before.
+    #[test]
+    fn the_notes_stay_as_they_were_when_their_text_cannot_be_written() {
+        use crate::project::{MapKind, init_project};
+        let dir = tempfile::tempdir().unwrap();
+        let area = MapArea::from_geojson(
+            r#"{"type":"Polygon","coordinates":[[[12.985,52.383],[12.995,52.383],[12.995,52.388],[12.985,52.388],[12.985,52.383]]]}"#,
+        )
+        .unwrap();
+        let today = NaiveDate::from_ymd_opt(2026, 11, 22).unwrap();
+        let project =
+            init_project(dir.path(), &area, MapKind::Sprint, None, false, today, None).unwrap();
+        let inputs = Inputs {
+            national: true,
+            admin: SourceInput::Read {
+                items: Vec::new(),
+                fetched: today,
+            },
+            protected: SourceInput::NotRead,
+            osm: SourceInput::NotRead,
+            regional: Vec::new(),
+        };
+        let text = |notes: &PermitNotes| format!("notes of {}\n", notes.created);
+        write_permit_files(dir.path(), &project, &inputs, today, &text).unwrap();
+        let json = dir.path().join(PERMITS_JSON);
+        let markdown = dir.path().join(PERMITS_MD);
+        let first = std::fs::read_to_string(&json).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&markdown).unwrap(),
+            "notes of 2026-11-22\n"
+        );
+
+        std::fs::remove_file(&markdown).unwrap();
+        std::fs::create_dir(&markdown).unwrap();
+        let later = NaiveDate::from_ymd_opt(2026, 12, 30).unwrap();
+        let result = write_permit_files(dir.path(), &project, &inputs, later, &text);
+        assert!(
+            matches!(&result, Err(PermitsError::Io(path, _)) if *path == markdown),
+            "{result:?}"
+        );
+        assert_eq!(std::fs::read_to_string(&json).unwrap(), first);
+        let left: Vec<String> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|name| name.contains(".part"))
+            .collect();
+        assert!(left.is_empty(), "{left:?}");
     }
 }

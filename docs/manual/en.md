@@ -1586,7 +1586,13 @@ It starts with the note that it is not legal advice. These sections follow:
   a person or an address.
 - "Sources and data date" says for each source whether and when it was read, with its credit line and licence.
 
-A section whose source was not read says so.
+A section whose source was not read says so. Where several sources fill one section and one of them was not
+read, the section keeps what the others found and names the missing source below its heading: it may lack
+entries then.
+
+A map in Germany that reaches over the border also lists what the neighbouring country found there, in sections
+of their own. The hints of such a map name only German authorities and say nothing about those findings; ask the
+authorities of the neighbouring country about them.
 
 ### Berlin
 
@@ -1614,7 +1620,7 @@ in that Bezirk, and the lower nature conservation authority where a natural monu
 feature does. Only an object that lies in edge Bezirke alone names its edge Bezirk. The owner hint gives the
 shares of the state and the Bund; for the rest it stays with the extract from the land register.
 
-If a service is down, only its section is missing, and the table of sources says "not reachable". Without the
+If a service is down, its section says that the data were not read, and the table of sources says "not reachable". Without the
 Bezirke the general hint for Berlin and Hamburg comes back. Nature reserves, landscape protection areas, FFH and
 bird protection areas and the nature park still come from the BfN, not from the Geoportal.
 

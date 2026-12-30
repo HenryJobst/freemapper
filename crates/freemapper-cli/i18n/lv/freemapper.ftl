@@ -1020,6 +1020,7 @@ permits-none-osm-protected = OpenStreetMap nenosauc kartes apgabalā nevienu aiz
 permits-none-operators = OpenStreetMap nenosauc ne apsaimniekotāju, ne īpašnieku kartes apgabalam.
 permits-none-hints = Norāžu nav.
 permits-section-not-read = Dati no { $source } netika nolasīti, tāpēc šī sadaļa ir tukša, kaut gan ieraksti var pastāvēt.
+permits-section-incomplete = Dati no { $source } netika nolasīti, tāpēc šajā sadaļā var trūkt ierakstu.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN

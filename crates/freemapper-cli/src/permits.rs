@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 
 use freemapper::fetch::{Cache, Fetcher};
 use freemapper::note::{NOTES, Note};
-use freemapper::permits::PermitsError;
 use freemapper::permits::fetch::fetch_inputs;
 use freemapper::permits::notes::{
     AdminEntry, AdminLevel, Hint, OperatorEntry, OperatorRole, OsmEntry, PermitNotes,
@@ -22,7 +21,7 @@ use freemapper::permits::regional::{
     PermitSection, ProtectedObjectEntry, ProtectedObjectKind, RegionalNotes, RegionalStatus,
     RegisterMonuments, StateForestEntry, WaterProtectionEntry, Words,
 };
-use freemapper::permits::store::{PERMITS_JSON, PERMITS_MD, write_permit_notes};
+use freemapper::permits::store::{PERMITS_JSON, PERMITS_MD, write_permit_files};
 use freemapper::project::ProjectFile;
 
 use crate::lock::{self, Who};
@@ -73,10 +72,14 @@ pub fn write_permits(
 ) -> anyhow::Result<PermitsWritten> {
     let project = ProjectFile::load(dir)?;
     let inputs = fetch_inputs(&project, dir, fetcher, cache, offline, progress)?;
-    let notes = write_permit_notes(dir, &project, &inputs, freemapper::clock::today())?;
+    let notes = write_permit_files(
+        dir,
+        &project,
+        &inputs,
+        freemapper::clock::today(),
+        &|notes| render_markdown(notes, lang),
+    )?;
     let markdown = dir.join(PERMITS_MD);
-    freemapper_fs::write_inside(dir, &markdown, render_markdown(&notes, lang).as_bytes())
-        .map_err(|(path, e)| PermitsError::Io(path, e))?;
     let warnings = if offline {
         left_out(&notes, lang)
     } else {
@@ -974,9 +977,36 @@ fn regional_blocks(lang: &Lang, part: &RegionalNotes) -> Vec<String> {
             labels.join(" / ")
         }
     };
-    let heading = |section: PermitSection, id: &str| {
+    // The sources of a section that were not read, by name.
+    let unread = |section: PermitSection| {
+        let names: Vec<String> = part
+            .sources
+            .iter()
+            .filter(|s| s.source.sections.contains(&section) && s.status.state != "read")
+            .map(|s| md(&regional_name(lang, s)))
+            .collect();
+        names.join(", ")
+    };
+    let title = |section: PermitSection, id: &str| {
         let source = section_label(section);
         format!("## {}", t(lang, id, &[("source", arg(&source))]))
+    };
+    // A section some of whose sources were read names the others below its heading: it may
+    // lack their entries (ADR 0120, addendum).
+    let heading = |section: PermitSection, id: &str| {
+        let missing = unread(section);
+        if missing.is_empty() {
+            return title(section, id);
+        }
+        format!(
+            "{}\n\n{}",
+            title(section, id),
+            t(
+                lang,
+                "permits-section-incomplete",
+                &[("source", arg(&missing))]
+            )
+        )
     };
     // Sources asked at points cannot say that a section is empty (ADR 0139); one source with
     // areas for it can (ADR 0142).
@@ -1268,6 +1298,85 @@ fn regional_blocks(lang: &Lang, part: &RegionalNotes) -> Vec<String> {
                 forest,
                 |s| state_forest_line(lang, s),
                 None,
+            ));
+        }
+    }
+    // A section none of whose sources was read: its heading, and the sentence in place of its
+    // entries.
+    for (section, id, present) in [
+        (
+            PermitSection::AdminUnits,
+            "permits-section-admin-units",
+            part.admin_units.is_some(),
+        ),
+        (
+            PermitSection::Districts,
+            "permits-section-districts",
+            part.districts.is_some(),
+        ),
+        (
+            PermitSection::GreenSpaces,
+            "permits-section-green-spaces",
+            part.green_spaces.is_some(),
+        ),
+        (
+            PermitSection::Owners,
+            "permits-section-owners",
+            part.owners.is_some(),
+        ),
+        (
+            PermitSection::Monuments,
+            "permits-section-monuments",
+            part.monuments.is_some(),
+        ),
+        (
+            PermitSection::MonumentRegister,
+            REGISTER_MONUMENT_IDS.heading,
+            part.register_monuments.is_some(),
+        ),
+        (
+            PermitSection::ArchaeologyRegister,
+            REGISTER_ARCHAEOLOGY_IDS.heading,
+            part.register_archaeology.is_some(),
+        ),
+        (
+            PermitSection::HistoryRegister,
+            "permits-section-register-history",
+            part.register_history.is_some(),
+        ),
+        (
+            PermitSection::ProtectedObjects,
+            "permits-section-protected-objects",
+            part.protected_objects.is_some(),
+        ),
+        (
+            PermitSection::ForestUnits,
+            "permits-section-forest-units",
+            part.forest_units.is_some(),
+        ),
+        (
+            PermitSection::WaterProtection,
+            "permits-section-water-protection",
+            part.water_protection.is_some(),
+        ),
+        (
+            PermitSection::ForestFunctions,
+            "permits-section-forest-functions",
+            part.forest_functions.is_some(),
+        ),
+        (
+            PermitSection::StateForest,
+            "permits-section-state-forest",
+            part.state_forest.is_some(),
+        ),
+    ] {
+        let missing = unread(section);
+        if !present && !missing.is_empty() {
+            blocks.push(title(section, id));
+            blocks.push(t(
+                lang,
+                "permits-section-not-read",
+                &[("source", arg(&missing))],
             ));
         }
     }
@@ -1574,6 +1683,7 @@ mod tests {
                 name: name.into(),
                 kind: kind.into(),
                 ags: String::new(),
+                ars: String::new(),
             },
             percent,
         )
@@ -2002,6 +2112,69 @@ mod tests {
             assert!(!bare.contains("$gmina"), "{code}: {bare}");
             assert_ne!(bare, text(&[("gmina", "Słubice")]), "{code}");
         }
+    }
+
+    /// A section one of whose sources was not read keeps its entries and names that source; a
+    /// section none of whose sources was read says so in its place (ADR 0120, addendum).
+    #[test]
+    fn a_section_names_the_source_that_was_not_read() {
+        let down = |mut status: RegionalStatus, section: PermitSection| {
+            status.source.sections = vec![section];
+            status.status.state = "unreachable".into();
+            status.status.fetched = None;
+            status.status.reason = Some("timed out".into());
+            status
+        };
+        let mut notes = viktoriapark();
+        let part = &mut notes.regional[0];
+        for source in &mut part.sources {
+            source.source.sections = match source.source.key.as_str() {
+                "schutzgebiete" => vec![PermitSection::ProtectedObjects],
+                "denkmale" => vec![PermitSection::Monuments],
+                _ => Vec::new(),
+            };
+        }
+        let whole = render_markdown(&notes, &de());
+        assert!(!whole.contains("unvollständig"), "{whole}");
+
+        let part = &mut notes.regional[0];
+        part.sources.push(down(
+            regional_status("wald", "Wald des Landes", None),
+            PermitSection::ProtectedObjects,
+        ));
+        let monuments = part
+            .sources
+            .iter()
+            .position(|s| s.source.key == "denkmale")
+            .unwrap();
+        part.sources[monuments] = down(part.sources[monuments].clone(), PermitSection::Monuments);
+        part.monuments = None;
+        let text = render_markdown(&notes, &de());
+        // The trees of the source that was read stay, and the section names the other one.
+        assert!(text.contains("Ahornblättrige Platane"), "{text}");
+        assert!(
+            text.contains(
+                "Die Daten von Geoportal Berlin: Wald des Landes wurden nicht gelesen. Der \
+                 Abschnitt kann deshalb unvollständig sein."
+            ),
+            "{text}"
+        );
+        // The monuments have a heading and the sentence in place of their entries.
+        assert!(text.contains("## Denkmale (Geoportal Berlin)"), "{text}");
+        assert!(
+            text.contains(
+                "Die Daten von Geoportal Berlin: Denkmale (Denkmalkarte) wurden nicht gelesen."
+            ),
+            "{text}"
+        );
+        let english = render_markdown(&notes, &Lang::english());
+        assert!(
+            english.contains(
+                "The data of Geoportal Berlin: Wald des Landes were not read, so this section may \
+                 lack entries."
+            ),
+            "{english}"
+        );
     }
 
     #[test]

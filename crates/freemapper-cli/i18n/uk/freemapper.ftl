@@ -1029,6 +1029,7 @@ permits-none-osm-protected = OpenStreetMap не називає на терито
 permits-none-operators = OpenStreetMap не називає для території карти ні оператора, ні власника.
 permits-none-hints = Підказок немає.
 permits-section-not-read = Дані { $source } не прочитано, тому цей розділ порожній, хоч записи й можуть існувати.
+permits-section-incomplete = Дані { $source } не прочитано, тому в цьому розділі може бракувати записів.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN

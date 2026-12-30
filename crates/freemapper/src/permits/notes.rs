@@ -25,7 +25,7 @@ use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
     AUSTRIAN, BELGIAN, BRITISH, CZECH, DANISH, DUTCH, DistrictOffices, FINNISH, FRENCH,
-    ForestFunctionKind, HintFacts, Municipality, NORTHERN_IRISH, NORWEGIAN, RegionalInput,
+    ForestFunctionKind, GERMAN, HintFacts, Municipality, NORTHERN_IRISH, NORWEGIAN, RegionalInput,
     RegionalNotes, SWEDISH, SWISS, assemble_regional,
 };
 use crate::project::MapKind;
@@ -310,6 +310,10 @@ pub struct AdminEntry {
     /// `bez`, for example "Kreisfreie Stadt" or "Amt".
     pub kind: String,
     pub ags: String,
+    /// `ars`, the Regionalschlüssel: that of a Verwaltungsgemeinschaft is the start of that of
+    /// its Gemeinden. Empty where the source gives none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub ars: String,
 }
 
 /// A protected area of the BfN.
@@ -448,6 +452,13 @@ pub fn assemble(
             part.forest_units = None;
         }
     }
+    // The hints of a map in Germany name German authorities. Where it reaches over the border,
+    // what the neighbouring country found stays in its sections and brings no hint: those
+    // authorities are not in charge of it.
+    let facts: Vec<HintFacts> = facts
+        .into_iter()
+        .filter(|f| !inputs.national || f.country.as_deref().is_none_or(|c| c == GERMAN))
+        .collect();
     let hints = hints(
         inputs.national,
         forest,
@@ -648,6 +659,7 @@ fn admin_shares(plane: &Plane, units: &[AdminUnit]) -> Vec<Share<AdminEntry>> {
                     name: u.name.clone(),
                     kind: u.kind.clone(),
                     ags: u.ags.clone(),
+                    ars: u.ars.clone(),
                 },
             ))
         })
@@ -673,6 +685,25 @@ fn without_own_vwg(units: Vec<Share<AdminEntry>>) -> Vec<Share<AdminEntry>> {
         .into_iter()
         .filter(|s| s.item.level != AdminLevel::Verwaltungsgemeinschaft || !is_free(&s.item))
         .collect()
+}
+
+/// The Verwaltungsgemeinschaft among `admin` that `gemeinde` belongs to: the one whose
+/// Regionalschlüssel is the start of that of the Gemeinde. A map over an amtsfreie Stadt and the
+/// Gemeinde of an Amt holds that Amt too, and it is not the office of the Stadt. Where a key is
+/// missing, the only Verwaltungsgemeinschaft of a map with one Gemeinde is taken.
+fn amt_of<'a>(gemeinde: &AdminEntry, admin: &'a [Share<AdminEntry>]) -> Option<&'a AdminEntry> {
+    let of_level = |level: AdminLevel| {
+        admin
+            .iter()
+            .map(|s| &s.item)
+            .filter(move |u| u.level == level)
+    };
+    let mut offices = of_level(AdminLevel::Verwaltungsgemeinschaft).filter(|v| !is_free(v));
+    if gemeinde.ars.is_empty() {
+        let alone = of_level(AdminLevel::Gemeinde).count() == 1;
+        return offices.next().filter(|_| alone);
+    }
+    offices.find(|v| !v.ars.is_empty() && gemeinde.ars.starts_with(v.ars.as_str()))
 }
 
 /// A `vg250_vwg` entry that is a Gemeinde of its own ("Amtsfreie Gemeinde", "Verbandsfreie
@@ -1036,9 +1067,8 @@ fn hints(
     {
         // `without_own_vwg` has left out the amtsfreie Gemeinden; an Amt may carry the name
         // of the Gemeinde.
-        let amt = largest(AdminLevel::Verwaltungsgemeinschaft)
-            .filter(|v| !is_free(v))
-            .map(|v| format!("{} {}", v.kind, v.name).trim().to_string());
+        let amt =
+            amt_of(gemeinde, admin).map(|v| format!("{} {}", v.kind, v.name).trim().to_string());
         let mut args = vec![("gemeinde", gemeinde.name.as_str())];
         if let Some(amt) = &amt {
             args.push(("amt", amt.as_str()));
@@ -1823,6 +1853,7 @@ mod tests {
             name: name.into(),
             kind: kind.into(),
             ags: ags.into(),
+            ars: String::new(),
             geometry: g,
         }
     }
@@ -2373,6 +2404,75 @@ mod tests {
         );
     }
 
+    /// A map over an amtsfreie Stadt and a Gemeinde of an Amt (live 2026-12-30: Strausberg and
+    /// Rehfelde, the keys as VG250 gives them): the Amt is named only for its own Gemeinde. The
+    /// Regionalschlüssel of an Amt is the start of that of its Gemeinden.
+    #[test]
+    fn the_amt_of_another_gemeinde_is_not_the_order_office() {
+        let found = |strausberg: MultiPolygon<f64>, rehfelde: MultiPolygon<f64>| {
+            let keyed = |level, name: &str, kind: &str, ags: &str, ars: &str, g| AdminUnit {
+                ars: ars.into(),
+                ..unit(level, name, kind, ags, g)
+            };
+            notes(
+                MapKind::Sprint,
+                &inputs(
+                    vec![
+                        brandenburg(),
+                        keyed(
+                            AdminLevel::Gemeinde,
+                            "Strausberg",
+                            "Stadt",
+                            "12064472",
+                            "120640472472",
+                            strausberg.clone(),
+                        ),
+                        keyed(
+                            AdminLevel::Gemeinde,
+                            "Rehfelde",
+                            "Gemeinde",
+                            "12064408",
+                            "120645408408",
+                            rehfelde.clone(),
+                        ),
+                        keyed(
+                            AdminLevel::Verwaltungsgemeinschaft,
+                            "Strausberg",
+                            "Amtsfreie Gemeinde",
+                            "--------",
+                            "120640472",
+                            strausberg,
+                        ),
+                        keyed(
+                            AdminLevel::Verwaltungsgemeinschaft,
+                            "Märkische Schweiz",
+                            "Amt",
+                            "--------",
+                            "120645408",
+                            rehfelde,
+                        ),
+                    ],
+                    vec![],
+                    vec![],
+                ),
+            )
+        };
+        // The map area spans 13.0 to 13.1: 70 % of it and the other 30 %.
+        let west = || square(12.9, 51.9, 13.07, 52.2);
+        let east = || square(13.07, 51.9, 13.2, 52.2);
+        let mostly_strausberg = found(west(), east());
+        assert_eq!(
+            hint(&mostly_strausberg, hint_key::ORDER_OFFICE)[0].args,
+            args(&[("gemeinde", "Strausberg")]),
+            "the Amt of Rehfelde is not the office of Strausberg"
+        );
+        let mostly_rehfelde = found(east(), west());
+        assert_eq!(
+            hint(&mostly_rehfelde, hint_key::ORDER_OFFICE)[0].args,
+            args(&[("amt", "Amt Märkische Schweiz"), ("gemeinde", "Rehfelde")])
+        );
+    }
+
     /// VG250 lists an amtsfreie Gemeinde and a kreisfreie Stadt in `vg250_vwg` too, under the
     /// name of the Gemeinde (live for Sanssouci: "Amtsfreie Gemeinde Potsdam"). That is no
     /// Verwaltungsgemeinschaft and is left out of the list.
@@ -2848,6 +2948,61 @@ mod tests {
         (actual - expected).abs() < 1.0
     }
 
+    /// A map in Germany that reaches over the border also has the findings of the neighbouring
+    /// country. They stay in their sections and bring no German hint: the German authorities
+    /// are not in charge of them.
+    #[test]
+    fn findings_of_another_country_bring_no_german_hint() {
+        let tree = FindingKind::ProtectedObject {
+            kind: ProtectedObjectKind::NaturalMonument,
+            name: Some("Eik".into()),
+            citation: None,
+        };
+        let monument = FindingKind::Monument {
+            kind: "Rijksmonument".into(),
+            link: None,
+        };
+        let sources = |country: Option<&str>| {
+            let of = |mut input: RegionalInput| {
+                input.source.country = country.map(str::to_string);
+                input
+            };
+            vec![
+                of(regional(
+                    "natuur",
+                    PermitSection::ProtectedObjects,
+                    vec![point(tree.clone(), 13.08, 52.05)],
+                )),
+                of(regional(
+                    "monumenten",
+                    PermitSection::Monuments,
+                    vec![area(monument.clone(), square(13.0, 52.0, 13.001, 52.001))],
+                )),
+            ]
+        };
+        let german = [
+            hint_key::NATURE_OBJECT_LOWER_AUTHORITY,
+            hint_key::MONUMENT_LOWER_AUTHORITY,
+        ];
+        let home = notes(
+            MapKind::Sprint,
+            &with_regional(vec![brandenburg()], sources(None)),
+        );
+        for key in german {
+            assert!(keys(&home).contains(&key), "{key}: {:?}", keys(&home));
+        }
+        let abroad = notes(
+            MapKind::Sprint,
+            &with_regional(vec![brandenburg()], sources(Some("nl"))),
+        );
+        for key in german {
+            assert!(!keys(&abroad).contains(&key), "{key}: {:?}", keys(&abroad));
+        }
+        let part = &abroad.regional[0];
+        assert_eq!(part.protected_objects.as_ref().unwrap().len(), 1);
+        assert_eq!(part.monuments.as_ref().unwrap().total, 1);
+    }
+
     /// Monuments outside the city states point to the lower monument authority, named like the
     /// nature authority, with the Gemeinde where the state makes it the authority (ADR 0144).
     #[test]
@@ -3088,6 +3243,63 @@ mod tests {
         assert_eq!(
             value["regional"][0]["admin_units"][3]["item"]["level"],
             "municipality"
+        );
+    }
+
+    /// Two sources fill one section and one of them does not answer: what the other found stays
+    /// in the notes and feeds the hints (ADR 0120, addendum). A section none of whose sources was
+    /// read is left to the text, which says so.
+    #[test]
+    fn a_section_keeps_the_findings_of_the_source_that_was_read() {
+        let tree = FindingKind::ProtectedObject {
+            kind: ProtectedObjectKind::NaturalMonument,
+            name: Some("Platane".into()),
+            citation: None,
+        };
+        let down = |key: &str, section: PermitSection| RegionalInput {
+            findings: SourceInput::Unreachable {
+                reason: "timed out".into(),
+            },
+            ..regional(key, section, vec![])
+        };
+        let found = notes(
+            MapKind::Sprint,
+            &with_regional(
+                vec![brandenburg()],
+                vec![
+                    regional(
+                        "schutz",
+                        PermitSection::ProtectedObjects,
+                        vec![point(tree, 13.08, 52.05)],
+                    ),
+                    down("wald", PermitSection::ProtectedObjects),
+                    down("denkmale", PermitSection::Monuments),
+                ],
+            ),
+        );
+        let part = &found.regional[0];
+        let objects = part.protected_objects.as_ref().expect("the section stays");
+        assert_eq!(objects.len(), 1);
+        assert_eq!(objects[0].name.as_deref(), Some("Platane"));
+        assert_eq!(part.monuments, None, "no source of the monuments was read");
+        let states: Vec<(&str, &str)> = part
+            .sources
+            .iter()
+            .map(|s| (s.source.key.as_str(), s.status.state.as_str()))
+            .collect();
+        assert_eq!(
+            states,
+            [
+                ("schutz", "read"),
+                ("wald", "unreachable"),
+                ("denkmale", "unreachable")
+            ]
+        );
+        // The tree still brings the hint on the nature authority.
+        assert!(
+            keys(&found).contains(&hint_key::NATURE_OBJECT_LOWER_AUTHORITY),
+            "{:?}",
+            keys(&found)
         );
     }
 

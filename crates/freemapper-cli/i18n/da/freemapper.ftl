@@ -1013,6 +1013,7 @@ permits-none-osm-protected = OpenStreetMap nævner intet beskyttet område i kor
 permits-none-operators = OpenStreetMap nævner ingen driftsherre og ingen ejer for kortområdet.
 permits-none-hints = Ingen fingerpeg.
 permits-section-not-read = Dataene fra { $source } blev ikke læst, så dette afsnit er tomt, selv om der kan være indgange.
+permits-section-incomplete = Dataene fra { $source } blev ikke læst, så der kan mangle indgange i dette afsnit.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN

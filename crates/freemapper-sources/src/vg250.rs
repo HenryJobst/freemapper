@@ -69,8 +69,12 @@ pub struct AdminUnit {
     pub name: String,
     /// `bez`, the kind of unit ("Stadt", "Landkreis", "Kreisfreie Stadt", "Amt", …).
     pub kind: String,
-    /// `ags`, the official key.
+    /// `ags`, the official key. A Verwaltungsgemeinschaft has none (`--------`).
     pub ags: String,
+    /// `ars`, the Regionalschlüssel: Land, Regierungsbezirk, Kreis, Verwaltungsgemeinschaft and
+    /// Gemeinde. That of a Verwaltungsgemeinschaft (9 digits) is the start of that of its
+    /// Gemeinden (12 digits).
+    pub ars: String,
     /// The generalised area in EPSG:4326, x = longitude, y = latitude.
     pub geometry: MultiPolygon<f64>,
 }
@@ -83,6 +87,7 @@ pub fn parse_vg250(level: AdminLevel, feature: &Value) -> Option<AdminUnit> {
         name: property_text(feature, "gen").unwrap_or_default(),
         kind: property_text(feature, "bez").unwrap_or_default(),
         ags: property_text(feature, "ags").unwrap_or_default(),
+        ars: property_text(feature, "ars").unwrap_or_default(),
     })
 }
 
