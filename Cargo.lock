@@ -1749,6 +1749,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "freemapper-adapters-ee"
+version = "0.41.0"
+dependencies = [
+ "chrono",
+ "freemapper-adapter-api",
+ "freemapper-georef",
+ "freemapper-sources",
+ "geo-types",
+ "image",
+ "serde_json",
+ "tempfile",
+ "tiff",
+]
+
+[[package]]
 name = "freemapper-adapters-es"
 version = "0.41.0"
 dependencies = [
