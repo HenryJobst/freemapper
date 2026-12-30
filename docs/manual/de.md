@@ -728,7 +728,7 @@ Schulhofkarte hat keine belaufbare Fläche.
 **Wald und Bewuchs aus OSM** (Sprintkarten): Wald (`landuse=forest`, `natural=wood`) zeichnet freemapper als 405
 in die Karte, soweit dort keine Landnutzung aus dem Kataster liegt. Kandidaten sind Wiese (401), Heide und
 Lichtungen (403), Gebüsch (406, mit `density=dense` 408) und Ackerland (412); die Trainingskarte zeigt sie.
-Öffentliche Gärten (`garden:type=public` oder `access=yes`) zählen wie Parks. Außerdem Kandidaten: Außengastronomie (714, volle rosa Fläche; die Trainingskarte schließt sie an eine Hauswand an, die weniger als 0,4 mm entfernt ist), oberirdische Parkplätze (501.10) und Spielplätze (Sand 213, befestigt 501.10, sonst 401). Privates Land bleibt 520. 412 allein ist kein Betretungsverbot, dafür müsste 709 darüber liegen. Was in OSM fehlt,
+Öffentliche Gärten (`garden:type=public` oder `access=yes`) zählen wie Parks, ebenso öffentliche Friedhöfe (`landuse=cemetery`, `amenity=grave_yard`; ob man sie betreten darf, regelt der Ort, bitte vor Ort prüfen). Außerdem Kandidaten: Außengastronomie (714, volle rosa Fläche; die Trainingskarte schließt sie an eine Hauswand an, die weniger als 0,4 mm entfernt ist), oberirdische Parkplätze (501.10) und Spielplätze (Sand 213, befestigt 501.10, sonst 401). Privates Land bleibt 520. 412 allein ist kein Betretungsverbot, dafür müsste 709 darüber liegen. Was in OSM fehlt,
 bleibt belaufbare Fläche, auch wenn das Luftbild dort Grün zeigt. In Ländern ohne Landnutzung aus dem Kataster
 fehlen deshalb auch Sperrgebiete, die in OSM nicht als privat getaggt sind; ergänzen Sie sie vor Ort.
 
