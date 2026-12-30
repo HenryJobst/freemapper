@@ -1297,7 +1297,7 @@ impl Window {
         let busy = self.running() || matches!(status, Some(Status::Waiting | Status::Sending));
         if ui.button(label).disabled(busy).clicked() {
             self.gratic_restricted = ProjectFile::load(&self.model.dir)
-                .is_ok_and(|project| map_may_hold_restricted_data(&project));
+                .is_ok_and(|project| map_may_hold_restricted_data(&self.model.dir, &project));
             ui.open_dialog("gratic");
         }
     }

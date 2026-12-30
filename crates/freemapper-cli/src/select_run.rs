@@ -610,7 +610,9 @@ pub(crate) async fn gratic_status(
     answer["restricted"] = saved_project(&state, &page_lang(&headers))
         .ok()
         .flatten()
-        .is_some_and(|project| freemapper::project::map_may_hold_restricted_data(&project))
+        .is_some_and(|project| {
+            freemapper::project::map_may_hold_restricted_data(&state.dir, &project)
+        })
         .into();
     Json(answer).into_response()
 }

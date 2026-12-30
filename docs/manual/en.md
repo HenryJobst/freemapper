@@ -2995,6 +2995,7 @@ What you should know:
 - Gratic takes maps up to 13 MB.
 - The map is on the server of Gratic afterwards. If it can hold data with a restriction on publication, such as the buildings from
   Byggnad in Sweden, freemapper warns you first. With "Open sources only" you get a map without them.
+  Swedish maps always give the warning, because a finished map does not show where its buildings come from.
 - The credit lines must stay on the map (chapter 16).
 
 ### Going on with an Android tablet

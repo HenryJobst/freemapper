@@ -24,7 +24,8 @@ computer of the person, and its source is public. Since 2026-12-30 Gratic also t
   requests to `api.gratic.app`. Neither is logged, and the link is not shown when the browser does not open, because
   whoever opens it first can take the map into their own account. The page gets the link once, in the answer to the start.
 - A map that may hold data with a restriction on publication (ADR 0292) gives a warning in the dialog and goes all the
-  same: it lands in the account of the person, who answers for it.
+  same: it lands in the account of the person, who answers for it. The warning follows the region and the map file, not the
+  settings, because a kept map can be older than they are. So a Swedish map from open sources only gives it too.
 - The agent connects to public addresses only (ADR 0106) and follows no redirect. After a lost answer Gratic is asked
   what became of the map before it is sent again.
 - On Windows links open through `rundll32 url.dll,FileProtocolHandler`, no longer through `explorer`.

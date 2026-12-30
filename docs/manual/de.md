@@ -3129,6 +3129,7 @@ Was Sie dazu wissen sollten:
 - Gratic nimmt Karten bis 13 MB.
 - Die Karte liegt danach auf dem Server von Gratic. Kann sie Daten mit Veröffentlichungsbeschränkung enthalten, etwa die Gebäude
   aus Byggnad in Schweden, warnt freemapper vorher. Mit „Nur offene Quellen“ entsteht eine Karte ohne sie.
+  Bei schwedischen Karten kommt die Warnung immer, denn freemapper sieht der fertigen Karte die Herkunft der Gebäude nicht an.
 - Die Quellenzeilen müssen auf der Karte bleiben (Kapitel 16).
 
 ### Auf dem Android-Tablet weiterzeichnen
