@@ -12,7 +12,7 @@
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
-[![AI effort (Claude API): $5,254](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%245%2C254-8A2BE2)](docs/ai-cost/history.csv)
+[![AI effort (Claude API): $5,309](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%245%2C309-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
