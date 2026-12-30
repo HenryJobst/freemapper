@@ -9,6 +9,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Added
 
 - Public cemeteries (`landuse=cemetery`, `amenity=grave_yard`) from OpenStreetMap are now a lawn candidate (401) on sprint maps; before, only private ones (520) came onto the map. Whether a cemetery may be entered is a local rule, so it stays a candidate to check on site (ADR 0303, #687).
+- Scree areas of OpenStreetMap (`natural=scree`) now appear as stony ground (210). The default profile puts them onto the map; `--content-set slopes=candidates` holds them back (ADR 0306). Before, they were missing altogether, such as the pale limestone scree slopes near Jena.
 
 ### Changed
 

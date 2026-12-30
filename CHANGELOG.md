@@ -9,6 +9,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 ### Hinzugefügt
 
 - Öffentliche Friedhöfe (`landuse=cemetery`, `amenity=grave_yard`) aus OpenStreetMap sind auf Sprintkarten jetzt ein Kandidat für offenes Land (401); bisher kamen nur private (520) auf die Karte. Ob man einen Friedhof betreten darf, regelt der Ort, deshalb bleibt er ein Kandidat zum Prüfen vor Ort (ADR 0303, #687).
+- Schuttflächen aus OpenStreetMap (`natural=scree`) erscheinen als steiniger Boden (210). Im Standardprofil kommen sie auf die Karte; `--content-set slopes=candidates` hält sie zurück (ADR 0306). Bisher fehlten sie ganz, etwa die hellen Kalkschutthänge bei Jena.
 
 ### Geändert
 

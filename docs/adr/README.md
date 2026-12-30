@@ -56,6 +56,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0299](0299-thuringia-terrain-from-the-open-data-host.md) | Thuringia: terrain and surface model from the open-data host | Accepted, extends ADR 0226 and ADR 0227 | 2026-12-29 |
 | [0300](0300-mutation-tests-run-only-at-night.md) | Mutation tests run only at night | Accepted, amends ADR 0161, 0165 and 0174; amended by ADR 0302 | 2026-12-29 |
 | [0303](0303-public-cemeteries-from-osm-are-lawn-candidates.md) | Public cemeteries from OpenStreetMap are lawn candidates | Accepted, extends ADR 0073 | 2026-12-30 |
+| [0306](0306-scree-of-openstreetmap-is-stony-ground-on-the-map.md) | Scree of OpenStreetMap is stony ground on the map | Accepted, extends ADR 0100 | 2026-12-30 |
 | [0302](0302-the-nightly-run-starts-at-the-last-run.md) | The nightly mutation run starts at the last run that got through | Accepted, amends ADR 0174 and 0300 | 2026-12-30 |
 | [0297](0297-vegetation-from-the-orthophoto-with-a-model.md) | Vegetation from the orthophoto with a model | Accepted | 2026-12-28 |
 | [0296](0296-areas-end-at-the-edge-of-the-sheet.md) | Areas end at the edge of the sheet | Accepted, extends ADR 0069 | 2026-12-28 |
