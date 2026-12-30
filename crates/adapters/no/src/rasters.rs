@@ -23,7 +23,7 @@ use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::height_pieces;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::fetch_area_heights;
+use freemapper_sources::raster_fetch::{Within, fetch_area_heights};
 
 /// The id of the provider.
 pub const PROVIDER: &str = "kartverket";
@@ -254,7 +254,7 @@ impl RasterBackend for KartverketRasters {
             env,
             project,
             bbox,
-            "norway",
+            Within::MapArea,
             (Model::Dtm.label(), Model::Dsm.label()),
             &mut |surface, out: &Path, _progress: &mut dyn FnMut(Note)| {
                 let model = if surface { Model::Dsm } else { Model::Dtm };

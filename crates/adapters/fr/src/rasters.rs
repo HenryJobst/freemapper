@@ -21,7 +21,9 @@ use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::float_tiff::require_stored;
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto, write_heights};
+use freemapper_sources::raster_fetch::{
+    Within, fetch_area_heights, fetch_wms_orthophoto, write_heights,
+};
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
 
 /// The id of the provider.
@@ -334,7 +336,7 @@ impl RasterBackend for IgnRasters {
             env,
             project,
             bbox,
-            "france",
+            Within::MapArea,
             (TERRAIN_LABEL, SURFACE_LABEL),
             &mut |surface, out: &Path, progress| {
                 let label = if surface {

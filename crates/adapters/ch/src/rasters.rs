@@ -23,7 +23,9 @@ use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::float_tiff::require_stored;
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto, write_heights};
+use freemapper_sources::raster_fetch::{
+    Within, fetch_area_heights, fetch_wms_orthophoto, write_heights,
+};
 use freemapper_sources::stac::{self, StacItem};
 use freemapper_sources::tiff_range::{TiledTiff, read_blocks, read_layout};
 use freemapper_sources::warp::sample_whole;
@@ -439,7 +441,7 @@ impl RasterBackend for SwisstopoRasters {
             env,
             project,
             bbox,
-            "switzerland",
+            Within::MapArea,
             (Model::Terrain.label(), Model::Surface.label()),
             &mut |surface, out: &Path, progress: &mut dyn FnMut(Note)| {
                 let model = if surface {
