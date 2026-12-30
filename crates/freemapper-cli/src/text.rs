@@ -596,19 +596,19 @@ mod tests {
             states(&english),
             "Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, \
-             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland, Emilia-Romagna"
+             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland, Emilia-Romagna, Estonia"
         );
         assert_eq!(
             states_in_a_sentence(&english),
             "Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, \
-             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland and Emilia-Romagna"
+             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland, Emilia-Romagna and Estonia"
         );
         assert_eq!(
             states_in_a_sentence(&german),
             "Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, \
              Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, \
-             Saarland, Baden-Württemberg, Bremen, Bayern, Thüringen, Polen, Tschechien, Schweden, Schweiz, Österreich, Großbritannien, Frankreich, Spanien, Nordirland, Portugal, Niederlande, Belgien, Dänemark, Norwegen, Finnland und Emilia-Romagna"
+             Saarland, Baden-Württemberg, Bremen, Bayern, Thüringen, Polen, Tschechien, Schweden, Schweiz, Österreich, Großbritannien, Frankreich, Spanien, Nordirland, Portugal, Niederlande, Belgien, Dänemark, Norwegen, Finnland, Emilia-Romagna und Estland"
         );
         let instructions = TEXTS.text(
             &english,
@@ -618,7 +618,7 @@ mod tests {
         assert!(
             instructions.contains("geodata of Brandenburg, Berlin, Saxony,")
                 && instructions.contains(
-                    "Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland and Emilia-Romagna, and from OSM"
+                    "Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland, Emilia-Romagna and Estonia, and from OSM"
                 ),
             "{instructions}"
         );
