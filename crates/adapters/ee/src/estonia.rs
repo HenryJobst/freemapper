@@ -31,7 +31,7 @@ use freemapper_sources::boundary::projected;
 use geo_types::MultiPolygon;
 use geojson::{Feature, GeoJson};
 
-use crate::cadastre::{EeCadastre, WFS_HOST};
+use crate::cadastre::{EeCadastre, OBJECT_ID_PREFIX, WFS_HOST};
 use crate::rasters::{EeRasters, PROVIDER};
 use crate::sheets::PORTAL_HOST;
 
@@ -110,7 +110,7 @@ impl Estonia {
                 // The rasters, the buildings and the land use of the Board; paths from
                 // OpenStreetMap.
                 coverage: Coverage::Full,
-                object_id_prefix: None,
+                object_id_prefix: Some(OBJECT_ID_PREFIX.into()),
                 osm: vec![extract_info(&outline)],
                 credit_short: Some("© Maa- ja Ruumiamet".into()),
                 // The photo WMS of the Board is watermarked.
@@ -376,6 +376,33 @@ mod tests {
             ]
         );
         assert!(ee.attribution(&UsedSources::default()).is_empty());
+    }
+
+    /// The engine tells by the prefix of the object ids whose data a project holds, and only
+    /// then credits them.
+    #[test]
+    fn every_object_of_etak_carries_the_prefix_of_the_region() {
+        let ee = Estonia::new(&[]);
+        let prefix = ee.info().object_id_prefix.clone().expect("a prefix");
+        let square = serde_json::json!({"type": "Polygon", "coordinates":
+            [[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0]]]});
+        let feature = serde_json::json!({"type": "Feature", "geometry": square,
+            "properties": {"etak_id": 7, "tyyp": 10}});
+        let features = [feature];
+        let objects = crate::cadastre::buildings(&features, Crs::Utm35)
+            .features
+            .into_iter()
+            .chain(crate::cadastre::land_use_of(
+                "e_303_haritav_maa_a",
+                &features,
+            ));
+        let mut count = 0;
+        for object in objects {
+            let oid = object["properties"]["oid"].as_str().unwrap();
+            assert!(oid.starts_with(&prefix), "{oid}");
+            count += 1;
+        }
+        assert_eq!(count, 2);
     }
 
     #[test]

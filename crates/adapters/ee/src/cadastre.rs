@@ -42,6 +42,9 @@ pub const PAGE: usize = 2000;
 /// Requests per type before a fetch gives up: a guard against a service that never ends its list.
 pub const MAX_PAGES: usize = 200;
 
+/// What every object id of ETAK starts with: the engine tells by it whose data a project holds.
+pub const OBJECT_ID_PREFIX: &str = "etak-";
+
 /// The request for one page of `kind` inside `bbox` (in `crs`), in the same CRS and in a stable
 /// order, from object number `start` on.
 pub fn page_url(kind: &str, bbox: &BoundingBox, crs: Crs, start: usize) -> String {
@@ -91,7 +94,7 @@ pub fn buildings(features: &[Value], crs: Crs) -> AlkisPart {
                 20 => "Sonstiges Gebäude",
                 _ => return None,
             };
-            let (oid, geometry) = shape_of(f, "etak")?;
+            let (oid, geometry) = shape_of(f, "")?;
             Some(json!({
                 "type": "Feature",
                 "id": oid,
@@ -109,10 +112,10 @@ fn kind_of(feature: &Value) -> Option<u64> {
 }
 
 /// The id of an object, with `prefix`, and its shape; `None` when it lacks either.
-fn shape_of<'a>(feature: &'a Value, prefix: &str) -> Option<(String, &'a Value)> {
+fn shape_of<'a>(feature: &'a Value, kind: &str) -> Option<(String, &'a Value)> {
     let geometry = feature.get("geometry").filter(|g| !g.is_null())?;
     let id = feature.get("properties")?.get("etak_id")?.as_u64()?;
-    Some((format!("{prefix}-{id}"), geometry))
+    Some((format!("{OBJECT_ID_PREFIX}{kind}{id}"), geometry))
 }
 
 /// `nutzart` and `bez` in the words of the engine for an object of the type `kind` with the
@@ -154,7 +157,7 @@ pub fn land_use_of(kind: &str, features: &[Value]) -> Vec<Value> {
         .iter()
         .filter_map(|f| {
             let (nutzart, bez) = words(kind, kind_of(f))?;
-            let (oid, geometry) = shape_of(f, kind)?;
+            let (oid, geometry) = shape_of(f, &format!("{kind}-"))?;
             Some(json!({
                 "type": "Feature",
                 "id": oid,
