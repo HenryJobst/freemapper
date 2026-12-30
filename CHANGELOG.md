@@ -22,6 +22,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 - Intern: Tests fangen die überlebenden Mutanten aus den nächtlichen Läufen und in `freemapper share` (#680, ADR 0161, 0174).
 - Intern: Mutationstests laufen nicht mehr in Pull Requests, nur noch nachts, dort jetzt mit 60 statt 40 Minuten je Runner (ADR 0300).
+- Intern: Tests für zwei weitere Mutanten (Zäune vor dem Verbreitern zusammenfügen, Neuzeichnen des Fensters während eines Laufs).
 - Zum Bauen aus dem Quelltext braucht es jetzt Rust 1.91 (bisher 1.89).
 - Beispiele: 33 Sprintkarten und die Waldkarten Nuuksio, Sognsvann und Tyresta mit 0.40.0 neu gebaut; in den drei Waldkarten fehlte im PDF die Schraffur der Sumpfflächen (308). Blankenese bleibt vorerst auf dem alten Stand, weil der Dienst der Stadt Hamburg nicht geantwortet hat.
 
