@@ -117,11 +117,7 @@ pub(crate) fn open_fences(
         // A closed ring starts and ends at one vertex: a stretch that runs over that vertex is one
         // piece, not two stubs. The ends are compared by position: `closed_ring` gives the last
         // point the hole and close flags, so the two never compare equal as `MapCoord`s.
-        let closed = object.coords.len() > 2
-            && matches!(
-                (object.coords.first(), object.coords.last()),
-                (Some(a), Some(b)) if (a.x, a.y) == (b.x, b.y)
-            );
+        let closed = object.coords.len() > 2 && object.coords.first() == object.coords.last();
         if closed && pieces.len() >= 2 {
             let head = pieces.remove(0);
             if let Some(tail) = pieces.last_mut() {
