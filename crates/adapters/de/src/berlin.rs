@@ -955,7 +955,7 @@ pub fn wfs_url(service: &str, type_name: &str, bbox: &BoundingBox) -> String {
 ///
 /// The list must be whole: the service names how many features it matched (`numberMatched`,
 /// `totalFeatures`), and fewer than that at the end of the links is an error. Where it names no
-/// number, a last page that is full ([`PAGE_COUNT`]) and has no link to a next one counts as cut.
+/// number, a last page that is full (`PAGE_COUNT`) and has no link to a next one counts as cut.
 pub fn fetch_wfs(
     fetcher: &dyn Fetcher,
     service: &str,
