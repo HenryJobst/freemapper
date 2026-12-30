@@ -8,7 +8,7 @@
 
 [![Tests](https://img.shields.io/badge/Tests-5700%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-290k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-20_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.91-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-290%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.91-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-300%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
@@ -461,7 +461,7 @@ IOF school symbol set 2019 for schoolyards, ISOM 2017-2 for forest maps); it rep
 
 The files have not been checked in OCAD yet. What to check is listed in
 [`docs/ocad/test-checklist.md`](https://github.com/HenryJobst/freemapper/blob/main/docs/ocad/test-checklist.md), e.g. whether "Replace" when loading the
-symbol set keeps the sheet symbols (991–994) and whether OCAD lists the eight candidate layers
+symbol set keeps the sheet symbols (991–994) and whether OCAD lists the nine candidate layers
 (`<name>-candidates-<layer>.ocd`) as hidden background maps and shows them aligned when switched on (else
 open them as background maps by hand). Folder names with umlauts are written in ASCII for the OCAD
 files ("Straußberg" → "Straussberg").

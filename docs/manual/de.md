@@ -636,7 +636,7 @@ Im Projektordner liegen danach unter anderem:
 | Datei | Was sie ist |
 |---|---|
 | `<name>.omap` | die Karte für OpenOrienteering Mapper, georeferenziert, mit Gebäuden, Überdachungen, Gewässern und Randangaben |
-| `templates/` | die Vorlagen: Luftbild, Schummerung, Hangneigung, lokales Relief, nDOM und die acht Kandidaten-Layer, in Berlin auch die K5 (Kapitel 13) |
+| `templates/` | die Vorlagen: Luftbild, Schummerung, Hangneigung, lokales Relief, nDOM und die neun Kandidaten-Layer, in Berlin auch die K5 (Kapitel 13) |
 | `templates/paper-frame.omap` | nur wenn Sie auf der Gebietsseite Papierrahmen übernommen haben: die Rahmen als ausgeblendete Vorlage ([Kapitel 6](#papierrahmen)) |
 | `ocad/` | mit `--ocad`: die OCAD-Karte und ihre Vorlagen |
 | `<name>.pdf` | mit `--pdf`: die druckfertige Karte ohne Kandidaten |
@@ -661,6 +661,7 @@ können Sie sich eine Art nach der anderen ansehen:
 | Luftbild-Bewuchs | `templates/candidates-photo.omap` | die geschätzten Flächen aus dem Luftbild, nur mit [dieser Einstellung](#bewuchs-aus-dem-luftbild) | |
 | Wege | `templates/candidates-paths.omap` | Wege, Straßen, befestigte Flächen, Treppen, Durchgänge, Brücken | [![paths](images/layer-paths-thumb.webp)](images/layer-paths.webp) |
 | Barrieren | `templates/candidates-barriers.omap` | Mauern, Zäune | [![barriers](images/layer-barriers-thumb.webp)](images/layer-barriers.webp) |
+| Zäune am Tor | `templates/candidates-gate-fences.omap` | ganze Zäune und Mauern, deren Tor auf der Karte offen ist; zum Schließen eines Tores (Anwohner, Route) den Layer einschalten und die Stücke ersetzen | |
 | Objekte | `templates/candidates-features.omap` | Türme, Denkmäler, Bänke und andere Stadtmöbel, Gebäude, Überdachungen | [![features](images/layer-features-thumb.webp)](images/layer-features.webp) |
 | Sperrgebiete | `templates/candidates-out-of-bounds.omap` | Flächen, die nicht betreten werden dürfen | [![out-of-bounds](images/layer-out-of-bounds-thumb.webp)](images/layer-out-of-bounds.webp) |
 
@@ -942,6 +943,13 @@ Wege mit einem OSM-Hindernisknoten wie einer Schranke, einer Umlaufsperre oder e
 Fahrradzutrittsverbot kommen ebenfalls zu den Wegekandidaten. Dort stehen die Knoten-ID und die
 relevanten Tags am Weg.
 Laden Sie die Daten mit `fetch` neu, um diese Angaben in einem älteren Projekt zu ergänzen.
+
+Ein Tor, das die Öffentlichkeit passieren darf (`barrier=gate` mit `access=yes` oder `permissive`, nicht gesperrt),
+öffnet den Zaun oder die Mauer, in der es steht. Auf der Karte bekommt jeder Zaun und jede Mauer aus OpenStreetMap
+oder ALKIS, die höchstens 2 mm auf dem Papier von einem solchen Tor liegt, eine Öffnung von 1,0 mm mittig am Tor
+(ISSprOM 2019-2 §3.3). Ein Tor mit Bedingungen bleibt zu. Der ganze Zaun oder die ganze Mauer ohne Öffnung liegt
+im Layer „Zäune am Tor“: Wird das Tor bei Bedarf geschlossen, schalten Sie den Layer ein und ersetzen die
+Stücke auf der Karte durch den ganzen Zaun. Ein Zaunstück unter 3 mm wird als Mauer dargestellt (ISSprOM 2019-2, 518).
 
 `--training` lässt diese Prüfwege und isolierte gestrichelte Wege unter der Mindestlänge weg. Der Export
 meldet zu kurze gestrichelte Abschnitte, die in der Karte erhalten bleiben, sowie zu enge Abstände

@@ -146,7 +146,7 @@ pub(super) fn highway(tags: &Tags) -> Option<&str> {
     .then_some(highway)
 }
 
-fn open_access(value: &str) -> bool {
+pub(super) fn open_access(value: &str) -> bool {
     matches!(value, "yes" | "designated" | "permissive")
 }
 

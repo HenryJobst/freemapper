@@ -46,4 +46,5 @@ pub mod vegetation;
 pub mod walls;
 pub mod water;
 
+pub(crate) mod gates;
 pub(crate) mod mtbo;

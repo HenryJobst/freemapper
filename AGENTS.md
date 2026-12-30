@@ -6,7 +6,7 @@ map. It ships in every release archive next to the program. People read the webs
 
 freemapper makes a starter project for an orienteering map from official geodata of a German state or another
 supported country and from OpenStreetMap: a georeferenced OpenOrienteering Mapper map (`.omap`) with buildings, paved areas, paths and other
-reliable objects already drawn, templates (orthophoto, hillshade, slope, local relief, nDSM), eight candidate layers
+reliable objects already drawn, templates (orthophoto, hillshade, slope, local relief, nDSM), nine candidate layers
 to check, and on request an OCAD starting point, printable PDFs, a training map to print and run on as it is, and permit
 notes (who is in charge of the area, a hint, not legal advice). Map kinds: `schoolyard` (1:1000), `sprint` (ISSprOM
 2019, any scale from 1:500 to 1:8000, usually 1:4000) and `forest` (ISOM 2017-2, any scale from 1:5000 to 1:25000, usually 1:15000; the OSM paths on the map, for a quick
@@ -396,7 +396,7 @@ states such as `running` or `finished` are the same in both languages. This file
 | `start_pipeline` | `dir`; optional `force`, `offline`, `ocad`, `pdf`, `pdf_candidates`, `training`, `training_views` (with `training`: the views of `--view`), `pdf_scale_bar`, `pdf_sources`, `permits`, `content`, `content_set`, `contour_interval` (metres, 0: automatic; saved in the project), `steep_slope`, `face_slope`, `green_thresholds`, `photo_vegetation` (ask the person first), `map_language` (`de` or `en`, saved in the project), `open_sources_only` | Fetches, derives and writes the project in the background. Returns a job id. With `permits: true` it writes the permit notes after the map; a failure there is a warning, not a failed job. |
 | `project_status` | `job_id` | `running`, `finished` or `failed`, with the last progress lines, the warnings, the written files (`files`: kind, path, bytes) and the result or the error. A finished `permits_for_area` job also carries `permits_md`, the text of `permits.md`. |
 | `permits_for_area` | `dir`; optional `offline` | Makes the permit notes of a project (`permits.md`, `permits.json`) in the background. Returns a job id; poll `project_status`. `offline: true` reads only the data an earlier run stored in the project. |
-| `list_layers` | `dir` | The layers of a project: the map, the eight candidate layers (`candidates-terrain`, `candidates-water`, `candidates-vegetation`, `candidates-laser-vegetation`, `candidates-paths`, `candidates-barriers`, `candidates-features`, `candidates-out-of-bounds`), `photo` (only with `photo_vegetation` and areas found), `paper-frame` (only when paper frames were kept on the area page), the raster templates. |
+| `list_layers` | `dir` | The layers of a project: the map, the nine candidate layers (`candidates-terrain`, `candidates-water`, `candidates-vegetation`, `candidates-laser-vegetation`, `candidates-paths`, `candidates-barriers`, `candidates-gate-fences`, `candidates-features`, `candidates-out-of-bounds`), `photo` (only with `photo_vegetation` and areas found), `paper-frame` (only when paper frames were kept on the area page), the raster templates. |
 | `preview_layer` | `dir`, `layer` | A PNG preview (at most 800 px) of `map` (the map objects as the last run drew them, without the candidates), `orthophoto`, `hillshade`, `slope`, `relief`, `ndsm`, or `k5` in Berlin. |
 | `open_area_selector` | `dir`; optional `kind`, `sport`, `scale`, `title`, `open_browser`, `offline`, and the same output switches as `start_pipeline`, `permits` (ticks the box "Permit notes") and `training` (ticks the box "Training map") among them | Opens a page in the browser on this computer where the user draws or picks the area and saves it. Returns the address. |
 | `check_update` | none | Whether a newer freemapper release exists: version, release date, release notes link and download size, or that this one is up to date. Installs nothing. |
@@ -463,9 +463,10 @@ Rules:
 
 - `<name>.omap`: the map for OpenOrienteering Mapper, with the finished map objects and the peripheral information.
 - `templates/`: `orthophoto.jpg`, `hillshade.png`, `slope.png`, `relief.png`, `ndsm.png` with world files, and the
-  eight candidate layers `candidates-terrain.omap`, `candidates-water.omap`, `candidates-vegetation.omap`,
+  nine candidate layers `candidates-terrain.omap`, `candidates-water.omap`, `candidates-vegetation.omap`,
   `candidates-laser-vegetation.omap` (the vegetation from laser point clouds),
-  `candidates-paths.omap`, `candidates-barriers.omap`, `candidates-features.omap` and
+  `candidates-paths.omap`, `candidates-barriers.omap`, `candidates-gate-fences.omap` (the whole fences
+  behind a gate that is open on the map), `candidates-features.omap` and
   `candidates-out-of-bounds.omap`. The map lists them after the raster templates, hidden, at 70 % opacity. A map
   of 0.23.0 or older that a run keeps still names `candidates.omap`; the run fills it with every candidate and
   prints `The map still names templates/candidates.omap; …`. Pass that on. `--force` replaces the map and deletes
