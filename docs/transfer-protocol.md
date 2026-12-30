@@ -34,7 +34,7 @@ Without the QR code a person types the address and a code of six digits:
 ```json
 {
   "protocol": 1,
-  "program": "0.40.0",
+  "program": "0.41.0",
   "project": { "id": "<32 hex digits>", "name": "school" },
   "files": [{ "path": "templates/slope.png", "size": 12345, "sha256": "<64 hex digits>" }]
 }

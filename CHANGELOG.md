@@ -6,6 +6,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+## [0.41.0] - 2026-12-30
+
 ### Dokumentation
 
 - Beispiele für Thüringen: die Sprintkarte „Altstadt Erfurt“ (Zitadelle auf dem Petersberg, Gera) und die Waldkarte „Saaletal bei Jena-Wöllnitz“, beide mit dem Gelände aus dem Open-Data-Server des Landes (#694).

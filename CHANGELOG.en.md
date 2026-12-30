@@ -6,6 +6,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-30
+
 ### Documentation
 
 - Examples for Thuringia: the sprint map “Old town of Erfurt” (citadel on the Petersberg, the Gera) and the forest map “Saale valley near Jena-Wöllnitz”, both with the terrain from the open data server of the state (#694).
