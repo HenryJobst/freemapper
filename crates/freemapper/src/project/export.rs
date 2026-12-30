@@ -17,6 +17,7 @@ use crate::build::sheet_edge::cut_at_sheet_edge;
 use crate::build::ticks::read_terrain;
 use crate::build::training::train;
 use crate::build::vegetation::Vegetation;
+use crate::build::view_fill::fill_road_gaps;
 use crate::fsutil::write_files_inside;
 use freemapper_omap::{SymbolColours, View};
 
@@ -1116,13 +1117,34 @@ pub fn training_view_paths(dir: &Path, view: &View, ocad: bool) -> TrainingViewF
 /// The training map without what `view` leaves out. The frame (the sheet part, the part "peripheral
 /// information", the objects tagged as sheet) and the base part (the walkable-area fill, as in
 /// freemapper-print) stay; the objects of the other parts stay when the view keeps
-/// their symbol. The templates stay as they are.
+/// their symbol. Where a road goes, the areas beside it close its strip ([`fill_road_gaps`]).
+/// The templates stay as they are.
 fn training_view(training: &MapDocument, view: &View) -> MapDocument {
     let colours = SymbolColours::from_xml(
         &training.symbol_set.colors_xml,
         &training.symbol_set.symbols_xml,
     );
-    let parts = training
+    let stays = |part: &MapPart, o: &MapObject| {
+        part.name == SHEET_PART
+            || part.name == BASE_PART
+            || View::keeps_frame(&part.name, &o.tags)
+            || training
+                .symbol_set
+                .code_for_id(o.symbol_id)
+                .is_some_and(|code| colours.keeps(view, code))
+    };
+    let (mut kept, mut removed) = (Vec::new(), Vec::new());
+    for part in &training.parts {
+        for o in &part.objects {
+            if stays(part, o) {
+                kept.push(o);
+            } else {
+                removed.push(o);
+            }
+        }
+    }
+    let fills = fill_road_gaps(&training.symbol_set, &kept, &removed);
+    let mut parts: Vec<MapPart> = training
         .parts
         .iter()
         .map(|part| MapPart {
@@ -1130,19 +1152,20 @@ fn training_view(training: &MapDocument, view: &View) -> MapDocument {
             objects: part
                 .objects
                 .iter()
-                .filter(|o| {
-                    part.name == SHEET_PART
-                        || part.name == BASE_PART
-                        || View::keeps_frame(&part.name, &o.tags)
-                        || training
-                            .symbol_set
-                            .code_for_id(o.symbol_id)
-                            .is_some_and(|code| colours.keeps(view, code))
-                })
+                .filter(|o| stays(part, o))
                 .cloned()
                 .collect(),
         })
         .collect();
+    // Each fill joins the part that holds the areas of its symbol.
+    for fill in fills {
+        if let Some(part) = parts
+            .iter_mut()
+            .find(|p| p.objects.iter().any(|o| o.symbol_id == fill.symbol_id))
+        {
+            part.objects.push(fill);
+        }
+    }
     MapDocument {
         parts,
         ..training.clone()

@@ -22,6 +22,13 @@ printer cannot add or drop them by itself.
 
 The design is `docs/superpowers/specs/2026-11-20-training-views-design.md`.
 
+## Amendment 2026-12-30: the strip under a removed road (issue #276)
+
+The land use of the registers leaves out the road parcel, and the road symbol covers that strip. A view without paths
+showed it as a white band through open land. freemapper now closes, in the view only, strips up to 2 mm wide on paper
+along a removed road or path between vegetation areas (`build/view_fill.rs`). The base map is not changed. The fill is
+not part of the rule in freemapper-core, so freemapper-print does not do it.
+
 ## Consequences
 
 - One definition of the presets, two ways to use it. A change to a preset changes both.

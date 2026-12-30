@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- The training map view without paths no longer leaves a white strip where a road ran through open land, a park or other vegetation areas: the area beside it closes it (#276).
+
 ## [0.41.0] - 2026-12-30
 
 ### Documentation

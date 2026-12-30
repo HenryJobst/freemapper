@@ -1542,6 +1542,10 @@ Grundfläche bleiben immer. Ein Lauf behält vorhandene Ansichtsdateien, außer 
 nimmt dieselben Ansichten als `training_views`. Auf der Gebietsseite erscheinen sie unter dem Häkchen „Trainingskarte“ als drei weitere Häkchen und ein Feld für eine eigene Ansicht; „Ohne Wege“ und „Nur braun“ sind nur bei Waldkarten wählbar. freemapper-print wendet dieselben Ansichten auf jede `.omap` an
 (`--view`), wenn Sie nur drucken wollen.
 
+Wo eine Ansicht eine Straße oder einen Weg weglässt, der durch Wiese, Park oder andere Bewuchsflächen führt, schließt
+freemapper den Streifen mit der Fläche daneben. Grundkarte und Trainingskarte bleiben, wie sie sind. freemapper-print
+schließt solche Streifen nicht.
+
 ## 11. OCAD
 
 Wer in OCAD statt in OpenOrienteering Mapper zeichnet, bekommt die Karte zusätzlich als OCAD-Dateien, mit Kandidaten
