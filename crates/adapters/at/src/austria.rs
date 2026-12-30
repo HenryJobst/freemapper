@@ -578,7 +578,9 @@ mod tests {
         assert_eq!(service(47.6150, 12.1850), buildings::Service::Bev);
         // No building comes from OpenStreetMap, anywhere.
         for (lat, lon) in [(47.2692, 11.4041), (48.2082, 16.3738), (47.8095, 13.0550)] {
-            assert!(!at.buildings_from_osm_in(&window_at(lat, lon)));
+            let area =
+                freemapper_adapter_api::alkis::FetchArea::new(window_at(lat, lon), Crs::Utm33);
+            assert!(!at.buildings_from_osm_in(&area));
         }
         assert!(!at.buildings_from_osm());
     }

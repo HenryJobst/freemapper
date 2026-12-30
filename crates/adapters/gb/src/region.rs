@@ -88,6 +88,7 @@ pub fn register(
         sources.terrain,
         country("England"),
         country("Wales"),
+        country("Scotland"),
     );
     let extracts: FeatureCollection = include_str!("../data/extracts.geojson")
         .parse()

@@ -2708,7 +2708,7 @@ setzt die Antworten zusammen. Gelände füllt sich gegenseitig, das Orthofoto ni
 die Naht kann bis zu 2,5 m neben der Grenze liegen. Die Aufnahmen sind von verschiedenen Tagen, die Naht bleibt also zu sehen.
 Es gibt kein Oberflächenmodell und keinen nDOM, weil nur Flandern eins hat; eine Warnung sagt es. Reicht die Fläche nach
 Wallonien, müssen die Dateien des Geländes den wallonischen Teil decken. Die Gebäude einer Karte über Regionsgrenzen kommen
-aus OpenStreetMap. Die [Quellenübersicht](../regions/belgium-reference.md)
+aus OpenStreetMap. Eine Region zählt ab 1 m² der Fläche, auch als schmaler Streifen am Rand. Das Meer vor der Küste ist keine Region, eine Karte eines Strands ist also eine Karte in Flandern. Die [Quellenübersicht](../regions/belgium-reference.md)
 nennt die Dienste (ADR 0280). Quellenangaben: „Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen“, „Source :
 UrbIS (Paradigm, Région de Bruxelles-Capitale)“ oder „Source : Service public de Wallonie (SPW) - MNT 2021-2022,
 orthophotos, PICC - https://geoportail.wallonie.be“ und „© OpenStreetMap contributors, ODbL“. Brüssel und Wallonien haben keine Punktwolken (Brüssel: ZIPs von 1,7 GB je Kachel; Wallonien: nur Provinz-ZIPs ohne
@@ -2870,7 +2870,7 @@ freemapper erstellt Schulhof-, Sprint- und Waldkarten in England, Schottland und
 Je nach Kartenmitte liegt die Karte in ETRS89 / UTM 29N, 30N oder 31N. Die Geländedaten
 stammen aus 1-m-LiDAR in England und Wales und in Schottland aus den LiDAR-Befliegungen des
 Remote Sensing Portal: zuerst die 0,5-m-Kacheln des Scottish Land LiDAR Programme, sonst frühere
-Befliegungen mit 0,5 oder 1 m. OSTN15 richtet das Gelände an OpenStreetMap aus. Wo LiDAR
+Befliegungen mit 0,5 oder 1 m. OSTN15 richtet das Gelände an OpenStreetMap aus. Eine Karte über die Grenze zwischen England und Wales oder zwischen England und Schottland liest das LiDAR beider Seiten. Wo LiDAR
 fehlt, auch in einem Teil der Karte, füllt OS Terrain 50 die Höhen, und eine Warnung nennt den Anteil. Das 50-m-Archiv
 belegt rund 162 MB im Cache und wird einmal geladen. Luftbilder sind nicht eingebunden.
 Siehe die [britischen Beispielkarten](../../examples/international.md#england) und die

@@ -25,8 +25,8 @@ use freemapper_sources::raster_fetch::{
     fetch_area_heights, fetch_orthophoto_with, fetch_wms_orthophoto,
 };
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
-use geo::Contains;
-use geo_types::{MultiPolygon, Point};
+use geo::{Area, BooleanOps, Contains, Intersects};
+use geo_types::{MultiPolygon, Point, Rect};
 
 use crate::across;
 use crate::brussels;
@@ -80,23 +80,29 @@ impl Territory {
     }
 }
 
-/// The regions of Belgium as areas in the CRS of the maps. Wallonia is the rest of the country.
+/// The part of a map area from which a region counts as touched: one cell of the height grid.
+/// Less of a region is no height the map could lose, and outlines simplified differently leave
+/// such slivers on a border.
+const MIN_PART_M2: f64 = 1.0;
+
+/// The regions of Belgium as areas in the CRS of the maps. Each has an outline of its own: the
+/// outline of the country holds the territorial sea, which is no region.
 pub struct Regions {
-    country: MultiPolygon<f64>,
     flanders: MultiPolygon<f64>,
     brussels: MultiPolygon<f64>,
+    wallonia: MultiPolygon<f64>,
 }
 
 impl Regions {
     pub fn new(
-        country: MultiPolygon<f64>,
         flanders: MultiPolygon<f64>,
         brussels: MultiPolygon<f64>,
+        wallonia: MultiPolygon<f64>,
     ) -> Self {
         Self {
-            country,
             flanders,
             brussels,
+            wallonia,
         }
     }
 
@@ -112,34 +118,36 @@ impl Regions {
             Some(Territory::Brussels)
         } else if self.flanders.contains(&p) {
             Some(Territory::Flanders)
-        } else if self.country.contains(&p) {
+        } else if self.wallonia.contains(&p) {
             Some(Territory::Wallonia)
         } else {
             None
         }
     }
 
-    /// The regions that `bbox` (UTM 31) touches and the share of the points in each, read at
-    /// 21 × 21 points across it; the shares of a map area partly abroad sum to less than 1.
+    /// The regions that `bbox` (UTM 31) touches and the share of its area in each, by the
+    /// outlines themselves: a strip of a second region counts however narrow it is, from 1 m²
+    /// on (`MIN_PART_M2`). The shares of a map area partly abroad or at sea sum to less than 1.
     pub fn shares(&self, bbox: &BoundingBox) -> Vec<(Territory, f64)> {
-        let mut count = [0_u32; 3];
-        for i in 0..=20 {
-            for j in 0..=20 {
-                let e = bbox.min_e + (bbox.max_e - bbox.min_e) * f64::from(i) / 20.0;
-                let n = bbox.min_n + (bbox.max_n - bbox.min_n) * f64::from(j) / 20.0;
-                if let Some(region) = self.at(e, n) {
-                    count[region as usize] += 1;
-                }
-            }
+        let area = Rect::new((bbox.min_e, bbox.min_n), (bbox.max_e, bbox.max_n)).to_polygon();
+        let whole = area.unsigned_area();
+        if whole <= 0.0 {
+            return Vec::new();
         }
         [
-            Territory::Flanders,
-            Territory::Brussels,
-            Territory::Wallonia,
+            (Territory::Flanders, &self.flanders),
+            (Territory::Brussels, &self.brussels),
+            (Territory::Wallonia, &self.wallonia),
         ]
         .into_iter()
-        .filter(|r| count[*r as usize] > 0)
-        .map(|r| (r, f64::from(count[r as usize]) / 441.0))
+        .filter_map(|(region, land)| {
+            // Most areas lie far from the region: no clipping then.
+            if !land.intersects(&area) {
+                return None;
+            }
+            let part = land.intersection(&area).unsigned_area();
+            (part >= MIN_PART_M2).then(|| (region, (part / whole).min(1.0)))
+        })
         .collect()
     }
 
@@ -505,4 +513,85 @@ pub(crate) fn utm31(lat: f64, lon: f64) -> (f64, f64) {
     use freemapper_georef::crs::LatLon;
     let p = Crs::Utm31.forward(LatLon { lat, lon });
     (p.easting, p.northing)
+}
+
+#[cfg(test)]
+mod region_tests {
+    use super::*;
+    use geo_types::polygon;
+
+    fn rectangle(min_e: f64, min_n: f64, max_e: f64, max_n: f64) -> MultiPolygon<f64> {
+        MultiPolygon::new(vec![polygon![
+            (x: min_e, y: min_n),
+            (x: max_e, y: min_n),
+            (x: max_e, y: max_n),
+            (x: min_e, y: max_n),
+        ]])
+    }
+
+    /// Flanders 1 km wide, a strip of Brussels of 10 m beside it, Wallonia south of both.
+    fn regions() -> Regions {
+        Regions::new(
+            rectangle(0.0, 0.0, 1000.0, 1000.0),
+            rectangle(1000.0, 0.0, 1010.0, 1000.0),
+            rectangle(0.0, -1000.0, 2000.0, 0.0),
+        )
+    }
+
+    /// A strip of a second region narrower than a twentieth of the side lies between the points
+    /// of a 21 × 21 window. It is found, and its share is its part of the area.
+    #[test]
+    fn a_narrow_strip_of_a_second_region_is_found() {
+        let area = BoundingBox {
+            min_e: 0.0,
+            min_n: 100.0,
+            max_e: 1015.0,
+            max_n: 900.0,
+        };
+        let regions = regions();
+        assert_eq!(
+            regions.touched(&area),
+            [Territory::Flanders, Territory::Brussels]
+        );
+        let shares = regions.shares(&area);
+        assert!((shares[0].1 - 1000.0 / 1015.0).abs() < 1e-9, "{shares:?}");
+        assert!((shares[1].1 - 10.0 / 1015.0).abs() < 1e-9, "{shares:?}");
+        assert!(!regions.wholly_in(&area, Territory::Flanders));
+        // A corner of 6 m by 6 m of Wallonia counts as well.
+        let corner = BoundingBox {
+            min_e: 200.0,
+            min_n: -6.0,
+            max_e: 206.0,
+            max_n: 800.0,
+        };
+        assert_eq!(
+            regions.touched(&corner),
+            [Territory::Flanders, Territory::Wallonia]
+        );
+    }
+
+    /// Less than one cell of the height grid (1 m²) of a region is no part of the map: where
+    /// two outlines were simplified differently, an area on the border must not need the
+    /// services of the neighbour.
+    #[test]
+    fn less_than_a_cell_of_a_region_does_not_count() {
+        let area = BoundingBox {
+            min_e: 500.0,
+            min_n: -0.001,
+            max_e: 900.0,
+            max_n: 400.0,
+        };
+        let regions = regions();
+        assert_eq!(regions.touched(&area), [Territory::Flanders]);
+        assert!(regions.wholly_in(&area, Territory::Flanders));
+        // Off every region nothing is touched.
+        let off = BoundingBox {
+            min_e: 3000.0,
+            min_n: 3000.0,
+            max_e: 4000.0,
+            max_n: 4000.0,
+        };
+        assert!(regions.touched(&off).is_empty());
+        assert!(regions.one(&off).is_err());
+    }
 }

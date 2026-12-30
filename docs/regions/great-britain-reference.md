@@ -8,6 +8,9 @@ the Natural Earth 1:10m map subunits, with the sea up to
 
 ## Terrain
 
+The nation of the map centre is asked first, then every other nation the area touches, and OS
+Terrain 50 fills what none of them has (ADR 0308).
+
 | Coverage | Source | Native grid | Access |
 |---|---|---|---|
 | England | [Environment Agency LiDAR Composite DTM][england] | 1 m | WCS in EPSG:27700; asks for one window. The provider reports about 99% coverage. |

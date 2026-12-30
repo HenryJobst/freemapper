@@ -757,6 +757,29 @@ fn box_around(points: &[(f64, f64)]) -> BoundingBox {
     }
 }
 
+/// The outline of the country holds the territorial sea, which no region outline does. The
+/// sea is not Wallonia: a map of a beach lies in Flanders alone.
+#[test]
+fn the_sea_off_the_coast_is_no_region() {
+    let regions = crate::belgium::test_regions();
+    for (place, lat, lon) in [
+        ("Ostend", 51.2360, 2.9120),
+        ("Knokke", 51.3540, 3.2870),
+        ("De Panne", 51.1040, 2.5850),
+    ] {
+        // 2 km across the beach, half of it sea.
+        let centre = Crs::Utm31.forward(freemapper_georef::crs::LatLon { lat, lon });
+        let area = BoundingBox {
+            min_e: centre.easting - 1000.0,
+            min_n: centre.northing - 1000.0,
+            max_e: centre.easting + 1000.0,
+            max_n: centre.northing + 1000.0,
+        };
+        assert_eq!(regions.touched(&area), vec![Territory::Flanders], "{place}");
+        assert!(regions.wholly_in(&area, Territory::Flanders), "{place}");
+    }
+}
+
 #[test]
 fn the_regions_of_an_area_are_read_across_all_of_it() {
     let regions = crate::belgium::test_regions();

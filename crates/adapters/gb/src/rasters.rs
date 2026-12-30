@@ -29,8 +29,8 @@ use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::raster_fetch::{uncovered_permille, warn_uncovered};
 use freemapper_sources::tiff_range::{read_blocks, read_layout};
 use freemapper_sources::warp::{Resample, sample};
-use geo::Contains;
-use geo_types::{MultiPolygon, Point};
+use geo::{Contains, Intersects};
+use geo_types::{MultiPolygon, Point, Rect};
 use tiff::{
     decoder::{Decoder, DecodingResult},
     tags::Tag,
@@ -85,7 +85,7 @@ pub(crate) enum Tiling {
     Ten,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Source {
     England,
     Wales,
@@ -146,6 +146,7 @@ pub(crate) struct BritishTerrain {
     sources: TerrainSources,
     england: MultiPolygon<f64>,
     wales: MultiPolygon<f64>,
+    scotland: MultiPolygon<f64>,
 }
 
 impl BritishTerrain {
@@ -155,6 +156,7 @@ impl BritishTerrain {
         sources: TerrainSources,
         england: MultiPolygon<f64>,
         wales: MultiPolygon<f64>,
+        scotland: MultiPolygon<f64>,
     ) -> Self {
         Self {
             provider: ProviderInfo {
@@ -167,9 +169,11 @@ impl BritishTerrain {
             sources,
             england,
             wales,
+            scotland,
         }
     }
 
+    /// The nation of the centre of the area: its model names the estimate and the cell size.
     fn source(&self, bbox: &BoundingBox) -> Source {
         let centre = Point::new(
             (bbox.min_e + bbox.max_e) / 2.0,
@@ -182,6 +186,44 @@ impl BritishTerrain {
         } else {
             Source::Scotland
         }
+    }
+
+    /// The nations whose LiDAR the area is read from: that of its centre first, then every
+    /// other the area touches. A map across a border has 1 m heights on both sides, each from
+    /// its own nation; the 50 m model fills only what none of them has.
+    fn sources(&self, bbox: &BoundingBox) -> Vec<Source> {
+        let first = self.source(bbox);
+        let area = Rect::new((bbox.min_e, bbox.min_n), (bbox.max_e, bbox.max_n));
+        let mut sources = vec![first];
+        for (source, land) in [
+            (Source::England, &self.england),
+            (Source::Wales, &self.wales),
+            (Source::Scotland, &self.scotland),
+        ] {
+            if source != first && land.intersects(&area) {
+                sources.push(source);
+            }
+        }
+        sources
+    }
+
+    /// Reads the surveys of `source` one after the other and hands each to `fill`, until `fill`
+    /// says the raster is full.
+    fn read_lidar(
+        &self,
+        source: Source,
+        fetcher: &dyn Fetcher,
+        bounds: &BoundingBox,
+        cache: &Path,
+        fill: &mut dyn FnMut(&Raster<f32>) -> bool,
+    ) -> Result<(), FetchError> {
+        for survey in 0..source.surveys(&self.sources) {
+            let native = source.read(survey, &self.sources, fetcher, bounds, cache)?;
+            if fill(&native) {
+                break;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -225,7 +267,7 @@ impl RasterBackend for BritishTerrain {
             }
             return Ok(require_stored(&out, bbox, "British terrain model")?);
         }
-        let source = self.source(&project.region_bbox());
+        let nations = self.sources(&project.region_bbox());
         let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
         let cache = env.cache.provider_dir(CACHE);
         freemapper_fs::remove_stale_cache_parts(&cache, STALE_PART_AGE);
@@ -247,19 +289,40 @@ impl RasterBackend for BritishTerrain {
                 "the map area is outside the OSTN15 grid",
             )
         })?;
-        (env.progress)(note!("progress-model-read", model = model(source.label())));
         let empty = |pixel| Raster::filled(GridSpec::covering(bbox, pixel), f32::NAN);
-        let mut raster = empty(source.pixel());
+        let mut raster = empty(nations[0].pixel());
         let mut lidar = 0;
-        for survey in 0..source.surveys(&self.sources) {
+        let mut labels: Vec<&str> = Vec::new();
+        for (rank, source) in nations.iter().enumerate() {
             if lidar == raster.data.len() {
                 break;
             }
-            let bounds = bounds.buffered(2.0);
-            let native = source.read(survey, &self.sources, &fetcher, &bounds, &cache)?;
-            lidar += fill(&mut raster, &native, crs, &shift);
+            (env.progress)(note!("progress-model-read", model = model(source.label())));
+            let before = lidar;
+            let read = self.read_lidar(
+                *source,
+                &fetcher,
+                &bounds.buffered(2.0),
+                &cache,
+                &mut |native| {
+                    lidar += fill(&mut raster, native, crs, &shift);
+                    lidar == raster.data.len()
+                },
+            );
+            if lidar > before {
+                labels.push(source.label());
+            }
+            match read {
+                Ok(()) => {}
+                // The nation of the centre must answer. A neighbour that does not leaves its
+                // part to the coarse model, which says so below.
+                Err(error) if rank > 0 && !matches!(error, FetchError::Cancelled) => {
+                    (env.progress)(note!("warning-error", error = Arg::error(error)));
+                }
+                Err(error) => return Err(error.into()),
+            }
         }
-        let mut label = source.label().to_string();
+        let mut label = labels.join(AND);
         if lidar < raster.data.len() {
             (env.progress)(note!("progress-model-read", model = model(COARSE)));
             match self.coarse(&fetcher, &cache, &bounds, env.progress) {
@@ -655,7 +718,8 @@ mod tests {
         }
     }
 
-    /// England is the box 100–200 east, Wales 300–400, in the abstract coordinates of the borders.
+    /// England is the box 100–200 east, Wales 300–400, Scotland 500–600, in the abstract
+    /// coordinates of the borders.
     fn rectangle(min_e: f64, max_e: f64) -> MultiPolygon<f64> {
         MultiPolygon::new(vec![polygon![
             (x: min_e, y: 0.0),
@@ -672,6 +736,7 @@ mod tests {
             sources(),
             rectangle(100.0, 200.0),
             rectangle(300.0, 400.0),
+            rectangle(500.0, 600.0),
         )
     }
 
@@ -682,6 +747,28 @@ mod tests {
             max_e,
             max_n: 90.0,
         }
+    }
+
+    #[test]
+    fn every_nation_the_area_touches_is_asked_the_one_of_the_centre_first() {
+        let terrain = terrain();
+        assert_eq!(terrain.sources(&region(120.0, 180.0)), [Source::England]);
+        assert_eq!(terrain.sources(&region(220.0, 420.0)), [Source::Wales]);
+        assert_eq!(
+            terrain.sources(&region(60.0, 310.0)),
+            [Source::England, Source::Wales]
+        );
+        assert_eq!(
+            terrain.sources(&region(150.0, 550.0)),
+            [Source::Wales, Source::England, Source::Scotland]
+        );
+        // An area that touches Scotland and is centred between the nations.
+        assert_eq!(
+            terrain.sources(&region(390.0, 510.0)),
+            [Source::Scotland, Source::Wales]
+        );
+        // Off every nation the Scottish surveys are asked, as before.
+        assert_eq!(terrain.sources(&region(210.0, 290.0)), [Source::Scotland]);
     }
 
     #[test]
@@ -1448,6 +1535,106 @@ mod tests {
         let source = project.terrain.as_ref().unwrap().source.clone().unwrap();
         assert_eq!(source, format!("{ENGLISH} and {COARSE}"));
         assert_eq!(credits(&source).len(), 2);
+    }
+
+    /// The Welsh model round the area of London, every cell `height` high.
+    fn with_wales(fetcher: &MapFetcher, pixel: f64, height: f32) {
+        let grid = GridSpec {
+            west: CORNER.0 - 100.0,
+            north: CORNER.1 + 400.0,
+            pixel_size: pixel,
+            width: 600,
+            height: 600,
+        };
+        fetcher.insert(&format!("{HOST}/wales.tif"), cog(&grid, |_, _| height));
+    }
+
+    /// A map across the border of England and Wales (Chepstow, Hay-on-Wye): the LiDAR of the
+    /// nation of its centre ends at the border, and the other nation has 1 m heights beyond it.
+    /// Both are asked before the 50 m model.
+    #[test]
+    fn a_map_across_a_border_takes_the_lidar_of_both_nations() {
+        let scratch = tempfile::tempdir().unwrap();
+        // Centred in England, reaching into Wales.
+        let mut project = project(scratch.path(), region(60.0, 310.0));
+        // The English LiDAR begins in the middle of the area.
+        let fetcher = english_london(531_866.0);
+        with_wales(&fetcher, 1.0, 777.0);
+        let mut notes = Vec::new();
+        let bbox = london();
+        fetch(&fetcher, &mut project, FetchMode::Online, &bbox, &mut notes).unwrap();
+        let raster = stored(&project);
+        assert_eq!(raster.grid, GridSpec::covering(&bbox, 1.0));
+        assert!(raster.data.iter().all(|z| z.is_finite()));
+        let welsh = raster.data.iter().filter(|z| **z == 777.0).count();
+        assert!(welsh > 0 && welsh < raster.data.len(), "{welsh}");
+        // No coarse heights, so nothing to warn about, and both nations are credited.
+        let warnings: Vec<_> = notes.iter().filter(|n| n.is_warning()).collect();
+        assert!(warnings.is_empty(), "{} warnings", warnings.len());
+        let source = project.terrain.as_ref().unwrap().source.clone().unwrap();
+        assert_eq!(source, format!("{ENGLISH} and {WELSH}"));
+        assert_eq!(credits(&source).len(), 2);
+        for label in [ENGLISH, WELSH] {
+            assert!(
+                notes
+                    .iter()
+                    .any(|n| n.id() == "progress-model-read" && n.contains(label)),
+                "{label}"
+            );
+        }
+    }
+
+    /// The neighbour's model cannot be read: its part falls to the 50 m model with a warning,
+    /// and the map is still made.
+    #[test]
+    fn a_neighbouring_nation_that_cannot_be_read_leaves_its_part_to_the_coarse_model() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = project(scratch.path(), region(60.0, 310.0));
+        let fetcher = english_london(531_866.0);
+        // Not the 1 m cells the Welsh model has.
+        with_wales(&fetcher, 2.0, 777.0);
+        with_terrain50(&fetcher, "4242.5");
+        let mut notes = Vec::new();
+        let bbox = london();
+        fetch(&fetcher, &mut project, FetchMode::Online, &bbox, &mut notes).unwrap();
+        let raster = stored(&project);
+        assert!(raster.data.iter().all(|z| z.is_finite()));
+        assert!(raster.data.iter().all(|z| *z != 777.0));
+        let ids: Vec<_> = notes
+            .iter()
+            .filter(|n| n.is_warning())
+            .map(|n| n.id())
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                "warning-error",
+                "warning-terrain-coarse-terrain-fifty-share"
+            ]
+        );
+        let source = project.terrain.as_ref().unwrap().source.clone().unwrap();
+        assert_eq!(source, format!("{ENGLISH} and {COARSE}"));
+    }
+
+    /// An area inside one nation asks no other: no request for the Welsh model.
+    #[test]
+    fn an_area_inside_one_nation_asks_no_other() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = project(scratch.path(), region(120.0, 180.0));
+        let fetcher = english_london(531_866.0);
+        with_wales(&fetcher, 1.0, 777.0);
+        with_terrain50(&fetcher, "4242.5");
+        let mut notes = Vec::new();
+        fetch(
+            &fetcher,
+            &mut project,
+            FetchMode::Online,
+            &london(),
+            &mut notes,
+        )
+        .unwrap();
+        assert!(stored(&project).data.iter().all(|z| *z != 777.0));
+        assert!(notes.iter().all(|n| !n.contains(WELSH)));
     }
 
     /// Beside the coast neither model has a height: that is a gap and no coarse share.

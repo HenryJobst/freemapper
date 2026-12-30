@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
-use freemapper_adapter_api::alkis::AlkisSource;
+use freemapper_adapter_api::alkis::{AlkisSource, FetchArea};
 use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::env::AdapterEnv;
@@ -33,7 +33,7 @@ use freemapper_adapter_api::rasters::{
 };
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{BoundingBox, Crs, LatLon, ProjectedPoint};
+use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo::MapCoords;
 use geo_types::{Coord, MultiPolygon};
 use geojson::{Feature, FeatureCollection, GeoJson};
@@ -124,7 +124,7 @@ fn extract_info(feature: &Feature) -> OsmExtractInfo {
 /// The regions of the country in the CRS of the maps.
 fn regions(features: &[Feature]) -> Regions {
     let utm31 = |id| projected(feature(features, id), Crs::Utm31);
-    Regions::new(utm31("belgium"), utm31("flanders"), utm31("brussels"))
+    Regions::new(utm31("flanders"), utm31("brussels"), utm31("wallonia"))
 }
 
 /// The regions of the country, for the tests of other modules.
@@ -259,40 +259,12 @@ impl RegionAdapter for Belgium {
     /// The buildings come from the GRB where the area lies wholly in Flanders, from UrbIS where
     /// it lies wholly in Brussels, from the PICC where it lies wholly in Wallonia, and from
     /// OpenStreetMap where it lies in two regions or outside the country.
-    fn buildings_from_osm_in(&self, region_bbox: &BoundingBox) -> bool {
-        let corners = [
-            (region_bbox.min_e, region_bbox.min_n),
-            (region_bbox.min_e, region_bbox.max_n),
-            (region_bbox.max_e, region_bbox.min_n),
-            (region_bbox.max_e, region_bbox.max_n),
-        ];
-        let Some(window) = corners
-            .into_iter()
-            .map(|(easting, northing)| {
-                Crs::Utm31.reproject(Crs::Utm33, ProjectedPoint { easting, northing })
-            })
-            .collect::<Option<Vec<_>>>()
-            .map(|points| {
-                points.iter().fold(
-                    BoundingBox {
-                        min_e: f64::INFINITY,
-                        min_n: f64::INFINITY,
-                        max_e: f64::NEG_INFINITY,
-                        max_n: f64::NEG_INFINITY,
-                    },
-                    |b, p| BoundingBox {
-                        min_e: b.min_e.min(p.easting),
-                        min_n: b.min_n.min(p.northing),
-                        max_e: b.max_e.max(p.easting),
-                        max_n: b.max_n.max(p.northing),
-                    },
-                )
-            })
-        else {
-            return true;
-        };
+    fn buildings_from_osm_in(&self, area: &FetchArea) -> bool {
+        // The map area in UTM 31, as the rasters and the service of the buildings get it. The
+        // box in EPSG:25833 is turned by 9° against it and a third wider than the map.
+        let map = area.bbox_for(Crs::Utm31);
         // Wholly in one region: that region's service has the buildings.
-        self.rasters.inner.regions().touched(&window).len() != 1
+        self.rasters.inner.regions().touched(&map).len() != 1
     }
 
     /// The OSM buildings stand in for a service of buildings that is down.
@@ -482,6 +454,7 @@ mod tests {
     use super::*;
     use crate::rasters::{Territory, utm31};
     use freemapper_adapter_api::adapter::RegionAdapter;
+    use freemapper_georef::crs::ProjectedPoint;
     use geo::Contains;
     use geo_types::Point;
 
@@ -692,15 +665,83 @@ mod tests {
         assert_eq!(be.rasters().unwrap().provider().id.as_str(), "belgium");
     }
 
-    /// A square of 300 m around a position, as the engine hands it over (UTM 33).
-    fn window(lat: f64, lon: f64) -> BoundingBox {
-        let centre = Crs::Utm33.forward(LatLon { lat, lon });
-        BoundingBox {
+    /// The area of a map of `bbox` (UTM 31) as the engine hands it over: the box itself and its
+    /// envelope in EPSG:25833, which is wider because the two grids are turned by 9°.
+    fn map_area(bbox: BoundingBox) -> FetchArea {
+        let corners = [
+            (bbox.min_e, bbox.min_n),
+            (bbox.min_e, bbox.max_n),
+            (bbox.max_e, bbox.min_n),
+            (bbox.max_e, bbox.max_n),
+        ]
+        .map(|(easting, northing)| {
+            Crs::Utm33
+                .reproject(Crs::Utm31, ProjectedPoint { easting, northing })
+                .unwrap()
+        });
+        let fold = |f: fn(f64, f64) -> f64, start: f64, of: fn(&ProjectedPoint) -> f64| {
+            corners.iter().map(of).fold(start, f)
+        };
+        FetchArea {
+            region_bbox: BoundingBox {
+                min_e: fold(f64::min, f64::INFINITY, |p| p.easting),
+                min_n: fold(f64::min, f64::INFINITY, |p| p.northing),
+                max_e: fold(f64::max, f64::NEG_INFINITY, |p| p.easting),
+                max_n: fold(f64::max, f64::NEG_INFINITY, |p| p.northing),
+            },
+            crs: Crs::Utm31,
+            bbox,
+        }
+    }
+
+    /// A map of 300 m around a position.
+    fn window(lat: f64, lon: f64) -> FetchArea {
+        let centre = Crs::Utm31.forward(LatLon { lat, lon });
+        map_area(BoundingBox {
             min_e: centre.easting - 150.0,
             min_n: centre.northing - 150.0,
             max_e: centre.easting + 150.0,
             max_n: centre.northing + 150.0,
+        })
+    }
+
+    /// A map of 2 km in Flanders that ends 300 m before Brussels (Dilbeek): rasters and the
+    /// service of the buildings see one region, so the buildings come from the GRB. The box in
+    /// EPSG:25833 and its envelope back in UTM 31 are 320 m wider on each side and reach into
+    /// Brussels; deciding from them gave such a map the buildings of OpenStreetMap.
+    #[test]
+    fn a_map_close_to_another_region_but_wholly_in_one_takes_its_building_service() {
+        let be = Belgium::new(&[]);
+        let regions = be.rasters.inner.regions();
+        let (mut east, north) = crate::rasters::utm31(50.845, 4.20);
+        // Eastwards to the first position of Brussels along the whole height of the map.
+        let flemish = |east: f64| {
+            (-10..=10).all(|i| {
+                regions.at(east, north + f64::from(i) * 100.0) == Some(Territory::Flanders)
+            })
+        };
+        while flemish(east) {
+            east += 10.0;
         }
+        let bbox = BoundingBox {
+            min_e: east - 2300.0,
+            min_n: north - 1000.0,
+            max_e: east - 300.0,
+            max_n: north + 1000.0,
+        };
+        assert!(regions.wholly_in(&bbox, Territory::Flanders));
+        let area = map_area(bbox);
+        // The wider box does reach into Brussels: that is what the test is about.
+        let wide = area.bbox_for(Crs::Utm33);
+        assert!(wide.max_e - wide.min_e > 2250.0);
+        assert!(!be.buildings_from_osm_in(&area));
+        // 400 m further east the map itself reaches into Brussels.
+        let across = map_area(BoundingBox {
+            min_e: bbox.min_e + 400.0,
+            max_e: bbox.max_e + 400.0,
+            ..bbox
+        });
+        assert!(be.buildings_from_osm_in(&across));
     }
 
     #[test]
@@ -714,13 +755,13 @@ mod tests {
         );
         assert!(!be.buildings_from_osm_in(&window(50.467, 4.867)), "Namur");
         // From Leuven (Flanders) south to Wavre (Wallonia): one area in two regions.
-        let (north, south) = (window(50.879, 4.700), window(50.718, 4.610));
-        let border = BoundingBox {
+        let (north, south) = (window(50.879, 4.700).bbox, window(50.718, 4.610).bbox);
+        let border = map_area(BoundingBox {
             min_e: north.min_e.min(south.min_e),
             min_n: south.min_n,
             max_e: north.max_e.max(south.max_e),
             max_n: north.max_n,
-        };
+        });
         assert!(be.buildings_from_osm_in(&border));
         assert!(be.buildings_fall_back_to_osm());
     }

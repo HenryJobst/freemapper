@@ -5,6 +5,11 @@ only). Belgium has no national geodata service: Flanders, Wallonia and the Bruss
 each run their own, with different interfaces and licences. The adapter is therefore three
 sub-sources behind one country outline, not one source as in the Netherlands.
 
+The outlines are in `crates/adapters/be/data/belgium.geojson` (OpenStreetMap, ODbL): the country,
+Flanders, Brussels and Wallonia. The country outline holds the territorial sea, the outlines of
+the regions do not. Wallonia is made by `make_wallonia.py` from the other three: the country
+without Flanders and Brussels, without the sea and the slivers along the border (ADR 0308).
+
 ## Summary
 
 | | Flanders | Wallonia | Brussels |

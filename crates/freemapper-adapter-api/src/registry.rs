@@ -458,7 +458,8 @@ mod tests {
             max_e: 1.0,
             max_n: 1.0,
         };
-        assert!(!plain("anywhere").buildings_from_osm_in(&anywhere));
+        let area = crate::alkis::FetchArea::new(anywhere, freemapper_georef::crs::Crs::Utm33);
+        assert!(!plain("anywhere").buildings_from_osm_in(&area));
     }
 
     /// A missing service of buildings is an error unless the adapter says otherwise (ADR 0228).
