@@ -27,6 +27,7 @@ use freemapper_adapter_api::pointcloud::{
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
 use freemapper_sources::laz_move;
+use freemapper_sources::pages::whole_below_cap;
 use serde_json::Value;
 
 use crate::lambert72::Lambert72;
@@ -44,7 +45,8 @@ const LAYER: &str = "openlidar:LiDAR_DHMV_II_LAZtiles";
 /// The folder of the converted tiles below the cache folder of the provider.
 const DIR: &str = "pointcloud";
 
-/// The most tiles one answer of the index holds.
+/// The most tiles one answer of the index holds. An answer of this length may be cut there and
+/// is an error.
 const MAX_FEATURES: usize = 2000;
 
 /// The most a tile may weigh as it is downloaded: about five times what the heaviest seen
@@ -164,12 +166,12 @@ struct Listed {
     day: Option<NaiveDate>,
 }
 
-/// The tiles of an answer of the index, by name, without a tile twice.
-fn listed(body: &[u8]) -> Option<Vec<Listed>> {
+/// The tiles of an answer of the index, by name, without a tile twice, and how many rows the
+/// answer holds.
+fn listed(body: &[u8]) -> Option<(Vec<Listed>, usize)> {
     let value: Value = serde_json::from_slice(body).ok()?;
-    let mut tiles: Vec<Listed> = value
-        .get("features")?
-        .as_array()?
+    let rows = value.get("features")?.as_array()?;
+    let mut tiles: Vec<Listed> = rows
         .iter()
         .filter_map(|feature| {
             let properties = feature.get("properties")?;
@@ -193,7 +195,7 @@ fn listed(body: &[u8]) -> Option<Vec<Listed>> {
         .collect();
     tiles.sort_by(|a, b| a.id.cmp(&b.id));
     tiles.dedup_by(|a, b| a.id == b.id);
-    Some(tiles)
+    Some((tiles, rows.len()))
 }
 
 /// Writes the returns of the LAZ file `from` (Lambert 72) into the LAZ file `to` in UTM 31: the
@@ -263,13 +265,14 @@ impl PointCloudBackend for FlandersClouds {
             return Ok(Vec::new());
         };
         let body = env.fetcher.get(&request(&lambert))?;
-        let Some(tiles) = listed(&body) else {
+        let Some((tiles, rows)) = listed(&body) else {
             return Err(FetchError::CorruptArchive {
                 url: INDEX.to_string(),
                 message: "the tile index of the point clouds is not a list of tiles".to_string(),
             }
             .into());
         };
+        whole_below_cap(INDEX, "tiles", rows, MAX_FEATURES)?;
         let mut fetched = Vec::new();
         for tile in &tiles {
             let path = file_of(&dir, &tile.id);
@@ -604,7 +607,8 @@ mod tests {
             feature("a/b/Tile_5.txt", "2015-03-08Z"),
             feature("a/b/Tile_6.laz", "not a day"),
         ]);
-        let tiles = listed(&body).unwrap();
+        let (tiles, rows) = listed(&body).unwrap();
+        assert_eq!(rows, 7, "every row of the answer counts");
         let ids: Vec<_> = tiles.iter().map(|t| t.id.as_str()).collect();
         assert_eq!(ids, ["Tile_1", "Tile_2", "Tile_6"]);
         assert_eq!(tiles[0].url, format!("{DOWNLOAD}a/b/Tile_1.laz"));
@@ -671,6 +675,18 @@ mod tests {
         fetcher.insert_prefix(&format!("{INDEX}?"), b"<html>maintenance</html>".to_vec());
         let (result, _) = fetch_with(&fetcher, FetchMode::Online, scratch.path(), &area());
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn an_index_as_long_as_one_answer_may_be_is_an_error() {
+        // The request names `count`: an answer of that length may be cut there.
+        let scratch = tempfile::tempdir().unwrap();
+        let fetcher = MapFetcher::default();
+        let rows = vec![feature(LOCATION, "2015-03-08Z"); MAX_FEATURES];
+        fetcher.insert_prefix(&format!("{INDEX}?"), index(&rows));
+        let (result, _) = fetch_with(&fetcher, FetchMode::Online, scratch.path(), &area());
+        let error = result.unwrap_err().to_string();
+        assert!(error.contains("2000 tiles"), "{error}");
     }
 
     #[test]

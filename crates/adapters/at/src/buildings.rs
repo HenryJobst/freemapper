@@ -21,6 +21,7 @@ use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{get_with_retries, one_line};
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::BoundingBox;
+use freemapper_sources::pages::whole_below_cap;
 use geo::{Contains, Coord, LineString, MultiPolygon, Polygon, Rect};
 use serde_json::{Value, json};
 
@@ -62,6 +63,7 @@ pub const BEV_MB_PER_KM2: f64 = 0.5;
 const BEV_PIXELS: u32 = 512;
 
 /// The most features a Vienna answer may hold: a guard against a service that sends the city.
+/// An answer of this length may be cut there and is an error.
 const WIEN_MAX_FEATURES: usize = 200_000;
 
 /// The margin round a map area that a state polygon has to contain before the service of the
@@ -369,7 +371,11 @@ impl AlkisSource for StateBuildings {
         let mut features: Vec<Value> = Vec::new();
         let mut seen = std::collections::HashSet::new();
         for url in &urls {
-            for feature in get_with_retries(&fetcher, url, |body| read_answer(body, url))? {
+            let answer = get_with_retries(&fetcher, url, |body| read_answer(body, url))?;
+            if service == Service::Wien {
+                whole_below_cap(WIEN_WFS, "objects", answer.len(), WIEN_MAX_FEATURES)?;
+            }
+            for feature in answer {
                 // The windows overlap: a building the answers share is kept once.
                 let new = match feature.get("id").and_then(Value::as_str) {
                     Some(id) => seen.insert(id.to_string()),
@@ -722,6 +728,19 @@ mod tests {
             assert_eq!(log.len(), 1, "{log:?}");
             assert!(log[0].contains("srsName=EPSG:25832"), "{log:?}");
             assert!(log[0].contains("EPSG:25832&bbox="), "{log:?}");
+        }
+
+        #[test]
+        fn an_answer_of_vienna_as_long_as_its_cap_is_an_error() {
+            // The request names `maxFeatures`: an answer of that length may be cut there.
+            let fetcher = MapFetcher::default();
+            let one = json!({"type": "Feature", "geometry": null, "properties": {"LAYER": "x"}});
+            fetcher.insert_prefix(WIEN_WFS, collection(&vec![one; WIEN_MAX_FEATURES]));
+            let error = run(&fetcher, 48.2082, 16.3738, Crs::Utm33, false)
+                .unwrap_err()
+                .to_string();
+            assert!(error.contains("200000 objects"), "{error}");
+            assert!(error.contains(WIEN_WFS), "{error}");
         }
 
         #[test]

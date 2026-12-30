@@ -17,6 +17,9 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- A list that a service gives out page by page counts as whole only when it has as many objects as the service names (ADR 0305). Before, the paging in Berlin, Denmark, Flanders, Brussels, Wallonia and Czechia ended at the first short page or at a missing link to the next one. When a service cut a page, the first 1000 or 5000 buildings, areas or trees counted as the whole layer, without a warning. Now the fetch ends with an error that names the service when the service names more than it sends or sends a page twice. The ALKIS WFS reader of the German states also pages through when a service sends fewer objects per page than asked for; before, that ended with “returned N of M … run `freemapper fetch` again”, and a new run never helped. Where a WFS names no number of matches, freemapper reads on to an empty page. An answer from Vienna or from the tile index of the point clouds of Flanders that is exactly as long as its cap is now an error.
+- An unpaved way from OpenStreetMap that ends in a street parcel at a junction, or only crosses it, no longer takes the street off the sprint map. The parcel becomes a candidate only when the unpaved way runs inside it for more than twice its width, in short pieces for more than half their length.
+- A fence that is a closed ring in OpenStreetMap and has an open gate close to its start point no longer falls into two pieces at the gate. The short piece was drawn as a wall (515).
 - The title, the scale, the source lines and the labels of the bar scale in the map margin have a white border in the `.omap`, so that they stay readable over the orthophoto (#696). The PDF does not change. An existing map gets the border only with `--force`.
 
 ## [0.41.0] - 2026-12-30

@@ -13,6 +13,7 @@ use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_sources::pages::{Page, Paging, fetch_pages};
 use serde_json::{Value, json};
 
 use crate::keyed::keyed;
@@ -51,47 +52,41 @@ pub fn url(type_name: &str, bbox: &BoundingBox, crs: Crs, start: usize) -> Strin
     )
 }
 
-/// The features of one answer. A page that is no feature collection (an exception report of the
-/// service, a proxy page) is an error naming it.
-pub fn read_page(body: &[u8], url: &str) -> Result<Vec<Value>, FetchError> {
+/// The features of one answer and how many the service says the list has (`numberMatched`). A
+/// page that is no feature collection (an exception report of the service, a proxy page) is an
+/// error naming it.
+pub fn read_page(body: &[u8], url: &str) -> Result<Page, FetchError> {
     let refused = |message: String| FetchError::Http {
         url: url.to_string(),
         message,
     };
-    let value: Value = serde_json::from_slice(body).map_err(|e| {
+    let mut value: Value = serde_json::from_slice(body).map_err(|e| {
         let start = one_line(&String::from_utf8_lossy(&body[..body.len().min(200)]), 200);
         refused(format!("no GeoJSON in the answer ({e}): {start}"))
     })?;
-    value
-        .get("features")
-        .and_then(Value::as_array)
-        .cloned()
-        .ok_or_else(|| refused("the answer holds no list of features".to_string()))
+    match value.get_mut("features").map(Value::take) {
+        Some(Value::Array(features)) => Ok(Page::of_geojson(features, &value)),
+        _ => Err(refused("the answer holds no list of features".to_string())),
+    }
 }
 
-/// Every current object of `type_name` inside `bbox`, page by page.
+/// Every current object of `type_name` inside `bbox`, page by page, until the list has as many
+/// as the service names ([`fetch_pages`]).
 pub fn fetch_type(
     fetcher: &dyn Fetcher,
     type_name: &str,
     bbox: &BoundingBox,
     crs: Crs,
 ) -> Result<Vec<Value>, FetchError> {
-    let mut out = Vec::new();
-    for page in 0..MAX_PAGES {
-        let url = url(type_name, bbox, crs, page * PAGE);
-        let features = get_with_retries(fetcher, &url, |body| read_page(body, &url))?;
-        let full = features.len() >= PAGE;
-        out.extend(features);
-        if !full {
-            return Ok(out);
-        }
-    }
-    Err(FetchError::Http {
-        url: GEODKV_WFS.to_string(),
-        message: format!(
-            "the service lists more than {} objects of {type_name} for the map area",
-            MAX_PAGES * PAGE
-        ),
+    let paging = Paging {
+        service: GEODKV_WFS,
+        what: &format!("objects of {type_name}"),
+        page_size: PAGE,
+        max_pages: MAX_PAGES,
+    };
+    fetch_pages(&paging, |start| {
+        let url = url(type_name, bbox, crs, start);
+        get_with_retries(fetcher, &url, |body| read_page(body, &url))
     })
 }
 
@@ -410,7 +405,7 @@ mod tests {
     }
 
     #[test]
-    fn a_service_that_lists_objects_without_end_is_stopped() {
+    fn a_service_that_sends_the_same_page_again_is_stopped() {
         let fetcher = MapFetcher::default();
         let full: Vec<Value> = (0..PAGE)
             .map(|i| object(&i.to_string(), "Anlagt", json!({})))
@@ -419,8 +414,51 @@ mod tests {
         let error = fetch_type(&fetcher, "bygning", &bbox(), Crs::Utm32)
             .unwrap_err()
             .to_string();
-        assert!(error.contains("more than"), "{error}");
-        assert_eq!(fetcher.log.borrow().len(), MAX_PAGES);
+        assert!(error.contains("same page twice"), "{error}");
+        assert_eq!(fetcher.log.borrow().len(), 2);
+    }
+
+    /// A page as GeoServer answers it, with the number of all objects in the map area.
+    fn counted(features: Vec<Value>, matched: usize) -> Vec<u8> {
+        json!({"type": "FeatureCollection", "features": features,
+               "totalFeatures": matched, "numberMatched": matched})
+        .to_string()
+        .into_bytes()
+    }
+
+    #[test]
+    fn a_page_the_service_cut_short_is_followed_to_the_number_it_names() {
+        // The service sends two objects where 5000 were asked for and names three.
+        let fetcher = MapFetcher::default();
+        let two = vec![
+            object("a", "Anlagt", json!({})),
+            object("b", "Anlagt", json!({})),
+        ];
+        fetcher.insert(&url("bygning", &bbox(), Crs::Utm32, 0), counted(two, 3));
+        fetcher.insert(
+            &url("bygning", &bbox(), Crs::Utm32, 2),
+            counted(vec![object("c", "Anlagt", json!({}))], 3),
+        );
+        let all = fetch_type(&fetcher, "bygning", &bbox(), Crs::Utm32).unwrap();
+        assert_eq!(all.len(), 3);
+    }
+
+    #[test]
+    fn a_list_that_ends_before_the_number_the_service_names_is_an_error() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            &url("bygning", &bbox(), Crs::Utm32, 0),
+            counted(vec![object("a", "Anlagt", json!({}))], 7),
+        );
+        fetcher.insert(
+            &url("bygning", &bbox(), Crs::Utm32, 1),
+            counted(Vec::new(), 7),
+        );
+        let error = fetch_type(&fetcher, "bygning", &bbox(), Crs::Utm32)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("1 of 7 objects of bygning"), "{error}");
+        assert!(error.contains(GEODKV_WFS), "{error}");
     }
 
     #[test]

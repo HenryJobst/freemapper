@@ -26,6 +26,7 @@ pub mod metalink;
 pub mod nas;
 pub mod ogc_api;
 pub mod orto;
+pub mod pages;
 #[cfg(test)]
 mod permits_test_support;
 pub mod raster;
