@@ -5,7 +5,7 @@
 //! tiled GeoTIFF in L-EST97; the TIFF is unpacked into the cache, read window by window and
 //! warped onto the grid of the map at 0.2 m.
 
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::error::FetchError;
@@ -86,13 +86,20 @@ pub fn plan(fetcher: &dyn Fetcher, area: &BoundingBox) -> Result<Vec<Planned>, F
     Ok(out)
 }
 
-/// Where the TIFF of a sheet is kept in the cache.
-pub fn cached_tiff(cache: &CacheDir, planned: &Planned) -> PathBuf {
-    let stem = planned.photo.file.trim_end_matches(".zip");
-    cache
-        .provider_dir(PROVIDER)
-        .join("ortho")
-        .join(format!("{stem}.tif"))
+/// Where the TIFF of a sheet is kept in the cache. `None`: the name of the file, which the
+/// portal gave, is not a plain file name.
+pub fn cached_tiff(cache: &CacheDir, planned: &Planned) -> Option<PathBuf> {
+    let stem = planned.photo.file.strip_suffix(".zip")?;
+    let mut parts = Path::new(stem).components();
+    match (parts.next(), parts.next()) {
+        (Some(Component::Normal(name)), None) if name == stem => Some(
+            cache
+                .provider_dir(PROVIDER)
+                .join("ortho")
+                .join(format!("{stem}.tif")),
+        ),
+        _ => None,
+    }
 }
 
 /// The TIFF of `planned` in the cache, unpacked from its ZIP on the portal if it is not there.
@@ -102,11 +109,12 @@ pub fn ensure_tiff(
     planned: &Planned,
     progress: &mut dyn FnMut(Note),
 ) -> Result<PathBuf, FetchError> {
-    let path = cached_tiff(cache, planned);
+    let url = file_url(planned.product, &planned.sheet, &planned.photo.file);
+    let path = cached_tiff(cache, planned)
+        .ok_or_else(|| refused(&url, "the name of the file is not a plain file name"))?;
     if path.exists() {
         return Ok(path);
     }
-    let url = file_url(planned.product, &planned.sheet, &planned.photo.file);
     progress(freemapper_adapter_api::note!(
         "progress-downloading",
         url = url.as_str()
@@ -391,6 +399,20 @@ mod tests {
     }
 
     #[test]
+    fn a_name_that_is_a_path_is_refused_before_anything_is_asked() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().to_path_buf());
+        for file in ["../../x.zip", "a/b.zip", "/x.zip", "...zip", ".zip"] {
+            let mut planned = planned();
+            planned.photo.file = file.into();
+            let fetcher = MapFetcher::default();
+            let result = ensure_tiff(&fetcher, &cache, &planned, &mut |_| {});
+            assert!(result.is_err(), "{file}");
+            assert!(fetcher.log.borrow().is_empty(), "{file}");
+        }
+    }
+
+    #[test]
     fn a_web_page_in_place_of_the_zip_is_an_error_and_leaves_no_file() {
         let dir = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(dir.path().to_path_buf());
@@ -400,7 +422,11 @@ mod tests {
             b"<div>Viga</div>".to_vec(),
         );
         assert!(ensure_tiff(&fetcher, &cache, &planned(), &mut |_| {}).is_err());
-        assert!(!cached_tiff(&cache, &planned()).exists());
+        assert!(
+            !cached_tiff(&cache, &planned())
+                .expect("a plain name")
+                .exists()
+        );
     }
 
     #[test]

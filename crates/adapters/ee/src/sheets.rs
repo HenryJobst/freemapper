@@ -108,14 +108,19 @@ pub fn newest_photo(page: &[u8], sheet: &str) -> Result<Option<Photo>, String> {
             let rest = &text[at..];
             let file = &rest[..rest.find(".zip")? + 4];
             let date = file.get(prefix.len()..file.len() - 4)?;
+            // The name becomes a file in the cache: nothing but a date may stand in it.
+            if !date
+                .chars()
+                .all(|c| c.is_ascii_digit() || c == '_' || c == '-')
+            {
+                return None;
+            }
             // `2021_06_03-06_08`: the first day of the flight; `1995`: a year alone.
             let flight = date.split('-').next()?.replace('_', "-");
-            (!flight.is_empty() && flight.chars().all(|c| c.is_ascii_digit() || c == '-')).then(
-                || Photo {
-                    file: file.to_string(),
-                    flight,
-                },
-            )
+            (!flight.is_empty()).then(|| Photo {
+                file: file.to_string(),
+                flight,
+            })
         })
         .max_by(|a, b| a.flight.cmp(&b.flight));
     if newest.is_some() {
@@ -215,6 +220,15 @@ mod tests {
         assert_eq!(photo.flight, "2021-06-03");
         let old = br#"<a href="x?f=54752_OF_RGB_GeoTIFF_1995.zip">b</a>"#;
         assert_eq!(newest_photo(old, "54752").unwrap().unwrap().flight, "1995");
+    }
+
+    #[test]
+    fn a_file_name_that_holds_more_than_a_date_is_not_taken() {
+        let page = br#"<ul><li><a href="x?f=474659_OF_RGB_GeoTIFF_2024-/../../x.zip">a</a></li>
+            <li><a href="x?f=474659_OF_RGB_GeoTIFF_2025_..\x.zip">b</a></li>
+            <li><a href="x?f=474659_OF_RGB_GeoTIFF_2021_05_01.zip">c</a></li></ul>"#;
+        let photo = newest_photo(page, "474659").unwrap().unwrap();
+        assert_eq!(photo.file, "474659_OF_RGB_GeoTIFF_2021_05_01.zip");
     }
 
     #[test]
