@@ -61,7 +61,7 @@ On request freemapper also writes the **print-ready map as a PDF**, a **check pr
     OSM extract is cached, the update of that extract. It warns for each part it leaves out. Every map
     needs the map data, the terrain model and the orthophoto. If those do not fit, freemapper stops
     before it downloads anything.
-- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen, Bavaria or Thuringia**. Thuringia has had height data from the state service again since 29 December 2026 (ADR 0299; until then it had only the cadastre and the orthophoto, ADR 0226, 0227). Sweden is usable: terrain model, laser point clouds, orthophoto and buildings from Lantmäteriet, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is usable: terrain, orthophoto, buildings and land use from IGN, without a key, and permit notes ([France](#france)). Spain is usable: terrain model (5 m, or 2 m with files you download yourself) and orthophoto from IGN and buildings from the Catastro, without a key ([Spain](#spain)). Portugal is usable: orthophoto and land cover from the DGT without an account; you download the 2 m terrain model yourself after a free login ([Portugal](#portugal)). The Netherlands are usable: terrain and surface model, orthophoto, buildings and land use from PDOK, without a key ([Netherlands](#netherlands)). Belgium is usable: Flanders and Brussels from their own open services, Wallonia with a terrain model you download yourself ([Belgium](#belgium)). Denmark and Finland are usable, each with a free API key ([Denmark](#denmark), [Finland](#finland)). Emilia-Romagna is usable: terrain and orthophoto of the region, without a key ([Emilia-Romagna](#emilia-romagna)). Norway, Great Britain and Northern Ireland are usable without an orthophoto ([Norway](#norway), [Great Britain](#great-britain), [Northern Ireland](#northern-ireland)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
+- An area in **Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, Baden-Württemberg, Bremen, Bavaria or Thuringia**. Thuringia has had height data from the state service again since 29 December 2026 (ADR 0299; until then it had only the cadastre and the orthophoto, ADR 0226, 0227). Sweden is usable: terrain model, laser point clouds, orthophoto and buildings from Lantmäteriet, with a free Geotorget account ([Sweden](#sweden)). Switzerland is usable: terrain model, surface model and orthophoto from swisstopo, no key needed ([Switzerland](#switzerland)). Austria is usable: terrain model and surface model from the BEV, no key needed, and the orthophoto of basemap.at ([Austria](#austria)). France is usable: terrain, orthophoto, buildings and land use from IGN, without a key, and permit notes ([France](#france)). Spain is usable: terrain model (5 m, or 2 m with files you download yourself) and orthophoto from IGN and buildings from the Catastro, without a key ([Spain](#spain)). Portugal is usable: orthophoto and land cover from the DGT without an account; you download the 2 m terrain model yourself after a free login ([Portugal](#portugal)). The Netherlands are usable: terrain and surface model, orthophoto, buildings and land use from PDOK, without a key ([Netherlands](#netherlands)). Belgium is usable: Flanders and Brussels from their own open services, Wallonia with a terrain model you download yourself ([Belgium](#belgium)). Denmark and Finland are usable, each with a free API key ([Denmark](#denmark), [Finland](#finland)). Estonia is usable: terrain, orthophoto, buildings and land use from the Land and Spatial Development Board, without a key ([Estonia](#estonia)). Emilia-Romagna is usable: terrain and orthophoto of the region, without a key ([Emilia-Romagna](#emilia-romagna)). Norway, Great Britain and Northern Ireland are usable without an orthophoto ([Norway](#norway), [Great Britain](#great-britain), [Northern Ireland](#northern-ireland)). Poland is usable: the map there combines OpenStreetMap with the cadastre EGiB, orthophoto and terrain from GUGiK, and the area must lie wholly in Poland. In Poland, buildings and land use come from the cadastre EGiB; where it gives nothing (municipalities without a cadastre service, cities with empty land use classes), BDOT10k fills in, for which the GML archive of the powiat (7 to 89 MB) is downloaded into the cache. A forest map in Poland also takes the roads and paths of BDOT10k as candidates, where OpenStreetMap has none within 10 m; for them freemapper reads only two files of the archive (about 2 MB). Czechia is usable: the map there combines OpenStreetMap with the terrain model, surface model and orthophoto of ČÚZK, the buildings of the register RÚIAN and the land use of ZABAGED; the area must lie entirely in Czechia, and the OSM extract of the whole country (about 910 MB) is downloaded once. All services are open under CC BY 4.0 and need no key. Contour lines wander in dense old towns because the terrain model there is interpolated bare earth; the RÚIAN parcels are outdated since December 2021 and are not used. The permit notes come from the AOPK, RÚIAN and the NPÚ (ADR 0201).
 - Optionally an AI assistant such as Claude, so you do not have to type commands.
 
 ## 3. Installation
@@ -2702,6 +2702,38 @@ Credit: “Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)” with the da
 contributors, ODbL”. The NLS has not confirmed the wording. The [source reference](../regions/finland-reference.md)
 names the services (ADR 0276, 0277, 0278, 0279). Examples: [Porvoo](../../examples/finland-porvoo-sprint/) (sprint) and [Nuuksio](../../examples/finland-nuuksio-forest/) (forest), see [examples outside Germany](../../examples/international.en.md#finland).
 
+### Estonia
+
+Estonia is usable: terrain model, surface model and orthophoto come from the Land and Spatial Development Board
+(Maa- ja Ruumiamet), without an account or a key. Buildings and land use come from the Estonian Topographic Database
+(ETAK), paths from OpenStreetMap; freemapper downloads the extract of the country once for that (about 130 MB). A map
+lies in ETRS89 / UTM 35N for the whole country.
+
+What each source gives:
+
+- **Terrain.** The terrain model with cells of 1 m. freemapper reads from the file of a 5 km sheet only the blocks
+  under the map.
+- **Surface model.** The model with cells of 1 m, a file of about 4 MB per km². It stays in the cache.
+- **Orthophoto.** In built-up areas the 1 km sheet with cells of 10 cm (20 to 55 MB), elsewhere the 5 km sheet with
+  cells of 20 cm (170 to 350 MB). The estimate before a run always names the large sheets. The image of the map has
+  cells of 20 cm.
+- **Buildings and land use.** ETAK through the service of the Environment Agency: houses and outbuildings (no
+  foundations or ruins), green areas, fields, meadows, forest and shrubs, bogs and swamps, water and paved areas.
+  Private yards and production yards count as private ground.
+
+Limits and gaps:
+
+- No laser point clouds, so no vegetation from them, and no permit notes: `permits` refuses an area in Estonia.
+- The area page shows no orthophoto, because the map service of the Board carries a watermark.
+- A sheet the geoportal gives nothing for stays empty; a warning names the share. Sheets at the coast and the border
+  are not checked.
+- The map area must lie wholly in Estonia.
+
+Credit: “Republic of Estonia Land and Spatial Development Board” with the data and their date, and in
+`ATTRIBUTION.txt` also the [licence](https://geoportaal.maaruum.ee/opendata-licence); besides “© OpenStreetMap
+contributors, ODbL”. When you pass the map on, pass the licence link on. The
+[source reference](../regions/estonia-reference.md) names the services (ADR 0304).
+
 ### Great Britain
 
 freemapper makes schoolyard, sprint and forest maps in England, Scotland and Wales. The map uses
@@ -3244,6 +3276,8 @@ The geodata is under open licences, but they require attribution. freemapper wri
 peripheral information, the map notes and `ATTRIBUTION.txt`, for example:
 
 - `© OpenStreetMap contributors, ODbL`
+- `Orthophoto <flight date>, Republic of Estonia Land and Spatial Development Board` (Estonia; likewise for
+  the elevation data and the topographic database)
 - `© GeoBasis-DE/LGB <year>, dl-de/by-2-0, Daten geändert` (Brandenburg; in Berlin with
   `© Geoportal Berlin, dl-de/zero-2-0` added)
 - `© Geoportal Berlin / ALKIS Berlin, dl-de/zero-2-0, Daten geändert` (Berlin, with ALKIS data); also

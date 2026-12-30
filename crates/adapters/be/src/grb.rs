@@ -13,6 +13,7 @@ use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_sources::pages::{Page, Paging};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -40,14 +41,16 @@ pub fn building_url(bbox: &BoundingBox, crs: Crs, start: usize) -> String {
     )
 }
 
-/// The features of one answer. A page that is no feature collection (an exception of the service,
-/// a proxy page) is an error naming what it says.
-pub fn read_page(body: &[u8], url: &str) -> Result<Vec<Value>, FetchError> {
+/// The features of one answer and what it says about the whole list: `numberMatched` of the WFS
+/// of Flanders and of Brussels, `exceededTransferLimit` of the ArcGIS server of Wallonia. A page
+/// that is no feature collection (an exception of the service, a proxy page) is an error naming
+/// what it says.
+pub fn read_page(body: &[u8], url: &str) -> Result<Page, FetchError> {
     let refused = |message: String| FetchError::Http {
         url: url.to_string(),
         message,
     };
-    let value: Value = serde_json::from_slice(body).map_err(|e| {
+    let mut value: Value = serde_json::from_slice(body).map_err(|e| {
         let start = one_line(&String::from_utf8_lossy(&body[..body.len().min(200)]), 200);
         refused(format!("no GeoJSON in the answer ({e}): {start}"))
     })?;
@@ -56,11 +59,12 @@ pub fn read_page(body: &[u8], url: &str) -> Result<Vec<Value>, FetchError> {
         .get("error")
         .map(|e| format!(": {}", one_line(&e.to_string(), 200)))
         .unwrap_or_default();
-    value
-        .get("features")
-        .and_then(Value::as_array)
-        .cloned()
-        .ok_or_else(|| refused(format!("the answer holds no list of features{said}")))
+    match value.get_mut("features").map(Value::take) {
+        Some(Value::Array(features)) => Ok(Page::of_geojson(features, &value)),
+        _ => Err(refused(format!(
+            "the answer holds no list of features{said}"
+        ))),
+    }
 }
 
 /// The buildings of the GRB as the engine reads them. An outline without a shape or a number is
@@ -87,29 +91,23 @@ pub fn buildings(features: &[Value], crs: Crs) -> AlkisPart {
     AlkisPart { features, crs }
 }
 
-/// Every feature of a WFS list, page by page: `url_of(start)` is the request for the page from
-/// object number `start` on, `service` names the service in the error of a list that never ends.
+/// Every building of a list, page by page, until it has as many as the service names
+/// ([`freemapper_sources::pages::fetch_pages`]): `url_of(start)` is the request for the page from
+/// object number `start` on, `service` names the service in an error.
 pub fn fetch_pages(
     fetcher: &dyn Fetcher,
     service: &str,
     url_of: &dyn Fn(usize) -> String,
 ) -> Result<Vec<Value>, FetchError> {
-    let mut out = Vec::new();
-    for page in 0..MAX_PAGES {
-        let url = url_of(page * PAGE);
-        let features = get_with_retries(fetcher, &url, |body| read_page(body, &url))?;
-        let full = features.len() >= PAGE;
-        out.extend(features);
-        if !full {
-            return Ok(out);
-        }
-    }
-    Err(FetchError::Http {
-        url: service.to_string(),
-        message: format!(
-            "the service lists more than {} buildings for the map area",
-            MAX_PAGES * PAGE
-        ),
+    let paging = Paging {
+        service,
+        what: "buildings",
+        page_size: PAGE,
+        max_pages: MAX_PAGES,
+    };
+    freemapper_sources::pages::fetch_pages(&paging, |start| {
+        let url = url_of(start);
+        get_with_retries(fetcher, &url, |body| read_page(body, &url))
     })
 }
 
@@ -195,7 +193,9 @@ mod tests {
     #[test]
     fn a_real_answer_gives_buildings_with_their_outline_in_the_crs_of_the_map() {
         let url = building_url(&bbox(), Crs::Utm31, 0);
-        let features = read_page(ANSWER, &url).unwrap();
+        let page = read_page(ANSWER, &url).unwrap();
+        assert_eq!(page.matched, None, "totalFeatures is the text unknown");
+        let features = page.features;
         assert_eq!(features.len(), 6);
         let part = buildings(&features, Crs::Utm31);
         assert_eq!(part.features.len(), 6);
@@ -260,5 +260,64 @@ mod tests {
         );
         let all = fetch_buildings(&fetcher, &bbox(), Crs::Utm31).unwrap();
         assert_eq!(all.len(), PAGE + 3);
+    }
+
+    fn outline(id: i64) -> Value {
+        json!({"type": "Feature", "geometry": {"type": "Polygon", "coordinates": []},
+               "properties": {"OIDN": id}})
+    }
+
+    #[test]
+    fn a_page_the_service_cut_short_is_followed_to_the_number_it_names() {
+        // The WFS sends two outlines where 1000 were asked for and names three.
+        let page = |ids: &[i64]| {
+            json!({"type": "FeatureCollection",
+                   "features": ids.iter().map(|&id| outline(id)).collect::<Vec<_>>(),
+                   "totalFeatures": 3, "numberMatched": 3, "numberReturned": ids.len()})
+            .to_string()
+            .into_bytes()
+        };
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&building_url(&bbox(), Crs::Utm31, 0), page(&[1, 2]));
+        fetcher.insert(&building_url(&bbox(), Crs::Utm31, 2), page(&[3]));
+        let all = fetch_buildings(&fetcher, &bbox(), Crs::Utm31).unwrap();
+        assert_eq!(all.len(), 3);
+    }
+
+    #[test]
+    fn a_list_that_ends_before_the_number_the_service_names_is_an_error() {
+        let page = |ids: &[i64]| {
+            json!({"type": "FeatureCollection",
+                   "features": ids.iter().map(|&id| outline(id)).collect::<Vec<_>>(),
+                   "numberMatched": 9})
+            .to_string()
+            .into_bytes()
+        };
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&building_url(&bbox(), Crs::Utm31, 0), page(&[1, 2]));
+        fetcher.insert(&building_url(&bbox(), Crs::Utm31, 2), page(&[]));
+        let error = fetch_buildings(&fetcher, &bbox(), Crs::Utm31)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("2 of 9 buildings"), "{error}");
+        assert!(error.contains(GRB_WFS), "{error}");
+    }
+
+    #[test]
+    fn a_page_of_an_arcgis_server_that_says_more_follow_is_followed() {
+        // Wallonia: the server cut the page at its transfer limit.
+        let page = |ids: &[i64], more: bool| {
+            json!({"type": "FeatureCollection",
+                   "features": ids.iter().map(|&id| outline(id)).collect::<Vec<_>>(),
+                   "properties": {"exceededTransferLimit": more}})
+            .to_string()
+            .into_bytes()
+        };
+        let url_of = |start: usize| format!("https://example.org/query?resultOffset={start}");
+        let fetcher = MapFetcher::default();
+        fetcher.insert(&url_of(0), page(&[1, 2], true));
+        fetcher.insert(&url_of(2), page(&[3], false));
+        let all = fetch_pages(&fetcher, "https://example.org", &url_of).unwrap();
+        assert_eq!(all.len(), 3);
     }
 }

@@ -63,7 +63,7 @@ Auf Wunsch erzeugt freemapper zusätzlich die **druckfertige Karte als PDF**, ei
     wenn schon ein älterer OSM-Auszug da ist, auch dessen Aktualisierung. Für jeden ausgelassenen Teil
     warnt es. Kartendaten, Geländemodell und Luftbild braucht jede Karte. Passen sie nicht, bricht
     freemapper ab, bevor es etwas lädt.
-- Ein Gebiet in **Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg, Bremen oder Bayern oder Thüringen**. Thüringen hat seit dem 29. Dezember 2026 wieder Höhendaten vom Landesdienst (ADR 0299; bis dahin gab es nur Kataster und Luftbild, ADR 0226, 0227). Schweden ist nutzbar: Geländemodell, Laserpunktwolken, Luftbild und Gebäude der Lantmäteriet, mit einem kostenlosen Geotorget-Konto ([Schweden](#schweden)). Die Schweiz ist nutzbar: Geländemodell, Oberflächenmodell und Luftbild der swisstopo, ohne Schlüssel ([Schweiz](#schweiz)). Österreich ist nutzbar: Geländemodell und Oberflächenmodell des BEV, ohne Schlüssel, und das Luftbild von basemap.at ([Österreich](#österreich)). Frankreich ist nutzbar: Gelände, Luftbild, Gebäude und Landnutzung vom IGN, ohne Schlüssel ([Frankreich](#frankreich)). Spanien ist nutzbar: Geländemodell (5 m, mit selbst geladenen Dateien 2 m) und Luftbild vom IGN und Gebäude aus den Katastern, ohne Schlüssel ([Spanien](#spanien)). Portugal ist nutzbar: Luftbild und Landbedeckung der DGT ohne Konto, das 2-m-Geländemodell laden Sie nach einer kostenlosen Anmeldung selbst herunter ([Portugal](#portugal)). Die Niederlande sind nutzbar: Gelände- und Oberflächenmodell, Luftbild, Gebäude und Landnutzung von PDOK, ohne Schlüssel ([Niederlande](#niederlande)). Belgien ist nutzbar: Flandern und Brüssel aus eigenen offenen Diensten, Wallonien mit einem Geländemodell, das Sie selbst herunterladen ([Belgien](#belgien)). Dänemark und Finnland sind nutzbar, jeweils mit einem kostenlosen API-Schlüssel ([Dänemark](#dänemark), [Finnland](#finnland)). Die Emilia-Romagna ist nutzbar: Gelände und Luftbild der Region, ohne Schlüssel ([Emilia-Romagna](#emilia-romagna)). Norwegen, Großbritannien und Nordirland sind ohne Luftbild nutzbar ([Norwegen](#norwegen), [Großbritannien](#großbritannien), [Nordirland](#nordirland)). Polen ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit dem Kataster EGiB, Orthofoto und Gelände von GUGiK, und das Gebiet muss ganz in Polen liegen. Gebäude und Landnutzung kommen in Polen aus dem Kataster EGiB; wo er nichts liefert (Gemeinden ohne Katasterdienst, Städte mit leeren Nutzungsklassen), füllt BDOT10k auf, wofür das GML-Archiv des Powiats (7 bis 89 MB) in den Cache geladen wird. Eine Waldkarte in Polen übernimmt außerdem die Straßen und Wege aus BDOT10k als Kandidaten, wo OpenStreetMap im Umkreis von 10 m keinen hat; dafür liest freemapper nur zwei Dateien des Archivs (etwa 2 MB). Tschechien ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit Gelände-, Oberflächenmodell und Luftbild des ČÚZK, den Gebäuden aus dem Register RÚIAN und der Landnutzung aus ZABAGED; das Gebiet muss ganz in Tschechien liegen, und der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen. Alle Dienste sind offen unter CC BY 4.0 und brauchen keinen Schlüssel. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein interpolierter Erdboden ist; die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die Hinweise zu Genehmigungen kommen von AOPK, RÚIAN und NPÚ (ADR 0201).
+- Ein Gebiet in **Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, dem Saarland, Baden-Württemberg, Bremen oder Bayern oder Thüringen**. Thüringen hat seit dem 29. Dezember 2026 wieder Höhendaten vom Landesdienst (ADR 0299; bis dahin gab es nur Kataster und Luftbild, ADR 0226, 0227). Schweden ist nutzbar: Geländemodell, Laserpunktwolken, Luftbild und Gebäude der Lantmäteriet, mit einem kostenlosen Geotorget-Konto ([Schweden](#schweden)). Die Schweiz ist nutzbar: Geländemodell, Oberflächenmodell und Luftbild der swisstopo, ohne Schlüssel ([Schweiz](#schweiz)). Österreich ist nutzbar: Geländemodell und Oberflächenmodell des BEV, ohne Schlüssel, und das Luftbild von basemap.at ([Österreich](#österreich)). Frankreich ist nutzbar: Gelände, Luftbild, Gebäude und Landnutzung vom IGN, ohne Schlüssel ([Frankreich](#frankreich)). Spanien ist nutzbar: Geländemodell (5 m, mit selbst geladenen Dateien 2 m) und Luftbild vom IGN und Gebäude aus den Katastern, ohne Schlüssel ([Spanien](#spanien)). Portugal ist nutzbar: Luftbild und Landbedeckung der DGT ohne Konto, das 2-m-Geländemodell laden Sie nach einer kostenlosen Anmeldung selbst herunter ([Portugal](#portugal)). Die Niederlande sind nutzbar: Gelände- und Oberflächenmodell, Luftbild, Gebäude und Landnutzung von PDOK, ohne Schlüssel ([Niederlande](#niederlande)). Belgien ist nutzbar: Flandern und Brüssel aus eigenen offenen Diensten, Wallonien mit einem Geländemodell, das Sie selbst herunterladen ([Belgien](#belgien)). Dänemark und Finnland sind nutzbar, jeweils mit einem kostenlosen API-Schlüssel ([Dänemark](#dänemark), [Finnland](#finnland)). Estland ist nutzbar: Gelände, Luftbild, Gebäude und Landnutzung des Maa- ja Ruumiamet, ohne Schlüssel ([Estland](#estland)). Die Emilia-Romagna ist nutzbar: Gelände und Luftbild der Region, ohne Schlüssel ([Emilia-Romagna](#emilia-romagna)). Norwegen, Großbritannien und Nordirland sind ohne Luftbild nutzbar ([Norwegen](#norwegen), [Großbritannien](#großbritannien), [Nordirland](#nordirland)). Polen ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit dem Kataster EGiB, Orthofoto und Gelände von GUGiK, und das Gebiet muss ganz in Polen liegen. Gebäude und Landnutzung kommen in Polen aus dem Kataster EGiB; wo er nichts liefert (Gemeinden ohne Katasterdienst, Städte mit leeren Nutzungsklassen), füllt BDOT10k auf, wofür das GML-Archiv des Powiats (7 bis 89 MB) in den Cache geladen wird. Eine Waldkarte in Polen übernimmt außerdem die Straßen und Wege aus BDOT10k als Kandidaten, wo OpenStreetMap im Umkreis von 10 m keinen hat; dafür liest freemapper nur zwei Dateien des Archivs (etwa 2 MB). Tschechien ist nutzbar: Die Karte dort kombiniert OpenStreetMap mit Gelände-, Oberflächenmodell und Luftbild des ČÚZK, den Gebäuden aus dem Register RÚIAN und der Landnutzung aus ZABAGED; das Gebiet muss ganz in Tschechien liegen, und der OSM-Auszug des ganzen Landes (etwa 910 MB) wird einmal geladen. Alle Dienste sind offen unter CC BY 4.0 und brauchen keinen Schlüssel. Die Höhenlinien schlängeln sich in dicht bebauten Altstädten, weil das Geländemodell dort ein interpolierter Erdboden ist; die Parzellen des RÚIAN sind seit Dezember 2021 veraltet und werden nicht verwendet. Die Hinweise zu Genehmigungen kommen von AOPK, RÚIAN und NPÚ (ADR 0201).
 - Optional einen KI-Assistenten, z. B. Claude. Dann müssen Sie keine Befehle tippen.
 
 ## 3. Installation
@@ -2823,6 +2823,39 @@ Quellenangabe: „Sisältää Maanmittauslaitoksen aineistoa (CC BY 4.0)“ mit 
 contributors, ODbL“. Der NLS hat den Wortlaut nicht bestätigt. Die [Quellenreferenz](../regions/finland-reference.md)
 nennt die Dienste (ADR 0276, 0277, 0278, 0279). Beispiele: [Porvoo](../../examples/finland-porvoo-sprint/) (Sprint) und [Nuuksio](../../examples/finland-nuuksio-forest/) (Wald), siehe [Beispiele außerhalb Deutschlands](../../examples/international.md#finnland).
 
+### Estland
+
+Estland ist nutzbar: Gelände, Oberflächenmodell und Luftbild kommen vom Maa- ja Ruumiamet (Land- und
+Raumentwicklungsamt), ohne Konto und ohne Schlüssel. Gebäude und Landnutzung kommen aus der Estnischen Topografischen
+Datenbank (ETAK), Wege aus OpenStreetMap; freemapper lädt dafür einmal den Auszug des Landes (etwa 130 MB). Eine Karte
+liegt für das ganze Land in ETRS89 / UTM 35N.
+
+Was jede Quelle liefert:
+
+- **Gelände.** Das Geländemodell mit 1-m-Zellen. freemapper liest aus der Datei eines 5-km-Blatts nur die Blöcke unter
+  der Karte.
+- **Oberflächenmodell.** Das Modell mit 1-m-Zellen, eine Datei von etwa 4 MB je km². Sie bleibt im Zwischenspeicher.
+- **Luftbild.** In Ortschaften das Blatt von 1 km mit 10-cm-Zellen (20 bis 55 MB), sonst das Blatt von 5 km mit
+  20-cm-Zellen (170 bis 350 MB). Die Schätzung vor dem Lauf nennt immer die großen Blätter. Das Bild der Karte hat
+  Zellen von 20 cm.
+- **Gebäude und Landnutzung.** ETAK über den Dienst der Umweltbehörde: Wohn- und Nebengebäude (ohne Fundamente und
+  Ruinen), Grünanlagen, Äcker, Wiesen, Wald und Gebüsch, Moore und Sümpfe, Gewässer und befestigte Flächen. Private
+  Höfe und Produktionshöfe gelten als Privatgelände.
+
+Grenzen und Lücken:
+
+- Keine Laser-Punktwolken, also keine Vegetation daraus, und keine Genehmigungshinweise: `permits` lehnt ein Gebiet in
+  Estland ab.
+- Die Kartenauswahlseite zeigt kein Luftbild, weil der Kartendienst des Amtes ein Wasserzeichen trägt.
+- Ein Blatt, zu dem das Geoportal nichts liefert, bleibt leer; eine Warnung nennt den Anteil. Blätter an Küste und
+  Grenze sind nicht geprüft.
+- Das Kartengebiet muss vollständig in Estland liegen.
+
+Quellenangabe: „Republic of Estonia Land and Spatial Development Board“ mit den Daten und ihrem Datum, in
+`ATTRIBUTION.txt` zusätzlich die [Lizenz](https://geoportaal.maaruum.ee/opendata-licence); dazu
+„© OpenStreetMap contributors, ODbL“. Geben Sie die Karte weiter, geben Sie den Lizenzlink mit. Die
+[Quellenreferenz](../regions/estonia-reference.md) nennt die Dienste (ADR 0304).
+
 ### Großbritannien
 
 freemapper erstellt Schulhof-, Sprint- und Waldkarten in England, Schottland und Wales.
@@ -3384,6 +3417,8 @@ Die Geodaten stehen unter offenen Lizenzen, verlangen aber eine Namensnennung. f
 in die Randangaben, in die Kartennotizen und in `ATTRIBUTION.txt`, z. B.:
 
 - `© OpenStreetMap contributors, ODbL`
+- `Orthophoto <Flugtag>, Republic of Estonia Land and Spatial Development Board` (Estland; ebenso für
+  Höhendaten und die Topografische Datenbank)
 - `© GeoBasis-DE/LGB <Jahr>, dl-de/by-2-0, Daten geändert` (Brandenburg; in Berlin mit dem Zusatz
   `© Geoportal Berlin, dl-de/zero-2-0`)
 - `© Geoportal Berlin / ALKIS Berlin, dl-de/zero-2-0, Daten geändert` (Berlin, mit ALKIS-Daten); dazu

@@ -6,7 +6,7 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=Version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-5700%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-290k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-20_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-5800%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-295k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-20_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
 [![MSRV](https://img.shields.io/badge/MSRV-1.91-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-300%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
@@ -89,6 +89,7 @@ in OOM oder OCAD.
 | Norwegen\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell von Kartverket (0,25 m, ohne Schlüssel). Gebäude, Wege und Landnutzung aus OpenStreetMap. Kein Luftbild, Genehmigungshinweise für Schutzgebiete, Fylker und Kommunen, noch ohne Punktwolken. [Handbuch](docs/manual/de.md#norwegen), [Beispiele](examples/international.md#norwegen) |
 | Belgien\* | nutzbar | Schulhof-, Sprint- und Waldkarten für ganz Belgien mit Gelände, Orthofoto und Gebäuden von Digitaal Vlaanderen (Flandern) und UrbIS (Brüssel), ohne Schlüssel. Wallonien: Orthofoto und Gebäude des SPW; das Gelände lädt man selbst herunter. Wege und Landnutzung aus OpenStreetMap. Punktwolken nur in Flandern und nur auf Wunsch; Genehmigungshinweise je Region (Gemeinden, Schutzgebiete, Kulturerbe). [Handbuch](docs/manual/de.md#belgien), [Beispiele](examples/international.md#belgien) |
 | Finnland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände (2 m) und Luftbild (25 cm) des Maanmittauslaitos, in UTM 35N. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_FI_TOKEN`). Gebäude und Landnutzung aus der Topografischen Datenbank, Wege aus OpenStreetMap, Vegetation aus Laser-Punktwolken, Genehmigungshinweise aus Syke und Museovirasto. [Handbuch](docs/manual/de.md#finnland), [Beispiele](examples/international.md#finnland) |
+| Estland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell (1 m) und Luftbild (10 oder 20 cm) des Maa- ja Ruumiamet, in UTM 35N, ohne Schlüssel. Gebäude und Landnutzung aus der Topografischen Datenbank ETAK, Wege aus OpenStreetMap. Noch keine Punktwolken und keine Genehmigungshinweise. [Handbuch](docs/manual/de.md#estland) |
 
 \* Einschränkungen:
 
@@ -104,6 +105,7 @@ in OOM oder OCAD.
 - Norwegen: kein Luftbild (Norge i bilder verlangt ein GeoID-Konto); die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,4 GB).
 - Belgien: eine Fläche darf über Regionsgrenzen reichen (Flandern, Brüssel, Wallonien), dann ohne nDOM; in Wallonien hält die erste Karte an, bis das Gelände (GeoTIFF des SPW) von Hand in den Ordner gelegt ist; die erste Karte lädt den OpenStreetMap-Auszug des Landes (0,7 GB).
 - Finnland: ohne API-Schlüssel des Maanmittauslaitos läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (780 MB).
+- Estland: außerhalb der Ortschaften lädt die erste Karte ein Luftbildblatt von 5 km (170 bis 350 MB); keine Genehmigungshinweise, noch keine Beispiele.
 
 Weitere Länder sind geplant; Liste und Fortschritt stehen in [Issue 227](https://github.com/HenryJobst/freemapper/issues/227).
 

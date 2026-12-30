@@ -61,6 +61,8 @@ pub fn builtin_with_hosts(extra: &ExtraHosts) -> Registry {
         .expect("Finland has an id of its own");
     freemapper_adapters_it::register_with_hosts(&mut registry, extra)
         .expect("Emilia-Romagna has an id of its own");
+    freemapper_adapters_ee::register_with_hosts(&mut registry, extra)
+        .expect("Estonia has an id of its own");
     // What an adapter from a folder may replace (ADR 0188).
     registry.mark_builtin();
     registry
@@ -808,7 +810,7 @@ mod tests {
             "the map area lies outside the supported states (Brandenburg, Berlin, Saxony, \
              Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, Mecklenburg-Vorpommern, \
              North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, Saarland, \
-             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland, Emilia-Romagna); freemapper has data sources for those only so far"
+             Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland, Emilia-Romagna, Estonia); freemapper has data sources for those only so far"
         );
         assert_eq!(region_names("de")[2], "Sachsen");
     }
@@ -850,6 +852,7 @@ mod tests {
                 "norway" => Country::No,
                 "finland" => Country::Fi,
                 "emiliaromagna" => Country::It,
+                "estonia" => Country::Ee,
                 _ => Country::De,
             };
             // Switzerland has the rasters and the land cover of swisstopo (ADR 0208, 0209);
@@ -881,6 +884,7 @@ mod tests {
         assert_eq!(Country::Be.code(), "be");
         assert_eq!(Country::No.code(), "no");
         assert_eq!(Country::It.code(), "it");
+        assert_eq!(Country::Ee.code(), "ee");
         assert_eq!(Country::GbNir.code(), "gb-nir");
     }
 
@@ -906,6 +910,7 @@ mod tests {
         all.push("norway".to_string());
         all.push("finland".to_string());
         all.push("emiliaromagna".to_string());
+        all.push("estonia".to_string());
         assert_eq!(ids, all);
         // The eleven that were code first, in the order the region functions always went
         // through them; a state added since comes after them.
@@ -934,11 +939,12 @@ mod tests {
                 "denmark",
                 "norway",
                 "finland",
-                "emiliaromagna"
+                "emiliaromagna",
+                "estonia"
             ]
         );
         // The registry of the process is the built-in one unless another was installed.
-        assert_eq!(registry().len(), 32);
+        assert_eq!(registry().len(), 33);
     }
 
     /// G1 records what the enums of v0.12.0 answered; the adapters must say the same.

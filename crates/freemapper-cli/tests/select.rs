@@ -242,6 +242,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             "norway",
             "finland",
             "emiliaromagna",
+            "estonia",
         ]
     );
     assert_eq!(
@@ -255,7 +256,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
         // Sweden, Great Britain and Northern Ireland have no orthophotos. Austria uses map tiles.
         // Denmark has them, but the service takes the API key in the address, which a page must
         // not carry (ADR 0270). Norway has none (ADR 0273); the flights of Emilia-Romagna are no
-        // mosaic of the region (ADR 0289).
+        // mosaic of the region (ADR 0289). The photo WMS of Estonia is watermarked (ADR 0304).
         if matches!(
             adapter["id"].as_str(),
             Some(
@@ -267,6 +268,7 @@ fn adapters_endpoint_lists_the_states_with_previews() {
                     | "norway"
                     | "finland"
                     | "emiliaromagna"
+                    | "estonia"
             )
         ) {
             assert!(preview.is_null(), "{preview}");

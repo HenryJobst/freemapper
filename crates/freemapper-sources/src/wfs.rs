@@ -471,9 +471,12 @@ fn local(name: &str) -> String {
     name.rsplit(':').next().unwrap_or_default().to_string()
 }
 
-/// All features of `type_name` in `bbox`, page by page; a feature repeated on a later page
-/// (same `oid`) is kept once, and a page without new features ends the paging. The features
-/// come in the order of their `oid`: from the service, or sorted here when it does not sort.
+/// All features of `type_name` in `bbox`, page by page, up to the number of matches the service
+/// names; a feature repeated on a later page (same `oid`) is kept once. Each page starts where
+/// the one before ended, so a service that sends fewer per page than asked for is read to its
+/// end. A service that names no number is read to an empty page; one that then sends features a
+/// second time is an error, because the list cannot be told from a cut one. The features come in
+/// the order of their `oid`: from the service, or sorted here when it does not sort.
 pub fn fetch_wfs(
     fetcher: &dyn Fetcher,
     service: &WfsService,
@@ -525,7 +528,7 @@ pub fn fetch_wfs_by(
     loop {
         let url = service.page_url(type_name, bbox, start, key);
         let page = parse_gml(&get(&url)?).map_err(FetchError::Alkis)?;
-        let full = page.len() >= PAGE_COUNT;
+        let answered = page.len();
         let mut new = false;
         let mut on_page = std::collections::HashSet::new();
         for feature in page {
@@ -541,14 +544,26 @@ pub fn fetch_wfs_by(
             }
         }
         let all = matched.is_some_and(|m| features.len() + rows >= m);
-        if all || !new || !full {
+        if all || answered == 0 {
             break;
         }
-        start += PAGE_COUNT;
+        if !new {
+            // Features again that an earlier page gave: the service ignores STARTINDEX. With the
+            // number of matches the check below tells whether the list is whole.
+            if matched.is_none() {
+                return Err(FetchError::Alkis(invalid(format!(
+                    "{name} sent the same features twice and does not say how many there are \
+                     in the area, so the {} it sent may not be all",
+                    features.len()
+                ))));
+            }
+            break;
+        }
+        start += answered;
     }
     if let Some(matched) = matched.filter(|&m| features.len() + rows < m) {
         return Err(FetchError::Alkis(invalid(format!(
-            "{name} returned {} of {matched} features in the area; run `freemapper fetch` again",
+            "{name} returned {} of {matched} features in the area and no more",
             features.len()
         ))));
     }
@@ -597,6 +612,11 @@ fn normalise_land_use(feature: Value, square_bez: Option<&str>) -> Value {
     feature
 }
 
+/// Answers of the services, cut from live answers. A test fetcher sends one text for the pages
+/// and for the question for the number of matches (`RESULTTYPE=hits`), so each names the number
+/// of its features in `numberMatched`, as the services do in their answer to that question
+/// (`tests/fixtures/saxony-hits.gml`). The pages of Saxony, Saxony-Anhalt, Hesse and Hamburg
+/// (deegree) say `unknown` there.
 #[cfg(any(test, feature = "testing"))]
 pub mod test_support {
     pub const BUILDINGS: &str = include_str!("../../../tests/fixtures/saxony-buildings.gml");
@@ -1064,7 +1084,9 @@ mod tests {
         assert_eq!(parse_gml(empty).unwrap(), Vec::<Value>::new());
         let hits = include_str!("../../../tests/fixtures/saxony-hits.gml");
         assert_eq!(number_matched(hits), Some(123));
-        assert_eq!(number_matched(BUILDINGS), None, "numberMatched=unknown");
+        // A page of a deegree server names no number.
+        let page = BUILDINGS.replacen("numberMatched=\"3\"", "numberMatched=\"unknown\"", 1);
+        assert_eq!(number_matched(&page), None, "numberMatched=unknown");
     }
 
     #[test]
@@ -1222,13 +1244,76 @@ mod tests {
         assert_eq!(*fetcher.calls.borrow(), [0, 2]);
     }
 
+    /// Serves the buildings fixture at most `cap` per page by `STARTINDEX` and answers the
+    /// number of matches with `matched` (`unknown`, or a number).
+    struct Capped {
+        cap: usize,
+        matched: &'static str,
+        calls: std::cell::RefCell<Vec<usize>>,
+    }
+
+    impl Fetcher for Capped {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            if url.contains("RESULTTYPE=hits") {
+                return Ok(format!(
+                    r#"<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" numberReturned="0" numberMatched="{}"/>"#,
+                    self.matched
+                )
+                .into_bytes());
+            }
+            let start: usize = url.rsplit("STARTINDEX=").next().unwrap().parse().unwrap();
+            self.calls.borrow_mut().push(start);
+            let head = &BUILDINGS[..BUILDINGS.find("<wfs:member>").unwrap()];
+            let page: String = BUILDINGS
+                .split("<wfs:member>")
+                .skip(1)
+                .map(|m| m.split("</wfs:member>").next().unwrap())
+                .skip(start)
+                .take(self.cap)
+                .map(|m| format!("<wfs:member>{m}</wfs:member>"))
+                .collect();
+            Ok(format!("{head}{page}</wfs:FeatureCollection>").into_bytes())
+        }
+    }
+
     #[test]
-    fn repeated_pages_end_the_paging() {
-        // A server that ignores STARTINDEX answers every page with the same features.
-        let fetcher = MapFetcher::default();
-        fetcher.insert_prefix(&GEOSN.url, BUILDINGS.as_bytes().to_vec());
+    fn a_page_cap_below_the_page_size_is_paged_through_to_the_number_of_matches() {
+        // The service sends one feature per page where two were asked for.
+        let fetcher = Capped {
+            cap: 1,
+            matched: "3",
+            calls: std::cell::RefCell::new(Vec::new()),
+        };
         let features = fetch_wfs(&fetcher, &GEOSN, &GEOSN.buildings_type, &SCHOOL).unwrap();
         assert_eq!(features.len(), 3);
+        assert_eq!(*fetcher.calls.borrow(), [0, 1, 2]);
+    }
+
+    #[test]
+    fn a_capped_page_without_a_number_of_matches_is_followed_to_an_empty_page() {
+        let fetcher = Capped {
+            cap: 1,
+            matched: "unknown",
+            calls: std::cell::RefCell::new(Vec::new()),
+        };
+        let features = fetch_wfs(&fetcher, &GEOSN, &GEOSN.buildings_type, &SCHOOL).unwrap();
+        assert_eq!(features.len(), 3);
+        assert_eq!(*fetcher.calls.borrow(), [0, 1, 2, 3]);
+    }
+
+    #[test]
+    fn a_repeated_page_without_a_number_of_matches_is_an_error() {
+        // A server that ignores STARTINDEX answers every page with the same features, and it
+        // does not say how many there are: whether the page is the whole list is not known.
+        let page = BUILDINGS.replacen("numberMatched=\"3\"", "numberMatched=\"unknown\"", 1);
+        assert_eq!(number_matched(&page), None);
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(&GEOSN.url, page.into_bytes());
+        let error = fetch_wfs(&fetcher, &GEOSN, &GEOSN.buildings_type, &SCHOOL)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("same features twice"), "{error}");
+        assert!(error.contains("GeoSN"), "{error}");
         assert_eq!(fetcher.calls.get(), 3, "hits and two pages");
     }
 
