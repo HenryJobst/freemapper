@@ -265,6 +265,7 @@ warning-sh-dgm-xyz-used-unreadable = dlaždici DGM1 { $tile } z adresáře INSPI
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }, dlaždice { $tile }: buněk území mapy bez výšky: { $count }
+warning-tlbg-surveys-mixed = výšky tohoto území mapy pocházejí ze dvou mapování TLBG: { $older } pro { $names }, { $newer } pro ostatní dlaždice; vrstevnice a nDSM spojují výšky měřené s odstupem let
 warning-centre-tile-missing = dlaždice { $tile } ({ $model }) ve středu území mapy chybí, proto není datum
 warning-centre-tile-unlisted = seznam dlaždic neuvádí dlaždici { $tile } ({ $model }) ve středu území mapy, proto není datum
 warning-list-unreadable-kept = seznam dlaždic ({ $model }) nelze přečíst ({ $error }); použit seznam uchovaný z dřívějšího běhu
@@ -308,8 +309,8 @@ warning-mv-centre-no-date = { $model }: bez data pro střední dlaždici { $tile
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = řádků seznamu dlaždic { $model } bez použitelného názvu dlaždice: { $count }; přeskočeno
-warning-nrw-list-rows-undated = řádků seznamu dlaždic { $model } bez čitelného data: { $count }
+warning-list-rows-unusable = řádků seznamu dlaždic { $model } bez použitelného názvu dlaždice: { $count }; přeskočeno
+warning-list-rows-undated = řádků seznamu dlaždic { $model } bez čitelného data: { $count }
 warning-nrw-list-older = seznam dlaždic { $model } na serveru je z { $server }, tedy starší než uchovaný z { $kept }; použit uchovaný
 warning-nrw-list-no-date = seznam dlaždic neuvádí datum pro dlaždici { $tile } ({ $model })
 

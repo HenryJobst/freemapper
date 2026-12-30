@@ -263,6 +263,7 @@ warning-sh-dgm-xyz-used-unreadable = DGM1-tegel { $tile } uit de INSPIRE ATOM-ma
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }-tegel { $tile }: { $count } cellen van het kaartgebied hebben geen hoogte
+warning-tlbg-surveys-mixed = de hoogten van dit kaartgebied komen uit twee opnamen van het TLBG: { $older } voor { $names }, { $newer } voor de overige tegels; hoogtelijnen en nDSM verbinden hoogten die jaren na elkaar zijn gemeten
 warning-centre-tile-missing = { $model }-tegel { $tile } in het midden van het kaartgebied ontbreekt, dus er is geen datum
 warning-centre-tile-unlisted = de tegellijst noemt geen { $model }-tegel { $tile } in het midden van het kaartgebied, dus er is geen datum
 warning-list-unreadable-kept = de tegellijst van { $model } kon niet worden gelezen ({ $error }); de lijst uit een eerdere run is gebruikt
@@ -306,8 +307,8 @@ warning-mv-centre-no-date = { $model }: geen datum voor de middelste tegel { $ti
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $count } rijen van de tegellijst van { $model } hebben geen bruikbare tegelnaam; overgeslagen
-warning-nrw-list-rows-undated = { $count } rijen van de tegellijst van { $model } hebben geen leesbare datum
+warning-list-rows-unusable = { $count } rijen van de tegellijst van { $model } hebben geen bruikbare tegelnaam; overgeslagen
+warning-list-rows-undated = { $count } rijen van de tegellijst van { $model } hebben geen leesbare datum
 warning-nrw-list-older = de tegellijst van de server voor { $model } is van { $server }, ouder dan de bewaarde van { $kept }; de bewaarde is gebruikt
 warning-nrw-list-no-date = de tegellijst geeft geen datum voor { $model }-tegel { $tile }
 

@@ -263,6 +263,7 @@ warning-sh-dgm-xyz-used-unreadable = INSPIRE ATOM-kataloogi DGM1 ruutu { $tile }
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model } ruut { $tile }: kaardiala { $count } lahtril puudub kõrgus
+warning-tlbg-surveys-mixed = selle kaardiala kõrgused pärinevad kahest TLBG mõõdistusest: { $older } ruutudele { $names }, { $newer } ülejäänud ruutudele; kõrgusjooned ja nDSM ühendavad kõrgusi, mille mõõtmise vahel on aastaid
 warning-centre-tile-missing = { $model } ruut { $tile } kaardiala keskel puudub, seetõttu pole kuupäeva
 warning-centre-tile-unlisted = ruutude loend ei nimeta kaardiala keskel { $model } ruutu { $tile }, seetõttu pole kuupäeva
 warning-list-unreadable-kept = { $model } ruutude loendit ei saanud lugeda ({ $error }); kasutati varasemast käivitusest säilitatud loendit
@@ -306,8 +307,8 @@ warning-mv-centre-no-date = { $model }: keskruudul { $tile } puudub kuupäev
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $model } ruutude loendi { $count } real pole kasutatavat ruudunime; jäeti vahele
-warning-nrw-list-rows-undated = { $model } ruutude loendi { $count } real pole loetavat kuupäeva
+warning-list-rows-unusable = { $model } ruutude loendi { $count } real pole kasutatavat ruudunime; jäeti vahele
+warning-list-rows-undated = { $model } ruutude loendi { $count } real pole loetavat kuupäeva
 warning-nrw-list-older = serveri { $model } ruutude loend on kuupäevast { $server }, vanem kui säilitatud loend kuupäevast { $kept }; kasutati säilitatud loendit
 warning-nrw-list-no-date = ruutude loend ei anna kuupäeva { $model } ruudule { $tile }
 

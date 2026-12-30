@@ -269,6 +269,7 @@ warning-sh-dgm-xyz-used-unreadable = arkusz DGM1 { $tile } z katalogu INSPIRE AT
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }, arkusz { $tile }: komórki obszaru mapy bez wysokości: { $count }
+warning-tlbg-surveys-mixed = wysokości tego obszaru mapy pochodzą z dwóch pomiarów TLBG: { $older } dla { $names }, { $newer } dla pozostałych arkuszy; warstwice i nDSM łączą wysokości mierzone w odstępie lat
 warning-centre-tile-missing = brak arkusza { $tile } ({ $model }) w środku obszaru mapy, więc nie ma daty
 warning-centre-tile-unlisted = lista arkuszy nie wymienia arkusza { $tile } ({ $model }) w środku obszaru mapy, więc nie ma daty
 warning-list-unreadable-kept = nie można odczytać listy arkuszy ({ $model }) ({ $error }); użyto listy zachowanej z wcześniejszego uruchomienia
@@ -312,8 +313,8 @@ warning-mv-centre-no-date = { $model }: brak daty dla arkusza środkowego { $til
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = wiersze listy arkuszy ({ $model }) bez użytecznej nazwy arkusza: { $count }; pominięto
-warning-nrw-list-rows-undated = wiersze listy arkuszy ({ $model }) bez czytelnej daty: { $count }
+warning-list-rows-unusable = wiersze listy arkuszy ({ $model }) bez użytecznej nazwy arkusza: { $count }; pominięto
+warning-list-rows-undated = wiersze listy arkuszy ({ $model }) bez czytelnej daty: { $count }
 warning-nrw-list-older = lista arkuszy serwera dla { $model } pochodzi z { $server }, jest starsza niż zachowana z { $kept }; użyto zachowanej
 warning-nrw-list-no-date = lista arkuszy nie podaje daty dla arkusza { $tile } ({ $model })
 

@@ -25,6 +25,12 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Thuringia: a map across the edge of the newer survey got heights of two surveys (2020 to 2025 and 2014 to 2019) in one mosaic, and the run did not say so. `freemapper.toml` named only the month of the centre tile. The run now warns once and names the tiles of the older survey; the record names both (ADR 0309).
+- Hesse, Hamburg, Thuringia: cells without a height inside a delivered tile went unmentioned. The run now names them per tile, as in the other states.
+- Austria: an orthophoto tile that basemap.at lacks was black in the image, without a warning. It now stays white, and the run names the share of the map area without an image.
+- Sweden: areas of the land cover and buildings whose geometry names another reference system than EPSG:3006 were left out silently. The run now names their number and the reference system. The permit notes do not read such a file of the monuments as empty; they leave the source out with a warning.
+- Saxony: rows of the tile index without a usable tile name or without a date were dropped without a count. The run now names their number.
+- France: the warning about the general elevation model could say "0.0 %". A share above zero now reads at least 0.1 %.
 - Great Britain: a map across the border of England and Wales or of England and Scotland (Chepstow, Hay-on-Wye, Berwick, Gretna) asked only the LiDAR of the nation of its centre. The other part got the 50 m heights of OS Terrain 50, and the warning said it had no LiDAR, although there are 1 m data. freemapper now asks every nation the area touches and takes OS Terrain 50 only for the rest (ADR 0308).
 - Belgium: a map at the coast (Ostend, Knokke, De Panne) counted as a map across two regions, because the sea off the coast counted as Wallonia. It stopped and asked for the terrain files of Wallonia, took its buildings from OpenStreetMap and had no nDSM. Wallonia now has an outline of its own, and the sea is no region.
 - Belgium: a map close to a regional border, but wholly in one region, took its buildings from OpenStreetMap and not from the service of the region (GRB, UrbIS, PICC). The question was decided with a window that reached 320 m beyond each edge of a map 2 km wide. It is now decided with the map area itself.

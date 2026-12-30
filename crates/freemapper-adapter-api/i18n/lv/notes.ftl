@@ -263,6 +263,7 @@ warning-sh-dgm-xyz-used-unreadable = DGM1 flīzi { $tile } no INSPIRE ATOM katal
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model } flīze { $tile }: kartes apgabala šūnām bez augstuma: { $count }
+warning-tlbg-surveys-mixed = šī kartes apgabala augstumi nāk no diviem TLBG uzmērījumiem: { $older } flīzēm { $names }, { $newer } pārējām flīzēm; augstuma līnijas un nDSM savieno augstumus, kas mērīti ar vairāku gadu starpību
 warning-centre-tile-missing = kartes apgabala centrā trūkst { $model } flīzes { $tile }, tāpēc nav datuma
 warning-centre-tile-unlisted = flīžu sarakstā nav { $model } flīzes { $tile } kartes apgabala centrā, tāpēc nav datuma
 warning-list-unreadable-kept = { $model } flīžu sarakstu nevarēja nolasīt ({ $error }); izmantots saraksts no iepriekšējās palaišanas
@@ -306,8 +307,8 @@ warning-mv-centre-no-date = { $model }: nav datuma centra flīzei { $tile }
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $model } flīžu saraksta rindām bez lietojama flīzes nosaukuma: { $count }; izlaistas
-warning-nrw-list-rows-undated = { $model } flīžu saraksta rindām bez nolasāma datuma: { $count }
+warning-list-rows-unusable = { $model } flīžu saraksta rindām bez lietojama flīzes nosaukuma: { $count }; izlaistas
+warning-list-rows-undated = { $model } flīžu saraksta rindām bez nolasāma datuma: { $count }
 warning-nrw-list-older = servera { $model } flīžu saraksts ir no { $server }, vecāks par saglabāto no { $kept }; izmantots saglabātais
 warning-nrw-list-no-date = flīžu saraksts nesniedz datumu { $model } flīzei { $tile }
 

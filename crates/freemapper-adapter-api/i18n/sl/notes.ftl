@@ -264,6 +264,7 @@ warning-sh-dgm-xyz-used-unreadable = ploščica DGM1 { $tile } iz imenika INSPIR
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }, ploščica { $tile }: celic območja karte brez višine: { $count }
+warning-tlbg-surveys-mixed = višine tega območja zemljevida so iz dveh izmer TLBG: { $older } za { $names }, { $newer } za druge ploščice; plastnice in nDSM povezujejo višine, izmerjene v razmiku več let
 warning-centre-tile-missing = ploščice { $model } { $tile } v središču območja karte ni, zato ni datuma
 warning-centre-tile-unlisted = seznam ploščic ne navaja ploščice { $model } { $tile } v središču območja karte, zato ni datuma
 warning-list-unreadable-kept = seznama ploščic modela { $model } ni bilo mogoče prebrati ({ $error }); uporabljen je tisti iz prejšnjega zagona
@@ -307,8 +308,8 @@ warning-mv-centre-no-date = { $model }: brez datuma za osrednjo ploščico { $ti
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = vrstic seznama ploščic { $model } brez uporabnega imena ploščice: { $count }; preskočene
-warning-nrw-list-rows-undated = vrstic seznama ploščic { $model } brez berljivega datuma: { $count }
+warning-list-rows-unusable = vrstic seznama ploščic { $model } brez uporabnega imena ploščice: { $count }; preskočene
+warning-list-rows-undated = vrstic seznama ploščic { $model } brez berljivega datuma: { $count }
 warning-nrw-list-older = seznam ploščic modela { $model } na strežniku je z dne { $server }, starejši od ohranjenega z dne { $kept }; uporabljen je ohranjeni
 warning-nrw-list-no-date = seznam ploščic ne navaja datuma za ploščico { $model } { $tile }
 

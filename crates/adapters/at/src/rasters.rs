@@ -366,13 +366,24 @@ impl RasterBackend for BevRasters {
         project.records().ndsm_tiles.clear();
         // The tiles name no flight date; a stored image is renewed after 30 days.
         let flight = || None;
+        // The thousandths of the image without a tile of basemap.at.
+        let white = std::cell::Cell::new(0);
         fetch_orthophoto_with(
             env,
             project,
             bbox,
             ("WMTS", "basemap.at", &flight, None),
-            &|fetcher, bbox, root, out| orthophoto::download(fetcher, crs, bbox, root, out),
+            &|fetcher, bbox, root, out| {
+                white.set(orthophoto::download(fetcher, crs, bbox, root, out)?);
+                Ok(())
+            },
         )?;
+        if white.get() > 0 {
+            (env.progress)(freemapper_adapter_api::note!(
+                "warning-orthophoto-gaps",
+                percent = format!("{:.1}", f64::from(white.get()) / 10.0)
+            ));
+        }
         let root = project.dir().to_path_buf();
         let site = Site { mode, crs, bbox };
         fetch_area_heights(
@@ -1071,6 +1082,71 @@ mod tests {
             progress: &mut progress,
         };
         BevRasters::new().fetch(&mut env, project, &area())
+    }
+
+    /// Where basemap.at has no tile for a part of the map area, the run names the share: the
+    /// image is white there, and nothing else says why.
+    #[test]
+    fn a_part_of_the_area_without_a_tile_is_told_with_its_share() {
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = TestProject::new(&scratch.path().join("project"));
+        let c = Crs::Utm33
+            .inverse(freemapper_georef::crs::ProjectedPoint {
+                easting: (area().min_e + area().max_e) / 2.0,
+                northing: (area().min_n + area().max_n) / 2.0,
+            })
+            .unwrap();
+        let row = (crate::orthophoto::mercator_pixels(c.lat, c.lon, 19).1 / 256.0).floor() as u32;
+        // Only the row of tiles under the centre is served; the rows north and south are not.
+        let fetcher = served();
+        fetcher.prefixes.borrow_mut().clear();
+        let image = image::RgbImage::from_pixel(256, 256, image::Rgb([10, 120, 30]));
+        let mut jpeg = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 90)
+            .encode(image.as_raw(), 256, 256, image::ExtendedColorType::Rgb8)
+            .unwrap();
+        fetcher.insert_prefix(&format!("{}/19/{row}/", crate::orthophoto::URL), jpeg);
+        let cache = CacheDir::new(project.dir.join("cache"));
+        let regions = Registry::new();
+        let mut notes = Vec::new();
+        let mut env = AdapterEnv {
+            fetcher: &fetcher,
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
+            skip_surface: false,
+            progress: &mut |n| notes.push(n.to_string()),
+        };
+        BevRasters::new()
+            .fetch(&mut env, &mut project, &area())
+            .unwrap();
+        let gaps: Vec<&String> = notes
+            .iter()
+            .filter(|n| n.contains("the orthophoto has no image for"))
+            .collect();
+        assert_eq!(gaps.len(), 1, "{notes:?}");
+        assert!(
+            gaps[0].starts_with("warning:") && !gaps[0].contains(" 0.0 %"),
+            "{gaps:?}"
+        );
+        // The whole area served: no such line.
+        let mut whole = TestProject::new(&scratch.path().join("whole"));
+        let mut quiet = Vec::new();
+        let cache = CacheDir::new(whole.dir.join("cache"));
+        let mut env = AdapterEnv {
+            fetcher: &served(),
+            regions: &regions,
+            cache: &cache,
+            mode: FetchMode::Online,
+            today: NaiveDate::from_ymd_opt(2026, 11, 29).unwrap(),
+            skip_surface: false,
+            progress: &mut |n| quiet.push(n.to_string()),
+        };
+        BevRasters::new()
+            .fetch(&mut env, &mut whole, &area())
+            .unwrap();
+        assert!(quiet.iter().all(|n| !n.contains("no image")), "{quiet:?}");
     }
 
     fn stored(project: &TestProject, name: &str) -> Raster<f32> {

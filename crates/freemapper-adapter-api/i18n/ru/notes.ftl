@@ -272,6 +272,7 @@ warning-sh-dgm-xyz-used-unreadable = плитка DGM1 { $tile } из катал
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }, плитка { $tile }: у { $count } ячеек области карты нет высоты
+warning-tlbg-surveys-mixed = высоты этой области карты взяты из двух съёмок TLBG: { $older } для { $names }, { $newer } для остальных плиток; горизонтали и nDSM соединяют высоты, измеренные с разницей в годы
 warning-centre-tile-missing = { $model }: плитка { $tile } в центре области карты отсутствует, поэтому даты нет
 warning-centre-tile-unlisted = список плиток не называет плитку { $tile } ({ $model }) в центре области карты, поэтому даты нет
 warning-list-unreadable-kept = список плиток ({ $model }) не удалось прочитать ({ $error }); использован список, сохранённый с прошлого запуска
@@ -315,8 +316,8 @@ warning-mv-centre-no-date = { $model }: нет даты для централь�
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = у { $count } строк списка плиток ({ $model }) нет пригодного имени плитки; пропущены
-warning-nrw-list-rows-undated = у { $count } строк списка плиток ({ $model }) нет читаемой даты
+warning-list-rows-unusable = у { $count } строк списка плиток ({ $model }) нет пригодного имени плитки; пропущены
+warning-list-rows-undated = у { $count } строк списка плиток ({ $model }) нет читаемой даты
 warning-nrw-list-older = список плиток ({ $model }) на сервере датирован { $server }, старше сохранённого от { $kept }; использован сохранённый
 warning-nrw-list-no-date = список плиток не даёт даты для плитки { $tile } ({ $model })
 

@@ -25,6 +25,12 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Thüringen: Eine Karte über den Rand der neueren Befliegung bekam Höhen aus zwei Befliegungen (2020 bis 2025 und 2014 bis 2019) in einem Mosaik, ohne dass der Lauf es sagte. `freemapper.toml` nannte nur den Monat der mittleren Kachel. Der Lauf warnt jetzt einmal und nennt die Kacheln der älteren Befliegung; die Aufzeichnung nennt beide (ADR 0309).
+- Hessen, Hamburg, Thüringen: Zellen ohne Höhe in einer gelieferten Kachel blieben unerwähnt. Der Lauf nennt sie jetzt je Kachel, wie in den anderen Bundesländern.
+- Österreich: Eine Luftbildkachel, die basemap.at nicht hat, war im Bild schwarz, ohne Warnung. Sie bleibt jetzt weiß, und der Lauf nennt den Anteil des Kartengebiets ohne Bild.
+- Schweden: Flächen der Landbedeckung und Gebäude, deren Geometrie ein anderes Bezugssystem als EPSG:3006 nennt, fielen still weg. Der Lauf nennt jetzt ihre Zahl und das Bezugssystem. Die Genehmigungshinweise lesen eine solche Datei der Denkmäler nicht als leer, sondern lassen die Quelle mit einer Warnung aus.
+- Sachsen: Zeilen des Kachelindex ohne brauchbaren Kachelnamen oder ohne Datum wurden ohne Zählung verworfen. Der Lauf nennt jetzt ihre Zahl.
+- Frankreich: Die Warnung zum allgemeinen Höhenmodell konnte „0.0 %“ nennen. Ein Anteil über null steht jetzt mit mindestens 0,1 %.
 - Großbritannien: Eine Karte über die Grenze zwischen England und Wales oder England und Schottland (Chepstow, Hay-on-Wye, Berwick, Gretna) fragte nur das LiDAR des Landesteils ihrer Mitte. Der andere Teil bekam die 50-m-Höhen von OS Terrain 50, und die Warnung nannte ihn „ohne LiDAR“, obwohl es dort 1-m-Daten gibt. freemapper fragt jetzt jeden Landesteil, den das Gebiet berührt, und nimmt OS Terrain 50 nur für den Rest (ADR 0308).
 - Belgien: Eine Karte an der Küste (Ostende, Knokke, De Panne) galt als Karte über zwei Regionen, weil das Meer vor der Küste als Wallonien zählte. Sie brach mit der Frage nach den Geländedateien Walloniens ab, nahm die Gebäude aus OpenStreetMap und hatte kein nDOM. Wallonien hat jetzt einen eigenen Umriss, und das Meer ist keine Region.
 - Belgien: Eine Karte nahe an einer Regionsgrenze, aber ganz in einer Region, nahm die Gebäude aus OpenStreetMap statt aus dem Dienst der Region (GRB, UrbIS, PICC). Die Frage wurde mit einem Fenster entschieden, das bei 2 km Kartenbreite 320 m über jede Kante hinausreichte. Sie wird jetzt mit dem Kartengebiet selbst entschieden.

@@ -114,6 +114,10 @@ fn zoom_for(crs: Crs, grid: &GridSpec) -> Option<(u32, Span, Span)> {
     })
 }
 
+/// The colour of the image where the service has no tile, as the other tiled orthophotos have
+/// it: a hole that prints as paper.
+const WHITE: [f64; 3] = [255.0; 3];
+
 /// The tiles of an area, still as JPEG, and the ones decoded for the pixel being read.
 struct Mosaic {
     jpeg: HashMap<(u32, u32), Vec<u8>>,
@@ -121,8 +125,14 @@ struct Mosaic {
 }
 
 impl Mosaic {
+    /// Whether the service has the tile under a position of the tile grid.
+    fn has(&self, x: f64, y: f64) -> bool {
+        let tile = |v: f64| (v.floor() as i64).div_euclid(i64::from(TILE_PX)) as u32;
+        self.jpeg.contains_key(&(tile(x), tile(y)))
+    }
+
     /// The colour of a pixel of the tile grid (in pixels from the north-west corner of the world);
-    /// black where the service has no tile.
+    /// white where the service has no tile.
     fn pixel(&mut self, px: i64, py: i64) -> [f64; 3] {
         let tile = (
             px.div_euclid(i64::from(TILE_PX)) as u32,
@@ -130,11 +140,11 @@ impl Mosaic {
         );
         if !self.decoded.contains_key(&tile) {
             let Some(bytes) = self.jpeg.get(&tile) else {
-                return [0.0; 3];
+                return WHITE;
             };
             let Ok(image) = image::load_from_memory_with_format(bytes, image::ImageFormat::Jpeg)
             else {
-                return [0.0; 3];
+                return WHITE;
             };
             if self.decoded.len() >= DECODED_TILES {
                 self.decoded.clear();
@@ -172,7 +182,7 @@ impl Mosaic {
     }
 }
 
-/// Fetches the tiles of `xs` by `ys` at `zoom`; a tile the service lacks stays out (black in the
+/// Fetches the tiles of `xs` by `ys` at `zoom`; a tile the service lacks stays out (white in the
 /// image). Every tile is checked to be a JPEG of the right size, and asked for again if not.
 fn fetch_tiles(
     fetcher: &dyn Fetcher,
@@ -214,14 +224,15 @@ fn fetch_tiles(
 }
 
 /// The orthophoto of `bbox` (in `crs`) as `out` (JPEG, 0.2 m) with its world file, made from the
-/// tiles of basemap.at.
+/// tiles of basemap.at. Returns the thousandths of the image without a tile (white there), at
+/// least one when a pixel has none.
 pub fn download(
     fetcher: &dyn Fetcher,
     crs: Crs,
     bbox: &BoundingBox,
     root: &Path,
     out: &Path,
-) -> Result<(), FetchError> {
+) -> Result<u32, FetchError> {
     let grid = GridSpec::covering(bbox, ORTHOPHOTO_PIXEL_M);
     let (zoom, xs, ys) = zoom_for(crs, &grid).ok_or_else(|| FetchError::Http {
         url: URL.to_string(),
@@ -261,6 +272,7 @@ pub fn download(
     }
     let node = |i: u32, j: u32| lattice[(j * nodes_x + i) as usize];
     let mut image = RgbImage::new(grid.width, grid.height);
+    let mut white = 0_u64;
     for y in 0..grid.height {
         let (j, fy) = (
             y / LATTICE,
@@ -282,8 +294,11 @@ pub fn download(
                 let bottom = f(c) * (1.0 - fx) + f(d) * fx;
                 top * (1.0 - fy) + bottom * fy
             };
-            let rgb = mosaic.sample(at(|p| p.0), at(|p| p.1));
-            image.put_pixel(x, y, image::Rgb(rgb));
+            let (tx, ty) = (at(|p| p.0), at(|p| p.1));
+            if !mosaic.has(tx, ty) {
+                white += 1;
+            }
+            image.put_pixel(x, y, image::Rgb(mosaic.sample(tx, ty)));
         }
     }
     let mut jpeg = Vec::new();
@@ -304,7 +319,9 @@ pub fn download(
         &out.with_extension("jgw"),
         grid.world_file().as_bytes(),
     )?;
-    Ok(())
+    let pixels = u64::from(grid.width) * u64::from(grid.height);
+    let permille = (white * 1000).div_ceil(pixels.max(1));
+    Ok(permille as u32)
 }
 
 #[cfg(test)]
@@ -574,10 +591,10 @@ mod tests {
     }
 
     /// An area that lies on the line between two rows of tiles: the northern row is served
-    /// (red), the southern one is not. North stays north, and a tile the service lacks stays
-    /// black.
+    /// (red), the southern one is not. North stays north, and a tile the service lacks is white
+    /// in the image and counted, so the run can name the share.
     #[test]
-    fn north_stays_north_and_a_missing_tile_stays_black() {
+    fn north_stays_north_and_a_missing_tile_is_white_and_counted() {
         let dir = tempfile::tempdir().unwrap();
         let row = 181_796;
         let c = Crs::Utm33.forward(LatLon {
@@ -601,12 +618,17 @@ mod tests {
             }
         }
         let out = dir.path().join("o.jpg");
-        download(&fetcher, Crs::Utm33, &bbox, dir.path(), &out).unwrap();
+        let without = download(&fetcher, Crs::Utm33, &bbox, dir.path(), &out).unwrap();
         let image = image::open(&out).unwrap().into_rgb8();
         let top = image.get_pixel(grid.width / 2, 2).0;
         let bottom = image.get_pixel(grid.width / 2, grid.height - 3).0;
         assert!(top[0] > 150 && top[1] < 60, "the north is served: {top:?}");
-        assert!(bottom[0] < 40, "the south is not: {bottom:?}");
+        assert!(
+            bottom.iter().all(|c| *c > 215),
+            "the south is not: {bottom:?}"
+        );
+        // The line between the rows runs through the middle of the area.
+        assert!((450..=550).contains(&without), "{without} ‰");
     }
 
     #[test]
