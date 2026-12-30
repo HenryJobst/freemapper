@@ -1469,6 +1469,10 @@ itself stays as it is.
 always stay. A run keeps existing view files unless you pass `--force`. The MCP tool `start_pipeline` takes the same
 views as `training_views`. On the area page they appear under the "Training map" box as three more boxes and a field for a view of your own; "Without paths" and "Brown only" can be chosen on forest maps only. freemapper-print applies the same views to any `.omap` (`--view`) when you only want to print.
 
+Where a view leaves out a road or path that runs through open land, a park or other vegetation areas, freemapper closes
+the strip with the area beside it. The base map and the training map stay as they are. freemapper-print does not close
+such strips.
+
 ## 11. OCAD
 
 If you draw in OCAD instead of OpenOrienteering Mapper, freemapper also writes the map as OCAD files, with candidates

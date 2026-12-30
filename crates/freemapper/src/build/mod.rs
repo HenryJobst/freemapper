@@ -43,6 +43,7 @@ pub mod tagged;
 pub mod ticks;
 pub mod training;
 pub mod vegetation;
+pub(crate) mod view_fill;
 pub mod walls;
 pub mod water;
 

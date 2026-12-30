@@ -12,6 +12,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- In der Ansicht „Ohne Wege“ der Trainingskarte bleibt kein weißer Streifen mehr, wo eine Straße durch Wiese, Park oder andere Bewuchsflächen führte: Die Fläche daneben schließt ihn (#276).
 - Intern: Der nächtliche Dienstecheck schließt sein Ausfall-Issue auch dann, wenn die ausgefallene Adresse nicht mehr in den Adaptern steht (ADR 0186).
 
 ### Behoben
