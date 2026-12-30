@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- Internal: the nightly service check also closes its outage issue when the address that was down has left the adapters (ADR 0186).
+
 ## [0.41.0] - 2026-12-30
 
 ### Documentation
