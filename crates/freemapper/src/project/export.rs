@@ -14,7 +14,6 @@ use crate::build::contours::Contours;
 use crate::build::landforms::Landforms;
 use crate::build::photo_cover::{PHOTO_SOURCE, photo_objects};
 use crate::build::sheet_edge::cut_at_sheet_edge;
-use crate::build::ticks::read_terrain;
 use crate::build::training::train;
 use crate::build::vegetation::Vegetation;
 use crate::build::view_fill::fill_road_gaps;
@@ -818,6 +817,15 @@ pub fn export_candidates_pdf_from(
     write_pdf_file(dir, documents, true, scale_bar, sources)
 }
 
+/// The terrain the build measures on: the stored DGM1 of a per-area provider, else the mosaic
+/// `derive` kept of a tile provider's (ADR 0126).
+fn read_build_terrain(dir: &Path, warnings: &mut Vec<Note>) -> Option<Raster<f32>> {
+    match read_optional_raster(dir, TERRAIN_RELPATH, warnings) {
+        Some(terrain) => Some(terrain),
+        None => read_optional_raster(dir, TERRAIN_MOSAIC_RELPATH, warnings),
+    }
+}
+
 /// The objects of the training map of a forest or sprint map, its rock generalized at the
 /// training level:
 /// the cliffs of the map and the visible candidates together, the contours cut below the rock
@@ -833,12 +841,13 @@ fn training_rock(
     use crate::derive::contours::MIN_LENGTH_MM as CONTOUR_MIN_LENGTH_MM;
     let georef = &documents.map.georef;
     let symbol_set = &documents.map.symbol_set;
-    let terrain = read_terrain(dir).or_else(|| {
-        crate::derive::terrain::read_float_raster(&dir.join(TERRAIN_MOSAIC_RELPATH)).ok()
-    });
+    // The documents were built from the same two files and told what could not be read
+    // ([`StarterDocuments::data_notes`]), so it is not said a second time here.
+    let mut told = Vec::new();
+    let terrain = read_build_terrain(dir, &mut told);
     let mut list: Vec<MapObject> = objects.iter().map(|o| (*o).clone()).collect();
     let mut gone = Vec::new();
-    let rock_seen = crate::derive::terrain::read_float_raster(&dir.join(ROCK_SEEN_RELPATH)).ok();
+    let rock_seen = read_optional_raster(dir, ROCK_SEEN_RELPATH, &mut told);
     let rock = generalize_cliffs(
         &mut list,
         &mut gone,
@@ -937,8 +946,8 @@ pub(super) fn build_training(
     } else {
         input.into_iter().cloned().collect()
     };
-    let tree_cover = read_float_raster(&dir.join(TREE_COVER_RELPATH)).ok();
     let mut warnings = Vec::new();
+    let tree_cover = read_optional_raster(dir, TREE_COVER_RELPATH, &mut warnings);
     // A derive of an older freemapper wrote the nDSM but no tree cover: the parks stay whole.
     if tree_cover.is_none() && dir.join(NDSM_RELPATH).exists() {
         warnings.push(note!("warning-training-no-tree-cover"));
@@ -1731,6 +1740,8 @@ pub struct StarterDocuments {
     pub(super) paper_frames: Option<MapDocument>,
     /// Stored frames the template map could not hold (beyond the coordinates of OOM).
     pub(super) paper_frames_left_out: usize,
+    /// The warnings about stored data the build could not read ([`Self::data_notes`]).
+    pub(super) data_notes: Vec<Note>,
     /// The areas of the photo model (#674), the candidates of a layer of their own; empty when
     /// the project has none.
     pub(super) photo: Vec<MapObject>,
@@ -1743,6 +1754,13 @@ impl StarterDocuments {
     /// What the light level did to the map of these documents (ADR 0157).
     pub fn light(&self) -> &crate::build::light::LightReport {
         &self.light
+    }
+
+    /// The warnings about stored rasters that are there and could not be read (the terrain, the
+    /// rock raster): the documents were built without them. Whoever writes an output from the
+    /// documents passes them on once.
+    pub fn data_notes(&self) -> &[Note] {
+        &self.data_notes
     }
 
     /// The warning that some stored paper frames lie too far from the map for the template;
@@ -1820,6 +1838,8 @@ pub fn starter_documents(dir: &Path) -> Result<StarterDocuments, ProjectError> {
 pub struct BuiltProject {
     /// [`project_fingerprint`] of the project file it was built from.
     fingerprint: String,
+    /// What the stored data could not give: a raster that is there and cannot be read.
+    data_notes: Vec<Note>,
     /// The content settings of that project file.
     saved_content: ContentSettings,
     /// The objects of the map and the candidates, as the build put them (`build/assembly.rs`).
@@ -1921,7 +1941,8 @@ pub fn build_project(dir: &Path) -> Result<BuiltProject, ProjectError> {
         project.declination_date,
     )?;
     let symbol_set = project.symbol_set();
-    let stored = read_stored(dir, &project, &area)?;
+    let mut data_notes = Vec::new();
+    let stored = read_stored(dir, &project, &area, &mut data_notes)?;
     // The interval of the sheet: that of the stored contours; without lines it is the one the
     // next derive takes.
     // A region without a terrain model has no contours and names no interval (ADR 0227).
@@ -2033,6 +2054,7 @@ pub fn build_project(dir: &Path) -> Result<BuiltProject, ProjectError> {
 
     Ok(BuiltProject {
         fingerprint,
+        data_notes,
         saved_content,
         objects,
         notes,
@@ -2051,7 +2073,12 @@ pub fn build_project(dir: &Path) -> Result<BuiltProject, ProjectError> {
 /// source that was not fetched or does not cover the map area is left empty (`fetch` reports
 /// it); the buildings and the OSM features fail instead when their recorded fetch does not cover
 /// the current map area plus buffer.
-fn read_stored(dir: &Path, project: &ProjectFile, area: &MapArea) -> Result<Stored, ProjectError> {
+fn read_stored(
+    dir: &Path,
+    project: &ProjectFile,
+    area: &MapArea,
+    warnings: &mut Vec<Note>,
+) -> Result<Stored, ProjectError> {
     let buildings = read_stored_buildings(dir)?;
     if buildings.is_some()
         && let Some(record) = &project.buildings
@@ -2063,7 +2090,7 @@ fn read_stored(dir: &Path, project: &ProjectFile, area: &MapArea) -> Result<Stor
     let set_layers = stored_set_layers(dir, project)?;
     // The terrain for the stair direction, read only when a layer gives stairs.
     let stair_terrain = if stair_layers_stored(&set_layers, &nas_layers) {
-        stored_stair_terrain(dir, project)?
+        stored_stair_terrain(dir, project, warnings)?
     } else {
         None
     };
@@ -2105,11 +2132,10 @@ fn read_stored(dir: &Path, project: &ProjectFile, area: &MapArea) -> Result<Stor
         // the mosaic `derive` kept for it.
         // The stored DGM1 of a per-area provider, else the mosaic `derive` kept of a tile
         // provider's (ADR 0126): the ticks of banks and the cliffs follow it.
-        terrain: read_terrain(dir)
-            .or_else(|| read_float_raster(&dir.join(TERRAIN_MOSAIC_RELPATH)).ok()),
+        terrain: read_build_terrain(dir, warnings),
         // Where the orthophoto shows rock: the cliffs it confirms go first (ADR 0126).
         rock_seen: matches!(project.map_kind, MapKind::Forest | MapKind::Sprint)
-            .then(|| crate::derive::terrain::read_float_raster(&dir.join(ROCK_SEEN_RELPATH)).ok())
+            .then(|| read_optional_raster(dir, ROCK_SEEN_RELPATH, warnings))
             .flatten(),
         contours: read_stored_contours(dir, project)?,
         landforms: read_stored_landforms(dir, project)?,
@@ -2228,6 +2254,7 @@ pub fn place(
         light: placed.light,
         paper_frames,
         paper_frames_left_out,
+        data_notes: built.data_notes.clone(),
         photo,
         gate_fences: placed.gate_fences,
     })

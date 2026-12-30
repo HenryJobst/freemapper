@@ -422,6 +422,7 @@ warning-training-mtbo-building-gaps = MTBO – { $count } tarpų tarp pastatų, 
 warning-training-mtbo-short-ways = Programoje „Mapper“ patikrinkite trumpus brūkšninėmis linijomis pažymėtus MTBO treniruočių žemėlapio takus. Už ISMTBOM minimalų ilgį trumpesnių ruožų skaičius yra { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm persidengiančių arba per arti esančių takų.
 warning-training-no-tree-cover = treniruočių žemėlapis parkų atviras vietas palieka sveikas: trūksta medžių dangos (data/tree-cover.tif); dar kartą paleiskite `freemapper derive`
+warning-stored-raster-unreadable = { $path } neperskaitomas ({ $error }); žemėlapis daromas be šio failo. Ištrinkite failą ir dar kartą paleiskite `freemapper run`
 warning-ocad-no-paper-frames = OCAD pradinis projektas dar neturi popieriaus rėmelių; jie yra OOM šablone templates/paper-frame.omap
 warning-paper-frames-left-out = iš templates/paper-frame.omap praleisti popieriaus rėmeliai: { $count }; OOM žemėlapiui jie yra per toli nuo žemėlapio; ploto puslapyje patraukite juos arčiau žemėlapio ploto
 

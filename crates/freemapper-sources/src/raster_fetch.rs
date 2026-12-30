@@ -178,10 +178,47 @@ pub fn height_record(
     }
 }
 
-/// The warning for the tiles of `label` that the provider lacks inside `state`.
+/// Where the warning about missing tiles says they are missing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Within {
+    /// "Inside the map area", worded in every language. For the backend of a country, whose
+    /// maps lie wholly in it, and for a state whose provider cannot tell the border.
+    MapArea,
+    /// A state, by its name as it is written ("Lower Saxony", "Thüringen"). The catalogs word
+    /// the [`KEYED_STATES`] in every language; another name stands as it is given, so it is
+    /// a proper name with its capitals, never an id.
+    State(&'static str),
+}
+
+/// The states the catalogs word under `warning-model-tiles-missing`: the English name a
+/// backend gives and the key of the catalogs.
+pub const KEYED_STATES: [(&str, &str); 7] = [
+    ("Hamburg", "hamburg"),
+    ("Hesse", "hesse"),
+    ("North Rhine-Westphalia", "north-rhine-westphalia"),
+    ("Schleswig-Holstein", "schleswig-holstein"),
+    ("Mecklenburg-Vorpommern", "mecklenburg-vorpommern"),
+    ("Lower Saxony", "lower-saxony"),
+    ("Bavaria", "bavaria"),
+];
+
+impl Within {
+    /// What the catalogs select the wording by: a key, or the name itself where they have none.
+    fn selector(self) -> &'static str {
+        match self {
+            Self::MapArea => "the-map-area",
+            Self::State(name) => KEYED_STATES
+                .iter()
+                .find(|(state, _)| *state == name)
+                .map_or(name, |(_, key)| key),
+        }
+    }
+}
+
+/// The warning for the tiles of `label` that the provider lacks `within`.
 pub fn warn_missing_tiles(
     progress: &mut dyn FnMut(Note),
-    state: &str,
+    within: Within,
     label: &str,
     found: &HeightModel,
 ) {
@@ -191,8 +228,7 @@ pub fn warn_missing_tiles(
             model = crate::note::model(label),
             count = found.missing.len(),
             names = crate::height_model::names(&found.missing),
-            // The catalogs name the state by this key.
-            state = state.to_lowercase().replace(' ', "-")
+            state = within.selector()
         ));
     }
 }
@@ -241,7 +277,7 @@ pub fn fetch_area_heights(
     env: &mut AdapterEnv<'_>,
     project: &mut dyn RasterProject,
     bbox: &BoundingBox,
-    state: &str,
+    within: Within,
     (terrain_label, surface_label): (&str, &str),
     fetch: &mut dyn FnMut(bool, &Path, &mut dyn FnMut(Note)) -> Result<HeightModel, FetchError>,
     after: &mut dyn FnMut(bool, &HeightModel, &RasterRecords<'_>, &mut dyn FnMut(Note)),
@@ -252,7 +288,7 @@ pub fn fetch_area_heights(
         model = crate::note::model(terrain_label)
     ));
     let found = fetch(false, &dir.join(TERRAIN_RELPATH), env.progress)?;
-    warn_missing_tiles(env.progress, state, terrain_label, &found);
+    warn_missing_tiles(env.progress, within, terrain_label, &found);
     warn_uncovered(env.progress, terrain_label, found.uncovered_permille);
     let records = project.records();
     after(false, &found, &records, env.progress);
@@ -274,7 +310,7 @@ pub fn fetch_area_heights(
     ));
     match fetch(true, &dir.join(SURFACE_RELPATH), env.progress) {
         Ok(found) => {
-            warn_missing_tiles(env.progress, state, surface_label, &found);
+            warn_missing_tiles(env.progress, within, surface_label, &found);
             let records = project.records();
             after(true, &found, &records, env.progress);
             *records.surface = Some(height_record(
@@ -441,6 +477,63 @@ pub fn raster_tiles(
 mod tests {
     use super::*;
     use crate::raster::GridSpec;
+
+    /// The warning about missing tiles in `lang`, for a model that lacks one tile `within`.
+    fn missing_in(lang: &str, within: Within) -> String {
+        let found = HeightModel {
+            missing: vec![TileId {
+                east_km: 500,
+                north_km: 5800,
+            }],
+            ..HeightModel::default()
+        };
+        let mut notes = Vec::new();
+        warn_missing_tiles(&mut |n| notes.push(n), within, "DGM1", &found);
+        assert_eq!(notes.len(), 1);
+        let lang = freemapper_adapter_api::note::NOTES
+            .parse_lang_arg(lang)
+            .unwrap();
+        notes[0].text(&lang, &|e, _| e.to_string())
+    }
+
+    /// The warning words where the tiles are missing in the program language. A country names
+    /// no state: its tiles are missing "in the map area". Before, the backend of a country
+    /// passed its id and every language printed it raw ("inside denmark"), and a state the
+    /// catalogs do not word lost its capital ("inside thüringen").
+    #[test]
+    fn the_warning_about_missing_tiles_says_where_in_the_program_language() {
+        let german = missing_in("de", Within::MapArea);
+        assert!(
+            german.contains("Im Kartengebiet fehlt die Kachel"),
+            "{german}"
+        );
+        let english = missing_in("en", Within::MapArea);
+        assert!(english.contains("inside the map area"), "{english}");
+        let german = missing_in("de", Within::State("Lower Saxony"));
+        assert!(german.contains("In Niedersachsen fehlt"), "{german}");
+        // A state without a wording of its own stands as it is written.
+        let german = missing_in("de", Within::State("Thüringen"));
+        assert!(german.contains("In Thüringen fehlt"), "{german}");
+        let english = missing_in("en", Within::State("Baden-Württemberg"));
+        assert!(english.contains("inside Baden-Württemberg"), "{english}");
+    }
+
+    /// Every state [`Within::State`] gives a key for has a wording in every language: none
+    /// falls through to the branch that prints the key.
+    #[test]
+    fn every_keyed_state_is_worded_in_every_language() {
+        for lang in [
+            "cs", "da", "de", "en", "es", "et", "fi", "fr", "hu", "it", "lt", "lv", "nb", "nl",
+            "pl", "pt", "ru", "sk", "sl", "sv", "uk",
+        ] {
+            for (name, key) in KEYED_STATES {
+                let text = missing_in(lang, Within::State(name));
+                assert!(!text.contains(key), "{lang}, {name}: {text}");
+            }
+            let text = missing_in(lang, Within::MapArea);
+            assert!(!text.contains("the-map-area"), "{lang}: {text}");
+        }
+    }
 
     #[test]
     fn the_share_without_heights_is_counted_in_thousandths_and_named_in_percent() {

@@ -352,6 +352,7 @@ warning-training-mtbo-building-gaps = MTBO – { $count } mellomrom mellom bygni
 warning-training-mtbo-short-ways = Kontroller de korte stiplede stiene på MTBO-treningskartet i Mapper. Antall strekninger under ISMTBOMs minstelengde er { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm med overlapp eller for liten avstand i veinettet.
 warning-training-no-tree-cover = treningskartet beholder åpent land i parker helt: trekronedekket (data/tree-cover.tif) mangler; kjør `freemapper derive` på nytt
+warning-stored-raster-unreadable = { $path } kan ikke leses ({ $error }); kartet lages uten filen. Slett filen og kjør `freemapper run` på nytt
 warning-ocad-no-paper-frames = OCAD-startpunktet har ennå ingen papirrammer; de ligger i templates/paper-frame.omap, en mal for OOM
 warning-paper-frames-left-out = papirrammer utelatt fra templates/paper-frame.omap: { $count }; de ligger for langt fra kartet for et OOM-kart; flytt dem nærmere kartområdet på områdesiden
 

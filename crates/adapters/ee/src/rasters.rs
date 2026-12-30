@@ -23,7 +23,7 @@ use freemapper_sources::float_tiff::{decode_float_tiff, require_stored};
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::raster_fetch::{
-    WMS_ORTHOPHOTO_RELPATH, fetch_area_heights, fetch_orthophoto_with, write_heights,
+    WMS_ORTHOPHOTO_RELPATH, Within, fetch_area_heights, fetch_orthophoto_with, write_heights,
 };
 use freemapper_sources::tiff_range::{read_blocks, read_layout};
 use freemapper_sources::warp::sample_whole;
@@ -320,8 +320,7 @@ impl RasterBackend for EeRasters {
             env,
             project,
             bbox,
-            // The catalogs word this state as "the map area".
-            "the map area",
+            Within::MapArea,
             (Model::Terrain.label(), Model::Surface.label()),
             &mut |surface, out: &Path, progress: &mut dyn FnMut(Note)| {
                 let model = if surface {

@@ -11,7 +11,7 @@ use geo::{Area as _, Contains as _, Length as _, Simplify as _};
 
 use super::contours::{contour_lines, gaussian_smooth};
 use super::terrain::gradient;
-use crate::measure::{PaperMm2, SymbolMm, SymbolScale, metres_per_mm};
+use crate::measure::{SymbolMm, SymbolMm2, SymbolScale};
 use crate::raster::{GridSpec, Raster};
 
 /// Smoothing before knolls and depressions are looked for: DGM1 noise makes false tops.
@@ -640,13 +640,14 @@ pub const DEFAULT_FACE_SLOPE_DEG: f64 = 70.0;
 /// The face slope a person may set (ADR 0200): below 55° the faces swallow ordinary steep
 /// slopes, above 85° hardly any ground is left.
 pub const FACE_SLOPE_RANGE_DEG: std::ops::RangeInclusive<f64> = 55.0..=85.0;
-/// ISOM 2017-2, 206: the minimum area (mm² on the map) and the minimum width (mm).
-const MIN_FACE_MM2: f64 = 0.3;
-const MIN_FACE_WIDTH_MM: f64 = 0.25;
+/// ISOM 2017-2, 206: the minimum area and the minimum width of the symbol at 100 %. They grow
+/// with the symbols (ADR 0118), so the same face is drawn at 1:15000 and at 1:10000.
+const MIN_FACE_MM2: SymbolMm2 = SymbolMm2(0.3);
+const MIN_FACE_WIDTH_MM: SymbolMm = SymbolMm(0.25);
 const FACE_SIMPLIFY_M: f64 = 0.5;
 
 /// The rock faces: patches of the DTM at least `face_slope_deg` steep, traced as rings at the
-/// slope contour, at least 0.3 mm² and 0.25 mm wide on the map (ISOM 206). A patch that lies
+/// slope contour, at least 0.3 mm² and 0.25 mm wide as the symbol at 100 % (ISOM 206). A patch that lies
 /// partly off the raster or beside cells without data is left out, and a ring inside a patch (a
 /// hollow in a wall) is filled.
 pub fn rock_faces(dtm: &Raster<f32>, scale: SymbolScale, face_slope_deg: f64) -> Vec<Landform> {
@@ -660,9 +661,8 @@ pub fn rock_faces(dtm: &Raster<f32>, scale: SymbolScale, face_slope_deg: f64) ->
             }
         }
     }
-    let denominator = scale.scale_denominator();
-    let min_area_m2 = PaperMm2(MIN_FACE_MM2).square_metres(denominator);
-    let min_width_m = metres_per_mm(denominator) * MIN_FACE_WIDTH_MM;
+    let min_area_m2 = MIN_FACE_MM2.square_metres(scale);
+    let min_width_m = MIN_FACE_WIDTH_MM.metres(scale);
     // The contour rings of `slope` at the face slope; the multiples of it below are no rings of
     // a face.
     let mut faces = Vec::new();
@@ -1123,13 +1123,56 @@ mod tests {
 
     #[test]
     fn a_face_below_the_minimum_area_or_width_is_left_out() {
-        // 0.3 mm² at 1:10 000 are 30 m²: a disc of 3 m radius has 28, one of 5 m has 79.
+        // 0.3 mm² at 150 % are 67.5 m² at 1:10 000: a disc of 3 m radius has 28, one of 6 m
+        // has 113.
         assert!(rock_faces(&crater(0.0, 3.0, 75.0), forest(), 70.0).is_empty());
-        assert_eq!(rock_faces(&crater(0.0, 5.0, 75.0), forest(), 70.0).len(), 1);
+        assert_eq!(rock_faces(&crater(0.0, 6.0, 75.0), forest(), 70.0).len(), 1);
         // The same disc is big enough on a sprint map at 1:4000 (4.8 m²).
         assert_eq!(rock_faces(&crater(0.0, 3.0, 75.0), sprint(), 70.0).len(), 1);
-        // A ring 1.5 m wide is under 0.25 mm (2.5 m) wide, however long.
+        // A ring 1.5 m wide is under 0.25 mm at 150 % (3.75 m) wide, however long.
         assert!(rock_faces(&crater(18.0, 19.5, 75.0), forest(), 70.0).is_empty());
+    }
+
+    /// The minimum of 206 is a symbol measure: 0.3 mm² and 0.25 mm at 100 %. On the ground
+    /// that is 67.5 m² and 3.75 m at 1:15000, and the same at 1:10000 and 1:7500, where the
+    /// symbols are drawn at 150 % and 200 %. The same face is kept or left out at every scale.
+    #[test]
+    fn the_minimum_of_a_face_grows_with_the_symbols() {
+        for denominator in [15_000, 10_000, 7_500] {
+            let scale = SymbolScale::new(MapKind::Forest, denominator);
+            // A disc of 4 m radius has 50 m², one of 6 m has 113.
+            assert!(
+                rock_faces(&crater(0.0, 4.0, 75.0), scale, 70.0).is_empty(),
+                "50 m² at 1:{denominator}"
+            );
+            assert_eq!(
+                rock_faces(&crater(0.0, 6.0, 75.0), scale, 70.0).len(),
+                1,
+                "113 m² at 1:{denominator}"
+            );
+        }
+        // Walls 50 m long and 2 to 8 m wide: which of them are wide enough is the same at
+        // every scale, and some are and some are not.
+        let wall = |width: f64| {
+            let rise = 75f64.to_radians().tan();
+            dtm(80, move |e, n| {
+                if (15.0..65.0).contains(&e) && (30.0..30.0 + width).contains(&n) {
+                    rise * (n - 30.0)
+                } else {
+                    0.0
+                }
+            })
+        };
+        let kept = |denominator: u32| -> Vec<usize> {
+            let scale = SymbolScale::new(MapKind::Forest, denominator);
+            (2..=8)
+                .map(|width| rock_faces(&wall(f64::from(width)), scale, 70.0).len())
+                .collect()
+        };
+        let at_100 = kept(15_000);
+        assert!(at_100.contains(&0) && at_100.contains(&1), "{at_100:?}");
+        assert_eq!(kept(10_000), at_100);
+        assert_eq!(kept(7_500), at_100);
     }
 
     #[test]
@@ -1164,8 +1207,9 @@ mod tests {
         assert!((area - 28.0 * 6.0).abs() < 60.0, "{area}");
     }
 
-    /// A wall is a face when it is as wide as the norm wants for the scale: the same strip is one at
-    /// 1:10 000 (2.5 m) and none at 1:20 000 (5 m).
+    /// A wall is a face when it is as wide as the symbol of the map wants: the same strip is one
+    /// on a sprint map at 1:4000 (1 m) and none on a forest map, where 0.25 mm at 100 % are
+    /// 3.75 m at every scale.
     #[test]
     fn a_strip_must_be_as_wide_as_the_norm_wants() {
         let rise = 75f64.to_radians().tan();
@@ -1176,10 +1220,14 @@ mod tests {
                 0.0
             }
         });
-        let faces = rock_faces(&terrain, forest(), 70.0);
-        assert_eq!(faces.len(), 1);
-        let coarse = SymbolScale::new(MapKind::Forest, 20_000);
-        assert!(rock_faces(&terrain, coarse, 70.0).is_empty());
+        assert_eq!(rock_faces(&terrain, sprint(), 70.0).len(), 1);
+        for denominator in [10_000, 15_000, 20_000] {
+            let forest = SymbolScale::new(MapKind::Forest, denominator);
+            assert!(
+                rock_faces(&terrain, forest, 70.0).is_empty(),
+                "1:{denominator}"
+            );
+        }
     }
 
     #[test]

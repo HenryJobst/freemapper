@@ -51,12 +51,48 @@ const UNITS_WFS: GeoJsonWfs = GeoJsonWfs {
 /// The CRS the units are asked and answered in.
 const UNITS_CRS: Crs = Crs::Utm33;
 
-/// The layers of the units: the key of the layer, the type name, the property of the name and
-/// the property of the number.
-const UNIT_LAYERS: [(&str, &str, &str, &str); 2] = [
-    ("fylker", "app:Fylke", "fylkesnavn", "fylkesnummer"),
-    ("kommuner", "app:Kommune", "kommunenavn", "kommunenummer"),
+/// The one layer of the protected areas.
+const AREAS_KEY: &str = "areas";
+
+/// A layer of the units.
+struct UnitLayer {
+    key: &'static str,
+    type_name: &'static str,
+    /// The properties of the name and of the number.
+    name: &'static str,
+    number: &'static str,
+    level: AdminUnitLevel,
+}
+
+/// The layers of the units, in the order of the answers.
+const UNIT_LAYERS: [UnitLayer; 2] = [
+    UnitLayer {
+        key: "fylker",
+        type_name: "app:Fylke",
+        name: "fylkesnavn",
+        number: "fylkesnummer",
+        level: AdminUnitLevel::Region,
+    },
+    UnitLayer {
+        key: "kommuner",
+        type_name: "app:Kommune",
+        name: "kommunenavn",
+        number: "kommunenummer",
+        level: AdminUnitLevel::Municipality,
+    },
 ];
+
+/// The keys of [`UNIT_LAYERS`]: what the source names in its info, so a key stands in one place
+/// only and a slip in it cannot leave a layer without findings.
+const UNIT_KEYS: [&str; 2] = {
+    let mut keys = [""; 2];
+    let mut i = 0;
+    while i < 2 {
+        keys[i] = UNIT_LAYERS[i].key;
+        i += 1;
+    }
+    keys
+};
 
 /// The largest answer read: 50 MiB.
 const MAX_BYTES: u64 = 52_428_800;
@@ -88,7 +124,7 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                      Riksantikvaren werden nicht gelesen) und die Eigentümer des \
                      Waldes stehen nicht in dieser Quelle",
                 }),
-                layers: &["areas"],
+                layers: &[AREAS_KEY],
                 sections: &[PermitSection::ProtectedObjects],
                 offices: None,
             },
@@ -108,7 +144,7 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                 note: None,
                 sampled: false,
                 gaps: None,
-                layers: &["fylker", "kommuner"],
+                layers: &UNIT_KEYS,
                 sections: &[PermitSection::AdminUnits],
                 offices: None,
             },
@@ -199,7 +235,7 @@ impl PermitSource for Protection {
     }
 
     fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        if layer != "areas" {
+        if layer != AREAS_KEY {
             return Vec::new();
         }
         features
@@ -294,34 +330,35 @@ impl PermitSource for Units {
         let projected = projected_box(bbox);
         UNIT_LAYERS
             .iter()
-            .map(|(_, type_name, name, number)| {
-                let features =
-                    get_projected_features(fetcher, &UNITS_WFS, type_name, &projected, true, part)?;
+            .map(|unit| {
+                let features = get_projected_features(
+                    fetcher,
+                    &UNITS_WFS,
+                    unit.type_name,
+                    &projected,
+                    true,
+                    part,
+                )?;
                 Ok(features
                     .iter()
-                    .filter_map(|f| slim_unit(f, name, number))
+                    .filter_map(|f| slim_unit(f, unit.name, unit.number))
                     .collect())
             })
             .collect()
     }
 
     fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        let Some((_, _, name, number)) = UNIT_LAYERS.iter().find(|(key, ..)| *key == layer) else {
+        let Some(unit) = UNIT_LAYERS.iter().find(|unit| unit.key == layer) else {
             return Vec::new();
-        };
-        let level = if layer == "fylker" {
-            AdminUnitLevel::Region
-        } else {
-            AdminUnitLevel::Municipality
         };
         features
             .iter()
             .filter_map(|feature| {
                 Some(PermitFinding {
                     kind: FindingKind::AdminUnit {
-                        level,
-                        name: property(feature, name)?,
-                        code: property(feature, number).unwrap_or_default(),
+                        level: unit.level,
+                        name: property(feature, unit.name)?,
+                        code: property(feature, unit.number).unwrap_or_default(),
                     },
                     geometry: geometry_of(feature)?,
                 })

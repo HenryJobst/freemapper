@@ -14,7 +14,7 @@ use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterConfig, RasterKind};
 use freemapper_adapter_api::records::AdapterId;
 use freemapper_sources::raster_fetch::{
-    fetch_area_heights, fetch_wms_orthophoto, warn_beyond_state,
+    Within, fetch_area_heights, fetch_wms_orthophoto, warn_beyond_state,
 };
 use freemapper_sources::wms::OrthophotoSource;
 use serde_json::Value;
@@ -670,7 +670,7 @@ fn fetch_rasters(
         env,
         project,
         bbox,
-        STATE,
+        Within::State(STATE),
         (Model::Dgm1.label(), Model::Ndom1.label()),
         &mut |surface, out, progress| {
             let model = if surface { Model::Ndom1 } else { Model::Dgm1 };
