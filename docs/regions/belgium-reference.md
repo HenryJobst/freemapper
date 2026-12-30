@@ -82,6 +82,20 @@ What the live checks of the build showed, in place of the open questions above:
 - **Settled since (ADR 0285, 0286):** the licences of the UrbIS rasters, the terms of the SPW services (a programme may read
   them and names the source) and the permit notes (below). Open: the answer of Digitaal Vlaanderen on the point clouds.
 
+## Point clouds in Wallonia and Brussels (checked 2026-12-24, not built)
+
+Flanders has its point clouds since ADR 0283. For the other two regions the check found:
+
+- **Wallonia:** `RELIEF/LIDAR_MAILLES` (layer 0, 69 438 tiles, 500 m, EPSG:3812, 12 MB on average, 853 GB together) names each tile
+  with `LAS_NAME`; class 4 is high vegetation, 2 ground, 1 high objects. CC BY 4.0. The data come only as province ZIPs
+  (`…/LIDAR_2021_2022_LAZ_3812_PROV_<province>.zip`) or an area order in the Géoportail; no single-tile address was found
+  (the guessed pattern gives 404). Flown January to March 2022, so without leaves.
+- **Brussels:** the ATOM feed `https://urbisdownload.datastore.brussels/atomfeed/ff1124e1-424e-11ee-b156-00090ffe0001-en.xml`
+  lists 216 ZIPs of LAS (2021, about 67 points per m², EPSG:31370, CC BY 4.0), each of about 1.7 GB for one tile of about 1 km. Not verified: the
+  classes and whether a range read into the ZIP works.
+
+Without a way to read single tiles both stay unbuilt: a map would have to download a province ZIP or a tile of 1.7 GB.
+
 ## Maps across a region border (ADR 0284, checked 2026-12-24)
 
 What the live services answer for a box outside their region (read-only requests, 50 m boxes):
