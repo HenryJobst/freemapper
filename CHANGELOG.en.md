@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Documentation
 
+- README: the supported countries and their limitations are listed in alphabetical order.
 - The layer pages of the examples list the layer for fences at open gates (`candidates-gate-fences`); the Oakham example has it.
 - Belgium, source reference: what the check of 2026-12-24 found about the point clouds of Wallonia and Brussels (tile index, download addresses, classes, licence) is now in `docs/regions/belgium-reference.md`.
 - The sprint example “Oakham” is rebuilt: the churchyard of All Saints now lies in the vegetation candidates as open land (#687).
