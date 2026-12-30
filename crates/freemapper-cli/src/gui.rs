@@ -5651,6 +5651,27 @@ pub(crate) mod tests {
         runner.release.store(true, Ordering::SeqCst);
     }
 
+    #[test]
+    fn a_running_run_keeps_asking_for_frames() {
+        let (root, dir) = saved_project();
+        let runner = Arc::new(GatedRunner::default());
+        let model = model_with(&dir, &root.path().join("cache"), runner.clone());
+        let mut window = window_for(model);
+        let wakes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = Arc::clone(&wakes);
+
+        window.start(&cpui::Waker::new(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+        }));
+
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while wakes.load(Ordering::SeqCst) < 3 {
+            assert!(Instant::now() < deadline, "the window was woken once only");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        runner.release.store(true, Ordering::SeqCst);
+    }
+
     /// The name of the control that has the keyboard focus.
     fn focused_name(driven: &Driven) -> Option<String> {
         let tree = driven.ctx.accessibility();
