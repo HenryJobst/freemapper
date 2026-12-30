@@ -6,11 +6,12 @@
 use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::AdapterError;
+use freemapper_adapter_api::records::AdapterId;
 
 use crate::adapters::registry;
 #[cfg(test)]
 use crate::crs::BoundingBox;
-use crate::sources::region::regions_for_in;
+use crate::sources::region::{region_of_object_id, regions_for_in};
 
 // The reader of the OGC API (paging, parsing, the area in a CRS) lives in `freemapper-sources`
 // (ADR 0082). Which service serves which state stays here.
@@ -27,12 +28,22 @@ pub fn buildings_url(bbox: &BoundingBox) -> String {
     collection_url(BUILDINGS_ENDPOINT, bbox)
 }
 
-/// Downloads the buildings of `area` from the ALKIS service of every region covering it and
-/// returns them as one GeoJSON FeatureCollection in the LGB schema and the map's CRS.
+/// What the ALKIS services gave for an area.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AlkisFetch {
+    /// One GeoJSON FeatureCollection in the LGB schema and the map's CRS.
+    pub text: String,
+    /// The regions whose objects it holds, in the order of the registry: the region an object id
+    /// names by its prefix, else the region whose service gave the object. Empty when no service
+    /// gave an object.
+    pub regions: Vec<AdapterId>,
+}
+
+/// Downloads the buildings of `area` from the ALKIS service of every region covering it.
 pub fn fetch_buildings_in(
     env: &mut AdapterEnv<'_>,
     area: &FetchArea,
-) -> Result<String, AdapterError> {
+) -> Result<AlkisFetch, AdapterError> {
     merged(env, area, |source, env| source.buildings(env, area))
 }
 
@@ -40,38 +51,51 @@ pub fn fetch_buildings_in(
 pub fn fetch_land_use_in(
     env: &mut AdapterEnv<'_>,
     area: &FetchArea,
-) -> Result<String, AdapterError> {
+) -> Result<AlkisFetch, AdapterError> {
     merged(env, area, |source, env| source.land_use(env, area))
 }
 
 /// The features of every region covering `area` as one FeatureCollection in the map's CRS;
 /// each state has its own object id prefix (`DEBBAL…`, `DEBE…`, `DESN…`, `DEST…`, `DEHE…`, `DESH…`,
-/// `DEMV…`, `DENW…`, `DENI…`, `DERP…`), and a feature two states both return is kept once.
+/// `DEMV…`, `DENW…`, `DENI…`, `DERP…`), and a feature two states both return is kept once. The
+/// ids of other regions carry no prefix (Austria, the Netherlands): their objects count for the
+/// region whose service gave them.
 fn merged(
     env: &mut AdapterEnv<'_>,
     area: &FetchArea,
     mut fetch: impl FnMut(&dyn AlkisSource, &mut AdapterEnv<'_>) -> Result<AlkisPart, AdapterError>,
-) -> Result<String, AdapterError> {
+) -> Result<AlkisFetch, AdapterError> {
     let mut features = Vec::new();
     let mut seen = std::collections::HashSet::new();
+    let mut found: Vec<AdapterId> = Vec::new();
     for adapter in regions_for_in(registry(), &area.region_bbox) {
         let Some(source) = adapter.alkis() else {
             continue;
         };
         let part = fetch(source, env)?;
-        // An object on a state border may come from both services: keep it once.
-        features.extend(
-            part.features
-                .into_iter()
-                .filter(|f| {
-                    f["properties"]["oid"]
-                        .as_str()
-                        .is_none_or(|oid| seen.insert(oid.to_string()))
-                })
-                .map(|f| reproject_feature(f, part.crs, area.crs)),
-        );
+        for feature in part.features {
+            let oid = feature["properties"]["oid"].as_str();
+            // An object on a state border may come from both services: keep it once.
+            if oid.is_some_and(|oid| !seen.insert(oid.to_string())) {
+                continue;
+            }
+            let region = oid
+                .and_then(region_of_object_id)
+                .unwrap_or_else(|| adapter.info().id.clone());
+            if !found.contains(&region) {
+                found.push(region);
+            }
+            features.push(reproject_feature(feature, part.crs, area.crs));
+        }
     }
-    Ok(feature_collection(features))
+    Ok(AlkisFetch {
+        text: feature_collection(features),
+        regions: registry()
+            .adapters()
+            .map(|adapter| adapter.info().id.clone())
+            .filter(|region| found.contains(region))
+            .collect(),
+    })
 }
 
 #[cfg(test)]
@@ -154,11 +178,11 @@ mod tests {
     }
 
     fn fetch_buildings_in(fetcher: &dyn Fetcher, area: &FetchArea) -> Result<String, FetchError> {
-        with_env(fetcher, |env| super::fetch_buildings_in(env, area))
+        with_env(fetcher, |env| super::fetch_buildings_in(env, area)).map(|fetched| fetched.text)
     }
 
     fn fetch_land_use_in(fetcher: &dyn Fetcher, area: &FetchArea) -> Result<String, FetchError> {
-        with_env(fetcher, |env| super::fetch_land_use_in(env, area))
+        with_env(fetcher, |env| super::fetch_land_use_in(env, area)).map(|fetched| fetched.text)
     }
 
     /// The buildings in `bbox` (EPSG:25833) for a map in EPSG:25833.
@@ -360,7 +384,8 @@ mod tests {
                 Ok(copy(if asked == 1 { "first" } else { "later" }))
             })
         })
-        .unwrap();
+        .unwrap()
+        .text;
         assert_eq!(asked, regions.len());
         let json: Value = serde_json::from_str(&text).unwrap();
         let features = json["features"].as_array().unwrap();

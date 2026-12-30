@@ -71,8 +71,7 @@ use crate::sources::osm::{
 use crate::sources::osm_buildings::{self, is_building as is_osm_building};
 use crate::sources::photo_model;
 use crate::sources::region::{
-    no_buildings_warnings, overlaps_in, raster_provider, raster_region_in, region_of_object_id,
-    terrain_source,
+    no_buildings_warnings, overlaps_in, raster_provider, raster_region_in, terrain_source,
 };
 use crate::sources::trees;
 use crate::space::{Part, SpacePlan};
@@ -2712,7 +2711,8 @@ fn fetch_buildings_into(
         "progress-alkis-buildings-download",
         cadastre = cadastre
     ));
-    let text = fetch_buildings_in(&mut alkis_env(fetcher, cache, mode, &mut *progress), area)?;
+    let fetched = fetch_buildings_in(&mut alkis_env(fetcher, cache, mode, &mut *progress), area)?;
+    let text = fetched.text;
     let parsed = parse_buildings(&text).map_err(FetchError::from)?;
     write_inside(dir, &path, text.as_bytes())?;
     let count = parsed.buildings.len();
@@ -2760,7 +2760,7 @@ fn fetch_buildings_into(
         fetched: crate::clock::today(),
         latest_update: parsed.buildings.iter().filter_map(|b| b.updated).max(),
         count,
-        regions: regions_of(parsed.buildings.iter().map(|b| b.oid.as_str())),
+        regions: fetched.regions,
     };
     // Compare only the same area: a grown area brings in other buildings, not changed ones.
     if let Some(old) = previous.filter(|old| old.bbox == record.bbox) {
@@ -2818,13 +2818,13 @@ fn fetch_land_use_into(
         cadastre = cadastre
     ));
     let fetched = fetch_land_use_in(&mut alkis_env(fetcher, cache, mode, &mut *progress), area);
-    let downloaded = fetched.and_then(|text| {
-        let land_use = parse_land_use(&text).map_err(FetchError::from)?;
-        write_inside(dir, &dir.join(LAND_USE_RELPATH), text.as_bytes())?;
-        Ok(land_use)
+    let downloaded = fetched.and_then(|fetched| {
+        let land_use = parse_land_use(&fetched.text).map_err(FetchError::from)?;
+        write_inside(dir, &dir.join(LAND_USE_RELPATH), fetched.text.as_bytes())?;
+        Ok((land_use, fetched.regions))
     });
     match downloaded {
-        Ok(land_use) => {
+        Ok((land_use, regions)) => {
             // In Poland the count also holds the parts BDOT10k filled in where EGiB had none.
             let source = if cadastre == "EGiB" {
                 "EGiB/BDOT10k"
@@ -2847,7 +2847,7 @@ fn fetch_land_use_into(
                 fetched: crate::clock::today(),
                 latest_update: land_use.iter().filter_map(|l| l.updated).max(),
                 count: land_use.len(),
-                regions: regions_of(land_use.iter().map(|l| l.oid.as_str())),
+                regions,
             }))
         }
         Err(e) => match previous.filter(|_| path.exists()) {
@@ -4090,16 +4090,6 @@ fn alkis_records(project: &ProjectFile) -> impl Iterator<Item = &AlkisRecord> {
     [&project.buildings, &project.land_use]
         .into_iter()
         .flatten()
-}
-
-/// The regions of the given ALKIS object ids, in the order of the registry.
-fn regions_of<'a>(oids: impl Iterator<Item = &'a str>) -> Vec<AdapterId> {
-    let found: Vec<AdapterId> = oids.filter_map(region_of_object_id).collect();
-    registry()
-        .adapters()
-        .map(|adapter| adapter.info().id.clone())
-        .filter(|region| found.contains(region))
-        .collect()
 }
 
 /// Folders that receive files under fixed names from code that is not given the project
@@ -15362,6 +15352,70 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             assert!(osm);
             assert_eq!(ids.last().unwrap(), "warning-buildings-service-down-osm");
         }
+    }
+
+    /// The record names the region whose service gave the buildings, also where their ids carry
+    /// no prefix of the region (Austria). By it the stored official buildings are told from those
+    /// of OSM when the service does not answer on a later run.
+    #[test]
+    fn buildings_of_a_register_without_an_id_prefix_name_their_region_and_outlast_an_outage() {
+        let area = FetchArea::new(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040), Crs::Utm33);
+        let (e, n) = (
+            (area.bbox.min_e + area.bbox.max_e) / 2.0,
+            (area.bbox.min_n + area.bbox.max_n) / 2.0,
+        );
+        let house = serde_json::json!({
+            "type": "Feature",
+            "id": "BWK_8100_BAUWERK_F.1",
+            "geometry": {"type": "Polygon", "coordinates": [[
+                [e, n], [e + 10.0, n], [e + 10.0, n + 10.0], [e, n + 10.0], [e, n]
+            ]]},
+            "properties": {"OBJECTID": 1, "DEL_FLAG": "Nein"}
+        });
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            "https://data.bev.gv.at/",
+            serde_json::json!({"type": "FeatureCollection", "features": [house]})
+                .to_string()
+                .into_bytes(),
+        );
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(cache_dir.path().to_path_buf());
+        let dir = tempfile::tempdir().unwrap();
+        let (record, osm) = fetch_buildings_or_fall_back(
+            dir.path(),
+            &fetcher,
+            &cache,
+            &area,
+            FetchMode::Online,
+            None,
+            &mut |_: Note| {},
+        )
+        .unwrap();
+        let record = record.unwrap();
+        assert!(!osm);
+        assert_eq!(record.count, 1);
+        assert_eq!(record.regions, [AdapterId::built_in("austria")]);
+        // The service is down on the next run: the buildings of the register stay.
+        let stored = std::fs::read_to_string(dir.path().join(BUILDINGS_RELPATH)).unwrap();
+        let mut ids = Vec::new();
+        let (new, osm) = fetch_buildings_or_fall_back(
+            dir.path(),
+            &MapFetcher::default(),
+            &cache,
+            &area,
+            FetchMode::Online,
+            Some(&record),
+            &mut |note| ids.push(note.id().to_string()),
+        )
+        .unwrap();
+        assert!(new.is_none());
+        assert!(!osm, "the stored buildings stay");
+        assert_eq!(ids.last().unwrap(), "warning-buildings-service-down-kept");
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join(BUILDINGS_RELPATH)).unwrap(),
+            stored
+        );
     }
 
     /// A service that answers is no reason to ask OSM for the buildings.
