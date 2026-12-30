@@ -580,6 +580,32 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
         &frame.georef,
         &frame.symbol_set,
     )?;
+    // A gate open to the public opens every fence and wall within reach of it, from OpenStreetMap
+    // or ALKIS alike, so that the map shows the way through (issue #685, ISSprOM 2019-2 §3.3).
+    let gate_features: &[crate::sources::osm::OsmFeature] = stored
+        .osm
+        .as_ref()
+        .map_or(&[], |(features, _)| features.as_slice());
+    let gates = crate::build::gates::open_gate_maps(gate_features, &frame.georef)?;
+    let barriers = frame
+        .symbol_set
+        .id_for_code("518")
+        .zip(frame.symbol_set.id_for_code("515"))
+        .map(|(fence, wall)| crate::build::gates::Barriers { fence, wall });
+    let scale = SymbolScale::new(frame.map_kind, frame.georef.scale_denominator);
+    // The fences cut at a gate, each whole as it was: the candidates of their own layer.
+    let mut gate_fences: Vec<MapObject> = Vec::new();
+    let mut open = |objects: Vec<MapObject>| match barriers {
+        Some(barriers) => {
+            let (cut, whole) = crate::build::gates::open_fences(objects, barriers, &gates, scale);
+            gate_fences.extend(whole);
+            cut
+        }
+        None => objects,
+    };
+    let osm_candidates = open(osm_candidates);
+    let osm_map = open(osm_map);
+    let cadastre = open(cadastre);
     let Stored {
         land_use,
         terrain,
@@ -717,6 +743,7 @@ pub fn build(frame: Frame, stored: Stored, saved: &ContentSettings) -> Result<Bu
     }
     let mut built = Built::new(surroundings, map_objects, candidates, saved);
     built.points = points;
+    built.gate_fences = gate_fences;
     Ok(built)
 }
 
@@ -928,6 +955,9 @@ pub struct Built {
     candidates: Vec<MapObject>,
     /// Where the point candidates stand among `candidates` ([`Built::point_candidates`]).
     points: Range<usize>,
+    /// The fences cut at a gate, each whole as it was (`build/gates.rs`): not routed, they go to
+    /// the layer of fences without an opening at the export only.
+    gate_fences: Vec<MapObject>,
     paved_borders: PavedBorders,
 }
 
@@ -942,6 +972,9 @@ pub struct Placed {
     pub training: TrainingInput,
     /// What the light level did.
     pub light: LightReport,
+    /// The fences cut at a gate, each whole as it was: candidates of the layer of fences without
+    /// an opening only, not routed, not in the training map.
+    pub gate_fences: Vec<MapObject>,
 }
 
 impl Built {
@@ -988,6 +1021,7 @@ impl Built {
             candidates,
             points: 0..0,
             paved_borders,
+            gate_fences: Vec::new(),
         }
     }
 
@@ -1124,6 +1158,7 @@ impl Built {
         Ok(Placed {
             map,
             candidates,
+            gate_fences: self.gate_fences.clone(),
             training,
             light,
         })
@@ -1554,7 +1589,7 @@ mod tests {
         );
         assert_eq!(placed.light.gave_way, 1);
         // In the terrain layer, and the training map starts from the map before it.
-        let layers = split(&placed.candidates, &f.set);
+        let layers = split(&placed.candidates, &[], &f.set);
         let terrain = &layers
             .iter()
             .find(|(layer, _)| *layer == CandidateLayer::Terrain)

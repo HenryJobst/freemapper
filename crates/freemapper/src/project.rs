@@ -2550,8 +2550,13 @@ fn fetch_osm_into(
     }
     let rules = Rules::embedded().with_sport(project.sport);
     let mtbo = project.sport == Sport::Mtbo;
-    let barrier_nodes: Option<TagFilter<'_>> =
-        mtbo.then_some(&crate::build::mtbo::barrier_needs_survey);
+    // The nodes that change a fence or wall or a way: barriers that need a survey (MTBO) and gates
+    // open to the public, which open the fence on every map (issue #685).
+    let survey_or_gate = |tags: &[(String, String)]| {
+        (mtbo && crate::build::mtbo::barrier_needs_survey(tags))
+            || crate::build::gates::open_gate(tags)
+    };
+    let barrier_nodes: Option<TagFilter<'_>> = Some(&survey_or_gate);
     let residential = project.wants_photo_model();
     let mut parts = Vec::new();
     for (source, extract) in &extracts {
@@ -2581,7 +2586,11 @@ fn fetch_osm_into(
     // A building no rule asks for is no candidate.
     let features: Vec<OsmFeature> = features
         .into_iter()
-        .filter(|f| keeps_osm_element(&rules, &f.tags, project.map_kind, false, residential))
+        // Gates open to the public stay for the openings of the fences (issue #685); they make no object.
+        .filter(|f| {
+            keeps_osm_element(&rules, &f.tags, project.map_kind, false, residential)
+                || crate::build::gates::open_gate(&f.tags)
+        })
         .collect();
     let path = dir.join(OSM_CANDIDATES_RELPATH);
     write_inside(dir, &path, features_to_geojson(&features).as_bytes())?;
@@ -9363,7 +9372,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             .map(|layer| format!("{name}-candidates-{}.ocd", layer.name()))
             .collect();
         assert_eq!(
-            backgrounds[backgrounds.len() - 8..],
+            backgrounds[backgrounds.len() - CandidateLayer::ALL.len()..],
             layers,
             "{backgrounds:?}"
         );
@@ -9627,7 +9636,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let text = candidates_text(dir.path());
         assert_eq!(
             text.matches("way/992423119").count(),
-            8,
+            CandidateLayer::ALL.len(),
             "outline of the current area in every layer"
         );
         assert!(text.contains("way/1028507308"), "OSM candidates");
@@ -9719,9 +9728,9 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         let kept = export_ocad(dir.path(), false).unwrap();
         assert!(kept.kept && kept.old_candidates);
         assert_eq!(std::fs::read(&map).unwrap(), before, "the map is kept");
-        // The old file holds every candidate: the outline once, the layers have it eight times.
+        // The old file holds every candidate: the outline once, the layers have it in every layer.
         let layers: usize = kept.candidates.iter().map(|p| ocd_objects(p)).sum();
-        assert_eq!(ocd_objects(&old) + 7, layers);
+        assert_eq!(ocd_objects(&old) + CandidateLayer::ALL.len() - 1, layers);
     }
 
     #[test]
@@ -15709,6 +15718,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             paper_frames: None,
             paper_frames_left_out: 0,
             photo: Vec::new(),
+            gate_fences: Vec::new(),
         };
         let (map, _) = pdf_objects(&documents, true);
         assert_eq!(map, [&shown]);
@@ -15772,6 +15782,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             paper_frames: None,
             paper_frames_left_out: 0,
             photo: Vec::new(),
+            gate_fences: Vec::new(),
         };
         // Neither the map nor the check print draws it.
         let (check_print, _) = pdf_objects(&documents, true);
@@ -19652,7 +19663,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             export_pdf_from(dir, &documents, true, sources).unwrap(),
             export_candidates_pdf_from(dir, &documents, true, sources).unwrap(),
         ]);
-        assert_eq!(separate.len(), 13);
+        assert_eq!(separate.len(), 4 + CandidateLayer::ALL.len() + 1);
         for (index, (one, other)) in separate.iter().zip(&shared).enumerate() {
             assert!(!one.is_empty(), "output {index}");
             assert!(one == other, "output {index} differs");

@@ -1653,6 +1653,9 @@ pub struct StarterDocuments {
     /// The areas of the photo model (#674), the candidates of a layer of their own; empty when
     /// the project has none.
     pub(super) photo: Vec<MapObject>,
+    /// The whole fences and walls cut at a gate on the map (`build/gates.rs`): the layer of
+    /// fences without an opening, and no other output (not the check print, not the training map).
+    pub(super) gate_fences: Vec<MapObject>,
 }
 
 impl StarterDocuments {
@@ -1704,7 +1707,7 @@ impl StarterDocuments {
             .iter()
             .flat_map(|p| p.objects.iter().cloned())
             .collect();
-        split(&objects, &self.candidates.symbol_set)
+        split(&objects, &self.gate_fences, &self.candidates.symbol_set)
             .into_iter()
             .map(|(layer, objects)| {
                 let doc = MapDocument {
@@ -2048,6 +2051,7 @@ pub fn place(
         &mut placed.candidates,
         &mut placed.training.map,
         &mut placed.training.candidates,
+        &mut placed.gate_fences,
     ] {
         *list = cut_at_sheet_edge(std::mem::take(list), &built.content, symbol_set);
     }
@@ -2144,6 +2148,7 @@ pub fn place(
         paper_frames,
         paper_frames_left_out,
         photo,
+        gate_fences: placed.gate_fences,
     })
 }
 

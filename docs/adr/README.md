@@ -52,6 +52,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0290](0290-all-scottish-lidar-surveys.md) | All Scottish LiDAR surveys, newest first | Accepted, extends ADR 0231 | 2026-12-26 |
 | [0291](0291-parallel-range-reads.md) | Ranges of a file are read in parallel | Accepted, extends ADR 0265 | 2026-12-27 |
 | [0301](0301-open-in-gratic-without-a-key.md) | Open in Gratic without a key | Accepted | 2026-12-30 |
+| [0298](0298-openings-at-gates-open-to-the-public.md) | Openings at gates open to the public | Accepted | 2026-12-29 |
 | [0299](0299-thuringia-terrain-from-the-open-data-host.md) | Thuringia: terrain and surface model from the open-data host | Accepted, extends ADR 0226 and ADR 0227 | 2026-12-29 |
 | [0300](0300-mutation-tests-run-only-at-night.md) | Mutation tests run only at night | Accepted, amends ADR 0161, 0165 and 0174 | 2026-12-29 |
 | [0297](0297-vegetation-from-the-orthophoto-with-a-model.md) | Vegetation from the orthophoto with a model | Accepted | 2026-12-28 |

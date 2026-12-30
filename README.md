@@ -8,7 +8,7 @@
 
 [![Tests](https://img.shields.io/badge/Tests-5700%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-290k%2B-blue)](crates) [![Testbudget](https://img.shields.io/badge/Testbudget-20_min-blue)](docs/tests.json) [![Zeilenabdeckung](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-19-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.91-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-290%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.91-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-300%2B-blue)](docs/adr/README.md) [![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
@@ -475,7 +475,7 @@ für Sprint, IOF-Schulsatz 2019 für Schulhof, ISOM 2017-2 für Waldkarten), der
 
 Die Dateien sind noch nicht in OCAD geprüft. Was zu prüfen ist, steht in
 [`docs/ocad/test-checklist.md`](https://github.com/HenryJobst/freemapper/blob/main/docs/ocad/test-checklist.md), z. B. ob „Ersetzen“ beim Laden des
-Symbolsatzes die Randangaben-Symbole (991–994) behält und ob OCAD die acht Kandidaten-Layer
+Symbolsatzes die Randangaben-Symbole (991–994) behält und ob OCAD die neun Kandidaten-Layer
 (`<name>-candidates-<layer>.ocd`) als ausgeblendete Hintergrundkarten führt und eingeblendet deckungsgleich zeigt
 (sonst als Hintergrundkarte von Hand öffnen). Ordnernamen mit Umlauten werden für die
 OCAD-Dateien in ASCII geschrieben („Straußberg“ → „Straussberg“).
