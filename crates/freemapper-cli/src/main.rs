@@ -8,6 +8,7 @@ mod corrections;
 mod errors;
 mod estimate;
 mod find;
+mod gratic;
 #[cfg(feature = "gui")]
 mod gui;
 #[cfg(feature = "gui")]

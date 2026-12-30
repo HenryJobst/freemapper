@@ -506,8 +506,8 @@ die beiden Optionen schon an. Es gibt `--ocad`, `--pdf`, `--pdf-candidates`, `--
 `select` hat dafür keinen Schalter. „Vorhandene Karte ersetzen“ hat keine Voreinstellung.
 
 Die Seite spricht alle Sprachen des Programms (Kapitel 15): die gewählte, sonst die des Browsers, sonst Englisch. Sie ruft keine Adresse außerhalb Ihres
-Rechners auf, außer den Kartenkacheln im Hintergrund (über den lokalen Server) und den Luftbild-Diensten,
-wenn Sie sie einschalten.
+Rechners auf, außer den Kartenkacheln im Hintergrund (über den lokalen Server), den Luftbild-Diensten,
+wenn Sie sie einschalten, und Gratic, wenn Sie die Karte [dort öffnen](#in-gratic-weiterzeichnen).
 
 **Die Programmversion.** Unten auf der Seite steht die Version, so wie `freemapper --version` sie nennt, neben dem
 Link zum Quellcode. Jede Fehlermeldung der Seite nennt sie am Ende in Klammern, etwa `… (freemapper <Version>)`. Wer
@@ -618,7 +618,8 @@ Nominatim von OpenStreetMap (höchstens eine Anfrage pro Sekunde). Wählen Sie e
 Landes nach den Kacheln des sichtbaren Kartenteils; benutzt werden nur Dienste mit `https`-Adresse. Was ein Lauf lädt, ist dasselbe wie bei `run`. Ein Klick auf einen
 Link übergibt die Adresse nur an den Browser Ihres Systems; die Desktop-Anwendung ruft sie nicht selbst auf, und sie öffnet nur
 `https`-Adressen.
-Sie öffnet keinen lokalen Port.
+Sie öffnet keinen lokalen Port. Die Karte selbst sendet sie nur, wenn Sie sie
+[in Gratic öffnen](#in-gratic-weiterzeichnen).
 
 **Builds.** Die Desktop-Anwendung gehört zu den üblichen Builds. Ein Build mit `cargo build --no-default-features` lässt sie weg,
 und `freemapper gui` sagt dann, wie man sie baut. Startet die Desktop-Anwendung auf Ihrem System nicht, tut `select` im
@@ -3101,6 +3102,26 @@ erst, wenn Sie zugestimmt haben.
 - **Ohne Internet:** `--offline` arbeitet mit den bereits geladenen Daten.
 - **Datenstand:** freemapper lädt nur neu, was neu veröffentlicht wurde. Ändert sich eine Kachel beim
   Anbieter, gibt es eine Warnung „changed upstream“.
+
+### In Gratic weiterzeichnen
+
+[Gratic](https://gratic.app) ist ein Karteneditor im Browser. Hat Ihr Projekt eine Karte, steht auf der Gebietsseite und in
+der Desktop-Anwendung der Knopf *In Gratic öffnen*:
+
+1. Klicken Sie auf *In Gratic öffnen* und im Fenster auf *Weiter*. Gratic öffnet sich im Browser.
+2. Melden Sie sich dort an oder legen Sie ein Konto an, und klicken Sie auf *Accept*. Dafür haben Sie 10 Minuten.
+3. freemapper sendet die Karte. Sie öffnet sich im selben Browser-Tab.
+
+Was Sie dazu wissen sollten:
+
+- Gesendet wird die Grundkarte, wie sie im Projektordner liegt, mit Ihren gespeicherten Korrekturen aus OOM. Kandidatenebenen,
+  Luftbild und die anderen Vorlagen kommen nicht mit. Prüfen Sie die Kandidaten deshalb vorher in OOM.
+- Jedes Mal entsteht in Gratic eine neue Karte. Was Sie dort ändern, kommt nicht in den Projektordner zurück.
+- Vor *Accept* wird nichts gesendet. Bis dahin können Sie in freemapper abbrechen.
+- Gratic nimmt Karten bis 13 MB.
+- Die Karte liegt danach auf dem Server von Gratic. Kann sie Daten mit Veröffentlichungsbeschränkung enthalten, etwa die Gebäude
+  aus Byggnad in Schweden, warnt freemapper vorher. Mit „Nur offene Quellen“ entsteht eine Karte ohne sie.
+- Die Quellenzeilen müssen auf der Karte bleiben (Kapitel 16).
 
 ### Auf dem Android-Tablet weiterzeichnen
 

@@ -492,8 +492,8 @@ options already. The switches are `--ocad`, `--pdf`, `--pdf-candidates`, `--trai
 it. "Replace the existing map" has no default.
 
 The page speaks every language of the program (chapter 15): the one chosen, else that of the browser, else English. It calls no address outside your computer,
-apart from the background map tiles (through the local server) and the orthophoto services when you switch
-them on.
+apart from the background map tiles (through the local server), the orthophoto services when you switch
+them on, and Gratic when you [open the map there](#going-on-in-gratic).
 
 **The program version.** At the bottom of the page stands the version, as `freemapper --version` names it, next to
 the link to the source code. Every error message of the page ends with it in brackets, such as `… (freemapper <version>)`. Whoever reports an error says with it which version it came from.
@@ -594,7 +594,7 @@ Nominatim (at most one request a second). When you choose an aerial photo, it as
 tiles of the part of the map you see; only services with an `https` address are used. What a run downloads is the same as with `run`. A click on a
 link only hands the address to the browser of your system; the desktop app does not call it itself, and it opens only
 `https` addresses. It does not open a local
-port.
+port. It sends the map itself only when you [open it in Gratic](#going-on-in-gratic).
 
 **Builds.** The desktop app is part of the usual builds. A build made with `cargo build --no-default-features` leaves
 it out, and `freemapper gui` then says how to build it. If the desktop app does not start on your system, `select`
@@ -2968,6 +2968,26 @@ An assistant that moved a service for you proposes the change, shows it and writ
 - **Without internet:** `--offline` works with the data downloaded before.
 - **Data currency:** freemapper only downloads what was republished. If a provider changes a tile, you
   get a "changed upstream" warning.
+
+### Going on in Gratic
+
+[Gratic](https://gratic.app) is a map editor in the browser. Once your project has a map, the area page and the desktop app have
+the button *Open in Gratic*:
+
+1. Click *Open in Gratic* and then *Continue* in the dialog. Gratic opens in the browser.
+2. Sign in there or create an account, and click *Accept*. You have 10 minutes for that.
+3. freemapper sends the map. It opens in the same browser tab.
+
+What you should know:
+
+- freemapper sends the base map as it lies in the project folder, with the corrections you saved in OOM. The candidate layers, the
+  orthophoto and the other templates do not come along, so check the candidates in OOM first.
+- Every time makes a new map in Gratic. What you change there does not come back to the project folder.
+- Nothing is sent before *Accept*. Until then you can cancel in freemapper.
+- Gratic takes maps up to 13 MB.
+- The map is on the server of Gratic afterwards. If it can hold data with a restriction on publication, such as the buildings from
+  Byggnad in Sweden, freemapper warns you first. With "Open sources only" you get a map without them.
+- The credit lines must stay on the map (chapter 16).
 
 ### Going on with an Android tablet
 

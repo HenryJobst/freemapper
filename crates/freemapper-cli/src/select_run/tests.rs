@@ -8,6 +8,7 @@ use freemapper::area::MapArea;
 use freemapper::project::{MapKind, init_project, map_path};
 
 use super::*;
+use crate::gratic::tests::{ACCEPTED, MADE, Stub, WAITING, until};
 use crate::jobs::JobHub;
 use crate::pipeline::{ResultFile, Step};
 use crate::select::tests::{json_post, origin_of, request};
@@ -100,6 +101,8 @@ struct Page {
     release: Sender<()>,
     runner: Arc<StubRunner>,
     opener: Arc<FakeOpener>,
+    gratic: Arc<Gratic>,
+    gratic_stub: Stub,
 }
 
 impl Page {
@@ -155,6 +158,9 @@ impl Page {
             opened: Mutex::new(Vec::new()),
             fail: opener_fails,
         });
+        // No test talks to Gratic: this one answers here.
+        let gratic_stub = Stub::new(&[WAITING, WAITING, ACCEPTED], &[MADE]);
+        let gratic = Arc::new(Gratic::with_base(&gratic_stub.base));
         let defaults = Defaults {
             kind: MapKind::Schoolyard,
             sport: freemapper::project::Sport::Foot,
@@ -169,6 +175,7 @@ impl Page {
             tiles: TileProxy::new(),
             runner: runner.clone(),
             opener: opener.clone(),
+            gratic: gratic.clone(),
             status_gap,
         };
         let selector = Selector::start_with(
@@ -188,6 +195,8 @@ impl Page {
             release,
             runner,
             opener,
+            gratic,
+            gratic_stub,
         }
     }
 
@@ -206,14 +215,12 @@ impl Page {
     }
 
     async fn status(&self, query: &str) -> (u16, Value) {
-        let (status, _, text) = request(
-            &self.selector.url,
-            "GET",
-            &format!("api/status{query}"),
-            vec![],
-            String::new(),
-        )
-        .await;
+        self.get(&format!("api/status{query}")).await
+    }
+
+    async fn get(&self, route: &str) -> (u16, Value) {
+        let (status, _, text) =
+            request(&self.selector.url, "GET", route, vec![], String::new()).await;
         let json = serde_json::from_str(&text).unwrap_or(Value::String(text));
         (status, json)
     }
@@ -625,6 +632,52 @@ async fn open_folder_fails_softly() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_map_goes_to_gratic_and_only_the_start_names_the_link() {
+    let page = Page::new(true).await;
+    let idle = json!({ "state": "idle", "message": null, "restricted": false });
+    assert_eq!(page.get("api/gratic").await, (200, idle));
+    let (status, answer) = page.post("api/gratic", "{}").await;
+    assert_eq!(status, 409, "{answer}");
+    assert_eq!(answer["error"], "This project has no map yet.");
+
+    std::fs::write(map_path(&page.project), "<map/>").unwrap();
+    let (status, answer) = page.post("api/gratic", "{}").await;
+    assert_eq!(status, 202, "{answer}");
+    let link = answer["link"].as_str().unwrap();
+    let hash = link
+        .strip_prefix("https://my.gratic.app/receive?app=freemapper#")
+        .unwrap()
+        .to_string();
+    let gratic = Arc::clone(&page.gratic);
+    tokio::task::spawn_blocking(move || until(&gratic, |status| *status == Status::Done))
+        .await
+        .unwrap();
+    let (_, answer) = page.get("api/gratic").await;
+    assert_eq!(answer["state"], "done");
+    assert!(!answer.to_string().contains(&hash));
+    let seen = page.gratic_stub.seen.lock().unwrap();
+    assert_eq!(seen.last().unwrap().body, b"<map/>");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cancel_on_the_page_answers_with_the_state() {
+    let page = Page::new(true).await;
+    let (status, answer) = page.post("api/gratic/cancel", "{}").await;
+    assert_eq!((status, &answer["state"]), (200, &json!("idle")));
+}
+
+/// The switch of Windows for a whole address; elsewhere the opener of the folders does it.
+#[test]
+fn a_link_goes_to_the_browser_whole() {
+    let link = "https://my.gratic.app/receive?app=freemapper#abc";
+    assert!(safe_link(link));
+    let (program, args) = link_command(link);
+    assert_eq!(args.last().unwrap(), link);
+    assert_eq!(program == "rundll32", cfg!(windows));
+    assert_eq!(args.len(), if cfg!(windows) { 2 } else { 1 });
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn the_guards_cover_the_new_routes() {
     let page = Page::new(true).await;
     let origin = origin_of(&page.selector.url);
@@ -632,6 +685,8 @@ async fn the_guards_cover_the_new_routes() {
         "api/run",
         "api/cancel",
         "api/open-folder",
+        "api/gratic",
+        "api/gratic/cancel",
         "api/update/install",
         "api/update/later",
     ] {
@@ -705,7 +760,13 @@ async fn the_guards_cover_the_new_routes() {
 async fn the_new_post_routes_take_at_most_4_kib() {
     let page = Page::new(true).await;
     let big = format!(r#"{{"pdf":true,"x":"{}"}}"#, "a".repeat(5000));
-    for route in ["api/run", "api/cancel", "api/open-folder"] {
+    for route in [
+        "api/run",
+        "api/cancel",
+        "api/open-folder",
+        "api/gratic",
+        "api/gratic/cancel",
+    ] {
         let (status, _) = page.post(route, &big).await;
         assert_eq!(status, 413, "{route}");
     }

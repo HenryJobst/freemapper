@@ -17,12 +17,13 @@ use freemapper::paper::{Orientation, PaperFormat, ground_size_m};
 use freemapper::project::{
     MapKind, PaperFrame, PdfSources, PhotoVegetation, ProjectError, ProjectFile, ScaleClass, Sport,
     SportScale, check_contour_interval, check_face_slope, check_paper_frames, check_steep_slope,
-    init_project_for_sport, map_path, set_content, set_contour_interval, set_face_slope,
-    set_map_area_with_content, set_open_sources_only, set_paper_frames, set_photo_vegetation,
-    set_steep_slope, usual_scales_text,
+    init_project_for_sport, map_may_hold_restricted_data, map_path, set_content,
+    set_contour_interval, set_face_slope, set_map_area_with_content, set_open_sources_only,
+    set_paper_frames, set_photo_vegetation, set_steep_slope, usual_scales_text,
 };
 
 use crate::estimate::estimate_json;
+use crate::gratic::{Gratic, Status};
 use crate::gui_aerial::{AerialLayer, PreviewInfo, WmsSource, all_layers};
 use crate::gui_map::{
     FrameGrab, KeyMove, LonLatBox, MAX_ZOOM, MapState, OSM_MAX_ZOOM, PolygonClick, TILE, View,
@@ -1103,6 +1104,11 @@ pub(crate) struct Window {
     model: Model,
     opener: Arc<dyn FolderOpener>,
     links: Arc<dyn LinkOpener>,
+    /// The way to Gratic (ADR 0301), and what is to be said when a transfer did not start.
+    gratic: Arc<Gratic>,
+    gratic_refusal: Option<String>,
+    /// Whether the map can hold data with a restriction on publication, for the open dialog.
+    gratic_restricted: bool,
     summary: Result<Option<Summary>, String>,
     /// Said by the last start or by the file manager; shown under the buttons.
     notice: Option<String>,
@@ -1214,6 +1220,9 @@ impl Window {
             model,
             opener,
             links: Arc::new(RealLinkOpener),
+            gratic: Arc::new(Gratic::real()),
+            gratic_refusal: None,
+            gratic_restricted: false,
             summary,
             notice: None,
             cancelling: false,
@@ -1271,6 +1280,98 @@ impl Window {
     pub(crate) fn with_links(mut self, links: Arc<dyn LinkOpener>) -> Self {
         self.links = links;
         self
+    }
+
+    /// The button that sends the map to Gratic, once there is a map.
+    fn gratic_button(&mut self, ui: &mut Ui<'_>) {
+        if !map_path(&self.model.dir).exists() {
+            return;
+        }
+        let status = self.gratic.status();
+        let failed = self.gratic_refusal.is_some() || matches!(status, Some(Status::Failed(_)));
+        let label = self.text(if failed {
+            "page-gratic-retry"
+        } else {
+            "page-gratic-open"
+        });
+        let busy = self.running() || matches!(status, Some(Status::Waiting | Status::Sending));
+        if ui.button(label).disabled(busy).clicked() {
+            self.gratic_restricted = ProjectFile::load(&self.model.dir)
+                .is_ok_and(|project| map_may_hold_restricted_data(&project));
+            ui.open_dialog("gratic");
+        }
+    }
+
+    /// How the transfer to Gratic goes.
+    fn gratic_view(&mut self, ui: &mut Ui<'_>) {
+        if let Some(refusal) = &self.gratic_refusal {
+            ui.alert(refusal).danger();
+            return;
+        }
+        match self.gratic.status() {
+            Some(Status::Waiting) => {
+                ui.row().gap(8).children(|ui| {
+                    ui.text(self.text("page-gratic-waiting"));
+                    if ui.button(self.text("page-run-cancel")).clicked() {
+                        self.gratic.cancel();
+                    }
+                });
+            }
+            Some(Status::Sending) => {
+                ui.text(self.text("page-gratic-sending"));
+            }
+            Some(Status::Done) => {
+                ui.alert(self.text("page-gratic-done"));
+            }
+            Some(Status::Failed(message)) => {
+                ui.alert(message).danger();
+            }
+            Some(Status::Cancelled) | None => {}
+        }
+    }
+
+    /// Says what will be sent, and warns when the map can hold restricted data.
+    fn gratic_dialog(&mut self, ui: &mut Ui<'_>) {
+        let (mut go, mut close) = (false, false);
+        ui.dialog("gratic")
+            .title(self.text("page-gratic-title"))
+            .children(|ui| {
+                ui.column().gap(12).w(420).children(|ui| {
+                    ui.text(self.text("page-gratic-text")).w_fill();
+                    if self.gratic_restricted {
+                        ui.alert(self.text("page-gratic-restricted")).warning();
+                    }
+                    ui.row().gap(8).children(|ui| {
+                        close = ui.button(self.text("page-run-cancel")).clicked();
+                        go = ui
+                            .button(self.text("page-gratic-continue"))
+                            .primary()
+                            .clicked();
+                    });
+                });
+            });
+        if go || close {
+            ui.close_dialog("gratic");
+        }
+        if go {
+            self.start_gratic();
+        }
+    }
+
+    /// Starts the transfer and opens Gratic in the browser. The link is a secret: when it cannot
+    /// be opened, the transfer ends and the link is not shown.
+    fn start_gratic(&mut self) {
+        let started =
+            self.gratic
+                .start(&self.model.dir, &self.model.lang, Arc::clone(&self.redraw));
+        self.gratic_refusal = match started {
+            Ok(link) if safe_link(&link) && self.links.open(&link).is_ok() => None,
+            Ok(_) => {
+                self.gratic.cancel();
+                Some(self.text("page-gratic-no-browser"))
+            }
+            Err(refusal) => Some(refusal),
+        };
     }
 
     /// Opens a link in the browser. A link that is not a plain `https` address is not passed on,
@@ -3464,7 +3565,9 @@ impl App for Window {
                                     ),
                                 });
                         }
+                        self.gratic_button(ui);
                     });
+                    self.gratic_view(ui);
                     if let Some(reason) = self.start_reason().filter(|_| !running) {
                         ui.text(reason).muted().text_sm();
                     }
@@ -3507,6 +3610,7 @@ impl App for Window {
         {
             self.start(&waker);
         }
+        self.gratic_dialog(ui);
         self.update_dialog(ui);
     }
 
@@ -3514,6 +3618,11 @@ impl App for Window {
         // The run goes on in this program: closing would break it off.
         if self.running() {
             self.notice = Some(self.text("cli-gui-close-running"));
+            return false;
+        }
+        // The file would not arrive.
+        if self.gratic.sending() {
+            self.notice = Some(self.text("cli-gratic-closing"));
             return false;
         }
         // Closing now would end an install half way.
@@ -8488,6 +8597,91 @@ pub(crate) mod tests {
         click_text(&mut driven, "page-open-folder");
 
         assert!(shown(&driven, "page-opened-folder").is_some());
+    }
+
+    /// A driven window with a map, and a stand-in for Gratic and for the browser.
+    fn gratic_window(
+        asked: &[crate::gratic::tests::Reply],
+        browser: bool,
+    ) -> (
+        tempfile::TempDir,
+        crate::gratic::tests::Stub,
+        Arc<RecordingLinks>,
+        Driven,
+    ) {
+        let (root, dir, _runner, mut driven) = driven_project();
+        std::fs::write(map_path(&dir), "<map/>").unwrap();
+        let stub = crate::gratic::tests::Stub::new(asked, &[crate::gratic::tests::MADE]);
+        let links = Arc::new(RecordingLinks(Mutex::new(Vec::new()), browser));
+        driven.window.links = links.clone();
+        driven.window.gratic = Arc::new(Gratic::with_base(&stub.base));
+        driven.frame();
+        (root, stub, links, driven)
+    }
+
+    #[test]
+    fn the_window_sends_the_map_to_gratic_after_the_dialog() {
+        use crate::gratic::tests::{ACCEPTED, WAITING, until};
+        let (_root, stub, links, mut driven) = gratic_window(&[WAITING, ACCEPTED], true);
+
+        click_text(&mut driven, "page-gratic-open");
+        driven.frame();
+        assert!(shown(&driven, "page-gratic-text").is_some());
+        assert!(shown(&driven, "page-gratic-restricted").is_none());
+        assert!(links.0.lock().unwrap().is_empty(), "only after the dialog");
+        click_text(&mut driven, "page-gratic-continue");
+        until(&driven.window.gratic, |status| *status == Status::Done);
+        driven.frame();
+
+        assert_eq!(links.0.lock().unwrap().len(), 1);
+        assert!(shown(&driven, "page-gratic-done").is_some());
+        assert_eq!(stub.seen.lock().unwrap().last().unwrap().body, b"<map/>");
+    }
+
+    #[test]
+    fn a_link_to_gratic_that_does_not_open_is_never_shown() {
+        use crate::gratic::tests::WAITING;
+        let (_root, _stub, links, mut driven) = gratic_window(&[WAITING], false);
+
+        driven.window.start_gratic();
+        driven.frame();
+
+        let link = links.0.lock().unwrap()[0].clone();
+        assert!(
+            driven
+                .find(|n| {
+                    [n.label(), n.value()]
+                        .into_iter()
+                        .flatten()
+                        .any(|text| text.contains(&link))
+                })
+                .is_none()
+        );
+        assert!(driven.window.notice.is_none());
+        assert!(shown(&driven, "page-gratic-no-browser").is_some());
+        assert_eq!(driven.window.gratic.status(), Some(Status::Cancelled));
+        assert!(shown(&driven, "page-gratic-retry").is_some());
+    }
+
+    #[test]
+    fn the_window_waits_for_the_person_and_can_cancel() {
+        use crate::gratic::tests::WAITING;
+        let (_root, _stub, _links, mut driven) = gratic_window(&[WAITING], true);
+
+        driven.window.start_gratic();
+        driven.frame();
+        assert!(shown(&driven, "page-gratic-waiting").is_some());
+        click_text(&mut driven, "page-run-cancel");
+        driven.frame();
+
+        assert!(shown(&driven, "page-gratic-waiting").is_none());
+        assert_eq!(driven.window.gratic.status(), Some(Status::Cancelled));
+    }
+
+    #[test]
+    fn there_is_no_way_to_gratic_without_a_map() {
+        let (_root, _dir, _runner, driven) = driven_project();
+        assert!(shown(&driven, "page-gratic-open").is_none());
     }
 
     /// Serves a red tile for every address.

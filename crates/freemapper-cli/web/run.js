@@ -144,6 +144,7 @@ function refresh() {
   why.textContent = reason && !running && !starting ? reason : "";
   why.hidden = !why.textContent;
   $r("run-start").disabled = reason !== null;
+  refreshGratic();
 }
 
 // --- Start -----------------------------------------------------------------------------------
@@ -389,6 +390,94 @@ async function openFolder() {
   message.hidden = false;
 }
 
+// --- Gratic ----------------------------------------------------------------------------------
+// Sends the map to the map editor gratic.app (ADR 0301). The server does the work; the page asks,
+// opens Gratic in a tab of its own and shows how it goes. The link must never be shown.
+
+const GRATIC_POLL_MS = 1000;
+const GRATIC_STEPS = {
+  waiting: "page-gratic-waiting",
+  sending: "page-gratic-sending",
+  done: "page-gratic-done",
+};
+// Whether a transfer is waiting or on its way.
+let graticActive = false;
+
+/** The button is there once the project has a map, and rests while a run or a transfer goes on. */
+function refreshGratic() {
+  const project = page().getProject();
+  $r("gratic").hidden = !(project && project.has_map);
+  $r("gratic-open").disabled = running || starting || graticActive;
+}
+
+/** Shows a transfer: its step, or why it failed. */
+function showGratic(state, message = "") {
+  graticActive = state === "waiting" || state === "sending";
+  const failed = state === "failed";
+  const line = $r("gratic-state");
+  line.textContent = GRATIC_STEPS[state] ? t(GRATIC_STEPS[state]) : "";
+  line.hidden = !line.textContent;
+  $r("gratic-error").textContent = failed ? message : "";
+  $r("gratic-error").hidden = !failed;
+  $r("gratic-cancel").hidden = state !== "waiting";
+  $r("gratic-open").textContent = t(failed ? "page-gratic-retry" : "page-gratic-open");
+  refreshGratic();
+}
+
+async function followGratic() {
+  try {
+    const { state, message } = await page().api("api/gratic");
+    showGratic(state, message || "");
+  } catch (e) {
+    // A short outage: the server goes on by itself, so ask again.
+  }
+  if (graticActive) setTimeout(followGratic, GRATIC_POLL_MS);
+}
+
+/** Says what will be sent, and warns when the map can hold restricted data. */
+async function askGratic() {
+  let restricted = false;
+  try {
+    ({ restricted } = await page().api("api/gratic"));
+  } catch (e) {
+    showGratic("failed", e.message);
+    return;
+  }
+  $r("gratic-restricted").hidden = !restricted;
+  $r("gratic-dialog").showModal();
+}
+
+async function startGratic() {
+  $r("gratic-dialog").close();
+  // Opened in the click itself, before any answer: later the browser would block it as a pop-up.
+  const tab = window.open("about:blank", "_blank");
+  if (!tab) {
+    showGratic("failed", t("page-gratic-no-browser"));
+    return;
+  }
+  // Gratic gets no handle on this page.
+  tab.opener = null;
+  showGratic("waiting");
+  try {
+    const { link } = await page().api("api/gratic", {});
+    tab.location.replace(link);
+  } catch (e) {
+    tab.close();
+    showGratic("failed", e.message);
+    return;
+  }
+  followGratic();
+}
+
+async function cancelGratic() {
+  try {
+    const { state, message } = await page().api("api/gratic/cancel", {});
+    showGratic(state, message || "");
+  } catch (e) {
+    // The next answer of the state tells.
+  }
+}
+
 /** The closing text of the page after a finished run, or null. */
 function closingText() {
   if (!finished || finished.state !== "done") return null;
@@ -623,6 +712,7 @@ function init(project) {
   applyRunTexts();
   refresh();
   if (project.running && project.running.job_id) attach(project.running.job_id, false);
+  followGratic();
   loadPreviewState().then(() => decidePreview(0));
 }
 
@@ -634,6 +724,10 @@ for (const id of [
 $r("run-start").addEventListener("click", startRun);
 $r("run-cancel").addEventListener("click", cancelRun);
 $r("run-open").addEventListener("click", openFolder);
+$r("gratic-open").addEventListener("click", askGratic);
+$r("gratic-dismiss").addEventListener("click", () => $r("gratic-dialog").close());
+$r("gratic-continue").addEventListener("click", startGratic);
+$r("gratic-cancel").addEventListener("click", cancelGratic);
 
 window.freemapperRun = {
   init,

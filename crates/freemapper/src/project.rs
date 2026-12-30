@@ -1506,6 +1506,27 @@ fn leaves_out_buildings(project: &ProjectFile, region_bbox: &BoundingBox) -> boo
             .is_some_and(|adapter| adapter.buildings_restricted())
 }
 
+/// Whether the map of the project can hold objects from a source with a restriction on
+/// publication (ADR 0292): the buildings of its region, or vegetation from its point clouds that
+/// the content settings put onto the map. The templates do not count.
+pub fn map_may_hold_restricted_data(project: &ProjectFile) -> bool {
+    use crate::build::content;
+    let vegetation_on_the_map = project.content.as_ref().is_some_and(|content| {
+        content.choice(content::Group::Vegetation) == Some(content::Place::Map)
+    });
+    !project.open_sources_only
+        && project
+            .region_bbox()
+            .ok()
+            .and_then(|bbox| raster_region_in(registry(), &bbox))
+            .is_some_and(|adapter| {
+                adapter.buildings_restricted()
+                    || (vegetation_on_the_map
+                        && adapter.point_cloud_restricted()
+                        && adapter.point_cloud().is_some())
+            })
+}
+
 /// Whether the buildings of a map come from the OSM extract: its region has no register of them,
 /// their service did not answer (`fell_back`), or the project leaves them out.
 fn takes_osm_buildings(project: &ProjectFile, region_bbox: &BoundingBox, fell_back: bool) -> bool {
@@ -16933,6 +16954,11 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(!leaves_out_buildings(&project, &germany));
         assert!(!wants_point_clouds(&project, &flanders));
         assert!(wants_point_clouds(&project, &sweden));
+        // Germany has no restricted source, whatever the settings say.
+        for only in [true, false] {
+            project.open_sources_only = only;
+            assert!(!map_may_hold_restricted_data(&project));
+        }
         // What a raster backend is told.
         for only in [true, false] {
             project.open_sources_only = only;
