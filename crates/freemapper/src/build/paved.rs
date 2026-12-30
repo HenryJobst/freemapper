@@ -14,8 +14,9 @@ use freemapper_adapter_api::extras::{LayerKinds, SetDrawing};
 use geo::orient::{Direction, Orient as _};
 use geo::{
     Area as _, BooleanOps as _, BoundingRect as _, Distance as _, Euclidean, Intersects as _,
+    Length as _,
 };
-use geo_types::{LineString, MultiPolygon, Polygon, Rect};
+use geo_types::{LineString, MultiLineString, MultiPolygon, Polygon, Rect};
 use serde_json::Value;
 
 use crate::build::out_of_bounds::{LandClip, area_object, clipped_pieces, land_tags};
@@ -256,8 +257,46 @@ fn survey_areas(
     areas
 }
 
+/// An unpaved street counts for a parcel part when more of it lies inside than this many mean
+/// widths of the part. A way that ends at the junction on the centre line has half a width
+/// inside, one that crosses at 45° 1.4 widths; the street of the parcel runs along it.
+const UNPAVED_WIDTHS: f64 = 2.0;
+/// In a short part (a square, the piece of a street between two parcel lines) the street of the
+/// parcel is no longer than the part: there this share of the part's length is enough.
+const UNPAVED_LENGTH_SHARE: f64 = 0.5;
+
+/// Whether one of `unpaved_streets` runs along `part` (same CRS): more of it lies inside than
+/// [`UNPAVED_WIDTHS`] mean widths of the part or, where that is less, than
+/// [`UNPAVED_LENGTH_SHARE`] of its length. The mean width is twice the area over the outline, the
+/// length half the outline less the width. A way that only ends in the part or crosses it is not
+/// the street of the parcel.
+fn runs_along_unpaved(part: &Polygon<f64>, unpaved_streets: &[LineString<f64>]) -> bool {
+    let outline: f64 = std::iter::once(part.exterior())
+        .chain(part.interiors())
+        .map(|ring| Euclidean.length(ring))
+        .sum();
+    if outline <= 0.0 {
+        return false;
+    }
+    let width = 2.0 * part.unsigned_area() / outline;
+    let length = outline / 2.0 - width;
+    let least = (UNPAVED_WIDTHS * width).min(UNPAVED_LENGTH_SHARE * length);
+    unpaved_streets
+        .iter()
+        .filter(|street| street.intersects(part))
+        .any(|street| {
+            let inside = part.clip(&MultiLineString(vec![street.clone()]), false);
+            inside
+                .iter()
+                .map(|piece| Euclidean.length(piece))
+                .sum::<f64>()
+                > least
+        })
+}
+
 /// 501.5 objects for the traffic areas of `land_use`, clipped to `clip` (map area plus buffer,
-/// the map's CRS). A street parcel crossed by one of `unpaved_streets` (same CRS) is a candidate.
+/// the map's CRS). A street parcel that one of `unpaved_streets` (same CRS) runs along
+/// ([`runs_along_unpaved`]) is a candidate.
 /// The `survey` green strips are cut out of the map objects (`subtract_green`) and are 401
 /// candidates where no 501.5 object or candidate stays; its paved surfaces outside the parcels are 501.5 candidates
 /// (`surveyed_paved_candidates`), its carriageways inside the street parcels hidden 501.11
@@ -302,7 +341,7 @@ pub fn paved_area_objects(
             _ => continue,
         };
         for part in &land.footprint.0 {
-            let unpaved = unpaved_streets.iter().any(|street| street.intersects(part));
+            let unpaved = runs_along_unpaved(part, unpaved_streets);
             let map = reliable && !unpaved;
             let cut = if map {
                 subtract_green(part, &survey.green, &green_union, &green_clip)
@@ -832,6 +871,90 @@ mod tests {
         .unwrap();
         assert!(objects.map.is_empty());
         assert_eq!(objects.candidates.len(), 1);
+    }
+
+    /// The street parcel of the fixture (100 m × 12 m) with one unpaved OSM street.
+    fn paved_beside(unpaved: &[(f64, f64)]) -> PavedObjects {
+        let f = fixture();
+        let (e, n) = f.centre;
+        let way = LineString::from(
+            unpaved
+                .iter()
+                .map(|&(de, dn)| (e + de, n + dn))
+                .collect::<Vec<_>>(),
+        );
+        let set = MapKind::Sprint.symbol_set(4000);
+        paved_area_objects(
+            &[land("Straßenverkehr", None, &f)],
+            &[way],
+            &StreetSurvey::default(),
+            &f.clip,
+            &f.georef,
+            &set,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn an_unpaved_way_that_ends_at_the_street_leaves_it_on_the_map() {
+        // A gravel driveway: its last node is the junction on the centre line of the street, so
+        // 6 m of it lie inside the parcel.
+        let objects = paved_beside(&[(10.0, 40.0), (10.0, 0.0)]);
+        assert_eq!(objects.map.len(), 1, "the street stays a map object");
+        assert!(objects.candidates.is_empty());
+    }
+
+    #[test]
+    fn an_unpaved_way_that_crosses_the_street_leaves_it_on_the_map() {
+        // A field track across the street, at 45°: 17 m inside the 12 m wide parcel.
+        let objects = paved_beside(&[(-30.0, -40.0), (50.0, 40.0)]);
+        assert_eq!(objects.map.len(), 1, "the street stays a map object");
+        assert!(objects.candidates.is_empty());
+    }
+
+    #[test]
+    fn an_unpaved_street_along_a_part_of_its_parcel_makes_it_a_candidate() {
+        // The unpaved street starts in the middle of the parcel: 50 m run along it.
+        let objects = paved_beside(&[(0.0, 0.0), (80.0, 0.0)]);
+        assert!(objects.map.is_empty());
+        assert_eq!(objects.candidates.len(), 1);
+    }
+
+    #[test]
+    fn an_unpaved_street_through_a_short_part_makes_it_a_candidate() {
+        // A piece of a street between two parcel lines, 30 m × 30 m: the street cannot run
+        // further along it than its 30 m, which is two mean widths.
+        let f = fixture();
+        let (e, n) = f.centre;
+        let mut piece = land("Straßenverkehr", None, &f);
+        piece.footprint = MultiPolygon(vec![Polygon::new(
+            ring(e - 15.0, n - 15.0, 30.0, 30.0),
+            vec![],
+        )]);
+        let set = MapKind::Sprint.symbol_set(4000);
+        let objects = |way: &[(f64, f64)]| {
+            let way = LineString::from(
+                way.iter()
+                    .map(|&(de, dn)| (e + de, n + dn))
+                    .collect::<Vec<_>>(),
+            );
+            paved_area_objects(
+                std::slice::from_ref(&piece),
+                &[way],
+                &StreetSurvey::default(),
+                &f.clip,
+                &f.georef,
+                &set,
+            )
+            .unwrap()
+        };
+        let through = objects(&[(-40.0, 0.0), (40.0, 0.0)]);
+        assert!(through.map.is_empty());
+        assert_eq!(through.candidates.len(), 1);
+        // A way that ends at its centre leaves it on the map.
+        let ends = objects(&[(-40.0, 0.0), (0.0, 0.0)]);
+        assert_eq!(ends.map.len(), 1);
+        assert!(ends.candidates.is_empty());
     }
 
     #[test]
