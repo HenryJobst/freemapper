@@ -68,7 +68,7 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                          geschützte Natur (§-3-Flächen) und die Waldreservate stehen nicht in \
                          dieser Quelle",
                 }),
-                layers: &["habitat", "birds"],
+                layers: &NATURA_KEYS,
                 sections: &[PermitSection::ProtectedObjects],
                 offices: None,
             },
@@ -95,12 +95,40 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                          nicht geschützten Fundstellen stehen nicht in dieser Quelle; von \
                          einer Art werden höchstens 10 000 Denkmäler gelesen",
                 }),
-                layers: &["areas", "points", "lines"],
+                layers: &HERITAGE_LAYER_KEYS,
                 sections: &[PermitSection::Monuments],
                 offices: None,
             },
         }),
     ]
+}
+
+/// The layers of the Natura 2000 areas: the key of the layer and its feature type, in the
+/// order of the answers.
+const NATURA_LAYERS: [(&str, &str); 2] = [
+    ("habitat", "dai:habitat_omr"),
+    ("birds", "dai:fugle_bes_omr"),
+];
+const NATURA_KEYS: [&str; 2] = keys_of(&NATURA_LAYERS);
+
+/// The layers of the protected ancient monuments, likewise.
+const HERITAGE_LAYERS: [(&str, &str); 3] = [
+    ("areas", "public:fundogfortidsminder_areal_fredet"),
+    ("points", "public:fundogfortidsminder_punkt_fredet"),
+    ("lines", "public:fundogfortidsminder_linje_fredet"),
+];
+const HERITAGE_LAYER_KEYS: [&str; 3] = keys_of(&HERITAGE_LAYERS);
+
+/// The keys of `layers`, in their order: what the source names in its info, so a key stands in
+/// one place only and a slip in it cannot leave a layer without findings.
+const fn keys_of<const N: usize>(layers: &[(&'static str, &'static str); N]) -> [&'static str; N] {
+    let mut keys = [""; N];
+    let mut i = 0;
+    while i < N {
+        keys[i] = layers[i].0;
+        i += 1;
+    }
+    keys
 }
 
 /// The URL of the features of `type_name` at `service` inside `bbox` (WGS 84): the box latitude
@@ -153,14 +181,14 @@ impl PermitSource for Natura {
         bbox: &Rect<f64>,
         part: &Path,
     ) -> Result<Vec<Vec<Value>>, FetchError> {
-        ["dai:habitat_omr", "dai:fugle_bes_omr"]
+        NATURA_LAYERS
             .iter()
-            .map(|name| fetch_layer(fetcher, NATURA_WFS, name, bbox, part, &["Objektnavn"]))
+            .map(|(_, name)| fetch_layer(fetcher, NATURA_WFS, name, bbox, part, &["Objektnavn"]))
             .collect()
     }
 
     fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        if layer != "habitat" && layer != "birds" {
+        if !NATURA_KEYS.contains(&layer) {
             return Vec::new();
         }
         features
@@ -213,18 +241,14 @@ impl PermitSource for Heritage {
         bbox: &Rect<f64>,
         part: &Path,
     ) -> Result<Vec<Vec<Value>>, FetchError> {
-        [
-            "public:fundogfortidsminder_areal_fredet",
-            "public:fundogfortidsminder_punkt_fredet",
-            "public:fundogfortidsminder_linje_fredet",
-        ]
-        .iter()
-        .map(|name| fetch_layer(fetcher, HERITAGE_WFS, name, bbox, part, &HERITAGE_KEYS))
-        .collect()
+        HERITAGE_LAYERS
+            .iter()
+            .map(|(_, name)| fetch_layer(fetcher, HERITAGE_WFS, name, bbox, part, &HERITAGE_KEYS))
+            .collect()
     }
 
     fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        if !["areas", "points", "lines"].contains(&layer) {
+        if !HERITAGE_LAYER_KEYS.contains(&layer) {
             return Vec::new();
         }
         features
