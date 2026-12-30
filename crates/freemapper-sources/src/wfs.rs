@@ -612,6 +612,11 @@ fn normalise_land_use(feature: Value, square_bez: Option<&str>) -> Value {
     feature
 }
 
+/// Answers of the services, cut from live answers. A test fetcher sends one text for the pages
+/// and for the question for the number of matches (`RESULTTYPE=hits`), so each names the number
+/// of its features in `numberMatched`, as the services do in their answer to that question
+/// (`tests/fixtures/saxony-hits.gml`). The pages of Saxony, Saxony-Anhalt, Hesse and Hamburg
+/// (deegree) say `unknown` there.
 #[cfg(any(test, feature = "testing"))]
 pub mod test_support {
     pub const BUILDINGS: &str = include_str!("../../../tests/fixtures/saxony-buildings.gml");
@@ -1079,7 +1084,9 @@ mod tests {
         assert_eq!(parse_gml(empty).unwrap(), Vec::<Value>::new());
         let hits = include_str!("../../../tests/fixtures/saxony-hits.gml");
         assert_eq!(number_matched(hits), Some(123));
-        assert_eq!(number_matched(BUILDINGS), None, "numberMatched=unknown");
+        // A page of a deegree server names no number.
+        let page = BUILDINGS.replacen("numberMatched=\"3\"", "numberMatched=\"unknown\"", 1);
+        assert_eq!(number_matched(&page), None, "numberMatched=unknown");
     }
 
     #[test]
@@ -1298,9 +1305,10 @@ mod tests {
     fn a_repeated_page_without_a_number_of_matches_is_an_error() {
         // A server that ignores STARTINDEX answers every page with the same features, and it
         // does not say how many there are: whether the page is the whole list is not known.
+        let page = BUILDINGS.replacen("numberMatched=\"3\"", "numberMatched=\"unknown\"", 1);
+        assert_eq!(number_matched(&page), None);
         let fetcher = MapFetcher::default();
-        fetcher.insert_prefix(&GEOSN.url, BUILDINGS.as_bytes().to_vec());
-        assert_eq!(number_matched(BUILDINGS), None);
+        fetcher.insert_prefix(&GEOSN.url, page.into_bytes());
         let error = fetch_wfs(&fetcher, &GEOSN, &GEOSN.buildings_type, &SCHOOL)
             .unwrap_err()
             .to_string();

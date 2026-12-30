@@ -194,7 +194,7 @@ mod tests {
     fn a_real_answer_gives_buildings_with_their_outline_in_the_crs_of_the_map() {
         let url = building_url(&bbox(), Crs::Utm31, 0);
         let page = read_page(ANSWER, &url).unwrap();
-        assert_eq!(page.matched, Some(6), "the service names the number");
+        assert_eq!(page.matched, None, "totalFeatures is the text unknown");
         let features = page.features;
         assert_eq!(features.len(), 6);
         let part = buildings(&features, Crs::Utm31);
