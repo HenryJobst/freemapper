@@ -1030,6 +1030,7 @@ permits-none-osm-protected = OpenStreetMap nennt im Kartengebiet kein Schutzgebi
 permits-none-operators = OpenStreetMap nennt für das Kartengebiet keinen Betreiber und keinen Eigentümer.
 permits-none-hints = Keine Hinweise.
 permits-section-not-read = Die Daten von { $source } wurden nicht gelesen. Der Abschnitt ist deshalb leer, auch wenn es Einträge geben kann.
+permits-section-incomplete = Die Daten von { $source } wurden nicht gelesen. Der Abschnitt kann deshalb unvollständig sein.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN

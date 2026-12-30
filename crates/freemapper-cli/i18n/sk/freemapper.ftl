@@ -1021,6 +1021,7 @@ permits-none-osm-protected = OpenStreetMap v oblasti mapy neuvádza žiadne chr�
 permits-none-operators = OpenStreetMap pre oblasť mapy neuvádza žiadneho prevádzkovateľa ani vlastníka.
 permits-none-hints = Žiadne upozornenia.
 permits-section-not-read = Dáta zdroja { $source } sa neprečítali, preto je táto časť prázdna, hoci záznamy môžu existovať.
+permits-section-incomplete = Dáta zdroja { $source } sa neprečítali, preto v tejto časti môžu záznamy chýbať.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN

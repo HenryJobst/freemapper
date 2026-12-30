@@ -1031,6 +1031,7 @@ permits-none-osm-protected = OpenStreetMap žemėlapio plote nenurodo jokios sau
 permits-none-operators = OpenStreetMap žemėlapio plotui nenurodo nei valdytojo, nei savininko.
 permits-none-hints = Užuominų nėra.
 permits-section-not-read = { $source } duomenys neperskaityti, todėl šis skyrius tuščias, nors įrašų gali būti.
+permits-section-incomplete = { $source } duomenys neperskaityti, todėl šiame skyriuje gali trūkti įrašų.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN

@@ -1013,6 +1013,7 @@ permits-none-osm-protected = OpenStreetMap names no protected area in the map ar
 permits-none-operators = OpenStreetMap names no operator and no owner for the map area.
 permits-none-hints = No hints.
 permits-section-not-read = The data of { $source } were not read, so this section is empty, although there may be entries.
+permits-section-incomplete = The data of { $source } were not read, so this section may lack entries.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN

@@ -267,13 +267,21 @@ fn regional_answers(
                         .collect(),
                     fetched: today,
                 },
-                Ok(lists) => SourceInput::Unreachable {
-                    reason: format!(
+                // A fault of the adapter, not of the service. The source is left out all the
+                // same, so the run says so like for any other source it leaves out.
+                Ok(lists) => {
+                    let reason = format!(
                         "the source gave {} layers instead of {}",
                         lists.len(),
                         info.layers.len()
-                    ),
-                },
+                    );
+                    progress(note!(
+                        "warning-permits-source-unreachable",
+                        source = label(),
+                        error = reason.clone()
+                    ));
+                    SourceInput::Unreachable { reason }
+                }
                 Err(e) => {
                     let reason = e.to_string();
                     progress(note!(
@@ -1434,6 +1442,70 @@ mod tests {
             !log.iter()
                 .any(|u| u == "https://geodienste.bfn.de/ogc/wfs/schutzgebiet"),
             "{log:#?}"
+        );
+    }
+
+    /// A permit source that gives one list more than its layers.
+    struct OneListTooMany(PermitSourceInfo);
+
+    impl PermitSource for OneListTooMany {
+        fn info(&self) -> &PermitSourceInfo {
+            &self.0
+        }
+
+        fn fetch(
+            &self,
+            _fetcher: &dyn crate::fetch::Fetcher,
+            _bbox: &geo_types::Rect<f64>,
+            _part: &Path,
+        ) -> Result<Vec<Vec<Value>>, crate::fetch::FetchError> {
+            Ok(vec![Vec::new(), Vec::new()])
+        }
+
+        fn findings(&self, _layer: &str, _features: &[Value]) -> Vec<PermitFinding> {
+            Vec::new()
+        }
+    }
+
+    /// A source left out of the notes is a warning line, whatever the reason: also one whose
+    /// answer does not fit its layers.
+    #[test]
+    fn a_source_with_the_wrong_number_of_layers_is_a_warning() {
+        let (dir, project) = self::project();
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix("https://", empty_collection());
+        let registry = crate::adapters::test_support::square_with_permits(
+            &["own.example"],
+            vec![Box::new(OneListTooMany(
+                asking("own", "https://own.example/wfs").info().clone(),
+            ))],
+        );
+        let (_root, cache) = empty_cache();
+        let mut lines = Vec::new();
+        let inputs = fetch_inputs_in(
+            &registry,
+            &project,
+            dir.path(),
+            &fetcher,
+            &cache,
+            false,
+            &mut |note| lines.push((note.id().to_string(), note.to_string())),
+        )
+        .unwrap();
+        assert!(matches!(
+            inputs.regional[0].findings,
+            SourceInput::Unreachable { .. }
+        ));
+        let warnings: Vec<&str> = lines
+            .iter()
+            .filter(|(id, _)| id == "warning-permits-source-unreachable")
+            .map(|(_, text)| text.as_str())
+            .collect();
+        assert_eq!(warnings.len(), 1, "{lines:?}");
+        assert!(
+            warnings[0].contains("2 layers instead of 1"),
+            "{}",
+            warnings[0]
         );
     }
 

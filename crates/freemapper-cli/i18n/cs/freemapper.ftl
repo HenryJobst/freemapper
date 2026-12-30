@@ -1024,6 +1024,7 @@ permits-none-osm-protected = OpenStreetMap neuvádí v území mapy žádné chr
 permits-none-operators = OpenStreetMap neuvádí pro území mapy žádného provozovatele ani vlastníka.
 permits-none-hints = Žádné pokyny.
 permits-section-not-read = Data { $source } nebyla přečtena, proto je tato část prázdná, i když v ní mohou být záznamy.
+permits-section-incomplete = Data { $source } nebyla přečtena, proto v této části mohou záznamy chybět.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN
