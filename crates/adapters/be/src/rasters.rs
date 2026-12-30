@@ -22,7 +22,7 @@ use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::height_pieces::store_model;
 use freemapper_sources::raster_fetch::{
-    fetch_area_heights, fetch_orthophoto_with, fetch_wms_orthophoto,
+    Within, fetch_area_heights, fetch_orthophoto_with, fetch_wms_orthophoto,
 };
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
 use geo::{Area, BooleanOps, Contains, Intersects};
@@ -273,7 +273,7 @@ impl BelgianRasters {
             env,
             project,
             bbox,
-            "belgium",
+            Within::MapArea,
             (
                 walloon_terrain::TERRAIN_LABEL,
                 walloon_terrain::TERRAIN_LABEL,
@@ -312,7 +312,7 @@ impl BelgianRasters {
             env,
             project,
             bbox,
-            "belgium",
+            Within::MapArea,
             (brussels::TERRAIN_LABEL, brussels::TERRAIN_LABEL),
             &mut |_, out: &Path, _progress: &mut dyn FnMut(Note)| {
                 fetch_brussels_terrain(fetcher, mode, bbox, crs, (&root, out))
@@ -361,7 +361,7 @@ impl BelgianRasters {
             env,
             project,
             bbox,
-            "belgium",
+            Within::MapArea,
             (across::TERRAIN_LABEL, across::TERRAIN_LABEL),
             &mut |_, out: &Path, _progress: &mut dyn FnMut(Note)| {
                 let names = (across::TERRAIN_LABEL, across::TERRAIN_SOURCE);
@@ -422,7 +422,7 @@ impl RasterBackend for BelgianRasters {
             env,
             project,
             bbox,
-            "belgium",
+            Within::MapArea,
             (Model::Dtm.label(), Model::Dsm.label()),
             &mut |surface, out: &Path, _progress: &mut dyn FnMut(Note)| {
                 let model = if surface { Model::Dsm } else { Model::Dtm };

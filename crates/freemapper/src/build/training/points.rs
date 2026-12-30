@@ -37,7 +37,7 @@ fn is_obstacle(class: Class) -> bool {
     relation(Class::Point, class) == Relation::Apart
 }
 /// The search for a free spot goes out in steps of this (mm on paper).
-const STEP_MM: f64 = 0.02;
+const STEP_MM: PaperMm = PaperMm(0.02);
 /// The directions of the ring of the search: every 22.5°, the unit vectors written out so every
 /// system searches alike.
 const RING: [(f64, f64); 16] = [
@@ -62,7 +62,7 @@ const COS_22_5: f64 = 0.923_879_532_511_286_7;
 const SIN_22_5: f64 = 0.382_683_432_365_089_8;
 const SQRT_HALF: f64 = std::f64::consts::FRAC_1_SQRT_2;
 /// The footprints round a point are cut to its reach and this much more (mm on paper).
-const MARGIN_MM: f64 = 1.0;
+const MARGIN_MM: PaperMm = PaperMm(1.0);
 
 /// A point as the step sees it: a disc round its centre (mm on paper).
 #[derive(Clone, Copy)]
@@ -226,7 +226,7 @@ fn radius(footprint: &MultiPolygon<f64>, centre: Coord<f64>) -> Option<f64> {
 /// of [`RING`]. A spot keeps the gap when its clearance is at least the gap; the point needs no
 /// move while it is above the gap less [`TOLERANCE_MM`]. One set of obstacles serves both.
 fn spot(point: Disc, obstacles: &Obstacles, placed: &[Disc], gap: f64) -> Option<(i32, i32)> {
-    let reach = point.radius + gap + MAX_POINT_SHIFT_MM.0 + MARGIN_MM;
+    let reach = point.radius + gap + MAX_POINT_SHIFT_MM.0 + MARGIN_MM.0;
     let around = Rect::new(
         Coord {
             x: point.centre.x - reach,
@@ -251,7 +251,7 @@ fn spot(point: Disc, obstacles: &Obstacles, placed: &[Disc], gap: f64) -> Option
     // of the footprints and their edges wins.
     let mut deepest: Option<(f64, Option<Coord<f64>>)> = None;
     let mut offend = |clearance: f64, away: Option<Coord<f64>>| {
-        if clearance < gap - TOLERANCE_MM && deepest.is_none_or(|(c, _)| clearance < c) {
+        if clearance < gap - TOLERANCE_MM.0 && deepest.is_none_or(|(c, _)| clearance < c) {
             deepest = Some((clearance, away));
         }
     };
@@ -321,12 +321,12 @@ fn near<'a>(
 /// The offsets the search tries, in map units, in its order: distance by distance, at each
 /// along `straight` first, then round the ring; none longer than [`MAX_POINT_SHIFT_MM`].
 fn candidates(straight: Option<Coord<f64>>) -> impl Iterator<Item = (i32, i32)> {
-    let steps = (MAX_POINT_SHIFT_MM.0 / STEP_MM).round() as i32;
+    let steps = (MAX_POINT_SHIFT_MM.0 / STEP_MM.0).round() as i32;
     let along = |(x, y): (f64, f64), k: i32| -> (i32, i32) {
-        let d = f64::from(k) * STEP_MM * 1000.0;
+        let d = f64::from(k) * STEP_MM.0 * 1000.0;
         ((x * d).round() as i32, (y * d).round() as i32)
     };
-    let limit = (MAX_POINT_SHIFT_MM.0 + TOLERANCE_MM) * 1000.0;
+    let limit = (MAX_POINT_SHIFT_MM.0 + TOLERANCE_MM.0) * 1000.0;
     let directions: Vec<(f64, f64)> = straight
         .map(|u| (u.x, u.y))
         .into_iter()
@@ -488,7 +488,7 @@ mod tests {
         assert_eq!(trees.len(), 1, "{code}: {out:?}");
         let moved = shift(from, trees[0]);
         assert!(
-            moved >= least - TOLERANCE_MM && moved <= least + STEP + TOLERANCE_MM,
+            moved >= least - TOLERANCE_MM.0 && moved <= least + STEP + TOLERANCE_MM.0,
             "{code}: {moved} for {least}"
         );
         assert!(moved < MAX_POINT_SHIFT_MM.0, "{code}: {moved}");
@@ -584,7 +584,7 @@ mod tests {
         let tree = of_code(&set, &out, "418");
         assert_eq!(tree.len(), 1, "{out:?}");
         let (x, y) = mm(tree[0]);
-        assert!(x > 10.3 && (y - 5.0).abs() < TOLERANCE_MM, "({x}, {y})");
+        assert!(x > 10.3 && (y - 5.0).abs() < TOLERANCE_MM.0, "({x}, {y})");
         assert!(shift((10.3, 5.0), tree[0]) < MAX_POINT_SHIFT_MM.0);
         assert!(is_moved(tree[0]));
         assert_eq!(report.points_moved, 1, "{report:?}");
@@ -794,7 +794,7 @@ mod tests {
         let fountain = of_code(&set, &out, "311");
         assert_eq!(fountain.len(), 1, "{out:?}");
         let (x, y) = mm(fountain[0]);
-        assert!(x > 10.3 && (y - 5.0).abs() < TOLERANCE_MM, "({x}, {y})");
+        assert!(x > 10.3 && (y - 5.0).abs() < TOLERANCE_MM.0, "({x}, {y})");
         assert!(shift((10.3, 5.0), fountain[0]) < MAX_POINT_SHIFT_MM.0);
         assert!(is_moved(fountain[0]));
         assert_eq!(report.points_moved, 1, "{report:?}");
@@ -843,7 +843,7 @@ mod tests {
         for tree in of_code(&set, &out, "418") {
             let (_, y) = mm(tree);
             assert!(
-                y + radius <= 0.4 + TOLERANCE_MM,
+                y + radius <= 0.4 + TOLERANCE_MM.0,
                 "inside the olive green: {y}"
             );
             assert!(is_moved(tree), "{out:?}");

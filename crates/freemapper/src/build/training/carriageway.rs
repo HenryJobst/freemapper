@@ -151,7 +151,7 @@ fn min_area(id: u32, kind: MapKind, georef: &Georeferencing, symbol_set: &Symbol
         None if kind == MapKind::Forest => OPEN_LAND_MIN_FOREST.square_metres(scale),
         None => OPEN_LAND_MIN_SPRINT.square_metres(scale),
     };
-    let side = (min_m2.sqrt() - PaperMm(TOLERANCE_MM).metres(scale_denominator)).max(0.0);
+    let side = (min_m2.sqrt() - TOLERANCE_MM.metres(scale_denominator)).max(0.0);
     side * side
 }
 

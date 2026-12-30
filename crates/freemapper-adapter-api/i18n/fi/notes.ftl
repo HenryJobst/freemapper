@@ -352,6 +352,7 @@ warning-training-mtbo-building-gaps = MTBO – { $count } rakennusten väliä al
 warning-training-mtbo-short-ways = Tarkista MTBO-harjoituskartan lyhyet katkoviivalla merkityt väylät Mapperissa. ISMTBOMin vähimmäispituuden alittavia osuuksia on { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm päällekkäisiä tai liian lähekkäisiä väyliä.
 warning-training-no-tree-cover = harjoituskartta säilyttää puistojen avoimen maan kokonaisena: puuston peitto (data/tree-cover.tif) puuttuu; aja `freemapper derive` uudelleen
+warning-stored-raster-unreadable = { $path } ei ole luettavissa ({ $error }); kartta tehdään ilman tätä tiedostoa. Poista tiedosto ja aja `freemapper run` uudelleen
 warning-ocad-no-paper-frames = OCAD-lähtöprojektissa ei vielä ole paperikehyksiä; ne ovat tiedostossa templates/paper-frame.omap, joka on pohja OOM:lle
 warning-paper-frames-left-out = tiedostosta templates/paper-frame.omap pois jätetyt paperikehykset: { $count }; ne ovat OOM-kartalle liian kaukana kartasta; siirrä ne aluesivulla lähemmäs kartta-aluetta
 

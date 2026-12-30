@@ -11,6 +11,7 @@ use crate::build::content::LANDFORM_KEY;
 use crate::crs::ProjectedPoint;
 use crate::derive::landforms::{Landform, LandformKind};
 use crate::georef::{GeorefError, Georeferencing};
+use crate::measure::{SymbolMm, SymbolScale};
 use crate::omap::coord::MapCoord;
 use crate::omap::{MapObject, MapObjectKind, SymbolSet, closed_ring};
 use crate::sources::alkis::LandUse;
@@ -31,9 +32,10 @@ const BARE_ROCK_CODE: &str = "214";
 const BOULDER_CODE: &str = "204";
 const LARGE_BOULDER_CODE: &str = "205";
 /// Boulders closer than their symbols allow (0.4 mm wide and 0.15 mm between symbols, centre to
-/// centre) cannot be drawn singly: three or more in a chain are a boulder cluster (207).
+/// centre) cannot be drawn singly: three or more in a chain are a boulder cluster (207). The
+/// room is that of the symbols, so it grows with them (ADR 0118).
 const BOULDER_CLUSTER_CODE: &str = "207";
-const BOULDER_GAP_MM: f64 = 0.55;
+const BOULDER_GAP_MM: SymbolMm = SymbolMm(0.55);
 const BOULDER_CLUSTER_MIN: usize = 3;
 const BOULDER_MIN_HEIGHT_M: f64 = 1.0;
 const LARGE_BOULDER_MIN_HEIGHT_M: f64 = 2.0;
@@ -404,7 +406,7 @@ pub fn landform_objects(
 }
 
 /// The boulders as they are, except that boulders closer together than their symbols allow
-/// ([`BOULDER_GAP_MM`] on paper), three or more in a chain, become one boulder cluster (207) at
+/// ([`BOULDER_GAP_MM`] of the symbols), three or more in a chain, become one boulder cluster (207) at
 /// their centre, as high as the highest of them. Without the symbol they stay single.
 fn boulders_and_clusters(
     boulders: Vec<((f64, f64), f64, MapObject)>,
@@ -416,7 +418,8 @@ fn boulders_and_clusters(
     let Some(cluster_id) = symbol_set.id_for_code(BOULDER_CLUSTER_CODE) else {
         return Ok(boulders.into_iter().map(|(_, _, o)| o).collect());
     };
-    let gap_m = BOULDER_GAP_MM * georef.metres_per_map_mm();
+    let scale = SymbolScale::drawn_with(symbol_set, georef.scale_denominator);
+    let gap_m = BOULDER_GAP_MM.on_paper(scale).0 * georef.metres_per_map_mm();
     // The chains of boulders: each boulder joins the group of every one within `gap_m`.
     let mut group: Vec<usize> = (0..boulders.len()).collect();
     for i in 0..boulders.len() {
@@ -558,6 +561,61 @@ mod tests {
         assert_eq!(kept.len(), 1);
         let found = georef.map_to_projected(kept[0].coords[0]);
         assert!((found.easting - e - 80.0).abs() < 1.0, "{found:?}");
+    }
+
+    /// Three boulders in a row, `apart` metres from one to the next, on a forest map at
+    /// `denominator` whose symbols are drawn `enlargement` times as large: the symbols they
+    /// come out as.
+    fn boulder_row(apart: f64, denominator: u32, enlargement: f64) -> Vec<u32> {
+        let centre = crate::crs::LatLon {
+            lat: 52.5786,
+            lon: 13.8810,
+        };
+        let georef =
+            Georeferencing::new(centre, denominator, "2026-11-08".parse().unwrap()).unwrap();
+        let set = SymbolSet::isom_2017_2(enlargement);
+        let at = georef.map_to_projected(MapCoord::new(0, 0));
+        let boulders = (0..3)
+            .map(|k| {
+                let (e, n) = (at.easting + f64::from(k) * apart, at.northing);
+                let object = MapObject {
+                    symbol_id: set.id_for_code(BOULDER_CODE).unwrap(),
+                    kind: MapObjectKind::Point { rotation_rad: 0.0 },
+                    coords: vec![MapCoord::new(k, 0)],
+                    tags: Vec::new(),
+                };
+                ((e, n), 1.2, object)
+            })
+            .collect();
+        boulders_and_clusters(boulders, &georef, &set, "x", None)
+            .unwrap()
+            .iter()
+            .map(|o| o.symbol_id)
+            .collect()
+    }
+
+    /// The boulder symbols need 0.55 mm from centre to centre at 100 %. That is 8.25 m at
+    /// 1:15000, and 8.25 m at 1:10000 too, where the symbols are drawn at 150 %: the same
+    /// boulders are a cluster on both maps.
+    #[test]
+    fn the_room_of_the_boulder_symbols_grows_with_them() {
+        let set = SymbolSet::isom_2017_2(1.0);
+        let (single, cluster) = (
+            set.id_for_code(BOULDER_CODE).unwrap(),
+            set.id_for_code(BOULDER_CLUSTER_CODE).unwrap(),
+        );
+        for (denominator, enlargement) in [(15_000, 1.0), (10_000, 1.5), (7_500, 2.0)] {
+            assert_eq!(
+                boulder_row(7.0, denominator, enlargement),
+                [cluster],
+                "7 m apart at 1:{denominator}"
+            );
+            assert_eq!(
+                boulder_row(9.0, denominator, enlargement),
+                [single; 3],
+                "9 m apart at 1:{denominator}"
+            );
+        }
     }
 
     /// A bank along the shore repeats the drawn water; one far from it stays.

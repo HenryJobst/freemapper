@@ -990,10 +990,12 @@ Aus dem Geländemodell kommen weitere Kandidaten, die die Höhenlinien nicht zei
   Feld aus schwarzen Punkten, wie echte Karten es zeigen. Eine Felsfläche, die OpenStreetMap nicht hat, bleibt
   bei braunen Kuppen.
   Stehen drei oder mehr Blöcke so dicht, dass ihre Symbole die Mindestlücke von 0,15 mm unterschreiten (0,55 mm von
-  Mitte zu Mitte, bei 1:10 000 also 5,5 m), werden sie zu einem Blockhaufen (207) in ihrer Mitte zusammengefasst. Mit dem Geländemodell von heute passiert das
-  fast nie: Die Kuppen stehen mindestens 5,4 m auseinander.
+  Mitte zu Mitte im Maß der Symbole), werden sie zu einem Blockhaufen (207) in ihrer Mitte zusammengefasst. Das Maß
+  wächst mit den Symbolen: Auf einer Waldkarte sind es in jedem Maßstab 8,25 m, auf einer Sprintkarte 2,2 m. Auf
+  Sprintkarten passiert das mit dem Geländemodell von heute fast nie: Die Kuppen stehen mindestens 5,4 m auseinander.
 - **Felswandflächen** (206): Ein zusammenhängender Fleck, der mindestens 70° steil ist, zeichnet freemapper als
-  schwarze Fläche in Grundrissform, wenn er mindestens 0,3 mm² groß und 0,25 mm breit ist (Mindestmaße von 206).
+  schwarze Fläche in Grundrissform, wenn er mindestens 0,3 mm² groß und 0,25 mm breit ist (Mindestmaße von 206, im
+  Maß der Symbole: auf einer Sprintkarte 4,8 m² und 1 m, auf einer Waldkarte 67,5 m² und 3,75 m, in jedem Maßstab).
   Das ist die Darstellung einer Felsenstadt in Sprintkarten wie der von Adršpach 2009. Eine Wandfläche, die über den
   Rand des Geländemodells hinausreicht, fehlt, eine Lücke in ihrem Inneren (Spalte, ebener Absatz) wird gefüllt.
   Eine Böschung oder Felswand, die an einer Wandfläche entlangläuft, entfällt, denn die Fläche zeigt sie schon. Höhenlinien enden an der Fläche und laufen nicht durch das Schwarz.
