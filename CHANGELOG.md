@@ -14,6 +14,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 - Intern: Der nächtliche Dienstecheck schließt sein Ausfall-Issue auch dann, wenn die ausgefallene Adresse nicht mehr in den Adaptern steht (ADR 0186).
 
+### Behoben
+
+- Titel, Maßstab, Quellenzeilen und die Beschriftung der Maßstabsleiste am Kartenrand haben in der `.omap` einen weißen Rand, damit sie auch über dem Luftbild lesbar bleiben (#696). Das PDF bleibt gleich. Eine vorhandene Karte bekommt den Rand erst mit `--force`.
+
 ## [0.41.0] - 2026-12-30
 
 ### Dokumentation

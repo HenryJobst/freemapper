@@ -14,6 +14,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 - Internal: the nightly service check also closes its outage issue when the address that was down has left the adapters (ADR 0186).
 
+### Fixed
+
+- The title, the scale, the source lines and the labels of the bar scale in the map margin have a white border in the `.omap`, so that they stay readable over the orthophoto (#696). The PDF does not change. An existing map gets the border only with `--force`.
+
 ## [0.41.0] - 2026-12-30
 
 ### Documentation
