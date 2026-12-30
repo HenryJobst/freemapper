@@ -27,6 +27,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Zwei Sicherheitshinweise zu den Abhängigkeiten `zbus` und `zvariant` (RUSTSEC-2026-0740 und -0741) sind behoben; `zbus` 5.19.2 und `zvariant` 5.15.2 stehen jetzt in `Cargo.lock`.
 - `freemapper update` und `freemapper update --rollback` scheiterten unter Windows, wenn ein anderes Programm, etwa ein Virenscanner, die Programmdatei kurz offen hatte (freemapper-core 0.58.1).
 - `freemapper share` und die Seiten im Browser: Ein Gerät im Netzwerk kann den Server nicht mehr mit halben Anfragen lahmlegen. Für den Kopf einer Anfrage hat es 15 Sekunden, und höchstens 64 Verbindungen sind gleichzeitig offen (freemapper-core 0.58.0).
 - Eine kurze Treppe zwischen einem Weg und einer befestigten Fläche fehlte, und der Weg endete kurz vor der Fläche (#682). Die Fläche zählt jetzt als Anschluss: Die Treppe bleibt jetzt erhalten wie eine zwischen zwei Wegen.
