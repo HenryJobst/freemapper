@@ -245,6 +245,7 @@ warning-osm-extract-nearest = piirkonnast 100 m raadiuses pole OSM-i väljavõte
 warning-osm-nrw-nearest = 100 m raadiuses pole Nordrhein-Westfaleni ringkonna väljavõtet; loetakse lähimat: { $district }
 warning-osm-disk-full-cached = ketas on täis, seetõttu kasutab freemapper vahemälus olevat OSM-i väljavõtet kuupäevast { $date }. Uuema saamiseks tuleb ruumi vabastada ja käivitada `freemapper fetch` uuesti
 warning-osm-geofabrik-unavailable = Geofabrik pole saadaval ({ $error }); kasutatakse vahemälus olevat OSM-i väljavõtet kuupäevast { $date }
+warning-osm-extract-damaged = vahemälus olev OSM-i väljavõte { $file } on kahjustatud ({ $error }); freemapper eemaldas selle
 progress-osm-extract-cached = vahemällu salvestatud OSM-i väljavõte { $region } kuupäevast { $date }
 progress-osm-extract-download = allalaadimine: { $url } (umbes { $megabytes } MB)
 

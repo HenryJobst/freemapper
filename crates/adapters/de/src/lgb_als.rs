@@ -21,7 +21,7 @@ use freemapper_manifest::PointCloud;
 
 use crate::crs::BoundingBox;
 use crate::fetch::{FetchError, FetchMode, write_cache_file};
-use crate::las_files::{cached_las, check_las_file, las_path};
+use crate::las_files::{cached_las, check_las_file, las_path, newest_las, part_path};
 use crate::lgb::{TileCurrency, TileProvider, parse_currency_csv};
 use crate::note::{Arg, note};
 use crate::tiles::{TileId, tiles_covering_grid};
@@ -196,8 +196,7 @@ impl PointCloudBackend for LgbAlsBackend {
 
     fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
         let tile = TileId::parse(&record.tile)?;
-        let path = las_path(&self.dir(cache), &tile.name(), record.published?);
-        path.exists().then_some(path)
+        newest_las(&self.dir(cache), &tile.name())
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
@@ -223,9 +222,10 @@ fn download_tile(
     tile: TileId,
     path: &Path,
 ) -> Result<(), FetchError> {
-    let zip_path = path.with_extension("zip.part");
-    let las_part = path.with_extension("laz.part");
-    let _ = std::fs::remove_file(&zip_path);
+    // Partial files of this download alone: a second run that loads the same tile neither
+    // writes into them nor removes the zip this one still unpacks.
+    let zip_path = part_path(&path.with_extension("zip"));
+    let las_part = part_path(path);
     let result = env
         .fetcher
         .download_to(url, &zip_path, MAX_ZIP_BYTES, env.progress)
@@ -294,7 +294,9 @@ mod tests {
     use freemapper_adapter_api::registry::Registry;
 
     use super::*;
+    use crate::fetch::Fetcher;
     use crate::fetch::test_support::MapFetcher;
+    use crate::note::Note;
     use crate::states::State;
 
     const TILE: &str = "33421-5821";
@@ -404,6 +406,14 @@ mod tests {
         cache: &CacheDir,
         mode: FetchMode,
     ) -> (Vec<PointCloudTile>, Vec<String>) {
+        fetch_with(fetcher, cache, mode)
+    }
+
+    fn fetch_with(
+        fetcher: &dyn Fetcher,
+        cache: &CacheDir,
+        mode: FetchMode,
+    ) -> (Vec<PointCloudTile>, Vec<String>) {
         let registry = registry();
         let mut notes = Vec::new();
         let mut env = AdapterEnv {
@@ -426,6 +436,65 @@ mod tests {
             .collect();
         names.sort();
         names
+    }
+
+    /// A second run that loads the same tile while the zip of the first lies in the cache, as
+    /// two terminals do that start a map of the same place.
+    struct Interleaved<'a> {
+        inner: &'a MapFetcher,
+        cache: &'a CacheDir,
+        /// The partial files the downloads were given, in the order they began.
+        parts: std::cell::RefCell<Vec<PathBuf>>,
+        /// What the second run returned.
+        second: std::cell::RefCell<Option<(Vec<PointCloudTile>, Vec<String>)>>,
+    }
+
+    impl Fetcher for Interleaved<'_> {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            self.inner.get(url)
+        }
+
+        fn download_to(
+            &self,
+            url: &str,
+            path: &Path,
+            max_bytes: u64,
+            progress: &mut dyn FnMut(Note),
+        ) -> Result<(), FetchError> {
+            let first = self.parts.borrow().is_empty();
+            self.parts.borrow_mut().push(path.to_path_buf());
+            self.inner.download_to(url, path, max_bytes, progress)?;
+            if first {
+                let second = fetch_with(self, self.cache, FetchMode::Online);
+                *self.second.borrow_mut() = Some(second);
+            }
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn two_runs_that_load_one_tile_do_not_share_their_partial_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().to_path_buf());
+        let inner = MapFetcher::default();
+        serve(&inner, tile_zip(&laz(50)));
+        let fetcher = Interleaved {
+            inner: &inner,
+            cache: &cache,
+            parts: Default::default(),
+            second: Default::default(),
+        };
+        let (first, notes) = fetch_with(&fetcher, &cache, FetchMode::Online);
+        let parts = fetcher.parts.borrow();
+        assert_eq!(parts.len(), 2, "{parts:?}");
+        assert_ne!(parts[0], parts[1], "each download has its own partial file");
+        let (second, _) = fetcher.second.borrow_mut().take().unwrap();
+        assert_eq!(first.len(), 1, "{notes:?}");
+        assert_eq!(first, second);
+        assert_eq!(
+            folder(&cache),
+            ["33421-5821_2021-11-29.laz", "currency.csv"]
+        );
     }
 
     #[test]
@@ -461,6 +530,13 @@ mod tests {
             backend().cached(&cache, &tile.record),
             Some(tile.path.clone())
         );
+        // A project that recorded an earlier copy of the tile finds this one: the fetch of
+        // another project replaced the copy, and the newer one covers the same ground.
+        let earlier = PointCloudRecord {
+            published: Some("2019-01-01".parse().unwrap()),
+            ..tile.record.clone()
+        };
+        assert_eq!(backend().cached(&cache, &earlier), Some(tile.path.clone()));
         // A second fetch finds the tile in the cache.
         let downloads = |f: &MapFetcher| {
             f.log

@@ -61,6 +61,17 @@ pub(crate) fn cached_las(dir: &Path, tile: &str) -> Vec<(NaiveDate, PathBuf)> {
     files
 }
 
+/// The cached point cloud of `tile` in `dir` for a project that recorded one, without asking:
+/// the newest copy. The project recorded the day of its copy, but the fetch of another project
+/// replaces the copy by a newer one, which covers the same ground. Asking for the recorded day
+/// would then lose the tile on the next offline derive.
+pub(crate) fn newest_las(dir: &Path, tile: &str) -> Option<PathBuf> {
+    cached_las(dir, tile)
+        .into_iter()
+        .next()
+        .map(|(_, path)| path)
+}
+
 /// Checks that the file at `path` is a complete LAS/LAZ point cloud: its header, the LAZ chunk
 /// table at the end and the last point have to be readable.
 pub(crate) fn check_las_file(url: &str, path: &Path) -> Result<(), FetchError> {

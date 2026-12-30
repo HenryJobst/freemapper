@@ -248,6 +248,7 @@ warning-osm-extract-nearest = não há um extrato OSM a menos de 100 m da área.
 warning-osm-nrw-nearest = nenhum extrato do distrito da Renânia do Norte-Vestefália a menos de 100 m da área; a ler o mais próximo, { $district }
 warning-osm-disk-full-cached = o disco está cheio, por isso o freemapper usa o extrato OSM da cache de { $date }. Liberta espaço e executa `freemapper fetch` de novo para obter um mais recente
 warning-osm-geofabrik-unavailable = Geofabrik indisponível ({ $error }); a usar o extrato OSM da cache de { $date }
+warning-osm-extract-damaged = o extrato OSM { $file } na cache está danificado ({ $error }); o freemapper removeu-o
 progress-osm-extract-cached = extrato OSM { $region } de { $date } na cache
 progress-osm-extract-download = a descarregar { $url } (cerca de { $megabytes } MB)
 
