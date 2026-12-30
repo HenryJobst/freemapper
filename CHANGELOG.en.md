@@ -25,6 +25,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 - Internal: tests catch the mutants that survived the nightly runs and those in `freemapper share` (#680, ADR 0161, 0174).
 - Internal: mutation tests no longer run in pull requests, only at night, now with 60 instead of 40 minutes per runner (ADR 0300).
+- Internal: tests for two more mutants (joining fences before widening openings, redrawing the window during a run).
 - Building from source now needs Rust 1.91 (before: 1.89).
 - Examples: 33 sprint maps and the forest maps Nuuksio, Sognsvann and Tyresta rebuilt with 0.40.0; the PDFs of the three forest maps lacked the marsh pattern (308). Blankenese stays as before for now, because the service of the city of Hamburg did not answer.
 

@@ -2317,6 +2317,22 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_pieces_of_a_fence_are_joined_before_its_opening_is_widened() {
+        // The piece before the opening is shorter than what the widening takes from that end.
+        let set = SymbolSet::issprom_2019();
+        let objects = vec![
+            line(&set, "518", &[(0.0, 0.0), (10.0, 0.0)]),
+            line(&set, "518", &[(10.0, 0.0), (10.2, 0.0)]),
+            line(&set, "518", &[(10.6, 0.0), (20.0, 0.0)]),
+        ];
+        let (out, report) = train(objects, None, MapKind::Sprint, &georef_at(4000), &set);
+        assert_eq!(out.len(), 2, "{out:?}");
+        let opening = out[1].coords[0].x - out[0].coords[out[0].coords.len() - 1].x;
+        assert!((opening - 1000).abs() <= 2, "{opening}: {out:?}");
+        assert_eq!(report.joined, 1, "{report:?}");
+    }
+
+    #[test]
     fn a_fence_along_stairs_stays_whole() {
         let set = isom();
         let objects = vec![
