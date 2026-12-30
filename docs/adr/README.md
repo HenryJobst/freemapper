@@ -52,6 +52,8 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0290](0290-all-scottish-lidar-surveys.md) | All Scottish LiDAR surveys, newest first | Accepted, extends ADR 0231 | 2026-12-26 |
 | [0291](0291-parallel-range-reads.md) | Ranges of a file are read in parallel | Accepted, extends ADR 0265 | 2026-12-27 |
 | [0298](0298-openings-at-gates-open-to-the-public.md) | Openings at gates open to the public | Accepted | 2026-12-29 |
+| [0299](0299-thuringia-terrain-from-the-open-data-host.md) | Thuringia: terrain and surface model from the open-data host | Accepted, extends ADR 0226 and ADR 0227 | 2026-12-29 |
+| [0300](0300-mutation-tests-run-only-at-night.md) | Mutation tests run only at night | Accepted, amends ADR 0161, 0165 and 0174 | 2026-12-29 |
 | [0297](0297-vegetation-from-the-orthophoto-with-a-model.md) | Vegetation from the orthophoto with a model | Accepted | 2026-12-28 |
 | [0296](0296-areas-end-at-the-edge-of-the-sheet.md) | Areas end at the edge of the sheet | Accepted, extends ADR 0069 | 2026-12-28 |
 | [0295](0295-a-project-to-an-android-tablet-and-back.md) | A project to an Android tablet and back | Accepted | 2026-12-28 |
@@ -283,7 +285,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0171](0171-poland-cadastre-egib.md) | Poland takes buildings and land use from the cadastre EGiB | Accepted, supplements ADR 0164 and 0170 | 2026-11-21 |
 | [0172](0172-readme-and-manual-in-german-and-english-only.md) | README and manual in German and English only | Accepted, supersedes a paragraph of ADR 0168 | 2026-11-21 |
 | [0173](0173-faster-mutation-runs.md) | Faster mutation runs | Accepted, amends ADR 0165 | 2026-11-21 |
-| [0174](0174-mutation-tests-do-not-block-merges.md) | Mutation tests do not block merges; a nightly run reports | Accepted, amends ADR 0161 and 0165 | 2026-11-21 |
+| [0174](0174-mutation-tests-do-not-block-merges.md) | Mutation tests do not block merges; a nightly run reports | Accepted, amends ADR 0161 and 0165; amended by ADR 0300 | 2026-11-21 |
 | [0175](0175-poland-permit-notes.md) | Permit notes in Poland | Accepted, amends a paragraph of ADR 0171 | 2026-11-22 |
 | [0176](0176-rounded-counts-in-the-badges.md) | Rounded counts in the badges | Accepted, amends ADR 0070 and 0163 | 2026-11-22 |
 | [0177](0177-download-badge-counts-program-archives.md) | The download badge counts the program archives | Accepted, amends ADR 0070, 0163 and 0176 | 2026-11-22 |

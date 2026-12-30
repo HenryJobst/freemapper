@@ -1528,7 +1528,7 @@ fn g5_examples_roundtrip() {
             german += 1;
         }
     }
-    assert_eq!(german, 30, "one sprint and one forest example per state");
+    assert_eq!(german, 32, "one sprint and one forest example per state");
     assert_eq!(mtbo, 1, "one mountain bike orienteering example");
     assert_eq!(polish, 2, "one sprint and one forest example of Poland");
     assert_eq!(czech, 2, "one sprint and one forest example of Czechia");

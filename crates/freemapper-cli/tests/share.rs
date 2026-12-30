@@ -244,6 +244,7 @@ fn the_browser_gets_the_project_as_a_zip_and_sends_files_that_replace_nothing() 
         .read_to_string(&mut map)
         .expect("content");
     assert_eq!(map, "old");
+    assert_eq!(share.state()["files_sent"], 2);
 
     let upload = format!("{base}upload?name=");
     let (status, answer) = share.post(&format!("{upload}Gr%C3%B6%C3%9Fe%202.omap"), b"new");
@@ -262,7 +263,14 @@ fn the_browser_gets_the_project_as_a_zip_and_sends_files_that_replace_nothing() 
 fn the_token_guards_the_project_and_the_desktop_page_has_its_own() {
     let project = Project::new();
     let share = Share::start(&project.dir);
+    assert_eq!(share.code.len(), 6, "{}", share.code);
+    assert!(share.code.bytes().all(|b| b.is_ascii_digit()));
     let base = share.base();
+    // The desktop page takes no request that changes something without its own origin.
+    assert_eq!(
+        share.post(&format!("{}api/state", share.desktop), b"{}").0,
+        403
+    );
     let wrong = format!("{}{}/", share.tablet, "0".repeat(32));
     for path in ["", "info", "project.zip", "file/templates/slope.png"] {
         assert_eq!(share.get(&format!("{wrong}{path}")).0, 404, "{path}");
@@ -283,6 +291,7 @@ fn the_token_guards_the_project_and_the_desktop_page_has_its_own() {
     for path in ["", "assets/code.js", "assets/share.css", "code-texts"] {
         let (status, body) = share.get(&format!("{}{path}", share.tablet));
         assert_eq!(status, 200, "{path}");
+        assert!(!body.is_empty(), "{path}");
         let body = String::from_utf8_lossy(&body);
         assert!(
             !body.contains(token) && !body.contains(&share.code),
@@ -400,6 +409,12 @@ fn two_shares_listen_on_different_ports() {
     let (a, b) = (Project::new(), Project::new());
     let (a, b) = (Share::start(&a.dir), Share::start(&b.dir));
     assert_ne!(a.tablet, b.tablet);
+    // The port people know, or one of the next twenty. Other programs may hold some of them.
+    for share in [&a, &b] {
+        let port = share.tablet.trim_end_matches('/').rsplit(':').next();
+        let port: u16 = port.and_then(|p| p.parse().ok()).expect("a port");
+        assert!((8770..=8790).contains(&port), "{port}");
+    }
     a.base();
     b.base();
 }

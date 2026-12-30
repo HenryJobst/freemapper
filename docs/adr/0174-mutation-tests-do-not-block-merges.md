@@ -2,7 +2,7 @@
 
 Date: 2026-11-21
 
-Status: Accepted, amends ADR 0161 and ADR 0165
+Status: Accepted, amends ADR 0161 and ADR 0165; the job of the pull request is removed by ADR 0300
 
 ## Context
 

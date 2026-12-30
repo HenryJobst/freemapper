@@ -8,6 +8,8 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Dokumentation
 
+- Beispiele für Thüringen: die Sprintkarte „Altstadt Erfurt“ (Zitadelle auf dem Petersberg, Gera) und die Waldkarte „Saaletal bei Jena-Wöllnitz“, beide mit dem Gelände aus dem Open-Data-Server des Landes (#694).
+- Unterstützen geht jetzt auch über [Ko-fi](https://ko-fi.com/freemapper), ohne GitHub-Konto.
 - Handbuch und README sagen jetzt, dass `freemapper share` und freemapper-transfer nur für die Weiterbearbeitung mit OpenOrienteering Mapper gedacht sind.
 
 ### Neu
@@ -15,16 +17,20 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Zu jedem Zaun und jeder Mauer, die an einem offenen Tor geöffnet wird, liegt der ganze Zaun ohne Öffnung in der neuen Kandidaten-Ebene `templates/candidates-gate-fences.omap` (neun statt acht Ebenen; ADR 0298). Wer ein Tor bei Bedarf schließt, ersetzt die Stücke auf der Karte durch diesen Zaun.
 - Ein Zaunstück unter 3 mm wird als Mauer (515) dargestellt, wie die Norm es für 518 verlangt. Die Mindestlänge eines Zauns zählt den ganzen Zaun, nicht das Stück nach einem Schnitt.
 - Ein Tor, das die Öffentlichkeit passieren darf (`barrier=gate` mit `access=yes` oder `permissive`), öffnet den Zaun oder die Mauer in seiner Nähe: Auf der Karte entsteht an jedem Zaun und jeder Mauer aus OpenStreetMap oder ALKIS, der höchstens 2 mm vom Tor entfernt liegt, eine Öffnung von 1,0 mm mittig am Tor (ISSprOM 2019-2 §3.3). Tore mit Bedingungen bleiben zu. ADR 0298, #685.
+- Thüringen hat jetzt Gelände: Geländemodell (DGM1) und Oberflächenmodell (DOM1) in 1 m vom Open-Data-Server des Landes (`opengeodata.thueringen.de`, ADR 0299, #694). Jede Kachel kommt aus der Befliegung 2020 bis 2025, wo es sie gibt, sonst aus der von 2014 bis 2019; das Oberflächenmodell aus derselben Befliegung wie das Gelände. Damit sind alle 16 Bundesländer nutzbar, auch Waldkarten, und die Hinweise „noch kein Geländemodell“ und zur Wartungsseite des Landes entfallen.
 - Sprintkarten können den Bewuchs mit einem Modell aus dem Luftbild schätzen (`--photo-vegetation candidates|training`, MCP `photo_vegetation`, Auswahl auf der Gebietsseite und im Fenster; ADR 0297, #674). Wald (405), offenes Land (401) und Weinberg (414) liegen als Kandidaten in `templates/candidates-photo.omap`, mit `training` auch in der Trainingskarte, nie auf der Grundkarte. Standard ist aus. Beim ersten Mal lädt freemapper das Modell des IGN (98 MB, Etalab 2.0). Die Flächen sind geschätzt: Weinberge und Oliven kamen im Test als offenes Land heraus, und ohne Wohngebiet in OpenStreetMap werden Privatgärten mitgefärbt; eine Warnung sagt, wenn im Kartengebiet keines eingetragen ist. Neue Abhängigkeit: `tract`.
 - Der tägliche Lauf für das Download-Badge hält zusätzlich in `update-checks.csv` im Branch `badges` fest, wie oft die Update-Datei bisher abgerufen wurde (ADR 0177). Der Zuwachs pro Tag entspricht ungefähr der Zahl der genutzten Installationen. Das Programm sendet dafür nichts Zusätzliches.
 
 ### Geändert
 
+- Intern: Tests fangen die überlebenden Mutanten aus den nächtlichen Läufen und in `freemapper share` (#680, ADR 0161, 0174).
+- Intern: Mutationstests laufen nicht mehr in Pull Requests, nur noch nachts, dort jetzt mit 60 statt 40 Minuten je Runner (ADR 0300).
 - Zum Bauen aus dem Quelltext braucht es jetzt Rust 1.91 (bisher 1.89).
 - Beispiele: 33 Sprintkarten und die Waldkarten Nuuksio, Sognsvann und Tyresta mit 0.40.0 neu gebaut; in den drei Waldkarten fehlte im PDF die Schraffur der Sumpfflächen (308). Blankenese bleibt vorerst auf dem alten Stand, weil der Dienst der Stadt Hamburg nicht geantwortet hat.
 
 ### Behoben
 
+- `freemapper update` und `freemapper update --rollback` scheiterten unter Windows, wenn ein anderes Programm, etwa ein Virenscanner, die Programmdatei kurz offen hatte (freemapper-core 0.58.1).
 - `freemapper share` und die Seiten im Browser: Ein Gerät im Netzwerk kann den Server nicht mehr mit halben Anfragen lahmlegen. Für den Kopf einer Anfrage hat es 15 Sekunden, und höchstens 64 Verbindungen sind gleichzeitig offen (freemapper-core 0.58.0).
 - Eine kurze Treppe zwischen einem Weg und einer befestigten Fläche fehlte, und der Weg endete kurz vor der Fläche (#682). Die Fläche zählt jetzt als Anschluss: Die Treppe bleibt jetzt erhalten wie eine zwischen zwei Wegen.
 

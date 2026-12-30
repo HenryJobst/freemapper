@@ -1216,8 +1216,7 @@ mod tests {
         assert_eq!(regions_for(&aschaffenburg), vec![regions::BAYERN]);
     }
 
-    /// Thuringia has a cadastre and an orthophoto but no height data: Erfurt lies in its region,
-    /// whose rasters stop a run with a message (`tlbg.rs`).
+    /// Erfurt lies in the region of Thuringia (`tlbg.rs`).
     #[test]
     fn erfurt_lies_in_thuringia() {
         let erfurt = around_lonlat(50.9787, 11.0328, 300.0);

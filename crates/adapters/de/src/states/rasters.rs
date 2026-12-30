@@ -113,10 +113,7 @@ pub fn backend_with_wms(
             config.require("ldbv", "files")?,
         )),
         Agency::Lgv => Box::new(LgvBackend::with_addresses(wms, lgv::Addresses::of(config)?)),
-        Agency::Tlbg => Box::new(TlbgBackend::with_heights(
-            wms,
-            config.require("tlbg", "heights")?,
-        )),
+        Agency::Tlbg => Box::new(TlbgBackend::with_files(wms, TlbgBackend::files_of(config)?)),
         _ => return Ok(None),
     }))
 }

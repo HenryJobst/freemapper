@@ -172,7 +172,7 @@ Namen der Ebenen und Jahre.
 | `geobremen` | `wms`, `files` | dem WMS der Orthofotos (die Ebenen kommen aus seinen Capabilities) und dem Dateiserver |
 | `lgb` (Brandenburg, Berlin) | `data`, `currency` | dem Ordner der Kachelarchive (Orthofoto, DGM, bDOM) und der nDOM-Punktwolken und dem Ordner der Aktualitätslisten (CSV) |
 | `lantmateriet` (Schweden, in `[terrain]`) | `stac-hojd`, `stac-vektor`, `stac-bild` | den STAC-APIs der Höhenprodukte, der Vektorprodukte und der Orthofotos |
-| `tlbg` (Thüringen) | `heights` | der Seite, an der freemapper prüft, ob der Downloadhost die Höhendaten wieder liefert |
+| `tlbg` (Thüringen) | `files` | dem Dateiserver der Höhendaten (ein Archiv je 1-km-Kachel und Befliegung, DGM1 und DOM1) |
 | `lgl-bw` (Baden-Württemberg) | `flights`, `files` | dem WFS der Befliegungskacheln des Orthofotos und dem Dateiserver (Archive von DGM1 und nDOM1) |
 | `lvgl` (Saarland) | `share` | der Freigabe mit den Archiven von DGM1 und DOM1 |
 | `lvermgeo-rp` (Rheinland-Pfalz) | `tile-list`, `data` | dem WFS mit der Kachelliste der Laserbefliegung und dem Dateiserver (DGM1, DOM1 und ihre Metalinks) |

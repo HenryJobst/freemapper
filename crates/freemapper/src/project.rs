@@ -1506,6 +1506,12 @@ fn leaves_out_buildings(project: &ProjectFile, region_bbox: &BoundingBox) -> boo
             .is_some_and(|adapter| adapter.buildings_restricted())
 }
 
+/// Whether the buildings of a map come from the OSM extract: its region has no register of them,
+/// their service did not answer (`fell_back`), or the project leaves them out.
+fn takes_osm_buildings(project: &ProjectFile, region_bbox: &BoundingBox, fell_back: bool) -> bool {
+    fell_back || buildings_from_osm(region_bbox) || leaves_out_buildings(project, region_bbox)
+}
+
 /// Whether the project asks for point clouds it may have: it wants the vegetation, and a
 /// project of open sources only gets none where they are restricted.
 pub(crate) fn wants_point_clouds(project: &ProjectFile, region_bbox: &BoundingBox) -> bool {
@@ -2496,9 +2502,7 @@ fn fetch_osm_into(
     // A region without a register of buildings keeps the ones of the extract (ADR 0206), and so
     // does one whose service of buildings did not answer ([`fetch_buildings_or_fall_back`]).
     let region_bbox = project.region_bbox()?;
-    let buildings = osm_buildings
-        || buildings_from_osm(&region_bbox)
-        || leaves_out_buildings(project, &region_bbox);
+    let buildings = takes_osm_buildings(project, &region_bbox, osm_buildings);
     let mut extracts = Vec::new();
     for source in extracts_for(&project.region_bbox()?, progress) {
         let mode = if skip_update && cached_extract_date(cache, &source).is_some() {
@@ -4245,6 +4249,14 @@ mod tests {
             max_e: w,
             max_n: h,
         }
+    }
+
+    #[test]
+    fn only_residential_land_is_residential() {
+        let tags = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
+        assert!(is_osm_residential(&tags("landuse", "residential")));
+        assert!(!is_osm_residential(&tags("landuse", "forest")));
+        assert!(!is_osm_residential(&tags("highway", "residential")));
     }
 
     #[test]
@@ -7605,8 +7617,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         }
     }
 
-    /// The Carl-Zeiss-Gymnasium in Jena: Thuringia has an orthophoto and a cadastre but no
-    /// height model (ADR 0227).
+    /// The Carl-Zeiss-Gymnasium in Jena, in Thuringia.
     fn jena_project(dir: &Path, kind: MapKind) {
         let area = MapArea::from_geojson(
             r#"{"type":"Polygon","coordinates":[[[11.6075,50.9519],[11.6107,50.9519],[11.6107,50.9543],[11.6075,50.9543],[11.6075,50.9519]]]}"#,
@@ -7614,80 +7625,6 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         .unwrap();
         let date = NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
         init_project(dir, &area, kind, None, false, date, None).unwrap();
-    }
-
-    const THURINGIA_HEIGHTS: &str = "https://geoportal.geoportal-th.de/hoehendaten/Uebersichten/README_Hoehendaten_2020-2025.pdf";
-    const THURINGIA_WMS: &str = "https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP?";
-
-    /// The services of Thuringia as they answer today: the orthophoto of the size the area needs
-    /// (one piece) and the maintenance page of the download host.
-    fn serve_thuringia(fetcher: &MapFetcher, project: &ProjectFile) {
-        let grid = crate::raster::GridSpec::covering(&project.bbox().unwrap(), 0.2);
-        assert!(grid.width <= 5000 && grid.height <= 5000, "one piece");
-        fetcher.insert_prefix(
-            THURINGIA_WMS,
-            crate::fetch::test_support::solid_jpeg(grid.width, grid.height, [90, 110, 70]),
-        );
-        fetcher.insert(
-            THURINGIA_HEIGHTS,
-            b"<html>Serviceinformation</html>".to_vec(),
-        );
-        // The cadastre answers an area without a building or a use: no feature.
-        fetcher.insert_prefix(
-            "https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs",
-            br#"<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" numberMatched="0" numberReturned="0"/>"#.to_vec(),
-        );
-    }
-
-    /// A sprint map of Thuringia is made without a terrain model: derive writes the orthophoto
-    /// and nothing that needs heights, says so once, and the map names the orthophoto and no
-    /// hillshade (ADR 0227).
-    #[test]
-    fn a_sprint_map_without_terrain_is_made_of_the_orthophoto_and_the_objects() {
-        let dir = tempfile::tempdir().unwrap();
-        let cache_dir = tempfile::tempdir().unwrap();
-        let cache = Cache::new(cache_dir.path().to_path_buf());
-        jena_project(dir.path(), MapKind::Sprint);
-        let fetcher = MapFetcher::default();
-        serve_thuringia(&fetcher, &ProjectFile::load(dir.path()).unwrap());
-        let mut notes = Vec::new();
-        let project =
-            fetch_project_sources(dir.path(), &fetcher, &cache, FetchMode::Online, &mut |n| {
-                notes.push(n.to_string())
-            })
-            .unwrap();
-        assert!(project.orthophoto.is_some());
-        assert!(project.terrain.is_none() && project.tiles.is_empty());
-        let written =
-            derive_project(dir.path(), &cache, &mut |n| notes.push(n.to_string())).unwrap();
-        assert_eq!(written, [dir.path().join("templates/orthophoto.jpg")]);
-        for relpath in [
-            HILLSHADE_RELPATH,
-            SLOPE_RELPATH,
-            RELIEF_RELPATH,
-            NDSM_RELPATH,
-            CONTOURS_RELPATH,
-            LANDFORMS_RELPATH,
-            ROCK_SEEN_RELPATH,
-        ] {
-            assert!(!dir.path().join(relpath).exists(), "{relpath}");
-        }
-        let said = notes
-            .iter()
-            .filter(|n| n.contains("no terrain model yet"))
-            .count();
-        assert_eq!(said, 1, "{notes:?}");
-        let map = export_starter_project(dir.path(), false).unwrap();
-        let text = std::fs::read_to_string(map).unwrap();
-        assert!(text.contains("orthophoto.jpg"));
-        assert!(!text.contains("hillshade.png") && !text.contains("slope.png"));
-        // The sheet names the scale and no contour interval: there are no contours.
-        assert!(text.contains("<text>Maßstab 1:4000</text>"), "{text}");
-        assert!(!text.contains("Äquidistanz"));
-        // The training map and the PDFs read the terrain only where there is one.
-        export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
-        export_pdf(dir.path(), false, PdfSources::Auto).unwrap();
-        export_candidates_pdf(dir.path(), false, PdfSources::Auto).unwrap();
     }
 
     /// What an earlier derive wrote of the heights goes when the region has none, and the stored
@@ -7740,39 +7677,6 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
                 .unwrap()
                 .is_empty()
         );
-    }
-
-    /// A forest map is made of the terrain: it stops at the fetch, before a request, and a
-    /// project whose kind was changed after the fetch stops at the derive.
-    #[test]
-    fn a_forest_map_without_terrain_stops_before_anything_is_fetched() {
-        let dir = tempfile::tempdir().unwrap();
-        let cache_dir = tempfile::tempdir().unwrap();
-        let cache = Cache::new(cache_dir.path().to_path_buf());
-        jena_project(dir.path(), MapKind::Forest);
-        let fetcher = MapFetcher::default();
-        let error = fetch_project(dir.path(), &fetcher, &cache, FetchMode::Online, &mut |_| {})
-            .unwrap_err();
-        assert!(matches!(error, ProjectError::TerrainRequired), "{error}");
-        assert!(fetcher.log.borrow().is_empty());
-
-        // The sprint map is fetched; the kind then becomes forest.
-        let sprint = tempfile::tempdir().unwrap();
-        jena_project(sprint.path(), MapKind::Sprint);
-        serve_thuringia(&fetcher, &ProjectFile::load(sprint.path()).unwrap());
-        fetch_project_sources(
-            sprint.path(),
-            &fetcher,
-            &cache,
-            FetchMode::Online,
-            &mut |_| {},
-        )
-        .unwrap();
-        let mut project = ProjectFile::load(sprint.path()).unwrap();
-        project.map_kind = MapKind::Forest;
-        project.save(sprint.path()).unwrap();
-        let error = derive_project(sprint.path(), &cache, &mut |_| {}).unwrap_err();
-        assert!(matches!(error, ProjectError::TerrainRequired), "{error}");
     }
 
     #[test]
@@ -17049,6 +16953,66 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 region_bbox: sweden,
             };
             assert_eq!(RasterProject::open_sources_only(&in_dir), only);
+        }
+    }
+
+    #[test]
+    fn the_extract_gives_the_buildings_a_register_does_not() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        let germany = project.region_bbox().unwrap();
+        let sweden = lon_lat_box(18.06, 59.32, 18.08, 59.33);
+        assert!(!takes_osm_buildings(&project, &germany, false));
+        assert!(takes_osm_buildings(&project, &germany, true));
+        assert!(!takes_osm_buildings(&project, &sweden, false));
+        project.open_sources_only = true;
+        assert!(takes_osm_buildings(&project, &sweden, false));
+    }
+
+    #[test]
+    fn open_sources_only_leaves_out_restricted_point_clouds() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(dir.path().join("cache"));
+        let flanders = lon_lat_box(3.72, 51.04, 3.73, 51.05);
+        let today = "2026-11-07".parse().unwrap();
+        let mut estimate =
+            crate::layers::estimate_area(&flanders, &flanders, &cache, today, false, true);
+        // The adapter names them only when the person asked for them.
+        let mut clouds = estimate.items[0].clone();
+        clouds.part = Part::PointCloud;
+        estimate.items.push(clouds);
+        crate::layers::leave_out_restricted(&mut estimate, &flanders);
+        let left = estimate.items.iter().any(|i| i.part == Part::PointCloud);
+        assert!(!left, "{:?}", estimate.items);
+    }
+
+    #[test]
+    fn open_sources_only_names_only_the_land_use_of_a_restricted_register() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(dir.path().join("cache"));
+        let sweden = lon_lat_box(18.06, 59.32, 18.08, 59.33);
+        let today = "2026-11-07".parse().unwrap();
+        let mut estimate =
+            crate::layers::estimate_area(&sweden, &sweden, &cache, today, false, true);
+        let name = cadastre_name(&sweden);
+        let both = format!("{name} buildings and land use");
+        let land_use = format!("{name} land use");
+        let has = |estimate: &crate::layers::DownloadEstimate, what: &str| {
+            estimate.items.iter().any(|item| item.what == what)
+        };
+        assert!(has(&estimate, &both), "{:?}", estimate.items);
+        let others: Vec<String> = estimate
+            .items
+            .iter()
+            .filter(|i| i.what != both && !matches!(i.part, Part::Orthophoto))
+            .map(|i| i.what.clone())
+            .collect();
+        crate::layers::leave_out_restricted(&mut estimate, &sweden);
+        assert!(has(&estimate, &land_use), "{:?}", estimate.items);
+        assert!(!has(&estimate, &both));
+        for what in others {
+            assert!(has(&estimate, &what), "{what}");
         }
     }
 

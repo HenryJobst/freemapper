@@ -1474,6 +1474,25 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn only_the_source_of_the_photo_model_makes_a_photo_area() {
+        let area = |source: &str| MapObject {
+            symbol_id: crate::omap::SymbolSet::issprom_2019()
+                .id_for_code("405")
+                .unwrap(),
+            kind: MapObjectKind::Path,
+            coords: Vec::new(),
+            tags: vec![(
+                freemapper_contract::tags::SOURCE_KEY.to_string(),
+                source.to_string(),
+            )],
+        };
+        assert!(super::is_photo_area(&area(
+            crate::build::photo_cover::PHOTO_SOURCE
+        )));
+        assert!(!super::is_photo_area(&area("osm")));
+    }
+
+    #[test]
     fn cafe_seating_closes_a_gap_to_a_building_that_is_no_passage() {
         let set = MapKind::Sprint.symbol_set_for(crate::project::Sport::Foot, 4000);
         let house = area(&set, "521", (0.0, 0.0), (10.0, 10.0));

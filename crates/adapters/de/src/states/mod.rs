@@ -1523,11 +1523,6 @@ mod tests {
             let Some(name) = backend_name(state.agency()) else {
                 continue;
             };
-            // Thuringia's run stops before it downloads anything (no height data), so it has
-            // nothing to estimate.
-            if state == State::Thueringen {
-                continue;
-            }
             let backend = backends.backend(name).expect("registered");
             // 2 km around the middle of the state's box (EPSG:25833).
             let b = outline(state.id()).unwrap().bounds();
@@ -1556,10 +1551,7 @@ mod tests {
             );
             checked += 1;
         }
-        assert_eq!(
-            checked, 14,
-            "every state but Saxony-Anhalt and Thuringia names a backend"
-        );
+        assert_eq!(checked, 15, "every state but Saxony-Anhalt names a backend");
     }
 
     /// Berlin brings the six services of the Geoportal Berlin for the permit notes (ADR 0120,

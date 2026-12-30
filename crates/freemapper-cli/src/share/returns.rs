@@ -277,14 +277,16 @@ impl<'a> Unfinished<'a> {
 }
 
 /// Brings the names in `folder` to the disk, so that a power cut does not take a kept return away.
-/// Not every file system can do that, and Windows has no such call, so a failure does not count.
-fn sync_folder(folder: &Path) {
+/// Not every file system can do that, and Windows has no such call, so a failure does not count:
+/// the answer only says whether it was done.
+fn sync_folder(folder: &Path) -> bool {
     #[cfg(unix)]
-    if let Ok(folder) = File::open(folder) {
-        let _ = folder.sync_all();
-    }
+    return File::open(folder).and_then(|f| f.sync_all()).is_ok();
     #[cfg(not(unix))]
-    let _ = folder;
+    {
+        let _ = folder;
+        false
+    }
 }
 
 fn read_header(zip: &mut zip::ZipArchive<File>) -> Result<ReturnHeader, ReturnError> {
@@ -461,14 +463,7 @@ fn apply_file(dir: &Path, kept: &Kept, path: &str, time: &str) -> Result<FileOut
     let from = kept.folder.join(path);
     let target = dir.join(path);
     let sent = sha256_of(&from).map_err(|e| failed(&from, e))?;
-    let current = match std::fs::symlink_metadata(&target) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Current::Missing,
-        Err(e) => return Err(failed(&target, e)),
-        Ok(found) if found.is_file() => {
-            Current::File(sha256_of(&target).map_err(|e| failed(&target, e))?)
-        }
-        Ok(_) => Current::Other,
-    };
+    let current = current_of(&target)?;
     let is_map = has_extension(path, "omap") || has_extension(path, "xmap");
     let returned = is_map.then(|| read_whole_map(&from)).flatten();
     let unreadable = is_map && returned.is_none();
@@ -538,6 +533,17 @@ enum Current {
     Other,
 }
 
+fn current_of(target: &Path) -> Result<Current, ReturnError> {
+    Ok(match std::fs::symlink_metadata(target) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Current::Missing,
+        Err(e) => return Err(failed(target, e)),
+        Ok(found) if found.is_file() => {
+            Current::File(sha256_of(target).map_err(|e| failed(target, e))?)
+        }
+        Ok(_) => Current::Other,
+    })
+}
+
 /// `path` as the start and the end of the names its copies beside it get.
 fn beside_parts(path: &str) -> (String, String) {
     let (stem, extension) = path.rsplit_once('.').unwrap_or((path, ""));
@@ -571,11 +577,10 @@ fn differences(before: &MapDocument, after: &MapDocument) -> (usize, usize) {
             *balance.entry(key(map, object)).or_default() += step;
         }
     }
-    let count = |sign: i64| {
-        let many = balance.values().map(|n| (n * sign).max(0)).sum::<i64>();
-        usize::try_from(many).unwrap_or(usize::MAX)
-    };
-    (count(1), count(-1))
+    let added: i64 = balance.values().map(|n| (*n).max(0)).sum();
+    let gone: i64 = balance.values().map(|n| (*n).min(0)).sum();
+    let count = |many: u64| usize::try_from(many).unwrap_or(usize::MAX);
+    (count(added.unsigned_abs()), count(gone.unsigned_abs()))
 }
 
 fn key(map: &MapDocument, object: &MapObject) -> String {
@@ -592,13 +597,11 @@ fn now() -> String {
 
 /// The first name of `<start><end>`, `<start>-2<end>` and so on that nothing in `folder` has.
 fn free_name(folder: &Path, start: &str, end: &str) -> String {
-    let mut name = format!("{start}{end}");
-    let mut number = 2;
-    while std::fs::symlink_metadata(folder.join(&name)).is_ok() {
-        name = format!("{start}-{number}{end}");
-        number += 1;
-    }
-    name
+    let numbered = (2..).map(|number| format!("{start}-{number}{end}"));
+    std::iter::once(format!("{start}{end}"))
+        .chain(numbered)
+        .find(|name| std::fs::symlink_metadata(folder.join(name)).is_err())
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -720,6 +723,55 @@ mod tests {
 
     fn zip_of(header: &ReturnHeader, files: &[(&str, &str)]) -> File {
         file_of(&zip_bytes(header, files))
+    }
+
+    #[test]
+    fn a_return_of_another_version_says_which_side_to_update() {
+        let lang = Lang::english();
+        let says = |theirs| ReturnError::OtherProtocol(theirs).localize(&lang);
+        let desktop = TEXTS.text(&lang, "cli-share-update-desktop", &[]);
+        let app = TEXTS.text(&lang, "cli-share-update-app", &[]);
+        assert_eq!(says(PROTOCOL + 1), desktop);
+        assert_eq!(says(PROTOCOL), app);
+        assert_eq!(says(0), app);
+    }
+
+    #[test]
+    fn the_files_of_a_return_share_its_limit() {
+        let project = Project::new(&[]);
+        let mut unfinished = Unfinished::new(project.dir(), 6).expect("folder");
+        let add = |unfinished: &mut Unfinished, name: &str| {
+            unfinished.add(name.to_owned(), &mut &b"four"[..])
+        };
+        add(&mut unfinished, "a.gpx").expect("fits");
+        let refused = add(&mut unfinished, "b.gpx");
+        assert!(matches!(refused, Err(ReturnError::TooLarge)), "{refused:?}");
+    }
+
+    #[test]
+    fn a_return_of_one_file_leaves_no_note_of_its_start() {
+        let project = Project::new(&[]);
+        let header = project.header();
+        let zip = zip_of(&header, &[("a.gpx", "track")]);
+        let kept = keep(project.dir(), &project.id(), zip).expect("kept");
+        // The result cannot be written, so a note of the start would stay.
+        std::fs::create_dir(kept.folder.join(APPLIED_FILE)).expect("folder");
+        apply(project.dir(), &kept).expect_err("no result");
+        assert!(!kept.folder.join(BEGUN_FILE).exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_path_that_cannot_be_looked_at_is_not_a_missing_one() {
+        let project = Project::new(&[("templates", "a file")]);
+        assert!(current_of(&project.dir().join("templates/a.gpx")).is_err());
+    }
+
+    #[test]
+    fn the_time_in_names_has_date_and_seconds() {
+        let time = now();
+        let parsed = chrono::NaiveDateTime::parse_from_str(&time, "%Y-%m-%d-%H%M%S");
+        assert!(parsed.is_ok(), "{time}");
     }
 
     #[test]
@@ -937,6 +989,29 @@ mod tests {
         let outcomes = project.send(&header, &[("park.omap", &map(&[2]))]);
         assert_eq!(outcomes[0].action, Action::Beside);
         assert_eq!(project.read("park.omap"), map(&[1]));
+    }
+
+    #[test]
+    fn a_folder_under_the_name_of_a_file_is_not_replaced() {
+        let project = Project::new(&[("track.gpx/inside", "x")]);
+        let outcomes = project.send(&project.header(), &[("track.gpx", "track")]);
+        assert_eq!(outcomes[0].action, Action::Beside);
+        assert_eq!(project.read("track.gpx/inside"), "x");
+    }
+
+    #[test]
+    fn a_free_name_is_counted_up() {
+        let project = Project::new(&[("a.gpx", ""), ("a-2.gpx", "")]);
+        assert_eq!(free_name(project.dir(), "a", ".gpx"), "a-3.gpx");
+        assert_eq!(free_name(project.dir(), "b", ".gpx"), "b.gpx");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_is_brought_to_the_disk() {
+        let dir = tempfile::tempdir().expect("folder");
+        assert!(sync_folder(dir.path()));
+        assert!(!sync_folder(&dir.path().join("none")));
     }
 
     #[test]

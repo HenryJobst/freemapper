@@ -8,6 +8,8 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Documentation
 
+- Examples for Thuringia: the sprint map “Old town of Erfurt” (citadel on the Petersberg, the Gera) and the forest map “Saale valley near Jena-Wöllnitz”, both with the terrain from the open data server of the state (#694).
+- You can now also support the project through [Ko-fi](https://ko-fi.com/freemapper), without a GitHub account.
 - The manual and the README now say that `freemapper share` and freemapper-transfer are only for going on in OpenOrienteering Mapper.
 
 ### Added
@@ -15,16 +17,20 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Each fence or wall opened at an open gate has its whole line, without the opening, in the new candidate layer `templates/candidates-gate-fences.omap` (nine layers instead of eight; ADR 0298). To close a gate at times, replace the pieces on the map with that line.
 - A fence piece below 3 mm is drawn as a wall (515), as the norm requires for 518. The minimum length of a fence counts the whole fence, not the piece left by a cut.
 - A gate open to the public (`barrier=gate` with `access=yes` or `permissive`) opens the fence or wall beside it: on the map, every fence or wall from OpenStreetMap or ALKIS that lies at most 2 mm on paper from such a gate gets an opening of 1.0 mm centred on the gate (ISSprOM 2019-2 §3.3). Gates with conditions stay closed. ADR 0298, #685.
+- Thuringia has terrain now: terrain model (DGM1) and surface model (DOM1) at 1 m from the open-data server of the state (`opengeodata.thueringen.de`, ADR 0299, #694). Each tile comes from the survey of 2020 to 2025 where there is one, else from the one of 2014 to 2019; the surface model from the same survey as the terrain. All 16 German states are usable now, forest maps included, and the notes "no terrain model yet" and about the maintenance page of the state are gone.
 - Sprint maps can have the vegetation estimated from the orthophoto by a model (`--photo-vegetation candidates|training`, MCP `photo_vegetation`, a choice on the area page and in the window; ADR 0297, #674). Wood (405), open land (401) and vineyard (414) lie as candidates in `templates/candidates-photo.omap`, with `training` also on the training map, never on the base map. It is off by default. The first time freemapper downloads the IGN model (98 MB, Etalab 2.0). The areas are estimates: in the test vineyards and olives came out as open land, and without residential land in OpenStreetMap private gardens are coloured too; a warning says when the map area has none. New dependency: `tract`.
 - The daily run for the download badge also records in `update-checks.csv` on the branch `badges` how often the update manifest has been fetched so far (ADR 0177). Its growth per day is about the number of installations in use. The program sends nothing extra for it.
 
 ### Changed
 
+- Internal: tests catch the mutants that survived the nightly runs and those in `freemapper share` (#680, ADR 0161, 0174).
+- Internal: mutation tests no longer run in pull requests, only at night, now with 60 instead of 40 minutes per runner (ADR 0300).
 - Building from source now needs Rust 1.91 (before: 1.89).
 - Examples: 33 sprint maps and the forest maps Nuuksio, Sognsvann and Tyresta rebuilt with 0.40.0; the PDFs of the three forest maps lacked the marsh pattern (308). Blankenese stays as before for now, because the service of the city of Hamburg did not answer.
 
 ### Fixed
 
+- `freemapper update` and `freemapper update --rollback` failed on Windows when another program, a virus scanner for one, held the program file for a moment (freemapper-core 0.58.1).
 - `freemapper share` and the pages in the browser: a device on the network can no longer block the server with half requests. It has 15 seconds for the head of a request, and at most 64 connections are open at once (freemapper-core 0.58.0).
 - A short stairway between a way and a paved area was missing, and the way ended just before the area (#682). The area now counts as a connection: the stairway is now kept like one between two ways.
 

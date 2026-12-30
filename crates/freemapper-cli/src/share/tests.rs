@@ -71,3 +71,15 @@ fn the_code_in_the_terminal_holds_every_module() {
         .collect();
     assert_eq!(dark, expected);
 }
+
+#[test]
+fn the_page_is_opened_unless_no_browser_was_asked_for() {
+    for no_browser in [false, true] {
+        let mut opened = None;
+        super::show_page("http://127.0.0.1:1/", no_browser, |url| {
+            opened = Some(url.to_owned());
+            Ok(())
+        });
+        assert_eq!(opened.is_some(), !no_browser);
+    }
+}
