@@ -1,8 +1,8 @@
 name: Mutants nightly
 
-# Pull requests run no mutation tests (ADR 0300). This run takes the lines that main changed in the
-# last day, gives each of twelve runners an hour after its baseline and opens an issue when a mutant
-# survived.
+# Pull requests run no mutation tests (ADR 0300). This run takes the lines that main changed since
+# the last night that got through (ADR 0302), gives each of twelve runners an hour after its baseline
+# and opens an issue when a mutant survived.
 on:
   schedule:
     - cron: "17 2 * * *"
@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  # To find the last run that got through.
+  actions: read
 
 env:
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
@@ -32,14 +34,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: The commit before the last day
+      # A run counts when all twelve shards tested their lines, with or without a survivor: the step
+      # "Lines tested" succeeded. Without such a run, the last day.
+      - name: The commit of the last run that got through
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          base=$(git rev-list -n 1 --before="24 hours ago" HEAD || true)
-          if [ -z "$base" ] || [ "$base" = "$(git rev-parse HEAD)" ]; then
-            echo "MUTANTS_BASE=HEAD" >>"$GITHUB_ENV"
-          else
-            echo "MUTANTS_BASE=$base" >>"$GITHUB_ENV"
-          fi
+          base=
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/mutants-nightly.yml/runs?branch=main&status=completed&per_page=30" \
+            --jq '.workflow_runs[] | "\(.id):\(.head_sha)"'); do
+            tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${run%:*}/jobs" \
+              --jq '[.jobs[].steps[]? | select(.name == "Lines tested" and .conclusion == "success")] | length')
+            if [ "$tested" = 12 ] && git merge-base --is-ancestor "${run#*:}" HEAD; then
+              base=${run#*:}
+              break
+            fi
+          done
+          base=${base:-$(git rev-list -n 1 --before="24 hours ago" HEAD)}
+          echo "Testing the changes since ${base:-HEAD}"
+          echo "MUTANTS_BASE=${base:-HEAD}" >>"$GITHUB_ENV"
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install cargo-mutants
@@ -50,10 +63,18 @@ jobs:
         run: |
           cargo nextest --version 2>/dev/null | grep -q "$CARGO_NEXTEST_VERSION" ||
             cargo install cargo-nextest --locked --version "$CARGO_NEXTEST_VERSION" --force
-      - run: scripts/check.sh mutants
+      - id: mutants
+        run: scripts/check.sh mutants
       - name: The mutants that survived
         if: failure()
         run: cat mutants.out/missed.txt || true
+      # The next run starts where this one did when a shard did not get through, say on a broken
+      # baseline or a timeout of the job.
+      - name: Lines tested
+        if: always()
+        env:
+          OUTCOME: ${{ steps.mutants.outcome }}
+        run: test "$OUTCOME" = success || test -s mutants.out/missed.txt
 
   report:
     needs: mutants
@@ -68,7 +89,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "Mutationstests: ein Mutant der letzten 24 Stunden überlebt" \
+            --title "Mutationstests: ein Mutant der letzten Änderungen überlebt" \
             --body "Der nächtliche Lauf fand mindestens einen Mutanten, den kein Test fängt. Die Liste steht im Schritt „The mutants that survived“ der fehlgeschlagenen Teile: $RUN_URL
 
           Mit einem Test beheben, nicht mit einer Ausnahme (ADR 0161, 0300)."
