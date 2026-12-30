@@ -10,7 +10,7 @@ use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{ProviderInfo, RasterBackend, RasterKind};
 use freemapper_adapter_api::records::AdapterId;
 use freemapper_sources::raster_fetch::{
-    fetch_area_heights, fetch_wms_orthophoto, warn_beyond_state,
+    Within, fetch_area_heights, fetch_wms_orthophoto, warn_beyond_state,
 };
 use freemapper_sources::wms::OrthophotoSource;
 
@@ -1198,7 +1198,7 @@ fn fetch_rasters(
         env,
         project,
         bbox,
-        "Hesse",
+        Within::State("Hesse"),
         (Model::Dgm1.label(), Model::Dom1.label()),
         &mut |surface, out, _| {
             let model = if surface { Model::Dom1 } else { Model::Dgm1 };

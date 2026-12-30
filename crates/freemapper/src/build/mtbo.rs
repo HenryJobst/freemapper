@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 
+use crate::measure::PaperMm;
 use crate::sources::osm::{OsmFeature, Tags};
 
 use super::candidates::{number, value};
@@ -14,8 +15,10 @@ pub(super) const UNCERTAIN_PATH: &str = "996";
 /// The one-way chevron (ISMTBOM 841), set on ways that may be ridden in one direction only.
 pub(super) const ONE_WAY_CODE: &str = "841";
 
-/// Distance of the first and last chevron from the end of the way, in mm on paper (ADR 0259).
-const CHEVRON_INSET_MM: f64 = 3.0;
+/// Distance of the first and last chevron from the end of the way. ADR 0259 sets it on paper:
+/// it is where the chevron is put, no size of a symbol, so it does not grow with the symbols.
+/// A way shorter than this gets no chevron.
+const CHEVRON_INSET_MM: PaperMm = PaperMm(3.0);
 
 /// PBF node evidence saved on a way for later export from the stored GeoJSON.
 pub(super) const BARRIER_NODES: &str = "freemapper:mtbo:barrier-nodes";
@@ -427,9 +430,9 @@ pub(super) fn one_way_marks(
         .windows(2)
         .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
         .sum();
-    let inset = CHEVRON_INSET_MM * 1000.0;
-    let distances = if length < 2.0 * inset + 3000.0 {
-        if length < 3000.0 {
+    let inset = CHEVRON_INSET_MM.map_units();
+    let distances = if length < 3.0 * inset {
+        if length < inset {
             return Vec::new();
         }
         vec![length / 2.0]

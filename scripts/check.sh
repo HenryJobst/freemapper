@@ -18,6 +18,7 @@
 #   changelog  `CHANGELOG.md` and `CHANGELOG.en.md` match `Cargo.toml`
 #   sbom       `docs/sbom.cdx.json` is the CycloneDX list of the CLI's dependencies
 #   architecture the crates depend on each other and on driver-only crates only as the layers allow
+#   measures   a millimetre constant of the map build has a measure type (ADR 0118)
 #   badges     the README badges match the data in the repository
 #   tests      `docs/tests.json` names the number of tests the sources declare, rounded down to a hundred (`tests --fix` rewrites it)
 #   budget     the timed test run (`TEST_SECONDS`) stays within `budget_seconds` of `docs/tests.json`
@@ -408,6 +409,19 @@ gate_mutants() {
 # the MCP and web servers, the async runtime and the update client belong to the CLI; only the
 # library fetches over the network, so the readers and adapters stay offline (ADR 0162). Every
 # workspace member must be placed in a layer, so a new crate is a decision.
+# A length or an area in millimetres in the map build is a `PaperMm`, `SymbolMm`, `PaperMm2`
+# or `SymbolMm2` (ADR 0118): the type says whether it grows with the symbols. A bare `f64`
+# does not say it, and a minimum of the norm typed that way stays small on an enlarged map.
+gate_measures() {
+  local found
+  found=$(git grep -nE 'const [A-Z0-9_]*_MM[A-Z0-9_]*: *f64' -- \
+    crates/freemapper/src/build crates/freemapper/src/derive || true)
+  if [ -n "$found" ]; then
+    report "a millimetre constant without a measure type (PaperMm, SymbolMm, PaperMm2 or SymbolMm2):"
+    echo "$found" >&2
+  fi
+}
+
 gate_architecture() {
   cargo metadata --format-version 1 --no-deps --locked | python3 -c '
 import json
@@ -541,7 +555,7 @@ gate_budget() {
   fi
 }
 
-cheap=(spdx typos links secrets machete actions adr changelog badges sbom architecture tests)
+cheap=(spdx typos links secrets machete actions adr changelog badges sbom architecture measures tests)
 gates=()
 spdx_fix=0
 
@@ -561,7 +575,7 @@ for gate in "${gates[@]}"; do
   spdx) gate_spdx "$spdx_fix" ;;
   tests) gate_tests "$spdx_fix" ;;
   sbom) gate_sbom "$spdx_fix" ;;
-  typos | links | secrets | machete | actions | adr | changelog | badges | budget | architecture | doc | coverage | msrv | complexity | hack | mutants)
+  typos | links | secrets | machete | actions | adr | changelog | badges | budget | architecture | measures | doc | coverage | msrv | complexity | hack | mutants)
     "gate_$gate"
     ;;
   *)

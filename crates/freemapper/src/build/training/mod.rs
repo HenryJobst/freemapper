@@ -309,7 +309,7 @@ pub fn train(
     // The ends recorded before the merge are followed through every step that moves lines (by
     // their position, the join moves none), so that the last repair finds each by its key.
     let touch = junctions::touch_mm(georef);
-    let within = reach + TOLERANCE_MM;
+    let within = reach + TOLERANCE_MM.0;
     junctions.follow(&objects, junctions::ASIDE_TAG, touch);
     let mut shifted = Junctions::record(&mut objects, &classes, georef);
     report.shifted = shift_lines(&mut objects, kind, georef, symbol_set);
@@ -761,7 +761,7 @@ fn give_way(
                     [one] => one.length.0,
                     _ => length_in_zones(&footprints, loser, &winners, kind, scale_denominator),
                 };
-                in_conflict > total / 2.0 + TOLERANCE_MM
+                in_conflict > total / 2.0 + TOLERANCE_MM.0
             };
             let pieces = if total <= 0.0 || (!is_kept_barrier(object, symbol_set) && mostly()) {
                 Vec::new()
@@ -871,7 +871,7 @@ fn cut_out(
         return Vec::new();
     };
     // Beyond the measure's zone by the tolerance, so that the cut ends are clear of it.
-    let grow = footprints.half_width(loser) + gap + TOLERANCE_MM;
+    let grow = footprints.half_width(loser) + gap + TOLERANCE_MM.0;
     let ways: Vec<Polygon<f64>> = conflict_zones(loser, winners, footprints, grow, gap)
         .iter()
         .map(|p| projected(&in_map_units(p), georef))
@@ -980,7 +980,7 @@ fn mtbo_short_dashed_sections(objects: &[MapObject], symbol_set: &SymbolSet, tou
         .map(|(i, object, min)| {
             parts(&object.coords)
                 .iter()
-                .filter(|part| length(&part.points) < min.0 - TOLERANCE_MM)
+                .filter(|part| length(&part.points) < min.0 - TOLERANCE_MM.0)
                 .filter(|part| match (part.points.first(), part.points.last()) {
                     (Some(&first), Some(&last)) => !(joins(i, first) && joins(i, last)),
                     _ => true,
@@ -1152,11 +1152,10 @@ pub(crate) fn too_small(
         .map(|o| {
             considered(o)
                 && is_line(o)
-                && length_of(o) < min_length(o, classes, symbol_set, scale).0 - TOLERANCE_MM
+                && length_of(o) < min_length(o, classes, symbol_set, scale).0 - TOLERANCE_MM.0
         })
         .collect();
-    let touch =
-        TOUCH_M * map_units_per_metre(scale_denominator) + PaperMm(TOLERANCE_MM).map_units();
+    let touch = TOUCH_M * map_units_per_metre(scale_denominator) + TOLERANCE_MM.map_units();
     // The lines each end of each short open line touches.
     let touched: Vec<[Vec<usize>; 2]> = (0..objects.len())
         .map(|i| {
@@ -1303,7 +1302,7 @@ pub(crate) fn too_small(
             )
         })
         .collect();
-    let tolerance_m = PaperMm(TOLERANCE_MM).metres(scale_denominator);
+    let tolerance_m = TOLERANCE_MM.metres(scale_denominator);
     let too_small: Vec<bool> = (0..objects.len())
         .map(|i| {
             let object = &objects[i];
@@ -1324,7 +1323,7 @@ pub(crate) fn too_small(
             let side = (min_m2.sqrt() - tolerance_m).max(0.0);
             area_m2 < side * side
                 || widths.get(&object.symbol_id).is_some_and(|width| {
-                    let inset = PaperMm((width.0 - TOLERANCE_MM) / 2.0).map_units();
+                    let inset = PaperMm((width.0 - TOLERANCE_MM.0) / 2.0).map_units();
                     polygon.buffer(-inset).0.is_empty()
                 })
         })
@@ -2677,7 +2676,7 @@ pub(crate) mod tests {
         near.coords = line(&set, "505", &[(10.0, -9.5), (10.0, 0.0)]).coords;
         objects.extend([far, near]);
         let reach = MAX_SHIFT_MM.0 + gap(MapKind::Forest, SCALE).0;
-        junctions.follow(&objects, junctions::JUNCTION_TAG, reach + TOLERANCE_MM);
+        junctions.follow(&objects, junctions::JUNCTION_TAG, reach + TOLERANCE_MM.0);
         junctions::set_aside(&mut objects);
         let links = junctions.links(&objects, junctions::ASIDE_TAG, reach);
         assert_eq!(links[0], [vec![2], vec![2]], "{links:?}");

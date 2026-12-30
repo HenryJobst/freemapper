@@ -22,6 +22,7 @@ use crate::build::conflicts::{
 };
 use crate::build::dedup::tag_holds;
 use crate::georef::Georeferencing;
+use crate::measure::PaperMm;
 use crate::omap::coord::FLAG_CLOSE;
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
 use crate::project::MapKind;
@@ -33,12 +34,12 @@ const RAMP_FACTOR: f64 = 4.0;
 /// A line whose stretches in conflict cover more than this share of it is moved whole.
 const WHOLE_SHARE: f64 = 0.75;
 /// The spacing of the samples along a line that find its stretch in conflict (mm on paper).
-const SAMPLE_MM: f64 = 0.05;
+const SAMPLE_MM: PaperMm = PaperMm(0.05);
 /// The spacing of the points of a moved stretch and its ramps (mm on paper).
-const STEP_MM: f64 = 0.25;
+const STEP_MM: PaperMm = PaperMm(0.25);
 /// The objects round a line that a shift is checked against: those whose points lie this close
 /// to its frame (mm on paper), beyond every symbol's reach, the gap and the shift.
-const REACH_MM: f64 = 3.0;
+const REACH_MM: PaperMm = PaperMm(3.0);
 /// The beginning of the `freemapper:generalized` value of a shifted line; the class it keeps the
 /// gap to follows.
 const SHIFTED: &str = "shifted: gap to ";
@@ -375,7 +376,7 @@ impl Shifter {
         let Some(own) = frames[i] else {
             return Vec::new();
         };
-        let reach = REACH_MM * 1000.0;
+        let reach = REACH_MM.map_units();
         scene
             .around(own, reach)
             .into_iter()
@@ -419,7 +420,7 @@ impl Shifter {
         let winner = Boundary::of(footprints.footprint(w), &frame, zone + MAX_SHIFT_MM.0 + 1.0);
         let radius = half + footprints.half_width(w) + self.gap;
         let discs = meeting_points(footprints.centre(0), footprints.centre(w));
-        let n = (total / SAMPLE_MM).ceil().max(1.0) as usize;
+        let n = (total / SAMPLE_MM.0).ceil().max(1.0) as usize;
         let step = total / n as f64;
         // The runs of samples in the zone, with the most missing to the gap in each.
         let mut runs: Vec<(f64, f64, f64)> = Vec::new();
@@ -432,7 +433,7 @@ impl Shifter {
                 .then(|| winner.clearance(p))
                 .flatten()
                 .map(|(clearance, _, _)| zone - clearance)
-                .filter(|&m| m > TOLERANCE_MM);
+                .filter(|&m| m > TOLERANCE_MM.0);
             match (missing, open.as_mut()) {
                 (Some(m), Some(run)) => {
                     run.1 = s;
@@ -454,7 +455,7 @@ impl Shifter {
             })
             .filter(|&(from, to, _)| to - from >= MIN_CONFLICT.0)
             .collect();
-        let shift = runs.iter().map(|r| r.2).reduce(f64::max)? + TOLERANCE_MM;
+        let shift = runs.iter().map(|r| r.2).reduce(f64::max)? + TOLERANCE_MM.0;
         if shift > MAX_SHIFT_MM.0 {
             return None;
         }
@@ -491,7 +492,7 @@ impl Shifter {
         let overlaps = |ranges: &[(f64, f64)], lo: f64, hi: f64| {
             ranges
                 .iter()
-                .any(|&(a, b)| lo < b - TOLERANCE_MM && hi > a + TOLERANCE_MM)
+                .any(|&(a, b)| lo < b - TOLERANCE_MM.0 && hi > a + TOLERANCE_MM.0)
         };
         if covered > WHOLE_SHARE * total && one_side {
             if overlaps(moved, 0.0, total) {
@@ -522,18 +523,18 @@ impl Shifter {
             if parts.iter().any(|&(lo, hi)| overlaps(&ranges, lo, hi)) {
                 return None;
             }
-            let points = shifted(&line, (from, to), shift, stretch.side, ramp, STEP_MM);
+            let points = shifted(&line, (from, to), shift, stretch.side, ramp, STEP_MM.0);
             line = Polyline::new(points.into_iter().map(|(x, y)| Coord { x, y }).collect());
             let delta = line.length() - before;
             let hi = parts.iter().map(|p| p.1).fold(0.0, f64::max);
             for range in &mut ranges {
-                if range.0 >= hi - TOLERANCE_MM {
+                if range.0 >= hi - TOLERANCE_MM.0 {
                     range.0 += delta;
                     range.1 += delta;
                 }
             }
             for (lo, hi) in parts {
-                let end = if hi >= before - TOLERANCE_MM {
+                let end = if hi >= before - TOLERANCE_MM.0 {
                     hi + delta
                 } else {
                     hi
@@ -945,7 +946,7 @@ mod tests {
             .collect();
         assert_eq!(comings.len(), 1, "{out:?}");
         let end = mm(&comings[0].coords[comings[0].coords.len() - 1]);
-        let touch = PaperMm::of_metres(TOUCH_M, SCALE).0 + TOLERANCE_MM;
+        let touch = PaperMm::of_metres(TOUCH_M, SCALE).0 + TOLERANCE_MM.0;
         assert!(
             (end.0 - 10.0).abs() < 1e-9 && (end.1 - moved_to).abs() <= touch,
             "{end:?} vs {moved_to}"
@@ -1066,7 +1067,7 @@ mod tests {
             let (x, y) = mm(c);
             let p = Coord { x, y };
             let off = distance2(p, original.point(original.locate(p))).sqrt();
-            assert!(off <= MAX_SHIFT_MM.0 + TOLERANCE_MM, "{p:?} moved {off}");
+            assert!(off <= MAX_SHIFT_MM.0 + TOLERANCE_MM.0, "{p:?} moved {off}");
         }
         assert!(moved.coords[moved.coords.len() - 1].flags & FLAG_CLOSE != 0);
         assert_eq!(
@@ -1080,7 +1081,8 @@ mod tests {
         );
         let total = original.length();
         assert!(
-            ranges.iter().any(|r| r.0 <= TOLERANCE_MM) && ranges.iter().any(|r| r.1 >= total - 0.1),
+            ranges.iter().any(|r| r.0 <= TOLERANCE_MM.0)
+                && ranges.iter().any(|r| r.1 >= total - 0.1),
             "{ranges:?} of {total}"
         );
         assert!(shifter.shift(&objects, &scene, 1, 0, &ranges).is_none());

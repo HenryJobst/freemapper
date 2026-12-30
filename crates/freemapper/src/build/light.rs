@@ -38,7 +38,7 @@ use crate::build::training::{
     TooSmall, add_generalized, class_name, conflict_zones, join_ids, min_length, too_small,
 };
 use crate::georef::Georeferencing;
-use crate::measure::SymbolScale;
+use crate::measure::{PaperMm, SymbolScale};
 use crate::omap::coord::{FLAG_CLOSE, FLAG_HOLE};
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
 use crate::project::MapKind;
@@ -56,7 +56,7 @@ pub const CUT_WHERE_HIDDEN_BY: &str = "cut where hidden by ";
 /// The value on an object below the norm's minimum size.
 pub const BELOW_MINIMUM: &str = "below the minimum size";
 /// Two positions on a line this close (mm on paper, half a map unit) are one.
-const SAME_MM: f64 = 0.0005;
+const SAME_MM: PaperMm = PaperMm(0.0005);
 
 /// What the light level did.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -218,7 +218,7 @@ fn give_way(
                 loser,
                 winners,
                 &footprints,
-                footprints.half_width(loser) + TOLERANCE_MM,
+                footprints.half_width(loser) + TOLERANCE_MM.0,
                 gap,
             );
             let min_mm = min_length(object, classes, symbol_set, scale).0;
@@ -321,7 +321,7 @@ fn split(object: &MapObject, zones: &[Polygon<f64>], min_mm: f64) -> Split {
     if in_conflict <= 0.0 {
         return Split::Untouched;
     }
-    if in_conflict > total / 2.0 + TOLERANCE_MM {
+    if in_conflict > total / 2.0 + TOLERANCE_MM.0 {
         return Split::Whole;
     }
     // The stretches between, in order along the line; on a closed line the one across its start
@@ -340,11 +340,11 @@ fn split(object: &MapObject, zones: &[Polygon<f64>], min_mm: f64) -> Split {
     }
     let outside: Vec<(f64, f64)> = outside
         .into_iter()
-        .filter(|&(a, b)| b - a > SAME_MM)
+        .filter(|&(a, b)| b - a > SAME_MM.0)
         .collect();
     let (kept, short): (Vec<Stretch>, Vec<Stretch>) = outside
         .into_iter()
-        .partition(|&(a, b)| b - a >= min_mm - TOLERANCE_MM);
+        .partition(|&(a, b)| b - a >= min_mm - TOLERANCE_MM.0);
     if kept.is_empty() {
         return Split::Whole;
     }
@@ -354,14 +354,14 @@ fn split(object: &MapObject, zones: &[Polygon<f64>], min_mm: f64) -> Split {
     let mut runs: Vec<(f64, f64)> = Vec::new();
     for (a, b) in leaving {
         match runs.last_mut() {
-            Some(run) if a - run.1 <= SAME_MM => run.1 = run.1.max(b),
+            Some(run) if a - run.1 <= SAME_MM.0 => run.1 = run.1.max(b),
             _ => runs.push((a, b)),
         }
     }
     if closed && runs.len() > 1 {
         // A run that ends at the line's end goes on at its start.
         let (first, last) = (runs[0], runs[runs.len() - 1]);
-        if first.0 <= SAME_MM && total - last.1 <= SAME_MM {
+        if first.0 <= SAME_MM.0 && total - last.1 <= SAME_MM.0 {
             runs.remove(0);
             let end = runs.len() - 1;
             runs[end].1 = total + first.1;
@@ -459,23 +459,23 @@ fn inside_stretches(
         }
         cuts.retain(|t| (0.0..=1.0).contains(t));
         cuts.sort_by(f64::total_cmp);
-        cuts.dedup_by(|a, b| (*a - *b) * length <= SAME_MM / 10.0);
+        cuts.dedup_by(|a, b| (*a - *b) * length <= SAME_MM.0 / 10.0);
         for t in cuts.windows(2) {
             let mid = w[0] + d * ((t[0] + t[1]) / 2.0);
             if near.iter().any(|z| z.intersects(&Point(mid))) {
                 let (a, b) = (along[k] + t[0] * length, along[k] + t[1] * length);
                 match runs.last_mut() {
-                    Some(run) if a - run.1 <= SAME_MM => run.1 = b,
+                    Some(run) if a - run.1 <= SAME_MM.0 => run.1 = b,
                     _ => runs.push((a, b)),
                 }
             }
         }
     }
     let total = along[along.len() - 1];
-    let counts = |l: f64| l > MIN_CONFLICT.0 + TOLERANCE_MM;
+    let counts = |l: f64| l > MIN_CONFLICT.0 + TOLERANCE_MM.0;
     if closed && runs.len() > 1 {
         let (first, last) = (runs[0], runs[runs.len() - 1]);
-        if first.0 <= SAME_MM && total - last.1 <= SAME_MM {
+        if first.0 <= SAME_MM.0 && total - last.1 <= SAME_MM.0 {
             // One stretch over the start: kept, or not, as a whole.
             let over = (first.1 - first.0) + (last.1 - last.0);
             let end = runs.len() - 1;
@@ -525,12 +525,12 @@ fn stretch(
     let at = |s: f64| -> MapCoord {
         let k = along
             .windows(2)
-            .position(|w| s <= w[1] + SAME_MM)
+            .position(|w| s <= w[1] + SAME_MM.0)
             .unwrap_or(along.len() - 2);
-        if (s - along[k]).abs() <= SAME_MM {
+        if (s - along[k]).abs() <= SAME_MM.0 {
             return points[k];
         }
-        if (s - along[k + 1]).abs() <= SAME_MM {
+        if (s - along[k + 1]).abs() <= SAME_MM.0 {
             return points[k + 1];
         }
         let t = (s - along[k]) / (along[k + 1] - along[k]);
@@ -538,13 +538,13 @@ fn stretch(
         MapCoord::new((p.x * 1000.0).round() as i32, (p.y * 1000.0).round() as i32)
     };
     push(at(a));
-    let (end, wraps) = if closed && b > total + SAME_MM {
+    let (end, wraps) = if closed && b > total + SAME_MM.0 {
         (total, true)
     } else {
         (b.min(total), false)
     };
     for (k, &s) in along.iter().enumerate() {
-        if s > a + SAME_MM && s < end - SAME_MM {
+        if s > a + SAME_MM.0 && s < end - SAME_MM.0 {
             push(points[k]);
         }
     }
@@ -552,7 +552,7 @@ fn stretch(
         push(points[points.len() - 1]);
         let rest = b - total;
         for (k, &s) in along.iter().enumerate().skip(1) {
-            if s < rest - SAME_MM {
+            if s < rest - SAME_MM.0 {
                 push(points[k]);
             }
         }

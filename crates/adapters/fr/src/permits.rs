@@ -110,20 +110,20 @@ const LAYERS: [Layer; 11] = [
     },
 ];
 
-/// The keys of [`LAYERS`].
-const KEYS: [&str; 11] = [
-    "parc-national",
-    "reserve-naturelle-nationale",
-    "reserve-naturelle-regionale",
-    "natura2000-habitats",
-    "natura2000-oiseaux",
-    "arrete-biotope",
-    "reserve-biologique",
-    "parc-naturel-regional",
-    "conservatoire-du-littoral",
-    "znieff1",
-    "znieff2",
-];
+/// The keys of [`LAYERS`]: what the source names in its info, so a key stands in one place only
+/// and a slip in it cannot leave a layer without findings.
+const KEYS: [&str; 11] = {
+    let mut keys = [""; 11];
+    let mut i = 0;
+    while i < 11 {
+        keys[i] = LAYERS[i].key;
+        i += 1;
+    }
+    keys
+};
+
+/// The one layer of the public forests.
+const FOREST_KEY: &str = "forets-publiques";
 
 /// The feature type of the public forests of the ONF.
 const FOREST_TYPE: &str = "ONF.FORETS_PUBLIQUES:ONF_FORETS_PUBLIQUES";
@@ -177,7 +177,7 @@ pub fn sources() -> Vec<Box<dyn PermitSource>> {
                     de: "private Wälder stehen in keiner offenen Ebene, und ein öffentlicher \
                          Wald, den der ONF nicht verwaltet, steht nicht in dieser",
                 }),
-                layers: &["forets-publiques"],
+                layers: &[FOREST_KEY],
                 sections: &[PermitSection::ProtectedObjects],
                 offices: None,
             },
@@ -345,7 +345,7 @@ impl PermitSource for Forests {
     }
 
     fn findings(&self, layer: &str, features: &[Value]) -> Vec<PermitFinding> {
-        if layer != "forets-publiques" {
+        if layer != FOREST_KEY {
             return Vec::new();
         }
         features

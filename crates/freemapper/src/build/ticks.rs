@@ -159,7 +159,7 @@ pub fn orient_ticks(
     // Then away from a way, then towards a park, then the side with room.
     if fences.iter().any(|f| f.vote == 0) {
         // A way counts within the reach of the ticks plus the gap; one at the gap does not.
-        let reach = (FENCE_TICK_MM + LINE_GAP_MM).on_paper(scale).0 - TOLERANCE_MM;
+        let reach = (FENCE_TICK_MM + LINE_GAP_MM).on_paper(scale).0 - TOLERANCE_MM.0;
         let reach_m = PaperMm(reach).metres(georef.scale_denominator);
         let others = Others::of(lists, &fences, symbol_set);
         for f in fences.iter_mut().filter(|f| f.vote == 0) {
@@ -383,14 +383,14 @@ impl Others {
 /// centre line, shrunk by the tolerance so that a symbol that only touches them does not meet
 /// them.
 fn ticks_of(drawn: &Footprints, k: usize) -> MultiPolygon<f64> {
-    let style = BufferStyle::new(drawn.half_width(k) + TOLERANCE_MM).line_cap(LineCap::Butt);
+    let style = BufferStyle::new(drawn.half_width(k) + TOLERANCE_MM.0).line_cap(LineCap::Butt);
     let line = drawn.centre(k).buffer_with_style(style);
-    drawn.footprint(k).difference(&line).buffer(-TOLERANCE_MM)
+    drawn.footprint(k).difference(&line).buffer(-TOLERANCE_MM.0)
 }
 
 /// Whether two lines run through the same points within the tolerance, either way round.
 fn same_line(a: &[MapCoord], b: &[MapCoord]) -> bool {
-    let tolerance = PaperMm(TOLERANCE_MM).map_units();
+    let tolerance = TOLERANCE_MM.map_units();
     let close = |p: &MapCoord, q: &MapCoord| {
         f64::from(p.x - q.x).abs() <= tolerance && f64::from(p.y - q.y).abs() <= tolerance
     };
@@ -638,11 +638,6 @@ fn turnable(object: &MapObject) -> bool {
         return true;
     };
     rest.iter().all(|c| c.flags == 0) && last.flags & !(FLAG_CLOSE | FLAG_HOLE) == 0
-}
-
-/// The height model of the project, when it is stored and can be read.
-pub fn read_terrain(dir: &std::path::Path) -> Option<Raster<f32>> {
-    crate::derive::terrain::read_float_raster(&dir.join(crate::project::TERRAIN_RELPATH)).ok()
 }
 
 #[cfg(test)]

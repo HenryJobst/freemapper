@@ -345,6 +345,7 @@ warning-training-mtbo-building-gaps = MTBO – { $count } hoonete vahet alla ISM
 warning-training-mtbo-short-ways = Kontrolli Mapperis MTBO treeningkaardi lühikesi katkendjoonega teid. ISMTBOM-i miinimumpikkusest lühemaid lõike on { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm teede kattuvusi või liiga väikeseid vahesid.
 warning-training-no-tree-cover = treeningkaart jätab parkide lage maa tervikuks: puude katvus (data/tree-cover.tif) puudub; tuleb käivitada `freemapper derive` uuesti
+warning-stored-raster-unreadable = { $path } ei saa lugeda ({ $error }); kaart tehakse ilma selle failita. Fail tuleb kustutada ja käivitada uuesti `freemapper run`
 warning-ocad-no-paper-frames = OCAD-i lähteprojektil pole veel paberraame; need on failis templates/paper-frame.omap, mis on mall OOM-i jaoks
 warning-paper-frames-left-out = failist templates/paper-frame.omap välja jäetud paberraame: { $count }; need asuvad OOM-i kaardi jaoks kaardist liiga kaugel; nihuta need alalehel kaardialale lähemale
 

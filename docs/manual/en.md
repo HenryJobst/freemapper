@@ -944,10 +944,12 @@ From the terrain model come further candidates the contours miss:
   The terrain of a rock town such as Adršpach (520 of 522 knolls on rock, most above 4 m) becomes a field of black
   dots, as real maps show it. A rock area that OpenStreetMap lacks keeps its brown knolls.
   When three or more boulders stand so close that their symbols would leave less than the minimum gap of 0.15 mm
-  (0.55 mm centre to centre, 5.5 m at 1:10 000), they are merged into one boulder cluster (207) at their centre. With today's terrain model this hardly ever
-  happens: the knolls stand at least 5.4 m apart.
+  (0.55 mm centre to centre, measured on the symbols), they are merged into one boulder cluster (207) at their centre.
+  The measure grows with the symbols: 8.25 m on a forest map at any scale, 2.2 m on a sprint map. On sprint maps this
+  hardly ever happens with today's terrain model: the knolls stand at least 5.4 m apart.
 - **Rock face areas** (206): a connected patch at least 70° steep is drawn as a black area in plan shape when it is at
-  least 0.3 mm² and 0.25 mm wide (the minimum sizes of 206). Sprint maps of a rock town, such as the Adršpach map of 2009,
+  least 0.3 mm² and 0.25 mm wide (the minimum sizes of 206, measured on the symbols: 4.8 m² and 1 m on a sprint map,
+  67.5 m² and 3.75 m on a forest map, at any scale). Sprint maps of a rock town, such as the Adršpach map of 2009,
   draw it this way. A face that reaches past the edge of the terrain model is missing, and a gap inside one (a crack,
   a level ledge) is filled. A bank or cliff that runs along a face is dropped, because the area shows it already. Contours stop at the area and do not run through the black. The
   area is a candidate of the terrain layer. The limit (the face threshold) can be set: `--face-slope <degrees>` on
