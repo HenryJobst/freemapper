@@ -14,7 +14,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
-- Estonia is usable: schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto of the Land and Spatial Development Board, buildings and land use from the Estonian Topographic Database (ETAK), paths from OpenStreetMap, no key, in UTM 35N. The lists of buildings and land use count as whole only when they have as many objects as the service names (ADR 0305). No laser point clouds, permit notes or examples yet (ADR 0304, #645).
+- Estonia is usable: schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto of the Land and Spatial Development Board, buildings and land use from the Estonian Topographic Database (ETAK), paths from OpenStreetMap, no key, in UTM 35N. The lists of buildings and land use count as whole only when they have as many objects as the service names (ADR 0305). Vegetation candidates come from the laser point clouds of the spring flights (without leaves), about 20 to 60 MB per km² (ADR 0312). No permit notes or examples yet (ADR 0304, #645).
 - Public cemeteries (`landuse=cemetery`, `amenity=grave_yard`) from OpenStreetMap are now a lawn candidate (401) on sprint maps; before, only private ones (520) came onto the map. Whether a cemetery may be entered is a local rule, so it stays a candidate to check on site (ADR 0303, #687).
 - Scree areas of OpenStreetMap (`natural=scree`) now appear as stony ground (210). The default profile puts them onto the map; `--content-set slopes=candidates` holds them back (ADR 0306). Before, they were missing altogether, such as the pale limestone scree slopes near Jena.
 
@@ -25,6 +25,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Laser point clouds: converting a tile with near infrared values into the UTM zone of the map stopped at the first point whose value was zero (#645).
 - Tree groups: the trees of a square and a grove on the lawn beside it formed one group with one symbol. With more than half of it on paving, freemapper drew the grove on the lawn as paved area with scattered trees (501.3). Now freemapper splits such a group at the edge of the paving and classifies each part on its own. A dense grove with single trees round it stays forest (405), and the single trees become open land with scattered trees (402) beside it. Before, they brought the cover of the whole group below half and all of it became 402. This concerns the vegetation candidates and the training map in cities with a tree cadastre (ADR 0310).
 - Contours: at an interval such as 0.7 m or 1.1 m (`--contour-interval`) a part of the index contours was missing, at 1.1 m more than half. freemapper drew them as plain contours (101 instead of 102). Now every fifth line is an index contour at any interval, counted from zero. The usual intervals (1.25 m, 2.5 m, 5 m, 10 m) were not affected.
 - A line of OpenStreetMap with almost exactly 80 % of its length beside a line of the cadastre stayed on the map in one run and was dropped in the next, with the same data. Now every run gives the same answer.

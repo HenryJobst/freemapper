@@ -22,6 +22,8 @@ pub enum Product {
     OrthophotoBuiltUp,
     /// The orthophoto of 0.2 m of the whole country, sheets of 5 km.
     Orthophoto,
+    /// The laser points of the regular flights in spring, sheets of 1 km.
+    PointCloud,
 }
 
 impl Product {
@@ -31,6 +33,7 @@ impl Product {
             Self::Surface => (664, "ndsm_abs_1m_geotiff"),
             Self::OrthophotoBuiltUp => (662, "ortofoto_asulad_rgb"),
             Self::Orthophoto => (662, "ortofoto_eesti_rgb"),
+            Self::PointCloud => (664, "lidar_laz_tava"),
         }
     }
 }
@@ -133,6 +136,39 @@ pub fn newest_photo(page: &[u8], sheet: &str) -> Result<Option<Photo>, String> {
     Err("the portal answered with a web page instead of the list of the files".to_string())
 }
 
+/// The year of the newest spring flight of `sheet` in a list page of its laser points;
+/// `Ok(None)` when the sheet has none, `Err` when the page is not a whole list.
+pub fn newest_cloud(page: &[u8], sheet: &str) -> Result<Option<u16>, String> {
+    let text = String::from_utf8_lossy(page);
+    let whole = text
+        .split_once("class=\"list-unstyled\"")
+        .is_some_and(|(_, list)| list.contains("</ul>"));
+    if !whole {
+        // What the portal writes for a sheet without files.
+        return if text.contains("File not found") || text.contains("Map sheet not found") {
+            Ok(None)
+        } else {
+            Err("the portal answered with a web page instead of the list of the files".to_string())
+        };
+    }
+    let prefix = format!("f={sheet}_");
+    Ok(text
+        .match_indices(&prefix)
+        .filter_map(|(at, _)| {
+            // Four digits and nothing else: the year becomes part of a file name in the cache.
+            let rest = &text[at + prefix.len()..];
+            let year = rest.get(..4)?;
+            (rest[4..].starts_with("_tava.laz") && year.bytes().all(|b| b.is_ascii_digit()))
+                .then(|| year.parse().ok())?
+        })
+        .max())
+}
+
+/// The name of the file of the spring flight of `sheet` in `year`.
+pub fn cloud_file(sheet: &str, year: u16) -> String {
+    format!("{sheet}_{year}_tava.laz")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -229,6 +265,31 @@ mod tests {
             <li><a href="x?f=474659_OF_RGB_GeoTIFF_2021_05_01.zip">c</a></li></ul>"#;
         let photo = newest_photo(page, "474659").unwrap().unwrap();
         assert_eq!(photo.file, "474659_OF_RGB_GeoTIFF_2021_05_01.zip");
+    }
+
+    const CLOUDS: &[u8] = include_bytes!("../tests/fixtures/list_lidar_laz_tava_459644.html");
+    const NO_CLOUDS: &[u8] = include_bytes!("../tests/fixtures/list_lidar_laz_tava_620500.html");
+
+    /// The list of a sheet holds every type of flight: only those of spring count.
+    #[test]
+    fn the_newest_spring_flight_of_a_list_of_laser_points_is_taken() {
+        assert_eq!(newest_cloud(CLOUDS, "459644").unwrap(), Some(2023));
+        let summer_only = br#"<ul class="list-unstyled"><li><a href="x?f=459644_2025_mets.laz">
+            </a></li><li><a href="x?f=459644_2026_madal.laz"></a></li></ul>"#;
+        assert_eq!(newest_cloud(summer_only, "459644").unwrap(), None);
+        // Another sheet and a name with more than a year in it are not taken.
+        let odd = br#"<ul class="list-unstyled"><li><a href="x?f=459645_2023_tava.laz">
+            </a></li><li><a href="x?f=459644_20/../x_tava.laz"></a></li></ul>"#;
+        assert_eq!(newest_cloud(odd, "459644").unwrap(), None);
+    }
+
+    #[test]
+    fn a_sheet_without_laser_points_has_none_and_a_cut_list_or_another_page_is_an_error() {
+        assert_eq!(newest_cloud(NO_CLOUDS, "620500").unwrap(), None);
+        assert_eq!(newest_cloud(NOT_FOUND, "450700").unwrap(), None);
+        let cut = &CLOUDS[..CLOUDS.len() / 2];
+        assert!(newest_cloud(cut, "459644").is_err());
+        assert!(newest_cloud(b"<html>Maintenance</html>", "459644").is_err());
     }
 
     #[test]

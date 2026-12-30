@@ -25,7 +25,24 @@ Buildings and land cover: WFS 2.0.0 `https://gsavalik.envir.ee/geoserver/etak/wf
 Licence: <https://geoportaal.maaruum.ee/opendata-licence> (2025-01-01): derivatives and redistribution allowed;
 name the licensor, data title and date; pass the licence link on.
 
-Not verified: rate limits, vertical datum, DSM flight year and nodata, LAZ classes, sheets at coast and border.
+Not verified: rate limits, DSM flight year and nodata.
+
+## Laser points (checked 2026-12-30)
+
+- One list request per 1 km sheet (`andmetyyp=lidar_laz_tava`) names the files of all three types with their sizes; each
+  link carries its own `andmetyyp`. A sheet without files says "File not found"; a file the sheet does not have answers
+  with that list again (status 200, HTML). A number outside the sheet grid answers with an error box ("Viga: …").
+- `tava`: the regular flights, in spring without leaves (GPS time of sheet 459644: 2023-04-20), about every four
+  years. The newest year of 14 sheets across the country was 2021 to 2024, 13 to 62 MB each. Files up to 2015 are
+  sparse (1 to 2 MB). `mets`: summer flights with leaves (459644: 2021-06-03), thinner. `madal`: low flights over
+  towns, 180 to 320 MB, flight season not checked.
+- LAS 1.4, point format 8 with extra bytes, CRS L-EST97 with heights EH2000 (the `mets` file of 2021 says EVRF2007),
+  GPS time as adjusted standard time.
+- Classes of 459644_2023_tava (3.9 million points): 1 unclassified (10 %, from the ground to the crowns), 2 ground
+  (38 %), 5 high vegetation (50 %, only from 0.8 m up), 6 building, 7 low noise, 9 water, 17 bridge deck, 18 high noise.
+- Vertical datum: ground points less the 1 m DTM (sheet 54543), 88,000 samples: median 0.004 m, 5th and 95th
+  percentile -0.10 and 0.11 m. No shift is applied.
+- Near infrared can be zero; `las` then reads none (`laz_move` puts the zero back).
 
 ## Build notes
 
