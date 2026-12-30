@@ -30,6 +30,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Two security advisories for the dependencies `zbus` and `zvariant` (RUSTSEC-2026-0740 and -0741) are fixed; `Cargo.lock` now holds `zbus` 5.19.2 and `zvariant` 5.15.2.
 - `freemapper update` and `freemapper update --rollback` failed on Windows when another program, a virus scanner for one, held the program file for a moment (freemapper-core 0.58.1).
 - `freemapper share` and the pages in the browser: a device on the network can no longer block the server with half requests. It has 15 seconds for the head of a request, and at most 64 connections are open at once (freemapper-core 0.58.0).
 - A short stairway between a way and a paved area was missing, and the way ended just before the area (#682). The area now counts as a connection: the stairway is now kept like one between two ways.
