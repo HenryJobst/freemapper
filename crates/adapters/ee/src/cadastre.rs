@@ -318,19 +318,42 @@ mod tests {
                 )
             })
         };
-        let is = |nutzart: &str, bez: Option<&str>| {
-            Some((nutzart.to_string(), bez.map(str::to_string)))
-        };
+        let is =
+            |nutzart: &str, bez: Option<&str>| Some((nutzart.to_string(), bez.map(str::to_string)));
         let leisure = "Sport-, Freizeit- und Erholungsfläche";
         let cases = [
-            ("e_301_muu_kolvik_a", Some(10), is(leisure, Some("Grünanlage"))),
+            (
+                "e_301_muu_kolvik_a",
+                Some(10),
+                is(leisure, Some("Grünanlage")),
+            ),
             ("e_301_muu_kolvik_a", Some(20), None),
             ("e_302_ou_a", Some(10), is("Wohnbaufläche", None)),
-            ("e_302_ou_a", Some(20), is("Industrie- und Gewerbefläche", None)),
-            ("e_303_haritav_maa_a", Some(10), is("Landwirtschaft", Some("Ackerland"))),
-            ("e_303_haritav_maa_a", Some(20), is("Landwirtschaft", Some("Gartenland"))),
-            ("e_304_lage_a", Some(10), is("Landwirtschaft", Some("Grünland"))),
-            ("e_304_lage_a", Some(20), is("Unland/Vegetationslose Fläche", None)),
+            (
+                "e_302_ou_a",
+                Some(20),
+                is("Industrie- und Gewerbefläche", None),
+            ),
+            (
+                "e_303_haritav_maa_a",
+                Some(10),
+                is("Landwirtschaft", Some("Ackerland")),
+            ),
+            (
+                "e_303_haritav_maa_a",
+                Some(20),
+                is("Landwirtschaft", Some("Gartenland")),
+            ),
+            (
+                "e_304_lage_a",
+                Some(10),
+                is("Landwirtschaft", Some("Grünland")),
+            ),
+            (
+                "e_304_lage_a",
+                Some(20),
+                is("Unland/Vegetationslose Fläche", None),
+            ),
             ("e_304_lage_a", Some(30), is("Landwirtschaft", None)),
             ("e_305_puittaimestik_a", Some(10), is("Wald", None)),
             ("e_305_puittaimestik_a", Some(30), is("Gehölz", None)),
@@ -339,7 +362,11 @@ mod tests {
             ("e_306_margala_a", Some(30), is("Sumpf", None)),
             ("e_306_margala_a", Some(40), is("Sumpf", None)),
             ("e_201_meri_a", None, is("Meer", None)),
-            ("e_202_seisuveekogu_a", Some(10), is("Stehendes Gewässer", None)),
+            (
+                "e_202_seisuveekogu_a",
+                Some(10),
+                is("Stehendes Gewässer", None),
+            ),
             ("e_203_vooluveekogu_a", None, is("Fließgewässer", None)),
             ("e_501_tee_a", Some(10), is("Straßenverkehr", None)),
             ("e_501_tee_a", Some(20), is("Platz", Some("Parkplatz"))),

@@ -508,7 +508,10 @@ mod tests {
     #[test]
     fn a_sheet_the_portal_answers_with_a_web_page_leaves_its_part_without_heights() {
         let fetcher = terrain_served(&[("54752", LINE_E - 200.0)]);
-        fetcher.insert(&dtm_url("54761"), b"<div class=\"alert\">Viga</div>".to_vec());
+        fetcher.insert(
+            &dtm_url("54761"),
+            b"<div class=\"alert\">Viga</div>".to_vec(),
+        );
         let lest_area = area_in_lest(Crs::Utm35, &area()).unwrap();
         let window = read_terrain(&fetcher, &lest_area, &mut |_| {}).unwrap();
         let model = warp_into_project(&window, GridSpec::covering(&area(), 1.0), Crs::Utm35);
@@ -563,7 +566,11 @@ mod tests {
         let lest_area = area_in_lest(Crs::Utm35, &area()).unwrap();
         let mut notes = Vec::new();
         read_surface(&fetcher, &cache, &lest_area, &mut |n| notes.push(n)).unwrap();
-        assert!(notes.iter().any(|n| n.id() == "warning-model-tile-unavailable"));
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.id() == "warning-model-tile-unavailable")
+        );
         assert!(!dir.path().join("maaamet/dsm/474660_dsm_1m.tif").exists());
         assert!(dir.path().join("maaamet/dsm/474659_dsm_1m.tif").exists());
     }
@@ -622,7 +629,11 @@ mod tests {
         }
         fetcher.log.borrow_mut().clear();
         let notes = run(&fetcher, &mut project, FetchMode::Online).unwrap();
-        assert!(notes.iter().any(|n| n.id() == "progress-orthophoto-unchanged-dated"));
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.id() == "progress-orthophoto-unchanged-dated")
+        );
         assert!(!fetcher.log.borrow().iter().any(|u| u.ends_with(".zip")));
         // Offline, what is stored serves.
         run(&MapFetcher::default(), &mut project, FetchMode::Offline).unwrap();

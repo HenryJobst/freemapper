@@ -20,7 +20,7 @@ Sheets (E, N in metres, integer division):
 
 Buildings and land cover: WFS 2.0.0 `https://gsavalik.envir.ee/geoserver/etak/wfs` (`etak:e_401_hoone_ka`,
 `e_301`..`e_307` land cover, `e_201`..`e_206` water, `e_501_tee_*` roads, `e_405_piire_j` fences);
-`outputFormat=application/json` works; limit 5000 per query (paging untested). The photo WMS is watermarked, do not use it.
+`outputFormat=application/json` works; limit 5000 per query (paging with `startIndex` and `sortBy=etak_id` works). The photo WMS is watermarked, do not use it.
 
 Licence: <https://geoportaal.maaruum.ee/opendata-licence> (2025-01-01): derivatives and redistribution allowed;
 name the licensor, data title and date; pass the licence link on.
@@ -33,3 +33,12 @@ Model the crate on `crates/adapters/fi`; GeoTIFF range reading as in `at`; maps 
 projection has to be written in the adapter. Registration: root and freemapper `Cargo.toml`,
 `adapters/mod.rs`, `Country::Ee` in `adapter-api/src/info.rs`, `project.rs` `cadastre_name`,
 `scripts/check.sh` layers, `note.rs` `EMITTING_CRATES`, adapter count tests in freemapper and freemapper-cli.
+
+## Built in stage 1 (ADR 0304)
+
+- The WFS gives the objects in the CRS asked for (`srsName=urn:ogc:def:crs:EPSG::25835`), so the adapter does not
+  reproject them.
+- A range request for a sheet that does not exist answers `206` with `text/html`. The list page of a sheet without
+  files says "Map sheet not found."
+- The orthophoto TIFF in the ZIP is JPEG compressed (tables in the `JPEGTables` tag), pixel is area, EPSG 3301.
+

@@ -80,7 +80,8 @@ pub fn inverse(at: ProjectedPoint) -> LatLon {
 
 /// The position in L-EST97 of a point of the CRS `crs` of a map; `None` where it has none.
 pub fn of_project(crs: Crs, easting: f64, northing: f64) -> Option<ProjectedPoint> {
-    crs.inverse(ProjectedPoint { easting, northing }).map(forward)
+    crs.inverse(ProjectedPoint { easting, northing })
+        .map(forward)
 }
 
 #[cfg(test)]

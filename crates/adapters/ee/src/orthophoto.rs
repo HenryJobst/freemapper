@@ -324,7 +324,10 @@ mod tests {
             &list_url(Product::OrthophotoBuiltUp, "474659"),
             list("474659", "2024_04_27"),
         );
-        fetcher.insert(&list_url(Product::OrthophotoBuiltUp, "474660"), NONE.to_vec());
+        fetcher.insert(
+            &list_url(Product::OrthophotoBuiltUp, "474660"),
+            NONE.to_vec(),
+        );
         fetcher.insert(
             &list_url(Product::Orthophoto, "54761"),
             list("54761", "2025_07_18"),
@@ -345,7 +348,9 @@ mod tests {
     fn an_area_without_any_sheet_is_an_error() {
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix("https://geoportaal.maaruum.ee/", NONE.to_vec());
-        let error = plan(&fetcher, &box_around(AT, 50.0)).unwrap_err().to_string();
+        let error = plan(&fetcher, &box_around(AT, 50.0))
+            .unwrap_err()
+            .to_string();
         assert!(error.contains("no orthophoto"), "{error}");
     }
 
@@ -450,9 +455,15 @@ mod tests {
             northing: AT.1,
         }));
         let bbox = box_around((p.easting, p.northing), 4.0);
-        let error = compose(&[tif], Crs::Utm35, &bbox, dir.path(), &dir.path().join("o.jpg"))
-            .unwrap_err()
-            .to_string();
+        let error = compose(
+            &[tif],
+            Crs::Utm35,
+            &bbox,
+            dir.path(),
+            &dir.path().join("o.jpg"),
+        )
+        .unwrap_err()
+        .to_string();
         assert!(error.contains("2180"), "{error}");
     }
 }
