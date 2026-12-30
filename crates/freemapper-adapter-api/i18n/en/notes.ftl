@@ -263,6 +263,7 @@ warning-sh-dgm-xyz-used-unreadable = DGM1 tile { $tile } from the INSPIRE ATOM d
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model } tile { $tile }: { $count } cells of the map area have no height
+warning-tlbg-surveys-mixed = the heights of this map area come from two surveys of the TLBG: { $older } for { $names }, { $newer } for the other tiles; contours and the nDSM join heights that were measured years apart
 warning-centre-tile-missing = the { $model } tile { $tile } at the centre of the map area is missing, so there is no date
 warning-centre-tile-unlisted = the tile list names no { $model } tile { $tile } at the centre of the map area, so there is no date
 warning-list-unreadable-kept = the tile list of the { $model } could not be read ({ $error }); used the one kept from an earlier run
@@ -306,8 +307,8 @@ warning-mv-centre-no-date = { $model }: no date for the centre tile { $tile }
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $count } rows of the { $model } tile list have no usable tile name; skipped
-warning-nrw-list-rows-undated = { $count } rows of the { $model } tile list have no readable date
+warning-list-rows-unusable = { $count } rows of the { $model } tile list have no usable tile name; skipped
+warning-list-rows-undated = { $count } rows of the { $model } tile list have no readable date
 warning-nrw-list-older = the server's tile list of the { $model } dates from { $server }, older than the kept one from { $kept }; used the kept one
 warning-nrw-list-no-date = the tile list gives no date for the { $model } tile { $tile }
 

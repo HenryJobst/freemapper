@@ -357,8 +357,10 @@ impl RasterBackend for IgnRasters {
                 } else {
                     let terrain = read_terrain(fetcher, bbox, crs)?;
                     if terrain.filled_share > 0.0 {
-                        let percent = format!("{:.1}", terrain.filled_share * 100.0);
-                        progress(note!("warning-terrain-general-model", percent = percent));
+                        progress(note!(
+                            "warning-terrain-general-model",
+                            percent = percent_of(terrain.filled_share)
+                        ));
                     }
                     lidar = terrain.lidar;
                     terrain.heights
@@ -393,6 +395,15 @@ impl RasterBackend for IgnRasters {
             ),
         ]
     }
+}
+
+/// The share `share` (0 to 1) of the map area as a percentage with one decimal. A share that is
+/// not zero reads at least `0.1`.
+fn percent_of(share: f64) -> String {
+    let tenths = (share * 1000.0)
+        .round()
+        .max(if share > 0.0 { 1.0 } else { 0.0 });
+    format!("{:.1}", tenths / 10.0)
 }
 
 #[cfg(test)]
@@ -605,6 +616,16 @@ mod tests {
         assert_eq!(terrain.heights.get(12, 0), 100.0);
         assert!((terrain.filled_share - 0.6).abs() < 1e-9);
         assert!(!terrain.lidar[0] && terrain.lidar[12]);
+    }
+
+    /// A few cells of the general model in a large map are less than a twentieth of a percent.
+    /// The warning still names a share: `0.0 %` would say that nothing is coarse.
+    #[test]
+    fn a_share_below_a_tenth_of_a_percent_is_still_named() {
+        assert_eq!(percent_of(0.000_04), "0.1");
+        assert_eq!(percent_of(0.000_6), "0.1");
+        assert_eq!(percent_of(0.6), "60.0");
+        assert_eq!(percent_of(1.0), "100.0");
     }
 
     #[test]

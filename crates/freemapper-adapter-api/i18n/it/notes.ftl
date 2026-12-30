@@ -270,6 +270,7 @@ warning-sh-dgm-xyz-used-unreadable = il riquadro DGM1 { $tile } della directory 
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }, riquadro { $tile }: { $count } celle dell'area della carta non hanno quota
+warning-tlbg-surveys-mixed = le quote di questa area della mappa vengono da due rilievi del TLBG: { $older } per { $names }, { $newer } per gli altri riquadri; le curve di livello e l’nDSM uniscono quote misurate a distanza di anni
 warning-centre-tile-missing = il riquadro { $model } { $tile } al centro dell'area della carta manca, quindi non c'è una data
 warning-centre-tile-unlisted = l'elenco dei riquadri non nomina alcun riquadro { $model } { $tile } al centro dell'area della carta, quindi non c'è una data
 warning-list-unreadable-kept = impossibile leggere l'elenco dei riquadri del { $model } ({ $error }); si è usato quello conservato da un'esecuzione precedente
@@ -313,8 +314,8 @@ warning-mv-centre-no-date = { $model }: nessuna data per il riquadro centrale { 
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $count } righe dell'elenco dei riquadri del { $model } non hanno un nome di riquadro utilizzabile; saltate
-warning-nrw-list-rows-undated = { $count } righe dell'elenco dei riquadri del { $model } non hanno una data leggibile
+warning-list-rows-unusable = { $count } righe dell'elenco dei riquadri del { $model } non hanno un nome di riquadro utilizzabile; saltate
+warning-list-rows-undated = { $count } righe dell'elenco dei riquadri del { $model } non hanno una data leggibile
 warning-nrw-list-older = l'elenco dei riquadri del { $model } sul server è del { $server }, più vecchio di quello conservato del { $kept }; si è usato quello conservato
 warning-nrw-list-no-date = l'elenco dei riquadri non dà una data per il riquadro { $model } { $tile }
 

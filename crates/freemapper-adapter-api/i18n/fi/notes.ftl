@@ -270,6 +270,7 @@ warning-sh-dgm-xyz-used-unreadable = DGM1-ruutu { $tile } INSPIRE ATOM -hakemist
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }, ruutu { $tile }: { $count } kartta-alueen solulla ei ole korkeutta
+warning-tlbg-surveys-mixed = tämän kartta-alueen korkeudet ovat kahdesta TLBG:n keilauksesta: { $older } ruuduille { $names }, { $newer } muille ruuduille; korkeuskäyrät ja nDSM yhdistävät korkeuksia, joiden mittausten välillä on vuosia
 warning-centre-tile-missing = { $model }-ruutu { $tile } kartta-alueen keskipisteessä puuttuu, joten päivämäärää ei ole
 warning-centre-tile-unlisted = ruutuluettelo ei nimeä { $model }-ruutua { $tile } kartta-alueen keskipisteessä, joten päivämäärää ei ole
 warning-list-unreadable-kept = mallin { $model } ruutuluetteloa ei voitu lukea ({ $error }); käytettiin aiemmasta ajosta säilytettyä
@@ -313,8 +314,8 @@ warning-mv-centre-no-date = { $model }: ei päivämäärää keskiruudulle { $ti
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $count } mallin { $model } ruutuluettelon riviltä puuttuu käyttökelpoinen ruudun nimi; ohitettu
-warning-nrw-list-rows-undated = { $count } mallin { $model } ruutuluettelon rivillä ei ole luettavaa päivämäärää
+warning-list-rows-unusable = { $count } mallin { $model } ruutuluettelon riviltä puuttuu käyttökelpoinen ruudun nimi; ohitettu
+warning-list-rows-undated = { $count } mallin { $model } ruutuluettelon rivillä ei ole luettavaa päivämäärää
 warning-nrw-list-older = palvelimen ruutuluettelo mallille { $model } on päivältä { $server }, vanhempi kuin säilytetty päivältä { $kept }; käytettiin säilytettyä
 warning-nrw-list-no-date = ruutuluettelo ei anna päivämäärää mallin { $model } ruudulle { $tile }
 

@@ -136,8 +136,18 @@ pub fn latest_date(stand: &str) -> Option<NaiveDate> {
         .max()
 }
 
-/// The rows of an index answer; rows without a readable tile or date are skipped.
-pub fn parse_index(json: &str) -> Result<Vec<IndexRow>, String> {
+/// The rows of an index answer and how many it left out.
+#[derive(Debug, Default)]
+pub struct Index {
+    pub rows: Vec<IndexRow>,
+    /// Rows without a usable tile name (`Kachel`), left out.
+    pub unusable: usize,
+    /// Rows without a readable date (`Stand`), left out.
+    pub undated: usize,
+}
+
+/// The rows of an index answer; rows without a readable tile or date are left out and counted.
+pub fn parse_index(json: &str) -> Result<Index, String> {
     let answer: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
     if let Some(error) = answer.get("error") {
         return Err(format!("tile index error: {error}"));
@@ -145,24 +155,33 @@ pub fn parse_index(json: &str) -> Result<Vec<IndexRow>, String> {
     let features = answer["features"]
         .as_array()
         .ok_or("tile index answer without features")?;
-    Ok(features
-        .iter()
-        .filter_map(|feature| {
-            let attributes = &feature["attributes"];
-            let kachel = attributes["Kachel"].as_str()?;
-            if kachel.len() != 7 {
-                return None;
-            }
-            Some(IndexRow {
-                tile: TileId {
+    let mut index = Index::default();
+    for feature in features {
+        let attributes = &feature["attributes"];
+        let tile = attributes["Kachel"]
+            .as_str()
+            .filter(|kachel| kachel.len() == 7 && kachel.is_ascii())
+            .and_then(|kachel| {
+                Some(TileId {
                     east_km: kachel[..3].parse().ok()?,
                     north_km: kachel[3..].parse().ok()?,
-                },
-                currency: latest_date(attributes["Stand"].as_str()?)?,
-                url: attributes["Download"].as_str().map(str::to_string),
-            })
-        })
-        .collect())
+                })
+            });
+        let Some(tile) = tile else {
+            index.unusable += 1;
+            continue;
+        };
+        let Some(currency) = attributes["Stand"].as_str().and_then(latest_date) else {
+            index.undated += 1;
+            continue;
+        };
+        index.rows.push(IndexRow {
+            tile,
+            currency,
+            url: attributes["Download"].as_str().map(str::to_string),
+        });
+    }
+    Ok(index)
 }
 
 /// The GetMap requests covering `grid`; see [`wms::pieces`].
@@ -465,7 +484,9 @@ mod tests {
 
     #[test]
     fn index_rows_give_currency_and_url() {
-        let rows = parse_index(DGM1_INDEX).unwrap();
+        let index = parse_index(DGM1_INDEX).unwrap();
+        assert_eq!((index.unusable, index.undated), (0, 0));
+        let rows = index.rows;
         assert_eq!(rows.len(), 3);
         assert_eq!(rows[0].tile, KREUZGYMNASIUM);
         assert_eq!(rows[0].currency, "2024-11-30".parse::<NaiveDate>().unwrap());

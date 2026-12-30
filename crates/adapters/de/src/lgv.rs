@@ -175,6 +175,7 @@ pub fn tile_names(tiles: &[TileId]) -> String {
 }
 
 pub(crate) use freemapper_sources::height_model::names;
+use freemapper_sources::height_model::{HeightModel, paste_tile, short_name};
 
 /// The 1 km tiles of `model` over `bbox` (EPSG:25832), read out of the statewide archive and
 /// cached, mosaicked into a Float32 GeoTIFF `out` with its world file. Tiles outside Hamburg
@@ -189,7 +190,7 @@ pub fn fetch_model(
     bbox: &BoundingBox,
     root: &Path,
     out: &Path,
-) -> Result<Vec<TileId>, FetchError> {
+) -> Result<HeightModel, FetchError> {
     fetch_model_from(
         fetcher,
         cache,
@@ -210,7 +211,7 @@ pub fn fetch_model_from(
     bbox: &BoundingBox,
     root: &Path,
     out: &Path,
-) -> Result<Vec<TileId>, FetchError> {
+) -> Result<HeightModel, FetchError> {
     let grid = GridSpec::covering(bbox, 1.0);
     let mut raster = Raster::filled(grid, f32::NAN);
     let dir = cache
@@ -248,6 +249,7 @@ pub fn fetch_model_from(
     };
     let mut found = 0;
     let mut missing = Vec::new();
+    let mut warnings = Vec::new();
     for tile in tiles_covering(bbox) {
         let prefix = format!(
             "{}_32_{:03}_{:04}_",
@@ -271,9 +273,15 @@ pub fn fetch_model_from(
             offline_hint(&member.name)
         })?;
         let part = decode_float_tiff(&bytes).map_err(|message| refused(url, message))?;
-        raster
-            .paste_with(&part.grid, |x, y| part.get(x, y))
-            .map_err(|e| refused(url, e.to_string()))?;
+        let empty = paste_tile(&mut raster, &part).map_err(|message| refused(url, message))?;
+        if empty > 0 {
+            warnings.push(note!(
+                "warning-model-tile-cells-empty",
+                model = crate::note::model(model.label()),
+                tile = short_name(tile),
+                count = empty
+            ));
+        }
     }
     if found == 0 {
         return Err(refused(
@@ -285,7 +293,11 @@ pub fn fetch_model_from(
         ));
     }
     write_float_raster(&raster, root, out, url)?;
-    Ok(missing)
+    Ok(HeightModel {
+        missing,
+        warnings,
+        ..HeightModel::default()
+    })
 }
 
 #[cfg(any(test, feature = "testing"))]
@@ -427,7 +439,11 @@ fn fetch_rasters(
         bbox: stored_bbox(bbox),
         date: Some(model.date().to_string()),
     };
-    let warn_missing = |progress: &mut dyn FnMut(Note), model: Model, missing: Vec<_>| {
+    let warn_missing = |progress: &mut dyn FnMut(Note), model: Model, found: HeightModel| {
+        for warning in found.warnings {
+            progress(warning);
+        }
+        let missing = found.missing;
         if !missing.is_empty() {
             progress(note!(
                 "warning-model-tiles-missing",
@@ -442,7 +458,7 @@ fn fetch_rasters(
         "progress-model-read",
         model = crate::note::model(Model::Dgm1.label())
     ));
-    let missing = fetch_model_from(
+    let found = fetch_model_from(
         fetcher,
         cache,
         mode,
@@ -451,7 +467,7 @@ fn fetch_rasters(
         dir,
         &dir.join(TERRAIN_RELPATH),
     )?;
-    warn_missing(env.progress, Model::Dgm1, missing);
+    warn_missing(env.progress, Model::Dgm1, found);
     let old = project.records().terrain.clone();
     *project.records().terrain = Some(record(Model::Dgm1, &old));
     if skip_surface {
@@ -472,8 +488,8 @@ fn fetch_rasters(
         dir,
         &dir.join(SURFACE_RELPATH),
     ) {
-        Ok(missing) => {
-            warn_missing(env.progress, Model::Bdom, missing);
+        Ok(found) => {
+            warn_missing(env.progress, Model::Bdom, found);
             let old = project.records().surface.clone();
             *project.records().surface = Some(record(Model::Bdom, &old));
         }
@@ -690,7 +706,7 @@ mod tests {
             max_n: 5_938_000.0,
         };
         let out = dir.path().join("dgm1.tif");
-        fetch_model(
+        let found = fetch_model(
             &fetcher,
             &cache,
             FetchMode::Online,
@@ -703,6 +719,16 @@ mod tests {
         let raster = crate::derive::terrain::read_float_raster(&out).unwrap();
         assert!(raster.get(0, 0).is_nan() && raster.get(1, 0).is_nan());
         assert_eq!(raster.get(2, 0), 6.0);
+        // The two cells without a height inside the delivered tile are told with their tile.
+        let warnings: Vec<String> = found.warnings.iter().map(ToString::to_string).collect();
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(
+            warnings[0].starts_with("warning:")
+                && warnings[0].contains("terrain model (LGV DGM1 2022)")
+                && warnings[0].contains("32_565_5937")
+                && warnings[0].contains("2 cells"),
+            "{warnings:?}"
+        );
     }
 
     fn release_dir(cache: &Cache, model: Model) -> std::path::PathBuf {
@@ -728,7 +754,7 @@ mod tests {
         mode: FetchMode,
         bbox: &BoundingBox,
         out: &Path,
-    ) -> Result<Vec<TileId>, FetchError> {
+    ) -> Result<HeightModel, FetchError> {
         fetch_model(
             fetcher,
             cache,
@@ -806,7 +832,7 @@ mod tests {
                 true,
             )]),
         );
-        let missing = fetch_dgm(
+        let found = fetch_dgm(
             &fetcher,
             &cache,
             FetchMode::Online,
@@ -814,8 +840,9 @@ mod tests {
             &dir.path().join("o.tif"),
         )
         .unwrap();
+        assert!(found.warnings.is_empty(), "{found:?}");
         assert_eq!(
-            missing,
+            found.missing,
             [TileId {
                 east_km: 566,
                 north_km: 5937

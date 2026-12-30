@@ -323,6 +323,7 @@ warning-model-tile-cells-empty = { $model } plytelė { $tile }: { $count ->
         [few] { $count } žemėlapio ploto ląstelės neturi
        *[other] { $count } žemėlapio ploto ląstelių neturi
     } aukščio
+warning-tlbg-surveys-mixed = šio žemėlapio ploto aukščiai yra iš dviejų TLBG matavimų: { $older } plytelėms { $names }, { $newer } kitoms plytelėms; horizontalės ir nDSM jungia aukščius, išmatuotus kelerių metų skirtumu
 warning-centre-tile-missing = žemėlapio ploto centre trūksta { $model } plytelės { $tile }, todėl datos nėra
 warning-centre-tile-unlisted = plytelių sąraše žemėlapio ploto centre nėra { $model } plytelės { $tile }, todėl datos nėra
 warning-list-unreadable-kept = { $model } plytelių sąrašo nepavyko perskaityti ({ $error }); naudotas ankstesnio paleidimo išsaugotas sąrašas
@@ -374,12 +375,12 @@ warning-mv-centre-no-date = { $model }: centrinei plytelei { $tile } datos nėra
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $model } plytelių sąrašo { $count ->
+warning-list-rows-unusable = { $model } plytelių sąrašo { $count ->
         [one] { $count } eilutė neturi
         [few] { $count } eilutės neturi
        *[other] { $count } eilučių neturi
     } tinkamo plytelės pavadinimo; praleista
-warning-nrw-list-rows-undated = { $model } plytelių sąrašo { $count ->
+warning-list-rows-undated = { $model } plytelių sąrašo { $count ->
         [one] { $count } eilutė neturi
         [few] { $count } eilutės neturi
        *[other] { $count } eilučių neturi

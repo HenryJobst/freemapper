@@ -225,14 +225,14 @@ fn parse_meta_csv(model: Model, text: &str) -> Result<Meta, String> {
     let mut warnings = Vec::new();
     if unreadable > 0 {
         warnings.push(note!(
-            "warning-nrw-list-rows-unusable",
+            "warning-list-rows-unusable",
             count = unreadable,
             model = crate::note::model(model.label())
         ));
     }
     if undated > 0 {
         warnings.push(note!(
-            "warning-nrw-list-rows-undated",
+            "warning-list-rows-undated",
             count = undated,
             model = crate::note::model(model.label())
         ));

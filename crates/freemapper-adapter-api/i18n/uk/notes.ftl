@@ -276,6 +276,7 @@ warning-sh-dgm-xyz-used-unreadable = плитка DGM1 { $tile } з катало
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }, плитка { $tile }: клітинок території карти без висоти: { $count }
+warning-tlbg-surveys-mixed = висоти цієї області мапи взято з двох знімань TLBG: { $older } для { $names }, { $newer } для решти плиток; горизонталі та nDSM поєднують висоти, виміряні з різницею в роки
 warning-centre-tile-missing = плитки { $model } { $tile } у центрі території карти немає, тому дати немає
 warning-centre-tile-unlisted = у списку плиток немає плитки { $model } { $tile } у центрі території карти, тому дати немає
 warning-list-unreadable-kept = список плиток { $model } не вдалося прочитати ({ $error }); використано збережений із попереднього запуску
@@ -319,8 +320,8 @@ warning-mv-centre-no-date = { $model }: немає дати для центра�
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = рядків списку плиток { $model } без придатної назви плитки: { $count }; пропущено
-warning-nrw-list-rows-undated = рядків списку плиток { $model } без читабельної дати: { $count }
+warning-list-rows-unusable = рядків списку плиток { $model } без придатної назви плитки: { $count }; пропущено
+warning-list-rows-undated = рядків списку плиток { $model } без читабельної дати: { $count }
 warning-nrw-list-older = список плиток { $model } на сервері датується { $server }, тобто старіший за збережений від { $kept }; використано збережений
 warning-nrw-list-no-date = список плиток не дає дати для плитки { $model } { $tile }
 

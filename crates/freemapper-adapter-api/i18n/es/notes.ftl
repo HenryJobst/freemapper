@@ -266,6 +266,7 @@ warning-sh-dgm-xyz-used-unreadable = la tesela DGM1 { $tile } del directorio INS
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = tesela { $tile } de { $model }: { $count } celdas del área del mapa no tienen altura
+warning-tlbg-surveys-mixed = las alturas de esta área del mapa proceden de dos levantamientos del TLBG: { $older } para { $names }, { $newer } para las demás teselas; las curvas de nivel y el nDSM unen alturas medidas con años de diferencia
 warning-centre-tile-missing = falta la tesela { $tile } de { $model } en el centro del área del mapa, así que no hay fecha
 warning-centre-tile-unlisted = la lista de teselas no nombra ninguna tesela { $tile } de { $model } en el centro del área del mapa, así que no hay fecha
 warning-list-unreadable-kept = no se pudo leer la lista de teselas de { $model } ({ $error }); se usó la guardada de una ejecución anterior
@@ -309,8 +310,8 @@ warning-mv-centre-no-date = { $model }: sin fecha para la tesela central { $tile
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $count } filas de la lista de teselas de { $model } no tienen un nombre de tesela utilizable; omitidas
-warning-nrw-list-rows-undated = { $count } filas de la lista de teselas de { $model } no tienen una fecha legible
+warning-list-rows-unusable = { $count } filas de la lista de teselas de { $model } no tienen un nombre de tesela utilizable; omitidas
+warning-list-rows-undated = { $count } filas de la lista de teselas de { $model } no tienen una fecha legible
 warning-nrw-list-older = la lista de teselas de { $model } del servidor es del { $server }, más antigua que la guardada, del { $kept }; se usó la guardada
 warning-nrw-list-no-date = la lista de teselas no da fecha para la tesela { $tile } de { $model }
 

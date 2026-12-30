@@ -29,7 +29,7 @@ use crate::crs::Crs;
 use crate::fetch::{CacheDir, FetchError, FetchMode, Fetcher, get_with_retries, write_cache_file};
 use crate::raster::{GridSpec, Raster};
 use crate::sources::float_tiff::{decode_float_tiff, write_float_raster};
-use crate::sources::height_model::HeightModel;
+use crate::sources::height_model::{HeightModel, paste_tile, short_name};
 use crate::sources::region::{HESSEN, tile_centre_in};
 use crate::sources::wms::WmsService;
 use crate::sources::xlsx::{excel_date, xlsx_rows};
@@ -1061,9 +1061,16 @@ pub fn fetch_model_with(
             tile.north_km
         );
         let part = decode_float_tiff(&bytes).map_err(|m| refused(rest, format!("{name}: {m}")))?;
-        raster
-            .paste_with(&part.grid, |x, y| part.get(x, y))
-            .map_err(|e| refused(rest, format!("{name}: {e}")))?;
+        let empty =
+            paste_tile(&mut raster, &part).map_err(|e| refused(rest, format!("{name}: {e}")))?;
+        if empty > 0 {
+            session.warnings.push(note!(
+                "warning-model-tile-cells-empty",
+                model = crate::note::model(model.label()),
+                tile = short_name(tile),
+                count = empty
+            ));
+        }
     }
     if found == 0 {
         return Err(refused(
@@ -1631,6 +1638,15 @@ mod tests {
 
     /// Frankfurt's DGM1 zip with `members` (name, tile, value), its listing and the tree.
     fn serve_frankfurt(fetcher: &MapFetcher, members: &[(&str, TileId, f32)]) -> String {
+        let parts: Vec<(&str, Vec<u8>)> = members
+            .iter()
+            .map(|(name, t, v)| (*name, tile_tiff(*t, *v, 0.0)))
+            .collect();
+        serve_frankfurt_files(fetcher, parts)
+    }
+
+    /// Frankfurt's DGM1 zip with the GeoTIFF `files` (name, bytes), its listing and the tree.
+    fn serve_frankfurt_files(fetcher: &MapFetcher, files: Vec<(&str, Vec<u8>)>) -> String {
         fetcher.insert(
             &tree_url(REST_URL, Model::Dgm1),
             DGM1_TREE.as_bytes().to_vec(),
@@ -1645,9 +1661,9 @@ mod tests {
             DGM1_FRANKFURT.as_bytes().to_vec(),
         );
         let url = file_url(REST_URL, "/downloadcenter/20261108/3D-Daten/Digitales Geländemodell (DGM1)/Kreisfreie Stadt Frankfurt am Main/Frankfurt_am_Main-DGM1.zip").unwrap();
-        let mut parts: Vec<(&str, Vec<u8>, bool)> = members
-            .iter()
-            .map(|(name, t, v)| (*name, tile_tiff(*t, *v, 0.0), true))
+        let mut parts: Vec<(&str, Vec<u8>, bool)> = files
+            .into_iter()
+            .map(|(name, bytes)| (name, bytes, true))
             .collect();
         parts.push((
             "DGM1_32_476_5552_1_he.tfw",
@@ -1768,6 +1784,67 @@ mod tests {
         )
         .unwrap_err();
         assert!(err.to_string().contains("online"), "{err}");
+    }
+
+    /// Cells without a height inside a tile the Downloadcenter delivered are counted and told
+    /// with their tile, as the states of the shared mosaic do it.
+    #[test]
+    fn a_hole_in_a_delivered_tile_is_told_with_its_cells() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(dir.path().join("cache"));
+        let fetcher = MapFetcher::default();
+        // 10 × 10 cells inside the school: columns 900 to 909, rows 450 to 459 of 476/5552.
+        let grid = crate::raster::GridSpec {
+            west: 476_000.0,
+            north: 5_553_000.0,
+            pixel_size: 1.0,
+            width: 1000,
+            height: 1000,
+        };
+        let mut heights = vec![110.0f32; 1000 * 1000];
+        for row in 450..460 {
+            for col in 900..910 {
+                heights[row * 1000 + col] = f32::NAN;
+            }
+        }
+        serve_frankfurt_files(
+            &fetcher,
+            vec![
+                (
+                    "DGM1_32_476_5552_1_he.tif",
+                    crate::fetch::test_support::geotiff(&grid, &heights),
+                ),
+                (
+                    "DGM1_32_477_5552_1_he.tif",
+                    tile_tiff(tile(477, 5552), 120.0, 0.0),
+                ),
+            ],
+        );
+        fetcher.insert(
+            METADATA_URL,
+            frankfurt_rows(&[(tile(476, 5552), 44985), (tile(477, 5552), 45000)]),
+        );
+        let out = dir.path().join("dgm1.tif");
+        let fetched = fetch_model(
+            &fetcher,
+            REST_URL,
+            &cache,
+            FetchMode::Online,
+            Model::Dgm1,
+            &SCHOOL,
+            out.parent().unwrap(),
+            &out,
+        )
+        .unwrap();
+        let warnings: Vec<String> = fetched.warnings.iter().map(ToString::to_string).collect();
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(
+            warnings[0].starts_with("warning:")
+                && warnings[0].contains("terrain model (HVBG DGM1)")
+                && warnings[0].contains("32_476_5552")
+                && warnings[0].contains("100 cells"),
+            "{warnings:?}"
+        );
     }
 
     #[test]

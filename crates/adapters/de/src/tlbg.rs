@@ -36,7 +36,9 @@ use crate::fetch::{CacheDir, FetchError, FetchMode, Fetcher};
 use crate::note::note;
 use crate::raster::{GridSpec, Raster};
 use crate::sources::float_tiff::{decode_float_tiff, write_float_raster};
-use crate::sources::height_model::{HeightModel, centre_tile, names, whole_tile};
+use crate::sources::height_model::{
+    HeightModel, centre_tile, names, paste_tile, short_name, whole_tile,
+};
 use crate::sources::zip_range::{Member, cached_member, find_member, read_member, refused};
 use crate::tiles::{TileId, tiles_covering};
 use crate::xyz_archive::{kept_directory, not_cached, xyz_tile};
@@ -370,9 +372,15 @@ fn mosaic(
             ));
         };
         let part = tile_heights(fetcher, cache, mode, model, (tile, &archive), member)?;
-        raster
-            .paste_with(&part.grid, |x, y| part.get(x, y))
-            .map_err(|e| refused(&folder, e.to_string()))?;
+        let empty = paste_tile(&mut raster, &part).map_err(|e| refused(&folder, e))?;
+        if empty > 0 {
+            found.warnings.push(note!(
+                "warning-model-tile-cells-empty",
+                model = crate::note::model(model.label()),
+                tile = short_name(tile),
+                count = empty
+            ));
+        }
         if model == Model::Dgm1 {
             surveys.insert(tile, archive.survey);
         }
@@ -393,27 +401,79 @@ fn mosaic(
         ));
     }
     found.missing.sort();
+    // The surface model follows the terrain tile by tile, so the mix is told once, with the
+    // terrain.
+    let older: Vec<TileId> = archives
+        .iter()
+        .filter(|(_, archive)| archive.survey == Survey::Older)
+        .map(|(tile, _)| *tile)
+        .collect();
+    if model == Model::Dgm1 && !older.is_empty() && older.len() < archives.len() {
+        found.warnings.push(note!(
+            "warning-tlbg-surveys-mixed",
+            names = names(&older),
+            older = Survey::Older.years(),
+            newer = Survey::Newer.years()
+        ));
+    }
     if mode == FetchMode::Online {
         found.date = date(fetcher, bbox, &archives);
     }
     Ok((raster, found))
 }
 
+/// The acquisition month of the first of `tiles` whose archive has a `.meta` that reads.
+fn month(
+    fetcher: &dyn Fetcher,
+    archives: &BTreeMap<TileId, Archive>,
+    tiles: impl Iterator<Item = TileId>,
+) -> Option<String> {
+    tiles.into_iter().find_map(|tile| {
+        let archive = archives.get(&tile)?;
+        let member = find_member(&archive.members, |name| name.ends_with(".meta"))?;
+        let bytes = read_member(fetcher, &archive.url, member).ok()?;
+        meta_date(&String::from_utf8_lossy(&bytes))
+    })
+}
+
 /// The acquisition month at the centre of `bbox`, from the `.meta` of the centre tile; from that
 /// of the first other tile of the area that has one when the centre tile has no archive.
+///
+/// Tiles of two surveys give two entries, each with the years of its survey, the survey of the
+/// centre first: `2022-02 (2020-2025), 2015-03 (2014-2019)`. The month is that of one tile of
+/// the survey, as the single month is that of one tile of the area.
 fn date(
     fetcher: &dyn Fetcher,
     bbox: &BoundingBox,
     archives: &BTreeMap<TileId, Archive>,
 ) -> Option<String> {
     let centre = centre_tile(bbox);
-    let others = archives.keys().copied().filter(|tile| *tile != centre);
-    std::iter::once(centre).chain(others).find_map(|tile| {
-        let archive = archives.get(&tile)?;
-        let member = find_member(&archive.members, |name| name.ends_with(".meta"))?;
-        let bytes = read_member(fetcher, &archive.url, member).ok()?;
-        meta_date(&String::from_utf8_lossy(&bytes))
-    })
+    let ordered = || {
+        let others = archives.keys().copied().filter(move |tile| *tile != centre);
+        std::iter::once(centre).chain(others)
+    };
+    let of = |survey: Survey| {
+        ordered().filter(move |tile| archives.get(tile).is_some_and(|a| a.survey == survey))
+    };
+    let mut surveys: Vec<Survey> = Vec::new();
+    for tile in ordered() {
+        if let Some(archive) = archives.get(&tile)
+            && !surveys.contains(&archive.survey)
+        {
+            surveys.push(archive.survey);
+        }
+    }
+    if surveys.len() < 2 {
+        return month(fetcher, archives, ordered());
+    }
+    let entries: Vec<String> = surveys
+        .into_iter()
+        .map(|survey| match month(fetcher, archives, of(survey)) {
+            Some(month) => format!("{month} ({})", survey.years()),
+            None => survey.years().to_string(),
+        })
+        .collect();
+    Some(entries.join(", "))
 }
 
 /// The rasters of the TLBG (Thuringia): requested for the area and stored in the project folder.
@@ -518,6 +578,9 @@ fn fetch_rasters(
             )?;
             // Told here, with the state as it is written: the shared warning makes a key of
             // the name, and the catalogs have none with an umlaut.
+            for warning in std::mem::take(&mut found.warnings) {
+                progress(warning);
+            }
             let missing = std::mem::take(&mut found.missing);
             if !missing.is_empty() {
                 progress(note!(
@@ -823,8 +886,12 @@ mod tests {
         assert_eq!(surveys.get(&tile(683, 5647)), Some(&Survey::Older));
         assert_eq!(surveys.get(&tile(684, 5647)), Some(&Survey::Newer));
         assert!(found.missing.is_empty());
-        // The centre of the strip lies on the edge; the eastern tile holds it.
-        assert_eq!(found.date.as_deref(), Some("2022-02"));
+        // The centre of the strip lies on the edge; the eastern tile holds it, so its survey
+        // comes first.
+        assert_eq!(
+            found.date.as_deref(),
+            Some("2022-02 (2020-2025), 2015-03 (2014-2019)")
+        );
         // The older tile is kept as a GeoTIFF: a second run reads it from the cache, offline too.
         let (offline, _) = mosaic_of(
             &fetcher,
@@ -1133,10 +1200,11 @@ mod tests {
         }
     }
 
-    fn fetch_with(
+    fn fetch_in(
         fetcher: &MapFetcher,
         project: &mut TestProject,
         mode: FetchMode,
+        bbox: &BoundingBox,
     ) -> (Result<(), AdapterError>, Vec<String>) {
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().to_path_buf());
@@ -1151,8 +1219,121 @@ mod tests {
             skip_surface: false,
             progress: &mut |n| notes.push(n.to_string()),
         };
-        let result = TlbgBackend::new().fetch(&mut env, project, &jena());
+        let result = TlbgBackend::new().fetch(&mut env, project, bbox);
         (result, notes)
+    }
+
+    fn fetch_with(
+        fetcher: &MapFetcher,
+        project: &mut TestProject,
+        mode: FetchMode,
+    ) -> (Result<(), AdapterError>, Vec<String>) {
+        fetch_in(fetcher, project, mode, &jena())
+    }
+
+    /// A tile of the newer survey of one height, with a hole of 10 × 10 cells inside the school
+    /// of Jena (columns 200 to 209, rows 100 to 109 of the tile).
+    fn holed(east_km: u32, north_km: u32, value: f32) -> Vec<u8> {
+        let grid = GridSpec {
+            west: f64::from(east_km) * 1000.0,
+            north: f64::from(north_km + 1) * 1000.0,
+            pixel_size: 1.0,
+            width: 1000,
+            height: 1000,
+        };
+        let mut heights = vec![value; 1000 * 1000];
+        for row in 100..110 {
+            for col in 200..210 {
+                heights[row * 1000 + col] = f32::NAN;
+            }
+        }
+        geotiff(&grid, &heights)
+    }
+
+    /// A map across the edge of the newer flights joins heights measured years apart. The run
+    /// says so once, names the tiles of the older survey, and the record of each model names
+    /// both surveys.
+    #[test]
+    fn a_mosaic_of_two_surveys_warns_and_records_both() {
+        let fetcher = MapFetcher::default();
+        serve_orthophoto(&fetcher, &strip());
+        for model in [Model::Dgm1, Model::Dom1] {
+            serve_older(&fetcher, model, tile(683, 5647), 300.0);
+            serve_newer(&fetcher, model, tile(684, 5647), 400.0, "2022-02");
+        }
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = TestProject::new(scratch.path().join("project"));
+        let (result, notes) = fetch_in(&fetcher, &mut project, FetchMode::Online, &strip());
+        result.unwrap();
+        let mixed: Vec<&String> = notes.iter().filter(|n| n.contains("two surveys")).collect();
+        assert_eq!(mixed.len(), 1, "{notes:?}");
+        assert!(
+            mixed[0].starts_with("warning:")
+                && mixed[0].contains("2014-2019 for 32_683_5647")
+                && mixed[0].contains("2020-2025 for the other tiles"),
+            "{mixed:?}"
+        );
+        let both = Some("2022-02 (2020-2025), 2015-03 (2014-2019)");
+        assert_eq!(project.terrain.as_ref().unwrap().date.as_deref(), both);
+        assert_eq!(project.surface.as_ref().unwrap().date.as_deref(), both);
+    }
+
+    /// Tiles of one survey are no mix: the record keeps the month alone and no warning comes.
+    #[test]
+    fn tiles_of_one_survey_are_no_mix() {
+        let fetcher = MapFetcher::default();
+        serve_orthophoto(&fetcher, &strip());
+        for model in [Model::Dgm1, Model::Dom1] {
+            serve_newer(&fetcher, model, tile(683, 5647), 300.0, "2021-03");
+            serve_newer(&fetcher, model, tile(684, 5647), 400.0, "2022-02");
+        }
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = TestProject::new(scratch.path().join("project"));
+        let (result, notes) = fetch_in(&fetcher, &mut project, FetchMode::Online, &strip());
+        result.unwrap();
+        assert!(
+            notes.iter().all(|n| !n.contains("two surveys")),
+            "{notes:?}"
+        );
+        assert_eq!(
+            project.terrain.as_ref().unwrap().date.as_deref(),
+            Some("2022-02")
+        );
+    }
+
+    /// Cells without a height inside a tile the host delivered are counted and told, as the
+    /// other states do it: the contours and the hillshade have a hole there.
+    #[test]
+    fn a_hole_in_a_delivered_tile_is_told_with_its_cells() {
+        let fetcher = MapFetcher::default();
+        serve_orthophoto(&fetcher, &jena());
+        let t = tile(683, 5647);
+        let name = "dgm1_32_683_5647_1_th_2020-2025";
+        insert_archive(
+            &fetcher,
+            &Model::Dgm1.archive_url(FILES, Survey::Newer, t),
+            &[
+                (format!("{name}.meta"), meta("2021-03")),
+                (format!("{name}.tif"), holed(683, 5647, 250.0)),
+            ],
+        );
+        serve_newer(&fetcher, Model::Dom1, t, 262.5, "2021-04");
+        let scratch = tempfile::tempdir().unwrap();
+        let mut project = TestProject::new(scratch.path().join("project"));
+        let (result, notes) = fetch_with(&fetcher, &mut project, FetchMode::Online);
+        result.unwrap();
+        let holes: Vec<&String> = notes
+            .iter()
+            .filter(|n| n.contains("have no height"))
+            .collect();
+        assert_eq!(holes.len(), 1, "{notes:?}");
+        assert!(
+            holes[0].starts_with("warning:")
+                && holes[0].contains("terrain model (TLBG DGM1)")
+                && holes[0].contains("32_683_5647")
+                && holes[0].contains("100 cells"),
+            "{holes:?}"
+        );
     }
 
     /// The fetch stores the orthophoto, the terrain and the surface model as they are (the DOM

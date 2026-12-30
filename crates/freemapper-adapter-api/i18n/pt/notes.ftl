@@ -266,6 +266,7 @@ warning-sh-dgm-xyz-used-unreadable = o mosaico DGM1 { $tile } do diretório INSP
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = mosaico { $tile } de { $model }: { $count } células da área do mapa não têm altura
+warning-tlbg-surveys-mixed = as altitudes desta área do mapa vêm de dois levantamentos do TLBG: { $older } para { $names }, { $newer } para os outros mosaicos; as curvas de nível e o nDSM unem altitudes medidas com anos de diferença
 warning-centre-tile-missing = falta o mosaico { $tile } de { $model } no centro da área do mapa, por isso não há data
 warning-centre-tile-unlisted = a lista de mosaicos não nomeia nenhum mosaico { $tile } de { $model } no centro da área do mapa, por isso não há data
 warning-list-unreadable-kept = não foi possível ler a lista de mosaicos do { $model } ({ $error }); usada a guardada de uma execução anterior
@@ -309,8 +310,8 @@ warning-mv-centre-no-date = { $model }: sem data para o mosaico central { $tile 
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $count } linhas da lista de mosaicos de { $model } não têm nome de mosaico utilizável; ignoradas
-warning-nrw-list-rows-undated = { $count } linhas da lista de mosaicos de { $model } não têm data legível
+warning-list-rows-unusable = { $count } linhas da lista de mosaicos de { $model } não têm nome de mosaico utilizável; ignoradas
+warning-list-rows-undated = { $count } linhas da lista de mosaicos de { $model } não têm data legível
 warning-nrw-list-older = a lista de mosaicos do servidor para { $model } é de { $server }, mais antiga do que a guardada, de { $kept }; usada a guardada
 warning-nrw-list-no-date = a lista de mosaicos não dá data para o mosaico { $tile } de { $model }
 
