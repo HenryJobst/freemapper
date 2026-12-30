@@ -32,7 +32,10 @@ layer per candidate file that has objects, hidden, named in the map language. No
 **Objects.** Lines and areas become `path` (holes as further rings, Bézier handles as offsets, no repeated closing
 node), points `point` with their angle, texts `text`. `code` is the symbol code. Ids are unique per layer.
 
-**Symbol sets.** Three templates taken from Gratic's own export on 2026-12-30: ISSprOM (33 colours, 190 symbols),
+**Fallback (added while planning).** When a map cannot be written as `.gratic` (a symbol added in OOM, an unknown CRS), the
+`.omap` goes as before and the person is told that only the base map went.
+
+**Symbol sets.** A fourth template for schoolyard maps, which have symbols of their own. Three templates taken from Gratic's own export on 2026-12-30: ISSprOM (33 colours, 190 symbols),
 ISOM (35, 195), ISMTBOM (37, 218). Sizes in them are millimetres at the map scale: a set at 1:10,000 has 1.5 times the
 values of 1:15,000. So each template is stored with its factor, and every length is multiplied to the factor of the map
 being sent (angles and counts are not). This also covers schoolyard maps and other scales. A test fails when a symbol
