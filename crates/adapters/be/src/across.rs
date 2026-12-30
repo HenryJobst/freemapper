@@ -178,9 +178,9 @@ mod tests {
     /// Wallonia the south-west quarter.
     fn regions() -> Regions {
         Regions::new(
-            rect((0.0, 0.0), (200.0, 200.0)),
             rect((0.0, 100.0), (200.0, 200.0)),
             rect((100.0, 0.0), (200.0, 100.0)),
+            rect((0.0, 0.0), (100.0, 100.0)),
         )
     }
 

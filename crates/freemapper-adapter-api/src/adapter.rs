@@ -5,7 +5,7 @@
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo_types::MultiPolygon;
 
-use crate::alkis::AlkisSource;
+use crate::alkis::{AlkisSource, FetchArea};
 use crate::auth::AuthSpec;
 use crate::credit::{CreditLine, UsedSources};
 use crate::estimate::{EstimateArea, EstimateEnv};
@@ -110,10 +110,13 @@ pub trait RegionAdapter: Send + Sync {
         false
     }
 
-    /// [`Self::buildings_from_osm`] for a map whose area is `region_bbox` (EPSG:25833): a region
-    /// whose services give the buildings of a part of the country only answers `false` where
-    /// they do and `true` elsewhere. The default is the answer for the whole region.
-    fn buildings_from_osm_in(&self, _region_bbox: &BoundingBox) -> bool {
+    /// [`Self::buildings_from_osm`] for the map of `area`: a region whose services give the
+    /// buildings of a part of the country only answers `false` where they do and `true`
+    /// elsewhere. `area.bbox` is the map area in the CRS of the map, the same box the rasters and
+    /// the service of the buildings are asked for; the box in EPSG:25833 is wider wherever the
+    /// two grids are turned against each other, so a region decides from `area.bbox`. The
+    /// default is the answer for the whole region.
+    fn buildings_from_osm_in(&self, _area: &FetchArea) -> bool {
         self.buildings_from_osm()
     }
 

@@ -2591,7 +2591,7 @@ An area may cross a regional border (ADR 0284): freemapper asks each region it t
 answers together. The height models fill each other's gaps, the orthophoto takes each pixel from the image of its region,
 and the seam can lie up to 2.5 m beside the border. The images are from different days, so the seam stays visible. There is
 no surface model and no nDSM, because only Flanders has one; a warning says so. When the area reaches into Wallonia, the
-terrain files must cover the Walloon part. The buildings of a map that spans regions come from OpenStreetMap. The [source reference](../regions/belgium-reference.md) names the services
+terrain files must cover the Walloon part. The buildings of a map that spans regions come from OpenStreetMap. A region counts from 1 m² of the area on, also as a narrow strip at the edge; the sea off the coast is no region, so a map of a beach is a map of Flanders. The [source reference](../regions/belgium-reference.md) names the services
 (ADR 0280). Credits: “Bron: Grootschalig Referentie Bestand Vlaanderen, Orthofotomozaïek Vlaanderen, DHMV II, Digitaal Vlaanderen”, “Source : UrbIS (Paradigm, Région de
 Bruxelles-Capitale)” or “Source : Service public de Wallonie (SPW) - MNT 2021-2022, orthophotos, PICC - https://geoportail.wallonie.be”, and “© OpenStreetMap
 contributors, ODbL”. Brussels and Wallonia have no point clouds (Brussels: ZIPs of 1.7 GB per tile; Wallonia: only province ZIPs, no single tile). Permit notes (ADR 0285): `permits` asks, per region the map area touches, the municipalities and provinces
@@ -2748,7 +2748,7 @@ freemapper makes schoolyard, sprint and forest maps in England, Scotland and Wal
 ETRS89 / UTM 29N, 30N or 31N according to its centre. Terrain comes from 1 m LiDAR in England and
 Wales. In Scotland it comes from the LiDAR surveys of the remote sensing portal: the 0.5 m tiles
 of the Scottish Land LiDAR Programme first, else earlier surveys of 0.5 or 1 m. OSTN15 aligns the elevations with
-OpenStreetMap. Where the area, or a part of it, has no LiDAR, the 50 m OS Terrain 50 archive
+OpenStreetMap. A map across the border of England and Wales or of England and Scotland reads the LiDAR of both sides. Where the area, or a part of it, has no LiDAR, the 50 m OS Terrain 50 archive
 fills the heights, and a warning names the share. The archive costs about 162 MB on the first download and is kept in the cache. The map
 has no aerial imagery. See the [British examples](../../examples/international.en.md#england)
 and [source reference](../regions/great-britain-reference.md).

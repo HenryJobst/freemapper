@@ -906,6 +906,16 @@ impl ProjectFile {
         Ok(area.projected_bbox().buffered(self.buffer_m))
     }
 
+    /// The area the buildings and the land use are fetched for: the box that decides the regions
+    /// and the map area plus buffer in the CRS of the map, as the rasters are asked for it.
+    pub(crate) fn fetch_area(&self) -> Result<FetchArea, ProjectError> {
+        Ok(FetchArea {
+            region_bbox: self.region_bbox()?,
+            crs: self.crs(),
+            bbox: self.bbox()?,
+        })
+    }
+
     /// Whether the content settings ask for the vegetation areas, and so for the point clouds.
     pub fn wants_vegetation(&self) -> bool {
         self.content
@@ -1530,8 +1540,8 @@ fn restricted_data_in(region_bbox: &BoundingBox, has_vegetation: impl Fn() -> bo
 
 /// Whether the buildings of a map come from the OSM extract: its region has no register of them,
 /// their service did not answer (`fell_back`), or the project leaves them out.
-fn takes_osm_buildings(project: &ProjectFile, region_bbox: &BoundingBox, fell_back: bool) -> bool {
-    fell_back || buildings_from_osm(region_bbox) || leaves_out_buildings(project, region_bbox)
+fn takes_osm_buildings(project: &ProjectFile, area: &FetchArea, fell_back: bool) -> bool {
+    fell_back || buildings_from_osm(area) || leaves_out_buildings(project, &area.region_bbox)
 }
 
 /// Whether the project asks for point clouds it may have: it wants the vegetation, and a
@@ -1557,21 +1567,21 @@ pub(crate) fn no_cadastre(region_bbox: &BoundingBox) -> bool {
         .is_some_and(|adapter| adapter.info().coverage != Coverage::Full)
 }
 
-/// Whether the buildings of the region of a map of `region_bbox` come from OpenStreetMap
+/// Whether the buildings of the region of the map of `area` come from OpenStreetMap
 /// ([`RegionAdapter::buildings_from_osm_in`]).
-pub(crate) fn buildings_from_osm(region_bbox: &BoundingBox) -> bool {
-    raster_region_in(registry(), region_bbox)
-        .is_some_and(|adapter| adapter.buildings_from_osm_in(region_bbox))
+pub(crate) fn buildings_from_osm(area: &FetchArea) -> bool {
+    raster_region_in(registry(), &area.region_bbox)
+        .is_some_and(|adapter| adapter.buildings_from_osm_in(area))
 }
 
-/// Whether the region of a map of `region_bbox` has no cadastre but a service of buildings of its
+/// Whether the region of the map of `area` has no cadastre but a service of buildings of its
 /// own for this area (Austria: Tirol, Vienna and the BEV, ADR 0223, 0228): its `AlkisSource::buildings` is
 /// asked although the land use comes from OSM.
-pub(crate) fn buildings_from_service_without_cadastre(region_bbox: &BoundingBox) -> bool {
-    raster_region_in(registry(), region_bbox).is_some_and(|adapter| {
+pub(crate) fn buildings_from_service_without_cadastre(area: &FetchArea) -> bool {
+    raster_region_in(registry(), &area.region_bbox).is_some_and(|adapter| {
         adapter.info().coverage != Coverage::Full
             && adapter.alkis().is_some()
-            && !adapter.buildings_from_osm_in(region_bbox)
+            && !adapter.buildings_from_osm_in(area)
     })
 }
 
@@ -2037,11 +2047,7 @@ fn fetch_project_parts(
     }
     stop_if(cancelled)?;
     project.save(dir)?;
-    let area = FetchArea {
-        region_bbox: project.region_bbox()?,
-        crs: project.crs(),
-        bbox: project.bbox()?,
-    };
+    let area = project.fetch_area()?;
     let (buildings, osm_buildings) = if leaves_out_buildings(&project, &area.region_bbox) {
         drop_restricted_buildings(dir, &mut project, progress)?;
         (None, false)
@@ -2525,8 +2531,7 @@ fn fetch_osm_into(
     let area = project.area()?.geo_box(project.buffer_m);
     // A region without a register of buildings keeps the ones of the extract (ADR 0206), and so
     // does one whose service of buildings did not answer ([`fetch_buildings_or_fall_back`]).
-    let region_bbox = project.region_bbox()?;
-    let buildings = takes_osm_buildings(project, &region_bbox, osm_buildings);
+    let buildings = takes_osm_buildings(project, &project.fetch_area()?, osm_buildings);
     let mut extracts = Vec::new();
     for source in extracts_for(&project.region_bbox()?, progress) {
         let mode = if skip_update && cached_extract_date(cache, &source).is_some() {
@@ -2687,9 +2692,8 @@ fn fetch_buildings_into(
     // A region without a cadastre: an empty collection stands for no buildings, online and
     // offline alike, and no ALKIS line is shown. So does a region whose buildings come from
     // OSM; the fetch of the extract stores them (ADR 0206).
-    if (no_cadastre(&area.region_bbox)
-        && !buildings_from_service_without_cadastre(&area.region_bbox))
-        || buildings_from_osm(&area.region_bbox)
+    if (no_cadastre(&area.region_bbox) && !buildings_from_service_without_cadastre(area))
+        || buildings_from_osm(area)
     {
         if !path.exists() {
             write_inside(dir, &path, br#"{"features":[],"type":"FeatureCollection"}"#)?;
@@ -17161,6 +17165,10 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         let mut project = ProjectFile::load(dir.path()).unwrap();
         let germany = project.region_bbox().unwrap();
         let sweden = lon_lat_box(18.06, 59.32, 18.08, 59.33);
+        let (germany, sweden) = (
+            FetchArea::new(germany, Crs::Utm33),
+            FetchArea::new(sweden, Crs::Utm33),
+        );
         assert!(!takes_osm_buildings(&project, &germany, false));
         assert!(takes_osm_buildings(&project, &germany, true));
         assert!(!takes_osm_buildings(&project, &sweden, false));
