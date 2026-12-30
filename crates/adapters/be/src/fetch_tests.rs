@@ -681,6 +681,7 @@ fn used<'a>(
     provider: &'static str,
 ) -> UsedSources<'a> {
     UsedSources {
+        crs: None,
         raster_provider: Some(AdapterId::built_in(provider)),
         overlapped: Vec::new(),
         tiles: &[],

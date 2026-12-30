@@ -903,16 +903,27 @@ fn ocad_summary(outcome: &OcadOutcome) -> String {
     );
     lines.push(text(
         "cli-summary-ocad-symbols",
-        &[(
-            "kind",
-            v(if outcome.sport == freemapper::project::Sport::Mtbo {
-                outcome.sport.name()
-            } else {
-                outcome.map_kind.name()
-            }),
-        )],
+        &[("kind", v(symbol_set_of(outcome)))],
     ));
     lines.iter().map(|line| format!("\n{line}")).collect()
+}
+
+/// The branch of the catalog that names the official symbol set of an OCAD map: the sport of an
+/// MTBO map (ISMTBOM 2022 for every kind), else the kind of the map.
+fn symbol_set_of(outcome: &OcadOutcome) -> &'static str {
+    if outcome.sport == freemapper::project::Sport::Mtbo {
+        outcome.sport.name()
+    } else {
+        outcome.map_kind.name()
+    }
+}
+
+/// The line of the terminal that says which symbol set to load in OCAD.
+pub(crate) fn ocad_load_symbols(outcome: &OcadOutcome) -> String {
+    text(
+        "cli-ocad-load-symbols",
+        &[("kind", v(symbol_set_of(outcome)))],
+    )
 }
 
 /// What the training export wrote, in words for the user: the map and its PDF with what the
@@ -1259,6 +1270,41 @@ mod tests {
         assert!(
             school.contains("the official symbol set, the IOF school set 2019;"),
             "{school}"
+        );
+    }
+
+    /// An MTBO map of any kind loads ISMTBOM 2022: the set of the map kind would replace the
+    /// riding symbols by those for foot orienteering. The terminal and the summary say the same.
+    #[test]
+    fn an_mtbo_map_names_the_mtbo_symbol_set_in_the_terminal_and_the_summary() {
+        let outcome = |map_kind, sport| OcadOutcome {
+            map: PathBuf::from("/p/ocad/p.ocd"),
+            kept: false,
+            old_candidates: false,
+            candidates: Vec::new(),
+            objects: 1,
+            skipped: 0,
+            dropped_parts: 0,
+            warnings: Vec::new(),
+            map_kind,
+            sport,
+        };
+        use freemapper::project::Sport;
+        for map_kind in [MapKind::Forest, MapKind::Sprint, MapKind::Schoolyard] {
+            let mtbo = outcome(map_kind, Sport::Mtbo);
+            for text in [ocad_load_symbols(&mtbo), ocad_summary(&mtbo)] {
+                assert!(
+                    text.contains("the official symbol set ISMTBOM 2022;"),
+                    "{text}"
+                );
+                assert!(!text.contains("ISOM 2017"), "{text}");
+                assert!(!text.contains("ISSprOM"), "{text}");
+            }
+        }
+        let foot = ocad_load_symbols(&outcome(MapKind::Forest, Sport::Foot));
+        assert!(
+            foot.contains("the official symbol set ISOM 2017-2;"),
+            "{foot}"
         );
     }
 

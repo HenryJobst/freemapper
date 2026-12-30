@@ -356,6 +356,7 @@ mod tests {
 
     fn used<'a>(provider: Option<&'static str>, terrain: Option<&'a WcsRecord>) -> UsedSources<'a> {
         UsedSources {
+            crs: None,
             raster_provider: provider.map(AdapterId::built_in),
             overlapped: Vec::new(),
             tiles: &[],

@@ -166,13 +166,19 @@ impl Austria {
     /// Austria), so it is told from the area of the terrain model or the orthophoto, which the
     /// engine fetches for the area of the buildings plus a margin: the margin of the border is
     /// shortened by as much, so that an area that took its buildings from a service is
-    /// found. The zone of the map is not recorded either, so both zones are tried.
+    /// found. The area is in the zone of the map. Read in the other zone it lies 6° away, where
+    /// the Burgenland falls into Tirol; only a caller that does not know the zone has both
+    /// tried.
     fn building_credit(&self, used: &UsedSources<'_>) -> Option<CreditLine> {
         let [min_e, min_n, max_e, max_n] = used
             .terrain
             .map(|r| r.bbox)
             .or_else(|| used.orthophoto.map(|r| r.bbox))?;
-        [Crs::Utm32, Crs::Utm33].into_iter().find_map(|zone| {
+        let zones = match used.crs {
+            Some(zone) => vec![zone],
+            None => vec![Crs::Utm32, Crs::Utm33],
+        };
+        zones.into_iter().find_map(|zone| {
             let corner = |e, n| {
                 Crs::Utm33.reproject(
                     zone,
@@ -614,6 +620,33 @@ mod tests {
         assert_eq!(
             at.attribution(&used(Some(&salzburg))),
             vec![CreditLine::new(CREDIT_BEV)]
+        );
+        // Güssing, Oberpullendorf and Rechnitz in the Burgenland lie in zone 33. Read as zone 32
+        // their coordinates fall into Tirol, 6° further west: the zone of the map decides.
+        for (place, lat, lon) in [
+            ("Güssing", 47.0590, 16.3230),
+            ("Oberpullendorf", 47.5040, 16.5040),
+            ("Rechnitz", 47.3040, 16.4410),
+        ] {
+            let record = area_at(lat, lon, Crs::Utm33);
+            let east = UsedSources {
+                crs: Some(Crs::Utm33),
+                ..used(Some(&record))
+            };
+            assert_eq!(
+                at.attribution(&east),
+                vec![CreditLine::new(CREDIT_BEV)],
+                "{place}"
+            );
+        }
+        // A map of Innsbruck says its zone too.
+        let west = UsedSources {
+            crs: Some(Crs::Utm32),
+            ..used(Some(&innsbruck))
+        };
+        assert_eq!(
+            at.attribution(&west)[0],
+            CreditLine::new(buildings::CREDIT_TIROL)
         );
         // Without a record of the area no state is named, and nothing of another provider.
         assert!(at.attribution(&used(None)).is_empty());

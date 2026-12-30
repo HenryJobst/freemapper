@@ -5,6 +5,7 @@
 use chrono::{Datelike, NaiveDate};
 
 use crate::records::{AdapterId, TileRecord, WcsRecord, WmsRecord};
+use freemapper_georef::crs::Crs;
 
 /// One credit line of a region, as the licence of its data prescribes it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,6 +63,9 @@ pub struct AlkisUse {
 /// What a project holds, as far as the credit depends on it.
 #[derive(Debug, Clone, Default)]
 pub struct UsedSources<'a> {
+    /// The CRS of the project, in which the boxes of its records are. `None` where the caller
+    /// does not know it.
+    pub crs: Option<Crs>,
     /// The provider of the project's rasters: that of the region the map area lies in.
     pub raster_provider: Option<AdapterId>,
     /// The regions the area of the rasters itself overlaps (without the fetch margin).

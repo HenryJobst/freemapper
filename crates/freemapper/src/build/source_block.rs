@@ -14,12 +14,18 @@
 //! Every other line (OpenStreetMap, `dl-de/by-2-0`, CC BY, the licence texts) and the freemapper
 //! credit stay word for word in every step: only `dl-de/zero-2-0` asks for no attribution.
 
+use crate::build::peripheral::MapLanguage;
 use crate::render::metrics::text_width;
 
 /// Most lines the block may have, the freemapper credit line included.
 pub const MAX_LINES: usize = 5;
-/// The line that points to the full list (step 4).
-pub const POINTER: &str = "Vollständige Quellen: ATTRIBUTION.txt im Projektordner";
+/// The line that points to the full list (step 4), in the language of the map margin.
+pub fn pointer_line(language: MapLanguage) -> &'static str {
+    match language {
+        MapLanguage::De => "Vollständige Quellen: ATTRIBUTION.txt im Projektordner",
+        MapLanguage::En => "Full sources: ATTRIBUTION.txt in the project folder",
+    }
+}
 const ZERO: &str = "dl-de/zero-2-0";
 const JOIN: &str = " · ";
 /// Long source names of the Geoportal Berlin and their short forms (step 2).
@@ -143,13 +149,13 @@ fn short(name: &str) -> String {
 
 /// The lines of a merged provider, the names packed into lines of at most the budget's width;
 /// every line names provider and licence.
-fn render_zero(z: &Zero, budget: &Budget) -> Vec<String> {
-    let note = if z.changed == 0 {
-        ""
-    } else if z.changed < z.lines {
-        ", teils Daten geändert"
-    } else {
-        ", Daten geändert"
+fn render_zero(z: &Zero, budget: &Budget, language: MapLanguage) -> Vec<String> {
+    let note = match (z.changed, language) {
+        (0, _) => "",
+        (changed, MapLanguage::De) if changed < z.lines => ", teils Daten geändert",
+        (_, MapLanguage::De) => ", Daten geändert",
+        (changed, MapLanguage::En) if changed < z.lines => ", data partly changed",
+        (_, MapLanguage::En) => ", data changed",
     };
     let header = format!("{} ({ZERO}{note})", z.provider);
     if z.names.is_empty() {
@@ -175,12 +181,12 @@ fn render_zero(z: &Zero, budget: &Budget) -> Vec<String> {
     lines
 }
 
-fn render(entries: &[Entry], budget: &Budget) -> Vec<String> {
+fn render(entries: &[Entry], budget: &Budget, language: MapLanguage) -> Vec<String> {
     entries
         .iter()
         .flat_map(|e| match e {
             Entry::Verbatim(text) => vec![text.clone()],
-            Entry::Zero(z) => render_zero(z, budget),
+            Entry::Zero(z) => render_zero(z, budget, language),
         })
         .collect()
 }
@@ -200,8 +206,9 @@ fn join(lines: Vec<String>, budget: &Budget) -> Vec<String> {
     out
 }
 
-/// Step 4: the `dl-de/zero-2-0` lines reduced to the provider names, then the pointer line.
-fn pointer(entries: Vec<Entry>, budget: &Budget) -> Vec<String> {
+/// Step 4: the `dl-de/zero-2-0` lines reduced to the provider names, then the pointer line. A
+/// block without such lines leaves nothing out, so it gets no pointer either.
+fn pointer(entries: Vec<Entry>, budget: &Budget, language: MapLanguage) -> Vec<String> {
     let mut providers: Vec<String> = Vec::new();
     let mut lines: Vec<String> = Vec::new();
     for entry in entries {
@@ -215,19 +222,26 @@ fn pointer(entries: Vec<Entry>, budget: &Budget) -> Vec<String> {
         }
     }
     if !providers.is_empty() {
-        lines.push(format!(
-            "Weitere Quellen ({ZERO}): {}",
-            providers.join(", ")
-        ));
+        let further = match language {
+            MapLanguage::De => "Weitere Quellen",
+            MapLanguage::En => "Further sources",
+        };
+        lines.push(format!("{further} ({ZERO}): {}", providers.join(", ")));
+        lines.push(pointer_line(language).to_string());
     }
-    lines.push(POINTER.to_string());
     join(lines, budget)
 }
 
 /// The block for the PDF: `attribution` (the lines of the sheet without the credit) compacted to
 /// the budget, `credit` (the freemapper line) last. A block within the budget is returned as it
-/// is.
-pub fn compact(attribution: &[String], credit: &str, budget: &Budget) -> Vec<String> {
+/// is. The words the compaction adds are in `language`, that of the map margin (ADR 0287); the
+/// lines of the providers stay as they are.
+pub fn compact(
+    attribution: &[String],
+    credit: &str,
+    budget: &Budget,
+    language: MapLanguage,
+) -> Vec<String> {
     let with_credit = |mut lines: Vec<String>| {
         lines.push(credit.to_string());
         lines
@@ -237,16 +251,16 @@ pub fn compact(attribution: &[String], credit: &str, budget: &Budget) -> Vec<Str
     }
     let entries = || attribution.iter().map(|l| parse(l)).collect::<Vec<_>>();
     let steps = [
-        render(&merge(entries(), false), budget),
-        render(&merge(entries(), true), budget),
-        join(render(&merge(entries(), true), budget), budget),
+        render(&merge(entries(), false), budget, language),
+        render(&merge(entries(), true), budget, language),
+        join(render(&merge(entries(), true), budget, language), budget),
     ];
     for lines in steps {
         if lines.len() < budget.max_lines {
             return with_credit(lines);
         }
     }
-    with_credit(pointer(merge(entries(), true), budget))
+    with_credit(pointer(merge(entries(), true), budget, language))
 }
 
 #[cfg(test)]
@@ -294,13 +308,13 @@ mod tests {
             OSM.to_string(),
             "© GeoBasis-DE/LGB 2026, dl-de/by-2-0, Daten geändert".to_string(),
         ];
-        let block = compact(&lines, CREDIT, &budget());
+        let block = compact(&lines, CREDIT, &budget(), MapLanguage::De);
         assert_eq!(block, [lines[0].as_str(), lines[1].as_str(), CREDIT]);
     }
 
     #[test]
     fn berlin_fits_the_budget() {
-        let block = compact(&berlin(), CREDIT, &budget());
+        let block = compact(&berlin(), CREDIT, &budget(), MapLanguage::De);
         assert!(block.len() <= MAX_LINES, "{block:#?}");
         assert!(block.len() < berlin().len() + 1);
         assert_eq!(block.last().map(String::as_str), Some(CREDIT));
@@ -308,7 +322,12 @@ mod tests {
 
     #[test]
     fn berlin_zero_sources_merge_into_one_line_per_provider() {
-        let block = compact(&berlin(), CREDIT, &Budget::for_content(220.0));
+        let block = compact(
+            &berlin(),
+            CREDIT,
+            &Budget::for_content(220.0),
+            MapLanguage::De,
+        );
         let berlin_lines: Vec<&String> = block
             .iter()
             .filter(|l| l.starts_with("Geoportal Berlin ("))
@@ -339,30 +358,114 @@ mod tests {
             lines.push(long_by(i));
         }
         for block in [
-            compact(&berlin(), CREDIT, &budget()),
-            compact(&lines, CREDIT, &budget()),
+            compact(&berlin(), CREDIT, &budget(), MapLanguage::De),
+            compact(&lines, CREDIT, &budget(), MapLanguage::De),
         ] {
             let text = block.join("\n");
             assert!(text.contains(OSM), "{text}");
             assert!(text.contains(LGB), "{text}");
             assert!(text.contains(CREDIT), "{text}");
         }
-        let text = compact(&lines, CREDIT, &budget()).join("\n");
+        let text = compact(&lines, CREDIT, &budget(), MapLanguage::De).join("\n");
         for i in 0..6 {
             assert!(text.contains(&long_by(i)), "{text}");
         }
-        assert!(text.contains(POINTER), "{text}");
+        assert!(text.contains(pointer_line(MapLanguage::De)), "{text}");
     }
 
     #[test]
     fn narrow_pages_join_less_and_pointer_is_the_last_resort() {
         let mut lines = berlin();
         lines.extend((0..4).map(long_by));
-        let block = compact(&lines, CREDIT, &budget());
+        let block = compact(&lines, CREDIT, &budget(), MapLanguage::De);
         let text = block.join("\n");
-        assert!(text.contains(POINTER));
+        assert!(text.contains(pointer_line(MapLanguage::De)));
         assert!(text.contains("Weitere Quellen (dl-de/zero-2-0): Geoportal Berlin"));
         assert!(!text.contains("Zierbrunnen"));
+    }
+
+    const CREDIT_EN: &str = "Created with freemapper – https://github.com/HenryJobst/freemapper";
+
+    /// The texts the program itself writes into the block follow the language of the map margin
+    /// (ADR 0287). The lines of the providers stay as their licences word them.
+    #[test]
+    fn an_english_map_has_no_german_text_of_the_program() {
+        let mut lines = berlin();
+        lines.extend((0..4).map(long_by));
+        let last_step = compact(&lines, CREDIT_EN, &budget(), MapLanguage::En).join("\n");
+        assert!(
+            last_step.contains("Full sources: ATTRIBUTION.txt in the project folder"),
+            "{last_step}"
+        );
+        assert!(
+            last_step.contains("Further sources (dl-de/zero-2-0): Geoportal Berlin"),
+            "{last_step}"
+        );
+        let merged = compact(
+            &berlin(),
+            CREDIT_EN,
+            &Budget::for_content(220.0),
+            MapLanguage::En,
+        )
+        .join("\n");
+        assert!(
+            merged.contains("Geoportal Berlin (dl-de/zero-2-0, data partly changed): "),
+            "{merged}"
+        );
+        let all_changed = [
+            OSM,
+            LGB,
+            "Geoportal Berlin / ALKIS Berlin, dl-de/zero-2-0, Daten geändert",
+            "Geoportal Berlin / Straßenbefahrung 2014, dl-de/zero-2-0, Daten geändert",
+            "Geoportal Berlin / Baumbestand Berlin, dl-de/zero-2-0, Daten geändert",
+        ]
+        .map(String::from);
+        let changed = compact(
+            &all_changed,
+            CREDIT_EN,
+            &Budget::for_content(220.0),
+            MapLanguage::En,
+        )
+        .join("\n");
+        assert!(
+            changed.contains("Geoportal Berlin (dl-de/zero-2-0, data changed): "),
+            "{changed}"
+        );
+        for text in [&last_step, &merged, &changed] {
+            for german in [
+                "Vollständige Quellen",
+                "Weitere Quellen",
+                "Projektordner",
+                "teils",
+            ] {
+                assert!(!text.contains(german), "{german} in {text}");
+            }
+            assert!(!text.contains("(dl-de/zero-2-0, Daten"), "{text}");
+        }
+    }
+
+    /// The line that points to `ATTRIBUTION.txt` says that the block is not the whole list. A
+    /// block whose lines all stay word for word leaves nothing out and gets no such line.
+    #[test]
+    fn the_pointer_stands_only_where_sources_were_left_out() {
+        let mut lines = vec![OSM.to_string()];
+        lines.extend((0..6).map(long_by));
+        for language in [MapLanguage::De, MapLanguage::En] {
+            let block = compact(&lines, CREDIT, &budget(), language);
+            let text = block.join("\n");
+            for line in &lines {
+                assert!(text.contains(line.as_str()), "{line} missing in {text}");
+            }
+            assert!(!text.contains("ATTRIBUTION.txt"), "{text}");
+            assert_eq!(block.last().map(String::as_str), Some(CREDIT));
+        }
+        // Sources that were left out bring it, in both languages.
+        let mut cut = berlin();
+        cut.extend((0..4).map(long_by));
+        for language in [MapLanguage::De, MapLanguage::En] {
+            let text = compact(&cut, CREDIT, &budget(), language).join("\n");
+            assert!(text.contains("ATTRIBUTION.txt"), "{text}");
+        }
     }
 
     #[test]
@@ -379,7 +482,7 @@ mod tests {
         ]
         .map(String::from)
         .to_vec();
-        let block = compact(&lines, CREDIT, &Budget::for_content(100.0));
+        let block = compact(&lines, CREDIT, &Budget::for_content(100.0), MapLanguage::De);
         let text = block.join("\n");
         assert!(block.len() <= MAX_LINES, "{block:#?}");
         assert!(text.contains("Geoportal Berlin (dl-de/zero-2-0)"), "{text}");
@@ -389,7 +492,7 @@ mod tests {
     fn lines_never_exceed_the_width() {
         for content in [100.0, 150.0, 220.0] {
             let budget = Budget::for_content(content);
-            for line in compact(&berlin(), CREDIT, &budget) {
+            for line in compact(&berlin(), CREDIT, &budget, MapLanguage::De) {
                 // Lines that stay word for word are exempt; every generated one is checked.
                 if berlin().contains(&line) || line == CREDIT {
                     continue;
@@ -406,21 +509,22 @@ mod tests {
 
     #[test]
     fn compaction_is_deterministic_and_idempotent() {
-        let once = compact(&berlin(), CREDIT, &budget());
-        assert_eq!(once, compact(&berlin(), CREDIT, &budget()));
+        let once = compact(&berlin(), CREDIT, &budget(), MapLanguage::De);
+        assert_eq!(once, compact(&berlin(), CREDIT, &budget(), MapLanguage::De));
         let body: Vec<String> = once[..once.len() - 1].to_vec();
-        assert_eq!(compact(&body, CREDIT, &budget()), once);
+        assert_eq!(compact(&body, CREDIT, &budget(), MapLanguage::De), once);
     }
 
     #[test]
     fn only_unmergeable_lines_stay_when_nothing_is_zero() {
         let lines: Vec<String> = (0..6).map(long_by).collect();
-        let block = compact(&lines, CREDIT, &budget());
+        let block = compact(&lines, CREDIT, &budget(), MapLanguage::De);
         let text = block.join("\n");
         for line in &lines {
             assert!(text.contains(line.as_str()), "{text}");
         }
-        assert!(text.contains(POINTER));
+        // Every line is there word for word: the block is the full list and points nowhere.
+        assert!(!text.contains(pointer_line(MapLanguage::De)), "{text}");
     }
 
     #[test]
@@ -437,7 +541,7 @@ mod tests {
             "Lizenz dl-de/by-2-0 (Datenlizenz Deutschland – Namensnennung – Version 2.0): https://www.govdata.de/dl-de/by-2-0".to_string(),
         ];
         for body in [&sanssouci[..], &cochem[..]] {
-            let block = compact(body, CREDIT, &budget());
+            let block = compact(body, CREDIT, &budget(), MapLanguage::De);
             let expected: Vec<String> = body.iter().cloned().chain([CREDIT.to_string()]).collect();
             assert_eq!(block, expected);
         }

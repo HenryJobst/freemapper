@@ -1329,8 +1329,10 @@ margin anew. Through MCP the parameter is `map_language` (`create_project` and `
 **Source lines on the PDF.** The sources with their licences sit under the title block. freemapper prints up to five
 lines as they are (`--pdf-sources auto`, the default). A longer list, for example nine lines in Berlin, is shortened
 step by step: `dl-de/zero-2-0` sources of one provider become one line, long names get short forms ("K5" for "Karte
-1:5000 von Berlin (K5)"), lines are joined with " · ", and last the block points to "Vollständige Quellen:
-ATTRIBUTION.txt im Projektordner". The lines for OpenStreetMap, for every other licence (`dl-de/by-2-0`, CC BY) and for
+1:5000 von Berlin (K5)"), lines are joined with " · ", and last the `dl-de/zero-2-0` lines shrink to the names of
+their providers and the block points to "Full sources: ATTRIBUTION.txt in the project folder" (on a map with a German
+margin "Vollständige Quellen: ATTRIBUTION.txt im Projektordner"). A block that leaves no source out has no such line.
+The lines for OpenStreetMap, for every other licence (`dl-de/by-2-0`, CC BY) and for
 freemapper stay word for word. `--pdf-sources full` never shortens, `--pdf-sources credit-only` prints only the
 freemapper line. Legally, ODbL and `dl-de/by-2-0` require naming the source when you pass the map on. With
 `credit-only` you name it yourself; freemapper reminds you. The freemapper line with the project address is
@@ -3312,7 +3314,7 @@ peripheral information, the map notes and `ATTRIBUTION.txt`, for example:
 - `Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (Daten verändert), Lizenz: CC BY 4.0` and the same licence link as for Lower Saxony (Bavaria; the agency names no year)
 - `Geobasisdaten: © GDI-Th, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), verändert` (Thuringia)
 - The credit lines of the other countries are in their sections in chapter 13.
-- `Vegetation estimated from the orthophoto with a model of IGN (FLAIR, Etalab 2.0)` (with [vegetation from the orthophoto](#vegetation-from-the-orthophoto), in `ATTRIBUTION.txt`; the model is under the Licence Ouverte 2.0)
+- `Vegetation estimated from the orthophoto with a model of IGN (FLAIR, Etalab 2.0)` (with [vegetation from the orthophoto](#vegetation-from-the-orthophoto), in `ATTRIBUTION.txt` and on the sheet of a training map that shows the areas, there in the language of the map margin; the model is under the Licence Ouverte 2.0)
 - `Created with freemapper – https://github.com/HenryJobst/freemapper`
 
 Keep these lines on printed and published maps.

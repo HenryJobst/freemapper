@@ -50,3 +50,13 @@ and texture (#673) need no download but did worse on open land, vineyards and th
 - The model does not see heights, underestimates bare trees and was trained on French imagery. Photos coarser than
   0.2 m are scaled up, the effect is not measured.
 - The thresholds 0.6 and 100 m² are first choices.
+
+## Addendum 2026-12-30
+
+From the review of 2026-12-30 (GitLab-Issue 28): the training map takes its sheet from the base map, which has no area
+of the model, so with `photo_vegetation = training` the map and its PDF showed the areas without the credit of the
+IGN. Etalab 2.0 asks for the credit where the data are shown. The sheet of a training map that starts from such areas
+is built again with the line before the freemapper credit, and its PDF and the PDFs of its views carry it too. The
+line follows the language of the map margin: "Bewuchs aus dem Luftbild geschätzt mit einem Modell des IGN (FLAIR,
+Etalab 2.0)" on a German map, the English text of `ATTRIBUTION.txt` on an English one. With `--pdf-sources
+credit-only` the PDF leaves it out like every other source line, and the person names the sources.

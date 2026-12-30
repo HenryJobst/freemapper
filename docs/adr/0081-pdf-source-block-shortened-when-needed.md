@@ -35,3 +35,14 @@ credit line is not switchable (suite rule: every PDF names freemapper and its UR
 - With `credit-only` the user names the sources when passing the map on; the notice says so.
 - Cost if wrong: a source with a new licence format counts as unmergeable and stays word for word, so a long list
   of such lines can exceed the budget; the pointer line is still added.
+
+## Addendum 2026-12-30
+
+From the review of 2026-12-30 (GitLab-Issue 28):
+
+- The words the compaction adds follow the language of the map margin (ADR 0287). An English map reads "Further
+  sources (dl-de/zero-2-0): …", "Full sources: ATTRIBUTION.txt in the project folder" and "data changed" or "data
+  partly changed" in a merged line. The lines of the providers stay as their licences word them.
+- The pointer line stands only when step 4 left sources out. A block without `dl-de/zero-2-0` lines keeps every line
+  word for word, so it is the full list and gets no pointer. This replaces the last consequence above ("the pointer
+  line is still added").
