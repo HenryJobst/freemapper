@@ -21,14 +21,14 @@ use crate::build::conflicts::{
 };
 use crate::build::dedup::{add_also, tag_holds};
 use crate::georef::Georeferencing;
-use crate::measure::SymbolScale;
+use crate::measure::{PaperMm, SymbolScale};
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
 use crate::project::MapKind;
 use crate::render::symbols::RenderSymbols;
 
 /// The spacing of the samples of a middle line (mm on paper); [`middle`] simplifies them with a
 /// quarter of it.
-const MIDDLE_STEP_MM: f64 = 0.25;
+const MIDDLE_STEP_MM: PaperMm = PaperMm(0.25);
 /// The line kept leaves its old course for the middle over this many times the distance between
 /// them, as the shift step ramps its stretches (spec: "a ramp of four times the shift").
 const RAMP_FACTOR: f64 = 4.0;
@@ -245,14 +245,14 @@ fn inside_roads(
                 crossings.extend(beside(&line, &Polyline::new(vec![m]), radius, 0.0));
             }
             let length: f64 = mine.iter().map(|r| r.1 - r.0).sum();
-            if length > 0.0 && longest.is_none_or(|(l, _)| length > l + TOLERANCE_MM) {
+            if length > 0.0 && longest.is_none_or(|(l, _)| length > l + TOLERANCE_MM.0) {
                 longest = Some((length, road));
             }
             inside.extend(mine);
             road_lines.push((road, road_line, radius));
         }
         let mut inside = without(&union(inside), &union(crossings));
-        inside.retain(|r| r.1 - r.0 > MIN_CONFLICT.0 + TOLERANCE_MM);
+        inside.retain(|r| r.1 - r.0 > MIN_CONFLICT.0 + TOLERANCE_MM.0);
         let in_road: f64 = inside.iter().map(|r| r.1 - r.0).sum();
         let Some((_, road)) = longest else { continue };
         if inside.is_empty() {
@@ -263,7 +263,7 @@ fn inside_roads(
         let cut_before =
             tag_value(object, GENERALIZED_KEY).is_some_and(|v| tag_holds(v, CUT_INSIDE_ROAD));
         let total = line.length();
-        let pieces = if in_road > total / 2.0 + TOLERANCE_MM {
+        let pieces = if in_road > total / 2.0 + TOLERANCE_MM.0 {
             Vec::new()
         } else {
             let min = min_length(object, classes, symbol_set, scale).0;
@@ -274,7 +274,7 @@ fn inside_roads(
                     .filter_map(|(road, l, radius)| {
                         let q = l.point(l.locate(c));
                         let d = distance(c, q);
-                        (d <= radius + TOLERANCE_MM).then_some((d, *road, q))
+                        (d <= radius + TOLERANCE_MM.0).then_some((d, *road, q))
                     })
                     .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
                     .map(|(_, road, q)| (q, key_of(&objects[road])))
@@ -418,8 +418,8 @@ impl Pair<'_> {
         let (line_a, line_b) = (polyline(self.footprints, a)?, polyline(self.footprints, b)?);
         let (half_a, half_b) = (self.footprints.half_width(a), self.footprints.half_width(b));
         let (length_a, length_b) = (line_a.length(), line_b.length());
-        let same_width = (half_a - half_b).abs() <= TOLERANCE_MM;
-        let same_length = (length_a - length_b).abs() <= TOLERANCE_MM;
+        let same_width = (half_a - half_b).abs() <= TOLERANCE_MM.0;
+        let same_length = (length_a - length_b).abs() <= TOLERANCE_MM.0;
         let a_kept = if !same_width {
             half_a > half_b
         } else if !same_length {
@@ -504,7 +504,7 @@ impl Pair<'_> {
         let kept_key = key_of(&objects[kept]);
         let onto = |c: Coord<f64>| {
             let q = merged.point(merged.locate(c));
-            (distance(c, q) <= within + TOLERANCE_MM).then_some((q, kept_key))
+            (distance(c, q) <= within + TOLERANCE_MM.0).then_some((q, kept_key))
         };
         let pieces = outside(&other_line, &on_other, min(other))
             .into_iter()
@@ -527,7 +527,7 @@ fn merged_line(kept: &Polyline, other: &Polyline, ranges: &[(f64, f64)]) -> Vec<
     // Where the kept line's own course resumes, and where the last stretch ended.
     let (mut cursor, mut last_end) = (0.0, 0.0);
     for (i, &range) in ranges.iter().enumerate() {
-        let mid: Vec<Coord<f64>> = middle(kept, other, range, MIDDLE_STEP_MM)
+        let mid: Vec<Coord<f64>> = middle(kept, other, range, MIDDLE_STEP_MM.0)
             .into_iter()
             .map(|(x, y)| Coord { x, y })
             .collect();
@@ -538,7 +538,7 @@ fn merged_line(kept: &Polyline, other: &Polyline, ranges: &[(f64, f64)]) -> Vec<
         let from = range.0 - lead;
         if from > cursor {
             points.extend(kept.between(cursor, from));
-        } else if i == 0 && range.0 > TOLERANCE_MM {
+        } else if i == 0 && range.0 > TOLERANCE_MM.0 {
             points.push(kept.point(0.0));
         }
         points.extend(mid);
@@ -547,7 +547,7 @@ fn merged_line(kept: &Polyline, other: &Polyline, ranges: &[(f64, f64)]) -> Vec<
     }
     if cursor < total {
         points.extend(kept.between(cursor, total));
-    } else if last_end < total - TOLERANCE_MM {
+    } else if last_end < total - TOLERANCE_MM.0 {
         points.push(kept.point(total));
     }
     points
@@ -559,7 +559,7 @@ fn outside(line: &Polyline, ranges: &[(f64, f64)], min: f64) -> Vec<(f64, f64)> 
     let mut pieces = Vec::new();
     let mut cursor = 0.0;
     for &(from, to) in ranges.iter().chain([&(total, total)]) {
-        if from - cursor >= min - TOLERANCE_MM && from > cursor {
+        if from - cursor >= min - TOLERANCE_MM.0 && from > cursor {
             pieces.push((cursor, from));
         }
         cursor = cursor.max(to);
@@ -749,7 +749,7 @@ mod tests {
             object.coords[0]
         };
         let at = mm(&c);
-        let touch = PaperMm::of_metres(TOUCH_M, scale).0 + TOLERANCE_MM;
+        let touch = PaperMm::of_metres(TOUCH_M, scale).0 + TOLERANCE_MM.0;
         (0..objects.len())
             .filter(|&j| j != i && objects[j].coords.len() >= 2)
             .any(|j| off(&objects[j], (at.x, at.y)) <= touch)
@@ -1031,8 +1031,8 @@ mod tests {
         let drawn = drawn_half(objects[2].symbol_id, &symbols, &Classes::of(&set));
         let zone = |road: usize| drawn + half(road) + gap;
         assert!(half(0) > half(1), "the 503 is kept");
-        assert!(0.795 > zone(1) + TOLERANCE_MM && 0.84 > zone(0) + TOLERANCE_MM);
-        assert!(0.8175 < zone(0) - TOLERANCE_MM);
+        assert!(0.795 > zone(1) + TOLERANCE_MM.0 && 0.84 > zone(0) + TOLERANCE_MM.0);
+        assert!(0.8175 < zone(0) - TOLERANCE_MM.0);
         let (out, report) = forest(&set, objects);
         assert_eq!(report.merged, 1, "{report:?}");
         assert_eq!(

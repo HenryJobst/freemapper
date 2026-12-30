@@ -148,12 +148,12 @@ pub(super) fn clear_olive(
                 object_polygon(object)
                     .and_then(|p| inner.cut(&in_mm(&p)))
                     .map(|pieces| {
-                        let side = (min_area.sqrt() - TOLERANCE_MM).max(0.0);
+                        let side = (min_area.sqrt() - TOLERANCE_MM.0).max(0.0);
                         pieces
                             .iter()
                             .filter(|p| {
                                 p.unsigned_area() >= side * side
-                                    && short_side(p) >= min_side - TOLERANCE_MM
+                                    && short_side(p) >= min_side - TOLERANCE_MM.0
                             })
                             .map(|p| area_like(object, p))
                             .collect()
@@ -246,7 +246,7 @@ fn olive_ways(
     let scale_denominator = georef.scale_denominator;
     let scale = SymbolScale::drawn_with(symbol_set, scale_denominator);
     let edge = OLIVE_EDGE_MM.0;
-    let touch = PaperMm::of_metres(TOUCH_M, scale_denominator).0 + TOLERANCE_MM;
+    let touch = PaperMm::of_metres(TOUCH_M, scale_denominator).0 + TOLERANCE_MM.0;
     let lines: Vec<WayLine> = objects
         .iter()
         .enumerate()
@@ -359,16 +359,16 @@ fn olive_ways(
     }
     let place = |line: usize, at: f64| -> Option<Option<f64>> {
         let way = &lines[line].line;
-        if at <= TOLERANCE_MM || at >= way.length() - TOLERANCE_MM {
+        if at <= TOLERANCE_MM.0 || at >= way.length() - TOLERANCE_MM.0 {
             return None;
         }
         let barred = crossings[&line]
             .iter()
             .copied()
             .filter(|&q| {
-                (q - at).abs() <= 2.0 * edge + TOLERANCE_MM
-                    && inner.boundary_distance(way.point(q), edge + TOLERANCE_MM)
-                        <= edge + TOLERANCE_MM
+                (q - at).abs() <= 2.0 * edge + TOLERANCE_MM.0
+                    && inner.boundary_distance(way.point(q), edge + TOLERANCE_MM.0)
+                        <= edge + TOLERANCE_MM.0
             })
             .min_by(|a, b| (a - at).abs().total_cmp(&(b - at).abs()));
         Some(barred)
@@ -480,7 +480,7 @@ fn olive_ways(
             .map(|(j, piece)| {
                 line_parts(piece).iter().all(|(line, _)| {
                     let ends = [line.points[0], line.points[line.points.len() - 1]];
-                    line.length() >= min - TOLERANCE_MM
+                    line.length() >= min - TOLERANCE_MM.0
                         || ends.iter().any(|&end| {
                             left.iter().any(|(owner, other)| {
                                 *owner != Some((i, j)) && distance_to_line(end, other) <= touch
@@ -518,9 +518,9 @@ impl StubParts<'_> {
         visited.insert(i);
         let line = &self.lines[i];
         let total = line.length();
-        let directions: &[f64] = if at <= TOLERANCE_MM {
+        let directions: &[f64] = if at <= TOLERANCE_MM.0 {
             &[1.0]
-        } else if at >= total - TOLERANCE_MM {
+        } else if at >= total - TOLERANCE_MM.0 {
             &[-1.0]
         } else {
             &[1.0, -1.0]
@@ -530,7 +530,7 @@ impl StubParts<'_> {
             let end = reach.clamp(0.0, total);
             drawn[i].push((at.min(end), at.max(end)));
             let rest = (reach - end).abs();
-            if rest <= TOLERANCE_MM {
+            if rest <= TOLERANCE_MM.0 {
                 continue;
             }
             let point = line.point(end);
@@ -677,7 +677,7 @@ fn line_pieces(
         }
         for stretch in stretches {
             let drawn = Polyline::new(stretch);
-            if !whole && drawn.length() < min - TOLERANCE_MM {
+            if !whole && drawn.length() < min - TOLERANCE_MM.0 {
                 continue;
             }
             let points: Vec<(i32, i32)> = drawn
@@ -759,7 +759,7 @@ impl Inner {
     fn cut(&self, polygon: &Polygon<f64>) -> Option<Vec<Polygon<f64>>> {
         let near = MultiPolygon(self.near(polygon.bounding_rect()?, 0.0).cloned().collect());
         let area = MultiPolygon(vec![polygon.clone()]);
-        (area.intersection(&near).unsigned_area() > TOLERANCE_MM * TOLERANCE_MM)
+        (area.intersection(&near).unsigned_area() > TOLERANCE_MM.0 * TOLERANCE_MM.0)
             .then(|| area.difference(&near).0)
     }
 
@@ -807,7 +807,7 @@ impl Inner {
             })
             .collect();
         for k in 0..runs.len() {
-            if runs[k].to - runs[k].from < TOLERANCE_MM {
+            if runs[k].to - runs[k].from < TOLERANCE_MM.0 {
                 let side = match k {
                     0 => runs.get(1).map(|r| r.inside),
                     _ => Some(runs[k - 1].inside),

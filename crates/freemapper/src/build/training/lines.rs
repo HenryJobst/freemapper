@@ -7,6 +7,8 @@
 
 use geo_types::Coord;
 
+use crate::measure::PaperMm;
+
 /// A polyline in paper mm with the length along it at each point (by `sqrt`, the same on every
 /// system).
 #[derive(Debug, Clone)]
@@ -88,7 +90,7 @@ impl Polyline {
 }
 
 /// The spacing of the samples `beside` takes along `a`, paper mm.
-const BESIDE_STEP_MM: f64 = 0.05;
+const BESIDE_STEP_MM: PaperMm = PaperMm(0.05);
 
 /// The stretch of `a` that lies within `within` mm of `b`, as arc-length ranges on `a` (sorted,
 /// merged, each at least `min_len` long). `a` is sampled every 0.05 mm; two stretches with a gap
@@ -100,7 +102,7 @@ pub(super) fn beside(a: &Polyline, b: &Polyline, within: f64, min_len: f64) -> V
     let reach = within * within;
     let mut runs: Vec<(f64, f64)> = Vec::new();
     let mut open: Option<(f64, f64)> = None;
-    for s in samples(0.0, a.length(), BESIDE_STEP_MM) {
+    for s in samples(0.0, a.length(), BESIDE_STEP_MM.0) {
         let p = a.point(s);
         if distance2(p, closest(b, p)) <= reach {
             open = Some(open.map_or((s, s), |(from, _)| (from, s)));
