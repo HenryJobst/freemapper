@@ -1750,8 +1750,11 @@ fn default_crs() -> u32 {
     Crs::Utm33.epsg()
 }
 
-/// Refuses a map area plus buffer outside every supported region or larger than the templates
-/// can cover.
+/// Refuses a map area plus buffer outside every supported region or across a border its
+/// rasters end at. `bbox` is in EPSG:25833, where the boundaries are. The size is not judged
+/// here: far from 15° east a box in zone 33 is turned and stretched against the grid of the
+/// map (a square of 3900 m measures 5320 m in Las Palmas), so [`check_size`] takes the box in
+/// the map's CRS.
 pub(crate) fn check_area(bbox: &BoundingBox) -> Result<(), ProjectError> {
     let Some(region) = raster_region_in(registry(), bbox) else {
         return Err(ProjectError::OutsideCoverage);
@@ -1768,7 +1771,7 @@ pub(crate) fn check_area(bbox: &BoundingBox) -> Result<(), ProjectError> {
     {
         return Err(ProjectError::AreaCrossesCountry);
     }
-    check_size(bbox)
+    Ok(())
 }
 
 /// Whether a map in a region with a cadastre has part of its area on the ground of a region of
@@ -1782,9 +1785,8 @@ fn beside_another_country(region_bbox: &BoundingBox) -> bool {
         })
 }
 
-/// Refuses a map area plus buffer larger than the templates can cover. The templates are built
-/// in the map's CRS, so this is checked there too: the two UTM grids are rotated against each
-/// other, and a box that fits in one may not fit in the other.
+/// Refuses a map area plus buffer larger than the templates can cover. `bbox` is in the map's
+/// CRS, where the templates are built; the error names its sides, which are those of the map.
 pub(crate) fn check_size(bbox: &BoundingBox) -> Result<(), ProjectError> {
     check_size_within(
         bbox,
@@ -15568,6 +15570,74 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             r#"{{"type":"Feature","properties":{{}},"geometry":{{"type":"Polygon","coordinates":[[[{west},{south}],[{east},{south}],[{east},{north}],[{west},{north}],[{west},{south}]]]}}}}"#
         );
         MapArea::from_geojson(&text).unwrap().projected_bbox()
+    }
+
+    /// A square map area of `side` metres around a place, with its sides along the grid of the
+    /// zone its map is drawn in.
+    fn square_in_its_zone(lat: f64, lon: f64, side: f64) -> MapArea {
+        use freemapper_georef::crs::{Crs, LatLon, ProjectedPoint};
+        let at = Crs::Utm33.forward(LatLon { lat, lon });
+        let crs = map_crs(&BoundingBox {
+            min_e: at.easting - 100.0,
+            min_n: at.northing - 100.0,
+            max_e: at.easting + 100.0,
+            max_n: at.northing + 100.0,
+        });
+        let centre = crs.forward(LatLon { lat, lon });
+        let half = side / 2.0;
+        let corner = |de: f64, dn: f64| {
+            let p = crs
+                .inverse(ProjectedPoint {
+                    easting: centre.easting + de * half,
+                    northing: centre.northing + dn * half,
+                })
+                .unwrap();
+            format!("[{},{}]", p.lon, p.lat)
+        };
+        let ring = [
+            corner(-1.0, -1.0),
+            corner(1.0, -1.0),
+            corner(1.0, 1.0),
+            corner(-1.0, 1.0),
+            corner(-1.0, -1.0),
+        ]
+        .join(",");
+        MapArea::from_geojson(&format!(r#"{{"type":"Polygon","coordinates":[[{ring}]]}}"#)).unwrap()
+    }
+
+    /// The limit of 4000 m per side holds in the zone the map is drawn in, everywhere. Before,
+    /// the area was also measured in zone 33, where a square far from 15° east is turned and
+    /// stretched: 3900 m in Madrid measured about 4770 m there and was refused.
+    #[test]
+    fn an_area_below_the_limit_is_accepted_far_from_zone_33() {
+        let mut refused = Vec::new();
+        for (name, lat, lon) in [
+            ("Stockholm", 59.33, 18.07),
+            ("Madrid", 40.42, -3.70),
+            ("Porto", 41.15, -8.61),
+            ("Edinburgh", 55.95, -3.19),
+            ("Las Palmas", 28.10, -15.43),
+        ] {
+            // 3800 m and the buffer of a sprint map on both sides: 3900 m.
+            let area = square_in_its_zone(lat, lon, 3800.0);
+            let buffer = MapKind::Sprint.default_buffer_m();
+            let region_bbox = area.projected_bbox().buffered(buffer);
+            let map_bbox = area
+                .projected_bbox_in(map_crs(&region_bbox))
+                .buffered(buffer);
+            assert!(
+                (map_bbox.width() - 3900.0).abs() < 1.0 && (map_bbox.height() - 3900.0).abs() < 1.0,
+                "{name}: {map_bbox:?}"
+            );
+            let checked = check_area(&region_bbox).and_then(|()| check_size(&map_bbox));
+            if let Err(e) = checked {
+                refused.push(format!(
+                    "{name} ({:.0} m in zone 33): {e}",
+                    region_bbox.width()
+                ));
+            }
+        }
+        assert!(refused.is_empty(), "{}", refused.join("\n"));
     }
 
     /// The outline of France is simplified: towns a few kilometres from its border stay areas

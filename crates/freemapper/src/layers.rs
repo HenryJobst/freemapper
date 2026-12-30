@@ -75,6 +75,7 @@ pub fn estimate_download(
     check_area(&bbox)?;
     let alkis_cached = dir.join(BUILDINGS_RELPATH).exists() && dir.join(LAND_USE_RELPATH).exists();
     let map_bbox = project.bbox()?;
+    check_size(&map_bbox)?;
     let mut estimate = estimate_area(
         &bbox,
         &map_bbox,
@@ -104,6 +105,7 @@ pub fn manual_raster_downloads(
     let project = ProjectFile::load(dir)?;
     let region_bbox = project.region_bbox()?;
     check_area(&region_bbox)?;
+    check_size(&project.bbox()?)?;
     let Some(backend) =
         raster_region_in(registry(), &region_bbox).and_then(|adapter| adapter.rasters())
     else {
