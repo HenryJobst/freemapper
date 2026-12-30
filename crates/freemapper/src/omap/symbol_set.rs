@@ -738,6 +738,36 @@ pub(crate) fn attribute(
 
 #[cfg(test)]
 mod tests {
+    /// The margin texts stay readable over the orthophoto: a white line around them, in a
+    /// colour below the black of the letters (issue #696).
+    #[test]
+    fn the_sheet_texts_have_a_white_halo() {
+        for set in [
+            SymbolSet::school_2019(),
+            SymbolSet::issprom_2019(),
+            SymbolSet::isom_2017_2(1.0),
+            SymbolSet::ismtbom_2022(15000, 1.0),
+        ] {
+            let set = set.with_sheet_symbols();
+            for code in ["991", "992", "993"] {
+                let symbol = set
+                    .symbols_xml
+                    .lines()
+                    .find(|line| line.contains(&format!(r#"code="{code}""#)))
+                    .expect("the sheet text is in the set");
+                assert!(
+                    symbol.contains(r#"<text color="2""#)
+                        && symbol
+                            .contains(r#"<framing color="4" mode="1" line_half_width="250"/>"#),
+                    "{code}: {symbol}"
+                );
+            }
+            assert!(set.colors_xml.contains(
+                r#"<color priority="4" name="White for railway" c="0" m="0" y="0" k="0""#
+            ));
+        }
+    }
+
     #[test]
     fn the_purple_symbols_717_to_719_have_their_colours() {
         let forest = SymbolSet::ismtbom_2022(15_000, 1.0);
