@@ -23,6 +23,9 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Eine Liste, die ein Dienst seitenweise ausgibt, gilt erst als vollständig, wenn sie so viele Objekte hat, wie der Dienst nennt (ADR 0305). Bisher endete das Blättern in Berlin, Dänemark, Flandern, Brüssel, Wallonien und Tschechien bei der ersten kurzen Seite oder beim fehlenden Link zur nächsten. Kürzte ein Dienst eine Seite, galten die ersten 1000 oder 5000 Gebäude, Flächen oder Bäume ohne Warnung als ganzer Layer. Jetzt endet der Abruf mit einem Fehler, der den Dienst nennt, wenn der Dienst mehr nennt, als er sendet, oder eine Seite zweimal schickt. Der ALKIS-WFS-Leser der Bundesländer blättert auch durch, wenn ein Dienst weniger Objekte je Seite sendet als verlangt; vorher endete das mit „returned N of M … run `freemapper fetch` again“, und ein neuer Lauf half nie. Nennt ein WFS keine Trefferzahl, liest freemapper bis zu einer leeren Seite. Eine Antwort aus Wien oder vom Kachelindex der Punktwolken Flanderns, die genau so lang ist wie ihre Obergrenze, ist jetzt ein Fehler.
+- Ein unbefestigter Weg aus OpenStreetMap, der an einer Kreuzung im Straßenflurstück endet oder es nur quert, nimmt die Straße nicht mehr von der Sprintkarte. Das Flurstück wird nur noch zum Kandidaten, wenn der unbefestigte Weg in ihm länger verläuft, als es zweimal breit ist, bei kurzen Stücken über mehr als die halbe Länge.
+- Ein Zaun, der in OpenStreetMap ein geschlossener Ring ist und nahe an seinem Anfangspunkt ein offenes Tor hat, zerfällt am Tor nicht mehr in zwei Stücke. Das kurze Stück wurde als Mauer (515) gezeichnet.
 - Titel, Maßstab, Quellenzeilen und die Beschriftung der Maßstabsleiste am Kartenrand haben in der `.omap` einen weißen Rand, damit sie auch über dem Luftbild lesbar bleiben (#696). Das PDF bleibt gleich. Eine vorhandene Karte bekommt den Rand erst mit `--force`.
 
 ## [0.41.0] - 2026-12-30

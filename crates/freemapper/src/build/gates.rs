@@ -115,8 +115,13 @@ pub(crate) fn open_fences(
         whole.push(uncut);
         let mut pieces = cut_at_gates(&object.coords, &near, opening);
         // A closed ring starts and ends at one vertex: a stretch that runs over that vertex is one
-        // piece, not two stubs.
-        let closed = object.coords.len() > 2 && object.coords.first() == object.coords.last();
+        // piece, not two stubs. The ends are compared by position: `closed_ring` gives the last
+        // point the hole and close flags, so the two never compare equal as `MapCoord`s.
+        let closed = object.coords.len() > 2
+            && matches!(
+                (object.coords.first(), object.coords.last()),
+                (Some(a), Some(b)) if (a.x, a.y) == (b.x, b.y)
+            );
         if closed && pieces.len() >= 2 {
             let head = pieces.remove(0);
             if let Some(tail) = pieces.last_mut() {
@@ -490,9 +495,10 @@ mod tests {
         // The ring of a fence round a pitch: the gate lies 1 mm off its closing side, close to the
         // start vertex, so the stretch that runs over the start vertex is one piece with the rest.
         let scale = SymbolScale::new(crate::project::MapKind::Sprint, 4000);
-        let ring = fence(
-            137,
-            &[
+        // As `osm_objects` builds it: `closed_ring` repeats the first point with the hole and
+        // close flags, so the two ends differ in their flags.
+        let ring = MapObject {
+            coords: crate::omap::closed_ring(&[
                 (22_004, 4_130),
                 (24_952, 4_033),
                 (25_177, 10_987),
@@ -500,8 +506,10 @@ mod tests {
                 (25_196, 11_597),
                 (22_248, 11_691),
                 (22_004, 4_130),
-            ],
-        );
+            ]),
+            ..fence(137, &[])
+        };
+        assert_ne!(ring.coords.first(), ring.coords.last());
         let before: f64 = ring
             .coords
             .windows(2)

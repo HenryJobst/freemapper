@@ -13,6 +13,7 @@ use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_sources::pages::{Page, Paging, fetch_pages};
 use serde_json::{Value, json};
 
 /// The map service with the register RÚIAN.
@@ -118,14 +119,15 @@ pub fn query_url(service: &str, layer: u32, bbox: &BoundingBox, crs: Crs, offset
     )
 }
 
-/// The features of one answer; an error the service reports (HTTP 200 with an `error` object,
-/// or a page that is no feature collection) is an error naming it.
-pub fn read_page(body: &[u8], url: &str) -> Result<Vec<Value>, FetchError> {
+/// The features of one answer and whether the service cut it at its transfer limit
+/// (`exceededTransferLimit`); an error the service reports (HTTP 200 with an `error` object, or
+/// a page that is no feature collection) is an error naming it.
+pub fn read_page(body: &[u8], url: &str) -> Result<Page, FetchError> {
     let refused = |message: String| FetchError::Http {
         url: url.to_string(),
         message,
     };
-    let value: Value = serde_json::from_slice(body).map_err(|e| {
+    let mut value: Value = serde_json::from_slice(body).map_err(|e| {
         let start = one_line(&String::from_utf8_lossy(&body[..body.len().min(200)]), 200);
         refused(format!("no GeoJSON in the answer ({e}): {start}"))
     })?;
@@ -138,13 +140,14 @@ pub fn read_page(body: &[u8], url: &str) -> Result<Vec<Value>, FetchError> {
             "the service answered with an error: {message}"
         )));
     }
-    match value.get("features").and_then(Value::as_array) {
-        Some(features) => Ok(features.clone()),
-        None => Err(refused("the answer holds no list of features".to_string())),
+    match value.get_mut("features").map(Value::take) {
+        Some(Value::Array(features)) => Ok(Page::of_geojson(features, &value)),
+        _ => Err(refused("the answer holds no list of features".to_string())),
     }
 }
 
-/// Every object of `layer` inside `bbox`, page by page.
+/// Every object of `layer` inside `bbox`, page by page, as long as the service says that more
+/// follow ([`fetch_pages`]).
 pub fn fetch_layer(
     fetcher: &dyn Fetcher,
     service: &str,
@@ -152,22 +155,15 @@ pub fn fetch_layer(
     bbox: &BoundingBox,
     crs: Crs,
 ) -> Result<Vec<Value>, FetchError> {
-    let mut out = Vec::new();
-    for page in 0..MAX_PAGES {
-        let url = query_url(service, layer, bbox, crs, page * PAGE);
-        let features = get_with_retries(fetcher, &url, |body| read_page(body, &url))?;
-        let full = features.len() >= PAGE;
-        out.extend(features);
-        if !full {
-            return Ok(out);
-        }
-    }
-    Err(FetchError::Http {
-        url: format!("{service}/{layer}"),
-        message: format!(
-            "the service lists more than {} objects for the map area",
-            MAX_PAGES * PAGE
-        ),
+    let paging = Paging {
+        service: &format!("{service}/{layer}"),
+        what: "objects",
+        page_size: PAGE,
+        max_pages: MAX_PAGES,
+    };
+    fetch_pages(&paging, |start| {
+        let url = query_url(service, layer, bbox, crs, start);
+        get_with_retries(fetcher, &url, |body| read_page(body, &url))
     })
 }
 
@@ -471,7 +467,7 @@ mod tests {
     }
 
     #[test]
-    fn a_layer_that_never_ends_is_stopped() {
+    fn a_layer_whose_page_comes_again_is_stopped() {
         let fetcher = MapFetcher::default();
         let full: Vec<Value> = (0..PAGE)
             .map(|i| json!({"geometry": square(), "properties": {"kod": i}}))
@@ -483,8 +479,33 @@ mod tests {
         let error = fetch_layer(&fetcher, RUIAN, 3, &bbox(), Crs::Utm33)
             .unwrap_err()
             .to_string();
-        assert!(error.contains("more than"), "{error}");
-        assert_eq!(fetcher.log.borrow().len(), MAX_PAGES);
+        assert!(error.contains("same page twice"), "{error}");
+        assert_eq!(fetcher.log.borrow().len(), 2);
+    }
+
+    #[test]
+    fn a_page_cut_at_the_transfer_limit_of_the_service_is_followed() {
+        // The service sends two objects where 1000 were asked for and says that more follow.
+        let page = |kods: &[i64], more: bool| {
+            json!({"type": "FeatureCollection",
+                   "features": kods.iter()
+                       .map(|kod| json!({"geometry": square(), "properties": {"kod": kod}}))
+                       .collect::<Vec<_>>(),
+                   "exceededTransferLimit": more})
+            .to_string()
+            .into_bytes()
+        };
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            &query_url(RUIAN, 3, &bbox(), Crs::Utm33, 0),
+            page(&[1, 2], true),
+        );
+        fetcher.insert(
+            &query_url(RUIAN, 3, &bbox(), Crs::Utm33, 2),
+            page(&[3], false),
+        );
+        let all = fetch_layer(&fetcher, RUIAN, 3, &bbox(), Crs::Utm33).unwrap();
+        assert_eq!(all.len(), 3);
     }
 
     #[test]

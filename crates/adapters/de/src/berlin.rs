@@ -15,6 +15,7 @@ use freemapper_adapter_api::extras::{
     FootprintDates, LayerKinds, PointDedup, RasterTemplate, RasterTemplateInfo, SetDrawing,
     SetRank, TemplateNotes,
 };
+use freemapper_sources::pages::Page;
 use serde_json::{Map, Value};
 
 use crate::crs::BoundingBox;
@@ -951,6 +952,10 @@ pub fn wfs_url(service: &str, type_name: &str, bbox: &BoundingBox) -> String {
 
 /// All features of `type_name` in `bbox`, following `links[rel=next]`; a feature repeated on a
 /// later page (same GeoServer `id`; not every layer has a `uuid`) is kept once.
+///
+/// The list must be whole: the service names how many features it matched (`numberMatched`,
+/// `totalFeatures`), and fewer than that at the end of the links is an error. Where it names no
+/// number, a last page that is full (`PAGE_COUNT`) and has no link to a next one counts as cut.
 pub fn fetch_wfs(
     fetcher: &dyn Fetcher,
     service: &str,
@@ -961,10 +966,15 @@ pub fn fetch_wfs(
     let mut seen = HashSet::new();
     let mut visited = Vec::new();
     let mut next = Some(wfs_url(service, type_name, bbox));
+    // What the answers say about the whole list, and how many features the last page held.
+    let mut matched = None;
+    let mut last_page = 0;
     while let Some(url) = next.take() {
         let page = fetch_page(fetcher, &url)?;
         let page_features = page["features"].as_array().cloned().unwrap_or_default();
         let empty = page_features.is_empty();
+        last_page = page_features.len();
+        matched = matched.or(Page::of_geojson(Vec::new(), &page).matched);
         for feature in page_features {
             let new = match feature["id"].as_str() {
                 Some(id) => seen.insert(id.to_string()),
@@ -987,7 +997,21 @@ pub fn fetch_wfs(
             .map(str::to_string)
             .filter(|href| !visited.contains(href));
     }
-    Ok(features)
+    let cut = |message: String| FetchError::Http {
+        url: service.to_string(),
+        message,
+    };
+    match matched {
+        Some(matched) if features.len() < matched => Err(cut(format!(
+            "the service sent {} of {matched} features of {type_name} and no link to a next page",
+            features.len()
+        ))),
+        None if last_page >= PAGE_COUNT as usize => Err(cut(format!(
+            "the service sent a full page of {last_page} features of {type_name}, no link to a \
+             next page and no number of all features, so the list may be cut"
+        ))),
+        _ => Ok(features),
+    }
 }
 
 /// One page as a GeoJSON FeatureCollection. Server errors, resets and answers that are not a
@@ -1964,6 +1988,60 @@ mod tests {
         fetcher.insert(&second, page(&all[2..], None));
         let fetched = fetch_wfs(&fetcher, BUILDINGS_SERVICE, BUILDINGS_TYPE, &SCHOOL).unwrap();
         assert_eq!(fetched.len(), 4);
+    }
+
+    #[test]
+    fn a_cut_answer_without_a_next_link_is_an_error_that_names_the_service() {
+        // The service matched four buildings and sent three, with no link to a next page.
+        let all = features(BUILDINGS);
+        let fetcher = MapFetcher::default();
+        let page = serde_json::json!({
+            "type": "FeatureCollection",
+            "features": all[..3],
+            "totalFeatures": 4,
+            "numberMatched": 4,
+            "numberReturned": 3,
+            "links": [],
+        });
+        fetcher.insert(
+            &wfs_url(BUILDINGS_SERVICE, BUILDINGS_TYPE, &SCHOOL),
+            page.to_string().into_bytes(),
+        );
+        let err = fetch_wfs(&fetcher, BUILDINGS_SERVICE, BUILDINGS_TYPE, &SCHOOL)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("3 of 4"), "{err}");
+        assert!(err.contains(BUILDINGS_SERVICE), "{err}");
+        assert!(err.contains(BUILDINGS_TYPE), "{err}");
+    }
+
+    #[test]
+    fn a_full_page_without_a_number_and_without_a_next_link_is_an_error() {
+        // As many features as were asked for, no word on how many there are and no link: the
+        // page looks cut.
+        let one = &features(BUILDINGS)[0];
+        let full: Vec<Value> = (0..PAGE_COUNT)
+            .map(|i| {
+                let mut feature = one.clone();
+                feature["id"] = format!("building.{i}").into();
+                feature
+            })
+            .collect();
+        let fetcher = MapFetcher::default();
+        let page = serde_json::json!({
+            "type": "FeatureCollection",
+            "features": full,
+            "numberMatched": "unknown",
+        });
+        fetcher.insert(
+            &wfs_url(BUILDINGS_SERVICE, BUILDINGS_TYPE, &SCHOOL),
+            page.to_string().into_bytes(),
+        );
+        let err = fetch_wfs(&fetcher, BUILDINGS_SERVICE, BUILDINGS_TYPE, &SCHOOL)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("5000"), "{err}");
+        assert!(err.contains(BUILDINGS_SERVICE), "{err}");
     }
 
     /// Fails the first `failures` requests, then serves `body`.
