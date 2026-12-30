@@ -6,4 +6,5 @@
 // Nothing calls into the module until the package is built from it.
 #![cfg_attr(not(test), allow(dead_code))]
 
+mod objects;
 mod symbols;
