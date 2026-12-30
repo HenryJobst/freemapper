@@ -286,6 +286,7 @@ warning-osm-extract-nearest = Kein OSM-Auszug liegt näher als 100 m am Gebiet. 
 warning-osm-nrw-nearest = Kein Kreis-Auszug für Nordrhein-Westfalen liegt näher als 100 m am Gebiet; der nächste wird gelesen, { $district }
 warning-osm-disk-full-cached = Der Datenträger ist voll, deshalb verwendet freemapper den OSM-Auszug vom { $date } aus dem Zwischenspeicher. Schaffen Sie Platz und rufen Sie `freemapper fetch` erneut auf, um einen neueren zu erhalten
 warning-osm-geofabrik-unavailable = Geofabrik nicht verfügbar ({ $error }); der OSM-Auszug vom { $date } aus dem Zwischenspeicher wird verwendet
+warning-osm-extract-damaged = Der OSM-Auszug { $file } im Zwischenspeicher ist beschädigt ({ $error }). freemapper hat ihn entfernt
 progress-osm-extract-cached = OSM-Auszug { $region } vom { $date } aus dem Zwischenspeicher
 progress-osm-extract-download = { $url } wird geladen (etwa { $megabytes } MB)
 

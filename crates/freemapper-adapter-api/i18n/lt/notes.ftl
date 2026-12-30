@@ -301,6 +301,7 @@ warning-osm-extract-nearest = 100 m atstumu nuo teritorijos nėra OSM ištraukos
 warning-osm-nrw-nearest = per 100 m nuo ploto nėra Šiaurės Reino-Vestfalijos apskrities ištraukos; skaitoma artimiausia, { $district }
 warning-osm-disk-full-cached = diskas pilnas, todėl freemapper naudoja talpykloje esančią OSM ištrauką iš { $date }. Atlaisvinkite vietos ir vėl paleiskite `freemapper fetch`, kad gautumėte naujesnę
 warning-osm-geofabrik-unavailable = Geofabrik nepasiekiamas ({ $error }); naudojama talpykloje esanti OSM ištrauka iš { $date }
+warning-osm-extract-damaged = talpykloje esanti OSM ištrauka { $file } sugadinta ({ $error }); freemapper ją pašalino
 progress-osm-extract-cached = talpykloje OSM ištrauka { $region } iš { $date }
 progress-osm-extract-download = atsisiunčiama { $url } (apie { $megabytes } MB)
 

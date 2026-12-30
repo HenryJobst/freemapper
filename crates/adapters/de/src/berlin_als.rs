@@ -25,7 +25,7 @@ use freemapper_manifest::PointCloud;
 use crate::crs::BoundingBox;
 use crate::fetch::{FetchError, FetchMode};
 use crate::las_files::{
-    cached_las, check_las_file, compress_las, fallback, las_path, not_published,
+    cached_las, check_las_file, compress_las, fallback, las_path, newest_las, not_published,
 };
 use crate::note::note;
 use crate::sources::zip_range::{Member, find_member, read_members, stream_member};
@@ -218,8 +218,7 @@ impl PointCloudBackend for BerlinAlsBackend {
 
     fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
         let tile = TileId::parse(&record.tile)?;
-        let path = las_path(&self.dir(cache), &tile.name(), record.published?);
-        path.exists().then_some(path)
+        newest_las(&self.dir(cache), &tile.name())
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
@@ -429,6 +428,16 @@ mod tests {
         assert_eq!(reader.read_points(100).unwrap().len(), 40);
         assert_eq!(
             backend().cached(&cache, &tiles[0].record),
+            Some(tiles[0].path.clone())
+        );
+        // A project that recorded an earlier copy of the tile finds this one: the fetch of
+        // another project replaced the copy, and the newer one covers the same ground.
+        let earlier = PointCloudRecord {
+            published: Some("2019-01-01".parse().unwrap()),
+            ..tiles[0].record.clone()
+        };
+        assert_eq!(
+            backend().cached(&cache, &earlier),
             Some(tiles[0].path.clone())
         );
         // The second fetch asks only the date of the archive.

@@ -254,6 +254,7 @@ warning-osm-extract-nearest = в пределах 100 м от области н�
 warning-osm-nrw-nearest = в пределах 100 м от области нет выгрузки округа Северного Рейна-Вестфалии; читается ближайшая, { $district }
 warning-osm-disk-full-cached = диск заполнен, поэтому freemapper использует кэшированную выгрузку OSM от { $date }. Освободи место и выполни `freemapper fetch` снова, чтобы получить более новую
 warning-osm-geofabrik-unavailable = Geofabrik недоступен ({ $error }); используется кэшированная выгрузка OSM от { $date }
+warning-osm-extract-damaged = выгрузка OSM { $file } в кэше повреждена ({ $error }); freemapper удалил её
 progress-osm-extract-cached = выгрузка OSM { $region } от { $date } в кэше
 progress-osm-extract-download = загрузка { $url } (около { $megabytes } МБ)
 

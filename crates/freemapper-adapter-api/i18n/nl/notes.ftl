@@ -245,6 +245,7 @@ warning-osm-extract-nearest = geen OSM-extract binnen 100 m van het gebied. Het 
 warning-osm-nrw-nearest = geen districtsextract van Noordrijn-Westfalen binnen 100 m van het gebied; het dichtstbijzijnde wordt gelezen, { $district }
 warning-osm-disk-full-cached = de schijf is vol, dus freemapper gebruikt het gecachete OSM-extract van { $date }. Maak ruimte vrij en voer `freemapper fetch` opnieuw uit voor een nieuwer extract
 warning-osm-geofabrik-unavailable = Geofabrik niet beschikbaar ({ $error }); het gecachete OSM-extract van { $date } wordt gebruikt
+warning-osm-extract-damaged = het OSM-extract { $file } in de cache is beschadigd ({ $error }); freemapper heeft het verwijderd
 progress-osm-extract-cached = OSM-extract { $region } van { $date } in de cache
 progress-osm-extract-download = { $url } wordt gedownload (ongeveer { $megabytes } MB)
 

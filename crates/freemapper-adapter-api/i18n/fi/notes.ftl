@@ -252,6 +252,7 @@ warning-osm-extract-nearest = alueesta 100 m:n säteellä ei ole OSM-otetta. Lue
 warning-osm-nrw-nearest = alueen 100 metrin sisällä ei ole Nordrhein-Westfalenin piiriotetta; luetaan lähin, { $district }
 warning-osm-disk-full-cached = levy on täynnä, joten freemapper käyttää välimuistissa olevaa OSM-otetta päivältä { $date }. Vapauta tilaa ja aja `freemapper fetch` uudelleen saadaksesi uudemman
 warning-osm-geofabrik-unavailable = Geofabrik ei saatavilla ({ $error }); käytetään välimuistissa olevaa OSM-otetta päivältä { $date }
+warning-osm-extract-damaged = välimuistin OSM-ote { $file } on vioittunut ({ $error }); freemapper poisti sen
 progress-osm-extract-cached = OSM-ote { $region } päivältä { $date } välimuistissa
 progress-osm-extract-download = ladataan { $url } (noin { $megabytes } MB)
 

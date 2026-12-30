@@ -30,7 +30,7 @@ use freemapper_manifest::PointCloud;
 use crate::crs::BoundingBox;
 use crate::fetch::{FetchError, FetchMode};
 use crate::las_files::{
-    cached_las, check_las_file, fallback, las_path, not_published,
+    cached_las, check_las_file, fallback, las_path, newest_las, not_published,
     parse_utm32_tile_name as parse_tile_name, utm32_tile_name as tile_name,
 };
 use crate::lvgl::DISTRICTS;
@@ -223,8 +223,7 @@ impl PointCloudBackend for LvglLasBackend {
 
     fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
         let tile = parse_tile_name(&record.tile)?;
-        let path = las_path(&self.dir(cache), &tile_name(tile), record.published?);
-        path.exists().then_some(path)
+        newest_las(&self.dir(cache), &tile_name(tile))
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
@@ -475,6 +474,16 @@ mod tests {
         }
         assert_eq!(
             backend().cached(&cache, &tiles[0].record),
+            Some(tiles[0].path.clone())
+        );
+        // A project that recorded an earlier copy of the tile finds this one: the fetch of
+        // another project replaced the copy, and the newer one covers the same ground.
+        let earlier = PointCloudRecord {
+            published: Some("2019-01-01".parse().unwrap()),
+            ..tiles[0].record.clone()
+        };
+        assert_eq!(
+            backend().cached(&cache, &earlier),
             Some(tiles[0].path.clone())
         );
         // The second fetch asks nothing: the survey is in the cache folder's name.

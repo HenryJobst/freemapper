@@ -246,6 +246,7 @@ warning-osm-extract-nearest = v razdalji 100 m od območja ni izvlečka OSM. Pre
 warning-osm-nrw-nearest = v 100 m od območja ni izvlečka okraja Severnega Porenja-Vestfalije; berem najbližjega, { $district }
 warning-osm-disk-full-cached = disk je poln, zato freemapper uporablja predpomnjeni izvleček OSM z dne { $date }. Sprosti nekaj prostora in znova zaženi `freemapper fetch` za novejšega
 warning-osm-geofabrik-unavailable = Geofabrik ni na voljo ({ $error }); uporabljam predpomnjeni izvleček OSM z dne { $date }
+warning-osm-extract-damaged = izvleček OSM { $file } v predpomnilniku je poškodovan ({ $error }); freemapper ga je odstranil
 progress-osm-extract-cached = predpomnjen izvleček OSM { $region } z dne { $date }
 progress-osm-extract-download = prenašam { $url } (približno { $megabytes } MB)
 

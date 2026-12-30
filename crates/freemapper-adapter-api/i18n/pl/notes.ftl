@@ -251,6 +251,7 @@ warning-osm-extract-nearest = brak wyciągu OSM w odległości do 100 m od obsza
 warning-osm-nrw-nearest = brak wyciągu powiatu Nadrenii Północnej-Westfalii w promieniu 100 m od obszaru; odczytuję najbliższy, { $district }
 warning-osm-disk-full-cached = dysk jest pełny, więc freemapper używa wyciągu OSM z pamięci podręcznej z { $date }. Zwolnij miejsce i uruchom `freemapper fetch` ponownie, aby dostać nowszy
 warning-osm-geofabrik-unavailable = Geofabrik niedostępny ({ $error }); używam wyciągu OSM z pamięci podręcznej z { $date }
+warning-osm-extract-damaged = wyciąg OSM { $file } w pamięci podręcznej jest uszkodzony ({ $error }); freemapper go usunął
 progress-osm-extract-cached = wyciąg OSM { $region } z { $date } w pamięci podręcznej
 progress-osm-extract-download = pobieranie { $url } (około { $megabytes } MB)
 

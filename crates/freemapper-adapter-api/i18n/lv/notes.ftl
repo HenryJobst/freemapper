@@ -245,6 +245,7 @@ warning-osm-extract-nearest = 100 m attālumā no teritorijas nav OSM izvilkuma.
 warning-osm-nrw-nearest = 100 m attālumā no apgabala nav Ziemeļreinas-Vestfālenes apriņķa izvilkuma; tiek nolasīts tuvākais, { $district }
 warning-osm-disk-full-cached = disks ir pilns, tāpēc freemapper izmanto kešoto OSM izvilkumu no { $date }. Atbrīvojiet vietu un vēlreiz palaidiet `freemapper fetch`, lai iegūtu jaunāku
 warning-osm-geofabrik-unavailable = Geofabrik nav pieejams ({ $error }); tiek izmantots kešotais OSM izvilkums no { $date }
+warning-osm-extract-damaged = kešatmiņā esošais OSM izvilkums { $file } ir bojāts ({ $error }); freemapper to noņēma
 progress-osm-extract-cached = kešatmiņā OSM izvilkums { $region } no { $date }
 progress-osm-extract-download = lejupielādē { $url } (apmēram { $megabytes } MB)
 
