@@ -11,6 +11,7 @@ use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
 use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::geojson_page::read_page;
+use freemapper_sources::pages::{Page, Paging, fetch_pages};
 use serde_json::{Value, json};
 
 /// The host of the WFS.
@@ -57,29 +58,30 @@ pub fn page_url(kind: &str, bbox: &BoundingBox, crs: Crs, start: usize) -> Strin
     )
 }
 
-/// Every object of `kind` inside `bbox`, page by page.
+/// The page of one answer, with the number of objects the service names for the whole list.
+fn page_of(url: &str, body: &[u8]) -> Result<Page, FetchError> {
+    let features = read_page(url, body)?;
+    let answer = serde_json::from_slice(body).unwrap_or_default();
+    Ok(Page::of_geojson(features, &answer))
+}
+
+/// Every object of `kind` inside `bbox`, page by page, until the list has as many as the service
+/// names ([`fetch_pages`]).
 pub fn fetch_type(
     fetcher: &dyn Fetcher,
     kind: &str,
     bbox: &BoundingBox,
     crs: Crs,
 ) -> Result<Vec<Value>, FetchError> {
-    let mut out = Vec::new();
-    for page in 0..MAX_PAGES {
-        let url = page_url(kind, bbox, crs, page * PAGE);
-        let features = get_with_retries(fetcher, &url, |body| read_page(&url, body))?;
-        let full = features.len() >= PAGE;
-        out.extend(features);
-        if !full {
-            return Ok(out);
-        }
-    }
-    Err(FetchError::Http {
-        url: WFS.to_string(),
-        message: format!(
-            "the service lists more than {} objects of {kind} for the map area",
-            MAX_PAGES * PAGE
-        ),
+    let paging = Paging {
+        service: WFS,
+        what: &format!("objects of {kind}"),
+        page_size: PAGE,
+        max_pages: MAX_PAGES,
+    };
+    fetch_pages(&paging, |start| {
+        let url = page_url(kind, bbox, crs, start);
+        get_with_retries(fetcher, &url, |body| page_of(&url, body))
     })
 }
 
@@ -257,7 +259,7 @@ mod tests {
     }
 
     #[test]
-    fn a_service_that_never_ends_its_list_is_stopped() {
+    fn a_service_that_sends_the_same_page_again_is_an_error() {
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
             WFS,
@@ -266,8 +268,25 @@ mod tests {
         let error = fetch_type(&fetcher, BUILDINGS, &bbox(), Crs::Utm35)
             .unwrap_err()
             .to_string();
-        assert!(error.contains("more than"), "{error}");
-        assert_eq!(fetcher.log.borrow().len(), MAX_PAGES);
+        assert!(error.contains("same page twice"), "{error}");
+        assert_eq!(fetcher.log.borrow().len(), 2);
+    }
+
+    #[test]
+    fn a_page_capped_below_what_was_asked_for_is_followed_to_the_number() {
+        let fetcher = MapFetcher::default();
+        let url = |start| page_url(BUILDINGS, &bbox(), Crs::Utm35, start);
+        let page = |ids: &[u64]| {
+            let features: Vec<Value> = ids.iter().map(|i| object(*i, Some(10))).collect();
+            json!({"type": "FeatureCollection", "totalFeatures": 3, "numberMatched": 3,
+                   "features": features})
+            .to_string()
+            .into_bytes()
+        };
+        fetcher.insert(&url(0), page(&[1, 2]));
+        fetcher.insert(&url(2), page(&[3]));
+        let all = fetch_type(&fetcher, BUILDINGS, &bbox(), Crs::Utm35).unwrap();
+        assert_eq!(all.len(), 3);
     }
 
     #[test]

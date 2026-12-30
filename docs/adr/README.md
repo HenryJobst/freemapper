@@ -58,6 +58,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0304](0304-estonia-one-adapter-with-the-data-of-the-land-and-spatial-development-board.md) | Estonia: one adapter with the data of the Land and Spatial Development Board | Accepted | 2026-12-30 |
 | [0303](0303-public-cemeteries-from-osm-are-lawn-candidates.md) | Public cemeteries from OpenStreetMap are lawn candidates | Accepted, extends ADR 0073 | 2026-12-30 |
 | [0305](0305-a-paged-list-ends-only-when-it-is-whole.md) | A paged list ends only when it is whole | Accepted | 2026-12-30 |
+| [0306](0306-scree-of-openstreetmap-is-stony-ground-on-the-map.md) | Scree of OpenStreetMap is stony ground on the map | Accepted, extends ADR 0100 | 2026-12-30 |
 | [0302](0302-the-nightly-run-starts-at-the-last-run.md) | The nightly mutation run starts at the last run that got through | Accepted, amends ADR 0174 and 0300 | 2026-12-30 |
 | [0297](0297-vegetation-from-the-orthophoto-with-a-model.md) | Vegetation from the orthophoto with a model | Accepted | 2026-12-28 |
 | [0296](0296-areas-end-at-the-edge-of-the-sheet.md) | Areas end at the edge of the sheet | Accepted, extends ADR 0069 | 2026-12-28 |

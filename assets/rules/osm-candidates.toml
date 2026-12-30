@@ -1042,6 +1042,13 @@ draw = "area"
 sprint = "214"
 forest = "214"
 
+# Scree is stony ground; the content setting `slopes` puts it on the map (ADR 0306).
+[[rule]]
+when = ["natural=scree"]
+draw = "area"
+sprint = "210"
+forest = "210"
+
 [[rule]]
 when = ["natural=stone"]
 draw = "point"

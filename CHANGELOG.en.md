@@ -8,13 +8,15 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Documentation
 
+- The layer pages of the examples list the layer for fences at open gates (`candidates-gate-fences`); the Oakham example has it.
 - Belgium, source reference: what the check of 2026-12-24 found about the point clouds of Wallonia and Brussels (tile index, download addresses, classes, licence) is now in `docs/regions/belgium-reference.md`.
 - The sprint example “Oakham” is rebuilt: the churchyard of All Saints now lies in the vegetation candidates as open land (#687).
 
 ### Added
 
-- Estonia is usable: schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto of the Land and Spatial Development Board, buildings and land use from the Estonian Topographic Database (ETAK), paths from OpenStreetMap, no key, in UTM 35N. No laser point clouds, permit notes or examples yet (ADR 0304, #645).
+- Estonia is usable: schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto of the Land and Spatial Development Board, buildings and land use from the Estonian Topographic Database (ETAK), paths from OpenStreetMap, no key, in UTM 35N. The lists of buildings and land use count as whole only when they have as many objects as the service names (ADR 0305). No laser point clouds, permit notes or examples yet (ADR 0304, #645).
 - Public cemeteries (`landuse=cemetery`, `amenity=grave_yard`) from OpenStreetMap are now a lawn candidate (401) on sprint maps; before, only private ones (520) came onto the map. Whether a cemetery may be entered is a local rule, so it stays a candidate to check on site (ADR 0303, #687).
+- Scree areas of OpenStreetMap (`natural=scree`) now appear as stony ground (210). The default profile puts them onto the map; `--content-set slopes=candidates` holds them back (ADR 0306). Before, they were missing altogether, such as the pale limestone scree slopes near Jena.
 
 ### Changed
 

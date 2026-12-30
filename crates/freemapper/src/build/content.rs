@@ -214,8 +214,8 @@ impl Group {
             Group::Fences => &["518"],
             Group::Hedges => &["410.1"],
             // 105, 203, 203.2 and 205: the earth walls, cave entrances and rocks of a landscape
-            // model (ADR 0135); no other source draws them.
-            Group::Slopes => &["104", "104.1", "201", "105", "203", "203.2", "205"],
+            // model (ADR 0135); no other source draws them. 210 is scree (ADR 0306).
+            Group::Slopes => &["104", "104.1", "201", "105", "203", "203.2", "205", "210"],
             Group::Stairs => &["532.6", "532.7", "532.8", "532.9"],
             Group::Trees => &["417", "418"],
             Group::WaterFeatures => &["301", "305", "306", "311", "312", "313"],
@@ -702,6 +702,19 @@ mod tests {
         let (map, cand, _) = run(&f, &ContentSettings::default(), vec![], vec![green, survey]);
         assert_eq!((map.len(), cand.len()), (1, 1));
         assert!(cand[0].tags.iter().any(|(k, _)| k == CANDIDATE_ONLY_KEY));
+    }
+
+    /// The scree of OpenStreetMap is often the only source for it (ADR 0306).
+    #[test]
+    fn scree_of_openstreetmap_goes_to_the_map_unless_safe() {
+        let f = fixture(MapKind::Forest);
+        let scree = || vec![object(&f, "210", "osm")];
+        let balanced = ContentSettings::default();
+        let (map, cand, _) = run(&f, &balanced, vec![], scree());
+        assert_eq!((map.len(), cand.len()), (1, 0));
+        let safe = ContentSettings::with_profile(Profile::Safe);
+        let (map, cand, _) = run(&f, &safe, vec![], scree());
+        assert_eq!((map.len(), cand.len()), (0, 1));
     }
 
     #[test]
