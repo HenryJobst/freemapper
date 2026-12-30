@@ -15354,12 +15354,17 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         }
     }
 
-    /// The record names the region whose service gave the buildings, also where their ids carry
-    /// no prefix of the region (Austria). By it the stored official buildings are told from those
-    /// of OSM when the service does not answer on a later run.
-    #[test]
-    fn buildings_of_a_register_without_an_id_prefix_name_their_region_and_outlast_an_outage() {
-        let area = FetchArea::new(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040), Crs::Utm33);
+    /// The area of the two tests below, at Salzburg.
+    fn salzburg() -> FetchArea {
+        FetchArea::new(lon_lat_box(13.0500, 47.7990, 13.0600, 47.8040), Crs::Utm33)
+    }
+
+    /// Fetches one house of the BEV, whose id carries no prefix of its region, into `dir`.
+    fn fetch_a_house_of_the_bev(
+        dir: &Path,
+        cache: &CacheDir,
+        area: &FetchArea,
+    ) -> (Option<AlkisRecord>, bool) {
         let (e, n) = (
             (area.bbox.min_e + area.bbox.max_e) / 2.0,
             (area.bbox.min_n + area.bbox.max_n) / 2.0,
@@ -15379,19 +15384,28 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 .to_string()
                 .into_bytes(),
         );
-        let cache_dir = tempfile::tempdir().unwrap();
-        let cache = CacheDir::new(cache_dir.path().to_path_buf());
-        let dir = tempfile::tempdir().unwrap();
-        let (record, osm) = fetch_buildings_or_fall_back(
-            dir.path(),
+        fetch_buildings_or_fall_back(
+            dir,
             &fetcher,
-            &cache,
-            &area,
+            cache,
+            area,
             FetchMode::Online,
             None,
             &mut |_: Note| {},
         )
-        .unwrap();
+        .unwrap()
+    }
+
+    /// The record names the region whose service gave the buildings, also where their ids carry
+    /// no prefix of the region (Austria). By it the stored official buildings are told from those
+    /// of OSM when the service does not answer on a later run.
+    #[test]
+    fn buildings_of_a_register_without_an_id_prefix_name_their_region_and_outlast_an_outage() {
+        let area = salzburg();
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(cache_dir.path().to_path_buf());
+        let dir = tempfile::tempdir().unwrap();
+        let (record, osm) = fetch_a_house_of_the_bev(dir.path(), &cache, &area);
         let record = record.unwrap();
         assert!(!osm);
         assert_eq!(record.count, 1);
@@ -15416,6 +15430,24 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             std::fs::read_to_string(dir.path().join(BUILDINGS_RELPATH)).unwrap(),
             stored
         );
+    }
+
+    /// With only open sources the buildings of a register leave the project. They are told by
+    /// the regions of their record, so this holds for a register without an id prefix too.
+    #[test]
+    fn open_sources_only_drops_the_buildings_of_a_register_without_an_id_prefix() {
+        let cache_dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(cache_dir.path().to_path_buf());
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let (record, _) = fetch_a_house_of_the_bev(dir.path(), &cache, &salzburg());
+        let mut project = ProjectFile::load(dir.path()).unwrap();
+        project.buildings = record;
+        assert!(project.buildings.is_some());
+        drop_restricted_buildings(dir.path(), &mut project, &mut |_| {}).unwrap();
+        assert!(project.buildings.is_none());
+        let stored = std::fs::read_to_string(dir.path().join(BUILDINGS_RELPATH)).unwrap();
+        assert!(!stored.contains("BWK_8100_BAUWERK_F.1"), "{stored}");
     }
 
     /// A service that answers is no reason to ask OSM for the buildings.
