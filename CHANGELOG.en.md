@@ -8,6 +8,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Documentation
 
+- Belgium, source reference: what the check of 2026-12-24 found about the point clouds of Wallonia and Brussels (tile index, download addresses, classes, licence) is now in `docs/regions/belgium-reference.md`.
 - The sprint example “Oakham” is rebuilt: the churchyard of All Saints now lies in the vegetation candidates as open land (#687).
 
 ### Added
