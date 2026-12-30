@@ -10,6 +10,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 - Öffentliche Friedhöfe (`landuse=cemetery`, `amenity=grave_yard`) aus OpenStreetMap sind auf Sprintkarten jetzt ein Kandidat für offenes Land (401); bisher kamen nur private (520) auf die Karte. Ob man einen Friedhof betreten darf, regelt der Ort, deshalb bleibt er ein Kandidat zum Prüfen vor Ort (ADR 0303, #687).
 
+### Geändert
+
+- Intern: Der nächtliche Dienstecheck schließt sein Ausfall-Issue auch dann, wenn die ausgefallene Adresse nicht mehr in den Adaptern steht (ADR 0186).
+
 ## [0.41.0] - 2026-12-30
 
 ### Dokumentation

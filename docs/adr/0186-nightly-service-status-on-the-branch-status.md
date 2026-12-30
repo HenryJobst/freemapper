@@ -16,7 +16,7 @@ The workflow `services-nightly.yml` runs at 03:17 UTC, before the daily build of
 
 A service counts as down after two bad nights in a row (`error` or `moved`); `slow` is no bad night. The rule is Rust code in `freemapper::service_status`, tested with the rest, not a script. The status keeps, per address, the adapters that use it, the last answer, the bad nights, the day the outage began and whether `down` changed tonight; `down_by_adapter` is the shortcut for the website.
 
-When a service goes down or answers again, the workflow opens or updates one issue "Geodienste: Ausfälle erkannt" with the addresses and the first day, and closes it when no service is down. A night without a change touches nothing.
+When a service goes down or answers again, the workflow opens or updates one issue "Geodienste: Ausfälle erkannt" with the addresses and the first day, and closes it when no service is down. A night without a change touches nothing, except that an open issue is closed once no service is down: a down address that an adapter no longer names leaves the status without a change (amended 2026-12-30, issue #546).
 
 ## Consequences
 

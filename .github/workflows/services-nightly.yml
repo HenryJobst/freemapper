@@ -58,7 +58,8 @@ jobs:
           down=$(jq '[.services[] | select(.down)] | length' "$status")
           number=$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" \
             --json number,title -q "[.[] | select(.title == \"$ISSUE_TITLE\")][0].number // empty")
-          if [ ! -s "$changes" ]; then
+          # A down address that left the adapters is no change: it is just gone from the status.
+          if [ ! -s "$changes" ] && { [ "$down" -gt 0 ] || [ -z "$number" ]; }; then
             echo "no change tonight; $down services down"
             exit 0
           fi
