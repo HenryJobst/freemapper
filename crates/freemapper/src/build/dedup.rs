@@ -6,7 +6,7 @@
 //! named in the winner's `freemapper:also` (trees excepted), so a difference in currency stays
 //! visible.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use crate::build::geometry::{distance_to_segment, object_polygon, xy};
 use crate::measure::{PaperMm, map_units_per_metre};
@@ -381,8 +381,10 @@ fn drop_lines_within(
             continue;
         }
         let object_kind = kind(&object).expect("a line has a kind");
-        // Length near each winner, from the middle of pieces at most `step` long.
-        let mut near: HashMap<usize, f64> = HashMap::new();
+        // Length near each winner, from the middle of pieces at most `step` long. In the order of
+        // the winners: the sum below is compared with a threshold, and floating-point addition
+        // depends on its order, which a `HashMap` changes from run to run.
+        let mut near: BTreeMap<usize, f64> = BTreeMap::new();
         let mut total = 0.0;
         for pair in object.coords.windows(2) {
             let (a, b) = (xy(&pair[0]), xy(&pair[1]));
@@ -1044,6 +1046,48 @@ mod tests {
             drop_osm_lines_near_cadastre(osm, &mut passages, &set(), SCALE).len(),
             1
         );
+    }
+
+    /// A fence whose length near the cadastre fences is 80 % of its length to the last bit: four
+    /// stretches of 1288, 1794, 491 and 1677 map units beside four cadastre fences, then 1625
+    /// units away from them, of which the first 250 still count. The four lengths add up to
+    /// 5499.999999999999 or to 5500.0, by the order they are added in, and the threshold is
+    /// 5500.0. The answer may be either, but it is the same in every run.
+    #[test]
+    fn a_line_at_the_edge_of_the_share_gets_the_same_answer_in_every_run() {
+        let nas = "alkis-nas/sonstiges-bauwerk";
+        let ends = [0, 1288, 3082, 3573, 5250];
+        let fence = |source: &str, id: &str, coords: Vec<MapCoord>| {
+            object(
+                "518",
+                MapObjectKind::Path,
+                coords,
+                &[("freemapper:source", source), ("freemapper:source_id", id)],
+            )
+        };
+        let cadastre: Vec<MapObject> = ends
+            .windows(2)
+            .enumerate()
+            .map(|(i, x)| {
+                fence(
+                    nas,
+                    &format!("DEBBAL{i}"),
+                    vec![MapCoord::new(x[0], 125), MapCoord::new(x[1], 125)],
+                )
+            })
+            .collect();
+        let mut coords: Vec<MapCoord> = ends.iter().map(|x| MapCoord::new(*x, 0)).collect();
+        coords.push(MapCoord::new(5250, -1625));
+        let osm = vec![fence("osm", "way/1", coords)];
+        let set = set();
+        let run =
+            || drop_osm_lines_near_cadastre(osm.clone(), &mut cadastre.clone(), &set, SCALE).len();
+        let first = run();
+        let other = (0..100)
+            .map(|_| run())
+            .filter(|kept| *kept != first)
+            .count();
+        assert_eq!(other, 0, "{other} of 100 runs kept another number of lines");
     }
 
     const SURVEY: &str = "geoportal-berlin/sb-objekte";

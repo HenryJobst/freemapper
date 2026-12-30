@@ -1253,7 +1253,11 @@ freemapper saves you drawing the base, not the walk through the terrain. Check a
   an avenue or a street, also with trees on both sides. Each tree of the group claims a circle of 5 m radius,
   or its crown if that is larger. If half of that lies on paving, the group becomes paved area with scattered
   trees (501.3), provided it takes in at least 9 trees. Otherwise it becomes forest (405) when the crowns
-  cover at least half of the area, else open land with scattered trees (402). On the sprint map the white
+  cover at least half of the area, else open land with scattered trees (402). When a group holds trees on
+  paving and trees beside it, such as the trees of a square and a grove on the lawn next to it, freemapper
+  splits it at the edge of the paving and classifies the two parts on their own. A dense grove whose crowns
+  nearly touch becomes forest, also when single trees round it bring the cover of the whole group below
+  half. Those trees become 402 beside it. On the sprint map the white
   forest shows on the park's yellow or on the brown of the walkable area without an outline. On the
   schoolyard map, whose base is white, a forest that does not lie half on open land (401 to 404) gets a
   distinct vegetation boundary (416) as a dotted outline. Where the area ends at a building, water, an

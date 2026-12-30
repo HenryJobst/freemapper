@@ -373,6 +373,18 @@ fn disc(centre: Coord<f64>, radius: f64) -> Polygon<f64> {
     Polygon::new(LineString(ring), vec![])
 }
 
+/// What [`group_areas`] makes of a cluster.
+#[derive(Default)]
+struct Group {
+    /// The areas and their 416 boundaries.
+    areas: Vec<MapObject>,
+    /// The trees the areas take in (indices into the spots).
+    members: Vec<usize>,
+    /// The symbol the cluster was classified as, also when no piece of it was large enough to
+    /// be drawn; `None` when it has no region or stays points.
+    code: Option<&'static str>,
+}
+
 /// What the group areas are cut with and where they are drawn.
 struct GroupContext<'a> {
     /// The 520 areas, the 521 footprints and the water, in the map's CRS.
@@ -408,7 +420,8 @@ fn group_areas(
     cluster: &[usize],
     spots: &[Spot],
     context: &GroupContext<'_>,
-) -> Result<(Vec<MapObject>, Vec<usize>), GeorefError> {
+    taken: &MultiPolygon<f64>,
+) -> Result<Group, GeorefError> {
     let georef = context.georef;
     let scale = SymbolScale::new(context.kind, georef.scale_denominator);
     let centre = |spot: &Spot| {
@@ -444,7 +457,7 @@ fn group_areas(
         .bounding_rect()
         .filter(|_| region.unsigned_area() > 0.0)
     else {
-        return Ok((Vec::new(), Vec::new()));
+        return Ok(Group::default());
     };
     let paved_near = context.paved.union_near(bounds);
     let paved = region.intersection(&paved_near).unsigned_area();
@@ -453,7 +466,7 @@ fn group_areas(
         // A long group on paving is a street with its rows of trees, no square: it stays points.
         let (length, width, size, _) = extent(cluster, spots);
         if is_elongated(length, width, size) {
-            return Ok((Vec::new(), Vec::new()));
+            return Ok(Group::default());
         }
         // On paving the trees claim only their crowns: the trees of a square stand close, the
         // rows along a street are one crown wide and fall to the opening.
@@ -461,7 +474,7 @@ fn group_areas(
     }
     let region_area = region.unsigned_area();
     if region_area <= 0.0 {
-        return Ok((Vec::new(), Vec::new()));
+        return Ok(Group::default());
     }
     // The cover: the share of the region under the crowns.
     let cover = (union.intersection(&region).unsigned_area() / region_area).min(1.0);
@@ -480,7 +493,7 @@ fn group_areas(
         }
     };
     let Some(symbol_id) = context.symbol_set.id_for_code(symbol.code) else {
-        return Ok((Vec::new(), Vec::new()));
+        return Ok(Group::default());
     };
     let boundary_id = context
         .symbol_set
@@ -501,6 +514,14 @@ fn group_areas(
                 obstacles.union(&cut_out)
             };
         }
+    }
+    // What another part of the same cluster was drawn as is no ground of this one.
+    if !taken.0.is_empty() {
+        obstacles = if obstacles.0.is_empty() {
+            taken.clone()
+        } else {
+            obstacles.union(taken)
+        };
     }
     if !obstacles.0.is_empty() {
         cut = cut.difference(&obstacles);
@@ -600,7 +621,120 @@ fn group_areas(
         });
         merged.extend(members);
     }
-    Ok((areas, merged))
+    Ok(Group {
+        areas,
+        members: merged,
+        code: Some(symbol.code),
+    })
+}
+
+/// Whether the tree `spot` stands on paving: at least [`PAVED_SHARE`] of its claim (its crown, or
+/// half the link distance round it when that is more) lies on a drawn paved area. The share is
+/// read at 19 points spread evenly over the claim, so that the pit of a tree in the paving does
+/// not make it a tree on grass.
+fn stands_on_paving(spot: &Spot, context: &GroupContext<'_>) -> bool {
+    /// Rings of sample points: the radius as a share of the claim, and the points on it.
+    const RINGS: [(f64, usize); 3] = [(0.0, 1), (0.5, 6), (0.85, 12)];
+    let georef = context.georef;
+    let scale = SymbolScale::new(context.kind, georef.scale_denominator);
+    let centre = georef.map_to_projected(MapCoord::new(spot.xy.0 as i32, spot.xy.1 as i32));
+    let claim = (spot.crown / 2.0).max(GROUP_LINK_MM.metres(scale) / 2.0);
+    let (mut paved, mut all) = (0, 0);
+    for (share, points) in RINGS {
+        for i in 0..points {
+            let angle = std::f64::consts::TAU * i as f64 / points as f64;
+            let at = Point::new(
+                centre.easting + share * claim * angle.cos(),
+                centre.northing + share * claim * angle.sin(),
+            );
+            all += 1;
+            paved += usize::from(context.paved.contains(at));
+        }
+    }
+    paved as f64 >= PAVED_SHARE * all as f64
+}
+
+/// The parts of the tree cluster `cluster` that are classified on their own. A cluster is linked
+/// by distance alone, so the trees of a square and a grove on the lawn beside it can be one
+/// cluster. Its symbol follows from the share of its whole region on paving, which would draw
+/// the grove as paving with trees, or the square as forest. So a cluster with trees on paving
+/// and trees off it ([`stands_on_paving`]) is split into the two, and each side is linked again
+/// by `relink`: it may fall apart, and a part may be a row. A cluster on one kind of ground
+/// stays as it is.
+fn split_at_paving(
+    cluster: &[usize],
+    spots: &[Spot],
+    context: &GroupContext<'_>,
+    relink: &dyn Fn(&[usize]) -> Vec<Vec<usize>>,
+) -> Vec<Vec<usize>> {
+    let (paved, other): (Vec<usize>, Vec<usize>) = cluster
+        .iter()
+        .partition(|&&i| stands_on_paving(&spots[i], context));
+    if paved.is_empty() || other.is_empty() {
+        return vec![cluster.to_vec()];
+    }
+    let mut parts = relink(&paved);
+    parts.extend(relink(&other));
+    parts
+}
+
+/// How the trees of a cluster are linked again once it is split.
+struct Relink<'a> {
+    /// By the distance of the clusters, rows left out.
+    wide: &'a dyn Fn(&[usize]) -> Vec<Vec<usize>>,
+    /// By crowns that touch or nearly do ([`GROUP_CLOSE_MM`]), rows left out: the dense cores.
+    dense: &'a dyn Fn(&[usize]) -> Vec<Vec<usize>>,
+}
+
+/// The group areas of the trees `part`, which stand on one kind of ground. The cover of a
+/// cluster is that of its whole region, so single trees linked to a dense grove thin it: the
+/// whole would be 402 where the grove alone is 405. So where the whole is 402, each dense core
+/// of it ([`Relink::dense`]) is classified as it would be alone. A core that is forest is drawn
+/// as that; the other trees are linked again and classified without it, and their areas end at
+/// the forest. A part without such a core is drawn as a whole, as before.
+fn part_areas(
+    part: &[usize],
+    spots: &[Spot],
+    context: &GroupContext<'_>,
+    relink: &Relink<'_>,
+) -> Result<(Vec<MapObject>, Vec<usize>), GeorefError> {
+    let nothing = MultiPolygon(Vec::new());
+    let whole = group_areas(part, spots, context, &nothing)?;
+    if whole.code != Some(SCATTERED_TREES.code) {
+        return Ok((whole.areas, whole.members));
+    }
+    let (mut areas, mut members) = (Vec::new(), Vec::new());
+    for core in (relink.dense)(part) {
+        if core.len() == part.len() {
+            continue;
+        }
+        let group = group_areas(&core, spots, context, &nothing)?;
+        if group.code == Some(FOREST.code) && !group.areas.is_empty() {
+            areas.extend(group.areas);
+            members.extend(group.members);
+        }
+    }
+    if members.is_empty() {
+        return Ok((whole.areas, whole.members));
+    }
+    let forest = MultiPolygon(
+        areas
+            .iter()
+            .filter_map(object_polygon)
+            .map(|p| projected(&p, context.georef))
+            .collect(),
+    );
+    let rest: Vec<usize> = part
+        .iter()
+        .copied()
+        .filter(|i| !members.contains(i))
+        .collect();
+    for cluster in (relink.wide)(&rest) {
+        let group = group_areas(&cluster, spots, context, &forest)?;
+        areas.extend(group.areas);
+        members.extend(group.members);
+    }
+    Ok((areas, members))
 }
 
 /// The paved area candidates ([`PAVED_AREA_CODES`] among `areas` and `candidates`, but the hidden
@@ -1033,10 +1167,23 @@ pub fn generalize_points(
     // A row (an avenue) stays points and is thinned.
     let close = GROUP_CLOSE_MM.map_units(scale);
     let spacing = GROUP_LINK_MM.map_units(scale);
-    let clusters: Vec<Vec<usize>> = tree_clusters(&spots, &trees, gap, (close, spacing), metre)
-        .into_iter()
-        .filter(|c| !is_row(c, &spots, metre))
-        .collect();
+    let linked = |trees: &[usize]| -> Vec<Vec<usize>> {
+        tree_clusters(&spots, trees, gap, (close, spacing), metre)
+            .into_iter()
+            .filter(|c| !is_row(c, &spots, metre))
+            .collect()
+    };
+    let dense = |trees: &[usize]| -> Vec<Vec<usize>> {
+        tree_clusters(&spots, trees, gap, (close, 0.0), metre)
+            .into_iter()
+            .filter(|c| !is_row(c, &spots, metre))
+            .collect()
+    };
+    let relink = Relink {
+        wide: &linked,
+        dense: &dense,
+    };
+    let clusters = linked(&trees);
     if !clusters.is_empty() {
         let mut obstacles: Vec<Polygon<f64>> = map_fences
             .polygons
@@ -1090,10 +1237,12 @@ pub fn generalize_points(
             symbol_set,
         };
         for cluster in &clusters {
-            let (found, members) = group_areas(cluster, &spots, &context)?;
-            areas.extend(found);
-            for i in members {
-                merged[i] = true;
+            for part in split_at_paving(cluster, &spots, &context, relink.wide) {
+                let (found, members) = part_areas(&part, &spots, &context, &relink)?;
+                areas.extend(found);
+                for i in members {
+                    merged[i] = true;
+                }
             }
         }
     }
@@ -2017,6 +2166,126 @@ mod tests {
         assert!(found.candidates.is_empty());
         assert_eq!(found.areas.len(), 1);
         assert_eq!(found.areas[0].symbol_id, f.id("501.3"));
+    }
+
+    /// The trees of a square and a grove on the lawn beside it, 7 m apart: one cluster by the
+    /// link distance, and more than half of its region is paved. The square is 501.3 up to its
+    /// edge and the grove is forest on the lawn; the paving symbol does not reach onto the grass.
+    #[test]
+    fn a_grove_beside_a_square_keeps_its_own_symbol() {
+        let f = fixture(MapKind::Sprint);
+        // The square reaches to 20 m north; the lawn begins there.
+        let square = f.rect("501.5", (-10.0, -10.0), (40.0, 30.0));
+        let mut trees = f.grid(REGISTER, (5, 6), 3.5, 2.0);
+        for i in 0..5 {
+            for j in 0..4 {
+                let at = (i as f64 * 3.5, 24.5 + j as f64 * 3.5);
+                let id = format!("g{i}{j}");
+                trees.push(f.tree("418", REGISTER, &id, at, Some(6.0)));
+            }
+        }
+        let found = f.run(trees, vec![], &[], &[square], &[]);
+        let lawn = f.projected_rect((-50.0, 20.5), (120.0, 100.0));
+        let paving = f.projected_rect((-10.0, -10.0), (40.0, 29.5));
+        let on = |area: &MapObject, ground: &Polygon<f64>| {
+            projected(&f, area).intersection(ground).unsigned_area()
+        };
+        let paved: Vec<&MapObject> = found
+            .areas
+            .iter()
+            .filter(|o| o.symbol_id == f.id("501.3"))
+            .collect();
+        let forest: Vec<&MapObject> = found
+            .areas
+            .iter()
+            .filter(|o| o.symbol_id == f.id("405"))
+            .collect();
+        assert_eq!(
+            (paved.len(), forest.len(), found.areas.len()),
+            (1, 1, 2),
+            "{:?}",
+            found
+                .areas
+                .iter()
+                .map(|o| (o.symbol_id, tag(o, "freemapper:generalized")))
+                .collect::<Vec<_>>()
+        );
+        assert!(
+            on(paved[0], &lawn) < 1.0,
+            "{} m² of 501.3 on the lawn",
+            on(paved[0], &lawn)
+        );
+        assert!(
+            on(forest[0], &paving) < 1.0,
+            "{} m² of 405 on the square",
+            on(forest[0], &paving)
+        );
+        assert!(on(forest[0], &lawn) > 150.0, "{}", on(forest[0], &lawn));
+        assert!(
+            tag(paved[0], "freemapper:generalized")
+                .unwrap()
+                .starts_with("30 trees")
+        );
+        assert!(
+            tag(forest[0], "freemapper:generalized")
+                .unwrap()
+                .starts_with("20 trees")
+        );
+        assert!(found.candidates.is_empty(), "{:?}", ids(&found.candidates));
+    }
+
+    /// A dense grove of 25 trees and 36 single trees 9 m apart beside it, 9 m from its edge: one
+    /// cluster by the link distance. The single trees thin the cover of the whole to a sixth,
+    /// but the grove is forest as it would be alone, and the single trees are 402 round it.
+    #[test]
+    fn a_grove_among_scattered_trees_stays_forest() {
+        let f = fixture(MapKind::Sprint);
+        let mut trees = f.grid(REGISTER, (5, 5), 3.5, 6.0);
+        for i in 0..6 {
+            for j in 0..6 {
+                let at = (23.0 + i as f64 * 9.0, j as f64 * 9.0 - 15.0);
+                let id = format!("s{i}{j}");
+                trees.push(f.tree("418", REGISTER, &id, at, Some(2.0)));
+            }
+        }
+        let alone = f.run_open(f.grid(REGISTER, (5, 5), 3.5, 6.0), vec![], &[], &[], &[]);
+        assert_eq!(alone.areas.len(), 1);
+        assert_eq!(alone.areas[0].symbol_id, f.id("405"));
+        let found = f.run_open(trees, vec![], &[], &[], &[]);
+        let of = |code: &str| -> Vec<&MapObject> {
+            found
+                .areas
+                .iter()
+                .filter(|o| o.symbol_id == f.id(code))
+                .collect()
+        };
+        let (forest, scattered) = (of("405"), of("402"));
+        assert_eq!(
+            (forest.len(), scattered.len(), found.areas.len()),
+            (1, 1, 2),
+            "{:?}",
+            found
+                .areas
+                .iter()
+                .map(|o| (o.symbol_id, tag(o, "freemapper:generalized")))
+                .collect::<Vec<_>>()
+        );
+        // The grove is drawn as it is alone.
+        assert_eq!(
+            tag(forest[0], "freemapper:generalized"),
+            tag(&alone.areas[0], "freemapper:generalized")
+        );
+        assert!(cover(forest[0]) >= 50 && cover(scattered[0]) < 50);
+        // The two areas do not lie on each other.
+        let both = projected(&f, forest[0])
+            .intersection(&projected(&f, scattered[0]))
+            .unsigned_area();
+        assert!(both < 1.0, "{both} m² are both forest and scattered trees");
+        assert!(
+            tag(scattered[0], "freemapper:generalized")
+                .unwrap()
+                .starts_with("36 trees")
+        );
     }
 
     #[test]
