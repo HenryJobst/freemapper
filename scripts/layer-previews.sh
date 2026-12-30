@@ -6,8 +6,8 @@
 #
 # Writes <project>/layers/<layer>.webp (at most 1200 px wide) and <layer>-thumb.webp (320 x 320 px, the whole image on white):
 # - the base map <name>.omap as layers/map.webp, cut to the same box
-# - the seven candidate layers templates/candidates-<layer>.omap: drawn to a PDF by freemapper-print (A3, the
-#   scale of the map), turned into an image by pdftoppm and cut to one box for all seven layers: the smallest figure
+# - the candidate layers templates/candidates-<layer>.omap: drawn to a PDF by freemapper-print (A3, the
+#   scale of the map), turned into an image by pdftoppm and cut to one box for all the layers: the smallest figure
 #   of connected lines a layer draws (the map frame), so that the layers of a project match when you flip through them
 # - the raster templates templates/{orthophoto,hillshade,slope,relief,ndsm,k5} that the project has
 # The pages come from scripts/layer-pages.py. Needs freemapper-print, pdftoppm (poppler) and ImageMagick

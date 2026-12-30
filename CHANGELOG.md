@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Dokumentation
 
+- Die Ebenen-Seiten der Beispiele führen die Ebene für Zäune an offenen Toren auf (`candidates-gate-fences`); das Beispiel Oakham hat sie.
 - Belgien, Quellenübersicht: Was die Prüfung vom 24.12.2026 zu den Punktwolken von Wallonien und Brüssel ergab (Kachelindex, Download-Adressen, Klassen, Lizenz), steht jetzt in `docs/regions/belgium-reference.md`.
 - Das Sprint-Beispiel „Oakham“ ist neu gebaut: der Kirchhof von All Saints liegt jetzt als offenes Land in den Vegetationskandidaten (#687).
 

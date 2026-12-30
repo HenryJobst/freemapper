@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-CANDIDATES = ["terrain", "water", "vegetation", "laser-vegetation", "paths", "barriers", "features", "out-of-bounds"]
+CANDIDATES = ["terrain", "water", "vegetation", "laser-vegetation", "paths", "barriers", "gate-fences", "features", "out-of-bounds"]
 TEMPLATES = ["orthophoto", "hillshade", "slope", "relief", "ndsm", "k5"]
 
 TEXT = {
@@ -23,7 +23,7 @@ TEXT = {
         "heading": "Die Ebenen",
         "back": "Beispielübersicht",
         "readme": "README.md",
-        "numbers": {7: "sieben", 8: "acht"},
+        "numbers": {7: "sieben", 8: "acht", 9: "neun"},
         "intro": (
             "freemapper schreibt zur Karte (der Grundkarte unten) {n} Kandidaten-Layer und die Vorlagen, nach denen man sie prüft. "
             "Die Layer liegen als `templates/candidates-<Layer>.omap` im Projekt und starten in OOM ausgeblendet. "
@@ -43,6 +43,7 @@ TEXT = {
             "laser-vegetation": "Vegetation (Laser)",
             "paths": "Wege",
             "barriers": "Barrieren",
+            "gate-fences": "Tor-Zäune",
             "features": "Objekte",
             "out-of-bounds": "Sperrgebiete",
             "orthophoto": "Orthofoto",
@@ -61,7 +62,7 @@ TEXT = {
         "heading": "The layers",
         "back": "Examples overview",
         "readme": "README.en.md",
-        "numbers": {7: "seven", 8: "eight"},
+        "numbers": {7: "seven", 8: "eight", 9: "nine"},
         "intro": (
             "Next to the map (the base map below), freemapper writes {n} candidate layers and the templates you check them against. "
             "The layers are `templates/candidates-<layer>.omap` in the project and start hidden in OOM. "
@@ -81,6 +82,7 @@ TEXT = {
             "laser-vegetation": "Vegetation (laser)",
             "paths": "Paths",
             "barriers": "Barriers",
+            "gate-fences": "Gate fences",
             "features": "Features",
             "out-of-bounds": "Out of bounds",
             "orthophoto": "Orthophoto",
