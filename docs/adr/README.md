@@ -63,6 +63,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0308](0308-a-map-at-a-border-is-decided-by-its-own-area.md) | A map at a border is decided by its own area | Accepted, extends ADR 0231, 0280 and 0284 | 2026-12-30 |
 | [0309](0309-gaps-and-mixes-in-heights-and-orthophoto-are-told.md) | Gaps and mixes in heights and orthophoto are told | Accepted, extends ADR 0299 | 2026-12-30 |
 | [0310](0310-a-tree-group-is-classified-by-its-ground-and-its-dense-core.md) | A tree group is classified by its ground and its dense core | Accepted, extends ADR 0066 | 2026-12-30 |
+| [0311](0311-norm-measures-follow-the-symbols-and-silent-misses-are-told.md) | Norm measures follow the symbols, and five silent misses are told or cannot happen | Accepted, extends ADR 0118 | 2026-12-30 |
 | [0302](0302-the-nightly-run-starts-at-the-last-run.md) | The nightly mutation run starts at the last run that got through | Accepted, amends ADR 0174 and 0300 | 2026-12-30 |
 | [0297](0297-vegetation-from-the-orthophoto-with-a-model.md) | Vegetation from the orthophoto with a model | Accepted | 2026-12-28 |
 | [0296](0296-areas-end-at-the-edge-of-the-sheet.md) | Areas end at the edge of the sheet | Accepted, extends ADR 0069 | 2026-12-28 |
