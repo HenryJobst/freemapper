@@ -55,6 +55,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0298](0298-openings-at-gates-open-to-the-public.md) | Openings at gates open to the public | Accepted | 2026-12-29 |
 | [0299](0299-thuringia-terrain-from-the-open-data-host.md) | Thuringia: terrain and surface model from the open-data host | Accepted, extends ADR 0226 and ADR 0227 | 2026-12-29 |
 | [0300](0300-mutation-tests-run-only-at-night.md) | Mutation tests run only at night | Accepted, amends ADR 0161, 0165 and 0174; amended by ADR 0302 | 2026-12-29 |
+| [0304](0304-estonia-one-adapter-with-the-data-of-the-land-and-spatial-development-board.md) | Estonia: one adapter with the data of the Land and Spatial Development Board | Accepted | 2026-12-30 |
 | [0303](0303-public-cemeteries-from-osm-are-lawn-candidates.md) | Public cemeteries from OpenStreetMap are lawn candidates | Accepted, extends ADR 0073 | 2026-12-30 |
 | [0305](0305-a-paged-list-ends-only-when-it-is-whole.md) | A paged list ends only when it is whole | Accepted | 2026-12-30 |
 | [0302](0302-the-nightly-run-starts-at-the-last-run.md) | The nightly mutation run starts at the last run that got through | Accepted, amends ADR 0174 and 0300 | 2026-12-30 |

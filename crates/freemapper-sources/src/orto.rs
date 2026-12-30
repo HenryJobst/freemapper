@@ -185,11 +185,20 @@ fn sheet_crs(keys: &[u16], doubles: &[f64]) -> Result<SheetCrs, OrtoError> {
     }
 }
 
-/// An orthophoto sheet held in memory.
-pub struct Sheet<'a> {
+/// The `ProjectedCSTypeGeoKey` (3072) of a GeoKey directory, 0 when it has none.
+pub fn projected_epsg(keys: &[u16]) -> u32 {
+    keys.chunks(4)
+        .skip(1)
+        .find(|k| k.len() == 4 && k[0] == 3072 && k[1] == 0)
+        .map_or(0, |k| u32::from(k[3]))
+}
+
+/// An orthophoto sheet held in memory. `C` is what [`Sheet::open_with`] made of its GeoKeys:
+/// the coordinate system of a Polish sheet, unless another country brings its own.
+pub struct Sheet<'a, C = SheetCrs> {
     bytes: &'a [u8],
     /// The coordinate system of the sheet.
-    pub crs: SheetCrs,
+    pub crs: C,
     /// The whole sheet: north-west corner and pixel size in its own coordinate system
     /// ([`Sheet::crs`], PL-1992 for most).
     pub grid: GridSpec,
@@ -210,8 +219,66 @@ fn is_square(x: f64, y: f64) -> bool {
 }
 
 impl<'a> Sheet<'a> {
-    /// Reads the tags of the sheet; no pixel is decoded yet.
+    /// Reads the tags of a Polish sheet; no pixel is decoded yet.
     pub fn open(bytes: &'a [u8]) -> Result<Self, OrtoError> {
+        Self::open_with(bytes, FINEST_PIXEL_M, sheet_crs)
+    }
+
+    /// `area` (PL-1992) as a window in the coordinate system of the sheet: the area itself for a
+    /// PL-1992 sheet, otherwise the box around its projected edges.
+    pub fn window_for(&self, area: &BoundingBox) -> BoundingBox {
+        if self.crs == SheetCrs::Pl1992 {
+            return *area;
+        }
+        let (from, to) = (SheetCrs::Pl1992.projection(), self.crs.projection());
+        const STEPS: u32 = 16;
+        let mut out: Option<BoundingBox> = None;
+        for i in 0..=STEPS {
+            for j in 0..=STEPS {
+                let (fi, fj) = (
+                    f64::from(i) / f64::from(STEPS),
+                    f64::from(j) / f64::from(STEPS),
+                );
+                let p = ProjectedPoint {
+                    easting: area.min_e + fi * (area.max_e - area.min_e),
+                    northing: area.min_n + fj * (area.max_n - area.min_n),
+                };
+                let (lat, lon) = from.inverse(p.easting, p.northing);
+                let (e, n) = to.forward(lat, lon);
+                let b = out.get_or_insert(BoundingBox {
+                    min_e: e,
+                    min_n: n,
+                    max_e: e,
+                    max_n: n,
+                });
+                b.min_e = b.min_e.min(e);
+                b.max_e = b.max_e.max(e);
+                b.min_n = b.min_n.min(n);
+                b.max_n = b.max_n.max(n);
+            }
+        }
+        out.unwrap_or(*area)
+    }
+
+    /// The position of a point of the sheet grid in PL-1992 (for tests and callers that need it).
+    pub fn to_pl1992(&self, p: ProjectedPoint) -> ProjectedPoint {
+        if self.crs == SheetCrs::Pl1992 {
+            return p;
+        }
+        let (lat, lon) = self.crs.projection().inverse(p.easting, p.northing);
+        let (easting, northing) = SheetCrs::Pl1992.projection().forward(lat, lon);
+        ProjectedPoint { easting, northing }
+    }
+}
+
+impl<'a, C> Sheet<'a, C> {
+    /// Reads the tags of a sheet whose pixels are no finer than `finest` metres; `crs` checks the
+    /// GeoKeys (the directory and the doubles) and says what the sheet is in.
+    pub fn open_with(
+        bytes: &'a [u8],
+        finest: f64,
+        crs: impl FnOnce(&[u16], &[f64]) -> Result<C, OrtoError>,
+    ) -> Result<Self, OrtoError> {
         let tiff = |e: tiff::TiffError| OrtoError::Tiff(e.to_string());
         let mut d = Decoder::new(Cursor::new(bytes)).map_err(tiff)?;
         let (width, height) = d.dimensions().map_err(tiff)?;
@@ -266,11 +333,11 @@ impl<'a> Sheet<'a> {
             .unwrap_or_default();
         // Entries of four values after the header of four: the key, the location, the count and
         // the value. ProjectedCSTypeGeoKey is 3072.
-        let crs = sheet_crs(&keys, &doubles)?;
+        let crs = crs(&keys, &doubles)?;
         let [pixel, pixel_y, ..] = scale[..] else {
             return Err(OrtoError::MissingTag("ModelPixelScale"));
         };
-        if pixel.is_nan() || pixel < FINEST_PIXEL_M {
+        if pixel.is_nan() || pixel < finest {
             return Err(OrtoError::TooFine(pixel));
         }
         if !is_square(pixel, pixel_y) {
@@ -325,52 +392,6 @@ impl<'a> Sheet<'a> {
             tables,
             raw,
         })
-    }
-
-    /// `area` (PL-1992) as a window in the coordinate system of the sheet: the area itself for a
-    /// PL-1992 sheet, otherwise the box around its projected edges.
-    pub fn window_for(&self, area: &BoundingBox) -> BoundingBox {
-        if self.crs == SheetCrs::Pl1992 {
-            return *area;
-        }
-        let (from, to) = (SheetCrs::Pl1992.projection(), self.crs.projection());
-        const STEPS: u32 = 16;
-        let mut out: Option<BoundingBox> = None;
-        for i in 0..=STEPS {
-            for j in 0..=STEPS {
-                let (fi, fj) = (
-                    f64::from(i) / f64::from(STEPS),
-                    f64::from(j) / f64::from(STEPS),
-                );
-                let p = ProjectedPoint {
-                    easting: area.min_e + fi * (area.max_e - area.min_e),
-                    northing: area.min_n + fj * (area.max_n - area.min_n),
-                };
-                let (lat, lon) = from.inverse(p.easting, p.northing);
-                let (e, n) = to.forward(lat, lon);
-                let b = out.get_or_insert(BoundingBox {
-                    min_e: e,
-                    min_n: n,
-                    max_e: e,
-                    max_n: n,
-                });
-                b.min_e = b.min_e.min(e);
-                b.max_e = b.max_e.max(e);
-                b.min_n = b.min_n.min(n);
-                b.max_n = b.max_n.max(n);
-            }
-        }
-        out.unwrap_or(*area)
-    }
-
-    /// The position of a point of the sheet grid in PL-1992 (for tests and callers that need it).
-    pub fn to_pl1992(&self, p: ProjectedPoint) -> ProjectedPoint {
-        if self.crs == SheetCrs::Pl1992 {
-            return p;
-        }
-        let (lat, lon) = self.crs.projection().inverse(p.easting, p.northing);
-        let (easting, northing) = SheetCrs::Pl1992.projection().forward(lat, lon);
-        ProjectedPoint { easting, northing }
     }
 
     /// The pixels of `window` in the coordinate system of the sheet (see [`Sheet::window_for`]),
@@ -698,6 +719,28 @@ pub mod test_support {
 mod tests {
     use super::test_support::*;
     use super::*;
+
+    /// Another country brings its own check of the coordinate system and its own finest pixel.
+    #[test]
+    fn a_sheet_of_another_country_opens_with_its_own_check_and_pixel() {
+        let bytes = fixture(0.1, 3301, false);
+        assert!(matches!(Sheet::open(&bytes), Err(OrtoError::Crs(3301))));
+        let sheet = Sheet::open_with(&bytes, 0.1, |keys, _| Ok(projected_epsg(keys))).unwrap();
+        assert_eq!(sheet.crs, 3301);
+        assert_eq!(sheet.grid.pixel_size, 0.1);
+        let window = BoundingBox {
+            min_e: 1000.0,
+            min_n: 1999.0,
+            max_e: 1001.0,
+            max_n: 2000.0,
+        };
+        assert!(sheet.read_window(&window).unwrap().is_some());
+        let finer = fixture(0.05, 3301, false);
+        assert!(matches!(
+            Sheet::open_with(&finer, 0.1, |keys, _| Ok(projected_epsg(keys))),
+            Err(OrtoError::TooFine(_))
+        ));
+    }
 
     /// A window in PL-1992 around the pixel (x, y) of the fixture, `size` pixels a side.
     fn window(pixel: f64, x: u32, y: u32, size: u32) -> BoundingBox {

@@ -6,8 +6,13 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Documentation
+
+- The sprint example “Oakham” is rebuilt: the churchyard of All Saints now lies in the vegetation candidates as open land (#687).
+
 ### Added
 
+- Estonia is usable: schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto of the Land and Spatial Development Board, buildings and land use from the Estonian Topographic Database (ETAK), paths from OpenStreetMap, no key, in UTM 35N. No laser point clouds, permit notes or examples yet (ADR 0304, #645).
 - Public cemeteries (`landuse=cemetery`, `amenity=grave_yard`) from OpenStreetMap are now a lawn candidate (401) on sprint maps; before, only private ones (520) came onto the map. Whether a cemetery may be entered is a local rule, so it stays a candidate to check on site (ADR 0303, #687).
 
 ### Changed
