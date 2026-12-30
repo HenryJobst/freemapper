@@ -3121,25 +3121,55 @@ fn stair_layers_stored(sets: &[crate::build::sets::SetLayers], nas: &[StoredNasL
     }) || nas.iter().any(|l| l.layer.file == NAS_STAIR_LAYER)
 }
 
+/// A raster the project may store, such as the terrain mosaic or the rock raster: none when the
+/// file is not there. A file that is there and cannot be read (a derive that broke off, a
+/// missing world file) is none too, and `warnings` gets a line that names it: the map built
+/// without it is another map, and a person must learn that.
+fn read_optional_raster(
+    dir: &Path,
+    relpath: &str,
+    warnings: &mut Vec<Note>,
+) -> Option<Raster<f32>> {
+    let path = dir.join(relpath);
+    if !path.exists() {
+        return None;
+    }
+    match read_float_raster(&path) {
+        Ok(raster) => Some(raster),
+        Err(e) => {
+            let note = note!(
+                "warning-stored-raster-unreadable",
+                path = relpath,
+                error = Arg::error(e)
+            );
+            // One build reads the terrain twice (the stairs, the cliffs): one line for it.
+            let text = note.to_string();
+            if !warnings.iter().any(|told| told.to_string() == text) {
+                warnings.push(note);
+            }
+            None
+        }
+    }
+}
+
 /// The terrain model for the stair direction, in the map's CRS: the stored DGM1 of a per-area
-/// provider, else the mosaic `derive` wrote ([`TERRAIN_MOSAIC_RELPATH`]); none before `derive`.
-/// Stairs outside it get the long axis (`freemapper:direction=guessed`).
+/// provider, else the mosaic `derive` wrote ([`TERRAIN_MOSAIC_RELPATH`]); none before `derive`,
+/// and none with a warning when the file cannot be read ([`read_optional_raster`]). Stairs
+/// outside it get the long axis (`freemapper:direction=guessed`).
 fn stored_stair_terrain(
     dir: &Path,
     project: &ProjectFile,
+    warnings: &mut Vec<Note>,
 ) -> Result<Option<Raster<f32>>, ProjectError> {
     let bbox = project.bbox()?;
     let per_area = project.terrain.as_ref().is_some_and(|r| r.covers(&bbox))
         && dir.join(TERRAIN_RELPATH).exists();
-    let path = if per_area {
-        dir.join(TERRAIN_RELPATH)
+    let relpath = if per_area {
+        TERRAIN_RELPATH
     } else {
-        dir.join(TERRAIN_MOSAIC_RELPATH)
+        TERRAIN_MOSAIC_RELPATH
     };
-    if !path.exists() {
-        return Ok(None);
-    }
-    Ok(Some(read_float_raster(&path)?))
+    Ok(read_optional_raster(dir, relpath, warnings))
 }
 
 /// The stored ALKIS land use; none when it was not fetched or does not cover the map area plus
@@ -3913,6 +3943,9 @@ pub fn run_project_steps_cancellable(
     let documents = starter_documents(dir)?;
     let light = documents.light().clone();
     // Once per run, from the documents the map step writes.
+    for note in documents.data_notes() {
+        progress(note.clone());
+    }
     if let Some(note) = documents.paper_frame_note() {
         progress(note);
     }
@@ -10459,6 +10492,55 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert!(starter_documents(dir.path()).is_ok());
     }
 
+    /// A raster of the project that is there and cannot be read (a derive that broke off) is
+    /// not a missing one: the map is built without it, and a warning names the file. Before,
+    /// a cut-off rock raster gave another map without a line: no cliff counted as seen in the
+    /// orthophoto, and without the terrain no cliff had a height.
+    #[test]
+    fn a_stored_raster_that_cannot_be_read_is_told() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = derived_sprint(&fetcher);
+        let notes =
+            |dir: &Path| -> Vec<Note> { starter_documents(dir).unwrap().data_notes().to_vec() };
+        assert!(notes(dir.path()).is_empty(), "{:?}", notes(dir.path()));
+        for relpath in [ROCK_SEEN_RELPATH, TERRAIN_MOSAIC_RELPATH] {
+            let path = dir.path().join(relpath);
+            let kept = std::fs::read(&path).ok();
+            // A file that is not there is no warning.
+            let _ = std::fs::remove_file(&path);
+            assert!(notes(dir.path()).is_empty(), "{relpath}");
+            std::fs::write(&path, b"II*\0 cut off").unwrap();
+            let found = notes(dir.path());
+            assert_eq!(found.len(), 1, "{relpath}: {found:?}");
+            let text = found[0].to_string();
+            assert!(found[0].is_warning(), "{text}");
+            assert!(
+                text.contains(relpath) && text.contains("cannot be read"),
+                "{text}"
+            );
+            match kept {
+                Some(bytes) => std::fs::write(&path, bytes).unwrap(),
+                None => std::fs::remove_file(&path).unwrap(),
+            }
+        }
+    }
+
+    /// The training map reads the tree cover: a file that cannot be read is told there.
+    #[test]
+    fn a_tree_cover_that_cannot_be_read_is_told_by_the_training_map() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = derived_sprint(&fetcher);
+        std::fs::write(dir.path().join(TREE_COVER_RELPATH), b"II*\0 cut off").unwrap();
+        let outcome = export_training(dir.path(), false, false, PdfSources::Auto, false).unwrap();
+        let told: Vec<String> = outcome
+            .warnings
+            .iter()
+            .map(|n| n.to_string())
+            .filter(|t| t.contains(TREE_COVER_RELPATH) && t.contains("cannot be read"))
+            .collect();
+        assert_eq!(told.len(), 1, "{:?}", outcome.warnings);
+    }
+
     #[test]
     fn list_layers_names_paper_frame_only_when_the_file_exists() {
         let dir = tempfile::tempdir().unwrap();
@@ -15889,6 +15971,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 attribution: Vec::new(),
             },
             content_settings: ContentSettings::default(),
+            data_notes: Vec::new(),
             light: Default::default(),
             training: Default::default(),
             paper_frames: None,
@@ -15950,6 +16033,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 attribution: Vec::new(),
             },
             content_settings: ContentSettings::default(),
+            data_notes: Vec::new(),
             light: Default::default(),
             training: crate::build::training::TrainingInput::of(
                 &[street.clone()],

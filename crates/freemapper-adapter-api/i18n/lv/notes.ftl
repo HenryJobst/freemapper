@@ -346,6 +346,7 @@ warning-training-mtbo-building-gaps = MTBO – { $count } atstarpes starp ēkām
 warning-training-mtbo-short-ways = Pārbaudi programmā Mapper īsos, ar pārtrauktu līniju attēlotos ceļus MTBO treniņu kartē. Par ISMTBOM minimālo garumu īsāku posmu skaits ir { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm ceļu pārklāšanās vai nepietiekamas atstarpes.
 warning-training-no-tree-cover = treniņu karte patur parku atklātās zemes veselas: trūkst koku seguma (data/tree-cover.tif); vēlreiz palaidiet `freemapper derive`
+warning-stored-raster-unreadable = { $path } nav nolasāms ({ $error }); karte tiek veidota bez šī faila. Dzēsiet failu un vēlreiz palaidiet `freemapper run`
 warning-ocad-no-paper-frames = OCAD sākumprojektam vēl nav papīra rāmju; tie ir OOM veidnē templates/paper-frame.omap
 warning-paper-frames-left-out = no templates/paper-frame.omap izlaisti papīra rāmji: { $count }; OOM kartei tie atrodas pārāk tālu no kartes; apgabala lapā pavelciet tos tuvāk kartes apgabalam
 

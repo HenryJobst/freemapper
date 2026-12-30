@@ -349,6 +349,7 @@ warning-training-mtbo-building-gaps = MTBO – { $count } separaciones entre edi
 warning-training-mtbo-short-ways = Revisa en Mapper las vías cortas de trazo discontinuo del mapa de entrenamiento de MTBO. Hay { $count } tramos por debajo de la longitud mínima de ISMTBOM.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm con solapamientos o separaciones insuficientes entre caminos.
 warning-training-no-tree-cover = el mapa de entrenamiento conserva entero el terreno abierto de los parques: falta la cobertura arbórea (data/tree-cover.tif); ejecuta `freemapper derive` otra vez
+warning-stored-raster-unreadable = { $path } no se puede leer ({ $error }); el mapa se hace sin este archivo. Borra el archivo y ejecuta `freemapper run` de nuevo
 warning-ocad-no-paper-frames = el punto de partida OCAD aún no tiene marcos de papel; están en templates/paper-frame.omap, una plantilla para OOM
 warning-paper-frames-left-out = marcos de papel omitidos en templates/paper-frame.omap: { $count }; están demasiado lejos del mapa para un mapa de OOM; acércalos al área del mapa en la página del área
 

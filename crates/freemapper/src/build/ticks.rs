@@ -640,11 +640,6 @@ fn turnable(object: &MapObject) -> bool {
     rest.iter().all(|c| c.flags == 0) && last.flags & !(FLAG_CLOSE | FLAG_HOLE) == 0
 }
 
-/// The height model of the project, when it is stored and can be read.
-pub fn read_terrain(dir: &std::path::Path) -> Option<Raster<f32>> {
-    crate::derive::terrain::read_float_raster(&dir.join(crate::project::TERRAIN_RELPATH)).ok()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

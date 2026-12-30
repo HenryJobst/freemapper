@@ -401,6 +401,7 @@ warning-training-mtbo-building-gaps = MTBO-Trainingskarte: { $count } Gebäudeab
 warning-training-mtbo-short-ways = Prüfe in Mapper die kurzen gestrichelten Wege der MTBO-Trainingskarte. Die Zahl der Abschnitte unter der ISMTBOM-Mindestlänge beträgt { $count }.
 warning-training-mtbo-way-gaps = MTBO-Trainingskarte: Auf { $length } mm Kartenlänge überlagern sich Linien des Wegenetzes oder unterschreiten den ISMTBOM-Mindestabstand. Bitte in Mapper prüfen.
 warning-training-no-tree-cover = Die Trainingskarte lässt das offene Gelände der Parks ganz: Die Baumbedeckung (data/tree-cover.tif) fehlt; `freemapper derive` noch einmal ausführen
+warning-stored-raster-unreadable = { $path } ist nicht lesbar ({ $error }); die Karte entsteht ohne diese Datei. Löschen Sie die Datei und rufen Sie `freemapper run` noch einmal auf
 warning-ocad-no-paper-frames = Der OCAD-Startpunkt hat noch keine Papierrahmen; sie stehen in templates/paper-frame.omap, einer Vorlagenkarte für OOM
 warning-paper-frames-left-out = { $count ->
         [one] 1 Papierrahmen liegt
