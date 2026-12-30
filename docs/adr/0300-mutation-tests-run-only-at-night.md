@@ -2,7 +2,7 @@
 
 Date: 2026-12-29
 
-Status: Accepted, amends ADR 0161, ADR 0165 and ADR 0174
+Status: Accepted, amends ADR 0161, ADR 0165 and ADR 0174; amended by ADR 0302
 
 ## Context
 

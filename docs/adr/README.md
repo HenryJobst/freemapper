@@ -53,7 +53,8 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0291](0291-parallel-range-reads.md) | Ranges of a file are read in parallel | Accepted, extends ADR 0265 | 2026-12-27 |
 | [0298](0298-openings-at-gates-open-to-the-public.md) | Openings at gates open to the public | Accepted | 2026-12-29 |
 | [0299](0299-thuringia-terrain-from-the-open-data-host.md) | Thuringia: terrain and surface model from the open-data host | Accepted, extends ADR 0226 and ADR 0227 | 2026-12-29 |
-| [0300](0300-mutation-tests-run-only-at-night.md) | Mutation tests run only at night | Accepted, amends ADR 0161, 0165 and 0174 | 2026-12-29 |
+| [0300](0300-mutation-tests-run-only-at-night.md) | Mutation tests run only at night | Accepted, amends ADR 0161, 0165 and 0174; amended by ADR 0302 | 2026-12-29 |
+| [0302](0302-the-nightly-run-starts-at-the-last-run.md) | The nightly mutation run starts at the last run that got through | Accepted, amends ADR 0174 and 0300 | 2026-12-30 |
 | [0297](0297-vegetation-from-the-orthophoto-with-a-model.md) | Vegetation from the orthophoto with a model | Accepted | 2026-12-28 |
 | [0296](0296-areas-end-at-the-edge-of-the-sheet.md) | Areas end at the edge of the sheet | Accepted, extends ADR 0069 | 2026-12-28 |
 | [0295](0295-a-project-to-an-android-tablet-and-back.md) | A project to an Android tablet and back | Accepted | 2026-12-28 |
