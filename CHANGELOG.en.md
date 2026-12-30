@@ -25,6 +25,9 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Tree groups: the trees of a square and a grove on the lawn beside it formed one group with one symbol. With more than half of it on paving, freemapper drew the grove on the lawn as paved area with scattered trees (501.3). Now freemapper splits such a group at the edge of the paving and classifies each part on its own. A dense grove with single trees round it stays forest (405), and the single trees become open land with scattered trees (402) beside it. Before, they brought the cover of the whole group below half and all of it became 402. This concerns the vegetation candidates and the training map in cities with a tree cadastre (ADR 0310).
+- Contours: at an interval such as 0.7 m or 1.1 m (`--contour-interval`) a part of the index contours was missing, at 1.1 m more than half. freemapper drew them as plain contours (101 instead of 102). Now every fifth line is an index contour at any interval, counted from zero. The usual intervals (1.25 m, 2.5 m, 5 m, 10 m) were not affected.
+- A line of OpenStreetMap with almost exactly 80 % of its length beside a line of the cadastre stayed on the map in one run and was dropped in the next, with the same data. Now every run gives the same answer.
 - Thuringia: a map across the edge of the newer survey got heights of two surveys (2020 to 2025 and 2014 to 2019) in one mosaic, and the run did not say so. `freemapper.toml` named only the month of the centre tile. The run now warns once and names the tiles of the older survey; the record names both (ADR 0309).
 - Hesse, Hamburg, Thuringia: cells without a height inside a delivered tile went unmentioned. The run now names them per tile, as in the other states.
 - Austria: an orthophoto tile that basemap.at lacks was black in the image, without a warning. It now stays white, and the run names the share of the map area without an image.
