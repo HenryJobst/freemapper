@@ -15,6 +15,7 @@ pub mod derive;
 pub mod fetch;
 mod fsutil;
 pub mod georef;
+pub mod gratic;
 pub mod layers;
 pub mod measure;
 pub mod note;
