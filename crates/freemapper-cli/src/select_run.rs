@@ -22,6 +22,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::estimate::estimate_json;
+use crate::gratic::{Gratic, Status};
 use crate::jobs::{JobState, JobStatus, folder_key};
 use crate::lock::{Who, acquire};
 use crate::pipeline::{
@@ -151,11 +152,23 @@ pub(crate) fn safe_link(url: &str) -> bool {
         && !url.chars().any(|c| c.is_control() || c.is_whitespace())
 }
 
+/// The program and arguments that open `url` in the browser. On Windows that is not `explorer`, the
+/// file manager: this handler hands the whole address on, with what follows `?` and `#`.
+#[cfg(any(feature = "gui", test))]
+fn link_command(url: &str) -> (&'static str, Vec<OsString>) {
+    if cfg!(windows) {
+        let args = ["url.dll,FileProtocolHandler", url];
+        ("rundll32", args.map(OsString::from).to_vec())
+    } else {
+        opener_command(Path::new(url))
+    }
+}
+
 /// Opens a link in the browser of the system. Tests pass a stand-in.
 #[cfg(feature = "gui")]
 pub(crate) trait LinkOpener: Send + Sync {
     /// `url` has passed [`safe_link`]. The error carries no text: the caller shows the link
-    /// itself, so that it can be copied.
+    /// itself, so that it can be copied, unless the link is a secret (`gratic.rs`).
     fn open(&self, url: &str) -> Result<(), ()>;
 }
 
@@ -168,7 +181,7 @@ impl LinkOpener for RealLinkOpener {
         if !safe_link(url) {
             return Err(());
         }
-        let (program, args) = opener_command(Path::new(url));
+        let (program, args) = link_command(url);
         let mut child = Command::new(program)
             .args(&args)
             .stdin(Stdio::null())
@@ -191,6 +204,7 @@ pub(crate) struct Services {
     pub(crate) tiles: TileProxy,
     pub(crate) runner: Arc<dyn PipelineRunner>,
     pub(crate) opener: Arc<dyn FolderOpener>,
+    pub(crate) gratic: Arc<Gratic>,
     /// The shortest time between two served status requests.
     pub(crate) status_gap: Duration,
     /// The update dialog of `freemapper select`; none on a page an agent opened.
@@ -203,6 +217,7 @@ impl Services {
             tiles: TileProxy::new(),
             runner: Arc::new(RealRunner),
             opener: Arc::new(RealOpener),
+            gratic: Arc::new(Gratic::real()),
             status_gap: Duration::from_millis(200),
             update: None,
         }
@@ -570,6 +585,62 @@ pub(crate) async fn open_folder(
         .into_response(),
         Err(e) => internal_error(&lang, e),
     }
+}
+
+/// The transfer to Gratic as the page sees it, and whether to warn of restricted data. Never the
+/// code, and the link only in the answer to the start.
+fn gratic_json(state: &AppState) -> Value {
+    let status = state.gratic.status();
+    json!({
+        "state": status.as_ref().map_or("idle", Status::name),
+        "message": match &status {
+            Some(Status::Failed(message)) => Some(message),
+            _ => None,
+        },
+    })
+}
+
+/// `GET api/gratic`: where the transfer to Gratic stands (`idle` before the first one), and
+/// whether the map can hold data with a restriction on publication.
+pub(crate) async fn gratic_status(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> Response {
+    let mut answer = gratic_json(&state);
+    answer["restricted"] = saved_project(&state, &page_lang(&headers))
+        .ok()
+        .flatten()
+        .is_some_and(|project| {
+            freemapper::project::map_may_hold_restricted_data(&state.dir, &project)
+        })
+        .into();
+    Json(answer).into_response()
+}
+
+/// `POST api/gratic`: starts to send the map to Gratic and answers with the link that the page
+/// opens in a tab of its own. The page must not show it. The body is not read.
+pub(crate) async fn gratic_start(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    _body: Bytes,
+) -> Response {
+    let lang = page_lang(&headers);
+    let task_lang = lang.clone();
+    let started = tokio::task::spawn_blocking(move || {
+        state.gratic.start(&state.dir, &task_lang, Arc::new(|| {}))
+    })
+    .await;
+    match started {
+        Ok(Ok(link)) => (StatusCode::ACCEPTED, Json(json!({ "link": link }))).into_response(),
+        Ok(Err(message)) => error_response(StatusCode::CONFLICT, message),
+        Err(e) => internal_error(&lang, e),
+    }
+}
+
+/// `POST api/gratic/cancel`: stops waiting for the person; the answer is the state after it.
+pub(crate) async fn gratic_cancel(State(state): State<Arc<AppState>>, _body: Bytes) -> Response {
+    state.gratic.cancel();
+    Json(gratic_json(&state)).into_response()
 }
 
 #[cfg(test)]

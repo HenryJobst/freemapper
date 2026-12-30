@@ -410,3 +410,8 @@ label.group-row > select {
   font-weight: 600;
   padding: 0;
 }
+
+/* The way to Gratic stands apart from the run above it. */
+#gratic {
+  margin-top: 0.75rem;
+}

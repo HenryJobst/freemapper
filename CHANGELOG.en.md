@@ -14,6 +14,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
+- "Open in Gratic" on the area page and in the desktop app sends the map to the map editor [Gratic](https://gratic.app) in the browser (ADR 0301, #700, [manual](docs/manual/en.md#going-on-in-gratic)). It needs an account there, and nothing is sent before "Accept" in Gratic. Only the base map goes, without the candidate layers and the templates; changes made in Gratic do not come back. On Windows, links from the desktop app now open through `rundll32` instead of `explorer`.
 - Each fence or wall opened at an open gate has its whole line, without the opening, in the new candidate layer `templates/candidates-gate-fences.omap` (nine layers instead of eight; ADR 0298). To close a gate at times, replace the pieces on the map with that line.
 - A fence piece below 3 mm is drawn as a wall (515), as the norm requires for 518. The minimum length of a fence counts the whole fence, not the piece left by a cut.
 - A gate open to the public (`barrier=gate` with `access=yes` or `permissive`) opens the fence or wall beside it: on the map, every fence or wall from OpenStreetMap or ALKIS that lies at most 2 mm on paper from such a gate gets an opening of 1.0 mm centred on the gate (ISSprOM 2019-2 §3.3). Gates with conditions stay closed. ADR 0298, #685.

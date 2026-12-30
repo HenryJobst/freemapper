@@ -1506,6 +1506,29 @@ fn leaves_out_buildings(project: &ProjectFile, region_bbox: &BoundingBox) -> boo
             .is_some_and(|adapter| adapter.buildings_restricted())
 }
 
+/// Whether the map in `dir` can hold objects from a source with a restriction on publication
+/// (ADR 0292). The settings do not count: a kept map is older than they may be, and its buildings
+/// do not say whether they come from the register. So every map of a region with a restricted
+/// register can hold them. The vegetation from point clouds says so in the map. The templates do
+/// not count.
+pub fn map_may_hold_restricted_data(dir: &Path, project: &ProjectFile) -> bool {
+    let Ok(region_bbox) = project.region_bbox() else {
+        return true;
+    };
+    restricted_data_in(&region_bbox, || {
+        std::fs::read(map_path(dir)).map_or(true, |map| {
+            let key = crate::build::content::POINT_CLOUD_KEY.as_bytes();
+            map.windows(key.len()).any(|part| part == key)
+        })
+    })
+}
+
+fn restricted_data_in(region_bbox: &BoundingBox, has_vegetation: impl Fn() -> bool) -> bool {
+    raster_region_in(registry(), region_bbox).is_some_and(|adapter| {
+        adapter.buildings_restricted() || (adapter.point_cloud_restricted() && has_vegetation())
+    })
+}
+
 /// Whether the buildings of a map come from the OSM extract: its region has no register of them,
 /// their service did not answer (`fell_back`), or the project leaves them out.
 fn takes_osm_buildings(project: &ProjectFile, region_bbox: &BoundingBox, fell_back: bool) -> bool {
@@ -16944,6 +16967,11 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(!leaves_out_buildings(&project, &germany));
         assert!(!wants_point_clouds(&project, &flanders));
         assert!(wants_point_clouds(&project, &sweden));
+        // What a map can hold does not depend on the switch: the map may be older.
+        assert!(restricted_data_in(&sweden, || false));
+        assert!(restricted_data_in(&flanders, || true));
+        assert!(!restricted_data_in(&flanders, || false));
+        assert!(!restricted_data_in(&germany, || true));
         // What a raster backend is told.
         for only in [true, false] {
             project.open_sources_only = only;

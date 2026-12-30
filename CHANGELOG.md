@@ -14,6 +14,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Neu
 
+- „In Gratic öffnen“ auf der Gebietsseite und in der Desktop-Anwendung sendet die Karte an den Karteneditor [Gratic](https://gratic.app) im Browser (ADR 0301, #700, [Handbuch](docs/manual/de.md#in-gratic-weiterzeichnen)). Dort ist ein Konto nötig, und vor „Accept“ in Gratic wird nichts gesendet. Es geht nur die Grundkarte mit, ohne Kandidatenebenen und Vorlagen; Änderungen aus Gratic kommen nicht zurück. Links aus der Desktop-Anwendung öffnen sich unter Windows jetzt über `rundll32` statt über `explorer`.
 - Zu jedem Zaun und jeder Mauer, die an einem offenen Tor geöffnet wird, liegt der ganze Zaun ohne Öffnung in der neuen Kandidaten-Ebene `templates/candidates-gate-fences.omap` (neun statt acht Ebenen; ADR 0298). Wer ein Tor bei Bedarf schließt, ersetzt die Stücke auf der Karte durch diesen Zaun.
 - Ein Zaunstück unter 3 mm wird als Mauer (515) dargestellt, wie die Norm es für 518 verlangt. Die Mindestlänge eines Zauns zählt den ganzen Zaun, nicht das Stück nach einem Schnitt.
 - Ein Tor, das die Öffentlichkeit passieren darf (`barrier=gate` mit `access=yes` oder `permissive`), öffnet den Zaun oder die Mauer in seiner Nähe: Auf der Karte entsteht an jedem Zaun und jeder Mauer aus OpenStreetMap oder ALKIS, der höchstens 2 mm vom Tor entfernt liegt, eine Öffnung von 1,0 mm mittig am Tor (ISSprOM 2019-2 §3.3). Tore mit Bedingungen bleiben zu. ADR 0298, #685.

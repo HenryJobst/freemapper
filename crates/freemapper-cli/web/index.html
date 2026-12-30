@@ -208,6 +208,12 @@
       <button id="run-open" type="button" data-text="page-open-folder"></button>
       <p id="run-open-message" role="status" hidden></p>
     </div>
+    <div id="gratic" hidden>
+      <button id="gratic-open" type="button" data-text="page-gratic-open"></button>
+      <p id="gratic-state" role="status" aria-live="polite" hidden></p>
+      <p id="gratic-error" class="error-text" role="alert" hidden></p>
+      <button id="gratic-cancel" type="button" data-text="page-run-cancel" hidden></button>
+    </div>
     <details id="preview-section" open>
       <summary data-text="page-preview-heading"></summary>
       <p id="preview-state" class="hint" role="status" aria-live="polite"></p>
@@ -218,6 +224,7 @@
 
   <section>
     <button id="done" type="button" data-text="page-done"></button>
+    <p id="done-alert" class="error-text" role="alert" hidden></p>
   </section>
 
   <footer>
@@ -238,6 +245,15 @@
       <button id="force-confirm" type="submit" value="confirm" data-text="page-force-confirm"></button>
     </div>
   </form>
+</dialog>
+<dialog id="gratic-dialog" aria-labelledby="gratic-title" aria-describedby="gratic-text">
+  <h2 id="gratic-title" data-text="page-gratic-title"></h2>
+  <p id="gratic-text" data-text="page-gratic-text"></p>
+  <p id="gratic-restricted" class="notice" data-text="page-gratic-restricted" hidden></p>
+  <div class="dialog-buttons">
+    <button id="gratic-dismiss" type="button" autofocus data-text="page-run-cancel"></button>
+    <button id="gratic-continue" type="button" data-text="page-gratic-continue"></button>
+  </div>
 </dialog>
 <dialog id="update-dialog" aria-labelledby="update-title" aria-describedby="update-offer">
   <h2 id="update-title" data-text="page-update-title"></h2>

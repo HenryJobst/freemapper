@@ -12,6 +12,7 @@ use std::sync::{Arc, OnceLock};
 
 use crate::errors::message;
 use crate::estimate::estimate_json;
+use crate::gratic::Gratic;
 use crate::jobs::JobHub;
 use crate::pipeline::RunOptions;
 use crate::select_preview;
@@ -183,6 +184,8 @@ pub(crate) struct AppState {
     /// What a run does and how the folder is opened; replaced in tests.
     pub(crate) runner: Arc<dyn PipelineRunner>,
     pub(crate) opener: Arc<dyn FolderOpener>,
+    /// The way to Gratic (ADR 0301).
+    pub(crate) gratic: Arc<Gratic>,
     /// When the last status request was served, and the shortest gap between two.
     pub(crate) last_status: std::sync::Mutex<Option<std::time::Instant>>,
     pub(crate) status_gap: std::time::Duration,
@@ -235,6 +238,7 @@ impl Selector {
             tiles: services.tiles,
             runner: services.runner,
             opener: services.opener,
+            gratic: services.gratic,
             last_status: std::sync::Mutex::new(None),
             status_gap: services.status_gap,
             map_images: Default::default(),
@@ -343,12 +347,29 @@ fn router(
             post(select_run::open_folder).layer(DefaultBodyLimit::max(select_run::MAX_BODY_SMALL)),
         )
         .route(
+            &format!("{prefix}/api/gratic"),
+            get(select_run::gratic_status)
+                .post(select_run::gratic_start)
+                .layer(DefaultBodyLimit::max(select_run::MAX_BODY_SMALL)),
+        )
+        .route(
+            &format!("{prefix}/api/gratic/cancel"),
+            post(select_run::gratic_cancel)
+                .layer(DefaultBodyLimit::max(select_run::MAX_BODY_SMALL)),
+        )
+        .route(
             &format!("{prefix}/api/done"),
             post(
                 move |State(state): State<Arc<AppState>>, headers: HeaderMap| async move {
                     // Closing now would still start the program again after the install.
                     if state.update.as_ref().is_some_and(|u| u.installing()) {
                         let busy = TEXTS.text(&page_lang(&headers), "cli-update-ui-busy", &[]);
+                        return (StatusCode::CONFLICT, Json(json!({ "error": busy })))
+                            .into_response();
+                    }
+                    // The file would not arrive.
+                    if state.gratic.sending() {
+                        let busy = TEXTS.text(&page_lang(&headers), "cli-gratic-closing", &[]);
                         return (StatusCode::CONFLICT, Json(json!({ "error": busy })))
                             .into_response();
                     }

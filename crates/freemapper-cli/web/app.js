@@ -1184,7 +1184,13 @@ $("done").addEventListener("click", async () => {
   try {
     await api("api/done", {});
   } catch (e) {
-    // The server may close before it answers; the page is finished either way.
+    // The server may close before it answers; the page is finished then. A refusal has a reason:
+    // an install or a map on its way to Gratic would break off.
+    if (e.status === 409) {
+      $("done-alert").textContent = e.message;
+      $("done-alert").hidden = false;
+      return;
+    }
   }
   const made = window.freemapperRun && window.freemapperRun.closingText();
   $("next").textContent = !savedHere && !made
