@@ -1802,6 +1802,7 @@ mod tests {
             candidate("307.1")
         );
         assert_eq!(area(&[("natural", "bare_rock")]), candidate("214"));
+        assert_eq!(area(&[("natural", "scree")]), candidate("210"));
         assert_eq!(area(&[("natural", "dune")]), candidate("213"));
         assert_eq!(
             area(&[("natural", "beach"), ("surface", "sand")]),

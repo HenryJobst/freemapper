@@ -1029,6 +1029,8 @@ Mauer herausstellen, eine Felswand als Treppe. Alles aus dem Geländemodell geh�
 kommen sie direkt auf die Karte. `slopes=map` holt nur die Böschungen aus ALKIS und OpenStreetMap und, wo freemapper das Landschaftsmodell liest
 (Bayern, Hessen, Mecklenburg-Vorpommern, Rheinland-Pfalz, Sachsen-Anhalt und Schleswig-Holstein), auch dessen Wälle,
 Felsen und Höhleneingänge.
+Zur Gruppe `slopes` gehört auch der Schutt aus OpenStreetMap (`natural=scree`, Symbol 210 steiniger Boden):
+Im Standardprofil kommt er auf die Karte, `slopes=candidates` hält ihn zurück.
 
 **Steilheitsschwelle.** Ab welcher Hangneigung ein Stück Gelände als steil gilt, wenn freemapper nach Böschungen und
 Felswänden sucht, ist einstellbar: `--steep-slope <Grad>` bei `init`, `derive` oder `run`, auf der Gebietsseite im Feld

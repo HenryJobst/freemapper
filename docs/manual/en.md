@@ -980,6 +980,8 @@ as banks. Check each one in the terrain. A bank may turn out to be a wall, a cli
 go straight onto the map. `slopes=map` takes only the banks of ALKIS and OpenStreetMap and, where freemapper reads the landscape model
 (Bavaria, Hesse, Mecklenburg-Vorpommern, Rhineland-Palatinate, Saxony-Anhalt and Schleswig-Holstein), its
 earth walls, rocks and cave entrances.
+The group `slopes` also holds the scree of OpenStreetMap (`natural=scree`, symbol 210 stony ground): the
+default profile puts it onto the map, `slopes=candidates` holds it back.
 
 **Steepness threshold.** The slope angle from which a patch of terrain counts as steep when freemapper looks for
 earth banks and cliffs can be set: `--steep-slope <degrees>` on `init`, `derive` or `run`, in the field "Steepness

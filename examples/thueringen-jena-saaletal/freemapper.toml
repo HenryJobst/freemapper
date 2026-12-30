@@ -14,14 +14,14 @@ type = "Polygon"
 
 [buildings]
 bbox = [682083.0, 5641909.0, 683518.0, 5643053.0]
-fetched = "2026-12-29"
+fetched = "2026-12-30"
 latest_update = "2026-12-16"
 count = 786
 regions = ["thueringen"]
 
 [land_use]
 bbox = [682083.0, 5641909.0, 683518.0, 5643053.0]
-fetched = "2026-12-29"
+fetched = "2026-12-30"
 latest_update = "2026-12-16"
 count = 246
 regions = ["thueringen"]
@@ -29,18 +29,18 @@ regions = ["thueringen"]
 [osm]
 extract = "2026-12-28"
 area = [50.90005169, 11.59002548, 50.90994831, 11.60997452]
-count = 423
+count = 428
 
 [orthophoto]
-fetched = "2026-12-29"
+fetched = "2026-12-30"
 bbox = [682083.603, 5641909.157, 683517.436, 5643052.069]
 
 [terrain]
-fetched = "2026-12-29"
+fetched = "2026-12-30"
 bbox = [682083.603, 5641909.157, 683517.436, 5643052.069]
 date = "2020-02"
 
 [surface]
-fetched = "2026-12-29"
+fetched = "2026-12-30"
 bbox = [682083.603, 5641909.157, 683517.436, 5643052.069]
 date = "2020-02"
