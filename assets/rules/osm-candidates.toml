@@ -275,6 +275,22 @@ schoolyard = "401"
 sprint = "401"
 forest = "-"
 
+# A public cemetery (#687, ADR 0303): open ground with graves, the same lawn candidate 401 that the
+# cemeteries of a cadastre become. Whether a runner may enter one is a local rule (ISSprOM leaves it
+# to the map maker), so it stays a candidate to check on site; a private one is 520 above. The
+# graves and paths inside are left to the survey.
+[[rule]]
+when = ["landuse=cemetery"]
+draw = "area"
+sprint = "401"
+forest = "-"
+
+[[rule]]
+when = ["amenity=grave_yard"]
+draw = "area"
+sprint = "401"
+forest = "-"
+
 [[rule]]
 when = ["landuse=grass|meadow|village_green|recreation_ground"]
 draw = "area"

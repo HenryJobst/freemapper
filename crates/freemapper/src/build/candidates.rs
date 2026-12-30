@@ -3146,6 +3146,10 @@ mod tests {
             (&[("leisure", "garden"), ("garden:type", "public")], "401"),
             (&[("leisure", "garden"), ("access", "yes")], "401"),
             (&[("leisure", "garden"), ("access", "private")], "520"),
+            (&[("landuse", "cemetery")], "401"),
+            (&[("amenity", "grave_yard")], "401"),
+            (&[("landuse", "cemetery"), ("access", "private")], "520"),
+            (&[("amenity", "grave_yard"), ("access", "no")], "520"),
             (&[("natural", "heath")], "403"),
             (&[("landuse", "clearing")], "403"),
             (&[("natural", "scrub")], "406"),
@@ -3157,8 +3161,9 @@ mod tests {
             assert_eq!(code(t), Some(expected.to_string()), "{t:?}");
             let school = sprint_school_code(t);
             let garden = t[0] == ("leisure", "garden");
+            let cemetery = matches!(t[0].1, "cemetery" | "grave_yard");
             assert!(
-                school.is_none() || expected == "520" || garden,
+                school.is_none() || expected == "520" || garden || cemetery,
                 "{t:?} {school:?}"
             );
         }

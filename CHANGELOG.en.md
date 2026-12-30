@@ -6,6 +6,14 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Public cemeteries (`landuse=cemetery`, `amenity=grave_yard`) from OpenStreetMap are now a lawn candidate (401) on sprint maps; before, only private ones (520) came onto the map. Whether a cemetery may be entered is a local rule, so it stays a candidate to check on site (ADR 0303, #687).
+
+### Changed
+
+- Internal: the nightly service check also closes its outage issue when the address that was down has left the adapters (ADR 0186).
+
 ### Fixed
 
 - The title, the scale, the source lines and the labels of the bar scale in the map margin have a white border in the `.omap`, so that they stay readable over the orthophoto (#696). The PDF does not change. An existing map gets the border only with `--force`.
