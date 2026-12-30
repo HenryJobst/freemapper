@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::NaiveDate;
 use freemapper_adapter_api::fetch::{download_with_retries, get_patiently};
+use freemapper_adapter_api::fs::fresh_part_name;
 use freemapper_adapter_api::info::OsmExtractInfo;
 use freemapper_adapter_api::records::AdapterId;
 use rayon::iter::{ParallelBridge, ParallelIterator};
@@ -810,6 +811,9 @@ fn nearest_extract(adapter: &dyn RegionAdapter, bbox: &BoundingBox) -> Option<us
 const MAX_EXTRACT_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 /// Partial downloads older than this are left over from interrupted runs.
 const STALE_PART_AGE: std::time::Duration = std::time::Duration::from_secs(3600);
+/// An extract a run took from the cache within this time may still be read by that run, so a
+/// newer extract does not remove it yet.
+const IN_USE: std::time::Duration = std::time::Duration::from_secs(3600);
 
 /// A cached extract and the date of its data.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -873,7 +877,74 @@ pub fn fetch_extract(
     progress: &mut dyn FnMut(Note),
 ) -> Result<Extract, FetchError> {
     freemapper_fs::remove_stale_cache_parts(&cache.osm_dir(), STALE_PART_AGE);
-    let newest = cached_extracts(cache, source).into_iter().next();
+    let extract = usable_extract(fetcher, cache, source, mode, progress)?;
+    // The run reads the extract from now on: another run that downloads a newer one leaves it
+    // for a while, and this one removes the older ones nobody reads any more.
+    mark_in_use(&extract.path);
+    for older in cached_extracts(cache, source)
+        .into_iter()
+        .filter(|e| e.date < extract.date && !in_use(&e.path))
+    {
+        let _ = std::fs::remove_file(older.path);
+    }
+    Ok(extract)
+}
+
+/// The newest cached extract of `source` for a run that reads it without asking Geofabrik (the
+/// permit notes), marked as in use like one [`fetch_extract`] returns.
+pub(crate) fn newest_cached_extract(cache: &Cache, source: &ExtractRef) -> Option<Extract> {
+    let extract = cached_extracts(cache, source).into_iter().next()?;
+    mark_in_use(&extract.path);
+    Some(extract)
+}
+
+/// Notes that a run reads the extract at `path` from now on: its modification time is the time
+/// of its last use (its date is in its name). A cache that cannot be written is no error.
+fn mark_in_use(path: &Path) {
+    if let Ok(file) = std::fs::File::options().write(true).open(path) {
+        let _ = file.set_modified(crate::clock::now());
+    }
+}
+
+/// Whether a run took the extract at `path` within [`IN_USE`] and may still read it.
+fn in_use(path: &Path) -> bool {
+    crate::clock::age_of(path).is_some_and(|ago| ago < IN_USE)
+}
+
+/// The cached extracts of `source` that are whole, newest first. A damaged one (cut off by a
+/// download that another run interrupted, or by the disk) is removed with a warning: it would
+/// be read without its last ways and relations, or fail every run until it is a week old.
+fn whole_extracts(
+    cache: &Cache,
+    source: &ExtractRef,
+    progress: &mut dyn FnMut(Note),
+) -> Vec<Extract> {
+    cached_extracts(cache, source)
+        .into_iter()
+        .filter(|extract| match walk_pbf(&extract.path) {
+            Ok(()) => true,
+            Err(message) => {
+                progress(note!(
+                    "warning-osm-extract-damaged",
+                    file = extract.path.display().to_string(),
+                    error = message
+                ));
+                let _ = std::fs::remove_file(&extract.path);
+                false
+            }
+        })
+        .collect()
+}
+
+/// The extract [`fetch_extract`] returns.
+fn usable_extract(
+    fetcher: &dyn Fetcher,
+    cache: &Cache,
+    source: &ExtractRef,
+    mode: FetchMode,
+    progress: &mut dyn FnMut(Note),
+) -> Result<Extract, FetchError> {
+    let newest = whole_extracts(cache, source, progress).into_iter().next();
     if mode == FetchMode::Offline {
         return newest.ok_or(FetchError::OsmExtractMissing);
     }
@@ -934,9 +1005,19 @@ fn refresh_extract(
     let path = cache
         .osm_dir()
         .join(format!("{}{date}{EXTRACT_SUFFIX}", source.prefix()));
-    let part = path.with_extension("pbf.part");
+    // A partial file of its own: another run that downloads the same extract neither writes
+    // into this one nor gives it the final name while it grows.
+    let part = fresh_part_name(&path);
     let result = download_with_retries(fetcher, &source.url(), &part, MAX_EXTRACT_BYTES, progress)
-        .and_then(|()| check_pbf(&part, &source.url()));
+        .and_then(|()| check_pbf(&part, &source.url()))
+        .and_then(|date| {
+            walk_pbf(&part)
+                .map(|()| date)
+                .map_err(|message| FetchError::CorruptExtract {
+                    url: source.url(),
+                    message,
+                })
+        });
     let header_date = match result {
         Ok(header_date) => header_date,
         Err(e) => {
@@ -945,17 +1026,38 @@ fn refresh_extract(
         }
     };
     freemapper_fs::rename_cache_file(&part, &path).map_err(|(path, e)| FetchError::Io(path, e))?;
-    for older in cached_extracts(cache, source)
-        .into_iter()
-        .filter(|e| e.path != path)
-    {
-        let _ = std::fs::remove_file(older.path);
-    }
     Ok(Extract {
         path,
         date,
         data_date: header_date.unwrap_or(date),
     })
+}
+
+/// Walks the blocks of the extract at `path` by their headers, without unpacking them, and says
+/// what is wrong when the file does not end with the end of a block: a download that ended
+/// early starts like a whole extract, and a reader would take it for one without its last
+/// blocks.
+fn walk_pbf(path: &Path) -> Result<(), String> {
+    let length = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
+    let mut blocks = osmpbf::BlobReader::seekable_from_path(path).map_err(|e| e.to_string())?;
+    let mut end = 0;
+    while let Some(header) = blocks.next_header_skip_blob() {
+        header.map_err(|e| e.to_string())?;
+        // The reader has skipped the block; skipping past the end of a file is no error.
+        end = blocks
+            .seek_raw(std::io::SeekFrom::Current(0))
+            .map_err(|e| e.to_string())?;
+        if end > length {
+            break;
+        }
+    }
+    if end == length {
+        Ok(())
+    } else {
+        Err(format!(
+            "the file has {length} bytes, its blocks end at byte {end}"
+        ))
+    }
 }
 
 /// Checks that `path`, downloaded from `url`, starts with an OSM PBF header block and returns the
@@ -2165,7 +2267,9 @@ mod tests {
         let cache = Cache::new(dir.path().to_path_buf());
         let fetcher = MapFetcher::default();
         serve(&fetcher, "2026-10-01");
-        online(&fetcher, &cache).unwrap();
+        let old = online(&fetcher, &cache).unwrap();
+        // No run has read the old extract for hours.
+        used(&old.path, std::time::Duration::from_secs(3 * 3600));
         fetcher.insert(STATE_URL, state("2026-11-06"));
         let extract = online(&fetcher, &cache).unwrap();
         assert_eq!(extract.date.to_string(), "2026-11-06");
@@ -2487,6 +2591,208 @@ mod tests {
                 .any(|m| m.starts_with("downloaded ") && m.ends_with(" MB")),
             "{messages:?}"
         );
+    }
+
+    /// A second run that downloads the same extract while the first is half way, as two
+    /// terminals do that start a first map in one country.
+    struct Interleaved<'a> {
+        cache: &'a Cache,
+        /// The partial files the downloads were given, in the order they began.
+        parts: std::cell::RefCell<Vec<PathBuf>>,
+        /// What the second run returned.
+        second: std::cell::RefCell<Option<Result<Extract, FetchError>>>,
+    }
+
+    impl Fetcher for Interleaved<'_> {
+        fn get(&self, _url: &str) -> Result<Vec<u8>, FetchError> {
+            Ok(state("2026-11-06"))
+        }
+
+        fn download_to(
+            &self,
+            _url: &str,
+            path: &Path,
+            _max_bytes: u64,
+            _progress: &mut dyn FnMut(Note),
+        ) -> Result<(), FetchError> {
+            use std::io::Write as _;
+            let io = |e| FetchError::Io(path.to_path_buf(), e);
+            let bytes = std::fs::read(FIXTURE_PBF).unwrap();
+            let (head, tail) = bytes.split_at(bytes.len() / 2);
+            let first = self.parts.borrow().is_empty();
+            self.parts.borrow_mut().push(path.to_path_buf());
+            // As the real download does: the folder is made, and a file of this name is
+            // removed first.
+            std::fs::create_dir_all(path.parent().unwrap()).map_err(io)?;
+            freemapper_fs::create_new_file(path)
+                .and_then(|mut file| file.write_all(head))
+                .map_err(io)?;
+            if first {
+                let second = fetch_extract(
+                    self,
+                    self.cache,
+                    &extract_of("brandenburg", 0),
+                    FetchMode::Online,
+                    &mut |_| {},
+                );
+                *self.second.borrow_mut() = Some(second);
+            }
+            std::fs::OpenOptions::new()
+                .append(true)
+                .create(true)
+                .open(path)
+                .and_then(|mut file| file.write_all(tail))
+                .map_err(io)
+        }
+    }
+
+    #[test]
+    fn two_downloads_of_one_extract_do_not_share_a_partial_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(dir.path().to_path_buf());
+        let fetcher = Interleaved {
+            cache: &cache,
+            parts: Default::default(),
+            second: Default::default(),
+        };
+        let first = fetch_extract(
+            &fetcher,
+            &cache,
+            &extract_of("brandenburg", 0),
+            FetchMode::Online,
+            &mut |_| {},
+        );
+        let parts = fetcher.parts.borrow();
+        assert_eq!(parts.len(), 2, "{parts:?} {:?}", fetcher.second.borrow());
+        assert_ne!(parts[0], parts[1], "each download has its own partial file");
+        let second = fetcher.second.borrow_mut().take().unwrap();
+        let (first, second) = (first.unwrap(), second.unwrap());
+        assert_eq!(first.path, second.path);
+        assert_eq!(extracts(&cache), ["brandenburg_2026-11-06.osm.pbf"]);
+        assert_eq!(
+            std::fs::read(&first.path).unwrap(),
+            std::fs::read(FIXTURE_PBF).unwrap()
+        );
+    }
+
+    /// The fixture cut `from_end` bytes before its end, or with `extra` bytes after it.
+    fn cut_fixture(from_end: usize, extra: &[u8]) -> Vec<u8> {
+        let mut bytes = std::fs::read(FIXTURE_PBF).unwrap();
+        bytes.truncate(bytes.len() - from_end);
+        bytes.extend_from_slice(extra);
+        bytes
+    }
+
+    /// A download that ends early starts like an extract, so the first block alone does not
+    /// tell: the whole file is walked before it gets its name.
+    #[test]
+    fn a_cut_extract_never_gets_its_name() {
+        let whole = std::fs::read(FIXTURE_PBF).unwrap().len();
+        for (name, bytes) in [
+            ("ends inside its last block", cut_fixture(10, b"")),
+            ("ends in the middle", cut_fixture(whole / 2, b"")),
+            ("ends inside a block header", cut_fixture(0, b"\0\0")),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let cache = Cache::new(dir.path().to_path_buf());
+            let fetcher = MapFetcher::default();
+            fetcher.insert(STATE_URL, state("2026-11-06"));
+            fetcher.insert(EXTRACT_URL, bytes);
+            let err = online(&fetcher, &cache).unwrap_err();
+            assert!(
+                matches!(err, FetchError::CorruptExtract { .. }),
+                "{name}: {err:?}"
+            );
+            assert!(
+                extracts(&cache).is_empty(),
+                "{name}: {:?}",
+                extracts(&cache)
+            );
+        }
+    }
+
+    /// A damaged extract in the cache (cut by a run of an older version) does not hold up its
+    /// region until it is a week old: the run says so, removes it and downloads a new one.
+    #[test]
+    fn a_damaged_cached_extract_is_removed_and_downloaded_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(dir.path().to_path_buf());
+        std::fs::create_dir_all(cache.osm_dir()).unwrap();
+        let damaged = cache.osm_dir().join("brandenburg_2026-11-05.osm.pbf");
+        std::fs::write(&damaged, cut_fixture(10, b"")).unwrap();
+        // Offline there is no other one: the run says what it removed and that none is left.
+        let mut lines = Vec::new();
+        let err = fetch_extract(
+            &MapFetcher::default(),
+            &cache,
+            &extract_of("brandenburg", 0),
+            FetchMode::Offline,
+            &mut |note| lines.push((note.id().to_string(), note.to_string())),
+        )
+        .unwrap_err();
+        assert!(matches!(err, FetchError::OsmExtractMissing), "{err:?}");
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0].0, "warning-osm-extract-damaged");
+        assert!(
+            lines[0].1.contains("brandenburg_2026-11-05.osm.pbf"),
+            "{}",
+            lines[0].1
+        );
+        assert!(!damaged.exists());
+
+        std::fs::write(&damaged, cut_fixture(10, b"")).unwrap();
+        let fetcher = MapFetcher::default();
+        serve(&fetcher, "2026-11-06");
+        let extract = online(&fetcher, &cache).unwrap();
+        assert_eq!(extract.date.to_string(), "2026-11-06");
+        assert_eq!(extracts(&cache), ["brandenburg_2026-11-06.osm.pbf"]);
+    }
+
+    /// Sets the time of the last use of `path` to `ago` before now.
+    fn used(path: &Path, ago: std::time::Duration) {
+        std::fs::File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(crate::clock::now() - ago)
+            .unwrap();
+    }
+
+    /// Another run may be reading the older extract: one a run took within the last hour stays
+    /// when a newer one arrives, and goes with a later run.
+    #[test]
+    fn an_older_extract_in_use_outlasts_a_newer_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(dir.path().to_path_buf());
+        let fetcher = MapFetcher::default();
+        serve(&fetcher, "2026-10-01");
+        let old = online(&fetcher, &cache).unwrap();
+        used(&old.path, std::time::Duration::from_secs(3 * 3600));
+        // A run takes the extract from the cache, which counts as a use.
+        let taken = fetch_extract(
+            &fetcher,
+            &cache,
+            &extract_of("brandenburg", 0),
+            FetchMode::Offline,
+            &mut |_| {},
+        )
+        .unwrap();
+        assert_eq!(taken.path, old.path);
+        fetcher.insert(STATE_URL, state("2026-11-06"));
+        let new = online(&fetcher, &cache).unwrap();
+        assert_eq!(new.date.to_string(), "2026-11-06");
+        assert_eq!(
+            extracts(&cache),
+            [
+                "brandenburg_2026-10-01.osm.pbf",
+                "brandenburg_2026-11-06.osm.pbf"
+            ]
+        );
+        // Hours later nobody reads the older one any more: the next run removes it.
+        used(&old.path, std::time::Duration::from_secs(3 * 3600));
+        let again = online(&fetcher, &cache).unwrap();
+        assert_eq!(again.path, new.path);
+        assert_eq!(extracts(&cache), ["brandenburg_2026-11-06.osm.pbf"]);
     }
 
     #[test]

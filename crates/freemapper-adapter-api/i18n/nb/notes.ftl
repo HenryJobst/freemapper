@@ -252,6 +252,7 @@ warning-osm-extract-nearest = ingen OSM-uttrekk innenfor 100 m fra området. Det
 warning-osm-nrw-nearest = ikke noe distriktsutdrag for Nordrhein-Westfalen innen 100 m fra området; leser det nærmeste, { $district }
 warning-osm-disk-full-cached = disken er full, så freemapper bruker det bufrede OSM-utdraget fra { $date }. Frigjør plass og kjør `freemapper fetch` på nytt for et nyere
 warning-osm-geofabrik-unavailable = Geofabrik ikke tilgjengelig ({ $error }); bruker det bufrede OSM-utdraget fra { $date }
+warning-osm-extract-damaged = OSM-utdraget { $file } i hurtigbufferen er skadet ({ $error }); freemapper har fjernet det
 progress-osm-extract-cached = bufret OSM-utdrag { $region } fra { $date }
 progress-osm-extract-download = laster ned { $url } (ca. { $megabytes } MB)
 

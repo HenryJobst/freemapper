@@ -34,7 +34,7 @@ use crate::permits::store::{
 };
 use crate::permits::{Missing, PermitsError};
 use crate::project::{ProjectError, ProjectFile};
-use crate::sources::osm::{cached_extracts, extracts_for, read_extract};
+use crate::sources::osm::{extracts_for, newest_cached_extract, read_extract};
 
 /// The file each WFS answer streams into, in [`PERMITS_DIR`]; removed afterwards.
 const PART: &str = "wfs.part";
@@ -340,7 +340,7 @@ fn osm_findings(
 ) -> Result<SourceInput<OsmFinding>, PermitsError> {
     let mut extracts = Vec::new();
     for source in extracts_for(&project.region_bbox()?, progress) {
-        match cached_extracts(cache, &source).into_iter().next() {
+        match newest_cached_extract(cache, &source) {
             Some(extract) => extracts.push((source, extract)),
             None => {
                 progress(note!("warning-permits-osm-no-extract"));

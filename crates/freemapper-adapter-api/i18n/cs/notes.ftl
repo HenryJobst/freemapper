@@ -247,6 +247,7 @@ warning-osm-extract-nearest = v okruhu 100 m od oblasti není žádný výřez O
 warning-osm-nrw-nearest = do 100 m od oblasti není žádný výřez okresu Severního Porýní-Vestfálska; čtu nejbližší, { $district }
 warning-osm-disk-full-cached = disk je plný, proto freemapper používá výřez OSM z mezipaměti ze dne { $date }. Uvolněte místo a spusťte `freemapper fetch` znovu, abyste dostali novější
 warning-osm-geofabrik-unavailable = Geofabrik není dostupný ({ $error }); používám výřez OSM z mezipaměti ze dne { $date }
+warning-osm-extract-damaged = OSM výřez { $file } v mezipaměti je poškozený ({ $error }); freemapper jej odstranil
 progress-osm-extract-cached = výřez OSM { $region } ze dne { $date } v mezipaměti
 progress-osm-extract-download = stahuji { $url } (asi { $megabytes } MB)
 

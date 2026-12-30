@@ -248,6 +248,7 @@ warning-osm-extract-nearest = a terület 100 m-es körzetében nincs OSM-kivonat
 warning-osm-nrw-nearest = a területtől 100 m-en belül nincs észak-rajna-vesztfáliai járási kivonat; a legközelebbit olvassuk: { $district }
 warning-osm-disk-full-cached = megtelt a lemez, ezért a freemapper a(z) { $date } napi gyorsítótárazott OSM-kivonatot használja. Szabadítson fel helyet, és futtassa újra a `freemapper fetch` parancsot egy újabbért
 warning-osm-geofabrik-unavailable = a Geofabrik nem érhető el ({ $error }); a(z) { $date } napi gyorsítótárazott OSM-kivonatot használjuk
+warning-osm-extract-damaged = a gyorsítótárban lévő { $file } OSM-kivonat sérült ({ $error }); a freemapper eltávolította
 progress-osm-extract-cached = gyorsítótárazott OSM-kivonat: { $region }, kelte { $date }
 progress-osm-extract-download = { $url } letöltése (kb. { $megabytes } MB)
 
