@@ -341,7 +341,7 @@ pub fn paved_area_objects(
             _ => continue,
         };
         for part in &land.footprint.0 {
-            let unpaved = runs_along_unpaved(part, unpaved_streets);
+            let unpaved = unpaved_streets.iter().any(|street| street.intersects(part));
             let map = reliable && !unpaved;
             let cut = if map {
                 subtract_green(part, &survey.green, &green_union, &green_clip)
