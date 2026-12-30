@@ -919,7 +919,7 @@ pub struct TrainingOutcome {
 
 /// The training map as a document, the report of its level and the warnings: what [`export_training_from`] and
 /// [`export_training_views`] write from.
-fn build_training(
+pub(super) fn build_training(
     dir: &Path,
     project: &ProjectFile,
     documents: &StarterDocuments,
@@ -969,12 +969,16 @@ fn build_training(
         name: "default part".to_string(),
         objects: trained,
     });
-    parts.extend(part(SHEET_PART).cloned());
     let mut notes = documents.map.notes.clone();
-    // The areas of the photo model among what the training map starts from (#674).
-    let photo = |o: &MapObject| o.tags.iter().any(|(_, v)| v == PHOTO_SOURCE);
-    if documents.training.candidates.iter().any(photo) {
+    if training_shows_photo_areas(documents) {
         notes = format!("{notes}\n{PHOTO_ATTRIBUTION}");
+        // The sheet is built again with the credit of the model.
+        parts.push(MapPart {
+            name: SHEET_PART.to_string(),
+            objects: info_block(&documents.content, &training_info(documents), symbol_set),
+        });
+    } else {
+        parts.extend(part(SHEET_PART).cloned());
     }
     let training = MapDocument {
         notes,
@@ -990,6 +994,37 @@ fn build_training(
             .collect(),
     };
     (training, report, warnings)
+}
+
+/// The credit of the photo model on the sheet of a map that shows its areas, in the language of
+/// the map margin.
+pub(super) fn photo_margin_credit(language: MapLanguage) -> &'static str {
+    match language {
+        MapLanguage::De => {
+            "Bewuchs aus dem Luftbild geschätzt mit einem Modell des IGN (FLAIR, Etalab 2.0)"
+        }
+        MapLanguage::En => PHOTO_ATTRIBUTION,
+    }
+}
+
+/// Whether the areas of the photo model are among what the training map starts from (#674).
+fn training_shows_photo_areas(documents: &StarterDocuments) -> bool {
+    let photo = |o: &MapObject| o.tags.iter().any(|(_, v)| v == PHOTO_SOURCE);
+    documents.training.candidates.iter().any(photo)
+}
+
+/// The texts of the sheet of the training map: those of the map, and the credit of the photo
+/// model before the freemapper line when the training map shows its areas. Etalab 2.0 asks for
+/// the credit where the data are shown, and the base map, whose sheet the training map takes
+/// over, has no such area.
+pub(super) fn training_info(documents: &StarterDocuments) -> PeripheralInfo {
+    let mut info = documents.info.clone();
+    if training_shows_photo_areas(documents) {
+        let at = info.attribution.len().saturating_sub(1);
+        info.attribution
+            .insert(at, photo_margin_credit(info.language).to_string());
+    }
+    info
 }
 
 /// Writes the training map, its PDF and, with `ocad`, `ocad/<stem>-training.ocd`. An existing
@@ -1041,6 +1076,7 @@ pub fn export_training_from(
     }
     let kind = project.map_kind;
     let (training, report, mut warnings) = build_training(dir, &project, documents);
+    let texts = training_info(documents);
     // Every file is built before the first is written.
     let map_bytes = document_bytes(&training)?;
     let drawn: Vec<&MapObject> = training
@@ -1049,7 +1085,7 @@ pub fn export_training_from(
         .filter(|p| p.name != SHEET_PART)
         .flat_map(|p| &p.objects)
         .collect();
-    let pdf_bytes = pdf_bytes(dir, &project, documents, &drawn, scale_bar, sources)?;
+    let pdf_bytes = pdf_bytes(dir, &project, documents, &texts, &drawn, scale_bar, sources)?;
     let ocad_dir = dir.join(OCAD_DIR);
     let ocad_files = match &ocad_path {
         Some(path) => {
@@ -1202,6 +1238,7 @@ pub fn export_training_views(
         check_folders(dir, &[OCAD_DIR])?;
     }
     let (training, _, _) = build_training(dir, &project, documents);
+    let texts = training_info(documents);
     let ocad_dir = dir.join(OCAD_DIR);
     // Every view is made and every old file set aside before the first one is replaced.
     let mut made = Vec::new();
@@ -1214,7 +1251,7 @@ pub fn export_training_views(
             .filter(|p| p.name != SHEET_PART)
             .flat_map(|p| &p.objects)
             .collect();
-        let pdf_bytes = pdf_bytes(dir, &project, documents, &drawn, scale_bar, sources)?;
+        let pdf_bytes = pdf_bytes(dir, &project, documents, &texts, &drawn, scale_bar, sources)?;
         let ocad_file = match &files.ocad {
             Some(path) => {
                 let backgrounds = plan_backgrounds(dir, &ocad_dir, &document.templates)?;
@@ -1258,18 +1295,28 @@ pub(super) fn write_pdf_file(
 ) -> Result<PathBuf, ProjectError> {
     let project = ProjectFile::load(dir)?;
     let (map, _) = pdf_objects(documents, candidates);
-    let bytes = pdf_bytes(dir, &project, documents, &map, scale_bar, sources)?;
+    let bytes = pdf_bytes(
+        dir,
+        &project,
+        documents,
+        &documents.info,
+        &map,
+        scale_bar,
+        sources,
+    )?;
     let path = pdf_path(dir, candidates);
     write_inside(dir, &path, &bytes)?;
     Ok(path)
 }
 
 /// The PDF of `map` clipped to the map area of `project` (in `dir`) and the sheet of
-/// `documents`, its source block by `sources` and the scale bar only with `scale_bar`.
+/// `documents` with the texts `texts`, its source block by `sources` and the scale bar only with
+/// `scale_bar`.
 pub(super) fn pdf_bytes(
     dir: &Path,
     project: &ProjectFile,
     documents: &StarterDocuments,
+    texts: &PeripheralInfo,
     map: &[&MapObject],
     scale_bar: bool,
     sources: PdfSources,
@@ -1278,8 +1325,13 @@ pub(super) fn pdf_bytes(
     let symbols = RenderSymbols::from_set(&documents.map.symbol_set);
     // The sheet is built again: its source block follows `sources`, the OOM map keeps the full list.
     let info = PeripheralInfo {
-        attribution: pdf_attribution(&documents.info.attribution, &documents.content, sources),
-        ..documents.info.clone()
+        attribution: pdf_attribution(
+            &texts.attribution,
+            &documents.content,
+            sources,
+            texts.language,
+        ),
+        ..texts.clone()
     };
     let sheet_objects = info_block(&documents.content, &info, &documents.map.symbol_set);
     let sheet: Vec<&MapObject> = sheet_objects
@@ -1633,19 +1685,25 @@ pub(super) fn pdf_attribution(
     lines: &[String],
     content: &PaperRect,
     sources: PdfSources,
+    language: MapLanguage,
 ) -> Vec<String> {
     let (credit, body) = match lines.split_last() {
         Some((last, body)) if last == FREEMAPPER_CREDIT_DE || last == FREEMAPPER_CREDIT => {
             (last.clone(), body)
         }
-        _ => (FREEMAPPER_CREDIT_DE.to_string(), lines),
+        _ => (margin_credits(language).1.to_string(), lines),
     };
     match sources {
         PdfSources::Full => body.iter().cloned().chain([credit]).collect(),
         PdfSources::CreditOnly => vec![credit],
         PdfSources::Auto => {
             let width_mm = f64::from(content.max_x - content.min_x) / 1000.0;
-            source_block::compact(body, &credit, &source_block::Budget::for_content(width_mm))
+            source_block::compact(
+                body,
+                &credit,
+                &source_block::Budget::for_content(width_mm),
+                language,
+            )
         }
     }
 }

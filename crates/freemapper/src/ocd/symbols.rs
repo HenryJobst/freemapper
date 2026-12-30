@@ -102,9 +102,45 @@ impl OcdColour {
     }
 }
 
-/// ASCII for parameter strings and symbol names: German letters transliterated, Polish letters
-/// written as the letter they are formed from, other non-ASCII characters dropped, tabs replaced
-/// by spaces.
+/// The base letters of U+00C0 to U+00FF (Latin-1), one per code point; `?` where
+/// [`latin_base`] writes something else or nothing.
+const LATIN_1: &[u8; 64] = b"AAAAAA?CEEEEIIIIDNOOOOO?OUUUUY??aaaaaa?ceeeeiiiidnooooo?ouuuuy?y";
+
+/// The base letters of U+0100 to U+017F (Latin Extended-A), one per code point.
+const LATIN_EXTENDED_A: &[u8; 128] = b"AaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIi??JjKkk\
+LlLlLlLlLlNnNnNnnNnOoOoOo??RrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs";
+
+/// The ASCII letters a Latin letter with a mark is formed from (`Č` is `C`, `ø` is `o`, `œ` is
+/// `oe`); `None` for everything else. The credits of every region keep their letters by it.
+fn latin_base(c: char) -> Option<&'static str> {
+    const LETTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    let one = |base: u8| {
+        let at = LETTERS.bytes().position(|letter| letter == base)?;
+        LETTERS.get(at..=at)
+    };
+    match c {
+        'Æ' => Some("AE"),
+        'æ' => Some("ae"),
+        'Œ' => Some("OE"),
+        'œ' => Some("oe"),
+        'Ĳ' => Some("IJ"),
+        'ĳ' => Some("ij"),
+        'Þ' => Some("Th"),
+        'þ' => Some("th"),
+        '×' => Some("x"),
+        'Ș' | 'Ş' => Some("S"),
+        'ș' | 'ş' => Some("s"),
+        'Ț' | 'Ţ' => Some("T"),
+        'ț' | 'ţ' => Some("t"),
+        '\u{c0}'..='\u{ff}' => one(LATIN_1[c as usize - 0xc0]),
+        '\u{100}'..='\u{17f}' => one(LATIN_EXTENDED_A[c as usize - 0x100]),
+        _ => None,
+    }
+}
+
+/// ASCII for parameter strings and symbol names: German letters transliterated, other Latin
+/// letters with a mark written as the letter they are formed from, other non-ASCII characters
+/// dropped, tabs replaced by spaces.
 pub fn ascii(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -117,18 +153,11 @@ pub fn ascii(text: &str) -> String {
             'Ü' => out.push_str("Ue"),
             '©' => out.push_str("(c)"),
             'ß' => out.push_str("ss"),
-            'ó' => out.push('o'),
-            'Ó' => out.push('O'),
             '–' | '—' => out.push('-'),
             '·' => out.push('-'),
             '\t' => out.push(' '),
             c if c.is_ascii() && !c.is_ascii_control() || c == '\r' || c == '\n' => out.push(c),
-            c => out.extend(
-                crate::render::metrics::POLISH_BASE
-                    .iter()
-                    .find(|(letter, _)| *letter == c)
-                    .map(|&(_, base)| char::from(base)),
-            ),
+            c => out.push_str(latin_base(c).unwrap_or_default()),
         }
     }
     out
@@ -788,6 +817,41 @@ mod tests {
             ascii("Świnoujście Łódź, Żółć Wągrów"),
             "Swinoujscie Lodz, Zolc Wagrow"
         );
+    }
+
+    /// A credit keeps its letters in the note of the OCAD file: every Latin letter with a mark
+    /// falls back to the letter it is formed from, in the languages of all regions.
+    #[test]
+    fn latin_letters_of_every_region_keep_their_base_letter() {
+        for (text, expected) in [
+            ("© ČÚZK (CC BY 4.0)", "(c) CUZK (CC BY 4.0)"),
+            ("Český úřad zeměměřický", "Cesky urad zememericky"),
+            (
+                "Miljødirektoratet, Århus, Færøerne",
+                "Miljodirektoratet, Arhus, Faeroerne",
+            ),
+            (
+                "Naturvårdsverket, Riksantikvarieämbetet",
+                "Naturvardsverket, Riksantikvarieaembetet",
+            ),
+            (
+                "Géoportail, forêt, Île, cœur, garçon",
+                "Geoportail, foret, Ile, coeur, garcon",
+            ),
+            (
+                "Dirección General del Catastro, España",
+                "Direccion General del Catastro, Espana",
+            ),
+            ("Direção-Geral do Território", "Direcao-Geral do Territorio"),
+            ("Põlva, Šiauliai, Rīga, Győr", "Polva, Siauliai, Riga, Gyor"),
+            ("Þingvellir, Ðakovo, Ĳssel", "Thingvellir, Dakovo, IJssel"),
+        ] {
+            assert_eq!(ascii(text), expected);
+        }
+        // The Polish letters of ADR 0164, each with the letter it is formed from.
+        assert_eq!(ascii("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ"), "acelnoszzACELNOSZZ");
+        // Signs that are no letters, and letters of other scripts, are still left out.
+        assert_eq!(ascii("5 × 7 ÷ 2 ¿Київ?"), "5 x 7  2 ?");
     }
 
     #[test]

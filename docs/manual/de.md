@@ -1392,8 +1392,10 @@ den Rand neu. Über MCP heißt der Parameter `map_language` (`create_project` un
 **Quellenangabe auf dem PDF.** Unter dem Titelblock stehen die Quellen mit Lizenz. Bis zu fünf Zeilen druckt freemapper
 unverändert (`--pdf-sources auto`, der Standard). Ist die Liste länger, etwa in Berlin mit neun Zeilen, kürzt es sie
 Schritt für Schritt: Quellen mit `dl-de/zero-2-0` desselben Anbieters werden eine Zeile, lange Namen werden kurz
-(„K5“ statt „Karte 1:5000 von Berlin (K5)“), Zeilen werden mit „ · “ verbunden, und zuletzt steht dort „Vollständige
-Quellen: ATTRIBUTION.txt im Projektordner“. Die Zeilen für OpenStreetMap, für jede andere Lizenz (`dl-de/by-2-0`,
+(„K5“ statt „Karte 1:5000 von Berlin (K5)“), Zeilen werden mit „ · “ verbunden, und zuletzt schrumpfen die Zeilen mit
+`dl-de/zero-2-0` auf die Namen ihrer Anbieter, und der Block verweist mit „Vollständige Quellen: ATTRIBUTION.txt im
+Projektordner“ auf die ganze Liste (auf einer Karte mit englischem Rand „Full sources: ATTRIBUTION.txt in the project
+folder“). Ein Block, der keine Quelle weglässt, hat diese Zeile nicht. Die Zeilen für OpenStreetMap, für jede andere Lizenz (`dl-de/by-2-0`,
 CC BY) und für freemapper bleiben dabei wörtlich. `--pdf-sources full` kürzt nie, `--pdf-sources credit-only` druckt
 nur die freemapper-Zeile. Rechtlich gilt: ODbL und `dl-de/by-2-0` verlangen die Nennung der Quelle, wenn Sie
 die Karte weitergeben. Mit `credit-only` nennen Sie sie selbst; freemapper erinnert Sie daran. Die freemapper-Zeile
@@ -3454,7 +3456,7 @@ in die Randangaben, in die Kartennotizen und in `ATTRIBUTION.txt`, z. B.:
 - `Geobasisdaten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de (Daten verändert), Lizenz: CC BY 4.0` und derselbe Lizenzlink wie bei Niedersachsen (Bayern; die Vermessungsverwaltung nennt kein Jahr)
 - `Geobasisdaten: © GDI-Th, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), verändert` (Thüringen)
 - Die Quellenangaben der anderen Länder stehen in ihren Abschnitten in Kapitel 13.
-- `Vegetation estimated from the orthophoto with a model of IGN (FLAIR, Etalab 2.0)` (mit [Bewuchs aus dem Luftbild](#bewuchs-aus-dem-luftbild), in `ATTRIBUTION.txt`; das Modell steht unter der Licence Ouverte 2.0)
+- `Vegetation estimated from the orthophoto with a model of IGN (FLAIR, Etalab 2.0)` (mit [Bewuchs aus dem Luftbild](#bewuchs-aus-dem-luftbild), in `ATTRIBUTION.txt` und auf dem Blatt einer Trainingskarte, die die Flächen zeigt; dort in der Sprache des Kartenrands, deutsch „Bewuchs aus dem Luftbild geschätzt mit einem Modell des IGN (FLAIR, Etalab 2.0)“; das Modell steht unter der Licence Ouverte 2.0)
 - `Erstellt mit freemapper – https://github.com/HenryJobst/freemapper`
 
 Lassen Sie diese Zeilen auf gedruckten und veröffentlichten Karten stehen.

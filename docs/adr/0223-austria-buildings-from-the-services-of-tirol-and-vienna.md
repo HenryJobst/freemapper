@@ -62,3 +62,11 @@ The engine takes the buildings of a project from one file, from the cadastre or,
   the credit needs no guess.
 
 Source: `docs/regions/austria-reference.md`.
+
+## Addendum 2026-12-30
+
+From the review of 2026-12-30 (GitLab-Issue 28): the credit of the buildings told the service from the recorded box
+and tried zone 32 first. The same coordinates read in zone 32 lie 6° further west, so maps of Güssing, Oberpullendorf
+and Rechnitz in the Burgenland (zone 33) fell into the polygon of Tirol and named the Land Tirol, although the BEV
+gave their buildings. `UsedSources` now carries the CRS of the project, and the credit reads the box in that zone
+only. A caller that does not know the zone still has both tried.

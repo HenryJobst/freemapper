@@ -758,13 +758,7 @@ fn report_ocad(outcome: &OcadOutcome) {
             )
         );
     }
-    println!(
-        "{}",
-        text(
-            "cli-ocad-load-symbols",
-            &[("kind", v(outcome.map_kind.name()))]
-        )
-    );
+    println!("{}", pipeline::ocad_load_symbols(outcome));
 }
 
 /// Prints what a step of `run` wrote.

@@ -4044,6 +4044,7 @@ fn credit_lines(project: &ProjectFile, registers: &[&str]) -> Vec<CreditLine> {
 fn used_sources<'a>(project: &'a ProjectFile, registers: &'a [&'a str]) -> UsedSources<'a> {
     let region_bbox = project.region_bbox().ok();
     UsedSources {
+        crs: Some(project.crs()),
         raster_provider: region_bbox
             .as_ref()
             .and_then(|bbox| raster_region_in(registry(), bbox))
@@ -8551,6 +8552,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             dir.path(),
             &project,
             &documents,
+            &documents.info,
             &drawn,
             false,
             PdfSources::Auto,
@@ -9243,11 +9245,11 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         lines.insert(0, OSM_ATTRIBUTION_DE.to_string());
         lines.push(FREEMAPPER_CREDIT_DE.to_string());
         let credit = || Some(FREEMAPPER_CREDIT_DE.to_string());
-        let full = pdf_attribution(&lines, &content, PdfSources::Full);
+        let full = pdf_attribution(&lines, &content, PdfSources::Full, MapLanguage::De);
         assert_eq!(full, lines);
-        let only = pdf_attribution(&lines, &content, PdfSources::CreditOnly);
+        let only = pdf_attribution(&lines, &content, PdfSources::CreditOnly, MapLanguage::De);
         assert_eq!(only, [FREEMAPPER_CREDIT_DE]);
-        let auto = pdf_attribution(&lines, &content, PdfSources::Auto);
+        let auto = pdf_attribution(&lines, &content, PdfSources::Auto, MapLanguage::De);
         assert!(auto.len() < lines.len());
         assert_eq!(auto.first().map(String::as_str), Some(OSM_ATTRIBUTION_DE));
         assert_eq!(auto.last().cloned(), credit());
@@ -9256,22 +9258,40 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             OSM_ATTRIBUTION_DE.to_string(),
             FREEMAPPER_CREDIT_DE.to_string(),
         ];
-        assert_eq!(pdf_attribution(&short, &content, PdfSources::Auto), short);
+        assert_eq!(
+            pdf_attribution(&short, &content, PdfSources::Auto, MapLanguage::De),
+            short
+        );
         // A sheet without the credit line gets the German one; an English one stays as it is.
         let bare = vec!["© Quelle".to_string()];
         assert_eq!(
-            pdf_attribution(&bare, &content, PdfSources::Full),
+            pdf_attribution(&bare, &content, PdfSources::Full, MapLanguage::De),
             ["© Quelle", FREEMAPPER_CREDIT_DE]
         );
         let english = vec!["© Source".to_string(), FREEMAPPER_CREDIT.to_string()];
         assert_eq!(
-            pdf_attribution(&english, &content, PdfSources::Full),
+            pdf_attribution(&english, &content, PdfSources::Full, MapLanguage::En),
             english
         );
         assert_eq!(
-            pdf_attribution(&english, &content, PdfSources::CreditOnly),
+            pdf_attribution(&english, &content, PdfSources::CreditOnly, MapLanguage::En),
             [FREEMAPPER_CREDIT]
         );
+        // A sheet of an English map without the credit line gets the English one, and the words
+        // the shortened block adds are English.
+        assert_eq!(
+            pdf_attribution(&bare, &content, PdfSources::Full, MapLanguage::En),
+            ["© Quelle", FREEMAPPER_CREDIT]
+        );
+        let mut long = lines.clone();
+        long.pop();
+        long.push(FREEMAPPER_CREDIT.to_string());
+        let block = pdf_attribution(&long, &content, PdfSources::Auto, MapLanguage::En).join("\n");
+        assert!(
+            block.contains("Geoportal Berlin (dl-de/zero-2-0): Quelle 0"),
+            "{block}"
+        );
+        assert!(!block.contains("Quellen"), "{block}");
     }
 
     #[test]
@@ -10132,6 +10152,68 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         assert!(!on_training());
         set_photo(dir.path(), PhotoVegetation::Training);
         assert!(on_training());
+    }
+
+    /// The licence of the model (Etalab 2.0) asks for its credit where its areas are shown. The
+    /// sheet of the training map and its PDF carry the line; the base map, which has no such
+    /// area, does not.
+    #[test]
+    fn the_sheet_of_a_training_map_with_photo_areas_names_the_model() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir) = photo_sprint(&fetcher, PhotoVegetation::Training);
+        let documents = starter_documents(dir.path()).unwrap();
+        let line = photo_margin_credit(documents.info.language);
+        assert!(line.contains("IGN (FLAIR, Etalab 2.0)"), "{line}");
+        assert!(!documents.info.attribution.iter().any(|l| l == line));
+        // The line stands before that of freemapper, which stays last.
+        let texts = training_info(&documents);
+        let lines = &texts.attribution;
+        assert_eq!(lines[lines.len() - 2], line, "{lines:?}");
+        assert_eq!(lines.last(), documents.info.attribution.last());
+        assert_eq!(lines.len(), documents.info.attribution.len() + 1);
+
+        let written = export_training_from(
+            dir.path(),
+            &documents,
+            false,
+            false,
+            PdfSources::Auto,
+            false,
+        )
+        .unwrap();
+        let map = std::fs::read_to_string(&written.map).unwrap();
+        let after_notes = map.split("</notes>").nth(1).unwrap();
+        assert!(after_notes.contains(line), "the sheet of the training map");
+        let base = std::fs::read_to_string(map_path(dir.path())).unwrap_or_default();
+        assert!(!base.contains(line));
+        // The PDF is the one with the line, not the one with the sheet of the base map.
+        let project = ProjectFile::load(dir.path()).unwrap();
+        let (built, _, _) = build_training(dir.path(), &project, &documents);
+        let drawn: Vec<&MapObject> = built
+            .parts
+            .iter()
+            .filter(|p| p.name != SHEET_PART)
+            .flat_map(|p| &p.objects)
+            .collect();
+        let pdf = |texts: &PeripheralInfo| {
+            pdf_bytes(
+                dir.path(),
+                &project,
+                &documents,
+                texts,
+                &drawn,
+                false,
+                PdfSources::Auto,
+            )
+            .unwrap()
+        };
+        assert!(pdf(&texts) != pdf(&documents.info));
+        assert!(std::fs::read(&written.pdf).unwrap() == pdf(&texts));
+
+        // As candidates only, the areas are not on the training map: no line.
+        set_photo(dir.path(), PhotoVegetation::Candidates);
+        let documents = starter_documents(dir.path()).unwrap();
+        assert_eq!(training_info(&documents), documents.info);
     }
 
     /// Without residential land in OSM private gardens pass for open land: derive says so, once.
@@ -17130,6 +17212,16 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         for what in others {
             assert!(has(&estimate, &what), "{what}");
         }
+    }
+
+    /// The credit lines read the boxes of the records in the CRS of the project: Austria tells
+    /// the service of its buildings by it.
+    #[test]
+    fn the_credit_lines_know_the_crs_of_the_project() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let project = ProjectFile::load(dir.path()).unwrap();
+        assert_eq!(used_sources(&project, &[]).crs, Some(project.crs()));
     }
 
     #[test]

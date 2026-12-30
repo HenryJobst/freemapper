@@ -35,3 +35,12 @@ freemapper-print and offers the writer as public API since v0.32.0 (core ADR 004
 - A character Arimo lacks (other scripts) shows as the missing-glyph box, no longer as `?`. Core
   reports such characters in `FontObjects::missing`; freemapper does not pass the warning on yet.
 - The core pin moved to v0.32.0 in its own change (ADR 0166).
+
+## Addendum 2026-12-30
+
+From the review of 2026-12-30 (GitLab-Issue 28): the base-letter fallback of the OCAD export knew the German and the
+Polish letters and dropped every other one, so the note of the file read "(c) ZK (CC BY 4.0)" for "© ČÚZK (CC BY
+4.0)". It now covers every Latin letter with a mark of Latin-1 and Latin Extended-A and the Romanian letters with a
+comma below (`ocd::symbols::latin_base`): `Č` is `C`, `ø` is `o`, `æ` is `ae`, `œ` is `oe`, `þ` is `th`. The German
+umlauts keep `ae`, `oe`, `ue`. Letters of other scripts are still left out, and the table `POLISH_BASE` is gone. The
+text objects on the sheet are UTF-16 and were never concerned.
