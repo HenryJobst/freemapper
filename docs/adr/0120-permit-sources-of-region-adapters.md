@@ -74,3 +74,40 @@ The engine must not name a region (ADR 0082, 0114). Berlin is a code adapter, so
 - The liegenschaftsplan names only public owners, and Berlin's adapter names only the two of its list; the notes
   never show a parcel number or a person.
 - `freemapper.toml`, `ATTRIBUTION.txt`, the map, the PDFs and the golden files do not change.
+
+## Addendum 2026-12-30: a section with several sources, and findings across the border
+
+The decision above says that the sections of a failed service drop. It was written when each section had one
+source. Since then several sources can fill one section: in France the INPN and the ONF both fill the protected
+objects. With the old rule a réserve naturelle the INPN gave was lost when the ONF service timed out, and its hint
+with it; the only trace was "not reachable" in the table of sources. That is a false all-clear, and the rule for
+the notes is "rather too much than too little".
+
+- **A section is there when one of its sources was read.** It keeps what that source found, and the hints read
+  it. Below its heading it names each source of the section that was not read and says that the section may lack
+  entries (`permits-section-incomplete`).
+- **A section none of whose sources was read keeps its heading** and says in place of its entries that the data
+  were not read (`permits-section-not-read`, the sentence of the national sections). In `permits.json` the section
+  is still absent (`null`); `sources` of the regional part names each source with its sections and its state, so a
+  reader of the JSON sees the same gap.
+- **Every source left out online is a `warning:` line.** A source whose answer does not fit its layers is a fault
+  of the adapter, not of the service; it is left out like a failed one and now says so like one.
+- **`permits.md` and `permits.json` are written together** (`write_files_inside`): both are written beside their
+  places and then take them, the text first. A text that cannot take its place (on Windows a file open in another
+  program) leaves the notes of the run before. Two renames are not one step: if the second fails, the new text
+  lies beside the old JSON.
+- **The Amt of a Gemeinde is the one whose Regionalschlüssel starts the key of the Gemeinde.** The hint on the
+  Ordnungsamt took the largest Gemeinde and, apart from it, the largest Verwaltungsgemeinschaft that is no
+  amtsfreie Gemeinde. On a map mostly in Strausberg and partly in Rehfelde it named "Amt Märkische Schweiz" for
+  Strausberg. `permits.json` now carries the `ars` of each administrative unit. Notes stored without it name the
+  Amt only when the map holds one Gemeinde.
+- **Findings of another country bring no German hint.** A map in Germany that reaches over the border asks the
+  permit sources of the neighbouring region too. Their findings stay in their sections, but the hints of such a map
+  name German authorities, which are not in charge across the border: a Dutch rijksmonument no longer brings the
+  lower monument authority of the Kreis. A source that names no country (Poland) counts as one of its region's
+  country on a map in Germany. The hints of the neighbouring country are not written for such a map; the manual
+  says to ask its authorities.
+
+The boundaries of all adapters are in EPSG:25833 by contract, and `on_ground` only asks whether the map polygon
+touches one. It measures no distance and no share (those are computed in the CRS of the project), so the zone far
+from 15° E does no harm there.

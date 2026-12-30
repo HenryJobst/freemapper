@@ -90,8 +90,9 @@ pub struct RegionalInput {
     pub findings: SourceInput<PermitFinding>,
 }
 
-/// The regional part of the notes of one adapter. A section is `None` when one of the sources
-/// that fill it was not read; then the notes leave it out.
+/// The regional part of the notes of one adapter. A section is `None` when none of the sources
+/// that fill it was read. One that some of them filled may lack entries: `sources` names each
+/// source with its sections and its state.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RegionalNotes {
     pub adapter: String,
@@ -278,6 +279,10 @@ pub(crate) struct Municipality {
     pub name: String,
     pub percent: f64,
 }
+
+/// The country code of a source that names Germany. The sources of the German states name no
+/// country; the hints of a map in Germany read them and those that name this one.
+pub(crate) const GERMAN: &str = "de";
 
 /// The country code of the sources whose notes get the Czech hints (ADR 0201); the notes of the
 /// other regions without the German national sources get the Polish ones.
@@ -477,16 +482,13 @@ fn one_adapter(
     adapter: &str,
     inputs: &[&RegionalInput],
 ) -> (RegionalNotes, HintFacts) {
-    // A section is there when every source that fills it was read.
+    // A section is there when a source that fills it was read: what one source found stays when
+    // another does not answer. The states of `sources` tell which of them is missing (ADR 0120,
+    // addendum).
     let read = |section: PermitSection| {
-        let fillers: Vec<&&RegionalInput> = inputs
-            .iter()
-            .filter(|i| i.source.sections.contains(&section))
-            .collect();
-        !fillers.is_empty()
-            && fillers
-                .iter()
-                .all(|i| matches!(i.findings, SourceInput::Read { .. }))
+        inputs.iter().any(|i| {
+            i.source.sections.contains(&section) && matches!(i.findings, SourceInput::Read { .. })
+        })
     };
     let placed: Vec<Placed<'_>> = inputs
         .iter()

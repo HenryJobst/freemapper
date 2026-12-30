@@ -1013,6 +1013,7 @@ permits-none-osm-protected = OpenStreetMap anger inget skyddat område i kartomr
 permits-none-operators = OpenStreetMap anger ingen huvudman och ingen ägare för kartområdet.
 permits-none-hints = Inga råd.
 permits-section-not-read = Uppgifterna från { $source } lästes inte, så det här avsnittet är tomt, även om det kan finnas poster.
+permits-section-incomplete = Uppgifterna från { $source } lästes inte, så det kan saknas poster i det här avsnittet.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN

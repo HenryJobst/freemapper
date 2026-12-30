@@ -1029,6 +1029,7 @@ permits-none-osm-protected = OpenStreetMap не называет в област
 permits-none-operators = OpenStreetMap не называет для области карты ни оператора, ни владельца.
 permits-none-hints = Подсказок нет.
 permits-section-not-read = Данные { $source } не читались, поэтому этот раздел пуст, хотя записи могут быть.
+permits-section-incomplete = Данные { $source } не читались, поэтому в этом разделе могут отсутствовать записи.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN

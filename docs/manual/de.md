@@ -1662,7 +1662,13 @@ Am Anfang steht der Hinweis, dass es keine Rechtsauskunft ist. Dann folgen diese
 - „Quellen und Datenstand“ sagt je Quelle, ob und wann sie gelesen wurde, mit ihrem Quellenvermerk und ihrer
   Lizenz.
 
-Ein Abschnitt, dessen Quelle nicht gelesen wurde, sagt das.
+Ein Abschnitt, dessen Quelle nicht gelesen wurde, sagt das. Füllen mehrere Quellen einen Abschnitt und wurde eine
+davon nicht gelesen, behält der Abschnitt die Funde der anderen und nennt die fehlende Quelle unter seiner
+Überschrift. Er kann dann unvollständig sein.
+
+Eine Karte in Deutschland, die über die Grenze reicht, führt auch die Funde des Nachbarlandes auf, in eigenen
+Abschnitten. Die Hinweise einer solchen Karte nennen nur deutsche Stellen und sagen nichts zu diesen Funden.
+Fragen Sie dazu die Stellen des Nachbarlandes.
 
 ### Berlin
 
@@ -1692,7 +1698,7 @@ Landschaftsbestandteil liegt. Nur ein Objekt, das allein in Bezirken am Rand lie
 Der Hinweis zu den Eigentümern nennt die Anteile des Bundeslandes und des Bundes; für den Rest bleibt es beim
 Grundbuchauszug.
 
-Fällt ein Dienst aus, fehlt nur sein Abschnitt, und die Tabelle der Quellen nennt ihn „nicht erreichbar“. Fehlen
+Fällt ein Dienst aus, sagt sein Abschnitt, dass die Daten nicht gelesen wurden, und die Tabelle der Quellen nennt ihn „nicht erreichbar“. Fehlen
 die Bezirke, steht wieder der allgemeine Hinweis für Berlin und Hamburg da. Die NSG, LSG, FFH-Gebiete,
 Vogelschutzgebiete und den Naturpark nimmt freemapper weiter vom BfN, nicht aus dem Geoportal.
 

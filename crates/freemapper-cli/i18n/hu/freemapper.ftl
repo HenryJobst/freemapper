@@ -1013,6 +1013,7 @@ permits-none-osm-protected = Az OpenStreetMap nem nevez meg olyan védett terül
 permits-none-operators = Az OpenStreetMap nem nevez meg üzemeltetőt és tulajdonost a térképterülethez.
 permits-none-hints = Nincsenek tudnivalók.
 permits-section-not-read = A(z) { $source } adatai nem lettek beolvasva, ezért ez a szakasz üres, bár lehetnek bejegyzések.
+permits-section-incomplete = A(z) { $source } adatai nem lettek beolvasva, ezért ebből a szakaszból hiányozhatnak bejegyzések.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN

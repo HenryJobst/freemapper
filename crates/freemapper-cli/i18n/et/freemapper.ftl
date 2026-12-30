@@ -1013,6 +1013,7 @@ permits-none-osm-protected = OpenStreetMap ei nimeta kaardialal ühtegi kaitseal
 permits-none-operators = OpenStreetMap ei nimeta kaardialale ühtegi haldajat ega omanikku.
 permits-none-hints = Vihjeid pole.
 permits-section-not-read = Allika { $source } andmeid ei loetud, seetõttu on see jaotis tühi, kuigi kirjeid võib olla.
+permits-section-incomplete = Allika { $source } andmeid ei loetud, seetõttu võib selles jaotises kirjeid puududa.
 permits-source = { $source ->
         [vg250] VG250 (BKG)
         [bfn] BfN
