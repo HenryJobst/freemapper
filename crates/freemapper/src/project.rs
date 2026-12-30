@@ -76,6 +76,9 @@ use crate::sources::region::{
 use crate::sources::trees;
 use crate::space::{Part, SpacePlan};
 use crate::tiles::TileId;
+use freemapper_adapter_api::geometry::{
+    ground_overlaps_in, ground_reaches_beyond_coverage_in, rectangle,
+};
 use freemapper_adapter_api::info::{Country, Coverage};
 
 mod export;
@@ -1073,7 +1076,7 @@ pub fn init_project_for_sport(
     }
     area.validate()?;
     let region_bbox = area.projected_bbox().buffered(map_kind.default_buffer_m());
-    check_area(&region_bbox)?;
+    check_map_area(&area, map_kind.default_buffer_m())?;
     let crs = map_crs(&region_bbox);
     let provider = raster_provider(&region_bbox);
     check_size(
@@ -1225,7 +1228,7 @@ pub fn set_map_area_with_content(
     project.map_area = area.to_geojson_value();
     project.map_area_source_id = area.source_id.clone();
     let region_bbox = project.region_bbox()?;
-    check_area(&region_bbox)?;
+    check_map_area(&area, project.buffer_m)?;
     // Data fetched in the other UTM zone cannot be compared with the new area: fetch it again.
     let crs = map_crs(&region_bbox);
     check_size(&area.projected_bbox_in(crs).buffered(project.buffer_m))?;
@@ -1751,11 +1754,15 @@ fn default_crs() -> u32 {
 }
 
 /// Refuses a map area plus buffer outside every supported region or across a border its
-/// rasters end at. `bbox` is in EPSG:25833, where the boundaries are. The size is not judged
-/// here: far from 15° east a box in zone 33 is turned and stretched against the grid of the
-/// map (a square of 3900 m measures 5320 m in Las Palmas), so [`check_size`] takes the box in
-/// the map's CRS.
-pub(crate) fn check_area(bbox: &BoundingBox) -> Result<(), ProjectError> {
+/// rasters end at. `bbox` is the box around the map in EPSG:25833, where the boundaries are; it
+/// names the region. `ground` is what the map covers there ([`map_ground`]) and decides whether
+/// the map crosses a border: far from 15° east the box holds corners the map does not cover.
+/// The size is not judged here either, for the same reason (a square of 3900 m measures 5320 m
+/// in the zone-33 box in Las Palmas): [`check_size`] takes the box in the map's CRS.
+pub(crate) fn check_area(
+    bbox: &BoundingBox,
+    ground: &geo_types::Polygon<f64>,
+) -> Result<(), ProjectError> {
     let Some(region) = raster_region_in(registry(), bbox) else {
         return Err(ProjectError::OutsideCoverage);
     };
@@ -1764,14 +1771,58 @@ pub(crate) fn check_area(bbox: &BoundingBox) -> Result<(), ProjectError> {
     // extracts end at its border, so an area that reaches over the border would be half made
     // (ADR 0164). A map centred in Germany with a strip abroad still gets its warning.
     if (region.info().coverage != Coverage::Full || region.info().country != Country::De)
-        && (crate::sources::region::reaches_beyond_coverage(bbox)
+        && (ground_reaches_beyond_coverage_in(registry(), ground)
             || registry().adapters().any(|other| {
-                other.info().country != region.info().country && overlaps_in(other, bbox)
+                other.info().country != region.info().country && ground_overlaps_in(other, ground)
             }))
     {
         return Err(ProjectError::AreaCrossesCountry);
     }
     Ok(())
+}
+
+/// [`check_area`] for a map area and its buffer: the box around it in zone 33 and the ground of
+/// the map, which is its box in the zone the map is drawn in.
+pub(crate) fn check_map_area(area: &MapArea, buffer_m: f64) -> Result<(), ProjectError> {
+    let region_bbox = area.projected_bbox().buffered(buffer_m);
+    let crs = map_crs(&region_bbox);
+    let ground = map_ground(&area.projected_bbox_in(crs).buffered(buffer_m), crs)
+        .unwrap_or_else(|| rectangle(&region_bbox));
+    check_area(&region_bbox, &ground)
+}
+
+/// The steps a side of the map box is turned into zone 33 in: a straight line of one zone is
+/// a slight curve in another.
+const GROUND_STEPS: u32 = 8;
+
+/// The ground a map covers, in EPSG:25833: its box in the map's CRS (`map_bbox`, `crs`) turned
+/// into zone 33, where the boundaries are. Far from 15° east this is a turned and stretched
+/// rectangle, and the box around it in zone 33 holds corners the map does not cover. `None`
+/// when a point of it has no place in zone 33.
+pub(crate) fn map_ground(map_bbox: &BoundingBox, crs: Crs) -> Option<geo_types::Polygon<f64>> {
+    use freemapper_georef::crs::ProjectedPoint;
+    let corners = [
+        (map_bbox.min_e, map_bbox.min_n),
+        (map_bbox.max_e, map_bbox.min_n),
+        (map_bbox.max_e, map_bbox.max_n),
+        (map_bbox.min_e, map_bbox.max_n),
+    ];
+    let mut ring = Vec::new();
+    for (i, from) in corners.iter().enumerate() {
+        let to = corners[(i + 1) % corners.len()];
+        for step in 0..GROUND_STEPS {
+            let t = f64::from(step) / f64::from(GROUND_STEPS);
+            let point = Crs::Utm33.reproject(
+                crs,
+                ProjectedPoint {
+                    easting: from.0 + (to.0 - from.0) * t,
+                    northing: from.1 + (to.1 - from.1) * t,
+                },
+            )?;
+            ring.push(geo_types::coord! { x: point.easting, y: point.northing });
+        }
+    }
+    Some(geo_types::Polygon::new(ring.into(), Vec::new()))
 }
 
 /// Whether a map in a region with a cadastre has part of its area on the ground of a region of
@@ -1967,7 +2018,7 @@ fn fetch_project_parts(
     let mut project = ProjectFile::load_reporting(dir, progress)?;
     check_folders(dir, &WRITTEN_FOLDERS)?;
     let region_bbox = project.region_bbox()?;
-    check_area(&region_bbox)?;
+    check_map_area(&project.area()?, project.buffer_m)?;
     // The stored CRS may be stale (written by hand, or by a version that only knew zone 33).
     let crs = map_crs(&region_bbox);
     if crs != project.crs() {
@@ -15647,6 +15698,11 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         assert!(!osm);
     }
 
+    /// [`check_area`] for a box in zone 33 that is the ground of its map.
+    fn check_box(bbox: &BoundingBox) -> Result<(), ProjectError> {
+        check_area(bbox, &rectangle(bbox))
+    }
+
     fn lon_lat_box(west: f64, south: f64, east: f64, north: f64) -> BoundingBox {
         let text = format!(
             r#"{{"type":"Feature","properties":{{}},"geometry":{{"type":"Polygon","coordinates":[[[{west},{south}],[{east},{south}],[{east},{north}],[{west},{north}],[{west},{south}]]]}}}}"#
@@ -15711,7 +15767,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 (map_bbox.width() - 3900.0).abs() < 1.0 && (map_bbox.height() - 3900.0).abs() < 1.0,
                 "{name}: {map_bbox:?}"
             );
-            let checked = check_area(&region_bbox).and_then(|()| check_size(&map_bbox));
+            let checked = check_box(&region_bbox).and_then(|()| check_size(&map_bbox));
             if let Err(e) = checked {
                 refused.push(format!(
                     "{name} ({:.0} m in zone 33): {e}",
@@ -15720,6 +15776,88 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             }
         }
         assert!(refused.is_empty(), "{}", refused.join("\n"));
+    }
+
+    /// A project in Madrid is made at 3900 m and refused at 4200 m, and the refusal names the
+    /// sides of the map, 4200 m, not those of the box in zone 33 (5100 m).
+    #[test]
+    fn a_project_far_from_zone_33_is_measured_on_its_own_grid() {
+        let dir = tempfile::tempdir().unwrap();
+        let date = NaiveDate::from_ymd_opt(2026, 12, 31).unwrap();
+        let fits = square_in_its_zone(40.42, -3.70, 3800.0);
+        init_project(
+            &dir.path().join("fits"),
+            &fits,
+            MapKind::Sprint,
+            None,
+            false,
+            date,
+            None,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+
+        let large = square_in_its_zone(40.42, -3.70, 4100.0);
+        let project = dir.path().join("large");
+        let err =
+            init_project(&project, &large, MapKind::Sprint, None, false, date, None).unwrap_err();
+        let ProjectError::AreaTooLarge { width_m, height_m } = err else {
+            panic!("{err:?}");
+        };
+        assert!((width_m - 4200.0).abs() < 1.0, "{width_m}");
+        assert!((height_m - 4200.0).abs() < 1.0, "{height_m}");
+        assert!(!project.exists());
+    }
+
+    /// A map of 3900 m east of Elvas in Portugal ends 327 m short of Spain. In zone 33 the box
+    /// around it reaches over the border, and the map was refused for ground it does not cover.
+    /// Its own ground decides. A map moved 600 m further east does lie on Spain and is refused.
+    #[test]
+    fn a_map_beside_a_border_far_from_zone_33_is_judged_by_its_own_ground() {
+        use geo::{Distance as _, Euclidean};
+        let spain = registry()
+            .adapters()
+            .find(|a| a.info().id.as_str() == "spain")
+            .unwrap();
+        let buffer = MapKind::Sprint.default_buffer_m();
+        let area = square_in_its_zone(38.868, -7.100, 3800.0);
+        let region_bbox = area.projected_bbox().buffered(buffer);
+        let crs = map_crs(&region_bbox);
+        let ground = map_ground(&area.projected_bbox_in(crs).buffered(buffer), crs).unwrap();
+        let gap = Euclidean.distance(&ground, spain.boundary());
+        assert!((250.0..400.0).contains(&gap), "{gap}");
+        assert!(overlaps_in(spain, &region_bbox));
+        check_map_area(&area, buffer).unwrap_or_else(|e| panic!("{e}"));
+
+        let across = square_in_its_zone(38.868, -7.093, 3800.0);
+        let err = check_map_area(&across, buffer).unwrap_err();
+        assert!(matches!(err, ProjectError::AreaCrossesCountry), "{err:?}");
+    }
+
+    /// In zone 33 the ground of a map is its box, so nothing changes there; in another zone it
+    /// is that box turned, with the same corners as the map area.
+    #[test]
+    fn the_ground_of_a_map_is_its_box_turned_into_zone_33() {
+        use freemapper_georef::crs::Crs;
+        use geo::Area as _;
+        let bbox = BoundingBox {
+            min_e: 400_000.0,
+            min_n: 5_800_000.0,
+            max_e: 403_900.0,
+            max_n: 5_803_900.0,
+        };
+        let same = map_ground(&bbox, Crs::Utm33).unwrap();
+        assert!((same.unsigned_area() - 3900.0 * 3900.0).abs() < 1e-3);
+        assert_eq!(same.exterior().0.len(), 4 * GROUND_STEPS as usize + 1);
+
+        let area = square_in_its_zone(41.15, -8.61, 3900.0);
+        let crs = map_crs(&area.projected_bbox());
+        assert_eq!(crs, Crs::Utm29);
+        let ground = map_ground(&area.projected_bbox_in(crs), crs).unwrap();
+        // The box around it in zone 33 is the one the regions are judged by; the ground fills
+        // about three fifths of it.
+        let around = area.projected_bbox();
+        let share = ground.unsigned_area() / (around.width() * around.height());
+        assert!((0.55..0.65).contains(&share), "{share}");
     }
 
     /// The outline of France is simplified: towns a few kilometres from its border stay areas
@@ -15747,7 +15885,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
                 max_e: at.easting + 300.0,
                 max_n: at.northing + 300.0,
             };
-            check_area(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
+            check_box(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
             let region = raster_region_in(registry(), &bbox).unwrap();
             assert_eq!(region.info().id.as_str(), adapter, "{name}");
             let others: Vec<&str> = registry()
@@ -15763,8 +15901,8 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
     /// not count against it (ADR 0164).
     #[test]
     fn check_area_accepts_an_area_wholly_in_poland() {
-        assert!(check_area(&lon_lat_box(19.450, 51.760, 19.460, 51.766)).is_ok());
-        assert!(check_area(&lon_lat_box(14.566, 52.346, 14.580, 52.352)).is_ok());
+        assert!(check_box(&lon_lat_box(19.450, 51.760, 19.460, 51.766)).is_ok());
+        assert!(check_box(&lon_lat_box(14.566, 52.346, 14.580, 52.352)).is_ok());
     }
 
     /// The sea belongs to the Swedish boundary (ADR 0034): the coast of Natural Earth 1:10 m is
@@ -15781,15 +15919,15 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             ("Luleå", 22.156, 65.584),
         ] {
             let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
-            check_area(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
+            check_box(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
         }
         // Tornio in Finland, a few kilometres behind the land border. Halden in Norway lies in a
         // supported country since ADR 0273.
         let (lon, lat) = (24.150, 65.848);
         let bbox = lon_lat_box(lon, lat, lon + 0.006, lat + 0.003);
-        assert!(check_area(&bbox).is_err(), "{lon} {lat}");
+        assert!(check_box(&bbox).is_err(), "{lon} {lat}");
         let halden = lon_lat_box(11.385, 59.122, 11.391, 59.125);
-        check_area(&halden).unwrap_or_else(|e| panic!("Halden: {e}"));
+        check_box(&halden).unwrap_or_else(|e| panic!("Halden: {e}"));
     }
 
     /// The sea around Great Britain belongs to the nearest of its three countries: quays and
@@ -15808,7 +15946,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             ("Calais", 1.850, 50.962),
         ] {
             let bbox = lon_lat_box(lon, lat, lon + 0.004, lat + 0.002);
-            check_area(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
+            check_box(&bbox).unwrap_or_else(|e| panic!("{name}: {e}"));
         }
     }
 
@@ -15821,7 +15959,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             (18.620, 49.746, 18.650, 49.752),
             (14.550, 52.346, 14.580, 52.352),
         ] {
-            let result = check_area(&lon_lat_box(west, south, east, north));
+            let result = check_box(&lon_lat_box(west, south, east, north));
             assert!(
                 matches!(result, Err(ProjectError::AreaCrossesCountry)),
                 "{result:?}"
