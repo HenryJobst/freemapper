@@ -270,6 +270,7 @@ warning-sh-dgm-xyz-used-unreadable = DGM1-flis { $tile } fra INSPIRE ATOM-katalo
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }-flis { $tile }: { $count } celler i kartområdet har ingen høyde
+warning-tlbg-surveys-mixed = høydene i dette kartområdet kommer fra to oppmålinger fra TLBG: { $older } for { $names }, { $newer } for de øvrige flisene; høydekurver og nDSM knytter sammen høyder som er målt med års mellomrom
 warning-centre-tile-missing = { $model }-flisen { $tile } i sentrum av kartområdet mangler, så det er ingen dato
 warning-centre-tile-unlisted = fliselisten navngir ingen { $model }-flis { $tile } i sentrum av kartområdet, så det er ingen dato
 warning-list-unreadable-kept = fliselisten for { $model } kunne ikke leses ({ $error }); brukte den som ble beholdt fra en tidligere kjøring
@@ -313,8 +314,8 @@ warning-mv-centre-no-date = { $model }: ingen dato for sentrumsflisen { $tile }
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $count } rader i fliselisten for { $model } har ikke noe brukbart flisnavn; hoppet over
-warning-nrw-list-rows-undated = { $count } rader i fliselisten for { $model } har ingen lesbar dato
+warning-list-rows-unusable = { $count } rader i fliselisten for { $model } har ikke noe brukbart flisnavn; hoppet over
+warning-list-rows-undated = { $count } rader i fliselisten for { $model } har ingen lesbar dato
 warning-nrw-list-older = tjenerens fliseliste for { $model } er fra { $server }, eldre enn den beholdte fra { $kept }; brukte den beholdte
 warning-nrw-list-no-date = fliselisten gir ingen dato for { $model }-flisen { $tile }
 

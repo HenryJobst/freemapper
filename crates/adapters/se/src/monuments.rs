@@ -396,7 +396,12 @@ fn read_file(
                     return Ok(());
                 };
                 if found.srs_id != 3006 {
-                    return Ok(());
+                    // Read as empty, the file would say there are no monuments.
+                    return Err(format!(
+                        "a geometry of the table `{table}` is in the reference system {}, not \
+                         3006 (SWEREF 99 TM)",
+                        found.srs_id
+                    ));
                 }
                 let parts = &mut remain.parts;
                 match found.shape {
@@ -594,6 +599,39 @@ mod tests {
 
     fn sweref() -> SwerefBox {
         SwerefBox::of(&around_fixture())
+    }
+
+    /// A file whose geometries name another reference system than SWEREF 99 TM cannot be
+    /// placed. It is refused as a file that does not read, so the notes say that the monuments
+    /// are left out: a file read as empty would say there are none.
+    #[test]
+    fn a_file_in_another_reference_system_is_refused() {
+        let (from, to) = (b"GP\x00\x01\xbe\x0b\x00\x00", b"GP\x00\x01\xcd\x0b\x00\x00");
+        let mut bytes = FIXTURE.to_vec();
+        let mut changed = 0;
+        for i in 0..bytes.len() - from.len() {
+            if &bytes[i..i + from.len()] == from {
+                bytes[i..i + to.len()].copy_from_slice(to);
+                changed += 1;
+            }
+        }
+        assert!(changed > 0);
+        let mut out = Vec::new();
+        let error = read_file(
+            "https://example.org/k.gpkg",
+            &bytes,
+            &sweref(),
+            &mut HashSet::new(),
+            &mut out,
+        )
+        .unwrap_err();
+        assert!(
+            matches!(error, FetchError::CorruptArchive { .. })
+                && error.to_string().contains("reference system 3021")
+                && error.to_string().contains("3006"),
+            "{error}"
+        );
+        assert!(out.is_empty());
     }
 
     /// A fetcher that serves the fixture for every file and records what it was asked.

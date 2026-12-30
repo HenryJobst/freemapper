@@ -266,6 +266,7 @@ warning-sh-dgm-xyz-used-unreadable = a(z) { $tile } DGM1-csempe az INSPIRE ATOM 
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }, { $tile } csempe: a térképterület { $count } cellájához nincs magasság
+warning-tlbg-surveys-mixed = a térképterület magasságai a TLBG két felméréséből származnak: { $older } a(z) { $names } csempékhez, { $newer } a többi csempéhez; a szintvonalak és az nDSM évek különbségével mért magasságokat kötnek össze
 warning-centre-tile-missing = a térképterület közepén lévő { $tile } csempe hiányzik a(z) { $model } modellből, ezért nincs dátum
 warning-centre-tile-unlisted = a csempelista nem említi a térképterület közepén lévő { $tile } csempét a(z) { $model } modellből, ezért nincs dátum
 warning-list-unreadable-kept = a(z) { $model } csempelistája nem olvasható ({ $error }); egy korábbi futásból megőrzöttet használtuk
@@ -309,8 +310,8 @@ warning-mv-centre-no-date = { $model }: nincs dátum a középső csempéhez ({ 
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = a(z) { $model } csempelistájának { $count } sorában nincs használható csempenév; kihagytuk
-warning-nrw-list-rows-undated = a(z) { $model } csempelistájának { $count } sorában nincs olvasható dátum
+warning-list-rows-unusable = a(z) { $model } csempelistájának { $count } sorában nincs használható csempenév; kihagytuk
+warning-list-rows-undated = a(z) { $model } csempelistájának { $count } sorában nincs olvasható dátum
 warning-nrw-list-older = a szerver csempelistája a(z) { $model } modellhez { $server } keltű, régebbi, mint a megőrzött ({ $kept }); a megőrzöttet használtuk
 warning-nrw-list-no-date = a csempelista nem ad dátumot a(z) { $tile } { $model } csempéhez
 

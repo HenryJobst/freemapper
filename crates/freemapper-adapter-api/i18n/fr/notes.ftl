@@ -263,6 +263,7 @@ warning-sh-dgm-xyz-used-unreadable = la tuile DGM1 { $tile } du répertoire INSP
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = tuile { $tile } du { $model } : { $count } cellules de la zone de la carte n'ont pas d'altitude
+warning-tlbg-surveys-mixed = les altitudes de cette zone de la carte viennent de deux levés du TLBG : { $older } pour { $names }, { $newer } pour les autres tuiles ; les courbes de niveau et le nDSM relient des altitudes mesurées à des années d’écart
 warning-centre-tile-missing = la tuile { $tile } du { $model } au centre de la zone de la carte est absente, il n'y a donc pas de date
 warning-centre-tile-unlisted = la liste des tuiles ne nomme aucune tuile { $tile } du { $model } au centre de la zone de la carte, il n'y a donc pas de date
 warning-list-unreadable-kept = la liste des tuiles du { $model } n'a pas pu être lue ({ $error }) ; celle conservée d'une exécution précédente a été utilisée
@@ -306,8 +307,8 @@ warning-mv-centre-no-date = { $model } : pas de date pour la tuile centrale { $t
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $count } lignes de la liste des tuiles du { $model } n'ont pas de nom de tuile utilisable ; ignorées
-warning-nrw-list-rows-undated = { $count } lignes de la liste des tuiles du { $model } n'ont pas de date lisible
+warning-list-rows-unusable = { $count } lignes de la liste des tuiles du { $model } n'ont pas de nom de tuile utilisable ; ignorées
+warning-list-rows-undated = { $count } lignes de la liste des tuiles du { $model } n'ont pas de date lisible
 warning-nrw-list-older = la liste des tuiles du serveur pour le { $model } date du { $server }, plus ancienne que celle conservée du { $kept } ; celle conservée a été utilisée
 warning-nrw-list-no-date = la liste des tuiles ne donne aucune date pour la tuile { $tile } du { $model }
 

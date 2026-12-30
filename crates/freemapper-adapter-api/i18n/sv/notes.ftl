@@ -270,6 +270,7 @@ warning-sh-dgm-xyz-used-unreadable = DGM1-rutan { $tile } från INSPIRE ATOM-kat
 ## Tile lists and dates of the height models
 
 warning-model-tile-cells-empty = { $model }-rutan { $tile }: { $count } celler i kartområdet saknar höjd
+warning-tlbg-surveys-mixed = höjderna i det här kartområdet kommer från två mätningar från TLBG: { $older } för { $names }, { $newer } för övriga rutor; höjdkurvor och nDSM förbinder höjder som mätts med års mellanrum
 warning-centre-tile-missing = { $model }-rutan { $tile } i kartområdets mitt saknas, så det finns inget datum
 warning-centre-tile-unlisted = rutlistan nämner ingen { $model }-ruta { $tile } i kartområdets mitt, så det finns inget datum
 warning-list-unreadable-kept = rutlistan för { $model } gick inte att läsa ({ $error }); använde den som sparades från en tidigare körning
@@ -313,8 +314,8 @@ warning-mv-centre-no-date = { $model }: inget datum för mittrutan { $tile }
 
 ## North Rhine-Westphalia
 
-warning-nrw-list-rows-unusable = { $count } rader i rutlistan för { $model } har inget användbart rutnamn; hoppades över
-warning-nrw-list-rows-undated = { $count } rader i rutlistan för { $model } har inget läsbart datum
+warning-list-rows-unusable = { $count } rader i rutlistan för { $model } har inget användbart rutnamn; hoppades över
+warning-list-rows-undated = { $count } rader i rutlistan för { $model } har inget läsbart datum
 warning-nrw-list-older = serverns rutlista för { $model } är daterad { $server }, äldre än den sparade från { $kept }; använde den sparade
 warning-nrw-list-no-date = rutlistan anger inget datum för { $model }-rutan { $tile }
 

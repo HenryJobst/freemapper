@@ -15,7 +15,7 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::FetchMode;
-use freemapper_adapter_api::note::Arg;
+use freemapper_adapter_api::note::{Arg, Note};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::gpkg::{GeoPackage, Shape, Value, geometry};
 use freemapper_sources::stac;
@@ -314,7 +314,7 @@ fn read_buildings(
     bytes: &[u8],
     zip_name: &str,
     clip: &BoundingBox,
-    seen: &mut HashSet<String>,
+    taken: &mut Taken,
     out: &mut Vec<Json>,
 ) -> Result<(), FetchError> {
     let corrupt = |message: String| FetchError::CorruptArchive {
@@ -334,7 +334,7 @@ fn read_buildings(
             let (Value::Text(oid), Value::Blob(blob)) = (&row[id], &row[geom]) else {
                 return Ok(());
             };
-            if let Some(geometry) = area_of(blob, oid, clip, seen)? {
+            if let Some(geometry) = area_of(blob, oid, clip, taken)? {
                 out.push(json!({
                     "type": "Feature",
                     "id": oid,
@@ -347,13 +347,40 @@ fn read_buildings(
         .map_err(corrupt)
 }
 
+/// The areas left out because their geometry names another reference system than [`SRS`], by
+/// the id of that system.
+type Foreign = BTreeMap<i32, usize>;
+
+/// What the files of one fetch share while they are read.
+#[derive(Default)]
+struct Taken {
+    /// The objects taken already: one on the border of two municipalities is in both files.
+    seen: HashSet<String>,
+    /// The areas left out for their reference system.
+    foreign: Foreign,
+}
+
+/// Tells for each reference system of `foreign` how many `what` (`buildings`, `areas of the land
+/// cover`) the map lacks because of it.
+fn warn_foreign(progress: &mut dyn FnMut(Note), what: &str, foreign: &Foreign) {
+    for (srs, count) in foreign {
+        progress(freemapper_adapter_api::note!(
+            "warning-error",
+            error = Arg::error(std::io::Error::other(format!(
+                "{count} {what} are in the reference system {srs}, not {SRS} (SWEREF 99 TM), and \
+                 are left out of the map"
+            )))
+        ));
+    }
+}
+
 /// The GeoJSON geometry of the object `oid` with the GeoPackage geometry `blob`, when it is an
 /// area in the CRS of the product that touches `clip` and was not taken before.
 fn area_of(
     blob: &[u8],
     oid: &str,
     clip: &BoundingBox,
-    seen: &mut HashSet<String>,
+    taken: &mut Taken,
 ) -> Result<Option<Json>, String> {
     let Some(found) = geometry(blob)? else {
         return Ok(None);
@@ -361,7 +388,12 @@ fn area_of(
     let Shape::Polygons(polygons) = found.shape else {
         return Ok(None);
     };
-    if found.srs_id != SRS || seen.contains(oid) {
+    if found.srs_id != SRS {
+        // Its coordinates mean something else: it cannot be placed, and it is counted.
+        *taken.foreign.entry(found.srs_id).or_default() += 1;
+        return Ok(None);
+    }
+    if taken.seen.contains(oid) {
         return Ok(None);
     }
     let touches = extent(&polygons).is_some_and(|b| {
@@ -373,7 +405,7 @@ fn area_of(
     if !touches {
         return Ok(None);
     }
-    seen.insert(oid.to_string());
+    taken.seen.insert(oid.to_string());
     Ok(Some(match polygons.as_slice() {
         [one] => json!({ "type": "Polygon", "coordinates": one }),
         many => json!({ "type": "MultiPolygon", "coordinates": many }),
@@ -405,7 +437,7 @@ fn read(
     zip_name: &str,
     clip: &BoundingBox,
     classes: &BTreeMap<String, String>,
-    seen: &mut HashSet<String>,
+    taken: &mut Taken,
     unknown: &mut HashSet<String>,
     out: &mut Vec<Json>,
 ) -> Result<(), FetchError> {
@@ -420,7 +452,7 @@ fn read(
         if table != TABLE && !tables.iter().any(|t| t == table) {
             continue;
         }
-        read_table(&package, table, clip, classes, seen, unknown, out).map_err(corrupt)?;
+        read_table(&package, table, clip, classes, taken, unknown, out).map_err(corrupt)?;
     }
     Ok(())
 }
@@ -431,7 +463,7 @@ fn read_table(
     table: &str,
     clip: &BoundingBox,
     classes: &BTreeMap<String, String>,
-    seen: &mut HashSet<String>,
+    taken: &mut Taken,
     unknown: &mut HashSet<String>,
     out: &mut Vec<Json>,
 ) -> Result<(), String> {
@@ -454,7 +486,7 @@ fn read_table(
             }
             return Ok(());
         };
-        let Some(geometry) = area_of(blob, oid, clip, seen)? else {
+        let Some(geometry) = area_of(blob, oid, clip, taken)? else {
             return Ok(());
         };
         out.push(json!({
@@ -475,12 +507,13 @@ impl AlkisSource for MarktackeSource {
     ) -> Result<AlkisPart, AdapterError> {
         let dir = env.cache.provider_dir(PROVIDER).join(BUILDINGS_CACHE);
         let clip = area.bbox_for(Crs::Utm33);
-        let (mut seen, mut features) = (HashSet::new(), Vec::new());
+        let (mut taken, mut features) = (Taken::default(), Vec::new());
         for zip in zips(env, self, (BUILDINGS, BUILDINGS_ORDER), area, &dir)? {
             read_zip(&zip, |bytes, name| {
-                read_buildings(bytes, name, &clip, &mut seen, &mut features)
+                read_buildings(bytes, name, &clip, &mut taken, &mut features)
             })?;
         }
+        warn_foreign(env.progress, "buildings", &taken.foreign);
         Ok(AlkisPart {
             features,
             crs: Crs::Utm33,
@@ -495,7 +528,7 @@ impl AlkisSource for MarktackeSource {
         let dir = env.cache.provider_dir(PROVIDER).join("marktacke");
         let classes = classes();
         let clip = area.bbox_for(Crs::Utm33);
-        let (mut seen, mut unknown, mut features) = (HashSet::new(), HashSet::new(), Vec::new());
+        let (mut taken, mut unknown, mut features) = (Taken::default(), HashSet::new(), Vec::new());
         for zip in zips(env, self, (&self.collection, ORDER), area, &dir)? {
             read_zip(&zip, |bytes, name| {
                 read(
@@ -503,12 +536,13 @@ impl AlkisSource for MarktackeSource {
                     name,
                     &clip,
                     &classes,
-                    &mut seen,
+                    &mut taken,
                     &mut unknown,
                     &mut features,
                 )
             })?;
         }
+        warn_foreign(env.progress, "areas of the land cover", &taken.foreign);
         let mut unknown: Vec<String> = unknown.into_iter().collect();
         unknown.sort();
         for class in unknown {
@@ -711,7 +745,7 @@ mod tests {
             "x.zip",
             &clip,
             &classes(),
-            &mut HashSet::new(),
+            &mut Taken::default(),
             &mut HashSet::new(),
             &mut out,
         )
@@ -811,7 +845,7 @@ mod tests {
                 max_n: 6_177_700.0,
             },
             &classes(),
-            &mut HashSet::new(),
+            &mut Taken::default(),
             &mut HashSet::new(),
             &mut out,
         )
@@ -1026,6 +1060,115 @@ mod tests {
             progress: &mut progress,
         };
         source().buildings(&mut env, &area())
+    }
+
+    /// `bytes` of a fixture with every geometry header naming EPSG:3021 instead of EPSG:3006.
+    fn in_another_reference_system(bytes: &[u8]) -> Vec<u8> {
+        let (from, to) = (b"GP\x00\x00\x00\x00\x0b\xbe", b"GP\x00\x00\x00\x00\x0b\xcd");
+        let mut out = bytes.to_vec();
+        let mut changed = 0;
+        for i in 0..out.len().saturating_sub(from.len()) {
+            if &out[i..i + from.len()] == from {
+                out[i..i + to.len()].copy_from_slice(to);
+                changed += 1;
+            }
+        }
+        assert!(changed > 0);
+        out
+    }
+
+    fn warnings_of(
+        fetch: impl FnOnce(&mut AdapterEnv<'_>) -> Result<AlkisPart, AdapterError>,
+        fetcher: &dyn Fetcher,
+        cache: &CacheDir,
+    ) -> (AlkisPart, Vec<String>) {
+        let regions = Registry::new();
+        let mut notes = Vec::new();
+        let mut env = AdapterEnv {
+            fetcher,
+            regions: &regions,
+            cache,
+            mode: FetchMode::Online,
+            today: NaiveDate::from_ymd_opt(2026, 11, 27).unwrap(),
+            skip_surface: false,
+            progress: &mut |n| notes.push(n.to_string()),
+        };
+        let part = fetch(&mut env).unwrap();
+        notes.retain(|n| n.starts_with("warning:"));
+        (part, notes)
+    }
+
+    /// Buildings in another reference system than SWEREF 99 TM cannot be placed. They are left
+    /// out, and the run says how many and which system the file names: without that line the
+    /// map would have no buildings and nothing would say why.
+    #[test]
+    fn buildings_in_another_reference_system_are_left_out_with_a_warning() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let file = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/byggnad.gpkg"
+        ))
+        .unwrap();
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            &format!("{STAC}/search?collections=byggnader"),
+            answer(&[("0183", ZIP_BUILDINGS)]),
+        );
+        fetcher.insert(
+            ZIP_BUILDINGS,
+            zipped("byggnad_kn0183.gpkg", &in_another_reference_system(&file)),
+        );
+        let (part, warnings) =
+            warnings_of(|env| source().buildings(env, &area()), &fetcher, &cache);
+        assert!(part.features.is_empty());
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(
+            warnings[0].contains("3 buildings")
+                && warnings[0].contains("reference system 3021")
+                && warnings[0].contains("3006"),
+            "{warnings:?}"
+        );
+        // The file as it is: no such line.
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let (part, warnings) = warnings_of(
+            |env| source().buildings(env, &area()),
+            &buildings_served(),
+            &cache,
+        );
+        assert_eq!(part.features.len(), 2);
+        assert!(warnings.is_empty(), "{warnings:?}");
+    }
+
+    /// The same for the land cover.
+    #[test]
+    fn land_cover_in_another_reference_system_is_left_out_with_a_warning() {
+        let scratch = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(scratch.path().join("cache"));
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(
+            &format!("{STAC}/search?collections=marktacke"),
+            answer(&[("0183", ZIP_0183)]),
+        );
+        fetcher.insert(
+            ZIP_0183,
+            zipped(
+                "marktacke_kn0183.gpkg",
+                &in_another_reference_system(&gpkg()),
+            ),
+        );
+        let (part, warnings) = warnings_of(|env| source().land_use(env, &area()), &fetcher, &cache);
+        assert!(part.features.is_empty());
+        let foreign: Vec<&String> = warnings
+            .iter()
+            .filter(|w| w.contains("reference system 3021"))
+            .collect();
+        assert_eq!(foreign.len(), 1, "{warnings:?}");
+        assert!(
+            foreign[0].contains("areas of the land cover") && foreign[0].contains("3006"),
+            "{foreign:?}"
+        );
     }
 
     #[test]

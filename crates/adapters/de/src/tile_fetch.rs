@@ -296,7 +296,7 @@ fn geosn_currency_table(
             "progress-tile-index-download",
             product = format!("{product}")
         ));
-        let rows = get_with_retries(fetcher, &url, |answer| {
+        let index = get_with_retries(fetcher, &url, |answer| {
             crate::sources::geosn::parse_index(&String::from_utf8_lossy(answer)).map_err(
                 |message| FetchError::Http {
                     url: url.clone(),
@@ -304,7 +304,20 @@ fn geosn_currency_table(
                 },
             )
         })?;
-        for row in rows {
+        // A row that is left out makes its tile a missing one; the count points at the list.
+        for (key, count) in [
+            ("warning-list-rows-unusable", index.unusable),
+            ("warning-list-rows-undated", index.undated),
+        ] {
+            if count > 0 {
+                progress(
+                    Note::new(key)
+                        .with("count", count)
+                        .with("model", crate::note::model(&format!("{product}"))),
+                );
+            }
+        }
+        for row in index.rows {
             let download = row.url.unwrap_or_else(|| product.tile_url(row.tile));
             cached.insert(row.tile.name(), (row.currency, download));
         }
@@ -751,6 +764,55 @@ mod tests {
             currency: "https://tiles.example.org/lists".to_string(),
             geosn: crate::geosn::Addresses::builtin(),
         }
+    }
+
+    /// A row of the GeoSN tile index without a usable tile name or without a date is left out,
+    /// and the run says how many: such a tile comes out as missing, and without the count
+    /// nothing points at the list.
+    #[test]
+    fn rows_of_the_geosn_index_that_are_left_out_are_counted() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().to_path_buf());
+        let tile = TileId {
+            east_km: 393,
+            north_km: 5640,
+        };
+        let product = Product::SaxonyDtm;
+        let addresses = Addresses::builtin();
+        let index = crate::geosn::index_url(&addresses.geosn.index, product, &[tile]);
+        let fetcher = MapFetcher::default();
+        fetcher.bodies.borrow_mut().insert(
+            index,
+            br#"{"features":[
+                {"attributes":{"Kachel":"3935640","Stand":"2024-11-27","Download":"https://example.org/tile.zip"}},
+                {"attributes":{"Kachel":"39356","Stand":"2024-11-27"}},
+                {"attributes":{"Kachel":"394x640","Stand":"2024-11-27"}},
+                {"attributes":{"Kachel":"3955640","Stand":"unbekannt"}}
+            ]}"#
+            .to_vec(),
+        );
+        let mut notes = Vec::new();
+        let table = currency_table(
+            &addresses,
+            &fetcher,
+            &cache,
+            product,
+            &[tile],
+            FetchMode::Online,
+            &mut |n| notes.push(n.to_string()),
+        )
+        .unwrap();
+        assert_eq!(table.len(), 1);
+        let warnings: Vec<&String> = notes.iter().filter(|n| n.starts_with("warning:")).collect();
+        assert_eq!(warnings.len(), 2, "{notes:?}");
+        assert!(
+            warnings[0].contains("2 rows") && warnings[0].contains("no usable tile name"),
+            "{warnings:?}"
+        );
+        assert!(
+            warnings[1].contains("1 row") && warnings[1].contains("no readable date"),
+            "{warnings:?}"
+        );
     }
 
     /// The currency table of a GeoSN product comes from the tile index: the tile with its date

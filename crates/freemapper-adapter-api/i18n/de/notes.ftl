@@ -307,6 +307,7 @@ warning-model-tile-cells-empty = { $model }, Kachel { $tile }: { $count ->
         [one] 1 Zelle des Kartengebiets hat
        *[other] { $count } Zellen des Kartengebiets haben
     } keine Höhe
+warning-tlbg-surveys-mixed = die Höhen dieses Kartengebiets stammen aus zwei Befliegungen des TLBG: { $older } für { $names }, { $newer } für die übrigen Kacheln; Höhenlinien und nDOM verbinden Höhen, zwischen deren Messung Jahre liegen
 warning-centre-tile-missing = { $model }: Die Kachel { $tile } in der Mitte des Kartengebiets fehlt, deshalb gibt es kein Datum
 warning-centre-tile-unlisted = { $model }: Die Kachelliste nennt die Kachel { $tile } in der Mitte des Kartengebiets nicht, deshalb gibt es kein Datum
 warning-list-unreadable-kept = { $model }: Die Kachelliste ließ sich nicht lesen ({ $error }); die Liste aus einem früheren Lauf wurde verwendet
@@ -356,11 +357,11 @@ warning-mv-centre-no-date = { $model }: kein Datum für die mittlere Kachel { $t
 
 ## Nordrhein-Westfalen
 
-warning-nrw-list-rows-unusable = { $model }: { $count ->
+warning-list-rows-unusable = { $model }: { $count ->
         [one] 1 Zeile der Kachelliste hat
        *[other] { $count } Zeilen der Kachelliste haben
     } keinen brauchbaren Kachelnamen; übersprungen
-warning-nrw-list-rows-undated = { $model }: { $count ->
+warning-list-rows-undated = { $model }: { $count ->
         [one] 1 Zeile der Kachelliste hat
        *[other] { $count } Zeilen der Kachelliste haben
     } kein lesbares Datum
