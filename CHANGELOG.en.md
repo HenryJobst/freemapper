@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- Internal: the adapter of a country is now a shared shell plus what is its own. A new country changes only a few places outside its crate, and `docs/adapters/en.md` describes the way (ADR 0324).
+
 ## [0.42.0] - 2026-12-31
 
 ### Changed

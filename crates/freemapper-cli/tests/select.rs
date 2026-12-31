@@ -208,46 +208,20 @@ fn adapters_endpoint_lists_the_states_with_previews() {
         .iter()
         .map(|adapter| adapter["id"].as_str().unwrap())
         .collect();
+    let built_in = freemapper::adapters::builtin();
+    let built_in: Vec<&str> = built_in
+        .adapters()
+        .map(|adapter| adapter.info().id.as_str())
+        .collect();
+    assert_eq!(ids, built_in);
+    let by_id = |id: &str| {
+        adapters
+            .iter()
+            .find(|adapter| adapter["id"] == id)
+            .unwrap_or_else(|| panic!("no adapter {id}"))
+    };
     assert_eq!(
-        ids,
-        [
-            "brandenburg",
-            "berlin",
-            "saxony",
-            "saxonyanhalt",
-            "hamburg",
-            "hessen",
-            "schleswigholstein",
-            "mecklenburgvorpommern",
-            "nordrheinwestfalen",
-            "niedersachsen",
-            "rheinlandpfalz",
-            "saarland",
-            "badenwuerttemberg",
-            "bremen",
-            "bayern",
-            "thueringen",
-            "polska",
-            "cesko",
-            "sweden",
-            "switzerland",
-            "austria",
-            "greatbritain",
-            "france",
-            "spain",
-            "northernireland",
-            "portugal",
-            "netherlands",
-            "belgium",
-            "denmark",
-            "norway",
-            "finland",
-            "emiliaromagna",
-            "estonia",
-        ]
-    );
-    assert_eq!(
-        adapters[2]["names"],
+        by_id("saxony")["names"],
         json!({ "en": "Saxony", "de": "Sachsen" })
     );
     // Aerial photo previews use HTTPS; Brandenburg and Berlin share LGB's service.
@@ -285,16 +259,18 @@ fn adapters_endpoint_lists_the_states_with_previews() {
             services.push(wms);
         }
     }
-    assert_eq!(adapters[0]["preview"], adapters[1]["preview"]);
-    assert_eq!(services.len(), 23);
-    assert_eq!(adapters[4]["preview"]["params"], json!({ "time": "2026" }));
+    assert_eq!(by_id("brandenburg")["preview"], by_id("berlin")["preview"]);
+    assert_eq!(
+        by_id("hamburg")["preview"]["params"],
+        json!({ "time": "2026" })
+    );
     assert!(
-        adapters[10]["preview"]["attribution"]
+        by_id("rheinlandpfalz")["preview"]["attribution"]
             .as_str()
             .unwrap()
             .contains("LVermGeoRP{year},")
     );
-    // The policy names the hosts of those eighteen services, in that order, and no other.
+    // The policy names the hosts of those services, in that order, and no other.
     let response = selector.agent.get(&selector.url).call().unwrap();
     let policy = response
         .headers()

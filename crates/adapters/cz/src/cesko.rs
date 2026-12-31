@@ -10,21 +10,18 @@
 //! The adapter asks the host of the ČÚZK services and those of the AOPK and the NPÚ ([`HOSTS`]).
 
 use freemapper_sources::boundary::projected_text;
+use freemapper_sources::shell::{self, RegionFacts, RegionShell};
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::info::{
-    Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
-};
+use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, PreviewInfo, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
-use freemapper_adapter_api::records::{AdapterId, EstimateItem};
+use freemapper_adapter_api::records::EstimateItem;
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
@@ -57,13 +54,10 @@ const EXTRACT: (&str, f64) = ("europe/czech-republic/czech-republic", 910.0);
 
 /// Czechia as one region.
 pub struct Cesko {
-    info: RegionInfo,
-    declared: Declared,
-    policy: UrlPolicy,
+    shell: RegionShell,
     rasters: CuzkRasters,
     cadastre: CzCadastre,
     permits: Vec<Box<dyn PermitSource>>,
-    boundary: MultiPolygon<f64>,
     extract: MultiPolygon<f64>,
 }
 
@@ -72,65 +66,49 @@ impl Cesko {
     /// allowed for it (`freemapper adapters allow-host cesko <host>`). The OSM extract comes
     /// from the engine, which asks Geofabrik itself.
     pub fn new(allowed: &[String]) -> Self {
-        let id = AdapterId::built_in(CESKO);
-        let mut policy = UrlPolicy::new(HOSTS).expect("the hosts are DNS names");
-        for host in allowed {
-            if let Ok(wider) = policy.clone().with_hosts([host.as_str()]) {
-                policy = wider;
-            }
-        }
-        let policy = policy.owned_by(Owner {
-            adapter: CESKO.into(),
-            name: "Czechia".into(),
-            remedy: Remedy::AllowHost,
-        });
         Self {
-            declared: Declared {
-                revision: 2,
-                hosts: HOSTS.iter().map(ToString::to_string).collect(),
-                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 11, 26),
-            },
+            shell: RegionShell::new(
+                RegionFacts {
+                    id: CESKO,
+                    // The rasters are those of ČÚZK ([`CuzkRasters`]).
+                    provider: PROVIDER,
+                    names: Names {
+                        en: "Czechia".into(),
+                        de: "Tschechien".into(),
+                        pl: Some("Czechy".into()),
+                        cs: Some("Česko".into()),
+                        fr: None,
+                        it: None,
+                    },
+                    // Czechia lies between 12° and 19° E; one zone serves it (the east is past the
+                    // border of zone 33 by less than a degree, where the scale is still 1:1.0004).
+                    crs: Crs::Utm33,
+                    country: Country::Cz,
+                    // The rasters and the cadastre of ČÚZK: RÚIAN and ZABAGED (ADR 0197).
+                    coverage: Coverage::Full,
+                    object_id_prefix: None,
+                    credit_short: None,
+                    // The orthophoto the browser shows on the area page (ČÚZK, open data).
+                    preview: Some(PreviewInfo {
+                        wms: crate::rasters::WMS.url.to_string(),
+                        layer: crate::rasters::WMS.layer.to_string(),
+                        format: "image/jpeg".into(),
+                        params: Vec::new(),
+                        attribution: CREDIT.into(),
+                        agency: "ČÚZK".into(),
+                    }),
+                    osm_prefix: "czechia_",
+                    revision: 2,
+                    verified: (2026, 11, 26),
+                },
+                projected_text(CZECHIA_BOUNDARY),
+                (EXTRACT.0, "Czechia", EXTRACT.1),
+                &HOSTS,
+                allowed,
+            ),
             rasters: CuzkRasters::new(),
             cadastre: CzCadastre,
-            policy,
-            info: RegionInfo {
-                id: id.clone(),
-                // The rasters are those of ČÚZK ([`CuzkRasters`]).
-                provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "Czechia".into(),
-                    de: "Tschechien".into(),
-                    pl: Some("Czechy".into()),
-                    cs: Some("Česko".into()),
-                    fr: None,
-                    it: None,
-                },
-                // Czechia lies between 12° and 19° E; one zone serves it (the east is past the
-                // border of zone 33 by less than a degree, where the scale is still 1:1.0004).
-                crs: Crs::Utm33,
-                country: Country::Cz,
-                // The rasters and the cadastre of ČÚZK: RÚIAN and ZABAGED (ADR 0197).
-                coverage: Coverage::Full,
-                object_id_prefix: None,
-                osm: vec![OsmExtractInfo {
-                    geofabrik_path: EXTRACT.0.to_string(),
-                    megabytes: EXTRACT.1,
-                    label: "Czechia".into(),
-                    prefix: "czechia_".into(),
-                }],
-                credit_short: None,
-                // The orthophoto the browser shows on the area page (ČÚZK, open data).
-                preview: Some(PreviewInfo {
-                    wms: crate::rasters::WMS.url.to_string(),
-                    layer: crate::rasters::WMS.layer.to_string(),
-                    format: "image/jpeg".into(),
-                    params: Vec::new(),
-                    attribution: CREDIT.into(),
-                    agency: "ČÚZK".into(),
-                }),
-            },
             permits: crate::permits::sources(),
-            boundary: projected_text(CZECHIA_BOUNDARY),
             extract: projected_text(EXTRACT_BOUNDARY),
         }
     }
@@ -138,19 +116,19 @@ impl Cesko {
 
 impl RegionAdapter for Cesko {
     fn info(&self) -> &RegionInfo {
-        &self.info
+        &self.shell.info
     }
 
     fn declared(&self) -> Option<&Declared> {
-        Some(&self.declared)
+        Some(&self.shell.declared)
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {
-        Some(&self.policy)
+        Some(&self.shell.policy)
     }
 
     fn boundary(&self) -> &MultiPolygon<f64> {
-        &self.boundary
+        &self.shell.boundary
     }
 
     fn extract_boundary(&self, index: usize) -> Option<&MultiPolygon<f64>> {
@@ -201,8 +179,7 @@ pub fn register_with_hosts(
     registry: &mut Registry,
     extra: &BTreeMap<String, Vec<String>>,
 ) -> Result<(), DuplicateAdapter> {
-    let allowed = extra.get(CESKO).map_or(&[][..], Vec::as_slice);
-    registry.add(Arc::new(Cesko::new(allowed)))
+    shell::register_with_hosts(registry, CESKO, extra, Cesko::new)
 }
 
 /// [`register_with_hosts`] without a host allowed.
@@ -216,6 +193,7 @@ mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::credit::AlkisUse;
+    use freemapper_adapter_api::records::AdapterId;
     use freemapper_adapter_api::records::WcsRecord;
     use freemapper_georef::crs::BoundingBox;
     use geo::Contains;

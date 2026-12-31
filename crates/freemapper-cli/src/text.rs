@@ -597,39 +597,35 @@ mod tests {
         }
     }
 
-    /// The lists of the supported states read as the fixed lists read before they came from
-    /// the registry.
+    /// The lists of the supported states come from the registry: a new region changes no test.
     #[test]
-    fn the_state_lists_include_great_britain_france_spain_northern_ireland_and_portugal() {
+    fn the_state_lists_name_every_region_of_the_registry() {
         let (english, german) = (Lang::english(), de());
         assert_eq!(
             states(&english),
-            "Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, \
-             Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, \
-             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland, Emilia-Romagna, Estonia"
+            freemapper::adapters::region_names("en").join(", ")
         );
-        assert_eq!(
-            states_in_a_sentence(&english),
-            "Brandenburg, Berlin, Saxony, Saxony-Anhalt, Hamburg, Hesse, Schleswig-Holstein, \
-             Mecklenburg-Vorpommern, North Rhine-Westphalia, Lower Saxony, Rhineland-Palatinate, \
-             Saarland, Baden-Württemberg, Bremen, Bavaria, Thuringia, Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland, Emilia-Romagna and Estonia"
-        );
-        assert_eq!(
-            states_in_a_sentence(&german),
-            "Brandenburg, Berlin, Sachsen, Sachsen-Anhalt, Hamburg, Hessen, Schleswig-Holstein, \
-             Mecklenburg-Vorpommern, Nordrhein-Westfalen, Niedersachsen, Rheinland-Pfalz, \
-             Saarland, Baden-Württemberg, Bremen, Bayern, Thüringen, Polen, Tschechien, Schweden, Schweiz, Österreich, Großbritannien, Frankreich, Spanien, Nordirland, Portugal, Niederlande, Belgien, Dänemark, Norwegen, Finnland, Emilia-Romagna und Estland"
+        for (lang, code, and) in [(&english, "en", " and "), (&german, "de", " und ")] {
+            let names = freemapper::adapters::region_names_with_geodata(code);
+            let (last, rest) = names.split_last().expect("there are regions");
+            assert_eq!(
+                states_in_a_sentence(lang),
+                format!("{}{and}{last}", rest.join(", "))
+            );
+        }
+        assert!(
+            states_in_a_sentence(&german).starts_with("Brandenburg, Berlin, Sachsen,"),
+            "{}",
+            states_in_a_sentence(&german)
         );
         let instructions = TEXTS.text(
             &english,
             "mcp-instructions",
             &[("states", v(states_in_a_sentence(&english)))],
         );
+        let states = states_in_a_sentence(&english);
         assert!(
-            instructions.contains("geodata of Brandenburg, Berlin, Saxony,")
-                && instructions.contains(
-                    "Poland, Czechia, Sweden, Switzerland, Austria, Great Britain, France, Spain, Northern Ireland, Portugal, Netherlands, Belgium, Denmark, Norway, Finland, Emilia-Romagna and Estonia, and from OSM"
-                ),
+            instructions.contains(&format!("geodata of {states}, and from OSM")),
             "{instructions}"
         );
     }

@@ -11,21 +11,18 @@
 //! ([`HOSTS`]).
 
 use freemapper_sources::boundary::projected_text;
+use freemapper_sources::shell::{self, RegionFacts, RegionShell};
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::info::{
-    Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
-};
+use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
-use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
+use freemapper_adapter_api::records::{EstimateItem, Part, Store};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo_types::MultiPolygon;
@@ -77,13 +74,10 @@ const EXTRACT: (&str, f64) = ("europe/austria/austria", 817.0);
 
 /// Austria as one region.
 pub struct Austria {
-    info: RegionInfo,
-    declared: Declared,
-    policy: UrlPolicy,
+    shell: RegionShell,
     rasters: BevRasters,
     pub(crate) buildings: StateBuildings,
     permits: Vec<Box<dyn PermitSource>>,
-    boundary: MultiPolygon<f64>,
     extract: MultiPolygon<f64>,
 }
 
@@ -92,61 +86,46 @@ impl Austria {
     /// hosts a person allowed for it (`freemapper adapters allow-host austria <host>`). The OSM
     /// extract comes from the engine, which asks Geofabrik itself.
     pub fn new(allowed: &[String]) -> Self {
-        let mut policy = UrlPolicy::new(HOSTS).expect("the hosts are DNS names");
-        for host in allowed {
-            if let Ok(wider) = policy.clone().with_hosts([host.as_str()]) {
-                policy = wider;
-            }
-        }
-        let policy = policy.owned_by(Owner {
-            adapter: AUSTRIA.into(),
-            name: "Austria".into(),
-            remedy: Remedy::AllowHost,
-        });
         Self {
-            declared: Declared {
-                revision: 1,
-                hosts: HOSTS.iter().map(ToString::to_string).collect(),
-                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 11, 29),
-            },
+            shell: RegionShell::new(
+                RegionFacts {
+                    id: AUSTRIA,
+                    // The rasters are those of the BEV ([`BevRasters`]).
+                    provider: PROVIDER,
+                    names: Names {
+                        en: "Austria".into(),
+                        de: "Österreich".into(),
+                        pl: Some("Austria".into()),
+                        cs: Some("Rakousko".into()),
+                        fr: Some("Autriche".into()),
+                        it: Some("Austria".into()),
+                    },
+                    // The zone of a map is chosen by its centre ([`RegionAdapter::crs_for`]).
+                    crs: Crs::Utm33,
+                    country: Country::At,
+                    // The rasters; buildings, paths and land use are those of OSM (ADR 0215), the
+                    // buildings of Tirol and Vienna those of their services (ADR 0223).
+                    coverage: Coverage::Rasters,
+                    object_id_prefix: None,
+                    credit_short: None,
+                    // basemap.at has tiles and no WMS: the area page shows no orthophoto of its own
+                    // for Austria (the page asks a WMS in the browser).
+                    preview: None,
+                    osm_prefix: "austria_",
+                    revision: 1,
+                    verified: (2026, 11, 29),
+                },
+                projected_text(BOUNDARY),
+                (EXTRACT.0, "Austria", EXTRACT.1),
+                &HOSTS,
+                allowed,
+            ),
             rasters: BevRasters::new(),
             buildings: StateBuildings {
                 tirol: projected_text(TIROL),
                 wien: projected_text(WIEN),
             },
             permits: permits::sources(),
-            policy,
-            info: RegionInfo {
-                id: AdapterId::built_in(AUSTRIA),
-                // The rasters are those of the BEV ([`BevRasters`]).
-                provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "Austria".into(),
-                    de: "Österreich".into(),
-                    pl: Some("Austria".into()),
-                    cs: Some("Rakousko".into()),
-                    fr: Some("Autriche".into()),
-                    it: Some("Austria".into()),
-                },
-                // The zone of a map is chosen by its centre ([`RegionAdapter::crs_for`]).
-                crs: Crs::Utm33,
-                country: Country::At,
-                // The rasters; buildings, paths and land use are those of OSM (ADR 0215), the
-                // buildings of Tirol and Vienna those of their services (ADR 0223).
-                coverage: Coverage::Rasters,
-                object_id_prefix: None,
-                osm: vec![OsmExtractInfo {
-                    geofabrik_path: EXTRACT.0.to_string(),
-                    megabytes: EXTRACT.1,
-                    label: "Austria".into(),
-                    prefix: "austria_".into(),
-                }],
-                credit_short: None,
-                // basemap.at has tiles and no WMS: the area page shows no orthophoto of its own
-                // for Austria (the page asks a WMS in the browser).
-                preview: None,
-            },
-            boundary: projected_text(BOUNDARY),
             extract: projected_text(EXTRACT_BOUNDARY),
         }
     }
@@ -198,19 +177,19 @@ impl Austria {
 
 impl RegionAdapter for Austria {
     fn info(&self) -> &RegionInfo {
-        &self.info
+        &self.shell.info
     }
 
     fn declared(&self) -> Option<&Declared> {
-        Some(&self.declared)
+        Some(&self.shell.declared)
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {
-        Some(&self.policy)
+        Some(&self.shell.policy)
     }
 
     fn boundary(&self) -> &MultiPolygon<f64> {
-        &self.boundary
+        &self.shell.boundary
     }
 
     fn extract_boundary(&self, index: usize) -> Option<&MultiPolygon<f64>> {
@@ -285,8 +264,7 @@ pub fn register_with_hosts(
     registry: &mut Registry,
     extra: &BTreeMap<String, Vec<String>>,
 ) -> Result<(), DuplicateAdapter> {
-    let allowed = extra.get(AUSTRIA).map_or(&[][..], Vec::as_slice);
-    registry.add(Arc::new(Austria::new(allowed)))
+    shell::register_with_hosts(registry, AUSTRIA, extra, Austria::new)
 }
 
 /// [`register_with_hosts`] without a host allowed.
@@ -300,6 +278,7 @@ mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::credit::UsedSources;
     use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::records::AdapterId;
     use freemapper_adapter_api::records::{WcsRecord, WmsRecord};
     use geo::Contains;
     use geo_types::Point;
