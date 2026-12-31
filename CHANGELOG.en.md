@@ -34,6 +34,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - Reading the OpenStreetMap extract of a large country takes less memory: about 630 MiB for a schoolyard map in the Netherlands (extract of 1.35 GB), down from 879 MiB.
 - Internal: the engine puts every request for an adapter behind the hosts that adapter names, the rasters, the cadastre and the list of files to download by hand included. Before, each adapter wrapped its own fetcher, in 20 structs of its own. An adapter that forgot to would have had no host list for its largest downloads. No map changes (ADR 0322).
 - Internal: what a map kind, a sport and a paper frame are now sits in a module of its own. The parts that make a map from data no longer reach into the project handling for it.
+- Internal: the adapter of a country is now a shared shell plus what is its own. A new country changes only a few places outside its crate, and `docs/adapters/en.md` describes the way (ADR 0323).
 
 ### Fixed
 

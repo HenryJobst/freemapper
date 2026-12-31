@@ -34,6 +34,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Das Lesen des OpenStreetMap-Extrakts eines großen Landes braucht weniger Speicher: für eine Schulhofkarte in den Niederlanden (Extrakt von 1,35 GB) etwa 630 MiB statt 879 MiB.
 - Intern: Die Engine stellt jede Anfrage für einen Adapter hinter dessen Host-Freigabe, auch die Raster, das Kataster und die Liste der Dateien zum Herunterladen von Hand. Vorher hüllte jeder Adapter seinen Fetcher selbst ein, in 20 eigenen Strukturen. Ein Adapter, der das vergaß, hätte für seine größten Downloads keine Freigabeliste gehabt. Keine Karte ändert sich (ADR 0322).
 - Intern: Was eine Kartenart, eine Sportart und ein Papierrahmen sind, steht jetzt in einem eigenen Modul. Die Teile, die aus den Daten eine Karte machen, greifen dafür nicht mehr in die Projektverwaltung.
+- Intern: Ein Adapter für ein Land besteht jetzt aus einer gemeinsamen Hülle und dem, was nur ihm gehört. Ein neues Land ändert außerhalb seines Pakets nur noch wenige Stellen, und `docs/adapters/en.md` beschreibt den Weg (ADR 0323).
 
 ### Behoben
 

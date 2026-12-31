@@ -7,26 +7,21 @@
 //! Development Board are in L-EST97 ([`crate::lest`]); the rasters are warped, the objects of
 //! ETAK the server moves itself. Paths come from OpenStreetMap.
 
+use freemapper_sources::shell::{self, RegionFacts, RegionShell};
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::info::{
-    Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
-};
+use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::pointcloud::PointCloudBackend;
-use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
-use freemapper_adapter_api::records::{AdapterId, EstimateItem};
+use freemapper_adapter_api::records::EstimateItem;
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{Crs, LatLon};
-use freemapper_sources::boundary::projected;
 use geo_types::MultiPolygon;
-use geojson::{Feature, GeoJson};
 
 use crate::cadastre::{EeCadastre, OBJECT_ID_PREFIX, WFS_HOST};
 use crate::cloud::MaaametClouds;
@@ -47,103 +42,70 @@ const LICENCE: &str = "Licence: https://geoportaal.maaruum.ee/opendata-licence";
 /// The outline of the country with its OSM extract, WGS 84.
 const OUTLINE: &str = include_str!("../data/estonia.geojson");
 
-fn extract_info(feature: &Feature) -> OsmExtractInfo {
-    let property = |name| feature.property(name).expect("embedded extract property");
-    let string = |name| property(name).as_str().expect("embedded string");
-    OsmExtractInfo {
-        geofabrik_path: string("path").to_owned(),
-        label: string("name").to_owned(),
-        prefix: "ee_".to_string(),
-        megabytes: property("megabytes").as_f64().expect("embedded size"),
-    }
-}
-
-/// The policy of the adapter: [`HOSTS`] and the hosts a person allowed.
-fn policy(allowed: &[String]) -> UrlPolicy {
-    let mut policy = UrlPolicy::new(HOSTS).expect("the hosts are DNS names");
-    for host in allowed {
-        if let Ok(wider) = policy.clone().with_hosts([host.as_str()]) {
-            policy = wider;
-        }
-    }
-    policy.owned_by(Owner {
-        adapter: ESTONIA.into(),
-        name: "Estonia".into(),
-        remedy: Remedy::AllowHost,
-    })
-}
-
 /// Estonia as one region.
 pub struct Estonia {
-    info: RegionInfo,
-    declared: Declared,
-    policy: UrlPolicy,
+    shell: RegionShell,
     rasters: EeRasters,
     cadastre: EeCadastre,
     clouds: MaaametClouds,
-    boundary: MultiPolygon<f64>,
 }
 
 impl Estonia {
     /// The adapter, held to [`HOSTS`] and to `allowed`, the hosts a person allowed for it
     /// (`freemapper adapters allow-host estonia <host>`).
     pub fn new(allowed: &[String]) -> Self {
-        let GeoJson::Feature(outline) = OUTLINE.parse().expect("the outline is GeoJSON") else {
-            panic!("the outline is a feature");
-        };
-        let policy = policy(allowed);
         Self {
-            info: RegionInfo {
-                id: AdapterId::built_in(ESTONIA),
-                provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "Estonia".into(),
-                    de: "Estland".into(),
-                    pl: Some("Estonia".into()),
-                    cs: Some("Estonsko".into()),
-                    fr: Some("Estonie".into()),
-                    it: Some("Estonia".into()),
+            shell: RegionShell::from_outline(
+                RegionFacts {
+                    id: ESTONIA,
+                    provider: PROVIDER,
+                    names: Names {
+                        en: "Estonia".into(),
+                        de: "Estland".into(),
+                        pl: Some("Estonia".into()),
+                        cs: Some("Estonsko".into()),
+                        fr: Some("Estonie".into()),
+                        it: Some("Estonia".into()),
+                    },
+                    crs: Crs::Utm35,
+                    country: Country::Ee,
+                    // The rasters, the buildings and the land use of the Board; paths from
+                    // OpenStreetMap.
+                    coverage: Coverage::Full,
+                    object_id_prefix: Some(OBJECT_ID_PREFIX),
+                    credit_short: Some("© Maa- ja Ruumiamet"),
+                    // The photo WMS of the Board is watermarked.
+                    preview: None,
+                    osm_prefix: "ee_",
+                    revision: 2,
+                    verified: (2026, 12, 30),
                 },
-                crs: Crs::Utm35,
-                country: Country::Ee,
-                // The rasters, the buildings and the land use of the Board; paths from
-                // OpenStreetMap.
-                coverage: Coverage::Full,
-                object_id_prefix: Some(OBJECT_ID_PREFIX.into()),
-                osm: vec![extract_info(&outline)],
-                credit_short: Some("© Maa- ja Ruumiamet".into()),
-                // The photo WMS of the Board is watermarked.
-                preview: None,
-            },
-            declared: Declared {
-                revision: 2,
-                hosts: HOSTS.iter().map(ToString::to_string).collect(),
-                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 30),
-            },
+                OUTLINE,
+                &HOSTS,
+                allowed,
+            ),
             rasters: EeRasters::new(),
             clouds: MaaametClouds::new(),
             cadastre: EeCadastre,
-            policy,
-            boundary: projected(&outline),
         }
     }
 }
 
 impl RegionAdapter for Estonia {
     fn info(&self) -> &RegionInfo {
-        &self.info
+        &self.shell.info
     }
 
     fn declared(&self) -> Option<&Declared> {
-        Some(&self.declared)
+        Some(&self.shell.declared)
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {
-        Some(&self.policy)
+        Some(&self.shell.policy)
     }
 
     fn boundary(&self) -> &MultiPolygon<f64> {
-        &self.boundary
+        &self.shell.boundary
     }
 
     fn crs_for(&self, _centre: LatLon) -> Crs {
@@ -201,8 +163,7 @@ pub fn register_with_hosts(
     registry: &mut Registry,
     extra: &BTreeMap<String, Vec<String>>,
 ) -> Result<(), DuplicateAdapter> {
-    let allowed = extra.get(ESTONIA).map_or(&[][..], Vec::as_slice);
-    registry.add(Arc::new(Estonia::new(allowed)))
+    shell::register_with_hosts(registry, ESTONIA, extra, Estonia::new)
 }
 
 /// [`register_with_hosts`] without a host allowed.
@@ -215,6 +176,7 @@ mod tests {
     use super::*;
     use chrono::NaiveDate;
     use freemapper_adapter_api::credit::{AlkisUse, lines_with_licences};
+    use freemapper_adapter_api::records::AdapterId;
     use freemapper_adapter_api::records::{WcsRecord, WmsRecord, stored_bbox};
     use freemapper_georef::crs::BoundingBox;
     use geo::Contains;

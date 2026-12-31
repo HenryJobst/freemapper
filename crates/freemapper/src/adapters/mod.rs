@@ -990,7 +990,7 @@ mod tests {
             ]
         );
         // The registry of the process is the built-in one unless another was installed.
-        assert_eq!(registry().len(), 33);
+        assert_eq!(registry().len(), builtin().len());
     }
 
     /// G1 records what the enums of v0.12.0 answered; the adapters must say the same.

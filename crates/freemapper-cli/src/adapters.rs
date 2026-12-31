@@ -699,14 +699,15 @@ land_use_type = "ave:NutzungFlurstueck"
         let adapters = project_dir(project.path());
         write(&adapters, "projectadapter", &manifest("projectadapter"));
         let without = assemble(Some(user.path()), None);
-        assert_eq!(without.registry.len(), 34);
+        let count = freemapper::adapters::builtin().len();
+        assert_eq!(without.registry.len(), count + 1);
         assert_eq!(
             ids(&without).last().map(String::as_str),
             Some("useradapter")
         );
         assert!(report_lines(&without).is_empty());
         let with = assemble(Some(user.path()), Some(&adapters));
-        assert_eq!(ids(&with)[33..], ["useradapter", "projectadapter"]);
+        assert_eq!(ids(&with)[count..], ["useradapter", "projectadapter"]);
         assert_eq!(
             (
                 source_of(&with, "hamburg"),
@@ -727,7 +728,7 @@ land_use_type = "ave:NutzungFlurstueck"
             ]
         );
         // Neither folder: only built-in adapters.
-        assert_eq!(assemble(None, None).registry.len(), 33);
+        assert_eq!(assemble(None, None).registry.len(), count);
     }
 
     /// A folder that replaces a built-in state changes what its manifest declares and keeps
