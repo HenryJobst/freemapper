@@ -1026,8 +1026,12 @@ fn fetch_split(
         return Ok(());
     }
     for feature in answer.features {
-        let id = feature["id"].as_str().unwrap_or_default();
-        if id.is_empty() || seen.insert(id.to_string()) {
+        // An object without an id is known by all it says: two quadrants return the same.
+        let key = match feature["id"].as_str() {
+            Some(id) if !id.is_empty() => id.to_string(),
+            _ => feature.to_string(),
+        };
+        if seen.insert(key) {
             out.features.push(feature);
         }
     }
@@ -1059,7 +1063,9 @@ fn get_answer(request: &Request, bbox: &BoundingBox) -> Result<NasAnswer, FetchE
                 detail: ogc_exception(bytes),
             });
         }
-        parse_answer(&String::from_utf8_lossy(bytes), service.schema)
+        let text = crate::xml::decode(bytes)
+            .map_err(|e| FetchError::Alkis(invalid(format!("{url}: {e}"))))?;
+        parse_answer(&text, service.schema)
             .map_err(|e| FetchError::Alkis(invalid(format!("{url}: {}", e.message))))
     })
     .map_err(|e| match e {
@@ -1398,6 +1404,51 @@ mod tests {
         assert_eq!(properties["objekthoehe"], "3.500");
         assert_eq!(properties["name"], "Treppe & Rampe");
         assert_eq!((parsed.matched, parsed.returned), (Some(1), 1));
+    }
+
+    /// GitLab issue 37: an object without a `gml:id` was kept every time it came, so one across
+    /// the border of two quadrants was on the map twice.
+    #[test]
+    fn an_object_without_an_id_that_two_quadrants_return_is_kept_once() {
+        const TYPE: &str = "adv:AX_SonstigesBauwerkOderSonstigeEinrichtung";
+        let service = NasService {
+            max_count: 3,
+            ..LGB_NAS
+        };
+        let scratch = tempfile::tempdir().unwrap();
+        let part_path = scratch.path().join("answer.gml.part");
+        let part = || -> Result<PathBuf, FetchError> { Ok(part_path.clone()) };
+        let [a, b, c, d] = quadrants(&SANSSOUCI);
+        let fetcher = MapFetcher::default();
+        let cut = answer("5", &["", "DEBBAL02", "DEBBAL03"]);
+        fetcher.insert(&service.get_feature_url(TYPE, &SANSSOUCI), cut.into_bytes());
+        // Another object without an id: it lies elsewhere.
+        let other = answer("1", &[""]).replace("366300 5807200", "366900 5807600");
+        assert_ne!(other, answer("1", &[""]));
+        for (bbox, body) in [
+            (a, answer("2", &["", "DEBBAL02"])),
+            (b, answer("2", &["", "DEBBAL03"])),
+            (c, other),
+            (d, answer("0", &[])),
+        ] {
+            fetcher.insert(&service.get_feature_url(TYPE, &bbox), body.into_bytes());
+        }
+        let fetched = fetch_nas_type(&fetcher, &service, TYPE, &SANSSOUCI, &part).unwrap();
+        let mut ids: Vec<&str> = fetched
+            .features
+            .iter()
+            .map(|f| f["id"].as_str().unwrap())
+            .collect();
+        ids.sort_unstable();
+        assert_eq!(ids, ["", "", "DEBBAL02", "DEBBAL03"]);
+        let starts: Vec<String> = fetched
+            .features
+            .iter()
+            .filter(|f| f["id"] == "")
+            .map(|f| f["geometry"]["coordinates"][0].to_string())
+            .collect();
+        assert_eq!(starts.len(), 2);
+        assert_ne!(starts[0], starts[1], "the two are different objects");
     }
 
     #[test]

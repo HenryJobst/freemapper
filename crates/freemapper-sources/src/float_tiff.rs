@@ -71,6 +71,13 @@ pub fn decode_float_tiff_from(
         }
         Err(e) => return Err(error(e)),
     };
+    // A file with two bands gives twice the values, and each row would begin in another band.
+    if values.len() as u64 != u64::from(width) * u64::from(height) {
+        return Err(format!(
+            "{} samples in an image of {width} x {height} px",
+            values.len()
+        ));
+    }
     Ok(Raster {
         grid,
         data: values
@@ -174,39 +181,91 @@ pub fn decode_float_tiff_under(
 }
 
 /// The grid a GeoTIFF names: tiepoint and pixel scale, or the transformation matrix some servers
-/// write instead (UrbIS): the first and the last entry of its first two rows.
+/// write instead (UrbIS). The tiepoint may name any pixel of the image. Pixels that are not
+/// square and an image that is not north-up are refused: a raster here has one pixel size.
+/// Where the GeoKeys say that a pixel is a point, the tiepoint is the centre of its pixel.
 fn geo_grid<R: std::io::Read + std::io::Seek>(
     decoder: &mut tiff::decoder::Decoder<R>,
     width: u32,
     height: u32,
 ) -> Result<GridSpec, String> {
     use tiff::tags::Tag;
-    let (pixel, west, north) = match (
+    let (scale, tiepoint) = match (
         decoder.get_tag_f64_vec(Tag::ModelPixelScaleTag),
         decoder.get_tag_f64_vec(Tag::ModelTiepointTag),
     ) {
-        (Ok(scale), Ok(tiepoint)) => match (scale.first(), tiepoint.get(3), tiepoint.get(4)) {
-            (Some(&pixel), Some(&west), Some(&north)) => (pixel, west, north),
-            _ => return Err("GeoTIFF without tiepoint or pixel scale".to_string()),
-        },
+        (Ok(scale), Ok(tiepoint)) => (scale, tiepoint),
+        // The matrix as a scale and a tiepoint at the first pixel.
         _ => match decoder
             .get_tag_f64_vec(Tag::Unknown(MODEL_TRANSFORMATION))
             .ok()
             .as_deref()
         {
-            Some(&[pixel, 0.0, 0.0, west, 0.0, _, 0.0, north, ..]) => (pixel, west, north),
+            Some(&[across, 0.0, 0.0, x, 0.0, down, 0.0, y, ..]) => {
+                (vec![across, -down], vec![0.0, 0.0, 0.0, x, y])
+            }
             _ => return Err("GeoTIFF without tiepoint or pixel scale".to_string()),
         },
     };
-    // Tiepoints may carry float noise (LGV: 564999.9999999999); round to millimetres.
-    let mm = |v: f64| (v * 1000.0).round() / 1000.0;
+    // GTRasterTypeGeoKey 2 (RasterPixelIsPoint): the tiepoint is the centre of its pixel.
+    let centre = if raster_is_points(decoder) { 0.5 } else { 0.0 };
+    let (pixel, west, north) = corner(&scale, &tiepoint, centre)?;
     Ok(GridSpec {
-        west: mm(west),
-        north: mm(north),
+        west,
+        north,
         pixel_size: pixel,
         width,
         height,
     })
+}
+
+/// The pixel size and the north-west corner of an image from its ModelPixelScale and
+/// ModelTiepoint. The tiepoint may name any pixel; `centre` is 0.5 where it names the centre of
+/// that pixel and 0 where it names its corner.
+pub(crate) fn corner(
+    scale: &[f64],
+    tiepoint: &[f64],
+    centre: f64,
+) -> Result<(f64, f64, f64), String> {
+    let (&[across, down, ..], &[i, j, _, x, y, ..]) = (scale, tiepoint) else {
+        return Err("GeoTIFF without tiepoint or pixel scale".to_string());
+    };
+    // A float written twice may differ in its last digits; another size differs by more.
+    let square = across > 0.0 && (across - down).abs() <= across * 1e-9;
+    if !square || ![i, j, x, y].iter().all(|v| v.is_finite()) {
+        return Err(format!(
+            "GeoTIFF with pixels of {across} x {down}, not square and north-up"
+        ));
+    }
+    // Tiepoints may carry float noise (LGV: 564999.9999999999); round to millimetres.
+    let mm = |v: f64| (v * 1000.0).round() / 1000.0;
+    Ok((
+        across,
+        mm(x - (i + centre) * across),
+        mm(y + (j + centre) * across),
+    ))
+}
+
+/// Whether the GeoKeys of the file name its raster type as points (GTRasterTypeGeoKey 1025
+/// with the value 2). A file without the key holds areas.
+fn raster_is_points<R: std::io::Read + std::io::Seek>(
+    decoder: &mut tiff::decoder::Decoder<R>,
+) -> bool {
+    const RASTER_TYPE: u16 = 1025;
+    const POINTS: u16 = 2;
+    decoder
+        .get_tag_u16_vec(tiff::tags::Tag::GeoKeyDirectoryTag)
+        .ok()
+        .and_then(|keys| {
+            // A header of four shorts, then four shorts a key: id, location, count, value.
+            keys.get(4..)?
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .find(|key| key[0] == RASTER_TYPE && key[1] == 0)
+                .map(|key| key[3] == POINTS)
+        })
+        .unwrap_or(false)
 }
 
 /// The grid of a GeoTIFF without its pixels, to tell which of many files lie under an area.
@@ -669,6 +728,195 @@ mod tests {
         assert_eq!((raster.grid.width, raster.grid.height), (3, 2));
         assert_eq!(raster.get(0, 0), 20.5);
         assert_eq!(raster.get(2, 1), 24.0);
+    }
+
+    /// A Float32 TIFF of 3 x 2 px that carries the tags `write` adds.
+    fn tagged(write: impl Fn(&mut dyn FnMut(tiff::tags::Tag, Tagged))) -> Vec<u8> {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        {
+            let mut encoder = tiff::encoder::TiffEncoder::new(&mut bytes).unwrap();
+            let mut image = encoder
+                .new_image::<tiff::encoder::colortype::Gray32Float>(3, 2)
+                .unwrap();
+            write(&mut |tag, value| match value {
+                Tagged::Doubles(values) => image.encoder().write_tag(tag, values).unwrap(),
+                Tagged::Shorts(values) => image.encoder().write_tag(tag, values).unwrap(),
+            });
+            image
+                .write_data(&[20.5, 21.0, 0.0, 22.25, 23.0, 24.0])
+                .unwrap();
+        }
+        bytes.into_inner()
+    }
+
+    enum Tagged {
+        Doubles(&'static [f64]),
+        Shorts(&'static [u16]),
+    }
+
+    /// The corner (west, north) and the pixel size `tiff_grid` reads from a file.
+    fn corner_of(bytes: &[u8]) -> Result<(f64, f64, f64), String> {
+        tiff_grid(std::io::Cursor::new(bytes)).map(|g| (g.west, g.north, g.pixel_size))
+    }
+
+    /// GitLab issue 37: the tiepoint was taken for the corner of the image whatever pixel it
+    /// names, so a file tied at another pixel lay off by that many pixels.
+    #[test]
+    fn a_tiepoint_at_another_pixel_gives_the_same_corner() {
+        use tiff::tags::Tag;
+        let at_corner = tagged(|tag| {
+            tag(Tag::ModelPixelScaleTag, Tagged::Doubles(&[2.0, 2.0, 0.0]));
+            tag(
+                Tag::ModelTiepointTag,
+                Tagged::Doubles(&[0.0, 0.0, 0.0, 500_000.0, 5_600_000.0, 0.0]),
+            );
+        });
+        assert_eq!(corner_of(&at_corner), Ok((500_000.0, 5_600_000.0, 2.0)));
+        // The same image tied at its pixel (3, 2), its south-east corner.
+        let at_end = tagged(|tag| {
+            tag(Tag::ModelPixelScaleTag, Tagged::Doubles(&[2.0, 2.0, 0.0]));
+            tag(
+                Tag::ModelTiepointTag,
+                Tagged::Doubles(&[3.0, 2.0, 0.0, 500_006.0, 5_599_996.0, 0.0]),
+            );
+        });
+        assert_eq!(corner_of(&at_end), Ok((500_000.0, 5_600_000.0, 2.0)));
+    }
+
+    /// GitLab issue 37: only the scale across was read, so a file with other pixels down was
+    /// read as square pixels and stretched.
+    #[test]
+    fn pixels_that_are_not_square_are_refused() {
+        use tiff::tags::Tag;
+        let tall = tagged(|tag| {
+            tag(Tag::ModelPixelScaleTag, Tagged::Doubles(&[1.0, 2.0, 0.0]));
+            tag(
+                Tag::ModelTiepointTag,
+                Tagged::Doubles(&[0.0, 0.0, 0.0, 500_000.0, 5_600_000.0, 0.0]),
+            );
+        });
+        let error = corner_of(&tall).unwrap_err();
+        assert!(error.contains("1 x 2"), "{error}");
+        assert!(decode_float_tiff(&tall).is_err());
+        // Float noise in one of the two is no other size.
+        let noisy = tagged(|tag| {
+            tag(
+                Tag::ModelPixelScaleTag,
+                Tagged::Doubles(&[1.0, 0.999_999_999_999_9, 0.0]),
+            );
+            tag(
+                Tag::ModelTiepointTag,
+                Tagged::Doubles(&[0.0, 0.0, 0.0, 500_000.0, 5_600_000.0, 0.0]),
+            );
+        });
+        assert_eq!(corner_of(&noisy), Ok((500_000.0, 5_600_000.0, 1.0)));
+        // A matrix whose rows down are another size, or that turns the image upside down.
+        for matrix in [
+            &[
+                1.0, 0.0, 0.0, 149_000.0, 0.0, -2.0, 0.0, 170_800.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                0.0, 1.0,
+            ],
+            &[
+                1.0, 0.0, 0.0, 149_000.0, 0.0, 1.0, 0.0, 170_800.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                0.0, 1.0,
+            ],
+        ] {
+            let bytes = tagged(|tag| tag(Tag::Unknown(34264), Tagged::Doubles(matrix)));
+            assert!(corner_of(&bytes).is_err(), "{matrix:?}");
+        }
+        for scale in [
+            &[0.0, 0.0, 0.0],
+            &[-1.0, -1.0, 0.0],
+            &[f64::NAN, f64::NAN, 0.0],
+        ] {
+            let bytes = tagged(|tag| {
+                tag(Tag::ModelPixelScaleTag, Tagged::Doubles(scale));
+                tag(
+                    Tag::ModelTiepointTag,
+                    Tagged::Doubles(&[0.0, 0.0, 0.0, 500_000.0, 5_600_000.0, 0.0]),
+                );
+            });
+            assert!(corner_of(&bytes).is_err(), "{scale:?}");
+        }
+    }
+
+    /// GitLab issue 37: a file whose GeoKeys say that a pixel is a point (GTRasterType 2) ties
+    /// the centre of its first pixel, so the image begins half a pixel before the tiepoint. The
+    /// 2 m models of the CNIG are such files.
+    #[test]
+    fn a_file_of_points_begins_half_a_pixel_before_its_tiepoint() {
+        use tiff::tags::Tag;
+        const TIED: Tagged = Tagged::Doubles(&[0.0, 0.0, 0.0, 399_948.0, 4_539_488.0, 0.0]);
+        let file = |keys: &'static [u16]| {
+            tagged(move |tag| {
+                tag(Tag::ModelPixelScaleTag, Tagged::Doubles(&[2.0, 2.0, 0.0]));
+                tag(Tag::ModelTiepointTag, TIED);
+                tag(Tag::GeoKeyDirectoryTag, Tagged::Shorts(keys));
+            })
+        };
+        // The keys of a 2 m model of the CNIG, without those that point into other tags.
+        let points = file(&[
+            1, 1, 0, 4, 1024, 0, 1, 1, 1025, 0, 1, 2, 3072, 0, 1, 25830, 3076, 0, 1, 9001,
+        ]);
+        assert_eq!(corner_of(&points), Ok((399_947.0, 4_539_489.0, 2.0)));
+        let raster = decode_float_tiff(&points).unwrap();
+        assert_eq!(
+            (raster.grid.west, raster.grid.north),
+            (399_947.0, 4_539_489.0)
+        );
+        let areas = file(&[
+            1, 1, 0, 4, 1024, 0, 1, 1, 1025, 0, 1, 1, 3072, 0, 1, 25830, 3076, 0, 1, 9001,
+        ]);
+        assert_eq!(corner_of(&areas), Ok((399_948.0, 4_539_488.0, 2.0)));
+        // Keys that do not name the raster type, and a directory cut short: an area.
+        let unnamed = file(&[1, 1, 0, 1, 3072, 0, 1, 25830]);
+        assert_eq!(corner_of(&unnamed), Ok((399_948.0, 4_539_488.0, 2.0)));
+        let cut = file(&[1, 1, 0, 4, 1024, 0, 1, 1, 1025, 0, 1]);
+        assert_eq!(corner_of(&cut), Ok((399_948.0, 4_539_488.0, 2.0)));
+    }
+
+    /// Two floats a pixel, as a file with two bands has them.
+    struct TwoFloats;
+
+    impl tiff::encoder::colortype::ColorType for TwoFloats {
+        type Inner = f32;
+        const TIFF_VALUE: tiff::tags::PhotometricInterpretation =
+            tiff::tags::PhotometricInterpretation::BlackIsZero;
+        const BITS_PER_SAMPLE: &'static [u16] = &[32, 32];
+        const SAMPLE_FORMAT: &'static [tiff::tags::SampleFormat] = &[
+            tiff::tags::SampleFormat::IEEEFP,
+            tiff::tags::SampleFormat::IEEEFP,
+        ];
+
+        fn horizontal_predict(row: &[f32], result: &mut Vec<f32>) {
+            result.extend_from_slice(row);
+        }
+    }
+
+    /// GitLab issue 37: the whole image was taken with as many values as the file gave. With
+    /// two bands that is twice the pixels, and each row of the raster began in another band.
+    #[test]
+    fn a_file_with_more_values_than_pixels_is_refused() {
+        use tiff::tags::Tag;
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        {
+            let mut encoder = tiff::encoder::TiffEncoder::new(&mut bytes).unwrap();
+            let mut image = encoder.new_image::<TwoFloats>(3, 2).unwrap();
+            image
+                .encoder()
+                .write_tag(Tag::ModelPixelScaleTag, &[1.0, 1.0, 0.0][..])
+                .unwrap();
+            image
+                .encoder()
+                .write_tag(
+                    Tag::ModelTiepointTag,
+                    &[0.0, 0.0, 0.0, 500_000.0, 5_600_000.0, 0.0][..],
+                )
+                .unwrap();
+            image.write_data(&[1.0; 12]).unwrap();
+        }
+        let error = decode_float_tiff(&bytes.into_inner()).unwrap_err();
+        assert!(error.contains("3 x 2"), "{error}");
     }
 
     /// Heights that differ in every pixel, with a NoData pixel.

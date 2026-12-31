@@ -23,6 +23,8 @@ const MAX_STREAMED_BYTES: u64 = 4 << 30;
 const STREAM_CHUNK: u64 = 32 << 20;
 /// The value of a zip field whose real value is in the zip64 records.
 const ZIP64: u32 = u32::MAX;
+/// Largest offset taken from an archive: adding a length to it cannot pass the largest number.
+const MAX_OFFSET: u64 = u64::MAX / 2;
 
 /// One member of a zip archive.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -144,6 +146,12 @@ pub fn read_members(fetcher: &dyn Fetcher, url: &str) -> Result<Vec<Member>, Fet
             (start, len, u64::from(count))
         }
         Some(at) => {
+            if at > MAX_OFFSET {
+                return Err(refused(
+                    url,
+                    format!("a zip64 end of central directory at byte {at}, beyond any file"),
+                ));
+            }
             let record =
                 get_range_with_retries(fetcher, url, ByteRange::From { start: at, len: 56 })?;
             if u32_at(&record, 0) != ZIP64_END {
@@ -160,6 +168,12 @@ pub fn read_members(fetcher: &dyn Fetcher, url: &str) -> Result<Vec<Member>, Fet
         return Err(refused(
             url,
             format!("central directory too large ({len} bytes)"),
+        ));
+    }
+    if start > MAX_OFFSET {
+        return Err(refused(
+            url,
+            format!("a central directory at byte {start}, beyond any file"),
         ));
     }
     let directory = get_range_with_retries(fetcher, url, ByteRange::From { start, len })?;
@@ -230,13 +244,17 @@ fn parse_entries(directory: &[u8], count: u64) -> Result<Vec<Member>, String> {
             [uncompressed, compressed, local_header].map(|v| v == ZIP64),
         )
         .map_err(|message| format!("{name}: {message}"))?;
+        let local_header = big_local_header.unwrap_or(u64::from(local_header));
+        if local_header > MAX_OFFSET {
+            return Err(format!("{name}: at byte {local_header}, beyond any file"));
+        }
         members.push(Member {
             name,
             method: u16_at(directory, at + 10),
             crc: u32_at(directory, at + 16),
             compressed: big_compressed.unwrap_or(u64::from(compressed)),
             uncompressed: big_uncompressed.unwrap_or(u64::from(uncompressed)),
-            local_header: big_local_header.unwrap_or(u64::from(local_header)),
+            local_header,
         });
         at += 46 + name_len + extra_len + comment_len;
     }
@@ -986,6 +1004,65 @@ mod tests {
     }
 
     const LAS_URL: &str = "https://example.org/Mitte.zip";
+
+    /// GitLab issue 37: the offsets of the zip64 records went into a byte range as they came, so
+    /// one near the largest number made the request add past it.
+    #[test]
+    fn zip64_offsets_beyond_any_file_are_refused() {
+        let zip = zip64_archive(&[("a.las", noise(10))]);
+        let at = |signature: u32| {
+            zip.windows(4)
+                .rposition(|w| w == signature.to_le_bytes())
+                .unwrap()
+        };
+        let read = |zip: Vec<u8>| {
+            let fetcher = MapFetcher::default();
+            fetcher.insert(LAS_URL, zip);
+            read_members(&fetcher, LAS_URL)
+        };
+        assert_eq!(read(zip.clone()).unwrap().len(), 1);
+        // The locator names where the zip64 end record lies, the record where the directory.
+        for (field, what) in [
+            (at(0x0706_4b50) + 8, "end record"),
+            (at(0x0606_4b50) + 48, "directory"),
+        ] {
+            for offset in [u64::MAX, u64::MAX - 20, MAX_OFFSET + 1] {
+                let mut zip = zip.clone();
+                zip[field..field + 8].copy_from_slice(&offset.to_le_bytes());
+                let error = read(zip).unwrap_err().to_string();
+                assert!(
+                    error.contains(&format!("at byte {offset}, beyond any file")),
+                    "{what} at {offset}: {error}"
+                );
+            }
+        }
+    }
+
+    /// GitLab issue 37: so did the offset of a member that its zip64 field gives.
+    #[test]
+    fn a_member_beyond_any_file_is_refused() {
+        let entry = |local_header: u64| {
+            let mut entry = 0x0201_4b50u32.to_le_bytes().to_vec();
+            entry.resize(46, 0);
+            entry[28] = 5; // the length of the name
+            entry[30] = 12; // the length of the extra field
+            entry[42..46].copy_from_slice(&ZIP64.to_le_bytes());
+            entry.extend(b"a.las");
+            entry.extend([1, 0, 8, 0]);
+            entry.extend(local_header.to_le_bytes());
+            entry
+        };
+        let members = parse_entries(&entry(MAX_OFFSET), 1).unwrap();
+        assert_eq!(members[0].local_header, MAX_OFFSET);
+        for offset in [MAX_OFFSET + 1, u64::MAX - 10, u64::MAX] {
+            let error = parse_entries(&entry(offset), 1).unwrap_err();
+            assert_eq!(
+                error,
+                format!("a.las: at byte {offset}, beyond any file"),
+                "{offset}"
+            );
+        }
+    }
 
     #[test]
     fn a_zip64_member_is_streamed_unpacked_to_a_file() {

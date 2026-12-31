@@ -953,11 +953,10 @@ impl Fetcher for HttpFetcher {
     /// of a redirect is kept for the further ranges of `url`; when it fails (a signed link that
     /// ran out), `url` is asked again.
     fn get_range(&self, url: &str, range: ByteRange) -> Result<Vec<u8>, FetchError> {
-        let (header, limit) = match range {
-            ByteRange::From { len: 0, .. } | ByteRange::Last(0) => return Ok(Vec::new()),
-            ByteRange::From { start, len } => (format!("bytes={start}-{}", start + len - 1), len),
-            ByteRange::Last(n) => (format!("bytes=-{n}"), n),
+        let Some(header) = range.header() else {
+            return Ok(Vec::new());
         };
+        let (ByteRange::From { len: limit, .. } | ByteRange::Last(limit)) = range;
         let moved = || {
             self.moved
                 .lock()

@@ -226,10 +226,9 @@ fn read_gml_page(url: &str, bytes: &[u8]) -> Result<Page, FetchError> {
         url: url.to_string(),
         message,
     };
-    let text =
-        std::str::from_utf8(bytes).map_err(|e| not_gml(format!("the answer is not UTF-8: {e}")))?;
-    let features = parse_gml_with_points(text).map_err(|e| not_gml(e.to_string()))?;
-    Ok((features, number_matched(text)))
+    let text = crate::xml::decode(bytes).map_err(not_gml)?;
+    let features = parse_gml_with_points(&text).map_err(|e| not_gml(e.to_string()))?;
+    Ok((features, number_matched(&text)))
 }
 
 /// The `features` of a GeoJSON FeatureCollection.
