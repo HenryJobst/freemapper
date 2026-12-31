@@ -226,6 +226,35 @@ const COVERAGE_STEP_M: f64 = 25.0;
 /// more than `UNCOVERED_M` from all their boundaries, e.g. in Thuringia or another state that
 /// is no region yet, abroad or at sea.
 pub fn reaches_beyond_coverage_in(registry: &Registry, bbox: &BoundingBox) -> bool {
+    uncovered_point_in(registry, bbox, |_| true)
+}
+
+/// [`reaches_beyond_coverage_in`] for the ground of a map (EPSG:25833) that is no box there: a
+/// map in another zone is turned against zone 33, and the box around it holds corners the map
+/// does not cover (up to 570 m beside a map of 3900 m in Porto).
+pub fn ground_reaches_beyond_coverage_in(registry: &Registry, ground: &Polygon<f64>) -> bool {
+    bounds_of(ground)
+        .is_some_and(|bbox| uncovered_point_in(registry, &bbox, |point| ground.intersects(point)))
+}
+
+/// The box around `ground`; `None` for a polygon without points.
+fn bounds_of(ground: &Polygon<f64>) -> Option<BoundingBox> {
+    use geo::BoundingRect as _;
+    ground.bounding_rect().map(|rect| BoundingBox {
+        min_e: rect.min().x,
+        min_n: rect.min().y,
+        max_e: rect.max().x,
+        max_n: rect.max().y,
+    })
+}
+
+/// Whether a point of the grid over `bbox` that `counts` lies more than `UNCOVERED_M` from
+/// every region of `registry`.
+fn uncovered_point_in(
+    registry: &Registry,
+    bbox: &BoundingBox,
+    counts: impl Fn(&Point<f64>) -> bool,
+) -> bool {
     use geo::{BooleanOps as _, Distance as _, Euclidean};
     // Every boundary part within UNCOVERED_M of a point of `bbox` lies in this rectangle.
     let grown = bbox.buffered(UNCOVERED_M);
@@ -242,7 +271,8 @@ pub fn reaches_beyond_coverage_in(registry: &Registry, bbox: &BoundingBox) -> bo
     steps(bbox.min_e, bbox.max_e).any(|e| {
         steps(bbox.min_n, bbox.max_n).any(|n| {
             let point = Point::new(e, n);
-            !parts.iter().any(|part| part.contains(&point))
+            counts(&point)
+                && !parts.iter().any(|part| part.contains(&point))
                 && parts
                     .iter()
                     .all(|part| Euclidean.distance(&point, part) > UNCOVERED_M)
@@ -253,6 +283,12 @@ pub fn reaches_beyond_coverage_in(registry: &Registry, bbox: &BoundingBox) -> bo
 /// Whether `bbox` itself (without the fetch margin) overlaps the boundary of `adapter`.
 pub fn overlaps_in<O: Outline + ?Sized>(adapter: &O, bbox: &BoundingBox) -> bool {
     near_bounds(adapter, bbox) && adapter.boundary().intersects(&rectangle(bbox))
+}
+
+/// [`overlaps_in`] for the ground of a map (EPSG:25833) that is no box there.
+pub fn ground_overlaps_in<O: Outline + ?Sized>(adapter: &O, ground: &Polygon<f64>) -> bool {
+    bounds_of(ground).is_some_and(|bbox| near_bounds(adapter, &bbox))
+        && adapter.boundary().intersects(ground)
 }
 
 pub fn rectangle(bbox: &BoundingBox) -> Polygon<f64> {
@@ -280,6 +316,75 @@ mod tests {
         let stub = crate::testing::StubRegion::new("stub", crs::Crs::Utm33, boundary, true);
         registry.add(std::sync::Arc::new(stub)).unwrap();
         registry
+    }
+
+    /// A square of `side` metres around a point, turned by `degrees` against the grid: the
+    /// ground of a map whose own zone is turned against zone 33.
+    fn turned_square(east: f64, north: f64, side: f64, degrees: f64) -> Polygon<f64> {
+        let (sin, cos) = degrees.to_radians().sin_cos();
+        let half = side / 2.0;
+        let corner = |x: f64, y: f64| {
+            coord! { x: east + (x * cos - y * sin) * half, y: north + (x * sin + y * cos) * half }
+        };
+        Polygon::new(
+            vec![
+                corner(-1.0, -1.0),
+                corner(1.0, -1.0),
+                corner(1.0, 1.0),
+                corner(-1.0, 1.0),
+                corner(-1.0, -1.0),
+            ]
+            .into(),
+            Vec::new(),
+        )
+    }
+
+    /// A map 300 m from the edge of its region, in a zone turned by 15° against zone 33: its
+    /// ground stays inside, the box around it in zone 33 reaches 250 m past the edge. The ground
+    /// decides, so the map is not refused for a strip it does not cover.
+    #[test]
+    fn the_ground_of_a_map_decides_whether_it_leaves_the_coverage_not_the_box_around_it() {
+        let registry = poland_like();
+        // The east edge of the region is at 800 000; the far corner of the square is 300 m
+        // short of it.
+        let reach = 2000.0 * (15f64.to_radians().cos() + 15f64.to_radians().sin());
+        let ground = turned_square(800_000.0 - 300.0 - reach, 5_700_000.0, 4000.0, 15.0);
+        let around = bounds_of(&ground).unwrap();
+        assert!((around.max_e - 799_700.0).abs() < 1.0, "{around:?}");
+        assert!(!ground_reaches_beyond_coverage_in(&registry, &ground));
+        // The same square not turned, as wide as the box around the turned one, has its corner
+        // region outside when it is moved by what the turning gained.
+        let moved = turned_square(800_000.0 + 300.0 - reach, 5_700_000.0, 4000.0, 15.0);
+        assert!(ground_reaches_beyond_coverage_in(&registry, &moved));
+        // The box of a rectangle is the rectangle: both questions agree.
+        for bbox in [around, bounds_of(&moved).unwrap()] {
+            assert_eq!(
+                ground_reaches_beyond_coverage_in(&registry, &rectangle(&bbox)),
+                reaches_beyond_coverage_in(&registry, &bbox),
+                "{bbox:?}"
+            );
+        }
+    }
+
+    /// The same for the ground of a neighbour: a corner of the box around a turned map lies on
+    /// it, the map does not.
+    #[test]
+    fn the_ground_of_a_map_decides_whether_it_lies_on_a_neighbour() {
+        let registry = poland_like();
+        let adapter = registry.adapters().next().unwrap();
+        // A map west of the region, turned by 15°, whose nearest corner is 300 m from its edge
+        // at 600 000. The corner of the box around it is not the corner of the map.
+        let reach = 2000.0 * (15f64.to_radians().cos() + 15f64.to_radians().sin());
+        let ground = turned_square(600_000.0 - 300.0 - reach, 5_651_000.0 - reach, 4000.0, 15.0);
+        let around = bounds_of(&ground).unwrap();
+        assert!(!ground_overlaps_in(adapter, &ground));
+        let wider = around.buffered(400.0);
+        assert!(overlaps_in(adapter, &wider));
+        // A map that does lie on it is found, and a rectangle answers as its box does.
+        let on_it = turned_square(600_000.0 + 300.0 - reach, 5_700_000.0, 4000.0, 15.0);
+        assert!(ground_overlaps_in(adapter, &on_it));
+        assert!(ground_overlaps_in(adapter, &rectangle(&wider)));
+        assert!(!ground_overlaps_in(adapter, &rectangle(&around)));
     }
 
     fn area_around(lat: f64, lon: f64, half_deg: f64) -> BoundingBox {

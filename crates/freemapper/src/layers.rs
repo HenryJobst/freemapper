@@ -19,7 +19,7 @@ use crate::fetch::Product;
 use crate::fetch::{Cache, Fetcher};
 use crate::project::{
     BUILDINGS_RELPATH, HILLSHADE_RELPATH, K5_RELPATH, LAND_USE_RELPATH, NDSM_RELPATH,
-    ORTHOPHOTO_RELPATH, ProjectError, ProjectFile, RELIEF_RELPATH, SLOPE_RELPATH, check_area,
+    ORTHOPHOTO_RELPATH, ProjectError, ProjectFile, RELIEF_RELPATH, SLOPE_RELPATH, check_map_area,
     check_size, map_crs, map_path,
 };
 use crate::sources::alkis_nas::NasModel;
@@ -72,9 +72,10 @@ pub fn estimate_download(
     let project = ProjectFile::load(dir)?;
     // Regions and sizes are judged in EPSG:25833, where the boundaries are.
     let bbox = project.region_bbox()?;
-    check_area(&bbox)?;
+    check_map_area(&project.area()?, project.buffer_m)?;
     let alkis_cached = dir.join(BUILDINGS_RELPATH).exists() && dir.join(LAND_USE_RELPATH).exists();
     let map_bbox = project.bbox()?;
+    check_size(&map_bbox)?;
     let mut estimate = estimate_area(
         &bbox,
         &map_bbox,
@@ -103,7 +104,8 @@ pub fn manual_raster_downloads(
 ) -> Result<Vec<ManualRasterFile>, ProjectError> {
     let project = ProjectFile::load(dir)?;
     let region_bbox = project.region_bbox()?;
-    check_area(&region_bbox)?;
+    check_map_area(&project.area()?, project.buffer_m)?;
+    check_size(&project.bbox()?)?;
     let Some(backend) =
         raster_region_in(registry(), &region_bbox).and_then(|adapter| adapter.rasters())
     else {
@@ -312,7 +314,7 @@ pub fn preview_area(
     let bbox = area.projected_bbox().buffered(buffer_m);
     // The size counts in the map's CRS, where the templates are built.
     let map_bbox = area.projected_bbox_in(map_crs(&bbox)).buffered(buffer_m);
-    let check = check_area(&bbox).and_then(|()| check_size(&map_bbox));
+    let check = check_map_area(area, buffer_m).and_then(|()| check_size(&map_bbox));
     let outside_coverage = matches!(check, Err(ProjectError::OutsideCoverage));
     let too_large = matches!(check, Err(ProjectError::AreaTooLarge { .. }));
     let usable = check.is_ok();

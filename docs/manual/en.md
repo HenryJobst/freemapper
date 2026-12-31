@@ -3291,7 +3291,7 @@ read at the start of each command; they are not saved in `freemapper.toml`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `FREEMAPPER_MAX_AREA_SIDE_M` | `4000` | The longest side of map area plus buffer, in metres. A positive number; anything else is ignored. The area page shows the value in force. |
+| `FREEMAPPER_MAX_AREA_SIDE_M` | `4000` | The longest side of map area plus buffer, in metres, measured on the grid of the map (its UTM zone). A positive number; anything else is ignored. The area page shows the value in force. |
 | `FREEMAPPER_MAX_IMAGE_MIB` | `4096` | The memory in MiB that decoding one large image (the orthophoto) may take. `0` switches the cap off. A run checks the size before the download and stops at once when the area needs more. |
 
 The area counts squared: at 0.2 m per pixel an area of 7 km × 7 km has about 1.2 billion pixels, the orthophoto alone
