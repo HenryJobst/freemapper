@@ -24,7 +24,7 @@ use crate::area::MapArea;
 use crate::crs::{Crs, LatLon};
 use crate::permits::osm::{OsmFinding, OsmFindingKind, RoadClass};
 use crate::permits::regional::{
-    AUSTRIAN, BELGIAN, BRITISH, CZECH, DANISH, DUTCH, DistrictOffices, FINNISH, FRENCH,
+    AUSTRIAN, BELGIAN, BRITISH, CZECH, DANISH, DUTCH, DistrictOffices, ESTONIAN, FINNISH, FRENCH,
     ForestFunctionKind, GERMAN, HintFacts, Municipality, NORTHERN_IRISH, NORWEGIAN, RegionalInput,
     RegionalNotes, SWEDISH, SWISS, assemble_regional,
 };
@@ -186,6 +186,15 @@ pub mod hint_key {
     pub const MONUMENTS_FI: &str = "permits-hint-monuments-fi";
     /// No args: the map area has forest in Finland, whose owners are many (ADR 0279).
     pub const FOREST_FI: &str = "permits-hint-forest-fi";
+    /// No args: a protected area lies on the map in Estonia (ADR 0323).
+    pub const PROTECTED_AREAS_EE: &str = "permits-hint-protected-areas-ee";
+    /// No args: cultural monuments lie on the map in Estonia (ADR 0323).
+    pub const MONUMENTS_EE: &str = "permits-hint-monuments-ee";
+    /// No args: the map area has forest in Estonia, whose owners are the state and private
+    /// (ADR 0323).
+    pub const FOREST_EE: &str = "permits-hint-forest-ee";
+    /// `municipalities`: the municipalities of the map in Estonia (ADR 0323).
+    pub const MUNICIPALITIES_EE: &str = "permits-hint-municipalities-ee";
     /// No args: a Natura 2000 area lies on the map in the Netherlands (ADR 0268).
     pub const PROTECTED_AREAS_NL: &str = "permits-hint-protected-areas-nl";
     /// No args: national monuments or protected townscapes lie on the map in the Netherlands
@@ -1242,6 +1251,12 @@ fn regional_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]
     }
     if regional
         .iter()
+        .any(|f| f.country.as_deref() == Some(ESTONIAN))
+    {
+        return estonian_hints(forest, operated, regional);
+    }
+    if regional
+        .iter()
         .any(|f| f.country.as_deref() == Some(FINNISH))
     {
         return finnish_hints(forest, operated, regional);
@@ -1572,6 +1587,53 @@ fn belgian_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts])
     }
     if regional.iter().any(|f| f.monuments > 0) {
         hints.push(Hint::new(hint_key::MONUMENTS_BE, &[]));
+    }
+    for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
+        hints.push(Hint::new(
+            hint_key::PARK_OPERATOR,
+            &[("operator", operator)],
+        ));
+    }
+    let schools = [
+        "amenity=school",
+        "amenity=kindergarten",
+        "amenity=college",
+        "amenity=university",
+    ];
+    for operator in runners(operated, &schools) {
+        hints.push(Hint::new(
+            hint_key::SCHOOL_OPERATOR,
+            &[("operator", operator)],
+        ));
+    }
+    once(hints)
+}
+
+/// The hints of a map area in Estonia (ADR 0323): the protected areas and monuments where the
+/// data show some, the forest of a forest map, the municipalities of the units and the operators
+/// OSM names for a park or a school.
+fn estonian_hints(forest: bool, operated: &[&OsmFinding], regional: &[HintFacts]) -> Vec<Hint> {
+    let mut hints = Vec::new();
+    if regional.iter().any(|f| f.nature_objects) {
+        hints.push(Hint::new(hint_key::PROTECTED_AREAS_EE, &[]));
+    }
+    if forest {
+        hints.push(Hint::new(hint_key::FOREST_EE, &[]));
+    }
+    if regional.iter().any(|f| f.monuments > 0) {
+        hints.push(Hint::new(hint_key::MONUMENTS_EE, &[]));
+    }
+    let mut names: Vec<&str> = Vec::new();
+    for m in regional.iter().flat_map(|f| &f.municipalities) {
+        if !names.contains(&m.name.as_str()) {
+            names.push(&m.name);
+        }
+    }
+    if !names.is_empty() {
+        hints.push(Hint::new(
+            hint_key::MUNICIPALITIES_EE,
+            &[("municipalities", &names.join(", "))],
+        ));
     }
     for operator in runners(operated, &["leisure=park", "leisure=garden"]) {
         hints.push(Hint::new(
@@ -5967,6 +6029,64 @@ mod tests {
             },
             findings: read(findings),
         }
+    }
+
+    /// An Estonian map area gets only the hints that apply (ADR 0323): protected areas,
+    /// monuments, the owners of forest and the municipality of the units.
+    #[test]
+    fn an_estonian_map_area_gets_only_what_applies() {
+        let estonian = |source: &str, section, findings: Vec<PermitFinding>| RegionalInput {
+            adapter: "estonia".into(),
+            source: RegionalSource {
+                country: Some("ee".into()),
+                ..regional_source(source, section)
+            },
+            findings: read(findings),
+        };
+        let empty = || estonian("eelis-kaitsealad", PermitSection::ProtectedObjects, vec![]);
+        let found = notes(MapKind::Sprint, &polish(vec![], vec![empty()]));
+        assert!(keys(&found).is_empty(), "{:?}", keys(&found));
+        let natura = estonian(
+            "eelis-kaitsealad",
+            PermitSection::ProtectedObjects,
+            vec![polish_object(
+                ProtectedObjectKind::Natura2000Ee,
+                "Ahja jõe ürgoru",
+                square(13.0, 52.0, 13.1, 52.1),
+            )],
+        );
+        let found = notes(MapKind::Sprint, &polish(vec![], vec![natura]));
+        assert_eq!(keys(&found), [hint_key::PROTECTED_AREAS_EE]);
+        let monument = estonian(
+            "muinsus-malestised",
+            PermitSection::Monuments,
+            vec![area(
+                FindingKind::Monument {
+                    kind: "Ehitismälestis".into(),
+                    link: None,
+                },
+                square(13.0, 52.0, 13.05, 52.05),
+            )],
+        );
+        let found = notes(MapKind::Sprint, &polish(vec![], vec![monument]));
+        assert_eq!(keys(&found), [hint_key::MONUMENTS_EE]);
+        let units = estonian(
+            "ehak-omavalitsused",
+            PermitSection::AdminUnits,
+            vec![area(
+                FindingKind::AdminUnit {
+                    level: AdminUnitLevel::Municipality,
+                    name: "Põlva vald".into(),
+                    code: "0622".into(),
+                },
+                square(13.0, 52.0, 13.1, 52.1),
+            )],
+        );
+        let found = notes(MapKind::Forest, &polish(vec![], vec![units]));
+        assert_eq!(
+            keys(&found),
+            [hint_key::FOREST_EE, hint_key::MUNICIPALITIES_EE]
+        );
     }
 
     /// A Finnish map area gets only the hints that apply (ADR 0279): a protected area brings the

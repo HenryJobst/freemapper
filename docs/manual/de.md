@@ -2868,16 +2868,20 @@ Was jede Quelle liefert:
 
 Grenzen und Lücken:
 
-- Keine Genehmigungshinweise: `permits` lehnt ein Gebiet in Estland ab.
 - Die Kartenauswahlseite zeigt kein Luftbild, weil der Kartendienst des Amtes ein Wasserzeichen trägt.
 - Ein Blatt, zu dem das Geoportal nichts liefert, bleibt leer; eine Warnung nennt den Anteil. Blätter an Küste und
   Grenze sind nicht geprüft.
 - Das Kartengebiet muss vollständig in Estland liegen.
 
+Genehmigungshinweise (`permits`) nennen die Schutzgebiete aus EELIS (Natura 2000, Schutzgebiete, geschützte
+Einzelobjekte), die Kulturdenkmäler aus dem Register des Muinsuskaitseamet sowie Landkreis und Gemeinde. Die
+Schutzzonen um die Denkmäler, wertvolle Gebäude aus Plänen und die Waldeigentümer (staatliche RMK und Private) stehen
+nicht in diesen Daten (ADR 0323).
+
 Quellenangabe: „Republic of Estonia Land and Spatial Development Board“ mit den Daten und ihrem Datum, in
 `ATTRIBUTION.txt` zusätzlich die [Lizenz](https://geoportaal.maaruum.ee/opendata-licence); dazu
 „© OpenStreetMap contributors, ODbL“. Geben Sie die Karte weiter, geben Sie den Lizenzlink mit. Die
-[Quellenreferenz](../regions/estonia-reference.md) nennt die Dienste (ADR 0304, ADR 0312).
+[Quellenreferenz](../regions/estonia-reference.md) nennt die Dienste (ADR 0304, ADR 0312). Beispiele: [Tartu](../../examples/estonia-tartu-sprint/) (Sprint) und [Taevaskoja](../../examples/estonia-taevaskoja-forest/) (Wald), siehe [Beispiele außerhalb Deutschlands](../../examples/international.md#estland).
 
 ### Großbritannien
 

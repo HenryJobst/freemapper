@@ -19,6 +19,7 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::{
     PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
 };
@@ -87,6 +88,7 @@ pub struct Estonia {
     rasters: GuardedRasters,
     cadastre: EeCadastre,
     clouds: GuardedClouds,
+    permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
 }
 
@@ -122,9 +124,9 @@ impl Estonia {
                 preview: None,
             },
             declared: Declared {
-                revision: 2,
+                revision: 3,
                 hosts: HOSTS.iter().map(ToString::to_string).collect(),
-                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 30),
+                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 31),
             },
             rasters: GuardedRasters {
                 inner: EeRasters::new(),
@@ -137,6 +139,7 @@ impl Estonia {
             cadastre: EeCadastre {
                 policy: policy.clone(),
             },
+            permits: crate::permits::sources(),
             policy,
             boundary: projected(&outline),
         }
@@ -191,6 +194,10 @@ impl RegionAdapter for Estonia {
             .into_iter()
             .map(|text| CreditLine::with_licence(text, LICENCE))
             .collect()
+    }
+
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {
@@ -469,7 +476,7 @@ mod tests {
         let ee = registry.adapters().next().unwrap();
         assert_eq!(ee.info().id.as_str(), "estonia");
         assert!(ee.alkis().is_some() && ee.rasters().is_some());
-        assert!(ee.permit_sources().is_empty() && ee.point_cloud().is_some());
+        assert!(ee.permit_sources().len() == 3 && ee.point_cloud().is_some());
         assert!(!ee.buildings_fall_back_to_osm());
     }
 }

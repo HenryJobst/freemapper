@@ -2746,16 +2746,20 @@ What each source gives:
 
 Limits and gaps:
 
-- No permit notes: `permits` refuses an area in Estonia.
 - The area page shows no orthophoto, because the map service of the Board carries a watermark.
 - A sheet the geoportal gives nothing for stays empty; a warning names the share. Sheets at the coast and the border
   are not checked.
 - The map area must lie wholly in Estonia.
 
+The permit notes (`permits`) name the protected areas of EELIS (Natura 2000, protected areas, protected single
+objects), the cultural monuments of the register of the National Heritage Board, and the county and municipality. The
+protection zones around monuments, valuable buildings of plans and the owners of forest (the state's RMK and private)
+are not in these data (ADR 0323).
+
 Credit: “Republic of Estonia Land and Spatial Development Board” with the data and their date, and in
 `ATTRIBUTION.txt` also the [licence](https://geoportaal.maaruum.ee/opendata-licence); besides “© OpenStreetMap
 contributors, ODbL”. When you pass the map on, pass the licence link on. The
-[source reference](../regions/estonia-reference.md) names the services (ADR 0304, ADR 0312).
+[source reference](../regions/estonia-reference.md) names the services (ADR 0304, ADR 0312). Examples: [Tartu](../../examples/estonia-tartu-sprint/) (sprint) and [Taevaskoja](../../examples/estonia-taevaskoja-forest/) (forest), see [examples outside Germany](../../examples/international.en.md#estonia).
 
 ### Great Britain
 

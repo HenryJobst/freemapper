@@ -1,0 +1,233 @@
+{
+  "schema": 1,
+  "created": "2026-12-31",
+  "map_kind": "sprint",
+  "area_m2": 406308.0014742237,
+  "admin": [],
+  "protected": [],
+  "osm_protected": [],
+  "operators": [
+    {
+      "name": "EAÕK",
+      "roles": [
+        "operator"
+      ],
+      "objects": [
+        "amenity=place_of_worship"
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "key": "permits-hint-protected-areas-ee",
+      "args": {}
+    },
+    {
+      "key": "permits-hint-monuments-ee",
+      "args": {}
+    },
+    {
+      "key": "permits-hint-municipalities-ee",
+      "args": {
+        "municipalities": "Tartu linn"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "osm",
+      "state": "read",
+      "fetched": "2026-12-30",
+      "reason": null,
+      "credit": "© OpenStreetMap contributors, ODbL"
+    }
+  ],
+  "regional": [
+    {
+      "adapter": "estonia",
+      "monuments": {
+        "total": 71,
+        "groups": [
+          {
+            "kind": "Ehitismälestis",
+            "count": 55,
+            "links": [
+              "https://register.muinas.ee/?menuID=monument&action=view&id=6887",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=6888",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=6889",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=6890"
+            ]
+          },
+          {
+            "kind": "Ajaloomälestis",
+            "count": 7,
+            "links": [
+              "https://register.muinas.ee/?menuID=monument&action=view&id=27168",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=4306",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=4311",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=4368",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=4370",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=4376",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=78"
+            ]
+          },
+          {
+            "kind": "Arheoloogiamälestis",
+            "count": 3,
+            "links": [
+              "https://register.muinas.ee/?menuID=monument&action=view&id=12974",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=12975",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=12983"
+            ]
+          },
+          {
+            "kind": "Kultuurimälestis",
+            "count": 2,
+            "links": [
+              "https://register.muinas.ee/?menuID=monument&action=view&id=4377",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=79"
+            ]
+          },
+          {
+            "kind": "Kunstimälestis",
+            "count": 2,
+            "links": [
+              "https://register.muinas.ee/?menuID=monument&action=view&id=80",
+              "https://register.muinas.ee/?menuID=monument&action=view&id=81"
+            ]
+          },
+          {
+            "kind": "Arheoloogia- ja ehitismälestis",
+            "count": 1,
+            "links": [
+              "https://register.muinas.ee/?menuID=monument&action=view&id=6884"
+            ]
+          },
+          {
+            "kind": "Muinsuskaitseala",
+            "count": 1,
+            "links": [
+              "https://register.muinas.ee/?menuID=monument&action=view&id=27006"
+            ]
+          }
+        ],
+        "links_left": 51
+      },
+      "protected_objects": [
+        {
+          "kind": "protected-area-ee",
+          "name": "Toomemäe park",
+          "citation": null,
+          "count": 1,
+          "percent": 34.7,
+          "at_edge": false
+        }
+      ],
+      "admin_units": [
+        {
+          "item": {
+            "level": "region",
+            "name": "Tartu maakond",
+            "code": "0079"
+          },
+          "percent": 100.0,
+          "at_edge": false
+        },
+        {
+          "item": {
+            "level": "municipality",
+            "name": "Tartu linn",
+            "code": "0793"
+          },
+          "percent": 100.0,
+          "at_edge": false
+        }
+      ],
+      "sources": [
+        {
+          "source": {
+            "key": "eelis-kaitsealad",
+            "label": {
+              "en": "Estonian Nature Information System (protected areas)",
+              "de": "Estnisches Naturinformationssystem EELIS (Schutzgebiete)"
+            },
+            "what": {
+              "en": "Natura 2000 areas, protected areas, limited-conservation areas and protected single objects of nature",
+              "de": "Natura-2000-Gebiete, Schutzgebiete, Gebiete mit eingeschränktem Schutz und geschützte Einzelobjekte der Natur"
+            },
+            "credit": "EELIS (Eesti looduse infosüsteem), Keskkonnaagentuur (CC BY 4.0)",
+            "gaps": {
+              "en": "the habitats of protected species and the owners of forest (the state's RMK and private) are not in this source",
+              "de": "die Lebensräume geschützter Arten und die Waldeigentümer (staatliche RMK und Private) stehen nicht in dieser Quelle"
+            },
+            "sections": [
+              "protected-objects"
+            ],
+            "country": "ee"
+          },
+          "status": {
+            "id": "eelis-kaitsealad",
+            "state": "read",
+            "fetched": "2026-12-31",
+            "reason": null,
+            "credit": "EELIS (Eesti looduse infosüsteem), Keskkonnaagentuur (CC BY 4.0)"
+          }
+        },
+        {
+          "source": {
+            "key": "muinsus-malestised",
+            "label": {
+              "en": "National Heritage Board (cultural monuments)",
+              "de": "Muinsuskaitseamet (Kulturdenkmäler)"
+            },
+            "what": {
+              "en": "immovable cultural monuments and heritage conservation areas",
+              "de": "unbewegliche Kulturdenkmäler und Denkmalschutzgebiete"
+            },
+            "credit": "Kultuurimälestiste register, Muinsuskaitseamet; Maa- ja Ruumiamet (CC BY 4.0)",
+            "gaps": {
+              "en": "the protection zones around the monuments, the valuable buildings of plans and heritage that is not registered are not listed",
+              "de": "die Schutzzonen um die Denkmäler, wertvolle Gebäude aus Plänen und nicht erfasstes Erbe werden nicht aufgeführt"
+            },
+            "sections": [
+              "monuments"
+            ],
+            "country": "ee"
+          },
+          "status": {
+            "id": "muinsus-malestised",
+            "state": "read",
+            "fetched": "2026-12-31",
+            "reason": null,
+            "credit": "Kultuurimälestiste register, Muinsuskaitseamet; Maa- ja Ruumiamet (CC BY 4.0)"
+          }
+        },
+        {
+          "source": {
+            "key": "ehak-omavalitsused",
+            "label": {
+              "en": "Estonian administrative units",
+              "de": "Estnische Verwaltungseinheiten"
+            },
+            "what": {
+              "en": "counties and municipalities",
+              "de": "Landkreise und Gemeinden"
+            },
+            "credit": "Haldus- ja asustusjaotus, Maa- ja Ruumiamet (CC BY 4.0)",
+            "sections": [
+              "admin-units"
+            ],
+            "country": "ee"
+          },
+          "status": {
+            "id": "ehak-omavalitsused",
+            "state": "read",
+            "fetched": "2026-12-31",
+            "reason": null,
+            "credit": "Haldus- ja asustusjaotus, Maa- ja Ruumiamet (CC BY 4.0)"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -748,6 +748,7 @@ fn admin_unit_line(lang: &Lang, adapter: &str, s: &Share<AdminUnitEntry>) -> Str
             "permits-admin-unit-code-ch",
             format!("fylkesnr. {}", u.code),
         ),
+        "estonia" => ("permits-admin-unit-code-ch", format!("EHAK {}", u.code)),
         _ => ("permits-admin-unit-code", u.code.clone()),
     };
     // A district of Switzerland has a name and no number (ADR 0223).
@@ -1611,6 +1612,10 @@ fn used_ids() -> Vec<String> {
             hint_key::PROTECTED_AREAS_BE,
             hint_key::MONUMENTS_BE,
             hint_key::FOREST_BE,
+            hint_key::PROTECTED_AREAS_EE,
+            hint_key::MONUMENTS_EE,
+            hint_key::FOREST_EE,
+            hint_key::MUNICIPALITIES_EE,
             hint_key::PROTECTED_AREAS_FI,
             hint_key::MONUMENTS_FI,
             hint_key::FOREST_FI,
@@ -2686,6 +2691,53 @@ mod tests {
         }
     }
 
+    /// The Estonian hints name the acts and the authorities in every language, leave no
+    /// placeholder, and the two Estonian kinds have labels of their own (ADR 0323).
+    #[test]
+    fn the_estonian_hints_name_the_rules_in_every_language() {
+        let mut notes = viktoriapark();
+        notes.admin.clear();
+        notes.regional.clear();
+        notes.sources.retain(|s| s.id == "osm");
+        notes.hints = vec![
+            hint(hint_key::PROTECTED_AREAS_EE, &[]),
+            hint(hint_key::FOREST_EE, &[]),
+            hint(hint_key::MONUMENTS_EE, &[]),
+            hint(
+                hint_key::MUNICIPALITIES_EE,
+                &[("municipalities", "Põlva vald")],
+            ),
+        ];
+        for code in ALL_LANGUAGES {
+            let lang = TEXTS.parse_lang_arg(code).unwrap();
+            let text = render_markdown(&notes, &lang);
+            let lower = text.to_lowercase();
+            for term in [
+                "looduskaitseseadus",
+                "keskkonnaamet",
+                "muinsuskaitseseadus",
+                "muinsuskaitseamet",
+                "igaüheõigus",
+                "rmk",
+                "põlva vald",
+            ] {
+                assert!(lower.contains(term), "{code} {term}\n{text}");
+            }
+            assert!(
+                !text.contains('$') && !text.contains("{ "),
+                "{code}\n{text}"
+            );
+            let natura = object_kind(&lang, ProtectedObjectKind::Natura2000Ee);
+            let reserve = object_kind(&lang, ProtectedObjectKind::ProtectedAreaEe);
+            assert!(natura.contains("loodusala"), "{code}: {natura}");
+            assert!(
+                reserve.to_lowercase().contains("kaitseala"),
+                "{code}: {reserve}"
+            );
+            assert_ne!(natura, reserve, "{code}");
+        }
+    }
+
     /// The Norwegian hints name the acts and the authorities in every language, leave no
     /// placeholder, and the protected area has a label of its own in every language (ADR 0275).
     #[test]
@@ -3007,6 +3059,12 @@ mod tests {
             assert!(
                 norwegian.contains("Oslo (fylkesnr. 03)") && !norwegian.contains("TERYT"),
                 "{code}: {norwegian}"
+            );
+            // Estonia: the code of the classification of its units, EHAK.
+            let estonian = admin_unit_line(&lang, "estonia", &unit);
+            assert!(
+                estonian.contains("(EHAK 547786)") && !estonian.contains("TERYT"),
+                "{code}: {estonian}"
             );
             // Switzerland: the BFS number of a municipality and the abbreviation of a canton.
             let swiss = admin_unit_line(&lang, "switzerland", &unit);

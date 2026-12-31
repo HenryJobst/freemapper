@@ -1,0 +1,168 @@
+{
+  "schema": 1,
+  "created": "2026-12-31",
+  "map_kind": "forest",
+  "area_m2": 1089423.4480389706,
+  "admin": [],
+  "protected": [],
+  "osm_protected": [],
+  "operators": [],
+  "hints": [
+    {
+      "key": "permits-hint-protected-areas-ee",
+      "args": {}
+    },
+    {
+      "key": "permits-hint-forest-ee",
+      "args": {}
+    },
+    {
+      "key": "permits-hint-municipalities-ee",
+      "args": {
+        "municipalities": "Põlva vald"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "osm",
+      "state": "read",
+      "fetched": "2026-12-30",
+      "reason": null,
+      "credit": "© OpenStreetMap contributors, ODbL"
+    }
+  ],
+  "regional": [
+    {
+      "adapter": "estonia",
+      "monuments": {
+        "total": 0,
+        "groups": [],
+        "links_left": 0
+      },
+      "protected_objects": [
+        {
+          "kind": "natura2000-ee",
+          "name": "Ahja loodusala",
+          "citation": null,
+          "count": 1,
+          "percent": 71.6,
+          "at_edge": false
+        },
+        {
+          "kind": "protected-area-ee",
+          "name": "Ahja jõe ürgoru maastikukaitseala",
+          "citation": null,
+          "count": 1,
+          "percent": 71.6,
+          "at_edge": false
+        }
+      ],
+      "admin_units": [
+        {
+          "item": {
+            "level": "region",
+            "name": "Põlva maakond",
+            "code": "0064"
+          },
+          "percent": 100.0,
+          "at_edge": false
+        },
+        {
+          "item": {
+            "level": "municipality",
+            "name": "Põlva vald",
+            "code": "0622"
+          },
+          "percent": 100.0,
+          "at_edge": false
+        }
+      ],
+      "sources": [
+        {
+          "source": {
+            "key": "eelis-kaitsealad",
+            "label": {
+              "en": "Estonian Nature Information System (protected areas)",
+              "de": "Estnisches Naturinformationssystem EELIS (Schutzgebiete)"
+            },
+            "what": {
+              "en": "Natura 2000 areas, protected areas, limited-conservation areas and protected single objects of nature",
+              "de": "Natura-2000-Gebiete, Schutzgebiete, Gebiete mit eingeschränktem Schutz und geschützte Einzelobjekte der Natur"
+            },
+            "credit": "EELIS (Eesti looduse infosüsteem), Keskkonnaagentuur (CC BY 4.0)",
+            "gaps": {
+              "en": "the habitats of protected species and the owners of forest (the state's RMK and private) are not in this source",
+              "de": "die Lebensräume geschützter Arten und die Waldeigentümer (staatliche RMK und Private) stehen nicht in dieser Quelle"
+            },
+            "sections": [
+              "protected-objects"
+            ],
+            "country": "ee"
+          },
+          "status": {
+            "id": "eelis-kaitsealad",
+            "state": "read",
+            "fetched": "2026-12-31",
+            "reason": null,
+            "credit": "EELIS (Eesti looduse infosüsteem), Keskkonnaagentuur (CC BY 4.0)"
+          }
+        },
+        {
+          "source": {
+            "key": "muinsus-malestised",
+            "label": {
+              "en": "National Heritage Board (cultural monuments)",
+              "de": "Muinsuskaitseamet (Kulturdenkmäler)"
+            },
+            "what": {
+              "en": "immovable cultural monuments and heritage conservation areas",
+              "de": "unbewegliche Kulturdenkmäler und Denkmalschutzgebiete"
+            },
+            "credit": "Kultuurimälestiste register, Muinsuskaitseamet; Maa- ja Ruumiamet (CC BY 4.0)",
+            "gaps": {
+              "en": "the protection zones around the monuments, the valuable buildings of plans and heritage that is not registered are not listed",
+              "de": "die Schutzzonen um die Denkmäler, wertvolle Gebäude aus Plänen und nicht erfasstes Erbe werden nicht aufgeführt"
+            },
+            "sections": [
+              "monuments"
+            ],
+            "country": "ee"
+          },
+          "status": {
+            "id": "muinsus-malestised",
+            "state": "read",
+            "fetched": "2026-12-31",
+            "reason": null,
+            "credit": "Kultuurimälestiste register, Muinsuskaitseamet; Maa- ja Ruumiamet (CC BY 4.0)"
+          }
+        },
+        {
+          "source": {
+            "key": "ehak-omavalitsused",
+            "label": {
+              "en": "Estonian administrative units",
+              "de": "Estnische Verwaltungseinheiten"
+            },
+            "what": {
+              "en": "counties and municipalities",
+              "de": "Landkreise und Gemeinden"
+            },
+            "credit": "Haldus- ja asustusjaotus, Maa- ja Ruumiamet (CC BY 4.0)",
+            "sections": [
+              "admin-units"
+            ],
+            "country": "ee"
+          },
+          "status": {
+            "id": "ehak-omavalitsused",
+            "state": "read",
+            "fetched": "2026-12-31",
+            "reason": null,
+            "credit": "Haldus- ja asustusjaotus, Maa- ja Ruumiamet (CC BY 4.0)"
+          }
+        }
+      ]
+    }
+  ]
+}
