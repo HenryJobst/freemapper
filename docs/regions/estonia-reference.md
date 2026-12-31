@@ -44,6 +44,9 @@ Not verified: rate limits, DSM flight year and nodata.
   percentile -0.10 and 0.11 m. No shift is applied.
 - Near infrared can be zero; `las` then reads none (`laz_move` puts the zero back).
 
+The portal writes exact black (0, 0, 0) where a sheet was not flown: the built-up sheet 459644 of 2024 is black over a
+third (checked 2026-12-31). freemapper takes black as no photo and fills it from the sheet of 5 km.
+
 ## Build notes
 
 Model the crate on `crates/adapters/fi`; GeoTIFF range reading as in `at`; maps in UTM 35N; LEST-97 (LCC)
