@@ -1048,10 +1048,10 @@ impl FreemapperServer {
     }
 
     #[tool(
-        description = "State of a job of start_pipeline or permits_for_area: running, finished \
-                       or failed, the last progress lines, warnings, the files written, and the \
-                       result or the error. A finished permits_for_area job also carries the \
-                       text of permits.md as permits_md."
+        description = "State of a job of start_pipeline or permits_for_area: running, finished, \
+                       failed or cancelled, the last progress lines, warnings, the files \
+                       written, and the result or the error. A finished permits_for_area job \
+                       also carries the text of permits.md as permits_md."
     )]
     async fn project_status(
         &self,
@@ -1688,6 +1688,32 @@ mod tests {
             assert_eq!(error, "not a regular file");
         }
         assert!(read_area_file(&root.path().join("missing.geojson")).is_err());
+    }
+
+    /// `project_status` can answer every state a job has, also `cancelled` (the area page
+    /// cancels a run): its description names each, in every language.
+    #[test]
+    fn the_description_of_project_status_names_every_state() {
+        use crate::jobs::JobState;
+        for code in [
+            "cs", "da", "de", "en", "es", "et", "fi", "fr", "hu", "it", "lt", "lv", "nb", "nl",
+            "pl", "pt", "ru", "sk", "sl", "sv", "uk",
+        ] {
+            let lang = crate::text::TEXTS.parse_lang_arg(code).unwrap();
+            let description = crate::text::TEXTS.text(&lang, "mcp-tool-project-status", &[]);
+            for state in [
+                JobState::Running,
+                JobState::Finished,
+                JobState::Failed,
+                JobState::Cancelled,
+            ] {
+                assert!(
+                    description.contains(state.name()),
+                    "{code}: {} is missing in {description}",
+                    state.name()
+                );
+            }
+        }
     }
 
     #[test]

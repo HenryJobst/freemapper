@@ -499,7 +499,7 @@ The workflow the agent follows:
 3. `estimate_download` – tells how much will be downloaded (the first time mostly the OSM extract, up to 1.4 GB depending on the region).
 4. `start_pipeline` – starts downloading, computing and writing in the background and returns a job id
    (with `ocad: true` also the OCAD starting point, with `pdf: true` the map PDF, with `pdf_candidates: true` the PDF with candidates, with `training: true` the training map).
-5. `project_status` – polls the progress until the job has finished or failed.
+5. `project_status` – polls the progress until the job has finished, has failed or was cancelled on the area page.
 6. `list_layers` and `preview_layer` – show the layers and preview images (PNG) of the map and the templates.
 
 When no search result fits or the user wants to draw the area, `open_area_selector` opens the area

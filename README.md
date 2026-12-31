@@ -515,7 +515,7 @@ Ablauf, wie der Agent ihn geht:
 3. `estimate_download` – sagt, wie viel geladen werden muss (beim ersten Mal vor allem der OSM-Auszug, je nach Region bis 1,4 GB).
 4. `start_pipeline` – startet Laden, Berechnen und Schreiben im Hintergrund und gibt eine Job-ID zurück
    (mit `ocad: true` auch den OCAD-Ausgangsstand, mit `pdf: true` das PDF der Karte, mit `pdf_candidates: true` das PDF mit Kandidaten, mit `training: true` die Trainingskarte).
-5. `project_status` – fragt den Fortschritt ab, bis der Job fertig oder fehlgeschlagen ist.
+5. `project_status` – fragt den Fortschritt ab, bis der Job fertig, fehlgeschlagen oder auf der Gebietsseite abgebrochen ist.
 6. `list_layers` und `preview_layer` – zeigen die Ebenen und Vorschaubilder (PNG) der Karte und der Vorlagen.
 
 Passt kein Suchtreffer oder will man das Gebiet selbst zeichnen, öffnet `open_area_selector` die

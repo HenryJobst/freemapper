@@ -177,6 +177,10 @@ pub enum Written<'a> {
     Training(&'a TrainingOutcome),
     /// The training map was kept: the file named here exists and `force` was not given.
     TrainingKept(&'a Path),
+    /// The files of one view of the training map.
+    TrainingView(&'a TrainingViewFiles),
+    /// The files of the view were kept: they exist and `force` was not given.
+    TrainingViewKept(&'a View),
     /// `permits.md`.
     Permits(&'a Path),
 }
@@ -545,6 +549,7 @@ pub fn run(
                                 .any(|p| p.exists())
                     });
                 for view in kept {
+                    (progress.borrow_mut())(Event::Written(Written::TrainingViewKept(view)));
                     outputs
                         .training_views
                         .push(training_view_paths(dir, view, options.ocad));
@@ -570,6 +575,9 @@ pub fn run(
                     )? {
                         Ok(written) => {
                             for files in written {
+                                (progress.borrow_mut())(Event::Written(Written::TrainingView(
+                                    &files,
+                                )));
                                 summary.push('\n');
                                 summary.push_str(&text(
                                     "cli-summary-training-view",
