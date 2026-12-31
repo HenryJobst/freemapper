@@ -8,6 +8,7 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 mod isolation;
+mod offline_school;
 #[cfg(all(unix, feature = "test-stub", debug_assertions))]
 mod support;
 use isolation::isolated;
@@ -771,6 +772,36 @@ fn bad_area_is_a_400() {
             assert!(answer["error"].is_string(), "{answer}");
         }
     }
+}
+
+/// Ctrl+C under a run of the page ended nothing: the page was gone, the terminal silent, and
+/// the run went on to its end (GitLab issue 33). Now the run is stopped, `select` ends within
+/// seconds with 130 and the folder is free.
+#[cfg(unix)]
+#[test]
+fn ctrl_c_under_a_run_stops_the_run_and_ends_select() {
+    let dir = tempfile::tempdir().unwrap();
+    let (project, cache) = offline_school::offline_school(dir.path());
+    let mut selector = Selector::start(&project, &cache, &[]);
+    let (status, answer) = selector.post("api/run", json!({ "offline": true }));
+    assert_eq!(status, 202, "{answer}");
+    let sent = Command::new("kill")
+        .arg("-INT")
+        .arg(selector.child.id().to_string())
+        .status()
+        .unwrap();
+    assert!(sent.success());
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let exit = loop {
+        if let Some(status) = selector.child.try_wait().unwrap() {
+            break status;
+        }
+        assert!(Instant::now() < deadline, "select did not end after Ctrl+C");
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    assert_eq!(exit.code(), Some(130), "{exit:?}");
+    assert!(!project.join(".freemapper-run.lock").exists());
+    assert!(!project.join("school.omap").exists());
 }
 
 #[test]

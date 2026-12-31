@@ -373,6 +373,20 @@ fn router(
                         return (StatusCode::CONFLICT, Json(json!({ "error": busy })))
                             .into_response();
                     }
+                    // Without the page nobody could watch or cancel the run.
+                    if let Some(job) = state
+                        .hub
+                        .current_for(&state.dir)
+                        .filter(|_| state.hub.running_for(&state.dir))
+                    {
+                        let running = TEXTS.text(
+                            &page_lang(&headers),
+                            "cli-run-already-running",
+                            &[("job", crate::text::v(job.job_id))],
+                        );
+                        return (StatusCode::CONFLICT, Json(json!({ "error": running })))
+                            .into_response();
+                    }
                     stopped.store(true, Ordering::SeqCst);
                     done.notify_one();
                     Json(json!({ "done": true })).into_response()
@@ -1672,6 +1686,36 @@ pub(crate) mod tests {
             assert_eq!(status, 403, "{origin}");
         }
         assert!(selector.is_running());
+    }
+
+    /// Only the page's script kept "Done" from ending the page under a run (GitLab issue 33).
+    #[tokio::test(flavor = "multi_thread")]
+    async fn done_is_refused_while_a_run_goes_on_for_the_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = dir.path().join("p");
+        let hub = Arc::new(JobHub::default());
+        let job = hub.register(&project).unwrap();
+        let defaults = Defaults {
+            kind: MapKind::Schoolyard,
+            sport: Sport::Foot,
+            scale: None,
+            title: None,
+            from_agent: false,
+            run: RunOptions::default(),
+        };
+        let cache = Cache::new(dir.path().join("cache"));
+        let selector = Selector::start(project, defaults, cache, 0, Some(Arc::clone(&hub)))
+            .await
+            .unwrap();
+        let post = json_post(&origin_of(&selector.url));
+        let (status, _, body) =
+            request(&selector.url, "POST", "api/done", post.clone(), "{}".into()).await;
+        assert_eq!(status, 409, "{body}");
+        assert!(body.contains(&job), "{body}");
+        assert!(selector.is_running());
+        hub.run_registered(&job, Box::new(|_, _| Err("offline".into())));
+        let (status, ..) = request(&selector.url, "POST", "api/done", post, "{}".into()).await;
+        assert_eq!(status, 200);
     }
 
     #[tokio::test(flavor = "multi_thread")]
