@@ -12,7 +12,7 @@ use freemapper_adapter_api::error::FetchError;
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, write_inside};
 use freemapper_adapter_api::note::Note;
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
-use freemapper_sources::orto::{Sheet, projected_epsg};
+use freemapper_sources::orto::{OrtoError, Sheet, geo_double, geo_short, projected_epsg};
 use freemapper_sources::raster::{GridSpec, Raster};
 use freemapper_sources::wms::ORTHOPHOTO_PIXEL_M;
 use freemapper_sources::zip_range::{find_member, read_members, stream_member};
@@ -225,14 +225,47 @@ pub fn compose(
     Ok((white as f64 * 1000.0 / filled.len().max(1) as f64).round() as u32)
 }
 
+/// Accepts the GeoKeys of a sheet in L-EST97: by its code, or written out, as the sheets of the
+/// built-up areas of 2016 have it (user-defined Lambert with two standard parallels).
+fn l_est97(keys: &[u16], doubles: &[f64]) -> Result<(), OrtoError> {
+    /// The GeoKey of each parameter, what L-EST97 has there and how close it must be.
+    const PARAMETERS: [(u16, f64, f64); 8] = [
+        (3078, 59.333_333_333_333_34, 1e-6), // first standard parallel
+        (3079, 58.0, 1e-6),                  // second standard parallel
+        (3084, 24.0, 1e-6),                  // longitude of the false origin
+        (3085, 57.517_553_930_555_56, 1e-6), // latitude of the false origin
+        (3086, 500_000.0, 0.01),             // false easting
+        (3087, 6_375_000.0, 0.01),           // false northing
+        (2057, 6_378_137.0, 0.01),           // semi-major axis of GRS 80
+        (2059, 298.257_222_101, 1e-6),       // its inverse flattening
+    ];
+    let other = |found: String| {
+        Err(OrtoError::OtherCrs {
+            wanted: "L-EST97 (EPSG:3301)",
+            found,
+        })
+    };
+    match projected_epsg(keys) {
+        EPSG => return Ok(()),
+        32767 => {}
+        code => return other(format!("EPSG:{code}")),
+    }
+    // 8 is the Lambert with two standard parallels, 9001 the metre.
+    let lambert = geo_short(keys, 3075) == 8 && geo_short(keys, 3076) == 9001;
+    let same = PARAMETERS.iter().all(|&(key, want, tolerance)| {
+        geo_double(keys, doubles, key).is_some_and(|got| (got - want).abs() <= tolerance)
+    });
+    if lambert && same {
+        Ok(())
+    } else {
+        other("a system of its own that is not L-EST97".to_string())
+    }
+}
+
 /// The sheet of `path`, whose content is `bytes`. One that does not read is removed, so that it
 /// is downloaded anew the next time.
 fn open<'a>(path: &Path, bytes: &'a [u8]) -> Result<Sheet<'a, ()>, FetchError> {
-    Sheet::open_with(bytes, FINEST_M, |keys, _| match projected_epsg(keys) {
-        EPSG => Ok(()),
-        other => Err(freemapper_sources::orto::OrtoError::Crs(other)),
-    })
-    .map_err(|e| {
+    Sheet::open_with(bytes, FINEST_M, l_est97).map_err(|e| {
         let _ = std::fs::remove_file(path);
         refused(&path.display().to_string(), e.to_string())
     })
@@ -392,7 +425,7 @@ fn colour(source: &Raster<[u8; 3]>, easting: f64, northing: f64) -> Option<[u8; 
 mod tests {
     use super::*;
     use freemapper_adapter_api::testing::MapFetcher;
-    use freemapper_sources::orto::test_support::{fixture_at, fixture_coloured};
+    use freemapper_sources::orto::test_support::{fixture_at, fixture_coloured, fixture_with_keys};
     use freemapper_sources::zip_range::test_support::archive;
 
     /// A point of L-EST97 in the built-up sheet 474659, on a whole metre.
@@ -620,6 +653,51 @@ mod tests {
         assert!(!has_gap(&path, &south_east).unwrap());
     }
 
+    /// The GeoKeys of the sheets of 2016: no code, the system written out (sheet 444678).
+    fn written_out(parallel: f64) -> (Vec<u16>, Vec<f64>) {
+        let keys = vec![
+            1, 1, 0, 12, 2057, 34736, 1, 6, 2059, 34736, 1, 7, 3072, 0, 1, 32767, 3075, 0, 1, 8,
+            3076, 0, 1, 9001, 3078, 34736, 1, 2, 3079, 34736, 1, 3, 3084, 34736, 1, 1, 3085, 34736,
+            1, 0, 3086, 34736, 1, 4, 3087, 34736, 1, 5, 1025, 0, 1, 1,
+        ];
+        let doubles = vec![
+            57.517_553_930_555_56,
+            24.0,
+            parallel,
+            58.0,
+            500_000.0,
+            6_375_000.0,
+            6_378_137.0,
+            298.257_222_101,
+        ];
+        (keys, doubles)
+    }
+
+    #[test]
+    fn a_sheet_that_writes_out_l_est97_is_read_and_another_lambert_is_not() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = Crs::Utm35.forward(lest::inverse(ProjectedPoint {
+            easting: AT.0 + 1.6,
+            northing: AT.1 - 1.6,
+        }));
+        let bbox = box_around((p.easting, p.northing), 0.4);
+        let read = |parallel| {
+            let (keys, doubles) = written_out(parallel);
+            let tif = dir.path().join("a.tif");
+            std::fs::write(&tif, fixture_with_keys(0.2, &keys, &doubles, AT)).unwrap();
+            compose(
+                &[tif],
+                Crs::Utm35,
+                &bbox,
+                dir.path(),
+                &dir.path().join("o.jpg"),
+            )
+        };
+        assert_eq!(read(59.333_333_333_333_34).unwrap(), 0);
+        let error = read(60.0).unwrap_err().to_string();
+        assert!(error.contains("not L-EST97"), "{error}");
+    }
+
     #[test]
     fn a_sheet_in_another_system_is_an_error() {
         let dir = tempfile::tempdir().unwrap();
@@ -640,5 +718,6 @@ mod tests {
         .unwrap_err()
         .to_string();
         assert!(error.contains("2180"), "{error}");
+        assert!(!error.contains("PL-2000"), "{error}");
     }
 }
