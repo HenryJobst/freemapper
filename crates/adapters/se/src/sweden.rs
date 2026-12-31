@@ -26,7 +26,6 @@ use freemapper_adapter_api::records::EstimateItem;
 use freemapper_adapter_api::registry::Registry;
 use freemapper_georef::crs::BoundingBox;
 use freemapper_manifest::adapter::{AdapterFiles, ManifestAdapter, Parse};
-use freemapper_manifest::guard::{GuardedAlkis, GuardedPointCloud};
 use freemapper_manifest::model::Alkis;
 use geo_types::MultiPolygon;
 
@@ -81,12 +80,6 @@ impl SwedenAdapter {
         let manifest = ManifestAdapter::new(manifest, &Files, Parse::OnFirstUse, backends)
             .unwrap_or_else(|findings| broken(findings))
             .held_to_its_hosts(Remedy::AllowHost, extra);
-        let policy = Arc::new(
-            manifest
-                .policy()
-                .expect("the manifest was just bound to its hosts")
-                .clone(),
-        );
         let Some(Alkis::StacGpkg { stac, collection }) = manifest.manifest().alkis.clone() else {
             panic!("the manifest of Sweden declares its land cover as `stac-gpkg`");
         };
@@ -101,14 +94,8 @@ impl SwedenAdapter {
         };
         Self {
             info,
-            alkis: Box::new(GuardedAlkis {
-                inner: Box::new(MarktackeSource::new(&stac, &collection)),
-                policy: policy.clone(),
-            }),
-            point_cloud: Box::new(GuardedPointCloud {
-                inner: Box::new(CopcBackend::new(&cloud.url)),
-                policy,
-            }),
+            alkis: Box::new(MarktackeSource::new(&stac, &collection)),
+            point_cloud: Box::new(CopcBackend::new(&cloud.url)),
             permits: crate::permits::sources()
                 .into_iter()
                 .chain(crate::monuments::sources())

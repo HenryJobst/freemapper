@@ -19,7 +19,6 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{get_with_retries, one_line};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::BoundingBox;
 use freemapper_sources::pages::whole_below_cap;
 use geo::{Contains, Coord, LineString, MultiPolygon, Polygon, Rect};
@@ -326,10 +325,9 @@ pub fn dissolve(service: Service, footprints: &[Polygon<f64>]) -> Vec<Value> {
         .collect()
 }
 
-/// The buildings of the states that publish them, with every request held to the hosts of the
-/// adapter's policy.
+/// The buildings of the states that publish them, elsewhere those of the BEV. The engine puts the
+/// fetcher behind the policy of the adapter before it asks (ADR 0322).
 pub struct StateBuildings {
-    pub policy: UrlPolicy,
     pub tirol: MultiPolygon<f64>,
     pub wien: MultiPolygon<f64>,
 }
@@ -358,7 +356,6 @@ impl AlkisSource for StateBuildings {
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
         let service = self.service_for(&area.region_bbox);
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
         let epsg = area.crs.epsg();
         let urls = match service {
             Service::Tirol => vec![tirol_url(&area.bbox, epsg)],
@@ -371,7 +368,7 @@ impl AlkisSource for StateBuildings {
         let mut features: Vec<Value> = Vec::new();
         let mut seen = std::collections::HashSet::new();
         for url in &urls {
-            let answer = get_with_retries(&fetcher, url, |body| read_answer(body, url))?;
+            let answer = get_with_retries(env.fetcher, url, |body| read_answer(body, url))?;
             if service == Service::Wien {
                 whole_below_cap(WIEN_WFS, "objects", answer.len(), WIEN_MAX_FEATURES)?;
             }
@@ -669,8 +666,11 @@ mod tests {
             let cache = CacheDir::new("no-cache".into());
             let regions = Registry::new();
             let mut progress = |_| {};
+            let at = Austria::new(&[]);
+            // The fetcher as the engine hands it to the adapter: behind the hosts of its policy.
+            let fetcher = freemapper_adapter_api::testing::held(&at, fetcher);
             let mut env = AdapterEnv {
-                fetcher,
+                fetcher: &fetcher,
                 regions: &regions,
                 cache: &cache,
                 mode: FetchMode::Online,
@@ -678,7 +678,6 @@ mod tests {
                 skip_surface: false,
                 progress: &mut progress,
             };
-            let at = Austria::new(&[]);
             let source = &at.buildings;
             if land_use {
                 source.land_use(&mut env, &area)

@@ -14,7 +14,6 @@ use freemapper_adapter_api::fetch::{
 use freemapper_adapter_api::fs::fresh_part_name;
 use freemapper_adapter_api::note;
 use freemapper_adapter_api::note::{Arg, Note, model};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
     DeriveEnv, DeriveInputs, HeightInput, OrthophotoInput, ProviderInfo, RasterArea, RasterBackend,
@@ -142,7 +141,6 @@ impl Source {
 
 pub(crate) struct BritishTerrain {
     provider: ProviderInfo,
-    policy: UrlPolicy,
     sources: TerrainSources,
     england: MultiPolygon<f64>,
     wales: MultiPolygon<f64>,
@@ -152,7 +150,6 @@ pub(crate) struct BritishTerrain {
 impl BritishTerrain {
     pub(crate) fn new(
         id: &'static str,
-        policy: UrlPolicy,
         sources: TerrainSources,
         england: MultiPolygon<f64>,
         wales: MultiPolygon<f64>,
@@ -165,7 +162,6 @@ impl BritishTerrain {
                 terrain_source: "British terrain model".into(),
                 kind: RasterKind::PerArea,
             },
-            policy,
             sources,
             england,
             wales,
@@ -268,11 +264,11 @@ impl RasterBackend for BritishTerrain {
             return Ok(require_stored(&out, bbox, "British terrain model")?);
         }
         let nations = self.sources(&project.region_bbox());
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let fetcher = env.fetcher;
         let cache = env.cache.provider_dir(CACHE);
         freemapper_fs::remove_stale_cache_parts(&cache, STALE_PART_AGE);
         let shift = cached(
-            &fetcher,
+            fetcher,
             &cache.join(SHIFT_GRID),
             &self.sources.ostn15,
             8_000_000,
@@ -301,7 +297,7 @@ impl RasterBackend for BritishTerrain {
             let before = lidar;
             let read = self.read_lidar(
                 *source,
-                &fetcher,
+                fetcher,
                 &bounds.buffered(2.0),
                 &cache,
                 &mut |native| {
@@ -325,7 +321,7 @@ impl RasterBackend for BritishTerrain {
         let mut label = labels.join(AND);
         if lidar < raster.data.len() {
             (env.progress)(note!("progress-model-read", model = model(COARSE)));
-            match self.coarse(&fetcher, &cache, &bounds, env.progress) {
+            match self.coarse(fetcher, &cache, &bounds, env.progress) {
                 Ok(native) => {
                     if lidar == 0 {
                         raster = empty(native.grid.pixel_size);
@@ -732,7 +728,6 @@ mod tests {
     fn terrain() -> BritishTerrain {
         BritishTerrain::new(
             "greatbritain",
-            UrlPolicy::new(["gb.example"]).unwrap(),
             sources(),
             rectangle(100.0, 200.0),
             rectangle(300.0, 400.0),

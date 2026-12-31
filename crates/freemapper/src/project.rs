@@ -2077,39 +2077,17 @@ fn fetch_project_parts(
     };
     let skips = |part: Part| plan.as_ref().is_some_and(|plan| !plan.fits(part));
     let skip_surface = skips(Part::Surface);
-    {
-        let mut env = AdapterEnv {
-            fetcher,
-            regions: registry(),
-            cache,
-            mode,
-            today: crate::clock::today(),
-            skip_surface,
-            progress: &mut *progress,
-        };
-        let (env, p) = (
-            &mut env,
-            &mut ProjectDir {
-                dir,
-                project: &mut project,
-                region_bbox,
-            },
-        );
-        if !osm_only(&region_bbox) {
-            // A region whose data need a login says so before anything is requested; offline
-            // the cache is read and no login is needed.
-            if mode != FetchMode::Offline
-                && let Some(spec) =
-                    raster_region_in(registry(), &region_bbox).and_then(|adapter| adapter.auth())
-            {
-                crate::fetch::ensure_credentials(
-                    std::iter::once(spec),
-                    &crate::fetch::process_env,
-                )?;
-            }
-            raster_backend(&region_bbox)?.fetch(env, p, &bbox)?;
-        }
-    }
+    fetch_rasters_into(
+        dir,
+        fetcher,
+        cache,
+        mode,
+        skip_surface,
+        &mut project,
+        region_bbox,
+        &bbox,
+        progress,
+    )?;
     if osm_only(&region_bbox) {
         progress(note!("warning-no-terrain"));
         progress(note!("warning-no-orthophoto"));
@@ -2537,6 +2515,52 @@ fn point_cloud_files(
             Some((record.tile.clone(), path))
         })
         .collect()
+}
+
+/// Fetches the rasters of `bbox` (the map area plus buffer in the CRS of the map) from the
+/// raster region of `region_bbox` and records them in `project`; nothing for a region with OSM
+/// only. With `skip_surface` the surface model is left out.
+#[allow(clippy::too_many_arguments)]
+fn fetch_rasters_into(
+    dir: &Path,
+    fetcher: &dyn Fetcher,
+    cache: &CacheDir,
+    mode: FetchMode,
+    skip_surface: bool,
+    project: &mut ProjectFile,
+    region_bbox: BoundingBox,
+    bbox: &BoundingBox,
+    progress: &mut dyn FnMut(Note),
+) -> Result<(), ProjectError> {
+    if osm_only(&region_bbox) {
+        return Ok(());
+    }
+    let adapter =
+        raster_region_in(registry(), &region_bbox).ok_or(ProjectError::OutsideCoverage)?;
+    // A region whose data need a login says so before anything is requested; offline the
+    // cache is read and no login is needed.
+    if mode != FetchMode::Offline
+        && let Some(spec) = adapter.auth()
+    {
+        crate::fetch::ensure_credentials(std::iter::once(spec), &crate::fetch::process_env)?;
+    }
+    let mut env = AdapterEnv {
+        fetcher,
+        regions: registry(),
+        cache,
+        mode,
+        today: crate::clock::today(),
+        skip_surface,
+        progress,
+    };
+    let mut project = ProjectDir {
+        dir,
+        project,
+        region_bbox,
+    };
+    crate::adapters::fetch_rasters(adapter, &mut env, &mut project, bbox)
+        .ok_or(ProjectError::OutsideCoverage)??;
+    Ok(())
 }
 
 /// The raster backend of a map of `region_bbox`: that of the region its centre lies in.
@@ -4366,6 +4390,9 @@ pub mod golden {
         }
     }
 }
+
+#[cfg(test)]
+mod host_tests;
 
 #[cfg(test)]
 mod tests {
@@ -15803,7 +15830,7 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
 
     /// A square map area of `side` metres around a place, with its sides along the grid of the
     /// zone its map is drawn in.
-    fn square_in_its_zone(lat: f64, lon: f64, side: f64) -> MapArea {
+    pub(super) fn square_in_its_zone(lat: f64, lon: f64, side: f64) -> MapArea {
         use freemapper_georef::crs::{Crs, LatLon, ProjectedPoint};
         let at = Crs::Utm33.forward(LatLon { lat, lon });
         let crs = map_crs(&BoundingBox {

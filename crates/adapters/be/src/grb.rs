@@ -11,7 +11,6 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::pages::{Page, Paging};
 use serde_json::{Value, json};
@@ -120,10 +119,9 @@ pub fn fetch_buildings(
     fetch_pages(fetcher, GRB_WFS, &|start| building_url(bbox, crs, start))
 }
 
-/// The buildings of Belgium: the GRB in Flanders, UrbIS in Brussels, the PICC in Wallonia, with
-/// every request held to the hosts of the adapter's policy.
+/// The buildings of Belgium: the GRB in Flanders, UrbIS in Brussels, the PICC in Wallonia. The
+/// engine puts the fetcher behind the policy of the adapter before it asks (ADR 0322).
 pub struct BelgianBuildings {
-    pub policy: UrlPolicy,
     pub regions: Arc<Regions>,
 }
 
@@ -133,17 +131,17 @@ impl AlkisSource for BelgianBuildings {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let fetcher = env.fetcher;
         let features = match self.regions.one(&area.bbox)? {
             Territory::Flanders => {
-                buildings(&fetch_buildings(&fetcher, &area.bbox, area.crs)?, area.crs)
+                buildings(&fetch_buildings(fetcher, &area.bbox, area.crs)?, area.crs)
             }
             Territory::Brussels => crate::brussels::buildings(
-                &crate::brussels::fetch_buildings(&fetcher, &area.bbox, area.crs)?,
+                &crate::brussels::fetch_buildings(fetcher, &area.bbox, area.crs)?,
                 area.crs,
             ),
             Territory::Wallonia => crate::wallonia::buildings(
-                &crate::wallonia::fetch_buildings(&fetcher, &area.bbox, area.crs)?,
+                &crate::wallonia::fetch_buildings(fetcher, &area.bbox, area.crs)?,
                 area.crs,
             ),
         };

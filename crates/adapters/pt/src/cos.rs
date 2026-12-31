@@ -9,7 +9,6 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{get_with_retries, one_line};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::wms::{mm, xml_message};
 use serde_json::{Value, json};
@@ -143,16 +142,9 @@ pub fn land_use_of(body: &[u8], url: &str, crs: Crs) -> Result<Vec<Value>, Fetch
         .collect())
 }
 
-/// The land cover of the DGT as the land use of a map, every request held to `policy`.
-pub struct CosSource {
-    policy: UrlPolicy,
-}
-
-impl CosSource {
-    pub fn new(policy: UrlPolicy) -> Self {
-        Self { policy }
-    }
-}
+/// The land cover of the DGT as the land use of a map. The engine puts the fetcher behind the
+/// policy of the adapter before it asks (ADR 0322).
+pub struct CosSource;
 
 impl AlkisSource for CosSource {
     /// None: the buildings come from OpenStreetMap.
@@ -172,14 +164,13 @@ impl AlkisSource for CosSource {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
         let bbox =
             crate::rasters::area_in_tm06(area.crs, &area.bbox).ok_or_else(|| FetchError::Http {
                 url: COS_URL.to_string(),
                 message: "the map area has no position in PT-TM06".to_string(),
             })?;
         let url = request_url(&bbox);
-        let features = get_with_retries(&fetcher, &url, |bytes| {
+        let features = get_with_retries(env.fetcher, &url, |bytes| {
             // A refusal of the service would come again: final, not retried.
             Ok(land_use_of(bytes, &url, area.crs))
         })??;
@@ -355,15 +346,16 @@ mod tests {
         let fetcher = MapFetcher::default();
         let url = request_url(&crate::rasters::area_in_tm06(area.crs, &area.bbox).unwrap());
         fetcher.insert(&url, answer());
-        let policy =
-            freemapper_adapter_api::policy::UrlPolicy::new(["geo2.dgterritorio.gov.pt"]).unwrap();
-        let source = CosSource::new(policy);
+        // The fetcher as the engine hands it over: behind the policy of the adapter.
+        let portugal = crate::portugal::Portugal::new(&[]);
+        let held = freemapper_adapter_api::testing::held(&portugal, &fetcher);
+        let source = CosSource;
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().to_path_buf());
         let regions = Registry::default();
         let mut progress = |_| {};
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher: &held,
             regions: &regions,
             cache: &cache,
             mode: FetchMode::Online,
@@ -378,11 +370,12 @@ mod tests {
         let buildings = source.buildings(&mut env, &area).unwrap();
         assert!(buildings.features.is_empty());
         assert_eq!(fetcher.calls.get(), 1);
-        // A host the policy does not name is not asked.
-        let closed = CosSource::new(
-            freemapper_adapter_api::policy::UrlPolicy::new(["geo.dgterritorio.gov.pt"]).unwrap(),
-        );
-        assert!(closed.land_use(&mut env, &area).is_err());
+        // A host the policy before the source does not name is not asked.
+        let narrow =
+            freemapper_adapter_api::policy::UrlPolicy::new(["geo.dgterritorio.gov.pt"]).unwrap();
+        let closed = freemapper_adapter_api::policy::PolicyFetcher::new(&fetcher, &narrow);
+        let mut env = env.with_fetcher(&closed);
+        assert!(source.land_use(&mut env, &area).is_err());
         assert_eq!(fetcher.calls.get(), 1);
     }
 }

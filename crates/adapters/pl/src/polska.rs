@@ -20,16 +20,13 @@ use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, Remedy};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::extras::ExtraSet;
-use freemapper_adapter_api::fetch::FetchMode;
+use freemapper_adapter_api::fetch::{FetchMode, Fetcher};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
-};
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
@@ -166,7 +163,7 @@ pub struct Polska {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: PolskaRasters,
     cadastre: PolskaCadastre,
     permits: Vec<Box<dyn PermitSource>>,
     extras: Vec<Box<dyn ExtraSet>>,
@@ -206,13 +203,8 @@ impl Polska {
                 hosts: HOSTS.iter().map(ToString::to_string).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 11, 24),
             },
-            rasters: GuardedRasters {
-                inner: PolskaRasters::new(Arc::new(GugikIndex::new())),
-                policy: policy.clone(),
-            },
-            cadastre: PolskaCadastre {
-                policy: policy.clone(),
-            },
+            rasters: PolskaRasters::new(Arc::new(GugikIndex::new())),
+            cadastre: PolskaCadastre,
             policy,
             permits: crate::permits::sources(),
             extras: vec![Box::new(crate::bdot_roads::Roads)],
@@ -330,16 +322,14 @@ impl RegionAdapter for Polska {
     }
 }
 
-/// The cadastre of GUGiK (EGiB, [`crate::egib`]) with every request held to the hosts of the
-/// adapter's policy, as [`GuardedRasters`] holds the rasters.
-struct PolskaCadastre {
-    policy: UrlPolicy,
-}
+/// The cadastre of GUGiK (EGiB, [`crate::egib`]), with BDOT10k where EGiB gives nothing. The
+/// engine puts the fetcher behind the policy of the adapter before it asks (ADR 0322).
+struct PolskaCadastre;
 
 impl PolskaCadastre {
     /// The features of `layer` in the area as EGiB gives them, with the box (EPSG:2180).
     fn egib(
-        fetcher: &PolicyFetcher<'_>,
+        fetcher: &dyn Fetcher,
         area: &FetchArea,
         layer: egib::Layer,
     ) -> Result<(Vec<egib::Feature>, BoundingBox), AdapterError> {
@@ -363,7 +353,7 @@ impl PolskaCadastre {
     /// EGiB (ADR 0194).
     fn add_cemeteries(
         env: &mut AdapterEnv<'_>,
-        fetcher: &PolicyFetcher<'_>,
+        fetcher: &dyn Fetcher,
         features: &[egib::Feature],
         bbox: &BoundingBox,
         crs: Crs,
@@ -393,7 +383,7 @@ impl PolskaCadastre {
     /// because the map without it is what it was before.
     fn bdot(
         env: &mut AdapterEnv<'_>,
-        fetcher: &PolicyFetcher<'_>,
+        fetcher: &dyn Fetcher,
         bbox: &BoundingBox,
         gap: Gap,
     ) -> Option<bdot10k::Filled> {
@@ -416,12 +406,12 @@ impl AlkisSource for PolskaCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let first = Self::egib(&fetcher, area, egib::Layer::Buildings);
+        let fetcher = env.fetcher;
+        let first = Self::egib(fetcher, area, egib::Layer::Buildings);
         match first {
             Ok((features, _)) if !features.is_empty() => Ok(egib::buildings(&features, area.crs)),
             Ok((empty, bbox)) => {
-                let part = Self::bdot(env, &fetcher, &bbox, Gap::Buildings).map(|filled| {
+                let part = Self::bdot(env, fetcher, &bbox, Gap::Buildings).map(|filled| {
                     let part = bdot10k::buildings(&filled.objects, area.crs);
                     (env.progress)(bdot10k::filled_note(
                         Gap::Buildings,
@@ -436,7 +426,7 @@ impl AlkisSource for PolskaCadastre {
                 let Ok(bbox) = egib::area_2180(area) else {
                     return Err(AdapterError::Fetch(error));
                 };
-                let Some(filled) = Self::bdot(env, &fetcher, &bbox, Gap::Buildings) else {
+                let Some(filled) = Self::bdot(env, fetcher, &bbox, Gap::Buildings) else {
                     return Err(AdapterError::Fetch(error));
                 };
                 let part = bdot10k::buildings(&filled.objects, area.crs);
@@ -459,13 +449,13 @@ impl AlkisSource for PolskaCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let first = Self::egib(&fetcher, area, egib::Layer::Parcels);
+        let fetcher = env.fetcher;
+        let first = Self::egib(fetcher, area, egib::Layer::Parcels);
         let (features, bbox, failure) = match first {
             Ok((features, bbox)) => {
                 if !bdot10k::land_use_is_thin(&features, &bbox) {
                     let mut part = egib::land_use(&features, area.crs);
-                    Self::add_cemeteries(env, &fetcher, &features, &bbox, area.crs, &mut part);
+                    Self::add_cemeteries(env, fetcher, &features, &bbox, area.crs, &mut part);
                     return Ok(part);
                 }
                 (features, bbox, None)
@@ -479,7 +469,7 @@ impl AlkisSource for PolskaCadastre {
             Err(other) => return Err(other),
         };
         let own = egib::land_use(&features, area.crs);
-        let Some(filled) = Self::bdot(env, &fetcher, &bbox, Gap::LandUse) else {
+        let Some(filled) = Self::bdot(env, fetcher, &bbox, Gap::LandUse) else {
             return failure.map_or(Ok(own), |error| Err(AdapterError::Fetch(error)));
         };
         let covered = Self::covered(&features);
@@ -491,53 +481,6 @@ impl AlkisSource for PolskaCadastre {
         });
         part.features.extend(extra.features);
         Ok(part)
-    }
-}
-
-/// The rasters of GUGiK with every request held to the hosts of the adapter's policy: the sheet
-/// index, the redirects of a download and the sheet addresses the index names. The engine hands
-/// the backend a fetcher that knows no adapter, so the backend is wrapped here, as the manifest
-/// crate wraps the backends of the states.
-struct GuardedRasters {
-    inner: PolskaRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
     }
 }
 
@@ -562,7 +505,7 @@ mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::fetch::FetchMode;
-    use freemapper_adapter_api::project::RasterRecords;
+    use freemapper_adapter_api::project::{RasterProject, RasterRecords};
     use freemapper_adapter_api::records::{NdsmRecord, TileRecord, WcsRecord, WmsRecord};
     use freemapper_adapter_api::testing::MapFetcher;
     use std::path::{Path, PathBuf};
@@ -624,12 +567,12 @@ mod tests {
         assert!(extras[0].drawing().is_some());
     }
 
-    /// The guarded rasters give the estimate of the backend: the three downloads of GUGiK.
+    /// The rasters of the adapter give the estimate of the backend: the three downloads of GUGiK.
     #[test]
-    fn the_guarded_rasters_give_the_estimate_of_the_backend() {
+    fn the_rasters_of_the_adapter_give_the_estimate_of_the_backend() {
         let polska = Polska::new(&[]);
         let rasters = polska.rasters().expect("the rasters of GUGiK");
-        let cache = CacheDir::new(std::env::temp_dir().join("freemapper-pl-guarded-estimate"));
+        let cache = CacheDir::new(std::env::temp_dir().join("freemapper-pl-adapter-estimate"));
         let items = rasters.estimate(
             &EstimateArea {
                 bbox_25833: area(),
@@ -642,10 +585,10 @@ mod tests {
         assert!(items.iter().all(|item| item.what.contains("GUGiK")));
     }
 
-    /// The guarded rasters hand the fetch to the backend and give its error back: with no answer
-    /// from the index, a fetch fails and writes nothing.
+    /// The rasters of the adapter give the error of a fetch back: with no answer from the index,
+    /// a fetch fails and writes nothing.
     #[test]
-    fn the_guarded_rasters_pass_the_fetch_on_and_its_error_back() {
+    fn the_rasters_of_the_adapter_give_the_error_of_a_fetch_back() {
         let polska = Polska::new(&[]);
         let rasters = polska.rasters().expect("the rasters of GUGiK");
         let scratch = tempfile::tempdir().unwrap();

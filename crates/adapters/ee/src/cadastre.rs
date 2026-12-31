@@ -8,7 +8,6 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::geojson_page::read_page;
 use freemapper_sources::pages::{Page, Paging, fetch_pages};
@@ -170,10 +169,9 @@ pub fn land_use_of(kind: &str, features: &[Value]) -> Vec<Value> {
         .collect()
 }
 
-/// The cadastre of Estonia, with every request held to the hosts of the adapter's policy.
-pub struct EeCadastre {
-    pub policy: UrlPolicy,
-}
+/// The cadastre of Estonia. The engine puts the fetcher behind the policy of the adapter before
+/// it asks (ADR 0322).
+pub struct EeCadastre;
 
 impl AlkisSource for EeCadastre {
     fn buildings(
@@ -181,8 +179,7 @@ impl AlkisSource for EeCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let features = fetch_type(&fetcher, BUILDINGS, &area.bbox, area.crs)?;
+        let features = fetch_type(env.fetcher, BUILDINGS, &area.bbox, area.crs)?;
         Ok(buildings(&features, area.crs))
     }
 
@@ -191,10 +188,9 @@ impl AlkisSource for EeCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
         let mut out = Vec::new();
         for kind in GROUND {
-            let features = fetch_type(&fetcher, kind, &area.bbox, area.crs)?;
+            let features = fetch_type(env.fetcher, kind, &area.bbox, area.crs)?;
             out.extend(land_use_of(kind, &features));
         }
         Ok(AlkisPart {

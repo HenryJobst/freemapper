@@ -102,7 +102,7 @@ pub fn register(
     };
     registry.add(Arc::new(NorthernIreland {
         info,
-        terrain: NorthernIrishTerrain::new(ID, policy.clone(), sources.terrain),
+        terrain: NorthernIrishTerrain::new(ID, sources.terrain),
         policy,
         declared: Declared {
             revision: 1,

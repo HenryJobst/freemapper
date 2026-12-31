@@ -16,21 +16,17 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
-};
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
+use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
 
 use crate::cadastre::CzCadastre;
@@ -64,7 +60,7 @@ pub struct Cesko {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: CuzkRasters,
     cadastre: CzCadastre,
     permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
@@ -94,13 +90,8 @@ impl Cesko {
                 hosts: HOSTS.iter().map(ToString::to_string).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 11, 26),
             },
-            rasters: GuardedRasters {
-                inner: CuzkRasters::new(),
-                policy: policy.clone(),
-            },
-            cadastre: CzCadastre {
-                policy: policy.clone(),
-            },
+            rasters: CuzkRasters::new(),
+            cadastre: CzCadastre,
             policy,
             info: RegionInfo {
                 id: id.clone(),
@@ -204,52 +195,6 @@ impl RegionAdapter for Cesko {
     }
 }
 
-/// The rasters of ČÚZK with every request held to the hosts of the adapter's policy: the engine
-/// hands the backend a fetcher that knows no adapter, so the backend is wrapped here, as the
-/// manifest crate wraps the backends of the states.
-struct GuardedRasters {
-    inner: CuzkRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
-    }
-}
-
 /// Adds the adapter of Czechia to `registry`, with the hosts a person allowed for it, by adapter
 /// id (as the states take them).
 pub fn register_with_hosts(
@@ -272,6 +217,7 @@ mod tests {
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::credit::AlkisUse;
     use freemapper_adapter_api::records::WcsRecord;
+    use freemapper_georef::crs::BoundingBox;
     use geo::Contains;
     use geo_types::Point;
 
@@ -370,9 +316,9 @@ mod tests {
         assert!(CREDIT.contains("ČÚZK") && CREDIT.contains("CC BY 4.0"));
     }
 
-    /// The guarded rasters give the estimate of the backend: the three downloads of ČÚZK.
+    /// The adapter gives the estimate of its rasters: the three downloads of ČÚZK.
     #[test]
-    fn the_guarded_rasters_give_the_estimate_of_the_backend() {
+    fn the_adapter_gives_the_estimate_of_its_rasters() {
         let cesko = Cesko::new(&[]);
         let bbox = BoundingBox {
             min_e: 458_000.0,
@@ -380,7 +326,7 @@ mod tests {
             max_e: 459_000.0,
             max_n: 5_549_000.0,
         };
-        let cache = CacheDir::new(std::env::temp_dir().join("freemapper-cz-guarded-estimate"));
+        let cache = CacheDir::new(std::env::temp_dir().join("freemapper-cz-adapter-estimate"));
         let items = cesko.estimate(
             &EstimateArea {
                 bbox_25833: bbox,

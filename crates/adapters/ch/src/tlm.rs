@@ -21,7 +21,6 @@ use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{FetchMode, Fetcher};
 use freemapper_adapter_api::note::{Arg, Note};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::records::{EstimateItem, Part, Store};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use freemapper_sources::shapefile::{self, Polygon};
@@ -85,11 +84,9 @@ fn nutzart(objektart: &str) -> Option<(&'static str, Option<&'static str>)> {
         .map(|(_, nutzart, bez)| (*nutzart, *bez))
 }
 
-/// The land cover of swissTLM3D as the land use of a map area.
-pub struct TlmLandCover {
-    /// The hosts the adapter may ask.
-    pub policy: UrlPolicy,
-}
+/// The land cover of swissTLM3D as the land use of a map area. The engine puts the fetcher
+/// behind the policy of the adapter before it asks (ADR 0322).
+pub struct TlmLandCover;
 
 /// The newest release of swissTLM3D: its id and the address of its Shapefile archive.
 fn newest_release(fetcher: &dyn Fetcher) -> Result<(String, String), FetchError> {
@@ -615,8 +612,7 @@ impl TlmLandCover {
             url: STAC_API.to_string(),
             message: "the map area has no position in LV95".to_string(),
         })?;
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        read_halves(&fetcher, env.mode, &root, layer, &lv95, env.progress)
+        read_halves(env.fetcher, env.mode, &root, layer, &lv95, env.progress)
     }
 }
 
@@ -1099,8 +1095,11 @@ mod tests {
         let mut notes = Vec::new();
         let result = {
             let mut progress = |n: Note| notes.push(n.id().to_string());
+            let adapter = adapter();
+            // The fetcher as the engine hands it to the adapter: behind the hosts of its policy.
+            let fetcher = freemapper_adapter_api::testing::held(&adapter, fetcher);
             let mut env = AdapterEnv {
-                fetcher,
+                fetcher: &fetcher,
                 regions: &regions,
                 cache: &cache,
                 mode,
@@ -1110,8 +1109,8 @@ mod tests {
             };
             let area = fetch_area();
             match layer {
-                Layer::LandCover => adapter().alkis_source().land_use(&mut env, &area),
-                Layer::Buildings => adapter().alkis_source().buildings(&mut env, &area),
+                Layer::LandCover => adapter.alkis_source().land_use(&mut env, &area),
+                Layer::Buildings => adapter.alkis_source().buildings(&mut env, &area),
             }
         };
         (result, notes)

@@ -11,7 +11,6 @@ use freemapper_adapter_api::auth::Password;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::pages::{Page, Paging, fetch_pages};
 use serde_json::{Value, json};
@@ -181,10 +180,10 @@ pub fn land_use_of(type_name: &str, features: &[Value]) -> Vec<Value> {
         .collect()
 }
 
-/// The cadastre of Denmark: the buildings and the land use of GeoDanmark, with every request held
-/// to the hosts of the adapter's policy and carrying the key.
+/// The cadastre of Denmark: the buildings and the land use of GeoDanmark, with every request
+/// carrying the key. The engine puts the fetcher behind the policy of the adapter before it asks
+/// (ADR 0322).
 pub struct DkCadastre {
-    pub policy: UrlPolicy,
     pub key: Option<Password>,
 }
 
@@ -194,8 +193,7 @@ impl AlkisSource for DkCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = keyed(&policed, self.key.as_ref());
+        let keyed = keyed(env.fetcher, self.key.as_ref());
         let features = fetch_type(&keyed, "bygning", &area.bbox, area.crs)?;
         Ok(buildings(&features, area.crs))
     }
@@ -205,8 +203,7 @@ impl AlkisSource for DkCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = keyed(&policed, self.key.as_ref());
+        let keyed = keyed(env.fetcher, self.key.as_ref());
         let mut out = Vec::new();
         for type_name in LAND_TYPES {
             let features = fetch_type(&keyed, type_name, &area.bbox, area.crs)?;

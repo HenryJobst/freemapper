@@ -13,7 +13,6 @@ use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_attempts, one_line};
 use freemapper_adapter_api::note;
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
 use freemapper_sources::ogc_api::reproject_feature;
 use geo::{Contains, Intersects};
@@ -627,9 +626,9 @@ fn routing_rect(tile: &BoundingBox, crs: Crs) -> Rect<f64> {
     Rect::new((tile.min_e, tile.min_n), (tile.max_e, tile.max_n))
 }
 
-/// The Spanish building services, restricted to the hosts the adapter declares.
+/// The Spanish building services. The engine puts the fetcher behind the policy of the adapter
+/// before it asks (ADR 0322).
 pub struct EsCadastre {
-    pub policy: UrlPolicy,
     /// How a pause between two requests is waited out (a sleep; a no-op in tests).
     pub sleep: fn(Duration),
     /// Provincial outlines in EPSG:25833, in the same order as the services.
@@ -638,9 +637,8 @@ pub struct EsCadastre {
 }
 
 impl EsCadastre {
-    pub(crate) fn new(policy: UrlPolicy, regional_outlines: Vec<MultiPolygon<f64>>) -> Self {
+    pub(crate) fn new(regional_outlines: Vec<MultiPolygon<f64>>) -> Self {
         Self {
-            policy,
             sleep: std::thread::sleep,
             foral_area: geo::algorithm::unary_union(&regional_outlines),
             regional_outlines,
@@ -667,7 +665,7 @@ impl AlkisSource for EsCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let fetcher = env.fetcher;
         let mut sleep = self.sleep;
         let mut pacer = Pacer::new(&mut sleep);
         let mut national = Vec::new();
@@ -686,7 +684,7 @@ impl AlkisSource for EsCadastre {
             }
         }
         let national = fetch_tiles(
-            &fetcher,
+            fetcher,
             national
                 .iter()
                 .map(|tile| tile_url(tile, request_epsg(area.crs))),
@@ -698,7 +696,7 @@ impl AlkisSource for EsCadastre {
         for service in &REGIONAL_SERVICES {
             if let Some(urls) = regional.remove(service.id) {
                 let found =
-                    fetch_tiles(&fetcher, urls, service.name, &mut pacer, &mut *env.progress)?;
+                    fetch_tiles(fetcher, urls, service.name, &mut pacer, &mut *env.progress)?;
                 part.features.extend(
                     buildings(&found, Crs::Utm30)
                         .features
@@ -729,6 +727,7 @@ mod tests {
     use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::fetch::FetchMode;
     use freemapper_adapter_api::note::Note;
+    use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
     use freemapper_adapter_api::registry::Registry;
     use freemapper_adapter_api::testing::MapFetcher;
     use geo::Area;
@@ -967,14 +966,17 @@ mod tests {
         }
         let source = EsCadastre {
             sleep: |_| {},
-            ..EsCadastre::new(UrlPolicy::new(["ovc.catastro.meh.es"]).unwrap(), Vec::new())
+            ..EsCadastre::new(Vec::new())
         };
+        // On the Canary Islands the fetch asks the host of the national cadastre alone.
+        let policy = UrlPolicy::new(["ovc.catastro.meh.es"]).unwrap();
+        let held = PolicyFetcher::new(&fetcher, &policy);
         let regions = Registry::default();
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().join("cache"));
         let mut progress = |_: Note| {};
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher: &held,
             regions: &regions,
             cache: &cache,
             mode: FetchMode::Online,
@@ -1327,17 +1329,19 @@ mod tests {
                 )]),
             );
         }
+        // Away from the regional cadastres the fetch asks the host of the national cadastre alone.
         let policy = UrlPolicy::new(["ovc.catastro.meh.es"]).unwrap();
+        let held = PolicyFetcher::new(&fetcher, &policy);
         let source = EsCadastre {
             sleep: |_| {},
-            ..EsCadastre::new(policy, Vec::new())
+            ..EsCadastre::new(Vec::new())
         };
         let regions = Registry::default();
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().join("cache"));
         let mut progress = |_: Note| {};
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher: &held,
             regions: &regions,
             cache: &cache,
             mode: FetchMode::Online,

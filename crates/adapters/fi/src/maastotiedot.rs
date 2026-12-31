@@ -17,7 +17,6 @@ use freemapper_adapter_api::auth::Password;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::BoundingBox;
 use serde_json::{Value, json};
 
@@ -211,9 +210,9 @@ pub fn land_use_of(collection: &str, features: &[Value]) -> Vec<Value> {
 }
 
 /// The cadastre of Finland: the buildings and the land use of the topographic database, with
-/// every request held to the hosts of the adapter's policy and carrying the key.
+/// every request carrying the key. The engine puts the fetcher behind the policy of the adapter
+/// before it asks (ADR 0322).
 pub struct FiCadastre {
-    pub policy: UrlPolicy,
     pub key: Option<Password>,
 }
 
@@ -223,8 +222,7 @@ impl AlkisSource for FiCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = keyed(&policed, self.key.as_ref());
+        let keyed = keyed(env.fetcher, self.key.as_ref());
         let features = fetch_collection(&keyed, "rakennus", &area.bbox)?;
         Ok(buildings(&features, area.crs))
     }
@@ -234,8 +232,7 @@ impl AlkisSource for FiCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = keyed(&policed, self.key.as_ref());
+        let keyed = keyed(env.fetcher, self.key.as_ref());
         let mut out = Vec::new();
         for collection in LAND_COLLECTIONS {
             let features = fetch_collection(&keyed, collection, &area.bbox)?;

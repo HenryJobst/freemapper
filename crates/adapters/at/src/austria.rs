@@ -17,18 +17,14 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
-};
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
@@ -84,7 +80,7 @@ pub struct Austria {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: BevRasters,
     pub(crate) buildings: StateBuildings,
     permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
@@ -113,12 +109,8 @@ impl Austria {
                 hosts: HOSTS.iter().map(ToString::to_string).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 11, 29),
             },
-            rasters: GuardedRasters {
-                inner: BevRasters::new(),
-                policy: policy.clone(),
-            },
+            rasters: BevRasters::new(),
             buildings: StateBuildings {
-                policy: policy.clone(),
                 tirol: projected_text(TIROL),
                 wien: projected_text(WIEN),
             },
@@ -287,51 +279,6 @@ impl RegionAdapter for Austria {
     }
 }
 
-/// The rasters of the BEV with every request held to the hosts of the adapter's policy: the
-/// engine hands the backend a fetcher that knows no adapter, so the backend is wrapped here.
-struct GuardedRasters {
-    inner: BevRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
-    }
-}
-
 /// Adds the adapter of Austria to `registry`, with the hosts a person allowed for it, by adapter
 /// id (as the states take them).
 pub fn register_with_hosts(
@@ -352,6 +299,7 @@ mod tests {
     use super::*;
     use chrono::NaiveDate;
     use freemapper_adapter_api::credit::UsedSources;
+    use freemapper_adapter_api::env::AdapterEnv;
     use freemapper_adapter_api::records::{WcsRecord, WmsRecord};
     use geo::Contains;
     use geo_types::Point;
@@ -661,7 +609,7 @@ mod tests {
     }
 
     #[test]
-    fn the_guarded_rasters_give_the_estimate_of_the_backend() {
+    fn the_adapter_gives_the_estimate_of_its_rasters_and_the_buildings_of_the_bev() {
         let at = Austria::new(&[]);
         // 1 km² round Salzburg: no state service has the buildings there.
         let bbox = window_at(47.8095, 13.0550);
@@ -701,10 +649,10 @@ mod tests {
         assert_eq!(items.len(), 3, "{items:?}");
     }
 
-    /// The guarded rasters of the adapter pass the fetch on to the backend, over the hosts of the
-    /// adapter's policy.
+    /// The rasters of the adapter store the three rasters through the fetcher the engine hands
+    /// it: the hosts of the adapter's policy cover every address of the fetch.
     #[test]
-    fn the_guarded_rasters_store_the_three_rasters_through_the_hosts_of_the_policy() {
+    fn the_rasters_store_the_three_rasters_through_the_hosts_of_the_policy() {
         use crate::rasters::testing::{TestProject, area, served};
         let at = Austria::new(&[]);
         let scratch = tempfile::tempdir().unwrap();
@@ -713,6 +661,7 @@ mod tests {
         let regions = Registry::new();
         let mut progress = |_| {};
         let fetcher = served();
+        let fetcher = freemapper_adapter_api::testing::held(&at, &fetcher);
         let mut env = AdapterEnv {
             fetcher: &fetcher,
             regions: &regions,

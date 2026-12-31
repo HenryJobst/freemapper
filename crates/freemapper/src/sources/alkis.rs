@@ -8,6 +8,7 @@ use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::AdapterError;
 use freemapper_adapter_api::records::AdapterId;
 
+#[cfg(test)]
 use crate::adapters::registry;
 #[cfg(test)]
 use crate::crs::BoundingBox;
@@ -68,11 +69,12 @@ fn merged(
     let mut features = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut found: Vec<AdapterId> = Vec::new();
-    for adapter in regions_for_in(registry(), &area.region_bbox) {
+    let regions = env.regions;
+    for adapter in regions_for_in(regions, &area.region_bbox) {
         let Some(source) = adapter.alkis() else {
             continue;
         };
-        let part = fetch(source, env)?;
+        let part = crate::adapters::asking_in(adapter, env, |env| fetch(source, env))?;
         for feature in part.features {
             let oid = feature["properties"]["oid"].as_str();
             // An object on a state border may come from both services: keep it once.
@@ -90,7 +92,7 @@ fn merged(
     }
     Ok(AlkisFetch {
         text: feature_collection(features),
-        regions: registry()
+        regions: regions
             .adapters()
             .map(|adapter| adapter.info().id.clone())
             .filter(|region| found.contains(region))

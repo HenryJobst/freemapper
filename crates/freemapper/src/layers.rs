@@ -106,12 +106,16 @@ pub fn manual_raster_downloads(
     let region_bbox = project.region_bbox()?;
     check_map_area(&project.area()?, project.buffer_m)?;
     check_size(&project.bbox()?)?;
-    let Some(backend) =
-        raster_region_in(registry(), &region_bbox).and_then(|adapter| adapter.rasters())
-    else {
+    let Some(adapter) = raster_region_in(registry(), &region_bbox) else {
         return Ok(Vec::new());
     };
-    Ok(backend.manual_downloads(fetcher, cache, &project.bbox()?, project.crs())?)
+    Ok(crate::adapters::manual_downloads(
+        adapter,
+        fetcher,
+        cache,
+        &project.bbox()?,
+        project.crs(),
+    )?)
 }
 
 /// The tiles a map of `bbox` uses, on the grid of its raster region, and the grid size in km.

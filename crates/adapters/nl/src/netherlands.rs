@@ -11,31 +11,23 @@
 
 use freemapper_sources::boundary::projected;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
-use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::pointcloud::{
-    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
-};
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
-};
+use freemapper_adapter_api::pointcloud::PointCloudBackend;
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
+use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
 use geojson::{Feature, GeoJson};
 
@@ -95,9 +87,9 @@ pub struct Netherlands {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: PdokRasters,
     cadastre: NlCadastre,
-    clouds: GuardedClouds,
+    clouds: AhnClouds,
     permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
 }
@@ -142,17 +134,9 @@ impl Netherlands {
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 20),
             },
-            rasters: GuardedRasters {
-                inner: PdokRasters::new(),
-                policy: policy.clone(),
-            },
-            cadastre: NlCadastre {
-                policy: policy.clone(),
-            },
-            clouds: GuardedClouds {
-                inner: AhnClouds::new(),
-                policy: policy.clone(),
-            },
+            rasters: PdokRasters::new(),
+            cadastre: NlCadastre,
+            clouds: AhnClouds::new(),
             permits: permits::sources(),
             policy,
             boundary: projected(&outline),
@@ -224,89 +208,6 @@ impl RegionAdapter for Netherlands {
     }
 }
 
-/// The rasters of PDOK with every request held to the hosts of the adapter's policy: the engine
-/// hands the backend a fetcher that knows no adapter.
-struct GuardedRasters {
-    inner: PdokRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
-    }
-}
-
-/// The point clouds of the AHN with every request held to the hosts of the adapter's policy.
-struct GuardedClouds {
-    inner: AhnClouds,
-    policy: UrlPolicy,
-}
-
-impl PointCloudBackend for GuardedClouds {
-    fn info(&self) -> &PointCloudInfo {
-        self.inner.info()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        bbox: &BoundingBox,
-    ) -> Result<Vec<PointCloudTile>, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, bbox)
-    }
-
-    fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
-        self.inner.cached(cache, record)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-}
-
 /// Adds the adapter of the Netherlands to `registry`, with the hosts a person allowed for it, by
 /// adapter id.
 pub fn register_with_hosts(
@@ -326,8 +227,12 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 mod tests {
     use super::*;
     use freemapper_adapter_api::adapter::RegionAdapter;
+    use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::credit::{AlkisUse, UsedSources};
+    use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::pointcloud::PointCloudRecord;
     use freemapper_adapter_api::records::WcsRecord;
+    use freemapper_georef::crs::BoundingBox;
     use geo::Contains;
     use geo_types::Point;
 
@@ -433,7 +338,7 @@ mod tests {
         }
         assert!(policy.check_url("https://objectstorage.example/x").is_err());
 
-        // What the guarded backend answers is what the cloud backend answers.
+        // What the backend of the adapter answers is what the cloud backend answers.
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().to_path_buf());
         let bbox = BoundingBox {
@@ -468,11 +373,13 @@ mod tests {
             Some(folder.join(format!("{tile}.laz")))
         );
 
-        // The fetcher is held to the policy: a host that is not named is not asked, and the map
-        // gets the warning of a cloud that is not there.
+        // The engine puts the fetcher behind the policy of the adapter before it asks (ADR 0322).
+        // A host that is not named is not asked, and the map gets the warning of a cloud that
+        // is not there.
         let blocked = Netherlands::new(&[]);
         let fetcher = MapFetcher::default();
         fetcher.insert("https://example.org/x", b"x".to_vec());
+        let fetcher = freemapper_adapter_api::testing::held(&blocked, &fetcher);
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().to_path_buf());
         let regions = Registry::default();
@@ -592,11 +499,11 @@ mod tests {
         assert!(lines(&other).is_empty());
     }
 
-    /// The guarded rasters hand the fetch on to PDOK and pass its failure back.
+    /// The rasters of the adapter ask PDOK, behind the hosts the adapter names as in a run, and
+    /// pass its failure back.
     #[test]
-    fn the_guarded_rasters_ask_pdok_and_report_its_failure() {
+    fn the_rasters_of_the_adapter_ask_pdok_and_report_its_failure() {
         use crate::rasters::tests::{TestProject, grid};
-        use freemapper_adapter_api::cache::CacheDir;
         use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
         use freemapper_adapter_api::fetch::FetchMode;
         use freemapper_adapter_api::testing::MapFetcher;
@@ -615,8 +522,10 @@ mod tests {
         let regions = Registry::default();
         let cache = CacheDir::new(scratch.path().join("cache"));
         let mut progress = |_| {};
+        let nl = Netherlands::new(&[]);
+        let held = freemapper_adapter_api::testing::held(&nl, &fetcher);
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher: &held,
             regions: &regions,
             cache: &cache,
             mode: FetchMode::Online,
@@ -624,7 +533,6 @@ mod tests {
             skip_surface: false,
             progress: &mut progress,
         };
-        let nl = Netherlands::new(&[]);
         let result = nl.rasters().unwrap().fetch(&mut env, &mut project, &bbox);
         assert!(result.is_err());
         assert!(

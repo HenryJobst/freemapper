@@ -33,8 +33,9 @@
 //! - A sheet that lacks its number, flight year, pixel size, extent or address is skipped with a
 //!   warning; the other sheets of the answer stay.
 //!
-//! Every request goes through the fetcher the caller hands in, which the adapter holds to its
-//! hosts ([`crate::polska`]), so the client never asks an address that its policy does not name.
+//! Every request goes through the fetcher the caller hands in. The engine puts it behind the
+//! policy of the adapter ([`crate::polska`]) before it asks (ADR 0322), so the client never asks
+//! an address that the policy does not name.
 
 use std::collections::HashMap;
 use std::fmt;
