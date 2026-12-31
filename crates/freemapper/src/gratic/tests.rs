@@ -164,12 +164,12 @@ fn a_map_that_cannot_be_written_gives_none() {
         map.replace(r#"code="526""#, r#"code="526.9""#),
     )
     .unwrap();
-    assert!(package(&dir).is_none());
+    assert!(package(&dir).is_err());
     // No map, or no map file at all.
     std::fs::write(map_path(&dir), "<map").unwrap();
-    assert!(package(&dir).is_none());
+    assert!(package(&dir).is_err());
     std::fs::remove_file(map_path(&dir)).unwrap();
-    assert!(package(&dir).is_none());
+    assert!(package(&dir).is_err());
 }
 
 #[test]
@@ -236,7 +236,7 @@ fn a_base_map_over_the_limits_gives_none() {
                 ..Limits::GRATIC
             }
         )
-        .is_none()
+        .is_err()
     );
 }
 
@@ -264,7 +264,7 @@ fn two_symbols_with_one_code_give_none() {
         map.replace(r#" code="527""#, r#" code="526""#),
     )
     .unwrap();
-    assert!(package(&dir).is_none());
+    assert!(package(&dir).is_err());
 }
 
 /// A kept map of an older freemapper names `candidates.omap`, which a run then refills with
@@ -298,4 +298,43 @@ fn the_document_names_the_map() {
     init_project(&dir, &area, MapKind::Sprint, None, false, date, title).unwrap();
     std::fs::write(map_path(&dir), omap(&["526"])).unwrap();
     assert_eq!(json_of(&package(&dir).unwrap()).1["name"], "Ü".repeat(200));
+}
+
+/// The contour may be gone when a person deletes the unused symbols in OOM.
+#[test]
+fn a_map_without_the_contour_symbol_still_packs() {
+    let (_root, dir) = project(&[("map", &["526"])]);
+    let whole = json_of(&package(&dir).unwrap()).1;
+    let map = std::fs::read_to_string(map_path(&dir)).unwrap();
+    std::fs::write(
+        map_path(&dir),
+        map.replace(r#"code="101""#, r#"code="101.9""#),
+    )
+    .unwrap();
+    let without = json_of(&package(&dir).unwrap()).1;
+    let width = |value: &Value| {
+        value["classifiers"]["set"]["embedded"]["symbols"]["101"]["line_width"]
+            .as_f64()
+            .unwrap()
+    };
+    assert!((width(&whole) - width(&without)).abs() < 0.005);
+}
+
+#[test]
+fn why_there_is_no_file_is_told() {
+    let (_root, dir) = project(&[("map", &["526", "526"])]);
+    let one = Limits {
+        objects: 1,
+        ..Limits::GRATIC
+    };
+    assert!(matches!(package_within(&dir, one), Err(NoPackage::Size)));
+    let map = std::fs::read_to_string(map_path(&dir)).unwrap();
+    std::fs::write(
+        map_path(&dir),
+        map.replace(r#"code="526""#, r#"code="526.9""#),
+    )
+    .unwrap();
+    assert!(matches!(package(&dir), Err(NoPackage::Symbols)));
+    std::fs::write(map_path(&dir), "<map").unwrap();
+    assert!(matches!(package(&dir), Err(NoPackage::Other)));
 }
