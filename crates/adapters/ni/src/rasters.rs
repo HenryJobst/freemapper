@@ -13,7 +13,6 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::fetch::{FetchMode, Fetcher, download_with_retries};
 use freemapper_adapter_api::fs::fresh_part_name;
 use freemapper_adapter_api::note::{Arg, Note};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
     DeriveEnv, DeriveInputs, HeightInput, OrthophotoInput, ProviderInfo, RasterArea, RasterBackend,
@@ -84,24 +83,17 @@ pub(crate) struct TerrainSources {
 
 pub(crate) struct NorthernIrishTerrain {
     provider: ProviderInfo,
-    policy: UrlPolicy,
     sources: TerrainSources,
     lattice: Lattice,
     index: Index,
 }
 
 impl NorthernIrishTerrain {
-    pub(crate) fn new(id: &'static str, policy: UrlPolicy, sources: TerrainSources) -> Self {
-        Self::with(id, policy, sources, dtm::PROVINCE, Index::embedded())
+    pub(crate) fn new(id: &'static str, sources: TerrainSources) -> Self {
+        Self::with(id, sources, dtm::PROVINCE, Index::embedded())
     }
 
-    fn with(
-        id: &'static str,
-        policy: UrlPolicy,
-        sources: TerrainSources,
-        lattice: Lattice,
-        index: Index,
-    ) -> Self {
+    fn with(id: &'static str, sources: TerrainSources, lattice: Lattice, index: Index) -> Self {
         Self {
             provider: ProviderInfo {
                 id: AdapterId::built_in(id),
@@ -109,7 +101,6 @@ impl NorthernIrishTerrain {
                 terrain_source: "Northern Irish terrain model".into(),
                 kind: RasterKind::PerArea,
             },
-            policy,
             sources,
             lattice,
             index,
@@ -176,11 +167,9 @@ impl NorthernIrishTerrain {
     /// The surface model where the terrain is LiDAR (`lidar`, one flag per pixel): the nDSM
     /// compares it with that terrain only. Without a surface tile under the map the stored one
     /// goes; a failure keeps a stored one that covers the map, as everywhere.
-    #[allow(clippy::too_many_arguments)]
     fn surface(
         &self,
         env: &mut AdapterEnv<'_>,
-        fetcher: &dyn Fetcher,
         project: &mut dyn RasterProject,
         bbox: &BoundingBox,
         bounds: &BoundingBox,
@@ -204,7 +193,7 @@ impl NorthernIrishTerrain {
         (env.progress)(note!("progress-model-read", model = model(SURFACE)));
         let cache = env.cache.provider_dir(CACHE);
         let read = self
-            .read_tiles(fetcher, env.mode, &cache, &tiles)
+            .read_tiles(env.fetcher, env.mode, &cache, &tiles)
             .map(|sources| {
                 let mut surface = Raster::filled(positions.grid, f32::NAN);
                 paint(&mut surface, positions, &sources);
@@ -313,7 +302,7 @@ impl RasterBackend for NorthernIrishTerrain {
         {
             return Err(AdapterError::TerrainNotFetched);
         }
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let fetcher = env.fetcher;
         let cache = env.cache.provider_dir(CACHE);
         freemapper_fs::remove_stale_cache_parts(&cache, STALE_PART_AGE);
         let url = self.sources.dtm50.as_str();
@@ -331,7 +320,7 @@ impl RasterBackend for NorthernIrishTerrain {
         let mut lidar = 0;
         if !tiles.is_empty() {
             (env.progress)(note!("progress-model-read", model = model(LIDAR)));
-            let sources = self.read_tiles(&fetcher, mode, &cache, &tiles)?;
+            let sources = self.read_tiles(fetcher, mode, &cache, &tiles)?;
             lidar = paint(&mut raster, &positions, &sources);
         }
         let on_lidar: Vec<bool> = raster.data.iter().map(|z| z.is_finite()).collect();
@@ -339,7 +328,7 @@ impl RasterBackend for NorthernIrishTerrain {
         let mut coarse = 0;
         if lidar < total {
             (env.progress)(note!("progress-model-read", model = model(LABEL)));
-            let mut file = self.grid(&fetcher, mode, &cache, env.progress)?;
+            let mut file = self.grid(fetcher, mode, &cache, env.progress)?;
             let native = dtm::read_window(&mut file, self.lattice, &bounds.buffered(100.0))
                 .map_err(|e| bad_data(url, e))?;
             coarse = paint(&mut raster, &positions, &[native]);
@@ -377,7 +366,7 @@ impl RasterBackend for NorthernIrishTerrain {
         records.tiles.clear();
         records.ndsm_tiles.clear();
         project.save()?;
-        self.surface(env, &fetcher, project, bbox, &bounds, &positions, &on_lidar)
+        self.surface(env, project, bbox, &bounds, &positions, &on_lidar)
     }
 
     fn derive_inputs(
@@ -660,7 +649,6 @@ mod tests {
     fn terrain_with(index: Index) -> NorthernIrishTerrain {
         NorthernIrishTerrain::with(
             "northernireland",
-            UrlPolicy::new(["dtm.example", "lidar.example"]).unwrap(),
             TerrainSources {
                 dtm50: format!("{HOST}/dtm.zip"),
             },

@@ -150,7 +150,7 @@ mod tests {
     use crate::build::peripheral::PaperRect;
     use crate::build::points::test_support::{Fixture, fixture};
     use crate::crs::ProjectedPoint;
-    use crate::project::MapKind;
+    use crate::map_kind::MapKind;
 
     /// A cover of 100 × 100 cells of 2 m whose north-west corner is the reference point.
     fn cover(f: &Fixture, class_of: impl Fn(u32, u32) -> u8) -> Raster<u8> {

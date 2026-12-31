@@ -16,9 +16,9 @@ use crate::build::conflicts::{
 };
 use crate::build::geometry::object_polygon;
 use crate::georef::Georeferencing;
+use crate::map_kind::MapKind;
 use crate::measure::PaperMm;
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
-use crate::project::MapKind;
 
 /// A shift on the training map moves an object by at most this (spec: 0.5 mm on paper).
 pub const MAX_SHIFT_MM: PaperMm = PaperMm(0.5);

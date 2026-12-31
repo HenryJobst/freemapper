@@ -15,21 +15,17 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
-};
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
+use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
 use geojson::{Feature, GeoJson};
 
@@ -95,7 +91,7 @@ pub struct Norway {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: KartverketRasters,
     permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
 }
@@ -133,10 +129,7 @@ impl Norway {
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
             },
-            rasters: GuardedRasters {
-                inner: KartverketRasters::new(),
-                policy: policy.clone(),
-            },
+            rasters: KartverketRasters::new(),
             permits: crate::permits::sources(),
             policy,
             boundary: projected(&outline),
@@ -197,57 +190,14 @@ impl RegionAdapter for Norway {
         .collect()
     }
 
+    /// The height models of Kartverket. The engine puts the fetcher behind the policy of the
+    /// adapter before it asks the backend (ADR 0322).
     fn rasters(&self) -> Option<&dyn RasterBackend> {
         Some(&self.rasters)
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         self.rasters.estimate(area, env)
-    }
-}
-
-/// The rasters of Kartverket with every request held to the hosts of the adapter's policy: the
-/// engine hands the backend a fetcher that knows no adapter.
-struct GuardedRasters {
-    inner: KartverketRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
     }
 }
 
@@ -269,6 +219,8 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_georef::crs::BoundingBox;
     use geo::Contains;
     use geo_types::Point;
 
@@ -409,7 +361,7 @@ mod tests {
     }
 
     #[test]
-    fn the_adapter_and_its_guarded_backend_estimate_the_two_models() {
+    fn the_adapter_and_its_backend_estimate_the_two_models() {
         use freemapper_adapter_api::cache::CacheDir;
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().join("cache"));
@@ -431,8 +383,10 @@ mod tests {
         assert_eq!(backend.estimate(&area, &env).len(), 2);
     }
 
+    /// The backend of the adapter, asked as the engine asks it: the declared hosts let the
+    /// request to the WCS through.
     #[test]
-    fn the_guarded_backend_fetches_through_the_policy() {
+    fn the_backend_of_the_adapter_fetches_behind_the_policy() {
         use crate::rasters::tests::{TestProject, area};
         use freemapper_adapter_api::cache::CacheDir;
         use freemapper_adapter_api::fetch::FetchMode;
@@ -450,7 +404,9 @@ mod tests {
             terrain: None,
             surface: None,
         };
-        let fetcher = MapFetcher::default();
+        let answers = MapFetcher::default();
+        let no = Norway::new(&[]);
+        let fetcher = freemapper_adapter_api::testing::held(&no, &answers);
         let mut progress = |_: Note| {};
         let mut env = AdapterEnv {
             fetcher: &fetcher,
@@ -462,8 +418,14 @@ mod tests {
             progress: &mut progress,
         };
         // The fetcher knows no answer: the terrain model is required, so the fetch fails.
-        let no = Norway::new(&[]);
         let backend = no.rasters().expect("a raster backend");
         assert!(backend.fetch(&mut env, &mut project, &area()).is_err());
+        let asked = answers.log.borrow();
+        assert!(
+            asked
+                .iter()
+                .any(|u| u.starts_with("https://wcs.geonorge.no/")),
+            "{asked:?}"
+        );
     }
 }

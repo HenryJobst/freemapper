@@ -19,24 +19,18 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::pointcloud::{
-    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
-};
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
-};
+use freemapper_adapter_api::pointcloud::PointCloudBackend;
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
+use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
 
 use crate::cloud::SwisstopoClouds;
@@ -78,9 +72,9 @@ pub struct Switzerland {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: SwisstopoRasters,
     land_cover: TlmLandCover,
-    clouds: GuardedClouds,
+    clouds: SwisstopoClouds,
     /// The protected areas of the Federal Office for the Environment (ADR 0221).
     permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
@@ -110,17 +104,9 @@ impl Switzerland {
                 hosts: HOSTS.iter().map(ToString::to_string).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 11, 30),
             },
-            rasters: GuardedRasters {
-                inner: SwisstopoRasters::new(),
-                policy: policy.clone(),
-            },
-            land_cover: TlmLandCover {
-                policy: policy.clone(),
-            },
-            clouds: GuardedClouds {
-                inner: SwisstopoClouds::new(),
-                policy: policy.clone(),
-            },
+            rasters: SwisstopoRasters::new(),
+            land_cover: TlmLandCover,
+            clouds: SwisstopoClouds::new(),
             permits: crate::permits::sources(),
             policy,
             info: RegionInfo {
@@ -240,93 +226,6 @@ impl RegionAdapter for Switzerland {
     }
 }
 
-/// The point clouds of swisstopo with every request held to the hosts of the adapter's policy.
-struct GuardedClouds {
-    inner: SwisstopoClouds,
-    policy: UrlPolicy,
-}
-
-impl PointCloudBackend for GuardedClouds {
-    fn info(&self) -> &PointCloudInfo {
-        self.inner.info()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        bbox: &BoundingBox,
-    ) -> Result<Vec<PointCloudTile>, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, bbox)
-    }
-
-    fn cached(
-        &self,
-        cache: &freemapper_adapter_api::cache::CacheDir,
-        record: &PointCloudRecord,
-    ) -> Option<std::path::PathBuf> {
-        self.inner.cached(cache, record)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-}
-
-/// The rasters of swisstopo with every request held to the hosts of the adapter's policy: the
-/// engine hands the backend a fetcher that knows no adapter, so the backend is wrapped here.
-struct GuardedRasters {
-    inner: SwisstopoRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
-    }
-}
-
 /// Adds the adapter of Switzerland to `registry`, with the hosts a person allowed for it, by
 /// adapter id (as the states take them).
 pub fn register_with_hosts(
@@ -347,6 +246,9 @@ mod tests {
     use super::*;
     use chrono::NaiveDate;
     use freemapper_adapter_api::credit::UsedSources;
+    use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::pointcloud::PointCloudRecord;
+    use freemapper_georef::crs::BoundingBox;
     use geo::Contains;
     use geo_types::Point;
 
@@ -485,7 +387,7 @@ mod tests {
     }
 
     #[test]
-    fn the_guarded_rasters_give_the_estimate_of_the_backend() {
+    fn the_adapter_gives_the_estimate_of_its_rasters_and_of_swisstlm3d() {
         let ch = Switzerland::new(&[]);
         let bbox = BoundingBox {
             min_e: 380_000.0,
@@ -555,10 +457,10 @@ mod tests {
         assert!(ch.attribution(&foreign).is_empty());
     }
 
-    /// The guarded rasters of the adapter pass the fetch on to the backend, over the hosts of the
-    /// adapter's policy.
+    /// The rasters of the adapter store the three rasters through the fetcher the engine hands
+    /// it: the hosts of the adapter's policy cover every address of the fetch.
     #[test]
-    fn the_guarded_rasters_store_the_three_rasters_through_the_hosts_of_the_policy() {
+    fn the_rasters_store_the_three_rasters_through_the_hosts_of_the_policy() {
         use crate::rasters::testing::{TestProject, served};
         let ch = Switzerland::new(&[]);
         let scratch = tempfile::tempdir().unwrap();
@@ -567,6 +469,7 @@ mod tests {
         let regions = Registry::new();
         let mut progress = |_| {};
         let fetcher = served();
+        let fetcher = freemapper_adapter_api::testing::held(&ch, &fetcher);
         let mut env = AdapterEnv {
             fetcher: &fetcher,
             regions: &regions,
@@ -595,7 +498,8 @@ mod tests {
         assert_eq!(clouds.info().epsg, ch.info().crs.epsg());
         assert_eq!(clouds.info().id.as_str(), "swisstopo");
         // A tile whose address lies on a host the adapter does not ask is left out, with a
-        // warning, as every tile that fails; the estimate is that of the backend.
+        // warning, as every tile that fails: the engine hands the backend the fetcher behind
+        // the policy of the adapter. The estimate is that of the backend.
         let fetcher = freemapper_adapter_api::testing::MapFetcher::default();
         fetcher.insert_prefix(
             &format!("{STAC_API}/search?collections={COLLECTION}"),
@@ -611,6 +515,7 @@ mod tests {
         let regions = Registry::new();
         let mut notes = Vec::new();
         let mut progress = |n: freemapper_adapter_api::note::Note| notes.push(n.id().to_string());
+        let fetcher = freemapper_adapter_api::testing::held(&ch, &fetcher);
         let mut env = AdapterEnv {
             fetcher: &fetcher,
             regions: &regions,

@@ -20,9 +20,9 @@ use crate::build::paved::{CARRIAGEWAY_CODE, HIDDEN_CARRIAGEWAY, STREET_NUTZARTEN
 use crate::build::paved_borders::EDGE_LINE_M;
 use crate::build::points::{HIDDEN_KEY, projected};
 use crate::georef::Georeferencing;
+use crate::map_kind::MapKind;
 use crate::measure::{PaperMm, PaperMm2, SymbolScale, map_units_per_metre};
 use crate::omap::{MapObject, MapObjectKind, SymbolSet};
-use crate::project::MapKind;
 use crate::render::geometry::parts;
 
 use super::{OPEN_LAND_MIN_FOREST, OPEN_LAND_MIN_SPRINT};

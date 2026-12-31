@@ -143,8 +143,10 @@ impl Run {
         let mut progress = |n: freemapper_adapter_api::note::Note| {
             notes.push((n.to_string(), n.is_warning()));
         };
+        // The fetcher as the engine hands it to the adapter: behind the hosts of its policy.
+        let fetcher = freemapper_adapter_api::testing::held(adapter, fetcher);
         let mut env = AdapterEnv {
-            fetcher,
+            fetcher: &fetcher,
             regions: &registry,
             cache: &self.cache,
             mode: self.mode,

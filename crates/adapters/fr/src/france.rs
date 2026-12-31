@@ -6,31 +6,23 @@
 
 use freemapper_sources::boundary::projected;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
-use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::pointcloud::{
-    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
-};
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
-};
+use freemapper_adapter_api::pointcloud::PointCloudBackend;
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
+use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
 use geojson::{Feature, FeatureCollection, GeoJson};
 
@@ -68,9 +60,9 @@ pub struct France {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: IgnRasters,
     cadastre: FrCadastre,
-    clouds: [GuardedClouds; 3],
+    clouds: [IgnClouds; 3],
     boundary: MultiPolygon<f64>,
     extracts: Vec<MultiPolygon<f64>>,
     permits: Vec<Box<dyn PermitSource>>,
@@ -128,19 +120,10 @@ impl France {
                 hosts: vec![HOST.to_string()],
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 4),
             },
-            rasters: GuardedRasters {
-                inner: IgnRasters::new(),
-                policy: policy.clone(),
-            },
-            cadastre: FrCadastre {
-                policy: policy.clone(),
-            },
+            rasters: IgnRasters::new(),
+            cadastre: FrCadastre,
             // The zone of most of the country first.
-            clouds: [Crs::Utm31, Crs::Utm30, Crs::Utm32].map(|crs| GuardedClouds {
-                inner: IgnClouds::new(crs),
-                crs,
-                policy: policy.clone(),
-            }),
+            clouds: [Crs::Utm31, Crs::Utm30, Crs::Utm32].map(IgnClouds::new),
             policy,
             boundary: projected(&outline),
             extracts: extracts.features.iter().map(projected).collect(),
@@ -182,7 +165,7 @@ impl RegionAdapter for France {
     fn point_cloud_in(&self, crs: Crs) -> Option<&dyn PointCloudBackend> {
         self.clouds
             .iter()
-            .find(|clouds| clouds.crs == crs)
+            .find(|clouds| clouds.crs() == crs)
             .map(|clouds| clouds as &dyn PointCloudBackend)
     }
 
@@ -228,90 +211,6 @@ impl RegionAdapter for France {
     }
 }
 
-/// The rasters of IGN with every request held to the hosts of the adapter's policy: the engine
-/// hands the backend a fetcher that knows no adapter.
-struct GuardedRasters {
-    inner: IgnRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
-    }
-}
-
-/// The point clouds of one zone with every request held to the hosts of the adapter's policy.
-struct GuardedClouds {
-    inner: IgnClouds,
-    crs: Crs,
-    policy: UrlPolicy,
-}
-
-impl PointCloudBackend for GuardedClouds {
-    fn info(&self) -> &PointCloudInfo {
-        self.inner.info()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        bbox: &BoundingBox,
-    ) -> Result<Vec<PointCloudTile>, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, bbox)
-    }
-
-    fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
-        self.inner.cached(cache, record)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-}
-
 /// Adds the adapter of France to `registry`, with the hosts a person allowed for it, by adapter id.
 pub fn register_with_hosts(
     registry: &mut Registry,
@@ -329,9 +228,13 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::cache::CacheDir;
     use freemapper_adapter_api::credit::AlkisUse;
+    use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::pointcloud::PointCloudRecord;
     use freemapper_adapter_api::records::WcsRecord;
     use freemapper_adapter_api::registry::Registry;
+    use freemapper_georef::crs::BoundingBox;
     use geo::Contains;
     use geo_types::Point;
 
@@ -491,7 +394,8 @@ mod tests {
         assert!(france.point_cloud_in(Crs::Utm33).is_none());
         assert_eq!(france.point_cloud().unwrap().info().epsg, Crs::Utm31.epsg());
 
-        // The index names a tile on a host the adapter does not know: it is not asked.
+        // The index names a tile on a host the adapter does not know: it is not asked. The
+        // engine puts the fetcher behind the policy of the adapter before it asks (ADR 0322).
         let fetcher = MapFetcher::default();
         fetcher.insert_prefix(
             "https://data.geopf.fr/wfs/ows?",
@@ -500,13 +404,14 @@ mod tests {
                 .to_vec(),
         );
         fetcher.insert("https://example.org/x.copc.laz", b"x".to_vec());
+        let behind_policy = freemapper_adapter_api::testing::held(&france, &fetcher);
         let scratch = tempfile::tempdir().unwrap();
         let cache = CacheDir::new(scratch.path().to_path_buf());
         let regions = Registry::default();
         let mut notes = Vec::new();
         let mut progress = |n: freemapper_adapter_api::note::Note| notes.push(n.id().to_string());
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher: &behind_policy,
             regions: &regions,
             cache: &cache,
             mode: FetchMode::Online,

@@ -28,7 +28,7 @@ use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::{
     PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
 };
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
     DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
@@ -93,8 +93,8 @@ pub struct Finland {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
-    clouds: GuardedClouds,
+    rasters: KeyedRasters,
+    clouds: KeyedClouds,
     cadastre: FiCadastre,
     permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
@@ -143,20 +143,15 @@ impl Finland {
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
             },
-            rasters: GuardedRasters {
+            rasters: KeyedRasters {
                 inner: NlsRasters::new(),
-                policy: policy.clone(),
                 key: password(),
             },
-            clouds: GuardedClouds {
+            clouds: KeyedClouds {
                 inner: NlsClouds::new(),
-                policy: policy.clone(),
                 key: password(),
             },
-            cadastre: FiCadastre {
-                policy: policy.clone(),
-                key: password(),
-            },
+            cadastre: FiCadastre { key: password() },
             permits: crate::permits::sources(),
             policy,
             boundary: projected(&outline),
@@ -235,15 +230,14 @@ impl RegionAdapter for Finland {
     }
 }
 
-/// The point clouds of the survey with every request held to the hosts of the adapter's policy
-/// and carrying the key.
-struct GuardedClouds {
+/// The point clouds of the survey with every request carrying the key. The engine puts the
+/// fetcher behind the policy of the adapter before it asks (ADR 0322).
+struct KeyedClouds {
     inner: NlsClouds,
-    policy: UrlPolicy,
     key: Option<Password>,
 }
 
-impl PointCloudBackend for GuardedClouds {
+impl PointCloudBackend for KeyedClouds {
     fn info(&self) -> &PointCloudInfo {
         self.inner.info()
     }
@@ -253,18 +247,8 @@ impl PointCloudBackend for GuardedClouds {
         env: &mut AdapterEnv<'_>,
         bbox: &BoundingBox,
     ) -> Result<Vec<PointCloudTile>, AdapterError> {
-        let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = keyed(&policed, self.key.as_ref());
-        let mut guarded = AdapterEnv {
-            fetcher: &keyed,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, bbox)
+        let keyed = keyed(env.fetcher, self.key.as_ref());
+        self.inner.fetch(&mut env.with_fetcher(&keyed), bbox)
     }
 
     fn cached(
@@ -280,15 +264,15 @@ impl PointCloudBackend for GuardedClouds {
     }
 }
 
-/// The rasters of the National Land Survey with every request held to the hosts of the adapter's policy and
-/// carrying the key: the engine hands the backend a fetcher that knows no adapter.
-struct GuardedRasters {
+/// The rasters of the National Land Survey with every request carrying the key. The engine puts
+/// the fetcher behind the policy of the adapter before it asks (ADR 0322), so the key is added to
+/// an address that the policy then checks.
+struct KeyedRasters {
     inner: NlsRasters,
-    policy: UrlPolicy,
     key: Option<Password>,
 }
 
-impl RasterBackend for GuardedRasters {
+impl RasterBackend for KeyedRasters {
     fn provider(&self) -> &ProviderInfo {
         self.inner.provider()
     }
@@ -299,18 +283,9 @@ impl RasterBackend for GuardedRasters {
         project: &mut dyn RasterProject,
         bbox: &BoundingBox,
     ) -> Result<(), AdapterError> {
-        let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = keyed(&policed, self.key.as_ref());
-        let mut guarded = AdapterEnv {
-            fetcher: &keyed,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
+        let keyed = keyed(env.fetcher, self.key.as_ref());
+        self.inner
+            .fetch(&mut env.with_fetcher(&keyed), project, bbox)
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
@@ -354,7 +329,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use freemapper_adapter_api::testing::MapFetcher;
+    use freemapper_adapter_api::testing::{self, MapFetcher};
     use geo::Contains;
     use geo_types::Point;
 
@@ -540,8 +515,9 @@ mod tests {
         assert!(line(vec![AdapterId::built_in("denmark")]).is_empty());
     }
 
-    /// The cadastre asks the topographic database with the key, holds to the hosts of the policy
-    /// and says what is missing without a key; its errors do not repeat the key.
+    /// The cadastre, asked as the engine asks it, asks the topographic database with the key,
+    /// stays on the hosts of the policy and says what is missing without a key; its errors do not
+    /// repeat the key.
     #[test]
     fn the_cadastre_sends_the_key_and_stays_on_its_hosts() {
         use freemapper_adapter_api::alkis::FetchArea;
@@ -563,8 +539,10 @@ mod tests {
         );
         let ask = |fetcher: &MapFetcher, key: Option<&str>, buildings: bool| {
             let mut progress = |_| {};
+            let fi = Finland::with_key(&[], key.map(str::to_string));
+            let held = testing::held(&fi, fetcher);
             let mut env = AdapterEnv {
-                fetcher,
+                fetcher: &held,
                 regions: &regions,
                 cache: &cache,
                 mode: FetchMode::Online,
@@ -572,7 +550,6 @@ mod tests {
                 skip_surface: false,
                 progress: &mut progress,
             };
-            let fi = Finland::with_key(&[], key.map(str::to_string));
             let cadastre = fi.alkis().unwrap();
             if buildings {
                 cadastre.buildings(&mut env, &area)
@@ -620,8 +597,8 @@ mod tests {
         assert!(!format!("{error} {error:?}").contains(KEY));
     }
 
-    /// The point clouds go through the guard: the key rides on every request, the sheet lands in
-    /// the cache and the estimate and the cache lookup answer from the same backend.
+    /// The point clouds, asked as the engine asks them: the key rides on every request, the sheet
+    /// lands in the cache and the estimate and the cache lookup answer from the same backend.
     #[test]
     fn the_point_clouds_are_asked_with_the_key_and_kept_in_the_cache() {
         use freemapper_adapter_api::cache::CacheDir;
@@ -667,8 +644,9 @@ mod tests {
         assert_eq!(clouds.info().id.as_str(), "nls");
         let tiles = {
             let mut progress = |_| {};
+            let held = testing::held(&fi, &service);
             let mut env = AdapterEnv {
-                fetcher: &service,
+                fetcher: &held,
                 regions: &regions,
                 cache: &cache,
                 mode: FetchMode::Online,
@@ -698,7 +676,7 @@ mod tests {
         assert!(items[0].cached);
     }
 
-    /// The error of a raster fetch with `key`.
+    /// The error of a raster fetch with `key`, asked as the engine asks it.
     fn run_with_key(key: Option<String>) -> String {
         use crate::rasters::tests::{TestProject, area};
         use freemapper_adapter_api::cache::CacheDir;
@@ -715,10 +693,11 @@ mod tests {
         };
         let fetcher = MapFetcher::default();
         let fi = Finland::with_key(&[], key);
+        let held = testing::held(&fi, &fetcher);
         let regions = freemapper_adapter_api::registry::Registry::default();
         let mut progress = |_: freemapper_adapter_api::note::Note| {};
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher: &held,
             regions: &regions,
             cache: &cache,
             mode: FetchMode::Online,

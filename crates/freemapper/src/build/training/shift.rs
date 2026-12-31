@@ -22,10 +22,10 @@ use crate::build::conflicts::{
 };
 use crate::build::dedup::tag_holds;
 use crate::georef::Georeferencing;
+use crate::map_kind::MapKind;
 use crate::measure::PaperMm;
 use crate::omap::coord::FLAG_CLOSE;
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
-use crate::project::MapKind;
 use crate::render::symbols::RenderSymbols;
 
 /// A stretch is moved with a ramp of this many times the shift at each end (spec: "a ramp of four

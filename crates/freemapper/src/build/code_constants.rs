@@ -10,8 +10,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::map_kind::{MapKind, Sport};
 use crate::omap::SymbolSet;
-use crate::project::{MapKind, Sport};
 
 /// The symbol sets the program draws with: every map kind for each sport, with the line of the
 /// paper frames.

@@ -9,28 +9,20 @@
 //! scale error stays under 0.1 %).
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::{AlkisSource, FetchArea};
-use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::pointcloud::{
-    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
-};
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
-};
+use freemapper_adapter_api::pointcloud::PointCloudBackend;
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
@@ -153,8 +145,8 @@ pub struct Belgium {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
-    clouds: GuardedClouds,
+    rasters: BelgianRasters,
+    clouds: FlandersClouds,
     /// Whether the person turned the point clouds on.
     clouds_on: bool,
     buildings: BelgianBuildings,
@@ -209,17 +201,10 @@ impl Belgium {
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
             },
-            rasters: GuardedRasters {
-                inner: BelgianRasters::new(regions.clone()),
-                policy: policy.clone(),
-            },
+            rasters: BelgianRasters::new(regions.clone()),
             clouds_on: clouds,
-            clouds: GuardedClouds {
-                inner: FlandersClouds::new(regions.clone()),
-                policy: policy.clone(),
-            },
+            clouds: FlandersClouds::new(regions.clone()),
             buildings: BelgianBuildings {
-                policy: policy.clone(),
                 regions: regions.clone(),
             },
             permits: crate::permits::sources(&regions),
@@ -264,7 +249,7 @@ impl RegionAdapter for Belgium {
         // box in EPSG:25833 is turned by 9° against it and a third wider than the map.
         let map = area.bbox_for(Crs::Utm31);
         // Wholly in one region: that region's service has the buildings.
-        self.rasters.inner.regions().touched(&map).len() != 1
+        self.rasters.regions().touched(&map).len() != 1
     }
 
     /// The OSM buildings stand in for a service of buildings that is down.
@@ -285,7 +270,7 @@ impl RegionAdapter for Belgium {
         // Every region the map touches is named; a map outside the country gets the Flemish line.
         let mut territories = area
             .map(|[min_e, min_n, max_e, max_n]| {
-                self.rasters.inner.regions().touched(&BoundingBox {
+                self.rasters.regions().touched(&BoundingBox {
                     min_e,
                     min_n,
                     max_e,
@@ -348,89 +333,6 @@ impl Belgium {
     /// The point clouds of Flanders, whether or not the person turned them on.
     pub(crate) fn clouds(&self) -> &dyn PointCloudBackend {
         &self.clouds
-    }
-}
-
-/// The point clouds of Flanders with every request held to the hosts of the adapter's policy.
-struct GuardedClouds {
-    inner: FlandersClouds,
-    policy: UrlPolicy,
-}
-
-impl PointCloudBackend for GuardedClouds {
-    fn info(&self) -> &PointCloudInfo {
-        self.inner.info()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        bbox: &BoundingBox,
-    ) -> Result<Vec<PointCloudTile>, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, bbox)
-    }
-
-    fn cached(&self, cache: &CacheDir, record: &PointCloudRecord) -> Option<PathBuf> {
-        self.inner.cached(cache, record)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-}
-
-/// The rasters with every request held to the hosts of the adapter's policy: the engine hands
-/// the backend a fetcher that knows no adapter.
-struct GuardedRasters {
-    inner: BelgianRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
     }
 }
 
@@ -712,7 +614,7 @@ mod tests {
     #[test]
     fn a_map_close_to_another_region_but_wholly_in_one_takes_its_building_service() {
         let be = Belgium::new(&[]);
-        let regions = be.rasters.inner.regions();
+        let regions = be.rasters.regions();
         let (mut east, north) = crate::rasters::utm31(50.845, 4.20);
         // Eastwards to the first position of Brussels along the whole height of the map.
         let flemish = |east: f64| {

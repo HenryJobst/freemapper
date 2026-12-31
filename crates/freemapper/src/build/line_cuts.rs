@@ -26,9 +26,9 @@ use crate::build::points::{HIDDEN_KEY, in_map_units, projected, stair_footprints
 use crate::build::water::outside_water;
 use crate::crs::ProjectedPoint;
 use crate::georef::Georeferencing;
+use crate::map_kind::MapKind;
 use crate::measure::PaperMm;
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
-use crate::project::MapKind;
 
 /// The contour and the index contour.
 pub const CONTOUR_CODES: [&str; 2] = ["101", "102"];
@@ -184,7 +184,7 @@ pub fn cut_lines_at_ways(
 mod tests {
     use super::*;
     use crate::build::points::test_support::{Fixture, fixture};
-    use crate::project::MapKind;
+    use crate::map_kind::MapKind;
 
     fn contour(f: &Fixture, points: &[(f64, f64)]) -> MapObject {
         MapObject {

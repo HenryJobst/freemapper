@@ -21,9 +21,9 @@ use crate::build::conflicts::{
 };
 use crate::build::dedup::{add_also, tag_holds};
 use crate::georef::Georeferencing;
+use crate::map_kind::MapKind;
 use crate::measure::{PaperMm, SymbolScale};
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
-use crate::project::MapKind;
 use crate::render::symbols::RenderSymbols;
 
 /// The spacing of the samples of a middle line (mm on paper); [`middle`] simplifies them with a

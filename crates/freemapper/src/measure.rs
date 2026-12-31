@@ -11,8 +11,8 @@
 
 use std::ops::{Add, Div};
 
+use crate::map_kind::MapKind;
 use crate::omap::SymbolSet;
-use crate::project::MapKind;
 
 /// Map coordinates (1/1000 mm on paper) per millimetre on paper.
 const MAP_UNITS_PER_MM: f64 = 1000.0;

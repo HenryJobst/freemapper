@@ -717,9 +717,9 @@ fn projected_area(object: &MapObject, georef: &Georeferencing) -> Option<Polygon
 mod tests {
     use super::*;
     use crate::crs::{Crs, LatLon, ProjectedPoint};
+    use crate::map_kind::MapKind;
     use crate::omap::MapObjectKind;
     use crate::omap::coord::{FLAG_CLOSE, FLAG_HOLE};
-    use crate::project::MapKind;
     use geo::Centroid as _;
     use geo_types::{LineString, Polygon};
 

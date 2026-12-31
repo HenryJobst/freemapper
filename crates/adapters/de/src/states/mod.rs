@@ -27,7 +27,6 @@ use freemapper_adapter_api::rasters::{RasterBackend, RasterConfig};
 use freemapper_adapter_api::records::EstimateItem;
 use freemapper_adapter_api::registry::{DuplicateBackend, RasterFactory, Registry};
 use freemapper_manifest::adapter::{AdapterFiles, ManifestAdapter, Parse};
-use freemapper_manifest::guard::GuardedAlkis;
 use geo_types::MultiPolygon;
 
 use crate::boundaries::{StateOutline, boundary_text, outline};
@@ -749,19 +748,10 @@ impl StateAdapter {
         // The permit sources the manifest declares (issue #273) come after those of the code.
         let declared_permits = manifest.take_permit_sources();
         let raster_config = raster_config(state, manifest.manifest());
-        let policy = manifest
-            .policy()
-            .expect("the manifest is bound to its hosts")
-            .clone();
         // A folder that declares no cadastre where the state has none in code has none.
         let alkis = match manifest.alkis() {
             Some(_) => None,
-            None => alkis::source(state, &raster_config).map(|inner| {
-                Box::new(GuardedAlkis {
-                    inner,
-                    policy: Arc::new(policy),
-                }) as Box<dyn AlkisSource>
-            }),
+            None => alkis::source(state, &raster_config),
         };
         let extras: Vec<Box<dyn ExtraSet>> = match state {
             State::Berlin => vec![Box::new(crate::berlin::Registers)],

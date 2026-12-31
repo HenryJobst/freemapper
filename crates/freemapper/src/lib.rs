@@ -16,7 +16,10 @@ pub mod fetch;
 mod fsutil;
 pub mod georef;
 pub mod gratic;
+#[cfg(test)]
+mod layering_tests;
 pub mod layers;
+pub mod map_kind;
 pub mod measure;
 pub mod note;
 pub mod ocd;

@@ -8,7 +8,7 @@ pub use freemapper_sources::nas::*;
 use crate::adapters::{Registry, registry};
 use crate::crs::BoundingBox;
 use crate::fetch::Fetcher;
-use crate::project::MapKind;
+use crate::map_kind::MapKind;
 use crate::sources::alkis::FetchArea;
 use crate::sources::region::regions_for_in;
 use freemapper_adapter_api::policy::PolicyFetcher;

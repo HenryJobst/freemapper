@@ -307,15 +307,7 @@ impl RasterBackend for IgnRasters {
         project.records().tiles.clear();
         project.records().ndsm_tiles.clear();
         let zone = Wgs84Zone(fetcher);
-        let mut asked = AdapterEnv {
-            fetcher: &zone,
-            regions: env.regions,
-            cache: env.cache,
-            mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
+        let mut asked = env.with_fetcher(&zone);
         // The service names no flight date; a stored image is renewed after 30 days.
         let flight = || None;
         fetch_wms_orthophoto(
@@ -584,6 +576,8 @@ mod tests {
 
         let fetcher = served(bil(|_, _| 100.0), bil(|_, _| 110.0), Vec::new());
         with_orthophoto(&fetcher);
+        // The fetcher as the engine hands it to the adapter, behind the hosts the adapter names.
+        let fetcher = freemapper_adapter_api::testing::held(&france, &fetcher);
         let mut project = fresh(scratch.path());
         let regions = Registry::default();
         let mut progress = |_: Note| {};

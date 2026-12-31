@@ -19,9 +19,9 @@ use crate::build::geometry::{distance_to_segment, xy};
 use crate::build::symbol_measures::{FENCE_MM, HEDGE_MM, LINE_GAP_MM, RETAINED_WALL_MM, WALL_MM};
 use crate::crs::ProjectedPoint;
 use crate::georef::{GeorefError, Georeferencing};
+use crate::map_kind::MapKind;
 use crate::measure::{SymbolMm, SymbolScale, map_units_per_metre};
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
-use crate::project::MapKind;
 
 /// The line symbols of walls, fences and hedges the build emits, the strongest first, with their
 /// width on paper at 1:4000 (mm) and whether they are black. Of two lines for one object the

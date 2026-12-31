@@ -29,7 +29,6 @@ use geo_types::MultiPolygon;
 
 use crate::boundary::parse_boundary;
 use crate::error::ManifestError;
-use crate::guard::{GuardedAlkis, GuardedRasters};
 use crate::model::{BoundaryCrs, Manifest, Orthophoto};
 use crate::rasters::DeclaredRasters;
 
@@ -309,10 +308,10 @@ impl ManifestAdapter {
     }
 
     /// The adapter with its requests kept on the hosts of `[net] hosts`, redirects included:
-    /// a service may answer with an address nobody declared. Its ALKIS and its rasters ask
-    /// through the policy here; the engine asks its NAS service and its tree cadastres through
-    /// [`RegionAdapter::policy`]. The adapters from a folder are made this way: a host the
-    /// manifest does not name belongs into the manifest.
+    /// a service may answer with an address nobody declared. The engine puts every fetcher it
+    /// hands the adapter behind [`RegionAdapter::policy`]; the adapter wraps nothing itself.
+    /// The adapters from a folder are made this way: a host the manifest does not name belongs
+    /// into the manifest.
     pub fn asking_declared_hosts_only(self) -> Self {
         self.held_to_its_hosts(Remedy::Manifest, &[])
     }
@@ -334,18 +333,6 @@ impl ManifestAdapter {
             name: self.info.names.en.clone(),
             remedy,
         }));
-        self.alkis = self.alkis.take().map(|inner| {
-            Box::new(GuardedAlkis {
-                inner,
-                policy: policy.clone(),
-            }) as Box<dyn AlkisSource>
-        });
-        self.rasters = self.rasters.take().map(|inner| {
-            Arc::new(GuardedRasters {
-                inner,
-                policy: policy.clone(),
-            }) as Arc<dyn RasterBackend>
-        });
         self.policy = Some(policy);
         self
     }

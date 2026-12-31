@@ -833,7 +833,7 @@ mod tests {
         SCALE, area, area_mm2, georef_at, isom, length_mm, line, of_code, point, tagged,
     };
     use crate::build::training::{TrainingReport, train};
-    use crate::project::MapKind;
+    use crate::map_kind::MapKind;
 
     /// The scale of the sprint tests.
     const SPRINT: u32 = 4000;

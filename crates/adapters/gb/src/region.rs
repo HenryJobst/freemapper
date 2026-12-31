@@ -84,7 +84,6 @@ pub fn register(
     };
     let terrain = BritishTerrain::new(
         ID,
-        policy.clone(),
         sources.terrain,
         country("England"),
         country("Wales"),

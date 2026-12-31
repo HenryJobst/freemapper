@@ -27,3 +27,68 @@ pub struct AdapterEnv<'a> {
     /// Progress lines and warnings.
     pub progress: &'a mut dyn FnMut(Note),
 }
+
+impl<'a> AdapterEnv<'a> {
+    /// These surroundings with `fetcher` in place of their own, for as long as the result
+    /// lives: for a fetcher that wraps the one given (the hosts of a policy, a key in every
+    /// address). Everything else stays, and the progress lines go where they went.
+    pub fn with_fetcher<'b>(&'b mut self, fetcher: &'b dyn Fetcher) -> AdapterEnv<'b>
+    where
+        'a: 'b,
+    {
+        AdapterEnv {
+            fetcher,
+            regions: self.regions,
+            cache: self.cache,
+            mode: self.mode,
+            today: self.today,
+            skip_surface: self.skip_surface,
+            progress: &mut *self.progress,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::MapFetcher;
+
+    /// A fetcher that wraps the one of the surroundings takes its place and nothing else
+    /// changes: the progress lines go where they went, the day and the cache stay.
+    #[test]
+    fn with_fetcher_changes_the_fetcher_alone() {
+        let outer = MapFetcher::default();
+        let inner = MapFetcher::default();
+        inner.insert("https://a.example/x", b"inner".to_vec());
+        let cache = CacheDir::new("a-cache".into());
+        let registry = Registry::new();
+        let mut lines = Vec::new();
+        let mut progress = |note: Note| lines.push(note.id());
+        let mut env = AdapterEnv {
+            fetcher: &outer,
+            regions: &registry,
+            cache: &cache,
+            mode: FetchMode::Offline,
+            today: NaiveDate::from_ymd_opt(2026, 12, 31).unwrap(),
+            skip_surface: true,
+            progress: &mut progress,
+        };
+        {
+            let changed = env.with_fetcher(&inner);
+            assert_eq!(
+                changed.fetcher.get("https://a.example/x").unwrap(),
+                b"inner"
+            );
+            assert_eq!(changed.mode, FetchMode::Offline);
+            assert_eq!(
+                changed.today,
+                NaiveDate::from_ymd_opt(2026, 12, 31).unwrap()
+            );
+            assert!(changed.skip_surface);
+            assert_eq!(changed.cache.root(), cache.root());
+            (changed.progress)(crate::note!("progress-no-point-clouds"));
+        }
+        assert!(env.fetcher.get("https://a.example/x").is_err());
+        assert_eq!(lines, ["progress-no-point-clouds"]);
+    }
+}

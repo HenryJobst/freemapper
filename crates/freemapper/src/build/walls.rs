@@ -15,8 +15,8 @@ use geo_types::LineString;
 use serde_json::Value;
 
 use crate::build::symbol_measures::{LINE_GAP_MM, WALL_MM};
+use crate::map_kind::MapKind;
 use crate::measure::{SymbolMm, SymbolScale};
-use crate::project::MapKind;
 
 /// Two wall lines closer than this on paper (mm) are read as one: the 515 line width (0.4 mm)
 /// plus the gap between lines of one colour (§3.3, 0.15 mm).

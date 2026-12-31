@@ -24,7 +24,7 @@ use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
     DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
@@ -90,7 +90,7 @@ pub struct Denmark {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: KeyedRasters,
     cadastre: DkCadastre,
     permits: Vec<Box<dyn PermitSource>>,
     boundary: MultiPolygon<f64>,
@@ -139,15 +139,11 @@ impl Denmark {
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
             },
-            rasters: GuardedRasters {
+            rasters: KeyedRasters {
                 inner: DhmRasters::new(),
-                policy: policy.clone(),
                 key: password(),
             },
-            cadastre: DkCadastre {
-                policy: policy.clone(),
-                key: password(),
-            },
+            cadastre: DkCadastre { key: password() },
             permits: permits::sources(),
             policy,
             boundary: projected(&outline),
@@ -221,15 +217,15 @@ impl RegionAdapter for Denmark {
     }
 }
 
-/// The rasters of Datafordeler with every request held to the hosts of the adapter's policy and
-/// carrying the key: the engine hands the backend a fetcher that knows no adapter.
-struct GuardedRasters {
+/// The rasters of Datafordeler with every request carrying the key. The engine puts the fetcher
+/// behind the policy of the adapter before it asks (ADR 0322), so the key is added to an address
+/// that the policy then checks.
+struct KeyedRasters {
     inner: DhmRasters,
-    policy: UrlPolicy,
     key: Option<Password>,
 }
 
-impl RasterBackend for GuardedRasters {
+impl RasterBackend for KeyedRasters {
     fn provider(&self) -> &ProviderInfo {
         self.inner.provider()
     }
@@ -240,18 +236,9 @@ impl RasterBackend for GuardedRasters {
         project: &mut dyn RasterProject,
         bbox: &BoundingBox,
     ) -> Result<(), AdapterError> {
-        let policed = PolicyFetcher::new(env.fetcher, &self.policy);
-        let keyed = keyed(&policed, self.key.as_ref());
-        let mut guarded = AdapterEnv {
-            fetcher: &keyed,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
+        let keyed = keyed(env.fetcher, self.key.as_ref());
+        self.inner
+            .fetch(&mut env.with_fetcher(&keyed), project, bbox)
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
@@ -296,7 +283,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 mod tests {
     use super::*;
     use freemapper_adapter_api::fetch::FetchMode;
-    use freemapper_adapter_api::testing::MapFetcher;
+    use freemapper_adapter_api::testing::{self, MapFetcher};
     use geo::Contains;
     use geo_types::Point;
 
@@ -409,9 +396,10 @@ mod tests {
         );
     }
 
-    /// The guarded rasters ask Datafordeler with the key, and an error does not repeat it.
+    /// The keyed rasters, asked as the engine asks them, ask Datafordeler with the key, and an
+    /// error does not repeat it.
     #[test]
-    fn the_guarded_rasters_send_the_key_and_leave_it_out_of_the_error() {
+    fn the_keyed_rasters_send_the_key_and_leave_it_out_of_the_error() {
         use crate::rasters::tests::TestProject;
         use crate::rasters::tests::grid;
         use freemapper_adapter_api::cache::CacheDir;
@@ -431,8 +419,10 @@ mod tests {
         let regions = Registry::default();
         let cache = CacheDir::new(scratch.path().join("cache"));
         let mut progress = |_| {};
+        let dk = Denmark::with_key(&[], Some("  k3y-of-the-person \n".to_string()));
+        let held = testing::held(&dk, &fetcher);
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher: &held,
             regions: &regions,
             cache: &cache,
             mode: FetchMode::Online,
@@ -440,7 +430,6 @@ mod tests {
             skip_surface: false,
             progress: &mut progress,
         };
-        let dk = Denmark::with_key(&[], Some("  k3y-of-the-person \n".to_string()));
         let error = dk
             .rasters()
             .unwrap()
@@ -458,8 +447,10 @@ mod tests {
 
         // Without a key nothing is asked, and the error names the variable.
         let fetcher = MapFetcher::default();
+        let keyless = Denmark::with_key(&[], Some("   ".to_string()));
+        let held = testing::held(&keyless, &fetcher);
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher: &held,
             regions: &regions,
             cache: &cache,
             mode: FetchMode::Online,
@@ -467,7 +458,7 @@ mod tests {
             skip_surface: false,
             progress: &mut progress,
         };
-        let error = Denmark::with_key(&[], Some("   ".to_string()))
+        let error = keyless
             .rasters()
             .unwrap()
             .fetch(&mut env, &mut project, &bbox)
@@ -509,8 +500,8 @@ mod tests {
         assert!(line(vec![AdapterId::built_in("netherlands")]).is_empty());
     }
 
-    /// The cadastre asks GeoDanmark with the key, holds to the hosts of the policy and says what
-    /// is missing without a key; its errors do not repeat the key.
+    /// The cadastre, asked as the engine asks it, asks GeoDanmark with the key, stays on the hosts
+    /// of the policy and says what is missing without a key; its errors do not repeat the key.
     #[test]
     fn the_cadastre_sends_the_key_and_stays_on_its_hosts() {
         use freemapper_adapter_api::alkis::FetchArea;
@@ -529,8 +520,10 @@ mod tests {
         );
         let ask = |fetcher: &MapFetcher, key: Option<&str>, buildings: bool| {
             let mut progress = |_| {};
+            let dk = Denmark::with_key(&[], key.map(str::to_string));
+            let held = testing::held(&dk, fetcher);
             let mut env = AdapterEnv {
-                fetcher,
+                fetcher: &held,
                 regions: &regions,
                 cache: &cache,
                 mode: FetchMode::Online,
@@ -538,7 +531,6 @@ mod tests {
                 skip_surface: false,
                 progress: &mut progress,
             };
-            let dk = Denmark::with_key(&[], key.map(str::to_string));
             let cadastre = dk.alkis().unwrap();
             if buildings {
                 cadastre.buildings(&mut env, &area)

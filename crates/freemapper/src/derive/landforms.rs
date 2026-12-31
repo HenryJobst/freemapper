@@ -779,7 +779,7 @@ pub fn landforms_from_geojson(text: &str) -> Result<Vec<Landform>, LandformError
 mod tests {
     use super::*;
 
-    use crate::project::MapKind;
+    use crate::map_kind::MapKind;
 
     fn sprint() -> SymbolScale {
         SymbolScale::new(MapKind::Sprint, 4000)
