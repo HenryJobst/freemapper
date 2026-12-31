@@ -3420,7 +3420,7 @@ Befehl neu gelesen und stehen nicht in `freemapper.toml`.
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `FREEMAPPER_MAX_AREA_SIDE_M` | `4000` | Die längste Seite von Kartengebiet plus Puffer in Metern. Eine positive Zahl; alles andere wird ignoriert. Die Gebietsseite zeigt den geltenden Wert. |
+| `FREEMAPPER_MAX_AREA_SIDE_M` | `4000` | Die längste Seite von Kartengebiet plus Puffer in Metern, gemessen im Gitter der Karte (ihrer UTM-Zone). Eine positive Zahl; alles andere wird ignoriert. Die Gebietsseite zeigt den geltenden Wert. |
 | `FREEMAPPER_MAX_IMAGE_MIB` | `4096` | Der Speicher in MiB, den das Dekodieren eines großen Bildes (des Luftbilds) belegen darf. `0` schaltet die Grenze ab. Ein Lauf prüft die Größe vor dem Download und endet sofort, wenn das Gebiet mehr braucht. |
 
 Die Fläche wächst im Quadrat: Bei 0,2 m je Pixel hat ein Gebiet von 7 km × 7 km rund 1,2 Milliarden Pixel, allein das

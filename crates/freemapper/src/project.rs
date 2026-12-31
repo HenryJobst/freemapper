@@ -1076,7 +1076,7 @@ pub fn init_project_for_sport(
     }
     area.validate()?;
     let region_bbox = area.projected_bbox().buffered(map_kind.default_buffer_m());
-    check_map_area(&area, map_kind.default_buffer_m())?;
+    check_map_area(area, map_kind.default_buffer_m())?;
     let crs = map_crs(&region_bbox);
     let provider = raster_provider(&region_bbox);
     check_size(
@@ -1228,7 +1228,7 @@ pub fn set_map_area_with_content(
     project.map_area = area.to_geojson_value();
     project.map_area_source_id = area.source_id.clone();
     let region_bbox = project.region_bbox()?;
-    check_map_area(&area, project.buffer_m)?;
+    check_map_area(area, project.buffer_m)?;
     // Data fetched in the other UTM zone cannot be compared with the new area: fetch it again.
     let crs = map_crs(&region_bbox);
     check_size(&area.projected_bbox_in(crs).buffered(project.buffer_m))?;
@@ -1826,12 +1826,13 @@ pub(crate) fn map_ground(map_bbox: &BoundingBox, crs: Crs) -> Option<geo_types::
 }
 
 /// Whether a map in a region with a cadastre has part of its area on the ground of a region of
-/// another country: the rasters of its own region end at the border.
-fn beside_another_country(region_bbox: &BoundingBox) -> bool {
+/// another country: the rasters of its own region end at the border. `ground` is what the map
+/// covers ([`map_ground`]); the box around it names its home.
+fn beside_another_country(region_bbox: &BoundingBox, ground: &geo_types::Polygon<f64>) -> bool {
     !no_cadastre(region_bbox)
         && raster_region_in(registry(), region_bbox).is_some_and(|home| {
             registry().adapters().any(|adapter| {
-                adapter.info().country != home.info().country && overlaps_in(adapter, region_bbox)
+                adapter.info().country != home.info().country && ground_overlaps_in(adapter, ground)
             })
         })
 }
@@ -2043,8 +2044,9 @@ fn fetch_project_parts(
     check_size(&bbox)?;
     // Part of the area on the ground of a region with OSM only has no terrain model or cadastre
     // either: a map centred next to Poland says so, as one that reaches beyond every region does.
-    if beside_another_country(&region_bbox)
-        || crate::sources::region::reaches_beyond_coverage(&region_bbox)
+    let ground = map_ground(&bbox, crs).unwrap_or_else(|| rectangle(&region_bbox));
+    if beside_another_country(&region_bbox, &ground)
+        || ground_reaches_beyond_coverage_in(registry(), &ground)
     {
         progress(note!("warning-beyond-coverage"));
     }
@@ -15967,19 +15969,51 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
         }
     }
 
+    /// [`beside_another_country`] for a box in zone 33 that is the ground of its map.
+    fn box_beside_another_country(bbox: &BoundingBox) -> bool {
+        beside_another_country(bbox, &rectangle(bbox))
+    }
+
     /// A map centred in Germany with a strip of Poland is beside a region of another country; one
     /// in Poland, or far from it, is not.
     #[test]
     fn beside_another_country_tells_the_strip_of_a_neighbour() {
-        assert!(beside_another_country(&lon_lat_box(
+        assert!(box_beside_another_country(&lon_lat_box(
             14.520, 52.340, 14.570, 52.346
         )));
-        assert!(!beside_another_country(&lon_lat_box(
+        assert!(!box_beside_another_country(&lon_lat_box(
             19.450, 51.760, 19.460, 51.766
         )));
-        assert!(!beside_another_country(&lon_lat_box(
+        assert!(!box_beside_another_country(&lon_lat_box(
             13.370, 52.510, 13.380, 52.516
         )));
+    }
+
+    /// A map of 3900 m at Gangelt in North Rhine-Westphalia ends 179 m short of the Netherlands.
+    /// It is drawn in zone 32, and the box around it in zone 33 reaches over the border; the
+    /// map does not, so it is not beside another country. Moved 400 m west it is.
+    #[test]
+    fn a_german_map_in_zone_32_is_beside_a_neighbour_only_with_its_own_ground() {
+        use geo::{Distance as _, Euclidean};
+        let netherlands = registry()
+            .adapters()
+            .find(|a| a.info().id.as_str() == "netherlands")
+            .unwrap();
+        let buffer = MapKind::Sprint.default_buffer_m();
+        let placed = |lon: f64| {
+            let area = square_in_its_zone(51.050, lon, 3800.0);
+            let region_bbox = area.projected_bbox().buffered(buffer);
+            let crs = map_crs(&region_bbox);
+            let ground = map_ground(&area.projected_bbox_in(crs).buffered(buffer), crs).unwrap();
+            (region_bbox, ground)
+        };
+        let (region_bbox, ground) = placed(6.010);
+        let gap = Euclidean.distance(&ground, netherlands.boundary());
+        assert!((120.0..250.0).contains(&gap), "{gap}");
+        assert!(overlaps_in(netherlands, &region_bbox));
+        assert!(!beside_another_country(&region_bbox, &ground));
+        let (region_bbox, ground) = placed(6.004);
+        assert!(beside_another_country(&region_bbox, &ground));
     }
 
     /// The Sanssouci area (Potsdam) as a fetch area, where the tree fixture stands.
