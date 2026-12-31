@@ -47,8 +47,8 @@ pub struct Planned {
     pub photo: Photo,
 }
 
-/// The sheets to read for `area` (in L-EST97): the built-up sheet of 1 km where there is one that
-/// is not [`outdated`], and for the rest the sheet of 5 km. The sharper sheets come first.
+/// The sheets to read for `area` (in L-EST97): the built-up sheet of 1 km where there is one, not
+/// more than three years older than the sheet of 5 km; else that one. The sharper sheets come first.
 pub fn plan(fetcher: &dyn Fetcher, area: &BoundingBox) -> Result<Vec<Planned>, FetchError> {
     let mut out = Vec::new();
     let mut parents: Vec<(String, Option<Photo>)> = Vec::new();
