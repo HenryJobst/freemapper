@@ -73,7 +73,9 @@ fn package_within(dir: &Path, limits: Limits) -> Option<Package> {
         .collect();
     let set = symbols::set_of(&map.symbol_set.name, &codes)?;
     let factor = symbols::factor(set, &map.symbol_set.symbols_xml)?;
-    let classifier = symbols::classifier(set, factor);
+    let mut classifier = symbols::classifier(set, factor);
+    // As in Gratic's own exports: the symbols are drawn for the scale of the map.
+    classifier["scale"] = json!(map.georef.scale_denominator);
     let georef = georeferencing(&map)?;
     let language = ProjectFile::load(dir)
         .ok()
@@ -93,7 +95,12 @@ fn package_within(dir: &Path, limits: Limits) -> Option<Package> {
     let mut broken = Vec::new();
     for (relpath, id, de, en) in candidate_files() {
         let path = dir.join(relpath);
-        if !path.exists() {
+        // A run that keeps a map naming the old file refills it with what the layers hold.
+        let refilled = relpath == OLD_CANDIDATES_RELPATH
+            && CandidateLayer::ALL
+                .iter()
+                .any(|layer| dir.join(layer.relpath()).exists());
+        if refilled || !path.exists() {
             continue;
         }
         let layer_name = if id == "candidates" {
@@ -155,6 +162,11 @@ fn package_within(dir: &Path, limits: Limits) -> Option<Package> {
             .map(|(i, _)| i)?;
         left_out.push(candidates.remove(largest).name);
     }
+}
+
+/// Where the candidate layers that go to Gratic lie, relative to the project folder.
+pub(crate) fn candidate_relpaths() -> impl Iterator<Item = &'static str> {
+    candidate_files().map(|(relpath, ..)| relpath)
 }
 
 /// The candidate files a project may hold, each with its layer id and name, German and English.

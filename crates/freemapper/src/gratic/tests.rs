@@ -239,3 +239,46 @@ fn a_base_map_over_the_limits_gives_none() {
         .is_none()
     );
 }
+
+#[test]
+fn the_embedded_set_has_the_scale_of_the_map() {
+    let (_root, dir) = project(&[("map", &["526"])]);
+    let map = std::fs::read_to_string(map_path(&dir)).unwrap();
+    std::fs::write(
+        map_path(&dir),
+        map.replace(r#"scale="4000""#, r#"scale="3000""#),
+    )
+    .unwrap();
+    let value = json_of(&package(&dir).unwrap()).1;
+    assert_eq!(value["classifiers"]["set"]["embedded"]["scale"], 3000);
+}
+
+/// A symbol duplicated in OOM keeps its number, so the template cannot tell the two apart.
+#[test]
+fn two_symbols_with_one_code_give_none() {
+    let (_root, dir) = project(&[("map", &["526"])]);
+    let map = std::fs::read_to_string(map_path(&dir)).unwrap();
+    assert_eq!(map.matches(r#" code="527""#).count(), 1);
+    std::fs::write(
+        map_path(&dir),
+        map.replace(r#" code="527""#, r#" code="526""#),
+    )
+    .unwrap();
+    assert!(package(&dir).is_none());
+}
+
+/// A kept map of an older freemapper names `candidates.omap`, which a run then refills with
+/// what the layers hold.
+#[test]
+fn the_old_candidates_file_beside_the_layers_is_not_sent_twice() {
+    let (_root, dir) = project(&[
+        ("map", &["526"]),
+        (PATHS, &["526"]),
+        ("templates/candidates.omap", &["526"]),
+    ]);
+    let value = json_of(&package(&dir).unwrap()).1;
+    assert_eq!(
+        layer_names(&value),
+        ["Luftbild", "Karte", "Kandidaten: Wege"]
+    );
+}

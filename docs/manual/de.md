@@ -3182,8 +3182,11 @@ Was Sie dazu wissen sollten:
 - Gesendet werden die Grundkarte und die Kandidaten, wie sie im Projektordner liegen, mit Ihren gespeicherten Korrekturen
   aus OOM. In Gratic ist jede Kandidatenebene eine eigene Ebene und zunächst ausgeblendet. Als Hintergrund liegt das
   Luftbild von Esri darunter. Ihr eigenes Luftbild und die anderen Vorlagen kommen nicht mit.
+- Die Symbole kommen aus freemappers Symbolsatz in der Größe Ihrer Karte. Haben Sie in OOM Farben oder Breiten eines
+  Symbols geändert, sehen Sie in Gratic trotzdem das ursprüngliche.
 - Dafür schreibt freemapper eine Datei im Format von Gratic (`.gratic`). Kann es eine Karte nicht so schreiben, etwa weil
-  Sie in OOM ein eigenes Symbol angelegt haben, sendet es wie früher nur die Grundkarte als `.omap` und sagt es Ihnen.
+  Sie in OOM ein eigenes Symbol angelegt oder eines verdoppelt haben, oder lehnt Gratic die Datei ab, sendet es wie früher
+  nur die Grundkarte als `.omap` und sagt es Ihnen.
   Bei sehr großen Karten bleiben die größten Kandidatenebenen weg; welche, steht dann neben dem Knopf.
 - Jedes Mal entsteht in Gratic eine neue Karte. Was Sie dort ändern, kommt nicht in den Projektordner zurück.
 - Vor *Accept* wird nichts gesendet. Bis dahin können Sie in freemapper abbrechen.

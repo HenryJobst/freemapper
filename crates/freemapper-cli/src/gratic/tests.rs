@@ -450,3 +450,23 @@ fn only_a_file_on_its_way_holds_the_program() {
     assert!(gratic.sending());
     assert!(!gratic.cancel(), "a file on its way cannot be called back");
 }
+
+#[test]
+fn after_a_refused_gratic_file_the_map_goes_as_omap() {
+    let refusal = Reply::Json(422, r#"{"error":"Too much."}"#);
+    let (_root, dir) = project(None);
+    std::fs::write(map_path(&dir), real_map()).unwrap();
+    let stub = Stub::new(&[ACCEPTED], &[refusal.clone(), MADE]);
+    let gratic = Gratic::with_base(&stub.base);
+    gratic.start(&dir, &en(), nobody()).unwrap();
+    assert_eq!(end_of(&gratic), only_the_base_map());
+    assert_eq!(stub.count("POST"), 2);
+    let body = stub.seen.lock().unwrap().last().unwrap().body.clone();
+    assert_eq!(body, real_map().into_bytes());
+    // Once only: a refused `.omap` ends the transfer.
+    let stub = Stub::new(&[ACCEPTED], &[refusal]);
+    let gratic = Gratic::with_base(&stub.base);
+    gratic.start(&dir, &en(), nobody()).unwrap();
+    assert_eq!(end_of(&gratic), refused("Too much."));
+    assert_eq!(stub.count("POST"), 2);
+}

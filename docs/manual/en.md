@@ -3048,8 +3048,11 @@ What you should know:
 - freemapper sends the base map and the candidates as they lie in the project folder, with the corrections you saved in
   OOM. In Gratic each candidate layer is a layer of its own, hidden at first. Esri's aerial imagery lies underneath as the
   background. Your own orthophoto and the other templates do not come along.
+- The symbols come from freemapper's symbol set in the size of your map. If you changed the colours or widths of a symbol
+  in OOM, Gratic still shows the original one.
 - For this freemapper writes a file in Gratic's format (`.gratic`). When it cannot write a map that way, for example
-  because you made a symbol of your own in OOM, it sends the base map alone as `.omap`, as before, and tells you.
+  because you made or duplicated a symbol in OOM, or when Gratic refuses the file, it sends the base map alone as `.omap`,
+  as before, and tells you.
   On very large maps the largest candidate layers are left out, and the text beside the button names them.
 - Every time makes a new map in Gratic. What you change there does not come back to the project folder.
 - Nothing is sent before *Accept*. Until then you can cancel in freemapper.

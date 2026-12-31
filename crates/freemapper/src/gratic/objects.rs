@@ -2,6 +2,8 @@
 
 //! The objects of a map as objects of a `.gratic` layer.
 
+use std::collections::HashMap;
+
 use freemapper_omap::coord::{FLAG_CLOSE, FLAG_CURVE_START, FLAG_HOLE};
 use freemapper_omap::{MapCoord, MapDocument, MapObject, MapObjectKind};
 use serde_json::{Value, json};
@@ -16,7 +18,7 @@ pub(crate) struct Objects {
 }
 
 /// The objects of `map`; `None` when it cannot be placed (no projected CRS freemapper knows) or
-/// holds an object whose symbol has no code.
+/// holds an object whose symbol has no code, or one it shares with another symbol.
 pub(crate) fn objects(map: &MapDocument) -> Option<Objects> {
     let georef = georeferencing(map)?;
     let (ref_x, ref_y) = map.georef.map_ref_mm;
@@ -33,9 +35,26 @@ pub(crate) fn objects(map: &MapDocument) -> Option<Objects> {
         list: Vec::new(),
         nodes: 0,
     };
+    let mut uses: HashMap<&str, usize> = HashMap::new();
+    for (code, _) in map.symbol_set.codes() {
+        *uses.entry(code).or_default() += 1;
+    }
+    // Looked up once per symbol: the type is read from the XML of the whole set.
+    let mut symbols: HashMap<u32, (&str, Option<u32>)> = HashMap::new();
     for object in map.parts.iter().flat_map(|part| &part.objects) {
-        let code = map.symbol_set.code_of(object.symbol_id)?;
-        let symbol_type = map.symbol_set.symbol_type(object.symbol_id);
+        let id = object.symbol_id;
+        let (code, symbol_type) = match symbols.get(&id) {
+            Some(known) => *known,
+            None => {
+                let code = map.symbol_set.code_of(id)?;
+                if uses.get(code) != Some(&1) {
+                    return None;
+                }
+                let known = (code, map.symbol_set.symbol_type(id));
+                symbols.insert(id, known);
+                known
+            }
+        };
         match &object.kind {
             MapObjectKind::Point { rotation_rad } => {
                 let (x, y) = at(*object.coords.first()?)?;
@@ -74,7 +93,7 @@ pub(super) fn georeferencing(map: &MapDocument) -> Option<Georeferencing> {
     };
     let lower = number("epsg:").or_else(|| number("EPSG:"));
     let epsg = lower.or_else(|| {
-        spec.contains("+proj=utm")
+        (spec.contains("+proj=utm") && on_etrs89_or_wgs84(spec))
             .then(|| number("+zone="))?
             .map(|zone| 25800 + zone)
     })?;
@@ -89,6 +108,20 @@ pub(super) fn georeferencing(map: &MapDocument) -> Option<Georeferencing> {
         convergence_deg: map.georef.declination_deg - map.georef.grivation_deg,
         grid_scale_factor: map.georef.combined_scale_factor,
     })
+}
+
+/// Whether a PROJ.4 text lies on a datum that freemapper's UTM zones can stand for, north.
+fn on_etrs89_or_wgs84(spec: &str) -> bool {
+    let words: Vec<&str> = spec.split_whitespace().collect();
+    let has = |word: &str| words.contains(&word);
+    let shifted = words
+        .iter()
+        .filter_map(|word| word.strip_prefix("+towgs84="))
+        .flat_map(|shift| shift.split(','))
+        .any(|part| part.parse::<f64>() != Ok(0.0));
+    (has("+datum=WGS84") || has("+ellps=GRS80") || has("+ellps=WGS84"))
+        && !has("+south")
+        && !shifted
 }
 
 /// A node of a ring with its Bézier handles, in map coordinates.
@@ -356,6 +389,22 @@ mod tests {
         let spur =
             r#"<object type="1" symbol="1"><coords count="3">0 0;1000 0;0 0;</coords></object>"#;
         assert_eq!(built(spur)[0]["closed"], false);
+    }
+
+    #[test]
+    fn only_a_utm_zone_on_the_datum_of_etrs89_or_wgs84_is_read() {
+        let zone = |rest: &str| {
+            let spec = format!("+proj=utm +zone=33 {rest}");
+            super::objects(&map(&point(0, 0), "", &spec)).is_some()
+        };
+        assert!(zone(
+            "+ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs"
+        ));
+        assert!(zone("+datum=WGS84"));
+        // ED50: the same numbers name a place some 200 m away.
+        assert!(!zone("+ellps=intl +towgs84=-87,-98,-121"));
+        assert!(!zone("+ellps=GRS80 +towgs84=-87,-98,-121"));
+        assert!(!zone("+datum=WGS84 +south"));
     }
 
     /// OOM turns counter-clockwise in radians, Gratic clockwise in degrees.

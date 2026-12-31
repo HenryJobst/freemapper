@@ -1518,18 +1518,26 @@ fn leaves_out_buildings(project: &ProjectFile, region_bbox: &BoundingBox) -> boo
 /// Whether the map in `dir` can hold objects from a source with a restriction on publication
 /// (ADR 0292). The settings do not count: a kept map is older than they may be, and its buildings
 /// do not say whether they come from the register. So every map of a region with a restricted
-/// register can hold them. The vegetation from point clouds says so in the map. The templates do
-/// not count.
+/// register can hold them. The vegetation from point clouds says so in the map and the candidate
+/// layers, which go along. The raster templates do not.
 pub fn map_may_hold_restricted_data(dir: &Path, project: &ProjectFile) -> bool {
     let Ok(region_bbox) = project.region_bbox() else {
         return true;
     };
-    restricted_data_in(&region_bbox, || {
-        std::fs::read(map_path(dir)).map_or(true, |map| {
-            let key = crate::build::content::POINT_CLOUD_KEY.as_bytes();
-            map.windows(key.len()).any(|part| part == key)
-        })
-    })
+    restricted_data_in(&region_bbox, || holds_point_cloud_vegetation(dir))
+}
+
+/// Whether the map in `dir` or one of its candidate layers holds vegetation from point clouds.
+/// A file that cannot be read counts as one that does.
+fn holds_point_cloud_vegetation(dir: &Path) -> bool {
+    let key = crate::build::content::POINT_CLOUD_KEY.as_bytes();
+    let holds = |path: &Path| {
+        std::fs::read(path).map_or(true, |map| map.windows(key.len()).any(|part| part == key))
+    };
+    holds(&map_path(dir))
+        || crate::gratic::candidate_relpaths()
+            .map(|relpath| dir.join(relpath))
+            .any(|path| path.exists() && holds(&path))
 }
 
 fn restricted_data_in(region_bbox: &BoundingBox, has_vegetation: impl Fn() -> bool) -> bool {
@@ -17240,6 +17248,23 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             };
             assert_eq!(RasterProject::open_sources_only(&in_dir), only);
         }
+    }
+
+    #[test]
+    fn point_cloud_vegetation_in_a_candidate_layer_is_found() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        assert!(holds_point_cloud_vegetation(dir.path()), "no readable map");
+        std::fs::write(map_path(dir.path()), "<map/>").unwrap();
+        assert!(!holds_point_cloud_vegetation(dir.path()));
+        let layer = dir
+            .path()
+            .join("templates/candidates-laser-vegetation.omap");
+        std::fs::create_dir_all(layer.parent().unwrap()).unwrap();
+        std::fs::write(&layer, "<map/>").unwrap();
+        assert!(!holds_point_cloud_vegetation(dir.path()));
+        std::fs::write(&layer, crate::build::content::POINT_CLOUD_KEY).unwrap();
+        assert!(holds_point_cloud_vegetation(dir.path()));
     }
 
     #[test]

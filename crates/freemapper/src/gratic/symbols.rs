@@ -194,6 +194,16 @@ mod tests {
         }
     }
 
+    /// A code two symbols share would keep every map of the set from being sent.
+    #[test]
+    fn no_two_symbols_of_an_own_set_share_a_code() {
+        for set in Set::ALL {
+            let codes = codes(&own(set, default_scale(set)));
+            let all = read(&own(set, default_scale(set))).codes().count();
+            assert_eq!(codes.len(), all, "{set:?}");
+        }
+    }
+
     /// The set as `freemapper-omap` reads it from a written map.
     fn read(set: &SymbolSet) -> freemapper_omap::SymbolSet {
         freemapper_omap::SymbolSet::from_omap_xml(&format!(

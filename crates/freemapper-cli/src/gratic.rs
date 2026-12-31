@@ -306,7 +306,7 @@ impl Transfer {
     /// sent again; after a lost answer Gratic is asked first what became of it.
     fn send(&self) -> Status {
         // Built now, so that it is the map as the person last saved it.
-        let (map, note) = match file_to_send(&self.dir, &self.lang) {
+        let (mut map, mut note, mut packed) = match file_to_send(&self.dir, &self.lang) {
             Ok(file) => file,
             Err(message) => return Status::Failed(message),
         };
@@ -319,6 +319,19 @@ impl Transfer {
                 .call(&self.code, self.name.as_deref(), Some(&map))
             {
                 Some(answer) if matches!(answer.status, 200 | 201) => return Status::Done(note),
+                // Gratic takes another file after a refusal: the map goes as before.
+                Some(answer) if packed && matches!(answer.status, 400 | 413 | 415 | 422 | 502) => {
+                    let Ok(omap) = read_map(&map_path(&self.dir), &self.lang) else {
+                        return Status::Failed(refusal(
+                            &self.lang,
+                            &answer.error().unwrap_or_default(),
+                        ));
+                    };
+                    map = omap;
+                    note = Some(only_base(&self.lang));
+                    packed = false;
+                    continue;
+                }
                 Some(answer) => {
                     last = refusal(&self.lang, &answer.error().unwrap_or_default());
                     match answer.wait {
@@ -369,12 +382,16 @@ fn refusal(lang: &Lang, message: &str) -> String {
     TEXTS.text(lang, "cli-gratic-refused", &[("message", v(message))])
 }
 
-/// What goes to Gratic for the project in `dir`, and the note about what stays behind: its
-/// `.gratic` file, else its `.omap`.
-fn file_to_send(dir: &Path, lang: &Lang) -> Result<(Vec<u8>, Option<String>), String> {
+fn only_base(lang: &Lang) -> String {
+    TEXTS.text(lang, "cli-gratic-only-base", &[])
+}
+
+/// What goes to Gratic for the project in `dir`, the note about what stays behind, and whether
+/// it is the `.gratic` file; else it is the `.omap`.
+fn file_to_send(dir: &Path, lang: &Lang) -> Result<(Vec<u8>, Option<String>, bool), String> {
     let Some(package) = freemapper::gratic::package(dir) else {
         let map = read_map(&map_path(dir), lang)?;
-        return Ok((map, Some(TEXTS.text(lang, "cli-gratic-only-base", &[]))));
+        return Ok((map, Some(only_base(lang)), false));
     };
     let note: Vec<String> = [
         ("cli-gratic-left-out", package.left_out),
@@ -385,7 +402,7 @@ fn file_to_send(dir: &Path, lang: &Lang) -> Result<(Vec<u8>, Option<String>), St
     .map(|(id, layers)| TEXTS.text(lang, id, &[("layers", v(layers.join(", ")))]))
     .collect();
     let note = (!note.is_empty()).then(|| note.join(" "));
-    Ok((package.bytes, note))
+    Ok((package.bytes, note, true))
 }
 
 /// The bytes of the map at `path`, when Gratic can take them; else why not, in `lang`.

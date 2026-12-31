@@ -21,7 +21,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
-- „In Gratic öffnen“ sendet jetzt auch die Kandidaten: Jede Kandidatenebene ist in Gratic eine eigene, zunächst ausgeblendete Ebene, darunter liegt das Luftbild von Esri. Die Symbole sehen aus wie in der Karte, und Korrekturen aus OOM kommen mit. Lässt sich eine Karte nicht so senden, etwa wegen eines eigenen Symbols, geht wie bisher nur die Grundkarte, und freemapper sagt es (ADR 0313, #703).
+- „In Gratic öffnen“ sendet jetzt auch die Kandidaten: Jede Kandidatenebene ist in Gratic eine eigene, zunächst ausgeblendete Ebene, darunter liegt das Luftbild von Esri. Die Symbole kommen aus freemappers Symbolsatz in der Größe Ihrer Karte, Korrekturen an den Objekten aus OOM kommen mit. An Symbolen in OOM geänderte Farben oder Breiten kommen nicht mit. Lässt sich eine Karte nicht so senden, etwa wegen eines eigenen Symbols, oder lehnt Gratic die Datei ab, geht wie bisher nur die Grundkarte, und freemapper sagt es (ADR 0313, #703).
 - In der Ansicht „Ohne Wege“ der Trainingskarte bleibt kein weißer Streifen mehr, wo eine Straße durch Wiese, Park oder andere Bewuchsflächen führte: Die Fläche daneben schließt ihn (#276).
 - Intern: Der nächtliche Dienstecheck schließt sein Ausfall-Issue auch dann, wenn die ausgefallene Adresse nicht mehr in den Adaptern steht (ADR 0186).
 
