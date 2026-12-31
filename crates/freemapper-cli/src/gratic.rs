@@ -4,7 +4,7 @@
 //! account of the person, without a secret key. freemapper makes up a one-time code and the browser
 //! opens a page of Gratic with the SHA-256 of it. Once the person has pressed "Accept" there, the
 //! file goes out with the code itself. The rules: <https://gratic.app/partners#4-without-a-key>.
-//! The file is the `.gratic` of [`freemapper::gratic`], with the candidate layers (ADR 0312); a
+//! The file is the `.gratic` of [`freemapper::gratic`], with the candidate layers (ADR 0313); a
 //! map that cannot be written as one goes as its `.omap`.
 //!
 //! Neither the code nor the link may be shown or logged: whoever opens the link first can take the
