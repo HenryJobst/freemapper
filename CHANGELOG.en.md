@@ -26,6 +26,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- `freemapper init` with a wrong `--content` or `--content-set` made the project, then reported the error and left the folder behind; the corrected command failed with "project already exists". Now `init` checks the content before it makes anything (ADR 0315).
+- `run` and `derive` saved their settings one by one: `run --contour-interval 5 --steep-slope 999` saved the interval and then failed. Now they check every value first; a command with one wrong value changes nothing in the project.
+- The window (`freemapper gui`) crashed when the map was moved beyond 180° of longitude onto the repeated world and a rectangle was drawn there. Now the view stays on the one world, and a rectangle there gives the area at the right place.
+- The area page crashed on every request when the name of the project folder was no valid UTF-8 (an old encoding on Linux). Now it shows the name with replacement characters.
 - Ctrl+C in the terminal of `freemapper select` did not end a run of the page. The page was gone, the terminal silent, and the run went on downloading and writing to its end. Now Ctrl+C cancels the run, the program ends after 5 seconds at most with exit code 130 and frees the folder. The page refuses "Done" while its run is going on (ADR 0314).
 - The MCP server stayed after its client went away until its run had ended, and held the lock of the folder that long. Now it cancels the run and ends.
 - SIGTERM (the time limit of an AI assistant, for one) and SIGHUP (a closed terminal) left the lock `.freemapper-run.lock` behind; the next start was refused for a minute though nothing ran. Now they free the lock as Ctrl+C does. On Windows this holds for Ctrl+Break and the closed console window.

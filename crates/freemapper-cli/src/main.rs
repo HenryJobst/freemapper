@@ -875,15 +875,21 @@ struct ContentArgs {
 }
 
 impl ContentArgs {
+    /// The content asked for, on top of the `existing` one of a project; `None` when nothing
+    /// was asked. Refuses what [`Self::save`] would refuse, without writing anything.
+    fn settings(
+        &self,
+        existing: Option<&ContentSettings>,
+    ) -> anyhow::Result<Option<ContentSettings>> {
+        ContentSettings::from_request(self.content.as_deref(), &self.content_set, existing).map_err(
+            |detail| anyhow::anyhow!(text("cli-content-invalid", &[("detail", v(detail))])),
+        )
+    }
+
     /// Saves what was asked for in the project of `dir`; nothing when nothing was asked.
     fn save(&self, dir: &std::path::Path) -> anyhow::Result<()> {
         let existing = ProjectFile::load(dir)?;
-        let settings = ContentSettings::from_request(
-            self.content.as_deref(),
-            &self.content_set,
-            existing.content.as_ref(),
-        )
-        .map_err(|detail| anyhow::anyhow!(text("cli-content-invalid", &[("detail", v(detail))])))?;
+        let settings = self.settings(existing.content.as_ref())?;
         if let Some(settings) = settings {
             let summary = settings.summary();
             set_content(dir, Some(settings))?;
@@ -994,7 +1000,45 @@ impl From<PhotoVegetationArg> for PhotoVegetation {
     }
 }
 
+/// Refuses a setting of the command that its saves would refuse, before the first of them is
+/// saved: a command with one wrong value changes nothing in the project of `dir` (ADR 0315).
+fn check_settings(
+    dir: &std::path::Path,
+    content: Option<&ContentArgs>,
+    contours: Option<&ContourArgs>,
+) -> anyhow::Result<()> {
+    let project = ProjectFile::load(dir)?;
+    if let Some(content) = content {
+        content.settings(project.content.as_ref())?;
+    }
+    if let Some(contours) = contours {
+        contours.check(project.map_kind)?;
+    }
+    Ok(())
+}
+
 impl ContourArgs {
+    /// Refuses a value [`Self::save`] would refuse in a project of `kind`, without writing
+    /// anything.
+    fn check(&self, kind: MapKind) -> anyhow::Result<()> {
+        if let Some(asked) = &self.contour_interval {
+            parse_contour_interval(asked)?;
+        }
+        if let Some(asked) = &self.steep_slope {
+            parse_steep_slope(asked)?;
+        }
+        if let Some(asked) = &self.face_slope {
+            parse_face_slope(asked)?;
+        }
+        if let Some(asked) = &self.green_thresholds {
+            parse_green_thresholds(asked)?;
+        }
+        if let Some(asked) = self.photo_vegetation {
+            PhotoVegetation::from(asked).check(kind)?;
+        }
+        Ok(())
+    }
+
     /// Saves the interval asked for in the project of `dir`; nothing when none was asked.
     fn save(&self, dir: &std::path::Path) -> anyhow::Result<()> {
         let Some(asked) = &self.contour_interval else {
@@ -1476,24 +1520,10 @@ fn run(
             adapters: _,
         } => {
             let area = area.area(part.map(|p| p as usize))?;
-            // A bad interval is refused before the folder is made.
-            if let Some(asked) = &contours.contour_interval {
-                parse_contour_interval(asked)?;
-            }
-            if let Some(asked) = &contours.steep_slope {
-                parse_steep_slope(asked)?;
-            }
-            if let Some(asked) = &contours.face_slope {
-                parse_face_slope(asked)?;
-            }
-            if let Some(asked) = &contours.green_thresholds {
-                parse_green_thresholds(asked)?;
-            }
-            let today = chrono::Local::now().date_naive();
             // Before the project is written: a refused setting leaves no half-made project.
-            if let Some(asked) = contours.photo_vegetation {
-                PhotoVegetation::from(asked).check(kind.into())?;
-            }
+            content.settings(None)?;
+            contours.check(kind.into())?;
+            let today = chrono::Local::now().date_naive();
             let project = init_project_for_sport(
                 &dir,
                 &area,
@@ -1666,6 +1696,7 @@ fn run(
             adapters: _,
         } => {
             let _lock = lock_folder(&dir)?;
+            check_settings(&dir, None, Some(&contours))?;
             contours.save(&dir)?;
             for path in derive_project(&dir, &cache.cache()?, &mut report_note)? {
                 wrote(&path);
@@ -1692,6 +1723,7 @@ fn run(
             let training_views =
                 pipeline::parse_views(&view, &crate::text::lang()).map_err(anyhow::Error::msg)?;
             let _lock = lock_folder(&dir)?;
+            check_settings(&dir, Some(&content), Some(&contours))?;
             content.save(&dir)?;
             contours.save(&dir)?;
             open.save(&dir)?;

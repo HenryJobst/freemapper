@@ -26,6 +26,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- `freemapper init` mit einem falschen `--content` oder `--content-set` legte das Projekt an, meldete dann den Fehler und ließ den Ordner zurück; der berichtigte Befehl scheiterte an „Das Projekt gibt es schon“. Jetzt prüft `init` den Inhalt, bevor es etwas anlegt (ADR 0315).
+- `run` und `derive` speicherten ihre Einstellungen einzeln: `run --contour-interval 5 --steep-slope 999` speicherte das Intervall und scheiterte dann. Jetzt prüfen sie alle Werte zuerst; ein Befehl mit einem falschen Wert ändert nichts am Projekt.
+- Das Fenster (`freemapper gui`) stürzte ab, wenn man die Karte über 180° Länge hinaus auf die wiederholte Welt schob und dort ein Rechteck zog. Jetzt bleibt die Ansicht auf der einen Welt, und ein Rechteck dort ergibt das Gebiet am richtigen Ort.
+- Die Gebietsseite stürzte bei jedem Aufruf ab, wenn der Name des Projektordners kein gültiges UTF-8 war (alte Kodierung unter Linux). Jetzt zeigt sie den Namen mit Ersatzzeichen.
 - Strg+C im Terminal von `freemapper select` beendete einen laufenden Lauf der Seite nicht. Die Seite war weg, das Terminal schwieg, und der Lauf lud und schrieb weiter bis zum Ende. Jetzt bricht Strg+C den Lauf ab, das Programm endet nach höchstens 5 Sekunden mit dem Exit-Code 130 und gibt den Ordner frei. „Fertig“ lehnt die Seite ab, solange ihr Lauf läuft (ADR 0314).
 - Der MCP-Server blieb nach dem Trennen des Clients stehen, bis sein Lauf fertig war, und hielt so lange die Sperre des Ordners. Jetzt bricht er den Lauf ab und endet.
 - SIGTERM (etwa die Zeitgrenze eines KI-Assistenten) und SIGHUP (geschlossenes Terminal) ließen die Sperre `.freemapper-run.lock` liegen; der nächste Start wurde eine Minute lang abgelehnt, obwohl nichts lief. Jetzt geben sie die Sperre frei wie Strg+C. Unter Windows gilt das für Strg+Untbr und das geschlossene Konsolenfenster.
