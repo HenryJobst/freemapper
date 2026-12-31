@@ -651,8 +651,9 @@ with. Each layer also has the outline of the map area. Check the candidates and 
 trace them, or open a layer file and copy and paste the objects. All these maps have the same
 georeferencing.
 
-**What the base map leaves out.** Nothing on the base map is moved; every object lies where its source
-has it. freemapper cleans the map lightly before it writes it (ADR 0157):
+**What the base map leaves out.** No line and no area on the base map is moved; each lies where its source
+has it. A point symbol that stands closer to a wall or a fence than the norm's gap moves off it by that gap
+and carries the tag `freemapper:moved`. freemapper cleans the map lightly before it writes it (ADR 0157):
 
 - Lines of one symbol and one source that meet end to end become one line, so a dashed path is drawn
   through and does not fall apart into short pieces. The tag `freemapper:also` names the pieces that went
@@ -3113,6 +3114,7 @@ What happens to a file that comes back:
 | map is incomplete, for example because the tablet ran out of space while saving | never replaces one, but lies beside it; the message says so |
 
 freemapper also keeps everything that comes back unchanged in `returns/` in the project folder, and deletes nothing there.
+A return may hold at most 1 GiB and 1000 files.
 While a `run` is working, a return waits until it is done.
 
 Note:

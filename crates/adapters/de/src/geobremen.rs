@@ -331,8 +331,9 @@ impl Model {
 /// centres of the cells, the easting with or without the zone number in front, from the north
 /// or from the south. A point stands for the cell it lies in, so a point at whole metres for
 /// the cell to its north-east: such a model lies half a metre off. The surface model of
-/// Bremerhaven repeats the first column of the next tile; points outside the tile are passed
-/// over. A file without a point of the tile is an error.
+/// Bremerhaven repeats the first column of the next tile, and points at whole metres can stand
+/// on the edge line: a point in the cell beside the tile is passed over. A point further out and
+/// a file without a point of the tile are errors, as a file of another tile is.
 fn parse_xyz(bytes: &[u8], tile: TileId) -> Result<Raster<f32>, String> {
     /// The zone number in front of an easting: `32487000` is 487 km in zone 32.
     const ZONE: f64 = 32_000_000.0;
@@ -365,6 +366,16 @@ fn parse_xyz(bytes: &[u8], tile: TileId) -> Result<Raster<f32>, String> {
         let e = if e >= ZONE { e - ZONE } else { e };
         let (col, row) = ((e - grid.west).floor(), (grid.north - n).ceil() - 1.0);
         if !(0.0..1000.0).contains(&col) || !(0.0..1000.0).contains(&row) {
+            // The cell beside the tile is passed over; a point further out is of another tile.
+            if !(-1.0..=1000.0).contains(&col) || !(-1.0..=1000.0).contains(&row) {
+                let excerpt: String = text.chars().take(60).collect();
+                return Err(format!(
+                    "line {} lies outside the tile 32_{}_{}: {excerpt}",
+                    index + 1,
+                    tile.east_km,
+                    tile.north_km
+                ));
+            }
             continue;
         }
         let height = if z < -9998.0 { f32::NAN } else { z as f32 };
@@ -895,11 +906,34 @@ mod tests {
         assert_eq!(centre.get(999, 999), 1.5);
     }
 
+    /// Only the cell beside the tile is passed over (the repeated column of Bremerhaven, the
+    /// edge row of points at whole metres). A point further out says that the file is of another
+    /// tile, also when the rest of it lies in this one.
+    #[test]
+    fn a_point_far_outside_the_tile_is_an_error() {
+        let at = tile(487, 5881);
+        let beside = parse_xyz(b"x y z\n487000 5881999 1.0\n488000 5881999 2.0\n", at).unwrap();
+        assert_eq!(beside.get(0, 0), 1.0);
+        let err = parse_xyz(b"x y z\n487000 5881999 1.0\n488500 5881999 2.0\n", at).unwrap_err();
+        assert_eq!(
+            err,
+            "line 3 lies outside the tile 32_487_5881: 488500 5881999 2.0"
+        );
+        let err = parse_xyz(b"487000 5881999 1.0\n487000 5880000 2.0\n", at).unwrap_err();
+        assert!(err.starts_with("line 2 lies outside the tile"), "{err}");
+    }
+
     #[test]
     fn a_file_without_a_point_of_the_tile_is_an_error() {
         let other = xyz(Spelling::WholeMetres, 487, 5881, 1, 1.0);
         let err = parse_xyz(&other, tile(488, 5881)).unwrap_err();
-        assert_eq!(err, "no point of the tile 32_488_5881 in the file");
+        assert!(
+            err.starts_with("line 2 lies outside the tile 32_488_5881"),
+            "{err}"
+        );
+        // Only the column beside the tile: nothing of the tile itself.
+        let err = parse_xyz(b"x y z\n488000 5881999 1.0\n", tile(487, 5881)).unwrap_err();
+        assert_eq!(err, "no point of the tile 32_487_5881 in the file");
         assert!(parse_xyz(b"x y z\r\n", tile(488, 5881)).is_err());
         // A line that is no point, after the header.
         let err = parse_xyz(b"x y z\n487000 5881999 1.0\n<html>\n", tile(487, 5881)).unwrap_err();

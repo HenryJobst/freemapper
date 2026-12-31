@@ -31,11 +31,18 @@ Hosts to name: `data.bev.gv.at`, `mapsneu.wien.gv.at`, `dservices3.arcgis.com`, 
 ## The tiles of the heights
 
 - The country is cut into 50 km tiles of ETRS89-extended / LAEA Europe (EPSG:3035); the name carries the south-west
-  corner of the cells (`N2800000E4750000`). There are 49 tiles (north 2 600 000 to 2 800 000, east 4 250 000 to
-  4 850 000, not every combination); the 49 are the same in all three releases.
+  corner of the cells (`N2800000E4750000`). There are 55 tiles (north 2 550 000 to 2 850 000, east 4 250 000 to
+  4 850 000, not every combination); the releases of 2024 and 2025 have the same 55 (checked 2026-12-31; an earlier
+  count of 49 left out the row at 2 850 000 and the tile `N2550000E4650000`).
 - **Releases**: the folder is the date of the release, the 15th of September of 2022, 2023, 2024 and 2025 (`20220915` …
   `20250915`); the directory of the server cannot be listed (403), and a date that is no release gives 404. The tiles of
   the newest release were uploaded on 2 September 2026. The adapter tries `20250915`, `20240915` and `20230915`.
+  It takes a tile from the newest release that has it and does not fill its empty cells from an older one. A check of
+  2026-12-31 compared the block tables of the terrain tiles of 2025 and 2024 (512 m blocks; the table tells an empty
+  block by its size, no heights were read): 2987 blocks in 35 tiles are empty in 2025 and hold heights in 2024. All
+  but 7 of them join the empty ground outside the country. The 7 and eleven of one tile at the Rhine were looked up
+  and lie in Switzerland, Liechtenstein, Germany, Hungary and Czechia: the release of 2025 is cut closer to the
+  border. The check found no block inside Austria that only the older release fills.
 - **Layout of 2023**: BigTIFF, 256 × 256 blocks, LZW, no predictor, 12.6 GB for a terrain tile, 12.8 GB for a surface
   tile. **Layout of 2025**: BigTIFF, 512 × 512 blocks, LZW with the float predictor (3), 8.1 GB for a terrain tile,
   9.8 GB for a surface tile; the IFD sits at byte 200 and its arrays within the first 100 KB. Offsets are LONG8, byte

@@ -89,6 +89,22 @@ fn is_name(id: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
+/// Of the tiles of a cell the one of the newest flight, as the online search picks it
+/// ([`newest_per_cell`]). The id names the flight year before the cell
+/// (`swisssurface3d_2023_2599-1198`), so the greatest id of a cell is its newest flight.
+fn newest_flights(tiles: Vec<PointCloudTile>) -> Vec<PointCloudTile> {
+    let cell = |tile: &PointCloudTile| tile.record.tile.rsplit('_').next().map(str::to_string);
+    let mut chosen: Vec<PointCloudTile> = Vec::new();
+    for tile in tiles {
+        match chosen.iter_mut().find(|held| cell(held) == cell(&tile)) {
+            Some(held) if tile.record.tile > held.record.tile => *held = tile,
+            Some(_) => {}
+            None => chosen.push(tile),
+        }
+    }
+    chosen
+}
+
 fn file_of(dir: &Path, id: &str) -> PathBuf {
     dir.join(format!("{id}.laz"))
 }
@@ -187,7 +203,7 @@ impl PointCloudBackend for SwisstopoClouds {
     ) -> Result<Vec<PointCloudTile>, AdapterError> {
         let dir = self.dir(env.cache);
         if env.mode == freemapper_adapter_api::fetch::FetchMode::Offline {
-            return Ok(laz_move::cached_tiles(&dir, bbox, is_name));
+            return Ok(newest_flights(laz_move::cached_tiles(&dir, bbox, is_name)));
         }
         let Some(lv95) = area_in_lv95(Crs::Utm32, bbox) else {
             return Ok(Vec::new());
@@ -271,7 +287,12 @@ impl PointCloudBackend for SwisstopoClouds {
         };
         let count = cells(lv95.min_e, lv95.max_e) * cells(lv95.min_n, lv95.max_n);
         // A converted tile of the cache that lies under the area is not downloaded again.
-        let held = laz_move::cached_tiles(&self.dir(env.cache), &area.map_bbox, is_name).len();
+        let held = newest_flights(laz_move::cached_tiles(
+            &self.dir(env.cache),
+            &area.map_bbox,
+            is_name,
+        ))
+        .len();
         (0..count)
             .map(|n| EstimateItem {
                 what: "swisstopo point cloud (swissSURFACE3D, 1 km tile)".to_string(),
@@ -613,6 +634,42 @@ mod tests {
         let error = unpack(&zip, &out, 99).unwrap_err();
         assert!(error.contains("too large"), "{error}");
         assert_eq!(unpack(&zip, &out, 101), Ok(()));
+    }
+
+    /// The cache can hold two flights of a cell: swisstopo flew it again, and an online run
+    /// fetched the new flight beside the old one. Offline gives the newest alone, as online does;
+    /// both together would count every return of the cell twice.
+    #[test]
+    fn offline_gives_the_newest_flight_of_a_cell_alone() {
+        let scratch = tempfile::tempdir().unwrap();
+        fetch_with(&served(true), FetchMode::Online, scratch.path(), &area())
+            .0
+            .unwrap();
+        struct Nothing;
+        impl Fetcher for Nothing {
+            fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+                panic!("asked for {url}");
+            }
+        }
+        let (first, _) = fetch_with(&Nothing, FetchMode::Offline, scratch.path(), &area());
+        let held = first.unwrap().remove(0);
+        let (year, cell) = (
+            ID.split('_').nth(1).unwrap(),
+            ID.rsplit('_').next().unwrap(),
+        );
+        let older = ID.replace(year, "2001");
+        let newer = ID.replace(year, "2999");
+        assert!(older.ends_with(cell) && newer.ends_with(cell));
+        for id in [&older, &newer] {
+            std::fs::copy(&held.path, held.path.with_file_name(format!("{id}.laz"))).unwrap();
+        }
+        let (offline, _) = fetch_with(&Nothing, FetchMode::Offline, scratch.path(), &area());
+        let ids: Vec<String> = offline
+            .unwrap()
+            .into_iter()
+            .map(|tile| tile.record.tile)
+            .collect();
+        assert_eq!(ids, [newer]);
     }
 
     #[test]

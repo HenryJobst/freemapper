@@ -421,7 +421,7 @@ states such as `running` or `finished` are the same in both languages. This file
 | `create_project` | `dir`; `osm_id` or `geojson`; optional `part`, `kind`, `sport`, `scale`, `accept_unusual_scale`, `title`, `content`, `content_set`, `contour_interval`, `steep_slope`, `face_slope`, `green_thresholds`, `photo_vegetation`, `map_language`, `open_sources_only` | Creates the project folder with `freemapper.toml`. `kind`: `schoolyard` (default), `sprint` or `forest`. `scale`: schoolyard 1000; sprint 500 to 8000 (default 4000); forest 5000 to 25000 (default 15000). Usual are sprint 3000, 4000, 5000 and forest 7500, 10000, 15000; any other scale in the range is refused with a notice unless `accept_unusual_scale` is true; the notice lists the usual scales, and files at such a scale may lie outside the IOF norm. freemapper enlarges the symbols itself (base scale / scale, 1.0 to 4.0). |
 | `estimate_download` | `dir` | What `start_pipeline` will download, with sizes and what is already cached. |
 | `start_pipeline` | `dir`; optional `force`, `offline`, `ocad`, `pdf`, `pdf_candidates`, `training`, `training_views` (with `training`: the views of `--view`), `pdf_scale_bar`, `pdf_sources`, `permits`, `content`, `content_set`, `contour_interval` (metres, 0: automatic; saved in the project), `steep_slope`, `face_slope`, `green_thresholds`, `photo_vegetation` (ask the person first), `map_language` (`de` or `en`, saved in the project), `open_sources_only` | Fetches, derives and writes the project in the background. Returns a job id. With `permits: true` it writes the permit notes after the map; a failure there is a warning, not a failed job. |
-| `project_status` | `job_id` | `running`, `finished` or `failed`, with the last progress lines, the warnings, the written files (`files`: kind, path, bytes) and the result or the error. A finished `permits_for_area` job also carries `permits_md`, the text of `permits.md`. |
+| `project_status` | `job_id` | `running`, `finished`, `failed` or `cancelled` (the person stopped the run on the area page), with the last progress lines, the warnings, the written files (`files`: kind, path, bytes) and the result or the error. A finished `permits_for_area` job also carries `permits_md`, the text of `permits.md`. |
 | `permits_for_area` | `dir`; optional `offline` | Makes the permit notes of a project (`permits.md`, `permits.json`) in the background. Returns a job id; poll `project_status`. `offline: true` reads only the data an earlier run stored in the project. |
 | `list_layers` | `dir` | The layers of a project: the map, the nine candidate layers (`candidates-terrain`, `candidates-water`, `candidates-vegetation`, `candidates-laser-vegetation`, `candidates-paths`, `candidates-barriers`, `candidates-gate-fences`, `candidates-features`, `candidates-out-of-bounds`), `photo` (only with `photo_vegetation` and areas found), `paper-frame` (only when paper frames were kept on the area page), the raster templates. |
 | `preview_layer` | `dir`, `layer` | A PNG preview (at most 800 px) of `map` (the map objects as the last run drew them, without the candidates), `orthophoto`, `hillshade`, `slope`, `relief`, `ndsm`, or `k5` in Berlin. |
@@ -445,7 +445,7 @@ states such as `running` or `finished` are the same in both languages. This file
 4. `start_pipeline`. Set `pdf: true` if the user wants something to print, `ocad: true` if they edit in OCAD,
    `training: true` for a map to print and run on as it is, `pdf_candidates: true` for the check print that draws
    every uncertain object true to position.
-5. Poll `project_status` every few seconds until `finished` or `failed`. A run takes from one to several minutes,
+5. Poll `project_status` every few seconds until `finished`, `failed` or `cancelled`. A run takes from one to several minutes,
    longer on the first download. Pass the progress on in short lines, not every line.
 6. On `finished`: `list_layers`, show the `map` preview and one template with `preview_layer`, and tell the user
    which files are in the folder and what to check (see "What to tell the user").
@@ -456,7 +456,8 @@ states such as `running` or `finished` are the same in both languages. This file
 
 Rules:
 
-- Paths must be absolute or start with `~`. Relative paths and the home folder itself are refused.
+- Paths must be absolute or start with `~`. Relative paths and the home folder itself are refused, also by a
+  detour such as `~/maps/..`. The file of `geojson` must be a regular file of at most 4 MiB.
 - The server reads the person's adapter folder and their allowed hosts once, when it starts. After `adapters
   allow-host`, or after an adapter was put into the adapter folder or changed there, restart the server; until
   then it answers as before.
@@ -531,7 +532,8 @@ The cache is shared by all projects: macOS `~/Library/Caches/freemapper`, Linux 
   against the orthophoto and in the terrain before it is copied into the map. The layers start hidden; the
   person switches each on in OOM's list of templates (menu *Templates*), where each has its own opacity. The check print
   (`<name>-candidates.pdf`) draws all of it true to position, for checking in the terrain.
-- Nothing on the base map is moved. A line hidden by another symbol (an earth bank on a path, a fence on a
+- No line and no area on the base map is moved. A point symbol that stands closer to a wall or a fence than the
+  norm's gap moves off it by that gap and carries the tag `freemapper:moved`. A line hidden by another symbol (an earth bank on a path, a fence on a
   road, a contour on an earth bank) and what is below the norm's minimum size leave it for the candidate layer
   of their kind, tagged `freemapper:generalized` with the reason; lines of one source that meet end to end are
   joined. The map and its candidate layers together hold every object.

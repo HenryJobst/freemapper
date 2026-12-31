@@ -8,6 +8,7 @@
 use std::sync::Arc;
 
 use freemapper::adapters::Names;
+use freemapper::fetch::{Fetcher, PolicyFetcher, UrlPolicy};
 
 use crate::gui_tiles::{Key, TileSource};
 use crate::select::preview_origin;
@@ -37,30 +38,50 @@ pub(crate) struct AerialLayer {
     /// What the choice shows: `Aerial photo Brandenburg/Berlin (LGB)`.
     pub(crate) name: String,
     pub(crate) preview: PreviewInfo,
+    /// The hosts its tiles are asked from, redirects included: those of the first region that
+    /// names the service.
+    pub(crate) policy: UrlPolicy,
 }
 
-/// The layers of the regions given as (names, aerial photo): one for each distinct service, in the
-/// order of the regions, named after the regions that share it. A region without a usable service
-/// has none.
-pub(crate) fn layers_of(regions: &[(Names, Option<PreviewInfo>)], lang: &Lang) -> Vec<AerialLayer> {
+/// The policy the service of `preview` is asked under: `declared`, the one of its region, when
+/// that names the host of the service; without one the host of the service alone. `None`: the
+/// region does not name the host, or the address is none a request may go to.
+fn policy_of(preview: &PreviewInfo, declared: Option<&UrlPolicy>) -> Option<UrlPolicy> {
+    let origin = preview_origin(&preview.wms)?;
+    match declared {
+        Some(policy) => policy
+            .check_url(&preview.wms)
+            .is_ok()
+            .then(|| policy.clone()),
+        None => UrlPolicy::new([origin.trim_start_matches("https://")]).ok(),
+    }
+}
+
+/// A region for [`layers_of`]: its names, its aerial photo and the policy of its adapter.
+pub(crate) type Region = (Names, Option<PreviewInfo>, Option<UrlPolicy>);
+
+/// The layers of the regions: one for each distinct service, in the order of the regions, named
+/// after the regions that share it. A region without a usable service has none, and neither has
+/// one whose policy does not name the host of its service.
+pub(crate) fn layers_of(regions: &[Region], lang: &Lang) -> Vec<AerialLayer> {
     let code = lang.code();
-    let mut groups: Vec<(PreviewInfo, Vec<&str>)> = Vec::new();
-    for (names, preview) in regions {
-        let Some(preview) = preview
+    let mut groups: Vec<(PreviewInfo, UrlPolicy, Vec<&str>)> = Vec::new();
+    for (names, preview, declared) in regions {
+        let Some((preview, policy)) = preview
             .as_ref()
-            .filter(|p| preview_origin(&p.wms).is_some())
+            .and_then(|p| Some((p, policy_of(p, declared.as_ref())?)))
         else {
             continue;
         };
         let name = names.in_lang(&code);
-        match groups.iter_mut().find(|(known, _)| known == preview) {
-            Some((_, states)) => states.push(name),
-            None => groups.push((preview.clone(), vec![name])),
+        match groups.iter_mut().find(|(known, _, _)| known == preview) {
+            Some((_, _, states)) => states.push(name),
+            None => groups.push((preview.clone(), policy, vec![name])),
         }
     }
     groups
         .into_iter()
-        .map(|(preview, states)| AerialLayer {
+        .map(|(preview, policy, states)| AerialLayer {
             name: TEXTS.text(
                 lang,
                 "page-layer-aerial-of",
@@ -70,13 +91,14 @@ pub(crate) fn layers_of(regions: &[(Names, Option<PreviewInfo>)], lang: &Lang) -
                 ],
             ),
             preview,
+            policy,
         })
         .collect()
 }
 
 /// The layers of all the regions freemapper supports.
 pub(crate) fn all_layers(lang: &Lang) -> Vec<AerialLayer> {
-    let regions: Vec<(Names, Option<PreviewInfo>)> = freemapper::adapters::registry()
+    let regions: Vec<Region> = freemapper::adapters::registry()
         .adapters()
         .map(|adapter| {
             let info = adapter.info();
@@ -88,7 +110,7 @@ pub(crate) fn all_layers(lang: &Lang) -> Vec<AerialLayer> {
                 attribution: p.attribution.clone(),
                 agency: p.agency.clone(),
             });
-            (info.names.clone(), preview)
+            (info.names.clone(), preview, adapter.policy().cloned())
         })
         .collect();
     layers_of(&regions, lang)
@@ -167,12 +189,23 @@ impl WmsSource {
         Self { preview, get }
     }
 
-    /// The service as the program asks it: through the guarded fetcher of the library, which
-    /// reaches public addresses only and names freemapper in the `User-Agent`.
-    pub(crate) fn real(preview: PreviewInfo) -> Self {
-        use freemapper::fetch::{Fetcher, HttpFetcher};
-        let fetcher = HttpFetcher::new();
-        Self::new(preview, Arc::new(move |url| fetcher.get(url).ok()))
+    /// The service of `layer` as the program asks it: through the guarded fetcher of the
+    /// library, which reaches public addresses only and names freemapper in the `User-Agent`,
+    /// held to the policy of the layer.
+    pub(crate) fn real(layer: &AerialLayer) -> Self {
+        let fetcher = freemapper::fetch::HttpFetcher::new();
+        Self::held_to(layer.preview.clone(), layer.policy.clone(), fetcher)
+    }
+
+    /// The service asked through `fetcher` under `policy`: a tile is a request for an adapter
+    /// and stays on its hosts, redirects included (ADR 0106).
+    fn held_to(
+        preview: PreviewInfo,
+        policy: UrlPolicy,
+        fetcher: impl Fetcher + Send + Sync + 'static,
+    ) -> Self {
+        let get = move |url: &str| PolicyFetcher::new(&fetcher, &policy).get(url).ok();
+        Self::new(preview, Arc::new(get))
     }
 }
 
@@ -274,8 +307,8 @@ mod tests {
     #[test]
     fn regions_with_the_same_service_share_one_layer() {
         let regions = vec![
-            (names("Brandenburg", "Brandenburg"), Some(lgb())),
-            (names("Berlin", "Berlin"), Some(lgb())),
+            (names("Brandenburg", "Brandenburg"), Some(lgb()), None),
+            (names("Berlin", "Berlin"), Some(lgb()), None),
         ];
 
         let layers = layers_of(&regions, &Lang::english());
@@ -286,7 +319,7 @@ mod tests {
 
     #[test]
     fn the_names_follow_the_language() {
-        let regions = vec![(names("Saxony", "Sachsen"), Some(lgb()))];
+        let regions = vec![(names("Saxony", "Sachsen"), Some(lgb()), None)];
         let layers = layers_of(&regions, &TEXTS.parse_lang_arg("de").unwrap());
         assert!(layers[0].name.contains("Sachsen"), "{}", layers[0].name);
     }
@@ -298,15 +331,110 @@ mod tests {
         let mut other = lgb();
         other.layer = "other".to_string();
         let regions = vec![
-            (names("A", "A"), None),
-            (names("B", "B"), Some(http)),
-            (names("C", "C"), Some(other)),
+            (names("A", "A"), None, None),
+            (names("B", "B"), Some(http), None),
+            (names("C", "C"), Some(other), None),
         ];
 
         let layers = layers_of(&regions, &Lang::english());
 
         assert_eq!(layers.len(), 1);
         assert!(layers[0].name.contains('C'));
+    }
+
+    fn hosts(names: &[&str]) -> UrlPolicy {
+        UrlPolicy::new(names.iter().copied()).unwrap()
+    }
+
+    /// A layer is asked under the policy of the region that names it (ADR 0106). A region
+    /// whose policy does not name the host of its service has no layer, and a region without
+    /// a policy is held to that one host.
+    #[test]
+    fn a_layer_carries_the_policy_of_its_region() {
+        let mut other = lgb();
+        other.layer = "other".to_string();
+        let mut third = lgb();
+        third.wms = "https://wms.example.org/dop".to_string();
+        let declared = hosts(&["isk.geobasis-bb.de", "cdn.example.org"]);
+        let regions = vec![
+            (names("A", "A"), Some(lgb()), Some(declared.clone())),
+            (
+                names("B", "B"),
+                Some(other),
+                Some(hosts(&["b.example.org"])),
+            ),
+            (names("C", "C"), Some(third), None),
+        ];
+
+        let layers = layers_of(&regions, &Lang::english());
+
+        assert_eq!(layers.len(), 2);
+        assert!(layers[0].name.contains('A'));
+        assert_eq!(layers[0].policy, declared);
+        assert!(layers[1].name.contains('C'));
+        assert_eq!(layers[1].policy, hosts(&["wms.example.org"]));
+    }
+
+    /// The service of every region of the program is on a host its adapter names, so no
+    /// region loses its layer to the rule above.
+    #[test]
+    fn every_service_of_the_registry_is_on_a_host_of_its_adapter() {
+        for adapter in freemapper::adapters::registry().adapters() {
+            let info = adapter.info();
+            let Some(preview) = info.preview.as_ref() else {
+                continue;
+            };
+            let policy = adapter.policy().expect("a built-in adapter has a policy");
+            assert_eq!(policy.check_url(&preview.wms), Ok(()), "{}", info.names.en);
+        }
+    }
+
+    /// What a fetcher was asked and the hosts of the policies it was bound to.
+    #[derive(Default)]
+    struct Noted {
+        asked: Mutex<Vec<String>>,
+        bound: Mutex<Vec<Vec<String>>>,
+    }
+
+    struct Noting(Arc<Noted>);
+
+    impl Fetcher for Noting {
+        fn get(&self, url: &str) -> Result<Vec<u8>, freemapper::fetch::FetchError> {
+            self.0.asked.lock().unwrap().push(url.to_string());
+            Ok(b"picture".to_vec())
+        }
+
+        fn bound_to(&self, policy: &UrlPolicy) -> Option<Box<dyn Fetcher + '_>> {
+            let hosts = policy.hosts().map(str::to_string).collect();
+            self.0.bound.lock().unwrap().push(hosts);
+            None
+        }
+    }
+
+    /// The tiles go through a fetcher bound to the policy of the layer, so a redirect stays on
+    /// its hosts and on `https`; a service off those hosts is not asked.
+    #[test]
+    fn a_tile_is_asked_under_the_policy_of_its_layer() {
+        let noted = Arc::new(Noted::default());
+        let source = WmsSource::held_to(
+            lgb(),
+            hosts(&["isk.geobasis-bb.de"]),
+            Noting(Arc::clone(&noted)),
+        );
+        assert_eq!(source.fetch((14, 8800, 5374)), Some(b"picture".to_vec()));
+        assert_eq!(
+            *noted.asked.lock().unwrap(),
+            [tile_url(&lgb(), (14, 8800, 5374))]
+        );
+        assert_eq!(*noted.bound.lock().unwrap(), [["isk.geobasis-bb.de"]]);
+
+        let elsewhere = WmsSource::held_to(
+            lgb(),
+            hosts(&["other.example.org"]),
+            Noting(Arc::clone(&noted)),
+        );
+        assert_eq!(elsewhere.fetch((14, 8800, 5374)), None);
+        assert_eq!(noted.asked.lock().unwrap().len(), 1);
     }
 
     #[test]

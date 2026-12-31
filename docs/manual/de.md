@@ -677,8 +677,9 @@ Deckkraft ein; sie beginnt bei 70 %. Jeder Layer enthält auch den Umriss des Ka
 Kandidaten und übernehmen Sie, was stimmt: abzeichnen, oder eine Layer-Datei öffnen und die Objekte
 kopieren und einfügen. Alle diese Karten haben dieselbe Georeferenz.
 
-**Was die Grundkarte weglässt.** Auf der Grundkarte wird nichts verschoben; jedes Objekt liegt dort, wo seine
-Quelle es hat. freemapper bereinigt die Karte leicht, bevor er sie schreibt (ADR 0157):
+**Was die Grundkarte weglässt.** Auf der Grundkarte wird keine Linie und keine Fläche verschoben; jede liegt
+dort, wo ihre Quelle sie hat. Ein Punktsymbol, das näher an einer Mauer oder einem Zaun steht als der
+Mindestabstand der Norm, rückt um diesen Abstand ab und trägt das Tag `freemapper:moved`. freemapper bereinigt die Karte leicht, bevor er sie schreibt (ADR 0157):
 
 - Linien eines Symbols und einer Quelle, die Ende an Ende liegen, werden eine Linie. So läuft das Strichmuster
   eines Wegs durch, und er zerfällt nicht in kurze Stücke. Das Tag `freemapper:also` nennt die Stücke, die
@@ -3249,6 +3250,7 @@ Was mit einer zurückgeschickten Datei geschieht:
 | Karte ist unvollständig, zum Beispiel weil der Speicher des Tablets beim Sichern voll war | ersetzt nie eine vorhandene, sondern liegt daneben; die Meldung sagt es |
 
 Alles, was zurückkommt, bewahrt freemapper zusätzlich unverändert in `returns/` im Projektordner auf und löscht dort nichts.
+Eine Rückgabe darf höchstens 1 GiB und 1000 Dateien enthalten.
 Rechnet gerade ein `run`, wartet die Rückgabe, bis er fertig ist.
 
 Beachten Sie:

@@ -130,12 +130,18 @@ pub fn built_in_kreise() -> &'static KreisIndex {
     })
 }
 
-/// The 2 km LoD2 tiles (south-west corner, even km, EPSG:25832) a box touches.
+/// The 2 km LoD2 tiles (south-west corner, even km, EPSG:25832) a box covers. A box that ends
+/// on a tile line has nothing of the tile beyond it, so that tile is left out.
 pub fn lod2_tiles(bbox: &BoundingBox) -> Vec<(u32, u32)> {
     let even = |metres: f64| ((metres / 2000.0).floor().max(0.0) as u32) * 2;
+    // The tile of the last point of the box: the one before the line when the box ends on it.
+    let last = |min: f64, max: f64| {
+        let tile = ((max / 2000.0).ceil() - 1.0).max(0.0) as u32 * 2;
+        tile.max(even(min))
+    };
     let mut tiles = Vec::new();
-    for east in (even(bbox.min_e)..=even(bbox.max_e)).step_by(2) {
-        for north in (even(bbox.min_n)..=even(bbox.max_n)).step_by(2) {
+    for east in (even(bbox.min_e)..=last(bbox.min_e, bbox.max_e)).step_by(2) {
+        for north in (even(bbox.min_n)..=last(bbox.min_n, bbox.max_n)).step_by(2) {
             tiles.push((east, north));
         }
     }
@@ -781,6 +787,32 @@ mod tests {
         let garage = building(&city_building(Some("31001_2465"))).unwrap();
         assert_eq!(garage["properties"]["funktion"], "Tiefgarage");
         assert!(garage["properties"].get("rellage").is_none());
+    }
+
+    /// A box that ends on a 2 km line touches no tile beyond that line: the tile there has
+    /// nothing of the box, and its file is up to 160 MB.
+    #[test]
+    fn a_box_that_ends_on_a_tile_line_takes_no_tile_beyond_it() {
+        let bbox = |min_e, min_n, max_e, max_n| BoundingBox {
+            min_e,
+            min_n,
+            max_e,
+            max_n,
+        };
+        assert_eq!(
+            lod2_tiles(&bbox(700_000.0, 5_400_000.0, 702_000.0, 5_402_000.0)),
+            [(700, 5400)]
+        );
+        // One metre more takes the next row and column.
+        assert_eq!(
+            lod2_tiles(&bbox(700_000.0, 5_400_000.0, 702_001.0, 5_402_001.0)).len(),
+            4
+        );
+        // A box without a size on a line still names the tile it lies at.
+        assert_eq!(
+            lod2_tiles(&bbox(702_000.0, 5_402_000.0, 702_000.0, 5_402_000.0)),
+            [(702, 5402)]
+        );
     }
 
     #[test]

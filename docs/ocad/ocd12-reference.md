@@ -12,7 +12,7 @@ background maps. Everything here is meant to be implemented directly. No Rust co
 | **[O]** | OpenOrienteering Mapper master: `ocd_file_export.cpp`, `ocd_types*.h/.cpp`, `ocd_file_import.cpp`, `ocd_georef_fields.cpp`, `ocd_icon.cpp`, `template*.cpp`, `georeferencing.cpp`, tests |
 | **[P]** | Purple Pen (`src/MapModel/MapModel/OcadExport.cs`, `OcadFileFormat.cs`). This is a second writer that produces OCAD 12 files OCAD can open. |
 | **[F]** | Bytes observed in three files written by **OCAD 12.0.1 itself** (Purple Pen test data: `Lake Sammamish OCAD12.ocd`, `layout_objects12.ocd`, `nonrenderable12.ocd`; decoded with a script) |
-| **[W]** | OCAD wiki pages "Create a New Map", "Background Map", "Map" (current OCAD, not version 12 specifically) |
+| **[W]** | OCAD wiki pages "Create a New Map", "Background Map", "Map", "Technical Data", "Create a New Point Symbol" (current OCAD, not version 12 specifically) |
 | ⚠ | contradiction between sources, or an open risk |
 
 * **Byte order:** little-endian everywhere. **Records are packed**, with no implicit padding inside a record.
@@ -416,6 +416,16 @@ with h_align 0 and 1, so it needs **two symbols for 993** (and for any other cod
 | 54 | u8 | ObjectStringType | 0 |
 | 55 | u8 | Res1 | 0 |
 | 56 | TDPoly×nItem | coordinates | then text (nText×8 bytes) |
+
+**Number of coordinates per object.** `nItem` has 32 bits from version 9 on [O `ocd_types_v9.h` and `ocd_types_v12.h`: `quint32
+num_items`]. The limit of 32,767 coordinates belongs to OCD version 8, whose count is a signed 16-bit number: OOM refuses such an
+object there ("more than 32767 coordinates which is not supported by OCD version 8") and writes any count for the versions 9 to 12
+[O `exportObjectCommon`]. For the program, OCAD's page "Technical Data" names 4 million vertices for each object, and the 32,768 of
+"Create a New Point Symbol" is the limit of the vertices of all elements of one point symbol [W; both read on 2026-12-31 as search
+results only, because the wiki refuses automatic requests]. freemapper writes each map object as one OCAD object and does not split
+it. Counted on 2026-12-31: the largest object of the 682 `.omap` files in `examples/` has 8166 coordinates (a body of water of the
+cadastre in `bremen-buergerpark`), the largest of a sprint map of 3.74 km square 1794. A map of 4 km × 4 km stays far below the
+limit, so the export has no check for it (GitLab issue 40).
 
 ### 5.2 TDPoly coordinates [S][O][F]
 

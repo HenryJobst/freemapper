@@ -257,12 +257,23 @@ impl Selector {
             options,
         )
         .await
-        .map_err(|e| {
-            if port == 0 {
-                anyhow::anyhow!("{e}")
-            } else {
-                anyhow::anyhow!("{e}; leave out --port to pick a free port")
+        .map_err(|e| match e {
+            // A port the person named: say that the program finds one itself.
+            freemapper_web::WebError::Bind {
+                address,
+                port,
+                source,
+            } if port != 0 => {
+                anyhow::anyhow!(crate::text::text(
+                    "cli-select-port-busy",
+                    &[
+                        ("address", v(address)),
+                        ("port", v(port)),
+                        ("error", v(source)),
+                    ],
+                ))
             }
+            e => anyhow::anyhow!("{e}"),
         })?;
         Ok(Self {
             url: server.url.clone(),
