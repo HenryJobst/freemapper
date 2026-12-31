@@ -30,6 +30,11 @@ const FINEST_M: f64 = 0.099;
 /// The margin of a window read from a sheet, in metres.
 const MARGIN_M: f64 = 1.0;
 const JPEG_QUALITY: u8 = 90;
+/// What the portal writes where a sheet was not flown: exact black, which the flown part of a
+/// photo does not hold.
+const NOT_FLOWN: [u8; 3] = [0; 3];
+/// The ground in black from which a built-up sheet counts as having a gap, in square metres.
+const GAP_M2: f64 = 10.0;
 /// L-EST97.
 const EPSG: u32 = 3301;
 
@@ -44,17 +49,11 @@ pub struct Planned {
 /// The sheets to read for `area` (in L-EST97): the built-up sheet of 1 km where there is one,
 /// and for the rest the sheet of 5 km. The sharper sheets come first.
 pub fn plan(fetcher: &dyn Fetcher, area: &BoundingBox) -> Result<Vec<Planned>, FetchError> {
-    let newest = |product, sheet: &str| {
-        let url = list_url(product, sheet);
-        get_with_retries(fetcher, &url, |page| {
-            newest_photo(page, sheet).map_err(|message| refused(&url, message))
-        })
-    };
     let mut out = Vec::new();
     let mut rest: Vec<String> = Vec::new();
     for (sheet, e, n) in sheets_under(area, 1) {
         debug_assert_eq!(sheet, sheet_1km(e, n));
-        match newest(Product::OrthophotoBuiltUp, &sheet)? {
+        match newest(fetcher, Product::OrthophotoBuiltUp, &sheet)? {
             Some(photo) => out.push(Planned {
                 product: Product::OrthophotoBuiltUp,
                 sheet,
@@ -69,7 +68,7 @@ pub fn plan(fetcher: &dyn Fetcher, area: &BoundingBox) -> Result<Vec<Planned>, F
         }
     }
     for sheet in rest {
-        if let Some(photo) = newest(Product::Orthophoto, &sheet)? {
+        if let Some(photo) = newest(fetcher, Product::Orthophoto, &sheet)? {
             out.push(Planned {
                 product: Product::Orthophoto,
                 sheet,
@@ -84,6 +83,49 @@ pub fn plan(fetcher: &dyn Fetcher, area: &BoundingBox) -> Result<Vec<Planned>, F
         ));
     }
     Ok(out)
+}
+
+/// The sheets of 5 km under the built-up sheets `gaps` of `area` that `planned` lacks: they
+/// fill what the sheets of 1 km were not flown over.
+pub fn filling(
+    fetcher: &dyn Fetcher,
+    planned: &[Planned],
+    gaps: &[String],
+    area: &BoundingBox,
+) -> Result<Vec<Planned>, FetchError> {
+    let mut parents: Vec<String> = Vec::new();
+    for (sheet, e, n) in sheets_under(area, 1) {
+        let parent = crate::sheets::sheet_5km(e, n);
+        if gaps.contains(&sheet)
+            && !parents.contains(&parent)
+            && !planned.iter().any(|p| p.sheet == parent)
+        {
+            parents.push(parent);
+        }
+    }
+    let mut out = Vec::new();
+    for sheet in parents {
+        if let Some(photo) = newest(fetcher, Product::Orthophoto, &sheet)? {
+            out.push(Planned {
+                product: Product::Orthophoto,
+                sheet,
+                photo,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// The newest photo of `sheet` of `product`, as the list of the portal names it.
+fn newest(
+    fetcher: &dyn Fetcher,
+    product: Product,
+    sheet: &str,
+) -> Result<Option<Photo>, FetchError> {
+    let url = list_url(product, sheet);
+    get_with_retries(fetcher, &url, |page| {
+        newest_photo(page, sheet).map_err(|message| refused(&url, message))
+    })
 }
 
 /// Where the TIFF of a sheet is kept in the cache. `None`: the name of the file, which the
@@ -149,15 +191,7 @@ pub fn compose(
     for path in sheets {
         let name = path.display().to_string();
         let bytes = std::fs::read(path).map_err(|e| FetchError::Io(path.clone(), e))?;
-        let sheet = Sheet::open_with(&bytes, FINEST_M, |keys, _| match projected_epsg(keys) {
-            EPSG => Ok(()),
-            other => Err(freemapper_sources::orto::OrtoError::Crs(other)),
-        })
-        // A sheet that does not read is downloaded anew the next time.
-        .map_err(|e| {
-            let _ = std::fs::remove_file(path);
-            refused(&name, e.to_string())
-        })?;
+        let sheet = open(path, &bytes)?;
         for y0 in (0..grid.height).step_by(CHUNK_PX as usize) {
             for x0 in (0..grid.width).step_by(CHUNK_PX as usize) {
                 let piece = Piece {
@@ -189,6 +223,60 @@ pub fn compose(
     )?;
     let white = filled.iter().filter(|f| !**f).count();
     Ok((white as f64 * 1000.0 / filled.len().max(1) as f64).round() as u32)
+}
+
+/// The sheet of `path`, whose content is `bytes`. One that does not read is removed, so that it
+/// is downloaded anew the next time.
+fn open<'a>(path: &Path, bytes: &'a [u8]) -> Result<Sheet<'a, ()>, FetchError> {
+    Sheet::open_with(bytes, FINEST_M, |keys, _| match projected_epsg(keys) {
+        EPSG => Ok(()),
+        other => Err(freemapper_sources::orto::OrtoError::Crs(other)),
+    })
+    .map_err(|e| {
+        let _ = std::fs::remove_file(path);
+        refused(&path.display().to_string(), e.to_string())
+    })
+}
+
+/// Whether the sheet of `path` has ground inside `area` (in L-EST97) that was not flown over.
+pub fn has_gap(path: &Path, area: &BoundingBox) -> Result<bool, FetchError> {
+    let bytes = std::fs::read(path).map_err(|e| FetchError::Io(path.to_path_buf(), e))?;
+    let sheet = open(path, &bytes)?;
+    let bounds = sheet.grid.bounds();
+    let pixel = sheet.grid.pixel_size;
+    let step = f64::from(CHUNK_PX) * pixel;
+    let needed = GAP_M2 / (pixel * pixel);
+    let mut black = 0.0;
+    let mut south = area.min_n.max(bounds.min_n);
+    while south < area.max_n.min(bounds.max_n) {
+        let mut west = area.min_e.max(bounds.min_e);
+        while west < area.max_e.min(bounds.max_e) {
+            let window = BoundingBox {
+                min_e: west,
+                min_n: south,
+                max_e: (west + step).min(area.max_e),
+                max_n: (south + step).min(area.max_n),
+            };
+            let read = sheet
+                .read_window(&window)
+                .map_err(|e| refused(&path.display().to_string(), e.to_string()))?;
+            if let Some(source) = read {
+                for y in 0..source.grid.height {
+                    for x in 0..source.grid.width {
+                        if source.get(x, y) == NOT_FLOWN {
+                            black += 1.0;
+                        }
+                    }
+                }
+                if black >= needed {
+                    return Ok(true);
+                }
+            }
+            west += step;
+        }
+        south += step;
+    }
+    Ok(false)
 }
 
 /// A piece of the image of the map.
@@ -256,7 +344,10 @@ impl Piece {
                 {
                     continue;
                 }
-                image.put_pixel(x, y, image::Rgb(colour(&source, at.easting, at.northing)));
+                let Some(rgb) = colour(&source, at.easting, at.northing) else {
+                    continue;
+                };
+                image.put_pixel(x, y, image::Rgb(rgb));
                 filled[index(x, y)] = true;
             }
         }
@@ -265,8 +356,9 @@ impl Piece {
 }
 
 /// The colour of `source` at a position, weighed from the four pixels around it; at its edge the
-/// outer pixel counts twice.
-fn colour(source: &Raster<[u8; 3]>, easting: f64, northing: f64) -> [u8; 3] {
+/// outer pixel counts twice. `None` where the nearest pixel was not flown; beside such ground the
+/// nearest pixel stands alone, so that the black does not darken the edge.
+fn colour(source: &Raster<[u8; 3]>, easting: f64, northing: f64) -> Option<[u8; 3]> {
     let g = source.grid;
     let fx = (easting - g.west) / g.pixel_size - 0.5;
     let fy = (g.north - northing) / g.pixel_size - 0.5;
@@ -277,23 +369,30 @@ fn colour(source: &Raster<[u8; 3]>, easting: f64, northing: f64) -> [u8; 3] {
         let y = (y0 + dy).clamp(0.0, f64::from(g.height - 1)) as u32;
         source.get(x, y)
     };
+    let nearest = at(tx.round(), ty.round());
+    if nearest == NOT_FLOWN {
+        return None;
+    }
     let corners = [
         (at(0.0, 0.0), (1.0 - tx) * (1.0 - ty)),
         (at(1.0, 0.0), tx * (1.0 - ty)),
         (at(0.0, 1.0), (1.0 - tx) * ty),
         (at(1.0, 1.0), tx * ty),
     ];
-    std::array::from_fn(|c| {
+    if corners.iter().any(|(p, _)| *p == NOT_FLOWN) {
+        return Some(nearest);
+    }
+    Some(std::array::from_fn(|c| {
         let sum: f64 = corners.iter().map(|(p, k)| f64::from(p[c]) * k).sum();
         sum.round().clamp(0.0, 255.0) as u8
-    })
+    }))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use freemapper_adapter_api::testing::MapFetcher;
-    use freemapper_sources::orto::test_support::fixture_at;
+    use freemapper_sources::orto::test_support::{fixture_at, fixture_coloured};
     use freemapper_sources::zip_range::test_support::archive;
 
     /// A point of L-EST97 in the built-up sheet 474659, on a whole metre.
@@ -469,6 +568,56 @@ mod tests {
         let outside = pixel(AT.0 - 2.0, AT.1 - 1.6);
         assert!(outside.iter().all(|c| *c > 240), "{outside:?}");
         assert!(out.with_extension("jgw").exists());
+    }
+
+    /// The portal writes black where a sheet was not flown: another sheet fills it.
+    #[test]
+    fn what_a_sheet_has_in_black_is_taken_from_the_next_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let (black, red) = ([0; 3], [250, 20, 20]);
+        let first = dir.path().join("a.tif");
+        let second = dir.path().join("b.tif");
+        std::fs::write(
+            &first,
+            fixture_coloured(0.2, 3301, [black, black, red, red], AT),
+        )
+        .unwrap();
+        std::fs::write(&second, fixture_coloured(0.2, 3301, [[20, 250, 20]; 4], AT)).unwrap();
+        let p = Crs::Utm35.forward(lest::inverse(ProjectedPoint {
+            easting: AT.0 + 3.2,
+            northing: AT.1 - 1.6,
+        }));
+        let bbox = box_around((p.easting, p.northing), 0.4);
+        let out = dir.path().join("o.jpg");
+        let colour_of = |sheets: &[PathBuf]| {
+            let white = compose(sheets, Crs::Utm35, &bbox, dir.path(), &out).unwrap();
+            (
+                white,
+                image::open(&out).unwrap().to_rgb8().get_pixel(1, 1).0,
+            )
+        };
+        let (white, alone) = colour_of(std::slice::from_ref(&first));
+        assert_eq!(white, 1000);
+        assert!(alone.iter().all(|c| *c > 240), "{alone:?}");
+        let (white, filled) = colour_of(&[first.clone(), second]);
+        assert_eq!(white, 0);
+        assert!(filled[1] > 200 && filled[0] < 80, "{filled:?}");
+    }
+
+    #[test]
+    fn a_sheet_with_black_inside_the_map_area_has_a_gap() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.tif");
+        let (black, red) = ([0; 3], [250, 20, 20]);
+        std::fs::write(
+            &path,
+            fixture_coloured(0.2, 3301, [black, red, red, red], AT),
+        )
+        .unwrap();
+        let north_west = box_around((AT.0 + 1.6, AT.1 - 1.6), 1.6);
+        let south_east = box_around((AT.0 + 4.8, AT.1 - 4.8), 1.6);
+        assert!(has_gap(&path, &north_west).unwrap());
+        assert!(!has_gap(&path, &south_east).unwrap());
     }
 
     #[test]

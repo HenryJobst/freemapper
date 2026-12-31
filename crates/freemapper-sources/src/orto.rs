@@ -551,6 +551,17 @@ pub mod test_support {
     /// Like [`fixture`] with uncompressed RGB tiles, as some old flights are.
     pub fn fixture_uncompressed(pixel: f64, epsg: u16) -> Vec<u8> {
         let colours = [[250, 20, 20], [20, 250, 20], [20, 20, 250], [250, 250, 250]];
+        fixture_coloured(pixel, epsg, colours, (1000.0, 2000.0))
+    }
+
+    /// An uncompressed sheet whose four tiles (north-west, north-east, south-west, south-east)
+    /// have the flat `colours`, with its north-west corner at `origin`.
+    pub fn fixture_coloured(
+        pixel: f64,
+        epsg: u16,
+        colours: [[u8; 3]; 4],
+        origin: (f64, f64),
+    ) -> Vec<u8> {
         let tiles: Vec<Vec<u8>> = colours
             .iter()
             .map(|c| {
@@ -563,7 +574,7 @@ pub mod test_support {
             .collect();
         let keys = [1, 1, 0, 2, 1025, 0, 1, 1, 3072, 0, 1, epsg];
         // No tables means no JPEG: `build_tiff` then writes compression 1 and RGB.
-        build_tiff(&tiles, &[], pixel, &keys, &[], (0.0, 0.0), (1000.0, 2000.0))
+        build_tiff(&tiles, &[], pixel, &keys, &[], (0.0, 0.0), origin)
     }
 
     /// Like [`fixture`], but the tiles carry no quantisation or Huffman tables of their own: they

@@ -297,6 +297,23 @@ impl RasterBackend for EeRasters {
                     env.progress,
                 )?);
             }
+            // A built-up sheet may be flown only in part: the sheet of 5 km fills the rest.
+            let mut gaps = Vec::new();
+            for (sheet, tiff) in planned.iter().zip(&sheets) {
+                if sheet.product == Product::OrthophotoBuiltUp
+                    && orthophoto::has_gap(tiff, &lest_area)?
+                {
+                    gaps.push(sheet.sheet.clone());
+                }
+            }
+            for sheet in orthophoto::filling(fetcher, &planned, &gaps, &lest_area)? {
+                sheets.push(orthophoto::ensure_tiff(
+                    fetcher,
+                    cache,
+                    &sheet,
+                    env.progress,
+                )?);
+            }
         }
         let white = Cell::new(0);
         fetch_orthophoto_with(
@@ -406,7 +423,7 @@ mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::registry::Registry;
     use freemapper_adapter_api::testing::MapFetcher;
-    use freemapper_sources::orto::test_support::fixture_at;
+    use freemapper_sources::orto::test_support::{fixture_at, fixture_coloured};
     use freemapper_sources::testing::{geotiff, tiled_float_tiff_with};
     use freemapper_sources::zip_range::test_support::archive;
 
@@ -592,6 +609,45 @@ mod tests {
             );
         }
         fetcher
+    }
+
+    #[test]
+    fn a_built_up_sheet_in_black_brings_the_sheet_of_5_km() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CacheDir::new(dir.path().join("cache"));
+        let fetcher = served();
+        let file = "474659_OF_RGB_GeoTIFF_2024_04_27.zip";
+        let black = fixture_coloured(0.2, 3301, [[0; 3]; 4], (LINE_E - 3.2, MID_N + 3.2));
+        fetcher.insert(
+            &file_url(Product::OrthophotoBuiltUp, "474659", file),
+            archive(&[("474659.tif", black, true)]),
+        );
+        let whole = "54752_OF_RGB_GeoTIFF_2023_05_01.zip";
+        fetcher.insert(
+            &list_url(Product::Orthophoto, "54752"),
+            format!("<a href=\"x?f={whole}&amp;a\">y</a>").into_bytes(),
+        );
+        let tiff = fixture_coloured(0.2, 3301, [[90; 3]; 4], (LINE_E - 3.2, MID_N + 3.2));
+        let url = file_url(Product::Orthophoto, "54752", whole);
+        fetcher.insert(&url, archive(&[("54752.tif", tiff, true)]));
+        let registry = Registry::default();
+        let mut project = TestProject::new(&dir.path().join("p"), area());
+        EeRasters::new()
+            .fetch(
+                &mut AdapterEnv {
+                    fetcher: &fetcher,
+                    regions: &registry,
+                    cache: &cache,
+                    mode: FetchMode::Online,
+                    today: NaiveDate::from_ymd_opt(2026, 12, 31).unwrap(),
+                    skip_surface: false,
+                    progress: &mut |_| {},
+                },
+                &mut project,
+                &area(),
+            )
+            .unwrap();
+        assert!(fetcher.log.borrow().contains(&url));
     }
 
     #[test]
