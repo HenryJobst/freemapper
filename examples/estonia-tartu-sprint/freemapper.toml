@@ -1,0 +1,63 @@
+map_kind = "sprint"
+scale_denominator = 4000
+declination_date = "2026-12-31"
+buffer_m = 50.0
+crs = 25835
+provider = "maaamet"
+title = "Tartu"
+map_language = "en"
+tiles = []
+
+[map_area]
+coordinates = [[[26.714, 58.3776], [26.726, 58.3776], [26.726, 58.3828], [26.714, 58.3828], [26.714, 58.3776]]]
+type = "Polygon"
+
+[buildings]
+bbox = [483223.0, 6470733.0, 484028.0, 6471416.0]
+fetched = "2026-12-31"
+count = 345
+regions = ["estonia"]
+
+[land_use]
+bbox = [483223.0, 6470733.0, 484028.0, 6471416.0]
+fetched = "2026-12-31"
+count = 131
+regions = ["estonia"]
+
+[osm]
+extract = "2026-12-30"
+area = [58.37715084, 26.71314329, 58.38324916, 26.72685671]
+count = 2614
+
+[orthophoto]
+flight = "2024-04-27"
+fetched = "2026-12-31"
+bbox = [483223.127, 6470733.418, 484027.309, 6471415.303]
+
+[terrain]
+fetched = "2026-12-31"
+bbox = [483223.127, 6470733.418, 484027.309, 6471415.303]
+
+[surface]
+fetched = "2026-12-31"
+bbox = [483223.127, 6470733.418, 484027.309, 6471415.303]
+
+[[point_clouds]]
+tile = "473658_2023"
+url = "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&page_id=664&andmetyyp=lidar_laz_tava&kaardiruut=473658&dl=1&f=473658_2023_tava.laz"
+published = "2023-04-23"
+
+[[point_clouds]]
+tile = "473659_2023"
+url = "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&page_id=664&andmetyyp=lidar_laz_tava&kaardiruut=473659&dl=1&f=473659_2023_tava.laz"
+published = "2023-04-23"
+
+[[point_clouds]]
+tile = "474658_2023"
+url = "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&page_id=664&andmetyyp=lidar_laz_tava&kaardiruut=474658&dl=1&f=474658_2023_tava.laz"
+published = "2023-04-23"
+
+[[point_clouds]]
+tile = "474659_2023"
+url = "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&page_id=664&andmetyyp=lidar_laz_tava&kaardiruut=474659&dl=1&f=474659_2023_tava.laz"
+published = "2023-04-23"

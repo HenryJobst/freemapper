@@ -1,0 +1,7 @@
+© OpenStreetMap contributors, ODbL
+Elevation data 2026-12-31: Republic of Estonia Land and Spatial Development Board
+Orthophoto 2024-04-27, Republic of Estonia Land and Spatial Development Board
+Estonian Topographic Database 2026-12-31: Republic of Estonia Land and Spatial Development Board
+Licence: https://geoportaal.maaruum.ee/opendata-licence
+
+Created with freemapper – https://github.com/HenryJobst/freemapper
