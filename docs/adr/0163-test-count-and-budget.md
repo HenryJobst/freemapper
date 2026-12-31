@@ -33,3 +33,16 @@ grows slower than its budget.
 - Adding or removing a test changes `docs/tests.json`; `scripts/check.sh tests --fix` does it.
 - A suite that runs longer than the budget fails the Linux `check` job.
 - A changed budget is an edit of `budget_seconds` with the reason in the commit.
+
+## Addendum, 2026-12-31: the build is not timed
+
+The budget was raised to 1200 s since, and the suite grew: on the Linux runner the tests take
+310 to 570 s and the build without a cache 820 s. On 2026-12-31 the cache of the Linux `check`
+job was gone (the caches of the repository lay over the 10 GB GitHub keeps), the step took
+1390 s and failed, on `main` and on the next pull request. A job that fails saves no cache, so
+every later run built from nothing and failed again, though no test was slower.
+
+The step now builds the tests first (`cargo nextest run --no-run`) and times the run alone. The
+budget stays at 1200 s and measures what its name says. A slow build shows in the length of the
+job, not in a red gate.
+
