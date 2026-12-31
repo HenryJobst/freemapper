@@ -7,9 +7,9 @@ use geo_types::Polygon;
 
 use crate::crs::{BoundingBox, ProjectedPoint};
 use crate::georef::{GeorefError, Georeferencing};
+use crate::map_kind::MapKind;
 use crate::measure::{SymbolMm, SymbolScale};
 use crate::omap::{MapObject, MapObjectKind, SymbolSet, closed_ring};
-use crate::project::MapKind;
 use crate::sources::alkis::LandUse;
 
 /// ISSprOM 520 area that shall not be entered.

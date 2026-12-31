@@ -25,9 +25,9 @@ use crate::build::symbol_measures::{
 };
 use crate::crs::{BoundingBox, ProjectedPoint};
 use crate::georef::{GeorefError, Georeferencing};
+use crate::map_kind::MapKind;
 use crate::measure::{PaperMm, SymbolMm, SymbolMm2, SymbolScale, map_units_per_metre};
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
-use crate::project::MapKind;
 
 /// The gap between the outer edges of two point symbols on paper (mm), whatever their colours.
 /// The norm names no gap between point symbols; this is its gap between line symbols (§3.3).

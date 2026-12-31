@@ -108,8 +108,11 @@ fn fetch(
     let registry = Registry::new();
     let cache = CacheDir::new(cache.to_path_buf());
     let mut progress = |_| {};
+    // The fetcher as the engine hands it to the adapter, behind the hosts the adapter names.
+    let be = Belgium::new(&[]);
+    let fetcher = freemapper_adapter_api::testing::held(&be, fetcher);
     let mut env = AdapterEnv {
-        fetcher,
+        fetcher: &fetcher,
         regions: &registry,
         cache: &cache,
         mode,
@@ -118,10 +121,7 @@ fn fetch(
         progress: &mut progress,
     };
     let area = project.area;
-    Belgium::new(&[])
-        .rasters()
-        .unwrap()
-        .fetch(&mut env, project, &area)
+    be.rasters().unwrap().fetch(&mut env, project, &area)
 }
 
 fn png(width: u32, height: u32) -> Vec<u8> {
@@ -433,6 +433,8 @@ fn an_area_across_flanders_and_brussels_takes_each_part_from_its_region() {
     let mut progress = |n: freemapper_adapter_api::note::Note| lines.push(n.id().to_string());
     let registry = Registry::new();
     let cache = CacheDir::new(scratch.path().to_path_buf());
+    let be = Belgium::new(&[]);
+    let fetcher = freemapper_adapter_api::testing::held(&be, &fetcher);
     let mut env = AdapterEnv {
         fetcher: &fetcher,
         regions: &registry,
@@ -442,8 +444,7 @@ fn an_area_across_flanders_and_brussels_takes_each_part_from_its_region() {
         skip_surface: false,
         progress: &mut progress,
     };
-    Belgium::new(&[])
-        .rasters()
+    be.rasters()
         .unwrap()
         .fetch(&mut env, &mut project, &area)
         .unwrap();

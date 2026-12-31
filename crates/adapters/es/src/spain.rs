@@ -13,24 +13,17 @@ use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
-use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, FetchError, Remedy};
+use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::fetch::Fetcher;
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ManualRasterFile, ProviderInfo, RasterArea, RasterBackend,
-    StoredRasters,
-};
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem, Part, Store};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
+use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
 use geojson::{Feature, FeatureCollection, GeoJson};
 
@@ -93,7 +86,7 @@ pub struct Spain {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: IgnRasters,
     cadastre: EsCadastre,
     boundary: MultiPolygon<f64>,
     extracts: Vec<MultiPolygon<f64>>,
@@ -151,11 +144,8 @@ impl Spain {
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 8),
             },
-            rasters: GuardedRasters {
-                inner: IgnRasters::new(),
-                policy: policy.clone(),
-            },
-            cadastre: EsCadastre::new(policy.clone(), regional_outlines()),
+            rasters: IgnRasters::new(),
+            cadastre: EsCadastre::new(regional_outlines()),
             policy,
             boundary: projected(&outline),
             extracts: extracts.features.iter().map(projected).collect(),
@@ -288,62 +278,6 @@ impl RegionAdapter for Spain {
     }
 }
 
-/// The rasters of the IGN with every request held to the hosts of the adapter's policy: the engine
-/// hands the backend a fetcher that knows no adapter.
-struct GuardedRasters {
-    inner: IgnRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn manual_downloads(
-        &self,
-        fetcher: &dyn Fetcher,
-        cache: &CacheDir,
-        bbox: &BoundingBox,
-        crs: Crs,
-    ) -> Result<Vec<ManualRasterFile>, FetchError> {
-        self.inner
-            .manual_downloads(&PolicyFetcher::new(fetcher, &self.policy), cache, bbox, crs)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
-    }
-}
-
 /// Adds the adapter of Spain to `registry`, with the hosts a person allowed for it, by adapter id.
 pub fn register_with_hosts(
     registry: &mut Registry,
@@ -362,9 +296,12 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 mod tests {
     use super::*;
     use freemapper_adapter_api::adapter::RegionAdapter;
+    use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::error::AdapterError;
     use freemapper_adapter_api::info::{Country, Coverage};
+    use freemapper_adapter_api::project::RasterProject;
     use freemapper_adapter_api::registry::Registry;
-    use freemapper_georef::crs::{Crs, LatLon};
+    use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
     use geo::Contains;
     use geo_types::Point;
 
@@ -669,13 +606,16 @@ mod tests {
                 bbox,
             };
             let fetcher = MapFetcher::default();
+            // The fetcher as the engine hands it to the adapter, behind the hosts the adapter
+            // names, the hosts of the regional cadastres among them.
+            let held = freemapper_adapter_api::testing::held(&spain, &fetcher);
             let url = service.map_or_else(
                 || cadastre::tile_url(&bbox, 25830),
                 |service| service.tile_url(&bbox, crs).unwrap(),
             );
             let mut notes = Vec::new();
             let mut env = AdapterEnv {
-                fetcher: &fetcher,
+                fetcher: &held,
                 regions: &registry,
                 cache: &cache,
                 mode: FetchMode::Online,
@@ -856,10 +796,10 @@ mod tests {
         }
     }
 
-    /// The guarded rasters hand the fetch on to the IGN and pass its failure back; catches the
-    /// body of `GuardedRasters::fetch` replaced with `Ok(())`.
+    /// The rasters of the adapter ask the IGN, behind the hosts the adapter names as in a run,
+    /// and pass its failure back; catches the body of `IgnRasters::fetch` replaced with `Ok(())`.
     #[test]
-    fn the_guarded_rasters_ask_the_ign_and_report_its_failure() {
+    fn the_rasters_of_the_adapter_ask_the_ign_and_report_its_failure() {
         use freemapper_adapter_api::cache::CacheDir;
         use freemapper_adapter_api::fetch::FetchMode;
         use freemapper_adapter_api::testing::MapFetcher;
@@ -878,8 +818,10 @@ mod tests {
         let regions = Registry::default();
         let cache = CacheDir::new(scratch.path().join("cache"));
         let mut progress = |_| {};
+        let spain = Spain::new(&[]);
+        let held = freemapper_adapter_api::testing::held(&spain, &fetcher);
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher: &held,
             regions: &regions,
             cache: &cache,
             mode: FetchMode::Online,
@@ -887,7 +829,6 @@ mod tests {
             skip_surface: false,
             progress: &mut progress,
         };
-        let spain = Spain::new(&[]);
         let result = spain
             .rasters()
             .unwrap()

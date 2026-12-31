@@ -8,7 +8,6 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use serde_json::{Value, json};
 
@@ -123,11 +122,9 @@ pub fn fetch_buildings(
     })
 }
 
-/// The cadastre of the Netherlands: the buildings of the BAG and the land use of the BGT, with
-/// every request held to the hosts of the adapter's policy.
-pub struct NlCadastre {
-    pub policy: UrlPolicy,
-}
+/// The cadastre of the Netherlands: the buildings of the BAG and the land use of the BGT. The
+/// engine puts the fetcher behind the policy of the adapter before it asks (ADR 0322).
+pub struct NlCadastre;
 
 impl AlkisSource for NlCadastre {
     fn buildings(
@@ -135,8 +132,7 @@ impl AlkisSource for NlCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let features = fetch_buildings(&fetcher, &area.bbox, area.crs)?;
+        let features = fetch_buildings(env.fetcher, &area.bbox, area.crs)?;
         Ok(buildings(&features, area.crs))
     }
 
@@ -145,11 +141,10 @@ impl AlkisSource for NlCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
         let mut out = Vec::new();
         for collection in COLLECTIONS {
             let features =
-                topography::fetch_collection(&fetcher, collection, &area.bbox, area.crs)?;
+                topography::fetch_collection(env.fetcher, collection, &area.bbox, area.crs)?;
             out.extend(topography::land_use_of(collection, &features, area.crs));
         }
         Ok(AlkisPart {

@@ -42,10 +42,10 @@ use crate::build::symbol_measures::{CLIFF_MM, CLIFF_TICK_MM, LINE_GAP_MM};
 use crate::crs::ProjectedPoint;
 use crate::derive::ndsm::bilinear;
 use crate::georef::Georeferencing;
+use crate::map_kind::MapKind;
 use crate::measure::{PaperMm, SymbolMm, SymbolMm2, SymbolScale};
 use crate::omap::coord::FLAG_CLOSE;
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
-use crate::project::MapKind;
 use crate::raster::Raster;
 
 /// The impassable cliff and the gigantic boulder or rock pillar, in plan shape.

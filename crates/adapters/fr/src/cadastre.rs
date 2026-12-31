@@ -12,7 +12,6 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs, ProjectedPoint};
 use serde_json::{Value, json};
 
@@ -308,10 +307,9 @@ pub fn land_use(layers: &[(Source, Vec<Value>)], crs: Crs) -> AlkisPart {
     AlkisPart { features, crs }
 }
 
-/// The vector data of IGN with every request held to the hosts of the adapter's policy.
-pub struct FrCadastre {
-    pub policy: UrlPolicy,
-}
+/// The vector data of IGN. The engine puts the fetcher behind the policy of the adapter before
+/// it asks (ADR 0322).
+pub struct FrCadastre;
 
 impl AlkisSource for FrCadastre {
     fn buildings(
@@ -319,8 +317,7 @@ impl AlkisSource for FrCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let features = fetch_layer(&fetcher, BUILDINGS, area)?;
+        let features = fetch_layer(env.fetcher, BUILDINGS, area)?;
         Ok(buildings(&features, area.crs))
     }
 
@@ -329,10 +326,9 @@ impl AlkisSource for FrCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
         let mut layers = Vec::new();
         for (source, type_name) in LAND_USE {
-            layers.push((source, fetch_layer(&fetcher, type_name, area)?));
+            layers.push((source, fetch_layer(env.fetcher, type_name, area)?));
         }
         Ok(land_use(&layers, area.crs))
     }

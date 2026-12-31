@@ -11,10 +11,10 @@
 
 use crate::crs::LatLon;
 use crate::georef::Georeferencing;
+use crate::map_kind::PaperFrame;
 use crate::omap::symbol_set::PAPER_FRAME_CODE;
 use crate::omap::{MapDocument, MapObject, MapObjectKind, MapPart, closed_ring};
 use crate::paper::ground_size_m;
-use crate::project::PaperFrame;
 
 // Tag keys and values of the frame objects: reserved words of the suite contract (core ADR 0046),
 // plain words a reader takes as they are.

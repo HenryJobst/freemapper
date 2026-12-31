@@ -17,8 +17,8 @@ use chrono::NaiveDate;
 
 use crate::crs::{Crs, LatLon};
 use crate::georef::{GeorefError, Georeferencing};
+use crate::map_kind::MapKind;
 use crate::omap::{MapObject, SymbolSet};
-use crate::project::MapKind;
 use crate::sources::osm::{OsmFeature, OsmGeometry};
 
 /// The drawings of the sets, by the prefix of their sources, from the registry of the run: the

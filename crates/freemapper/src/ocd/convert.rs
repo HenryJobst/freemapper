@@ -14,9 +14,9 @@ use super::file::{
 use super::symbols::{Numbers, Placeholder, PlaceholderKind, ascii, colours, placeholders};
 use crate::crs::ProjectedPoint;
 use crate::georef::Georeferencing;
+use crate::map_kind::MapKind;
 use crate::omap::coord::{FLAG_CURVE_START, FLAG_HOLE};
 use crate::omap::{MapCoord, MapDocument, MapObject, MapObjectKind};
-use crate::project::MapKind;
 
 /// OCAD's Orienteering edition draws within ±2 m of the paper origin (0.01 mm).
 const MAX_COORD: i32 = 200_000;

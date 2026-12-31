@@ -644,7 +644,7 @@ fn turnable(object: &MapObject) -> bool {
 mod tests {
     use super::*;
     use crate::build::points::test_support::{Fixture, fixture};
-    use crate::project::MapKind;
+    use crate::map_kind::MapKind;
     use crate::raster::GridSpec;
 
     fn path(f: &Fixture, code: &str, points: &[P]) -> MapObject {

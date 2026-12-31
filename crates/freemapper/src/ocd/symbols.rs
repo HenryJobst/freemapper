@@ -10,8 +10,8 @@
 use std::collections::{HashMap, HashSet};
 
 use super::file::{OcdSymbolKind, TextAlign};
+use crate::map_kind::MapKind;
 use crate::omap::SymbolSet;
-use crate::project::MapKind;
 
 /// freemapper codes whose OCAD number differs from the plain `code × 1000` rule, checked against
 /// OCAD's official ISSprOM 2019-2 set (`docs/ocad/ocd12-reference.md` §9).

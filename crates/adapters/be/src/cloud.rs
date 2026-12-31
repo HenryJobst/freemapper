@@ -840,9 +840,11 @@ mod tests {
         let be = crate::belgium::Belgium::new(&[]);
         let backend = be.clouds();
         assert_eq!(backend.info().source, "dhmv-ii-laz");
+        // The fetcher as the engine hands it to the adapter, behind the hosts the adapter names.
+        let served = served(true);
         let (result, notes) = fetch_through(
             backend,
-            &served(true),
+            &freemapper_adapter_api::testing::held(&be, &served),
             FetchMode::Online,
             scratch.path(),
             &area(),

@@ -14,20 +14,16 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
 };
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
-};
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
+use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
 use geojson::{Feature, GeoJson};
 
@@ -94,7 +90,7 @@ pub struct Portugal {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: DgtRasters,
     cos: CosSource,
     boundary: MultiPolygon<f64>,
 }
@@ -105,7 +101,6 @@ impl Portugal {
         let GeoJson::Feature(outline) = OUTLINE.parse().expect("the outline is GeoJSON") else {
             panic!("the outline is a feature");
         };
-        let policy = policy(allowed);
         Self {
             info: RegionInfo {
                 id: AdapterId::built_in(PORTUGAL),
@@ -139,12 +134,9 @@ impl Portugal {
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 7),
             },
-            rasters: GuardedRasters {
-                inner: DgtRasters::new(),
-                policy: policy.clone(),
-            },
-            cos: CosSource::new(policy.clone()),
-            policy,
+            rasters: DgtRasters::new(),
+            cos: CosSource,
+            policy: policy(allowed),
             boundary: projected(&outline),
         }
     }
@@ -201,6 +193,8 @@ impl RegionAdapter for Portugal {
             .collect()
     }
 
+    /// The rasters of the DGT. The engine puts the fetcher behind the policy of the adapter
+    /// before it asks (ADR 0322).
     fn rasters(&self) -> Option<&dyn RasterBackend> {
         Some(&self.rasters)
     }
@@ -209,51 +203,6 @@ impl RegionAdapter for Portugal {
     /// answer.
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         self.rasters.estimate(area, env)
-    }
-}
-
-/// The rasters of the DGT with every request held to the hosts of the adapter's policy: the
-/// engine hands the backend a fetcher that knows no adapter.
-struct GuardedRasters {
-    inner: DgtRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
     }
 }
 
@@ -444,13 +393,15 @@ mod tests {
         assert!(lines(&other).is_empty());
     }
 
-    /// The guarded rasters hand the fetch on to the DGT and pass its failure back; the policy
-    /// lets the catalogue on its port through.
+    /// The rasters of the adapter ask the DGT and pass its failure back; the policy of the
+    /// adapter, behind which the engine puts the fetcher, lets the requests through.
     #[test]
-    fn the_guarded_rasters_ask_the_dgt_and_report_its_failure() {
+    fn the_rasters_ask_the_dgt_and_report_its_failure() {
         use freemapper_adapter_api::cache::CacheDir;
+        use freemapper_adapter_api::env::AdapterEnv;
         use freemapper_adapter_api::fetch::FetchMode;
         use freemapper_adapter_api::testing::MapFetcher;
+        use freemapper_georef::crs::BoundingBox;
         let scratch = tempfile::tempdir().unwrap();
         let p = crate::tm06::from_tm06(Crs::Utm29, -108_000.0, -96_500.0).unwrap();
         let bbox = BoundingBox {
@@ -469,11 +420,13 @@ mod tests {
             surface: None,
         };
         let fetcher = MapFetcher::default();
+        let portugal = Portugal::new(&[]);
+        let held = freemapper_adapter_api::testing::held(&portugal, &fetcher);
         let regions = Registry::default();
         let cache = CacheDir::new(scratch.path().join("cache"));
         let mut progress = |_| {};
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher: &held,
             regions: &regions,
             cache: &cache,
             mode: FetchMode::Online,
@@ -481,7 +434,6 @@ mod tests {
             skip_surface: false,
             progress: &mut progress,
         };
-        let portugal = Portugal::new(&[]);
         let result = portugal
             .rasters()
             .unwrap()

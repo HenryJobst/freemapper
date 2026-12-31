@@ -113,6 +113,17 @@ impl Fetcher for MapFetcher {
     }
 }
 
+/// `fetcher` as the engine hands it to `adapter`: behind the policy of the adapter
+/// ([`crate::adapter::RegionAdapter::policy`]). For a test that calls a backend of the adapter
+/// itself and wants the hosts of the adapter to hold, as they do in a run.
+pub fn held<'a>(
+    adapter: &'a dyn crate::adapter::RegionAdapter,
+    fetcher: &'a dyn Fetcher,
+) -> crate::policy::PolicyFetcher<'a> {
+    let policy = adapter.policy().expect("the adapter names its hosts");
+    crate::policy::PolicyFetcher::new(fetcher, policy)
+}
+
 /// A region adapter without data, for the tests of the engine: a boundary, a CRS rule and nothing
 /// else. It has no ALKIS and no rasters.
 pub struct StubRegion {

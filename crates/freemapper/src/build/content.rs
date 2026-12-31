@@ -612,8 +612,8 @@ pub fn route(
 mod tests {
     use super::*;
     use crate::build::points::test_support::{Fixture, fixture};
+    use crate::map_kind::MapKind;
     use crate::omap::MapObjectKind;
-    use crate::project::MapKind;
 
     fn object(f: &Fixture, code: &str, source: &str) -> MapObject {
         MapObject {

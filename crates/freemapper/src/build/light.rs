@@ -38,10 +38,10 @@ use crate::build::training::{
     TooSmall, add_generalized, class_name, conflict_zones, join_ids, min_length, too_small,
 };
 use crate::georef::Georeferencing;
+use crate::map_kind::MapKind;
 use crate::measure::{PaperMm, SymbolScale};
 use crate::omap::coord::{FLAG_CLOSE, FLAG_HOLE};
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
-use crate::project::MapKind;
 use crate::render::symbols::RenderSymbols;
 
 /// Give way stops after this many rounds, as the training level's.

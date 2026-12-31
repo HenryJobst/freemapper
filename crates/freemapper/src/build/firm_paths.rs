@@ -150,7 +150,7 @@ fn paving_union(
 mod tests {
     use super::*;
     use crate::build::points::test_support::{Fixture, fixture};
-    use crate::project::MapKind;
+    use crate::map_kind::MapKind;
 
     fn osm_line(f: &Fixture, code: &str, id: &str, from: (f64, f64), to: (f64, f64)) -> MapObject {
         MapObject {

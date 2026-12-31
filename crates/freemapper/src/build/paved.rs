@@ -623,7 +623,7 @@ fn survey_candidates(
 mod tests {
     use super::*;
     use crate::crs::LatLon;
-    use crate::project::MapKind;
+    use crate::map_kind::MapKind;
     use geo_types::{LineString, MultiPolygon, Polygon};
     use serde_json::Value;
 

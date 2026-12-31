@@ -12,9 +12,9 @@ use crate::build::control_sites::CONTROL_KEY;
 use crate::build::line_join::TOUCH_M;
 use crate::crs::{LatLon, ProjectedPoint};
 use crate::georef::{GeorefError, Georeferencing};
+use crate::map_kind::{MapKind, Sport};
 use crate::measure::{PaperMm, SymbolMm, SymbolScale};
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet, closed_ring};
-use crate::project::{MapKind, Sport};
 use crate::sources::osm::{OsmFeature, OsmGeometry, OsmPolygon, Tags};
 
 const EMBEDDED_RULES: &str = include_str!("../../../../assets/rules/osm-candidates.toml");

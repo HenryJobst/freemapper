@@ -577,8 +577,10 @@ mod tests {
         assert!((ortho.megabytes - ORTHOPHOTO_MB_PER_KM2).abs() < 1e-9);
     }
 
-    /// A fetch of `side` metres through `backend`; the files and records it stored.
-    fn fetched_through(backend: &dyn RasterBackend) {
+    /// A fetch of `side` metres through `backend`; the files and records it stored. With
+    /// `adapter` the fetcher is the one the engine hands that adapter: behind the hosts of its
+    /// policy.
+    fn fetched_through(backend: &dyn RasterBackend, adapter: Option<&dyn RegionAdapter>) {
         // The WMS answer: a 2000 px JPEG piece for a 400 m area.
         let side = 40.0;
         let fetcher = served(side, 187.5, 200.0);
@@ -595,8 +597,13 @@ mod tests {
         let cache = CacheDir::new(scratch.path().join("cache"));
         let regions = Registry::new();
         let mut progress = |_| {};
+        let held = adapter.map(|a| freemapper_adapter_api::testing::held(a, &fetcher));
+        let through: &dyn Fetcher = match &held {
+            Some(held) => held,
+            None => &fetcher,
+        };
         let mut env = AdapterEnv {
-            fetcher: &fetcher,
+            fetcher: through,
             regions: &regions,
             cache: &cache,
             mode: FetchMode::Online,
@@ -624,14 +631,15 @@ mod tests {
     }
     #[test]
     fn a_fetch_without_a_flight_date_from_the_service_stores_all_three_rasters() {
-        fetched_through(&CuzkRasters::new());
+        fetched_through(&CuzkRasters::new(), None);
     }
 
-    /// The adapter's guarded rasters pass the fetch on to the backend.
+    /// The rasters of the adapter store the three rasters through the fetcher the engine hands
+    /// it: the hosts of its policy cover every address of the fetch.
     #[test]
-    fn the_guarded_rasters_of_the_adapter_store_all_three_rasters_too() {
+    fn the_rasters_of_the_adapter_store_all_three_rasters_behind_its_policy() {
         let cesko = crate::cesko::Cesko::new(&[]);
-        fetched_through(cesko.rasters().unwrap());
+        fetched_through(cesko.rasters().unwrap(), Some(&cesko));
     }
 
     #[test]

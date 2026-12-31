@@ -15,20 +15,16 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
-};
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
+use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
 use geojson::{Feature, GeoJson};
 
@@ -78,7 +74,7 @@ pub struct EmiliaRomagna {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: RerRasters,
     boundary: MultiPolygon<f64>,
 }
 
@@ -88,7 +84,6 @@ impl EmiliaRomagna {
         let GeoJson::Feature(outline) = OUTLINE.parse().expect("the outline is GeoJSON") else {
             panic!("the outline is a feature");
         };
-        let policy = policy(allowed);
         Self {
             info: RegionInfo {
                 id: AdapterId::built_in(EMILIA_ROMAGNA),
@@ -115,11 +110,8 @@ impl EmiliaRomagna {
                 hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 26),
             },
-            rasters: GuardedRasters {
-                inner: RerRasters::new(),
-                policy: policy.clone(),
-            },
-            policy,
+            rasters: RerRasters::new(),
+            policy: policy(allowed),
             boundary: projected(&outline),
         }
     }
@@ -174,57 +166,14 @@ impl RegionAdapter for EmiliaRomagna {
             .collect()
     }
 
+    /// The rasters of the region. The engine puts the fetcher behind the policy of the adapter
+    /// before it asks (ADR 0322).
     fn rasters(&self) -> Option<&dyn RasterBackend> {
         Some(&self.rasters)
     }
 
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         self.rasters.estimate(area, env)
-    }
-}
-
-/// The rasters of the region with every request held to the hosts of the adapter's policy: the
-/// engine hands the backend a fetcher that knows no adapter.
-struct GuardedRasters {
-    inner: RerRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
     }
 }
 

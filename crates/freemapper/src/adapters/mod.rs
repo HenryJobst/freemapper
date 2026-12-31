@@ -113,8 +113,8 @@ pub fn install_registry(registry: Registry) -> Result<(), Registry> {
 }
 
 /// What `work` comes to when it asks for `adapter`: through `fetcher`, behind the policy of
-/// the adapter ([`RegionAdapter::policy`]) when it has one. For what the engine fetches for
-/// one adapter: its sets of extra layers, its raster templates, its point clouds.
+/// the adapter ([`RegionAdapter::policy`]) when it has one. For everything the engine fetches
+/// for one adapter: no adapter puts its own fetcher behind its policy (ADR 0322).
 pub(crate) fn asking<T>(
     adapter: &dyn RegionAdapter,
     fetcher: &dyn crate::fetch::Fetcher,
@@ -126,6 +126,52 @@ pub(crate) fn asking<T>(
         )),
         None => work(fetcher),
     }
+}
+
+/// [`asking`] for a fetch that takes its surroundings: `work` gets `env` with its fetcher behind
+/// the policy of `adapter`. For the rasters and the cadastre of an adapter.
+pub(crate) fn asking_in<T>(
+    adapter: &dyn RegionAdapter,
+    env: &mut freemapper_adapter_api::env::AdapterEnv<'_>,
+    work: impl FnOnce(&mut freemapper_adapter_api::env::AdapterEnv<'_>) -> T,
+) -> T {
+    let fetcher = env.fetcher;
+    asking(adapter, fetcher, |fetcher| {
+        work(&mut env.with_fetcher(fetcher))
+    })
+}
+
+/// Fetches the rasters of `bbox` for `project` from the backend of `adapter`
+/// ([`freemapper_adapter_api::rasters::RasterBackend::fetch`]). `None`: the adapter has no
+/// rasters.
+pub(crate) fn fetch_rasters(
+    adapter: &dyn RegionAdapter,
+    env: &mut freemapper_adapter_api::env::AdapterEnv<'_>,
+    project: &mut dyn freemapper_adapter_api::project::RasterProject,
+    bbox: &freemapper_georef::crs::BoundingBox,
+) -> Option<Result<(), freemapper_adapter_api::error::AdapterError>> {
+    let backend = adapter.rasters()?;
+    Some(asking_in(adapter, env, |env| {
+        backend.fetch(env, project, bbox)
+    }))
+}
+
+/// The raster files of `adapter` a person downloads by hand for a map of `bbox`
+/// ([`freemapper_adapter_api::rasters::RasterBackend::manual_downloads`]); none for an adapter
+/// without rasters.
+pub(crate) fn manual_downloads(
+    adapter: &dyn RegionAdapter,
+    fetcher: &dyn crate::fetch::Fetcher,
+    cache: &freemapper_adapter_api::cache::CacheDir,
+    bbox: &freemapper_georef::crs::BoundingBox,
+    crs: freemapper_georef::crs::Crs,
+) -> Result<Vec<freemapper_adapter_api::rasters::ManualRasterFile>, crate::fetch::FetchError> {
+    let Some(backend) = adapter.rasters() else {
+        return Ok(Vec::new());
+    };
+    asking(adapter, fetcher, |fetcher| {
+        backend.manual_downloads(fetcher, cache, bbox, crs)
+    })
 }
 
 /// The names of the regions of the registry in its order, German with `german`, else English:

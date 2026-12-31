@@ -11,7 +11,6 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
-use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::pages::{Page, Paging, fetch_pages};
 use serde_json::{Value, json};
@@ -264,10 +263,9 @@ pub fn land_use_of(features: &[Value], kind: &LandUseLayer) -> Vec<Value> {
         .collect()
 }
 
-/// The cadastre of ČÚZK with every request held to the hosts of the adapter's policy.
-pub struct CzCadastre {
-    pub policy: UrlPolicy,
-}
+/// The cadastre of ČÚZK: the buildings of RÚIAN and the land use of ZABAGED. The engine puts the
+/// fetcher behind the policy of the adapter before it asks (ADR 0322).
+pub struct CzCadastre;
 
 impl AlkisSource for CzCadastre {
     fn buildings(
@@ -275,8 +273,7 @@ impl AlkisSource for CzCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let features = fetch_layer(&fetcher, RUIAN, BUILDINGS_LAYER, &area.bbox, area.crs)?;
+        let features = fetch_layer(env.fetcher, RUIAN, BUILDINGS_LAYER, &area.bbox, area.crs)?;
         Ok(buildings(&features, area.crs))
     }
 
@@ -285,10 +282,9 @@ impl AlkisSource for CzCadastre {
         env: &mut AdapterEnv<'_>,
         area: &FetchArea,
     ) -> Result<AlkisPart, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
         let mut out = Vec::new();
         for kind in LAND_USE {
-            let features = fetch_layer(&fetcher, ZABAGED, kind.layer, &area.bbox, area.crs)?;
+            let features = fetch_layer(env.fetcher, ZABAGED, kind.layer, &area.bbox, area.crs)?;
             out.extend(land_use_of(&features, kind));
         }
         Ok(AlkisPart {

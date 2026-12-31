@@ -13,23 +13,17 @@ use std::sync::Arc;
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
-use freemapper_adapter_api::pointcloud::{
-    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
-};
-use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
-use freemapper_adapter_api::project::RasterProject;
-use freemapper_adapter_api::rasters::{
-    DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
-};
+use freemapper_adapter_api::pointcloud::PointCloudBackend;
+use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::rasters::RasterBackend;
 use freemapper_adapter_api::records::{AdapterId, EstimateItem};
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
-use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
+use freemapper_georef::crs::{Crs, LatLon};
 use freemapper_sources::boundary::projected;
 use geo_types::MultiPolygon;
 use geojson::{Feature, GeoJson};
@@ -84,9 +78,9 @@ pub struct Estonia {
     info: RegionInfo,
     declared: Declared,
     policy: UrlPolicy,
-    rasters: GuardedRasters,
+    rasters: EeRasters,
     cadastre: EeCadastre,
-    clouds: GuardedClouds,
+    clouds: MaaametClouds,
     boundary: MultiPolygon<f64>,
 }
 
@@ -126,17 +120,9 @@ impl Estonia {
                 hosts: HOSTS.iter().map(ToString::to_string).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 30),
             },
-            rasters: GuardedRasters {
-                inner: EeRasters::new(),
-                policy: policy.clone(),
-            },
-            clouds: GuardedClouds {
-                inner: MaaametClouds::new(),
-                policy: policy.clone(),
-            },
-            cadastre: EeCadastre {
-                policy: policy.clone(),
-            },
+            rasters: EeRasters::new(),
+            clouds: MaaametClouds::new(),
+            cadastre: EeCadastre,
             policy,
             boundary: projected(&outline),
         }
@@ -164,6 +150,8 @@ impl RegionAdapter for Estonia {
         Crs::Utm35
     }
 
+    /// The buildings and the land use of ETAK. The engine puts the fetcher behind the policy of
+    /// the adapter before it asks this source, the rasters or the point clouds (ADR 0322).
     fn alkis(&self) -> Option<&dyn AlkisSource> {
         Some(&self.cadastre)
     }
@@ -207,93 +195,6 @@ impl RegionAdapter for Estonia {
     }
 }
 
-/// The point clouds with every request held to the hosts of the adapter's policy.
-struct GuardedClouds {
-    inner: MaaametClouds,
-    policy: UrlPolicy,
-}
-
-impl PointCloudBackend for GuardedClouds {
-    fn info(&self) -> &PointCloudInfo {
-        self.inner.info()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        bbox: &BoundingBox,
-    ) -> Result<Vec<PointCloudTile>, AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, bbox)
-    }
-
-    fn cached(
-        &self,
-        cache: &freemapper_adapter_api::cache::CacheDir,
-        record: &PointCloudRecord,
-    ) -> Option<std::path::PathBuf> {
-        self.inner.cached(cache, record)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-}
-
-/// The rasters with every request held to the hosts of the adapter's policy: the engine hands the
-/// backend a fetcher that knows no adapter.
-struct GuardedRasters {
-    inner: EeRasters,
-    policy: UrlPolicy,
-}
-
-impl RasterBackend for GuardedRasters {
-    fn provider(&self) -> &ProviderInfo {
-        self.inner.provider()
-    }
-
-    fn fetch(
-        &self,
-        env: &mut AdapterEnv<'_>,
-        project: &mut dyn RasterProject,
-        bbox: &BoundingBox,
-    ) -> Result<(), AdapterError> {
-        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
-        let mut guarded = AdapterEnv {
-            fetcher: &fetcher,
-            regions: env.regions,
-            cache: env.cache,
-            mode: env.mode,
-            today: env.today,
-            skip_surface: env.skip_surface,
-            progress: &mut *env.progress,
-        };
-        self.inner.fetch(&mut guarded, project, bbox)
-    }
-
-    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
-        self.inner.estimate(area, env)
-    }
-
-    fn derive_inputs(
-        &self,
-        env: &DeriveEnv<'_>,
-        stored: &StoredRasters<'_>,
-        area: &RasterArea,
-    ) -> DeriveInputs {
-        self.inner.derive_inputs(env, stored, area)
-    }
-}
-
 /// Adds the adapter of Estonia to `registry`, with the hosts a person allowed for it, by adapter
 /// id.
 pub fn register_with_hosts(
@@ -315,6 +216,7 @@ mod tests {
     use chrono::NaiveDate;
     use freemapper_adapter_api::credit::{AlkisUse, lines_with_licences};
     use freemapper_adapter_api::records::{WcsRecord, WmsRecord, stored_bbox};
+    use freemapper_georef::crs::BoundingBox;
     use geo::Contains;
     use geo_types::Point;
 

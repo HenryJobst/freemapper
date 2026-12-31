@@ -893,8 +893,8 @@ pub fn drop_points_near_registers(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::map_kind::MapKind;
     use crate::omap::{MapCoord, MapObjectKind};
-    use crate::project::MapKind;
 
     /// Map coordinates of one ground metre at 1:4000.
     const M: i32 = 250;

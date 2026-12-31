@@ -22,9 +22,9 @@ use crate::build::conflicts::{
 };
 use crate::build::line_join::TOUCH_M;
 use crate::georef::Georeferencing;
+use crate::map_kind::MapKind;
 use crate::measure::PaperMm;
 use crate::omap::{MapCoord, MapObject, MapObjectKind, SymbolSet};
-use crate::project::MapKind;
 use crate::render::geometry::parts;
 use crate::render::symbols::RenderSymbols;
 

@@ -87,6 +87,11 @@ impl IgnClouds {
         }
     }
 
+    /// The UTM zone these clouds are converted into.
+    pub(crate) fn crs(&self) -> Crs {
+        self.crs
+    }
+
     /// The converted tiles of one zone.
     fn dir(&self, cache: &CacheDir, crs: Crs) -> PathBuf {
         cache

@@ -1630,14 +1630,17 @@ mod tests {
             .manual_downloads(&service, &cache, &area(), Crs::Utm30)
             .unwrap();
         assert_eq!(manual.len(), 2);
-        let guarded_manual = crate::spain::Spain::new(&[])
+        // The adapter answers the same behind the hosts it names, as the engine asks it.
+        let spain = crate::spain::Spain::new(&[]);
+        let held = freemapper_adapter_api::testing::held(&spain, &service);
+        let adapter_manual = spain
             .rasters()
             .unwrap()
-            .manual_downloads(&service, &cache, &area(), Crs::Utm30)
+            .manual_downloads(&held, &cache, &area(), Crs::Utm30)
             .unwrap();
-        assert_eq!(guarded_manual.len(), 2);
-        assert_eq!(guarded_manual[0].folder.file_name().unwrap(), "mdt02");
-        assert_eq!(guarded_manual[1].folder.file_name().unwrap(), "mds02");
+        assert_eq!(adapter_manual.len(), 2);
+        assert_eq!(adapter_manual[0].folder.file_name().unwrap(), "mdt02");
+        assert_eq!(adapter_manual[1].folder.file_name().unwrap(), "mds02");
 
         let grid = GridSpec::covering(&area().buffered(4.0), 2.0);
         let terrain = Raster::filled(grid, 110.0_f32);
