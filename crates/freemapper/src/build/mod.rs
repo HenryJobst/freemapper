@@ -25,6 +25,7 @@ pub mod landforms;
 pub mod light;
 pub mod line_cuts;
 pub mod line_join;
+pub(crate) mod near_area;
 pub mod notches;
 pub mod open_land;
 pub mod out_of_bounds;
