@@ -9,6 +9,8 @@
 //! ([`Page::matched`], [`Page::more`]) and ends with an error where the pages do not add up to
 //! it.
 
+use std::collections::HashSet;
+
 use serde_json::Value;
 
 use crate::fetch::FetchError;
@@ -113,6 +115,52 @@ pub fn fetch_pages(
         "the service lists more than {} {what} for the map area",
         paging.max_pages * paging.page_size
     )))
+}
+
+/// Every page of a list whose answers link to the next one: `page_at(address)` reads one page,
+/// keeps what it holds and returns the `next` link, `None` on the last page. `service` and `what`
+/// (what the list holds, in the plural) name the list in the errors.
+///
+/// It is an error when a link leads back to a page already read, or when the list has more than
+/// `max_pages` pages: part of an area must not pass for all of it.
+pub fn follow_links(
+    service: &str,
+    what: &str,
+    max_pages: usize,
+    first: String,
+    mut page_at: impl FnMut(&str) -> Result<Option<String>, FetchError>,
+) -> Result<(), FetchError> {
+    let mut visited = HashSet::new();
+    let mut url = first;
+    for _ in 0..max_pages {
+        let Some(next) = page_at(&url)? else {
+            return Ok(());
+        };
+        visited.insert(url);
+        if visited.contains(&next) {
+            return Err(FetchError::Http {
+                url: next,
+                message: format!(
+                    "the link to the next page of {what} leads back to a page already read"
+                ),
+            });
+        }
+        url = next;
+    }
+    Err(FetchError::Http {
+        url: service.to_string(),
+        message: format!("the service lists more than {max_pages} pages of {what}"),
+    })
+}
+
+/// The `next` link of a GeoJSON answer (`links` of an OGC API or a STAC search).
+pub fn next_link(answer: &Value) -> Option<String> {
+    answer["links"]
+        .as_array()?
+        .iter()
+        .find(|link| link["rel"] == "next")?["href"]
+        .as_str()
+        .map(str::to_string)
 }
 
 /// For a list asked for in one request with a cap (`maxFeatures`, `count`) and no paging: an
@@ -288,6 +336,51 @@ mod tests {
         let error = list.unwrap_err().to_string();
         assert!(error.contains("more than 20 buildings"), "{error}");
         assert_eq!(asked.into_inner(), 5);
+    }
+
+    /// Follows a service whose page `n` links to `links[n]`; returns the addresses asked for.
+    fn follow(links: &[Option<&str>]) -> (Result<(), String>, Vec<String>) {
+        let mut asked: Vec<String> = Vec::new();
+        let end = follow_links(PAGING.service, "buildings", 5, "p0".to_string(), |url| {
+            asked.push(url.to_string());
+            Ok(links[asked.len() - 1].map(str::to_string))
+        });
+        (end.map_err(|e| e.to_string()), asked)
+    }
+
+    #[test]
+    fn the_links_are_followed_until_a_page_names_none() {
+        let (end, asked) = follow(&[Some("p1"), Some("p2"), None]);
+        assert_eq!(end, Ok(()));
+        assert_eq!(asked, ["p0", "p1", "p2"]);
+    }
+
+    #[test]
+    fn a_link_that_leads_back_is_an_error() {
+        let (end, asked) = follow(&[Some("p1"), Some("p0")]);
+        let error = end.unwrap_err();
+        assert!(error.contains("leads back"), "{error}");
+        assert!(error.contains("buildings"), "{error}");
+        assert_eq!(asked, ["p0", "p1"]);
+    }
+
+    #[test]
+    fn links_without_end_are_stopped() {
+        let (end, asked) = follow(&[Some("p1"), Some("p2"), Some("p3"), Some("p4"), Some("p5")]);
+        let error = end.unwrap_err();
+        assert!(error.contains("more than 5 pages of buildings"), "{error}");
+        assert_eq!(asked.len(), 5);
+    }
+
+    #[test]
+    fn the_next_link_of_an_answer_is_read() {
+        let answer = json!({"links": [
+            {"rel": "self", "href": "https://example.org/a"},
+            {"rel": "next", "href": "https://example.org/b"},
+        ]});
+        assert_eq!(next_link(&answer).as_deref(), Some("https://example.org/b"));
+        assert_eq!(next_link(&json!({"links": []})), None);
+        assert_eq!(next_link(&json!({})), None);
     }
 
     #[test]

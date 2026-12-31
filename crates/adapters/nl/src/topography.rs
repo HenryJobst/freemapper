@@ -8,6 +8,7 @@
 use freemapper_adapter_api::error::FetchError;
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon, ProjectedPoint};
+use freemapper_sources::pages::{follow_links, next_link};
 use serde_json::{Value, json};
 
 /// The OGC API of the BGT at PDOK.
@@ -72,16 +73,7 @@ pub fn read_page(body: &[u8], url: &str) -> Result<(Vec<Value>, Option<String>),
             "the answer holds no list of features {detail}"
         )));
     };
-    let next = value
-        .get("links")
-        .and_then(Value::as_array)
-        .and_then(|links| {
-            links
-                .iter()
-                .find(|link| link.get("rel").and_then(Value::as_str) == Some("next"))
-        })
-        .and_then(|link| link.get("href")?.as_str())
-        .map(str::to_string);
+    let next = next_link(&value);
     Ok((features.clone(), next))
 }
 
@@ -94,22 +86,19 @@ pub fn fetch_collection(
     crs: Crs,
 ) -> Result<Vec<Value>, FetchError> {
     let mut out = Vec::new();
-    let mut url = items_url(collection, bbox, crs);
-    for _ in 0..MAX_PAGES {
-        let (features, next) = get_with_retries(fetcher, &url, |body| read_page(body, &url))?;
-        out.extend(features);
-        match next {
-            Some(next) => url = next,
-            None => return Ok(out),
-        }
-    }
-    Err(FetchError::Http {
-        url,
-        message: format!(
-            "the service lists more than {} objects for the map area",
-            MAX_PAGES * PAGE
-        ),
-    })
+    let what = format!("objects of {collection}");
+    follow_links(
+        BGT_API,
+        &what,
+        MAX_PAGES,
+        items_url(collection, bbox, crs),
+        |url| {
+            let (features, next) = get_with_retries(fetcher, url, |body| read_page(body, url))?;
+            out.extend(features);
+            Ok(next)
+        },
+    )?;
+    Ok(out)
 }
 
 /// The coordinates of a GeoJSON array, projected from degrees to `crs`: a position keeps its
@@ -519,20 +508,42 @@ mod tests {
     #[test]
     fn a_collection_that_never_ends_is_stopped() {
         let fetcher = MapFetcher::default();
-        let again = "https://api.pdok.nl/kadaster/bgt/ogc/v1/collections/waterdeel/items?cursor=x";
+        let at = |n: usize| {
+            format!(
+                "https://api.pdok.nl/kadaster/bgt/ogc/v1/collections/waterdeel/items?cursor={n}"
+            )
+        };
+        let answer = |n: usize| page(vec![object("1", "waterloop", None)], Some(&at(n)));
         fetcher.insert_prefix(
             "https://api.pdok.nl/lv/bgt/ogc/v1/collections/waterdeel/items?",
-            page(vec![object("1", "waterloop", None)], Some(again)),
+            answer(1),
         );
-        fetcher.insert_prefix(
-            "https://api.pdok.nl/kadaster/bgt/ogc/v1/collections/waterdeel/items?",
-            page(vec![object("1", "waterloop", None)], Some(again)),
-        );
+        for n in 1..MAX_PAGES {
+            fetcher.insert(&at(n), answer(n + 1));
+        }
         let error = fetch_collection(&fetcher, "waterdeel", &bbox(), Crs::Utm31)
             .unwrap_err()
             .to_string();
         assert!(error.contains("more than"), "{error}");
         assert_eq!(fetcher.log.borrow().len(), MAX_PAGES);
+    }
+
+    /// A cursor sent again is a list that goes in a circle.
+    #[test]
+    fn a_next_link_that_leads_back_is_an_error_at_once() {
+        let fetcher = MapFetcher::default();
+        let again = "https://api.pdok.nl/kadaster/bgt/ogc/v1/collections/waterdeel/items?cursor=x";
+        for prefix in ["lv", "kadaster"] {
+            fetcher.insert_prefix(
+                &format!("https://api.pdok.nl/{prefix}/bgt/ogc/v1/collections/waterdeel/items?"),
+                page(vec![object("1", "waterloop", None)], Some(again)),
+            );
+        }
+        let error = fetch_collection(&fetcher, "waterdeel", &bbox(), Crs::Utm31)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("leads back"), "{error}");
+        assert_eq!(fetcher.log.borrow().len(), 2);
     }
 
     #[test]

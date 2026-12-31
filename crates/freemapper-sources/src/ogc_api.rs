@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use crate::crs::{BoundingBox, Crs, ProjectedPoint};
 use crate::fetch::{FetchError, Fetcher};
+use crate::pages::{follow_links, next_link};
 
 pub use freemapper_adapter_api::alkis::FetchArea;
 pub use freemapper_adapter_api::error::AlkisError;
@@ -127,30 +128,17 @@ pub fn collection_features_in(
 ) -> Result<Vec<Value>, FetchError> {
     let mut features: Vec<Value> = Vec::new();
     let mut seen_oids = std::collections::HashSet::new();
-    let mut visited = Vec::new();
     // Counts every feature sent, also one sent twice: so does `numberMatched`.
     let mut sent = 0;
     let mut matched = None;
-    let mut next = Some(collection_url_in(endpoint, bbox, crs));
-    while let Some(url) = next.take() {
-        let all_there = matched.is_some_and(|matched| sent >= matched);
-        if visited.contains(&url) {
-            if all_there {
-                break;
-            }
-            return Err(
-                invalid(format!("{url}: the link to the next page leads back to it")).into(),
-            );
-        }
-        if visited.len() == MAX_PAGES {
-            return Err(invalid(format!("{endpoint}: more than {MAX_PAGES} pages")).into());
-        }
-        let bytes = get_with_retries(fetcher, &url, |bytes| Ok(bytes.to_vec()))?;
+    let first = collection_url_in(endpoint, bbox, crs);
+    follow_links(endpoint, "features", MAX_PAGES, first, |url| {
+        let bytes = get_with_retries(fetcher, url, |bytes| Ok(bytes.to_vec()))?;
         let page: Value =
-            serde_json::from_slice(&bytes).map_err(|e| invalid(format!("{url}: {e}")))?;
+            serde_json::from_slice(&bytes).map_err(|e| invalid_page(url, e.to_string()))?;
         let page_features = page["features"]
             .as_array()
-            .ok_or_else(|| invalid(format!("{url}: no features")))?;
+            .ok_or_else(|| invalid_page(url, "no features".to_string()))?;
         sent += page_features.len() as u64;
         matched = page["numberMatched"].as_u64().or(matched);
         for feature in page_features {
@@ -162,18 +150,10 @@ pub fn collection_features_in(
                 features.push(feature.clone());
             }
         }
-        visited.push(url);
-        if page_features.is_empty() {
-            break;
-        }
-        next = page["links"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|link| link["rel"] == "next")
-            .and_then(|link| link["href"].as_str())
-            .map(str::to_string);
-    }
+        // Once all the service names are there, no further link is asked: it may lead back.
+        let all_there = matched.is_some_and(|matched| sent >= matched);
+        Ok(next_link(&page).filter(|_| !page_features.is_empty() && !all_there))
+    })?;
     if let Some(matched) = matched.filter(|matched| sent < *matched) {
         return Err(invalid(format!(
             "{endpoint}: the service sent {sent} of {matched} features"
@@ -181,6 +161,11 @@ pub fn collection_features_in(
         .into());
     }
     Ok(features)
+}
+
+/// The error of one page that does not read.
+fn invalid_page(url: &str, message: String) -> FetchError {
+    invalid(format!("{url}: {message}")).into()
 }
 
 /// Buildings read from a FeatureCollection, and the features that could not be read.

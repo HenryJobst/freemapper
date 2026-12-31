@@ -18,6 +18,7 @@ use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
 use freemapper_georef::crs::BoundingBox;
+use freemapper_sources::pages::follow_links;
 use serde_json::{Value, json};
 
 use crate::keyed::keyed;
@@ -112,24 +113,17 @@ pub fn fetch_collection(
     bbox: &BoundingBox,
 ) -> Result<Vec<Value>, FetchError> {
     let mut out = Vec::new();
-    let mut next: Option<String> = None;
-    for _ in 0..MAX_PAGES {
-        let url = url(collection, bbox, next.as_deref());
-        let (features, token) = get_with_retries(fetcher, &url, |body| read_page(body, &url))?;
+    let what = format!("objects of {collection}");
+    let first = url(collection, bbox, None);
+    follow_links(COLLECTIONS, &what, MAX_PAGES, first, |page| {
+        let (features, token) = get_with_retries(fetcher, page, |body| read_page(body, page))?;
         let empty = features.is_empty();
         out.extend(features);
-        match token {
-            Some(token) if !empty => next = Some(token),
-            _ => return Ok(out),
-        }
-    }
-    Err(FetchError::Http {
-        url: COLLECTIONS.to_string(),
-        message: format!(
-            "the service lists more than {} objects of {collection} for the map area",
-            MAX_PAGES * PAGE
-        ),
-    })
+        Ok(token
+            .filter(|_| !empty)
+            .map(|token| url(collection, bbox, Some(&token))))
+    })?;
+    Ok(out)
 }
 
 /// The id of an object, a number or a string.
@@ -433,12 +427,32 @@ mod tests {
     #[test]
     fn a_service_that_lists_objects_without_end_is_stopped() {
         let fetcher = MapFetcher::default();
-        fetcher.insert_prefix(COLLECTIONS, page(vec![object(1)], Some("T")));
+        let mut token = None;
+        for n in 0..MAX_PAGES {
+            let next = format!("T{n}");
+            fetcher.insert(
+                &url("rakennus", &bbox(), token.as_deref()),
+                page(vec![object(1)], Some(&next)),
+            );
+            token = Some(next);
+        }
         let error = fetch_collection(&fetcher, "rakennus", &bbox())
             .unwrap_err()
             .to_string();
         assert!(error.contains("more than"), "{error}");
         assert_eq!(fetcher.log.borrow().len(), MAX_PAGES);
+    }
+
+    /// The token of NLS is a position, so one sent again is a list that goes in a circle.
+    #[test]
+    fn a_token_sent_again_is_an_error_at_once() {
+        let fetcher = MapFetcher::default();
+        fetcher.insert_prefix(COLLECTIONS, page(vec![object(1)], Some("T")));
+        let error = fetch_collection(&fetcher, "rakennus", &bbox())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("leads back"), "{error}");
+        assert_eq!(fetcher.log.borrow().len(), 2);
     }
 
     #[test]
