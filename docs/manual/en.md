@@ -2734,10 +2734,15 @@ What each source gives:
 - **Buildings and land use.** ETAK through the service of the Environment Agency: houses and outbuildings (no
   foundations or ruins), green areas, fields, meadows, forest and shrubs, bogs and swamps, water and paved areas.
   Private yards and production yards count as private ground.
+- **Point clouds.** For the vegetation (on as candidates, `vegetation=off` switches it off) freemapper downloads for
+  each 1 km sheet the newest spring flight without leaves (`tava`), about 20 to 60 MB per km², converts it to UTM 35
+  and keeps it in the cache. It takes neither the summer flights of the Board (with leaves) nor its dense flights over
+  towns. The green thresholds are set on flights in Germany and have not been checked in the terrain in Estonia
+  (ADR 0312).
 
 Limits and gaps:
 
-- No laser point clouds, so no vegetation from them, and no permit notes: `permits` refuses an area in Estonia.
+- No permit notes: `permits` refuses an area in Estonia.
 - The area page shows no orthophoto, because the map service of the Board carries a watermark.
 - A sheet the geoportal gives nothing for stays empty; a warning names the share. Sheets at the coast and the border
   are not checked.
@@ -2746,7 +2751,7 @@ Limits and gaps:
 Credit: “Republic of Estonia Land and Spatial Development Board” with the data and their date, and in
 `ATTRIBUTION.txt` also the [licence](https://geoportaal.maaruum.ee/opendata-licence); besides “© OpenStreetMap
 contributors, ODbL”. When you pass the map on, pass the licence link on. The
-[source reference](../regions/estonia-reference.md) names the services (ADR 0304).
+[source reference](../regions/estonia-reference.md) names the services (ADR 0304, ADR 0312).
 
 ### Great Britain
 
