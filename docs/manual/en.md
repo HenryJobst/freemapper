@@ -3060,7 +3060,7 @@ What you should know:
   in OOM, Gratic still shows the original one.
 - For this freemapper writes a file in Gratic's format (`.gratic`). When it cannot write a map that way, for example
   because you made or duplicated a symbol in OOM, or when Gratic refuses the file, it sends the base map alone as `.omap`,
-  as before, and tells you.
+  as before, and tells you why; when Gratic refused the file, you read Gratic's reason there.
   On very large maps the largest candidate layers are left out, and the text beside the button names them.
 - Every time makes a new map in Gratic. What you change there does not come back to the project folder.
 - Nothing is sent before *Accept*. Until then you can cancel in freemapper.

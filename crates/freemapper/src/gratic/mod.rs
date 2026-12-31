@@ -34,6 +34,18 @@ pub struct Package {
     pub broken: Vec<String>,
 }
 
+/// Why the map of a project cannot go as a `.gratic` file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoPackage {
+    /// The map has a symbol set or a symbol freemapper has no template for, or two symbols share
+    /// a number.
+    Symbols,
+    /// The map alone is over Gratic's limits.
+    Size,
+    /// No readable map, or a CRS freemapper does not know.
+    Other,
+}
+
 /// What Gratic takes of one file.
 #[derive(Clone, Copy)]
 struct Limits {
@@ -59,32 +71,39 @@ struct Layer {
     objects: Objects,
 }
 
-/// The `.gratic` file of the project in `dir`, from the maps as they are now. `None` when its
-/// map cannot be written as one: no readable map, a symbol set or a symbol freemapper has no
-/// template for, an unknown CRS, or a map alone over Gratic's limits. The `.omap` is what can
-/// be sent then.
-pub fn package(dir: &Path) -> Option<Package> {
+/// The `.gratic` file of the project in `dir`, from the maps as they are now. An error when its
+/// map cannot be written as one; the `.omap` is what can be sent then.
+pub fn package(dir: &Path) -> Result<Package, NoPackage> {
     package_within(dir, Limits::GRATIC)
 }
 
-fn package_within(dir: &Path, limits: Limits) -> Option<Package> {
-    let map = read_map_file(&map_path(dir)).ok()?;
+fn package_within(dir: &Path, limits: Limits) -> Result<Package, NoPackage> {
+    let map = read_map_file(&map_path(dir)).map_err(|_| NoPackage::Other)?;
     let codes: BTreeSet<String> = map
         .symbol_set
         .codes()
         .map(|(code, _)| code.to_string())
         .collect();
-    let set = symbols::set_of(&map.symbol_set.name, &codes)?;
-    let factor = symbols::factor(set, &map.symbol_set.symbols_xml)?;
+    let project = ProjectFile::load(dir).ok();
+    let set = symbols::set_of(
+        &map.symbol_set.name,
+        &codes,
+        project.as_ref().map(|project| project.map_kind),
+    )
+    .ok_or(NoPackage::Symbols)?;
+    let factor = symbols::factor(set, &map.symbol_set.symbols_xml).ok_or(NoPackage::Symbols)?;
     let mut classifier = symbols::classifier(set, factor);
     // As in Gratic's own exports: the symbols are drawn for the scale of the map.
     classifier["scale"] = json!(map.georef.scale_denominator);
-    let georef = georeferencing(&map)?;
-    let project = ProjectFile::load(dir).ok();
+    let georef = georeferencing(&map).ok_or(NoPackage::Other)?;
     // Gratic wants the name in the file, also when the request names the map.
     let title = match &project {
         Some(project) => project.display_title(dir),
-        None => dir.file_name()?.to_string_lossy().into_owned(),
+        None => dir
+            .file_name()
+            .ok_or(NoPackage::Other)?
+            .to_string_lossy()
+            .into_owned(),
     };
     let language = project
         .and_then(|project| project.map_language)
@@ -97,7 +116,7 @@ fn package_within(dir: &Path, limits: Limits) -> Option<Package> {
     let base = Layer {
         id: "map".to_string(),
         name: name("Karte", "Map"),
-        objects: known(&map, &classifier)?,
+        objects: known(&map, &classifier).ok_or(NoPackage::Symbols)?,
     };
     let mut candidates = Vec::new();
     let mut broken = Vec::new();
@@ -153,9 +172,9 @@ fn package_within(dir: &Path, limits: Limits) -> Option<Package> {
         if objects <= limits.objects && nodes <= limits.nodes {
             let text = document(&head, &aerial, &layers);
             if text.len() <= limits.unpacked {
-                let bytes = zipped(&text)?;
+                let bytes = zipped(&text).ok_or(NoPackage::Other)?;
                 if bytes.len() <= limits.zipped {
-                    return Some(Package {
+                    return Ok(Package {
                         bytes,
                         left_out,
                         broken,
@@ -168,7 +187,8 @@ fn package_within(dir: &Path, limits: Limits) -> Option<Package> {
             .iter()
             .enumerate()
             .max_by_key(|(_, l)| l.objects.nodes)
-            .map(|(i, _)| i)?;
+            .map(|(i, _)| i)
+            .ok_or(NoPackage::Size)?;
         left_out.push(candidates.remove(largest).name);
     }
 }

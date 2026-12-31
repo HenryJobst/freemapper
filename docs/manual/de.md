@@ -3195,7 +3195,8 @@ Was Sie dazu wissen sollten:
   Symbols geändert, sehen Sie in Gratic trotzdem das ursprüngliche.
 - Dafür schreibt freemapper eine Datei im Format von Gratic (`.gratic`). Kann es eine Karte nicht so schreiben, etwa weil
   Sie in OOM ein eigenes Symbol angelegt oder eines verdoppelt haben, oder lehnt Gratic die Datei ab, sendet es wie früher
-  nur die Grundkarte als `.omap` und sagt es Ihnen.
+  nur die Grundkarte als `.omap` und sagt es Ihnen mit dem Grund; hat Gratic die Datei abgelehnt, steht dort Gratics
+  Begründung.
   Bei sehr großen Karten bleiben die größten Kandidatenebenen weg; welche, steht dann neben dem Knopf.
 - Jedes Mal entsteht in Gratic eine neue Karte. Was Sie dort ändern, kommt nicht in den Projektordner zurück.
 - Vor *Accept* wird nichts gesendet. Bis dahin können Sie in freemapper abbrechen.

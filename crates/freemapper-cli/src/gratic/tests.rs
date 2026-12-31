@@ -169,6 +169,13 @@ fn only_the_base_map() -> Status {
     Status::Done(Some(TEXTS.text(&en(), "cli-gratic-only-base", &[])))
 }
 
+/// Done, with the note of a map that went as its `.omap`, and why.
+fn only_the_base_map_because(id: &str, message: &str) -> Status {
+    let base = TEXTS.text(&en(), "cli-gratic-only-base", &[]);
+    let why = TEXTS.text(&en(), id, &[("message", v(message))]);
+    Status::Done(Some(format!("{base} {why}")))
+}
+
 /// A sprint map freemapper can write as `.gratic`: one point symbol, at the school.
 fn real_map() -> String {
     let set = MapKind::Sprint.symbol_set(4000);
@@ -413,9 +420,6 @@ fn a_map_that_cannot_go_is_refused_before_the_browser_opens() {
     let gratic = Gratic::with_base("http://127.0.0.1:9");
     let map = map_path(&dir);
     let file = std::fs::File::create(&map).unwrap();
-    file.set_len(MAX_MAP_BYTES + 1).unwrap();
-    let error = gratic.start(&dir, &en(), nobody()).unwrap_err();
-    assert!(error.contains("13 MB"), "{error}");
     file.set_len(MAX_MAP_BYTES).unwrap();
     assert!(check_map(&map, &en()).is_ok(), "the limit itself is fine");
     std::fs::remove_file(&map).unwrap();
@@ -459,7 +463,10 @@ fn after_a_refused_gratic_file_the_map_goes_as_omap() {
     let stub = Stub::new(&[ACCEPTED], &[refusal.clone(), MADE]);
     let gratic = Gratic::with_base(&stub.base);
     gratic.start(&dir, &en(), nobody()).unwrap();
-    assert_eq!(end_of(&gratic), only_the_base_map());
+    assert_eq!(
+        end_of(&gratic),
+        only_the_base_map_because("cli-gratic-why-refused", "Too much.")
+    );
     assert_eq!(stub.count("POST"), 2);
     let body = stub.seen.lock().unwrap().last().unwrap().body.clone();
     assert_eq!(body, real_map().into_bytes());
@@ -469,4 +476,71 @@ fn after_a_refused_gratic_file_the_map_goes_as_omap() {
     gratic.start(&dir, &en(), nobody()).unwrap();
     assert_eq!(end_of(&gratic), refused("Too much."));
     assert_eq!(stub.count("POST"), 2);
+}
+
+/// Whether a large map packs takes seconds to find out, so the click does not wait for it.
+#[test]
+fn a_large_map_that_does_not_pack_ends_without_sending() {
+    let (_root, dir) = project(None);
+    let file = std::fs::File::create(map_path(&dir)).unwrap();
+    file.set_len(MAX_MAP_BYTES + 1).unwrap();
+    let stub = Stub::new(&[WAITING], &[MADE]);
+    let gratic = Gratic::with_base(&stub.base);
+    gratic.start(&dir, &en(), nobody()).unwrap();
+    assert_eq!(end_of(&gratic), failed("cli-gratic-too-large"));
+    assert_eq!(stub.count("POST"), 0);
+}
+
+#[test]
+fn a_map_with_a_symbol_freemapper_cannot_write_says_so() {
+    let (_root, dir) = project(None);
+    let map = real_map().replace(r#"code="526""#, r#"code="526.9""#);
+    std::fs::write(map_path(&dir), map).unwrap();
+    let (end, _) = sent_body(&dir);
+    assert_eq!(end, only_the_base_map_because("cli-gratic-why-symbols", ""));
+}
+
+/// The refusal of a `.gratic` file whose answer got lost is learned by asking.
+#[test]
+fn a_refusal_learned_by_asking_sends_the_omap() {
+    let refusal = Reply::Json(200, r#"{"status":"accepted","error":"Damaged."}"#);
+    let (_root, dir) = project(None);
+    std::fs::write(map_path(&dir), real_map()).unwrap();
+    let stub = Stub::new(&[ACCEPTED, refusal], &[Reply::Drop, MADE]);
+    let gratic = Gratic::with_base(&stub.base);
+    gratic.start(&dir, &en(), nobody()).unwrap();
+    assert_eq!(
+        end_of(&gratic),
+        only_the_base_map_because("cli-gratic-why-refused", "Damaged.")
+    );
+    let body = stub.seen.lock().unwrap().last().unwrap().body.clone();
+    assert_eq!(body, real_map().into_bytes());
+}
+
+/// After the answer to the `.omap` got lost, Gratic may still name the refusal of the file
+/// before it: the `.omap` is sent once more, which never makes a second map.
+#[test]
+fn a_lost_answer_to_the_fallback_is_tried_once_more() {
+    let too_much = Reply::Json(422, r#"{"error":"Too much."}"#);
+    let stale = Reply::Json(200, r#"{"status":"accepted","error":"Too much."}"#);
+    let damaged = Reply::Json(422, r#"{"error":"Damaged."}"#);
+    for (sent, expected) in [
+        (
+            vec![too_much.clone(), Reply::Drop, MADE],
+            only_the_base_map_because("cli-gratic-why-refused", "Too much."),
+        ),
+        (
+            vec![too_much.clone(), Reply::Drop, damaged],
+            refused("Damaged."),
+        ),
+        (vec![too_much, Reply::Drop], refused("Too much.")),
+    ] {
+        let (_root, dir) = project(None);
+        std::fs::write(map_path(&dir), real_map()).unwrap();
+        let stub = Stub::new(&[ACCEPTED, stale.clone()], &sent);
+        let gratic = Gratic::with_base(&stub.base);
+        gratic.start(&dir, &en(), nobody()).unwrap();
+        assert_eq!(end_of(&gratic), expected);
+        assert_eq!(stub.count("POST"), 3);
+    }
 }

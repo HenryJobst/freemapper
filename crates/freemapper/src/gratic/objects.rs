@@ -224,7 +224,8 @@ impl Objects {
                 .collect()
         };
         let nodes = |ring: &(Vec<Node>, bool)| ring.0.len();
-        if area {
+        // Gratic takes no path without a ring; a line without one gives none below.
+        if area && !rings.is_empty() {
             let count = rings.iter().map(nodes).sum();
             let all: Option<Vec<Vec<Value>>> = rings.iter().map(|(r, _)| written(r)).collect();
             self.push(
@@ -232,7 +233,7 @@ impl Objects {
                 json!({"kind": "path", "rings": all?, "closed": true}),
                 count,
             );
-        } else {
+        } else if !area {
             for mut ring in rings {
                 close_on_itself(&mut ring);
                 let line = written(&ring.0)?;
@@ -422,6 +423,17 @@ mod tests {
         let angle = built(text)[0]["angle"].as_f64().unwrap();
         assert!((angle - 90.0).abs() < 0.001, "{angle}");
         assert!(built(&point(0, 0))[0].get("angle").is_none());
+    }
+
+    /// Gratic takes no path without a ring.
+    #[test]
+    fn a_path_without_coordinates_is_left_out() {
+        for symbol in [1, 2] {
+            let empty = format!(
+                r#"<object type="1" symbol="{symbol}"><coords count="0"></coords></object>"#
+            );
+            assert_eq!(built(&empty), Vec::<Value>::new(), "{symbol}");
+        }
     }
 
     #[test]

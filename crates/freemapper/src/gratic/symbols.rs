@@ -7,6 +7,8 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
+use crate::project::MapKind;
+
 /// A symbol set freemapper draws with, as far as there is a template of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Set {
@@ -107,11 +109,11 @@ impl Set {
 }
 
 /// The set of a map with this symbol set name and these codes, `None` for a set without a
-/// template.
-pub(crate) fn set_of(name: &str, codes: &BTreeSet<String>) -> Option<Set> {
+/// template. `kind` is the map kind of the project, for a map whose unused symbols were deleted.
+pub(crate) fn set_of(name: &str, codes: &BTreeSet<String>, kind: Option<MapKind>) -> Option<Set> {
     // The school set and the MTBO sprint set keep their base set's name.
-    let school = codes.contains("541");
-    let issprom_base = codes.contains("501.5");
+    let school = codes.contains("541") || kind == Some(MapKind::Schoolyard);
+    let issprom_base = codes.contains("501.5") || kind == Some(MapKind::Sprint);
     match name {
         "ISSprOM 2019" if school => Some(Set::School),
         "ISSprOM 2019" => Some(Set::Issprom),
@@ -153,15 +155,37 @@ fn scale(value: &mut Value, ratio: f64, length: bool) {
     }
 }
 
-/// The enlargement of a map's symbols, read from the width of its contour (101); `None` when the
-/// map has none.
+/// The enlargement of a map's symbols, read from the width of its contour (101). Without one, as
+/// after deleting the unused symbols in OOM, from the widest line of the template the map has;
+/// `None` when it has none of them.
 pub(crate) fn factor(set: Set, symbols_xml: &str) -> Option<f64> {
-    let contour = &symbols_xml[symbols_xml.find(r#" code="101""#)?..];
-    let width = contour.split(r#" line_width=""#).nth(1)?;
+    // Not against the template: Gratic rounds its widths to two decimals.
+    if let Some(width) = line_width(symbols_xml, "101") {
+        return Some(width / set.contour_mm());
+    }
+    let template = set.parsed();
+    let (width, norm) = template["symbols"]
+        .as_object()?
+        .iter()
+        .filter(|(code, _)| !set.keeps_size(code))
+        .filter_map(|(code, symbol)| {
+            let norm = symbol["line_width"].as_f64().filter(|&w| w > 0.0)?;
+            let width = line_width(symbols_xml, code).filter(|&w| w > 0.0)?;
+            Some((width, norm))
+        })
+        // The rounding of the template matters least on the widest line.
+        .max_by(|a, b| a.1.total_cmp(&b.1))?;
+    Some(width * set.template_factor() / norm)
+}
+
+/// Width in mm of the line of the symbol `code`.
+fn line_width(symbols_xml: &str, code: &str) -> Option<f64> {
+    let symbol = &symbols_xml[symbols_xml.find(&format!(r#" code="{code}""#))?..];
+    let symbol = symbol.split("</symbol>").next()?;
+    let width = symbol.split(r#" line_width=""#).nth(1)?;
     // OOM stores lengths in 1/1000 mm.
     let width: f64 = width.split('"').next()?.parse().ok()?;
-    // Not against the template: Gratic rounds its widths to two decimals.
-    Some(width / 1000.0 / set.contour_mm())
+    Some(width / 1000.0)
 }
 
 #[cfg(test)]
@@ -375,8 +399,27 @@ mod tests {
     fn the_set_of_a_map_is_told_by_its_name() {
         for set in Set::ALL {
             let map = own(set, default_scale(set));
-            assert_eq!(set_of(&map.name, &codes(&map)), Some(set), "{set:?}");
+            assert_eq!(set_of(&map.name, &codes(&map), None), Some(set), "{set:?}");
         }
-        assert_eq!(set_of("Own set", &BTreeSet::new()), None);
+        assert_eq!(set_of("Own set", &BTreeSet::new(), None), None);
+    }
+
+    /// The symbols that tell the school and MTBO sprint sets apart may be deleted as unused.
+    #[test]
+    fn the_kind_of_the_project_tells_the_set_when_the_symbols_do_not() {
+        let none = BTreeSet::new();
+        for (name, kind, set) in [
+            ("ISSprOM 2019", MapKind::Schoolyard, Set::School),
+            ("ISSprOM 2019", MapKind::Sprint, Set::Issprom),
+            ("ISMTBOM 2022", MapKind::Sprint, Set::SprintMtbo),
+            ("ISMTBOM 2022", MapKind::Schoolyard, Set::SchoolMtbo),
+            ("ISMTBOM 2022", MapKind::Forest, Set::Ismtbom),
+        ] {
+            assert_eq!(
+                set_of(name, &none, Some(kind)),
+                Some(set),
+                "{name} {kind:?}"
+            );
+        }
     }
 }
