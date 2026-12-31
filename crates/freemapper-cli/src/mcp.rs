@@ -1250,11 +1250,28 @@ impl ServerHandler for FreemapperServer {
 /// Serves MCP on stdin/stdout until the client disconnects.
 /// `adapter_lines`: what the adapter folders had to say at the start.
 pub async fn serve(cache: Cache, adapter_lines: Vec<String>) -> anyhow::Result<()> {
+    // Before the first tool call: a signal never finds a run it cannot stop.
+    let mut stop = crate::stop::StopSignals::new()?;
     let server = FreemapperServer::new(cache);
     server.tell_about_adapters(&adapter_lines);
     server.start_update_check();
+    let jobs = Arc::clone(&server.jobs);
     let service = server.serve(rmcp::transport::stdio()).await?;
-    service.waiting().await?;
+    let signal = tokio::select! {
+        ended = service.waiting() => {
+            ended?;
+            None
+        }
+        signal = stop.recv() => Some(signal),
+    };
+    // The client is gone, so nobody can ask for a run that still goes on: it is stopped. One
+    // that does not end in time is left behind with its lock freed, or the process would stay
+    // until the run ends and hold the folder (ADR 0314).
+    crate::stop::stop_runs(&jobs).await;
+    if signal.is_some() || !jobs.idle() {
+        crate::lock::release_all();
+        std::process::exit(signal.map_or(0, crate::stop::Signal::exit_code));
+    }
     Ok(())
 }
 

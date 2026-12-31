@@ -327,9 +327,13 @@ line `warning: the adapter <id> from the project folder is in use; it may ask th
 the adapter in <folder> is left out: …` means a folder in the person's adapter folder has a mistake; pass it on.
 `FREEMAPPER_ADAPTER_DIR` names another adapter folder and must be an absolute path.
 
-Progress lines go to stdout. Lines starting with `warning:` (with `--lang de`: `Warnung:`) are warnings worth
+Progress lines and warnings go to stderr, the lines that name the written files (`Wrote …`) to stdout. Lines
+starting with `warning:` (with `--lang de`: `Warnung:`) are warnings worth
 passing on. On failure the program prints one line `error: <message>` to stderr (`Fehler: …`) and exits with code 1; a
-usage error exits with code 2. Exit code 0 means success. `update --check` exits with 10 when a newer version
+usage error exits with code 2. Exit code 0 means success. Do not cut the output of a run short with `head`: when
+the pipe closes, the command ends with code 1 at its next line, `run` in the middle of its work with `2>&1`. Use
+`tail` or a file. A command ended by Ctrl+C, SIGTERM (a time limit) or SIGHUP frees the project folder at once
+and exits with 130, 143 or 129; what it downloaded stays in the cache, so run it again. `update --check` exits with 10 when a newer version
 exists, also one that must be installed by hand, and with 0 when this one is current.
 
 At most once a day, `find`, `init`, `select`, `fetch`, `run` and `permits` also check for a newer release. When they find one, a
@@ -448,7 +452,7 @@ Rules:
   then it answers as before.
 - One job (`start_pipeline` or `permits_for_area`) runs at a time per server, and one run per project folder across
   all processes. Both are refused while the area page of that folder is open. A second run on
-  the same folder fails until the first ends; a lock left by a crashed run is taken over after 60 seconds (the next start then waits about 5 seconds to be sure).
+  the same folder fails until the first ends; a lock left by a crashed run is taken over after 60 seconds (the next start then waits about 5 seconds to be sure). When the client closes the server's input, the server stops a run that is going on and ends, so start the pipeline again after a reconnect.
 - An existing map is kept, because it may hold the user's own work. Pass `force: true` only after asking; the old
   file stays as `<name>.omap.bak` (an older backup with other content becomes `<name>.omap.bak.1`, `.2` and so on). The same holds for the training map: without `force` a run keeps it, and its
   `result` says so. `force` replaces both maps. The MCP tools cannot delete files; to renew only the training map,
