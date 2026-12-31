@@ -12,12 +12,16 @@
 //!   paper, goes. A 501.5 candidate (an ALKIS `Weg` parcel) is no map object and cuts nothing.
 //! - A piece shorter than `MIN_LINE_MM` on paper is a stub, with or without a cut, and goes.
 
-use geo::{BooleanOps as _, Buffer as _, Euclidean, Intersects as _, Length as _, unary_union};
+use geo::{
+    BooleanOps as _, BoundingRect as _, Buffer as _, Euclidean, Intersects as _, Length as _,
+    unary_union,
+};
 use geo_types::{Coord, LineString, MultiLineString, MultiPolygon};
 
 use crate::build::candidates::MIN_LINE_MM;
 use crate::build::dedup::AREA_DEDUP_TOLERANCE_MM;
 use crate::build::geometry::object_polygon;
+use crate::build::near_area::NearArea;
 use crate::build::paved::PavedObjects;
 use crate::build::points::projected;
 use crate::georef::Georeferencing;
@@ -55,12 +59,14 @@ pub fn cut_firm_paths(
         return objects;
     }
     let min_length = MIN_LINE_MM.metres(georef.scale_denominator);
-    let paving = paving_union(
+    // Each line is cut by the paving near it; the paving of a town is one polygon of tens of
+    // thousands of vertices (GitLab issue 36).
+    let paving = NearArea::new(&paving_union(
         &paved.map,
         georef,
         symbol_set,
         AREA_DEDUP_TOLERANCE_MM.metres(georef.scale_denominator),
-    );
+    ));
     let mut kept = Vec::with_capacity(objects.len());
     for object in objects {
         if !is_firm(&object) {
@@ -78,6 +84,10 @@ pub fn cut_firm_paths(
                 }
             })
             .collect();
+        let paving = line
+            .bounding_rect()
+            .map(|bounds| paving.near(bounds))
+            .unwrap_or_else(|| MultiPolygon(Vec::new()));
         let touches = !paving.0.is_empty() && line.intersects(&paving);
         if !touches {
             if Euclidean.length(&line) >= min_length {

@@ -596,6 +596,14 @@ mod tests {
         let fetcher = terrain_served(&[("54752", LINE_E - 200.0), ("54761", LINE_E)]);
         fetcher.insert(&dsm_url("474659"), dsm_file(LINE_E - 200.0));
         fetcher.insert(&dsm_url("474660"), dsm_file(LINE_E));
+        // The sheets of 5 km are no newer than the built-up ones.
+        for sheet in ["54752", "54761"] {
+            let file = format!("{sheet}_OF_RGB_GeoTIFF_2023_05_01.zip");
+            fetcher.insert(
+                &list_url(Product::Orthophoto, sheet),
+                format!("<a href=\"x?f={file}&amp;a\">y</a>").into_bytes(),
+            );
+        }
         for (sheet, west) in [("474659", LINE_E - 3.2), ("474660", LINE_E)] {
             let file = format!("{sheet}_OF_RGB_GeoTIFF_2024_04_27.zip");
             fetcher.insert(
@@ -623,10 +631,6 @@ mod tests {
             archive(&[("474659.tif", black, true)]),
         );
         let whole = "54752_OF_RGB_GeoTIFF_2023_05_01.zip";
-        fetcher.insert(
-            &list_url(Product::Orthophoto, "54752"),
-            format!("<a href=\"x?f={whole}&amp;a\">y</a>").into_bytes(),
-        );
         let tiff = fixture_coloured(0.2, 3301, [[90; 3]; 4], (LINE_E - 3.2, MID_N + 3.2));
         let url = file_url(Product::Orthophoto, "54752", whole);
         fetcher.insert(&url, archive(&[("54752.tif", tiff, true)]));

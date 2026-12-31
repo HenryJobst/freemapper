@@ -9,6 +9,7 @@
 use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::AdapterError;
+use freemapper_adapter_api::rasters::RasterConfig;
 
 use crate::crs::Crs;
 #[cfg(test)]
@@ -36,7 +37,10 @@ pub const LAND_USE_ENDPOINT: &str =
 
 /// The ALKIS service of `state` that code reads: Berlin, Baden-Württemberg, Bremen and Bavaria.
 /// Every other state declares its service in its manifest (`[alkis]`, issue #273).
-pub fn source(state: State) -> Option<Box<dyn AlkisSource>> {
+///
+/// `rasters` holds the addresses of the raster backend of the state: the cadastre of Bavaria is
+/// files on the server of its height tiles (`files`).
+pub fn source(state: State, rasters: &RasterConfig) -> Option<Box<dyn AlkisSource>> {
     match state {
         State::Berlin => Some(Box::new(BerlinAlkis)),
         // The views of the LGL are not the simplified schema; the source turns them into it.
@@ -46,6 +50,10 @@ pub fn source(state: State) -> Option<Box<dyn AlkisSource>> {
         // The state has no service for its cadastre; the source reads the files it publishes.
         State::Bayern => Some(Box::new(ldbv_alkis::LdbvAlkis {
             kreise: ldbv_alkis::built_in_kreise(),
+            files: rasters
+                .endpoint("files")
+                .unwrap_or(crate::ldbv::FILES)
+                .to_string(),
         })),
         _ => None,
     }

@@ -354,3 +354,47 @@ pub fn fetch_png_template(
     )?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::solid_jpeg;
+    use freemapper_adapter_api::testing::MapFetcher;
+
+    /// Checked for GitLab issue 37: a JPEG is decoded before its size is compared with the size
+    /// asked for. One whose header names the largest size a JPEG can have (65535 x 65535, 12 GiB
+    /// decoded) is refused by the limit of the decoder before anything is allocated for it.
+    #[test]
+    fn a_jpeg_whose_header_names_a_huge_size_is_refused_before_it_is_decoded() {
+        let service = WmsService {
+            url: "https://example.org/wms".into(),
+            layer: "dop".into(),
+            crs: Crs::Utm33,
+            extra: "".into(),
+            max_px: 4000,
+        };
+        let bbox = BoundingBox {
+            min_e: 400_000.0,
+            min_n: 5_800_000.0,
+            max_e: 400_010.0,
+            max_n: 5_800_010.0,
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("orthophoto.jpg");
+        let fetch = |jpeg: Vec<u8>| {
+            let fetcher = MapFetcher::default();
+            fetcher.insert_prefix(&service.url, jpeg);
+            fetch_orthophoto(&fetcher, &service, &bbox, dir.path(), &out)
+        };
+        let side = (10.0 / ORTHOPHOTO_PIXEL_M) as u32;
+        let jpeg = solid_jpeg(side, side, [10, 20, 30]);
+        fetch(jpeg.clone()).unwrap();
+        // The frame header (SOF0): marker, length, precision, then height and width.
+        let frame = jpeg.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
+        let mut huge = jpeg;
+        huge[frame + 5..frame + 9].copy_from_slice(&[0xFF; 4]);
+        let error = fetch(huge).unwrap_err().to_string();
+        assert!(error.contains("not a JPEG"), "{error}");
+        assert!(error.to_lowercase().contains("memory"), "{error}");
+    }
+}

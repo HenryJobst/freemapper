@@ -92,6 +92,13 @@ pub fn set_lang(arg: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
+/// The text `id` in the language the environment gives: for what is said before the language of
+/// the run is set, the prefix of the error about an unknown `--lang` value.
+pub fn env_text(id: &str) -> String {
+    let env = |name: &str| std::env::var(name).ok();
+    TEXTS.text(&TEXTS.detect_lang(None, &env), id, &[])
+}
+
 /// The language of this run; English before [`set_lang`].
 pub fn lang() -> Lang {
     LANG.get().cloned().unwrap_or_else(Lang::english)
@@ -465,6 +472,7 @@ mod tests {
             ("usual", v("1:3000, 1:4000, 1:5000")),
             // What `freemapper share` says.
             ("address", v("192.168.178.23:8770")),
+            ("port", v("8770")),
             ("added", v(3)),
             ("gone", v(1)),
             // The adapter warnings the MCP server passes on.
@@ -498,6 +506,7 @@ mod tests {
             include_str!("errors.rs"),
             include_str!("find.rs"),
             include_str!("gratic.rs"),
+            include_str!("gui_live.rs"),
             include_str!("pipeline.rs"),
             include_str!("permits.rs"),
             include_str!("estimate.rs"),
@@ -542,6 +551,7 @@ mod tests {
             include_str!("errors.rs"),
             include_str!("find.rs"),
             include_str!("gratic.rs"),
+            include_str!("gui_live.rs"),
             include_str!("pipeline.rs"),
             include_str!("permits.rs"),
             include_str!("estimate.rs"),

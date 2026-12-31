@@ -26,7 +26,6 @@ use crate::fetch::{
     FetchError, FetchMode, Fetcher, download_with_retries, get_limited_with_retries,
     write_cache_file,
 };
-use crate::ldbv::FILES;
 use crate::ldbv_files::{Checks, Current, Published, cached, current, drop_older, missing_note};
 use crate::note::{Note, note};
 use crate::sources::region::{BAYERN, touches};
@@ -131,12 +130,18 @@ pub fn built_in_kreise() -> &'static KreisIndex {
     })
 }
 
-/// The 2 km LoD2 tiles (south-west corner, even km, EPSG:25832) a box touches.
+/// The 2 km LoD2 tiles (south-west corner, even km, EPSG:25832) a box covers. A box that ends
+/// on a tile line has nothing of the tile beyond it, so that tile is left out.
 pub fn lod2_tiles(bbox: &BoundingBox) -> Vec<(u32, u32)> {
     let even = |metres: f64| ((metres / 2000.0).floor().max(0.0) as u32) * 2;
+    // The tile of the last point of the box: the one before the line when the box ends on it.
+    let last = |min: f64, max: f64| {
+        let tile = ((max / 2000.0).ceil() - 1.0).max(0.0) as u32 * 2;
+        tile.max(even(min))
+    };
     let mut tiles = Vec::new();
-    for east in (even(bbox.min_e)..=even(bbox.max_e)).step_by(2) {
-        for north in (even(bbox.min_n)..=even(bbox.max_n)).step_by(2) {
+    for east in (even(bbox.min_e)..=last(bbox.min_e, bbox.max_e)).step_by(2) {
+        for north in (even(bbox.min_n)..=last(bbox.min_n, bbox.max_n)).step_by(2) {
             tiles.push((east, north));
         }
     }
@@ -148,14 +153,15 @@ fn lod2_stem(tile: (u32, u32)) -> String {
     format!("{}_{}", tile.0, tile.1)
 }
 
-/// Where the agency publishes the LoD2 tile.
-pub fn lod2_url(tile: (u32, u32)) -> String {
-    format!("{FILES}/lod2/citygml/{}.gml", lod2_stem(tile))
+/// Where the agency publishes the LoD2 tile, on its file server `files`.
+pub fn lod2_url(files: &str, tile: (u32, u32)) -> String {
+    format!("{files}/lod2/citygml/{}.gml", lod2_stem(tile))
 }
 
-/// Where the agency publishes the land use of the Kreis with the key `ags`.
-pub fn tn_url(ags: &str) -> String {
-    format!("{FILES}/tn/lkr/tn_{ags}.zip")
+/// Where the agency publishes the land use of the Kreis with the key `ags`, on its file server
+/// `files`.
+pub fn tn_url(files: &str, ags: &str) -> String {
+    format!("{files}/tn/lkr/tn_{ags}.zip")
 }
 
 /// Whether the buildings of the LoD2 tile need no download: its features are cached, or the
@@ -371,6 +377,9 @@ fn nutzung(zip: &[u8]) -> Result<(Vec<u8>, Vec<u8>), String> {
 pub struct LdbvAlkis {
     /// Which Kreis lies where.
     pub kreise: &'static KreisIndex,
+    /// The file server of the agency, which also holds the height tiles: the manifest names it
+    /// (`orthophoto.endpoints.files`).
+    pub files: String,
 }
 
 impl AlkisSource for LdbvAlkis {
@@ -385,7 +394,7 @@ impl AlkisSource for LdbvAlkis {
         let mut seen = HashSet::new();
         let mut checks = Checks::default();
         for tile in lod2_tiles(&bbox) {
-            let (stem, url) = (lod2_stem(tile), lod2_url(tile));
+            let (stem, url) = (lod2_stem(tile), lod2_url(&self.files, tile));
             let file = Published {
                 dir: &dir,
                 stem: &stem,
@@ -446,7 +455,7 @@ impl AlkisSource for LdbvAlkis {
         let mut seen = HashSet::new();
         let mut checks = Checks::default();
         for ags in self.kreise.near(&area.region_bbox) {
-            let (stem, url) = (format!("tn_{ags}"), tn_url(&ags));
+            let (stem, url) = (format!("tn_{ags}"), tn_url(&self.files, &ags));
             let file = Published {
                 dir: &dir,
                 stem: &stem,
@@ -526,6 +535,7 @@ mod tests {
     use crate::crs::ProjectedPoint;
     use crate::fetch::Cache;
     use crate::fetch::test_support::MapFetcher;
+    use crate::ldbv::FILES;
 
     const FIXTURE: &str = include_str!("../../../../tests/fixtures/bayern-lod2.gml");
     /// The tile the fixture is cut from.
@@ -625,7 +635,7 @@ mod tests {
         changed: NaiveDate,
     ) {
         for tile in lod2_tiles(&area.bbox_for(Crs::Utm32)) {
-            let url = lod2_url(tile);
+            let url = lod2_url(FILES, tile);
             let text = if tile == TILE { body } else { others };
             fetcher.insert(&url, text.as_bytes().to_vec());
             fetcher.set_modified(&url, changed);
@@ -695,8 +705,8 @@ mod tests {
     }
 
     fn serve_tn(fetcher: &MapFetcher, ags: &str, bytes: Vec<u8>, changed: NaiveDate) {
-        fetcher.insert(&tn_url(ags), bytes);
-        fetcher.set_modified(&tn_url(ags), changed);
+        fetcher.insert(&tn_url(FILES, ags), bytes);
+        fetcher.set_modified(&tn_url(FILES, ags), changed);
     }
 
     /// A LoD2 building with the function `function` and one square as its ground.
@@ -779,6 +789,32 @@ mod tests {
         assert!(garage["properties"].get("rellage").is_none());
     }
 
+    /// A box that ends on a 2 km line touches no tile beyond that line: the tile there has
+    /// nothing of the box, and its file is up to 160 MB.
+    #[test]
+    fn a_box_that_ends_on_a_tile_line_takes_no_tile_beyond_it() {
+        let bbox = |min_e, min_n, max_e, max_n| BoundingBox {
+            min_e,
+            min_n,
+            max_e,
+            max_n,
+        };
+        assert_eq!(
+            lod2_tiles(&bbox(700_000.0, 5_400_000.0, 702_000.0, 5_402_000.0)),
+            [(700, 5400)]
+        );
+        // One metre more takes the next row and column.
+        assert_eq!(
+            lod2_tiles(&bbox(700_000.0, 5_400_000.0, 702_001.0, 5_402_001.0)).len(),
+            4
+        );
+        // A box without a size on a line still names the tile it lies at.
+        assert_eq!(
+            lod2_tiles(&bbox(702_000.0, 5_402_000.0, 702_000.0, 5_402_000.0)),
+            [(702, 5402)]
+        );
+    }
+
     #[test]
     fn lod2_tiles_are_the_even_kilometres() {
         let bbox = BoundingBox {
@@ -792,11 +828,11 @@ mod tests {
             [(690, 5334), (690, 5336), (692, 5334), (692, 5336)]
         );
         assert_eq!(
-            lod2_url((690, 5334)),
+            lod2_url(FILES, (690, 5334)),
             "https://download1.bayernwolke.de/a/lod2/citygml/690_5334.gml"
         );
         assert_eq!(
-            tn_url("09162"),
+            tn_url(FILES, "09162"),
             "https://download1.bayernwolke.de/a/tn/lkr/tn_09162.zip"
         );
     }
@@ -809,6 +845,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         let (part, notes) = with_env(&fetcher, dir.path(), FetchMode::Online, |env| {
             source.buildings(env, &area).unwrap()
@@ -864,6 +901,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         let (part, _) = with_env(&fetcher, dir.path(), FetchMode::Online, |env| {
             source.buildings(env, &area).unwrap()
@@ -914,6 +952,7 @@ mod tests {
         serve_lod2(&inner, &area, (FIXTURE, EMPTY), day(2026, 10, 6));
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         let dir = tempfile::tempdir().unwrap();
         let fetcher = Streamed {
@@ -947,6 +986,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         // A first run caches the tile of July.
         let fetcher = MapFetcher::default();
@@ -1003,6 +1043,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         let (part, _) = with_env(&fetcher, dir.path(), FetchMode::Online, |env| {
             source.buildings(env, &area).unwrap()
@@ -1014,6 +1055,7 @@ mod tests {
     fn a_tile_the_server_does_not_have_warns_inside_bavaria() {
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         // Regensburg: the server has no file for the tile.
         let area = fixture_area(0.0);
@@ -1151,6 +1193,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         let (part, notes) = with_env(&fetcher, dir.path(), FetchMode::Online, |env| {
             source.land_use(env, &area).unwrap()
@@ -1213,6 +1256,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         let (part, _) = with_env(&fetcher, dir.path(), FetchMode::Online, |env| {
             source.land_use(env, &area).unwrap()
@@ -1236,6 +1280,7 @@ mod tests {
         let wrong = zip.finish().unwrap().into_inner();
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         for body in [wrong, b"<html><body>502</body></html>".to_vec()] {
             let fetcher = MapFetcher::default();
@@ -1261,6 +1306,7 @@ mod tests {
         let records: &[Entry<'_>] = &[(&[("oid", "A"), ("nutzart", "Wald")], &rings)];
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         let dir = tempfile::tempdir().unwrap();
         let fetcher = MapFetcher::default();
@@ -1282,6 +1328,7 @@ mod tests {
         let area = fixture_area(0.0);
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         let dir = tempfile::tempdir().unwrap();
         let fetcher = MapFetcher::default();
@@ -1309,6 +1356,7 @@ mod tests {
         let area = kreis_area(600.0);
         let source = LdbvAlkis {
             kreise: two_kreise(),
+            files: FILES.to_string(),
         };
         let dir = tempfile::tempdir().unwrap();
         let (error, _) = with_env(

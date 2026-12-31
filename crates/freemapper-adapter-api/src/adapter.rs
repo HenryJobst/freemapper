@@ -180,6 +180,18 @@ pub trait RegionAdapter: Send + Sync {
             .filter(|backend| backend.info().epsg == crs.epsg())
     }
 
+    /// The adapter that stands in the place of this built-in one once a folder replaced its
+    /// manifest: the code of this adapter around `declared`, the adapter made of the manifest
+    /// of the folder (ADR 0317). The loader hands over the adapter it made, which this one
+    /// knows by its type. `Err` hands `declared` back: this adapter keeps no code, or
+    /// `declared` is not what it is built around, and `declared` alone takes its place.
+    fn rebuilt_around(
+        &self,
+        declared: Box<dyn std::any::Any + Send + Sync>,
+    ) -> Result<std::sync::Arc<dyn RegionAdapter>, Box<dyn std::any::Any + Send + Sync>> {
+        Err(declared)
+    }
+
     /// The box around the boundary (EPSG:25833). The region functions ask it before the
     /// boundary itself: what lies outside the box cannot touch the region. An adapter that
     /// keeps the box answers faster than this default, which goes through the boundary.

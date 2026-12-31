@@ -345,25 +345,26 @@ fn read_gml(text: &str, points: bool) -> Result<Vec<Value>, AlkisError> {
                             }
                         }
                         _ if name == "pos" && points => {
-                            let numbers: Vec<f64> = text_buf
-                                .split_ascii_whitespace()
-                                .filter_map(|v| v.parse().ok())
-                                .collect();
-                            if let [e, n] = numbers[..] {
-                                f.points.push(vec![e, n]);
+                            if let Some([e, n]) = positions(&text_buf).as_deref() {
+                                f.points.push(vec![*e, *n]);
                             } else {
                                 f.unsupported = true;
                             }
                         }
                         _ if name == "posList" => {
-                            let numbers: Vec<f64> = text_buf
-                                .split_ascii_whitespace()
-                                .filter_map(|v| v.parse().ok())
-                                .collect();
-                            if let Some(ring) = f.polygons.last_mut().and_then(|p| p.last_mut()) {
-                                ring.extend(
-                                    numbers.as_chunks::<2>().0.iter().map(|&[e, n]| vec![e, n]),
-                                );
+                            // A list that does not read whole is no geometry: with one token
+                            // left out every later pair would be an easting with the northing
+                            // of the next position.
+                            let numbers = positions(&text_buf);
+                            match numbers.as_deref().map(<[f64]>::as_chunks::<2>) {
+                                Some((pairs, [])) => {
+                                    if let Some(ring) =
+                                        f.polygons.last_mut().and_then(|p| p.last_mut())
+                                    {
+                                        ring.extend(pairs.iter().map(|&[e, n]| vec![e, n]));
+                                    }
+                                }
+                                _ => f.unsupported = true,
                             }
                         }
                         _ => {}
@@ -449,6 +450,13 @@ impl GmlFeature {
     }
 }
 
+/// The numbers of a `pos` or `posList`; `None` when a token is no finite number.
+fn positions(text: &str) -> Option<Vec<f64>> {
+    text.split_ascii_whitespace()
+        .map(|token| token.parse().ok().filter(|n: &f64| n.is_finite()))
+        .collect()
+}
+
 /// The name of an attribute as the simplified schema writes it. A server that writes the
 /// names all in upper case (`OID`, `AKTUALIT`; Saarland's ArcGIS server) means the same
 /// attributes; a name with a lower-case letter is taken as it stands.
@@ -500,7 +508,9 @@ pub fn fetch_wfs_by(
     let name = &service.name;
     let get = |url: &str| -> Result<String, FetchError> {
         get_with_retries(fetcher, url, |bytes| {
-            let text = String::from_utf8_lossy(bytes).into_owned();
+            let text = crate::xml::decode(bytes)
+                .map_err(|e| FetchError::Alkis(invalid(format!("{url}: {e}"))))?
+                .into_owned();
             parse_gml(&text)
                 .map(|_| text)
                 .map_err(|e| FetchError::Alkis(invalid(format!("{url}: {}", e.message))))
@@ -1145,6 +1155,66 @@ mod tests {
             assert!(parsed.buildings.is_empty());
             assert_eq!(parsed.skipped.len(), 1);
         }
+    }
+
+    /// GitLab issue 37: a token that is no number fell out of the list, so every later pair
+    /// took the easting of one and the northing of the next.
+    #[test]
+    fn a_position_that_is_no_number_skips_the_feature() {
+        let ring = |positions: &str| {
+            with_geometry(&format!(
+                r#"<gml:MultiSurface srsDimension="2"><gml:surfaceMember><gml:Polygon><gml:exterior><gml:LinearRing><gml:posList>{positions}</gml:posList></gml:LinearRing></gml:exterior></gml:Polygon></gml:surfaceMember></gml:MultiSurface>"#
+            ))
+        };
+        let whole = parse_gml(&ring("0 0 10 0 10 10 0 10 0 0")).unwrap();
+        assert_eq!(whole[0]["geometry"]["type"], "MultiPolygon");
+        for positions in [
+            "0 0 10 0 1O 10 0 10 0 0",
+            "0 0 10 0 10 10 0 10 0",
+            "0 0 10 0 10 NaN 0 10 0 0",
+            "0 0 10 0 10 inf 0 10 0 0",
+        ] {
+            let features = parse_gml(&ring(positions)).unwrap();
+            assert_eq!(features[0]["geometry"], Value::Null, "{positions}");
+            let parsed = parse_buildings(&collection(&features)).unwrap();
+            assert!(parsed.buildings.is_empty(), "{positions}");
+            assert_eq!(parsed.skipped.len(), 1, "{positions}");
+        }
+        for position in ["1 x 2", "1", "1 2 3", "1 NaN"] {
+            let point = with_geometry(&format!(
+                r#"<gml:Point srsDimension="2"><gml:pos>{position}</gml:pos></gml:Point>"#
+            ));
+            let features = parse_gml_with_points(&point).unwrap();
+            assert_eq!(features[0]["geometry"], Value::Null, "{position}");
+        }
+    }
+
+    /// GitLab issue 37: an answer in another encoding was read as UTF-8 with replacement
+    /// characters, which changed the attribute texts without a word.
+    #[test]
+    fn an_answer_is_read_in_the_encoding_it_declares_or_refused() {
+        let answer = |declaration: &str| {
+            let text = format!(
+                r#"{declaration}<wfs:FeatureCollection numberMatched="1" xmlns:wfs="http://www.opengis.net/wfs/2.0"><wfs:member><GebaeudeBauwerk><oid>DESN1</oid><gebnutzbez>Geb@ude</gebnutzbez></GebaeudeBauwerk></wfs:member></wfs:FeatureCollection>"#
+            );
+            // The umlaut as the one byte of ISO-8859-1.
+            text.bytes()
+                .map(|b| if b == b'@' { 0xE4 } else { b })
+                .collect::<Vec<u8>>()
+        };
+        let fetch = |declaration: &str| {
+            let fetcher = MapFetcher::default();
+            fetcher.insert_prefix(&GEOSN.url, answer(declaration));
+            fetch_wfs(&fetcher, &GEOSN, &GEOSN.buildings_type, &SCHOOL)
+        };
+        let latin = fetch(r#"<?xml version="1.0" encoding="ISO-8859-1"?>"#).unwrap();
+        assert_eq!(latin[0]["properties"]["gebnutzbez"], "Gebäude");
+        let undeclared = fetch("").unwrap_err().to_string();
+        assert!(undeclared.contains("not UTF-8"), "{undeclared}");
+        let other = fetch(r#"<?xml version="1.0" encoding="windows-1250"?>"#)
+            .unwrap_err()
+            .to_string();
+        assert!(other.contains("windows-1250"), "{other}");
     }
 
     #[test]

@@ -199,23 +199,26 @@ fn is_layer(text: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"_.:-".contains(&b))
 }
 
-/// The name of a field or of one part of a feature type.
+/// The name of a field.
 fn is_field(text: &str) -> bool {
     let bytes = text.as_bytes();
-    // Spaces inside a name, as CSV headers have them (`ETRS 89 Rechtswert`).
+    // Single spaces inside a name, as CSV headers have them (`ETRS 89 Rechtswert`).
     (1..=60).contains(&bytes.len())
         && (bytes[0].is_ascii_alphabetic() || bytes[0] == b'_')
         && !text.ends_with(' ')
+        && !text.contains("  ")
         && bytes
             .iter()
             .all(|b| b.is_ascii_alphanumeric() || b"_.- ".contains(b))
 }
 
-/// A feature type, with or without a prefix (`ave:GebaeudeBauwerk`).
+/// A feature type, with or without a prefix (`ave:GebaeudeBauwerk`). It goes into the address
+/// of a request as it is, so its parts are names of fields without a space.
 fn is_type_name(text: &str) -> bool {
+    let part = |part: &str| !part.contains(' ') && is_field(part);
     let mut parts = text.split(':');
     let (first, second) = (parts.next(), parts.next());
-    parts.next().is_none() && first.is_some_and(is_field) && second.is_none_or(is_field)
+    parts.next().is_none() && first.is_some_and(part) && second.is_none_or(part)
 }
 
 /// The kinds of a permit source table.
@@ -501,9 +504,12 @@ impl Check<'_> {
     }
 
     fn crs(&mut self, value: &Spanned<i64>, key: &str) -> Option<Crs> {
+        // The program knows more zones than a manifest may name: a map from a manifest lies
+        // where zone 32 or 33 fits, other zones need an adapter with code.
         let crs = u32::try_from(*value.get_ref())
             .ok()
-            .and_then(Crs::from_epsg);
+            .and_then(Crs::from_epsg)
+            .filter(|crs| matches!(crs, Crs::Utm32 | Crs::Utm33));
         if crs.is_none() {
             self.fail(
                 "manifest.crs",
@@ -1177,18 +1183,17 @@ impl Check<'_> {
             _ => Some(None),
         };
         let text = self.credit(&raw.text, "attribution.text", 400);
-        if let Some(year) = raw
+        let year = raw
             .year
             .as_ref()
-            .filter(|year| *year.get_ref() != "newest-fetch")
-        {
+            .filter(|year| *year.get_ref() != "newest-fetch");
+        if let Some(year) = year {
             self.fail(
                 "manifest.value",
                 &year.span(),
                 "attribution.year",
                 "`year` is `newest-fetch`: the year of the newest fetch",
             );
-            return None;
         }
         let short = self.optional_text(
             raw.short.as_ref(),
@@ -1202,6 +1207,9 @@ impl Check<'_> {
             "manifest.attribution",
             400,
         );
+        if year.is_some() {
+            return None;
+        }
         Some(Attribution {
             licence: licence?,
             licence_text: licence_text?,
@@ -1217,9 +1225,9 @@ impl Check<'_> {
         table: &str,
         name: Option<&Text>,
         default_name: Option<String>,
-        url: &Text,
-        buildings_type: &Text,
-        land_use_type: &Text,
+        url: Option<&Text>,
+        buildings_type: Option<&Text>,
+        land_use_type: Option<&Text>,
         square_bez: Option<&Text>,
         sorted: bool,
         crs: Option<Crs>,
@@ -1228,22 +1236,27 @@ impl Check<'_> {
             Some(name) => self.text(name, &format!("{table}.name"), "manifest.value", 80),
             None => default_name,
         };
-        let url = self.url(url, &format!("{table}.url"));
+        // A key that is missing was named by the caller; the others are still checked.
+        let url = url.and_then(|url| self.url(url, &format!("{table}.url")));
         let type_name = "the name of a feature type, as in `ave:GebaeudeBauwerk`";
-        let buildings_type = self.matching(
-            buildings_type,
-            &format!("{table}.buildings_type"),
-            "manifest.value",
-            is_type_name,
-            type_name,
-        );
-        let land_use_type = self.matching(
-            land_use_type,
-            &format!("{table}.land_use_type"),
-            "manifest.value",
-            is_type_name,
-            type_name,
-        );
+        let buildings_type = buildings_type.and_then(|name| {
+            self.matching(
+                name,
+                &format!("{table}.buildings_type"),
+                "manifest.value",
+                is_type_name,
+                type_name,
+            )
+        });
+        let land_use_type = land_use_type.and_then(|name| {
+            self.matching(
+                name,
+                &format!("{table}.land_use_type"),
+                "manifest.value",
+                is_type_name,
+                type_name,
+            )
+        });
         let square_bez = self.optional_text(
             square_bez,
             &format!("{table}.square_bez"),
@@ -1316,9 +1329,9 @@ impl Check<'_> {
                     "alkis",
                     raw.name.as_ref(),
                     english.map(|name| format!("{name} ALKIS")),
-                    url?,
-                    buildings?,
-                    land_use?,
+                    url,
+                    buildings,
+                    land_use,
                     raw.square_bez.as_ref(),
                     raw.sorted.as_ref().is_none_or(|sorted| *sorted.get_ref()),
                     crs,
@@ -1352,30 +1365,30 @@ impl Check<'_> {
                 let normalise = self.normalise_preset(raw.normalise.as_ref());
                 let fallback = match &raw.fallback {
                     Some(fallback) => {
-                        if let Some(kind) = fallback
+                        let kind = fallback
                             .kind
                             .as_ref()
-                            .filter(|kind| *kind.get_ref() != "wfs")
-                        {
+                            .filter(|kind| *kind.get_ref() != "wfs");
+                        if let Some(kind) = kind {
                             self.fail(
                                 "manifest.kind",
                                 &kind.span(),
                                 "alkis.fallback.kind",
                                 "a fallback is a `wfs`",
                             );
-                            return None;
                         }
                         self.wfs(
                             "alkis.fallback",
                             fallback.name.as_ref(),
                             english.map(|name| format!("{name} ALKIS (WFS)")),
-                            &fallback.url,
-                            &fallback.buildings_type,
-                            &fallback.land_use_type,
+                            Some(&fallback.url),
+                            Some(&fallback.buildings_type),
+                            Some(&fallback.land_use_type),
                             fallback.square_bez.as_ref(),
                             true,
                             crs,
                         )
+                        .filter(|_| kind.is_none())
                         .map(Some)
                     }
                     None => Some(None),
@@ -1538,6 +1551,7 @@ impl Check<'_> {
                 "multipart" => self.absent(raw.multipart.as_ref(), &full, kind),
                 "envelope" => self.absent(raw.envelope.as_ref(), &full, kind),
                 "max_m" => self.absent(raw.max_m.as_ref(), &full, kind),
+                "nodata" => self.absent(raw.nodata.as_ref(), &full, kind),
                 "date" => self.absent(raw.date.as_ref(), &full, kind),
                 "source_label" => self.absent(raw.source_label.as_ref(), &full, kind),
                 other => unreachable!("{other} is no key of a raster table"),
@@ -1572,6 +1586,7 @@ impl Check<'_> {
                     "multipart",
                     "envelope",
                     "max_m",
+                    "nodata",
                     "date",
                     "source_label",
                 ];
@@ -1624,6 +1639,7 @@ impl Check<'_> {
                 "multipart",
                 "envelope",
                 "max_m",
+                "nodata",
                 "source_label",
                 "endpoints",
             ],
@@ -1721,6 +1737,7 @@ impl Check<'_> {
                     "multipart",
                     "envelope",
                     "max_m",
+                    "nodata",
                     "date",
                     "source_label",
                 ];
@@ -1771,6 +1788,19 @@ impl Check<'_> {
         let max_m = self
             .required(raw.max_m.as_ref(), &at, &key("max_m"), kind)
             .and_then(|value| self.number(value, &key("max_m"), 99.0..20_000.0));
+        let nodata = match raw.nodata.as_ref() {
+            Some(value) if value.get_ref().is_finite() => Some(Some(*value.get_ref() as f32)),
+            Some(value) => {
+                self.fail(
+                    "manifest.value",
+                    &value.span(),
+                    &key("nodata"),
+                    "the value of the cells without data is a number".to_string(),
+                );
+                None
+            }
+            None => Some(None),
+        };
         let date = self.date(raw.date.as_ref(), table, false);
         let source_label = match raw.source_label.as_ref().filter(|_| table == "terrain") {
             Some(label) => self
@@ -1792,6 +1822,7 @@ impl Check<'_> {
             multipart: raw.multipart.as_ref().is_some_and(|value| *value.get_ref()),
             envelope: envelope?,
             max_m: max_m?,
+            nodata: nodata?,
             date: date?,
             source_label: source_label?,
         })

@@ -482,6 +482,30 @@ mod tests {
         assert_eq!(latest_date("unbekannt"), None);
     }
 
+    /// GitLab issue 37: a tile name of seven bytes with a character of two bytes across the
+    /// third was cut inside the character, which is a panic. The row is left out and counted.
+    #[test]
+    fn a_tile_name_that_is_not_seven_digits_is_left_out_and_counted() {
+        let index = |name: &str| {
+            parse_index(&format!(
+                r#"{{"features":[{{"attributes":{{"Kachel":"{name}","Stand":"2024-11-30"}}}}]}}"#
+            ))
+            .unwrap()
+        };
+        assert_eq!(index("4105656").rows[0].tile.east_km, 410);
+        // Seven bytes each time: the umlaut takes two, and in the first name the cut after
+        // the third byte falls inside it.
+        for name in ["41\u{e4}565", "4\u{e4}5656", "41056\u{e4}", "41x5656"] {
+            assert_eq!(name.len(), 7);
+            let index = index(name);
+            assert_eq!((index.rows.len(), index.unusable), (0, 1), "{name}");
+        }
+        for name in ["41056", "41056567", ""] {
+            let index = index(name);
+            assert_eq!((index.rows.len(), index.unusable), (0, 1), "{name}");
+        }
+    }
+
     #[test]
     fn index_rows_give_currency_and_url() {
         let index = parse_index(DGM1_INDEX).unwrap();

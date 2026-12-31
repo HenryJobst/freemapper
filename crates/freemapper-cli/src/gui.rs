@@ -24,7 +24,7 @@ use freemapper::project::{
 
 use crate::estimate::estimate_json;
 use crate::gratic::{Gratic, Status};
-use crate::gui_aerial::{AerialLayer, PreviewInfo, WmsSource, all_layers};
+use crate::gui_aerial::{AerialLayer, WmsSource, all_layers};
 use crate::gui_map::{
     FrameGrab, KeyMove, LonLatBox, MAX_ZOOM, MapState, OSM_MAX_ZOOM, PolygonClick, TILE, View,
     area_of, area_of_ring, box_of, frame_corners, lonlat_to_world, spans, world_to_lonlat,
@@ -390,7 +390,7 @@ impl Terrain {
 }
 
 /// Makes the tile source of an aerial photo service.
-type SourceMaker = Arc<dyn Fn(&PreviewInfo) -> Arc<dyn TileSource> + Send + Sync>;
+type SourceMaker = Arc<dyn Fn(&AerialLayer) -> Arc<dyn TileSource> + Send + Sync>;
 
 /// What the window knows and does, apart from drawing it.
 pub(crate) struct Model {
@@ -1423,8 +1423,7 @@ impl Window {
             return;
         }
         if self.bases[index].is_none() {
-            let preview = &self.layers[index - 1].preview;
-            let base = Basemap::new((self.aerial_source)(preview));
+            let base = Basemap::new((self.aerial_source)(&self.layers[index - 1]));
             if let Some(on_arrival) = &self.on_arrival {
                 base.on_arrival(Arc::clone(on_arrival));
             }
@@ -3685,9 +3684,7 @@ pub(crate) fn run(
     .with_coverage()
     .with_aerial(
         all_layers(&lang_for_layers),
-        Arc::new(|preview: &PreviewInfo| {
-            Arc::new(WmsSource::real(preview.clone())) as Arc<dyn TileSource>
-        }),
+        Arc::new(|layer: &AerialLayer| Arc::new(WmsSource::real(layer)) as Arc<dyn TileSource>),
     );
     if let Some(session) = session {
         window.set_session(session);
@@ -5397,6 +5394,7 @@ pub(crate) mod tests {
                 attribution: "© Agency {year}".to_string(),
                 agency: "AG".to_string(),
             },
+            policy: freemapper::fetch::UrlPolicy::new(["example.org"]).unwrap(),
         }
     }
 

@@ -79,6 +79,9 @@ brotli-decompressor = "6.4.2"
 # The compressor of `las`, to write COPC tiles in tests.
 laz = "=0.13.0"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+# The PNG encoder of `image`, to write the nDSM template row by row (GitLab issue 36); already in
+# Cargo.lock through it.
+png = "0.18.1"
 crc32fast = "1.5.4"
 # Deflate64 (method 9) members of the Berlin laser archives.
 deflate64 = "0.1.12"

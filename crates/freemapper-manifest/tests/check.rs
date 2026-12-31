@@ -107,9 +107,13 @@ fn a_fresh_folder_passes_without_a_warning() {
 #[test]
 fn a_folder_older_than_the_built_in_adapter_is_told() {
     let dir = tempfile::tempdir().unwrap();
+    // A provider of its own, as `adapters export` writes it.
     let text = |revision: u32| {
         manifest("sample")
-            .replace("[adapter]\n", "[adapter]\nlast_verified = \"2026-03-01\"\n")
+            .replace(
+                "[adapter]\n",
+                "[adapter]\nprovider = \"sampleown\"\nlast_verified = \"2026-03-01\"\n",
+            )
             .replace("revision = 1\n", &format!("revision = {revision}\n"))
     };
     let codes_at = |folder_revision: u32, built_in_revision: u32| {
@@ -159,7 +163,8 @@ fn warnings_name_what_the_author_should_know() {
         manifest(id).replace("[adapter]\n", "[adapter]\nlast_verified = \"2026-03-01\"\n")
     };
     // The id and the object id prefix of an adapter of the program, and rules nobody reads.
-    let folder = write(dir.path(), "sample", &fresh("sample"), SQUARE);
+    let own = fresh("sample").replace("[adapter]\n", "[adapter]\nprovider = \"sampleown\"\n");
+    let folder = write(dir.path(), "sample", &own, SQUARE);
     std::fs::write(folder.join("rules.toml"), "").unwrap();
     assert_eq!(
         codes(&folder),
@@ -223,6 +228,51 @@ fn a_folder_that_would_not_load_fails_with_the_code_of_the_loader() {
         codes(&dir.path().join("nothing")),
         Err(vec!["adapter.folder"])
     );
+}
+
+/// A folder that declares services of its own under the provider of an adapter of the program
+/// is left out at the start (`adapter.provider-shared`), so it fails the check too. It passed
+/// with the one warning `check.built-in-id` (GitLab issue 35).
+#[test]
+fn services_under_the_provider_of_a_built_in_adapter_fail_the_check() {
+    let dir = tempfile::tempdir().unwrap();
+    let fresh = |id: &str| {
+        manifest(id).replace("[adapter]\n", "[adapter]\nlast_verified = \"2026-03-01\"\n")
+    };
+    // The id of the built-in adapter, and with it its provider.
+    let folder = write(dir.path(), "sample", &fresh("sample"), SQUARE);
+    assert_eq!(codes(&folder), Err(vec!["adapter.provider-shared"]));
+    // Another id that names the provider of the built-in adapter.
+    let text = fresh("other").replace("[adapter]\n", "[adapter]\nprovider = \"sample\"\n");
+    let folder = write(dir.path(), "other", &text, SQUARE);
+    assert_eq!(codes(&folder), Err(vec!["adapter.provider-shared"]));
+    // The id of the built-in adapter with a provider of its own, as `adapters export` writes
+    // it: this one replaces the built-in adapter.
+    let text = fresh("sample").replace("[adapter]\n", "[adapter]\nprovider = \"sampleown\"\n");
+    let folder = write(dir.path(), "sample", &text, SQUARE);
+    assert_eq!(codes(&folder), Ok(vec!["check.built-in-id"]));
+}
+
+/// A warning names the line of its key in the manifest, like a finding.
+#[test]
+fn a_warning_names_the_line_of_its_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let text = manifest("sample").replace(
+        "[adapter]\n",
+        "[adapter]\nprovider = \"sampleown\"\nlast_verified = \"2026-03-01\"\n",
+    );
+    let folder = write(dir.path(), "sample", &text, SQUARE);
+    let checked = check_folder(&folder, Registry::new(), &built_in(), RUNNING, today()).unwrap();
+    let lines: Vec<(&str, usize)> = checked
+        .warnings
+        .iter()
+        .map(|warning| (warning.key.as_str(), warning.line))
+        .collect();
+    let line = text[..text.find("id = \"sample\"").unwrap()]
+        .lines()
+        .count()
+        + 1;
+    assert_eq!(lines, [("adapter.id", line)]);
 }
 
 #[cfg(unix)]

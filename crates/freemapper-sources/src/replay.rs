@@ -188,11 +188,7 @@ pub enum ReplayError {
 /// The `Range` header a fetcher sends for `range`; `None` for an empty range, which sends no
 /// request.
 pub fn range_header(range: ByteRange) -> Option<String> {
-    match range {
-        ByteRange::From { len: 0, .. } | ByteRange::Last(0) => None,
-        ByteRange::From { start, len } => Some(format!("bytes={start}-{}", start + len - 1)),
-        ByteRange::Last(n) => Some(format!("bytes=-{n}")),
-    }
+    range.header()
 }
 
 fn is_extract(url: &str) -> bool {

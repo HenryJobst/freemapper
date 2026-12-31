@@ -32,9 +32,10 @@ Ordner-Adapter liest freemapper ab Version 0.14.0.
   höchstens 64 URLs.
 - Ein **Koordinatensystem** ist eine EPSG-Nummer. Eine Karte liegt in 25832 oder 25833, jede Diensttabelle
   auch. Eine Grenzdatei liegt in 4326 oder 25833.
-- Eine **Ebene**, ein **Coverage**: 1 bis 100 Buchstaben, Ziffern und `_.:-`. Ein **Objekttyp**: ein Name
-  oder `Präfix:Name`. Ein **Feld**: beginnt mit einem Buchstaben oder `_`, dann Buchstaben, Ziffern und `_.-`,
-  höchstens 60.
+- Eine **Ebene**, ein **Coverage**: 1 bis 100 Buchstaben, Ziffern und `_.:-`. Ein **Feld**: beginnt mit
+  einem Buchstaben oder `_`, dann Buchstaben, Ziffern, `_.-` und einzelne Leerzeichen im Inneren (die
+  Kopfzeile einer CSV-Datei kann sie haben), höchstens 60. Ein **Objekttyp**: ein Name oder `Präfix:Name`;
+  jeder Teil ist wie ein Feld gebaut, ohne Leerzeichen.
 - Die Prüfung macht nach einem Befund weiter. Ein Lauf nennt also alle, jeden mit Datei, Zeile, Schlüssel und
   einem Code.
 
@@ -130,6 +131,10 @@ und `kind`, die nur `wfs` sein kann.
 Der Leser nimmt die Attributnamen des Schemas in Kleinbuchstaben (`oid`, `gebnutzbez`, `funktion`, `nutzart`,
 `bez`) oder ganz in Großbuchstaben und die Geometrie aus `geometrie` oder `SHAPE`.
 
+Die Antwort wird in der Kodierung gelesen, die ihre XML-Deklaration nennt: UTF-8 (auch ohne Deklaration) oder
+ISO-8859-1. Jede andere Kodierung lässt den Abruf scheitern. Ein Objekt, dessen `posList` einen Wert enthält, der
+keine Zahl ist, wird übersprungen wie eines mit einer Geometrie, die der Leser nicht kennt.
+
 ## `[orthophoto]`, `[terrain]`, `[surface]`
 
 Die Raster. Entweder keine der drei Tabellen oder `[orthophoto]` und `[terrain]`, mit oder ohne `[surface]`, oder
@@ -208,10 +213,20 @@ eigenen Ordner; die Download-Schätzung schaut weiter in den der eingebauten Adr
 | `envelope` | Liste aus vier Zahlen | ja | Die Ausdehnung des Coverage im Koordinatensystem des Adapters: `[min_e, min_n, max_e, max_n]`. |
 | `max_m` | Zahl | ja | Die längste Seite einer Anfrage in Metern, über 99 bis 20000. |
 | `multipart` | wahr oder falsch | nein | `true`, wenn das TIFF in einer `multipart/related`-Antwort kommt. Vorgabe `false`. |
+| `nodata` | Zahl | nein | Der Wert, den der Dienst schreibt, wo er keine Höhe hat, etwa `-9999` oder `0`. Nötig nur, wenn das GeoTIFF den Wert nicht selbst nennt. |
 | `label` | Text | nein | Vorgabe: `terrain model (<names.en> WCS)` oder `surface model (…)`. |
 | `params` | Tabelle | nein | Weitere GetCoverage-Parameter, siehe unten. |
 | `date` | Tabelle | nein | Wo das Datum des Modells erfragt wird. |
 | `source_label` | Text | nein | Nur `[terrain]`: der Name des Modells im Tag `freemapper:source` der Höhenlinien: 2 bis 40 Kleinbuchstaben, Ziffern und Bindestriche. |
+
+Eine Zelle mit dem Wert von `nodata` oder mit dem Wert, den das GeoTIFF in seinem Tag `GDAL_NODATA` nennt, hat
+keine Höhe. Sie ist eine Lücke im Modell und keine Höhe von `-9999` m. Hat in einer Antwort keine Zelle des
+Kartengebiets eine Höhe, scheitert der Abruf mit `the <label> has no height in the map area`, und das Modell wird
+nicht vermerkt.
+
+Das GeoTIFF hat ein Band mit 32- oder 64-Bit-Gleitkommazahlen, quadratische Pixel und Norden oben. Sein
+Bezugspunkt (Tiepoint) darf jedes Pixel nennen. Sagen seine GeoKeys, dass ein Pixel ein Punkt ist
+(`GTRasterTypeGeoKey` 2), ist der Bezugspunkt die Mitte dieses Pixels. Jede andere Datei lässt den Abruf scheitern.
 
 ### `params`
 
@@ -453,7 +468,7 @@ draußen, eine Warnung nicht. Die Texte der Befunde sind englisch.
 | `adapter.duplicate` | Die Kennung ist vergeben. Ein Ordner ersetzt einen eingebauten Adapter, einmal, und keinen anderen. |
 | `adapter.replaces-built-in` | Ein Hinweis, der Adapter lädt: Er tritt an die Stelle des eingebauten Adapters mit seiner Kennung. |
 | `adapter.replacement-outdated` | Ein Hinweis, der Adapter lädt: Der eingebaute Adapter, den er ersetzt, hat eine höhere `revision`. |
-| `adapter.provider-shared` | Eigene Dienste unter dem Anbieter eines anderen Adapters. |
+| `adapter.provider-shared` | Eigene Dienste unter dem Anbieter eines anderen Adapters. Auch `adapters check` meldet das. |
 | `boundary.too-large` | Eine Grenzdatei über 2 MiB oder mit mehr als einer Million Stützpunkten. |
 | `boundary.format` | Kein GeoJSON mit einem Polygon-Feature. |
 | `boundary.crs` | Positionen, die nicht zum genannten Koordinatensystem gehören können. |

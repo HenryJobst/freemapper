@@ -70,10 +70,13 @@ jobs:
           cargo nextest --version 2>/dev/null | grep -q "$CARGO_NEXTEST_VERSION" ||
             cargo install cargo-nextest --locked --version "$CARGO_NEXTEST_VERSION" --force
       # nextest runs the test binaries side by side: 2.6 times as fast as `cargo test` (ADR 0161).
-      # The test run is timed on Linux and held to the budget in docs/tests.json (ADR 0163).
+      # The test run is timed on Linux and held to the budget in docs/tests.json (ADR 0163). The
+      # build comes before the clock starts: without a cache it takes longer than the tests, and a
+      # job that fails saves no cache.
       - name: Test
         shell: bash
         run: |
+          cargo nextest run --locked --workspace --no-run
           start=$SECONDS
           cargo nextest run --locked --workspace
           if [ "$RUNNER_OS" = Linux ]; then TEST_SECONDS=$((SECONDS - start)) scripts/check.sh budget; fi
@@ -83,6 +86,11 @@ jobs:
       # stored search answer: only a debug build with this feature reaches them.
       - run: cargo clippy --locked -p freemapper-cli --all-targets --features test-stub -- -D warnings
       - run: cargo test --locked -p freemapper-cli --features test-stub --test cli --test mcp --test select update -- find_cli
+      # The program without the window (`--no-default-features`): its unit tests build and run, so
+      # the code behind `not(feature = "gui")` stays checked. `cargo hack` builds no tests.
+      - name: Tests without the window
+        if: runner.os == 'Linux'
+        run: cargo test --locked -p freemapper-cli --no-default-features --bin freemapper
 
   # The golden net of the adapter work (ADR 0082): five layers that must stay as they are while
   # the region enums become adapters. G3 and G4 replay the recorded answers of the data services

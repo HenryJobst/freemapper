@@ -12,6 +12,18 @@ use crate::raster::{GridSpec, Raster};
 
 /// DGM1 marks cells without data with -9999.
 const NODATA_BELOW: f32 = -9998.0;
+/// No ground and no roof lies higher: a value above it marks a cell without data (some files
+/// write 3.4e38 there).
+const NODATA_ABOVE: f32 = 9000.0;
+
+/// `z` as a height, or `NaN` where the file marks a cell without data or holds no number.
+fn height_of(z: f32) -> f32 {
+    if z > NODATA_BELOW && z < NODATA_ABOVE {
+        z
+    } else {
+        f32::NAN
+    }
+}
 /// Sun position for the hillshade, in degrees.
 const SUN_AZIMUTH_DEG: f64 = 315.0;
 const SUN_ALTITUDE_DEG: f64 = 45.0;
@@ -44,8 +56,7 @@ pub fn mosaic_dtm(tiles: &[FetchedTile], bbox: &BoundingBox) -> Result<Raster<f3
             )),
         };
         mosaic.paste_with(&grid, |x, y| {
-            let z = values[y as usize * width as usize + x as usize];
-            if z < NODATA_BELOW { f32::NAN } else { z }
+            height_of(values[y as usize * width as usize + x as usize])
         })?;
     }
     mosaic.ok_or(DeriveError::NoTiles)
@@ -71,10 +82,7 @@ pub fn read_float_raster(path: &Path) -> Result<Raster<f32>, DeriveError> {
     let grid = GridSpec::from_world_file(&String::from_utf8_lossy(&world), width, height)?;
     Ok(Raster {
         grid,
-        data: values
-            .into_iter()
-            .map(|z| if z < NODATA_BELOW { f32::NAN } else { z })
-            .collect(),
+        data: values.into_iter().map(height_of).collect(),
     })
 }
 
@@ -264,6 +272,35 @@ mod tests {
     fn west_rising_plane() {
         let plane = dtm(|e, _| -e as f32);
         assert!(all(&hillshade(&plane)).iter().all(|v| *v == Some(37)));
+    }
+
+    /// A height no ground has (the 3.4e38 some files mark missing cells with, an infinite
+    /// value) is a cell without data, as -9999 is. Read as a height it made the contour step ask
+    /// for a level at every interval up to it.
+    #[test]
+    fn a_height_no_ground_has_is_a_cell_without_data() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("dtm.tif");
+        let raster = Raster {
+            grid: GridSpec {
+                west: 400_000.0,
+                north: 5_800_002.0,
+                pixel_size: 1.0,
+                width: 2,
+                height: 2,
+            },
+            data: vec![f32::MAX, f32::INFINITY, -9999.0, 12.5],
+        };
+        std::fs::write(
+            &path,
+            freemapper_sources::float_tiff::encode_float_geotiff(&raster).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(path.with_extension("tfw"), raster.grid.world_file()).unwrap();
+        let read = read_float_raster(&path).unwrap();
+        assert!(read.data[..3].iter().all(|z| z.is_nan()), "{:?}", read.data);
+        assert_eq!(read.data[3], 12.5);
+        assert!(crate::derive::contours::contour_lines(&read, 5.0).is_empty());
     }
 
     #[test]

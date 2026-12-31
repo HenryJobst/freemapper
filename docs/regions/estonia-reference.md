@@ -50,6 +50,9 @@ third (checked 2026-12-31). freemapper takes black as no photo and fills it from
 The built-up sheets of 2016 (444678, checked 2026-12-31) name no code: GeoKey 3072 is 32767 and the Lambert
 parameters of L-EST97 are written out. freemapper reads them when every parameter matches.
 
+A built-up sheet can be much older than the countrywide one (Taevaskoja: 2016 against 2025). When it is more than three
+years older, freemapper takes the sheet of 5 km (ADR 0321), so the list of the sheet of 5 km is read for every area.
+
 ## Build notes
 
 Model the crate on `crates/adapters/fi`; GeoTIFF range reading as in `at`; maps in UTM 35N; LEST-97 (LCC)

@@ -257,12 +257,23 @@ impl Selector {
             options,
         )
         .await
-        .map_err(|e| {
-            if port == 0 {
-                anyhow::anyhow!("{e}")
-            } else {
-                anyhow::anyhow!("{e}; leave out --port to pick a free port")
+        .map_err(|e| match e {
+            // A port the person named: say that the program finds one itself.
+            freemapper_web::WebError::Bind {
+                address,
+                port,
+                source,
+            } if port != 0 => {
+                anyhow::anyhow!(crate::text::text(
+                    "cli-select-port-busy",
+                    &[
+                        ("address", v(address)),
+                        ("port", v(port)),
+                        ("error", v(source)),
+                    ],
+                ))
             }
+            e => anyhow::anyhow!("{e}"),
         })?;
         Ok(Self {
             url: server.url.clone(),
@@ -1513,7 +1524,8 @@ pub(crate) mod tests {
     }
 
     /// Status, lower-cased header block and body of a raw request. `extra` are header lines;
-    /// `Host` is added unless one of them sets it.
+    /// `Host` is added unless one of them sets it. Status 0: the answer was lost and the page
+    /// no longer listens.
     pub(crate) fn raw(
         url: &str,
         method: &str,
@@ -1547,8 +1559,14 @@ pub(crate) mod tests {
         // The server may answer 403 or 413 and close before it has read the body; Windows then
         // resets the connection and drops the answer, so an empty answer is asked for again.
         let mut answer = Vec::new();
-        for _ in 0..5 {
-            let mut stream = std::net::TcpStream::connect(host).unwrap();
+        for attempt in 0..5 {
+            let mut stream = match std::net::TcpStream::connect(host) {
+                Ok(stream) => stream,
+                // The request ended the page ("Done") and Windows dropped the answer with
+                // the connection: nothing listens any more, and nothing is left to ask.
+                Err(_) if attempt > 0 => return (0, String::new(), String::new()),
+                Err(e) => panic!("{host}: {e}"),
+            };
             stream.write_all(head.as_bytes()).unwrap();
             let _ = stream.write_all(body.as_bytes());
             answer.clear();
@@ -1714,8 +1732,17 @@ pub(crate) mod tests {
         assert!(body.contains(&job), "{body}");
         assert!(selector.is_running());
         hub.run_registered(&job, Box::new(|_, _| Err("offline".into())));
+        // The page ends with its answer. Windows can drop that answer with the connection
+        // (status 0), so the state of the page counts.
         let (status, ..) = request(&selector.url, "POST", "api/done", post, "{}".into()).await;
-        assert_eq!(status, 200);
+        assert!(status == 200 || status == 0, "{status}");
+        for _ in 0..100 {
+            if !selector.is_running() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert!(!selector.is_running());
     }
 
     /// A project folder whose name is no UTF-8 (an old encoding on Linux) ended every request

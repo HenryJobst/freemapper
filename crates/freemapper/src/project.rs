@@ -35,10 +35,7 @@ use crate::derive::landforms::{
     knolls_and_depressions, landforms_from_geojson, landforms_to_geojson, rock_faces,
     steep_gradient,
 };
-use crate::derive::ndsm::{
-    POINT_CELL_M, add_point_heights, fill_from_dsm, fill_from_heights, fill_holes, rasterize,
-    tree_cover, write_ndsm_png,
-};
+use crate::derive::ndsm::{NdsmSources, POINT_CELL_M, add_point_heights, fill_holes, write_ndsm};
 use crate::derive::orthophoto::{build_orthophoto, build_orthophoto_from_image};
 use crate::derive::photo_model::{PhotoModel, photo_cover};
 use crate::derive::relief::{RELIEF_SPAN_M, local_relief, relief_shade};
@@ -766,6 +763,14 @@ impl ProjectFile {
                 legacy.try_into()
             })
             .map_err(|e| ProjectError::Toml(e.to_string()))?;
+        // A code no map has (a file written by hand) must not become zone 33 in `crs()`.
+        if Crs::from_epsg(project.crs).is_none() {
+            return Err(ProjectError::Toml(format!(
+                "crs = {} is not the EPSG code of a map; a map has ETRS89 / UTM, 25828 to 25836. \
+                 Remove the line and fetch again",
+                project.crs
+            )));
+        }
         if let Some(interval) = project.contour_interval_m {
             check_contour_interval(interval)?;
         }
@@ -883,7 +888,8 @@ impl ProjectFile {
         clean_title(&title).unwrap_or_else(|| DEFAULT_TITLE.to_string())
     }
 
-    /// The map's CRS.
+    /// The map's CRS. A project read from its file has a code of a map ([`Self::load_reporting`]
+    /// refuses another); zone 33 stands for a code set in memory that no map has.
     pub fn crs(&self) -> Crs {
         Crs::from_epsg(self.crs).unwrap_or(Crs::Utm33)
     }
@@ -3802,21 +3808,26 @@ pub fn derive_project_cancellable(
     } else {
         progress(note!("progress-writing", path = NDSM_RELPATH));
         stop_if(cancelled)?;
-        let mut ndsm = rasterize(&ndsm_files, &bbox)?;
-        // Consumed here: the 0.2 m surface model is as large as the nDSM itself.
-        if let Some(dsm) = dsm {
-            fill_from_dsm(&mut ndsm, &dsm, &dtm);
-        }
-        if let Some(heights) = heights {
-            fill_from_heights(&mut ndsm, &heights);
-        }
-        write_ndsm_png(&ndsm, dir, &ndsm_path)?;
+        // Written band by band: the 0.2 m cells of the whole map are never held (a town of
+        // 4 km x 4 km has 400 million).
+        let cover = write_ndsm(
+            &NdsmSources {
+                tiles: &ndsm_files,
+                surface: dsm.as_ref().map(|dsm| (dsm, &dtm)),
+                heights: heights.as_ref(),
+            },
+            &bbox,
+            dir,
+            &ndsm_path,
+        )?;
+        // The surface model can be as large as the nDSM: freed before the next step.
+        drop((dsm, heights));
         written.push(ndsm_path);
         // Where trees hide the ground, for the open land of parks on the training map.
         progress(note!("progress-writing", path = TREE_COVER_RELPATH));
         stop_if(cancelled)?;
         freemapper_sources::float_tiff::write_float_raster(
-            &tree_cover(&ndsm),
+            &cover,
             dir,
             &tree_cover_path,
             TREE_COVER_RELPATH,
@@ -8976,8 +8987,10 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             "edited in OOM",
             "the map was replaced"
         );
-        assert!(read_map_preview_record(dir.path()).is_none());
-        assert!(!dir.path().join("data/map-preview.json").exists());
+        // No preview of any map; the record alone says what the new map was written for.
+        assert_eq!(stored_map_preview_record(dir.path()), None);
+        assert_eq!(read_map_preview(dir.path()), None);
+        assert!(read_map_preview_record(dir.path()).is_some());
     }
 
     /// The day after the export, a run that keeps the map fetches again and dates the records
@@ -9018,6 +9031,70 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
 
         set_map_area(dir.path(), &fixture_area()).unwrap();
         assert!(!fresh(), "another area needs a run that replaces the map");
+    }
+
+    /// A project file whose `crs` is no EPSG code of a map (written by hand) is refused when it
+    /// is read. Before, `derive` and `export` built such a project in zone 33 without a word.
+    #[test]
+    fn a_crs_that_no_map_has_is_refused_when_the_project_is_read() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let file = dir.path().join(PROJECT_FILE_NAME);
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("crs = 25833"), "{text}");
+        std::fs::write(&file, text.replace("crs = 25833", "crs = 31467")).unwrap();
+        let Err(ProjectError::Toml(message)) = ProjectFile::load(dir.path()) else {
+            panic!("EPSG:31467 was read as the CRS of a map");
+        };
+        assert!(
+            message.contains("crs = 31467") && message.contains("25828 to 25836"),
+            "{message}"
+        );
+        // A code of a map reads, also another zone than the one of the area: `fetch` corrects it.
+        std::fs::write(&file, text.replace("crs = 25833", "crs = 25832")).unwrap();
+        assert_eq!(ProjectFile::load(dir.path()).unwrap().crs(), Crs::Utm32);
+    }
+
+    /// A preview that fails leaves the record of what the map was written for, so the warning of
+    /// a kept map that no longer fits still comes; the folder then has a record and no preview.
+    #[test]
+    fn a_failed_preview_still_records_what_the_map_was_written_for() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir, cache) = rostock_school(&fetcher);
+        // A folder with a file in it where the preview goes: the image cannot be written.
+        let image = map_preview_path(dir.path());
+        std::fs::create_dir_all(&image).unwrap();
+        std::fs::write(image.join("x"), b"x").unwrap();
+        let notes = |force: bool| {
+            let mut notes = Vec::new();
+            run_project(
+                dir.path(),
+                &fetcher,
+                &cache,
+                FetchMode::Online,
+                force,
+                &mut |n| notes.push(n),
+            )
+            .unwrap();
+            let count = |id: &str| notes.iter().filter(|n| n.id() == id).count();
+            (
+                count("warning-map-preview-failed"),
+                count("warning-map-kept-outdated"),
+            )
+        };
+        assert_eq!(
+            notes(false),
+            (1, 0),
+            "the map is written, its preview is not"
+        );
+        assert_eq!(stored_map_preview_record(dir.path()), None, "no preview");
+        assert_eq!(read_map_preview(dir.path()), None);
+        assert_eq!(notes(false), (0, 0), "nothing changed");
+        let full = ContentSettings::with_profile(crate::build::content::Profile::Full);
+        set_content(dir.path(), Some(full)).unwrap();
+        assert_eq!(notes(false), (0, 1), "other content than the kept map has");
+        assert_eq!(notes(true), (1, 0), "the map is replaced");
+        assert_eq!(notes(false), (0, 0), "and fits again");
     }
 
     /// The candidate layers of a run follow the project, a kept map does not: after a change of
@@ -9061,7 +9138,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         });
         set_map_area(dir.path(), &triangle).unwrap();
         assert_eq!(warned(false), 1, "another area");
-        // Without a record (an older freemapper, a preview that failed) nothing is known.
+        // Without a record (an older freemapper) nothing is known.
         std::fs::remove_file(dir.path().join("data/map-preview.json")).unwrap();
         assert_eq!(warned(false), 0);
     }
@@ -11423,7 +11500,11 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             let (before, _) = fetch(dir.path(), &fetcher, &cache);
             let stored = before.surface.clone().expect("a surface model");
             // The bDOM tiles are no longer cached, so the next fetch would read them again.
-            let bdom = Model::Bdom.tile_cache_file(&cache, TileId::parse("33000-5000").unwrap());
+            let bdom = Model::Bdom.tile_cache_file(
+                &cache,
+                TileId::parse("33000-5000").unwrap(),
+                Model::Bdom.archive_url(),
+            );
             let bdom_dir = bdom.parent().unwrap();
             std::fs::remove_dir_all(bdom_dir).unwrap();
             let cache = cache_short_of(dir.path(), &cache, 1);
@@ -20144,9 +20225,18 @@ msWMSLoadGetMapParams(): WMS server error. Image size out of range, WIDTH and HE
             .to_string(),
         );
         refused(
-            write_ndsm_png(&Raster::filled(grid, 1.0), dir, &dir.join(NDSM_RELPATH))
-                .unwrap_err()
-                .to_string(),
+            write_ndsm(
+                &NdsmSources {
+                    tiles: &[],
+                    surface: None,
+                    heights: None,
+                },
+                &grid.bounds(),
+                dir,
+                &dir.join(NDSM_RELPATH),
+            )
+            .unwrap_err()
+            .to_string(),
         );
         refused(
             write_inside(dir, &dir.join(BUILDINGS_RELPATH), b"{}")

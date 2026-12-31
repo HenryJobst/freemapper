@@ -212,7 +212,10 @@ impl PolskaRasters {
     }
 
     /// The file of `sheet` in the shared cache. The sheet number comes from the server, so
-    /// nothing but letters, digits, dashes and single dots is let into the name.
+    /// nothing but letters, digits, dashes and single dots is let into the name. The name also
+    /// carries the address of the sheet ([`address_tag`]): GUGiK publishes a sheet anew under
+    /// another address and may keep its flight year, and the new sheet must not be read from
+    /// the file of the old one.
     fn cache_file(
         env: &AdapterEnv<'_>,
         product: Product,
@@ -233,16 +236,19 @@ impl PolskaRasters {
                 format!("the sheet number {:?} is no sheet number", sheet.godlo),
             ));
         }
-        Ok(env
-            .cache
-            .provider_dir(PROVIDER)
-            .join(product_dir(product))
-            .join(format!(
-                "{}_{}.{}",
-                sheet.godlo,
-                sheet.year,
-                extension(product)
-            )))
+        let folder = env.cache.provider_dir(PROVIDER).join(product_dir(product));
+        let (name, year, extension) = (&sheet.godlo, sheet.year, extension(product));
+        let path = folder.join(format!(
+            "{name}_{year}_{}.{extension}",
+            address_tag(&sheet.url)
+        ));
+        // A file of an older version, named by the sheet number and the year alone, is taken
+        // over once, so no sheet is downloaded again for the new name.
+        let old = folder.join(format!("{name}_{year}.{extension}"));
+        if !path.exists() && old.is_file() {
+            let _ = std::fs::rename(&old, &path);
+        }
+        Ok(path)
     }
 
     /// The bytes of `sheet`, downloaded into the cache first unless they lie there.
@@ -377,6 +383,11 @@ struct StoredSheets {
 }
 
 const SHEETS_RELPATH: &str = "data/gugik-sheets.json";
+
+/// Eight hex digits that stand for the address of a sheet in the name of its cache file.
+fn address_tag(url: &str) -> String {
+    freemapper_sources::replay::sha256_hex(url.as_bytes())[..8].to_string()
+}
 
 fn sheets_to_json(sheets: &[Sheet]) -> serde_json::Value {
     sheets
@@ -1091,9 +1102,7 @@ mod tests {
         let scratch = tempfile::tempdir().unwrap();
         let (result, _) = run(&backend, &fetcher, scratch.path(), FetchMode::Online, true);
         assert!(result.is_err());
-        let cached = scratch
-            .path()
-            .join("cache/gugik/nmt/N-33-126-C-c-4-3_2020.asc");
+        let cached = cached(scratch.path(), "nmt", "N-33-126-C-c-4-3", 2020, NMT);
         assert!(!cached.exists());
     }
 
@@ -1124,12 +1133,7 @@ mod tests {
         let (result, project) = run(&backend, &fetcher, scratch.path(), FetchMode::Online, true);
         assert!(result.is_ok(), "{result:?}");
         assert!(project.dir().join(WMS_ORTHOPHOTO_RELPATH).exists());
-        assert!(
-            !scratch
-                .path()
-                .join("cache/gugik/orto/B-OLD_2014.tif")
-                .exists()
-        );
+        assert!(!cached(scratch.path(), "orto", "B-OLD", 2014, OLD_ORTO).exists());
 
         let only_old = Stub(vec![
             (
@@ -1183,7 +1187,8 @@ mod tests {
             PolskaRasters::cache_file(&env, Product::Terrain, &sheet(godlo, 2021, 1.0, NMT, 0.08))
         };
         let ok = path("7.125.11.08").unwrap();
-        assert!(ok.ends_with("nmt/7.125.11.08_2021.asc"), "{ok:?}");
+        let name = format!("nmt/7.125.11.08_2021_{}.asc", address_tag(NMT));
+        assert!(ok.ends_with(&name), "{ok:?}");
         for bad in [".", "..", "a..b", ".hidden", "a/b", ""] {
             assert!(path(bad).is_err(), "{bad:?}");
         }
@@ -1283,6 +1288,77 @@ mod tests {
         assert_eq!(backend.cap_bytes(), 2_048_000_000);
     }
 
+    /// The file of the sheet `godlo` of `year` from `url` in the folder `product` of the cache.
+    fn cached(scratch: &Path, product: &str, godlo: &str, year: u16, url: &str) -> PathBuf {
+        let extension = if product == "orto" { "tif" } else { "asc" };
+        scratch.join(format!(
+            "cache/gugik/{product}/{godlo}_{year}_{}.{extension}",
+            address_tag(url)
+        ))
+    }
+
+    /// GUGiK publishes a sheet anew under another address and may keep its flight year. The
+    /// file in the cache carries the address, so the new sheet is not read from the old file.
+    #[test]
+    fn a_sheet_published_anew_in_the_same_year_has_its_own_file_in_the_cache() {
+        let (stub, fetcher) = served();
+        let backend = PolskaRasters::new(Arc::new(stub));
+        let scratch = tempfile::tempdir().unwrap();
+        run(&backend, &fetcher, scratch.path(), FetchMode::Online, true)
+            .0
+            .unwrap();
+        let first = cached(scratch.path(), "nmt", "N-33-126-C-c-4-3", 2020, NMT);
+        assert!(first.exists(), "{first:?}");
+
+        const ANEW: &str =
+            "https://opendata.geoportal.gov.pl/NumDaneWys/NMT/80001/80001_1_N-33-126-C-c-4-3.asc";
+        fetcher.insert(ANEW, asc(9.0));
+        let anew = Stub(vec![
+            (
+                Product::Terrain,
+                sheet("N-33-126-C-c-4-3", 2020, 1.0, ANEW, 0.08),
+            ),
+            (
+                Product::Orthophoto,
+                sheet("N-33-126-C-c-4-3", 2025, 0.25, ORTO, 0.008),
+            ),
+        ]);
+        let backend = PolskaRasters::new(Arc::new(anew));
+        run(&backend, &fetcher, scratch.path(), FetchMode::Online, true)
+            .0
+            .unwrap();
+        let second = cached(scratch.path(), "nmt", "N-33-126-C-c-4-3", 2020, ANEW);
+        assert_ne!(first, second);
+        assert_eq!(std::fs::read(&second).unwrap(), asc(9.0));
+        assert_eq!(
+            std::fs::read(&first).unwrap(),
+            asc(7.0),
+            "the old file stays"
+        );
+    }
+
+    /// A file an older version stored under the sheet number and the year alone is taken over
+    /// once under the new name, so no sheet is downloaded again for the new name.
+    #[test]
+    fn a_file_under_the_name_of_an_older_version_is_taken_over() {
+        let (stub, fetcher) = served();
+        let backend = PolskaRasters::new(Arc::new(stub));
+        let scratch = tempfile::tempdir().unwrap();
+        let old = scratch
+            .path()
+            .join("cache/gugik/nmt/N-33-126-C-c-4-3_2020.asc");
+        std::fs::create_dir_all(old.parent().unwrap()).unwrap();
+        std::fs::write(&old, asc(7.0)).unwrap();
+        // The service no longer has the file: a download would fail.
+        fetcher.insert(NMT, b"not a grid".to_vec());
+        run(&backend, &fetcher, scratch.path(), FetchMode::Online, true)
+            .0
+            .unwrap();
+        assert!(!old.exists());
+        let new = cached(scratch.path(), "nmt", "N-33-126-C-c-4-3", 2020, NMT);
+        assert_eq!(std::fs::read(new).unwrap(), asc(7.0));
+    }
+
     #[test]
     fn the_cache_keeps_each_product_in_its_own_folder_under_its_own_extension() {
         let (stub, fetcher) = served();
@@ -1291,10 +1367,10 @@ mod tests {
         run(&backend, &fetcher, scratch.path(), FetchMode::Online, false)
             .0
             .unwrap();
-        let cache = scratch.path().join("cache/gugik");
-        assert!(cache.join("nmt/N-33-126-C-c-4-3_2020.asc").exists());
-        assert!(cache.join("nmpt/N-33-126-C-c-4-3_2020.asc").exists());
-        assert!(cache.join("orto/N-33-126-C-c-4-3_2025.tif").exists());
+        let sheet = "N-33-126-C-c-4-3";
+        assert!(cached(scratch.path(), "nmt", sheet, 2020, NMT).exists());
+        assert!(cached(scratch.path(), "nmpt", sheet, 2020, NMPT).exists());
+        assert!(cached(scratch.path(), "orto", sheet, 2025, ORTO).exists());
     }
 
     #[test]
@@ -1305,11 +1381,13 @@ mod tests {
         run(&backend, &fetcher, scratch.path(), FetchMode::Online, true)
             .0
             .unwrap();
-        std::fs::remove_file(
-            scratch
-                .path()
-                .join("cache/gugik/orto/N-33-126-C-c-4-3_2025.tif"),
-        )
+        std::fs::remove_file(cached(
+            scratch.path(),
+            "orto",
+            "N-33-126-C-c-4-3",
+            2025,
+            ORTO,
+        ))
         .unwrap();
         let (result, _) = run(&backend, &fetcher, scratch.path(), FetchMode::Offline, true);
         assert!(matches!(result, Err(AdapterError::OrthophotoNotFetched)));

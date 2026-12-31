@@ -27,64 +27,68 @@ pub struct ContourLine {
 
 /// Gaussian smoothing with `sigma_m` metres. Only valid cells contribute (normalized
 /// convolution); `NaN` cells stay `NaN`.
+///
+/// A horizontal pass over (weighted sum, weight) pairs read straight from the heights, then a
+/// vertical pass straight to the result: 20 bytes a cell at the most, and the rows of each pass
+/// side by side. Every sum adds the same terms in the same order as the convolution written out
+/// plainly, so the result is the same bit for bit.
 pub fn gaussian_smooth(dtm: &Raster<f32>, sigma_m: f64) -> Raster<f32> {
+    use rayon::prelude::*;
     let (w, h) = (dtm.grid.width as usize, dtm.grid.height as usize);
+    if w == 0 || h == 0 {
+        return dtm.clone();
+    }
     let sigma = sigma_m / dtm.grid.pixel_size;
     let radius = (3.0 * sigma).ceil() as isize;
     let kernel: Vec<f64> = (-radius..=radius)
         .map(|i| (-((i * i) as f64) / (2.0 * sigma * sigma)).exp())
         .collect();
-    // Horizontal then vertical pass over (weighted sum, weight) pairs.
-    let pass = |values: &[(f64, f64)], horizontal: bool| -> Vec<(f64, f64)> {
-        let mut out = vec![(0.0, 0.0); w * h];
-        for y in 0..h {
-            for x in 0..w {
+    // The cells of the kernel that lie on the raster at the place `at` of `len`, with the
+    // place each reads.
+    let reach = |at: usize, len: usize| {
+        kernel.iter().enumerate().filter_map(move |(k, weight)| {
+            let place = at as isize + k as isize - radius;
+            (place >= 0 && place < len as isize).then_some((place as usize, *weight))
+        })
+    };
+    let mut across = vec![(0.0_f64, 0.0_f64); w * h];
+    across
+        .par_chunks_mut(w)
+        .zip(dtm.data.par_chunks(w))
+        .for_each(|(out, row)| {
+            for (x, cell) in out.iter_mut().enumerate() {
                 let mut acc = (0.0, 0.0);
-                for (k, weight) in kernel.iter().enumerate() {
-                    let d = k as isize - radius;
-                    let (xx, yy) = if horizontal {
-                        (x as isize + d, y as isize)
-                    } else {
-                        (x as isize, y as isize + d)
+                for (xx, weight) in reach(x, w) {
+                    let (sum, weights) = match row[xx] {
+                        z if z.is_nan() => (0.0, 0.0),
+                        z => (f64::from(z), 1.0),
                     };
-                    if xx < 0 || yy < 0 || xx >= w as isize || yy >= h as isize {
-                        continue;
-                    }
-                    let (sum, weights) = values[yy as usize * w + xx as usize];
                     acc.0 += weight * sum;
                     acc.1 += weight * weights;
                 }
-                out[y * w + x] = acc;
+                *cell = acc;
+            }
+        });
+    let mut data = vec![f32::NAN; w * h];
+    data.par_chunks_mut(w).enumerate().for_each(|(y, out)| {
+        for (x, cell) in out.iter_mut().enumerate() {
+            if dtm.data[y * w + x].is_nan() {
+                continue;
+            }
+            let mut acc = (0.0, 0.0);
+            for (yy, weight) in reach(y, h) {
+                let (sum, weights) = across[yy * w + x];
+                acc.0 += weight * sum;
+                acc.1 += weight * weights;
+            }
+            if acc.1 != 0.0 {
+                *cell = (acc.0 / acc.1) as f32;
             }
         }
-        out
-    };
-    let start: Vec<(f64, f64)> = dtm
-        .data
-        .iter()
-        .map(|z| {
-            if z.is_nan() {
-                (0.0, 0.0)
-            } else {
-                (f64::from(*z), 1.0)
-            }
-        })
-        .collect();
-    let smoothed = pass(&pass(&start, true), false);
+    });
     Raster {
         grid: dtm.grid,
-        data: dtm
-            .data
-            .iter()
-            .zip(smoothed)
-            .map(|(z, (sum, weight))| {
-                if z.is_nan() || weight == 0.0 {
-                    f32::NAN
-                } else {
-                    (sum / weight) as f32
-                }
-            })
-            .collect(),
+        data,
     }
 }
 
@@ -389,6 +393,113 @@ pub fn contours_from_geojson(text: &str) -> Result<(Vec<ContourLine>, Option<f64
 mod tests {
     use super::*;
     use crate::raster::GridSpec;
+
+    /// The smoothing written out plainly, with every intermediate raster held whole: 48 bytes a
+    /// cell, which the function no longer takes (GitLab issue 36).
+    fn plain_smooth(dtm: &Raster<f32>, sigma_m: f64) -> Raster<f32> {
+        let (w, h) = (dtm.grid.width as usize, dtm.grid.height as usize);
+        let sigma = sigma_m / dtm.grid.pixel_size;
+        let radius = (3.0 * sigma).ceil() as isize;
+        let kernel: Vec<f64> = (-radius..=radius)
+            .map(|i| (-((i * i) as f64) / (2.0 * sigma * sigma)).exp())
+            .collect();
+        // Horizontal then vertical pass over (weighted sum, weight) pairs.
+        let pass = |values: &[(f64, f64)], horizontal: bool| -> Vec<(f64, f64)> {
+            let mut out = vec![(0.0, 0.0); w * h];
+            for y in 0..h {
+                for x in 0..w {
+                    let mut acc = (0.0, 0.0);
+                    for (k, weight) in kernel.iter().enumerate() {
+                        let d = k as isize - radius;
+                        let (xx, yy) = if horizontal {
+                            (x as isize + d, y as isize)
+                        } else {
+                            (x as isize, y as isize + d)
+                        };
+                        if xx < 0 || yy < 0 || xx >= w as isize || yy >= h as isize {
+                            continue;
+                        }
+                        let (sum, weights) = values[yy as usize * w + xx as usize];
+                        acc.0 += weight * sum;
+                        acc.1 += weight * weights;
+                    }
+                    out[y * w + x] = acc;
+                }
+            }
+            out
+        };
+        let start: Vec<(f64, f64)> = dtm
+            .data
+            .iter()
+            .map(|z| {
+                if z.is_nan() {
+                    (0.0, 0.0)
+                } else {
+                    (f64::from(*z), 1.0)
+                }
+            })
+            .collect();
+        let smoothed = pass(&pass(&start, true), false);
+        Raster {
+            grid: dtm.grid,
+            data: dtm
+                .data
+                .iter()
+                .zip(smoothed)
+                .map(|(z, (sum, weight))| {
+                    if z.is_nan() || weight == 0.0 {
+                        f32::NAN
+                    } else {
+                        (sum / weight) as f32
+                    }
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn the_smoothing_is_bit_for_bit_the_plain_convolution() {
+        // Hills, a hole of missing cells and a missing corner; wider than high.
+        let grid = GridSpec {
+            west: 0.0,
+            north: 37.0,
+            pixel_size: 0.5,
+            width: 61,
+            height: 74,
+        };
+        let mut terrain = Raster::filled(grid, f32::NAN);
+        for y in 0..grid.height {
+            for x in 0..grid.width {
+                let (fx, fy) = (f64::from(x), f64::from(y));
+                let hole = (20..26).contains(&x) && (30..41).contains(&y);
+                let corner = x + y < 4;
+                if !hole && !corner {
+                    let z =
+                        40.0 + 3.0 * (fx * 0.31).sin() + 2.0 * (fy * 0.17).cos() + fx * fy / 900.0;
+                    terrain.set(x, y, z as f32);
+                }
+            }
+        }
+        for sigma_m in [0.4, 1.5, 6.0] {
+            let (got, plain) = (
+                gaussian_smooth(&terrain, sigma_m),
+                plain_smooth(&terrain, sigma_m),
+            );
+            let bits = |r: &Raster<f32>| r.data.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+            assert_eq!(got.grid, plain.grid);
+            assert_eq!(bits(&got), bits(&plain), "sigma {sigma_m}");
+            assert!(got.data.iter().any(|z| z.is_nan()) && got.data.iter().any(|z| !z.is_nan()));
+        }
+        let empty = Raster::filled(
+            GridSpec {
+                width: 0,
+                height: 0,
+                ..grid
+            },
+            f32::NAN,
+        );
+        assert!(gaussian_smooth(&empty, 1.5).data.is_empty());
+    }
 
     /// 50 × 50 DTM with 1 m pixels, west 0, north 50; `z(e, n)` at pixel centres.
     fn dtm(z: impl Fn(f64, f64) -> f32) -> Raster<f32> {

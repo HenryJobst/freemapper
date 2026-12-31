@@ -300,16 +300,27 @@ pub fn parse_buildings(gml: &[u8]) -> Result<Vec<Building>, String> {
                 if let Some(reading) = current.as_mut() {
                     match name.as_str() {
                         "posList" => {
-                            let numbers: Vec<f64> = buf
+                            // A list that does not read whole fails the answer: with one token
+                            // left out every later pair would be an easting with the northing
+                            // of the next position.
+                            let numbers: Option<Vec<f64>> = buf
                                 .split_ascii_whitespace()
-                                .filter_map(|v| v.parse().ok())
+                                .map(|token| token.parse().ok().filter(|n: &f64| n.is_finite()))
                                 .collect();
+                            let dimension = dimension.max(2);
+                            let Some(numbers) =
+                                numbers.filter(|numbers| numbers.len().is_multiple_of(dimension))
+                            else {
+                                return Err(format!(
+                                    "the building {} has a position list that cannot be read: {}",
+                                    one_line(&reading.id, 80),
+                                    one_line(buf.trim(), 80)
+                                ));
+                            };
                             if let Some(ring) =
                                 reading.polygons.last_mut().and_then(|p| p.last_mut())
                             {
-                                ring.extend(
-                                    numbers.chunks_exact(dimension.max(2)).map(|c| (c[0], c[1])),
-                                );
+                                ring.extend(numbers.chunks_exact(dimension).map(|c| (c[0], c[1])));
                             }
                         }
                         "currentUse" | "conditionOfConstruction" => {
@@ -1003,6 +1014,35 @@ mod tests {
         assert_eq!(found[0].condition.as_deref(), Some("functional"));
         assert_eq!(found[1].id, "ES.SDGC.BU.2");
         assert!((found[1].footprint.unsigned_area() - 25.0).abs() < 1e-9);
+    }
+
+    /// GitLab issue 37: a token that is no number fell out of the list, and every later pair
+    /// took the easting of one position and the northing of the next.
+    #[test]
+    fn a_position_that_is_no_number_fails_the_answer() {
+        let good = member("ES.SDGC.BU.1", 0.0, 0.0, 10.0, false, "1_residential");
+        assert_eq!(
+            parse_buildings(&collection(std::slice::from_ref(&good)))
+                .unwrap()
+                .len(),
+            1
+        );
+        for (from, to) in [
+            (">0 0 10 0 10 10", ">0 0 1O 0 10 10"),
+            (">0 0 10 0 10 10", ">0 0 10 0 10"),
+            (">0 0 10 0 10 10", ">0 0 10 0 NaN 10"),
+        ] {
+            assert!(good.contains(from), "the fixture has the ring");
+            let bad = collection(&[good.replace(from, to)]);
+            let error = parse_buildings(&bad).unwrap_err();
+            assert!(error.contains("ES.SDGC.BU.1"), "{to}: {error}");
+        }
+        // The id is text of the server: no escape sequence of it reaches the terminal.
+        let escape = member("ES.\u{1b}[31mBU", 0.0, 0.0, 10.0, false, "1_residential")
+            .replace(">0 0 10 0 10 10", ">0 0 1O 0 \u{1b}[2J 10");
+        let error = parse_buildings(&collection(&[escape])).unwrap_err();
+        assert!(error.contains("[31mBU"), "{error:?}");
+        assert!(!error.contains('\u{1b}'), "{error:?}");
     }
 
     #[test]

@@ -19,6 +19,7 @@ use crate::build::buildings::footprint_coords;
 use crate::build::control_sites::{CONTROL_KEY, drop_ambiguous as drop_ambiguous_control_sites};
 use crate::build::dedup::{Rank, rank};
 use crate::build::geometry::object_polygon;
+use crate::build::near_area::NearArea;
 use crate::build::symbol_measures::{
     LINE_GAP_MM, POINT_SIZES_MM, STAIR_FOOTPRINTS_MM, point_size_mm,
 };
@@ -543,11 +544,11 @@ fn group_areas(
     let no_boundary = boundary_id.map(|_| {
         let rim = MultiPolygon(vec![context.clip.clone()])
             .difference(&MultiPolygon(vec![context.clip.clone()]).buffer(-reach));
-        if obstacles.0.is_empty() {
+        NearArea::new(&if obstacles.0.is_empty() {
             rim
         } else {
             rim.union(&obstacles.buffer(reach))
-        }
+        })
     });
     let (mut areas, mut merged) = (Vec::new(), Vec::new());
     for (part, piece) in pieces {
@@ -829,17 +830,21 @@ fn line_footprints<'a>(
 /// simplified by `tolerance` and at least `min_length` long (all in the map's CRS).
 pub(crate) fn boundary_lines(
     piece: &Polygon<f64>,
-    no_boundary: &MultiPolygon<f64>,
+    no_boundary: &NearArea,
     min_length: f64,
     tolerance: f64,
 ) -> Vec<LineString<f64>> {
     let mut lines = Vec::new();
     for ring in std::iter::once(piece.exterior()).chain(piece.interiors()) {
+        // Only the part of the area near the ring can cut it (GitLab issue 36).
+        let near = ring
+            .bounding_rect()
+            .map(|bounds| no_boundary.near(bounds))
+            .filter(|near| !near.0.is_empty());
         let rings = MultiLineString(vec![ring.clone()]);
-        let kept = if no_boundary.0.is_empty() {
-            rings
-        } else {
-            no_boundary.clip(&rings, true)
+        let kept = match near {
+            Some(near) => near.clip(&rings, true),
+            None => rings,
         };
         // The clip may split a ring that is kept across its start: join such pieces.
         let mut pieces: Vec<Vec<Coord<f64>>> = kept.0.into_iter().map(|l| l.0).collect();

@@ -1046,9 +1046,30 @@ fn busy_port_names_the_port() {
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        stderr.contains(&port) && stderr.contains("--port"),
+        stderr.contains(&port) && stderr.contains("leave out --port to pick a free port"),
         "{stderr}"
     );
+    // The whole line is in the language of the run, not only its prefix.
+    let output = isolated(Command::new(env!("CARGO_BIN_EXE_freemapper")))
+        .env("FREEMAPPER_LANG", "de")
+        .arg("select")
+        .arg(dir.path().join("b"))
+        .args([
+            "--no-browser",
+            "--port",
+            &port,
+            "--cache-dir",
+            cache.path().to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains(&format!("Fehler: Der Port {port} ")) && stderr.contains("ohne --port"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("leave out"), "{stderr}");
 }
 
 /// The environment of a process in which nothing names a language.

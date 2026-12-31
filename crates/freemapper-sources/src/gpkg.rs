@@ -613,10 +613,13 @@ fn parse_columns(sql: &str) -> Result<Columns, String> {
     let (mut columns, mut alias, mut real) = (Vec::new(), None, Vec::new());
     for def in parts {
         let def = def.trim();
+        // A table constraint begins with one of these keywords as a whole word: white space or
+        // a bracket follows it. A column `unique_id` or `checked_by` only begins like one.
         let upper = def.to_ascii_uppercase();
         if ["PRIMARY", "UNIQUE", "CHECK", "FOREIGN", "CONSTRAINT"]
             .iter()
-            .any(|k| upper.starts_with(k))
+            .filter_map(|k| upper.strip_prefix(k))
+            .any(|after| after.starts_with(|c: char| c.is_whitespace() || c == '('))
         {
             continue;
         }
@@ -903,6 +906,37 @@ mod tests {
             cycle[at..at + 4].copy_from_slice(&3u32.to_be_bytes());
         }
         let _ = read(&cycle);
+    }
+
+    /// GitLab issue 37: a column whose name begins like a constraint keyword was taken for a
+    /// table constraint and dropped, so every later value came under the name before its own.
+    #[test]
+    fn a_column_named_like_a_constraint_keyword_is_a_column() {
+        let sql = concat!(
+            "CREATE TABLE t (fid INTEGER PRIMARY KEY, unique_id TEXT, checked_by TEXT, ",
+            "primary_use TEXT, foreign_name TEXT, constraint_no REAL, geom BLOB, ",
+            "UNIQUE (unique_id), unique(checked_by), CHECK(fid > 0), check (fid < 9), ",
+            "PRIMARY KEY (fid), FOREIGN KEY (fid) REFERENCES x(y), ",
+            "CONSTRAINT c UNIQUE (geom),\n  CONSTRAINT\td CHECK (fid > 1))"
+        );
+        let columns = parse_columns(sql).unwrap();
+        assert_eq!(
+            columns.names,
+            [
+                "fid",
+                "unique_id",
+                "checked_by",
+                "primary_use",
+                "foreign_name",
+                "constraint_no",
+                "geom"
+            ]
+        );
+        assert_eq!(columns.rowid_alias, Some(0));
+        assert_eq!(
+            columns.real,
+            [false, false, false, false, false, true, false]
+        );
     }
 
     #[test]

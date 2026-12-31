@@ -88,6 +88,7 @@ fn an_unknown_language_is_a_usage_error() {
         stderr.contains("keine Texte"),
         "worded in the environment's language: {stderr}"
     );
+    assert!(stderr.starts_with("Fehler: "), "the prefix too: {stderr}");
     assert!(!dir.path().join("a").exists());
 }
 
@@ -276,7 +277,10 @@ fn export_whose_preview_fails_leaves_no_preview_of_the_old_map() {
     assert!(!stdout.contains("preview.webp"), "{stdout}");
     assert!(project.join("clara-zetkin-schule.omap.bak").exists());
     assert!(pdf.exists(), "{stdout}{stderr}");
-    assert!(!project.join("data/map-preview.json").exists());
+    // No image of any map lies at the place of the preview. The record alone stays: it says
+    // what the map was written for, so that a later run can tell an outdated map.
+    assert!(preview.is_dir());
+    assert!(project.join("data/map-preview.json").exists());
 }
 
 #[test]
@@ -1104,12 +1108,41 @@ fn run_training_view_writes_the_view_files() {
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert_eq!(output.status.code(), Some(0), "{stderr}");
     let map = project.join("school-training-no-north-lines.omap");
+    let pdf = project.join("school-training-no-north-lines.pdf");
     assert!(std::fs::read_to_string(&map).unwrap().contains("<map"));
-    assert!(
-        std::fs::read(project.join("school-training-no-north-lines.pdf"))
-            .unwrap()
-            .starts_with(b"%PDF-")
+    assert!(std::fs::read(&pdf).unwrap().starts_with(b"%PDF-"));
+    // The run names the files of the view, after those of the training map.
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let line = format!(
+        "Wrote {} and {} (a view of the training map)\n",
+        map.display(),
+        pdf.display()
     );
+    let at = stdout.find(&line).unwrap_or_else(|| panic!("{stdout}"));
+    assert!(stdout.find("(the training map: ").unwrap() < at, "{stdout}");
+    // A second run keeps the view as it keeps the training map, and says so.
+    let again = freemapper()
+        .arg("run")
+        .arg(&project)
+        .args([
+            "--offline",
+            "--training",
+            "--view",
+            "no-north-lines",
+            "--cache-dir",
+        ])
+        .arg(&cache)
+        .output()
+        .unwrap();
+    assert_eq!(again.status.code(), Some(0));
+    let stdout = String::from_utf8(again.stdout).unwrap();
+    assert!(
+        stdout.contains(
+            "Kept the files of the view no-north-lines of the training map; pass --force to renew them\n"
+        ),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("(a view of the training map)"), "{stdout}");
     let alone = freemapper()
         .arg("run")
         .arg(&project)

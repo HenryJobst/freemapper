@@ -20,6 +20,8 @@ use crate::text::{FluentValue, Lang, TEXTS, v};
 pub const PROTOCOL: u32 = 1;
 /// The most a return may hold once unpacked.
 const MAX_BYTES: u64 = 1 << 30;
+/// The most files a return may hold. A project has some dozen.
+const MAX_FILES: usize = 1000;
 /// The most `return.json` may hold.
 const MAX_HEADER_BYTES: u64 = 1 << 20;
 
@@ -95,6 +97,8 @@ pub enum ReturnError {
     NotAccepted(String),
     #[error("the return is larger than 1 GiB")]
     TooLarge,
+    #[error("the return holds more than {MAX_FILES} files")]
+    TooMany,
     #[error("the return arrived damaged: {0}")]
     Damaged(String),
     /// Another run holds the project; the return stays pending.
@@ -119,7 +123,8 @@ impl ReturnError {
             Self::OtherProject => "other-project",
             Self::OtherProtocol(_) => "other-protocol",
             Self::NotAccepted(_) => "not-accepted",
-            Self::TooLarge => "too-large",
+            // The app knows no name of its own for it; the text says what is too much.
+            Self::TooLarge | Self::TooMany => "too-large",
             Self::Damaged(_) => "damaged",
             Self::Busy(_) => "busy",
             Self::Failed(_) => "failed",
@@ -142,6 +147,7 @@ impl Localize for ReturnError {
             }
             Self::NotAccepted(name) => text("cli-share-not-accepted", &[("name", v(name))]),
             Self::TooLarge => text("cli-share-too-large", &[]),
+            Self::TooMany => text("cli-share-too-many-files", &[("count", v(MAX_FILES))]),
             Self::Damaged(error) => text("cli-share-damaged", &[("error", v(error))]),
             Self::Busy(error) => error.localize(lang),
             Self::Failed(error) => error.clone(),
@@ -175,6 +181,10 @@ fn keep_at_most(dir: &Path, id: &str, zip: File, max_bytes: u64) -> Result<Kept,
     }
     if header.project_id != id {
         return Err(ReturnError::OtherProject);
+    }
+    // The header besides, so many entries are no project: nothing of them is looked at.
+    if zip.len() > MAX_FILES + 1 {
+        return Err(ReturnError::TooMany);
     }
 
     // Every name is checked before the first byte is written.
@@ -902,6 +912,31 @@ mod tests {
         assert!(matches!(send(9), Err(ReturnError::TooLarge)));
         assert_eq!(project.names("returns"), Vec::<String>::new());
         assert!(send(10).is_ok());
+    }
+
+    /// A device with the token cannot make the desktop write a folder of a hundred thousand
+    /// empty files: the count is judged before the folder of the return exists.
+    #[test]
+    fn a_return_of_too_many_files_is_refused_before_anything_is_written() {
+        assert_eq!(MAX_FILES, 1000);
+        let project = Project::new(&[]);
+        let header = project.header();
+        let names: Vec<String> = (0..=MAX_FILES).map(|i| format!("t{i}.gpx")).collect();
+        let files: Vec<(&str, &str)> = names.iter().map(|name| (name.as_str(), "")).collect();
+        let send = |files| keep(project.dir(), &project.id(), zip_of(&header, files));
+        let error = send(&files).expect_err("refused");
+        assert!(matches!(error, ReturnError::TooMany), "{error}");
+        assert_eq!(error.code(), "too-large");
+        assert_eq!(
+            error.localize(&Lang::english()),
+            "more than 1000 files cannot be sent back at once"
+        );
+        assert!(!project.dir().join(RETURNS_DIR).exists());
+        // As many as the limit are taken.
+        assert_eq!(
+            send(&files[..MAX_FILES]).expect("kept").files.len(),
+            MAX_FILES
+        );
     }
 
     #[test]

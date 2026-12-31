@@ -6,8 +6,13 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- Estonia: where the sharp orthophoto sheet of a built-up area is more than three years older than the countrywide sheet, freemapper takes the newer countrywide sheet with cells of 20 cm (ADR 0321).
+
 ### Documentation
 
+- OCAD: the format reference now says how many coordinates one object may have. The limit of 32,767 belongs to OCD version 8; version 12, which freemapper writes, counts in 32 bits. The largest object of all examples has 8166 coordinates, so the export does not split objects.
 - README: the supported countries and their limitations are listed in alphabetical order.
 - The layer pages of the examples list the layer for fences at open gates (`candidates-gate-fences`); the Oakham example has it.
 - Belgium, source reference: what the check of 2026-12-24 found about the point clouds of Wallonia and Brussels (tile index, download addresses, classes, licence) is now in `docs/regions/belgium-reference.md`.
@@ -24,9 +29,34 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - “Open in Gratic” now sends the candidates too: each candidate layer is a layer of its own in Gratic, hidden at first, with Esri's aerial imagery underneath. The symbols come from freemapper's symbol set in the size of your map, and corrections you made to objects in OOM arrive. Colours or widths you changed on symbols in OOM do not. When a map cannot be sent that way, for example because of a symbol of your own, or when Gratic refuses the file, the base map goes alone as before, and freemapper says so (ADR 0316, #703).
 - The training map view without paths no longer leaves a white strip where a road ran through open land, a park or other vegetation areas: the area beside it closes it (#276).
 - Internal: the nightly service check also closes its outage issue when the address that was down has left the adapters (ADR 0186).
+- The export of a town map at the limit of 4 km × 4 km is faster. A sprint map of Erfurt (3.74 km square) with its training map took 237.6 s on an Apple M1 and now takes 54.3 s; the base map alone 110 s and now 16.5 s. Two steps of the base map compared each line with the areas of the whole map and now take the areas near it. The training map redraws only what changed while it keeps objects apart. The training map is the same file. On the base map the end of a border line of a paved area can lie 1 or 2 thousandths of a millimetre on paper from where it was (ADR 0318).
+- Deriving a map of that size takes less memory: 2.5 GB at the peak, down from 4.2 GB. The nDSM template is made band by band; before, the step held the heights of the whole map, their colours and the PNG bytes at once. `templates/ndsm.png` has the same pixels; the bytes of the file differ. The smoothing for contours, landforms and relief takes 20 bytes a cell, down from 48, with the same result.
+- Reading the OpenStreetMap extract of a large country takes less memory: about 630 MiB for a schoolyard map in the Netherlands (extract of 1.35 GB), down from 879 MiB.
 
 ### Fixed
 
+- The download of the OSM extract, the place search and the aerial photo of the window followed a redirect to `http` and to any host. Geofabrik sent redirects to `http` on 2026-12-04, and an extract fetched then came without TLS. These requests now stay on their hosts over `https`, redirects included (ADR 0320).
+- An adapter from a folder that names the login host of Sweden in its manifest asked it with the login of the person. A login now goes only with the requests of the adapter that declares it.
+- MCP, `create_project`: the file of `geojson` is read only when it is a regular file of at most 4 MiB. A device or a pipe was read without end and held up the server. `~/maps/..` and other detours to the home folder are refused like the home folder.
+- `share`: a return with more than 1000 files is refused before anything is written.
+- `run --training --view …` said nothing about the files of a view. The run now names the files of each view it writes, and for each view it keeps it says that `--force` renews it. `export --training --view` and the MCP result already did.
+- The MCP tool `project_status` answers `cancelled` when the person stops the run on the area page. The description of the tool and `AGENTS.md` named only `running`, `finished` and `failed`; they now name all four states.
+- Three messages were English in every language: the hint to leave out `--port` when the port of `select` is taken, what the window says about a preview picture it cannot read, and the prefix `error:` before the message about an unknown `--lang` value.
+- `AGENTS.md` and the manual said that nothing on the base map is moved. A point symbol too close to a wall or a fence moves off it by the gap of the norm (ADR 0097), and the texts now say so. The OCAD test checklist names nine candidate files; it named seven.
+- Internal: the unit tests of the program without the window (`--no-default-features`) did not compile. They build again, and CI runs them.
+- Spain: the heights of the 2 m models of the CNIG (MDT02, MDS02) lay 1 m too far east and 1 m too far south. The files say that a pixel is a point; the tiepoint is then the centre of the first pixel and not its corner. A project keeps its stored heights until the next online run reads the files again (ADR 0319).
+- A GeoPackage with a column whose name begins like an SQL keyword (`unique_id`, `checked_by`, `primary_use`) lost that column, and every later value stood under the name before its own. The column is read now.
+- When the coordinates of a feature from a WFS or from the Spanish cadastre held a value that is no number, it fell out, and every later pair was the easting of one position with the northing of the next. Such a feature is now skipped and counted; in Spain the answer fails and is asked again.
+- An answer of a WFS or NAS service in ISO-8859-1 lost its umlauts. freemapper now reads it in the encoding its XML declaration names (UTF-8 or ISO-8859-1). Any other encoding fails the fetch with a message.
+- An ALKIS object without an id from the NAS service that lies on the border of two part requests was on the map twice.
+- A GeoTIFF height model whose tiepoint does not name the first pixel lay off by that many pixels. A model with other pixels down than across, or with two bands, was read distorted. The tiepoint may now name any pixel; freemapper refuses the other two with a message.
+- Broken or prepared files could abort the program or fill the memory: a TIFF or ZIP with an offset near the largest number, a tile archive that unpacks to gigabytes, a point cloud of the Netherlands with an attribute of no bytes. Each of them now gives an error message.
+- A folder that replaces a built-in state (made by `adapters export` or `sources set`) lost the code of the state: after a corrected address a map of Bavaria, Berlin, Baden-Württemberg or Bremen had no buildings from the cadastre, and a map of Brandenburg and other states had no vegetation from laser points. No message said so. Now the state keeps its code and only the addresses of the folder change (ADR 0317, GitLab issue 35).
+- Bavaria: after a correction of `orthophoto.endpoints.files` the heights came from the new server while the buildings and the land use still asked the old one. Hamburg: after a correction of `dgm1` or `bdom` the download estimate counted tiles in the cache as downloads. Both follow the manifest now.
+- `adapters check` passed a folder with services of its own under the provider of a built-in adapter, which every start refuses with `adapter.provider-shared`. The check reports it now.
+- A manifest with a WCS terrain model and no orthophoto passed the check, and the fetch then stopped. Now the terrain is fetched and the map has no orthophoto template.
+- A WCS height model kept the fill value of the service as a height, which gave contours at `-9999` m or a terrain of fill values only. A cell with the value of the `GDAL_NODATA` tag or of the new key `nodata` is a gap now, and a model without any height in the map area fails the fetch.
+- The check of a manifest took any UTM zone, though a map from a manifest is in zone 32 or 33, and a feature type with a space. It refused a field name with a space, which the header of a CSV file may have. It stopped at the first finding of some tables, and some findings named line 0. It follows the reference now, reports every finding and names the line.
 - `freemapper init` with a wrong `--content` or `--content-set` made the project, then reported the error and left the folder behind; the corrected command failed with "project already exists". Now `init` checks the content before it makes anything (ADR 0315).
 - `run` and `derive` saved their settings one by one: `run --contour-interval 5 --steep-slope 999` saved the interval and then failed. Now they check every value first; a command with one wrong value changes nothing in the project.
 - The window (`freemapper gui`) crashed when the map was moved beyond 180° of longitude onto the repeated world and a rectangle was drawn there. Now the view stays on the one world, and a rectangle there gives the area at the right place.
@@ -75,6 +105,18 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - An unpaved way from OpenStreetMap that ends in a street parcel at a junction, or only crosses it, no longer takes the street off the sprint map. The parcel becomes a candidate only when the unpaved way runs inside it for more than twice its width, in short pieces for more than half their length.
 - A fence that is a closed ring in OpenStreetMap and has an open gate close to its start point no longer falls into two pieces at the gate. The short piece was drawn as a wall (515).
 - The title, the scale, the source lines and the labels of the bar scale in the map margin have a white border in the `.omap`, so that they stay readable over the orthophoto (#696). The PDF does not change. An existing map gets the border only with `--force`.
+- A run whose preview picture could not be written also left out the record of what the map was written for. A later run that kept the map after the area or the settings changed then gave no warning. The record is now written on its own.
+- A `freemapper.toml` whose `crs` is no EPSG code of a map (25828 to 25836) is refused when it is read. Before, `derive` and `export` built such a project in UTM zone 33 without a word.
+- Bavaria: a map area that ends exactly on a 2 km line downloaded the building tile beyond the line as well, up to 160 MB for nothing.
+- Berlin: an answer of the cadastre service in another coordinate system than EPSG:25833 is refused. Before, its coordinates would have been read as UTM 33.
+- Finland: one server error while freemapper waited for a download job of the NLS ended the run and lost the job. The question is now repeated.
+- Poland: a sheet GUGiK publishes anew within one year is downloaded again. The name of the file in the cache held only sheet and year, so the older file stayed in use. Files an older version stored are taken over, not downloaded again.
+- `sources set` replaces the manifest by a finished file. A run that ended in the middle of the write left half a manifest.
+- Bremen: a height file with points far outside its tile is refused as the file of another tile. Before, those points were passed over without a word.
+- A height model that marks missing cells with a very large value (3.4e38) or holds infinite values is read as cells without data. Read as heights, such values made the contour step ask for a level at every interval up to them.
+- A world file with `NaN` or `inf` is refused; such a pixel size passed the checks.
+- Switzerland, `--offline`: when the cache holds two flights of a cell, only the newest is used, as online. Both together counted the returns of the cell twice.
+- Two starts that found the same lock of a crashed run could, in the same instant, both take it and run in one folder. A start now moves the stale lock aside and looks at it there; the fresh lock of another run goes back to its place.
 
 ## [0.41.0] - 2026-12-30
 

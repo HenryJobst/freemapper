@@ -6,8 +6,13 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Estland: Ist das scharfe Luftbildblatt einer Ortschaft mehr als drei Jahre älter als das landesweite Blatt, nimmt freemapper das neuere landesweite Blatt mit 20 cm je Bildpunkt (ADR 0321).
+
 ### Dokumentation
 
+- OCAD: Die Formatreferenz sagt jetzt, wie viele Koordinaten ein Objekt haben darf. Die Grenze von 32.767 gehört zu OCD Version 8; Version 12, die freemapper schreibt, zählt in 32 Bit. Das größte Objekt aller Beispiele hat 8166 Koordinaten, der Export teilt Objekte also nicht.
 - README: Die unterstützten Länder und ihre Einschränkungen stehen in alphabetischer Reihenfolge.
 - Die Ebenen-Seiten der Beispiele führen die Ebene für Zäune an offenen Toren auf (`candidates-gate-fences`); das Beispiel Oakham hat sie.
 - Belgien, Quellenübersicht: Was die Prüfung vom 24.12.2026 zu den Punktwolken von Wallonien und Brüssel ergab (Kachelindex, Download-Adressen, Klassen, Lizenz), steht jetzt in `docs/regions/belgium-reference.md`.
@@ -24,9 +29,34 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - „In Gratic öffnen“ sendet jetzt auch die Kandidaten: Jede Kandidatenebene ist in Gratic eine eigene, zunächst ausgeblendete Ebene, darunter liegt das Luftbild von Esri. Die Symbole kommen aus freemappers Symbolsatz in der Größe Ihrer Karte, Korrekturen an den Objekten aus OOM kommen mit. An Symbolen in OOM geänderte Farben oder Breiten kommen nicht mit. Lässt sich eine Karte nicht so senden, etwa wegen eines eigenen Symbols, oder lehnt Gratic die Datei ab, geht wie bisher nur die Grundkarte, und freemapper sagt es (ADR 0316, #703).
 - In der Ansicht „Ohne Wege“ der Trainingskarte bleibt kein weißer Streifen mehr, wo eine Straße durch Wiese, Park oder andere Bewuchsflächen führte: Die Fläche daneben schließt ihn (#276).
 - Intern: Der nächtliche Dienstecheck schließt sein Ausfall-Issue auch dann, wenn die ausgefallene Adresse nicht mehr in den Adaptern steht (ADR 0186).
+- Der Export einer Stadtkarte an der Grenze von 4 km × 4 km ist schneller. Eine Sprintkarte von Erfurt (3,74 km im Quadrat) mit Trainingskarte brauchte auf einem Apple M1 237,6 s und braucht jetzt 54,3 s; die Grundkarte allein 110 s und jetzt 16,5 s. Zwei Schritte der Grundkarte verglichen jede Linie mit den Flächen der ganzen Karte und nehmen jetzt die Flächen in ihrer Nähe. Die Trainingskarte zeichnet beim Abstandhalten nur neu, was sich geändert hat. Die Trainingskarte ist dieselbe Datei. In der Grundkarte kann das Ende einer Randlinie einer befestigten Fläche um 1 bis 2 Tausendstel Millimeter auf dem Papier anders liegen (ADR 0318).
+- Das Ableiten einer Karte dieser Größe braucht weniger Speicher: an der Spitze 2,5 GB statt 4,2 GB. Die nDOM-Vorlage entsteht Band für Band, vorher hielt der Schritt die Höhen der ganzen Karte, ihre Farben und die PNG-Bytes zugleich. `templates/ndsm.png` hat dieselben Pixel; die Bytes der Datei sind andere. Die Glättung für Höhenlinien, Geländeformen und Relief braucht 20 statt 48 Bytes je Zelle, mit demselben Ergebnis.
+- Das Lesen des OpenStreetMap-Extrakts eines großen Landes braucht weniger Speicher: für eine Schulhofkarte in den Niederlanden (Extrakt von 1,35 GB) etwa 630 MiB statt 879 MiB.
 
 ### Behoben
 
+- Der Download des OSM-Extrakts, die Ortssuche und das Luftbild des Fensters folgten einer Umleitung nach `http` und zu jedem Host. Geofabrik leitete am 2026-12-04 nach `http` um, und ein Extrakt von damals kam ohne TLS. Diese Anfragen bleiben jetzt über `https` auf ihren Hosts, auch bei Umleitungen (ADR 0320).
+- Ein Adapter aus einem Ordner, der den Anmelde-Host von Schweden in seinem Manifest nennt, fragte ihn mit den Zugangsdaten der Person. Zugangsdaten gehen jetzt nur mit den Anfragen des Adapters, der sie deklariert.
+- MCP, `create_project`: Die Datei von `geojson` wird nur gelesen, wenn sie eine gewöhnliche Datei von höchstens 4 MiB ist. Ein Gerät oder eine Pipe wurde ohne Ende gelesen und hielt den Server auf. `~/maps/..` und andere Umwege zum Home-Ordner werden wie der Home-Ordner abgelehnt.
+- `share`: Eine Rückgabe mit mehr als 1000 Dateien wird abgelehnt, bevor etwas geschrieben ist.
+- `run --training --view …` meldete die Dateien einer Ansicht nicht. Der Lauf nennt jetzt die Dateien jeder Ansicht, die er schreibt, und sagt für jede Ansicht, die er behält, dass `--force` sie erneuert. `export --training --view` und das MCP-Ergebnis taten das schon.
+- Das MCP-Werkzeug `project_status` antwortet `cancelled`, wenn die Person den Lauf auf der Gebietsseite abbricht. Die Beschreibung des Werkzeugs und `AGENTS.md` nannten nur `running`, `finished` und `failed`; jetzt nennen sie alle vier Zustände.
+- Drei Meldungen waren in jeder Sprache englisch: der Hinweis, `--port` wegzulassen, wenn der Port von `select` belegt ist, die Meldung des Fensters zu einem Vorschaubild, das es nicht lesen kann, und das Präfix `error:` vor der Meldung zu einem unbekannten Wert von `--lang`.
+- `AGENTS.md` und das Handbuch sagten, auf der Grundkarte werde nichts verschoben. Ein Punktsymbol, das zu nah an einer Mauer oder einem Zaun steht, rückt um den Mindestabstand der Norm ab (ADR 0097); die Texte sagen das jetzt. Die OCAD-Testcheckliste nennt neun Kandidatendateien, vorher sieben.
+- Intern: Die Unit-Tests des Programms ohne Fenster (`--no-default-features`) ließen sich nicht bauen. Sie bauen wieder, und die CI führt sie aus.
+- Spanien: Die Höhen der 2-m-Modelle des CNIG (MDT02, MDS02) lagen 1 m zu weit östlich und 1 m zu weit südlich. Die Dateien sagen, dass ein Pixel ein Punkt ist; der Bezugspunkt ist dann die Mitte des ersten Pixels und nicht seine Ecke. Ein Projekt behält seine gespeicherten Höhen, bis der nächste Online-Lauf die Dateien neu liest (ADR 0319).
+- Ein GeoPackage mit einer Spalte, deren Name wie ein SQL-Schlüsselwort beginnt (`unique_id`, `checked_by`, `primary_use`), verlor diese Spalte, und jeder spätere Wert stand unter dem Namen davor. Die Spalte wird jetzt gelesen.
+- Stand in den Koordinaten eines Objekts aus einem WFS oder aus dem spanischen Kataster ein Wert, der keine Zahl ist, fiel er weg, und jedes spätere Paar bestand aus dem Rechtswert der einen und dem Hochwert der nächsten Position. Ein solches Objekt wird jetzt übersprungen und gezählt; in Spanien scheitert die Antwort und wird noch einmal gefragt.
+- Eine Antwort eines WFS oder NAS-Dienstes in ISO-8859-1 verlor ihre Umlaute. freemapper liest sie jetzt in der Kodierung, die ihre XML-Deklaration nennt (UTF-8 oder ISO-8859-1). Jede andere Kodierung lässt den Abruf mit einer Meldung scheitern.
+- Ein ALKIS-Objekt ohne Kennung aus dem NAS-Dienst, das auf der Grenze zweier Teilanfragen liegt, stand doppelt auf der Karte.
+- Ein GeoTIFF-Höhenmodell, dessen Bezugspunkt nicht das erste Pixel nennt, lag um so viele Pixel versetzt. Ein Modell mit anderer Pixelgröße nach unten als zur Seite oder mit zwei Bändern wurde verzerrt gelesen. Der Bezugspunkt darf jetzt jedes Pixel nennen; die anderen beiden lehnt freemapper mit einer Meldung ab.
+- Kaputte oder präparierte Dateien konnten das Programm abbrechen lassen oder den Speicher füllen: ein TIFF oder ZIP mit einem Offset nahe der größten Zahl, ein Kachelarchiv, das sich zu Gigabytes entpackt, eine Punktwolke der Niederlande mit einem Attribut ohne Bytes. Jede davon gibt jetzt eine Fehlermeldung.
+- Ein Ordner, der ein eingebautes Bundesland ersetzt (von `adapters export` oder `sources set` angelegt), verlor den Code des Bundeslands: Nach einer berichtigten Adresse hatte eine Karte in Bayern, Berlin, Baden-Württemberg oder Bremen keine Gebäude aus dem Kataster, und eine Karte in Brandenburg und anderen Bundesländern hatte keinen Bewuchs aus Laserpunkten. Keine Meldung sagte das. Jetzt behält das Bundesland seinen Code, und nur die Adressen des Ordners ändern sich (ADR 0317, GitLab-Issue 35).
+- Bayern: Nach einer Berichtigung von `orthophoto.endpoints.files` kamen die Höhen vom neuen Server, Gebäude und Landnutzung fragten aber weiter den alten. Hamburg: Nach einer Berichtigung von `dgm1` oder `bdom` zählte die Download-Schätzung Kacheln im Cache als Downloads. Beide richten sich jetzt nach dem Manifest.
+- `adapters check` ließ einen Ordner mit eigenen Diensten unter dem Anbieter eines eingebauten Adapters durch, den jeder Start mit `adapter.provider-shared` ablehnt. Die Prüfung meldet das jetzt.
+- Ein Manifest mit einem WCS-Geländemodell und ohne Orthofoto bestand die Prüfung, und der Abruf brach dann ab. Jetzt lädt freemapper das Gelände, und die Karte hat keine Orthofoto-Vorlage.
+- Ein WCS-Höhenmodell behielt den Füllwert des Dienstes als Höhe. Das gab Höhenlinien bei `-9999` m oder ein Gelände nur aus Füllwerten. Eine Zelle mit dem Wert des Tags `GDAL_NODATA` oder des neuen Schlüssels `nodata` ist jetzt eine Lücke, und ein Modell ohne jede Höhe im Kartengebiet lässt den Abruf scheitern.
+- Die Prüfung eines Manifests nahm jede UTM-Zone an, obwohl eine Karte aus einem Manifest in Zone 32 oder 33 liegt, und einen Objekttyp mit Leerzeichen. Einen Feldnamen mit Leerzeichen, wie ihn die Kopfzeile einer CSV-Datei haben kann, lehnte sie ab. Bei manchen Tabellen hörte sie nach dem ersten Befund auf, und manche Befunde nannten Zeile 0. Sie folgt jetzt der Referenz, meldet jeden Befund und nennt die Zeile.
 - `freemapper init` mit einem falschen `--content` oder `--content-set` legte das Projekt an, meldete dann den Fehler und ließ den Ordner zurück; der berichtigte Befehl scheiterte an „Das Projekt gibt es schon“. Jetzt prüft `init` den Inhalt, bevor es etwas anlegt (ADR 0315).
 - `run` und `derive` speicherten ihre Einstellungen einzeln: `run --contour-interval 5 --steep-slope 999` speicherte das Intervall und scheiterte dann. Jetzt prüfen sie alle Werte zuerst; ein Befehl mit einem falschen Wert ändert nichts am Projekt.
 - Das Fenster (`freemapper gui`) stürzte ab, wenn man die Karte über 180° Länge hinaus auf die wiederholte Welt schob und dort ein Rechteck zog. Jetzt bleibt die Ansicht auf der einen Welt, und ein Rechteck dort ergibt das Gebiet am richtigen Ort.
@@ -75,6 +105,18 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Ein unbefestigter Weg aus OpenStreetMap, der an einer Kreuzung im Straßenflurstück endet oder es nur quert, nimmt die Straße nicht mehr von der Sprintkarte. Das Flurstück wird nur noch zum Kandidaten, wenn der unbefestigte Weg in ihm länger verläuft, als es zweimal breit ist, bei kurzen Stücken über mehr als die halbe Länge.
 - Ein Zaun, der in OpenStreetMap ein geschlossener Ring ist und nahe an seinem Anfangspunkt ein offenes Tor hat, zerfällt am Tor nicht mehr in zwei Stücke. Das kurze Stück wurde als Mauer (515) gezeichnet.
 - Titel, Maßstab, Quellenzeilen und die Beschriftung der Maßstabsleiste am Kartenrand haben in der `.omap` einen weißen Rand, damit sie auch über dem Luftbild lesbar bleiben (#696). Das PDF bleibt gleich. Eine vorhandene Karte bekommt den Rand erst mit `--force`.
+- Ein Lauf, dessen Vorschaubild sich nicht schreiben ließ, ließ auch den Vermerk weg, wofür die Karte geschrieben wurde. Ein späterer Lauf, der die Karte nach einer Änderung von Gebiet oder Einstellungen behielt, warnte dann nicht. Der Vermerk wird jetzt für sich geschrieben.
+- Eine `freemapper.toml`, deren `crs` kein EPSG-Code einer Karte ist (25828 bis 25836), wird beim Lesen abgelehnt. Vorher bauten `derive` und `export` ein solches Projekt wortlos in der UTM-Zone 33.
+- Bayern: Ein Kartengebiet, das genau auf einer 2-km-Linie endet, lud auch die Gebäudekachel hinter der Linie, bis zu 160 MB umsonst.
+- Berlin: Eine Antwort des Katasterdienstes in einem anderen Koordinatensystem als EPSG:25833 wird abgelehnt. Vorher wären ihre Koordinaten als UTM 33 gelesen worden.
+- Finnland: Ein einzelner Serverfehler, während freemapper auf einen Download-Auftrag des NLS wartete, beendete den Lauf, und der Auftrag war verloren. Die Abfrage wird jetzt wiederholt.
+- Polen: Ein Blatt, das GUGiK innerhalb eines Jahres neu veröffentlicht, wird neu geladen. Der Name der Datei im Cache enthielt nur Blatt und Jahr, so blieb die ältere Datei in Gebrauch. Dateien einer älteren Version werden übernommen und nicht neu geladen.
+- `sources set` ersetzt das Manifest durch eine fertige Datei. Ein Lauf, der mitten im Schreiben endete, hinterließ ein halbes Manifest.
+- Bremen: Eine Höhendatei mit Punkten weit außerhalb ihrer Kachel wird als Datei einer anderen Kachel abgelehnt. Vorher wurden diese Punkte wortlos übergangen.
+- Ein Höhenmodell, das fehlende Zellen mit einem sehr großen Wert (3,4e38) kennzeichnet oder unendliche Werte enthält, wird als Zellen ohne Daten gelesen. Als Höhen gelesen, ließen solche Werte den Schritt der Höhenlinien für jedes Intervall bis dorthin eine Stufe anlegen.
+- Ein World-File mit `NaN` oder `inf` wird abgelehnt; eine solche Pixelgröße kam durch die Prüfungen.
+- Schweiz, `--offline`: Liegen im Cache zwei Flüge einer Zelle, wird wie online nur der neueste genutzt. Beide zusammen zählten die Echos der Zelle doppelt.
+- Zwei Starts, die dieselbe Sperre eines abgestürzten Laufs fanden, konnten sie im selben Augenblick beide übernehmen und im selben Ordner laufen. Ein Start legt die verwaiste Sperre jetzt beiseite und sieht sie dort an; die frische Sperre eines anderen Laufs kommt an ihren Platz zurück.
 
 ## [0.41.0] - 2026-12-30
 

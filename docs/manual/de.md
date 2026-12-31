@@ -677,8 +677,9 @@ Deckkraft ein; sie beginnt bei 70 %. Jeder Layer enthält auch den Umriss des Ka
 Kandidaten und übernehmen Sie, was stimmt: abzeichnen, oder eine Layer-Datei öffnen und die Objekte
 kopieren und einfügen. Alle diese Karten haben dieselbe Georeferenz.
 
-**Was die Grundkarte weglässt.** Auf der Grundkarte wird nichts verschoben; jedes Objekt liegt dort, wo seine
-Quelle es hat. freemapper bereinigt die Karte leicht, bevor er sie schreibt (ADR 0157):
+**Was die Grundkarte weglässt.** Auf der Grundkarte wird keine Linie und keine Fläche verschoben; jede liegt
+dort, wo ihre Quelle sie hat. Ein Punktsymbol, das näher an einer Mauer oder einem Zaun steht als der
+Mindestabstand der Norm, rückt um diesen Abstand ab und trägt das Tag `freemapper:moved`. freemapper bereinigt die Karte leicht, bevor er sie schreibt (ADR 0157):
 
 - Linien eines Symbols und einer Quelle, die Ende an Ende liegen, werden eine Linie. So läuft das Strichmuster
   eines Wegs durch, und er zerfällt nicht in kurze Stücke. Das Tag `freemapper:also` nennt die Stücke, die
@@ -2853,7 +2854,8 @@ Was jede Quelle liefert:
   der Karte.
 - **Oberflächenmodell.** Das Modell mit 1-m-Zellen, eine Datei von etwa 4 MB je km². Sie bleibt im Zwischenspeicher.
 - **Luftbild.** In Ortschaften das Blatt von 1 km mit 10-cm-Zellen (20 bis 55 MB), sonst das Blatt von 5 km mit
-  20-cm-Zellen (170 bis 350 MB). Die Schätzung vor dem Lauf nennt immer die großen Blätter. Das Bild der Karte hat
+  20-cm-Zellen (170 bis 350 MB). Wurde das Blatt von 1 km mehr als drei Jahre vor dem von 5 km beflogen,
+  nimmt freemapper das neuere Blatt von 5 km. Die Schätzung vor dem Lauf nennt immer die großen Blätter. Das Bild der Karte hat
   Zellen von 20 cm.
 - **Gebäude und Landnutzung.** ETAK über den Dienst der Umweltbehörde: Wohn- und Nebengebäude (ohne Fundamente und
   Ruinen), Grünanlagen, Äcker, Wiesen, Wald und Gebüsch, Moore und Sümpfe, Gewässer und befestigte Flächen. Private
@@ -3139,8 +3141,12 @@ Start (`adapter.replacement-outdated`); exportieren Sie dann neu und übernehmen
 in einem Projekt (`--adapters-from-project`) ersetzt nie einen eingebauten Adapter, und die Gebietsseite und der
 KI-Assistent über MCP lesen nur Ihren eigenen Ordner.
 
-Was ein Ordner nicht ersetzen kann: Im Export steht nur, was das Manifest beschreibt. Adressen, die noch im Code
-eines Bundeslands stehen, bleiben, wie sie sind: die Schichten Berlins, die das Programm mit Code abruft, und die Quellen der Genehmigungshinweise, die keine Manifesttabelle beschreibt. Der
+Was ein Ordner nicht ersetzen kann: Im Export steht nur, was das Manifest beschreibt. Der Code des Bundeslands
+gilt neben Ihrem Ordner weiter: das Kataster von Berlin, Baden-Württemberg, Bremen und Bayern, die
+Laserpunktwolken, die Registerschichten und die Quellen der Genehmigungshinweise. Adressen, die in diesem Code
+stehen, bleiben, wie sie sind: die Dienste Berlins, die das Programm mit Code abruft, das Kataster von Bremen,
+die Feinkartierung Hamburgs, die Kachelübersicht des Orthofotos in Schleswig-Holstein, die Kacheladressen
+Sachsens und die Quellen der Genehmigungshinweise, die keine Manifesttabelle beschreibt. Der
 Adapter Polens ist Code und hat kein Manifest zum Exportieren. Ist der umgezogene Dienst einer davon, melden
 Sie ihn (Kapitel 17) und helfen Sie sich bis zur nächsten Version mit `allow-host`.
 
@@ -3252,6 +3258,7 @@ Was mit einer zurückgeschickten Datei geschieht:
 | Karte ist unvollständig, zum Beispiel weil der Speicher des Tablets beim Sichern voll war | ersetzt nie eine vorhandene, sondern liegt daneben; die Meldung sagt es |
 
 Alles, was zurückkommt, bewahrt freemapper zusätzlich unverändert in `returns/` im Projektordner auf und löscht dort nichts.
+Eine Rückgabe darf höchstens 1 GiB und 1000 Dateien enthalten.
 Rechnet gerade ein `run`, wartet die Rückgabe, bis er fertig ist.
 
 Beachten Sie:

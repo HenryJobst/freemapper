@@ -651,8 +651,9 @@ with. Each layer also has the outline of the map area. Check the candidates and 
 trace them, or open a layer file and copy and paste the objects. All these maps have the same
 georeferencing.
 
-**What the base map leaves out.** Nothing on the base map is moved; every object lies where its source
-has it. freemapper cleans the map lightly before it writes it (ADR 0157):
+**What the base map leaves out.** No line and no area on the base map is moved; each lies where its source
+has it. A point symbol that stands closer to a wall or a fence than the norm's gap moves off it by that gap
+and carries the tag `freemapper:moved`. freemapper cleans the map lightly before it writes it (ADR 0157):
 
 - Lines of one symbol and one source that meet end to end become one line, so a dashed path is drawn
   through and does not fall apart into short pieces. The tag `freemapper:also` names the pieces that went
@@ -2731,7 +2732,8 @@ What each source gives:
   under the map.
 - **Surface model.** The model with cells of 1 m, a file of about 4 MB per km². It stays in the cache.
 - **Orthophoto.** In built-up areas the 1 km sheet with cells of 10 cm (20 to 55 MB), elsewhere the 5 km sheet with
-  cells of 20 cm (170 to 350 MB). The estimate before a run always names the large sheets. The image of the map has
+  cells of 20 cm (170 to 350 MB). Where the 1 km sheet was flown more than three years before the 5 km sheet,
+  freemapper takes the newer 5 km sheet. The estimate before a run always names the large sheets. The image of the map has
   cells of 20 cm.
 - **Buildings and land use.** ETAK through the service of the Environment Agency: houses and outbuildings (no
   foundations or ruins), green areas, fields, meadows, forest and shrubs, bogs and swamps, water and paved areas.
@@ -3007,8 +3009,12 @@ built-in state does not reach a region whose folder replaces it: when the built-
 export again and carry your changes over. A folder in a project (`--adapters-from-project`) never replaces a
 built-in adapter, and the area page and the AI assistant through MCP read only your own folder.
 
-What a folder cannot replace: only what the manifest declares is in the export. Addresses that still sit in the
-code of a state stay as they are: the layers of Berlin that the program fetches by code and the permit sources that no manifest table describes. Poland's adapter is code and has no
+What a folder cannot replace: only what the manifest declares is in the export. The code of the state stays in
+force beside your folder: the cadastre of Berlin, Baden-Württemberg, Bremen and Bavaria, the laser point clouds,
+the register layers and the permit sources. Addresses that sit in that code stay as they are: the services of
+Berlin that the program fetches by code, the cadastre of Bremen, the Feinkartierung of Hamburg, the tile overview
+of the orthophoto of Schleswig-Holstein, the tile addresses of Saxony and the permit sources that no manifest
+table describes. Poland's adapter is code and has no
 manifest to export. If the moved service is one of those, report it (chapter 17) and use `allow-host` until the
 next release.
 
@@ -3116,6 +3122,7 @@ What happens to a file that comes back:
 | map is incomplete, for example because the tablet ran out of space while saving | never replaces one, but lies beside it; the message says so |
 
 freemapper also keeps everything that comes back unchanged in `returns/` in the project folder, and deletes nothing there.
+A return may hold at most 1 GiB and 1000 files.
 While a `run` is working, a return waits until it is done.
 
 Note:

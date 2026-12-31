@@ -51,6 +51,7 @@ las.workspace = true
 osmpbf.workspace = true
 miniz_oxide.workspace = true
 pdf-writer.workspace = true
+png.workspace = true
 quick-xml.workspace = true
 rayon.workspace = true
 serde.workspace = true

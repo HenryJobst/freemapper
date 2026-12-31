@@ -133,6 +133,7 @@ impl Addresses {
             multipart: false,
             envelope: ENVELOPE,
             max_m: WCS_MAX_M,
+            nodata: None,
         }
     }
 

@@ -6,13 +6,13 @@
 <!-- badges:start -->
 [![Version](https://img.shields.io/github/v/release/HenryJobst/freemapper?label=version)](https://github.com/HenryJobst/freemapper/releases/latest) [![Downloads](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HenryJobst/freemapper/badges/downloads.en.json)](https://github.com/HenryJobst/freemapper/releases/latest) [![Commits](https://img.shields.io/github/commit-activity/t/HenryJobst/freemapper?label=Commits)](https://github.com/HenryJobst/freemapper/commits/main) [![CI](https://img.shields.io/github/actions/workflow/status/HenryJobst/freemapper/ci.yml?branch=main&label=CI)](https://github.com/HenryJobst/freemapper/actions/workflows/ci.yml)
 
-[![Tests](https://img.shields.io/badge/Tests-5900%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-300k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-20_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-20-brightgreen)](scripts/check.sh)
+[![Tests](https://img.shields.io/badge/Tests-6000%2B-blue)](docs/tests.json) [![Rust LoC](https://img.shields.io/badge/Rust_LoC-300k%2B-blue)](crates) [![Test budget](https://img.shields.io/badge/Test_budget-20_min-blue)](docs/tests.json) [![Line coverage](https://img.shields.io/badge/Coverage-96.3%25-brightgreen)](docs/coverage.json) [![Hygiene](https://img.shields.io/badge/Hygiene-20-brightgreen)](scripts/check.sh)
 
-[![MSRV](https://img.shields.io/badge/MSRV-1.91-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-310%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
+[![MSRV](https://img.shields.io/badge/MSRV-1.91-blue)](Cargo.toml) [![ADRs](https://img.shields.io/badge/ADRs-320%2B-blue)](docs/adr/README.md) [![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue)](LICENSE)
 <!-- badges:end -->
 
 <!-- claude-cost:start -->
-[![AI effort (Claude API): $5,539](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%245%2C539-8A2BE2)](docs/ai-cost/history.csv)
+[![AI effort (Claude API): $5,747](https://img.shields.io/badge/AI%20effort%20%28Claude%20API%29-%245%2C747-8A2BE2)](docs/ai-cost/history.csv)
 <!-- claude-cost:end -->
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/HenryJobst)
@@ -499,7 +499,7 @@ The workflow the agent follows:
 3. `estimate_download` – tells how much will be downloaded (the first time mostly the OSM extract, up to 1.4 GB depending on the region).
 4. `start_pipeline` – starts downloading, computing and writing in the background and returns a job id
    (with `ocad: true` also the OCAD starting point, with `pdf: true` the map PDF, with `pdf_candidates: true` the PDF with candidates, with `training: true` the training map).
-5. `project_status` – polls the progress until the job has finished or failed.
+5. `project_status` – polls the progress until the job has finished, has failed or was cancelled on the area page.
 6. `list_layers` and `preview_layer` – show the layers and preview images (PNG) of the map and the templates.
 
 When no search result fits or the user wants to draw the area, `open_area_selector` opens the area

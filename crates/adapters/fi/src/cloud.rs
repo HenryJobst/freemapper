@@ -14,7 +14,7 @@ use freemapper_adapter_api::cache::CacheDir;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::fetch::{FetchMode, Fetcher};
+use freemapper_adapter_api::fetch::{FetchMode, Fetcher, get_with_retries};
 use freemapper_adapter_api::note::Arg;
 use freemapper_adapter_api::pointcloud::{
     PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
@@ -152,7 +152,7 @@ fn offers(
         .ok_or_else(|| refused(&url, "the answer names no job"))?;
     wait_for_job(fetcher, job, pause)?;
     let results = format!("{API}/jobs/{job}/results");
-    let value = json(&results, &fetcher.get(&results)?)?;
+    let value = get_with_retries(fetcher, &results, |bytes| json(&results, bytes))?;
     let mut offers = Vec::new();
     for result in value
         .get("results")
@@ -546,6 +546,18 @@ mod tests {
         );
         map.insert(FILE, b"LASF".to_vec());
         JobFetcher(map)
+    }
+
+    /// One server error while the job is asked for its state or its files does not lose the job.
+    #[test]
+    fn a_server_error_while_the_job_is_asked_does_not_lose_it() {
+        let fetcher = crate::rasters::tests::Stumbling {
+            inner: served("successful", &result("L4134C1")),
+            asked: Default::default(),
+        };
+        let offers = offers(&fetcher, &["L4134C1".to_string()], Duration::ZERO).unwrap();
+        assert_eq!(offers.len(), 1);
+        assert_eq!(fetcher.asked.borrow().len(), 2, "the state and the result");
     }
 
     fn result(sheet: &str) -> String {

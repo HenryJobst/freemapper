@@ -84,13 +84,13 @@ impl LiveWorker {
     ) -> Self {
         use crate::select_preview::{Builds, Refusal, compute};
         let mut builds = Builds::default();
+        let unreadable = unreadable(&lang);
         Self::start(Box::new(move |content| {
             let computed = compute(&dir, &mut builds, Some(content.clone()), &lang, &*running)
                 .map_err(|refusal| match refusal {
                     Refusal::Conflict(why) | Refusal::Failed(why) => why,
                 })?;
-            crate::gui_preview::decode(&computed.webp)
-                .ok_or_else(|| "the preview picture could not be read".to_string())
+            crate::gui_preview::decode(&computed.webp).ok_or_else(|| unreadable.clone())
         }))
     }
 
@@ -115,6 +115,11 @@ impl LiveWorker {
     }
 }
 
+/// What the window says when the preview picture cannot be decoded.
+fn unreadable(lang: &crate::text::Lang) -> String {
+    crate::text::TEXTS.text(lang, "cli-map-image-unreadable", &[])
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -123,6 +128,21 @@ mod tests {
     use freemapper::build::content::Profile;
 
     use super::*;
+
+    /// What the window says when the preview picture cannot be decoded is a text of the catalog.
+    #[test]
+    fn an_unreadable_preview_is_said_in_the_language_of_the_window() {
+        let german = crate::text::TEXTS.parse_lang_arg("de").unwrap();
+        let english = crate::text::TEXTS.parse_lang_arg("en").unwrap();
+        assert_eq!(
+            unreadable(&english),
+            "The preview picture could not be read."
+        );
+        assert_eq!(
+            unreadable(&german),
+            "Das Vorschaubild ließ sich nicht lesen."
+        );
+    }
 
     fn content(profile: Profile) -> ContentSettings {
         ContentSettings::with_profile(profile)

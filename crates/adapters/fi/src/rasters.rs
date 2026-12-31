@@ -147,7 +147,9 @@ fn start_job(fetcher: &dyn Fetcher, area: [i64; 4]) -> Result<String, FetchError
         .ok_or_else(|| refused(&url, "the answer names no job"))
 }
 
-/// Waits until the job is `successful`; a `failed` or `dismissed` job is an error.
+/// Waits until the job is `successful`; a `failed` or `dismissed` job is an error. A question
+/// the service answers with a server error is asked again ([`get_with_retries`]): the job goes on
+/// meanwhile, and giving it up would start it anew on the next run.
 pub(crate) fn wait_for_job(
     fetcher: &dyn Fetcher,
     job: &str,
@@ -155,7 +157,7 @@ pub(crate) fn wait_for_job(
 ) -> Result<(), FetchError> {
     let url = format!("{API}/jobs/{job}");
     for _ in 0..POLL_MAX {
-        let value = json(&url, &fetcher.get(&url)?)?;
+        let value = get_with_retries(fetcher, &url, |bytes| json(&url, bytes))?;
         match value.get("status").and_then(serde_json::Value::as_str) {
             Some("successful") => return Ok(()),
             Some(status @ ("failed" | "dismissed")) => {
@@ -174,7 +176,7 @@ pub(crate) fn wait_for_job(
 /// The address of the file the job made.
 fn result_path(fetcher: &dyn Fetcher, job: &str) -> Result<String, FetchError> {
     let url = format!("{API}/jobs/{job}/results");
-    let value = json(&url, &fetcher.get(&url)?)?;
+    let value = get_with_retries(fetcher, &url, |bytes| json(&url, bytes))?;
     value
         .get("results")
         .and_then(serde_json::Value::as_array)
@@ -679,6 +681,44 @@ pub(crate) mod tests {
         // Between two cell centres (x = 1 and 3 m) the height is the mean of the two.
         let (a, b, between) = (model.get(0, 0), model.get(1, 0), model.get(2, 0));
         assert!(between > a.min(b) - 1.0e-3, "{a} {b} {between}");
+    }
+
+    /// A fetcher whose first answer to each address of a job is a server error.
+    pub(crate) struct Stumbling<F> {
+        pub(crate) inner: F,
+        pub(crate) asked: std::cell::RefCell<std::collections::HashSet<String>>,
+    }
+
+    impl<F: Fetcher> Fetcher for Stumbling<F> {
+        fn get(&self, url: &str) -> Result<Vec<u8>, FetchError> {
+            if url.contains("/jobs/") && self.asked.borrow_mut().insert(url.to_string()) {
+                return Err(FetchError::Http {
+                    url: url.to_string(),
+                    message: "http status: 502".to_string(),
+                });
+            }
+            self.inner.get(url)
+        }
+
+        fn post_json(&self, url: &str, body: &str) -> Result<Vec<u8>, FetchError> {
+            self.inner.post_json(url, body)
+        }
+    }
+
+    /// One server error while the job is asked for its state or its file does not lose the job:
+    /// the question is asked again, as every other request of the adapter is.
+    #[test]
+    fn a_server_error_while_the_job_is_asked_does_not_lose_it() {
+        let map = MapFetcher::default();
+        insert_job(&map, "successful");
+        map.insert(FILE, model_file());
+        let fetcher = Stumbling {
+            inner: JobFetcher(map),
+            asked: Default::default(),
+        };
+        let model = read_model(&fetcher, &area(), Duration::ZERO).unwrap();
+        assert_eq!(model.grid.pixel_size, 1.0);
+        assert_eq!(fetcher.asked.borrow().len(), 2, "the state and the result");
     }
 
     #[test]

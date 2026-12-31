@@ -399,6 +399,9 @@ fn directory(
             } else {
                 u64::from(u32_at(&e.value, 0))
             };
+            if at > MAX_OFFSET {
+                return Err(wrong(format!("tag 258 at byte {at}, beyond any file")));
+            }
             let range = ByteRange::From { start: at, len: 2 };
             u64::from(u16_at(&get_range_with_retries(fetcher, url, range)?, 0))
         }
@@ -571,17 +574,15 @@ fn directory(
     }
     let (pixel, west, north) = if placed {
         let (scale, tiepoint) = (doubles(33550)?, doubles(33922)?);
-        let (Some(&pixel), Some(&west), Some(&north)) =
-            (scale.first(), tiepoint.get(3), tiepoint.get(4))
-        else {
-            return Err(wrong("a GeoTIFF without tiepoint or pixel scale".into()));
-        };
-        (pixel, west, north)
+        // As `decode_float_tiff` does, but for the raster type: the GeoKeys are not read here,
+        // so a file of points (GTRasterType 2) is taken as one of areas.
+        match crate::float_tiff::corner(&scale, &tiepoint, 0.0) {
+            Ok(corner) => corner,
+            Err(message) => return Err(wrong(message)),
+        }
     } else {
         (0.0, 0.0, 0.0)
     };
-    // As `decode_float_tiff` does: tiepoints may carry float noise.
-    let mm = |v: f64| (v * 1000.0).round() / 1000.0;
     let metadata = bytes_of(42112).map(|bytes| {
         String::from_utf8_lossy(&bytes)
             .trim_end_matches('\0')
@@ -592,8 +593,8 @@ fn directory(
         height: height as u32,
         block_width: block_width as u32,
         block_height: block_height as u32,
-        west: mm(west),
-        north: mm(north),
+        west,
+        north,
         pixel,
         metadata,
         offsets,
@@ -1459,6 +1460,65 @@ mod tests {
         let at = big_entry_at(&big, 33550);
         set_u64(&mut big, at + 12, MAX_OFFSET);
         assert!(layout_of(big).is_err());
+    }
+
+    /// GitLab issue 37: as in `float_tiff`, the tiepoint was taken for the corner whatever
+    /// pixel it names, and only the scale across was read.
+    #[test]
+    fn the_corner_follows_the_tied_pixel_and_pixels_must_be_square() {
+        // The doubles of a tag of the classic file lie where its entry points.
+        let doubles_at = |bytes: &[u8], tag: u16| {
+            let entry = entry_at(bytes, tag);
+            u32::from_le_bytes(bytes[entry + 8..entry + 12].try_into().unwrap()) as usize
+        };
+        let set = |bytes: &mut [u8], at: usize, value: f64| {
+            bytes[at..at + 8].copy_from_slice(&value.to_le_bytes());
+        };
+        let corner = |bytes: Vec<u8>| {
+            let grid = layout_of(bytes).unwrap().unwrap().grid();
+            (grid.west, grid.north, grid.pixel_size)
+        };
+        assert_eq!(corner(classic()), (655_000.0, 5_480_000.0, 0.2));
+        // The same image tied at its pixel (10, 5): 2 m east and 1 m south of the corner.
+        let mut tied = classic();
+        let tie = doubles_at(&tied, 33922);
+        for (i, value) in [10.0, 5.0, 0.0, 655_002.0, 5_479_999.0]
+            .into_iter()
+            .enumerate()
+        {
+            set(&mut tied, tie + i * 8, value);
+        }
+        assert_eq!(corner(tied), (655_000.0, 5_480_000.0, 0.2));
+        let mut tall = classic();
+        let scale = doubles_at(&tall, 33550);
+        set(&mut tall, scale + 8, 0.4);
+        let error = refusal(tall);
+        assert!(error.contains("0.2 x 0.4"), "{error}");
+    }
+
+    /// GitLab issue 37: the offset of a BitsPerSample that lies outside its entry was the one
+    /// offset of the file without the limit, so the request for it added past the largest
+    /// number.
+    #[test]
+    fn bits_per_sample_beyond_any_file_are_refused() {
+        let with = |offset: u64| {
+            let mut big = crate::testing::to_bigtiff(&classic());
+            let at = big_entry_at(&big, 258);
+            // Five values do not fit into the entry: its value is where they lie.
+            set_u64(&mut big, at + 4, 5);
+            set_u64(&mut big, at + 12, offset);
+            layout_of(big)
+        };
+        for offset in [u64::MAX, u64::MAX - 1, MAX_OFFSET + 1] {
+            let error = with(offset).unwrap().unwrap_err();
+            assert_eq!(
+                error,
+                format!("tag 258 at byte {offset}, beyond any file"),
+                "{offset}"
+            );
+        }
+        // The largest offset is asked for, and the file ends before it.
+        assert!(with(MAX_OFFSET).is_err());
     }
 
     /// The classic test file with the arrays of the layout moved behind `pad` zero bytes, and

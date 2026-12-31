@@ -817,8 +817,27 @@ fn print_written(written: pipeline::Written, sources: PdfSources) {
             "{}",
             text("cli-kept-training", &[("path", v(path.display()))])
         ),
+        pipeline::Written::TrainingView(files) => wrote_training_view(files),
+        pipeline::Written::TrainingViewKept(view) => println!(
+            "{}",
+            text("cli-summary-kept-training-view", &[("view", v(view))])
+        ),
         pipeline::Written::Permits(path) => wrote_permits(path),
     }
+}
+
+/// Says that the files of a view of the training map were written.
+fn wrote_training_view(files: &freemapper::project::TrainingViewFiles) {
+    println!(
+        "{}",
+        text(
+            "cli-summary-training-view",
+            &[
+                ("map", v(files.map.display())),
+                ("pdf", v(files.pdf.display())),
+            ],
+        )
+    );
 }
 
 fn report(message: &str) {
@@ -1325,8 +1344,8 @@ fn real_main() -> std::process::ExitCode {
     // The language first: the help and the parse errors need it.
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
     if let Err(message) = text::set_lang(help::lang_from_args(&args).as_deref()) {
-        // A usage error, as clap reports one.
-        eprintln!("error: {message}");
+        // A usage error, as clap reports one; the prefix in the language of the message.
+        eprintln!("{}: {message}", text::env_text("cli-error-prefix"));
         return std::process::ExitCode::from(2);
     }
     let lang = text::lang();
@@ -1649,16 +1668,7 @@ fn run(
                         pdf_sources.into(),
                         ocad,
                     )? {
-                        println!(
-                            "{}",
-                            text(
-                                "cli-summary-training-view",
-                                &[
-                                    ("map", v(files.map.display())),
-                                    ("pdf", v(files.pdf.display())),
-                                ],
-                            )
-                        );
+                        wrote_training_view(&files);
                     }
                 }
             }
@@ -2068,7 +2078,7 @@ mod tests {
     #[test]
     fn the_window_needs_a_build_with_the_gui_feature() {
         let cache = Cache::new(std::env::temp_dir().join("freemapper-gui-test-cache"));
-        let error = launch_gui(PathBuf::from("/tmp/p"), cache)
+        let error = launch_gui(PathBuf::from("/tmp/p"), cache, None)
             .unwrap_err()
             .to_string();
         assert!(error.contains("--features gui"), "{error}");

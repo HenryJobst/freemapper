@@ -6,7 +6,7 @@
 
 use crate::crs::{BoundingBox, Crs};
 use crate::fetch::{FetchError, Fetcher, get_with_retries, is_ogc_report, ogc_exception, one_line};
-use crate::float_tiff::decode_float_tiff;
+use crate::float_tiff::decode_float_tiff_nodata;
 use crate::raster::{GridSpec, Raster};
 use std::borrow::Cow;
 
@@ -57,6 +57,9 @@ pub struct WcsService {
     pub envelope: BoundingBox,
     /// Largest side of one GetCoverage in metres (= px).
     pub max_m: f64,
+    /// The value of the cells without data, besides −9999 and what an answer declares in its
+    /// tag GDAL_NODATA.
+    pub nodata: Option<f32>,
 }
 
 impl WcsService {
@@ -131,7 +134,9 @@ impl WcsService {
                 };
                 // The outer error is asked again; an exception report is final (the inner one).
                 let part = get_with_retries(fetcher, &url, |bytes| match self.tiff(bytes) {
-                    Ok(tiff) => decode_float_tiff(tiff).map(Ok).map_err(error),
+                    Ok(tiff) => decode_float_tiff_nodata(tiff, self.nodata)
+                        .map(Ok)
+                        .map_err(error),
                     Err(message) if is_ogc_report(bytes) => Ok(Err(error(message))),
                     Err(message) => Err(error(message)),
                 })
@@ -216,6 +221,7 @@ mod tests {
             max_n: 10_000.0,
         },
         max_m: 4000.0,
+        nodata: None,
     };
 
     #[test]
@@ -235,6 +241,63 @@ mod tests {
         assert!(text.starts_with("<html> ]0;owned <body>xxx"), "{text}");
         assert!(text.chars().all(|c| !c.is_control()), "{text:?}");
         assert!(text.chars().count() <= 81, "{text}");
+    }
+
+    /// The value a file declares as "no data" in the tag GDAL_NODATA is no height, whatever
+    /// it is: GeoServer writes the largest float, others 0 (GitLab issue 35).
+    #[test]
+    fn the_nodata_value_an_answer_declares_is_no_height() {
+        let grid = GridSpec {
+            west: 100.0,
+            north: 200.0,
+            pixel_size: 1.0,
+            width: 4,
+            height: 2,
+        };
+        // The answer declares it, or it says nothing and the service is known to use the value.
+        let cases = [
+            (f32::MAX, "3.4028234663852886e+38", SERVICE),
+            (0.0, "0", SERVICE),
+            (
+                0.0,
+                "",
+                WcsService {
+                    nodata: Some(0.0),
+                    ..SERVICE
+                },
+            ),
+        ];
+        for (nodata, text, service) in cases {
+            let values = [nodata, 12.5, nodata, 13.0, 14.0, nodata, 15.5, nodata];
+            let answer = if text.is_empty() {
+                crate::testing::geotiff(&grid, &values)
+            } else {
+                crate::testing::geotiff_with_nodata(&grid, &values, text)
+            };
+            let fetcher = MapFetcher::default();
+            fetcher.insert_prefix(&service.url, answer);
+            let mut raster = Raster::filled(grid, f32::NAN);
+            service.fill(&fetcher, &mut raster, &grid.bounds()).unwrap();
+            let heights: Vec<Option<f32>> = raster
+                .data
+                .iter()
+                .map(|z| (!z.is_nan()).then_some(*z))
+                .collect();
+            assert_eq!(
+                heights,
+                [
+                    None,
+                    Some(12.5),
+                    None,
+                    Some(13.0),
+                    Some(14.0),
+                    None,
+                    Some(15.5),
+                    None
+                ],
+                "{text:?}"
+            );
+        }
     }
 
     #[test]

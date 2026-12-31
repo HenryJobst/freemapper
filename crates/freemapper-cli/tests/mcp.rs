@@ -1216,6 +1216,44 @@ fn create_project_with_a_wrong_content_setting_makes_no_project() {
     assert!(file.contains("walls"), "{file}");
 }
 
+/// The path of the map area comes from the agent: a device, a folder or a file beyond the limit
+/// is an error that names it, the server goes on answering, and the home folder is refused
+/// also by a detour.
+#[test]
+fn create_project_reads_only_a_regular_file_of_limited_size_as_the_area() {
+    let cache = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("p");
+    let large = dir.path().join("large.geojson");
+    std::fs::write(&large, " ".repeat((4 << 20) + 1)).unwrap();
+    let mut session = Session::start(cache.path());
+    let mut wrong = vec![
+        (large.clone(), "larger than 4 MiB"),
+        (dir.path().to_path_buf(), "not a regular file"),
+    ];
+    if cfg!(unix) {
+        wrong.push(("/dev/zero".into(), "not a regular file"));
+    }
+    for (path, reason) in wrong {
+        let (error, text) =
+            session.call("create_project", json!({ "dir": project, "geojson": path }));
+        assert!(error, "{text}");
+        assert!(text.contains(reason), "{}: {text}", path.display());
+        assert!(!project.exists(), "{text}");
+    }
+    let (error, text) = session.call(
+        "create_project",
+        json!({ "dir": "~/maps/..", "geojson": FIXTURE }),
+    );
+    assert!(error, "{text}");
+    assert!(text.contains("home folder itself"), "{text}");
+    let (error, text) = session.call(
+        "create_project",
+        json!({ "dir": project, "geojson": FIXTURE }),
+    );
+    assert!(!error, "{text}");
+}
+
 #[test]
 fn mcp_errors_follow_the_program_language() {
     let cache = tempfile::tempdir().unwrap();
