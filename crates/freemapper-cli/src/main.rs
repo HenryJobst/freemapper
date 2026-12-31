@@ -37,6 +37,7 @@ mod select_preview;
 mod select_run;
 mod share;
 mod sources;
+mod stop;
 mod terrain_tiles;
 mod text;
 mod tiles;
@@ -1278,7 +1279,49 @@ fn double_click_args(program: std::ffi::OsString) -> Vec<std::ffi::OsString> {
     vec![program, "select".into(), folder.into_os_string()]
 }
 
+/// What a panic prints: nothing when a print failed, because the reader of the output is gone
+/// (`freemapper run d | head -3`), else one line as every other error has it. `place` is where
+/// in the code it happened, for a report.
+fn panic_line(message: &str, place: Option<&str>) -> Option<String> {
+    // The text of `println!` and `eprintln!` on any system.
+    if message.starts_with("failed printing to ") {
+        return None;
+    }
+    let message = match place {
+        Some(place) => format!("{message} ({place})"),
+        None => message.to_string(),
+    };
+    Some(format!(
+        "{}: {}",
+        text("cli-error-prefix", &[]),
+        text("cli-internal-error", &[("message", v(message))])
+    ))
+}
+
+/// The text a panic was raised with.
+fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+    payload
+        .downcast_ref::<&str>()
+        .map(|text| (*text).to_string())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_default()
+}
+
+/// A panic is an error like any other: one line, exit code 1, and the locks freed on the way
+/// out (ADR 0314). The exit codes stay 0, 1, 2 and 10.
 fn main() -> std::process::ExitCode {
+    std::panic::set_hook(Box::new(|info| {
+        let place = info.location().map(ToString::to_string);
+        if let Some(line) = panic_line(&panic_message(info.payload()), place.as_deref()) {
+            // Not `eprintln!`: stderr may be the closed pipe itself.
+            let _ =
+                std::io::Write::write_all(&mut std::io::stderr(), format!("{line}\n").as_bytes());
+        }
+    }));
+    std::panic::catch_unwind(real_main).unwrap_or(std::process::ExitCode::FAILURE)
+}
+
+fn real_main() -> std::process::ExitCode {
     // The language first: the help and the parse errors need it.
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
     if let Err(message) = text::set_lang(help::lang_from_args(&args).as_deref()) {
@@ -1766,13 +1809,16 @@ fn run(
                     ..Default::default()
                 },
             };
+            let hub = std::sync::Arc::new(jobs::JobHub::default());
             tokio::runtime::Runtime::new()?.block_on(async {
+                // Before the page: a signal never finds a run it cannot stop.
+                let mut stop = stop::StopSignals::new()?;
                 let selector = select::Selector::start_with(
                     dir.clone(),
                     defaults,
                     cache,
                     port,
-                    Some(std::sync::Arc::new(jobs::JobHub::default())),
+                    Some(std::sync::Arc::clone(&hub)),
                     select_run::Services {
                         update: session.clone(),
                         ..select_run::Services::real()
@@ -1790,9 +1836,19 @@ fn run(
                 }
                 tokio::select! {
                     finished = selector.finished() => finished?,
-                    _ = tokio::signal::ctrl_c() => {
+                    signal = stop.recv() => {
                         if let Some(session) = &session {
                             session.cancel_restart();
+                        }
+                        let interrupted = stop::stop_runs(&hub).await;
+                        if interrupted {
+                            eprintln!("{}", text("page-result-cancelled", &[]));
+                        }
+                        // A run on its own thread would keep the process alive, and its lock
+                        // with it. Ctrl+C beside an idle page ends `select` as "Done" does.
+                        if interrupted || signal != stop::Signal::Interrupt {
+                            lock::release_all();
+                            std::process::exit(signal.exit_code());
                         }
                     }
                 }
@@ -1804,7 +1860,11 @@ fn run(
             address,
             no_browser,
         } => share::run(&dir, address, no_browser)?,
-        Commands::Gui { dir, cache } => launch_gui(dir, cache.cache()?, session)?,
+        Commands::Gui { dir, cache } => {
+            // A run of the window owns its lock on another thread; a signal frees it.
+            stop::exit_on_stop_signal();
+            launch_gui(dir, cache.cache()?, session)?
+        }
         Commands::Find { query, json } => find::run(&query, json)?,
         Commands::Adapters {
             command: AdaptersCommand::List { json, project },
@@ -2133,5 +2193,40 @@ mod tests {
         assert_eq!(project, Some(PathBuf::from("/tmp/p")));
         // `adapters` alone asks for a subcommand.
         assert!(Cli::try_parse_from(["freemapper", "adapters"]).is_err());
+    }
+
+    #[test]
+    fn a_failed_print_ends_without_a_word_and_any_other_panic_is_one_error_line() {
+        for stream in ["stdout", "stderr"] {
+            let message = format!("failed printing to {stream}: Broken pipe (os error 32)");
+            assert_eq!(
+                panic_line(&message, Some("library/std/src/io/stdio.rs:1168:9")),
+                None
+            );
+        }
+        assert_eq!(
+            panic_line("index out of bounds", Some("src/build.rs:12:5")).as_deref(),
+            Some("error: internal error: index out of bounds (src/build.rs:12:5)")
+        );
+        assert_eq!(
+            panic_line("bad tile data", None).as_deref(),
+            Some("error: internal error: bad tile data")
+        );
+    }
+
+    #[test]
+    fn the_text_of_a_panic_is_read_from_both_kinds_of_payload() {
+        let caught = |body: fn()| std::panic::catch_unwind(body).unwrap_err();
+        assert_eq!(panic_message(caught(|| panic!("fixed")).as_ref()), "fixed");
+        let number = 3;
+        assert_eq!(
+            panic_message(
+                std::panic::catch_unwind(move || panic!("tile {number}"))
+                    .unwrap_err()
+                    .as_ref()
+            ),
+            "tile 3"
+        );
+        assert_eq!(panic_message(Box::new(7_u8).as_ref()), "");
     }
 }

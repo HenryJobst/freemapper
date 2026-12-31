@@ -41,6 +41,9 @@ pub enum OrtoError {
          and EPSG:2176 to 2179"
     )]
     UserCrs(String),
+    /// For the readers that bring their own system through [`Sheet::open_with`].
+    #[error("the orthophoto is not in {wanted}: it is in {found}")]
+    OtherCrs { wanted: &'static str, found: String },
     #[error("the pixel of {0} m is finer than the 0.25 m orthophoto freemapper reads")]
     TooFine(f64),
     #[error("the pixels are not square ({0} by {1} m)")]
@@ -137,7 +140,7 @@ fn within(a: f64, b: f64, tolerance: f64) -> bool {
 }
 
 /// The value of a GeoKey stored as a double in `GeoDoubleParamsTag` (location 34736).
-fn geo_double(keys: &[u16], doubles: &[f64], key: u16) -> Option<f64> {
+pub fn geo_double(keys: &[u16], doubles: &[f64], key: u16) -> Option<f64> {
     keys.chunks(4)
         .skip(1)
         .find(|k| k.len() == 4 && k[0] == key && k[1] == 34736)
@@ -187,9 +190,14 @@ fn sheet_crs(keys: &[u16], doubles: &[f64]) -> Result<SheetCrs, OrtoError> {
 
 /// The `ProjectedCSTypeGeoKey` (3072) of a GeoKey directory, 0 when it has none.
 pub fn projected_epsg(keys: &[u16]) -> u32 {
+    geo_short(keys, 3072)
+}
+
+/// The value of a GeoKey stored in the directory itself, 0 when it has none.
+pub fn geo_short(keys: &[u16], key: u16) -> u32 {
     keys.chunks(4)
         .skip(1)
-        .find(|k| k.len() == 4 && k[0] == 3072 && k[1] == 0)
+        .find(|k| k.len() == 4 && k[0] == key && k[1] == 0)
         .map_or(0, |k| u32::from(k[3]))
 }
 

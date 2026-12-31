@@ -339,6 +339,27 @@ impl JobHub {
         }
     }
 
+    /// Asks every running job to stop; false when none runs.
+    pub fn cancel_running(&self) -> bool {
+        let table = self.table();
+        let mut any = false;
+        for job in table.jobs.values() {
+            if job.state == JobState::Running {
+                job.control.cancel();
+                any = true;
+            }
+        }
+        any
+    }
+
+    /// Whether no job runs.
+    pub fn idle(&self) -> bool {
+        self.table()
+            .jobs
+            .values()
+            .all(|job| job.state != JobState::Running)
+    }
+
     /// Whether a job runs for `dir`.
     pub fn running_for(&self, dir: &Path) -> bool {
         let key = folder_key(dir);
@@ -404,6 +425,26 @@ mod tests {
         let id = hub.register(&dir).unwrap();
         let status = hub.status(&id, 0).unwrap().to_json();
         assert_eq!(status["dir"], "/projects/caf\u{fffd}");
+    }
+
+    #[test]
+    fn stopping_asks_every_running_job_to_stop_and_says_whether_one_ran() {
+        let hub = JobHub::default();
+        assert!(hub.idle());
+        assert!(!hub.cancel_running());
+        let id = hub.register(Path::new("/p")).unwrap();
+        assert!(!hub.idle());
+        assert!(hub.cancel_running());
+        hub.run_registered(
+            &id,
+            Box::new(|control, _| {
+                assert!(control.is_cancelled());
+                Err("cancelled".into())
+            }),
+        );
+        assert_eq!(hub.status(&id, 0).unwrap().to_json()["state"], "cancelled");
+        assert!(hub.idle());
+        assert!(!hub.cancel_running());
     }
 
     #[test]

@@ -138,8 +138,8 @@ pub struct FolderLock {
     beat: Option<JoinHandle<()>>,
 }
 
-/// Releases a lock by hand (Ctrl+C), only while the file is still ours.
-#[derive(Debug, Clone)]
+/// Releases a lock by hand (a stop signal), only while the file is still ours.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Releaser {
     path: PathBuf,
     content: String,
@@ -164,8 +164,55 @@ impl FolderLock {
     }
 }
 
+/// The locks a process holds, so that a process that must end at once can free them: a run on
+/// another thread owns its lock, and `std::process::exit` runs no destructor.
+#[derive(Debug, Default)]
+struct Held(std::sync::Mutex<Vec<Releaser>>);
+
+impl Held {
+    const fn new() -> Self {
+        Self(std::sync::Mutex::new(Vec::new()))
+    }
+
+    fn list(&self) -> std::sync::MutexGuard<'_, Vec<Releaser>> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn add(&self, releaser: Releaser) {
+        self.list().push(releaser);
+    }
+
+    fn remove(&self, releaser: &Releaser) {
+        self.list().retain(|held| held != releaser);
+    }
+
+    #[cfg(test)]
+    fn holds(&self, releaser: &Releaser) -> bool {
+        self.list().contains(releaser)
+    }
+
+    fn release_all(&self) {
+        for releaser in self.list().drain(..) {
+            releaser.release();
+        }
+    }
+}
+
+/// The locks of this process.
+static HELD: Held = Held::new();
+
+/// Frees every folder lock this process holds. For a process that ends at once
+/// (`std::process::exit` after a stop signal); the guards stay where they are and find their
+/// files gone.
+pub fn release_all() {
+    HELD.release_all();
+}
+
 impl Drop for FolderLock {
     fn drop(&mut self) {
+        HELD.remove(&self.releaser());
         drop(self.stop.take());
         if let Some(beat) = self.beat.take() {
             let _ = beat.join();
@@ -191,26 +238,12 @@ pub fn acquire(dir: &Path, who: Who) -> Result<FolderLock, LockError> {
     acquire_with(dir, who, &SystemTime::now, HEARTBEAT)
 }
 
-/// Takes the lock for a command that stops with Ctrl+C: the lock file goes away then too, so
-/// the next start does not wait out the minute of a stale lock.
+/// Takes the lock for a command that a stop signal ends (Ctrl+C, SIGTERM, SIGHUP): the lock
+/// file goes away then too, so the next start does not wait out the minute of a stale lock. The
+/// process listens for the signals before it takes the lock.
 pub fn acquire_for_command(dir: &Path, who: Who) -> Result<FolderLock, LockError> {
-    let lock = acquire(dir, who)?;
-    let releaser = lock.releaser();
-    let _ = std::thread::Builder::new()
-        .name("lock-release-on-interrupt".into())
-        .spawn(move || {
-            let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-            else {
-                return;
-            };
-            if runtime.block_on(tokio::signal::ctrl_c()).is_ok() {
-                releaser.release();
-                std::process::exit(130);
-            }
-        });
-    Ok(lock)
+    crate::stop::exit_on_stop_signal();
+    acquire(dir, who)
 }
 
 /// Whether another run holds the lock of `dir`, without taking it: a reader that must not keep
@@ -355,13 +388,15 @@ fn guard(path: PathBuf, content: String, file: std::fs::File, heartbeat: Duratio
             })
             .ok()
     });
-    FolderLock {
+    let lock = FolderLock {
         path,
         content,
         file: Some(file),
         stop: Some(stop),
         beat,
-    }
+    };
+    HELD.add(lock.releaser());
+    lock
 }
 
 #[cfg(test)]
@@ -391,6 +426,37 @@ mod tests {
         let file = std::fs::OpenOptions::new().write(true).open(path).unwrap();
         file.set_modified(SystemTime::now() - Duration::from_secs(seconds))
             .unwrap();
+    }
+
+    #[test]
+    fn the_locks_held_are_freed_at_once_and_a_dropped_one_is_forgotten() {
+        let (a, b) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let first = acquire(a.path(), Who::Cli).unwrap();
+        let second = acquire(b.path(), Who::Cli).unwrap();
+        // A list of its own: the one of the process holds the locks of the other tests.
+        let held = Held::default();
+        held.add(first.releaser());
+        held.add(second.releaser());
+        held.remove(&second.releaser());
+        held.release_all();
+        assert!(!lock_path(a.path()).exists());
+        assert!(lock_path(b.path()).exists());
+        // Freed once: a later lock of the same folder is not touched.
+        drop(first);
+        let again = acquire(a.path(), Who::Cli).unwrap();
+        held.release_all();
+        assert!(lock_path(a.path()).exists());
+        drop(again);
+    }
+
+    #[test]
+    fn the_process_knows_a_lock_for_as_long_as_it_is_held() {
+        let dir = tempfile::tempdir().unwrap();
+        let lock = acquire(dir.path(), Who::Cli).unwrap();
+        let releaser = lock.releaser();
+        assert!(HELD.holds(&releaser));
+        drop(lock);
+        assert!(!HELD.holds(&releaser));
     }
 
     #[test]

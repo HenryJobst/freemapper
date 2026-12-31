@@ -917,6 +917,21 @@ fn start_pipeline_with_permits_lists_the_file() {
     assert!(project.join("permits.md").is_file());
 }
 
+/// A client that goes away under a run left the server standing until the run ended, holding
+/// the folder as "an AI agent (MCP)" with no job anybody could ask for (GitLab issue 33). Now
+/// the server stops the run and ends, and the folder is free.
+#[test]
+fn the_server_ends_with_its_input_also_under_a_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let (project, cache) = offline_school(dir.path());
+    let mut session = Session::start(&cache);
+    let (error, text) = session.call("start_pipeline", json!({ "dir": project, "offline": true }));
+    assert!(!error, "{text}");
+    session.close();
+    assert!(!project.join(".freemapper-run.lock").exists());
+    assert!(!project.join("school.omap").exists());
+}
+
 /// `start_pipeline` with `training` writes the training map and its PDF and lists both files.
 #[test]
 fn start_pipeline_with_training_lists_both_files() {

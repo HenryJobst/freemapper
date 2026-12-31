@@ -1593,6 +1593,114 @@ fn write_lock(project: &std::path::Path, who: &str) -> std::path::PathBuf {
     path
 }
 
+/// Waits up to 30 seconds for `child` to end; its exit status.
+fn ended(child: &mut std::process::Child) -> std::process::ExitStatus {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            return status;
+        }
+        if std::time::Instant::now() > deadline {
+            let _ = child.kill();
+            panic!("freemapper did not end");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+
+/// An agent's time limit ends `run` with SIGTERM, a closed terminal with SIGHUP. Either left the
+/// lock in the folder, so the next start was refused for a minute though nothing ran (GitLab
+/// issue 33).
+#[cfg(unix)]
+#[test]
+fn a_run_ended_by_sigterm_or_sighup_leaves_no_lock() {
+    for (signal, code) in [("TERM", 143), ("HUP", 129)] {
+        let dir = tempfile::tempdir().unwrap();
+        let (project, cache) = offline_school(dir.path());
+        let mut child = freemapper()
+            .arg("run")
+            .arg(&project)
+            .args(["--offline", "--cache-dir"])
+            .arg(&cache)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let lock = project.join(".freemapper-run.lock");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while !lock.exists() {
+            assert!(
+                child.try_wait().unwrap().is_none(),
+                "{signal}: the run ended before it took the lock"
+            );
+            assert!(std::time::Instant::now() < deadline, "{signal}: no lock");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let sent = Command::new("kill")
+            .arg(format!("-{signal}"))
+            .arg(child.id().to_string())
+            .status()
+            .unwrap();
+        assert!(sent.success(), "{signal}");
+        let status = ended(&mut child);
+        assert!(!lock.exists(), "{signal}: the lock stayed");
+        assert_eq!(status.code(), Some(code), "{signal}: {status:?}");
+        assert!(!project.join("school.omap").exists(), "{signal}");
+    }
+}
+
+/// `freemapper run d | head -3` closes the pipe under the lines `run` prints at its end. That
+/// was a panic with its text and exit code 101 (GitLab issue 33). Now the run ends without a
+/// word about it, with code 1 and without its lock.
+#[test]
+fn a_closed_pipe_ends_a_run_without_a_panic_text() {
+    let dir = tempfile::tempdir().unwrap();
+    let (project, cache) = offline_school(dir.path());
+    let mut child = freemapper()
+        .arg("run")
+        .arg(&project)
+        .args(["--offline", "--cache-dir"])
+        .arg(&cache)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    // Nobody reads stdout: the first line the run prints there finds the pipe closed.
+    drop(child.stdout.take());
+    let output = child.wait_with_output().unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        !stderr.contains("panicked") && !stderr.contains("Broken pipe"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("error:"), "{stderr}");
+    assert_eq!(output.status.code(), Some(1), "{stderr}");
+    assert!(!project.join(".freemapper-run.lock").exists());
+}
+
+/// `freemapper run d 2>&1 | head -3` closes the pipe under the progress lines too: the run
+/// stops there, with code 1 and without its lock.
+#[test]
+fn a_closed_pipe_for_all_output_stops_a_run_without_its_lock() {
+    let dir = tempfile::tempdir().unwrap();
+    let (project, cache) = offline_school(dir.path());
+    let mut child = freemapper()
+        .arg("run")
+        .arg(&project)
+        .args(["--offline", "--cache-dir"])
+        .arg(&cache)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    drop(child.stdout.take());
+    drop(child.stderr.take());
+    let status = ended(&mut child);
+    assert_eq!(status.code(), Some(1), "{status:?}");
+    assert!(!project.join(".freemapper-run.lock").exists());
+    assert!(!project.join("school.omap").exists());
+}
+
 #[test]
 fn run_fetch_derive_and_export_refuse_a_folder_another_run_holds() {
     let dir = tempfile::tempdir().unwrap();
