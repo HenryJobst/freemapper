@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The orthophoto of Estonia: the sheets of 1 km of the built-up areas (0.1 m) where the portal
-//! has them, else the sheets of 5 km of the whole country (0.2 m). Each is a ZIP with a JPEG
+//! has them, else the sheets of 5 km of the whole country (0.2 m), which also stand in for a sheet
+//! of 1 km flown more than three years before them (ADR 0321). Each is a ZIP with a JPEG
 //! tiled GeoTIFF in L-EST97; the TIFF is unpacked into the cache, read window by window and
 //! warped onto the grid of the map at 0.2 m.
 
@@ -46,36 +47,46 @@ pub struct Planned {
     pub photo: Photo,
 }
 
-/// The sheets to read for `area` (in L-EST97): the built-up sheet of 1 km where there is one,
-/// and for the rest the sheet of 5 km. The sharper sheets come first.
+/// The sheets to read for `area` (in L-EST97): the built-up sheet of 1 km where there is one, not
+/// more than three years older than the sheet of 5 km; else that one. The sharper sheets come first.
 pub fn plan(fetcher: &dyn Fetcher, area: &BoundingBox) -> Result<Vec<Planned>, FetchError> {
     let mut out = Vec::new();
-    let mut rest: Vec<String> = Vec::new();
+    let mut parents: Vec<(String, Option<Photo>)> = Vec::new();
+    let mut rest: Vec<Planned> = Vec::new();
     for (sheet, e, n) in sheets_under(area, 1) {
         debug_assert_eq!(sheet, sheet_1km(e, n));
-        match newest(fetcher, Product::OrthophotoBuiltUp, &sheet)? {
-            Some(photo) => out.push(Planned {
-                product: Product::OrthophotoBuiltUp,
-                sheet,
-                photo,
-            }),
+        let built_up = newest(fetcher, Product::OrthophotoBuiltUp, &sheet)?;
+        let parent = crate::sheets::sheet_5km(e, n);
+        let whole = match parents.iter().find(|p| p.0 == parent) {
+            Some(known) => known.1.clone(),
             None => {
-                let parent = crate::sheets::sheet_5km(e, n);
-                if !rest.contains(&parent) {
-                    rest.push(parent);
+                let photo = newest(fetcher, Product::Orthophoto, &parent)?;
+                parents.push((parent.clone(), photo.clone()));
+                photo
+            }
+        };
+        match built_up {
+            Some(photo) if !whole.as_ref().is_some_and(|w| outdated(&photo, w)) => {
+                out.push(Planned {
+                    product: Product::OrthophotoBuiltUp,
+                    sheet,
+                    photo,
+                });
+            }
+            _ => {
+                if let Some(photo) = whole
+                    && !rest.iter().any(|p| p.sheet == parent)
+                {
+                    rest.push(Planned {
+                        product: Product::Orthophoto,
+                        sheet: parent,
+                        photo,
+                    });
                 }
             }
         }
     }
-    for sheet in rest {
-        if let Some(photo) = newest(fetcher, Product::Orthophoto, &sheet)? {
-            out.push(Planned {
-                product: Product::Orthophoto,
-                sheet,
-                photo,
-            });
-        }
-    }
+    out.append(&mut rest);
     if out.is_empty() {
         return Err(refused(
             &list_url(Product::Orthophoto, "…"),
@@ -83,6 +94,14 @@ pub fn plan(fetcher: &dyn Fetcher, area: &BoundingBox) -> Result<Vec<Planned>, F
         ));
     }
     Ok(out)
+}
+
+/// Whether `built_up` was flown more than three years before `whole`: it then shows ground that
+/// has changed since, and the coarser photo of the country is the better one.
+fn outdated(built_up: &Photo, whole: &Photo) -> bool {
+    let (year, day) = built_up.flight.split_at(built_up.flight.len().min(4));
+    year.parse::<u16>()
+        .is_ok_and(|year| format!("{}{day}", year + 3) < whole.flight)
 }
 
 /// The sheets of 5 km under the built-up sheets `gaps` of `area` that `planned` lacks: they
@@ -469,6 +488,10 @@ mod tests {
             NONE.to_vec(),
         );
         fetcher.insert(
+            &list_url(Product::Orthophoto, "54752"),
+            list("54752", "2025_07_18"),
+        );
+        fetcher.insert(
             &list_url(Product::Orthophoto, "54761"),
             list("54761", "2025_07_18"),
         );
@@ -480,8 +503,37 @@ mod tests {
         assert_eq!(named, [("474659", "2024-04-27"), ("54761", "2025-07-18")]);
         assert_eq!(got[0].product, Product::OrthophotoBuiltUp);
         assert_eq!(got[1].product, Product::Orthophoto);
-        // Only the sheet of 5 km of the sheet without a built-up one was asked for.
-        assert_eq!(fetcher.log.borrow().len(), 3);
+        // The sheet of 5 km over the built-up one is asked for its date, and not read.
+        assert_eq!(fetcher.log.borrow().len(), 4);
+    }
+
+    /// The photos of a built-up sheet and of the sheet of 5 km over it, as planned.
+    fn planned_of(built_up: &str, countrywide: &str) -> Vec<(String, String)> {
+        let fetcher = MapFetcher::default();
+        fetcher.insert(
+            &list_url(Product::OrthophotoBuiltUp, "474659"),
+            list("474659", built_up),
+        );
+        fetcher.insert(
+            &list_url(Product::Orthophoto, "54752"),
+            list("54752", countrywide),
+        );
+        plan(&fetcher, &box_around(AT, 50.0))
+            .unwrap()
+            .into_iter()
+            .map(|p| (p.sheet, p.photo.flight))
+            .collect()
+    }
+
+    /// ADR 0321: a built-up photo more than three years older than that of the sheet of 5 km
+    /// shows a town that is no more.
+    #[test]
+    fn a_built_up_sheet_more_than_three_years_older_gives_way_to_the_sheet_of_5_km() {
+        let sheets = |got: Vec<(String, String)>| got.into_iter().map(|p| p.0).collect::<Vec<_>>();
+        assert_eq!(sheets(planned_of("2016_05_01", "2025_07_18")), ["54752"]);
+        assert_eq!(sheets(planned_of("2022_07_17", "2025_07_18")), ["54752"]);
+        assert_eq!(sheets(planned_of("2022_07_18", "2025_07_18")), ["474659"]);
+        assert_eq!(sheets(planned_of("2025_07_18", "2016_05_01")), ["474659"]);
     }
 
     #[test]

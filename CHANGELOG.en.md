@@ -6,6 +6,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- Estonia: where the sharp orthophoto sheet of a built-up area is more than three years older than the countrywide sheet, freemapper takes the newer countrywide sheet with cells of 20 cm (ADR 0321).
+
 ### Documentation
 
 - OCAD: the format reference now says how many coordinates one object may have. The limit of 32,767 belongs to OCD version 8; version 12, which freemapper writes, counts in 32 bits. The largest object of all examples has 8166 coordinates, so the export does not split objects.

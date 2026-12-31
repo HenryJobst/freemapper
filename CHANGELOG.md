@@ -6,6 +6,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Estland: Ist das scharfe Luftbildblatt einer Ortschaft mehr als drei Jahre älter als das landesweite Blatt, nimmt freemapper das neuere landesweite Blatt mit 20 cm je Bildpunkt (ADR 0321).
+
 ### Dokumentation
 
 - OCAD: Die Formatreferenz sagt jetzt, wie viele Koordinaten ein Objekt haben darf. Die Grenze von 32.767 gehört zu OCD Version 8; Version 12, die freemapper schreibt, zählt in 32 Bit. Das größte Objekt aller Beispiele hat 8166 Koordinaten, der Export teilt Objekte also nicht.

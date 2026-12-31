@@ -71,6 +71,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0317](0317-a-folder-that-replaces-a-state-keeps-the-code-of-the-state.md) | A folder that replaces a state keeps the code of the state | Accepted, extends ADR 0188 and ADR 0196 | 2026-12-31 |
 | [0318](0318-steps-that-grew-with-the-square-of-the-map.md) | Steps that grew with the square of the map work on the part at hand | Accepted | 2026-12-31 |
 | [0320](0320-what-comes-from-outside-has-a-host-list-and-a-limit.md) | What comes from outside has a host list and a limit | Accepted, extends ADR 0106 and ADR 0295 | 2026-12-31 |
+| [0321](0321-estonia-an-outdated-built-up-orthophoto-gives-way.md) | Estonia: an outdated built-up orthophoto gives way to the countrywide one | Accepted, extends ADR 0304 | 2026-12-31 |
 | [0319](0319-format-readers-refuse-what-they-cannot-read.md) | Format readers refuse what they cannot read | Accepted | 2026-12-31 |
 | [0302](0302-the-nightly-run-starts-at-the-last-run.md) | The nightly mutation run starts at the last run that got through | Accepted, amends ADR 0174 and 0300 | 2026-12-30 |
 | [0297](0297-vegetation-from-the-orthophoto-with-a-model.md) | Vegetation from the orthophoto with a model | Accepted | 2026-12-28 |

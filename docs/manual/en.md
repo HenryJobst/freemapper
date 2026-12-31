@@ -2732,7 +2732,8 @@ What each source gives:
   under the map.
 - **Surface model.** The model with cells of 1 m, a file of about 4 MB per km². It stays in the cache.
 - **Orthophoto.** In built-up areas the 1 km sheet with cells of 10 cm (20 to 55 MB), elsewhere the 5 km sheet with
-  cells of 20 cm (170 to 350 MB). The estimate before a run always names the large sheets. The image of the map has
+  cells of 20 cm (170 to 350 MB). Where the 1 km sheet was flown more than three years before the 5 km sheet,
+  freemapper takes the newer 5 km sheet. The estimate before a run always names the large sheets. The image of the map has
   cells of 20 cm.
 - **Buildings and land use.** ETAK through the service of the Environment Agency: houses and outbuildings (no
   foundations or ruins), green areas, fields, meadows, forest and shrubs, bogs and swamps, water and paved areas.
