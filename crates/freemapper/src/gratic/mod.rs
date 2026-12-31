@@ -22,6 +22,9 @@ use crate::build::candidate_layers::CandidateLayer;
 use crate::build::peripheral::MapLanguage;
 use crate::project::{OLD_CANDIDATES_RELPATH, PHOTO_LAYER_RELPATH, ProjectFile, map_path};
 
+/// The longest map name Gratic takes.
+const MAX_NAME_CHARS: usize = 200;
+
 /// A `.gratic` file and what it does not hold, by layer name.
 pub struct Package {
     pub bytes: Vec<u8>,
@@ -77,8 +80,13 @@ fn package_within(dir: &Path, limits: Limits) -> Option<Package> {
     // As in Gratic's own exports: the symbols are drawn for the scale of the map.
     classifier["scale"] = json!(map.georef.scale_denominator);
     let georef = georeferencing(&map)?;
-    let language = ProjectFile::load(dir)
-        .ok()
+    let project = ProjectFile::load(dir).ok();
+    // Gratic wants the name in the file, also when the request names the map.
+    let title = match &project {
+        Some(project) => project.display_title(dir),
+        None => dir.file_name()?.to_string_lossy().into_owned(),
+    };
+    let language = project
         .and_then(|project| project.map_language)
         .unwrap_or_default();
     let name = |de: &str, en: &str| match language {
@@ -123,6 +131,7 @@ fn package_within(dir: &Path, limits: Limits) -> Option<Package> {
     let head = json!({
         "format": "gratic",
         "version": 2,
+        "name": title.chars().take(MAX_NAME_CHARS).collect::<String>(),
         "project": {
             "scale": map.georef.scale_denominator,
             "crs": format!("EPSG:{}", georef.epsg),

@@ -282,3 +282,20 @@ fn the_old_candidates_file_beside_the_layers_is_not_sent_twice() {
         ["Luftbild", "Karte", "Kandidaten: Wege"]
     );
 }
+
+/// Gratic refused a real transfer without it, also with `?name=` in the request.
+#[test]
+fn the_document_names_the_map() {
+    let (_root, dir) = project(&[("map", &["526"])]);
+    assert_eq!(json_of(&package(&dir).unwrap()).1["name"], "p");
+    let area = MapArea::from_geojson(
+        r#"{"type":"Polygon","coordinates":[[[13.84,52.54],[13.845,52.54],[13.845,52.543],[13.84,52.54]]]}"#,
+    )
+    .unwrap();
+    let date = chrono::NaiveDate::from_ymd_opt(2026, 12, 30).unwrap();
+    let (_root, dir) = project(&[]);
+    let title = Some("Ü".repeat(300));
+    init_project(&dir, &area, MapKind::Sprint, None, false, date, title).unwrap();
+    std::fs::write(map_path(&dir), omap(&["526"])).unwrap();
+    assert_eq!(json_of(&package(&dir).unwrap()).1["name"], "Ü".repeat(200));
+}

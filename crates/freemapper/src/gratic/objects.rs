@@ -236,7 +236,11 @@ impl Objects {
             for mut ring in rings {
                 close_on_itself(&mut ring);
                 let line = written(&ring.0)?;
-                let path = json!({"kind": "path", "rings": [line], "closed": ring.1});
+                let mut path = json!({"kind": "path", "rings": [line]});
+                // Gratic takes `closed` only as true.
+                if ring.1 {
+                    path["closed"] = json!(true);
+                }
                 self.push(code, path, ring.0.len());
             }
         }
@@ -372,7 +376,8 @@ mod tests {
         let line = r#"<object type="1" symbol="1"><coords count="7">0 0;1000 0 16;2000 0;3000 0;3000 1000;2000 1000;2000 0 18;</coords></object>"#;
         let list = built(line);
         assert_eq!(list.len(), 2);
-        assert_eq!(list[0]["closed"], false);
+        // Gratic takes `closed` only as true: an open line has none.
+        assert!(list[0].get("closed").is_none());
         assert_eq!(list[0]["rings"][0].as_array().unwrap().len(), 2);
         assert_eq!(list[1]["closed"], true);
         assert_eq!(list[1]["rings"][0].as_array().unwrap().len(), 4);
@@ -388,7 +393,7 @@ mod tests {
         // There and back again is no ring.
         let spur =
             r#"<object type="1" symbol="1"><coords count="3">0 0;1000 0;0 0;</coords></object>"#;
-        assert_eq!(built(spur)[0]["closed"], false);
+        assert!(built(spur)[0].get("closed").is_none());
     }
 
     #[test]
