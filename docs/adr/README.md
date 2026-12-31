@@ -70,6 +70,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0315](0315-a-refused-input-leaves-no-half-state.md) | A refused input leaves no half state | Accepted | 2026-12-31 |
 | [0317](0317-a-folder-that-replaces-a-state-keeps-the-code-of-the-state.md) | A folder that replaces a state keeps the code of the state | Accepted, extends ADR 0188 and ADR 0196 | 2026-12-31 |
 | [0318](0318-steps-that-grew-with-the-square-of-the-map.md) | Steps that grew with the square of the map work on the part at hand | Accepted | 2026-12-31 |
+| [0319](0319-format-readers-refuse-what-they-cannot-read.md) | Format readers refuse what they cannot read | Accepted | 2026-12-31 |
 | [0302](0302-the-nightly-run-starts-at-the-last-run.md) | The nightly mutation run starts at the last run that got through | Accepted, amends ADR 0174 and 0300 | 2026-12-30 |
 | [0297](0297-vegetation-from-the-orthophoto-with-a-model.md) | Vegetation from the orthophoto with a model | Accepted | 2026-12-28 |
 | [0296](0296-areas-end-at-the-edge-of-the-sheet.md) | Areas end at the edge of the sheet | Accepted, extends ADR 0069 | 2026-12-28 |

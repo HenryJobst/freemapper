@@ -131,6 +131,10 @@ und `kind`, die nur `wfs` sein kann.
 Der Leser nimmt die Attributnamen des Schemas in Kleinbuchstaben (`oid`, `gebnutzbez`, `funktion`, `nutzart`,
 `bez`) oder ganz in Großbuchstaben und die Geometrie aus `geometrie` oder `SHAPE`.
 
+Die Antwort wird in der Kodierung gelesen, die ihre XML-Deklaration nennt: UTF-8 (auch ohne Deklaration) oder
+ISO-8859-1. Jede andere Kodierung lässt den Abruf scheitern. Ein Objekt, dessen `posList` einen Wert enthält, der
+keine Zahl ist, wird übersprungen wie eines mit einer Geometrie, die der Leser nicht kennt.
+
 ## `[orthophoto]`, `[terrain]`, `[surface]`
 
 Die Raster. Entweder keine der drei Tabellen oder `[orthophoto]` und `[terrain]`, mit oder ohne `[surface]`, oder
@@ -219,6 +223,10 @@ Eine Zelle mit dem Wert von `nodata` oder mit dem Wert, den das GeoTIFF in seine
 keine Höhe. Sie ist eine Lücke im Modell und keine Höhe von `-9999` m. Hat in einer Antwort keine Zelle des
 Kartengebiets eine Höhe, scheitert der Abruf mit `the <label> has no height in the map area`, und das Modell wird
 nicht vermerkt.
+
+Das GeoTIFF hat ein Band mit 32- oder 64-Bit-Gleitkommazahlen, quadratische Pixel und Norden oben. Sein
+Bezugspunkt (Tiepoint) darf jedes Pixel nennen. Sagen seine GeoKeys, dass ein Pixel ein Punkt ist
+(`GTRasterTypeGeoKey` 2), ist der Bezugspunkt die Mitte dieses Pixels. Jede andere Datei lässt den Abruf scheitern.
 
 ### `params`
 

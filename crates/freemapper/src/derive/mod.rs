@@ -107,7 +107,11 @@ pub(crate) fn write_image_with_world_file(
 
 /// Reads one member of a tile archive.
 pub(crate) fn read_member(zip: &std::path::Path, member: &str) -> Result<Vec<u8>, DeriveError> {
-    read_member_within(zip, member, freemapper_adapters_de::lgb::MAX_MEMBER_BYTES)
+    read_member_within(
+        zip,
+        member,
+        freemapper_sources::zip_range::MAX_TILE_MEMBER_BYTES,
+    )
 }
 
 /// [`read_member`] for a member that unpacks to at most `limit` bytes.

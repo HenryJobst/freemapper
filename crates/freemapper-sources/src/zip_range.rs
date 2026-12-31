@@ -17,6 +17,10 @@ use crate::note::{Note, note};
 const MAX_DIRECTORY_BYTES: u64 = 16 << 20;
 /// Largest member read or inflated (a 1 km tile is 4 MB).
 const MAX_MEMBER_BYTES: u64 = 64 << 20;
+/// Largest member of a tile archive in the cache that is unpacked into memory. The largest
+/// ones seen are the image surface model of Brandenburg (30 MiB) and the 2 km tiles of Saxony
+/// (15 MiB).
+pub const MAX_TILE_MEMBER_BYTES: u64 = 256 << 20;
 /// Largest member streamed to a file, packed or unpacked (a Berlin laser tile has up to 1.4 GB).
 const MAX_STREAMED_BYTES: u64 = 4 << 30;
 /// Bytes asked for in one range while streaming a member.
@@ -228,8 +232,11 @@ fn parse_entries(directory: &[u8], count: u64) -> Result<Vec<Member>, String> {
             .get(at + 46..at + 46 + name_len)
             .ok_or("truncated central directory")?;
         let name = String::from_utf8_lossy(name).into_owned();
+        // The name as a message shows it: text of the archive must not reach the terminal as an
+        // escape sequence.
+        let shown = freemapper_adapter_api::fetch::one_line(&name, 120);
         if u16_at(directory, at + 8) & 1 != 0 {
-            return Err(format!("{name}: encrypted members are not supported"));
+            return Err(format!("{shown}: encrypted members are not supported"));
         }
         let (compressed, uncompressed, local_header) = (
             u32_at(directory, at + 20),
@@ -243,10 +250,10 @@ fn parse_entries(directory: &[u8], count: u64) -> Result<Vec<Member>, String> {
             extra,
             [uncompressed, compressed, local_header].map(|v| v == ZIP64),
         )
-        .map_err(|message| format!("{name}: {message}"))?;
+        .map_err(|message| format!("{shown}: {message}"))?;
         let local_header = big_local_header.unwrap_or(u64::from(local_header));
         if local_header > MAX_OFFSET {
-            return Err(format!("{name}: at byte {local_header}, beyond any file"));
+            return Err(format!("{shown}: at byte {local_header}, beyond any file"));
         }
         members.push(Member {
             name,
@@ -1062,6 +1069,19 @@ mod tests {
                 "{offset}"
             );
         }
+        // The name is text of the archive: no escape sequence of it reaches the terminal.
+        let mut escape = entry(u64::MAX);
+        escape[46] = 0x1b;
+        let error = parse_entries(&escape, 1).unwrap_err();
+        assert!(error.contains(".las: at byte"), "{error:?}");
+        assert!(!error.contains('\u{1b}'), "{error:?}");
+        // So for the other messages that name a member.
+        let mut encrypted = entry(0);
+        encrypted[8] = 1;
+        encrypted[46] = 0x1b;
+        let error = parse_entries(&encrypted, 1).unwrap_err();
+        assert!(error.contains("encrypted"), "{error:?}");
+        assert!(!error.contains('\u{1b}'), "{error:?}");
     }
 
     #[test]

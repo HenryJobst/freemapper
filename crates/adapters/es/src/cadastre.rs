@@ -313,7 +313,7 @@ pub fn parse_buildings(gml: &[u8]) -> Result<Vec<Building>, String> {
                             else {
                                 return Err(format!(
                                     "the building {} has a position list that cannot be read: {}",
-                                    reading.id,
+                                    one_line(&reading.id, 80),
                                     one_line(buf.trim(), 80)
                                 ));
                             };
@@ -1022,7 +1022,9 @@ mod tests {
     fn a_position_that_is_no_number_fails_the_answer() {
         let good = member("ES.SDGC.BU.1", 0.0, 0.0, 10.0, false, "1_residential");
         assert_eq!(
-            parse_buildings(&collection(&[good.clone()])).unwrap().len(),
+            parse_buildings(&collection(std::slice::from_ref(&good)))
+                .unwrap()
+                .len(),
             1
         );
         for (from, to) in [
@@ -1035,6 +1037,12 @@ mod tests {
             let error = parse_buildings(&bad).unwrap_err();
             assert!(error.contains("ES.SDGC.BU.1"), "{to}: {error}");
         }
+        // The id is text of the server: no escape sequence of it reaches the terminal.
+        let escape = member("ES.\u{1b}[31mBU", 0.0, 0.0, 10.0, false, "1_residential")
+            .replace(">0 0 10 0 10 10", ">0 0 1O 0 \u{1b}[2J 10");
+        let error = parse_buildings(&collection(&[escape])).unwrap_err();
+        assert!(error.contains("[31mBU"), "{error:?}");
+        assert!(!error.contains('\u{1b}'), "{error:?}");
     }
 
     #[test]

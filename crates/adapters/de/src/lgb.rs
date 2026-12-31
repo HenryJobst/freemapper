@@ -149,10 +149,6 @@ impl TileProvider {
 pub use freemapper_adapter_api::error::CurrencyCsvError;
 pub use freemapper_adapter_api::records::{Product, TileCurrency};
 
-/// Largest member of a tile archive that is unpacked. The largest ones seen are the image
-/// surface model of Brandenburg (30 MiB) and the 2 km tiles of Saxony (15 MiB).
-pub const MAX_MEMBER_BYTES: u64 = 256 << 20;
-
 /// What the tile fetch asks a [`Product`]: who serves it, where its tiles and its currency list
 /// are, and how its files are named. The product itself lives in `freemapper-adapter-api`, because
 /// the tile records name it; these answers name LGB and GeoSN and stay here until the tile

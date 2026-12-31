@@ -553,7 +553,12 @@ pub fn cached_ndsm(dir: &Path, tile: TileId) -> Vec<(Option<NaiveDate>, PathBuf)
 /// Checks that `bytes` is a zip archive with the tile's raster and world file, reading both
 /// members to the end so their checksums are verified.
 fn check_archive(bytes: &[u8], product: Product, tile: TileId) -> Result<(), String> {
-    check_archive_within(bytes, product, tile, crate::lgb::MAX_MEMBER_BYTES)
+    check_archive_within(
+        bytes,
+        product,
+        tile,
+        freemapper_sources::zip_range::MAX_TILE_MEMBER_BYTES,
+    )
 }
 
 /// [`check_archive`] for members that unpack to at most `limit` bytes each.

@@ -31,6 +31,16 @@ pub fn decode(bytes: &[u8]) -> Result<std::borrow::Cow<'_, str>, String> {
     let Some(declared) = declared_encoding(bytes) else {
         return utf8();
     };
+    // The name goes into a message: only what the XML grammar allows as a name is repeated,
+    // so no text of the server reaches the terminal as an escape sequence.
+    let is_name = declared.len() <= 40
+        && declared.starts_with(|c: char| c.is_ascii_alphabetic())
+        && declared
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+    if !is_name {
+        return Err("the answer declares an encoding that is no name".to_string());
+    }
     let is = |names: &[&str]| names.iter().any(|n| declared.eq_ignore_ascii_case(n));
     if is(&["UTF-8", "UTF8"]) {
         utf8()
@@ -83,6 +93,27 @@ mod tests {
             bytes.push(0xD1);
             assert!(decode(&bytes).unwrap().ends_with("<a>\u{D1}"), "{declared}");
         }
+    }
+
+    /// The name of the encoding is text of the server and goes into a message: only what the
+    /// XML grammar allows as a name is repeated, so no escape sequence reaches the terminal.
+    #[test]
+    fn a_declared_encoding_that_is_no_name_is_refused_and_not_repeated() {
+        let text = "<?xml version=\"1.0\" encoding=\"x\u{1b}[31mred\"?><a/>";
+        let error = decode(text.as_bytes()).unwrap_err();
+        assert!(
+            !error.contains('\u{1b}') && !error.contains("red"),
+            "{error:?}"
+        );
+        for name in ["x".repeat(41), "8bit".to_string(), String::new()] {
+            let text = format!("<?xml version=\"1.0\" encoding=\"{name}\"?><a/>");
+            let error = decode(text.as_bytes()).unwrap_err();
+            assert_eq!(error, "the answer declares an encoding that is no name");
+        }
+        // The longest name that is repeated.
+        let name = "x".repeat(40);
+        let text = format!("<?xml version=\"1.0\" encoding=\"{name}\"?><a/>");
+        assert!(decode(text.as_bytes()).unwrap_err().contains(&name));
     }
 
     #[test]
