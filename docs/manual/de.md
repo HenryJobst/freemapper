@@ -2854,7 +2854,8 @@ Was jede Quelle liefert:
   der Karte.
 - **Oberflächenmodell.** Das Modell mit 1-m-Zellen, eine Datei von etwa 4 MB je km². Sie bleibt im Zwischenspeicher.
 - **Luftbild.** In Ortschaften das Blatt von 1 km mit 10-cm-Zellen (20 bis 55 MB), sonst das Blatt von 5 km mit
-  20-cm-Zellen (170 bis 350 MB). Die Schätzung vor dem Lauf nennt immer die großen Blätter. Das Bild der Karte hat
+  20-cm-Zellen (170 bis 350 MB). Wurde das Blatt von 1 km mehr als drei Jahre vor dem von 5 km beflogen,
+  nimmt freemapper das neuere Blatt von 5 km. Die Schätzung vor dem Lauf nennt immer die großen Blätter. Das Bild der Karte hat
   Zellen von 20 cm.
 - **Gebäude und Landnutzung.** ETAK über den Dienst der Umweltbehörde: Wohn- und Nebengebäude (ohne Fundamente und
   Ruinen), Grünanlagen, Äcker, Wiesen, Wald und Gebüsch, Moore und Sümpfe, Gewässer und befestigte Flächen. Private
