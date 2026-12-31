@@ -2884,6 +2884,16 @@ fn write_adapter(dir: &std::path::Path, id: &str) {
     .unwrap();
 }
 
+/// The ids of the adapters built into the program, in the order of the registry.
+fn built_in_ids() -> Vec<&'static str> {
+    static BUILT_IN: std::sync::LazyLock<freemapper::adapters::Registry> =
+        std::sync::LazyLock::new(freemapper::adapters::builtin);
+    BUILT_IN
+        .adapters()
+        .map(|adapter| adapter.info().id.as_str())
+        .collect()
+}
+
 /// `adapters list` shows the states built into the program, then the adapters of the folder
 /// `FREEMAPPER_ADAPTER_DIR` names and, with `--project`, those of a project; a folder with a
 /// defect is a warning on stderr and the list goes on.
@@ -2910,30 +2920,14 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
     let (out, err) = list(&["--json"]);
     let json: serde_json::Value = serde_json::from_str(&out).unwrap();
     let adapters = json["adapters"].as_array().unwrap();
-    assert_eq!(adapters.len(), 34, "{out}");
-    assert_eq!(adapters[0]["id"], "brandenburg");
+    let built_in = built_in_ids();
+    let count = built_in.len();
+    let ids: Vec<&str> = adapters.iter().filter_map(|a| a["id"].as_str()).collect();
+    assert_eq!(ids[..count], built_in, "{out}");
+    assert_eq!(ids[count..], ["mine"], "{out}");
     assert_eq!(adapters[0]["source"], "built-in");
-    assert_eq!(adapters[15]["id"], "thueringen");
-    assert_eq!(adapters[16]["id"], "polska");
-    assert_eq!(adapters[17]["id"], "cesko");
-    assert_eq!(adapters[18]["id"], "sweden");
-    assert_eq!(adapters[19]["id"], "switzerland");
-    assert_eq!(adapters[20]["id"], "austria");
-    assert_eq!(adapters[21]["id"], "greatbritain");
-    assert_eq!(adapters[22]["id"], "france");
-    assert_eq!(adapters[23]["id"], "spain");
-    assert_eq!(adapters[24]["id"], "northernireland");
-    assert_eq!(adapters[25]["id"], "portugal");
-    assert_eq!(adapters[26]["id"], "netherlands");
-    assert_eq!(adapters[27]["id"], "belgium");
-    assert_eq!(adapters[28]["id"], "denmark");
-    assert_eq!(adapters[29]["id"], "norway");
-    assert_eq!(adapters[30]["id"], "finland");
-    assert_eq!(adapters[31]["id"], "emiliaromagna");
-    assert_eq!(adapters[32]["id"], "estonia");
-    assert_eq!(adapters[33]["id"], "mine");
-    assert_eq!(adapters[33]["source"], "user");
-    assert_eq!(adapters[33]["revision"], 2);
+    assert_eq!(adapters[count]["source"], "user");
+    assert_eq!(adapters[count]["revision"], 2);
     assert_eq!(json["warnings"][0]["skipped"], true);
     assert_eq!(
         json["warnings"][0]["findings"][0]["code"],
@@ -2943,18 +2937,18 @@ fn adapters_list_shows_built_in_user_and_project_adapters() {
     // The project's adapters only when asked for.
     let (out, _) = list(&["--json", "--project", project.path().to_str().unwrap()]);
     let json: serde_json::Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(json["adapters"][34]["id"], "theirs");
-    assert_eq!(json["adapters"][34]["source"], "project");
+    assert_eq!(json["adapters"][count + 1]["id"], "theirs");
+    assert_eq!(json["adapters"][count + 1]["source"], "project");
     // As text, with the warning on stderr.
     let (out, err) = list(&[]);
     let lines: Vec<&str> = out.lines().collect();
-    assert_eq!(lines.len(), 35, "{out}");
+    assert_eq!(lines.len(), count + 2, "{out}");
     assert!(
         lines[0].starts_with("brandenburg  Brandenburg  built in  revision 2  "),
         "{out}"
     );
     assert_eq!(
-        lines[33],
+        lines[count],
         "mine  Sample  from your folder  revision 2  checked never  hosts: geo.example.org  shares ground with: Brandenburg"
     );
     assert!(
@@ -3110,7 +3104,11 @@ fn adapters_export_writes_a_folder_that_replaces_the_built_in_adapter() {
         .unwrap();
     let json: serde_json::Value =
         serde_json::from_str(&String::from_utf8(output.stdout).unwrap()).unwrap();
-    assert_eq!(json["adapters"].as_array().unwrap().len(), 33, "{json}");
+    assert_eq!(
+        json["adapters"].as_array().unwrap().len(),
+        built_in_ids().len(),
+        "{json}"
+    );
     for id in STATES {
         let adapter = json["adapters"]
             .as_array()

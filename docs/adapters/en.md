@@ -23,7 +23,7 @@ find out four things:
 - A boundary of the region as a polygon.
 
 A map from a manifest is drawn in EPSG:25832 or EPSG:25833, so the region must lie where UTM zone 32 or 33 fits: Germany
-and its neighbours. Other zones need an adapter with code.
+and its neighbours. Other zones need an adapter with code ([A country adapter in code](#a-country-adapter-in-code)).
 
 ## 2. Decide: manifest only, manifest plus backend, or code
 
@@ -70,6 +70,36 @@ longer uses, and asks only the hosts the adapter declares. To draw something fro
 needs draw rules of its own; an adapter cannot bring those yet. The project file has room for one set and one
 template today. A second one is a change to the file format that freemapper-print and freemapper-courseplan
 read, so open an issue first ([ADR 0114](../adr/0114-the-extra-layers-and-raster-templates-of-an-adapter.md)).
+
+### A country adapter in code
+
+A country with one region of its own is a crate `crates/adapters/<code>`. `crates/adapters/no` is the
+smallest one to copy from: terrain and surface model from a WCS, buildings and land use from
+OpenStreetMap, permit notes.
+
+The crate holds:
+
+- `data/<region>.geojson`: the outline, one feature in WGS 84 whose properties name the OSM extract
+  (`path`, `name`, `megabytes`).
+- The adapter: a `RegionShell` (`freemapper_sources::shell`) built from the outline, the facts of the
+  region (`RegionFacts`) and its hosts, plus what is its own: `crs_for`, `attribution` and the backends.
+  `register_with_hosts` calls the one of the shell.
+- The backends: a `RasterBackend` for orthophoto and height models, an `AlkisSource` if there is a
+  cadastre, a `PointCloudBackend` and `PermitSource`s if the country has them.
+
+An adapter asks its hosts through the fetcher it is handed. The engine has put that fetcher behind the
+policy of the adapter, so the adapter wraps nothing itself.
+
+Outside its crate a new country changes:
+
+- `crates/freemapper/src/adapters/mod.rs`: one call of `register_with_hosts` in `builtin_with_hosts`,
+  and its id in the test of the registry order.
+- `crates/freemapper-adapter-api/src/info.rs`: the variant of `Country`, its code and the name of its
+  cadastre.
+- The three `Cargo.toml` entries (workspace, engine, the crate itself), `Cargo.lock` and
+  `docs/sbom.cdx.json` (`scripts/check.sh sbom --fix`).
+- The documentation: the reference under `docs/regions/`, the manual, the READMEs, `AGENTS.md`, the
+  changelog and an ADR.
 
 ## 3. Create the folder
 

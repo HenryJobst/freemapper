@@ -9,31 +9,27 @@
 //! come from Datafordeler with the API key of the person ([`crate::keyed`]); the paths from
 //! OpenStreetMap.
 
-use freemapper_sources::boundary::projected;
+use freemapper_sources::shell::{self, RegionFacts, RegionShell};
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::auth::Password;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::env::AdapterEnv;
-use freemapper_adapter_api::error::{AdapterError, Remedy};
+use freemapper_adapter_api::error::AdapterError;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::info::{
-    Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
-};
+use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
     DeriveEnv, DeriveInputs, ProviderInfo, RasterArea, RasterBackend, StoredRasters,
 };
-use freemapper_adapter_api::records::{AdapterId, EstimateItem};
+use freemapper_adapter_api::records::EstimateItem;
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon};
 use geo_types::MultiPolygon;
-use geojson::{Feature, GeoJson};
 
 use crate::geodanmark::DkCadastre;
 use crate::keyed::{KEY_ENV, keyed};
@@ -59,41 +55,12 @@ pub const CREDIT: &str = "Kilde: Styrelsen for Dataforsyning og Infrastruktur (S
 /// The outline of the country with its OSM extract, WGS 84.
 const OUTLINE: &str = include_str!("../data/denmark.geojson");
 
-fn extract_info(feature: &Feature) -> OsmExtractInfo {
-    let property = |name| feature.property(name).expect("embedded extract property");
-    let string = |name| property(name).as_str().expect("embedded string");
-    OsmExtractInfo {
-        geofabrik_path: string("path").to_owned(),
-        label: string("name").to_owned(),
-        prefix: "dk_".to_string(),
-        megabytes: property("megabytes").as_f64().expect("embedded size"),
-    }
-}
-
-/// The policy of the adapter: [`HOSTS`] and the hosts a person allowed.
-fn policy(allowed: &[String]) -> UrlPolicy {
-    let mut policy = UrlPolicy::new(HOSTS).expect("the hosts are DNS names");
-    for host in allowed {
-        if let Ok(wider) = policy.clone().with_hosts([host.as_str()]) {
-            policy = wider;
-        }
-    }
-    policy.owned_by(Owner {
-        adapter: DENMARK.into(),
-        name: "Denmark".into(),
-        remedy: Remedy::AllowHost,
-    })
-}
-
 /// Denmark as one region.
 pub struct Denmark {
-    info: RegionInfo,
-    declared: Declared,
-    policy: UrlPolicy,
+    shell: RegionShell,
     rasters: KeyedRasters,
     cadastre: DkCadastre,
     permits: Vec<Box<dyn PermitSource>>,
-    boundary: MultiPolygon<f64>,
 }
 
 impl Denmark {
@@ -105,67 +72,63 @@ impl Denmark {
 
     /// [`Self::new`] with `key` as the key (blank: none).
     pub fn with_key(allowed: &[String], key: Option<String>) -> Self {
-        let GeoJson::Feature(outline) = OUTLINE.parse().expect("the outline is GeoJSON") else {
-            panic!("the outline is a feature");
-        };
-        let policy = policy(allowed);
         let key = key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty());
         let password = || key.clone().map(Password::new);
         Self {
-            info: RegionInfo {
-                id: AdapterId::built_in(DENMARK),
-                provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "Denmark".into(),
-                    de: "Dänemark".into(),
-                    pl: Some("Dania".into()),
-                    cs: Some("Dánsko".into()),
-                    fr: Some("Danemark".into()),
-                    it: Some("Danimarca".into()),
+            shell: RegionShell::from_outline(
+                RegionFacts {
+                    id: DENMARK,
+                    provider: PROVIDER,
+                    names: Names {
+                        en: "Denmark".into(),
+                        de: "Dänemark".into(),
+                        pl: Some("Dania".into()),
+                        cs: Some("Dánsko".into()),
+                        fr: Some("Danemark".into()),
+                        it: Some("Danimarca".into()),
+                    },
+                    crs: Crs::Utm32,
+                    country: Country::Dk,
+                    // The rasters, the buildings and the land use of Datafordeler.
+                    coverage: Coverage::Full,
+                    object_id_prefix: None,
+                    credit_short: Some("Kilde: SDFI"),
+                    // The orthophoto service takes the key in the address, which a page must not
+                    // carry.
+                    preview: None,
+                    osm_prefix: "dk_",
+                    revision: 1,
+                    verified: (2026, 12, 22),
                 },
-                crs: Crs::Utm32,
-                country: Country::Dk,
-                // The rasters, the buildings and the land use of Datafordeler.
-                coverage: Coverage::Full,
-                object_id_prefix: None,
-                osm: vec![extract_info(&outline)],
-                credit_short: Some("Kilde: SDFI".into()),
-                // The orthophoto service takes the key in the address, which a page must not
-                // carry.
-                preview: None,
-            },
-            declared: Declared {
-                revision: 1,
-                hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
-                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
-            },
+                OUTLINE,
+                &HOSTS,
+                allowed,
+            ),
             rasters: KeyedRasters {
                 inner: DhmRasters::new(),
                 key: password(),
             },
             cadastre: DkCadastre { key: password() },
             permits: permits::sources(),
-            policy,
-            boundary: projected(&outline),
         }
     }
 }
 
 impl RegionAdapter for Denmark {
     fn info(&self) -> &RegionInfo {
-        &self.info
+        &self.shell.info
     }
 
     fn declared(&self) -> Option<&Declared> {
-        Some(&self.declared)
+        Some(&self.shell.declared)
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {
-        Some(&self.policy)
+        Some(&self.shell.policy)
     }
 
     fn boundary(&self) -> &MultiPolygon<f64> {
-        &self.boundary
+        &self.shell.boundary
     }
 
     fn crs_for(&self, _centre: LatLon) -> Crs {
@@ -262,8 +225,9 @@ pub fn register_with_key(
     extra: &BTreeMap<String, Vec<String>>,
     key: Option<String>,
 ) -> Result<(), DuplicateAdapter> {
-    let allowed = extra.get(DENMARK).map_or(&[][..], Vec::as_slice);
-    registry.add(Arc::new(Denmark::with_key(allowed, key)))
+    shell::register_with_hosts(registry, DENMARK, extra, |allowed| {
+        Denmark::with_key(allowed, key)
+    })
 }
 
 /// [`register_with_key`] with the key of the environment variable [`KEY_ENV`].
@@ -283,6 +247,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 mod tests {
     use super::*;
     use freemapper_adapter_api::fetch::FetchMode;
+    use freemapper_adapter_api::records::AdapterId;
     use freemapper_adapter_api::testing::{self, MapFetcher};
     use geo::Contains;
     use geo_types::Point;

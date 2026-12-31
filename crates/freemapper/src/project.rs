@@ -1491,34 +1491,9 @@ pub(crate) fn outside_germany(region_bbox: &BoundingBox) -> bool {
 /// states, EGiB for Poland, RÚIAN for Czechia, Lantmäteriet for Sweden, swisstopo for Switzerland, BEV for Austria, INSPIRE for Spain, the DGT for Portugal, ETAK for Estonia. The progress lines and warnings of the cadastre
 /// downloads name it.
 pub(crate) fn cadastre_name(region_bbox: &BoundingBox) -> &'static str {
-    match raster_region_in(registry(), region_bbox).map(|adapter| adapter.info().country) {
-        Some(Country::Pl) => "EGiB",
-        Some(Country::Cz) => "RÚIAN",
-        // Its land cover; it has no buildings (they come from OpenStreetMap).
-        Some(Country::Se) => "Lantmäteriet",
-        // It has no cadastre in this stage: its buildings and land use come from OpenStreetMap.
-        Some(Country::Ch) => "swisstopo",
-        // No cadastre: the buildings come from the services of Tirol and Vienna, elsewhere from
-        // the BEV (ADR 0223, 0228).
-        Some(Country::At) => "BEV/Tirol/Wien",
-        // No cadastre: the buildings and the land use come from OpenStreetMap.
-        Some(Country::Gb | Country::GbNir | Country::It | Country::No) => "OpenStreetMap",
-        // The buildings and the land use of the topographic database of the survey.
-        Some(Country::Fi) => "Maanmittauslaitos",
-        // The Estonian Topographic Database.
-        Some(Country::Ee) => "ETAK",
-        // The buildings and the land use of GeoDanmark Vektor.
-        Some(Country::Dk) => "GeoDanmark",
-        Some(Country::Fr) => "IGN",
-        Some(Country::Es) => "INSPIRE",
-        // The land cover COS of the DGT; the buildings come from OpenStreetMap.
-        Some(Country::Pt) => "DGT",
-        // The buildings of the BAG and the land use of the BGT, both from PDOK.
-        Some(Country::Nl) => "BAG/BGT",
-        // No cadastre yet: the buildings and the land use come from OpenStreetMap.
-        Some(Country::Be) => "OpenStreetMap",
-        Some(Country::De) | None => "ALKIS",
-    }
+    raster_region_in(registry(), region_bbox)
+        .map_or(Country::De, |adapter| adapter.info().country)
+        .cadastre_name()
 }
 
 /// The CRS of a map of `region_bbox` (EPSG:25833): that of its raster region.

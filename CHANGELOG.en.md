@@ -9,6 +9,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 ### Changed
 
 - The examples overview is ordered like the website: all countries alphabetically in [`examples/README.en.md`](examples/README.en.md), the 16 states and the MTBO maps on the page [Examples from Germany](examples/germany.en.md). `international.en.md` only points there.
+- Internal: the adapter of a country is now a shared shell plus what is its own. A new country changes only a few places outside its crate, and `docs/adapters/en.md` describes the way (ADR 0324).
 
 ## [0.42.0] - 2026-12-31
 

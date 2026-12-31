@@ -9,27 +9,22 @@
 //! (the scale error stays under 0.04 %). The rasters, the buildings and the land use come from
 //! PDOK; the paths from OpenStreetMap.
 
-use freemapper_sources::boundary::projected;
+use freemapper_sources::shell::{self, RegionFacts, RegionShell};
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::info::{
-    Country, Coverage, Declared, Names, OsmExtractInfo, PreviewInfo, RegionInfo,
-};
+use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, PreviewInfo, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::PointCloudBackend;
-use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
-use freemapper_adapter_api::records::{AdapterId, EstimateItem};
+use freemapper_adapter_api::records::EstimateItem;
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
-use geojson::{Feature, GeoJson};
 
 use crate::cadastre::NlCadastre;
 use crate::cloud::AhnClouds;
@@ -56,109 +51,76 @@ pub const CREDIT: &str = "Bron: PDOK (Kadaster, Rijkswaterstaat, Beeldmateriaal 
 /// The outline of the country with its OSM extract, WGS 84.
 const OUTLINE: &str = include_str!("../data/netherlands.geojson");
 
-fn extract_info(feature: &Feature) -> OsmExtractInfo {
-    let property = |name| feature.property(name).expect("embedded extract property");
-    let string = |name| property(name).as_str().expect("embedded string");
-    OsmExtractInfo {
-        geofabrik_path: string("path").to_owned(),
-        label: string("name").to_owned(),
-        prefix: "nl_".to_string(),
-        megabytes: property("megabytes").as_f64().expect("embedded size"),
-    }
-}
-
-/// The policy of the adapter: [`HOSTS`] and the hosts a person allowed.
-fn policy(allowed: &[String]) -> UrlPolicy {
-    let mut policy = UrlPolicy::new(HOSTS).expect("the hosts are DNS names");
-    for host in allowed {
-        if let Ok(wider) = policy.clone().with_hosts([host.as_str()]) {
-            policy = wider;
-        }
-    }
-    policy.owned_by(Owner {
-        adapter: NETHERLANDS.into(),
-        name: "Netherlands".into(),
-        remedy: Remedy::AllowHost,
-    })
-}
-
 /// The Netherlands as one region.
 pub struct Netherlands {
-    info: RegionInfo,
-    declared: Declared,
-    policy: UrlPolicy,
+    shell: RegionShell,
     rasters: PdokRasters,
     cadastre: NlCadastre,
     clouds: AhnClouds,
     permits: Vec<Box<dyn PermitSource>>,
-    boundary: MultiPolygon<f64>,
 }
 
 impl Netherlands {
     /// The adapter, held to [`HOSTS`] and to `allowed`, the hosts a person allowed for it.
     pub fn new(allowed: &[String]) -> Self {
-        let GeoJson::Feature(outline) = OUTLINE.parse().expect("the outline is GeoJSON") else {
-            panic!("the outline is a feature");
-        };
-        let policy = policy(allowed);
         Self {
-            info: RegionInfo {
-                id: AdapterId::built_in(NETHERLANDS),
-                provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "Netherlands".into(),
-                    de: "Niederlande".into(),
-                    pl: Some("Holandia".into()),
-                    cs: Some("Nizozemsko".into()),
-                    fr: Some("Pays-Bas".into()),
-                    it: Some("Paesi Bassi".into()),
+            shell: RegionShell::from_outline(
+                RegionFacts {
+                    id: NETHERLANDS,
+                    provider: PROVIDER,
+                    names: Names {
+                        en: "Netherlands".into(),
+                        de: "Niederlande".into(),
+                        pl: Some("Holandia".into()),
+                        cs: Some("Nizozemsko".into()),
+                        fr: Some("Pays-Bas".into()),
+                        it: Some("Paesi Bassi".into()),
+                    },
+                    crs: Crs::Utm31,
+                    country: Country::Nl,
+                    // The rasters, the buildings and the land use of PDOK.
+                    coverage: Coverage::Full,
+                    object_id_prefix: None,
+                    credit_short: Some("Bron: PDOK"),
+                    preview: Some(PreviewInfo {
+                        wms: WMS.url.to_string(),
+                        layer: "Actueel_ortho25".to_string(),
+                        format: "image/jpeg".into(),
+                        params: Vec::new(),
+                        attribution: "Bron: PDOK, Beeldmateriaal Nederland".into(),
+                        agency: "PDOK".into(),
+                    }),
+                    osm_prefix: "nl_",
+                    revision: 3,
+                    verified: (2026, 12, 20),
                 },
-                crs: Crs::Utm31,
-                country: Country::Nl,
-                // The rasters, the buildings and the land use of PDOK.
-                coverage: Coverage::Full,
-                object_id_prefix: None,
-                osm: vec![extract_info(&outline)],
-                credit_short: Some("Bron: PDOK".into()),
-                preview: Some(PreviewInfo {
-                    wms: WMS.url.to_string(),
-                    layer: "Actueel_ortho25".to_string(),
-                    format: "image/jpeg".into(),
-                    params: Vec::new(),
-                    attribution: "Bron: PDOK, Beeldmateriaal Nederland".into(),
-                    agency: "PDOK".into(),
-                }),
-            },
-            declared: Declared {
-                revision: 3,
-                hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
-                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 20),
-            },
+                OUTLINE,
+                &HOSTS,
+                allowed,
+            ),
             rasters: PdokRasters::new(),
             cadastre: NlCadastre,
             clouds: AhnClouds::new(),
             permits: permits::sources(),
-            policy,
-            boundary: projected(&outline),
         }
     }
 }
 
 impl RegionAdapter for Netherlands {
     fn info(&self) -> &RegionInfo {
-        &self.info
+        &self.shell.info
     }
 
     fn declared(&self) -> Option<&Declared> {
-        Some(&self.declared)
+        Some(&self.shell.declared)
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {
-        Some(&self.policy)
+        Some(&self.shell.policy)
     }
 
     fn boundary(&self) -> &MultiPolygon<f64> {
-        &self.boundary
+        &self.shell.boundary
     }
 
     fn crs_for(&self, _centre: LatLon) -> Crs {
@@ -214,8 +176,7 @@ pub fn register_with_hosts(
     registry: &mut Registry,
     extra: &BTreeMap<String, Vec<String>>,
 ) -> Result<(), DuplicateAdapter> {
-    let allowed = extra.get(NETHERLANDS).map_or(&[][..], Vec::as_slice);
-    registry.add(Arc::new(Netherlands::new(allowed)))
+    shell::register_with_hosts(registry, NETHERLANDS, extra, Netherlands::new)
 }
 
 /// [`register_with_hosts`] without a host allowed.
@@ -231,6 +192,7 @@ mod tests {
     use freemapper_adapter_api::credit::{AlkisUse, UsedSources};
     use freemapper_adapter_api::env::AdapterEnv;
     use freemapper_adapter_api::pointcloud::PointCloudRecord;
+    use freemapper_adapter_api::records::AdapterId;
     use freemapper_adapter_api::records::WcsRecord;
     use freemapper_georef::crs::BoundingBox;
     use geo::Contains;

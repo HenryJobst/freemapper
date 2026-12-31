@@ -8,25 +8,20 @@
 //! and paths from OpenStreetMap: the topographic database (DBTR) is only handed out as booked
 //! extracts, and the land use map of the region holds no street areas a map could draw.
 
-use freemapper_sources::boundary::projected;
+use freemapper_sources::shell::{self, RegionFacts, RegionShell};
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::info::{
-    Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
-};
-use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
+use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
-use freemapper_adapter_api::records::{AdapterId, EstimateItem};
+use freemapper_adapter_api::records::EstimateItem;
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
-use geojson::{Feature, GeoJson};
 
 use crate::rasters::{PROVIDER, RerRasters};
 
@@ -43,95 +38,63 @@ pub const CREDIT: &str =
 /// The outline of the region with its OSM extract, WGS 84.
 const OUTLINE: &str = include_str!("../data/emilia-romagna.geojson");
 
-fn extract_info(feature: &Feature) -> OsmExtractInfo {
-    let property = |name| feature.property(name).expect("embedded extract property");
-    let string = |name| property(name).as_str().expect("embedded string");
-    OsmExtractInfo {
-        geofabrik_path: string("path").to_owned(),
-        label: string("name").to_owned(),
-        prefix: "it_".to_string(),
-        megabytes: property("megabytes").as_f64().expect("embedded size"),
-    }
-}
-
-/// The policy of the adapter: [`HOSTS`] and the hosts a person allowed.
-fn policy(allowed: &[String]) -> UrlPolicy {
-    let mut policy = UrlPolicy::new(HOSTS).expect("the hosts are DNS names");
-    for host in allowed {
-        if let Ok(wider) = policy.clone().with_hosts([host.as_str()]) {
-            policy = wider;
-        }
-    }
-    policy.owned_by(Owner {
-        adapter: EMILIA_ROMAGNA.into(),
-        name: "Emilia-Romagna".into(),
-        remedy: Remedy::AllowHost,
-    })
-}
-
 /// The region Emilia-Romagna.
 pub struct EmiliaRomagna {
-    info: RegionInfo,
-    declared: Declared,
-    policy: UrlPolicy,
+    shell: RegionShell,
     rasters: RerRasters,
-    boundary: MultiPolygon<f64>,
 }
 
 impl EmiliaRomagna {
     /// The adapter, held to [`HOSTS`] and to `allowed`, the hosts a person allowed for it.
     pub fn new(allowed: &[String]) -> Self {
-        let GeoJson::Feature(outline) = OUTLINE.parse().expect("the outline is GeoJSON") else {
-            panic!("the outline is a feature");
-        };
         Self {
-            info: RegionInfo {
-                id: AdapterId::built_in(EMILIA_ROMAGNA),
-                provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "Emilia-Romagna".into(),
-                    de: "Emilia-Romagna".into(),
-                    pl: Some("Emilia-Romania".into()),
-                    cs: Some("Emilia-Romagna".into()),
-                    fr: Some("Émilie-Romagne".into()),
-                    it: Some("Emilia-Romagna".into()),
+            shell: RegionShell::from_outline(
+                RegionFacts {
+                    id: EMILIA_ROMAGNA,
+                    provider: PROVIDER,
+                    names: Names {
+                        en: "Emilia-Romagna".into(),
+                        de: "Emilia-Romagna".into(),
+                        pl: Some("Emilia-Romania".into()),
+                        cs: Some("Emilia-Romagna".into()),
+                        fr: Some("Émilie-Romagne".into()),
+                        it: Some("Emilia-Romagna".into()),
+                    },
+                    crs: Crs::Utm32,
+                    country: Country::It,
+                    // The rasters; buildings, land use and streets come from OSM (ADR 0289).
+                    coverage: Coverage::Rasters,
+                    object_id_prefix: None,
+                    credit_short: Some("© Regione Emilia-Romagna"),
+                    preview: None,
+                    osm_prefix: "it_",
+                    revision: 1,
+                    verified: (2026, 12, 26),
                 },
-                crs: Crs::Utm32,
-                country: Country::It,
-                // The rasters; buildings, land use and streets come from OSM (ADR 0289).
-                coverage: Coverage::Rasters,
-                object_id_prefix: None,
-                osm: vec![extract_info(&outline)],
-                credit_short: Some("© Regione Emilia-Romagna".into()),
-                preview: None,
-            },
-            declared: Declared {
-                revision: 1,
-                hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
-                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 26),
-            },
+                OUTLINE,
+                &HOSTS,
+                allowed,
+            ),
             rasters: RerRasters::new(),
-            policy: policy(allowed),
-            boundary: projected(&outline),
         }
     }
 }
 
 impl RegionAdapter for EmiliaRomagna {
     fn info(&self) -> &RegionInfo {
-        &self.info
+        &self.shell.info
     }
 
     fn declared(&self) -> Option<&Declared> {
-        Some(&self.declared)
+        Some(&self.shell.declared)
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {
-        Some(&self.policy)
+        Some(&self.shell.policy)
     }
 
     fn boundary(&self) -> &MultiPolygon<f64> {
-        &self.boundary
+        &self.shell.boundary
     }
 
     fn crs_for(&self, _centre: LatLon) -> Crs {
@@ -183,8 +146,7 @@ pub fn register_with_hosts(
     registry: &mut Registry,
     extra: &BTreeMap<String, Vec<String>>,
 ) -> Result<(), DuplicateAdapter> {
-    let allowed = extra.get(EMILIA_ROMAGNA).map_or(&[][..], Vec::as_slice);
-    registry.add(Arc::new(EmiliaRomagna::new(allowed)))
+    shell::register_with_hosts(registry, EMILIA_ROMAGNA, extra, EmiliaRomagna::new)
 }
 
 /// [`register_with_hosts`] without a host allowed.
@@ -195,6 +157,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use freemapper_adapter_api::records::AdapterId;
     use geo::Contains;
     use geo_types::Point;
 

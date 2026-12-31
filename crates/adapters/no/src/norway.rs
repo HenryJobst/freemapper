@@ -8,26 +8,21 @@
 //! OpenStreetMap, since the FKB vectors are Norge digitalt data and the orthophoto needs a GeoID
 //! account.
 
-use freemapper_sources::boundary::projected;
+use freemapper_sources::shell::{self, RegionFacts, RegionShell};
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use freemapper_adapter_api::adapter::RegionAdapter;
 use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
-use freemapper_adapter_api::error::Remedy;
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
-use freemapper_adapter_api::info::{
-    Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
-};
+use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
 use freemapper_adapter_api::permits::PermitSource;
-use freemapper_adapter_api::policy::{Owner, UrlPolicy};
+use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
-use freemapper_adapter_api::records::{AdapterId, EstimateItem};
+use freemapper_adapter_api::records::EstimateItem;
 use freemapper_adapter_api::registry::{DuplicateAdapter, Registry};
 use freemapper_georef::crs::{Crs, LatLon};
 use geo_types::MultiPolygon;
-use geojson::{Feature, GeoJson};
 
 use crate::rasters::{KartverketRasters, PROVIDER};
 
@@ -47,17 +42,6 @@ pub const CREDIT: &str = "Kilde: Kartverket (CC BY 4.0)";
 /// The outline of the country with its OSM extract, WGS 84.
 const OUTLINE: &str = include_str!("../data/norway.geojson");
 
-fn extract_info(feature: &Feature) -> OsmExtractInfo {
-    let property = |name| feature.property(name).expect("embedded extract property");
-    let string = |name| property(name).as_str().expect("embedded string");
-    OsmExtractInfo {
-        geofabrik_path: string("path").to_owned(),
-        label: string("name").to_owned(),
-        prefix: "no_".to_string(),
-        megabytes: property("megabytes").as_f64().expect("embedded size"),
-    }
-}
-
 /// The zone of a map by its centre.
 fn zone(centre: LatLon) -> Crs {
     if centre.lon < 12.0 {
@@ -71,87 +55,65 @@ fn zone(centre: LatLon) -> Crs {
     }
 }
 
-/// The policy of the adapter: [`HOSTS`] and the hosts a person allowed.
-fn policy(allowed: &[String]) -> UrlPolicy {
-    let mut policy = UrlPolicy::new(HOSTS).expect("the hosts are DNS names");
-    for host in allowed {
-        if let Ok(wider) = policy.clone().with_hosts([host.as_str()]) {
-            policy = wider;
-        }
-    }
-    policy.owned_by(Owner {
-        adapter: NORWAY.into(),
-        name: "Norway".into(),
-        remedy: Remedy::AllowHost,
-    })
-}
-
 /// Norway as one region.
 pub struct Norway {
-    info: RegionInfo,
-    declared: Declared,
-    policy: UrlPolicy,
+    shell: RegionShell,
     rasters: KartverketRasters,
     permits: Vec<Box<dyn PermitSource>>,
-    boundary: MultiPolygon<f64>,
 }
 
 impl Norway {
     /// The adapter, held to [`HOSTS`] and to `allowed`, the hosts a person allowed for it.
     pub fn new(allowed: &[String]) -> Self {
-        let GeoJson::Feature(outline) = OUTLINE.parse().expect("the outline is GeoJSON") else {
-            panic!("the outline is a feature");
-        };
-        let policy = policy(allowed);
         Self {
-            info: RegionInfo {
-                id: AdapterId::built_in(NORWAY),
-                provider: AdapterId::built_in(PROVIDER),
-                names: Names {
-                    en: "Norway".into(),
-                    de: "Norwegen".into(),
-                    pl: Some("Norwegia".into()),
-                    cs: Some("Norsko".into()),
-                    fr: Some("Norvège".into()),
-                    it: Some("Norvegia".into()),
+            shell: RegionShell::from_outline(
+                RegionFacts {
+                    id: NORWAY,
+                    provider: PROVIDER,
+                    names: Names {
+                        en: "Norway".into(),
+                        de: "Norwegen".into(),
+                        pl: Some("Norwegia".into()),
+                        cs: Some("Norsko".into()),
+                        fr: Some("Norvège".into()),
+                        it: Some("Norvegia".into()),
+                    },
+                    crs: Crs::Utm33,
+                    country: Country::No,
+                    // The rasters; buildings and land use come from OSM.
+                    coverage: Coverage::Rasters,
+                    object_id_prefix: None,
+                    credit_short: Some("Kilde: Kartverket (CC BY 4.0)"),
+                    preview: None,
+                    osm_prefix: "no_",
+                    revision: 2,
+                    verified: (2026, 12, 22),
                 },
-                crs: Crs::Utm33,
-                country: Country::No,
-                // The rasters; buildings and land use come from OSM.
-                coverage: Coverage::Rasters,
-                object_id_prefix: None,
-                osm: vec![extract_info(&outline)],
-                credit_short: Some("Kilde: Kartverket (CC BY 4.0)".into()),
-                preview: None,
-            },
-            declared: Declared {
-                revision: 2,
-                hosts: HOSTS.iter().map(|h| (*h).to_string()).collect(),
-                last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 22),
-            },
+                OUTLINE,
+                &HOSTS,
+                allowed,
+            ),
             rasters: KartverketRasters::new(),
             permits: crate::permits::sources(),
-            policy,
-            boundary: projected(&outline),
         }
     }
 }
 
 impl RegionAdapter for Norway {
     fn info(&self) -> &RegionInfo {
-        &self.info
+        &self.shell.info
     }
 
     fn declared(&self) -> Option<&Declared> {
-        Some(&self.declared)
+        Some(&self.shell.declared)
     }
 
     fn policy(&self) -> Option<&UrlPolicy> {
-        Some(&self.policy)
+        Some(&self.shell.policy)
     }
 
     fn boundary(&self) -> &MultiPolygon<f64> {
-        &self.boundary
+        &self.shell.boundary
     }
 
     fn crs_for(&self, centre: LatLon) -> Crs {
@@ -207,8 +169,7 @@ pub fn register_with_hosts(
     registry: &mut Registry,
     extra: &BTreeMap<String, Vec<String>>,
 ) -> Result<(), DuplicateAdapter> {
-    let allowed = extra.get(NORWAY).map_or(&[][..], Vec::as_slice);
-    registry.add(Arc::new(Norway::new(allowed)))
+    shell::register_with_hosts(registry, NORWAY, extra, Norway::new)
 }
 
 /// [`register_with_hosts`] without a host allowed.
@@ -220,6 +181,7 @@ pub fn register(registry: &mut Registry) -> Result<(), DuplicateAdapter> {
 mod tests {
     use super::*;
     use freemapper_adapter_api::env::AdapterEnv;
+    use freemapper_adapter_api::records::AdapterId;
     use freemapper_georef::crs::BoundingBox;
     use geo::Contains;
     use geo_types::Point;

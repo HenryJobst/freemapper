@@ -436,30 +436,13 @@ ALLOWED = {
     "freemapper-sources": {"freemapper-adapter-api"},
     "freemapper-manifest": {"freemapper-adapter-api", "freemapper-sources"},
     "freemapper-adapters-de": {"freemapper-adapter-api", "freemapper-manifest", "freemapper-sources"},
-    "freemapper-adapters-gb": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-ni": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-be": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-nl": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-dk": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-it": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-no": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-fi": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-ee": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-at": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-ch": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-cz": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-es": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-fr": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-pl": {"freemapper-adapter-api", "freemapper-sources"},
-    "freemapper-adapters-pt": {"freemapper-adapter-api", "freemapper-sources"},
     "freemapper-adapters-se": {"freemapper-adapter-api", "freemapper-manifest", "freemapper-sources"},
-    "freemapper": {
-        "freemapper-adapter-api", "freemapper-adapters-at", "freemapper-adapters-ch", "freemapper-adapters-cz", "freemapper-adapters-de", "freemapper-adapters-dk", "freemapper-adapters-ee", "freemapper-adapters-es", "freemapper-adapters-fi", "freemapper-adapters-fr",
-        "freemapper-adapters-be", "freemapper-adapters-gb", "freemapper-adapters-it", "freemapper-adapters-ni", "freemapper-adapters-nl", "freemapper-adapters-no", "freemapper-adapters-pl", "freemapper-adapters-pt", "freemapper-adapters-se",
-        "freemapper-sources",
-    },
+    "freemapper": {"freemapper-adapter-api", "freemapper-sources"},
     "freemapper-cli": {"freemapper", "freemapper-manifest"},
 }
+# A region adapter knows the api and the readers; one that needs more has its own row above.
+ADAPTER = "freemapper-adapters-"
+ADAPTER_MAY = {"freemapper-adapter-api", "freemapper-sources"}
 # Third-party and suite crates only the driver may use.
 DRIVER_ONLY = {
     "anyhow", "axum", "clap", "freemapper-update", "freemapper-web", "rmcp", "rust-embed",
@@ -473,14 +456,16 @@ members = {package["name"] for package in packages}
 problems = []
 for package in packages:
     name = package["name"]
-    if name not in ALLOWED:
+    allowed = ALLOWED.get(name, ADAPTER_MAY if name.startswith(ADAPTER) else None)
+    if allowed is None:
         problems.append(f"{name} is in no layer; add it to ALLOWED in gate_architecture")
         continue
     for dependency in package["dependencies"]:
         if dependency["kind"] == "dev":
             continue
         target = dependency["name"]
-        if target in members and target not in ALLOWED[name]:
+        engine_takes = name == "freemapper" and target.startswith(ADAPTER)
+        if target in members and target not in allowed and not engine_takes:
             problems.append(f"{name} may not depend on {target}")
         if name != "freemapper-cli" and target in DRIVER_ONLY:
             problems.append(f"{name} depends on {target}, which only freemapper-cli may use")
