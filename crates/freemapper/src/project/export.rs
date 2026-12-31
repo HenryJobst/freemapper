@@ -1437,21 +1437,16 @@ pub fn map_preview_webp(
 }
 
 /// Writes the preview of the map, `<name>-preview.webp`, and its record `data/map-preview.json`
-/// (both or neither), from `documents`, which [`starter_documents`] built for `dir`. Called
+/// (both or neither; [`export_map_preview_or_warn`] leaves the record alone when the image
+/// fails), from `documents`, which [`starter_documents`] built for `dir`. Called
 /// where the map is written, never where an existing map is kept.
 pub fn export_map_preview_from(
     dir: &Path,
     documents: &StarterDocuments,
 ) -> Result<PathBuf, ProjectError> {
     let image = map_preview_webp(documents, dir)?;
-    let record = MapPreviewRecord {
-        fingerprint: project_fingerprint(&ProjectFile::load(dir)?)?,
-        content: documents.content_settings.clone(),
-    };
     let path = map_preview_path(dir);
-    let record_path = dir.join(MAP_PREVIEW_RECORD_RELPATH);
-    let json = serde_json::to_vec_pretty(&record)
-        .map_err(|e| ProjectError::Io(record_path.clone(), std::io::Error::other(e)))?;
+    let (record_path, json) = map_preview_record_json(dir, documents)?;
     crate::fsutil::write_files_inside(
         dir,
         &[
@@ -1461,6 +1456,36 @@ pub fn export_map_preview_from(
     )
     .map_err(|(path, e)| ProjectError::Io(path, e))?;
     Ok(path)
+}
+
+/// The record of the map `documents` were built for, as the bytes of its file.
+fn map_preview_record_json(
+    dir: &Path,
+    documents: &StarterDocuments,
+) -> Result<(PathBuf, Vec<u8>), ProjectError> {
+    let record = MapPreviewRecord {
+        fingerprint: project_fingerprint(&ProjectFile::load(dir)?)?,
+        content: documents.content_settings.clone(),
+    };
+    let path = dir.join(MAP_PREVIEW_RECORD_RELPATH);
+    let json = serde_json::to_vec_pretty(&record)
+        .map_err(|e| ProjectError::Io(path.clone(), std::io::Error::other(e)))?;
+    Ok((path, json))
+}
+
+/// After a preview that failed: the record alone, so that a later run still knows what the map
+/// was written for ([`kept_map_is_outdated`]). Best effort. Not when an image file is still at
+/// the place of the preview and cannot go: with the record it would pass for the preview of this
+/// map.
+fn record_map_without_preview(dir: &Path, documents: &StarterDocuments) {
+    let image = map_preview_path(dir);
+    freemapper_fs::remove_inside(dir, &image);
+    if is_link(&image) || image.is_file() {
+        return;
+    }
+    if let Ok((path, json)) = map_preview_record_json(dir, documents) {
+        let _ = crate::fsutil::write_files_inside(dir, &[(path.as_path(), &json)]);
+    }
 }
 
 /// [`export_map_preview_from`] right after the map was written: a failure is the warning
@@ -1476,6 +1501,7 @@ pub fn export_map_preview_or_warn(
         Ok(path) => Some(path),
         Err(e) => {
             progress(note!("warning-map-preview-failed", error = Arg::error(e)));
+            record_map_without_preview(dir, documents);
             None
         }
     }
@@ -1610,8 +1636,8 @@ pub fn read_map_preview_record(dir: &Path) -> Option<MapPreviewRecord> {
 /// Whether the map in `dir` was written for another project than `documents` were built from:
 /// another area, setting ([`project_fingerprint`]) or content. An object the change moved onto
 /// the map is then in no candidate layer and not in the kept map either. The record written with
-/// the map tells; without one (an older freemapper, a preview that failed) nothing is known, and
-/// new data under the same settings does not count.
+/// the map tells, also after a preview that failed ([`record_map_without_preview`]); without one
+/// (an older freemapper) nothing is known, and new data under the same settings does not count.
 pub(super) fn kept_map_is_outdated(
     dir: &Path,
     documents: &StarterDocuments,

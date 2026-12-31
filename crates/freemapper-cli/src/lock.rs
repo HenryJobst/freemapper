@@ -20,6 +20,7 @@
 
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -314,6 +315,47 @@ fn stirs(path: &Path, heartbeat: Duration) -> bool {
     })
 }
 
+/// Takes what lies at the lock path `path` and is no living lock out of the way. A look and a
+/// removal are two steps, and between them another start can take the stale lock over: the
+/// removal would then take the fresh lock of a living run. So the file is moved aside, which
+/// takes whatever lies there in that instant, and looked at under its new name. A living lock
+/// goes back to its place; everything else is deleted.
+///
+/// Three starts in the same instant can still end with two runs: the place of the lock moved
+/// aside is free until it is back.
+fn clear(dir: &Path, path: &Path, now: &dyn Fn() -> SystemTime) -> Result<(), LockError> {
+    static ASIDE: AtomicU64 = AtomicU64::new(0);
+    let aside = dir.join(format!(
+        "{LOCK_NAME}.{}-{}.stale",
+        std::process::id(),
+        ASIDE.fetch_add(1, Ordering::Relaxed)
+    ));
+    match std::fs::rename(path, &aside) {
+        Ok(()) => {}
+        // Another start was faster.
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        // The folder takes no second name: the removal in place, as good as it gets there.
+        Err(_) => {
+            freemapper_fs::remove_inside(dir, path);
+            return Ok(());
+        }
+    }
+    let seen = inspect(&aside, now);
+    if matches!(seen, Ok(Seen::Live { .. })) {
+        // A link does not replace a lock a third start wrote meanwhile; a file system without
+        // links gets the move back when the place is free.
+        if std::fs::hard_link(&aside, path).is_err() && std::fs::symlink_metadata(path).is_err() {
+            let _ = std::fs::rename(&aside, path);
+        }
+    }
+    freemapper_fs::remove_inside(dir, &aside);
+    if std::fs::symlink_metadata(&aside).is_ok() && std::fs::symlink_metadata(path).is_err() {
+        // What cannot be deleted (a folder) keeps its place, and the start reports it.
+        let _ = std::fs::rename(&aside, path);
+    }
+    seen.map(|_| ())
+}
+
 /// [`acquire`] with the clock that judges staleness and the heartbeat interval injected.
 fn acquire_with(
     dir: &Path,
@@ -363,7 +405,7 @@ fn acquire_with(
             Seen::Junk | Seen::Stale => {
                 // Look again right before removing: the holder may have touched it meanwhile.
                 if !matches!(inspect(&path, now)?, Seen::Live { .. }) {
-                    freemapper_fs::remove_inside(dir, &path);
+                    clear(dir, &path, now)?;
                     if std::fs::symlink_metadata(&path).is_ok() {
                         last = Some(LockError::Stuck);
                     }
@@ -533,6 +575,42 @@ mod tests {
         );
         drop(second);
         assert!(!lock_path(dir.path()).exists());
+    }
+
+    /// Two starts find the same stale lock. The other one takes it over in the instant between
+    /// this one's last look and its removal: what lies at the path then is the fresh lock of a
+    /// living run, and this start must not remove it and run beside it.
+    #[test]
+    fn a_lock_another_run_took_over_meanwhile_is_not_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        foreign_lock(dir.path(), "cli");
+        age_it(&lock_path(dir.path()), 61);
+        // The clock is read once for the start time and then at each look, after the file was
+        // looked at. Its third reading is the last look before the removal: there the other
+        // start replaces the stale lock by its own.
+        let looks = std::cell::Cell::new(0);
+        let now = || {
+            looks.set(looks.get() + 1);
+            if looks.get() == 3 {
+                std::fs::remove_file(lock_path(dir.path())).unwrap();
+                foreign_lock(dir.path(), "page");
+            }
+            SystemTime::now()
+        };
+        let second = acquire_with(dir.path(), Who::Mcp, &now, Duration::from_millis(20));
+        assert!(
+            matches!(&second, Err(LockError::Held { who, .. }) if who == "page"),
+            "{:?}",
+            second.as_ref().err()
+        );
+        let left = std::fs::read_to_string(lock_path(dir.path())).unwrap();
+        assert!(left.contains("\"page\""), "{left}");
+        // Nothing of the look aside stays in the folder.
+        let names: Vec<_> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(names, [LOCK_NAME]);
     }
 
     #[test]

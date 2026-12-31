@@ -43,6 +43,12 @@ impl GridSpec {
                 values.len()
             )));
         };
+        // `NaN` and `inf` parse as numbers and pass every comparison below.
+        if let Some(value) = values.iter().find(|value| !value.is_finite()) {
+            return Err(RasterError::WorldFile(format!(
+                "not a finite number: {value}"
+            )));
+        }
         if d != 0.0 || b != 0.0 {
             return Err(RasterError::WorldFile(
                 "rotated rasters are not supported".into(),
@@ -196,6 +202,27 @@ mod tests {
             pixel_size: 1.0,
             width,
             height,
+        }
+    }
+
+    /// A world file holds numbers a raster can lie at: `NaN` and `inf` parse as numbers, and a
+    /// pixel size or a corner of that kind passed the checks of squareness.
+    #[test]
+    fn a_world_file_with_a_value_that_is_no_finite_number_is_refused() {
+        let good = "1.0\n0.0\n0.0\n-1.0\n400000.5\n5800000.5\n";
+        assert!(GridSpec::from_world_file(good, 10, 10).is_ok());
+        for bad in [
+            "NaN\n0.0\n0.0\nNaN\n400000.5\n5800000.5\n",
+            "inf\n0.0\n0.0\n-inf\n400000.5\n5800000.5\n",
+            "1.0\n0.0\n0.0\n-1.0\nNaN\n5800000.5\n",
+            "1.0\n0.0\n0.0\n-1.0\n400000.5\ninf\n",
+            "1.0\nNaN\n0.0\n-1.0\n400000.5\n5800000.5\n",
+        ] {
+            let result = GridSpec::from_world_file(bad, 10, 10);
+            assert!(
+                matches!(result, Err(RasterError::WorldFile(_))),
+                "{bad:?}: {result:?}"
+            );
         }
     }
 

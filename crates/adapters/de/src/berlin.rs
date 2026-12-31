@@ -971,6 +971,7 @@ pub fn fetch_wfs(
     let mut last_page = 0;
     while let Some(url) = next.take() {
         let page = fetch_page(fetcher, &url)?;
+        check_crs(&page, &url)?;
         let page_features = page["features"].as_array().cloned().unwrap_or_default();
         let empty = page_features.is_empty();
         last_page = page_features.len();
@@ -1012,6 +1013,27 @@ pub fn fetch_wfs(
         ))),
         _ => Ok(features),
     }
+}
+
+/// Refuses a page that names another CRS than EPSG:25833 for its features. The request asks for
+/// no CRS (its address is the key of the stored answers), so the layer's own counts; the service
+/// names it in every page with features and writes `null` with an empty list. A page that names
+/// none is read as before.
+fn check_crs(page: &Value, url: &str) -> Result<(), FetchError> {
+    let Some(name) = page["crs"]["properties"]["name"].as_str() else {
+        return Ok(());
+    };
+    // `urn:ogc:def:crs:EPSG::25833` or `EPSG:25833`.
+    let mut parts = name.rsplit(':');
+    let code = parts.next();
+    let authority = parts.find(|part| !part.is_empty());
+    if code == Some("25833") && authority.is_some_and(|a| a.eq_ignore_ascii_case("EPSG")) {
+        return Ok(());
+    }
+    Err(FetchError::Alkis(invalid(format!(
+        "{url}: the features are in {}, not in EPSG:25833",
+        freemapper_adapter_api::fetch::one_line(name, 80)
+    ))))
 }
 
 /// One page as a GeoJSON FeatureCollection. Server errors, resets and answers that are not a
@@ -1967,6 +1989,44 @@ mod tests {
         let parsed = parse_buildings(&collection(&parts)).unwrap();
         assert!(parsed.skipped.is_empty(), "{:?}", parsed.skipped);
         assert_eq!(parsed.buildings.len(), 5);
+    }
+
+    /// The request names no CRS for the answer, so the answer's own `crs` is checked: features
+    /// in another CRS than the map's would be read as EPSG:25833 coordinates.
+    #[test]
+    fn an_answer_in_another_crs_is_refused() {
+        let all = features(BUILDINGS);
+        let url = wfs_url(BUILDINGS_SERVICE, BUILDINGS_TYPE, &SCHOOL);
+        let answer = |features: &[Value], crs: Value| {
+            let fetcher = MapFetcher::default();
+            let page = serde_json::json!({
+                "type": "FeatureCollection", "features": features, "links": [], "crs": crs,
+            });
+            fetcher.insert(&url, page.to_string().into_bytes());
+            fetch_wfs(&fetcher, BUILDINGS_SERVICE, BUILDINGS_TYPE, &SCHOOL)
+        };
+        let named =
+            |name: &str| serde_json::json!({ "type": "name", "properties": { "name": name } });
+        // What the service sends: the CRS of the map, and none with an empty list.
+        assert_eq!(
+            answer(&all, named("urn:ogc:def:crs:EPSG::25833"))
+                .unwrap()
+                .len(),
+            4
+        );
+        assert_eq!(answer(&all, named("EPSG:25833")).unwrap().len(), 4);
+        assert!(answer(&[], Value::Null).unwrap().is_empty());
+        for other in [
+            "urn:ogc:def:crs:EPSG::4326",
+            "urn:ogc:def:crs:OGC:1.3:CRS84",
+            "EPSG:3857",
+        ] {
+            let error = answer(&all, named(other)).unwrap_err().to_string();
+            assert!(
+                error.contains(other) && error.contains("EPSG:25833"),
+                "{other}: {error}"
+            );
+        }
     }
 
     #[test]

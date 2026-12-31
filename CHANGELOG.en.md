@@ -100,6 +100,18 @@ All notable changes to freemapper are listed here, newest first. The format foll
 - An unpaved way from OpenStreetMap that ends in a street parcel at a junction, or only crosses it, no longer takes the street off the sprint map. The parcel becomes a candidate only when the unpaved way runs inside it for more than twice its width, in short pieces for more than half their length.
 - A fence that is a closed ring in OpenStreetMap and has an open gate close to its start point no longer falls into two pieces at the gate. The short piece was drawn as a wall (515).
 - The title, the scale, the source lines and the labels of the bar scale in the map margin have a white border in the `.omap`, so that they stay readable over the orthophoto (#696). The PDF does not change. An existing map gets the border only with `--force`.
+- A run whose preview picture could not be written also left out the record of what the map was written for. A later run that kept the map after the area or the settings changed then gave no warning. The record is now written on its own.
+- A `freemapper.toml` whose `crs` is no EPSG code of a map (25828 to 25836) is refused when it is read. Before, `derive` and `export` built such a project in UTM zone 33 without a word.
+- Bavaria: a map area that ends exactly on a 2 km line downloaded the building tile beyond the line as well, up to 160 MB for nothing.
+- Berlin: an answer of the cadastre service in another coordinate system than EPSG:25833 is refused. Before, its coordinates would have been read as UTM 33.
+- Finland: one server error while freemapper waited for a download job of the NLS ended the run and lost the job. The question is now repeated.
+- Poland: a sheet GUGiK publishes anew within one year is downloaded again. The name of the file in the cache held only sheet and year, so the older file stayed in use. Files an older version stored are taken over, not downloaded again.
+- `sources set` replaces the manifest by a finished file. A run that ended in the middle of the write left half a manifest.
+- Bremen: a height file with points far outside its tile is refused as the file of another tile. Before, those points were passed over without a word.
+- A height model that marks missing cells with a very large value (3.4e38) or holds infinite values is read as cells without data. Read as heights, such values made the contour step ask for a level at every interval up to them.
+- A world file with `NaN` or `inf` is refused; such a pixel size passed the checks.
+- Switzerland, `--offline`: when the cache holds two flights of a cell, only the newest is used, as online. Both together counted the returns of the cell twice.
+- Two starts that found the same lock of a crashed run could, in the same instant, both take it and run in one folder. A start now moves the stale lock aside and looks at it there; the fresh lock of another run goes back to its place.
 
 ## [0.41.0] - 2026-12-30
 

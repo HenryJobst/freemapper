@@ -9,7 +9,7 @@
 //!
 //! The tiles are named by the south-west corner of their cells, `ALS_DTM_CRS3035RES50000mN2800000E4750000`,
 //! and published once a year in a folder by the date of the release (15 September). Each release
-//! holds all 49 tiles of the country; the newest is read, an older one when the newest has no
+//! holds all 55 tiles of the country; the newest is read, an older one when the newest has no
 //! tile.
 
 use std::path::Path;
@@ -45,7 +45,7 @@ pub const DATA_HOST: &str = "data.bev.gv.at";
 const BASE: &str = "https://data.bev.gv.at/download/ALS";
 
 /// The releases of the tiles, newest first, by their folder (the date of the release). Each holds
-/// the 49 tiles of the country; an older one serves when the newest lacks a tile.
+/// the 55 tiles of the country; an older one serves when the newest lacks a tile.
 pub const RELEASES: [&str; 3] = ["20250915", "20240915", "20230915"];
 
 /// The side of a tile, in metres.

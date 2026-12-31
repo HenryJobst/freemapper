@@ -763,6 +763,14 @@ impl ProjectFile {
                 legacy.try_into()
             })
             .map_err(|e| ProjectError::Toml(e.to_string()))?;
+        // A code no map has (a file written by hand) must not become zone 33 in `crs()`.
+        if Crs::from_epsg(project.crs).is_none() {
+            return Err(ProjectError::Toml(format!(
+                "crs = {} is not the EPSG code of a map; a map has ETRS89 / UTM, 25828 to 25836. \
+                 Remove the line and fetch again",
+                project.crs
+            )));
+        }
         if let Some(interval) = project.contour_interval_m {
             check_contour_interval(interval)?;
         }
@@ -880,7 +888,8 @@ impl ProjectFile {
         clean_title(&title).unwrap_or_else(|| DEFAULT_TITLE.to_string())
     }
 
-    /// The map's CRS.
+    /// The map's CRS. A project read from its file has a code of a map ([`Self::load_reporting`]
+    /// refuses another); zone 33 stands for a code set in memory that no map has.
     pub fn crs(&self) -> Crs {
         Crs::from_epsg(self.crs).unwrap_or(Crs::Utm33)
     }
@@ -8970,8 +8979,10 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
             "edited in OOM",
             "the map was replaced"
         );
-        assert!(read_map_preview_record(dir.path()).is_none());
-        assert!(!dir.path().join("data/map-preview.json").exists());
+        // No preview of any map; the record alone says what the new map was written for.
+        assert_eq!(stored_map_preview_record(dir.path()), None);
+        assert_eq!(read_map_preview(dir.path()), None);
+        assert!(read_map_preview_record(dir.path()).is_some());
     }
 
     /// The day after the export, a run that keeps the map fetches again and dates the records
@@ -9012,6 +9023,70 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
 
         set_map_area(dir.path(), &fixture_area()).unwrap();
         assert!(!fresh(), "another area needs a run that replaces the map");
+    }
+
+    /// A project file whose `crs` is no EPSG code of a map (written by hand) is refused when it
+    /// is read. Before, `derive` and `export` built such a project in zone 33 without a word.
+    #[test]
+    fn a_crs_that_no_map_has_is_refused_when_the_project_is_read() {
+        let dir = tempfile::tempdir().unwrap();
+        school_project(dir.path());
+        let file = dir.path().join(PROJECT_FILE_NAME);
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("crs = 25833"), "{text}");
+        std::fs::write(&file, text.replace("crs = 25833", "crs = 31467")).unwrap();
+        let Err(ProjectError::Toml(message)) = ProjectFile::load(dir.path()) else {
+            panic!("EPSG:31467 was read as the CRS of a map");
+        };
+        assert!(
+            message.contains("crs = 31467") && message.contains("25828 to 25836"),
+            "{message}"
+        );
+        // A code of a map reads, also another zone than the one of the area: `fetch` corrects it.
+        std::fs::write(&file, text.replace("crs = 25833", "crs = 25832")).unwrap();
+        assert_eq!(ProjectFile::load(dir.path()).unwrap().crs(), Crs::Utm32);
+    }
+
+    /// A preview that fails leaves the record of what the map was written for, so the warning of
+    /// a kept map that no longer fits still comes; the folder then has a record and no preview.
+    #[test]
+    fn a_failed_preview_still_records_what_the_map_was_written_for() {
+        let fetcher = MapFetcher::default();
+        let (dir, _cache_dir, cache) = rostock_school(&fetcher);
+        // A folder with a file in it where the preview goes: the image cannot be written.
+        let image = map_preview_path(dir.path());
+        std::fs::create_dir_all(&image).unwrap();
+        std::fs::write(image.join("x"), b"x").unwrap();
+        let notes = |force: bool| {
+            let mut notes = Vec::new();
+            run_project(
+                dir.path(),
+                &fetcher,
+                &cache,
+                FetchMode::Online,
+                force,
+                &mut |n| notes.push(n),
+            )
+            .unwrap();
+            let count = |id: &str| notes.iter().filter(|n| n.id() == id).count();
+            (
+                count("warning-map-preview-failed"),
+                count("warning-map-kept-outdated"),
+            )
+        };
+        assert_eq!(
+            notes(false),
+            (1, 0),
+            "the map is written, its preview is not"
+        );
+        assert_eq!(stored_map_preview_record(dir.path()), None, "no preview");
+        assert_eq!(read_map_preview(dir.path()), None);
+        assert_eq!(notes(false), (0, 0), "nothing changed");
+        let full = ContentSettings::with_profile(crate::build::content::Profile::Full);
+        set_content(dir.path(), Some(full)).unwrap();
+        assert_eq!(notes(false), (0, 1), "other content than the kept map has");
+        assert_eq!(notes(true), (1, 0), "the map is replaced");
+        assert_eq!(notes(false), (0, 0), "and fits again");
     }
 
     /// The candidate layers of a run follow the project, a kept map does not: after a change of
@@ -9055,7 +9130,7 @@ coordinates = [[[13.0, 52.0], [13.1, 52.0], [13.1, 52.1], [13.0, 52.0]]]
         });
         set_map_area(dir.path(), &triangle).unwrap();
         assert_eq!(warned(false), 1, "another area");
-        // Without a record (an older freemapper, a preview that failed) nothing is known.
+        // Without a record (an older freemapper) nothing is known.
         std::fs::remove_file(dir.path().join("data/map-preview.json")).unwrap();
         assert_eq!(warned(false), 0);
     }

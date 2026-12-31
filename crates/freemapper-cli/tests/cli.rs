@@ -277,7 +277,10 @@ fn export_whose_preview_fails_leaves_no_preview_of_the_old_map() {
     assert!(!stdout.contains("preview.webp"), "{stdout}");
     assert!(project.join("clara-zetkin-schule.omap.bak").exists());
     assert!(pdf.exists(), "{stdout}{stderr}");
-    assert!(!project.join("data/map-preview.json").exists());
+    // No image of any map lies at the place of the preview. The record alone stays: it says
+    // what the map was written for, so that a later run can tell an outdated map.
+    assert!(preview.is_dir());
+    assert!(project.join("data/map-preview.json").exists());
 }
 
 #[test]

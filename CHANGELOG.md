@@ -100,6 +100,18 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Ein unbefestigter Weg aus OpenStreetMap, der an einer Kreuzung im Straßenflurstück endet oder es nur quert, nimmt die Straße nicht mehr von der Sprintkarte. Das Flurstück wird nur noch zum Kandidaten, wenn der unbefestigte Weg in ihm länger verläuft, als es zweimal breit ist, bei kurzen Stücken über mehr als die halbe Länge.
 - Ein Zaun, der in OpenStreetMap ein geschlossener Ring ist und nahe an seinem Anfangspunkt ein offenes Tor hat, zerfällt am Tor nicht mehr in zwei Stücke. Das kurze Stück wurde als Mauer (515) gezeichnet.
 - Titel, Maßstab, Quellenzeilen und die Beschriftung der Maßstabsleiste am Kartenrand haben in der `.omap` einen weißen Rand, damit sie auch über dem Luftbild lesbar bleiben (#696). Das PDF bleibt gleich. Eine vorhandene Karte bekommt den Rand erst mit `--force`.
+- Ein Lauf, dessen Vorschaubild sich nicht schreiben ließ, ließ auch den Vermerk weg, wofür die Karte geschrieben wurde. Ein späterer Lauf, der die Karte nach einer Änderung von Gebiet oder Einstellungen behielt, warnte dann nicht. Der Vermerk wird jetzt für sich geschrieben.
+- Eine `freemapper.toml`, deren `crs` kein EPSG-Code einer Karte ist (25828 bis 25836), wird beim Lesen abgelehnt. Vorher bauten `derive` und `export` ein solches Projekt wortlos in der UTM-Zone 33.
+- Bayern: Ein Kartengebiet, das genau auf einer 2-km-Linie endet, lud auch die Gebäudekachel hinter der Linie, bis zu 160 MB umsonst.
+- Berlin: Eine Antwort des Katasterdienstes in einem anderen Koordinatensystem als EPSG:25833 wird abgelehnt. Vorher wären ihre Koordinaten als UTM 33 gelesen worden.
+- Finnland: Ein einzelner Serverfehler, während freemapper auf einen Download-Auftrag des NLS wartete, beendete den Lauf, und der Auftrag war verloren. Die Abfrage wird jetzt wiederholt.
+- Polen: Ein Blatt, das GUGiK innerhalb eines Jahres neu veröffentlicht, wird neu geladen. Der Name der Datei im Cache enthielt nur Blatt und Jahr, so blieb die ältere Datei in Gebrauch. Dateien einer älteren Version werden übernommen und nicht neu geladen.
+- `sources set` ersetzt das Manifest durch eine fertige Datei. Ein Lauf, der mitten im Schreiben endete, hinterließ ein halbes Manifest.
+- Bremen: Eine Höhendatei mit Punkten weit außerhalb ihrer Kachel wird als Datei einer anderen Kachel abgelehnt. Vorher wurden diese Punkte wortlos übergangen.
+- Ein Höhenmodell, das fehlende Zellen mit einem sehr großen Wert (3,4e38) kennzeichnet oder unendliche Werte enthält, wird als Zellen ohne Daten gelesen. Als Höhen gelesen, ließen solche Werte den Schritt der Höhenlinien für jedes Intervall bis dorthin eine Stufe anlegen.
+- Ein World-File mit `NaN` oder `inf` wird abgelehnt; eine solche Pixelgröße kam durch die Prüfungen.
+- Schweiz, `--offline`: Liegen im Cache zwei Flüge einer Zelle, wird wie online nur der neueste genutzt. Beide zusammen zählten die Echos der Zelle doppelt.
+- Zwei Starts, die dieselbe Sperre eines abgestürzten Laufs fanden, konnten sie im selben Augenblick beide übernehmen und im selben Ordner laufen. Ein Start legt die verwaiste Sperre jetzt beiseite und sieht sie dort an; die frische Sperre eines anderen Laufs kommt an ihren Platz zurück.
 
 ## [0.41.0] - 2026-12-30
 

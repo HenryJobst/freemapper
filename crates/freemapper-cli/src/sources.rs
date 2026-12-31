@@ -227,7 +227,10 @@ fn change(user: &Path, id: &str, path: &str, url: &str, add_host: bool) -> anyho
     if let Some(files) = &files {
         write_export(&folder, files)?;
     }
-    std::fs::write(&own, changed)?;
+    // A partial file beside it, then a rename: a crash or a full disk leaves the old manifest,
+    // not half of the new one, which the next start would leave out as broken.
+    freemapper_fs::write_inside(&folder, &own, changed.as_bytes())
+        .map_err(|(path, error)| anyhow::anyhow!("{}: {error}", path.display()))?;
     Ok(Done {
         folder,
         old,
@@ -561,6 +564,56 @@ mod tests {
             slots.windows(2).all(|pair| pair[0] < pair[1]),
             "sorted and distinct"
         );
+    }
+
+    /// The manifest of the person is replaced by a whole new file, never written over in place:
+    /// a crash or a full disk in the middle leaves the old one. A second name of the old file
+    /// shows it: written in place, it would show the new text.
+    #[test]
+    fn the_manifest_is_replaced_not_written_over_in_place() {
+        let dir = tempfile::tempdir().unwrap();
+        let host = edit::host_of(
+            &edit::addresses(&built_in_manifest("hamburg").unwrap())
+                .unwrap()
+                .into_iter()
+                .find(|address| address.path == "orthophoto.url")
+                .unwrap()
+                .value,
+        )
+        .unwrap();
+        change(
+            dir.path(),
+            "hamburg",
+            "orthophoto.url",
+            &format!("https://{host}/first"),
+            false,
+        )
+        .unwrap();
+        let manifest = dir.path().join("hamburg/manifest.toml");
+        let before = std::fs::read_to_string(&manifest).unwrap();
+        let second_name = dir.path().join("second-name.toml");
+        std::fs::hard_link(&manifest, &second_name).unwrap();
+        change(
+            dir.path(),
+            "hamburg",
+            "orthophoto.url",
+            &format!("https://{host}/second"),
+            false,
+        )
+        .unwrap();
+        assert!(
+            std::fs::read_to_string(&manifest)
+                .unwrap()
+                .contains("/second")
+        );
+        assert_eq!(std::fs::read_to_string(&second_name).unwrap(), before);
+        // No partial file is left beside it.
+        let names: Vec<String> = std::fs::read_dir(dir.path().join("hamburg"))
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|name| name.contains("manifest.toml") && name != "manifest.toml")
+            .collect();
+        assert!(names.is_empty(), "{names:?}");
     }
 
     #[test]
