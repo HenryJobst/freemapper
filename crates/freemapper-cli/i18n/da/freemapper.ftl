@@ -1417,6 +1417,7 @@ cli-share-update-desktop = appen er nyere end freemapper på computeren; opdater
 cli-share-update-app = freemapper på computeren er nyere end appen; opdater appen
 cli-share-not-accepted = { $name } modtages ikke; kun kort, GPS-spor og billeder kan sendes tilbage
 cli-share-too-large = mere end 1 GiB kan ikke sendes tilbage på én gang
+cli-share-too-many-files = mere end { $count } filer kan ikke sendes tilbage på én gang
 cli-share-damaged = filerne kom beskadiget frem, så intet blev overtaget; send dem igen ({ $error })
 cli-share-code-wrong = Forkert kode.
 share-title = freemapper – tablet

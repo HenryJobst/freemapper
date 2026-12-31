@@ -1417,6 +1417,7 @@ cli-share-update-desktop = az alkalmazás újabb, mint a számítógépen lévő
 cli-share-update-app = a számítógépen lévő freemapper újabb, mint az alkalmazás; frissítse az alkalmazást
 cli-share-not-accepted = { $name } nem fogadható; csak térkép, GPS-nyomvonal és kép küldhető vissza
 cli-share-too-large = egyszerre legfeljebb 1 GiB küldhető vissza
+cli-share-too-many-files = egyszerre legfeljebb { $count } fájl küldhető vissza
 cli-share-damaged = a fájlok sérülten érkeztek, ezért semmi sem lett átvéve; küldje el őket újra ({ $error })
 cli-share-code-wrong = Hibás kód.
 share-title = freemapper – táblagép

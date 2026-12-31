@@ -5,6 +5,7 @@
 
 use crate::note::note;
 use freemapper_adapter_api::fetch::get_with_retries;
+use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use serde_json::Value;
 
 use crate::area::{AreaError, MapArea};
@@ -183,8 +184,16 @@ fn square_metres(area: f64) -> String {
     format!("{} m²", (area / step).round() * step)
 }
 
+/// The answer of the place search at `url`. The search belongs to no adapter: whatever
+/// `fetcher` is, the request and its redirects stay on the core hosts (ADR 0106).
+fn ask(fetcher: &dyn Fetcher, url: &str) -> Result<Vec<u8>, FetchError> {
+    let policy = UrlPolicy::core();
+    let fetcher = PolicyFetcher::new(fetcher, &policy);
+    get_with_retries(&fetcher, url, |bytes| Ok(bytes.to_vec()))
+}
+
 pub fn find_places(fetcher: &dyn Fetcher, query: &str) -> Result<Vec<PlaceCandidate>, PlaceError> {
-    let bytes = get_with_retries(fetcher, &search_url(query), |bytes| Ok(bytes.to_vec()))?;
+    let bytes = ask(fetcher, &search_url(query))?;
     Ok(parse_search(&String::from_utf8_lossy(&bytes))?)
 }
 
@@ -193,7 +202,7 @@ pub fn place_area(
     osm_id: &str,
     part: Option<usize>,
 ) -> Result<MapArea, PlaceError> {
-    let bytes = get_with_retries(fetcher, &lookup_url(osm_id)?, |bytes| Ok(bytes.to_vec()))?;
+    let bytes = ask(fetcher, &lookup_url(osm_id)?)?;
     Ok(area_from_lookup(
         &String::from_utf8_lossy(&bytes),
         osm_id,

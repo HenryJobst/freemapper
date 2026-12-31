@@ -1425,6 +1425,7 @@ cli-share-update-desktop = aplikácia je novšia než freemapper na počítači;
 cli-share-update-app = freemapper na počítači je novší než aplikácia; aktualizuj aplikáciu
 cli-share-not-accepted = { $name } sa neprijíma; späť možno poslať len mapy, záznamy GPS a obrázky
 cli-share-too-large = naraz nemožno poslať späť viac než 1 GiB
+cli-share-too-many-files = naraz nemožno poslať späť viac než { $count } súborov
 cli-share-damaged = súbory prišli poškodené, preto sa nič neprevzalo; pošli ich znova ({ $error })
 cli-share-code-wrong = Nesprávny kód.
 share-title = freemapper – tablet

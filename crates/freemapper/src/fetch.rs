@@ -38,9 +38,9 @@ pub(crate) use freemapper_adapter_api::fetch::{
 use freemapper_adapter_api::fetch::{megabytes, too_large};
 pub(crate) use freemapper_adapter_api::fetch::{one_line, write_inside};
 pub(crate) use freemapper_adapter_api::fetch::{status_answer_error, status_answer_error_with};
-use freemapper_adapter_api::policy::{self, UrlPolicy};
+use freemapper_adapter_api::policy;
 pub use freemapper_adapter_api::policy::{
-    PolicyError, REASONS as POLICY_REASONS, dns_name, redirect_target,
+    PolicyError, PolicyFetcher, REASONS as POLICY_REASONS, UrlPolicy, dns_name, redirect_target,
 };
 pub use freemapper_adapter_api::records::Product;
 use freemapper_adapter_api::trust::TrustAnchors;
@@ -323,6 +323,28 @@ fn call_error(url: &str, e: ureq::Error, plain: bool) -> FetchError {
             reason: refused.to_string(),
         };
     }
+    // A target that is not `https`, the address asked or one a redirect led to: the agents
+    // refuse it themselves.
+    if let ureq::Error::RequireHttpsOnly(target) = &e {
+        let refused = target
+            .parse::<ureq::http::Uri>()
+            .ok()
+            .and_then(|uri| check_target(&uri).err())
+            .or_else(|| policy::host_of(target).err())
+            .map_or_else(
+                || format!("{}: not https", bare_url(target)),
+                |r| r.to_string(),
+            );
+        let reason = if bare_url(target) == bare_url(url) {
+            refused
+        } else {
+            format!("{refused} ({} redirects there)", bare_url(url))
+        };
+        return FetchError::NotAllowed {
+            url: bare_url(target).to_string(),
+            reason,
+        };
+    }
     if plain {
         FetchError::Http {
             url: url.to_string(),
@@ -534,6 +556,19 @@ struct Agents {
     pinned: Option<&'static str>,
 }
 
+/// A login for one host.
+#[derive(Clone)]
+struct Credential {
+    /// The host, in lower case.
+    host: String,
+    /// The value of the `Authorization` header.
+    header: String,
+    /// The policy of the adapter the login belongs to: it goes with the requests under that
+    /// policy and with none under another, though the other names the host. `None`: it goes
+    /// with every request to the host.
+    of: Option<UrlPolicy>,
+}
+
 /// Downloads over HTTPS; a stalled server fails with a timeout instead of hanging.
 ///
 /// Its agents connect to public addresses only ([`GuardedResolver`]). With a policy
@@ -551,7 +586,7 @@ pub struct HttpFetcher {
     /// What the fetcher was built with, for the one [`Fetcher::bound_to`] builds.
     built: Built,
     /// The `Authorization` header values by host, for the hosts that want them. Never printed.
-    credentials: Vec<(String, String)>,
+    credentials: Vec<Credential>,
     /// Where the ranges of an address were redirected to. A file read range by range is then
     /// asked at its target right away: the server that only redirects the point clouds of the
     /// Netherlands lets about one request in fifty wait 20 s.
@@ -588,7 +623,7 @@ pub fn project_fetcher(env: &dyn Fn(&str) -> Option<String>) -> HttpFetcher {
     HttpFetcher::new().with_credentials_of(
         crate::adapters::registry()
             .adapters()
-            .filter_map(|adapter| adapter.auth()),
+            .filter_map(|adapter| Some((adapter.auth()?, adapter.policy()))),
         env,
     )
 }
@@ -626,22 +661,30 @@ impl HttpFetcher {
     pub fn with_basic_auth(mut self, host: &str, user: &str, password: &str) -> Self {
         use base64::Engine as _;
         let token = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{password}"));
-        self.credentials
-            .push((host.to_ascii_lowercase(), format!("Basic {token}")));
+        self.credentials.push(Credential {
+            host: host.to_ascii_lowercase(),
+            header: format!("Basic {token}"),
+            of: None,
+        });
         self
     }
 
     /// This fetcher with the credentials of every spec whose variables `env` has: each goes to
-    /// the host its spec names. A spec without them adds none; [`ensure_credentials`] says so
-    /// when a map needs them.
+    /// the host its spec names, with the requests under the policy given with it (the one of
+    /// its adapter) and, as long as the fetcher is bound to none, with every request to that
+    /// host. A spec without them adds none; [`ensure_credentials`] says so when a map needs
+    /// them.
     pub fn with_credentials_of<'a>(
         mut self,
-        specs: impl Iterator<Item = &'a AuthSpec>,
+        specs: impl Iterator<Item = (&'a AuthSpec, Option<&'a UrlPolicy>)>,
         env: &dyn Fn(&str) -> Option<String>,
     ) -> Self {
-        for spec in specs {
+        for (spec, policy) in specs {
             if let Ok(found) = credentials(spec, env) {
                 self = self.with_basic_auth(&spec.host, &found.user, found.password.expose());
+                if let Some(last) = self.credentials.last_mut() {
+                    last.of = policy.cloned();
+                }
             }
         }
         self
@@ -657,8 +700,8 @@ impl HttpFetcher {
         let host = uri.host()?.trim_end_matches('.');
         self.credentials
             .iter()
-            .find(|(known, _)| known.eq_ignore_ascii_case(host))
-            .map(|(_, header)| header.as_str())
+            .find(|known| known.host.eq_ignore_ascii_case(host))
+            .map(|known| known.header.as_str())
     }
 
     /// A fetcher whose requests stay on the hosts of `policy`, redirects included.
@@ -719,7 +762,10 @@ impl HttpFetcher {
                 // So that each of the parallel range reads keeps its connection, on the host
                 // and on the one it redirects to.
                 .max_idle_connections_per_host(PARALLEL_RANGES)
-                .max_idle_connections(MAX_IDLE_CONNECTIONS);
+                .max_idle_connections(MAX_IDLE_CONNECTIONS)
+                // Whatever is asked without a policy cannot be sent on to `http` by a redirect
+                // either. (The tests ask a server on this computer over `http`.)
+                .https_only(guard);
             let config = match trust {
                 None if by_hand => config.max_redirects(0),
                 None => config,
@@ -938,7 +984,13 @@ impl Fetcher for HttpFetcher {
         } = self.built;
         let mut bound = Self::build(connect, response, body, guard, Some(policy.clone()));
         bound.max_get_bytes = self.max_get_bytes;
-        bound.credentials = self.credentials.clone();
+        // A login stays with the adapter that declares it.
+        bound.credentials = self
+            .credentials
+            .iter()
+            .filter(|login| login.of.as_ref().is_none_or(|own| own == policy))
+            .cloned()
+            .collect();
         #[cfg(test)]
         {
             bound.stub = self.stub.clone();
@@ -4194,6 +4246,8 @@ mod tests {
     enum Stubbed {
         Body(&'static [u8]),
         Redirect(&'static str),
+        /// A redirect to this path of the server itself, at its `http://` address.
+        RedirectToHttpHere(&'static str),
     }
 
     /// A server on this computer that answers by path and notes the paths asked for. The
@@ -4224,6 +4278,7 @@ mod tests {
         let log = asked.clone();
         let authorizations = Authorizations::default();
         let auth_log = authorizations.clone();
+        let here = base.clone();
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
                 let mut reader = BufReader::new(stream);
@@ -4263,6 +4318,11 @@ mod tests {
                     Some((_, Stubbed::Redirect(location))) => write!(
                         stream,
                         "HTTP/1.1 302 Found\r\nLocation: {location}\r\nContent-Length: 0\r\n\
+                         Connection: close\r\n\r\n"
+                    ),
+                    Some((_, Stubbed::RedirectToHttpHere(path))) => write!(
+                        stream,
+                        "HTTP/1.1 302 Found\r\nLocation: {here}{path}\r\nContent-Length: 0\r\n\
                          Connection: close\r\n\r\n"
                     ),
                     None => write!(
@@ -4708,6 +4768,107 @@ mod tests {
         assert_eq!(*asked.lock().unwrap(), ["/a", "/b", "/away"]);
     }
 
+    /// The path and query of `url`, as the stub server sees it, for a route.
+    fn route_of(url: &str) -> &'static str {
+        let rest = &url["https://".len()..];
+        Box::leak(rest[rest.find('/').unwrap()..].to_string().into_boxed_str())
+    }
+
+    /// A fetcher without a policy, as the commands build it, whose `https` requests go to the
+    /// stub server at `base`.
+    fn unbound(base: &str) -> HttpFetcher {
+        let mut plain = HttpFetcher::local();
+        plain.stub = Some(base.trim_end_matches('/').to_string());
+        plain
+    }
+
+    /// The place search belongs to no adapter and stays on the core hosts over `https`
+    /// (ADR 0106), whatever fetcher it is handed: a redirect to `http` is not followed.
+    #[test]
+    fn the_place_search_follows_no_redirect_to_http() {
+        use crate::places::{PlaceError, find_places, place_area};
+        let search = route_of(&crate::places::search_url("Schule"));
+        let lookup = route_of(&crate::places::lookup_url("way/1").unwrap());
+        let (base, asked) = stub_server(vec![
+            (search, Stubbed::RedirectToHttpHere("/found")),
+            (lookup, Stubbed::RedirectToHttpHere("/found")),
+            ("/found", Stubbed::Body(b"[]")),
+        ]);
+        let plain = unbound(&base);
+        let refused = |result: Result<(), PlaceError>| match result {
+            Err(PlaceError::Fetch(e)) => not_allowed(Err::<(), _>(e)),
+            other => panic!("not refused: {other:?}"),
+        };
+        assert!(refused(find_places(&plain, "Schule").map(|_| ())).contains("not https"));
+        assert!(refused(place_area(&plain, "way/1", None).map(|_| ())).contains("not https"));
+        assert_eq!(*asked.lock().unwrap(), [search, lookup]);
+    }
+
+    /// So for the OSM extract: neither its state file nor the extract is read from where a
+    /// redirect to `http` leads.
+    #[test]
+    fn the_osm_extract_follows_no_redirect_to_http() {
+        use crate::sources::osm::{extract_of, fetch_extract};
+        let source = extract_of("brandenburg", 0);
+        let state = route_of(&source.state_url());
+        let (base, asked) = stub_server(vec![
+            (state, Stubbed::RedirectToHttpHere("/state")),
+            (
+                "/state",
+                Stubbed::Body(b"timestamp=2026-12-01T21\\:21\\:05Z\n"),
+            ),
+        ]);
+        let plain = unbound(&base);
+        let root = tempfile::tempdir().unwrap();
+        let cache = Cache::new(root.path().to_path_buf());
+        let result = fetch_extract(&plain, &cache, &source, FetchMode::Online, &mut |_| {});
+        assert!(not_allowed(result.map(|_| ())).contains("not https"));
+        assert_eq!(*asked.lock().unwrap(), [state]);
+    }
+
+    /// A fetcher without a policy asks over `https` only, redirects included: what is left
+    /// without a policy cannot be sent to `http` either.
+    #[test]
+    fn a_fetcher_without_a_policy_asks_over_https_only() {
+        let fetcher = HttpFetcher::new();
+        for agents in std::iter::once(&fetcher.default).chain(fetcher.pinned.iter().map(|(_, a)| a))
+        {
+            assert!(agents.normal.config().https_only());
+            assert!(agents.large.config().https_only());
+        }
+        let bound = HttpFetcher::with_policy(declared());
+        assert!(bound.default.normal.config().https_only());
+    }
+
+    /// What the HTTP client refuses because it is not `https` is a request freemapper did not
+    /// send, like every other the rules refuse: it is not asked again, and the message names
+    /// the target without its query and the address that led there.
+    #[test]
+    fn a_target_that_is_not_https_is_a_request_not_sent() {
+        let refused = |url: &str, target: &str| {
+            let error = ureq::Error::RequireHttpsOnly(target.to_string());
+            not_allowed(Err::<(), _>(call_error(url, error, false)))
+        };
+        assert_eq!(
+            refused(
+                "http://geo.example.org/a?key=1",
+                "http://geo.example.org/a?key=1"
+            ),
+            "http://geo.example.org/a: http://geo.example.org/a: not https"
+        );
+        assert_eq!(
+            refused(
+                "https://geo.example.org/a?key=1",
+                "http://cdn.example.org/b?token=2"
+            ),
+            "http://cdn.example.org/b: http://cdn.example.org/b: not https \
+             (https://geo.example.org/a redirects there)"
+        );
+        // A target written as an address is named as what it is.
+        let local = refused("http://127.0.0.1:8080/x", "http://127.0.0.1:8080/x");
+        assert!(local.contains("this computer"), "{local}");
+    }
+
     /// A redirect off the hosts of an adapter's policy is refused with what the person can
     /// do: the target first, the address that sent freemapper there, and the command.
     #[test]
@@ -4840,7 +5001,8 @@ mod tests {
             "FREEMAPPER_A_PASSWORD" => Some("secret".to_string()),
             _ => None,
         };
-        let fetcher = HttpFetcher::new().with_credentials_of(specs.iter(), &env);
+        let fetcher =
+            HttpFetcher::new().with_credentials_of(specs.iter().map(|spec| (spec, None)), &env);
         // base64("user:secret")
         assert_eq!(
             fetcher.authorization("https://dl.example.org/x"),
@@ -4876,6 +5038,40 @@ mod tests {
             project_fetcher(&|_: &str| None).authorization("https://dl1.lantmateriet.se/x"),
             None
         );
+    }
+
+    /// A login goes with the requests of the adapter that declares it. An adapter from a folder
+    /// that names the same host in its manifest asks it without the login of the person.
+    #[test]
+    fn a_login_goes_with_the_requests_of_its_adapter_only() {
+        let (base, _, seen) = stub_server_seeing(vec![("/file", Stubbed::Body(b"x"))]);
+        let own = UrlPolicy::new(["dl.example.org"]).unwrap();
+        let folder = UrlPolicy::new(["dl.example.org", "folder.example.org"]).unwrap();
+        let login = AuthSpec {
+            name: "Sweden".to_string(),
+            host: "dl.example.org".to_string(),
+            user_env: "FREEMAPPER_A_USER".to_string(),
+            password_env: "FREEMAPPER_A_PASSWORD".to_string(),
+            products: vec!["Product A".to_string()],
+        };
+        let env = |name: &str| match name {
+            "FREEMAPPER_A_USER" => Some("user".to_string()),
+            "FREEMAPPER_A_PASSWORD" => Some("secret".to_string()),
+            _ => None,
+        };
+        let mut fetcher =
+            HttpFetcher::local().with_credentials_of([(&login, Some(&own))].into_iter(), &env);
+        fetcher.stub = Some(base.trim_end_matches('/').to_string());
+        let ask = |policy: &UrlPolicy| {
+            let bound = fetcher.bound_to(policy).expect("the HTTP fetcher binds");
+            bound.get("https://dl.example.org/file").unwrap();
+        };
+        ask(&own);
+        ask(&folder);
+        ask(&UrlPolicy::core().with_hosts(["dl.example.org"]).unwrap());
+        // base64("user:secret")
+        let header = Some("Basic dXNlcjpzZWNyZXQ=".to_string());
+        assert_eq!(*seen.lock().unwrap(), [header, None, None]);
     }
 
     /// Lantmäteriet's download host wants Basic authentication (private accounts): every way to

@@ -1417,6 +1417,7 @@ cli-share-update-desktop = sovellus on uudempi kuin tietokoneen freemapper; päi
 cli-share-update-app = tietokoneen freemapper on uudempi kuin sovellus; päivitä sovellus
 cli-share-not-accepted = tiedostoa { $name } ei oteta vastaan; vain kartat, GPS-jäljet ja kuvat voi lähettää takaisin
 cli-share-too-large = yli 1 GiB:tä ei voi lähettää takaisin kerralla
+cli-share-too-many-files = yli { $count } tiedostoa ei voi lähettää takaisin kerralla
 cli-share-damaged = tiedostot saapuivat vioittuneina, joten mitään ei otettu mukaan; lähetä ne uudelleen ({ $error })
 cli-share-code-wrong = Väärä koodi.
 share-title = freemapper – tabletti

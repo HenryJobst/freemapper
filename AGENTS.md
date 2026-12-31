@@ -456,7 +456,8 @@ states such as `running` or `finished` are the same in both languages. This file
 
 Rules:
 
-- Paths must be absolute or start with `~`. Relative paths and the home folder itself are refused.
+- Paths must be absolute or start with `~`. Relative paths and the home folder itself are refused, also by a
+  detour such as `~/maps/..`. The file of `geojson` must be a regular file of at most 4 MiB.
 - The server reads the person's adapter folder and their allowed hosts once, when it starts. After `adapters
   allow-host`, or after an adapter was put into the adapter folder or changed there, restart the server; until
   then it answers as before.

@@ -29,6 +29,10 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Behoben
 
+- Der Download des OSM-Extrakts, die Ortssuche und das Luftbild des Fensters folgten einer Umleitung nach `http` und zu jedem Host. Geofabrik leitete am 2026-12-04 nach `http` um, und ein Extrakt von damals kam ohne TLS. Diese Anfragen bleiben jetzt über `https` auf ihren Hosts, auch bei Umleitungen (ADR 0320).
+- Ein Adapter aus einem Ordner, der den Anmelde-Host von Schweden in seinem Manifest nennt, fragte ihn mit den Zugangsdaten der Person. Zugangsdaten gehen jetzt nur mit den Anfragen des Adapters, der sie deklariert.
+- MCP, `create_project`: Die Datei von `geojson` wird nur gelesen, wenn sie eine gewöhnliche Datei von höchstens 4 MiB ist. Ein Gerät oder eine Pipe wurde ohne Ende gelesen und hielt den Server auf. `~/maps/..` und andere Umwege zum Home-Ordner werden wie der Home-Ordner abgelehnt.
+- `share`: Eine Rückgabe mit mehr als 1000 Dateien wird abgelehnt, bevor etwas geschrieben ist.
 - Spanien: Die Höhen der 2-m-Modelle des CNIG (MDT02, MDS02) lagen 1 m zu weit östlich und 1 m zu weit südlich. Die Dateien sagen, dass ein Pixel ein Punkt ist; der Bezugspunkt ist dann die Mitte des ersten Pixels und nicht seine Ecke. Ein Projekt behält seine gespeicherten Höhen, bis der nächste Online-Lauf die Dateien neu liest (ADR 0319).
 - Ein GeoPackage mit einer Spalte, deren Name wie ein SQL-Schlüsselwort beginnt (`unique_id`, `checked_by`, `primary_use`), verlor diese Spalte, und jeder spätere Wert stand unter dem Namen davor. Die Spalte wird jetzt gelesen.
 - Stand in den Koordinaten eines Objekts aus einem WFS oder aus dem spanischen Kataster ein Wert, der keine Zahl ist, fiel er weg, und jedes spätere Paar bestand aus dem Rechtswert der einen und dem Hochwert der nächsten Position. Ein solches Objekt wird jetzt übersprungen und gezählt; in Spanien scheitert die Antwort und wird noch einmal gefragt.

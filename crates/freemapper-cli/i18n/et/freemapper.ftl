@@ -1417,6 +1417,7 @@ cli-share-update-desktop = rakendus on uuem kui arvuti freemapper; uuenda freema
 cli-share-update-app = arvuti freemapper on uuem kui rakendus; uuenda rakendust
 cli-share-not-accepted = faili { $name } ei võeta vastu; tagasi saab saata ainult kaarte, GPS-radu ja pilte
 cli-share-too-large = korraga ei saa tagasi saata rohkem kui 1 GiB
+cli-share-too-many-files = korraga ei saa tagasi saata rohkem kui { $count } faili
 cli-share-damaged = failid saabusid rikutuna, seega ei võetud midagi üle; saada need uuesti ({ $error })
 cli-share-code-wrong = Vale kood.
 share-title = freemapper – tahvelarvuti

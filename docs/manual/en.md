@@ -3113,6 +3113,7 @@ What happens to a file that comes back:
 | map is incomplete, for example because the tablet ran out of space while saving | never replaces one, but lies beside it; the message says so |
 
 freemapper also keeps everything that comes back unchanged in `returns/` in the project folder, and deletes nothing there.
+A return may hold at most 1 GiB and 1000 files.
 While a `run` is working, a return waits until it is done.
 
 Note:

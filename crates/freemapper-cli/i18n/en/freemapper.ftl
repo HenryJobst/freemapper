@@ -1417,6 +1417,7 @@ cli-share-update-desktop = the app is newer than freemapper on the computer; upd
 cli-share-update-app = freemapper on the computer is newer than the app; update the app
 cli-share-not-accepted = { $name } is not accepted; only maps, GPS tracks and images can be sent back
 cli-share-too-large = more than 1 GiB cannot be sent back at once
+cli-share-too-many-files = more than { $count } files cannot be sent back at once
 cli-share-damaged = the files arrived damaged, so nothing was taken; send them again ({ $error })
 cli-share-code-wrong = Wrong code.
 share-title = freemapper – tablet

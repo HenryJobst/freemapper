@@ -1424,6 +1424,7 @@ cli-share-update-desktop = lietotne ir jaunāka par datorā esošo freemapper; a
 cli-share-update-app = datorā esošais freemapper ir jaunāks par lietotni; atjauniniet lietotni
 cli-share-not-accepted = { $name } netiek pieņemts; atpakaļ var sūtīt tikai kartes, GPS trases un attēlus
 cli-share-too-large = vienā reizē nevar atsūtīt vairāk par 1 GiB
+cli-share-too-many-files = vienā reizē nevar atsūtīt vairāk par { $count } failiem
 cli-share-damaged = faili pienāca bojāti, tāpēc nekas netika pārņemts; sūtiet tos vēlreiz ({ $error })
 cli-share-code-wrong = Nepareizs kods.
 share-title = freemapper – planšete

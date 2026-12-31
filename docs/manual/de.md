@@ -3249,6 +3249,7 @@ Was mit einer zurückgeschickten Datei geschieht:
 | Karte ist unvollständig, zum Beispiel weil der Speicher des Tablets beim Sichern voll war | ersetzt nie eine vorhandene, sondern liegt daneben; die Meldung sagt es |
 
 Alles, was zurückkommt, bewahrt freemapper zusätzlich unverändert in `returns/` im Projektordner auf und löscht dort nichts.
+Eine Rückgabe darf höchstens 1 GiB und 1000 Dateien enthalten.
 Rechnet gerade ein `run`, wartet die Rückgabe, bis er fertig ist.
 
 Beachten Sie:

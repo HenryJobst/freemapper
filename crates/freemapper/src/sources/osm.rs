@@ -11,6 +11,7 @@ use chrono::NaiveDate;
 use freemapper_adapter_api::fetch::{download_with_retries, get_patiently};
 use freemapper_adapter_api::fs::fresh_part_name;
 use freemapper_adapter_api::info::OsmExtractInfo;
+use freemapper_adapter_api::policy::{PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::records::AdapterId;
 use rayon::iter::{ParallelBridge, ParallelIterator};
 
@@ -1007,6 +1008,10 @@ fn refresh_extract(
     newest: Option<Extract>,
     progress: &mut dyn FnMut(Note),
 ) -> Result<Extract, FetchError> {
+    // The extract belongs to no adapter: whatever `fetcher` is, the requests and their
+    // redirects stay on the core hosts (ADR 0106).
+    let policy = UrlPolicy::core();
+    let fetcher: &dyn Fetcher = &PolicyFetcher::new(fetcher, &policy);
     // Geofabrik answers 503 now and then under load or while it writes new extracts; both requests
     // go through the retrying helpers of the fetch layer (#219).
     let date = get_patiently(fetcher, &source.state_url(), |state| {

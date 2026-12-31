@@ -1435,6 +1435,7 @@ cli-share-update-desktop = programėlė naujesnė už kompiuterio „freemapper�
 cli-share-update-app = kompiuterio „freemapper“ naujesnis už programėlę; atnaujinkite programėlę
 cli-share-not-accepted = { $name } nepriimamas; grąžinti galima tik žemėlapius, GPS pėdsakus ir vaizdus
 cli-share-too-large = vienu kartu negalima grąžinti daugiau kaip 1 GiB
+cli-share-too-many-files = vienu kartu negalima grąžinti daugiau kaip { $count } failų
 cli-share-damaged = failai atkeliavo sugadinti, todėl nieko neperimta; siųskite juos dar kartą ({ $error })
 cli-share-code-wrong = Neteisingas kodas.
 share-title = freemapper – planšetė

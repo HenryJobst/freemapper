@@ -395,7 +395,7 @@ fn refusal(status: StatusCode, code: &str, error: String) -> Response {
 fn return_refusal(error: &ReturnError, lang: &Lang) -> Response {
     let status = match error {
         ReturnError::OtherProject => StatusCode::CONFLICT,
-        ReturnError::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+        ReturnError::TooLarge | ReturnError::TooMany => StatusCode::PAYLOAD_TOO_LARGE,
         ReturnError::Busy(_) | ReturnError::Failed(_) => StatusCode::INTERNAL_SERVER_ERROR,
         ReturnError::OtherProtocol(_) | ReturnError::NotAccepted(_) | ReturnError::Damaged(_) => {
             StatusCode::BAD_REQUEST

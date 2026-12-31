@@ -1438,6 +1438,7 @@ cli-share-update-desktop = приложение новее, чем freemapper н
 cli-share-update-app = freemapper на компьютере новее приложения; обнови приложение
 cli-share-not-accepted = { $name } не принимается; вернуть можно только карты, GPS-треки и изображения
 cli-share-too-large = за один раз нельзя вернуть больше 1 ГиБ
+cli-share-too-many-files = за один раз нельзя вернуть больше { $count } файлов
 cli-share-damaged = файлы пришли повреждёнными, поэтому ничего не принято; отправь их ещё раз ({ $error })
 cli-share-code-wrong = Неверный код.
 share-title = freemapper – планшет

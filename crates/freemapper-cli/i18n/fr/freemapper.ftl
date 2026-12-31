@@ -1423,6 +1423,7 @@ cli-share-update-desktop = l'application est plus récente que freemapper sur l'
 cli-share-update-app = freemapper sur l'ordinateur est plus récent que l'application ; mettez l'application à jour
 cli-share-not-accepted = { $name } n'est pas accepté ; seules les cartes, les traces GPS et les images peuvent revenir
 cli-share-too-large = impossible de renvoyer plus de 1 Gio à la fois
+cli-share-too-many-files = impossible de renvoyer plus de { $count } fichiers à la fois
 cli-share-damaged = les fichiers sont arrivés endommagés, rien n'a été repris ; renvoyez-les ({ $error })
 cli-share-code-wrong = Code incorrect.
 share-title = freemapper – tablette

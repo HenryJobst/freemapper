@@ -4,7 +4,7 @@
 //! user. The tools are thin wrappers over the library; the pipeline runs as a job the agent polls.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use base64::Engine;
@@ -581,13 +581,58 @@ fn resolve(path: &str) -> Result<PathBuf, String> {
             &[("path", v(format!("{path:?}")))],
         ));
     }
-    if home.is_some_and(|home| home == resolved) {
+    // `~/..` and `x/..` name a folder by a detour; the folder is what counts.
+    let resolved = without_dots(&resolved);
+    if home.is_some_and(|home| without_dots(&home) == resolved) {
         return Err(t(
             "mcp-error-home-folder",
             &[("path", v(format!("{path:?}")))],
         ));
     }
     Ok(resolved)
+}
+
+/// The most a file with a map area may hold. An area of 4 km with a corner every metre stays
+/// far below it.
+const MAX_AREA_FILE_BYTES: u64 = 4 << 20;
+
+/// The text of the file `path` with a map area. Only a regular file is opened and no more than
+/// [`MAX_AREA_FILE_BYTES`] are read: the path comes from the agent, and a device or a pipe
+/// would be read without end.
+fn read_area_file(path: &Path) -> std::io::Result<String> {
+    use std::io::Read as _;
+    let refuse = |what: &str| std::io::Error::new(std::io::ErrorKind::InvalidInput, what);
+    if !std::fs::metadata(path)?.is_file() {
+        return Err(refuse("not a regular file"));
+    }
+    let file = std::fs::File::open(path)?;
+    // The file that was opened, not only the one that was looked at.
+    if !file.metadata()?.is_file() {
+        return Err(refuse("not a regular file"));
+    }
+    let mut text = String::new();
+    file.take(MAX_AREA_FILE_BYTES + 1)
+        .read_to_string(&mut text)?;
+    if text.len() as u64 > MAX_AREA_FILE_BYTES {
+        return Err(refuse("larger than 4 MiB"));
+    }
+    Ok(text)
+}
+
+/// `path` without its `.` and `..` parts, by its text alone (links are not followed). `..` at
+/// the root stays at the root.
+fn without_dots(path: &Path) -> PathBuf {
+    let mut plain = PathBuf::new();
+    for part in path.components() {
+        match part {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                plain.pop();
+            }
+            other => plain.push(other),
+        }
+    }
+    plain
 }
 
 /// The folder of an existing project.
@@ -727,17 +772,21 @@ impl FreemapperServer {
                 })
                 .await
             }
-            (None, Some(geojson)) => resolve(&geojson).and_then(|path| {
-                let text = std::fs::read_to_string(&path).map_err(|e| {
-                    t(
-                        "mcp-error-reading",
-                        &[("path", v(path.display())), ("error", v(e))],
-                    )
-                })?;
-                let area = MapArea::from_geojson(&text).map_err(|e| describe(&e))?;
-                area.validate().map_err(|e| describe(&e))?;
-                Ok(area)
-            }),
+            (None, Some(geojson)) => {
+                blocking(move || {
+                    let path = resolve(&geojson)?;
+                    let text = read_area_file(&path).map_err(|e| {
+                        t(
+                            "mcp-error-reading",
+                            &[("path", v(path.display())), ("error", v(e))],
+                        )
+                    })?;
+                    let area = MapArea::from_geojson(&text).map_err(|e| describe(&e))?;
+                    area.validate().map_err(|e| describe(&e))?;
+                    Ok(area)
+                })
+                .await
+            }
             _ => Err(t("mcp-error-one-area-source", &[])),
         };
         let area = match area {
@@ -1588,6 +1637,57 @@ mod tests {
         assert!(resolve("~").unwrap_err().contains("home folder itself"));
         let absolute = std::env::temp_dir().join("x");
         assert_eq!(resolve(absolute.to_str().unwrap()).unwrap(), absolute);
+    }
+
+    /// The home folder is refused however the path gets there: `.` and `..` are taken out of
+    /// the path before it is compared.
+    #[test]
+    fn a_path_that_ends_in_the_home_folder_is_refused() {
+        let home = dirs::home_dir().unwrap();
+        let name = home.file_name().unwrap().to_str().unwrap();
+        for path in [
+            format!("~/../{name}"),
+            "~/maps/..".to_string(),
+            "~/.".to_string(),
+            format!("~/maps/../../{name}/"),
+            format!("{}/maps/..", home.display()),
+        ] {
+            let error = resolve(&path).unwrap_err();
+            assert!(error.contains("home folder itself"), "{path}: {error}");
+        }
+        // What only passes through it is the folder it names.
+        assert_eq!(resolve("~/maps/../school").unwrap(), home.join("school"));
+        assert_eq!(resolve("~/./maps").unwrap(), home.join("maps"));
+    }
+
+    /// A file with a map area is a regular file of a few hundred KiB at most: a device, a
+    /// folder or a file beyond the limit is not read.
+    #[test]
+    fn only_a_regular_file_of_limited_size_is_read_as_a_map_area() {
+        let root = tempfile::tempdir().unwrap();
+        let small = root.path().join("area.geojson");
+        std::fs::write(&small, "{}").unwrap();
+        assert_eq!(read_area_file(&small).unwrap(), "{}");
+
+        let limit = usize::try_from(MAX_AREA_FILE_BYTES).unwrap();
+        let full = root.path().join("full.geojson");
+        std::fs::write(&full, " ".repeat(limit)).unwrap();
+        assert_eq!(read_area_file(&full).unwrap().len(), limit);
+        let large = root.path().join("large.geojson");
+        std::fs::write(&large, " ".repeat(limit + 1)).unwrap();
+        let error = read_area_file(&large).unwrap_err().to_string();
+        assert_eq!(error, "larger than 4 MiB");
+
+        let error = read_area_file(root.path()).unwrap_err().to_string();
+        assert_eq!(error, "not a regular file");
+        #[cfg(unix)]
+        {
+            let error = read_area_file(Path::new("/dev/zero"))
+                .unwrap_err()
+                .to_string();
+            assert_eq!(error, "not a regular file");
+        }
+        assert!(read_area_file(&root.path().join("missing.geojson")).is_err());
     }
 
     #[test]

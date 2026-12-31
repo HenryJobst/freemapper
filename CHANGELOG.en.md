@@ -29,6 +29,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- The download of the OSM extract, the place search and the aerial photo of the window followed a redirect to `http` and to any host. Geofabrik sent redirects to `http` on 2026-12-04, and an extract fetched then came without TLS. These requests now stay on their hosts over `https`, redirects included (ADR 0320).
+- An adapter from a folder that names the login host of Sweden in its manifest asked it with the login of the person. A login now goes only with the requests of the adapter that declares it.
+- MCP, `create_project`: the file of `geojson` is read only when it is a regular file of at most 4 MiB. A device or a pipe was read without end and held up the server. `~/maps/..` and other detours to the home folder are refused like the home folder.
+- `share`: a return with more than 1000 files is refused before anything is written.
 - Spain: the heights of the 2 m models of the CNIG (MDT02, MDS02) lay 1 m too far east and 1 m too far south. The files say that a pixel is a point; the tiepoint is then the centre of the first pixel and not its corner. A project keeps its stored heights until the next online run reads the files again (ADR 0319).
 - A GeoPackage with a column whose name begins like an SQL keyword (`unique_id`, `checked_by`, `primary_use`) lost that column, and every later value stood under the name before its own. The column is read now.
 - When the coordinates of a feature from a WFS or from the Spanish cadastre held a value that is no number, it fell out, and every later pair was the easting of one position with the northing of the next. Such a feature is now skipped and counted; in Spain the answer fails and is asked again.
