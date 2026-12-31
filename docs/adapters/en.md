@@ -285,8 +285,9 @@ Services move, and flight years change. What an adapter needs over time:
   address yourself"). A folder in your adapter folder with the id of a
   built-in state takes its place (once, with the note `adapter.replaces-built-in`; a project folder does not,
   and one that declares services needs a `provider` of its own); `adapters list` shows it as `user` and the JSON
-  says `replaces_built_in`. Addresses that still sit in the code of the state (such as the layers
-  Berlin fetches by code) are not in the manifest and stay as they are. When the built-in adapter has
+  says `replaces_built_in`. The code of the state (a cadastre in code, point clouds, register layers,
+  permit sources) stays in force beside the folder (ADR 0317). Addresses that sit in that code (such as the
+  layers Berlin fetches by code) are not in the manifest and stay as they are. When the built-in adapter has
   a higher `revision` than your folder, `adapters check` (`check.built-in-newer`) and every start
   (`adapter.replacement-outdated`) say so: export again and carry your changes over.
 - The short way for a built-in state: `freemapper sources list <id>` shows its addresses with their paths,

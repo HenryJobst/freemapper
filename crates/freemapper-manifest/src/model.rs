@@ -328,6 +328,8 @@ pub enum HeightModel {
         envelope: [f64; 4],
         /// The largest side of one request in metres.
         max_m: f64,
+        /// The value of the cells without data, besides −9999 and what an answer declares.
+        nodata: Option<f32>,
         date: DateSource,
         /// `[terrain]` only: the name of the model in `freemapper:source` of the contours.
         source_label: Option<String>,

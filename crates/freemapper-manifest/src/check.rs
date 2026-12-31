@@ -15,7 +15,9 @@ use geo::{Area, Contains};
 
 use crate::MANIFEST_FILE;
 use crate::error::ManifestError;
-use crate::loader::{Loaded, Origin, load_folder, sharing_ground};
+use crate::loader::{
+    Loaded, Origin, line_of_key, load_folder_beside, provider_shared, sharing_ground,
+};
 use crate::model::Version;
 
 /// A region smaller than this, in km², is more likely a boundary in the wrong unit than a
@@ -44,8 +46,9 @@ impl Checked {
 
 /// Checks the folder `folder` of one adapter: the rules of the loader (a folder of its own
 /// named like the id, a valid manifest, valid boundary files, known backends, a freemapper new
-/// enough), then the warnings. `backends` holds the raster backends a manifest may name and no
-/// adapter; `built_in` holds the adapters of the program, which the adapter is compared with.
+/// enough, no services of its own under the provider of an adapter of the program), then the
+/// warnings. `backends` holds the raster backends a manifest may name and no adapter;
+/// `built_in` holds the adapters of the program, which the adapter is compared with.
 ///
 /// Warnings: `check.never-verified`, `check.verified-long-ago` (more than twelve months before
 /// `today`), `check.built-in-id`, `check.built-in-newer`, `check.prefix-shared`, `check.boundary-area`,
@@ -58,13 +61,23 @@ pub fn check_folder(
     today: NaiveDate,
 ) -> Result<Checked, Vec<ManifestError>> {
     let mut registry = backends;
-    let (loaded, mut warnings) = load_folder(&mut registry, folder, Origin::User, running)?;
+    let (loaded, mut warnings) =
+        load_folder_beside(&mut registry, folder, Origin::User, running, Some(built_in))?;
     let manifest = folder.join(MANIFEST_FILE);
+    // The loader compared the folder with a registry that holds no adapter. Beside the
+    // adapters of the program one more of its rules can keep the folder out.
+    let text = std::fs::read_to_string(&manifest).unwrap_or_default();
+    let shared = crate::parse(&text, folder)
+        .ok()
+        .and_then(|parsed| provider_shared(built_in, &parsed, &manifest));
+    if let Some(shared) = shared {
+        return Err(vec![shared]);
+    }
     let mut warn = |code: &'static str, key: &str, message: String| {
         warnings.push(ManifestError {
             code,
             path: manifest.clone(),
-            line: 0,
+            line: line_of_key(&text, key),
             key: key.to_string(),
             message,
         });

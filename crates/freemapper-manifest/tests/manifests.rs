@@ -274,6 +274,129 @@ fn the_validator_reports_every_finding() {
     );
 }
 
+/// Three places gave up at their first finding and kept the next ones for the next run
+/// (GitLab issue 35): a wrong `year` of the credit, a missing key of the cadastre, a wrong
+/// kind of its fallback.
+#[test]
+fn a_finding_does_not_hide_the_next_one_of_its_table() {
+    let keys = |text: &str| -> Vec<(&'static str, String)> {
+        parse(
+            text,
+            Path::new(if text.contains("id = \"hamburg\"") {
+                "hamburg"
+            } else {
+                "sample"
+            }),
+        )
+        .unwrap_err()
+        .iter()
+        .map(|finding| (finding.code, finding.key.clone()))
+        .collect()
+    };
+    let credit = sample().replace(
+        "text = \"© Sample {year}, dl-de/by-2-0\"\n",
+        &format!(
+            "text = \"© Sample {{year}}, dl-de/by-2-0\"\nyear = \"2020\"\nshort = \"{}\"\n",
+            "x".repeat(61)
+        ),
+    );
+    assert_ne!(credit, sample());
+    assert_eq!(
+        keys(&credit),
+        [
+            ("manifest.value", "attribution.year".to_string()),
+            ("manifest.attribution", "attribution.short".to_string())
+        ]
+    );
+    let cadastre = sample()
+        .replace("url = \"https://geo.example.org/alkis/wfs\"\n", "")
+        .replace("\"ave:GebaeudeBauwerk\"", "\"ave:Gebaeude&BBOX=1\"");
+    assert_eq!(
+        keys(&cadastre),
+        [
+            ("manifest.missing-key", "alkis.url".to_string()),
+            ("manifest.value", "alkis.buildings_type".to_string())
+        ]
+    );
+    let hamburg = valid("hamburg");
+    let at = hamburg.find("[alkis.fallback]\n").unwrap();
+    let fallback = format!(
+        "{}{}",
+        &hamburg[..at],
+        hamburg[at..]
+            .replacen(
+                "[alkis.fallback]\n",
+                "[alkis.fallback]\nkind = \"ogc-api\"\n",
+                1
+            )
+            .replacen("buildings_type = \"", "buildings_type = \"a b:", 1)
+    );
+    assert_eq!(
+        keys(&fallback),
+        [
+            ("manifest.kind", "alkis.fallback.kind".to_string()),
+            (
+                "manifest.value",
+                "alkis.fallback.buildings_type".to_string()
+            )
+        ]
+    );
+}
+
+/// A map from a manifest lies in EPSG:25832 or EPSG:25833, as the reference and the message
+/// say. The validator took every zone the program knows (GitLab issue 35).
+#[test]
+fn a_manifest_names_zone_32_or_33_and_no_other() {
+    for epsg in 25_826..=25_837 {
+        let text = sample().replacen("crs = 25832", &format!("crs = {epsg}"), 1);
+        let result = parse(&text, Path::new("sample"));
+        if epsg == 25_832 || epsg == 25_833 {
+            assert!(result.is_ok(), "{epsg}: {:?}", result.err());
+        } else {
+            let findings = result.unwrap_err();
+            assert_eq!(codes(&findings), ["manifest.crs"], "{epsg}");
+            assert_eq!(findings[0].key, "adapter.crs");
+            assert!(findings[0].message.contains("EPSG:25832 or EPSG:25833"));
+        }
+    }
+    // The reference says the same in both languages.
+    for (file, words) in [
+        ("manifest-v1.en.md", "A map is in 25832 or 25833"),
+        ("manifest-v1.de.md", "Eine Karte liegt in 25832 oder 25833"),
+    ] {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../docs/adapters")
+            .join(file);
+        assert!(
+            std::fs::read_to_string(&path).unwrap().contains(words),
+            "{file}"
+        );
+    }
+}
+
+/// The name of a feature type goes into the address of a request as it is, so it has no
+/// space. A field may have one inside, as the header of a CSV file has (`ETRS 89 Rechtswert`).
+#[test]
+fn a_feature_type_has_no_space_and_a_field_may_have_one() {
+    let spaced = sample().replace("\"ave:GebaeudeBauwerk\"", "\"ave:Gebaeude Bauwerk\"");
+    let findings = parse(&spaced, Path::new("sample")).unwrap_err();
+    assert_eq!(codes(&findings), ["manifest.value"]);
+    assert_eq!(findings[0].key, "alkis.buildings_type");
+    let hessen = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../adapters/de/manifests/hessen/manifest.toml"),
+    )
+    .unwrap();
+    assert!(hessen.contains("x_field = \"ETRS 89 Rechtswert\""));
+    parse(&hessen, Path::new("hessen")).unwrap();
+    // The reference names both rules.
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adapters/manifest-v1.en.md");
+    let reference = std::fs::read_to_string(path).unwrap();
+    assert!(
+        reference.contains("single spaces inside"),
+        "the rule of a field"
+    );
+}
+
 /// Editors on Windows write a byte order mark and CRLF line ends; neither is a defect.
 #[test]
 fn a_byte_order_mark_and_crlf_line_ends_are_read() {

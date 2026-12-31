@@ -26,6 +26,12 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- A folder that replaces a built-in state (made by `adapters export` or `sources set`) lost the code of the state: after a corrected address a map of Bavaria, Berlin, Baden-Württemberg or Bremen had no buildings from the cadastre, and a map of Brandenburg and other states had no vegetation from laser points. No message said so. Now the state keeps its code and only the addresses of the folder change (ADR 0317, GitLab issue 35).
+- Bavaria: after a correction of `orthophoto.endpoints.files` the heights came from the new server while the buildings and the land use still asked the old one. Hamburg: after a correction of `dgm1` or `bdom` the download estimate counted tiles in the cache as downloads. Both follow the manifest now.
+- `adapters check` passed a folder with services of its own under the provider of a built-in adapter, which every start refuses with `adapter.provider-shared`. The check reports it now.
+- A manifest with a WCS terrain model and no orthophoto passed the check, and the fetch then stopped. Now the terrain is fetched and the map has no orthophoto template.
+- A WCS height model kept the fill value of the service as a height, which gave contours at `-9999` m or a terrain of fill values only. A cell with the value of the `GDAL_NODATA` tag or of the new key `nodata` is a gap now, and a model without any height in the map area fails the fetch.
+- The check of a manifest took any UTM zone, though a map from a manifest is in zone 32 or 33, and a feature type with a space. It refused a field name with a space, which the header of a CSV file may have. It stopped at the first finding of some tables, and some findings named line 0. It follows the reference now, reports every finding and names the line.
 - `freemapper init` with a wrong `--content` or `--content-set` made the project, then reported the error and left the folder behind; the corrected command failed with "project already exists". Now `init` checks the content before it makes anything (ADR 0315).
 - `run` and `derive` saved their settings one by one: `run --contour-interval 5 --steep-slope 999` saved the interval and then failed. Now they check every value first; a command with one wrong value changes nothing in the project.
 - The window (`freemapper gui`) crashed when the map was moved beyond 180° of longitude onto the repeated world and a rectangle was drawn there. Now the view stays on the one world, and a rectangle there gives the area at the right place.

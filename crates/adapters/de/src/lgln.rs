@@ -71,6 +71,7 @@ pub const DGM1_WCS: WcsService = WcsService {
     multipart: false,
     envelope: ENVELOPE,
     max_m: WCS_MAX_M,
+    nodata: None,
 };
 
 /// DOM1 from the WCS, like [`DGM1_WCS`]: `dom-wcs`.
@@ -181,6 +182,7 @@ impl Addresses {
             multipart: false,
             envelope: ENVELOPE,
             max_m: WCS_MAX_M,
+            nodata: None,
         }
     }
 }

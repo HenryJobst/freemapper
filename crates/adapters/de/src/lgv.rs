@@ -140,12 +140,13 @@ impl Model {
         }
     }
 
-    /// Where a tile of this model is cached: named after the tile, never the archive member.
-    pub fn tile_cache_file(self, cache: &CacheDir, tile: TileId) -> PathBuf {
+    /// Where a tile of this model out of the archive at `archive` is cached: named after the
+    /// tile, never the archive member, in the folder of the release of that archive.
+    pub fn tile_cache_file(self, cache: &CacheDir, tile: TileId, archive: &str) -> PathBuf {
         cache
             .provider_dir("lgv")
             .join(self.cache_name())
-            .join(self.release())
+            .join(release_of(archive))
             .join(format!(
                 "{}_32_{:03}_{:04}_.tif",
                 self.file_prefix(),

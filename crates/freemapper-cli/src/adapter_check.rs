@@ -592,20 +592,29 @@ mod tests {
         assert!(checked.unwrap().adapter().policy().is_some());
     }
 
-    /// Every built-in manifest folder passes the check it will be given before a change.
+    /// Every built-in manifest folder passes the check it will be given before a change. The
+    /// one that declares its rasters as services (Saxony-Anhalt) is refused as every start
+    /// refuses it from an adapter folder: beside the built-in state it needs a provider of its
+    /// own, which `adapters export` writes (ADR 0196).
     #[test]
     fn every_built_in_manifest_folder_passes() {
-        let mut ids = Vec::new();
+        let (mut ids, mut shared) = (Vec::new(), Vec::new());
         for entry in std::fs::read_dir(manifests()).unwrap() {
             let folder = entry.unwrap().path();
             if !folder.is_dir() {
                 continue;
             }
             let (report, _) = check(&folder, today(), "en");
+            let codes: Vec<_> = report.errors.iter().map(|error| error.code).collect();
+            if codes == ["adapter.provider-shared"] {
+                shared.push(folder.file_name().unwrap().to_string_lossy().into_owned());
+                continue;
+            }
             assert!(report.errors.is_empty(), "{:?}", report.errors);
             ids.push(report.adapter.unwrap().id);
         }
-        assert_eq!(ids.len(), 16);
+        assert_eq!(ids.len(), 15);
+        assert_eq!(shared, ["saxonyanhalt"]);
     }
 
     #[test]

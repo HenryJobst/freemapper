@@ -71,6 +71,33 @@ fn skipped(warnings: &[AdapterWarning]) -> (&'static str, &AdapterWarning) {
     (warnings[0].findings[0].code, &warnings[0])
 }
 
+/// What the loader finds once the manifest is read (a backend this freemapper does not have)
+/// names the line of its key, like a finding of the validator. It said line 0 (GitLab issue
+/// 35).
+#[test]
+fn a_finding_of_the_loader_names_the_line_of_its_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let text = manifest("mine");
+    let cut = text.find("[orthophoto]").unwrap();
+    let text = format!(
+        "{}[orthophoto]\n# from code\nbackend = \"nope\"\n\n[terrain]\nbackend = \"nope\"\n",
+        &text[..cut]
+    );
+    write(dir.path(), "mine", &text);
+    let mut registry = Registry::new();
+    let (loaded, warnings) = load_dirs(&mut registry, &user(dir.path()), RUNNING);
+    assert!(loaded.is_empty());
+    let (code, warning) = skipped(&warnings);
+    assert_eq!(code, "manifest.backend-missing");
+    let finding = &warning.findings[0];
+    assert_eq!(finding.key, "orthophoto.backend");
+    let line = text[..text.find("backend = \"nope\"").unwrap()]
+        .lines()
+        .count()
+        + 1;
+    assert_eq!(finding.line, line);
+}
+
 #[test]
 fn folder_adapters_load_after_the_built_ins_in_the_order_of_their_ids() {
     let dir = tempfile::tempdir().unwrap();

@@ -307,7 +307,9 @@ Dienste ziehen um, und Flugjahre wechseln. Was ein Adapter über die Zeit brauch
   Ihrem Adapterordner mit der Kennung eines eingebauten Landes tritt an dessen Stelle (einmal, mit dem Hinweis
   `adapter.replaces-built-in`; ein Projektordner tut das nicht, und einer, der Dienste erklärt, braucht einen
   eigenen `provider`); `adapters list` zeigt ihn als `user`, das JSON sagt `replaces_built_in`.
-  Adressen, die noch im Code des Landes stehen (etwa die Schichten, die Berlin mit Code abruft), stehen nicht im Manifest und bleiben, wie sie sind. Hat der eingebaute Adapter eine höhere
+  Der Code des Bundeslands (ein Kataster im Code, Punktwolken, Registerschichten, Quellen der
+  Genehmigungshinweise) gilt neben dem Ordner weiter (ADR 0317). Adressen, die in diesem Code stehen (etwa die
+  Schichten, die Berlin mit Code abruft), stehen nicht im Manifest und bleiben, wie sie sind. Hat der eingebaute Adapter eine höhere
   `revision` als Ihr Ordner, sagen es `adapters check` (`check.built-in-newer`) und jeder Start
   (`adapter.replacement-outdated`): exportieren Sie neu und übernehmen Sie Ihre Änderungen.
 - Der kurze Weg für ein eingebautes Bundesland: `freemapper sources list <Kennung>` zeigt seine Adressen mit ihren
