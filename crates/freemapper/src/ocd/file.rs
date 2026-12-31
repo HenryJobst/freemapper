@@ -547,6 +547,21 @@ mod tests {
     use super::*;
     use crate::ocd::read::read;
 
+    /// The count of coordinates of an object has 32 bits in OCD 12 (reference 5.1): an object
+    /// longer than the 32,767 coordinates of OCD 8 is written whole, with its true count.
+    #[test]
+    fn an_object_longer_than_the_limit_of_ocd_8_keeps_its_count() {
+        let coords: Vec<OcdCoord> = (0..70_000).map(|i| OcdCoord::new(i, i % 7)).collect();
+        let record = object_record(&OcdObject {
+            symbol: 1,
+            kind: OcdObjectKind::Line,
+            coords,
+        });
+        let count = u32::from_le_bytes(record[44..48].try_into().unwrap());
+        assert_eq!(count, 70_000);
+        assert_eq!(record.len(), OBJECT_HEADER_SIZE + 8 * 70_000);
+    }
+
     fn dot(number: i32) -> OcdSymbol {
         OcdSymbol {
             number,

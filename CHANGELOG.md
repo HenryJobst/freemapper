@@ -8,6 +8,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Dokumentation
 
+- OCAD: Die Formatreferenz sagt jetzt, wie viele Koordinaten ein Objekt haben darf. Die Grenze von 32.767 gehört zu OCD Version 8; Version 12, die freemapper schreibt, zählt in 32 Bit. Das größte Objekt aller Beispiele hat 8166 Koordinaten, der Export teilt Objekte also nicht.
 - README: Die unterstützten Länder und ihre Einschränkungen stehen in alphabetischer Reihenfolge.
 - Die Ebenen-Seiten der Beispiele führen die Ebene für Zäune an offenen Toren auf (`candidates-gate-fences`); das Beispiel Oakham hat sie.
 - Belgien, Quellenübersicht: Was die Prüfung vom 24.12.2026 zu den Punktwolken von Wallonien und Brüssel ergab (Kachelindex, Download-Adressen, Klassen, Lizenz), steht jetzt in `docs/regions/belgium-reference.md`.
