@@ -1442,7 +1442,7 @@ fn g5_examples_roundtrip() {
             "{}: freemapper.toml is not written back as it was read",
             example.display()
         );
-        // The examples of other countries stand in their own page (`examples/international.md`).
+        // The directory prefix names the country (`examples/README.md`, Germany in `examples/deutschland.md`).
         let name = example.file_name().unwrap().to_string_lossy().into_owned();
         if name.starts_with("mtbo-") {
             // Mountain bike orienteering examples lie in a state that has its examples already.

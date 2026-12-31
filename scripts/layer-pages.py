@@ -4,8 +4,8 @@ layers.en.md. Run it after scripts/layer-previews.sh.
 
     scripts/layer-pages.py [examples dir]
 
-The title of a project comes from the example tables (README.md, README.en.md, international.md and
-international.en.md in the examples folder). A candidate layer that holds only the outline of the map area is
+The title of a project comes from the example tables (README.md, README.en.md, deutschland.md and
+germany.en.md in the examples folder). A candidate layer that holds only the outline of the map area is
 labelled as empty."""
 
 import re
@@ -53,7 +53,7 @@ TEXT = {
             "ndsm": "nDOM",
             "k5": "Karte 1:5000 (Berlin)",
         },
-        "tables": ["README.md", "international.md"],
+        "tables": ["README.md", "deutschland.md"],
     },
     "en": {
         "file": "layers.en.md",
@@ -92,7 +92,7 @@ TEXT = {
             "ndsm": "nDSM",
             "k5": "Map 1:5000 (Berlin)",
         },
-        "tables": ["README.en.md", "international.en.md"],
+        "tables": ["README.en.md", "germany.en.md"],
     },
 }
 
