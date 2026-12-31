@@ -29,6 +29,13 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Spain: the heights of the 2 m models of the CNIG (MDT02, MDS02) lay 1 m too far east and 1 m too far south. The files say that a pixel is a point; the tiepoint is then the centre of the first pixel and not its corner. A project keeps its stored heights until the next online run reads the files again (ADR 0319).
+- A GeoPackage with a column whose name begins like an SQL keyword (`unique_id`, `checked_by`, `primary_use`) lost that column, and every later value stood under the name before its own. The column is read now.
+- When the coordinates of a feature from a WFS or from the Spanish cadastre held a value that is no number, it fell out, and every later pair was the easting of one position with the northing of the next. Such a feature is now skipped and counted; in Spain the answer fails and is asked again.
+- An answer of a WFS or NAS service in ISO-8859-1 lost its umlauts. freemapper now reads it in the encoding its XML declaration names (UTF-8 or ISO-8859-1). Any other encoding fails the fetch with a message.
+- An ALKIS object without an id from the NAS service that lies on the border of two part requests was on the map twice.
+- A GeoTIFF height model whose tiepoint does not name the first pixel lay off by that many pixels. A model with other pixels down than across, or with two bands, was read distorted. The tiepoint may now name any pixel; freemapper refuses the other two with a message.
+- Broken or prepared files could abort the program or fill the memory: a TIFF or ZIP with an offset near the largest number, a tile archive that unpacks to gigabytes, a point cloud of the Netherlands with an attribute of no bytes. Each of them now gives an error message.
 - A folder that replaces a built-in state (made by `adapters export` or `sources set`) lost the code of the state: after a corrected address a map of Bavaria, Berlin, Baden-Württemberg or Bremen had no buildings from the cadastre, and a map of Brandenburg and other states had no vegetation from laser points. No message said so. Now the state keeps its code and only the addresses of the folder change (ADR 0317, GitLab issue 35).
 - Bavaria: after a correction of `orthophoto.endpoints.files` the heights came from the new server while the buildings and the land use still asked the old one. Hamburg: after a correction of `dgm1` or `bdom` the download estimate counted tiles in the cache as downloads. Both follow the manifest now.
 - `adapters check` passed a folder with services of its own under the provider of a built-in adapter, which every start refuses with `adapter.provider-shared`. The check reports it now.

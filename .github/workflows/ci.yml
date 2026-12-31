@@ -70,10 +70,13 @@ jobs:
           cargo nextest --version 2>/dev/null | grep -q "$CARGO_NEXTEST_VERSION" ||
             cargo install cargo-nextest --locked --version "$CARGO_NEXTEST_VERSION" --force
       # nextest runs the test binaries side by side: 2.6 times as fast as `cargo test` (ADR 0161).
-      # The test run is timed on Linux and held to the budget in docs/tests.json (ADR 0163).
+      # The test run is timed on Linux and held to the budget in docs/tests.json (ADR 0163). The
+      # build comes before the clock starts: without a cache it takes longer than the tests, and a
+      # job that fails saves no cache.
       - name: Test
         shell: bash
         run: |
+          cargo nextest run --locked --workspace --no-run
           start=$SECONDS
           cargo nextest run --locked --workspace
           if [ "$RUNNER_OS" = Linux ]; then TEST_SECONDS=$((SECONDS - start)) scripts/check.sh budget; fi

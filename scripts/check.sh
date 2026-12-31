@@ -207,7 +207,11 @@ gate_badges() {
 }
 
 gate_doc() {
-  RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps || report "rustdoc warns"
+  # The library and the program are both called `freemapper` and share a folder of the
+  # documentation. Built at once, one now and then removes what the other writes, and the build
+  # fails. So the program comes after the rest.
+  { RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps --exclude freemapper-cli &&
+    RUSTDOCFLAGS='-D warnings' cargo doc --no-deps -p freemapper-cli; } || report "rustdoc warns"
 }
 
 gate_coverage() {

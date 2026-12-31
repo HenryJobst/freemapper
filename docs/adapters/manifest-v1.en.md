@@ -127,6 +127,10 @@ Keys: `url`, `buildings_type`, `land_use_type` (required), `name`, `square_bez`,
 The reader takes the attribute names of the schema in lower case (`oid`, `gebnutzbez`, `funktion`, `nutzart`,
 `bez`) or all in upper case, and the geometry from `geometrie` or `SHAPE`.
 
+The answer is read in the encoding its XML declaration names: UTF-8 (also without a declaration) or ISO-8859-1.
+Any other encoding fails the fetch. A feature whose `posList` holds a value that is no number is skipped, like
+one with a geometry the reader does not know.
+
 ## `[orthophoto]`, `[terrain]`, `[surface]`
 
 The rasters. Either none of the three, or `[orthophoto]` and `[terrain]`, with or without `[surface]`, or
@@ -212,6 +216,10 @@ own folder; the download estimate still looks in the one of the built-in address
 A cell with the value of `nodata`, or with the value the GeoTIFF names in its `GDAL_NODATA` tag, has no height.
 It is a gap in the model and no height of `-9999` m. An answer in which no cell of the map area has a height
 fails the fetch with `the <label> has no height in the map area`, and the model is not recorded.
+
+The GeoTIFF has one band of 32-bit or 64-bit floats, square pixels and north at the top. Its tiepoint may name
+any pixel. Where its GeoKeys say that a pixel is a point (`GTRasterTypeGeoKey` 2), the tiepoint is the centre of
+that pixel. Any other file fails the fetch.
 
 ### `params`
 

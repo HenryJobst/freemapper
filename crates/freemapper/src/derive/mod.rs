@@ -107,17 +107,67 @@ pub(crate) fn write_image_with_world_file(
 
 /// Reads one member of a tile archive.
 pub(crate) fn read_member(zip: &std::path::Path, member: &str) -> Result<Vec<u8>, DeriveError> {
+    read_member_within(
+        zip,
+        member,
+        freemapper_sources::zip_range::MAX_TILE_MEMBER_BYTES,
+    )
+}
+
+/// [`read_member`] for a member that unpacks to at most `limit` bytes.
+fn read_member_within(
+    zip: &std::path::Path,
+    member: &str,
+    limit: u64,
+) -> Result<Vec<u8>, DeriveError> {
     use std::io::Read as _;
     let file = std::fs::File::open(zip).map_err(|e| DeriveError::Io(zip.to_path_buf(), e))?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| DeriveError::Zip(e.to_string()))?;
-    let mut entry = archive
+    let entry = archive
         .by_name(member)
         .map_err(|e| DeriveError::Zip(format!("{member}: {e}")))?;
     let mut bytes = Vec::new();
+    // One byte more than the limit tells a member of exactly the limit from a larger one.
     entry
+        .take(limit.saturating_add(1))
         .read_to_end(&mut bytes)
         .map_err(|e| DeriveError::Io(zip.to_path_buf(), e))?;
+    if bytes.len() as u64 > limit {
+        return Err(DeriveError::Zip(format!(
+            "{member}: unpacks to more than {limit} bytes"
+        )));
+    }
     Ok(bytes)
+}
+
+#[cfg(test)]
+mod member_tests {
+    use super::*;
+    use crate::fetch::test_support::tile_zip;
+    use freemapper_adapters_de::lgb::{Product, ProductTiles as _};
+
+    /// GitLab issue 37: a member was unpacked to its end whatever its size, so a small archive
+    /// that unpacks to gigabytes filled the memory.
+    #[test]
+    fn a_member_that_unpacks_past_the_limit_is_refused() {
+        let tile = crate::tiles::TileId {
+            east_km: 421,
+            north_km: 5821,
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let zip = dir.path().join("tile.zip");
+        std::fs::write(&zip, tile_zip(Product::Dtm, tile, &[7; 1000], "1\n")).unwrap();
+        let member = Product::Dtm.raster_member(tile);
+        assert_eq!(read_member_within(&zip, &member, 1000).unwrap(), [7; 1000]);
+        let error = read_member_within(&zip, &member, 999)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(&member) && error.contains("999 bytes"),
+            "{error}"
+        );
+        assert_eq!(read_member(&zip, &member).unwrap().len(), 1000);
+    }
 }
 
 #[cfg(test)]

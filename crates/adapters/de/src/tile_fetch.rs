@@ -553,13 +553,37 @@ pub fn cached_ndsm(dir: &Path, tile: TileId) -> Vec<(Option<NaiveDate>, PathBuf)
 /// Checks that `bytes` is a zip archive with the tile's raster and world file, reading both
 /// members to the end so their checksums are verified.
 fn check_archive(bytes: &[u8], product: Product, tile: TileId) -> Result<(), String> {
+    check_archive_within(
+        bytes,
+        product,
+        tile,
+        freemapper_sources::zip_range::MAX_TILE_MEMBER_BYTES,
+    )
+}
+
+/// [`check_archive`] for members that unpack to at most `limit` bytes each.
+fn check_archive_within(
+    bytes: &[u8],
+    product: Product,
+    tile: TileId,
+    limit: u64,
+) -> Result<(), String> {
+    use std::io::Read as _;
     let mut archive =
         zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| e.to_string())?;
     for member in [product.raster_member(tile), product.world_file_member(tile)] {
-        let mut entry = archive
+        let entry = archive
             .by_name(&member)
             .map_err(|e| format!("{member}: {e}"))?;
-        std::io::copy(&mut entry, &mut std::io::sink()).map_err(|e| format!("{member}: {e}"))?;
+        // One byte more than the limit tells a member of exactly the limit from a larger one.
+        let unpacked = std::io::copy(
+            &mut entry.take(limit.saturating_add(1)),
+            &mut std::io::sink(),
+        )
+        .map_err(|e| format!("{member}: {e}"))?;
+        if unpacked > limit {
+            return Err(format!("{member}: unpacks to more than {limit} bytes"));
+        }
     }
     Ok(())
 }
@@ -755,6 +779,28 @@ mod tests {
         let mut bodies = fetcher.bodies.borrow_mut();
         bodies.insert(csv_url.to_string(), csv.into_bytes());
         bodies.insert(tile_url.to_string(), zip.finish().unwrap().into_inner());
+    }
+
+    /// GitLab issue 37: the check unpacked both members to their end whatever their size, so a
+    /// small archive that unpacks to gigabytes kept the run busy with it.
+    #[test]
+    fn an_archive_whose_member_unpacks_past_the_limit_is_refused() {
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default();
+        zip.start_file(PRODUCT.raster_member(TILE), options)
+            .unwrap();
+        zip.write_all(&[7; 1000]).unwrap();
+        zip.start_file(PRODUCT.world_file_member(TILE), options)
+            .unwrap();
+        zip.write_all(b"1\n").unwrap();
+        let bytes = zip.finish().unwrap().into_inner();
+        assert_eq!(check_archive_within(&bytes, PRODUCT, TILE, 1000), Ok(()));
+        let error = check_archive_within(&bytes, PRODUCT, TILE, 999).unwrap_err();
+        assert!(
+            error.contains(&PRODUCT.raster_member(TILE)) && error.contains("999 bytes"),
+            "{error}"
+        );
+        assert_eq!(check_archive(&bytes, PRODUCT, TILE), Ok(()));
     }
 
     /// Folders the manifest of a folder adapter may name instead of the built-in ones.

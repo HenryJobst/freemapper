@@ -96,7 +96,7 @@ impl Metadata {
                 let name = a["name"].as_str().ok_or("an attribute has no name")?;
                 let size = a["size"]
                     .as_u64()
-                    .filter(|size| *size <= MAX_POINT_BYTES)
+                    .filter(|size| (1..=MAX_POINT_BYTES).contains(size))
                     .ok_or("an attribute has no size or one larger than a point can be")?;
                 Ok((name.to_string(), size as usize))
             })
@@ -330,6 +330,10 @@ pub fn decode_node(bytes: &[u8], points: u32, metadata: &Metadata) -> Result<Vec
         .map(|(name, size)| if name == "position" { 16 } else { *size })
         .try_fold(0usize, usize::checked_add)
         .ok_or("a node of the point cloud is larger than it can be")?;
+    // Behind the last byte of a node an attribute of no bytes would read one that is not there.
+    if metadata.attributes.iter().any(|(_, size)| *size == 0) {
+        return Err("an attribute of the point cloud has no bytes".to_string());
+    }
     let expected = n as u64 * per_point as u64;
     if per_point as u64 > MAX_POINT_BYTES || expected > MAX_NODE_BYTES {
         return Err("a node of the point cloud is larger than it can be".to_string());
@@ -541,6 +545,27 @@ mod tests {
         );
         let odd = entry(7, 0, 1, 0, 1);
         assert!(parse_chunk(&odd, &m.root()).unwrap_err().contains("type 7"));
+    }
+
+    /// GitLab issue 37: the metadata allowed an attribute of no bytes. Behind the last byte of
+    /// a node the reader then took a byte that is not there, which is a panic.
+    #[test]
+    fn an_attribute_of_no_bytes_is_refused() {
+        let text = String::from_utf8(METADATA.to_vec()).unwrap();
+        // The intensity: two bytes that the reader does not use.
+        let empty = text.replacen("\"size\": 2,", "\"size\": 0,", 1);
+        assert_ne!(
+            empty, text,
+            "the fixture has no attribute of size 2 in this spelling"
+        );
+        let error = Metadata::parse(empty.as_bytes()).unwrap_err();
+        assert!(error.contains("no size"), "{error}");
+        // A reader given such metadata another way refuses the node.
+        assert_eq!(decode_node(NODE, 4354, &metadata()).unwrap().len(), 4354);
+        let mut last = metadata();
+        last.attributes.push(("empty".to_string(), 0));
+        let error = decode_node(NODE, 4354, &last).unwrap_err();
+        assert!(error.contains("no bytes"), "{error}");
     }
 
     #[test]

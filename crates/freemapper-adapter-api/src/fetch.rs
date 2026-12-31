@@ -39,7 +39,7 @@ pub trait Fetcher {
         let bytes = self.get(url)?;
         let len = bytes.len() as u64;
         let (start, end) = match range {
-            ByteRange::From { start, len: n } => (start.min(len), (start + n).min(len)),
+            ByteRange::From { start, len: n } => (start.min(len), start.saturating_add(n).min(len)),
             ByteRange::Last(n) => (len.saturating_sub(n), len),
         };
         Ok(bytes[start as usize..end as usize].to_vec())
@@ -113,6 +113,21 @@ pub enum ByteRange {
     From { start: u64, len: u64 },
     /// The last `n` bytes.
     Last(u64),
+}
+
+impl ByteRange {
+    /// The `Range` header a fetcher sends for the range; `None` for an empty range, which sends
+    /// no request. No byte lies behind the largest number, so a range that would pass it ends
+    /// there.
+    pub fn header(self) -> Option<String> {
+        match self {
+            ByteRange::From { len: 0, .. } | ByteRange::Last(0) => None,
+            ByteRange::From { start, len } => {
+                Some(format!("bytes={start}-{}", start.saturating_add(len - 1)))
+            }
+            ByteRange::Last(n) => Some(format!("bytes=-{n}")),
+        }
+    }
 }
 
 /// [`FetchError::TooLarge`] for `url` over `max_bytes`.
@@ -193,6 +208,38 @@ mod tests {
             })
             .unwrap();
         assert_eq!(got, [(0, b"67".to_vec()), (1, b"123".to_vec())]);
+    }
+
+    /// GitLab issue 37: the last byte of a range near the largest number was added past it.
+    #[test]
+    fn the_header_of_a_range_names_its_first_and_last_byte() {
+        let header = |start, len| ByteRange::From { start, len }.header();
+        assert_eq!(header(4, 3).as_deref(), Some("bytes=4-6"));
+        assert_eq!(header(4, 0), None);
+        assert_eq!(ByteRange::Last(7).header().as_deref(), Some("bytes=-7"));
+        assert_eq!(ByteRange::Last(0).header(), None);
+        // No byte lies behind the largest number: the range ends there.
+        let last = u64::MAX;
+        assert_eq!(
+            header(last - 1, 5),
+            Some(format!("bytes={}-{last}", last - 1))
+        );
+        assert_eq!(header(last, last), Some(format!("bytes={last}-{last}")));
+    }
+
+    /// GitLab issue 37: a range near the largest number made the default read add past it.
+    #[test]
+    fn a_range_beyond_the_file_is_empty_and_no_overflow() {
+        let fetcher = crate::testing::MapFetcher::default();
+        fetcher.insert("https://example.org/f", b"0123456789".to_vec());
+        let read = |start, len| {
+            fetcher
+                .get_range("https://example.org/f", ByteRange::From { start, len })
+                .unwrap()
+        };
+        assert_eq!(read(8, u64::MAX), b"89");
+        assert_eq!(read(u64::MAX, 2), b"");
+        assert_eq!(read(u64::MAX - 1, u64::MAX), b"");
     }
 
     #[test]
