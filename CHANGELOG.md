@@ -33,6 +33,7 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 - Das Ableiten einer Karte dieser Größe braucht weniger Speicher: an der Spitze 2,5 GB statt 4,2 GB. Die nDOM-Vorlage entsteht Band für Band, vorher hielt der Schritt die Höhen der ganzen Karte, ihre Farben und die PNG-Bytes zugleich. `templates/ndsm.png` hat dieselben Pixel; die Bytes der Datei sind andere. Die Glättung für Höhenlinien, Geländeformen und Relief braucht 20 statt 48 Bytes je Zelle, mit demselben Ergebnis.
 - Das Lesen des OpenStreetMap-Extrakts eines großen Landes braucht weniger Speicher: für eine Schulhofkarte in den Niederlanden (Extrakt von 1,35 GB) etwa 630 MiB statt 879 MiB.
 - Intern: Die Engine stellt jede Anfrage für einen Adapter hinter dessen Host-Freigabe, auch die Raster, das Kataster und die Liste der Dateien zum Herunterladen von Hand. Vorher hüllte jeder Adapter seinen Fetcher selbst ein, in 20 eigenen Strukturen. Ein Adapter, der das vergaß, hätte für seine größten Downloads keine Freigabeliste gehabt. Keine Karte ändert sich (ADR 0322).
+- Intern: Was eine Kartenart, eine Sportart und ein Papierrahmen sind, steht jetzt in einem eigenen Modul. Die Teile, die aus den Daten eine Karte machen, greifen dafür nicht mehr in die Projektverwaltung.
 
 ### Behoben
 

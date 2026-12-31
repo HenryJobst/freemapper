@@ -18,9 +18,9 @@ use crate::build::symbol_measures::{
     FENCE_MM, FENCE_TICK_MM, POINT_SIZES_MM, RETAINED_WALL_LINE_MM, RETAINED_WALL_TICK_MM, WALL_MM,
     point_size_mm,
 };
+use crate::map_kind::MapKind;
 use crate::measure::{SymbolMm, SymbolScale};
 use crate::omap::{MapObject, MapObjectKind, SymbolSet};
-use crate::project::MapKind;
 
 /// The lines and how far their drawing reaches from the centre line on paper at 1:4000 (mm):
 /// to the left and to the right of the way they run. The ticks of the fence and of the retained

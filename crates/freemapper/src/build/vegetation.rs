@@ -195,8 +195,8 @@ pub fn vegetation_objects(
 mod tests {
     use super::*;
     use crate::build::points::test_support::{Fixture, fixture};
+    use crate::map_kind::MapKind;
     use crate::omap::MapObjectKind;
-    use crate::project::MapKind;
 
     fn square(f: &Fixture, code: &str, from: (f64, f64), side: f64) -> MapObject {
         let corners = [

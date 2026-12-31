@@ -653,7 +653,7 @@ pub(crate) fn outlines_with_holes(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::project::MapKind;
+    use crate::map_kind::MapKind;
 
     fn grid(cells: u32) -> GridSpec {
         GridSpec {

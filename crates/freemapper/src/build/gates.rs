@@ -411,7 +411,7 @@ mod tests {
     #[test]
     fn a_fence_from_any_source_opens_at_a_gate_in_reach() {
         // A 1:1000 sprint map enlarges the symbols four times.
-        let scale = SymbolScale::new(crate::project::MapKind::Sprint, 1000);
+        let scale = SymbolScale::new(crate::map_kind::MapKind::Sprint, 1000);
         let opening = OPENING_MM.map_units(scale);
         let alkis = fence(7, &[(0, 0), (40_000, 0)]);
         // The gate lies 1 mm on paper off the line, within reach.
@@ -431,7 +431,7 @@ mod tests {
     fn a_stretch_below_three_millimetres_is_drawn_as_a_wall() {
         // Each side of the gate is 1.5 mm of fence on paper (the shorter one is below 3 mm): the
         // norm draws it with the impassable wall, so it shows on the base map.
-        let scale = SymbolScale::new(crate::project::MapKind::Sprint, 4000);
+        let scale = SymbolScale::new(crate::map_kind::MapKind::Sprint, 4000);
         let shortest = FENCE_MIN_MM.map_units(scale);
         let half = OPENING_MM.map_units(scale) / 2.0 + 0.5 * shortest;
         let (cut, _) = open_fences(
@@ -449,7 +449,7 @@ mod tests {
 
     #[test]
     fn a_stretch_of_three_millimetres_or_more_stays_a_fence() {
-        let scale = SymbolScale::new(crate::project::MapKind::Sprint, 4000);
+        let scale = SymbolScale::new(crate::map_kind::MapKind::Sprint, 4000);
         let shortest = FENCE_MIN_MM.map_units(scale);
         let half = OPENING_MM.map_units(scale) / 2.0 + 1.5 * shortest;
         let (cut, _) = open_fences(
@@ -466,7 +466,7 @@ mod tests {
 
     #[test]
     fn a_gate_out_of_reach_leaves_the_fence_whole() {
-        let scale = SymbolScale::new(crate::project::MapKind::Sprint, 1000);
+        let scale = SymbolScale::new(crate::map_kind::MapKind::Sprint, 1000);
         let (cut, _) = open_fences(
             vec![fence(7, &[(0, 0), (40_000, 0)])],
             FENCES,
@@ -478,7 +478,7 @@ mod tests {
 
     #[test]
     fn other_objects_keep_their_order_and_shape() {
-        let scale = SymbolScale::new(crate::project::MapKind::Sprint, 1000);
+        let scale = SymbolScale::new(crate::map_kind::MapKind::Sprint, 1000);
         let track = fence(9, &[(0, 0), (40_000, 0)]);
         let (cut, _) = open_fences(
             vec![track.clone(), fence(7, &[(0, 0), (40_000, 0)])],
@@ -494,7 +494,7 @@ mod tests {
     fn a_closed_ring_cut_near_its_start_stays_one_piece() {
         // The ring of a fence round a pitch: the gate lies 1 mm off its closing side, close to the
         // start vertex, so the stretch that runs over the start vertex is one piece with the rest.
-        let scale = SymbolScale::new(crate::project::MapKind::Sprint, 4000);
+        let scale = SymbolScale::new(crate::map_kind::MapKind::Sprint, 4000);
         // As `osm_objects` builds it: `closed_ring` repeats the first point with the hole and
         // close flags, so the two ends differ in their flags.
         let ring = MapObject {

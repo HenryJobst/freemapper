@@ -67,10 +67,10 @@ use crate::build::points::{
 };
 use crate::derive::vegetation::{CELL_M, VegetationClass, majority, min_area_m2, outlines};
 use crate::georef::Georeferencing;
+use crate::map_kind::MapKind;
 use crate::measure::{PaperMm, PaperMm2, SymbolMm, SymbolMm2, SymbolScale, map_units_per_metre};
 use crate::omap::coord::FLAG_CLOSE;
 use crate::omap::{MapObject, MapObjectKind, SymbolSet};
-use crate::project::MapKind;
 use crate::raster::{GridSpec, Raster};
 use crate::render::geometry::{length, parts};
 use crate::render::symbols::RenderSymbols;
@@ -1516,7 +1516,7 @@ pub(crate) mod tests {
 
     #[test]
     fn cafe_seating_closes_a_gap_to_a_building_that_is_no_passage() {
-        let set = MapKind::Sprint.symbol_set_for(crate::project::Sport::Foot, 4000);
+        let set = MapKind::Sprint.symbol_set_for(crate::map_kind::Sport::Foot, 4000);
         let house = area(&set, "521", (0.0, 0.0), (10.0, 10.0));
         let near = area(&set, "714", (10.3, 2.0), (12.0, 4.0));
         let apart = area(&set, "714", (10.5, 6.0), (12.0, 8.0));
@@ -1542,7 +1542,7 @@ pub(crate) mod tests {
 
     #[test]
     fn cafe_seating_snaps_onto_the_nearest_point_of_a_slanted_wall() {
-        let set = MapKind::Sprint.symbol_set_for(crate::project::Sport::Foot, 4000);
+        let set = MapKind::Sprint.symbol_set_for(crate::map_kind::Sport::Foot, 4000);
         let with = |code: &str, points: &[(f64, f64)]| {
             let mut object = area(&set, code, (0.0, 0.0), (1.0, 1.0));
             let ring: Vec<(i32, i32)> = points
@@ -1585,7 +1585,7 @@ pub(crate) mod tests {
     #[test]
     fn mtbo_training_checks_paths_and_buildings_at_the_enlarged_scale() {
         let kind = MapKind::Forest;
-        let set = kind.symbol_set_for(crate::project::Sport::Mtbo, SCALE);
+        let set = kind.symbol_set_for(crate::map_kind::Sport::Mtbo, SCALE);
         let objects = vec![
             line(&set, "815", &[(0.0, 0.0), (15.0, 0.0)]),
             line(&set, "815", &[(0.0, 1.45), (15.0, 1.45)]),
@@ -1608,7 +1608,7 @@ pub(crate) mod tests {
 
     #[test]
     fn mtbo_minimum_areas_follow_the_revision_for_every_listed_symbol() {
-        let set = MapKind::Forest.symbol_set_for(crate::project::Sport::Mtbo, 15_000);
+        let set = MapKind::Forest.symbol_set_for(crate::map_kind::Sport::Mtbo, 15_000);
         let scale = SymbolScale::drawn_with(&set, 15_000);
         let areas = min_areas(MapKind::Forest, &set, scale);
         for (code, _, minimum) in MTBO_AREA_MINIMA {
@@ -1630,7 +1630,7 @@ pub(crate) mod tests {
     #[test]
     fn mtbo_dashed_minimum_checks_each_section_at_its_printed_size() {
         for (scale, want) in [(15_000, 0), (10_000, 2)] {
-            let set = MapKind::Forest.symbol_set_for(crate::project::Sport::Mtbo, scale);
+            let set = MapKind::Forest.symbol_set_for(crate::map_kind::Sport::Mtbo, scale);
             let mut split = line(&set, "817", &[(0.0, 0.0), (8.0, 0.0)]);
             split.coords[1].flags |= crate::omap::coord::FLAG_HOLE;
             split.coords.extend([at((0.0, 5.0)), at((10.0, 5.0))]);
@@ -1652,7 +1652,7 @@ pub(crate) mod tests {
 
     #[test]
     fn mtbo_short_dashed_section_joining_the_network_at_both_ends_is_no_finding() {
-        let set = MapKind::Forest.symbol_set_for(crate::project::Sport::Mtbo, 10_000);
+        let set = MapKind::Forest.symbol_set_for(crate::map_kind::Sport::Mtbo, 10_000);
         // 2 mm long, below the minimum of 819.
         let short = |x: f64| line(&set, "819", &[(x, 0.0), (x + 2.0, 0.0)]);
         let wall = |x: f64| line(&set, "815", &[(x, -5.0), (x, 5.0)]);
@@ -1730,7 +1730,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_chevrons_of_a_one_way_way_stay_on_it_in_the_training_map() {
-        let set = MapKind::Forest.symbol_set_for(crate::project::Sport::Mtbo, 10_000);
+        let set = MapKind::Forest.symbol_set_for(crate::map_kind::Sport::Mtbo, 10_000);
         let chevron = |x: f64, rotation_rad: f64| {
             let mut o = point(&set, "841", (x, 0.0));
             o.kind = MapObjectKind::Point { rotation_rad };

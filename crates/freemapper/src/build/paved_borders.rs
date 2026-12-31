@@ -189,7 +189,7 @@ pub fn paved_borders(
 mod tests {
     use super::*;
     use crate::build::points::test_support::{Fixture, fixture};
-    use crate::project::MapKind;
+    use crate::map_kind::MapKind;
 
     fn square(f: &Fixture, code: &str, from: (f64, f64), side: f64) -> MapObject {
         let corners = [

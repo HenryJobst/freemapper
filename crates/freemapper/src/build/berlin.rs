@@ -14,8 +14,8 @@ use serde_json::Value;
 use crate::build::candidates::Rules;
 use crate::crs::Crs;
 use crate::georef::{GeorefError, Georeferencing};
+use crate::map_kind::MapKind;
 use crate::omap::{MapObject, SymbolSet};
-use crate::project::MapKind;
 use crate::sources::osm::OsmFeature;
 
 /// The CRS of all Geoportal Berlin layers.

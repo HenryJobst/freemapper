@@ -273,8 +273,8 @@ pub fn drop_roofs_under_canopies(
 mod tests {
     use super::*;
     use crate::crs::ProjectedPoint;
+    use crate::map_kind::MapKind;
     use crate::omap::coord::{FLAG_CLOSE, FLAG_HOLE};
-    use crate::project::MapKind;
 
     /// Alexanderplatz, map area 200 × 200 m around the reference point, at the scale of `kind`.
     fn setup(kind: MapKind) -> (Georeferencing, Polygon<f64>, SymbolSet) {

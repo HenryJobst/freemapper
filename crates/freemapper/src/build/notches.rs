@@ -128,8 +128,8 @@ fn runs_along(points: &[(f64, f64)], i: usize, j: usize, chord: f64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::map_kind::MapKind;
     use crate::omap::{MapCoord, MapObjectKind};
-    use crate::project::MapKind;
 
     /// A kerb line of the survey from `(x, y)` points in 1/1000 mm on paper (1:4000: 250 per
     /// ground metre).

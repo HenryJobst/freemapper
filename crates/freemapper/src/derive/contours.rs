@@ -4,8 +4,8 @@
 
 use geo::{Length as _, Simplify as _};
 
+use crate::map_kind::MapKind;
 use crate::measure::{PaperMm, SymbolMm, SymbolMm2, SymbolScale};
-use crate::project::MapKind;
 use crate::raster::Raster;
 
 /// Simplification tolerance and shortest kept line, on paper.

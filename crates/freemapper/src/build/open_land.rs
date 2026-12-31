@@ -19,9 +19,9 @@ use crate::build::out_of_bounds::{
 use crate::build::peripheral::PaperRect;
 use crate::crs::{BoundingBox, Crs, LatLon};
 use crate::georef::{GeorefError, Georeferencing};
+use crate::map_kind::MapKind;
 use crate::measure::{SymbolMm, SymbolScale};
 use crate::omap::{MapCoord, MapObject, SymbolSet, closed_ring};
-use crate::project::MapKind;
 use crate::sources::alkis::LandUse;
 use crate::sources::osm::{OsmFeature, OsmGeometry};
 use freemapper_sources::alkis_source::spelling_key;

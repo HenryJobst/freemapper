@@ -25,8 +25,8 @@ use crate::build::dedup::add_also;
 use crate::build::tagged::{PointOn, geom, tagged_features};
 use crate::build::walls::{PAIRED, PAIRED_ALSO, PAIRED_LABEL, pair_distance_m, pair_wall_edges};
 use crate::georef::{GeorefError, Georeferencing};
+use crate::map_kind::MapKind;
 use crate::omap::{MapObject, SymbolSet};
-use crate::project::MapKind;
 use freemapper_sources::alkis_source::spelling_key;
 
 /// `gebnutzbez` of a building part.

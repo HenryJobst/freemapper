@@ -67,9 +67,9 @@ use crate::crs::{BoundingBox, LatLon};
 use crate::derive::contours::MIN_LENGTH_MM as CONTOUR_MIN_LENGTH_MM;
 use crate::derive::landforms::LandformKind;
 use crate::georef::{GeorefError, Georeferencing};
+use crate::map_kind::MapKind;
 use crate::measure::{PaperMm, SymbolMm, SymbolScale};
 use crate::omap::{MapObject, MapObjectKind, SymbolSet, closed_ring};
-use crate::project::MapKind;
 use crate::raster::Raster;
 use crate::sources::alkis::{Building, LandUse};
 use crate::sources::osm::OsmFeature;
@@ -2716,7 +2716,7 @@ mod tests {
                 "2026-11-08".parse().unwrap(),
             )
             .unwrap();
-            frame.symbol_set = MapKind::Forest.symbol_set_for(crate::project::Sport::Mtbo, scale);
+            frame.symbol_set = MapKind::Forest.symbol_set_for(crate::map_kind::Sport::Mtbo, scale);
             let (e, n) = (
                 frame.georef.ref_projected.easting,
                 frame.georef.ref_projected.northing,
