@@ -68,6 +68,7 @@ Keep an ADR between 10 and 30 lines. Write it in English, like all technical doc
 | [0313](0313-a-map-is-measured-and-placed-by-its-own-ground.md) | A map is measured and placed by its own ground | Accepted, extends ADR 0164 | 2026-12-31 |
 | [0314](0314-a-stopped-program-stops-its-run-and-frees-the-folder.md) | A stopped program stops its run and frees the folder | Accepted, extends ADR 0090 | 2026-12-31 |
 | [0315](0315-a-refused-input-leaves-no-half-state.md) | A refused input leaves no half state | Accepted | 2026-12-31 |
+| [0316](0316-open-in-gratic-sends-a-gratic-file.md) | Open in Gratic sends a `.gratic` file with the candidate layers | Accepted | 2026-12-31 |
 | [0317](0317-a-folder-that-replaces-a-state-keeps-the-code-of-the-state.md) | A folder that replaces a state keeps the code of the state | Accepted, extends ADR 0188 and ADR 0196 | 2026-12-31 |
 | [0318](0318-steps-that-grew-with-the-square-of-the-map.md) | Steps that grew with the square of the map work on the part at hand | Accepted | 2026-12-31 |
 | [0320](0320-what-comes-from-outside-has-a-host-list-and-a-limit.md) | What comes from outside has a host list and a limit | Accepted, extends ADR 0106 and ADR 0295 | 2026-12-31 |

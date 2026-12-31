@@ -164,6 +164,77 @@ fn transfer(asked: &[Reply], sent: &[Reply]) -> (Status, Stub) {
     (end_of(&gratic), stub)
 }
 
+/// Done, with the note of a map that went as its `.omap`.
+fn only_the_base_map() -> Status {
+    Status::Done(Some(TEXTS.text(&en(), "cli-gratic-only-base", &[])))
+}
+
+/// A sprint map freemapper can write as `.gratic`: one point symbol, at the school.
+fn real_map() -> String {
+    let set = MapKind::Sprint.symbol_set(4000);
+    let id = set.id_for_code("526").unwrap();
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<map xmlns="http://openorienteering.org/apps/mapper/xml/v2" version="9">
+<georeferencing scale="4000" declination="5.33" grivation="3.5"><projected_crs id="EPSG"><spec language="PROJ.4">+init=epsg:25833</spec><ref_point x="421612" y="5821735"/></projected_crs></georeferencing>
+{}
+<barrier>{}<parts count="1" current="0"><part name="p"><objects count="1"><object type="0" symbol="{id}"><coords count="1">0 0;</coords></object></objects></part></parts><templates count="0"/><view>{}</view></barrier>
+</map>"#,
+        set.colors_xml, set.symbols_xml, set.grid_xml
+    )
+}
+
+/// Sends the project in `dir` to a stand-in that takes it, and returns how it ended and the body.
+fn sent_body(dir: &Path) -> (Status, Vec<u8>) {
+    let stub = Stub::new(&[ACCEPTED], &[MADE]);
+    let gratic = Gratic::with_base(&stub.base);
+    gratic.start(dir, &en(), nobody()).unwrap();
+    let end = end_of(&gratic);
+    let body = stub.seen.lock().unwrap().last().unwrap().body.clone();
+    (end, body)
+}
+
+fn holds(body: &[u8], name: &str) -> bool {
+    body.windows(name.len()).any(|w| w == name.as_bytes())
+}
+
+#[test]
+fn a_map_goes_as_a_gratic_file_with_its_candidate_layers() {
+    let (_root, dir) = project(None);
+    std::fs::write(map_path(&dir), real_map()).unwrap();
+    std::fs::create_dir_all(dir.join("templates")).unwrap();
+    std::fs::write(dir.join("templates/candidates-paths.omap"), real_map()).unwrap();
+    let (end, body) = sent_body(&dir);
+    assert_eq!(end, Status::Done(None));
+    assert!(body.starts_with(b"PK"));
+    assert!(holds(&body, "gratic.json"));
+}
+
+#[test]
+fn the_person_is_told_which_layers_did_not_go() {
+    let (_root, dir) = project(None);
+    std::fs::write(map_path(&dir), real_map()).unwrap();
+    std::fs::create_dir_all(dir.join("templates")).unwrap();
+    std::fs::write(dir.join("templates/candidates-paths.omap"), "<map").unwrap();
+    let (end, _) = sent_body(&dir);
+    let Status::Done(Some(note)) = end else {
+        panic!("{end:?}");
+    };
+    assert!(note.contains("Kandidaten: Wege"), "{note}");
+}
+
+/// A `.omap` over Gratic's limit for Mapper files still goes when it packs as `.gratic`.
+#[test]
+fn a_large_map_that_packs_is_not_refused() {
+    let (_root, dir) = project(None);
+    let padding = " ".repeat(usize::try_from(MAX_MAP_BYTES).unwrap());
+    let large = real_map().replace("</map>", &format!("{padding}</map>"));
+    std::fs::write(map_path(&dir), large).unwrap();
+    let (end, body) = sent_body(&dir);
+    assert_eq!(end, Status::Done(None));
+    assert!(body.starts_with(b"PK"));
+}
+
 fn refused(message: &str) -> Status {
     Status::Failed(format!("Gratic did not take the map: {message}"))
 }
@@ -196,7 +267,8 @@ fn the_map_goes_out_once_the_person_has_accepted() {
     let link = gratic
         .start(&dir, &en(), Arc::new(move || *counter.lock().unwrap() += 1))
         .unwrap();
-    assert_eq!(end_of(&gratic), Status::Done);
+    // Not a map that can be written as `.gratic`: the `.omap` goes, and the person is told.
+    assert_eq!(end_of(&gratic), only_the_base_map());
 
     let seen = stub.seen.lock().unwrap();
     let lines: Vec<&str> = seen.iter().map(|s| s.line.as_str()).collect();
@@ -283,7 +355,7 @@ fn the_words_of_gratic_reach_the_person() {
 fn a_busy_gratic_is_asked_again() {
     let busy = Reply::Later(503, r#"{"error":"Busy."}"#);
     let (end, stub) = transfer(&[busy.clone(), ACCEPTED], &[busy.clone(), busy, MADE]);
-    assert_eq!(end, Status::Done);
+    assert_eq!(end, only_the_base_map());
     assert_eq!(stub.count("POST"), 3);
 }
 
@@ -294,18 +366,18 @@ fn a_fault_of_gratic_is_tried_twice_more() {
     assert_eq!(end, refused("A fault."));
     assert_eq!(stub.count("POST"), 3);
     let (end, _) = transfer(&[ACCEPTED], &[fault, MADE]);
-    assert_eq!(end, Status::Done);
+    assert_eq!(end, only_the_base_map());
 }
 
 #[test]
 fn after_a_lost_answer_gratic_is_asked_what_became_of_the_map() {
     // It arrived: it is not sent again.
     let (end, stub) = transfer(&[ACCEPTED, Reply::Html, RECEIVED], &[Reply::Drop]);
-    assert_eq!(end, Status::Done);
+    assert_eq!(end, only_the_base_map());
     assert_eq!(stub.count("POST"), 1);
     // It did not: it is.
     let (end, stub) = transfer(&[ACCEPTED], &[Reply::Drop, Reply::Html, MADE]);
-    assert_eq!(end, Status::Done);
+    assert_eq!(end, only_the_base_map());
     assert_eq!(stub.count("POST"), 3);
     // It was refused.
     let refusal = Reply::Json(200, r#"{"status":"accepted","error":"Damaged."}"#);
@@ -377,4 +449,24 @@ fn only_a_file_on_its_way_holds_the_program() {
     until(&gratic, |status| *status == Status::Sending);
     assert!(gratic.sending());
     assert!(!gratic.cancel(), "a file on its way cannot be called back");
+}
+
+#[test]
+fn after_a_refused_gratic_file_the_map_goes_as_omap() {
+    let refusal = Reply::Json(422, r#"{"error":"Too much."}"#);
+    let (_root, dir) = project(None);
+    std::fs::write(map_path(&dir), real_map()).unwrap();
+    let stub = Stub::new(&[ACCEPTED], &[refusal.clone(), MADE]);
+    let gratic = Gratic::with_base(&stub.base);
+    gratic.start(&dir, &en(), nobody()).unwrap();
+    assert_eq!(end_of(&gratic), only_the_base_map());
+    assert_eq!(stub.count("POST"), 2);
+    let body = stub.seen.lock().unwrap().last().unwrap().body.clone();
+    assert_eq!(body, real_map().into_bytes());
+    // Once only: a refused `.omap` ends the transfer.
+    let stub = Stub::new(&[ACCEPTED], &[refusal]);
+    let gratic = Gratic::with_base(&stub.base);
+    gratic.start(&dir, &en(), nobody()).unwrap();
+    assert_eq!(end_of(&gratic), refused("Too much."));
+    assert_eq!(stub.count("POST"), 2);
 }

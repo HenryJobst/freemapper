@@ -1320,8 +1320,12 @@ impl Window {
             Some(Status::Sending) => {
                 ui.text(self.text("page-gratic-sending"));
             }
-            Some(Status::Done) => {
-                ui.alert(self.text("page-gratic-done"));
+            Some(Status::Done(note)) => {
+                let mut text = self.text("page-gratic-done").to_string();
+                if let Some(note) = note {
+                    text = format!("{text} {note}");
+                }
+                ui.alert(text);
             }
             Some(Status::Failed(message)) => {
                 ui.alert(message).danger();
@@ -8649,11 +8653,19 @@ pub(crate) mod tests {
         assert!(shown(&driven, "page-gratic-restricted").is_none());
         assert!(links.0.lock().unwrap().is_empty(), "only after the dialog");
         click_text(&mut driven, "page-gratic-continue");
-        until(&driven.window.gratic, |status| *status == Status::Done);
+        until(&driven.window.gratic, |status| {
+            matches!(status, Status::Done(_))
+        });
         driven.frame();
 
         assert_eq!(links.0.lock().unwrap().len(), 1);
-        assert!(shown(&driven, "page-gratic-done").is_some());
+        // "<map/>" is no map to write as `.gratic`: it goes as it is, and the window says so.
+        let said = format!(
+            "{} {}",
+            driven.window.text("page-gratic-done"),
+            driven.window.text("cli-gratic-only-base")
+        );
+        assert!(driven.named(&said).is_some(), "{said}");
         assert_eq!(stub.seen.lock().unwrap().last().unwrap().body, b"<map/>");
     }
 
