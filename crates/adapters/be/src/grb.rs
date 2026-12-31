@@ -10,8 +10,9 @@
 use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
-use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
 use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_sources::geojson_page::read_document;
 use freemapper_sources::pages::{Page, Paging};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -45,25 +46,8 @@ pub fn building_url(bbox: &BoundingBox, crs: Crs, start: usize) -> String {
 /// that is no feature collection (an exception of the service, a proxy page) is an error naming
 /// what it says.
 pub fn read_page(body: &[u8], url: &str) -> Result<Page, FetchError> {
-    let refused = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let mut value: Value = serde_json::from_slice(body).map_err(|e| {
-        let start = one_line(&String::from_utf8_lossy(&body[..body.len().min(200)]), 200);
-        refused(format!("no GeoJSON in the answer ({e}): {start}"))
-    })?;
-    // An ArcGIS service writes an error as HTTP 200 with an `error` object.
-    let said = value
-        .get("error")
-        .map(|e| format!(": {}", one_line(&e.to_string(), 200)))
-        .unwrap_or_default();
-    match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok(Page::of_geojson(features, &value)),
-        _ => Err(refused(format!(
-            "the answer holds no list of features{said}"
-        ))),
-    }
+    let (features, answer) = read_document(url, body)?;
+    Ok(Page::of_geojson(features, &answer))
 }
 
 /// The buildings of the GRB as the engine reads them. An outline without a shape or a number is
@@ -229,11 +213,11 @@ mod tests {
     fn a_page_that_is_no_list_of_features_is_an_error_that_says_what_it_holds() {
         let exception = br#"<ows:ExceptionReport>no such layer</ows:ExceptionReport>"#;
         let error = read_page(exception, "https://x").unwrap_err().to_string();
-        assert!(error.contains("no GeoJSON"), "{error}");
+        assert!(error.contains("not GeoJSON"), "{error}");
         let error = read_page(br#"{"type":"Error"}"#, "https://x")
             .unwrap_err()
             .to_string();
-        assert!(error.contains("no list of features"), "{error}");
+        assert!(error.contains("not a FeatureCollection"), "{error}");
     }
 
     #[test]

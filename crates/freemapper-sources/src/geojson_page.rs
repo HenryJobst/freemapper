@@ -16,6 +16,19 @@ pub fn read_page(url: &str, bytes: &[u8]) -> Result<Vec<Value>, FetchError> {
 /// [`read_page`] and whether more features follow (`exceededTransferLimit`, which ArcGIS writes at
 /// the top and in `properties`).
 pub fn read_page_and_more(url: &str, bytes: &[u8]) -> Result<(Vec<Value>, bool), FetchError> {
+    let (features, rest) = read_document(url, bytes)?;
+    let more = [
+        &rest["exceededTransferLimit"],
+        &rest["properties"]["exceededTransferLimit"],
+    ]
+    .iter()
+    .any(|v| v.as_bool() == Some(true));
+    Ok((features, more))
+}
+
+/// The features of one answer of `url` and what the answer says beside them (`numberMatched`,
+/// `links`). An answer without a list of features is an error with what the service said.
+pub fn read_document(url: &str, bytes: &[u8]) -> Result<(Vec<Value>, Value), FetchError> {
     let wrong = |message: String| FetchError::Http {
         url: url.to_string(),
         message,
@@ -33,15 +46,17 @@ pub fn read_page_and_more(url: &str, bytes: &[u8]) -> Result<(Vec<Value>, bool),
             one_line(&error.to_string(), 200)
         )));
     }
-    let more = [
-        &value["exceededTransferLimit"],
-        &value["properties"]["exceededTransferLimit"],
-    ]
-    .iter()
-    .any(|v| v.as_bool() == Some(true));
     match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok((features, more)),
-        _ => Err(wrong("the answer is not a FeatureCollection".to_string())),
+        Some(Value::Array(features)) => Ok((features, value)),
+        _ => {
+            let detail = value["detail"]
+                .as_str()
+                .map(|detail| format!(": {}", one_line(detail, 200)))
+                .unwrap_or_default();
+            Err(wrong(format!(
+                "the answer is not a FeatureCollection{detail}"
+            )))
+        }
     }
 }
 
@@ -82,6 +97,25 @@ mod tests {
         json!({"type": "Feature", "id": 1,
             "geometry": {"type": "Point", "coordinates": [10.7, 59.9]},
             "properties": {"name": " Østmarka ", "blank": " ", "number": 3, "other": "x"}})
+    }
+
+    #[test]
+    fn a_document_keeps_what_it_says_beside_its_features() {
+        let body = br#"{"features":[{"id":1}],"numberMatched":7,"links":[]}"#;
+        let (features, rest) = read_document("u", body).unwrap();
+        assert_eq!(features.len(), 1);
+        assert_eq!(rest["numberMatched"], 7);
+        for (body, said) in [
+            (&b"<html>proxy</html>"[..], "proxy"),
+            (br#"{"error":{"code":400}}"#, "400"),
+            (br#"{"detail":"bad bbox","status":400}"#, "bad bbox"),
+        ] {
+            let error = read_document("https://x.example", body)
+                .unwrap_err()
+                .to_string();
+            assert!(error.contains(said), "{error}");
+            assert!(error.contains("https://x.example"), "{error}");
+        }
     }
 
     #[test]

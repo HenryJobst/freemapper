@@ -6,10 +6,15 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- Permit notes from ArcGIS services (Germany): a long list no longer ends silently after 20 pages, and where the server sends less than a full page freemapper no longer skips objects.
+
 ### Changed
 
 - The examples overview is ordered like the website: all countries alphabetically in [`examples/README.en.md`](examples/README.en.md), the 16 states and the MTBO maps on the page [Examples from Germany](examples/germany.en.md). `international.en.md` only points there.
 - Internal: the adapter of a country is now a shared shell plus what is its own. A new country changes only a few places outside its crate, and `docs/adapters/en.md` describes the way (ADR 0324).
+- Internal: every list a service gives out page by page goes through two shared drivers. A service that repeats a page, or whose link leads in a circle, now stops the run at once with an error (ADR 0325).
 
 ## [0.42.0] - 2026-12-31
 

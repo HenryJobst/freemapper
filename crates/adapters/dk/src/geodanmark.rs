@@ -10,8 +10,9 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::auth::Password;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
-use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
 use freemapper_georef::crs::{BoundingBox, Crs};
+use freemapper_sources::geojson_page::read_document;
 use freemapper_sources::pages::{Page, Paging, fetch_pages};
 use serde_json::{Value, json};
 
@@ -55,18 +56,8 @@ pub fn url(type_name: &str, bbox: &BoundingBox, crs: Crs, start: usize) -> Strin
 /// page that is no feature collection (an exception report of the service, a proxy page) is an
 /// error naming it.
 pub fn read_page(body: &[u8], url: &str) -> Result<Page, FetchError> {
-    let refused = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let mut value: Value = serde_json::from_slice(body).map_err(|e| {
-        let start = one_line(&String::from_utf8_lossy(&body[..body.len().min(200)]), 200);
-        refused(format!("no GeoJSON in the answer ({e}): {start}"))
-    })?;
-    match value.get_mut("features").map(Value::take) {
-        Some(Value::Array(features)) => Ok(Page::of_geojson(features, &value)),
-        _ => Err(refused("the answer holds no list of features".to_string())),
-    }
+    let (features, answer) = read_document(url, body)?;
+    Ok(Page::of_geojson(features, &answer))
 }
 
 /// Every current object of `type_name` inside `bbox`, page by page, until the list has as many
@@ -468,7 +459,7 @@ mod tests {
         let error = fetch_type(&fetcher, "bygning", &bbox(), Crs::Utm32)
             .unwrap_err()
             .to_string();
-        assert!(error.contains("no GeoJSON"), "{error}");
+        assert!(error.contains("not GeoJSON"), "{error}");
         let fetcher = MapFetcher::default();
         fetcher.insert(
             &url("bygning", &bbox(), Crs::Utm32, 0),
@@ -477,6 +468,6 @@ mod tests {
         let error = fetch_type(&fetcher, "bygning", &bbox(), Crs::Utm32)
             .unwrap_err()
             .to_string();
-        assert!(error.contains("no list of features"), "{error}");
+        assert!(error.contains("not a FeatureCollection"), "{error}");
     }
 }

@@ -16,8 +16,9 @@ use freemapper_adapter_api::alkis::{AlkisPart, AlkisSource, FetchArea};
 use freemapper_adapter_api::auth::Password;
 use freemapper_adapter_api::env::AdapterEnv;
 use freemapper_adapter_api::error::{AdapterError, FetchError};
-use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
 use freemapper_georef::crs::BoundingBox;
+use freemapper_sources::geojson_page::read_document;
 use freemapper_sources::pages::follow_links;
 use serde_json::{Value, json};
 
@@ -86,22 +87,9 @@ fn next_token(links: &[Value]) -> Option<String> {
 /// The features of one answer and the token of the next page. A page that is no feature
 /// collection (an exception report of the service, a proxy page) is an error naming it.
 pub fn read_page(body: &[u8], url: &str) -> Result<(Vec<Value>, Option<String>), FetchError> {
-    let refused = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let value: Value = serde_json::from_slice(body).map_err(|e| {
-        let start = one_line(&String::from_utf8_lossy(&body[..body.len().min(200)]), 200);
-        refused(format!("no GeoJSON in the answer ({e}): {start}"))
-    })?;
-    let features = value
-        .get("features")
-        .and_then(Value::as_array)
-        .cloned()
-        .ok_or_else(|| refused("the answer holds no list of features".to_string()))?;
-    let next = value
-        .get("links")
-        .and_then(Value::as_array)
+    let (features, answer) = read_document(url, body)?;
+    let next = answer["links"]
+        .as_array()
         .and_then(|links| next_token(links));
     Ok((features, next))
 }
@@ -465,7 +453,7 @@ mod tests {
         let error = fetch_collection(&fetcher, "rakennus", &bbox())
             .unwrap_err()
             .to_string();
-        assert!(error.contains("no GeoJSON"), "{error}");
+        assert!(error.contains("not GeoJSON"), "{error}");
         let fetcher = MapFetcher::default();
         fetcher.insert(
             &url("rakennus", &bbox(), None),
@@ -474,6 +462,6 @@ mod tests {
         let error = fetch_collection(&fetcher, "rakennus", &bbox())
             .unwrap_err()
             .to_string();
-        assert!(error.contains("no list of features"), "{error}");
+        assert!(error.contains("not a FeatureCollection"), "{error}");
     }
 }

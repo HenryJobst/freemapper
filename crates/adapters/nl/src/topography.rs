@@ -6,8 +6,9 @@
 //! engine reads (ALKIS "vereinfacht": `oid`, `nutzart`, `bez`), with the German words it knows.
 
 use freemapper_adapter_api::error::FetchError;
-use freemapper_adapter_api::fetch::{Fetcher, get_with_retries, one_line};
+use freemapper_adapter_api::fetch::{Fetcher, get_with_retries};
 use freemapper_georef::crs::{BoundingBox, Crs, LatLon, ProjectedPoint};
+use freemapper_sources::geojson_page::read_document;
 use freemapper_sources::pages::{follow_links, next_link};
 use serde_json::{Value, json};
 
@@ -59,22 +60,8 @@ pub fn items_url(collection: &str, bbox: &BoundingBox, crs: Crs) -> String {
 /// The features of one answer and the link to the next page, if there is one. A page that is no
 /// feature collection (an error of the service, a proxy page) is an error naming it.
 pub fn read_page(body: &[u8], url: &str) -> Result<(Vec<Value>, Option<String>), FetchError> {
-    let refused = |message: String| FetchError::Http {
-        url: url.to_string(),
-        message,
-    };
-    let value: Value = serde_json::from_slice(body).map_err(|e| {
-        let start = one_line(&String::from_utf8_lossy(&body[..body.len().min(200)]), 200);
-        refused(format!("no GeoJSON in the answer ({e}): {start}"))
-    })?;
-    let Some(features) = value.get("features").and_then(Value::as_array) else {
-        let detail = value.get("detail").and_then(Value::as_str).unwrap_or("");
-        return Err(refused(format!(
-            "the answer holds no list of features {detail}"
-        )));
-    };
-    let next = next_link(&value);
-    Ok((features.clone(), next))
+    let (features, answer) = read_document(url, body)?;
+    Ok((features, next_link(&answer)))
 }
 
 /// Every object in force of `collection` inside `bbox`, page by page along the links of the
@@ -295,11 +282,11 @@ mod tests {
         let error = read_page(b"<html>proxy</html>", "u")
             .unwrap_err()
             .to_string();
-        assert!(error.contains("no GeoJSON"), "{error}");
+        assert!(error.contains("not GeoJSON"), "{error}");
         let error = read_page(br#"{"detail":"bad","status":400}"#, "u")
             .unwrap_err()
             .to_string();
-        assert!(error.contains("no list of features"), "{error}");
+        assert!(error.contains("not a FeatureCollection"), "{error}");
     }
 
     #[test]
