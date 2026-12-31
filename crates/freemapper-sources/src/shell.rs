@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! What the adapter of a country with one region does not have to write itself: its info, what it
-//! declares, its host list and its outline (ADR 0323). The adapter keeps the zone of its maps,
+//! declares, its host list and its outline (ADR 0324). The adapter keeps the zone of its maps,
 //! its credits and its backends.
 
 use std::collections::BTreeMap;

@@ -8,7 +8,21 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- Internal: the adapter of a country is now a shared shell plus what is its own. A new country changes only a few places outside its crate, and `docs/adapters/en.md` describes the way (ADR 0324).
+
+## [0.42.0] - 2026-12-31
+
+### Changed
+
 - Estonia: where the sharp orthophoto sheet of a built-up area is more than three years older than the countrywide sheet, freemapper takes the newer countrywide sheet with cells of 20 cm (ADR 0321).
+- “Open in Gratic” now sends the candidates too: each candidate layer is a layer of its own in Gratic, hidden at first, with Esri's aerial imagery underneath. The symbols come from freemapper's symbol set in the size of your map, and corrections you made to objects in OOM arrive. Colours or widths you changed on symbols in OOM do not. When a map cannot be sent that way, for example because of a symbol of your own, or when Gratic refuses the file, the base map goes alone as before, and freemapper says so and why, for a refusal in Gratic's words (ADR 0316, #703).
+- The training map view without paths no longer leaves a white strip where a road ran through open land, a park or other vegetation areas: the area beside it closes it (#276).
+- Internal: the nightly service check also closes its outage issue when the address that was down has left the adapters (ADR 0186).
+- The export of a town map at the limit of 4 km × 4 km is faster. A sprint map of Erfurt (3.74 km square) with its training map took 237.6 s on an Apple M1 and now takes 54.3 s; the base map alone 110 s and now 16.5 s. Two steps of the base map compared each line with the areas of the whole map and now take the areas near it. The training map redraws only what changed while it keeps objects apart. The training map is the same file. On the base map the end of a border line of a paved area can lie 1 or 2 thousandths of a millimetre on paper from where it was (ADR 0318).
+- Deriving a map of that size takes less memory: 2.5 GB at the peak, down from 4.2 GB. The nDSM template is made band by band; before, the step held the heights of the whole map, their colours and the PNG bytes at once. `templates/ndsm.png` has the same pixels; the bytes of the file differ. The smoothing for contours, landforms and relief takes 20 bytes a cell, down from 48, with the same result.
+- Reading the OpenStreetMap extract of a large country takes less memory: about 630 MiB for a schoolyard map in the Netherlands (extract of 1.35 GB), down from 879 MiB.
+- Internal: the engine puts every request for an adapter behind the hosts that adapter names, the rasters, the cadastre and the list of files to download by hand included. Before, each adapter wrapped its own fetcher, in 20 structs of its own. An adapter that forgot to would have had no host list for its largest downloads. No map changes (ADR 0322).
+- Internal: what a map kind, a sport and a paper frame are now sits in a module of its own. The parts that make a map from data no longer reach into the project handling for it.
 
 ### Documentation
 
@@ -20,21 +34,11 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Added
 
-- Estonia is usable: schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto of the Land and Spatial Development Board, buildings and land use from the Estonian Topographic Database (ETAK), paths from OpenStreetMap, no key, in UTM 35N. Older orthophoto sheets that write L-EST97 out instead of naming it 3301 are read. Where the orthophoto sheet of a built-up area is flown only in part (the portal writes black there), the sheet of 5 km fills the rest. The lists of buildings and land use count as whole only when they have as many objects as the service names (ADR 0305). Vegetation candidates come from the laser point clouds of the spring flights (without leaves), about 20 to 60 MB per km² (ADR 0312). No permit notes or examples yet (ADR 0304, #645).
+- Estonia: permit notes with the protected areas of EELIS (Natura 2000 and others), the cultural monuments of the National Heritage Board, and the county and municipality (ADR 0323, #645).
+- Examples for Estonia: a sprint map of Tartu and a forest map of Taevaskoja.
+- Estonia is usable: schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto of the Land and Spatial Development Board, buildings and land use from the Estonian Topographic Database (ETAK), paths from OpenStreetMap, no key, in UTM 35N. Older orthophoto sheets that write L-EST97 out instead of naming it 3301 are read. Where the orthophoto sheet of a built-up area is flown only in part (the portal writes black there), the sheet of 5 km fills the rest. The lists of buildings and land use count as whole only when they have as many objects as the service names (ADR 0305). Vegetation candidates come from the laser point clouds of the spring flights (without leaves), about 20 to 60 MB per km² (ADR 0312). (ADR 0304, #645).
 - Public cemeteries (`landuse=cemetery`, `amenity=grave_yard`) from OpenStreetMap are now a lawn candidate (401) on sprint maps; before, only private ones (520) came onto the map. Whether a cemetery may be entered is a local rule, so it stays a candidate to check on site (ADR 0303, #687).
 - Scree areas of OpenStreetMap (`natural=scree`) now appear as stony ground (210). The default profile puts them onto the map; `--content-set slopes=candidates` holds them back (ADR 0306). Before, they were missing altogether, such as the pale limestone scree slopes near Jena.
-
-### Changed
-
-- “Open in Gratic” now sends the candidates too: each candidate layer is a layer of its own in Gratic, hidden at first, with Esri's aerial imagery underneath. The symbols come from freemapper's symbol set in the size of your map, and corrections you made to objects in OOM arrive. Colours or widths you changed on symbols in OOM do not. When a map cannot be sent that way, for example because of a symbol of your own, or when Gratic refuses the file, the base map goes alone as before, and freemapper says so and why, for a refusal in Gratic's words (ADR 0316, #703).
-- The training map view without paths no longer leaves a white strip where a road ran through open land, a park or other vegetation areas: the area beside it closes it (#276).
-- Internal: the nightly service check also closes its outage issue when the address that was down has left the adapters (ADR 0186).
-- The export of a town map at the limit of 4 km × 4 km is faster. A sprint map of Erfurt (3.74 km square) with its training map took 237.6 s on an Apple M1 and now takes 54.3 s; the base map alone 110 s and now 16.5 s. Two steps of the base map compared each line with the areas of the whole map and now take the areas near it. The training map redraws only what changed while it keeps objects apart. The training map is the same file. On the base map the end of a border line of a paved area can lie 1 or 2 thousandths of a millimetre on paper from where it was (ADR 0318).
-- Deriving a map of that size takes less memory: 2.5 GB at the peak, down from 4.2 GB. The nDSM template is made band by band; before, the step held the heights of the whole map, their colours and the PNG bytes at once. `templates/ndsm.png` has the same pixels; the bytes of the file differ. The smoothing for contours, landforms and relief takes 20 bytes a cell, down from 48, with the same result.
-- Reading the OpenStreetMap extract of a large country takes less memory: about 630 MiB for a schoolyard map in the Netherlands (extract of 1.35 GB), down from 879 MiB.
-- Internal: the engine puts every request for an adapter behind the hosts that adapter names, the rasters, the cadastre and the list of files to download by hand included. Before, each adapter wrapped its own fetcher, in 20 structs of its own. An adapter that forgot to would have had no host list for its largest downloads. No map changes (ADR 0322).
-- Internal: what a map kind, a sport and a paper frame are now sits in a module of its own. The parts that make a map from data no longer reach into the project handling for it.
-- Internal: the adapter of a country is now a shared shell plus what is its own. A new country changes only a few places outside its crate, and `docs/adapters/en.md` describes the way (ADR 0323).
 
 ### Fixed
 

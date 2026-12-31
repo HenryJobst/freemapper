@@ -1,0 +1,73 @@
+map_kind = "forest"
+scale_denominator = 10000
+declination_date = "2026-12-31"
+buffer_m = 100.0
+crs = 25835
+provider = "maaamet"
+title = "Taevaskoja"
+map_language = "en"
+tiles = []
+
+[map_area]
+coordinates = [[[27.037, 58.1055], [27.0575, 58.1055], [27.0575, 58.1136], [27.037, 58.1136], [27.037, 58.1055]]]
+type = "Polygon"
+
+[buildings]
+bbox = [502080.0, 6440356.0, 503489.0, 6441460.0]
+fetched = "2026-12-31"
+count = 18
+regions = ["estonia"]
+
+[land_use]
+bbox = [502080.0, 6440356.0, 503489.0, 6441460.0]
+fetched = "2026-12-31"
+count = 42
+regions = ["estonia"]
+
+[osm]
+extract = "2026-12-30"
+area = [58.10460169, 27.03529961, 58.11449831, 27.05920039]
+count = 101
+
+[orthophoto]
+flight = "2025-07-18"
+fetched = "2026-12-31"
+bbox = [502080.11, 6440356.496, 503488.777, 6441459.156]
+
+[terrain]
+fetched = "2026-12-31"
+bbox = [502080.11, 6440356.496, 503488.777, 6441459.156]
+
+[surface]
+fetched = "2026-12-31"
+bbox = [502080.11, 6440356.496, 503488.777, 6441459.156]
+
+[[point_clouds]]
+tile = "444678_2023"
+url = "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&page_id=664&andmetyyp=lidar_laz_tava&kaardiruut=444678&dl=1&f=444678_2023_tava.laz"
+published = "2023-05-01"
+
+[[point_clouds]]
+tile = "444679_2023"
+url = "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&page_id=664&andmetyyp=lidar_laz_tava&kaardiruut=444679&dl=1&f=444679_2023_tava.laz"
+published = "2023-05-01"
+
+[[point_clouds]]
+tile = "444680_2023"
+url = "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&page_id=664&andmetyyp=lidar_laz_tava&kaardiruut=444680&dl=1&f=444680_2023_tava.laz"
+published = "2023-05-01"
+
+[[point_clouds]]
+tile = "445678_2023"
+url = "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&page_id=664&andmetyyp=lidar_laz_tava&kaardiruut=445678&dl=1&f=445678_2023_tava.laz"
+published = "2023-05-01"
+
+[[point_clouds]]
+tile = "445679_2023"
+url = "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&page_id=664&andmetyyp=lidar_laz_tava&kaardiruut=445679&dl=1&f=445679_2023_tava.laz"
+published = "2023-05-01"
+
+[[point_clouds]]
+tile = "445680_2023"
+url = "https://geoportaal.maaruum.ee/index.php?lang_id=2&plugin_act=otsing&page_id=664&andmetyyp=lidar_laz_tava&kaardiruut=445680&dl=1&f=445680_2023_tava.laz"
+published = "2023-05-01"

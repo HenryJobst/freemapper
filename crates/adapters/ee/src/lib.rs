@@ -12,6 +12,7 @@ pub mod cloud;
 pub mod estonia;
 pub mod lest;
 pub mod orthophoto;
+pub mod permits;
 pub mod rasters;
 pub mod sheets;
 #[cfg(test)]

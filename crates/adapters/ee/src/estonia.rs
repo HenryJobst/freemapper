@@ -15,6 +15,7 @@ use freemapper_adapter_api::alkis::AlkisSource;
 use freemapper_adapter_api::credit::{CreditLine, UsedSources};
 use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{Country, Coverage, Declared, Names, RegionInfo};
+use freemapper_adapter_api::permits::PermitSource;
 use freemapper_adapter_api::pointcloud::PointCloudBackend;
 use freemapper_adapter_api::policy::UrlPolicy;
 use freemapper_adapter_api::rasters::RasterBackend;
@@ -48,6 +49,7 @@ pub struct Estonia {
     rasters: EeRasters,
     cadastre: EeCadastre,
     clouds: MaaametClouds,
+    permits: Vec<Box<dyn PermitSource>>,
 }
 
 impl Estonia {
@@ -77,8 +79,8 @@ impl Estonia {
                     // The photo WMS of the Board is watermarked.
                     preview: None,
                     osm_prefix: "ee_",
-                    revision: 2,
-                    verified: (2026, 12, 30),
+                    revision: 3,
+                    verified: (2026, 12, 31),
                 },
                 OUTLINE,
                 &HOSTS,
@@ -87,6 +89,7 @@ impl Estonia {
             rasters: EeRasters::new(),
             clouds: MaaametClouds::new(),
             cadastre: EeCadastre,
+            permits: crate::permits::sources(),
         }
     }
 }
@@ -141,6 +144,10 @@ impl RegionAdapter for Estonia {
             .into_iter()
             .map(|text| CreditLine::with_licence(text, LICENCE))
             .collect()
+    }
+
+    fn permit_sources(&self) -> &[Box<dyn PermitSource>] {
+        &self.permits
     }
 
     fn rasters(&self) -> Option<&dyn RasterBackend> {
@@ -333,7 +340,7 @@ mod tests {
         let ee = registry.adapters().next().unwrap();
         assert_eq!(ee.info().id.as_str(), "estonia");
         assert!(ee.alkis().is_some() && ee.rasters().is_some());
-        assert!(ee.permit_sources().is_empty() && ee.point_cloud().is_some());
+        assert!(ee.permit_sources().len() == 3 && ee.point_cloud().is_some());
         assert!(!ee.buildings_fall_back_to_osm());
     }
 }

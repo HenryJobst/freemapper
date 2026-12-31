@@ -68,3 +68,16 @@ projection has to be written in the adapter. Registration: root and freemapper `
   files says "Map sheet not found."
 - The orthophoto TIFF in the ZIP is JPEG compressed (tables in the `JPEGTables` tag), pixel is area, EPSG 3301.
 
+
+## Permit notes (checked 2026-12-31, ADR 0323)
+
+All on `https://gsavalik.envir.ee/geoserver/wfs`, GeoJSON, box latitude first:
+
+| What | Layers | Keys read | Licence |
+|---|---|---|---|
+| Natura 2000 | `eelis:kr_loodusala`, `eelis:kr_linnuala` | `nimi` | CC BY 4.0 (EELIS) |
+| Protected areas and objects | `eelis:kr_kaitseala`, `kr_hoiuala`, `kr_yksikobjektid`, `kr_kohalik_objekt` | `nimi` | CC BY 4.0 (EELIS) |
+| Monuments | `muinsuskaitse:kpo_malestised` | `tyyp_nimi`, `vk_registrinumber` | open data licence of the Board |
+| Municipalities | `ehak:omavalitsuste_piirid` | `omavalitsus`, `ehak_kood`, `maakond`, `maakond_kood` | open data licence of the Board |
+
+`muinsuskaitse:kpo_kaitsevoondid` holds the protection zones and is not read.

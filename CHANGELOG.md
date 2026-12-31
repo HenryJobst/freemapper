@@ -8,7 +8,21 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
+- Intern: Ein Adapter für ein Land besteht jetzt aus einer gemeinsamen Hülle und dem, was nur ihm gehört. Ein neues Land ändert außerhalb seines Pakets nur noch wenige Stellen, und `docs/adapters/en.md` beschreibt den Weg (ADR 0324).
+
+## [0.42.0] - 2026-12-31
+
+### Geändert
+
 - Estland: Ist das scharfe Luftbildblatt einer Ortschaft mehr als drei Jahre älter als das landesweite Blatt, nimmt freemapper das neuere landesweite Blatt mit 20 cm je Bildpunkt (ADR 0321).
+- „In Gratic öffnen“ sendet jetzt auch die Kandidaten: Jede Kandidatenebene ist in Gratic eine eigene, zunächst ausgeblendete Ebene, darunter liegt das Luftbild von Esri. Die Symbole kommen aus freemappers Symbolsatz in der Größe Ihrer Karte, Korrekturen an den Objekten aus OOM kommen mit. An Symbolen in OOM geänderte Farben oder Breiten kommen nicht mit. Lässt sich eine Karte nicht so senden, etwa wegen eines eigenen Symbols, oder lehnt Gratic die Datei ab, geht wie bisher nur die Grundkarte, und freemapper sagt es und nennt den Grund, bei einer Ablehnung in Gratics Worten (ADR 0316, #703).
+- In der Ansicht „Ohne Wege“ der Trainingskarte bleibt kein weißer Streifen mehr, wo eine Straße durch Wiese, Park oder andere Bewuchsflächen führte: Die Fläche daneben schließt ihn (#276).
+- Intern: Der nächtliche Dienstecheck schließt sein Ausfall-Issue auch dann, wenn die ausgefallene Adresse nicht mehr in den Adaptern steht (ADR 0186).
+- Der Export einer Stadtkarte an der Grenze von 4 km × 4 km ist schneller. Eine Sprintkarte von Erfurt (3,74 km im Quadrat) mit Trainingskarte brauchte auf einem Apple M1 237,6 s und braucht jetzt 54,3 s; die Grundkarte allein 110 s und jetzt 16,5 s. Zwei Schritte der Grundkarte verglichen jede Linie mit den Flächen der ganzen Karte und nehmen jetzt die Flächen in ihrer Nähe. Die Trainingskarte zeichnet beim Abstandhalten nur neu, was sich geändert hat. Die Trainingskarte ist dieselbe Datei. In der Grundkarte kann das Ende einer Randlinie einer befestigten Fläche um 1 bis 2 Tausendstel Millimeter auf dem Papier anders liegen (ADR 0318).
+- Das Ableiten einer Karte dieser Größe braucht weniger Speicher: an der Spitze 2,5 GB statt 4,2 GB. Die nDOM-Vorlage entsteht Band für Band, vorher hielt der Schritt die Höhen der ganzen Karte, ihre Farben und die PNG-Bytes zugleich. `templates/ndsm.png` hat dieselben Pixel; die Bytes der Datei sind andere. Die Glättung für Höhenlinien, Geländeformen und Relief braucht 20 statt 48 Bytes je Zelle, mit demselben Ergebnis.
+- Das Lesen des OpenStreetMap-Extrakts eines großen Landes braucht weniger Speicher: für eine Schulhofkarte in den Niederlanden (Extrakt von 1,35 GB) etwa 630 MiB statt 879 MiB.
+- Intern: Die Engine stellt jede Anfrage für einen Adapter hinter dessen Host-Freigabe, auch die Raster, das Kataster und die Liste der Dateien zum Herunterladen von Hand. Vorher hüllte jeder Adapter seinen Fetcher selbst ein, in 20 eigenen Strukturen. Ein Adapter, der das vergaß, hätte für seine größten Downloads keine Freigabeliste gehabt. Keine Karte ändert sich (ADR 0322).
+- Intern: Was eine Kartenart, eine Sportart und ein Papierrahmen sind, steht jetzt in einem eigenen Modul. Die Teile, die aus den Daten eine Karte machen, greifen dafür nicht mehr in die Projektverwaltung.
 
 ### Dokumentation
 
@@ -20,21 +34,11 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Hinzugefügt
 
-- Estland ist nutzbar: Schulhof-, Sprint- und Waldkarten mit Gelände- und Oberflächenmodell (1 m) und Luftbild des Land- und Raumentwicklungsamtes (Maa- ja Ruumiamet), Gebäude und Landnutzung aus der Estnischen Topografischen Datenbank (ETAK), Wege aus OpenStreetMap, ohne Schlüssel, in UTM 35N. Ältere Luftbildblätter, die L-EST97 ausschreiben statt es mit 3301 zu nennen, werden gelesen. Wo das Luftbildblatt einer Ortschaft nur zum Teil beflogen ist (das Portal schreibt dort Schwarz), füllt das Blatt von 5 km den Rest. Die Gebäude- und Landnutzungslisten gelten erst als vollständig, wenn sie so viele Objekte haben, wie der Dienst nennt (ADR 0305). Vegetationskandidaten kommen aus den Laser-Punktwolken der Frühjahrsbefliegungen (ohne Laub), etwa 20 bis 60 MB je km² (ADR 0312). Noch ohne Genehmigungshinweise und Beispiele (ADR 0304, #645).
+- Estland: Genehmigungshinweise mit den Schutzgebieten aus EELIS (Natura 2000 und weitere), den Kulturdenkmälern des Muinsuskaitseamet sowie Landkreis und Gemeinde (ADR 0323, #645).
+- Beispiele für Estland: Sprintkarte Tartu und Waldkarte Taevaskoja.
+- Estland ist nutzbar: Schulhof-, Sprint- und Waldkarten mit Gelände- und Oberflächenmodell (1 m) und Luftbild des Land- und Raumentwicklungsamtes (Maa- ja Ruumiamet), Gebäude und Landnutzung aus der Estnischen Topografischen Datenbank (ETAK), Wege aus OpenStreetMap, ohne Schlüssel, in UTM 35N. Ältere Luftbildblätter, die L-EST97 ausschreiben statt es mit 3301 zu nennen, werden gelesen. Wo das Luftbildblatt einer Ortschaft nur zum Teil beflogen ist (das Portal schreibt dort Schwarz), füllt das Blatt von 5 km den Rest. Die Gebäude- und Landnutzungslisten gelten erst als vollständig, wenn sie so viele Objekte haben, wie der Dienst nennt (ADR 0305). Vegetationskandidaten kommen aus den Laser-Punktwolken der Frühjahrsbefliegungen (ohne Laub), etwa 20 bis 60 MB je km² (ADR 0312). (ADR 0304, #645).
 - Öffentliche Friedhöfe (`landuse=cemetery`, `amenity=grave_yard`) aus OpenStreetMap sind auf Sprintkarten jetzt ein Kandidat für offenes Land (401); bisher kamen nur private (520) auf die Karte. Ob man einen Friedhof betreten darf, regelt der Ort, deshalb bleibt er ein Kandidat zum Prüfen vor Ort (ADR 0303, #687).
 - Schuttflächen aus OpenStreetMap (`natural=scree`) erscheinen als steiniger Boden (210). Im Standardprofil kommen sie auf die Karte; `--content-set slopes=candidates` hält sie zurück (ADR 0306). Bisher fehlten sie ganz, etwa die hellen Kalkschutthänge bei Jena.
-
-### Geändert
-
-- „In Gratic öffnen“ sendet jetzt auch die Kandidaten: Jede Kandidatenebene ist in Gratic eine eigene, zunächst ausgeblendete Ebene, darunter liegt das Luftbild von Esri. Die Symbole kommen aus freemappers Symbolsatz in der Größe Ihrer Karte, Korrekturen an den Objekten aus OOM kommen mit. An Symbolen in OOM geänderte Farben oder Breiten kommen nicht mit. Lässt sich eine Karte nicht so senden, etwa wegen eines eigenen Symbols, oder lehnt Gratic die Datei ab, geht wie bisher nur die Grundkarte, und freemapper sagt es und nennt den Grund, bei einer Ablehnung in Gratics Worten (ADR 0316, #703).
-- In der Ansicht „Ohne Wege“ der Trainingskarte bleibt kein weißer Streifen mehr, wo eine Straße durch Wiese, Park oder andere Bewuchsflächen führte: Die Fläche daneben schließt ihn (#276).
-- Intern: Der nächtliche Dienstecheck schließt sein Ausfall-Issue auch dann, wenn die ausgefallene Adresse nicht mehr in den Adaptern steht (ADR 0186).
-- Der Export einer Stadtkarte an der Grenze von 4 km × 4 km ist schneller. Eine Sprintkarte von Erfurt (3,74 km im Quadrat) mit Trainingskarte brauchte auf einem Apple M1 237,6 s und braucht jetzt 54,3 s; die Grundkarte allein 110 s und jetzt 16,5 s. Zwei Schritte der Grundkarte verglichen jede Linie mit den Flächen der ganzen Karte und nehmen jetzt die Flächen in ihrer Nähe. Die Trainingskarte zeichnet beim Abstandhalten nur neu, was sich geändert hat. Die Trainingskarte ist dieselbe Datei. In der Grundkarte kann das Ende einer Randlinie einer befestigten Fläche um 1 bis 2 Tausendstel Millimeter auf dem Papier anders liegen (ADR 0318).
-- Das Ableiten einer Karte dieser Größe braucht weniger Speicher: an der Spitze 2,5 GB statt 4,2 GB. Die nDOM-Vorlage entsteht Band für Band, vorher hielt der Schritt die Höhen der ganzen Karte, ihre Farben und die PNG-Bytes zugleich. `templates/ndsm.png` hat dieselben Pixel; die Bytes der Datei sind andere. Die Glättung für Höhenlinien, Geländeformen und Relief braucht 20 statt 48 Bytes je Zelle, mit demselben Ergebnis.
-- Das Lesen des OpenStreetMap-Extrakts eines großen Landes braucht weniger Speicher: für eine Schulhofkarte in den Niederlanden (Extrakt von 1,35 GB) etwa 630 MiB statt 879 MiB.
-- Intern: Die Engine stellt jede Anfrage für einen Adapter hinter dessen Host-Freigabe, auch die Raster, das Kataster und die Liste der Dateien zum Herunterladen von Hand. Vorher hüllte jeder Adapter seinen Fetcher selbst ein, in 20 eigenen Strukturen. Ein Adapter, der das vergaß, hätte für seine größten Downloads keine Freigabeliste gehabt. Keine Karte ändert sich (ADR 0322).
-- Intern: Was eine Kartenart, eine Sportart und ein Papierrahmen sind, steht jetzt in einem eigenen Modul. Die Teile, die aus den Daten eine Karte machen, greifen dafür nicht mehr in die Projektverwaltung.
-- Intern: Ein Adapter für ein Land besteht jetzt aus einer gemeinsamen Hülle und dem, was nur ihm gehört. Ein neues Land ändert außerhalb seines Pakets nur noch wenige Stellen, und `docs/adapters/en.md` beschreibt den Weg (ADR 0323).
 
 ### Behoben
 

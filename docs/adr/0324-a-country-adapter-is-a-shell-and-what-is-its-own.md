@@ -1,4 +1,4 @@
-# ADR 0323: A country adapter is a shell and what is its own
+# ADR 0324: A country adapter is a shell and what is its own
 
 Date: 2026-12-31
 

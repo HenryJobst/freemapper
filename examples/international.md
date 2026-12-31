@@ -139,6 +139,15 @@ Höhenmodell (2 m, auf ein 1-m-Gitter gelesen), Luftbild (25 cm), Gebäude, Land
 | <a href="finland-porvoo-sprint/preview.webp"><img src="finland-porvoo-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="finland-porvoo-sprint/finland-porvoo-sprint-training.pdf">PDF</a> · <a href="finland-porvoo-sprint/finland-porvoo-sprint-candidates.pdf">Prüfdruck</a> · <a href="finland-porvoo-sprint/layers.md">Layer</a> | Sprint 1:4000 | [Porvoo](finland-porvoo-sprint/): die Altstadt von Porvoo mit dem Fluss, der Holzbebauung am Hang und dem Domberg, 0,6 × 0,6 km | 864 | 573 | 40 |
 | <a href="finland-nuuksio-forest/preview.webp"><img src="finland-nuuksio-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="finland-nuuksio-forest/finland-nuuksio-forest-training.pdf">PDF</a> · <a href="finland-nuuksio-forest/finland-nuuksio-forest-candidates.pdf">Prüfdruck</a> · <a href="finland-nuuksio-forest/layers.md">Layer</a> | Wald 1:15 000 | [Nuuksio](finland-nuuksio-forest/): Seen, Felsrücken und Wege im Nationalparkwald bei Haukkalampi, 1,4 × 1,4 km | 279 | 188 | 34 |
 
+## Estland
+
+Höhenmodell und Oberflächenmodell (1 m), Luftbild (10 oder 20 cm), Gebäude, Landnutzung und Laserpunkte kommen vom Maa- ja Ruumiamet (Land- und Raumentwicklungsamt), Wege und Wald aus OpenStreetMap. Die Vegetation steht als Kandidat aus den Laserpunkten auf einer eigenen Ebene. Die Hinweise zu Genehmigungen (`permits.md`) liegen bei beiden Beispielen.
+
+| Vorschau | Kartenart | Gebiet | Kartenobjekte | Kandidaten | Symbole |
+|---|---|---|---:|---:|---:|
+| <a href="estonia-tartu-sprint/preview.webp"><img src="estonia-tartu-sprint/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="estonia-tartu-sprint/estonia-tartu-sprint-training.pdf">PDF</a> · <a href="estonia-tartu-sprint/estonia-tartu-sprint-candidates.pdf">Prüfdruck</a> · <a href="estonia-tartu-sprint/layers.md">Layer</a> | Sprint 1:4000 | [Tartu](estonia-tartu-sprint/): die Altstadt mit dem Domberg, den Parkhängen und dem Emajõgi, 0,7 × 0,6 km | 2326 | 624 | 43 |
+| <a href="estonia-taevaskoja-forest/preview.webp"><img src="estonia-taevaskoja-forest/preview-thumb.webp" width="220" alt="" loading="lazy"></a><br><a href="estonia-taevaskoja-forest/estonia-taevaskoja-forest-training.pdf">PDF</a> · <a href="estonia-taevaskoja-forest/estonia-taevaskoja-forest-candidates.pdf">Prüfdruck</a> · <a href="estonia-taevaskoja-forest/layers.md">Layer</a> | Wald 1:10 000 | [Taevaskoja](estonia-taevaskoja-forest/): das tief eingeschnittene Tal der Ahja mit Sandsteinwänden, Pfaden und Wald, 1,2 × 0,9 km | 160 | 76 | 33 |
+
 ## Norwegen
 
 Höhenmodell und Oberflächenmodell (0,25 m, auf ein 1-m-Gitter gelesen) kommen von Kartverket, Gebäude, Wege und Landnutzung aus OpenStreetMap. Ein Luftbild gibt es nicht, weil Norge i bilder ein GeoID-Konto verlangt, und Laserpunkte noch nicht. Der Wald trägt deshalb nur den Bewuchs, den OpenStreetMap kennt.

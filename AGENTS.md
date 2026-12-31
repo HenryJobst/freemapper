@@ -100,8 +100,9 @@ key), paths from the OpenStreetMap extract of the country (about 130 MB on the f
 orthophoto is a sheet of 1 km (20 to 55 MB), elsewhere a sheet of 5 km (170 to 350 MB; `estimate_download` always names
 the large one, so say that it is the most). Where the geoportal answers no data for a sheet, a `warning:` line names the
 share; pass it on. Laser point clouds for the vegetation (on by default) are the newest spring flight without leaves,
-one file per km² of about 20 to 60 MB, converted to UTM 35 in the cache. No permit notes (`permits` refuses an area in
-Estonia), and the area must lie wholly in Estonia. The licence asks to pass its address on with the data
+one file per km² of about 20 to 60 MB, converted to UTM 35 in the cache. Permit notes name the protected areas of EELIS,
+the cultural monuments of the National Heritage Board (their protection zones are not listed) and the county and
+municipality (`gsavalik.envir.ee`, no key, CC BY 4.0), and the area must lie wholly in Estonia. The licence asks to pass its address on with the data
 (<https://geoportaal.maaruum.ee/opendata-licence>, in `ATTRIBUTION.txt`). The
 [source reference](docs/regions/estonia-reference.md) names the services.
 
@@ -138,7 +139,7 @@ freemapper is one executable without an installer and without dependencies. Do n
 the user asks; the release archives are ready to run.
 
 1. Find the newest version: `https://api.github.com/repos/HenryJobst/freemapper/releases/latest` returns JSON with
-   `tag_name`, for example `v0.41.0`. The release page is
+   `tag_name`, for example `v0.42.0`. The release page is
    <https://github.com/HenryJobst/freemapper/releases/latest>.
 2. Pick the archive for the system. The name is `freemapper-<tag>-<platform>` plus the extension:
 
@@ -156,7 +157,7 @@ the user asks; the release archives are ready to run.
 3. Download, check and unpack. macOS and Linux, for example in `~/Applications` or `~/opt`:
 
    ```sh
-   tag=v0.41.0; platform=macos-arm64
+   tag=v0.42.0; platform=macos-arm64
    base="https://github.com/HenryJobst/freemapper/releases/download/$tag"
    curl -fLO "$base/freemapper-$tag-$platform.tar.gz"
    curl -fLO "$base/freemapper-$tag-$platform.tar.gz.sha256"
@@ -167,7 +168,7 @@ the user asks; the release archives are ready to run.
    Windows (PowerShell):
 
    ```powershell
-   $tag = "v0.41.0"; $name = "freemapper-$tag-windows-x86_64.zip"
+   $tag = "v0.42.0"; $name = "freemapper-$tag-windows-x86_64.zip"
    $base = "https://github.com/HenryJobst/freemapper/releases/download/$tag"
    Invoke-WebRequest "$base/$name" -OutFile $name
    Invoke-WebRequest "$base/$name.sha256" -OutFile "$name.sha256"
@@ -230,7 +231,7 @@ freemapper run <dir> --pdf
 | `fetch <dir>` | Downloads into the shared cache. `--offline` uses the cache only. |
 | `derive <dir>` | Computes templates and contours. |
 | `export <dir>` | Writes the map (also `--training`). `--force` replaces an existing map (old one as `.bak`). |
-| `permits <dir>` | Writes the permit notes `permits.md` and `permits.json`: administrative units, protected areas and operators of the map area, and whom that usually means asking. Asks `geodienste.bfn.de` and `sgx.geodatenzentrum.de` and, where the state of the map area has open services of its own (Berlin, Hamburg, Brandenburg, North Rhine-Westphalia, Saarland, Hesse, Schleswig-Holstein, Saxony; the [manual](docs/manual/en.md#12-permit-notes) lists the hosts), those through the adapter of the state and its host rules; in North Rhine-Westphalia that downloads three files of about 32 MB together, in Brandenburg one of about 4 MB, once: they stay in the cache and are downloaded again only when the server has a newer one. In Saxony it asks the map services of Sachsenforst at up to 25 points of the map; the notes then call the shares estimates. In Bavaria, Lower Saxony, Bremen, Mecklenburg-Vorpommern, Rhineland-Palatinate, Saxony-Anhalt and Saxony it also asks `geoportal.bafg.de` for the water protection areas the states report to the BfG, in Baden-Württemberg the LUBW (`rips-gdi.lubw.baden-wuerttemberg.de`). Monuments come from the monument offices of eleven states; the manual lists their hosts. In Poland (`sdi.gdos.gov.pl`, `mapy.geoportal.gov.pl`, `usluga.zabytek.gov.pl`), Czechia (`gis.nature.cz`, `ags.cuzk.gov.cz`, `geoportal.npu.cz`), Sweden (`geodata.naturvardsverket.se`, `pub.raa.se`) Switzerland (`api3.geo.admin.ch`) Austria (`dservices7.arcgis.com`, `www.statistik.at`), France (`data.geopf.fr`), the Netherlands (`service.pdok.nl`) and Denmark (`arealeditering-dist-geo.miljoeportal.dk`, `www.kulturarv.dk`), Norway (`kart.miljodirektoratet.no`, `wfs.geonorge.no`), Belgium (`geo.api.vlaanderen.be`, `www.mercator.vlaanderen.be`, `geoservices-vector.irisnet.be`, `ows.environnement.brussels`, `gis.urban.brussels`, `geoservices.wallonie.be`), Finland (`paikkatiedot.ymparisto.fi`, `geoserver.museovirasto.fi`) and Northern Ireland (`services1.arcgis.com`, `services-eu1.arcgis.com`, `services2.arcgis.com`, `admin.opendatani.gov.uk`) it asks the services of the country instead of the German ones and refuses nothing else; the notes name no German authority there. In Schleswig-Holstein that is one file of about 52 MB, kept in the cache. It reads the OSM extract already cached (it downloads none). `--offline` reads only what an earlier run stored in `data/permits/`. Exit code 0 when the notes are written, also when a source is left out (a `warning:` line names it); 1 when no source could be read or the folder is held by another run. Takes about half a minute. |
+| `permits <dir>` | Writes the permit notes `permits.md` and `permits.json`: administrative units, protected areas and operators of the map area, and whom that usually means asking. Asks `geodienste.bfn.de` and `sgx.geodatenzentrum.de` and, where the state of the map area has open services of its own (Berlin, Hamburg, Brandenburg, North Rhine-Westphalia, Saarland, Hesse, Schleswig-Holstein, Saxony; the [manual](docs/manual/en.md#12-permit-notes) lists the hosts), those through the adapter of the state and its host rules; in North Rhine-Westphalia that downloads three files of about 32 MB together, in Brandenburg one of about 4 MB, once: they stay in the cache and are downloaded again only when the server has a newer one. In Saxony it asks the map services of Sachsenforst at up to 25 points of the map; the notes then call the shares estimates. In Bavaria, Lower Saxony, Bremen, Mecklenburg-Vorpommern, Rhineland-Palatinate, Saxony-Anhalt and Saxony it also asks `geoportal.bafg.de` for the water protection areas the states report to the BfG, in Baden-Württemberg the LUBW (`rips-gdi.lubw.baden-wuerttemberg.de`). Monuments come from the monument offices of eleven states; the manual lists their hosts. In Poland (`sdi.gdos.gov.pl`, `mapy.geoportal.gov.pl`, `usluga.zabytek.gov.pl`), Czechia (`gis.nature.cz`, `ags.cuzk.gov.cz`, `geoportal.npu.cz`), Sweden (`geodata.naturvardsverket.se`, `pub.raa.se`) Switzerland (`api3.geo.admin.ch`) Austria (`dservices7.arcgis.com`, `www.statistik.at`), France (`data.geopf.fr`), the Netherlands (`service.pdok.nl`) and Denmark (`arealeditering-dist-geo.miljoeportal.dk`, `www.kulturarv.dk`), Norway (`kart.miljodirektoratet.no`, `wfs.geonorge.no`), Belgium (`geo.api.vlaanderen.be`, `www.mercator.vlaanderen.be`, `geoservices-vector.irisnet.be`, `ows.environnement.brussels`, `gis.urban.brussels`, `geoservices.wallonie.be`), Finland (`paikkatiedot.ymparisto.fi`, `geoserver.museovirasto.fi`) and Northern Ireland (`services1.arcgis.com`, `services-eu1.arcgis.com`, `services2.arcgis.com`, `admin.opendatani.gov.uk`) and Estonia (`gsavalik.envir.ee`) it asks the services of the country instead of the German ones and refuses nothing else; the notes name no German authority there. In Schleswig-Holstein that is one file of about 52 MB, kept in the cache. It reads the OSM extract already cached (it downloads none). `--offline` reads only what an earlier run stored in `data/permits/`. Exit code 0 when the notes are written, also when a source is left out (a `warning:` line names it); 1 when no source could be read or the folder is held by another run. Takes about half a minute. |
 | `share <dir>` | Offers a project to an Android tablet in the local network and takes the changed files back, until Ctrl+C. Opens a page with a QR code, address and code for the person (`--no-browser`: only prints them); `--address <ip>` picks another address of this computer. It runs until it is stopped, so start it in the background, only when the person asks, and stop it when they say everything is back. Each return is kept in `returns/`; a map that changed on the computer meanwhile is not replaced, the tablet's lies beside it as `<name>-tablet-<time>.omap`: tell the person, who joins the two in OOM. Never delete `returns/`, and do not run `run --force` after the person worked on the map in the terrain. There is no MCP tool for it. |
 | `update` | Installs the newest freemapper release over this program. `--check` only checks, `--yes` installs without asking (needed without a terminal, so always for you), `--version <x.y.z>` picks a release, `--rollback` goes back to the replaced version, `--mode notify\|install\|off` stores what the daily check does. |
 | `adapters allow-host <adapter> <host>` | Allows a built-in state one more host, after a message said its adapter does not name that host. Only after the person agreed (see Troubleshooting). The hosts are in `allowed-hosts.toml` of the person's configuration folder. |
@@ -349,7 +350,7 @@ exists, also one that must be installed by hand, and with 0 when this one is cur
 
 At most once a day, `find`, `init`, `select`, `fetch`, `run` and `permits` also check for a newer release. When they find one, a
 last line follows the command's output on stderr, also after an `error:` line:
-`freemapper 0.41.0 is available (you have 0.40.0). Update with: freemapper update`. It does not change the exit
+`freemapper 0.42.0 is available (you have 0.41.0). Update with: freemapper update`. It does not change the exit
 code. Pass it on and ask the person before you run `freemapper update --yes`. With `--offline`, with `CI` set or
 after `freemapper update --mode off` there is no check. If the person chose mode `install`, freemapper installs
 the update itself after a successful command and says so on stdout.
@@ -471,7 +472,7 @@ Rules:
   the person deletes `<name>-training.omap` (with `ocad` also `ocad/<name>-training.ocd`) and you start the pipeline
   again without `force`.
 - The server checks for a newer release once a day. When it knows one, the next tool result carries one extra
-  text block at its end, the note `Note for the person: freemapper 0.41.0 is available (this is 0.40.0). Ask them
+  text block at its end, the note `Note for the person: freemapper 0.42.0 is available (this is 0.41.0). Ask them
   before calling install_update.` It comes once per server process. Calling `check_update` or `install_update`
   takes its place: after a successful call of either the note does not come; after a failed one it still can.
   Pass the note on to the person.

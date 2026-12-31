@@ -74,7 +74,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 | Czechia | usable | Maps for all of Czechia with data from the ČÚZK and permit notes. [Manual](docs/manual/en.md#czechia), [Examples](examples/international.en.md#czechia) |
 | Denmark\* | usable | Schoolyard, sprint and forest maps with terrain model, surface model and orthophoto from Datafordeler. Needs a free API key (`FREEMAPPER_DK_TOKEN`). Buildings and land use from GeoDanmark, paths from OpenStreetMap, permit notes on Natura 2000 areas and ancient monuments, no point clouds yet. [Manual](docs/manual/en.md#denmark), [Examples](examples/international.en.md#denmark) |
 | Emilia-Romagna\* | usable | Schoolyard, sprint and forest maps with LiDAR terrain (0.5 m, else 5 m), orthophoto of the open flights of the region, no key. Buildings, paths and land use from OpenStreetMap. No nDSM, point clouds or permit notes yet. [Manual](docs/manual/en.md#emilia-romagna), [Examples](examples/international.en.md#italy) |
-| Estonia\* | usable | Schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto (10 or 20 cm) from the Land and Spatial Development Board, in UTM 35N, no key. Buildings and land use from the topographic database ETAK, paths from OpenStreetMap, vegetation from laser point clouds. No permit notes yet. [Manual](docs/manual/en.md#estonia) |
+| Estonia\* | usable | Schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto (10 or 20 cm) from the Land and Spatial Development Board, in UTM 35N, no key. Buildings and land use from the topographic database ETAK, paths from OpenStreetMap, vegetation from laser point clouds. With permit notes (protected areas, monuments, municipalities). [Manual](docs/manual/en.md#estonia), [examples](examples/international.en.md#estonia) |
 | Finland\* | usable | Schoolyard, sprint and forest maps with terrain model (2 m) and orthophoto (25 cm) from the Maanmittauslaitos, in UTM 35N. Needs a free API key (`FREEMAPPER_FI_TOKEN`). Buildings and land use from the topographic database, vegetation from laser point clouds, paths from OpenStreetMap, permit notes from Syke and the Museovirasto. [Manual](docs/manual/en.md#finland), [Examples](examples/international.en.md#finland) |
 | France | usable | Schoolyard, sprint and forest maps for metropolitan France and Corsica with open data from the IGN, point clouds for the vegetation and permit notes. [Manual](docs/manual/en.md#france), [Examples](examples/international.en.md#france) |
 | Germany | usable | all 16 states ([table](#regions)) |
@@ -95,7 +95,7 @@ the mapper has to judge. Drawing and field checking stay in OOM or OCAD.
 - Belgium: an area may cross regional borders (Flanders, Brussels, Wallonia), then without an nDSM; in Wallonia the first map stops until you have put the terrain (GeoTIFF of the SPW) into the folder; the first map downloads the OpenStreetMap extract of the country (0.7 GB).
 - Denmark: no map runs without an API key of Datafordeler; the first map downloads the OpenStreetMap extract of the country (500 MB).
 - Emilia-Romagna: terrain only at 5 m on about a third of the area; no open orthophoto everywhere.
-- Estonia: outside built-up areas the first map downloads an orthophoto sheet of 5 km (170 to 350 MB); no permit notes, no examples yet.
+- Estonia: outside built-up areas the first map downloads an orthophoto sheet of 5 km (170 to 350 MB).
 - Finland: no map runs without an API key of the National Land Survey; the first map downloads the OpenStreetMap extract of the country (780 MB).
 - Great Britain: no aerial imagery, buildings only from OpenStreetMap; where LiDAR is missing, only coarse 50 m terrain.
 - Netherlands: the first map downloads the OpenStreetMap extract of the country (1.35 GB), and the point clouds take minutes per km².
@@ -128,8 +128,8 @@ step by step, each pinned to a fixed version, instead of copying the code.
 
 ## Status
 
-The current version is [v0.41.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.41.0) of
-30 December 2026 (see the [changes](CHANGELOG.en.md) for what is new).
+The current version is [v0.42.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.42.0) of
+31 December 2026 (see the [changes](CHANGELOG.en.md) for what is new).
 
 freemapper is still under development.
 

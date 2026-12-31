@@ -76,7 +76,7 @@ in OOM oder OCAD.
 | Dänemark\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände, Oberflächenmodell und Luftbild von Datafordeler. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_DK_TOKEN`). Gebäude und Landnutzung von GeoDanmark, Wege aus OpenStreetMap, Genehmigungshinweise zu Natura-2000-Gebieten und Fortidsminder, noch ohne Punktwolken. [Handbuch](docs/manual/de.md#dänemark), [Beispiele](examples/international.md#dänemark) |
 | Deutschland | nutzbar | alle 16 Bundesländer ([Tabelle](#regionen)) |
 | Emilia-Romagna\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit LiDAR-Gelände (0,5 m, sonst 5 m), Luftbild der offenen Befliegungen der Region, ohne Schlüssel. Gebäude, Wege und Landnutzung aus OpenStreetMap. Noch kein nDOM, keine Punktwolken, keine Genehmigungshinweise. [Handbuch](docs/manual/de.md#emilia-romagna), [Beispiele](examples/international.md#italien) |
-| Estland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell (1 m) und Luftbild (10 oder 20 cm) des Maa- ja Ruumiamet, in UTM 35N, ohne Schlüssel. Gebäude und Landnutzung aus der Topografischen Datenbank ETAK, Wege aus OpenStreetMap, Vegetation aus Laser-Punktwolken. Noch keine Genehmigungshinweise. [Handbuch](docs/manual/de.md#estland) |
+| Estland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände und Oberflächenmodell (1 m) und Luftbild (10 oder 20 cm) des Maa- ja Ruumiamet, in UTM 35N, ohne Schlüssel. Gebäude und Landnutzung aus der Topografischen Datenbank ETAK, Wege aus OpenStreetMap, Vegetation aus Laser-Punktwolken. Mit Genehmigungshinweisen (Schutzgebiete, Denkmäler, Gemeinden). [Handbuch](docs/manual/de.md#estland), [Beispiele](examples/international.md#estland) |
 | Finnland\* | nutzbar | Schulhof-, Sprint- und Waldkarten mit Gelände (2 m) und Luftbild (25 cm) des Maanmittauslaitos, in UTM 35N. Braucht einen kostenlosen API-Schlüssel (`FREEMAPPER_FI_TOKEN`). Gebäude und Landnutzung aus der Topografischen Datenbank, Wege aus OpenStreetMap, Vegetation aus Laser-Punktwolken, Genehmigungshinweise aus Syke und Museovirasto. [Handbuch](docs/manual/de.md#finnland), [Beispiele](examples/international.md#finnland) |
 | Frankreich | nutzbar | Schulhof-, Sprint- und Waldkarten für das Mutterland und Korsika mit offenen Daten des IGN, Punktwolken für die Vegetation und Genehmigungshinweisen. [Handbuch](docs/manual/de.md#frankreich), [Beispiele](examples/international.md#frankreich) |
 | Großbritannien\* | nutzbar | Schulhof-, Sprint- und Waldkarten für England, Wales und Schottland aus OpenStreetMap und LiDAR, mit Genehmigungshinweisen. Kein Luftbild. [Handbuch](docs/manual/de.md#großbritannien), [Beispiele](examples/international.md#england) |
@@ -96,7 +96,7 @@ in OOM oder OCAD.
 - Belgien: eine Fläche darf über Regionsgrenzen reichen (Flandern, Brüssel, Wallonien), dann ohne nDOM; in Wallonien hält die erste Karte an, bis das Gelände (GeoTIFF des SPW) von Hand in den Ordner gelegt ist; die erste Karte lädt den OpenStreetMap-Auszug des Landes (0,7 GB).
 - Dänemark: ohne API-Schlüssel von Datafordeler läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (500 MB).
 - Emilia-Romagna: auf etwa einem Drittel der Fläche Gelände nur mit 5 m; nicht überall ein offenes Luftbild.
-- Estland: außerhalb der Ortschaften lädt die erste Karte ein Luftbildblatt von 5 km (170 bis 350 MB); keine Genehmigungshinweise, noch keine Beispiele.
+- Estland: außerhalb der Ortschaften lädt die erste Karte ein Luftbildblatt von 5 km (170 bis 350 MB).
 - Finnland: ohne API-Schlüssel des Maanmittauslaitos läuft keine Karte; die erste Karte lädt den OpenStreetMap-Auszug des Landes (780 MB).
 - Großbritannien: kein Luftbild, Gebäude nur aus OpenStreetMap; wo LiDAR fehlt, nur grobes 50-m-Gelände.
 - Niederlande: die erste Karte lädt den OpenStreetMap-Auszug des Landes (1,35 GB), und die Punktwolken brauchen Minuten je km².
@@ -130,8 +130,8 @@ nach in einer festen Version ein, statt den Code zu kopieren.
 
 ## Status
 
-Aktuelle Version ist [v0.41.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.41.0) vom
-30. Dezember 2026 (was sich geändert hat, steht in den [Änderungen](CHANGELOG.md)).
+Aktuelle Version ist [v0.42.0](https://github.com/HenryJobst/freemapper/releases/tag/v0.42.0) vom
+31. Dezember 2026 (was sich geändert hat, steht in den [Änderungen](CHANGELOG.md)).
 
 freemapper ist noch in Entwicklung.
 
