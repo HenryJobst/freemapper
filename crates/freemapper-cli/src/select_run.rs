@@ -594,7 +594,7 @@ fn gratic_json(state: &AppState) -> Value {
     json!({
         "state": status.as_ref().map_or("idle", Status::name),
         "message": match &status {
-            Some(Status::Failed(message)) => Some(message),
+            Some(Status::Failed(message) | Status::Done(Some(message))) => Some(message),
             _ => None,
         },
     })

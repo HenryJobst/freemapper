@@ -649,7 +649,7 @@ async fn the_map_goes_to_gratic_and_only_the_start_names_the_link() {
         .unwrap()
         .to_string();
     let gratic = Arc::clone(&page.gratic);
-    tokio::task::spawn_blocking(move || until(&gratic, |status| *status == Status::Done))
+    tokio::task::spawn_blocking(move || until(&gratic, |status| matches!(status, Status::Done(_))))
         .await
         .unwrap();
     let (_, answer) = page.get("api/gratic").await;

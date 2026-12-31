@@ -416,6 +416,8 @@ function showGratic(state, message = "") {
   const failed = state === "failed";
   const line = $r("gratic-state");
   line.textContent = GRATIC_STEPS[state] ? t(GRATIC_STEPS[state]) : "";
+  // A finished transfer may say what did not go.
+  if (state === "done" && message) line.textContent += ` ${message}`;
   line.hidden = !line.textContent;
   $r("gratic-error").textContent = failed ? message : "";
   $r("gratic-error").hidden = !failed;

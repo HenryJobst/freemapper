@@ -20,6 +20,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- “Open in Gratic” now sends the candidates too: each candidate layer is a layer of its own in Gratic, hidden at first, with Esri's aerial imagery underneath. The symbols look as in the map, and corrections made in OOM arrive. When a map cannot be sent that way, for example because of a symbol of your own, the base map goes alone as before, and freemapper says so (ADR 0312, #703).
 - The training map view without paths no longer leaves a white strip where a road ran through open land, a park or other vegetation areas: the area beside it closes it (#276).
 - Internal: the nightly service check also closes its outage issue when the address that was down has left the adapters (ADR 0186).
 

@@ -195,7 +195,8 @@ instead. Projects and the download cache stay valid either way.
 
 Do not add the user's e-mail address, name or other personal data to any request, file name, project title or
 setting. freemapper itself sends only a fixed `User-Agent` that names the program and its repository. The one exception is the
-button "Open in Gratic" on the area page and in the window: it sends the base map to the map editor gratic.app, after the person
+button "Open in Gratic" on the area page and in the window: it sends the base map and the candidate
+layers to the map editor gratic.app, after the person
 clicked it and accepted in the browser with an account there. Only the person does that; there is no command or MCP tool for it.
 
 ## Use it from the command line (preferred)
