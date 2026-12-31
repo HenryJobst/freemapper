@@ -3192,11 +3192,19 @@ der Desktop-Anwendung der Knopf *In Gratic öffnen*:
 
 Was Sie dazu wissen sollten:
 
-- Gesendet wird die Grundkarte, wie sie im Projektordner liegt, mit Ihren gespeicherten Korrekturen aus OOM. Kandidatenebenen,
-  Luftbild und die anderen Vorlagen kommen nicht mit. Prüfen Sie die Kandidaten deshalb vorher in OOM.
+- Gesendet werden die Grundkarte und die Kandidaten, wie sie im Projektordner liegen, mit Ihren gespeicherten Korrekturen
+  aus OOM. In Gratic ist jede Kandidatenebene eine eigene Ebene und zunächst ausgeblendet. Als Hintergrund liegt das
+  Luftbild von Esri darunter. Ihr eigenes Luftbild und die anderen Vorlagen kommen nicht mit.
+- Die Symbole kommen aus freemappers Symbolsatz in der Größe Ihrer Karte. Haben Sie in OOM Farben oder Breiten eines
+  Symbols geändert, sehen Sie in Gratic trotzdem das ursprüngliche.
+- Dafür schreibt freemapper eine Datei im Format von Gratic (`.gratic`). Kann es eine Karte nicht so schreiben, etwa weil
+  Sie in OOM ein eigenes Symbol angelegt oder eines verdoppelt haben, oder lehnt Gratic die Datei ab, sendet es wie früher
+  nur die Grundkarte als `.omap` und sagt es Ihnen mit dem Grund; hat Gratic die Datei abgelehnt, steht dort Gratics
+  Begründung.
+  Bei sehr großen Karten bleiben die größten Kandidatenebenen weg; welche, steht dann neben dem Knopf.
 - Jedes Mal entsteht in Gratic eine neue Karte. Was Sie dort ändern, kommt nicht in den Projektordner zurück.
 - Vor *Accept* wird nichts gesendet. Bis dahin können Sie in freemapper abbrechen.
-- Gratic nimmt Karten bis 13 MB.
+- Gratic nimmt Dateien bis 16 MB mit höchstens 50 000 Objekten, als `.omap` bis 13 MB.
 - Die Karte liegt danach auf dem Server von Gratic. Kann sie Daten mit Veröffentlichungsbeschränkung enthalten, etwa die Gebäude
   aus Byggnad in Schweden, warnt freemapper vorher. Mit „Nur offene Quellen“ entsteht eine Karte ohne sie.
   Bei schwedischen Karten kommt die Warnung immer, denn freemapper sieht der fertigen Karte die Herkunft der Gebäude nicht an.

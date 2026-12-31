@@ -1,5 +1,9 @@
 # Symbol sets
 
+A change to these files or to the sets built from them also needs a new template for "Open in Gratic": see
+[`crates/freemapper/src/gratic/sets/README.md`](../../crates/freemapper/src/gratic/sets/README.md). A test fails
+until it is renewed.
+
 | File | Source | Licence |
 |---|---|---|
 | `ISSprOM 2019_4000.omap` | OpenOrienteering Mapper, `symbol sets/4000/ISSprOM 2019_4000.omap`, commit `eae21b05851495923ac245fdf4b89cf575df38ce` (2025-05-18), https://github.com/OpenOrienteering/mapper; colour table changed by freemapper (see below) | GPL-3.0 (OpenOrienteering Mapper: README and COPYING say version 3, its source files "version 3 or later"; we take the narrower) |

@@ -4,6 +4,8 @@
 //! account of the person, without a secret key. freemapper makes up a one-time code and the browser
 //! opens a page of Gratic with the SHA-256 of it. Once the person has pressed "Accept" there, the
 //! file goes out with the code itself. The rules: <https://gratic.app/partners#4-without-a-key>.
+//! The file is the `.gratic` of [`freemapper::gratic`], with the candidate layers (ADR 0316); a
+//! map that cannot be written as one goes as its `.omap`.
 //!
 //! Neither the code nor the link may be shown or logged: whoever opens the link first can take the
 //! map into their own account. So neither type here derives `Debug`.
@@ -14,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use freemapper::gratic::NoPackage;
 use freemapper::project::{ProjectFile, map_path};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -61,7 +64,8 @@ pub(crate) enum Status {
     /// The person has not accepted yet.
     Waiting,
     Sending,
-    Done,
+    /// With what did not go, for the person, when not everything did.
+    Done(Option<String>),
     /// With the reason, for the person.
     Failed(String),
     Cancelled,
@@ -73,7 +77,7 @@ impl Status {
         match self {
             Status::Waiting => "waiting",
             Status::Sending => "sending",
-            Status::Done => "done",
+            Status::Done(_) => "done",
             Status::Failed(_) => "failed",
             Status::Cancelled => "cancelled",
         }
@@ -222,12 +226,22 @@ impl Service {
     }
 }
 
+/// What became of a file whose answer got lost.
+enum Became {
+    Arrived,
+    /// Gratic does not have it: it is to be sent again.
+    Unsent,
+    /// With the reason Gratic gives for the last file it refused.
+    Refused(String),
+    Over(Status),
+}
+
 /// One map on its way to Gratic.
 struct Transfer {
     service: Service,
     code: Code,
     pace: Pace,
-    map: PathBuf,
+    dir: PathBuf,
     name: Option<String>,
     lang: Lang,
     status: Mutex<Status>,
@@ -262,8 +276,26 @@ impl Transfer {
         true
     }
 
+    /// Whether the map is over the size of a Mapper file and does not pack either. Asked here,
+    /// because packing takes seconds and the click must not wait for it.
+    fn cannot_go(&self) -> Option<Status> {
+        (too_large(&map_path(&self.dir)) && freemapper::gratic::package(&self.dir).is_err())
+            .then(|| Status::Failed(self.text("cli-gratic-too-large")))
+    }
+
+    /// The `.omap` in place of a `.gratic` file Gratic refused with `message`, and the note.
+    fn fall_back(&self, message: &str) -> Option<(Vec<u8>, Option<String>)> {
+        let omap = read_map(&map_path(&self.dir), &self.lang).ok()?;
+        let why = TEXTS.text(
+            &self.lang,
+            "cli-gratic-why-refused",
+            &[("message", v(message))],
+        );
+        Some((omap, Some(only_base(&self.lang, Some(why)))))
+    }
+
     fn run(&self) {
-        if let Some(end) = self.wait_for_the_person() {
+        if let Some(end) = self.cannot_go().or_else(|| self.wait_for_the_person()) {
             self.advance(end);
         } else if self.advance(Status::Sending) {
             let end = self.send();
@@ -282,7 +314,7 @@ impl Transfer {
             let mut answered = true;
             match self.service.ask(&self.code) {
                 State::Accepted(_) => return None,
-                State::Received => return Some(Status::Done),
+                State::Received => return Some(Status::Done(None)),
                 State::Over(message) => return Some(self.refused(&message)),
                 State::Busy(wait) => pause = pause.max(self.pace.second * wait),
                 State::Waiting => {}
@@ -302,36 +334,67 @@ impl Transfer {
     /// Sends the file. The same file with the same code never makes a second map, so it can be
     /// sent again; after a lost answer Gratic is asked first what became of it.
     fn send(&self) -> Status {
-        // Read now, so that it is the map as the person last saved it.
-        let map = match read_map(&self.map, &self.lang) {
-            Ok(map) => map,
+        // Built now, so that it is the map as the person last saved it.
+        let (mut map, mut note, mut packed) = match file_to_send(&self.dir, &self.lang) {
+            Ok(file) => file,
             Err(message) => return Status::Failed(message),
         };
         let until = Instant::now() + self.pace.sending_has;
         let mut repeats = 0;
         let mut last = self.text("cli-gratic-no-answer");
+        // Whether the `.omap` follows a refused `.gratic` file and may still be sent once more.
+        let mut once_more = false;
         loop {
-            let pause = match self
-                .service
-                .call(&self.code, self.name.as_deref(), Some(&map))
-            {
-                Some(answer) if matches!(answer.status, 200 | 201) => return Status::Done,
-                Some(answer) => {
-                    last = refusal(&self.lang, &answer.error().unwrap_or_default());
-                    match answer.wait {
-                        Some(wait) => self.pace.second * wait,
-                        None if matches!(answer.status, 408 | 500) && repeats < REPEATS => {
-                            repeats += 1;
-                            self.pace.ask_every
-                        }
-                        None => return Status::Failed(last),
+            let (refused, pause) =
+                match self
+                    .service
+                    .call(&self.code, self.name.as_deref(), Some(&map))
+                {
+                    Some(answer) if matches!(answer.status, 200 | 201) => {
+                        return Status::Done(note);
                     }
-                }
-                None => match self.what_became_of_it(until) {
-                    Some(end) => return end,
-                    None => self.pace.ask_every,
-                },
-            };
+                    // Gratic takes another file after a refusal: the map goes as before.
+                    Some(answer)
+                        if packed && matches!(answer.status, 400 | 413 | 415 | 422 | 502) =>
+                    {
+                        (Some(answer.error().unwrap_or_default()), None)
+                    }
+                    Some(answer) => {
+                        last = refusal(&self.lang, &answer.error().unwrap_or_default());
+                        let pause = match answer.wait {
+                            Some(wait) => self.pace.second * wait,
+                            None if matches!(answer.status, 408 | 500) && repeats < REPEATS => {
+                                repeats += 1;
+                                self.pace.ask_every
+                            }
+                            None => return Status::Failed(last),
+                        };
+                        (None, Some(pause))
+                    }
+                    None => match self.what_became_of_it(until) {
+                        Became::Arrived => return Status::Done(note),
+                        Became::Unsent => (None, Some(self.pace.ask_every)),
+                        Became::Refused(message) if packed => (Some(message), None),
+                        // Gratic may still name the refusal of the file before this one. Sending
+                        // the same file again never makes a second map.
+                        Became::Refused(_) if once_more => {
+                            once_more = false;
+                            (None, Some(self.pace.ask_every))
+                        }
+                        Became::Refused(message) => return self.refused(&message),
+                        Became::Over(end) => return end,
+                    },
+                };
+            if let Some(message) = refused {
+                let Some(fallback) = self.fall_back(&message) else {
+                    return self.refused(&message);
+                };
+                (map, note) = fallback;
+                packed = false;
+                once_more = true;
+                continue;
+            }
+            let pause = pause.unwrap_or(self.pace.ask_every);
             if Instant::now() + pause >= until {
                 return Status::Failed(last);
             }
@@ -339,22 +402,20 @@ impl Transfer {
         }
     }
 
-    /// Asks after a lost answer until Gratic says something: how the transfer ended, or `None`
-    /// when the file is to be sent again.
-    fn what_became_of_it(&self, until: Instant) -> Option<Status> {
+    /// Asks after a lost answer until Gratic says something.
+    fn what_became_of_it(&self, until: Instant) -> Became {
         loop {
             let mut pause = self.pace.ask_every;
             match self.service.ask(&self.code) {
-                State::Received => return Some(Status::Done),
-                State::Accepted(None) => return None,
-                State::Accepted(Some(message)) | State::Over(message) => {
-                    return Some(self.refused(&message));
-                }
+                State::Received => return Became::Arrived,
+                State::Accepted(None) => return Became::Unsent,
+                State::Accepted(Some(message)) => return Became::Refused(message),
+                State::Over(message) => return Became::Over(self.refused(&message)),
                 State::Busy(wait) => pause = pause.max(self.pace.second * wait),
                 State::Waiting | State::Unknown => {}
             }
             if Instant::now() + pause >= until {
-                return Some(Status::Failed(self.text("cli-gratic-no-answer")));
+                return Became::Over(Status::Failed(self.text("cli-gratic-no-answer")));
             }
             std::thread::sleep(pause);
         }
@@ -365,6 +426,43 @@ fn refusal(lang: &Lang, message: &str) -> String {
     TEXTS.text(lang, "cli-gratic-refused", &[("message", v(message))])
 }
 
+/// The note of a map that went as its `.omap`, with `why` when there is a reason to name.
+fn only_base(lang: &Lang, why: Option<String>) -> String {
+    let base = TEXTS.text(lang, "cli-gratic-only-base", &[]);
+    match why {
+        Some(why) => format!("{base} {why}"),
+        None => base,
+    }
+}
+
+/// What goes to Gratic for the project in `dir`, the note about what stays behind, and whether
+/// it is the `.gratic` file; else it is the `.omap`.
+fn file_to_send(dir: &Path, lang: &Lang) -> Result<(Vec<u8>, Option<String>, bool), String> {
+    let package = match freemapper::gratic::package(dir) {
+        Ok(package) => package,
+        Err(why) => {
+            let why = match why {
+                NoPackage::Symbols => Some("cli-gratic-why-symbols"),
+                NoPackage::Size => Some("cli-gratic-why-size"),
+                NoPackage::Other => None,
+            };
+            let why = why.map(|id| TEXTS.text(lang, id, &[]));
+            let map = read_map(&map_path(dir), lang)?;
+            return Ok((map, Some(only_base(lang, why)), false));
+        }
+    };
+    let note: Vec<String> = [
+        ("cli-gratic-left-out", package.left_out),
+        ("cli-gratic-broken", package.broken),
+    ]
+    .into_iter()
+    .filter(|(_, layers)| !layers.is_empty())
+    .map(|(id, layers)| TEXTS.text(lang, id, &[("layers", v(layers.join(", ")))]))
+    .collect();
+    let note = (!note.is_empty()).then(|| note.join(" "));
+    Ok((package.bytes, note, true))
+}
+
 /// The bytes of the map at `path`, when Gratic can take them; else why not, in `lang`.
 fn read_map(path: &Path, lang: &Lang) -> Result<Vec<u8>, String> {
     check_map(path, lang)?;
@@ -373,15 +471,18 @@ fn read_map(path: &Path, lang: &Lang) -> Result<Vec<u8>, String> {
 
 fn check_map(path: &Path, lang: &Lang) -> Result<(), String> {
     match std::fs::metadata(path) {
-        Ok(file) if file.len() > MAX_MAP_BYTES => {
-            Err(TEXTS.text(lang, "cli-gratic-too-large", &[]))
-        }
+        Ok(_) if too_large(path) => Err(TEXTS.text(lang, "cli-gratic-too-large", &[])),
         Ok(_) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             Err(TEXTS.text(lang, "cli-gratic-no-map", &[]))
         }
         Err(e) => Err(TEXTS.text(lang, "cli-gratic-unreadable", &[("error", v(e))])),
     }
+}
+
+/// Whether the file at `path` is larger than a Mapper file Gratic reads.
+fn too_large(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|file| file.len() > MAX_MAP_BYTES)
 }
 
 /// The name of the map in Gratic: the title of the project, else the name of its file.
@@ -445,7 +546,11 @@ impl Gratic {
             return Err(TEXTS.text(lang, "cli-gratic-busy", &[]));
         }
         let map = map_path(dir);
-        check_map(&map, lang)?;
+        // Refused now rather than after the person accepted. A map that packs as `.gratic` may
+        // be larger than the `.omap` Gratic takes: the worker finds that out.
+        if !too_large(&map) {
+            check_map(&map, lang)?;
+        }
         let project = ProjectFile::load(dir).map_err(|e| crate::errors::message(&e, lang))?;
         let code = Code::new()
             .map_err(|e| TEXTS.text(lang, "cli-internal-error", &[("message", v(e))]))?;
@@ -455,7 +560,7 @@ impl Gratic {
             code,
             pace: self.pace,
             name: map_name(&project, &map),
-            map,
+            dir: dir.to_path_buf(),
             lang: lang.clone(),
             status: Mutex::new(Status::Waiting),
             wake,

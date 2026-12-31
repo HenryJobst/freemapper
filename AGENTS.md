@@ -197,7 +197,8 @@ instead. Projects and the download cache stay valid either way.
 
 Do not add the user's e-mail address, name or other personal data to any request, file name, project title or
 setting. freemapper itself sends only a fixed `User-Agent` that names the program and its repository. The one exception is the
-button "Open in Gratic" on the area page and in the window: it sends the base map to the map editor gratic.app, after the person
+button "Open in Gratic" on the area page and in the window: it sends the base map and the candidate
+layers to the map editor gratic.app, after the person
 clicked it and accepted in the browser with an account there. Only the person does that; there is no command or MCP tool for it.
 
 ## Use it from the command line (preferred)
@@ -645,6 +646,7 @@ This section is for coding agents in a clone of the repository, not for using th
   German and English. German text says "Bundesland" for a state.
 - Decisions are recorded in [`docs/adr/`](docs/adr/README.md); every change gets a changelog entry in
   `CHANGELOG.md` and `CHANGELOG.en.md`.
+- A change to a symbol set (`assets/symbol-sets`, `omap/symbol_set.rs`) also needs a new export from gratic.app, which only a person with an account can make: follow [`crates/freemapper/src/gratic/sets/README.md`](crates/freemapper/src/gratic/sets/README.md) and ask them for step 3.
 - Shared code comes from [freemapper-core](https://github.com/HenryJobst/freemapper-core), pinned by tag.
 - A new state or region is a region adapter: [`docs/adapters/en.md`](docs/adapters/en.md) is the guide,
   [`docs/adapters/manifest-v1.en.md`](docs/adapters/manifest-v1.en.md) the reference of the manifest.

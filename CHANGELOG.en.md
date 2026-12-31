@@ -28,6 +28,7 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Changed
 
+- “Open in Gratic” now sends the candidates too: each candidate layer is a layer of its own in Gratic, hidden at first, with Esri's aerial imagery underneath. The symbols come from freemapper's symbol set in the size of your map, and corrections you made to objects in OOM arrive. Colours or widths you changed on symbols in OOM do not. When a map cannot be sent that way, for example because of a symbol of your own, or when Gratic refuses the file, the base map goes alone as before, and freemapper says so and why, for a refusal in Gratic's words (ADR 0316, #703).
 - The training map view without paths no longer leaves a white strip where a road ran through open land, a park or other vegetation areas: the area beside it closes it (#276).
 - Internal: the nightly service check also closes its outage issue when the address that was down has left the adapters (ADR 0186).
 - The export of a town map at the limit of 4 km × 4 km is faster. A sprint map of Erfurt (3.74 km square) with its training map took 237.6 s on an Apple M1 and now takes 54.3 s; the base map alone 110 s and now 16.5 s. Two steps of the base map compared each line with the areas of the whole map and now take the areas near it. The training map redraws only what changed while it keeps objects apart. The training map is the same file. On the base map the end of a border line of a paved area can lie 1 or 2 thousandths of a millimetre on paper from where it was (ADR 0318).
