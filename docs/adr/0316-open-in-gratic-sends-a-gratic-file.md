@@ -1,4 +1,4 @@
-# 0315. Open in Gratic sends a `.gratic` file with the candidate layers
+# 0316. Open in Gratic sends a `.gratic` file with the candidate layers
 
 Date: 2026-12-31
 

@@ -86,7 +86,8 @@ impl JobStatus {
             .collect();
         let mut status = json!({
             "job_id": self.job_id,
-            "dir": self.dir,
+            // A folder name in an old encoding is no UTF-8 and so no JSON string.
+            "dir": self.dir.to_string_lossy(),
             "state": self.state.name(),
             "phase": self.phase.map(|(step, index, total)| {
                 json!({ "step": step.label_key(), "index": index, "total": total })
@@ -410,6 +411,20 @@ mod tests {
         }
         hub.finish(&first, Err("offline".into()));
         assert_eq!(hub.register(Path::new("/projects/other")).unwrap(), "job-2");
+    }
+
+    /// A folder name in an old encoding is no UTF-8; the status of its job still is JSON (GitLab
+    /// issue 34).
+    #[cfg(unix)]
+    #[test]
+    fn the_status_of_a_job_names_a_folder_that_is_no_utf_8() {
+        use std::os::unix::ffi::OsStringExt as _;
+        let dir =
+            std::path::PathBuf::from(std::ffi::OsString::from_vec(b"/projects/caf\xe9".to_vec()));
+        let hub = JobHub::default();
+        let id = hub.register(&dir).unwrap();
+        let status = hub.status(&id, 0).unwrap().to_json();
+        assert_eq!(status["dir"], "/projects/caf\u{fffd}");
     }
 
     #[test]

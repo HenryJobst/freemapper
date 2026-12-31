@@ -21,12 +21,16 @@ Hier stehen alle wichtigen Änderungen an freemapper, die neueste zuerst. Das Fo
 
 ### Geändert
 
-- „In Gratic öffnen“ sendet jetzt auch die Kandidaten: Jede Kandidatenebene ist in Gratic eine eigene, zunächst ausgeblendete Ebene, darunter liegt das Luftbild von Esri. Die Symbole kommen aus freemappers Symbolsatz in der Größe Ihrer Karte, Korrekturen an den Objekten aus OOM kommen mit. An Symbolen in OOM geänderte Farben oder Breiten kommen nicht mit. Lässt sich eine Karte nicht so senden, etwa wegen eines eigenen Symbols, oder lehnt Gratic die Datei ab, geht wie bisher nur die Grundkarte, und freemapper sagt es (ADR 0315, #703).
+- „In Gratic öffnen“ sendet jetzt auch die Kandidaten: Jede Kandidatenebene ist in Gratic eine eigene, zunächst ausgeblendete Ebene, darunter liegt das Luftbild von Esri. Die Symbole kommen aus freemappers Symbolsatz in der Größe Ihrer Karte, Korrekturen an den Objekten aus OOM kommen mit. An Symbolen in OOM geänderte Farben oder Breiten kommen nicht mit. Lässt sich eine Karte nicht so senden, etwa wegen eines eigenen Symbols, oder lehnt Gratic die Datei ab, geht wie bisher nur die Grundkarte, und freemapper sagt es (ADR 0316, #703).
 - In der Ansicht „Ohne Wege“ der Trainingskarte bleibt kein weißer Streifen mehr, wo eine Straße durch Wiese, Park oder andere Bewuchsflächen führte: Die Fläche daneben schließt ihn (#276).
 - Intern: Der nächtliche Dienstecheck schließt sein Ausfall-Issue auch dann, wenn die ausgefallene Adresse nicht mehr in den Adaptern steht (ADR 0186).
 
 ### Behoben
 
+- `freemapper init` mit einem falschen `--content` oder `--content-set` legte das Projekt an, meldete dann den Fehler und ließ den Ordner zurück; der berichtigte Befehl scheiterte an „Das Projekt gibt es schon“. Jetzt prüft `init` den Inhalt, bevor es etwas anlegt (ADR 0315).
+- `run` und `derive` speicherten ihre Einstellungen einzeln: `run --contour-interval 5 --steep-slope 999` speicherte das Intervall und scheiterte dann. Jetzt prüfen sie alle Werte zuerst; ein Befehl mit einem falschen Wert ändert nichts am Projekt.
+- Das Fenster (`freemapper gui`) stürzte ab, wenn man die Karte über 180° Länge hinaus auf die wiederholte Welt schob und dort ein Rechteck zog. Jetzt bleibt die Ansicht auf der einen Welt, und ein Rechteck dort ergibt das Gebiet am richtigen Ort.
+- Die Gebietsseite stürzte bei jedem Aufruf ab, wenn der Name des Projektordners kein gültiges UTF-8 war (alte Kodierung unter Linux). Jetzt zeigt sie den Namen mit Ersatzzeichen.
 - Strg+C im Terminal von `freemapper select` beendete einen laufenden Lauf der Seite nicht. Die Seite war weg, das Terminal schwieg, und der Lauf lud und schrieb weiter bis zum Ende. Jetzt bricht Strg+C den Lauf ab, das Programm endet nach höchstens 5 Sekunden mit dem Exit-Code 130 und gibt den Ordner frei. „Fertig“ lehnt die Seite ab, solange ihr Lauf läuft (ADR 0314).
 - Der MCP-Server blieb nach dem Trennen des Clients stehen, bis sein Lauf fertig war, und hielt so lange die Sperre des Ordners. Jetzt bricht er den Lauf ab und endet.
 - SIGTERM (etwa die Zeitgrenze eines KI-Assistenten) und SIGHUP (geschlossenes Terminal) ließen die Sperre `.freemapper-run.lock` liegen; der nächste Start wurde eine Minute lang abgelehnt, obwohl nichts lief. Jetzt geben sie die Sperre frei wie Strg+C. Unter Windows gilt das für Strg+Untbr und das geschlossene Konsolenfenster.

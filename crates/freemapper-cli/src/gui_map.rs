@@ -42,10 +42,12 @@ pub(crate) fn lonlat_to_world(lon: f64, lat: f64, zoom: i32) -> World {
     )
 }
 
+/// The degrees of a world pixel. The tiles repeat to the east and the west; a point on a
+/// repeated world is the same place as on the first, so its longitude lies within ±180°.
 pub(crate) fn world_to_lonlat(point: World, zoom: i32) -> (f64, f64) {
     let size = world_size(zoom);
     (
-        point.0 / size * 360.0 - 180.0,
+        (point.0 / size * 360.0).rem_euclid(360.0) - 180.0,
         (PI * (1.0 - 2.0 * point.1 / size))
             .sinh()
             .atan()
@@ -86,6 +88,13 @@ impl View {
     /// Moves the map with the pointer: the picture follows the drag.
     pub(crate) fn pan(&mut self, dragged: (f64, f64)) {
         self.center = (self.center.0 - dragged.0, self.center.1 - dragged.1);
+        self.stay_on_the_world();
+    }
+
+    /// Brings the middle back onto the first world after a move across the antimeridian: the
+    /// picture is the same, and what is drawn in the middle of the window has its own degrees.
+    fn stay_on_the_world(&mut self) {
+        self.center.0 = self.center.0.rem_euclid(world_size(self.zoom));
     }
 
     /// One zoom level in or out, keeping the point at `anchor` (pixels from the middle of the
@@ -100,6 +109,7 @@ impl View {
         let point = self.world_at(anchor);
         self.center = (point.0 * k - anchor.0, point.1 * k - anchor.1);
         self.zoom = zoom;
+        self.stay_on_the_world();
     }
 
     /// The view that shows `bounds` as large as the viewport of `size` pixels allows.
@@ -156,6 +166,8 @@ impl View {
 pub(crate) enum Flat {
     /// Both corners lie on one line.
     NoSize,
+    /// A corner lies beyond ±180° or ±90°.
+    OffTheWorld,
 }
 
 /// The rectangle between two points of the view, in degrees.
@@ -185,8 +197,8 @@ pub(crate) fn area_of(bounds: LonLatBox) -> Result<MapArea, Flat> {
         "type": "Polygon",
         "coordinates": [[[west, north], [east, north], [east, south], [west, south], [west, north]]],
     });
-    // Corners that come from a map lie in range, so reading them cannot fail.
-    Ok(MapArea::from_geojson(&geojson.to_string()).expect("a rectangle is a polygon"))
+    // Corners beyond ±180° or ±90° are no place on the map.
+    MapArea::from_geojson(&geojson.to_string()).map_err(|_| Flat::OffTheWorld)
 }
 
 /// The rectangle that encloses the saved area.
@@ -1003,6 +1015,67 @@ mod tests {
         assert!(close(back.west, 13.30) && close(back.east, 13.35));
         assert!(close(back.north, 52.55) && close(back.south, 52.50));
         assert_eq!(area.source_id, None);
+    }
+
+    /// The tiles repeat beyond ±180°, and the view followed them: a rectangle drawn on the
+    /// second Europe had longitudes beyond 180 and ended the window in a panic (GitLab
+    /// issue 34).
+    #[test]
+    fn a_rectangle_on_a_repeated_world_is_an_area_of_the_real_one() {
+        let zoom = 12;
+        let (x, y) = lonlat_to_world(13.3, 52.5, zoom);
+        for turns in [-2.0, 1.0, 3.0] {
+            let view = View {
+                zoom,
+                center: (x + turns * world_size(zoom), y),
+            };
+            let bounds = dragged_box(
+                &view,
+                view.world_at((-50.0, -50.0)),
+                view.world_at((50.0, 50.0)),
+            );
+            let area = area_of(bounds).expect("an area");
+            area.validate().expect("valid");
+            assert!(
+                bounds.west < 13.3 && 13.3 < bounds.east,
+                "{turns}: {bounds:?}"
+            );
+            assert!(bounds.east - bounds.west < 0.1, "{turns}: {bounds:?}");
+        }
+    }
+
+    #[test]
+    fn the_view_stays_on_the_one_world_however_far_it_is_moved() {
+        let zoom = 3;
+        let start = View::at(13.3, 52.5, zoom);
+        let mut view = start;
+        // Once around the world to the east, in steps, and twice to the west in one.
+        for _ in 0..4 {
+            view.pan((-world_size(zoom) / 4.0, 0.0));
+        }
+        assert!((view.center.0 - start.center.0).abs() < 1e-6, "{view:?}");
+        view.pan((2.0 * world_size(zoom), 0.0));
+        assert!((view.center.0 - start.center.0).abs() < 1e-6, "{view:?}");
+        // Zooming at the edge of a wide window keeps the middle on the world too.
+        let mut edge = View::at(179.9, 0.0, zoom);
+        edge.zoom_by(1, (-900.0, 0.0));
+        assert!(
+            (0.0..world_size(edge.zoom)).contains(&edge.center.0),
+            "{edge:?}"
+        );
+    }
+
+    /// A box that reaches across the antimeridian or lies off the world is no area; it used to
+    /// be a panic.
+    #[test]
+    fn a_box_off_the_world_is_no_area_and_no_panic() {
+        let beyond = LonLatBox {
+            west: 373.30,
+            north: 52.55,
+            east: 373.35,
+            south: 52.50,
+        };
+        assert_eq!(area_of(beyond).unwrap_err(), Flat::OffTheWorld);
     }
 
     #[test]
