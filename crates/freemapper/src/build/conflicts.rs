@@ -35,23 +35,23 @@ use crate::render::symbols::RenderSymbols;
 /// A stretch of a centre line in conflict counts from this length on paper.
 pub const MIN_CONFLICT: PaperMm = PaperMm(1.0);
 /// Comparisons at a threshold are tolerant by 2 map units.
-pub const TOLERANCE_MM: f64 = 0.002;
+pub const TOLERANCE_MM: PaperMm = PaperMm(0.002);
 /// The side of a cell of the grid that finds the pairs (mm on paper).
-const CELL_MM: f64 = 10.0;
+const CELL_MM: PaperMm = PaperMm(10.0);
 /// A point of a stroke this close to the centre line lies on it (mm on paper).
-const ON_LINE_MM: f64 = 1e-6;
+const ON_LINE_MM: PaperMm = PaperMm(1e-6);
 /// Two centre lines cross from this angle on; a flatter meeting is measured as running side by
 /// side, so two digitisations of one feature that zigzag across each other do not escape.
 pub const MIN_CROSSING_DEG: f64 = 20.0;
 /// sin 20°, written out so every system compares alike.
 const MIN_CROSSING_SIN: f64 = 0.342_020_143_325_668_7;
 /// Two line ends 1 map unit apart are one point (mm on paper).
-const SAME_POINT_MM: f64 = 0.001;
+const SAME_POINT_MM: PaperMm = PaperMm(0.001);
 /// A fork is measured as if its lines parted at no less than 20°.
 const MIN_FORK_SIN: f64 = MIN_CROSSING_SIN;
 /// The footprint of the other object is cut to this much around the one that gives way before
 /// it is grown (mm on paper, beyond the growth itself).
-const LOCAL_MARGIN_MM: f64 = 1.0;
+const LOCAL_MARGIN_MM: PaperMm = PaperMm(1.0);
 
 /// What a symbol is for the conflict measure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -444,9 +444,9 @@ fn footprint(object: &MapObject, symbols: &RenderSymbols, classes: &Classes) -> 
                 let half = width / 2.0;
                 if is_line
                     && half > half_width
-                    && path
-                        .iter()
-                        .all(|&(x, y)| Euclidean.distance(&centre, &Point::new(x, y)) <= ON_LINE_MM)
+                    && path.iter().all(|&(x, y)| {
+                        Euclidean.distance(&centre, &Point::new(x, y)) <= ON_LINE_MM.0
+                    })
                 {
                     half_width = half;
                 }
@@ -576,7 +576,7 @@ pub(super) fn mtbo_building_gaps(footprints: &Footprints, minimum: PaperMm) -> u
         .into_iter()
         .filter(|&(a, b)| {
             let distance = Euclidean.distance(&buildings[a].footprint, &buildings[b].footprint);
-            distance > TOLERANCE_MM && distance < minimum.0 - TOLERANCE_MM
+            distance > TOLERANCE_MM.0 && distance < minimum.0 - TOLERANCE_MM.0
         })
         .count()
 }
@@ -584,7 +584,7 @@ pub(super) fn mtbo_building_gaps(footprints: &Footprints, minimum: PaperMm) -> u
 /// The pairs `a` < `b` of `items` whose bounding boxes, grown by the gap, share a cell of a
 /// uniform grid, sorted.
 fn pairs(items: &[Arc<Footprint>], gap: f64) -> Vec<(usize, usize)> {
-    let cell = |v: f64| (v / CELL_MM).floor() as i64;
+    let cell = |v: f64| (v / CELL_MM.0).floor() as i64;
     let mut grid: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
     for (i, item) in items.iter().enumerate() {
         if matches!(item.class, Class::OtherArea | Class::Other) {
@@ -720,7 +720,7 @@ fn pair_conflict(items: &[Arc<Footprint>], a: usize, b: usize, gap: f64) -> Opti
     let b_loses = match rank(fb.class).cmp(&rank(fa.class)) {
         std::cmp::Ordering::Less => true,
         std::cmp::Ordering::Greater => false,
-        std::cmp::Ordering::Equal => fb.length <= fa.length + TOLERANCE_MM,
+        std::cmp::Ordering::Equal => fb.length <= fa.length + TOLERANCE_MM.0,
     };
     let (loser, winner) = if b_loses { (b, a) } else { (a, b) };
     let (grade, length) = measure(&items[loser], &items[winner], gap)?;
@@ -737,7 +737,7 @@ fn pair_conflict(items: &[Arc<Footprint>], a: usize, b: usize, gap: f64) -> Opti
 /// `None` when nothing of it is there.
 fn local(loser: &Footprint, winner: &Footprint, gap: f64) -> Option<MultiPolygon<f64>> {
     let bounds = loser.bounds?;
-    let grow = loser.half_width + gap + LOCAL_MARGIN_MM;
+    let grow = loser.half_width + gap + LOCAL_MARGIN_MM.0;
     let around = Rect::new(
         Coord {
             x: bounds.min().x - grow,
@@ -779,14 +779,14 @@ fn measure(loser: &Footprint, winner: &Footprint, gap: f64) -> Option<(Grade, f6
     let grown = |by: f64| other.buffer(by);
     if loser.centre.0.is_empty() || loser.length <= 0.0 {
         // An area or a point: does its footprint reach into the other, or closer than the gap?
-        if grown(-TOLERANCE_MM).intersects(&loser.footprint) {
+        if grown(-TOLERANCE_MM.0).intersects(&loser.footprint) {
             return Some((Grade::Overlap, 0.0));
         }
-        let near = grown(gap - TOLERANCE_MM).intersects(&loser.footprint);
+        let near = grown(gap - TOLERANCE_MM.0).intersects(&loser.footprint);
         return near.then_some((Grade::Gap, 0.0));
     }
-    let overlap_zone = grown(loser.half_width - TOLERANCE_MM);
-    let gap_zone = grown(loser.half_width + gap - TOLERANCE_MM);
+    let overlap_zone = grown(loser.half_width - TOLERANCE_MM.0);
+    let gap_zone = grown(loser.half_width + gap - TOLERANCE_MM.0);
     let crossings = crossings(loser, winner, gap);
     let centre = if crossings.is_empty() {
         loser.centre.clone()
@@ -822,7 +822,7 @@ pub fn length_in_zones(
         .iter()
         .filter_map(|&w| {
             let winner = &items[w];
-            let zone = local(lose, winner, gap)?.buffer(lose.half_width + gap - TOLERANCE_MM);
+            let zone = local(lose, winner, gap)?.buffer(lose.half_width + gap - TOLERANCE_MM.0);
             let crossings = crossings(lose, winner, gap);
             Some(if crossings.is_empty() {
                 zone
@@ -841,7 +841,7 @@ pub fn length_in_zones(
 fn counted(pieces: &MultiLineString<f64>) -> Option<f64> {
     let total: f64 = stretches(pieces)
         .into_iter()
-        .filter(|&l| l > MIN_CONFLICT.0 + TOLERANCE_MM)
+        .filter(|&l| l > MIN_CONFLICT.0 + TOLERANCE_MM.0)
         .sum();
     (total > 0.0).then_some(total)
 }
@@ -909,11 +909,11 @@ fn ends_on(
         }
         for (at, da) in ends {
             for segment in on.iter().flat_map(|l| l.lines()) {
-                if Euclidean.distance(&segment, &Point(at)) > SAME_POINT_MM {
+                if Euclidean.distance(&segment, &Point(at)) > SAME_POINT_MM.0 {
                     continue;
                 }
                 // The directions in which the other line leaves the point.
-                let leaves = |to: Coord<f64>| (to - at).x.hypot((to - at).y) > SAME_POINT_MM;
+                let leaves = |to: Coord<f64>| (to - at).x.hypot((to - at).y) > SAME_POINT_MM.0;
                 let mut directions = Vec::new();
                 if leaves(segment.end) {
                     directions.push(segment.end - at);
@@ -1610,14 +1610,14 @@ mod tests {
             |gap: f64, minimum: f64| mtbo_building_gaps(&buildings_apart(gap), PaperMm(minimum));
         // Touching and overlapping walls are no passage.
         assert_eq!(count(0.0, 1.0), 0);
-        assert_eq!(count(TOLERANCE_MM, 1.0), 0);
+        assert_eq!(count(TOLERANCE_MM.0, 1.0), 0);
         assert_eq!(count(0.5, 1.0), 1);
         // Within the tolerance of the minimum the passage is wide enough.
         assert_eq!(count(0.999, 1.0), 0);
         assert_eq!(count(1.5, 1.0), 0);
         // Exactly the tolerance below the minimum.
         let minimum = 1.0;
-        assert_eq!(count(minimum - TOLERANCE_MM, minimum), 0);
+        assert_eq!(count(minimum - TOLERANCE_MM.0, minimum), 0);
     }
 
     #[test]

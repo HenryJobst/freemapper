@@ -19,6 +19,9 @@ use freemapper_adapter_api::estimate::{EstimateArea, EstimateEnv};
 use freemapper_adapter_api::info::{
     Country, Coverage, Declared, Names, OsmExtractInfo, RegionInfo,
 };
+use freemapper_adapter_api::pointcloud::{
+    PointCloudBackend, PointCloudInfo, PointCloudRecord, PointCloudTile,
+};
 use freemapper_adapter_api::policy::{Owner, PolicyFetcher, UrlPolicy};
 use freemapper_adapter_api::project::RasterProject;
 use freemapper_adapter_api::rasters::{
@@ -32,6 +35,7 @@ use geo_types::MultiPolygon;
 use geojson::{Feature, GeoJson};
 
 use crate::cadastre::{EeCadastre, OBJECT_ID_PREFIX, WFS_HOST};
+use crate::cloud::MaaametClouds;
 use crate::rasters::{EeRasters, PROVIDER};
 use crate::sheets::PORTAL_HOST;
 
@@ -82,6 +86,7 @@ pub struct Estonia {
     policy: UrlPolicy,
     rasters: GuardedRasters,
     cadastre: EeCadastre,
+    clouds: GuardedClouds,
     boundary: MultiPolygon<f64>,
 }
 
@@ -117,12 +122,16 @@ impl Estonia {
                 preview: None,
             },
             declared: Declared {
-                revision: 1,
+                revision: 2,
                 hosts: HOSTS.iter().map(ToString::to_string).collect(),
                 last_verified: chrono::NaiveDate::from_ymd_opt(2026, 12, 30),
             },
             rasters: GuardedRasters {
                 inner: EeRasters::new(),
+                policy: policy.clone(),
+            },
+            clouds: GuardedClouds {
+                inner: MaaametClouds::new(),
                 policy: policy.clone(),
             },
             cadastre: EeCadastre {
@@ -188,8 +197,55 @@ impl RegionAdapter for Estonia {
         Some(&self.rasters)
     }
 
+    /// The laser points of the spring flights (ADR 0312).
+    fn point_cloud(&self) -> Option<&dyn PointCloudBackend> {
+        Some(&self.clouds)
+    }
+
     fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
         self.rasters.estimate(area, env)
+    }
+}
+
+/// The point clouds with every request held to the hosts of the adapter's policy.
+struct GuardedClouds {
+    inner: MaaametClouds,
+    policy: UrlPolicy,
+}
+
+impl PointCloudBackend for GuardedClouds {
+    fn info(&self) -> &PointCloudInfo {
+        self.inner.info()
+    }
+
+    fn fetch(
+        &self,
+        env: &mut AdapterEnv<'_>,
+        bbox: &BoundingBox,
+    ) -> Result<Vec<PointCloudTile>, AdapterError> {
+        let fetcher = PolicyFetcher::new(env.fetcher, &self.policy);
+        let mut guarded = AdapterEnv {
+            fetcher: &fetcher,
+            regions: env.regions,
+            cache: env.cache,
+            mode: env.mode,
+            today: env.today,
+            skip_surface: env.skip_surface,
+            progress: &mut *env.progress,
+        };
+        self.inner.fetch(&mut guarded, bbox)
+    }
+
+    fn cached(
+        &self,
+        cache: &freemapper_adapter_api::cache::CacheDir,
+        record: &PointCloudRecord,
+    ) -> Option<std::path::PathBuf> {
+        self.inner.cached(cache, record)
+    }
+
+    fn estimate(&self, area: &EstimateArea, env: &EstimateEnv<'_>) -> Vec<EstimateItem> {
+        self.inner.estimate(area, env)
     }
 }
 
@@ -413,7 +469,7 @@ mod tests {
         let ee = registry.adapters().next().unwrap();
         assert_eq!(ee.info().id.as_str(), "estonia");
         assert!(ee.alkis().is_some() && ee.rasters().is_some());
-        assert!(ee.permit_sources().is_empty() && ee.point_cloud().is_none());
+        assert!(ee.permit_sources().is_empty() && ee.point_cloud().is_some());
         assert!(!ee.buildings_fall_back_to_osm());
     }
 }

@@ -990,10 +990,12 @@ Aus dem Geländemodell kommen weitere Kandidaten, die die Höhenlinien nicht zei
   Feld aus schwarzen Punkten, wie echte Karten es zeigen. Eine Felsfläche, die OpenStreetMap nicht hat, bleibt
   bei braunen Kuppen.
   Stehen drei oder mehr Blöcke so dicht, dass ihre Symbole die Mindestlücke von 0,15 mm unterschreiten (0,55 mm von
-  Mitte zu Mitte, bei 1:10 000 also 5,5 m), werden sie zu einem Blockhaufen (207) in ihrer Mitte zusammengefasst. Mit dem Geländemodell von heute passiert das
-  fast nie: Die Kuppen stehen mindestens 5,4 m auseinander.
+  Mitte zu Mitte im Maß der Symbole), werden sie zu einem Blockhaufen (207) in ihrer Mitte zusammengefasst. Das Maß
+  wächst mit den Symbolen: Auf einer Waldkarte sind es in jedem Maßstab 8,25 m, auf einer Sprintkarte 2,2 m. Auf
+  Sprintkarten passiert das mit dem Geländemodell von heute fast nie: Die Kuppen stehen mindestens 5,4 m auseinander.
 - **Felswandflächen** (206): Ein zusammenhängender Fleck, der mindestens 70° steil ist, zeichnet freemapper als
-  schwarze Fläche in Grundrissform, wenn er mindestens 0,3 mm² groß und 0,25 mm breit ist (Mindestmaße von 206).
+  schwarze Fläche in Grundrissform, wenn er mindestens 0,3 mm² groß und 0,25 mm breit ist (Mindestmaße von 206, im
+  Maß der Symbole: auf einer Sprintkarte 4,8 m² und 1 m, auf einer Waldkarte 67,5 m² und 3,75 m, in jedem Maßstab).
   Das ist die Darstellung einer Felsenstadt in Sprintkarten wie der von Adršpach 2009. Eine Wandfläche, die über den
   Rand des Geländemodells hinausreicht, fehlt, eine Lücke in ihrem Inneren (Spalte, ebener Absatz) wird gefüllt.
   Eine Böschung oder Felswand, die an einer Wandfläche entlangläuft, entfällt, denn die Fläche zeigt sie schon. Höhenlinien enden an der Fläche und laufen nicht durch das Schwarz.
@@ -2853,11 +2855,15 @@ Was jede Quelle liefert:
 - **Gebäude und Landnutzung.** ETAK über den Dienst der Umweltbehörde: Wohn- und Nebengebäude (ohne Fundamente und
   Ruinen), Grünanlagen, Äcker, Wiesen, Wald und Gebüsch, Moore und Sümpfe, Gewässer und befestigte Flächen. Private
   Höfe und Produktionshöfe gelten als Privatgelände.
+- **Punktwolken.** Für die Vegetation (als Kandidat eingeschaltet, `vegetation=off` schaltet sie ab) lädt freemapper je
+  1-km-Blatt die neueste Frühjahrsbefliegung ohne Laub (`tava`), etwa 20 bis 60 MB je km², rechnet sie nach UTM 35 um
+  und behält sie im Zwischenspeicher. Sommerbefliegungen des Amtes (mit Laub) und die dichten Befliegungen der
+  Ortschaften nimmt freemapper nicht. Die Grünschwellen sind an Befliegungen in Deutschland eingestellt und in Estland
+  nicht im Gelände geprüft (ADR 0312).
 
 Grenzen und Lücken:
 
-- Keine Laser-Punktwolken, also keine Vegetation daraus, und keine Genehmigungshinweise: `permits` lehnt ein Gebiet in
-  Estland ab.
+- Keine Genehmigungshinweise: `permits` lehnt ein Gebiet in Estland ab.
 - Die Kartenauswahlseite zeigt kein Luftbild, weil der Kartendienst des Amtes ein Wasserzeichen trägt.
 - Ein Blatt, zu dem das Geoportal nichts liefert, bleibt leer; eine Warnung nennt den Anteil. Blätter an Küste und
   Grenze sind nicht geprüft.
@@ -2866,7 +2872,7 @@ Grenzen und Lücken:
 Quellenangabe: „Republic of Estonia Land and Spatial Development Board“ mit den Daten und ihrem Datum, in
 `ATTRIBUTION.txt` zusätzlich die [Lizenz](https://geoportaal.maaruum.ee/opendata-licence); dazu
 „© OpenStreetMap contributors, ODbL“. Geben Sie die Karte weiter, geben Sie den Lizenzlink mit. Die
-[Quellenreferenz](../regions/estonia-reference.md) nennt die Dienste (ADR 0304).
+[Quellenreferenz](../regions/estonia-reference.md) nennt die Dienste (ADR 0304, ADR 0312).
 
 ### Großbritannien
 

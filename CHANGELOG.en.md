@@ -8,13 +8,14 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Documentation
 
+- README: the supported countries and their limitations are listed in alphabetical order.
 - The layer pages of the examples list the layer for fences at open gates (`candidates-gate-fences`); the Oakham example has it.
 - Belgium, source reference: what the check of 2026-12-24 found about the point clouds of Wallonia and Brussels (tile index, download addresses, classes, licence) is now in `docs/regions/belgium-reference.md`.
 - The sprint example “Oakham” is rebuilt: the churchyard of All Saints now lies in the vegetation candidates as open land (#687).
 
 ### Added
 
-- Estonia is usable: schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto of the Land and Spatial Development Board, buildings and land use from the Estonian Topographic Database (ETAK), paths from OpenStreetMap, no key, in UTM 35N. The lists of buildings and land use count as whole only when they have as many objects as the service names (ADR 0305). No laser point clouds, permit notes or examples yet (ADR 0304, #645).
+- Estonia is usable: schoolyard, sprint and forest maps with terrain and surface model (1 m) and orthophoto of the Land and Spatial Development Board, buildings and land use from the Estonian Topographic Database (ETAK), paths from OpenStreetMap, no key, in UTM 35N. The lists of buildings and land use count as whole only when they have as many objects as the service names (ADR 0305). Vegetation candidates come from the laser point clouds of the spring flights (without leaves), about 20 to 60 MB per km² (ADR 0312). No permit notes or examples yet (ADR 0304, #645).
 - Public cemeteries (`landuse=cemetery`, `amenity=grave_yard`) from OpenStreetMap are now a lawn candidate (401) on sprint maps; before, only private ones (520) came onto the map. Whether a cemetery may be entered is a local rule, so it stays a candidate to check on site (ADR 0303, #687).
 - Scree areas of OpenStreetMap (`natural=scree`) now appear as stony ground (210). The default profile puts them onto the map; `--content-set slopes=candidates` holds them back (ADR 0306). Before, they were missing altogether, such as the pale limestone scree slopes near Jena.
 
@@ -26,6 +27,10 @@ All notable changes to freemapper are listed here, newest first. The format foll
 
 ### Fixed
 
+- Forest maps at 1:10 000 and 1:7500: the room two boulder symbols need and the minimum size of a rock face area (206) did not grow with the enlarged symbols. Now freemapper joins three or more boulders there into a boulder cluster (207) when they stand closer than 8.25 m (before: 5.5 m at 1:10 000) and draws a rock face area from 67.5 m² and 3.75 m width (before: 30 m² and 2.5 m). On sprint maps at 1:3000 the area needs 4.8 m² instead of 2.7 m². Maps at 1:15 000 and 1:4000 do not change (ADR 0311).
+- A damaged file in `data/` (the rock raster `rock-seen.tif`, the terrain mosaic, the tree cover of the training map) counted as missing: the map was made without it and without a line of output, for example with every cliff as a tall one. Now a `warning:` names the file and the reason and says what to do. The terrain for the stairs stopped the export in the same case; it follows the same rule now.
+- The warning about missing tiles of a height model named the internal name of the country in Denmark, Belgium, Norway, Switzerland, Czechia, the Netherlands, Austria and France, in every language ("inside denmark"). Now it says "inside the map area".
+- Laser point clouds: converting a tile with near infrared values into the UTM zone of the map stopped at the first point whose value was zero (#645).
 - Tree groups: the trees of a square and a grove on the lawn beside it formed one group with one symbol. With more than half of it on paving, freemapper drew the grove on the lawn as paved area with scattered trees (501.3). Now freemapper splits such a group at the edge of the paving and classifies each part on its own. A dense grove with single trees round it stays forest (405), and the single trees become open land with scattered trees (402) beside it. Before, they brought the cover of the whole group below half and all of it became 402. This concerns the vegetation candidates and the training map in cities with a tree cadastre (ADR 0310).
 - Contours: at an interval such as 0.7 m or 1.1 m (`--contour-interval`) a part of the index contours was missing, at 1.1 m more than half. freemapper drew them as plain contours (101 instead of 102). Now every fifth line is an index contour at any interval, counted from zero. The usual intervals (1.25 m, 2.5 m, 5 m, 10 m) were not affected.
 - A line of OpenStreetMap with almost exactly 80 % of its length beside a line of the cadastre stayed on the map in one run and was dropped in the next, with the same data. Now every run gives the same answer.

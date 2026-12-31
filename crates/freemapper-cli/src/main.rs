@@ -1493,6 +1493,9 @@ fn run(
             content.save(&dir)?;
             // Built once for every output of this command (ADR 0091).
             let documents = starter_documents(&dir)?;
+            for note in documents.data_notes() {
+                report_note(note.clone());
+            }
             let existing = map_path(&dir);
             if (ocad || pdf || pdf_candidates || training) && existing.exists() && !force {
                 kept(&existing);

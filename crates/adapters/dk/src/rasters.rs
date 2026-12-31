@@ -21,7 +21,7 @@ use freemapper_georef::crs::{BoundingBox, Crs};
 use freemapper_sources::height_model::HeightModel;
 use freemapper_sources::height_pieces;
 use freemapper_sources::raster::{GridSpec, Raster};
-use freemapper_sources::raster_fetch::{fetch_area_heights, fetch_wms_orthophoto};
+use freemapper_sources::raster_fetch::{Within, fetch_area_heights, fetch_wms_orthophoto};
 use freemapper_sources::wms::{OrthophotoSource, WmsService};
 
 /// The id of the provider.
@@ -212,7 +212,7 @@ impl RasterBackend for DhmRasters {
             env,
             project,
             bbox,
-            "denmark",
+            Within::MapArea,
             (Model::Terrain.label(), Model::Surface.label()),
             &mut |surface, out: &Path, _progress: &mut dyn FnMut(Note)| {
                 let model = if surface {

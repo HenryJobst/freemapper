@@ -44,7 +44,7 @@ const LINE_CLASSES: [Class; 7] = [
 const WAY_CLASSES: [Class; 4] = [Class::Road, Class::Path, Class::Railway, Class::Stairway];
 
 /// The side of a cell of the search grid (mm on paper).
-const CELL_MM: f64 = 5.0;
+const CELL_MM: PaperMm = PaperMm(5.0);
 
 /// The temporary tag that carries the [`Key`] of a line object while the training level runs.
 pub(super) const JUNCTION_TAG: &str = "freemapper:junction";
@@ -194,7 +194,7 @@ impl Junctions {
         tag: &str,
         reach: f64,
     ) -> Vec<[Vec<usize>; 2]> {
-        let within = reach + TOLERANCE_MM;
+        let within = reach + TOLERANCE_MM.0;
         let mut pieces: BTreeMap<Key, Vec<usize>> = BTreeMap::new();
         for (i, object) in objects.iter().enumerate() {
             if is_line(object, &self.way_ids)
@@ -375,7 +375,7 @@ impl Junctions {
             cut_for: &BTreeMap::new(),
             rider_reach: &BTreeMap::new(),
         };
-        let within = reach + TOLERANCE_MM;
+        let within = reach + TOLERANCE_MM.0;
         let (repaired, free) = self.settle(objects, &after, reach, within, georef, None);
         (repaired, free.len())
     }
@@ -451,7 +451,7 @@ impl Junctions {
             rider_reach,
         } = after;
         let touch = touch_mm(georef);
-        let within = reach + TOLERANCE_MM;
+        let within = reach + TOLERANCE_MM.0;
         // The line objects of each key, in order.
         let pieces = pieces_by(objects, JUNCTION_TAG, &self.line_ids);
         // Where each recorded end is now.
@@ -533,7 +533,7 @@ impl Junctions {
                 );
                 if let Some(&next) = replaced_by.get(&key) {
                     let wide = match (&checker, rider_reach.get(&key)) {
-                        (Some(_), Some(&r)) => far.max(r + TOLERANCE_MM),
+                        (Some(_), Some(&r)) => far.max(r + TOLERANCE_MM.0),
                         _ => far,
                     };
                     open.push((next, rank + 1, wide));
@@ -715,7 +715,7 @@ fn with_end(object: &MapObject, last: bool, q: Coord<f64>) -> MapObject {
 
 /// The objects round a moved line end that it may come too close to: within this much of the
 /// stretch that moved (mm on paper), beyond every symbol's reach and the gap.
-const CHECK_REACH_MM: f64 = 3.0;
+const CHECK_REACH_MM: PaperMm = PaperMm(3.0);
 
 /// Whether a line with a moved end comes too close to an object it keeps apart from, measured
 /// as the conflict measure does ([`conflict_of_first`]). The footprints are drawn once per
@@ -796,7 +796,7 @@ impl Checker {
         let Some([min_x, min_y, max_x, max_y]) = frame else {
             return true;
         };
-        let grow = (CHECK_REACH_MM * 1000.0) as i32;
+        let grow = CHECK_REACH_MM.map_units() as i32;
         let near: Vec<usize> = (0..objects.len())
             .filter(|&j| j != i)
             .filter(|&j| {
@@ -834,7 +834,7 @@ impl Checker {
                 None => false,
                 Some(before) => {
                     !(before.grade == Grade::Gap && now.grade == Grade::Overlap)
-                        && now.length.0 <= before.length.0 + TOLERANCE_MM
+                        && now.length.0 <= before.length.0 + TOLERANCE_MM.0
                 }
             }
         })
@@ -944,7 +944,7 @@ fn key_in(object: &MapObject, tag: &str) -> Option<Key> {
 /// Ends closer than this touch a line (mm on paper): [`TOUCH_M`] at the scale of the map, with
 /// the tolerance of the comparisons.
 pub(super) fn touch_mm(georef: &Georeferencing) -> f64 {
-    PaperMm::of_metres(TOUCH_M, georef.scale_denominator).0 + TOLERANCE_MM
+    PaperMm::of_metres(TOUCH_M, georef.scale_denominator).0 + TOLERANCE_MM.0
 }
 /// A path of a line symbol of `line_ids` with at least two points.
 fn is_line(object: &MapObject, line_ids: &BTreeSet<u32>) -> bool {
@@ -1068,7 +1068,7 @@ impl Grid {
 }
 
 fn cell(v: f64) -> i64 {
-    (v / CELL_MM).floor() as i64
+    (v / CELL_MM.0).floor() as i64
 }
 
 #[cfg(test)]
@@ -1561,7 +1561,7 @@ mod tests {
         let georef = georef_at(SCALE);
         let mut objects = path_on_road(&set);
         let mut junctions = Junctions::record(&mut objects, &Classes::of(&set), &georef);
-        let within = reach() + TOLERANCE_MM;
+        let within = reach() + TOLERANCE_MM.0;
         for y in [10.5, 11.0] {
             objects[0] = moved(&set, &objects[0], &[(20.0, 0.0), (20.0, y)]);
             junctions.follow(&objects, JUNCTION_TAG, within);
@@ -1632,7 +1632,7 @@ mod tests {
             "not followed, the end is lost"
         );
         let mut followed = junctions;
-        followed.follow(&objects, JUNCTION_TAG, reach() + TOLERANCE_MM);
+        followed.follow(&objects, JUNCTION_TAG, reach() + TOLERANCE_MM.0);
         let (repaired, free) = followed.repair_after_cuts(
             &mut objects,
             &none(),
@@ -1658,7 +1658,7 @@ mod tests {
         let mut junctions = Junctions::record(&mut objects, &Classes::of(&set), &georef);
         let (fence, path) = (key(&objects[0]), key(&objects[1]));
         objects[0] = moved(&set, &objects[0], &[(20.0, 0.0), (20.0, 9.6)]);
-        junctions.follow(&objects, JUNCTION_TAG, reach() + TOLERANCE_MM);
+        junctions.follow(&objects, JUNCTION_TAG, reach() + TOLERANCE_MM.0);
         let cut_for = BTreeMap::from([(fence, BTreeSet::from([path]))]);
         let (keys, reach_of) = (BTreeMap::new(), BTreeMap::new());
         let after = After {

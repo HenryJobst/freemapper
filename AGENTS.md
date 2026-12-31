@@ -99,8 +99,9 @@ use (the Estonian Topographic Database ETAK) of the Land and Spatial Development
 key), paths from the OpenStreetMap extract of the country (about 130 MB on the first map). In built-up areas the
 orthophoto is a sheet of 1 km (20 to 55 MB), elsewhere a sheet of 5 km (170 to 350 MB; `estimate_download` always names
 the large one, so say that it is the most). Where the geoportal answers no data for a sheet, a `warning:` line names the
-share; pass it on. No point clouds and no permit notes (`permits` refuses an area in Estonia), and the area must lie
-wholly in Estonia. The licence asks to pass its address on with the data
+share; pass it on. Laser point clouds for the vegetation (on by default) are the newest spring flight without leaves,
+one file per km² of about 20 to 60 MB, converted to UTM 35 in the cache. No permit notes (`permits` refuses an area in
+Estonia), and the area must lie wholly in Estonia. The licence asks to pass its address on with the data
 (<https://geoportaal.maaruum.ee/opendata-licence>, in `ATTRIBUTION.txt`). The
 [source reference](docs/regions/estonia-reference.md) names the services.
 

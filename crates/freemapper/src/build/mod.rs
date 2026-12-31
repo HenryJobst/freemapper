@@ -12,6 +12,8 @@ pub mod candidate_layers;
 pub mod candidates;
 pub mod canopy;
 pub mod cliffs;
+#[cfg(test)]
+mod code_constants;
 pub mod conflicts;
 pub mod content;
 pub mod contours;

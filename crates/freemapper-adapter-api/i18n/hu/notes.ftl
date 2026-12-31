@@ -348,6 +348,7 @@ warning-training-mtbo-building-gaps = MTBO – { $count } ISMTBOM-minimum alatti
 warning-training-mtbo-short-ways = Ellenőrizd a Mapperben az MTBO-edzőtérkép rövid, szaggatott vonallal jelölt útjait. Az ISMTBOM minimális hosszát el nem érő szakaszok száma { $count }.
 warning-training-mtbo-way-gaps = MTBO – { $length } mm átfedés vagy elégtelen távolság az úthálózaton.
 warning-training-no-tree-cover = az edzéstérkép egyben tartja a parkok nyílt területeit: hiányzik a fedettség (data/tree-cover.tif); futtassa újra a `freemapper derive` parancsot
+warning-stored-raster-unreadable = a(z) { $path } nem olvasható ({ $error }); a térkép e fájl nélkül készül. Törölje a fájlt, és futtassa újra a `freemapper run` parancsot
 warning-ocad-no-paper-frames = az OCAD-kiindulópontnak még nincsenek papírkeretei; a templates/paper-frame.omap fájlban vannak, amely egy OOM-sablon
 warning-paper-frames-left-out = a templates/paper-frame.omap fájlból kihagyott papírkeretek: { $count }; egy OOM-térképhez túl messze vannak a térképtől; húzza őket közelebb a térképterülethez a területoldalon
 
