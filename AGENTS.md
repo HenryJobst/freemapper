@@ -627,6 +627,7 @@ This section is for coding agents in a clone of the repository, not for using th
   German and English. German text says "Bundesland" for a state.
 - Decisions are recorded in [`docs/adr/`](docs/adr/README.md); every change gets a changelog entry in
   `CHANGELOG.md` and `CHANGELOG.en.md`.
+- A change to a symbol set (`assets/symbol-sets`, `omap/symbol_set.rs`) also needs a new export from gratic.app, which only a person with an account can make: follow [`crates/freemapper/src/gratic/sets/README.md`](crates/freemapper/src/gratic/sets/README.md) and ask them for step 3.
 - Shared code comes from [freemapper-core](https://github.com/HenryJobst/freemapper-core), pinned by tag.
 - A new state or region is a region adapter: [`docs/adapters/en.md`](docs/adapters/en.md) is the guide,
   [`docs/adapters/manifest-v1.en.md`](docs/adapters/manifest-v1.en.md) the reference of the manifest.

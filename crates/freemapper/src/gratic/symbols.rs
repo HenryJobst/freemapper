@@ -16,6 +16,12 @@ pub(crate) enum Set {
     Isom,
     /// MTBO forest maps.
     Ismtbom,
+    /// Schoolyard maps on foot.
+    School,
+    /// MTBO sprint maps.
+    SprintMtbo,
+    /// MTBO schoolyard maps.
+    SchoolMtbo,
 }
 
 /// Keys of a template whose numbers are millimetres on paper, `points` for whole coordinate lists.
@@ -41,22 +47,56 @@ const LENGTHS: [&str; 16] = [
 /// freemapper's sheet symbols and paper frame: their sizes are absolute on paper.
 const UNSCALED: [&str; 5] = ["991", "992", "993", "994", "995"];
 
+/// The route symbols of an MTBO sprint or schoolyard map: freemapper enlarges them to 150 %
+/// whatever the factor of the base symbols (`SymbolSet::with_mtbo_routes`).
+const ROUTES: [&str; 24] = [
+    "501", "501.1", "501.10", "502", "502.1", "717", "718", "719", "815", "816", "817", "818",
+    "819", "820", "821", "822", "827", "828", "829", "830", "841", "996", "823", "824",
+];
+
 impl Set {
-    pub(crate) const ALL: [Self; 3] = [Self::Issprom, Self::Isom, Self::Ismtbom];
+    /// Whether the symbol `code` keeps its size whatever the factor of the map.
+    fn keeps_size(self, code: &str) -> bool {
+        UNSCALED.contains(&code)
+            || matches!(self, Self::SprintMtbo | Self::SchoolMtbo)
+                && (ROUTES.contains(&code) || code.starts_with("825") || code == "826")
+    }
+
+    pub(crate) const ALL: [Self; 6] = [
+        Self::Issprom,
+        Self::Isom,
+        Self::Ismtbom,
+        Self::School,
+        Self::SprintMtbo,
+        Self::SchoolMtbo,
+    ];
 
     fn template(self) -> &'static str {
         match self {
             Self::Issprom => include_str!("sets/issprom.json"),
             Self::Isom => include_str!("sets/isom.json"),
             Self::Ismtbom => include_str!("sets/ismtbom.json"),
+            Self::School => include_str!("sets/school.json"),
+            Self::SprintMtbo => include_str!("sets/sprint-mtbo.json"),
+            Self::SchoolMtbo => include_str!("sets/school-mtbo.json"),
         }
     }
 
     /// The enlargement against the norm of the map the template was taken from.
     pub(crate) fn template_factor(self) -> f64 {
         match self {
-            Self::Issprom => 1.0,
+            Self::Issprom | Self::SprintMtbo => 1.0,
+            Self::School | Self::SchoolMtbo => 1.25,
             Self::Isom | Self::Ismtbom => 1.5,
+        }
+    }
+
+    /// Width in mm of the contour (101) in the norm the set draws after: ISSprOM 2019-2 or
+    /// ISOM 2017-2.
+    fn contour_mm(self) -> f64 {
+        match self {
+            Self::Isom | Self::Ismtbom => 0.14,
+            Self::Issprom | Self::School | Self::SprintMtbo | Self::SchoolMtbo => 0.21,
         }
     }
 
@@ -72,9 +112,12 @@ pub(crate) fn set_of(name: &str, codes: &BTreeSet<String>) -> Option<Set> {
     let school = codes.contains("541");
     let issprom_base = codes.contains("501.5");
     match name {
-        "ISSprOM 2019" if !school => Some(Set::Issprom),
+        "ISSprOM 2019" if school => Some(Set::School),
+        "ISSprOM 2019" => Some(Set::Issprom),
         "ISOM 2017-2" => Some(Set::Isom),
-        "ISMTBOM 2022" if !issprom_base => Some(Set::Ismtbom),
+        "ISMTBOM 2022" if school => Some(Set::SchoolMtbo),
+        "ISMTBOM 2022" if issprom_base => Some(Set::SprintMtbo),
+        "ISMTBOM 2022" => Some(Set::Ismtbom),
         _ => None,
     }
 }
@@ -85,7 +128,7 @@ pub(crate) fn classifier(set: Set, factor: f64) -> Value {
     let ratio = factor / set.template_factor();
     if let Some(symbols) = classifier["symbols"].as_object_mut() {
         for (code, symbol) in symbols {
-            if !UNSCALED.contains(&code.as_str()) {
+            if !set.keeps_size(code) {
                 scale(symbol, ratio, false);
             }
         }
@@ -116,8 +159,8 @@ pub(crate) fn factor(set: Set, symbols_xml: &str) -> Option<f64> {
     let width = contour.split(r#" line_width=""#).nth(1)?;
     // OOM stores lengths in 1/1000 mm.
     let width: f64 = width.split('"').next()?.parse().ok()?;
-    let template = set.parsed()["symbols"]["101"]["line_width"].as_f64()?;
-    Some(width / 1000.0 / template * set.template_factor())
+    // Not against the template: Gratic rounds its widths to two decimals.
+    Some(width / 1000.0 / set.contour_mm())
 }
 
 #[cfg(test)]
@@ -136,12 +179,16 @@ mod tests {
             Set::Issprom => MapKind::Sprint.symbol_set_for(Sport::Foot, scale),
             Set::Isom => MapKind::Forest.symbol_set_for(Sport::Foot, scale),
             Set::Ismtbom => MapKind::Forest.symbol_set_for(Sport::Mtbo, scale),
+            Set::School => MapKind::Schoolyard.symbol_set_for(Sport::Foot, scale),
+            Set::SprintMtbo => MapKind::Sprint.symbol_set_for(Sport::Mtbo, scale),
+            Set::SchoolMtbo => MapKind::Schoolyard.symbol_set_for(Sport::Mtbo, scale),
         }
     }
 
     fn default_scale(set: Set) -> u32 {
         match set {
-            Set::Issprom => 4000,
+            Set::Issprom | Set::SprintMtbo => 4000,
+            Set::School | Set::SchoolMtbo => 1000,
             Set::Isom | Set::Ismtbom => 15000,
         }
     }
@@ -200,6 +247,10 @@ mod tests {
             (Set::Isom, 7500),
             (Set::Ismtbom, 15000),
             (Set::Ismtbom, 10000),
+            (Set::School, 1000),
+            (Set::SprintMtbo, 4000),
+            (Set::SprintMtbo, 3000),
+            (Set::SchoolMtbo, 1000),
         ] {
             let map = own(set, scale);
             let factor = factor(set, &map.symbols_xml).unwrap();
@@ -214,6 +265,59 @@ mod tests {
                 })
                 .collect();
             assert_eq!(wrong, Vec::new(), "{set:?} 1:{scale}");
+        }
+    }
+
+    /// A template is Gratic's picture of one symbol set. Whatever changes a set, also a colour
+    /// or a point symbol, needs a new export (`sets/README.md`).
+    #[test]
+    fn a_changed_symbol_set_needs_a_new_export() {
+        use sha2::{Digest, Sha256};
+
+        let now: Vec<(Set, String)> = Set::ALL
+            .into_iter()
+            .map(|set| {
+                let map = own(set, default_scale(set));
+                let mut hash = Sha256::new();
+                hash.update(&map.colors_xml);
+                hash.update(&map.symbols_xml);
+                let hex = hash
+                    .finalize()
+                    .iter()
+                    .take(8)
+                    .map(|b| format!("{b:02x}"))
+                    .collect();
+                (set, hex)
+            })
+            .collect();
+        let exported: Vec<(Set, String)> = EXPORTED_FROM
+            .iter()
+            .map(|&(set, hash)| (set, hash.to_string()))
+            .collect();
+        assert_eq!(
+            now, exported,
+            "a symbol set changed: renew its template as crates/freemapper/src/gratic/sets/README.md says"
+        );
+    }
+
+    /// The symbol sets the templates were exported from.
+    const EXPORTED_FROM: [(Set, &str); 6] = [
+        (Set::Issprom, "54135110b814c0ae"),
+        (Set::Isom, "cdcf8950b46dfc44"),
+        (Set::Ismtbom, "cebc8f82ed36448e"),
+        (Set::School, "440a4a6174db98f4"),
+        (Set::SprintMtbo, "41dca995852b73df"),
+        (Set::SchoolMtbo, "0b3b417df05a96f7"),
+    ];
+
+    /// The margin texts keep the white halo freemapper gives them (#696).
+    #[test]
+    fn the_sheet_texts_have_a_halo_in_every_template() {
+        for set in Set::ALL {
+            for code in ["991", "992", "993"] {
+                let symbol = &classifier(set, set.template_factor())["symbols"][code];
+                assert_eq!(symbol["framing"]["half_width"], 0.25, "{set:?} {code}");
+            }
         }
     }
 
